@@ -35,7 +35,10 @@ export default defineDecl(ConditionalCritAbAttr, {
     "auto crit",
     "100% critical",
   ],
-  examples: ["Always crit against poisoned foes, like Merciless", "Always crit super effective hits, like Fatal Precision"],
+  examples: [
+    "Always crit against poisoned foes, like Merciless",
+    "Always crit super effective hits, like Fatal Precision",
+  ],
   params: [],
   noParamsReason:
     "The only constructor argument that matters is the condition (a rule, bound per ability); the effect itself ('this hit is a critical hit') has no number, type or choice. The unused second constructor argument is never exposed.",
@@ -59,5 +62,5 @@ export default defineDecl(ConditionalCritAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier A. 16 attrs on 13 abilities. Bound: first turn out (Ambush 5171, Showdown Mode 5270, Hunters Mark 5482, Ultra Recon Hunter 20002) = time.first-turn; the move is Spacial Rend (Heaven Asunder 5230); the hit is super effective (Fatal Precision 5078 attr 1 and 3, Final Blow 5388, Flawless Precision 5622, Heartless Style 20008 attr 8 and 10) = move.effectiveness > 1; the foe is poisoned, badly poisoned or paralysed, or bleeding, or has a lowered Speed stage (Merciless 196, Depravity 5419, Relentless 5473) = any of five atoms. Legacy (no atom): Ape Shift (5436 attr 1), `pokemon.getHpRatio() < .5`, which uses the ratio ROUNDED to two decimals (hp/max below 49.5%), so no existing HP atom is exact (R-B05-12). Observations (not fixed): (1) Fatal Precision and Heartless Style carry the same condition twice (attr 1 and 3, attr 8 and 10), so the second one never changes anything because of the first; (2) Merciless, Depravity and Relentless use three identical closures; (3) two spellings of the same test (`target != null` and `!!target`); (4) DeadeyeCritAbAttr extends this class (own declaration, another batch). The foe-side facts (status, bleeding, Speed stage) are not on the shared L1 grid, so they are proven in test/tests/elite-redux/decomp/B05/chunk2-sites.test.ts.",
+    "Tier A. 16 attrs on 13 abilities. Bound: first turn out (Ambush 5171, Showdown Mode 5270, Hunters Mark 5482, Ultra Recon Hunter 20002) = time.first-turn; the move is Spacial Rend (Heaven Asunder 5230); the hit is super effective (Fatal Precision 5078 attr 1 and 3, Final Blow 5388, Flawless Precision 5622, Heartless Style 20008 attr 8 and 10) = move.effectiveness > 1; the foe is poisoned, badly poisoned or paralysed, or bleeding, or has a lowered Speed stage (Merciless 196, Depravity 5419, Relentless 5473) = any of five atoms; Ape Shift (5436 attr 1) `pokemon.getHpRatio() < .5`, the ratio ROUNDED to two decimals (hp/max below 49.5%) = not hp.at-least 50% with `rounding: rounded-ratio`. Observations (not fixed): (1) Fatal Precision and Heartless Style carry the same condition twice (attr 1 and 3, attr 8 and 10), so the second one never changes anything because of the first; (2) Merciless, Depravity and Relentless use three identical closures; (3) two spellings of the same test (`target != null` and `!!target`); (4) DeadeyeCritAbAttr extends this class (own declaration, another batch). The foe-side facts (status, bleeding, Speed stage) and the HP boundary are not on the shared L1 grid, so they are proven in test/tests/elite-redux/decomp/B05/chunk2-sites.test.ts.",
 });

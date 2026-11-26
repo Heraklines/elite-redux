@@ -33,7 +33,10 @@ export default defineDecl(ChangeMovePriorityAbAttr, {
     "quick attack",
     "act before the foe",
   ],
-  examples: ["Status moves get +1 priority, like Prankster", "Flying moves get +1 priority at full HP, like Gale Wings"],
+  examples: [
+    "Status moves get +1 priority, like Prankster",
+    "Flying moves get +1 priority at full HP, like Gale Wings",
+  ],
   params: [
     {
       id: "amount",
@@ -71,5 +74,5 @@ export default defineDecl(ChangeMovePriorityAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B. The first constructor argument `moveFunc` is not exposed as a param; it is the gate. 6 users, 5 bound: Prankster (158) status moves; Gale Wings (177) full HP and the move is Flying (getMoveType); Triage (205) the Triage flag; Monk (6083 attr 4) Focus Punch. Legacy (reasons in bindings.ts): Opportunist (290) asks whether ANY opponent has HP ratio (rounded) <= 0.5 inside a try/catch, no atom reads an opponent list (R-B05-12); Penta-Punch (6015 attr 2) tests ErMoveId.FIVE_STAR_FURY, which move.is-move cannot name (R-B05-13). Subclasses PriorityModifierAbAttr, SePriorityBonusAbAttr, FirstFlaggedMovePriorityAbAttr, FirstTurnPriorityClampAbAttr and OverloadedPriorityAbAttr extend this class; they have their own declarations (other batches) and keep working because the gate is the same single call of moveFunc. Observation (not fixed): the class comment lists Stall as a user but Stall does not use it, and `getPriority` adds Moody and Endless Mode deltas after the attrs. Vanilla Gale Wings only triggers at full HP, as here.",
+    "Tier B. The first constructor argument `moveFunc` is not exposed as a param; it is the gate. 6 users, all bound: Prankster (158) status moves; Gale Wings (177) full HP and the move is Flying (getMoveType); Triage (205) the Triage flag; Monk (6083 attr 4) Focus Punch; Opportunist (290) any opponent at HP ratio (rounded) <= 0.5, inside the class's try/catch = hp.at-most `who: any-foe`, `rounding: rounded-ratio`; Penta-Punch (6015 attr 2) ErMoveId.FIVE_STAR_FURY = move.is-move (ER move names resolve after MoveId). Subclasses PriorityModifierAbAttr, SePriorityBonusAbAttr, FirstFlaggedMovePriorityAbAttr, FirstTurnPriorityClampAbAttr and OverloadedPriorityAbAttr extend this class; they have their own declarations (other batches) and keep working because the gate is the same single call of moveFunc. Observation (not fixed): the class comment lists Stall as a user but Stall does not use it, and `getPriority` adds Moody and Endless Mode deltas after the attrs. Vanilla Gale Wings only triggers at full HP, as here.",
 });

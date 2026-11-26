@@ -19,7 +19,7 @@ import {
   PostAttackApplyStatusEffectAbAttr,
   PostAttackContactApplyStatusEffectAbAttr,
   SagePowerMoveLockAbAttr,
-  StatMultiplierAbAttr,
+  type StatMultiplierAbAttr,
 } from "#abilities/ab-attrs";
 import { allMoves } from "#data/data-lists";
 import { buildAttr, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
@@ -35,8 +35,8 @@ import { StatusEffect } from "#enums/status-effect";
 import type { Pokemon } from "#field/pokemon";
 import { freshGame, startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { rebuildAbility, registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
-import { allocateShadowId, liveAbility } from "#test/tests/elite-redux/decomp/harness/twin";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
+import { allocateShadowId, liveAbility } from "#test/tests/elite-redux/decomp/harness/twin";
 import { setStatusOf } from "#test/tests/elite-redux/decomp/harness/world";
 import type { PostMoveInteractionAbAttrParams } from "#types/ability-types";
 import { NumberHolder } from "#utils/common";
@@ -63,17 +63,10 @@ describe("B02 chunk 4: stat multipliers driven directly", () => {
     const sites = sitesOf("StatMultiplierAbAttr");
     expect(sites).toHaveLength(62);
     let rebuiltCount = 0;
-    let legacy = 0;
     let appliedSomewhere = 0;
     for (const site of sites) {
-      let rebuilt: StatMultiplierAbAttr;
-      try {
-        rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex) as StatMultiplierAbAttr;
-      } catch {
-        // Propeller Tail and Jungle Fever: a legacy-closure, counted as not rebuilt
-        legacy++;
-        continue;
-      }
+      // every attr rebuilds (Propeller Tail and Jungle Fever are bound to field.weather-in-effect / field.terrain-unhidden)
+      const rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex) as StatMultiplierAbAttr;
       rebuiltCount++;
       const original = site.attr as StatMultiplierAbAttr;
       expect(rebuilt).not.toBe(original);
@@ -92,7 +85,10 @@ describe("B02 chunk 4: stat multipliers driven directly", () => {
             };
             const a = run(original);
             const b = run(rebuilt);
-            expect(b, `${site.abilityName} attr ${site.attrIndex} ${Stat[stat]} ${MoveId[move]} status ${status}`).toEqual(a);
+            expect(
+              b,
+              `${site.abilityName} attr ${site.attrIndex} ${Stat[stat]} ${MoveId[move]} status ${status}`,
+            ).toEqual(a);
             if (a[0]) {
               appliedSomewhere++;
             }
@@ -102,8 +98,7 @@ describe("B02 chunk 4: stat multipliers driven directly", () => {
     }
     setStatusOf(holder, StatusEffect.NONE);
     void foe;
-    expect(legacy).toBe(2);
-    expect(rebuiltCount).toBe(60);
+    expect(rebuiltCount).toBe(62);
     expect(appliedSomewhere).toBeGreaterThan(100);
   });
 
@@ -244,7 +239,9 @@ function referenceCanApply(attr: object, params: PostMoveInteractionAbAttrParams
         && pokemon.randBattleSeedInt(100) < fields.chance))
   ) {
     const effect =
-      fields.effects.length === 1 ? fields.effects[0] : fields.effects[pokemon.randBattleSeedInt(fields.effects.length)];
+      fields.effects.length === 1
+        ? fields.effects[0]
+        : fields.effects[pokemon.randBattleSeedInt(fields.effects.length)];
     return simulated || opponent.canSetStatus(effect, true, false, pokemon);
   }
   return false;
@@ -266,7 +263,12 @@ describe("B02 chunk 4: attack-then-status classes keep their clause order and ra
       simulated,
     }) as PostMoveInteractionAbAttrParams;
 
-  const BASE_GATE = { all: [{ block: "move.damaging", params: {} }, { block: "rng.chance", params: { pct: 30 } }] };
+  const BASE_GATE = {
+    all: [
+      { block: "move.damaging", params: {} },
+      { block: "rng.chance", params: { pct: 30 } },
+    ],
+  };
   const CONTACT_GATE = {
     all: [
       { block: "move.damaging", params: {} },
@@ -284,7 +286,11 @@ describe("B02 chunk 4: attack-then-status classes keep their clause order and ra
       [
         "base, one status",
         new PostAttackApplyStatusEffectAbAttr(false, 30, StatusEffect.POISON),
-        buildAttr(baseModule, { chance: 30, statuses: "POISON" }, { gate: BASE_GATE }) as PostAttackApplyStatusEffectAbAttr,
+        buildAttr(
+          baseModule,
+          { chance: 30, statuses: "POISON" },
+          { gate: BASE_GATE },
+        ) as PostAttackApplyStatusEffectAbAttr,
       ],
       [
         "base, several statuses",
@@ -298,7 +304,11 @@ describe("B02 chunk 4: attack-then-status classes keep their clause order and ra
       [
         "contact, one status",
         new PostAttackContactApplyStatusEffectAbAttr(30, StatusEffect.BURN),
-        buildAttr(contactModule, { chance: 30, statuses: "BURN" }, { gate: CONTACT_GATE }) as PostAttackApplyStatusEffectAbAttr,
+        buildAttr(
+          contactModule,
+          { chance: 30, statuses: "BURN" },
+          { gate: CONTACT_GATE },
+        ) as PostAttackApplyStatusEffectAbAttr,
       ],
       [
         "contact, several statuses",
@@ -375,7 +385,9 @@ describe("B02 chunk 4: attack-then-status classes keep their clause order and ra
       log.push(range);
       return min + (range - 1);
     });
-    new PostAttackContactApplyStatusEffectAbAttr(30, StatusEffect.BURN).apply(params(holder, foe, MoveId.TACKLE, false));
+    new PostAttackContactApplyStatusEffectAbAttr(30, StatusEffect.BURN).apply(
+      params(holder, foe, MoveId.TACKLE, false),
+    );
     expect(log).toEqual([]);
     expect(trySetStatus).toHaveBeenLastCalledWith(StatusEffect.BURN, holder);
     new PostAttackContactApplyStatusEffectAbAttr(30, ...several).apply(params(holder, foe, MoveId.TACKLE, false));
@@ -411,7 +423,8 @@ describe("B02 chunk 4: Gorilla Tactics and Sage Power move locks", () => {
       vi.spyOn(holder, "getTag").mockImplementation(t => (t === tag ? ({} as never) : undefined));
       expect(attr.canApply(base as never)).toBe(false);
       // the other lock's tag does not block this one
-      const other = tag === BattlerTagType.GORILLA_TACTICS ? BattlerTagType.ER_SAGE_POWER_LOCK : BattlerTagType.GORILLA_TACTICS;
+      const other =
+        tag === BattlerTagType.GORILLA_TACTICS ? BattlerTagType.ER_SAGE_POWER_LOCK : BattlerTagType.GORILLA_TACTICS;
       vi.spyOn(holder, "getTag").mockImplementation(t => (t === other ? ({} as never) : undefined));
       expect(attr.canApply(base as never)).toBe(true);
       vi.restoreAllMocks();

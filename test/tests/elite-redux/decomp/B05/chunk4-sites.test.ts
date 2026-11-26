@@ -6,18 +6,21 @@
 
 // B05 chunk 4: what the shared L1 grid and L2 twin cannot see for the weather-tick, terrain-change and random-berry classes.
 //   - the weather and terrain gates of PostWeatherLapseHealAbAttr, PostWeatherLapseDamageAbAttr and
-//     PostTerrainChangeAddBattlerTagAttr are bound `legacy-closure` (requests R-B05-25 and R-B05-29), so L1 and L2 do not rebuild
-//     those attrs. Here the ORIGINAL attr of every user is compared with a hand-built copy whose gate is a library IF tree set
-//     through `gateOverride`, over all 13 weathers (or all terrains), hurt and unhurt: the override path works and, for the plain
-//     cases, answers the same as the class's own rule;
-//   - the two places where the library atoms differ from the class (a switched-off weather, a Clueless field) are asserted as
-//     DIFFERENT on purpose: they are the reason for the requests;
+//     PostTerrainChangeAddBattlerTagAttr stay `legacy-closure` until harness/world.ts has engine-parameter builders for
+//     event.weather-each-turn and event.terrain-changed (L1 proves a Tier B gate through canApply). Their library forms are
+//     field.weather-in-effect (Reap and Sow rule on, the user's own list) and field.terrain-just-set: here the ORIGINAL attr of
+//     every user is compared with a copy built with that gate over every weather, a switched-off weather, Grassy Terrain with and
+//     without Reap and Sow (or every terrain passed, every arena terrain, with and without Clueless). A hand-built copy whose gate
+//     is a plain field.weather / field.terrain tree also checks the override path, hurt and unhurt;
+//   - the two places where those plain atoms differ from the class (a switched-off weather, a Clueless field) are asserted as
+//     DIFFERENT on purpose: they are why the library forms are the other two atoms;
 //   - the berry class has no gate and IS rebuilt by L1; here its single random draw, its pool order and its simulated no-op are
 //     checked for the original and the rebuild.
 import { type AbAttr, PostTurnRandomBerryEffectAbAttr } from "#abilities/ab-attrs";
 import type { Ability } from "#abilities/ability";
 import { globalScene } from "#app/global-scene";
 import { allAbilities } from "#data/data-lists";
+import { ER_REAP_AND_SOW_ABILITY_ID } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { buildAttr, readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import type { ConditionNode } from "#data/elite-redux/ability-studio/vocabulary/composition-types";
@@ -271,6 +274,104 @@ describe("B05 chunk 4: weather tick, terrain change and random berry", () => {
     expect(original.canApply(params as never)).toBe(true);
     expect(copy.canApply(params as never)).toBe(false);
   }, 120000);
+
+  it("weather gates: field.weather-in-effect (Reap and Sow rule, the user's own list) answers like getWeatherCondition for every user, switched-off weather and Reap and Sow included", async () => {
+    const world = await startWorld(phaserGame);
+    const holder = globalScene.getPlayerPokemon()!;
+    const reapAndSow = allAbilities[ER_REAP_AND_SOW_ABILITY_ID as number];
+    expect(reapAndSow?.id).toBe(ER_REAP_AND_SOW_ABILITY_ID);
+    const realSources = holder.getAbilitySources.bind(holder);
+    const sites = [
+      ...usersOf("PostWeatherLapseHealAbAttr").map(u => ({ ...u, className: "PostWeatherLapseHealAbAttr" })),
+      ...usersOf("PostWeatherLapseDamageAbAttr").map(u => ({ ...u, className: "PostWeatherLapseDamageAbAttr" })),
+    ];
+    expect(sites.map(s => `${s.id}:${s.index}`).sort()).toEqual(
+      ["115:1", "44:0", "5632:4", "5953:1", "87:1", "87:0"].sort(),
+    );
+    const seen = { yes: 0, no: 0, reap: 0 };
+    for (const { id, index, name, className } of sites) {
+      const module = declRegistry.get(className)!;
+      const original = allAbilities[id].attrs[index] as AbAttr & { weatherTypes: WeatherType[] };
+      const params = readDeclParams(module, original);
+      const rebuilt = buildAttr(module, params, {
+        gate: { block: "field.weather-in-effect", params: { weathers: String(params.weathers), reapAndSow: true } },
+      });
+      expect(rebuilt).not.toBe(original);
+      for (const weather of ALL_WEATHERS) {
+        for (const suppressed of [false, true]) {
+          for (const terrain of [TerrainType.NONE, TerrainType.GRASSY]) {
+            for (const reap of [false, true]) {
+              setWeatherOf(world.game, weather);
+              setTerrainOf(world.game, terrain);
+              const off = vi.spyOn(Weather.prototype, "isEffectSuppressed").mockReturnValue(suppressed);
+              const sources = vi
+                .spyOn(holder, "getAbilitySources")
+                .mockImplementation(((ignoreOverride?: boolean) =>
+                  reap
+                    ? [...realSources(ignoreOverride), { ability: reapAndSow, passive: true, passiveSlot: 0 }]
+                    : realSources(ignoreOverride)) as never);
+              const applies = vi.spyOn(holder, "canApplyAbilitySource").mockReturnValue(true);
+              const label = `${name} (${id}:${index}) in ${String(weather)}, suppressed ${suppressed}, terrain ${String(terrain)}, Reap and Sow ${reap}`;
+              const want = original.getCondition()!(holder);
+              expect(rebuilt.getCondition()!(holder), label).toBe(want);
+              seen[want ? "yes" : "no"]++;
+              if (want && reap && terrain === TerrainType.GRASSY && !original.weatherTypes.includes(weather)) {
+                seen.reap++;
+              }
+              off.mockRestore();
+              sources.mockRestore();
+              applies.mockRestore();
+            }
+          }
+        }
+      }
+    }
+    setTerrainOf(world.game, TerrainType.NONE);
+    expect(seen.yes).toBeGreaterThan(0);
+    expect(seen.no).toBeGreaterThan(0);
+    // Dry Skin's sun list counts Grassy Terrain with Reap and Sow as sun.
+    expect(seen.reap).toBeGreaterThan(0);
+  }, 300000);
+
+  it("terrain gate: field.terrain-just-set ELECTRIC answers like the Quark Drive gate for every terrain passed, every arena terrain and Clueless", async () => {
+    const world = await startWorld(phaserGame);
+    const holder = globalScene.getPlayerPokemon()!;
+    const module = declRegistry.get("PostTerrainChangeAddBattlerTagAttr")!;
+    const original = allAbilities[282].attrs[1] as AbAttr;
+    const params = readDeclParams(module, original);
+    expect(params.terrains).toBe("ELECTRIC");
+    const rebuilt = buildAttr(module, params, {
+      gate: { block: "field.terrain-just-set", params: { terrains: String(params.terrains) } },
+    });
+    expect(rebuilt).not.toBe(original);
+    let fired = 0;
+    for (const arenaTerrain of ALL_TERRAINS) {
+      for (const passed of ALL_TERRAINS) {
+        for (const clueless of [false, true]) {
+          for (const hasTag of [false, true]) {
+            setTerrainOf(world.game, arenaTerrain);
+            holder.removeTag(BattlerTagType.QUARK_DRIVE);
+            if (hasTag) {
+              holder.addTag(BattlerTagType.QUARK_DRIVE, 0);
+            }
+            const hidden = vi.spyOn(world.game.scene.arena, "isFieldEffectSuppressed").mockReturnValue(clueless);
+            const params = { pokemon: holder, terrain: passed, simulated: false };
+            const can = original.canApply(params as never);
+            expect(
+              rebuilt.canApply(params as never),
+              `arena ${String(arenaTerrain)}, passed ${String(passed)}, Clueless ${clueless}, has the effect ${hasTag}`,
+            ).toBe(can);
+            fired += can ? 1 : 0;
+            hidden.mockRestore();
+          }
+        }
+      }
+    }
+    holder.removeTag(BattlerTagType.QUARK_DRIVE);
+    setTerrainOf(world.game, TerrainType.NONE);
+    // Only Electric passed, without the effect, can fire; the TRUE side must occur.
+    expect(fired).toBeGreaterThan(0);
+  }, 300000);
 
   it("PostTurnRandomBerryEffectAbAttr: one draw, the pool order is the index, the rebuild equals the original, simulated does nothing", async () => {
     await startWorld(phaserGame);

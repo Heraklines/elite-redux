@@ -66,8 +66,8 @@ export default defineDecl(PostTerrainChangeAddBattlerTagAttr, {
       ctorIndex: 2,
       path: "terrainTypes",
       control: "text",
-      // The list is also the gate ("the new terrain is one of these"), which staff edit through the gate block. This list only
-      // feeds the class's own default gate, so editing it alone would not move a replaced gate.
+      // The list is also the gate ("the new terrain is one of these"), which staff edit through the gate block (the binding names
+      // the user's own list). This list only feeds the class's own default gate, so editing it alone would not move a replaced gate.
       label: "Terrains that start it (comma separated names)",
       editable: false,
       default: "ELECTRIC",
@@ -76,10 +76,9 @@ export default defineDecl(PostTerrainChangeAddBattlerTagAttr, {
     },
   ],
   conditions: [
-    // The gate: "the terrain that was just set is one of these". NOT the library atom field.terrain: that one reads
-    // `arena.terrainType`, which says NONE while Clueless switches field effects off, whereas the class compares the terrain
-    // the dispatch passes (request R-B05-29, an atom that reads the `terrain` slot).
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The gate: "the terrain that was just set is one of these" = field.terrain-just-set, the same `!!find(...)` over the terrain
+    // the dispatch passes (not field.terrain, which reads `arena.terrainType` and says NONE while Clueless switches field effects off).
+    { slot: "gate", ctx: "params", lib: "field.terrain-just-set", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -93,5 +92,5 @@ export default defineDecl(PostTerrainChangeAddBattlerTagAttr, {
   probes: [{ name: "the terrain changes to Electric Terrain and to another terrain", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier B. User: Quark Drive (282 attr 1, tag QUARK_DRIVE, 0 turns, ELECTRIC). Its entry half (`PostSummonAddBattlerTagAbAttr` behind a terrain condition, attr 0) is another class. The gate is bound `legacy-closure` pending R-B05-29: the class compares the `terrain` the dispatch passes, field.terrain reads `arena.terrainType`, and the two differ while Clueless (isFieldEffectSuppressed) is on the field (the tag would still be added by the class, never by a field.terrain gate). Until the atom exists the attr is not rebuilt by L1 or L2 (the terrain-change WHEN is also not reached by the L2 templates); chunk4-sites.test.ts proves the Tier B split and the gate override path by hand. The effect is a package ONLY for lack of a library apply-tag effect with a turn count (R-B05-21). The `terrains` list is not editable on purpose: staff change the terrains through the gate block. The tag is removed again by the engine, not by this class: arena.ts (`findAndRemoveTags(tag => 'terrainTypes' in tag && ...)`) strips a tag whose own terrain list does not contain the new terrain. Observation, not fixed: the gate is `!!find(...)`, so a list that held TerrainType.NONE (0) could never match (find returns 0, which is falsy); no user lists NONE, so this cannot happen today.",
+    "Tier B. User: Quark Drive (282 attr 1, tag QUARK_DRIVE, 0 turns, ELECTRIC). Its entry half (`PostSummonAddBattlerTagAbAttr` behind a terrain condition, attr 0) is another class. The gate's library form is field.terrain-just-set ELECTRIC, which reads the `terrain` the dispatch passes exactly like the class (`!!find`), so a Clueless field (isFieldEffectSuppressed, which hides arena.terrainType) changes neither; chunk4-sites.test.ts proves a rebuild with that gate equal to the original over every terrain passed, every arena terrain, with and without the tag and with Clueless. The binding stays legacy-closure until harness/world.ts has an engine-parameter builder for event.terrain-changed (L1 proves a Tier B gate through canApply; no L2 template reaches the WHEN). The effect is a package ONLY for lack of a library apply-tag effect with a turn count (R-B05-21). The `terrains` list is not editable on purpose: staff change the terrains through the gate block. The tag is removed again by the engine, not by this class: arena.ts (`findAndRemoveTags(tag => 'terrainTypes' in tag && ...)`) strips a tag whose own terrain list does not contain the new terrain. Observation, not fixed: the gate is `!!find(...)`, so a list that held TerrainType.NONE (0) could never match (find returns 0, which is falsy); no user lists NONE, so this cannot happen today.",
 });

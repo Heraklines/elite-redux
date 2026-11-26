@@ -96,11 +96,6 @@ bindLegacyClosure(
 ); // Honey Gather
 
 // PostDefendIllusionBreakAbAttr (Tier B), slot gate: the original first clause of canApply, `hitResult` is EFFECTIVE, SUPER_EFFECTIVE,
-// NOT_VERY_EFFECTIVE or ONE_HIT_KO. A legacy closure until atom hit.damaged exists (R-B07-10); the WHEN event.after-hit already provides
-// the hitResult slot. The second clause (a disguise is on) is feasibility and stays in the class (residual).
-bindLegacyClosure(
-  149,
-  2,
-  "Illusion: gate `hitResult` is a damaging result (EFFECTIVE, SUPER_EFFECTIVE, NOT_VERY_EFFECTIVE or ONE_HIT_KO). Library form once the atom hit.damaged exists (R-B07-10).",
-  "gate",
-); // Illusion
+// NOT_VERY_EFFECTIVE or ONE_HIT_KO = the atom hit.landed-damage (`frame.hitResult`, = params.hitResult, in DAMAGING_HIT_RESULTS, the
+// same four members). The second clause (a disguise is on) is feasibility and stays in the class (residual).
+bindCondition(149, 2, { id: "hit.landed-damage" }, "gate"); // Illusion

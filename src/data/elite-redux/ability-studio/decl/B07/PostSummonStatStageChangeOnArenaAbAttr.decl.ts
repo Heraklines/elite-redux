@@ -119,11 +119,36 @@ export default defineDecl(PostSummonStatStageChangeOnArenaAbAttr, {
     "A stat that is already at its limit does not move further",
     "The number of stages (one) and the target (me) are fixed",
   ],
-  effect: { id: "effect.stat-stage", params: ["stat"] },
+  // The class raises one stat of mine by one stage; `stat-stage-on-highest` over one stat is that stat, and over Attack and
+  // Sp. Atk with a strict scan on the in-battle stats (the first listed wins a tie) is the higher-attack resolver.
+  effect: {
+    id: "effect.stat-stage-on-highest",
+    params: ["stat"],
+    settings: [
+      {
+        setting: "stats",
+        param: "stat",
+        values: {
+          [HIGHER_ATTACK]: "ATK,SPATK",
+          ATK: "ATK",
+          DEF: "DEF",
+          SPATK: "SPATK",
+          SPDEF: "SPDEF",
+          SPD: "SPD",
+          ACC: "ACC",
+          EVA: "EVA",
+        },
+      },
+      { setting: "stages", value: 1 },
+      { setting: "target", value: "holder" },
+      { setting: "tie", value: "first" },
+      { setting: "source", value: "in-battle" },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entering with and without the field effect on my side", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier B. User (live dump, 1 attr): Wind Rider (274, attr 1): tag TAILWIND, resolver erHigherAttackStat (the same function B01 declares for MoveImmunityStatStageChangeAbAttr). Its attr 0 is that class. The effect is `effect.stat-stage` with the stat setting only: the library effect also offers a target and a number of stages, which this class fixes to me and 1. The stat codec accepts one fixed stat too (a closure the codec builds); the game itself only passes the higher-attack function or nothing. Behaviour check: the gate uses `getTagOnSide(...)` truthiness while the library atom tests `!== undefined`; a tag object is always truthy, so they agree. The class ignores the arena tag's turn count (an expiring tag at its last turn still counts). Library notes in requests/B07.md R-B07-13.",
+    "Tier B. User (live dump, 1 attr): Wind Rider (274, attr 1): tag TAILWIND, resolver erHigherAttackStat (the same function B01 declares for MoveImmunityStatStageChangeAbAttr). Its attr 0 is that class. The effect is `effect.stat-stage-on-highest` through the settings map: `stats` from the stat choice (Higher attack = Attack and Sp. Atk, a fixed stat = that stat alone), and the constants this class fixes: 1 stage, on me, the first listed stat wins a tie, in-battle stats. The stat codec accepts one fixed stat too (a closure the codec builds); the game itself only passes the higher-attack function or nothing. Behaviour check: the gate uses `getTagOnSide(...)` truthiness while the library atom tests `!== undefined`; a tag object is always truthy, so they agree. The class ignores the arena tag's turn count (an expiring tag at its last turn still counts). Library notes in requests/B07.md R-B07-13.",
 });
