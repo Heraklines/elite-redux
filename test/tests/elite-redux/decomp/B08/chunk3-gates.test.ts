@@ -8,7 +8,8 @@
 // What the shared L1 grid and L2 twin cannot show:
 //   1. every user's rebuild equals the original, draw for draw, over the guard states the grid never reaches (own move,
 //      semi-invulnerable holder, fainted attacker, an indirect counter) and over EVERY registered move (copy);
-//   2. the one-time memory of Coward behaves the same through entry, second entry and the next battle;
+//   2. the one-time memory of Coward (the class's own field; the gate is a legacy closure, B08-26) behaves through entry,
+//      second entry and the next battle;
 //   3. Lunar Affinity is NOT rebuilt (legacy closure, custom moves) and its preset still reads back from the live list.
 import { allMoves } from "#data/data-lists";
 import { readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
@@ -176,13 +177,17 @@ describe("B08 chunk 3: gate classes", () => {
     spy.mockRestore();
   });
 
-  it("CowardOnceProtectAbAttr: the original and the rebuild protect once per battle and re-arm in the next battle", async () => {
+  it("CowardOnceProtectAbAttr: the class protects once per battle and re-arms in the next battle; the gate is not rebuilt (legacy)", async () => {
     const world = await startWorld(phaserGame);
     const { holder } = world;
     const module = declRegistry.get("CowardOnceProtectAbAttr")!;
     const site = allAttrSites().find(s => s.className === "CowardOnceProtectAbAttr")!;
     expect(site.abilityName).toBe("Coward");
-    const rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex);
+    // The memory is the class's own field battleData.cowardProtectUsed; time.once-per would be a twin memory, so the gate stays a
+    // legacy closure (LIBRARY-DECISIONS section 5, B08-26) and the library cannot rebuild it.
+    expect(() => recomposeAttr(module, site.attr, site.abilityId, site.attrIndex)).toThrow(
+      /no library binding for gate/,
+    );
     const run = (attr: typeof site.attr) => {
       holder.battleData = new PokemonBattleData();
       holder.removeTag(BattlerTagType.PROTECTED);
@@ -206,8 +211,6 @@ describe("B08 chunk 3: gate classes", () => {
       return { steps, protectedAfterFirst, protectedAfterSecond, flag: holder.battleData.cowardProtectUsed };
     };
     const original = run(site.attr);
-    const library = run(rebuilt);
-    expect(library).toEqual(original);
     expect(original.steps).toEqual([true, true, false, true, false]);
     expect(original.protectedAfterFirst).toBe(true);
     expect(original.protectedAfterSecond).toBe(true);

@@ -674,10 +674,15 @@ bindCondition(6026, 0, counterGate(100, contact), "gate"); // Snowball Fight: co
 bindCondition(6113, 0, counterGate(100, { not: contact }), "gate"); // Failed Check: moves that do NOT make contact, Make It Rain at 30 power
 
 // ---------------------------------------------------------------------------------------------
-// CowardOnceProtectAbAttr (Tier B). Slot "gate": the one-time memory of this battle. See the declaration's notes for the
-// one case where the class's own field and the library memory differ.
+// CowardOnceProtectAbAttr (Tier B). Slot "gate": the one-time memory of this battle, the class's own field
+// battleData.cowardProtectUsed. Legacy: time.once-per keeps a separate twin memory (LIBRARY-DECISIONS section 5, B08-26).
 // =============================================================================================
-bindCondition(5165, 0, { id: "time.once-per", scope: "battle", key: "coward-protect" }, "gate"); // Coward
+bindLegacyClosure(
+  5165,
+  0,
+  "The class reads its own field battleData.cowardProtectUsed, which a Pokemon rebuilt from data carries over; the atom time.once-per keeps a separate memory (a WeakMap keyed by the battle data) that such a rebuild loses, so it is a twin memory, not the class field. Needs an atom that reads and writes a named battle-data field (request R-B08-26).",
+  "gate",
+); // Coward
 
 // ---------------------------------------------------------------------------------------------
 // CritStageBonusAbAttr (Tier B). Slot "gate". The engine asks this question WITHOUT a move (field/pokemon.ts getCritStage), so
@@ -715,7 +720,7 @@ bindCondition(5701, 0, { id: "move.effectiveness", cmp: "lt", n: 1 }, "gate"); /
 
 // ---------------------------------------------------------------------------------------------
 // DamageReductionAbAttr (Tier B, 66 attrs). Slot "gate" = the parent's closure = matchesFilter(filter, target, attacker, move). One tree per kind of
-// filter; the holder of the frame is the TARGET and the move user is the attacker. The three kinds that have no library atom are legacy.
+// filter; the holder of the frame is the TARGET and the move user is the attacker. Every kind has a library tree.
 // ---------------------------------------------------------------------------------------------
 const damaging = { id: "move.damaging" };
 
@@ -813,26 +818,37 @@ bindCondition(5556, 1, ofType("POISON"), "gate"); // Hyper Cleanse
 bindCondition(5605, 0, ofType("WATER"), "gate"); // Strong Foundation (Water)
 bindCondition(5605, 1, ofType("GROUND"), "gate"); // Strong Foundation (Ground)
 
-// kind "super-effective", "resisted", "crit": no library atom. The chart multiplier of the class is
-// target.getAttackTypeEffectiveness(attacker.getMoveType(move), { source: attacker, move }); the atom move.effectiveness reads
-// getMoveEffectiveness (a cached value, the requested-type rewrite, the status-move rule), which is a different number. The crit kind reads the
-// DEFENDER's own turnData.attacksReceived[0], while hit.critical reads the other Pokemon's record.
-const CHART_REASON =
-  "The class asks target.getAttackTypeEffectiveness(attacker.getMoveType(move), { source, move }); the library atom move.effectiveness reads getMoveEffectiveness, a different number (cache, requested-type rewrite, status moves). Needs the atom `move.type-chart-effectiveness` (request R-B08-37).";
-bindLegacyClosure(5055, 0, CHART_REASON, "gate"); // Permafrost: super effective
-bindLegacyClosure(5056, 0, CHART_REASON, "gate"); // Primal Armor: super effective
-bindLegacyClosure(5291, 0, CHART_REASON, "gate"); // Thick Skin: super effective
-bindLegacyClosure(5415, 0, CHART_REASON, "gate"); // Flame Shield: super effective
-bindLegacyClosure(5645, 2, CHART_REASON, "gate"); // Dead Bark: super effective (second reduction)
-bindLegacyClosure(5664, 2, CHART_REASON, "gate"); // Fire Ruler: super effective
-bindLegacyClosure(6004, 0, CHART_REASON, "gate"); // Cryogenesis: super effective
-bindLegacyClosure(5705, 1, CHART_REASON, "gate"); // Feathercoat: resisted (0 < chart multiplier < 1, a damaging move)
-bindLegacyClosure(
-  5375,
-  0,
-  "The class reads the DEFENDER's own record, target.turnData.attacksReceived[0].critical, plus a damaging move; the library atom hit.critical reads the OTHER Pokemon's record. Needs a `who` setting on hit.critical or the atom `hit.critical-taken` (request R-B08-38).",
+// kind "super-effective": target.getAttackTypeEffectiveness(attacker.getMoveType(move), { source: attacker, move }) > 1, NO status
+// check. The atom move.type-chart-effectiveness makes the same call with the same arguments (on calc.damage-taken the move user is
+// the attacker, so its defender is the holder = the class's target); it is not move.effectiveness (getMoveEffectiveness: a cached
+// value, the requested-type rewrite, the status-move rule).
+const superEffective = { id: "move.type-chart-effectiveness", cmp: "gt", n: 1 };
+bindCondition(5055, 0, superEffective, "gate"); // Permafrost
+bindCondition(5056, 0, superEffective, "gate"); // Primal Armor
+bindCondition(5291, 0, superEffective, "gate"); // Thick Skin
+bindCondition(5415, 0, superEffective, "gate"); // Flame Shield
+bindCondition(5645, 2, superEffective, "gate"); // Dead Bark (second reduction)
+bindCondition(5664, 2, superEffective, "gate"); // Fire Ruler
+bindCondition(6004, 0, superEffective, "gate"); // Cryogenesis
+
+// kind "resisted": category !== STATUS, then 0 < the same chart multiplier < 1. The chart is asked twice instead of once; it has no
+// random draw and no side effect.
+bindCondition(
+  5705,
+  1,
+  {
+    all: [
+      damaging,
+      { id: "move.type-chart-effectiveness", cmp: "gt", n: 0 },
+      { id: "move.type-chart-effectiveness", cmp: "lt", n: 1 },
+    ],
+  },
   "gate",
-); // Bad Omen: critical hits
+); // Feathercoat
+
+// kind "crit": category !== STATUS && !!target.turnData.attacksReceived?.[0]?.critical, the DEFENDER's (holder's) own record, in that
+// order: hit.critical with who "holder".
+bindCondition(5375, 0, { all: [damaging, { id: "hit.critical", who: "holder" }] }, "gate"); // Bad Omen
 
 // ---------------------------------------------------------------------------------------------
 // DefenseStatSwapOnFlagAbAttr (Tier B, 5 attrs). Slot "gate": the move has the property, move.hasFlag(flag) (the move's OWN flag).
@@ -849,12 +865,14 @@ bindCondition(6089, 1, { id: "move.inherent-flag", flag: "KICKING_MOVE" }, "gate
 bindCondition(300, 1, { all: [{ id: "move.damaging" }, { id: "move.flag", flag: "MAKES_CONTACT" }] }, "gate"); // Supersweet Syrup
 
 // ---------------------------------------------------------------------------------------------
-// DodgeFirstSuperEffectiveAbAttr (Tier B, 2 attrs). Slot "gate": the once-per-battle charge is unspent. The class keeps its charge in
-// battleData.anticipationDodgeUsed; the library memory (key "anticipation-dodge") is a separate store reset at the same moment and written when
-// the rule applies. The matchup test stays in the class (residual, request R-B08-37).
+// DodgeFirstSuperEffectiveAbAttr (Tier B, 2 attrs). Slot "gate": the once-per-battle charge is unspent, the class's own field
+// battleData.anticipationDodgeUsed. Legacy: time.once-per keeps a separate twin memory (LIBRARY-DECISIONS section 5, B08-26). The
+// matchup test stays in the class (residual, request R-B08-37).
 // ---------------------------------------------------------------------------------------------
-bindCondition(107, 1, { id: "time.once-per", scope: "battle", key: "anticipation-dodge" }, "gate"); // Anticipation
-bindCondition(140, 2, { id: "time.once-per", scope: "battle", key: "anticipation-dodge" }, "gate"); // Telepathy
+const ANTICIPATION_CHARGE_REASON =
+  "The class reads its own field battleData.anticipationDodgeUsed, which a Pokemon rebuilt from data carries over; the atom time.once-per keeps a separate memory (a WeakMap keyed by the battle data) that such a rebuild loses, so it is a twin memory, not the class field. Needs an atom that reads and writes a named battle-data field (request R-B08-26).";
+bindLegacyClosure(107, 1, ANTICIPATION_CHARGE_REASON, "gate"); // Anticipation
+bindLegacyClosure(140, 2, ANTICIPATION_CHARGE_REASON, "gate"); // Telepathy
 
 // ---------------------------------------------------------------------------------------------
 // EffectChanceModifierAbAttr (Tier B, 2 attrs). Slot "gate": the move has the configured property (here punching moves), the move's OWN flag.

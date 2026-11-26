@@ -76,7 +76,12 @@ export default defineDecl(SameTypeStabOtherwiseBoostAbAttr, {
   conditions: [{ slot: "gate", ctx: "params", removable: true, editable: true }],
   guards: [],
   feasibility: [],
-  effect: { id: "effect.multiply-power", params: ["fallbackMultiplier"] },
+  // apply is `power.value *= fallbackMultiplier`, the block's line with its `multiplier` (twin in decomp/B18/completion-twins.test.ts).
+  effect: {
+    id: "effect.multiply-power",
+    params: ["fallbackMultiplier"],
+    settings: [{ setting: "multiplier", param: "fallbackMultiplier" }],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   l2StaticReason:
