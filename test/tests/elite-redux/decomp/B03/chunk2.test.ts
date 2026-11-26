@@ -71,7 +71,7 @@ describe("B03 chunk 2: every user of the eight classes rebuilds like the origina
     phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
   });
 
-  it("the sites that cannot be rebuilt are exactly the ones the declarations say (3 of 67)", () => {
+  it("the sites that cannot be rebuilt are exactly the ones the declarations say (1 of 67)", () => {
     const names = [
       "IgnoreOpponentStatStagesAbAttr",
       "IntimidateImmunityAbAttr",
@@ -85,14 +85,14 @@ describe("B03 chunk 2: every user of the eight classes rebuilds like the origina
     const total = names.reduce((sum, name) => sum + sitesOf(name).length, 0);
     expect(total).toBe(67);
     const blocked = names.flatMap(name => split(name).blocked.map(({ site }) => `${site.abilityId}#${site.attrIndex}`));
-    // Grip Pincer, Venoblaze Pincers (the 'foe is trapped' closure) and Zero to Hero (its message writes a memory).
-    expect(blocked.sort()).toEqual(["278#4", "5110#1", "5354#3"].sort());
+    // Zero to Hero (its message writes a memory). Grip Pincer and Venoblaze Pincers rebuild from tag.trapped.
+    expect(blocked).toEqual(["278#4"]);
   });
 
   it("IgnoreOpponentStatStagesAbAttr: every user answers canApply and apply like the original for every stat, with and without a foe", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const { rebuildable } = split("IgnoreOpponentStatStagesAbAttr");
-    expect(rebuildable.length).toBe(8);
+    expect(rebuildable.length).toBe(10);
     for (const site of rebuildable) {
       const original = site.attr as IgnoreOpponentStatStagesAbAttr;
       const copy = rebuild(site) as IgnoreOpponentStatStagesAbAttr;
@@ -110,9 +110,10 @@ describe("B03 chunk 2: every user of the eight classes rebuilds like the origina
         }
       }
     }
-    // The six-stat users skip Speed and Mind's Eye only knows Evasion: the stat list really differs between users.
+    // The six-stat users skip Speed, Mind's Eye only knows Evasion and the two pincers only Defense and Sp. Def: the stat
+    // list really differs between users.
     const lists = new Set(rebuildable.map(site => JSON.stringify((site.attr as unknown as { stats: number[] }).stats)));
-    expect(lists.size).toBe(2);
+    expect(lists.size).toBe(3);
   });
 
   it("IgnoreOpponentStatStagesAbAttr: a trapped-foe closure bound through the optional slot behaves like the original constructor call", async () => {

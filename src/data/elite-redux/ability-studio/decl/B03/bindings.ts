@@ -105,35 +105,50 @@ bindEach(
   "gate",
 );
 
-// No library form yet. Each reason names the missing piece; requests/B03.md has the full request.
-const FLINCH_REASON =
-  "the chance is `!move.hasAttr('FlinchAttr') && !move.hitsSubstitute(user, target) ? 10 : 0`; needs atoms move.has-flinch-effect and move.hits-substitute (request in requests/B03.md)";
-bindLegacyClosure(1, 0, `Stench: ${FLINCH_REASON}`, "gate");
-bindLegacyClosure(6085, 0, `Pungency: ${FLINCH_REASON}`, "gate");
-
-const ALWAYS_DRAW_REASON =
-  "the chance is 100 when the condition holds, and the original STILL draws randBattleSeedInt(100) at 100 while rng.chance never draws at 100 (random-draw drift); needs rng.chance with an always-roll option (request in requests/B03.md)";
-bindLegacyClosure(
-  5318,
-  2,
-  `Balloon Bomb: ${ALWAYS_DRAW_REASON}; the condition is move is Explosion, Self-Destruct or Misty Explosion`,
-  "gate",
-);
-bindLegacyClosure(5680, 0, `Hollow Ice Zone: ${ALWAYS_DRAW_REASON}; the condition is the move's type is Ice`, "gate");
-bindLegacyClosure(
-  5663,
-  1,
-  `Wrestle Showman: ${ALWAYS_DRAW_REASON}; the condition is that the move is the one with move number 560`,
+// Stench and Pungency: `!move.hasAttr('FlinchAttr') && !move.hitsSubstitute(user, target) ? 10 : 0`. One draw either way,
+// and `d < (cond ? 10 : 0)` is `d < 10 && cond`, so the move test sits after the roll. move.has-flinch-effect is the same
+// `move.hasAttr("FlinchAttr")`; move.hits-substitute calls `move.hitsSubstitute(moveUser, defender)` with the holder as
+// the move user and the foe as the defender (the closure's user and target).
+bindEach(
+  { all: [damaging, roll(10), { not: { id: "move.has-flinch-effect" } }, { not: { id: "move.hits-substitute" } }] },
+  [
+    [1, 0, "Stench"],
+    [6085, 0, "Pungency"],
+  ],
   "gate",
 );
 
-const RAW_FLAG_REASON =
-  "the closure reads the raw `move.hasFlag(flag)`, while the move.flag atom calls doesFlagEffectApply, which also honours abilities that inject flags (Rapier, kicking injectors), so they differ for such holders; needs an atom for the move's own flag (request in requests/B03.md)";
-bindLegacyClosure(5395, 0, `Frostmaw (biting move, 50): ${RAW_FLAG_REASON}`, "gate");
-bindLegacyClosure(5438, 0, `Deep Cuts (slicing move, 50): ${RAW_FLAG_REASON}`, "gate");
-bindLegacyClosure(5942, 0, `Puncture (slicing move, 50): ${RAW_FLAG_REASON}`, "gate");
-bindLegacyClosure(5651, 0, `Sharp Talons (kicking move, 50): ${RAW_FLAG_REASON}`, "gate");
-bindLegacyClosure(5718, 1, `Icicle Fist (punching move, 30): ${RAW_FLAG_REASON}`, "gate");
+// `cond ? 100 : 0`: the original STILL draws randBattleSeedInt(100) at 100, so the roll keeps its draw (alwaysRoll).
+const alwaysRoll = { id: "rng.chance", pct: 100, alwaysRoll: true };
+const isMove = (moveId: string): unknown => ({ id: "move.is-move", moveId });
+bindEach(
+  { all: [damaging, alwaysRoll, { any: [isMove("EXPLOSION"), isMove("SELF_DESTRUCT"), isMove("MISTY_EXPLOSION")] }] },
+  [[5318, 2, "Balloon Bomb"]],
+  "gate",
+);
+// `user.getMoveType(move) === ICE ? 100 : 0`: move.type with effective is `moveUser.getMoveType(move)`, the holder.
+bindEach(
+  { all: [damaging, alwaysRoll, { id: "move.type", type: "ICE", effective: true }] },
+  [[5680, 0, "Hollow Ice Zone"]],
+  "gate",
+);
+// `move?.id === FLYING_PRESS ? 100 : 0`
+bindEach({ all: [damaging, alwaysRoll, isMove("FLYING_PRESS")] }, [[5663, 1, "Wrestle Showman"]], "gate");
+
+// `move.hasFlag(FLAG) ? N : 0`: the plain flag, move.inherent-flag (the same `hasFlag`; move.flag would ask
+// doesFlagEffectApply, which also honours flag injectors).
+const inherentFlag = (flag: string): unknown => ({ id: "move.inherent-flag", flag });
+bindEach({ all: [damaging, roll(50), inherentFlag("BITING_MOVE")] }, [[5395, 0, "Frostmaw"]], "gate");
+bindEach(
+  { all: [damaging, roll(50), inherentFlag("SLICING_MOVE")] },
+  [
+    [5438, 0, "Deep Cuts"],
+    [5942, 0, "Puncture"],
+  ],
+  "gate",
+);
+bindEach({ all: [damaging, roll(50), inherentFlag("KICKING_MOVE")] }, [[5651, 0, "Sharp Talons"]], "gate");
+bindEach({ all: [damaging, roll(30), inherentFlag("PUNCHING_MOVE")] }, [[5718, 1, "Icicle Fist"]], "gate");
 
 // =============================================================================================
 // PostAttackAbilityGiveAbAttr (Tier B). Slot "gate": a damaging move that makes contact.
@@ -149,10 +164,14 @@ bindEach({ id: "move.flag", flag: "MAKES_CONTACT" }, [[124, 0, "Pickpocket"]], "
 // =============================================================================================
 // SynchronizeStatusAbAttr (Tier B). Slot "gate": the status carried by the dispatch is Burn, Paralysis, Poison or Toxic.
 // =============================================================================================
+// `syncStatuses.has(effect)` is exactly status.just-set { BURN, PARALYSIS, POISON, TOXIC } (frame.status = the dispatch's
+// `effect`; completion-rebinds.test.ts compares the two for every status), but the L1 attr differential has no
+// engine-parameter builder for event.got-status, and a rebuildable Tier B gate without one fails L1. Legacy until the
+// harness has the builder.
 bindLegacyClosure(
   28,
   1,
-  "Synchronize: the gate reads the status that the dispatch carries (`effect`), no atom reads that slot; needs status.just-set (request in requests/B03.md)",
+  "Synchronize: the gate is `syncStatuses.has(effect)`, which is status.just-set { BURN, PARALYSIS, POISON, TOXIC }; it stays legacy until the L1 harness has an engine-parameter builder for event.got-status (a rebuilt Tier B gate needs one to be proven)",
   "gate",
 );
 
@@ -192,18 +211,14 @@ bindEach(
 // IgnoreOpponentStatStagesAbAttr (Tier A, chunk 2). Optional slot ctor:1, `opponentCondition(opponent)`. Only the two
 // "trapped foe" abilities pass one; the other eight need no binding.
 // =============================================================================================
-const TRAPPED_FOE_REASON =
-  "the closure is `opponent.getTag(TrappedTag) !== undefined`, an instanceof test over every trapping effect (Trapped, Ingrain, Octolock, Bind, Wrap and more); `tag.has` reads one battle effect name, so no atom answers 'the foe is trapped' (request `mon.is-trapped` in requests/B03.md)";
-bindLegacyClosure(
-  5110,
-  1,
-  `Grip Pincer (Defense and Sp. Def ignored while the foe is trapped): ${TRAPPED_FOE_REASON}`,
-  "ctor:1",
-);
-bindLegacyClosure(
-  5354,
-  3,
-  `Venoblaze Pincers (Defense and Sp. Def ignored while the foe is trapped): ${TRAPPED_FOE_REASON}`,
+// `opponent => opponent.getTag(TrappedTag) !== undefined`. The slot is ctx "holder", so the foe the class passes is the
+// frame's holder; tag.trapped is `!!holder.getTag(TrappedTag)` (getTag returns a tag object or undefined).
+bindEach(
+  { id: "tag.trapped", who: "holder" },
+  [
+    [5110, 1, "Grip Pincer (Defense and Sp. Def ignored while the foe is trapped)"],
+    [5354, 3, "Venoblaze Pincers (Defense and Sp. Def ignored while the foe is trapped)"],
+  ],
   "ctor:1",
 );
 
@@ -266,14 +281,11 @@ bindEach(
 
 // =============================================================================================
 // DownloadAbAttr (Tier B). Slot "gate": `enemyDef <= enemySpDef`, the foes' rounded average Defense is not higher than
-// their rounded average Sp. Def (a tie is true). No atom reads the foes' averages yet; it stays the class's own gate.
+// their rounded average Sp. Def (a tie is true). foe.average-defense-not-higher recomputes the same rounded sums over the
+// adjacent foes and also answers "a foe exists and both averages are above 0", which is the class's residual: whenever the
+// gate is read (in apply, after the residual passed) the two answers are equal.
 // =============================================================================================
-bindLegacyClosure(
-  88,
-  0,
-  "Download: the gate compares the foes' rounded average Defense with their rounded average Sp. Def; needs the atom foe.average-defense-not-higher (request in requests/B03.md)",
-  "gate",
-);
+bindEach({ id: "foe.average-defense-not-higher" }, [[88, 0, "Download"]], "gate");
 
 // =============================================================================================
 // PostSummonFormChangeAbAttr (Tier A). Slot ctor:0 is a FORM FUNCTION (pokemon) => form number, not a yes/no closure. The

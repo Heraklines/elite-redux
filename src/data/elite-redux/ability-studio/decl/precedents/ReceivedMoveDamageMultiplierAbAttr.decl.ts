@@ -64,5 +64,5 @@ export default defineDecl(ReceivedMoveDamageMultiplierAbAttr, {
   ],
   status: "verified",
   notes:
-    "Precedent for a calc-modifier with a constructor closure. 61 of 64 closures map to library atoms; Sugar Rush, Madness Enhancement and Oracle stay legacy-closure (they call holderHasUpcycle / isFogWeather / oracleGuardActive, which have no atom yet). Subclasses (ReceivedTypeDamageMultiplierAbAttr, the archetype reductions) are separate classes with their own declarations.",
+    "Precedent for a calc-modifier with a constructor closure. 63 of 64 closures map to library atoms (Madness Enhancement: tag.has ER_ENRAGE or field.weather-fog; Oracle: time.marker-set switch-in prefix 'oracle:guard:'); Sugar Rush stays legacy-closure (it calls holderHasUpcycle / isErFoodPokemon, which have no atom yet). Subclasses (ReceivedTypeDamageMultiplierAbAttr, the archetype reductions) are separate classes with their own declarations.",
 });

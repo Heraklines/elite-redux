@@ -11,9 +11,9 @@
 //     gate    the status that was just set is Burn, Paralysis, Poison or Bad poison
 //   apply     the source tries to get the same status, caused by the holder (skipped when simulated)
 //
-// The gate has no library form yet: the existing `status.has` atom reads the holder's CURRENT status, while the class
-// reads the status that the dispatch carries (`effect`). They agree at dispatch time, but a lookalike is not the same
-// predicate, so the gate is a legacy closure until the atom `status.just-set` exists (requests/B03.md).
+// The gate's library form is the atom `status.just-set`, which reads the status that the dispatch carries (`effect`, the
+// frame's `status`), exactly as the class does (`status.has` would read the holder's CURRENT status, a lookalike). It
+// stays a legacy binding until the L1 harness can build the event.got-status parameters (a rebuilt gate needs them).
 import { SynchronizeStatusAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -48,5 +48,5 @@ export default defineDecl(SynchronizeStatusAbAttr, {
   probes: [{ name: "foe paralyzes and burns me", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier B, one user (Synchronize, attr 1 of ability 28). Gate bound as legacy-closure pending the atom `status.just-set` (the status carried by the dispatch). The effect is 'give the SAME status that I got to whoever caused it', not the library effect.inflict-status with a fixed status, so effect.mirror-status is requested. Bad poison is the same synchronizable group as Poison in the class. The L1 attr differential has no parameter builder for event.got-status, so the refactor is proven by test/tests/elite-redux/decomp/B03/gate-refactor.test.ts instead.",
+    "Tier B, one user (Synchronize, attr 1 of ability 28). Gate still a legacy closure: its library form `status.just-set` { BURN, PARALYSIS, POISON, TOXIC } is exact (test/tests/elite-redux/decomp/B03/completion-rebinds.test.ts compares it with the class for every status, with and without a source), but the L1 attr differential has no parameter builder for event.got-status and refuses a rebuilt Tier B gate without one. The effect is 'give the SAME status that I got to whoever caused it', not the library effect.inflict-status with a fixed status, so effect.mirror-status is requested. Bad poison is the same synchronizable group as Poison in the class. The refactor is proven by test/tests/elite-redux/decomp/B03/gate-refactor.test.ts.",
 });

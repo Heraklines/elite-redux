@@ -111,11 +111,12 @@ export default defineDecl(MoveImmunityStatStageChangeAbAttr, {
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
     {
-      name: "a wind move, a status wind move and a plain move",
-      axes: { foeMove: ["AIR_CUTTER", "TAILWIND", "TACKLE"] },
+      // Every probe move targets me (Tailwind targets its own side and never reaches this trigger).
+      name: "a wind move, a plain move and a status move aimed at me",
+      axes: { foeMove: ["AIR_CUTTER", "TACKLE", "GROWL"] },
     },
   ],
   status: "decomposed",
   notes:
-    "Users (1 attr): Wind Rider (274 attr 0, stat 'Higher attack', +1). Its closure is `pokemon !== attacker && move.hasFlag(WIND_MOVE) && move.category !== STATUS`; it stays a legacy-closure because the library flag atom asks doesFlagEffectApply (flags an ability injects count) where the original reads the plain flag (request R-B01-10 move.has-built-in-flag; the rest maps: not side.is self, move.damaging). The condition is declared not removable: without it the class would block every move. Oddity (not fixed): `canApply` returns false for a simulated call, so the damage preview of a wind move does NOT show the immunity, unlike every other MoveImmunity user; the stat change does not need that guard, only the unshifted phase does (the class has a TODO about it). The `cancelled` flag is set by `super.apply` whenever the attr applies. Library note: effect.stat-stage (target = me) describes the phase; the phase itself applies Simple/Contrary/Mist rules.",
+    "Users (1 attr): Wind Rider (274 attr 0, stat 'Higher attack', +1). Its closure is `pokemon !== attacker && move.hasFlag(WIND_MOVE) && move.category !== STATUS`, bound to not side.is self + move.inherent-flag WIND_MOVE (the plain `hasFlag`, not doesFlagEffectApply) + move.damaging. The condition is declared not removable: without it the class would block every move. Oddity (not fixed): `canApply` returns false for a simulated call, so the damage preview of a wind move does NOT show the immunity, unlike every other MoveImmunity user; the stat change does not need that guard, only the unshifted phase does (the class has a TODO about it). The `cancelled` flag is set by `super.apply` whenever the attr applies. Library note: effect.stat-stage (target = me) describes the phase; the phase itself applies Simple/Contrary/Mist rules.",
 });

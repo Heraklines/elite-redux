@@ -7,8 +7,8 @@
 // B01 chunk 2 proof that the Tier B canApply splits (gatedCanApply: guards, gate, residual) are the OLD canApply
 // formulas, clause for clause. The old formulas are copied here from the base commit (51fd0a3de, ab-attrs.ts) and
 // compared with the live attrs (Wonder Guard, Tera Shell, Teraform Zero, every Field Priority user) and with fresh
-// instances, over the grid moves, both attackers, HP states and a sweep of matchup values. This covers the three
-// splits that the L2 twin cannot reach because their gate bindings are still legacy closures.
+// instances, over the grid moves, both attackers, HP states and a sweep of matchup values. The library bindings of the
+// same gates are compared with the live attrs in completion-rebinds.test.ts.
 import {
   FieldPriorityMoveImmunityAbAttr,
   FullHpResistTypeAbAttr,

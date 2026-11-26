@@ -81,7 +81,7 @@ describe("golden precedents", () => {
     const legacy = sites.filter(
       site => getBinding(site.abilityId, site.attrIndex, "ctor:0")?.legacyClosure !== undefined,
     );
-    expect(legacy.map(site => site.abilityName).sort()).toEqual(["Madness Enhancement", "Oracle", "Sugar Rush"]);
+    expect(legacy.map(site => site.abilityName).sort()).toEqual(["Sugar Rush"]);
   });
 
   it("the Multiscale and Levitate bindings are the ones the golden recipes name", () => {

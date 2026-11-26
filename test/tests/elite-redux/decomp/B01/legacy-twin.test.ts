@@ -4,21 +4,20 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// B01 chunk 3 proof for the attrs whose closure or gate is still a legacy-closure (requests R-B01-10, 21, 23): the shared
-// L2 cannot rebuild them, so nothing there checks the declaration's settings, codecs and constructor wiring for them.
-// Here every such attr is rebuilt from its declaration with its OWN original closure (or gate) handed over as the override,
-// run through a real battle twin, and compared with the original. A mutation (the rebuild without the attr) must differ,
-// which proves the scenario really makes the attr act. A second test reads every setting back from the live attrs and
-// compares it with the value written by hand from the source, and proves the "Higher attack" codec equals erHigherAttackStat.
-import type { AbAttr } from "#abilities/ab-attrs";
+// B01 chunk 3 proof for the attrs that were legacy-closures until the completion pass (Wind Rider, the plain-flag closures,
+// the HP-line and hit-result gates): the shared L2 templates hold no wind move, so here every such attr is rebuilt from its
+// declaration and its LIBRARY binding (no override), run through a real battle twin on a move that makes it act, and
+// compared with the original. A mutation (the rebuild without the attr) must differ, which proves the scenario really
+// makes the attr act. A second test reads every setting back from the live attrs and compares it with the value written
+// by hand from the source, and proves the "Higher attack" codec equals erHigherAttackStat.
 import { allAbilities } from "#data/data-lists";
+import { getBinding } from "#data/elite-redux/ability-studio/bindings";
 import { readDeclParams } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { MoveId } from "#enums/move-id";
 import { Stat } from "#enums/stat";
 import { twinRebuild } from "#test/tests/elite-redux/decomp/B01/twin-helpers";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
-import type { AttrOverride } from "#test/tests/elite-redux/decomp/harness/rebuild";
 import type { ScenarioSpec } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { TEMPLATES } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import Phaser from "phaser";
@@ -38,8 +37,6 @@ interface LegacyCase {
   /** attr indices of the class inside the ability. */
   readonly attrIndices: readonly number[];
   readonly slot: "ctor:0" | "gate";
-  /** The field that holds the original closure (ctor slots only). */
-  readonly closureField?: string;
   readonly move: MoveId;
   readonly axes?: Record<string, readonly string[]>;
 }
@@ -51,7 +48,6 @@ const CASES: readonly LegacyCase[] = [
     className: "MoveImmunityStatStageChangeAbAttr",
     attrIndices: [0],
     slot: "ctor:0",
-    closureField: "immuneCondition",
     move: MoveId.AIR_CUTTER,
   },
   {
@@ -60,7 +56,6 @@ const CASES: readonly LegacyCase[] = [
     className: "PostDefendStatStageChangeAbAttr",
     attrIndices: [0],
     slot: "ctor:0",
-    closureField: "condition",
     move: MoveId.TACKLE,
   },
   {
@@ -69,7 +64,6 @@ const CASES: readonly LegacyCase[] = [
     className: "PostDefendStatStageChangeAbAttr",
     attrIndices: [0],
     slot: "ctor:0",
-    closureField: "condition",
     move: MoveId.TACKLE,
   },
   {
@@ -78,7 +72,6 @@ const CASES: readonly LegacyCase[] = [
     className: "PostDefendStatStageChangeAbAttr",
     attrIndices: [1],
     slot: "ctor:0",
-    closureField: "condition",
     move: MoveId.TACKLE,
   },
   {
@@ -87,7 +80,6 @@ const CASES: readonly LegacyCase[] = [
     className: "PostDefendApplyArenaTrapTagAbAttr",
     attrIndices: [0],
     slot: "ctor:0",
-    closureField: "condition",
     move: MoveId.TACKLE,
   },
   {
@@ -96,7 +88,6 @@ const CASES: readonly LegacyCase[] = [
     className: "PostDefendApplyBattlerTagAbAttr",
     attrIndices: [0],
     slot: "ctor:0",
-    closureField: "condition",
     move: MoveId.AIR_CUTTER,
   },
   {
@@ -127,7 +118,7 @@ const CASES: readonly LegacyCase[] = [
   },
 ];
 
-describe("B01 chunk 3: legacy-bound attrs rebuilt from their declaration with their own closure", () => {
+describe("B01 chunk 3: formerly legacy attrs rebuilt from their declaration and library binding", () => {
   let phaserGame: Phaser.Game;
   beforeAll(() => {
     phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
@@ -136,23 +127,18 @@ describe("B01 chunk 3: legacy-bound attrs rebuilt from their declaration with th
   for (const testCase of CASES) {
     it(`${testCase.name}: the rebuild acts exactly like the original, and without the attr the battle differs`, async () => {
       const ability = allAbilities[testCase.abilityId];
-      const overrides: Record<number, AttrOverride> = {};
       for (const index of testCase.attrIndices) {
-        const attr = ability.attrs[index] as AbAttr & Record<string, unknown>;
-        expect(attr.constructor.name, `${testCase.name} attr ${index}`).toBe(testCase.className);
-        const closure =
-          testCase.slot === "gate"
-            ? (attr as unknown as { gate: (p: never) => boolean }).gate.bind(attr)
-            : (attr[testCase.closureField as string] as (...args: never[]) => boolean);
-        expect(typeof closure).toBe("function");
-        overrides[index] = { conds: { [testCase.slot]: closure } };
+        expect(ability.attrs[index].constructor.name, `${testCase.name} attr ${index}`).toBe(testCase.className);
+        expect(
+          getBinding(testCase.abilityId, index, testCase.slot)?.spec,
+          `${testCase.name} attr ${index}`,
+        ).toBeDefined();
       }
       const attrs = testCase.attrIndices.map(attrIndex => ({ attrIndex, className: testCase.className }));
       const template = hit(testCase.move, `b01-c3-${testCase.abilityId}`);
       const axes = testCase.axes === undefined ? {} : testCase.axes;
       const same = await twinRebuild(phaserGame, testCase.abilityId, template, {
         attrs,
-        overrides,
         axes: axes as never,
       });
       for (const index of testCase.attrIndices) {
@@ -161,7 +147,6 @@ describe("B01 chunk 3: legacy-bound attrs rebuilt from their declaration with th
       expect(same.report).toBe("");
       const mutated = await twinRebuild(phaserGame, testCase.abilityId, template, {
         attrs: [],
-        overrides,
         drop: testCase.attrIndices,
         axes: axes as never,
       });

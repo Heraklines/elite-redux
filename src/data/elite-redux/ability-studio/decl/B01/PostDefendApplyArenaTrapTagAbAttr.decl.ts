@@ -65,5 +65,5 @@ export default defineDecl(PostDefendApplyArenaTrapTagAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Users (1 attr): Toxic Debris (295 attr 0, Toxic Spikes). The ER vanilla-rebalance patcher replaces the vanilla attr with this one (init-elite-redux-vanilla-rebalance.ts:1524), so the closure was read from the live attr: `(_target, _user, move) => move.hasFlag(MAKES_CONTACT)` (the plain flag, not doesFlagEffectApply, unlike most contact abilities). It stays a legacy-closure because the library flag atom asks doesFlagEffectApply (request R-B01-10). The side the hazard lands on is not a setting: it is always the attacker's side, which the library effect arena-tag calls 'opposing side'.",
+    "Users (1 attr): Toxic Debris (295 attr 0, Toxic Spikes). The ER vanilla-rebalance patcher replaces the vanilla attr with this one (init-elite-redux-vanilla-rebalance.ts:1524), so the closure was read from the live attr: `(_target, _user, move) => move.hasFlag(MAKES_CONTACT)` (the plain flag, not doesFlagEffectApply, unlike most contact abilities). It is bound to move.inherent-flag MAKES_CONTACT, the same `hasFlag` call. The side the hazard lands on is not a setting: it is always the attacker's side, which the library effect arena-tag calls 'opposing side'.",
 });

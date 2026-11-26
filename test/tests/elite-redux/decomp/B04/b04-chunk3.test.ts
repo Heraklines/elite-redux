@@ -29,6 +29,7 @@ import {
 } from "#abilities/ab-attrs";
 import { BattlerTag } from "#data/battler-tags";
 import { allMoves } from "#data/data-lists";
+import { getBinding } from "#data/elite-redux/ability-studio/bindings";
 import { buildAttr, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { AbilityId } from "#enums/ability-id";
@@ -76,19 +77,23 @@ function sitesOf(className: string): { abilityId: number; abilityName: string; a
     .map(({ abilityId, abilityName, attrIndex }) => ({ abilityId, abilityName, attrIndex }));
 }
 
-/** The original attr of a live ability and its rebuild from the declaration (a legacy closure is passed in as it is). */
+/**
+ * The original attr of a live ability and its rebuild from the declaration. A closure whose binding is still a legacy
+ * closure (the status one) is passed in as it is; the others are compiled from their library binding.
+ */
 function pair(abilityId: number, attrIndex: number, className: string): { original: AbAttr; rebuilt: AbAttr } {
   const original = liveAbility(abilityId).attrs[attrIndex];
   expect(original.constructor.name).toBe(className);
   const module = declRegistry.get(className);
   expect(module, `${className} has a declaration`).toBeDefined();
   const closure = (original as unknown as { condition?: unknown }).condition;
+  const legacy = getBinding(abilityId, attrIndex, "ctor:0")?.legacyClosure !== undefined;
   const rebuilt = recomposeAttr(
     module!,
     original,
     abilityId,
     attrIndex,
-    closure === undefined ? {} : { conds: { "ctor:0": closure as never } },
+    closure === undefined || !legacy ? {} : { conds: { "ctor:0": closure as never } },
   );
   expect(rebuilt).not.toBe(original);
   expect(rebuilt.constructor.name).toBe(className);
@@ -486,12 +491,12 @@ describe("B04 chunk 3: classes the shared L1 grid and L2 templates cannot fully 
       readonly tags: boolean[][];
     }
 
-    /** Overrides for the Grass-closure abilities: the original closure is handed to every rebuilt attr. */
+    /** Overrides for the Grass-closure abilities: the original closure of each attr whose binding is still legacy. */
     function legacyOverrides(abilityId: number): Record<number, { conds: Record<string, never> }> {
       const result: Record<number, { conds: Record<string, never> }> = {};
       liveAbility(abilityId).attrs.forEach((attr, index) => {
         const closure = (attr as unknown as { condition?: unknown }).condition;
-        if (closure !== undefined) {
+        if (closure !== undefined && getBinding(abilityId, index, "ctor:0")?.legacyClosure !== undefined) {
           result[index] = { conds: { "ctor:0": closure as never } };
         }
       });

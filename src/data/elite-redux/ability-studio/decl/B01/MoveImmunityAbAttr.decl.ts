@@ -22,10 +22,10 @@
 //   (d) `pokemon.getAlly() === attacker && move.is("AttackMove")` Telepathy
 //   (e) `pokemon !== attacker && move.category === STATUS && ![BOTH_SIDES, ENEMY_SIDE, USER_SIDE].includes(moveTarget)`
 //                                                                 Good as Gold
-// (c) maps onto library atoms exactly (not side.is self, move.flag SOUND_BASED). (a), (b), (d) and (e) do not: the library
-// flag atom calls `doesFlagEffectApply` (which also honours flags injected by abilities) where the original reads the
-// plain `hasFlag`; there is no atom for "targets a whole side", for `instanceof AttackMove`, or for `getAlly()` (the FIRST
-// ally). They stay legacy-closures with the exact function written in the reason (requests R-B01-10, 11, 12).
+// Every closure maps onto library atoms exactly: (c) not side.is self + move.flag SOUND_BASED (doesFlagEffectApply, the
+// same call); (a), (b) not side.is self + move.inherent-flag (the plain `hasFlag`); (d) mon.is-first-ally (`getAlly()`,
+// the FIRST ally) + move.is-attack-move (`instanceof AttackMove`); (e) not side.is self + move.category STATUS + not
+// move.targets-whole-side (the same three-entry list).
 import { MoveImmunityAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -68,5 +68,5 @@ export default defineDecl(MoveImmunityAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Users (10 attrs): Shield Dust (19 attr 1), Overcoat (142 attr 1), Powder Burst (5243 attr 1), Guardian Coat (5539 attr 2): powder moves; Bulletproof (171) and Chestnut Shield (5657 attr 1): ball and bomb moves; Soundproof (43) and Parroting (5272 attr 1): sound moves; Telepathy (140): attack moves of my ally; Good as Gold (283): status moves except whole-side ones. Only Soundproof and Parroting are bound to library atoms, the other 8 are legacy-closures pending R-B01-10, R-B01-11 and R-B01-12. The condition is declared not removable: without it the class would make every move harmless, which is no sensible design. Subclasses MoveImmunityStatStageChangeAbAttr and WeatherBasedMoveBlockAbAttr call into this class from other batches. Oddity (not fixed): Telepathy only protects from the first ally (`getAlly()` is the first entry of `getAllies()`), so with a larger team on the field a second ally is not covered. L2 note: the shared probe holds no sound move, because Parroting copies every sound move back at the foe, the level 30 Magikarp of the shared template faints and L2 all mode soft-locks at the reward screen. Soundproof and Parroting are twinned, with a mutation, against a level 100 Snorlax in test/tests/elite-redux/decomp/B01/sound-immunity-twin.test.ts.",
+    "Users (10 attrs): Shield Dust (19 attr 1), Overcoat (142 attr 1), Powder Burst (5243 attr 1), Guardian Coat (5539 attr 2): powder moves; Bulletproof (171) and Chestnut Shield (5657 attr 1): ball and bomb moves; Soundproof (43) and Parroting (5272 attr 1): sound moves; Telepathy (140): attack moves of my ally; Good as Gold (283): status moves except whole-side ones. All 10 are bound to library atoms (move.inherent-flag for the plain flags, mon.is-first-ally and move.is-attack-move for Telepathy, move.targets-whole-side for Good as Gold), proven against the closures over every move by test/tests/elite-redux/decomp/B01/completion-rebinds.test.ts. The condition is declared not removable: without it the class would make every move harmless, which is no sensible design. Subclasses MoveImmunityStatStageChangeAbAttr and WeatherBasedMoveBlockAbAttr call into this class from other batches. Oddity (not fixed): Telepathy only protects from the first ally (`getAlly()` is the first entry of `getAllies()`), so with a larger team on the field a second ally is not covered. L2 note: the shared probe holds no sound move, because Parroting copies every sound move back at the foe, the level 30 Magikarp of the shared template faints and L2 all mode soft-locks at the reward screen. Soundproof and Parroting are twinned, with a mutation, against a level 100 Snorlax in test/tests/elite-redux/decomp/B01/sound-immunity-twin.test.ts.",
 });

@@ -15,7 +15,7 @@
 //   apply     (skipped when `simulated`) for every team member with a status, in party order: queue the "was cured" message
 //             (getStatusEffectHealText), `resetStatus(false)`, `updateInfo()`.
 // The class has no constructor argument, so there are no settings and nothing to bind except the gate. The gate is the same
-// clause as PostDefendTerrainChangeAbAttr's (library atom `hit.dealt-damage`, request R-B01-23).
+// clause as PostDefendTerrainChangeAbAttr's, bound to the library atom hit.landed-damage.
 import { PostDefendPartyStatusHealAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -41,7 +41,7 @@ export default defineDecl(PostDefendPartyStatusHealAbAttr, {
   noParamsReason:
     "Nothing to set: the class has no constructor argument. It always cures every status of the holder's own side, bench included; there is no number or choice in the code.",
   conditions: [
-    // The gate is the single clause "the hit dealt damage" (no library atom yet, R-B01-23).
+    // The gate is the single clause "the hit dealt damage" (hit.landed-damage).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -60,5 +60,5 @@ export default defineDecl(PostDefendPartyStatusHealAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Users (1 attr): Seed Sower (269 attr 1, added by the ER rebalance patcher after the Grassy Terrain attr; the ability has bypassFaint so both still act when the hit KOs the holder). Behaviour kept exactly: the gate is the old early return, the residual is the old `some(status)` line. The effect is the library cure-status, but that entry only knows one target (holder, ally, attacker); curing the whole side, bench included, with one message per Pokemon needs a new target (request R-B01-28). The gate is a legacy-closure pending R-B01-23. Oddity (not fixed): the class cures the holder too even if it fainted from the hit, which the bypassFaint flag intends.",
+    "Users (1 attr): Seed Sower (269 attr 1, added by the ER rebalance patcher after the Grassy Terrain attr; the ability has bypassFaint so both still act when the hit KOs the holder). Behaviour kept exactly: the gate is the old early return, the residual is the old `some(status)` line. The effect is the library cure-status, but that entry only knows one target (holder, ally, attacker); curing the whole side, bench included, with one message per Pokemon needs a new target (request R-B01-28), so this class is not offered for Unpack. The gate is bound to hit.landed-damage (it differs from `!(hitResult >= NO_EFFECT)` only for an undefined hit result, which the PostDefend dispatch never passes; every hit result is compared in test/tests/elite-redux/decomp/B01/completion-rebinds.test.ts). Oddity (not fixed): the class cures the holder too even if it fainted from the hit, which the bypassFaint flag intends.",
 });

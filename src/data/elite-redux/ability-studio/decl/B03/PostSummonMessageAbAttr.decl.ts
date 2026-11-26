@@ -100,7 +100,9 @@ export default defineDecl(PostSummonMessageAbAttr, {
   conditions: [],
   guards: [],
   feasibility: ["It does nothing in a preview"],
-  effect: { id: "effect.message", params: ["message"] },
+  // The block's `announcement` choices are the same ANNOUNCEMENTS keys (codecs.ts); ZERO_TO_HERO is not one, so it does
+  // not fit (B03/completion-twins "message announcement twins PostSummonMessageAbAttr for every built-in announcement").
+  effect: { id: "effect.message", params: ["message"], settings: [{ setting: "announcement", param: "message" }] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entry with the default field", axes: {} }],

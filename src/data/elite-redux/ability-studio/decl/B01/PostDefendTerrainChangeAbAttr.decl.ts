@@ -12,8 +12,8 @@
 //   apply     (skipped when `simulated`) `arena.trySetTerrain(terrainType, false, holder)`
 // The terrain is a real constructor argument (ctor 0) and the effect is the library's "Set the terrain".
 //
-// Honest limit of the gate binding: there is no library atom for "the hit dealt damage" (the frame has the `hitResult`
-// slot, no atom reads it), so Seed Sower's gate is a legacy-closure until the librarian adds one (R-B01-23).
+// The gate binding: hit.landed-damage (EFFECTIVE, SUPER_EFFECTIVE, NOT_VERY_EFFECTIVE or ONE_HIT_KO), which is every
+// HitResult below NO_EFFECT.
 import { PostDefendTerrainChangeAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { enumCodec } from "#data/elite-redux/ability-studio/param-codecs";
@@ -69,5 +69,5 @@ export default defineDecl(PostDefendTerrainChangeAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Users (1 attr): Seed Sower (269 attr 0, Grassy). Its sibling attr PostDefendPartyStatusHealAbAttr (attr 1, another batch) heals the whole party on the same trigger, and the ability has bypassFaint so it still fires when the hit knocks the holder out. The gate is a legacy-closure pending R-B01-23. The terrain list leaves out None: setting 'no terrain' is not a terrain change a player would expect from this block.",
+    "Users (1 attr): Seed Sower (269 attr 0, Grassy). Its sibling attr PostDefendPartyStatusHealAbAttr (attr 1, another batch) heals the whole party on the same trigger, and the ability has bypassFaint so it still fires when the hit knocks the holder out. The gate is bound to hit.landed-damage; the L1 grid only passes EFFECTIVE, so test/tests/elite-redux/decomp/B01/completion-rebinds.test.ts compares every hit result. The terrain list leaves out None: setting 'no terrain' is not a terrain change a player would expect from this block.",
 });

@@ -66,3 +66,10 @@ gates.json rows that become unpackable:
 Proof: `DECOMP_CLASSES=ReceivedMoveDamageMultiplierAbAttr` (l0-lint, l1, l2-twin DECOMP_L2_MODE=all). The L1 grid has no fog and no
 Oracle marker: add direct closure-vs-spec checks for ER_ENRAGE on/off x FOG/EERIE_FOG/other weather, and for summonData markers
 "oracle:guard:3" / none / "oracle:first-entry" (the last must answer false).
+
+## Wave 1 outcome
+
+- Rebound: Madness Enhancement 5518:0, Oracle 6047:3 (specs of section A). `precedents.test.ts` now expects only Sugar Rush
+  legacy; `decomp/precedents/completion-rebinds.test.ts` drives ER_ENRAGE x weather (FOG, EERIE_FOG, RAIN, NONE, none) and
+  the Oracle markers (guard, none, first-entry, a battle-scope guard marker that must not count).
+- Left legacy: Sugar Rush 5356:2. The 9 status rows stay as analysed.

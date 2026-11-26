@@ -9,7 +9,7 @@
 // Seven of the eight classes of chunk 1 have no constructor closure and no Tier B gate, so they need no binding: every
 // user is fully described by its declaration (and, for PreLeaveFieldClearWeatherAbAttr, by the `weather` setting that
 // is read back from the live instance). The one closure of the chunk is Zero to Hero's form picker.
-import { bindLegacyClosure } from "#data/elite-redux/ability-studio/bindings";
+import { bindCondition, bindLegacyClosure } from "#data/elite-redux/ability-studio/bindings";
 import { AbilityId } from "#enums/ability-id";
 
 // PreSwitchOutFormChangeAbAttr, Zero to Hero (attr 3): `pokemon => (pokemon.isFainted() ? pokemon.formIndex : 1)`.
@@ -25,23 +25,23 @@ bindLegacyClosure(
 
 // ---- Chunk 3: the Grass-type closures of Flower Veil (id 166) and Jungle's Guard (id 5194) -------------------------------
 // Three closures per ability, all built on `target.isOfType(PokemonType.GRASS, true, true)`. The third argument
-// (returnOriginalTypesIfStellar = true) means a Stellar Tera Pokemon still counts with its ORIGINAL types, which the library
-// atom `mon.has-type` (it calls `isOfType(type)`, third argument false) does not do, so it is not the same predicate. The
-// status closure also needs `!!source && target.id !== source.id`: no atom reads the Pokemon that caused the status (the
-// frame's `other` is the target). Both are requested in requests/B04.md.
+// (returnOriginalTypesIfStellar = true) means a Stellar Tera Pokemon still counts with its ORIGINAL types: that is
+// `mon.has-type` with `originalIfStellar` (it then calls `isOfType(type, true, true)`). The two one-argument closures are
+// slot ctx "holder", so the protected Pokemon the class passes is the frame's holder (often my partner, not the ability
+// owner). The status closure also needs `!!source && target.id !== source.id`: no atom reads the Pokemon that caused the
+// status (the frame's `other` is the target), requested in requests/B04.md.
 // Jungle's Guard is an Elite Redux id (src/enums/er-ability-id.ts: JUNGLE_S_GUARD), which AbilityId does not list.
 const JUNGLES_GUARD = 5194;
-const GRASS_TYPE_REASON =
-  "The closure is `target.isOfType(GRASS, true, true)`: the library type atom calls isOfType without the third argument, so a Stellar Tera Pokemon would stop counting as Grass; an atom that keeps the original types is requested in requests/B04.md.";
 const GRASS_AND_SOURCE_REASON =
-  "The closure is `!!source && target.id !== source.id && target.isOfType(GRASS, true, true)`: it needs a type atom that keeps the original types of a Stellar Tera Pokemon and an atom for 'another Pokemon caused the status' (the frame has no slot for the source); both are requested in requests/B04.md.";
+  "The closure is `!!source && target.id !== source.id && target.isOfType(GRASS, true, true)`: the Grass half is mon.has-type with originalIfStellar, but no atom reads 'another Pokemon caused the status' (the frame has no slot for the source); requested in requests/B04.md.";
+const GRASS_KEEPS_ORIGINAL = { id: "mon.has-type", who: "holder", type: "GRASS", originalIfStellar: true };
 
 // ConditionalUserFieldStatusEffectImmunityAbAttr (attr 0): `(target, source) => ...`
 bindLegacyClosure(AbilityId.FLOWER_VEIL, 0, GRASS_AND_SOURCE_REASON, "ctor:0");
 bindLegacyClosure(JUNGLES_GUARD, 0, GRASS_AND_SOURCE_REASON, "ctor:0");
 // ConditionalUserFieldBattlerTagImmunityAbAttr (attr 1): `target => target.isOfType(GRASS, true, true)`
-bindLegacyClosure(AbilityId.FLOWER_VEIL, 1, GRASS_TYPE_REASON, "ctor:0");
-bindLegacyClosure(JUNGLES_GUARD, 1, GRASS_TYPE_REASON, "ctor:0");
+bindCondition(AbilityId.FLOWER_VEIL, 1, GRASS_KEEPS_ORIGINAL, "ctor:0");
+bindCondition(JUNGLES_GUARD, 1, GRASS_KEEPS_ORIGINAL, "ctor:0");
 // ConditionalUserFieldProtectStatAbAttr (attr 2): `target => target.isOfType(GRASS, true, true)`
-bindLegacyClosure(AbilityId.FLOWER_VEIL, 2, GRASS_TYPE_REASON, "ctor:0");
-bindLegacyClosure(JUNGLES_GUARD, 2, GRASS_TYPE_REASON, "ctor:0");
+bindCondition(AbilityId.FLOWER_VEIL, 2, GRASS_KEEPS_ORIGINAL, "ctor:0");
+bindCondition(JUNGLES_GUARD, 2, GRASS_KEEPS_ORIGINAL, "ctor:0");

@@ -13,8 +13,9 @@
 //             clearing nothing is not a design choice staff would change, so it stays in the class.
 //   apply     `if (!simulated) arena.trySetWeather(WeatherType.NONE)`  -> the EFFECT. trySetWeather lets NONE through
 //             the immutable-weather guard, so this also clears primal weather (Heavy Rain, Extremely harsh sunlight,
-//             Strong winds). The library effect "Set the weather to None" goes through a different path (the V1
-//             set-weather effect), so it is NOT claimed as the same thing: see requests/B04.md (effect.clear-weather).
+//             Strong winds). That is the library block effect.clear-weather with `keepExtreme` false (its default true
+//             keeps primal weather, which this class does not); twin "clear-weather twins EntryTailwindClearWeatherAbAttr
+//             (keep extreme) and PostSummonClearWeatherAbAttr (any)" in wave-bc.
 // No RNG, no closure, no binding.
 import { PostSummonClearWeatherAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
@@ -34,7 +35,7 @@ export default defineDecl(PostSummonClearWeatherAbAttr, {
   conditions: [],
   guards: [],
   feasibility: ["There must be an active weather to clear"],
-  effect: { id: "effect.package", params: [] },
+  effect: { id: "effect.clear-weather", params: [], settings: [{ setting: "keepExtreme", value: false }] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
@@ -42,5 +43,5 @@ export default defineDecl(PostSummonClearWeatherAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Users: Cloud Nine (attr 1, before the form-revert attr at attr 2, so the weather is cleared first), In the Clouds (attr 2). The class has no own constructor and inherits PostSummonAbAttr(showAbility = true, activateOnGain = true); both stay at their defaults. The weather-cleared message comes from trySetWeather (ER #450 comment in init-abilities). Primal weather is cleared on purpose (class doc). Effect stays a one-piece DO until effect.clear-weather exists (requests/B04.md).",
+    "Users: Cloud Nine (attr 1, before the form-revert attr at attr 2, so the weather is cleared first), In the Clouds (attr 2). The class has no own constructor and inherits PostSummonAbAttr(showAbility = true, activateOnGain = true); both stay at their defaults. The weather-cleared message comes from trySetWeather (ER #450 comment in init-abilities). Primal weather is cleared on purpose (class doc), which is why the effect is effect.clear-weather with the constant keepExtreme false.",
 });

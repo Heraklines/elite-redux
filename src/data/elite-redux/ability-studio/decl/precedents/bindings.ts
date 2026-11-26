@@ -153,21 +153,23 @@ bindEach({ not: { id: "time.acted", who: "holder" } }, [
   [5561, 0, "Haste Makes Waste"],
 ]);
 
-// No library form yet (each needs an atom the librarian has not added); reusable as a whole, counted as undecomposed.
+// Madness Enhancement: `target => target.getTag(ER_ENRAGE) != null || isFogWeather(arena.weather?.weatherType)`.
+// tag.has is `getTag(tag) !== undefined` (getTag returns a tag or undefined, so `!= null` is the same test) on the holder
+// (the defend slot's target); field.weather-fog is the same `isFogWeather(arena.weather?.weatherType)` call.
+bindEach({ any: [{ id: "tag.has", who: "holder", tag: "ER_ENRAGE" }, { id: "field.weather-fog" }] }, [
+  [5518, 0, "Madness Enhancement"],
+]);
+// Oracle: `target => oracleGuardActive(target)`, i.e. `summonData.erAbilityProvenance.some(e => e.startsWith("oracle:guard:"))`.
+// time.marker-set with scope switch-in reads that same summonData list, and `prefix` is the same startsWith test.
+bindEach({ id: "time.marker-set", who: "holder", scope: "switch-in", key: "oracle:guard:", match: "prefix" }, [
+  [6047, 3, "Oracle"],
+]);
+
+// No library form yet (it needs an atom the librarian has not added); reusable as a whole, counted as undecomposed.
 bindLegacyClosure(
   5356,
   2,
   "Sugar Rush: holderHasUpcycle(holder) || isErFoodPokemon(attacker) read ER food/upcycle state that has no atom yet (request: party.food-pokemon / mon.has-upcycle)",
-);
-bindLegacyClosure(
-  5518,
-  0,
-  "Madness Enhancement: the ER_ENRAGE tag OR any fog weather (isFogWeather covers more than one weather type); needs an any-fog field.weather atom",
-);
-bindLegacyClosure(
-  6047,
-  3,
-  "Oracle: oracleGuardActive(target) is a bespoke state machine of the Oracle ability, not a game rule staff could recombine",
 );
 
 // =============================================================================================

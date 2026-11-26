@@ -12,8 +12,8 @@
 //             form-change table; no library atom can say that, and it is not something staff would tune.
 //   apply     `if (!simulated) globalScene.triggerPokemonFormChange(pokemon, SpeciesFormChangeWeatherTrigger)`
 //             -> the EFFECT: the form is whatever the species' weather form-change table says for the current
-//             weather. Library "Change to the {key} form" needs a named form key, which does not exist here (the table
-//             decides), so a precise request sits in requests/B04.md (effect.match-weather-form).
+//             weather: the library block effect.match-weather-form (the same canApply as its feasibility, the same
+//             trigger call; twin "match-weather-form twins PostSummonFormChangeByWeatherAbAttr ..." in wave-bc).
 // No RNG, no closure, no binding.
 import { PostSummonFormChangeByWeatherAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
@@ -33,7 +33,7 @@ export default defineDecl(PostSummonFormChangeByWeatherAbAttr, {
   conditions: [],
   guards: [],
   feasibility: ["My species must have a weather-based form change that is allowed right now"],
-  effect: { id: "effect.package", params: [] },
+  effect: { id: "effect.match-weather-form", params: [] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "enter under different weather", axes: { weather: ["NONE", "SUNNY", "RAIN", "HAIL"] } }],
