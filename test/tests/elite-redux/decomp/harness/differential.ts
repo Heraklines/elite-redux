@@ -16,7 +16,6 @@
 //    original attr and the rebuilt attr must agree on `canApply`, `getCondition()` and (for calc
 //    moments) on the value `apply` leaves in every NumberHolder.
 
-import Phaser from "phaser";
 import type { AbAttr } from "#abilities/ab-attrs";
 import type { Ability } from "#abilities/ability";
 import { getBinding } from "#data/elite-redux/ability-studio/bindings";
@@ -35,8 +34,10 @@ import { Stat } from "#enums/stat";
 import type { GameManager } from "#test/framework/game-manager";
 import { abilityFingerprint, attrFingerprint } from "#test/tests/elite-redux/decomp/fingerprint";
 import { BooleanHolder, NumberHolder } from "#utils/common";
+import Phaser from "phaser";
 import { type MockInstance, vi } from "vitest";
 import { seededGenerator } from "./battle-trace";
+import { HolderMemory } from "./holder-memory";
 import type { AttrSite } from "./sites";
 import { applyGridState, type GridState, gridMoves, PARAM_BUILDERS, type ParamContext, type World } from "./world";
 
@@ -314,6 +315,11 @@ export function runAttrDifferential(
   /** How the rebuild is made; the default is the real recompose. Self-tests inject an altered one. */
   rebuildOf: (site: AttrSite, module: DeclModule) => AbAttr = (site, module) =>
     recomposeAttr(module, site.attr, site.abilityId, site.attrIndex),
+  /**
+   * Each side starts from the memory the grid state left (harness/holder-memory.ts), so what the original writes about the
+   * holder is never read by the rebuild. Only the self-test that shows the shared-memory failure turns it off.
+   */
+  isolateMemory = true,
 ): AttrCaseResult {
   const rng = new RngProbe(world.game);
   const mismatches: AttrMismatch[] = [];
@@ -353,9 +359,12 @@ export function runAttrDifferential(
     }
   }
   let evaluations = 0;
+  const memory = isolateMemory ? new HolderMemory([world.holder, world.foe]) : undefined;
+  memory?.open();
   try {
     for (const state of states) {
       applyGridState(world, state);
+      memory?.mark();
       for (const move of gridMoves()) {
         for (const damage of [1, Math.max(1, Math.floor(world.holder.getMaxHp() / 10))]) {
           for (const pair of pairs) {
@@ -381,63 +390,61 @@ export function runAttrDifferential(
                 });
               }
             };
-            const origParams = pair.build(ctx);
-            const newParams = pair.build(ctx);
-            rng.reset();
-            const origCan = pair.site.attr.canApply(origParams as never);
-            const origDraws = rng.count;
-            rng.reset();
-            const newCan = pair.rebuilt.canApply(newParams as never);
-            const newDraws = rng.count;
-            if (origCan !== newCan) {
-              say("canApply", origCan, newCan);
-            }
-            if (origDraws !== newDraws) {
-              say("the number of random draws in canApply", origDraws, newDraws);
-            }
-            if (pair.module.decl.when === "calc.always-hit-check") {
-              // canApply of this class is always true; the rule lives in matches(move, user, target), which is what the engine asks.
-              type Asker = { matches(move: unknown, user: unknown, target: unknown): boolean };
+            // One side: its own engine parameters, then every question the engine may ask, then the memory is rewound.
+            const evaluate = (attr: AbAttr) => {
+              const params = pair.build(ctx);
               rng.reset();
-              const origMatch = (pair.site.attr as unknown as Asker).matches(move, world.holder, world.foe);
-              const origMatchDraws = rng.count;
-              rng.reset();
-              const newMatch = (pair.rebuilt as unknown as Asker).matches(move, world.holder, world.foe);
-              const newMatchDraws = rng.count;
-              if (origMatch !== newMatch) {
-                say("matches (the always-hit question)", origMatch, newMatch);
+              const can = attr.canApply(params as never);
+              const draws = rng.count;
+              let match: boolean | undefined;
+              let matchDraws = 0;
+              if (pair.module.decl.when === "calc.always-hit-check") {
+                // canApply of this class is always true; the rule lives in matches(move, user, target), which is what the engine asks.
+                type Asker = { matches(move: unknown, user: unknown, target: unknown): boolean };
+                rng.reset();
+                match = (attr as unknown as Asker).matches(move, world.holder, world.foe);
+                matchDraws = rng.count;
               }
-              if (origMatchDraws !== newMatchDraws) {
-                say("the number of random draws in matches", origMatchDraws, newMatchDraws);
-              }
-            }
-            const origCond = pair.site.attr.getCondition();
-            const newCond = pair.rebuilt.getCondition();
-            rng.reset();
-            const origCondValue = origCond === null ? null : origCond(world.holder);
-            rng.reset();
-            const newCondValue = newCond === null ? null : newCond(world.holder);
-            if (origCondValue !== newCondValue) {
-              say("getCondition", origCondValue, newCondValue);
-            }
-            if (pair.calc && origCan && newCan) {
-              // Both sides start from the same random stream, otherwise an apply that draws (Unrelenting) would
-              // compare two different draws.
+              const cond = attr.getCondition();
               rng.reset();
-              pair.site.attr.apply(origParams as never);
-              rng.reset();
-              pair.rebuilt.apply(newParams as never);
-              const a = numberHolderValues(origParams);
-              const b = numberHolderValues(newParams);
-              if (stableJson(a) !== stableJson(b)) {
-                say("the value apply leaves behind", stableJson(a), stableJson(b));
+              const condValue = cond === null ? null : cond(world.holder);
+              let left: string | undefined;
+              if (pair.calc && can) {
+                // Both sides start from the same random stream, otherwise an apply that draws (Unrelenting) would
+                // compare two different draws.
+                rng.reset();
+                attr.apply(params as never);
+                left = stableJson(numberHolderValues(params));
               }
+              memory?.rewind();
+              return { can, draws, match, matchDraws, condValue, left };
+            };
+            const orig = evaluate(pair.site.attr);
+            const rebuilt = evaluate(pair.rebuilt);
+            if (orig.can !== rebuilt.can) {
+              say("canApply", orig.can, rebuilt.can);
+            }
+            if (orig.draws !== rebuilt.draws) {
+              say("the number of random draws in canApply", orig.draws, rebuilt.draws);
+            }
+            if (orig.match !== rebuilt.match) {
+              say("matches (the always-hit question)", orig.match, rebuilt.match);
+            }
+            if (orig.matchDraws !== rebuilt.matchDraws) {
+              say("the number of random draws in matches", orig.matchDraws, rebuilt.matchDraws);
+            }
+            if (orig.condValue !== rebuilt.condValue) {
+              say("getCondition", orig.condValue, rebuilt.condValue);
+            }
+            if (orig.left !== undefined && rebuilt.left !== undefined && orig.left !== rebuilt.left) {
+              say("the value apply leaves behind", orig.left, rebuilt.left);
             }
           }
         }
       }
     }
   } finally {
+    memory?.close();
     rng.restore();
   }
   return { mismatches, noBuilder, evaluations };

@@ -29,6 +29,12 @@ export const UNEXPOSED_DISPATCH_KEYS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * The `when` of an `exempt` declaration whose class the engine dispatches only under a key of UNEXPOSED_DISPATCH_KEYS (the AI
+ * moveset classes, LIBRARY-DECISIONS section 5). It names no WHEN: that moment is never offered to staff.
+ */
+export const UNEXPOSED_WHEN = "unexposed";
+
+/**
  * Leaf classes the engine reaches only through an ancestor's dispatch key.
  * Shape: ancestor key -> descendant keys (all must be in the ancestor's class chain).
  */

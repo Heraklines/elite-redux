@@ -18,6 +18,7 @@ import {
   type DeclParam,
 } from "./define-decl";
 import { getCondition } from "./vocabulary/conditions";
+import { UNEXPOSED_DISPATCH_KEYS, UNEXPOSED_WHEN } from "./vocabulary/dispatch-keys";
 import { getEffect } from "./vocabulary/effects";
 import { getGuard } from "./vocabulary/guards";
 import { type ParamValues, validateParamValues, withParamDefaults } from "./vocabulary/params";
@@ -77,7 +78,12 @@ export function lintDecl(module: DeclModule): string[] {
   };
 
   const when = getWhen(decl.when);
-  if (when === undefined) {
+  if (decl.when === UNEXPOSED_WHEN) {
+    // LIBRARY-DECISIONS section 5: an exempt class that the engine dispatches only under an unexposed key names no WHEN.
+    if (decl.status !== "exempt" || !classChainNames(ctor).some(name => name in UNEXPOSED_DISPATCH_KEYS)) {
+      say(`when "${UNEXPOSED_WHEN}" is only for an exempt class whose dispatch key is in UNEXPOSED_DISPATCH_KEYS`);
+    }
+  } else if (when === undefined) {
     say(`when "${decl.when}" is not in WHEN_REGISTRY`);
   } else {
     const keys = dispatchKeysOf(when);

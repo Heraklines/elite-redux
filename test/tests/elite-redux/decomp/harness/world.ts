@@ -494,6 +494,32 @@ export const PARAM_BUILDERS: Readonly<Record<string, ParamBuilder>> = {
   }),
   // Arena.trySetWeather (arena.ts:537): the weather it was just changed to (the arena has stored it already).
   "event.weather-changed": ctx => ({ pokemon: ctx.holder, weather: globalScene.arena.weatherType, simulated: false }),
+  // WeatherEffectPhase (weather-effect-phase.ts:135): every Pokemon on the field gets the weather object of the phase, which is the arena's
+  // weather. The engine only dispatches while a weather is up; a weatherless grid state passes the arena's `null`. The weather gates of these
+  // classes read the arena themselves (getCondition), the same arena the grid sets.
+  "event.weather-each-turn": ({ holder }) => ({
+    pokemon: holder,
+    weather: globalScene.arena.weather,
+    simulated: false,
+  }),
+  // Arena.trySetTerrain (arena.ts:714-715): the arena has stored the new terrain, then every Pokemon on the field gets the terrain type that
+  // was just set (the raw argument, not `arena.terrainType`, which reads None while Clueless suppresses the field). The second key it
+  // dispatches (TerrainEventTypeChangeAbAttr) takes only `pokemon`.
+  "event.terrain-changed": ({ holder }) => ({
+    pokemon: holder,
+    terrain: globalScene.arena.terrain?.terrainType ?? TerrainType.NONE,
+    simulated: false,
+  }),
+  // ObtainStatusEffectPhase (obtain-status-effect-phase.ts:64-68): the holder already carries the status it just got (doSetStatus), the
+  // event carries that status as `effect` and the Pokemon that inflicted it (undefined after a field effect, a Toxic Orb or a self-inflicted
+  // status). The grid's status axis is the status just set (None in a statusless state, which the engine never dispatches); the second
+  // damage value of the grid takes the "no source" side, identically for both builds.
+  "event.got-status": ({ holder, foe, damage }) => ({
+    pokemon: holder,
+    effect: holder.status?.effect ?? StatusEffect.NONE,
+    sourcePokemon: damage > 1 ? undefined : foe,
+    simulated: false,
+  }),
   // B08 chunk 4. The effect-chance hook is dispatched with the user, the move and the chance holder (Move.getMoveChance); the chance is a plain
   // 30 so the parent's "there is a chance to change" test passes. The defensive-stat pick is dispatched on the ATTACKER (the holder) with the
   // defender and the holder of the stat the damage formula will read.
