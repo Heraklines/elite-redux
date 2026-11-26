@@ -36,10 +36,22 @@ bindCondition(6053, 2, HOLDER_IS_STELLAR, "gate"); // Stellarize
 bindCondition(6111, 4, HOLDER_IS_STELLAR, "gate"); // Bejeweled
 
 // ctor:0 = `(_user, target, move) => !!target && move.type === NORMAL && (target.isTerastallized || target.isMega() || /gmax|gigantamax/i.test(target.getFormKey()))`.
-const FOE_SPECIAL_FORM_REASON =
-  "The closure is `!!target && move.type === NORMAL && (target.isTerastallized || target.isMega() || /gmax|gigantamax/i.test(target.getFormKey()))`. The first two tests map to move.type (printed type, effective false) and to an atom that answers false without a foe, but 'the foe is Terastallized', 'the foe is Mega Evolved' and 'the foe is Gigantamax (form key)' have no library atom; requested as R-B16-8, R-B16-9 and R-B16-10 in requests/B16.md.";
-bindLegacyClosure(6053, 2, FOE_SPECIAL_FORM_REASON, "ctor:0"); // Stellarize
-bindLegacyClosure(6111, 4, FOE_SPECIAL_FORM_REASON, "ctor:0"); // Bejeweled
+// move.type (effective false) reads the printed type; the three foe atoms read the same fields and answer false without a foe, which is
+// the closure's `!!target`. Every read is pure, so the closure's order (foe first) and the tree's (move type first) give the same answer.
+const NORMAL_MOVE_AGAINST_SPECIAL_FORM = {
+  all: [
+    PRINTED_NORMAL_MOVE,
+    {
+      any: [
+        { id: "mon.terastallized", who: "other" },
+        { id: "mon.mega-evolved", who: "other" },
+        { id: "mon.gigantamax-form", who: "other" },
+      ],
+    },
+  ],
+};
+bindCondition(6053, 2, NORMAL_MOVE_AGAINST_SPECIAL_FORM, "ctor:0"); // Stellarize
+bindCondition(6111, 4, NORMAL_MOVE_AGAINST_SPECIAL_FORM, "ctor:0"); // Bejeweled
 
 // ===========================================================================================================================
 // Chunk 2. attrIndex read from the live game (throwaway dump of every attr of every user).
@@ -82,11 +94,11 @@ bindCondition(
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // ErDefeatistStatMultiplierAbAttr, Defeatist (129) attrs 0 (Attack) and 1 (Sp. Atk); attr 2 is OnceLowHpStatRaiseAbAttr. ctor:2 (the
-// parent's optional attack condition) is absent on both instances, so it needs no binding. Gate = [pokemon.getHpRatio() <= 1 / 3].
-const DEFEATIST_GATE_REASON =
-  "The gate is `pokemon.getHpRatio() <= 1 / 3`, and getHpRatio() rounds the ratio to two decimals (round(hp / max * 100) / 100), so at 33.4 percent HP it passes. hp.at-most (exact) tests hp * 100 <= max * 33 and fails there, and floor-half differs again; no atom calls the game's rounded ratio. Requested as R-B16-11 (hp.ratio-at-most) in requests/B16.md.";
-bindLegacyClosure(129, 0, DEFEATIST_GATE_REASON, "gate");
-bindLegacyClosure(129, 1, DEFEATIST_GATE_REASON, "gate");
+// parent's optional attack condition) is absent on both instances, so it needs no binding. Gate = [pokemon.getHpRatio() <= hpPercent / 100]
+// with the game's ratio rounded to two decimals: hp.at-most with rounding "rounded-ratio" is that exact test (hp-math.ts hpRatioRounded).
+const DEFEATIST_GATE = { id: "hp.at-most", who: "holder", pct: 33, rounding: "rounded-ratio" };
+bindCondition(129, 0, DEFEATIST_GATE, "gate");
+bindCondition(129, 1, DEFEATIST_GATE, "gate");
 
 // ===========================================================================================================================
 // Chunk 3. attrIndex read from the live game (throwaway dump of every attr of every user).
@@ -104,12 +116,8 @@ bindLegacyClosure(
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // ElectromancyEffectChanceAbAttr, Electromancy (6037) attr 0. Gate = [move.getAttrs("StatusEffectAttr").some(a => a.effect === PARALYSIS)].
-bindLegacyClosure(
-  6037,
-  0,
-  "The gate is `move.getAttrs('StatusEffectAttr').some(attr => attr.effect === boostedStatus)`, 'the move has a part that can inflict the status' (paralysis for the one user). No atom reads the parts of a move; requested as R-B16-15 (move.can-inflict-status) in requests/B16.md.",
-  "gate",
-);
+// move.inflicts-status makes the same getAttrs test (it also counts the Frostbite tag, but only when the status is FREEZE).
+bindCondition(6037, 0, { id: "move.inflicts-status", status: "PARALYSIS" }, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // IrradiatedFistAbAttr, Irradiated Fist (6035) attr 0 (the only attr). ctor:0 = the inherited attackCondition
@@ -122,7 +130,7 @@ bindCondition(
   0,
   {
     all: [
-      { id: "move.flag", flag: "PUNCHING_MOVE" },
+      { id: "move.inherent-flag", flag: "PUNCHING_MOVE" },
       { id: "rng.chance", pct: 50 },
     ],
   },
@@ -147,11 +155,12 @@ bindCondition(
 );
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// EulogyAbAttr, Eulogy (6046) attr 0 (the only attr). Gate = [!holder.battleData.erAbilityProvenance.includes("eulogy:spent")].
-bindLegacyClosure(
+// EulogyAbAttr, Eulogy (6046) attr 0 (the only attr). Gate = [!holder.battleData.erAbilityProvenance.includes("eulogy:spent")]: the class's
+// own battle marker, read by time.marker-set (scope battle, exact key). The write stays in the class's apply.
+bindCondition(
   6046,
   0,
-  "The gate is `!holder.battleData.erAbilityProvenance.includes('eulogy:spent')`, 'I have not used my revival this battle'. time.once-per reads its own memory (a WeakMap by battle data), which this class's apply never writes, so it would not be the same test; an atom that reads the class's own marker is requested as R-B16-17 (time.marker-set) in requests/B16.md.",
+  { not: { id: "time.marker-set", who: "holder", scope: "battle", key: "eulogy:spent", match: "exact" } },
   "gate",
 );
 

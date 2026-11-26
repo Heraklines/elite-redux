@@ -13,7 +13,7 @@
 // canApply, original clause order, now `guards && gate`:
 //   guards  1. super.canApply: `!(chance.value <= 0 || [ORDER_UP, ELECTRO_SHOT].includes(move.id))`   a real chance above 0, two moves skipped
 //   gate    2. move.getAttrs("StatusEffectAttr").some(attr => attr.effect === boostedStatus)          the move has a part that can inflict
-//                                                                                                     the status -> NO library atom yet (R-B16-15)
+//                                                                                                     the status -> move.inflicts-status
 // apply (the parent's, not overridden): `chance.value *= chanceMultiplier; chance.value = Math.min(chance.value, 100)`.
 // No random draw, no state; the class never reads `simulated`.
 import { ElectromancyEffectChanceAbAttr } from "#data/elite-redux/abilities/fakemon-pitch-mechanics";
@@ -63,7 +63,7 @@ export default defineDecl(ElectromancyEffectChanceAbAttr, {
       codec: enumCodec(StatusEffect, "status"),
     },
   ],
-  gateParams: [{ param: "status", block: "move.can-inflict-status", field: "status" }],
+  gateParams: [{ param: "status", block: "move.inflicts-status", field: "status" }],
   conditions: [
     // The gate: the move has a part that can inflict the chosen status. Staff may replace or drop it.
     { slot: "gate", ctx: "params", removable: true, editable: true },
@@ -82,5 +82,5 @@ export default defineDecl(ElectromancyEffectChanceAbAttr, {
   probes: [{ name: "a move with a paralysis chance", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier B: trigger (while the game calculates my move's effect chance), one IF in the gate (the move can inflict the chosen status), one effect (multiply the chance; no library block yet, so effect.package with the typed multiplier, same as the parent class declared by B02: request B02-10, and R-B16-21 here). The gate has NO library atom (the move's own parts are not readable by any atom), so its binding is a legacy closure until R-B16-15 (`move.can-inflict-status {status}`) exists; the declaration already lists gateParams status -> that atom's `status`. The parent's rule (a real chance above 0, not Order Up or Electro Shot) is clause 1 of `guards` and stays in the class; it is also what the parent's declaration lists as feasibility. The class previously had no constructor arguments; the two new ones default to the old literals, so `builder.attr(ElectromancyEffectChanceAbAttr)` is unchanged. The effect reads `chance.value`, the value AFTER earlier modifiers, not `move.chance`. The gate looks at `StatusEffectAttr` parts only (Thunderbolt, Nuzzle, Thunder), not at a status that comes from an ability or a Tag, and a move whose only paralysis part is a guaranteed status (Thunder Wave, chance -1) fails clause 1 first. User: Electromancy (6037, attr 0). Same shape as HydromancyEffectChanceAbAttr (another test on the move).",
+    "Tier B: trigger (while the game calculates my move's effect chance), one IF in the gate (the move can inflict the chosen status), one effect (multiply the chance; no library block yet, so effect.package with the typed multiplier, same as the parent class declared by B02: request B02-10, and R-B16-21 here). The gate is bound to move.inflicts-status {status: PARALYSIS}, the same `getAttrs('StatusEffectAttr').some(attr => attr.effect === status)` test; gateParams moves its status with the param. The atom also counts a Frostbite tag move, but only when the status is FREEZE (the library meaning; the live status is PARALYSIS). The parent's rule (a real chance above 0, not Order Up or Electro Shot) is clause 1 of `guards` and stays in the class; it is also what the parent's declaration lists as feasibility. The class previously had no constructor arguments; the two new ones default to the old literals, so `builder.attr(ElectromancyEffectChanceAbAttr)` is unchanged. The effect reads `chance.value`, the value AFTER earlier modifiers, not `move.chance`. The gate looks at `StatusEffectAttr` parts only (Thunderbolt, Nuzzle, Thunder), not at a status that comes from an ability or a Tag, and a move whose only paralysis part is a guaranteed status (Thunder Wave, chance -1) fails clause 1 first. User: Electromancy (6037, attr 0). Same shape as HydromancyEffectChanceAbAttr (another test on the move).",
 });

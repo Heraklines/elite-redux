@@ -13,9 +13,9 @@
 // now `guards && gate`:
 //   guards  1. super.canApply: `stat === this.stat && (!this.condition || this.condition(pokemon, null, move))`. The stat is the param;
 //              the optional constructor closure (argument 2) never exists on the two live instances and is declared optional.
-//   gate    2. `pokemon.getHpRatio() <= 1 / 3`   getHpRatio() is the game's HP ratio ROUNDED TO TWO DECIMALS (round(hp / max * 100) / 100),
-//              so this is NOT the exact integer test hp * 100 <= max * 33 of the library atom hp.at-most: at 33.4 percent HP the rounded
-//              ratio is 0.33 (passes) while the exact test fails. A faithful atom must call getHpRatio() itself -> requested as R-B16-11.
+//   gate    2. `pokemon.getHpRatio() <= hpPercent / 100`   getHpRatio() is the game's HP ratio ROUNDED TO TWO DECIMALS (round(hp / max * 100)
+//              / 100), so this is NOT the exact integer test hp * 100 <= max * 33: at 33.4 percent HP the rounded ratio is 0.33 (passes).
+//              -> library atom hp.at-most with rounding "rounded-ratio" (hp-math.ts hpRatioRounded is the same rounding)
 // apply: the parent's `statVal.value *= multiplier`. No random draw, no state, nothing reads `simulated`.
 // The literal `1 / 3` is now constructor argument 3 `hpPercent` (default 33). The ratio is a multiple of 0.01, so `ratio <= 1 / 3` and
 // `ratio <= 33 / 100` give the same answer for every possible ratio (proven for every HP in chunk2.test.ts).
@@ -85,12 +85,12 @@ export default defineDecl(ErDefeatistStatMultiplierAbAttr, {
       default: 33,
     },
   ],
-  // The gate repeats the threshold: once the librarian adds the rounded-ratio atom (R-B16-11) this moves its `pct` with the slider.
-  gateParams: [{ param: "hpPercent", block: "hp.ratio-at-most", field: "pct" }],
+  // The gate repeats the threshold: a moved slider moves the atom's `pct`.
+  gateParams: [{ param: "hpPercent", block: "hp.at-most", field: "pct" }],
   conditions: [
     // Constructor argument 2: the parent's optional attack condition. None of the live instances has one.
     { slot: "ctor:2", ctx: "attack", path: "condition", optional: true, removable: true, editable: true },
-    // The gate: my HP ratio (rounded to two decimals) is at most the threshold. Bound as a legacy closure until R-B16-11 exists.
+    // The gate: my HP ratio (rounded to two decimals) is at most the threshold (hp.at-most, rounding "rounded-ratio").
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -109,5 +109,5 @@ export default defineDecl(ErDefeatistStatMultiplierAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B. Two users, both on Defeatist (129): attr 0 Attack x0.5 and attr 1 Sp. Atk x0.5 (attr 2 is OnceLowHpStatRaiseAbAttr, another batch). WHEN, the two numbers (stat, multiplier), the HP share and the effect are real, typed, swappable parts. The gate (HP at most a share, read through the rounded getHpRatio) has no library atom: legacy-closure for both users, reason documented in bindings.ts, requested as R-B16-11 in requests/B16.md (hp.ratio-at-most with param pct and formula `pokemon.getHpRatio() <= pct / 100`). Status is therefore legacy-closure-pending-request. Class edits are behaviour-neutral (own constructor with the old behaviour as defaults, Tier B split in the original clause order, class exported). STAT MULTIPLIER CAVEATS: this class replaces the vanilla instances, so a rebuilt Defeatist uses these; the parent StatMultiplierAbAttr (B02) is a separate declaration. Oddities, not fixed: (1) the ability carries the same HP test a second time as an ability-level condition (patchDefeatistThreshold rewrites it to 1/3), so the real rule is the test twice; (2) the ratio is rounded to two decimals, so Defeatist already switches on at 33.4 percent HP and switches off at 33.5 percent.",
+    "Tier B. Two users, both on Defeatist (129): attr 0 Attack x0.5 and attr 1 Sp. Atk x0.5 (attr 2 is OnceLowHpStatRaiseAbAttr, another batch). WHEN, the two numbers (stat, multiplier), the HP share and the effect are real, typed, swappable parts. The gate (HP at most a share, read through the rounded getHpRatio) is bound for both users to hp.at-most {who: holder, pct: 33, rounding: rounded-ratio}, which compares the same two-decimal ratio with pct / 100 (proven for every HP of many max HP values in chunk2.test.ts); gateParams moves its pct with hpPercent. Class edits are behaviour-neutral (own constructor with the old behaviour as defaults, Tier B split in the original clause order, class exported). STAT MULTIPLIER CAVEATS: this class replaces the vanilla instances, so a rebuilt Defeatist uses these; the parent StatMultiplierAbAttr (B02) is a separate declaration. Oddities, not fixed: (1) the ability carries the same HP test a second time as an ability-level condition (patchDefeatistThreshold rewrites it to 1/3), so the real rule is the test twice; (2) the ratio is rounded to two decimals, so Defeatist already switches on at 33.4 percent HP and switches off at 33.5 percent.",
 });

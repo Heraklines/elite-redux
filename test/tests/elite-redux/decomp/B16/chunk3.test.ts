@@ -94,6 +94,11 @@ function gateOf(attr: AbAttr): never {
   return gated.gate.bind(attr) as never;
 }
 
+/** The class's own `gate`, called: the answer the compiled gate of a bound slot must give. */
+function classGate(attr: AbAttr, params: unknown): boolean {
+  return (attr as unknown as { gate: (p: unknown) => boolean }).gate(params);
+}
+
 describe("B16 chunk 3", () => {
   let phaserGame: Phaser.Game;
   beforeAll(() => {
@@ -180,8 +185,30 @@ describe("B16 chunk 3", () => {
       expect(open.canApply(chanceParams(holder, moveOf(MoveId.TACKLE), 30))).toBe(true);
       expect(open.canApply(chanceParams(holder, moveOf(MoveId.TACKLE), 0))).toBe(false);
       expect(open.canApply(chanceParams(holder, moveOf(MoveId.ORDER_UP), 30))).toBe(false);
-      // The gate is legacy until R-B16-15: the attr cannot be rebuilt from bindings, and says why.
-      expect(() => recomposeAttr(module, original, ELECTROMANCY, 0)).toThrow(/no library binding/);
+      // The gate is bound to move.inflicts-status: over EVERY move of the game the compiled gate answers like the class's own gate, for
+      // the live status and, through gateParams, for a moved status (BURN against a class built with BURN).
+      const bound = recomposeAttr(module, original, ELECTROMANCY, 0) as AbAttr & {
+        gateOverride: (p: never) => boolean;
+      };
+      expect(bound).not.toBe(original);
+      expect(typeof bound.gateOverride).toBe("function");
+      const burnBound = recomposeAttr(module, original, ELECTROMANCY, 0, { params: { status: "BURN" } }) as AbAttr & {
+        gateOverride: (p: never) => boolean;
+      };
+      const burnClass = new (original.constructor as new (...args: unknown[]) => AbAttr)(5, StatusEffect.BURN);
+      let paralysing = 0;
+      for (const move of allMoves) {
+        if (move === undefined) {
+          continue;
+        }
+        const params = chanceParams(holder, move, 10);
+        const gate = classGate(original, params);
+        paralysing += gate ? 1 : 0;
+        expect(bound.gateOverride(params), `gate ${move.name}`).toBe(gate);
+        expect(bound.canApply(params), `canApply ${move.name}`).toBe(original.canApply(params));
+        expect(burnBound.gateOverride(params), `burn gate ${move.name}`).toBe(classGate(burnClass, params));
+      }
+      expect(paralysing, "some moves can paralyse").toBeGreaterThan(5);
     });
 
     it("Hydromancy: only a move with the Drench part passes, x5 capped at 100, the multiplier is live, the gate is replaceable", async () => {
@@ -297,7 +324,52 @@ describe("B16 chunk 3", () => {
       third.hp = third.getMaxHp();
       second.hp = second.getMaxHp();
       expect(open.canApply({ pokemon: holder, simulated: false } as never)).toBe(false);
-      expect(() => recomposeAttr(module, original, EULOGY, 0)).toThrow(/no library binding/);
+    });
+
+    it("the gate bound to time.marker-set answers like the class's gate in every marker state (the grid never sets the marker)", async () => {
+      const { holder, party } = await startParty();
+      const module = moduleOf("EulogyAbAttr");
+      const original = liveAbility(EULOGY).attrs[0];
+      const rebuilt = recomposeAttr(module, original, EULOGY, 0) as AbAttr & { gateOverride: (p: never) => boolean };
+      expect(rebuilt).not.toBe(original);
+      expect(typeof rebuilt.gateOverride).toBe("function");
+      const [, second, third] = party;
+      const params = { pokemon: holder, simulated: false } as never;
+      // Battle memory, switch-in memory (another scope: never read) and near-miss keys (the class asks for the exact entry).
+      const states: [string[], string[]][] = [
+        [[], []],
+        [["eulogy:spent"], []],
+        [["oracle:first-entry", "eulogy:spent"], []],
+        [["eulogy:spent:extra"], []],
+        [["eulogy"], []],
+        [[], ["eulogy:spent"]],
+      ];
+      const answers: boolean[] = [];
+      for (const [battle, switchIn] of states) {
+        for (const fainted of [false, true]) {
+          holder.battleData.erAbilityProvenance = [...battle];
+          holder.summonData.erAbilityProvenance = [...switchIn];
+          second.hp = second.getMaxHp();
+          third.hp = fainted ? 0 : third.getMaxHp();
+          const label = `battle ${JSON.stringify(battle)} switch-in ${JSON.stringify(switchIn)} fainted ${fainted}`;
+          const gate = classGate(original, params);
+          answers.push(gate);
+          expect(rebuilt.gateOverride(params), `gate ${label}`).toBe(gate);
+          expect(rebuilt.canApply(params), `canApply ${label}`).toBe(original.canApply(params));
+        }
+      }
+      // Pin the original: only the exact battle entry closes the gate.
+      expect(answers).toEqual([true, true, false, false, false, false, true, true, true, true, true, true]);
+      // The class's own write closes the compiled gate too: the rebuild revives once, then refuses.
+      holder.battleData.erAbilityProvenance = [];
+      holder.summonData.erAbilityProvenance = [];
+      third.hp = 0;
+      expect(rebuilt.canApply(params)).toBe(true);
+      rebuilt.apply(params);
+      expect(third.hp).toBeGreaterThan(0);
+      third.hp = 0;
+      expect(rebuilt.gateOverride(params)).toBe(false);
+      expect(rebuilt.canApply(params)).toBe(false);
     });
   });
 
