@@ -23,14 +23,20 @@
 //      scenarios the caller adds for the states the row's WHEN and settings depend on;
 //   5. the traces must be identical, the attr evaluations included (the carrier's class name is mapped to the class's,
 //      so a different canApply or apply outcome still shows), the original must reach the attr in every scenario, and
-//      the class must really act (apply, not in a preview) in at least one scenario, so a twin of two idle battles fails.
+//      the class must really act in at least one scenario, so a twin of two idle battles fails. Acting is an apply
+//      outside a preview, or an apply inside a preview whose result the engine then USES: some answers exist only as a
+//      preview (`Move.getPriority` defaults to simulated and the turn order passes true, so a priority class never
+//      applies outside one). Such a preview counts only where a third battle, the original with the class's `apply`
+//      turned into a no-op (same canApply, same draws), shows the player something different (`ConsumedPreview`); a
+//      preview whose result nobody reads (a probe) changes nothing there and still proves nothing.
+import type { AbAttr } from "#abilities/ab-attrs";
 import { type DeclRegistry, declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import type { CompositionRuleV2 } from "#data/elite-redux/ability-studio/vocabulary/composition-types";
 import { compileComposition } from "#data/elite-redux/ability-studio/vocabulary/evaluate/compile-composition";
 import { getWhen } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
 import Phaser from "phaser";
 import { expect } from "vitest";
-import { diffTraces, type TraceData } from "./battle-trace";
+import { diffTraces, type TraceData, type TraceDifference } from "./battle-trace";
 import { gateRow, type Json, siteOfRow } from "./gate-row";
 import { rebuildAbility, registerShadow, unregisterShadows } from "./rebuild";
 import { type Axes, describeAxes, type ScenarioSpec, templateForWhen } from "./scenarios";
@@ -62,6 +68,15 @@ export interface UnpackRowTwin {
   readonly outcomes: readonly TwinOutcome[];
   /** Plain-language failures; empty = the unpacked rule behaved exactly as the class in every scenario. */
   readonly failures: readonly string[];
+  /** Scenarios where the class applied only in previews and the battle changed once its apply did nothing. */
+  readonly consumedPreviews: readonly ConsumedPreview[];
+}
+
+/** A scenario in which the engine used the result of the class's preview apply. */
+export interface ConsumedPreview {
+  readonly label: string;
+  /** What the player sees differently when the class's apply does nothing (messages, flyouts, phases, field). */
+  readonly differences: readonly TraceDifference[];
 }
 
 /** No declarations: every attr but the replaced one is carried over unchanged. */
@@ -91,6 +106,21 @@ function asClassEvents(trace: TraceData, prefix: string, carrierClass: string, c
     ...trace,
     attrEvents: trace.attrEvents.map(event => (event.startsWith(from) ? to + event.slice(from.length) : event)),
   };
+}
+
+/** Trace parts a player sees; random draws and attr evaluations are how the battle got there, not what it shows. */
+function seenByPlayer(difference: TraceDifference): boolean {
+  return (
+    difference.part === "messages"
+    || difference.part === "flyouts"
+    || difference.part === "phases"
+    || difference.part.startsWith("snapshot")
+  );
+}
+
+/** The same attr, answering the same, whose apply changes nothing. Its own fields stay readable through the prototype. */
+function withoutApply(attr: AbAttr): AbAttr {
+  return Object.create(attr, { apply: { value: () => undefined } }) as AbAttr;
 }
 
 /**
@@ -155,23 +185,59 @@ export async function unpackRowTwin(rowKey: string, options: UnpackTwinOptions =
   } finally {
     unregisterShadows();
   }
-  const acted = outcomes.some(outcome =>
-    outcome.original.attrEvents.some(
-      event => event.startsWith(`${prefix} ${site.className} `) && !event.includes(" sim ") && event.endsWith("!"),
-    ),
-  );
-  if (scenarios.length > 0 && !acted) {
+  const classEvent = `${prefix} ${site.className} `;
+  const applies = (event: string): boolean => event.startsWith(classEvent) && event.endsWith("!");
+  const acted = outcomes.some(outcome => outcome.original.attrEvents.some(e => applies(e) && !e.includes(" sim ")));
+  const consumedPreviews = acted ? [] : await previewsConsumed(site.abilityId, site.attrIndex, outcomes, applies);
+  if (scenarios.length > 0 && !acted && consumedPreviews.length === 0) {
     failures.push(
-      `${original.name} (${rowKey}): the class never acted in any scenario, so the twin proves nothing about its effect; add a scenario in which it acts`,
+      `${original.name} (${rowKey}): the class never acted in any scenario (no apply outside a preview, and no preview apply whose result changed the battle), so the twin proves nothing about its effect; add a scenario in which it acts`,
     );
   }
-  return { rowKey, rule, outcomes, failures };
+  return { rowKey, rule, outcomes, failures, consumedPreviews };
+}
+
+/**
+ * The scenarios whose preview applies of attr `attrIndex` the engine used: each scenario in which the original applied
+ * the class in a preview is run again with that attr's apply made a no-op, and kept when the player sees a difference.
+ */
+async function previewsConsumed(
+  abilityId: number,
+  attrIndex: number,
+  outcomes: readonly TwinOutcome[],
+  applies: (event: string) => boolean,
+): Promise<ConsumedPreview[]> {
+  const previewed = outcomes.filter(outcome =>
+    outcome.original.attrEvents.some(event => applies(event) && event.includes(" sim ")),
+  );
+  if (previewed.length === 0 || phaserGame === undefined) {
+    return [];
+  }
+  const silentId = allocateShadowId();
+  const silent = rebuildAbility(liveAbility(abilityId), silentId, {
+    registry: NO_DECLARATIONS,
+    overrides: { [attrIndex]: { replaceWith: withoutApply } },
+  });
+  const consumed: ConsumedPreview[] = [];
+  registerShadow(silentId, silent.ability);
+  try {
+    for (const outcome of previewed) {
+      const counter = await twinById(phaserGame, abilityId, silentId, outcome.scenario);
+      const differences = counter.differences.filter(seenByPlayer);
+      if (differences.length > 0) {
+        consumed.push({ label: `${outcome.scenario.label} (${outcome.scenario.template.label})`, differences });
+      }
+    }
+  } finally {
+    unregisterShadows();
+  }
+  return consumed;
 }
 
 /**
  * The proof of one gates.json row: `await expectUnpackRowMatchesClass("2:0", { scenarios })` inside an `it` (give it a
- * few minutes: two battles per scenario). Its key may then go into the declaration's `unpackRows`. L0 finds the proof by
- * string search, so the key must be a string literal in the call.
+ * few minutes: two battles per scenario, a third where the class applied only in a preview). Its key may then go into the
+ * declaration's `unpackRows`. L0 finds the proof by string search, so the key must be a string literal in the call.
  */
 export async function expectUnpackRowMatchesClass(rowKey: string, options: UnpackTwinOptions = {}): Promise<void> {
   const { failures } = await unpackRowTwin(rowKey, options);
