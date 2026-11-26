@@ -356,6 +356,10 @@ export function gateRow(
   if (causes.length > 0 && !twinProven && options.skipHonesty !== true) {
     return { ...base, unpackable: false, reason: NOT_CARRIED, detail: causes.join("; ") };
   }
+  const held = declEffect.unpackHold?.[rowKeyOf(site)];
+  if (held !== undefined && options.skipHonesty !== true) {
+    return { ...base, unpackable: false, reason: NOT_CARRIED, detail: `held closed: ${held}` };
+  }
   return {
     ...base,
     unpackable: true,

@@ -176,6 +176,12 @@ export interface DeclEffect {
    * params the block does not show; every other row of the class is offered only when the class is plainly the block.
    */
   readonly unpackRows?: readonly string[];
+  /**
+   * Row keys this class keeps closed in Unpack even when the automatic honesty check would offer them, each with the
+   * reason (e.g. no battle proof could make the class act, so the row is unproven). L0 checks each key is a row of
+   * this class and not also in `unpackRows`.
+   */
+  readonly unpackHold?: Readonly<Record<string, string>>;
 }
 
 export interface EffectSettingValues {

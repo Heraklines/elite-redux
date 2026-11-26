@@ -83,11 +83,13 @@ export default defineDecl(SameTypeStabOtherwiseBoostAbAttr, {
     settings: [{ setting: "multiplier", param: "fallbackMultiplier" }],
     // Proven in test/tests/elite-redux/decomp/B18/unpack-rows.test.ts.
     unpackRows: ["5075:0"],
+    unpackHold: {
+      "5041:0":
+        "no battle proof yet: in the scenarios tried (Blissey and Shuckle using Rock Throw) the class never acted outside a preview",
+    },
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The engine dispatches the power calculation under the base key VariableMovePowerAbAttr (move.ts:1338 and :1509), but the L2 reach check looks for the key MovePowerBoostAbAttr, so every power-boost class shows as unreached; the class is verified by driving a real battle's power calculation in B18/chunk3.test.ts and by the L1 gate differential.",
   probes: [
     {
       name: "a move of the boosted type and moves of other types",

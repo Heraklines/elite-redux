@@ -377,6 +377,14 @@ export function unpackRowProblems(
       );
     }
   }
+  for (const key of Object.keys(decl.effect?.unpackHold ?? {})) {
+    const owner = /^\d+:\d+$/.test(key) ? classOfRow(key) : undefined;
+    if (owner !== className) {
+      problems.push(`${className}: unpackHold "${key}" is not a row of this class`);
+    } else if ((decl.effect?.unpackRows ?? []).includes(key)) {
+      problems.push(`${className}: "${key}" is both in unpackRows and in unpackHold`);
+    }
+  }
   return problems;
 }
 

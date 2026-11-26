@@ -63,11 +63,18 @@ export default defineDecl(StellarizePowerAbAttr, {
   ],
   guards: [],
   feasibility: [],
-  effect: { id: "effect.multiply-power", params: ["multiplier"] },
+  effect: {
+    id: "effect.multiply-power",
+    params: ["multiplier"],
+    unpackHold: {
+      "6053:2":
+        "no battle proof yet: in the scenarios tried (Tackle and Thunder Shock against a terastallized foe) the class never acted outside a preview",
+      "6111:4":
+        "no battle proof yet: in the scenarios tried (Tackle and Thunder Shock against a terastallized foe) the class never acted outside a preview",
+    },
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The shared reach table lists calc.move-power as unreached because the engine dispatches the moment under the key VariableMovePowerAbAttr; the twin still compares every trace of the battle where the holder attacks.",
   probes: [{ name: "the holder attacks with a Normal move and a non-Normal move", axes: {} }],
   status: "decomposed",
   notes:
