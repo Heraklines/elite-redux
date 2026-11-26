@@ -81,6 +81,8 @@ export default defineDecl(FanFavoritePowerAbAttr, {
       { setting: "percent", param: "bonusPercentPerBenched" },
       { setting: "max", param: "maxBenched" },
     ],
+    // Proven in test/tests/elite-redux/decomp/B13/unpack-rows.test.ts.
+    unpackRows: ["5990:0"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
