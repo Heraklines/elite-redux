@@ -136,6 +136,7 @@ describe("B11 chunk 4: the eight classes", () => {
       source: "Speed",
       fraction: 0.2,
       mode: "Add on top of the stat",
+      movesBuiltFor: "Every move",
     });
     expect(read("SpeedBonusToStatAbAttr", "Slipstream", 1).stat).toBe("Sp. Atk");
     expect(read("SpeedBonusToStatAbAttr", "Impulse", 0)).toEqual({
@@ -143,20 +144,24 @@ describe("B11 chunk 4: the eight classes", () => {
       source: "Speed",
       fraction: 1,
       mode: "Replace the stat",
+      movesBuiltFor: "Moves that do not make contact",
     });
     expect(read("SpeedBonusToStatAbAttr", "Power Core", 1)).toEqual({
       stat: "Sp. Atk",
       source: "Sp. Def",
       fraction: 0.2,
       mode: "Add on top of the stat",
+      movesBuiltFor: "Every move",
     });
     expect(read("SpeedBonusToStatAbAttr", "Sleek Scales", 0)).toEqual({
       stat: "Defense",
       source: "Speed",
       fraction: 0.15,
       mode: "Add on top of the stat",
+      movesBuiltFor: "Every move",
     });
     expect(read("SpeedBonusToStatAbAttr", "Blur", 1).stat).toBe("Sp. Def");
+    expect(read("SpeedBonusToStatAbAttr", "Blur", 1).movesBuiltFor).toBe("Contact moves only");
     expect(sitesOf("SpeedBonusToStatAbAttr")).toHaveLength(28);
     expect(sitesOf("SelfHighestStatMultiplierAbAttr")).toHaveLength(11);
   });

@@ -23,13 +23,19 @@
 // The move test is a real condition and is now one condition block (slot ctor:1) that staff can swap or extend. "Add a share of one
 // of my stats to another, or use it instead" has no library effect (request R-B11-C4-06), so the effect is one piece with typed
 // settings: the stat that gets the bonus, the stat it is taken from, the share and add-or-replace. The contact tests read the move's
-// RAW contact bit (`move.hasFlag`), which is not what the library atom move.flag asks (`doesFlagEffectApply`), and that atom also
-// needs the holder as the move user, which a stat calculation does not provide: so the two contact variants are legacy closures
-// until the atom of request R-B11-13 (a) exists with only the `move` slot as input.
+// RAW contact bit (`move.hasFlag`), which is the atom move.inherent-flag (it needs only the `move` slot); the non-contact users bind
+// its negation. The shipped `filter` option is kept as a locked setting (`bonusFilter`, read only by the default condition).
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { SpeedBonusToStatAbAttr } from "#data/elite-redux/archetypes/speed-bonus-to-stat";
 import { BATTLE_STAT_OPTIONS, battleStatCodec } from "./b11-chunk1-codecs";
-import { BONUS_MODE_WORDS, bonusModeCodec, SOURCE_STAT_OPTIONS, sourceStatCodec } from "./b11-chunk4-codecs";
+import {
+  BONUS_FILTER_OPTIONS,
+  BONUS_MODE_WORDS,
+  bonusFilterCodec,
+  bonusModeCodec,
+  SOURCE_STAT_OPTIONS,
+  sourceStatCodec,
+} from "./b11-chunk4-codecs";
 
 export default defineDecl(SpeedBonusToStatAbAttr, {
   tier: "A",
@@ -98,11 +104,33 @@ export default defineDecl(SpeedBonusToStatAbAttr, {
       options: [...BONUS_MODE_WORDS],
       codec: bonusModeCodec,
     },
+    {
+      id: "movesBuiltFor",
+      ctorIndex: 0,
+      ctorOption: "filter",
+      path: "bonusFilter",
+      control: "select",
+      label: "Which moves it was built for (shown for information; change it with the condition)",
+      // The move rule is the condition block (slot ctor:1), and staff change THAT. The class keeps the option in a field of its own,
+      // read only by its default condition, so this setting records what the shipped rule was built with.
+      editable: false,
+      default: BONUS_FILTER_OPTIONS[0],
+      options: [...BONUS_FILTER_OPTIONS],
+      codec: bonusFilterCodec,
+    },
   ],
   conditions: [
-    // Slipstream, Power Core, Max Acceleration, Mach 3, Unstable Core, Sleek Scales, Sky Sovereign: every move. Contact only:
-    // Speed Force, Juggernaut, Iron Giant, Sumo Guard, Blur. Non-contact only: Terminal Velocity, Impulse, Elude.
-    { slot: "ctor:1", ctx: "attack", path: "moveCondition", removable: true, editable: true },
+    // Slipstream, Power Core, Max Acceleration, Mach 3, Unstable Core, Sleek Scales, Sky Sovereign: every move. Contact only
+    // (move.inherent-flag MAKES_CONTACT): Speed Force, Juggernaut, Iron Giant, Sumo Guard, Blur. Non-contact only (its negation):
+    // Terminal Velocity, Impulse, Elude.
+    {
+      slot: "ctor:1",
+      ctx: "attack",
+      lib: "move.inherent-flag",
+      path: "moveCondition",
+      removable: true,
+      editable: true,
+    },
   ],
   guards: [],
   feasibility: [
@@ -120,5 +148,5 @@ export default defineDecl(SpeedBonusToStatAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier A, justified in the header; a package only for the effect (request R-B11-C4-06), the trigger and the move condition are separate blocks. Users, all with a source stat and a mode that the settings read back: Slipstream (5398, Speed, +0.2 to Attack and Sp. Atk), Max Acceleration (5379 attrs 1 and 2), Mach 3 (5635 attrs 2 and 3), Sky Sovereign (20023 attrs 1 and 2) and Power Core (5105: Defense to Attack, Sp. Def to Sp. Atk) and Unstable Core (5721: Defense to Attack, Sp. Def to Sp. Atk) with every move (bound `{ all: [] }`); Sleek Scales (5731: +0.15 of Speed to Defense and Sp. Def, every move); the contact-only ones Speed Force (5093 attrs 0, 1, 2), Juggernaut (5059: Defense to Attack), Iron Giant (5386 attr 3: Defense to Attack), Sumo Guard (5637: Defense to Attack), Blur (5510: Speed REPLACES Defense and Sp. Def); the non-contact-only ones Terminal Velocity (5275), Impulse (5274: Speed REPLACES Attack and Sp. Atk) and Elude (5511: Speed replaces Defense and Sp. Def). The 14 contact-test closures are legacy closures (reason above, request R-B11-13 (a) widened to a `move`-only atom). Max HP is not offered as a source stat. The class keeps the `bonusFilter` field (the default condition reads it), so the V1 runtime-parameters entry `bonusFilter.contact` still works. Remarks, NOT fixed: (1) the `category` filter tests `move.is('AttackMove')` for BOTH physical and special, so it cannot tell the two apart (no shipped user sets it); (2) with no move the filter is skipped (true).",
+    "Tier A, justified in the header; a package only for the effect (request R-B11-C4-06), the trigger and the move condition are separate blocks. Users, all with a source stat and a mode that the settings read back: Slipstream (5398, Speed, +0.2 to Attack and Sp. Atk), Max Acceleration (5379 attrs 1 and 2), Mach 3 (5635 attrs 2 and 3), Sky Sovereign (20023 attrs 1 and 2) and Power Core (5105: Defense to Attack, Sp. Def to Sp. Atk) and Unstable Core (5721: Defense to Attack, Sp. Def to Sp. Atk) with every move (bound `{ all: [] }`); Sleek Scales (5731: +0.15 of Speed to Defense and Sp. Def, every move); the contact-only ones Speed Force (5093 attrs 0, 1, 2), Juggernaut (5059: Defense to Attack), Iron Giant (5386 attr 3: Defense to Attack), Sumo Guard (5637: Defense to Attack), Blur (5510: Speed REPLACES Defense and Sp. Def); the non-contact-only ones Terminal Velocity (5275), Impulse (5274: Speed REPLACES Attack and Sp. Atk) and Elude (5511: Speed replaces Defense and Sp. Def). The 14 contact tests are bound to move.inherent-flag MAKES_CONTACT (the raw bit, as the class reads it) or its negation. Max HP is not offered as a source stat. The class keeps the `bonusFilter` field (the default condition reads it), so the V1 runtime-parameters entry `bonusFilter.contact` still works; the locked setting `movesBuiltFor` carries it into a rebuild. Remarks, NOT fixed: (1) the `category` filter tests `move.is('AttackMove')` for BOTH physical and special, so it cannot tell the two apart (no shipped user sets it); (2) with no move the filter is skipped (true).",
 });

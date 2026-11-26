@@ -153,7 +153,18 @@ export default defineDecl(StatChangeOnAttackAbAttr, {
     "Nothing happens in a preview",
     "The stat change can still be blocked or stopped at its limit by the usual rules (a stat already at its limit, Clear Body and so on)",
   ],
-  effect: { id: "effect.stat-stage", params: ["stats", "stages", "recipient"] },
+  // effect.stat-stages "me" makes the class's own call for a "Myself" user (`StatStageChangePhase(holder, true, stats, stages)`); a
+  // "The Pokemon I hit" user has no entry in the value table, so its Unpack row says the settings do not fit: the class's guard (a
+  // target that is not me) runs before the chance roll, which an unpacked rule would not have.
+  effect: {
+    id: "effect.stat-stages",
+    params: ["stats", "stages", "recipient"],
+    settings: [
+      { setting: "target", param: "recipient", values: { Myself: "me" } },
+      { setting: "stats", param: "stats" },
+      { setting: "stages", param: "stages" },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: {
     rng: "canApply",

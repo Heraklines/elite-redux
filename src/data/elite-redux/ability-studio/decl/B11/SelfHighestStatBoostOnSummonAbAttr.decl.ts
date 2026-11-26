@@ -18,8 +18,8 @@
 //     to the one listed first) and queue ONE StatStageChangePhase on the holder for `stages`. No random draw.
 //
 // The two gates are real conditions and are now one condition block (slot ctor:1) that staff can swap or extend (any weather,
-// any terrain, HP and so on). The effect "raise the highest of these stats" has no library block (request R-B11-10 in
-// requests/B11.md), so it is declared as one piece; the stats to compare are a pick list, not typed text.
+// any terrain, HP and so on). The effect is the library block effect.stat-stage-on-highest on the holder (tie: first listed, stats
+// in battle, nothing in a preview), whose `stats` is the class's `candidates` (the settings map below).
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { SelfHighestStatBoostOnSummonAbAttr } from "#data/elite-redux/archetypes/self-highest-stat-boost-on-summon";
 import { STAT_SET_OPTIONS, statSetCodec } from "./b11-chunk3-codecs";
@@ -70,7 +70,14 @@ export default defineDecl(SelfHighestStatBoostOnSummonAbAttr, {
     "The highest stat is picked by the real stat value right now, and a tie goes to the stat listed first",
     "Never in a preview",
   ],
-  effect: { id: "effect.package", params: ["candidates", "stages"] },
+  effect: {
+    id: "effect.stat-stage-on-highest",
+    params: ["candidates", "stages"],
+    settings: [
+      { setting: "stats", param: "candidates" },
+      { setting: "stages", param: "stages" },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
@@ -81,5 +88,5 @@ export default defineDecl(SelfHighestStatBoostOnSummonAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier A, justified in the header. Users: Berserk DNA (5258, Attack and Sp. Atk, +2, no gate), Greater Spirit (5329, all five, +1, Fog or Eerie fog), Majestic Moth (5068, all five, +1, no gate), Sea Guardian (5094, Rain or Heavy rain), Sun Worship (5117, Sun or Extremely harsh sunlight), Turf War (5608 attr 1, all five, +1, no gate). The gates are bound to `any` of field.weather (raw weather type: `arena.weatherType` is `weather?.weatherType ?? NONE`, the class reads `weather?.weatherType`, the same for every non-NONE weather) or `{ all: [] }`. No shipped user has a terrain list; a terrain atom (`arena.terrainType`) would differ from the class's raw `arena.terrain?.terrainType` only while Clueless negates field effects. The stat comparison reads live stats, which the L2 twin covers by letting both versions enter a real battle. Remark, NOT fixed: the weather list is compared with the raw weather type; unlike the sandstorm classes it has no suppression test.",
+    "Tier A, justified in the header. Users: Berserk DNA (5258, Attack and Sp. Atk, +2, no gate), Greater Spirit (5329, all five, +1, Fog or Eerie fog), Majestic Moth (5068, all five, +1, no gate), Sea Guardian (5094, Rain or Heavy rain), Sun Worship (5117, Sun or Extremely harsh sunlight), Turf War (5608 attr 1, all five, +1, no gate). The gates are bound to `any` of field.weather (raw weather type: `arena.weatherType` is `weather?.weatherType ?? NONE`, the class reads `weather?.weatherType`, the same for every non-NONE weather) or `{ all: [] }`. No shipped user has a terrain list; a terrain atom (`arena.terrainType`) would differ from the class's raw `arena.terrain?.terrainType` only while Clueless negates field effects. The stat comparison reads live stats, which the L2 twin covers by letting both versions enter a real battle. The effect is effect.stat-stage-on-highest (`highestStatOf(holder, stats, first, in-battle)`, the same strict scan); test/tests/elite-redux/decomp/B11/completion.test.ts compiles the unpacked rule of every user and compares it with the class. Remark, NOT fixed: the weather list is compared with the raw weather type; unlike the sandstorm classes it has no suppression test.",
 });

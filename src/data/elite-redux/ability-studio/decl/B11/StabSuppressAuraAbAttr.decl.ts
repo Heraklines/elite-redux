@@ -16,9 +16,9 @@
 // condition, in the SAME order (aura test first), so `apply` only runs for a move that is really suppressed (all pure reads, no
 // random draw, `simulated` is not looked at):
 //   1. another battler on the field (not fainted, not the attacker) has the attacker's ability, as its ability or its passive
-//        (CONDITION: ctor:0, no library atom yet, request R-B11-C5-02)
+//        (CONDITION: ctor:0, no library atom: request R-B11-C5-02 was rejected as a one-class atom)
 //   2. the move's resolved type is one of the attacker's types, Tera type counted: `getTypes(true).includes(getMoveType(move))`
-//        (CONDITION: ctor:1, no library atom yet, request R-B11-C5-01)
+//        (CONDITION: ctor:1, library atom move.type-is-mine with includeTera true)
 //   apply: `power.value *= suppression` (default 1 / 1.5: cancels the 1.5 bonus). The library effect "multiply the move's power".
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { STAB_SUPPRESSION_MULTIPLIER, StabSuppressAuraAbAttr } from "#data/elite-redux/archetypes/stab-suppress-aura";
@@ -55,10 +55,17 @@ export default defineDecl(StabSuppressAuraAbAttr, {
     },
   ],
   conditions: [
-    // Another battler on the field has the same ability as I do (legacy closure, request R-B11-C5-02).
+    // Another battler on the field has the same ability as I do (legacy closure: request R-B11-C5-02 was rejected).
     { slot: "ctor:0", ctx: "attack", path: "auraCondition", removable: true, editable: true },
-    // The move's type is one of my own types, Tera type counted (legacy closure, request R-B11-C5-01).
-    { slot: "ctor:1", ctx: "attack", path: "ownTypeCondition", removable: true, editable: true },
+    // The move's type is one of my own types, Tera type counted: move.type-is-mine { includeTera: true }.
+    {
+      slot: "ctor:1",
+      ctx: "attack",
+      lib: "move.type-is-mine",
+      path: "ownTypeCondition",
+      removable: true,
+      editable: true,
+    },
   ],
   guards: [],
   feasibility: [
@@ -76,5 +83,5 @@ export default defineDecl(StabSuppressAuraAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier A, justified in the header (the two tests moved from apply into the parent condition, same order, no behaviour change: canApply is now false where apply used to return without doing anything; the power is the same, only the 'applied' bookkeeping differs). Users: Relic Stone (5567 attr 0; its attr 1 is the engine capability that does the real work) and Titan (5934 attr 1). Both closures of both users are legacy closures (requests R-B11-C5-01 and R-B11-C5-02). Suspected game bug, NOT fixed: the class runs only when the ATTACKER owns the ability and looks for ANOTHER battler with the same ability, so it only does something when two Relic Stone (or Titan) holders are on the field at once; in that case the engine capability already cancels both holders' STAB (calculateStabMultiplier returns 1 when another holder is out), so the holder's same-type move is cut twice (x1/1.5 on top of no bonus). Alone on the field the class never acts, and it never lowers an ENEMY's power as the header comment of the class claims (the engine asks the attacker's abilities only). The L1 grid cannot put a second holder on the field, so test/tests/elite-redux/decomp/B11/chunk5.test.ts drives the rule with stand-ins.",
+    "Tier A, justified in the header (the two tests moved from apply into the parent condition, same order, no behaviour change: canApply is now false where apply used to return without doing anything; the power is the same, only the 'applied' bookkeeping differs). Users: Relic Stone (5567 attr 0; its attr 1 is the engine capability that does the real work) and Titan (5934 attr 1). For both users the aura test is a legacy closure (request R-B11-C5-02, rejected as a one-class atom) and the own-type test is bound to move.type-is-mine { includeTera: true }. Suspected game bug, NOT fixed: the class runs only when the ATTACKER owns the ability and looks for ANOTHER battler with the same ability, so it only does something when two Relic Stone (or Titan) holders are on the field at once; in that case the engine capability already cancels both holders' STAB (calculateStabMultiplier returns 1 when another holder is out), so the holder's same-type move is cut twice (x1/1.5 on top of no bonus). Alone on the field the class never acts, and it never lowers an ENEMY's power as the header comment of the class claims (the engine asks the attacker's abilities only). The L1 grid cannot put a second holder on the field, so test/tests/elite-redux/decomp/B11/chunk5.test.ts drives the rule with stand-ins.",
 });

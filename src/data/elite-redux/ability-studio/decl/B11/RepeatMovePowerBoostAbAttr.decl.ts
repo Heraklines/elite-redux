@@ -79,8 +79,8 @@ export default defineDecl(RepeatMovePowerBoostAbAttr, {
     },
   ],
   conditions: [
-    // Which moves get the boost. Rhythmic: "the move has the sound property" (legacy until the raw-property atom exists).
-    { slot: "ctor:1", ctx: "attack", path: "condition", removable: true, editable: true },
+    // Which moves get the boost. Rhythmic: "the move has the sound property", the move's own bit (move.inherent-flag SOUND_BASED).
+    { slot: "ctor:1", ctx: "attack", lib: "move.inherent-flag", path: "condition", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -91,8 +91,8 @@ export default defineDecl(RepeatMovePowerBoostAbAttr, {
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "the first use of a damaging move", axes: { foeMove: ["TACKLE", "WATER_GUN"] } }],
   l2StaticReason:
-    "The only user (Rhythmic) boosts sound moves only, and no L2 scenario lets the holder use a sound move: the holder's moves are fixed (Celebrate, Tackle, Swords Dance, Double Slap) and the probe axes steer only the foe, so the original's power attr is never evaluated. Its move filter is also a legacy closure for now (the move's raw bit test has no library atom, R-B11-13), so the shared twin cannot rebuild it. test/tests/elite-redux/decomp/B11/chunk3.test.ts drives the original and the rebuild (with the closure handed in) with real sound and non-sound moves and a stand-in move history instead (request R-B11-11 asks for a holderMove probe axis).",
+    "The only user (Rhythmic) boosts sound moves only, and no L2 scenario lets the holder use a sound move: the holder's moves are fixed (Celebrate, Tackle, Swords Dance, Double Slap) and the probe axes steer only the foe, so the original's power attr is never evaluated. test/tests/elite-redux/decomp/B11/chunk3.test.ts drives the original and the rebuild with real sound and non-sound moves and a stand-in move history instead (request R-B11-11 asks for a holderMove probe axis).",
   status: "decomposed",
   notes:
-    "Tier A, justified in the header. Users: Rhythmic (640), built by the dispatcher with `{ bonus: 0.1 }` and then REPLACED by the ability upgrade `upgrade:rhythmic:sound-repeat-20` with `{ bonus: 0.2, flag: SOUND_BASED }`; the live instance is read, so the declared values are the upgraded ones. Its condition is bound as a legacy closure: the class tests the move's own bit (`move.hasFlag(SOUND_BASED)`), while the library atom move.flag asks `doesFlagEffectApply`, which also counts a flag that an ability injects (Musical Notes makes status moves sound-based), so it is not the same predicate (R-B11-13: an atom for the plain move property). The history walk is the game's own state, which the L1 grid and L2 twin cannot grow (they never use a move twice), so chunk3.test.ts drives apply on the original and the rebuild with a stand-in history.",
+    "Tier A, justified in the header. Users: Rhythmic (640), built by the dispatcher with `{ bonus: 0.1 }` and then REPLACED by the ability upgrade `upgrade:rhythmic:sound-repeat-20` with `{ bonus: 0.2, flag: SOUND_BASED }`; the live instance is read, so the declared values are the upgraded ones. Its condition is bound to move.inherent-flag SOUND_BASED: the class tests the move's own bit (`move.hasFlag(SOUND_BASED)`), which is that atom, not move.flag (`doesFlagEffectApply` also counts a flag that an ability injects: Musical Notes makes status moves sound-based). The history walk is the game's own state, which the L1 grid and L2 twin cannot grow (they never use a move twice), so chunk3.test.ts drives apply on the original and the rebuild with a stand-in history.",
 });
