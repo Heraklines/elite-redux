@@ -73,7 +73,12 @@ export default defineDecl(ErTerrainSummonAbAttr, {
     "The new length is written to whatever terrain is active afterwards, if it has turns left",
     "Nothing happens while the game only previews the entry",
   ],
-  effect: { id: "effect.set-terrain", params: ["terrain", "turns"] },
+  effect: {
+    id: "effect.set-terrain",
+    params: ["terrain", "turns"],
+    unpackTwin:
+      "set-terrain with turns equals ErTerrainSummonAbAttr (canApply then apply), including an active terrain",
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entry with the default field", axes: {} }],

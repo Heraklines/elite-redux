@@ -125,10 +125,113 @@ export interface DeclCondition {
   readonly optional?: boolean;
 }
 
+/**
+ * One setting of the effect block, filled from the class params when the names or the value scales differ (completion plan
+ * section 1b). Description only: `buildAttr` / `recomposeAttr` never read it; the Unpack table (gates.json) and the L0 lint
+ * do. Block setting names are never renamed (saved compositions validate against them), so a class maps onto them here.
+ *
+ * Sources, exactly one of: `param` (one class param), `params` (several class params; their values joined with "|" are the
+ * key of `values`), or `value` (a constant, with neither). An entry with no `setting` fills nothing and only lists, in
+ * `accept`, the class values the block reproduces (any other value makes the row "settings do not fit").
+ */
+export interface DeclEffectSetting {
+  /** The block setting this entry fills; absent = an accept-list only. */
+  readonly setting?: string;
+  /** The class param that feeds it; absent (with no `params`) = the constant `value`. */
+  readonly param?: string;
+  /** Several class params that feed one setting together; `values` is keyed by their values joined with "|". */
+  readonly params?: readonly string[];
+  readonly value?: ParamValue;
+  /** Numeric: setting = param * scale + offset (DamageReduction: scale -1, offset 1). Applied after `values`. */
+  readonly scale?: number;
+  readonly offset?: number;
+  /** Value table, applied before scale/offset ("Me" -> "me", 6.25 -> 16). A class value missing here does not fit. */
+  readonly values?: Readonly<Record<string, ParamValue>>;
+  /** The class values (joined with "|" for `params`) the block reproduces; any other value does not fit. */
+  readonly accept?: readonly ParamValue[];
+}
+
 export interface DeclEffect {
   readonly id: string;
   /** Param ids (of `params`) that feed the effect. */
   readonly params: readonly string[];
+  /** How the class params fill the block's settings when they are not named alike. Absent = same names. */
+  readonly settings?: readonly DeclEffectSetting[];
+  /**
+   * Exact title of a test (under test/tests/elite-redux/decomp/) that compiles the unpacked rule (this WHEN, the bound IF,
+   * this block with these settings) and compares it with the class. With it, Unpack is offered even when the class keeps
+   * checks or params the block does not show; without it, only a class that is plainly the block is offered.
+   */
+  readonly unpackTwin?: string;
+}
+
+export interface EffectSettingValues {
+  /** The block settings, by block setting name. */
+  readonly settings: Record<string, ParamValue>;
+  /** One developer line per class value the block has no choice for. */
+  readonly misfits: string[];
+}
+
+/** The key an entry looks its class value(s) up by: the value itself, or several values joined with "|". */
+function settingKey(entry: DeclEffectSetting, params: Readonly<Record<string, unknown>>): string | undefined {
+  const ids = entry.params ?? (entry.param === undefined ? [] : [entry.param]);
+  const raw = ids.map(id => params[id]);
+  return raw.some(value => value === undefined) ? undefined : raw.map(String).join("|");
+}
+
+/**
+ * The block settings a declaration's effect gets from the class params (the Unpack `do` settings). Without `settings` every
+ * effect param keeps its name; with it, only the entries fill settings. A class value absent from `values` or `accept` is a
+ * misfit. A class value that is not set leaves the block setting at its default.
+ */
+export function effectSettingValues(
+  effect: DeclEffect,
+  params: Readonly<Record<string, unknown>>,
+): EffectSettingValues {
+  const settings: Record<string, ParamValue> = {};
+  const misfits: string[] = [];
+  if (effect.settings === undefined) {
+    for (const id of effect.params) {
+      if (params[id] !== undefined) {
+        settings[id] = params[id] as ParamValue;
+      }
+    }
+    return { settings, misfits };
+  }
+  for (const entry of effect.settings) {
+    const isConstant = entry.param === undefined && entry.params === undefined;
+    const key = isConstant ? undefined : settingKey(entry, params);
+    const source = (entry.params ?? [entry.param]).join("|");
+    if (!isConstant && key === undefined) {
+      continue;
+    }
+    if (key !== undefined && entry.accept !== undefined && !entry.accept.map(String).includes(key)) {
+      misfits.push(`${source} = ${key} is not one the block reproduces (${entry.accept.join(", ")})`);
+      continue;
+    }
+    if (entry.setting === undefined) {
+      continue;
+    }
+    let value: ParamValue | undefined = isConstant
+      ? entry.value
+      : (params[entry.param ?? ""] as ParamValue | undefined);
+    if (entry.values !== undefined && key !== undefined) {
+      if (!Object.hasOwn(entry.values, key)) {
+        misfits.push(`${source} = ${key} has no choice in the block setting "${entry.setting}"`);
+        continue;
+      }
+      value = entry.values[key];
+    } else if (entry.params !== undefined) {
+      value = key;
+    }
+    if (typeof value === "number" && (entry.scale !== undefined || entry.offset !== undefined)) {
+      value = Number((value * (entry.scale ?? 1) + (entry.offset ?? 0)).toPrecision(12));
+    }
+    if (value !== undefined) {
+      settings[entry.setting] = value;
+    }
+  }
+  return { settings, misfits };
 }
 
 export interface DeclBranch {

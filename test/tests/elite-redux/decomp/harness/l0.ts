@@ -13,20 +13,45 @@
 // game: bindings against real sites, probe axes against the L2 harness, and the WHEN template map.
 
 import { allBindings } from "#data/elite-redux/ability-studio/bindings";
-import { lintDecl } from "#data/elite-redux/ability-studio/decl-lint";
+import { lintDecl, testTitlesOf, unpackTwinProblems } from "#data/elite-redux/ability-studio/decl-lint";
 import { duplicateLabelProblems } from "#data/elite-redux/ability-studio/decl-naming";
 import type { DeclRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { isAbsentOptional } from "#data/elite-redux/ability-studio/define-decl";
 import { WHEN_REGISTRY } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { mappedWhenIds, STATIC_WHEN_REASONS, TEMPLATES, templateForWhen } from "./scenarios";
 import { type AttrSite, isRuleCarrier } from "./sites";
 import { probeProblems } from "./twin";
+
+/** Where an `unpackTwin` title may live: the decomp test tree, and library-completion tests at the elite-redux root. */
+const DECOMP_TESTS = "test/tests/elite-redux/decomp";
+const ELITE_REDUX_TESTS = "test/tests/elite-redux";
+
+let twinTitles: Set<string> | undefined;
+
+/** Every it/test title an `unpackTwin` may name (read once per run). */
+export function unpackTwinTitles(): Set<string> {
+  if (twinTitles === undefined) {
+    const files = [
+      ...readdirSync(DECOMP_TESTS, { recursive: true, encoding: "utf8" })
+        .filter(name => name.endsWith(".test.ts"))
+        .map(name => join(DECOMP_TESTS, name)),
+      ...readdirSync(ELITE_REDUX_TESTS, { encoding: "utf8" })
+        .filter(name => name.startsWith("library-completion-") && name.endsWith(".test.ts"))
+        .map(name => join(ELITE_REDUX_TESTS, name)),
+    ];
+    twinTitles = testTitlesOf(files.map(file => readFileSync(file, "utf8")));
+  }
+  return twinTitles;
+}
 
 /** lintDecl plus the harness-specific rules for every declaration. */
 export function declarationProblems(registry: DeclRegistry): string[] {
   const problems: string[] = [];
   for (const module of registry.all()) {
     problems.push(...lintDecl(module));
+    problems.push(...unpackTwinProblems(module, unpackTwinTitles()));
     problems.push(...probeProblems(module));
     const { decl, className } = module;
     for (const param of decl.params) {

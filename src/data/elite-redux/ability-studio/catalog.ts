@@ -12,7 +12,7 @@ import type { AbAttr } from "#abilities/ab-attrs";
 import { getBinding } from "./bindings";
 import { readDeclParams } from "./build-attr";
 import type { DeclRegistry } from "./decl-registry";
-import { type DeclModule, isAbsentOptional } from "./define-decl";
+import { type DeclEffect, type DeclModule, isAbsentOptional } from "./define-decl";
 import {
   type BlockJson,
   type BlockParamJson,
@@ -61,6 +61,15 @@ function paramJson(param: DeclModule["decl"]["params"][number]): BlockParamJson 
   };
 }
 
+/** The effect a block names, with the S1 settings map when the class params are not named like the block's settings. */
+function effectJson(effect: DeclEffect): NonNullable<BlockJson["effect"]> {
+  return {
+    id: effect.id,
+    params: effect.params,
+    ...(effect.settings === undefined ? {} : { settings: effect.settings }),
+  };
+}
+
 export function blockFor(module: DeclModule, uses: number, vocabulary: VocabularyJson): BlockJson {
   const { decl, className } = module;
   const when = vocabulary.whens.find(entry => entry.id === decl.when);
@@ -104,14 +113,14 @@ export function blockFor(module: DeclModule, uses: number, vocabulary: Vocabular
             ...(entry.unusedValue === undefined ? {} : { unusedValue: entry.unusedValue }),
           })),
         }),
-    ...(decl.effect === undefined ? {} : { effect: { id: decl.effect.id, params: decl.effect.params } }),
+    ...(decl.effect === undefined ? {} : { effect: effectJson(decl.effect) }),
     ...(decl.branches === undefined
       ? {}
       : {
           branches: decl.branches.map(branch => ({
             label: branch.label,
             conditions: branch.conditions,
-            effect: { id: branch.effect.id, params: branch.effect.params },
+            effect: effectJson(branch.effect),
           })),
         }),
     reusableAlone: decl.reusableAlone,

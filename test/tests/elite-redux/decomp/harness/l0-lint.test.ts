@@ -9,6 +9,7 @@
 // DECOMP_STRICT=1 (the merge captain, after the last batch) any missing declaration is.
 import { ReceivedMoveDamageMultiplierAbAttr } from "#abilities/ab-attrs";
 import { bindCondition } from "#data/elite-redux/ability-studio/bindings";
+import { testTitlesOf } from "#data/elite-redux/ability-studio/decl-lint";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { WHEN_REGISTRY } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
@@ -123,5 +124,55 @@ describe("L0 lint detects broken declarations and bindings (self-test)", () => {
       ["ReceivedMoveDamageMultiplierAbAttr"],
     );
     expect(report.unknown).toEqual(["NotInTheGame"]);
+  });
+
+  it("catches an unpackTwin that names no test, and accepts one that does", () => {
+    const effect = multiscaleHarnessDecl.effect;
+    if (effect === undefined) {
+      throw new Error("the Multiscale fixture has an effect");
+    }
+    const missing = multiscaleRegistry({ effect: { ...effect, unpackTwin: "a twin nobody wrote" } });
+    expect(declarationProblems(missing).join("\n")).toContain('unpackTwin "a twin nobody wrote" is not the title');
+    const real = multiscaleRegistry({
+      effect: { ...effect, unpackTwin: "catches a declaration for a class that is not in the game" },
+    });
+    expect(declarationProblems(real).join("\n")).not.toContain("unpackTwin");
+  });
+
+  it("reads it/test titles in every quote style", () => {
+    const titles = testTitlesOf([
+      'it("double \\"quoted\\"", () => {});\ntest(\n  \'single\', () => {});\nit.skipIf(x)(`back`, () => {});',
+    ]);
+    expect([...titles].sort()).toEqual(["back", 'double "quoted"', "single"]);
+  });
+
+  it("checks a settings map: real params and block settings, values the block accepts, every effect param read", () => {
+    const lint = (settings: NonNullable<NonNullable<typeof multiscaleHarnessDecl.effect>["settings"]>) =>
+      declarationProblems(
+        multiscaleRegistry({
+          effect: { id: "effect.multiply-damage-taken", params: ["multiplier", "affectsFixedDamage"], settings },
+        }),
+      ).join("\n");
+    expect(
+      lint([
+        { setting: "multiplier", param: "multiplier", scale: -1, offset: 1 },
+        { setting: "affectsFixedDamage", param: "affectsFixedDamage" },
+      ]),
+    ).not.toContain("settings");
+    const broken = lint([
+      { setting: "multiplier", param: "nope" },
+      { setting: "notASetting", param: "affectsFixedDamage" },
+      { setting: "affectsFixedDamage", value: 99 },
+      { setting: "multiplier", param: "multiplier", values: { "0.5": 9 } },
+      { param: "multiplier" },
+    ]);
+    expect(broken).toContain('settings[0] reads param "nope", which the class does not declare');
+    expect(broken).toContain('settings[1] fills "notASetting", which is not a setting of the block');
+    expect(broken).toMatch(/settings\[2\]: .*must be/);
+    expect(broken).toContain('settings[3] fills "multiplier" a second time');
+    expect(broken).toMatch(/settings\[3\]: .*must be at most/);
+    expect(broken).toContain("settings[4] fills no setting, so it must be an accept-list");
+    const unread = lint([{ setting: "multiplier", param: "multiplier" }]);
+    expect(unread).toContain('lists param "affectsFixedDamage", but no settings entry reads it');
   });
 });

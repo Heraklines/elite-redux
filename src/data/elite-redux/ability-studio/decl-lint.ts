@@ -9,11 +9,18 @@
 
 import { namingProblems } from "./decl-naming";
 import type { DeclRegistry } from "./decl-registry";
-import { type ClassDecl, constructorArity, constructorHasRest, type DeclModule } from "./define-decl";
+import {
+  type ClassDecl,
+  constructorArity,
+  constructorHasRest,
+  type DeclEffect,
+  type DeclModule,
+  type DeclParam,
+} from "./define-decl";
 import { getCondition } from "./vocabulary/conditions";
 import { getEffect } from "./vocabulary/effects";
 import { getGuard } from "./vocabulary/guards";
-import { type ParamValues, withParamDefaults } from "./vocabulary/params";
+import { type ParamValues, validateParamValues, withParamDefaults } from "./vocabulary/params";
 import { missingSlots, type SlotId } from "./vocabulary/slots";
 import { getWhen, type WhenDef } from "./vocabulary/when-registry";
 
@@ -192,6 +199,9 @@ export function lintDecl(module: DeclModule): string[] {
         say(`effect "${effect.id}" names param "${paramId}", which the class does not declare`);
       }
     }
+    for (const problem of effectSettingsProblems(effect, decl.params)) {
+      say(problem);
+    }
   }
   for (const condition of decl.conditions) {
     const atom = condition.lib === undefined ? undefined : getCondition(condition.lib);
@@ -216,6 +226,120 @@ export function lintDecl(module: DeclModule): string[] {
     say("a Tier B class must declare its gate slot");
   }
   return problems;
+}
+
+/**
+ * The S1 settings map of one effect (define-decl.ts DeclEffectSetting): every entry names declared params of the effect (or
+ * is a constant) and a real setting of the block, and every constant and table value is one the block accepts. When the map
+ * is present it is the whole story: an effect param no entry reads would silently drop out of the Unpack `do`.
+ */
+export function effectSettingsProblems(effect: DeclEffect, declParams: readonly DeclParam[]): string[] {
+  if (effect.settings === undefined) {
+    return [];
+  }
+  const problems: string[] = [];
+  const def = getEffect(effect.id);
+  const blockSettings = new Set((def?.params ?? []).map(param => param.id));
+  const read = new Set<string>();
+  const filled = new Set<string>();
+  effect.settings.forEach((entry, index) => {
+    const where = `effect "${effect.id}" settings[${index}]`;
+    const sources = entry.params ?? (entry.param === undefined ? [] : [entry.param]);
+    if (entry.param !== undefined && entry.params !== undefined) {
+      problems.push(`${where} names both "param" and "params"; use one`);
+    }
+    if (entry.params !== undefined && entry.params.length < 2) {
+      problems.push(`${where} "params" needs at least two params (use "param" for one)`);
+    }
+    if (entry.params !== undefined && entry.setting !== undefined && entry.values === undefined) {
+      problems.push(
+        `${where} feeds several params into one setting, so it needs a "values" table keyed by their joined values`,
+      );
+    }
+    for (const id of sources) {
+      read.add(id);
+      if (!declParams.some(param => param.id === id)) {
+        problems.push(`${where} reads param "${id}", which the class does not declare`);
+      } else if (!effect.params.includes(id)) {
+        problems.push(`${where} reads param "${id}", which is not in the effect's params`);
+      }
+    }
+    if (sources.length === 0) {
+      if (entry.value === undefined) {
+        problems.push(`${where} has no source: give "param", "params" or a constant "value"`);
+      }
+      if (
+        entry.values !== undefined
+        || entry.scale !== undefined
+        || entry.offset !== undefined
+        || entry.accept !== undefined
+      ) {
+        problems.push(`${where} is a constant, so it takes no "values", "scale", "offset" or "accept"`);
+      }
+    } else if (entry.value !== undefined) {
+      problems.push(`${where} has both a param and a constant "value"; use one`);
+    }
+    if (entry.setting === undefined) {
+      if (entry.accept === undefined || sources.length === 0) {
+        problems.push(`${where} fills no setting, so it must be an accept-list: a param and its "accept" values`);
+      }
+      return;
+    }
+    if (def !== undefined && !blockSettings.has(entry.setting)) {
+      problems.push(`${where} fills "${entry.setting}", which is not a setting of the block`);
+      return;
+    }
+    if (filled.has(entry.setting)) {
+      problems.push(`${where} fills "${entry.setting}" a second time`);
+    }
+    filled.add(entry.setting);
+    if (def === undefined) {
+      return;
+    }
+    const candidates =
+      sources.length === 0 ? [entry.value] : entry.values === undefined ? [] : Object.values(entry.values);
+    for (const candidate of candidates) {
+      if (candidate === undefined) {
+        continue;
+      }
+      const value =
+        typeof candidate === "number" && (entry.scale !== undefined || entry.offset !== undefined)
+          ? Number((candidate * (entry.scale ?? 1) + (entry.offset ?? 0)).toPrecision(12))
+          : candidate;
+      for (const problem of validateParamValues(effect.id, def.params, { [entry.setting]: value })) {
+        problems.push(`${where}: ${problem}`);
+      }
+    }
+  });
+  for (const id of effect.params) {
+    if (!read.has(id)) {
+      problems.push(`effect "${effect.id}" lists param "${id}", but no settings entry reads it`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * Every `it(` / `test(` title in the given test sources (string search, any quote style). Feeds
+ * {@linkcode unpackTwinProblems}; the caller reads the files, so this module stays free of the file system.
+ */
+export function testTitlesOf(sources: readonly string[]): Set<string> {
+  const titles = new Set<string>();
+  const pattern = /\b(?:it|test)(?:\.\w+)*(?:\([^()]*\))?\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
+  for (const source of sources) {
+    for (const match of source.matchAll(pattern)) {
+      titles.add(match[2].replace(/\\(.)/g, "$1"));
+    }
+  }
+  return titles;
+}
+
+/** An `unpackTwin` must be the exact title of an existing test, otherwise Unpack would trust a twin nobody runs. */
+export function unpackTwinProblems(module: DeclModule, titles: ReadonlySet<string>): string[] {
+  const { decl, className } = module;
+  return [decl.effect, ...(decl.branches ?? []).map(branch => branch.effect)]
+    .filter(effect => effect?.unpackTwin !== undefined && !titles.has(effect.unpackTwin))
+    .map(effect => `${className}: unpackTwin "${effect?.unpackTwin}" is not the title of any it(...) or test(...)`);
 }
 
 export interface CoverageReport {

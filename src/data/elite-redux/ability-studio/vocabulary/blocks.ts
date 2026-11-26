@@ -61,9 +61,23 @@ export interface BlockConditionJson {
   readonly optional: boolean;
 }
 
+/** How a class param fills a block setting whose name or scale differs (define-decl.ts DeclEffectSetting). */
+export interface BlockEffectSettingJson {
+  readonly setting?: string;
+  readonly param?: string;
+  readonly params?: readonly string[];
+  readonly value?: ParamValue;
+  readonly scale?: number;
+  readonly offset?: number;
+  readonly values?: Readonly<Record<string, ParamValue>>;
+  readonly accept?: readonly ParamValue[];
+}
+
 export interface BlockEffectJson {
   readonly id: string;
   readonly params: readonly string[];
+  /** Absent = the class params fill the block settings of the same name. */
+  readonly settings?: readonly BlockEffectSettingJson[];
 }
 
 export interface BlockBranchJson {

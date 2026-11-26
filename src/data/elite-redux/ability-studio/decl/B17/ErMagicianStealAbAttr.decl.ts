@@ -46,7 +46,11 @@ export default defineDecl(ErMagicianStealAbAttr, {
     "It must be a real hit, not a damage preview",
     "The target must hold at least one item that can be taken, and I must be able to carry it",
   ],
-  effect: { id: "effect.steal-item", params: [] },
+  effect: {
+    id: "effect.steal-item",
+    params: [],
+    unpackTwin: "Magician's unpacked do steals what ErMagicianStealAbAttr steals (the Pokemon it hit)",
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: {
     rng: "canApply",

@@ -73,7 +73,12 @@ export default defineDecl(ErWeatherSummonAbAttr, {
     "The new length is only written if the weather that is active afterwards is the one I set",
     "Nothing happens while the game only previews the entry",
   ],
-  effect: { id: "effect.set-weather", params: ["weather", "turns"] },
+  effect: {
+    id: "effect.set-weather",
+    params: ["weather", "turns"],
+    unpackTwin:
+      "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entry with the default field", axes: {} }],
