@@ -16,9 +16,9 @@
 //   apply     `bypass.value = false`.
 // No random draw, no state, `simulated` is never read. The only constructor argument is the closure; showAbility is `super(true)`.
 //
-// Honest limit: the closure has the signature `(pokemon, move) => boolean`, which fits no condition context of the library yet, and
-// the WHEN `calc.speed-bypass` provides only the holder, not the chosen move. The one user is therefore bound as a legacy closure with
-// its exact formula; requests R-B07-1 (a context for `(pokemon, move)`) and R-B07-12 (the WHEN must provide the move) fix both.
+// The closure `(pokemon, move) => boolean` takes the holder-move context: the class reads the chosen move itself and passes it in, so
+// the WHEN `calc.speed-bypass` does not need to provide the move. A FIGHT command without a move hands `null` to the closure; the
+// original closure and the library atom both throw reading `category` of it.
 import { PreventBypassSpeedChanceAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -42,8 +42,8 @@ export default defineDecl(PreventBypassSpeedChanceAbAttr, {
   noParamsReason:
     "The only constructor argument is the per-move closure, which is the condition slot (ctor:0), not a setting. showAbility is not an argument (`super(true)`).",
   conditions: [
-    // `(pokemon, move) => boolean`: no library context takes this signature yet (R-B07-1), see the bindings.
-    { slot: "ctor:0", ctx: "none", path: "condition", removable: false, editable: false },
+    // `(pokemon, move) => boolean`: the holder-move context, with the move the class read from the turn command.
+    { slot: "ctor:0", ctx: "holder-move", path: "condition", removable: false, editable: false },
   ],
   guards: [],
   feasibility: [
@@ -56,7 +56,7 @@ export default defineDecl(PreventBypassSpeedChanceAbAttr, {
   flags: { rng: "none", state: "none", simulated: "ignores" },
   probes: [{ name: "a status move and a damaging move chosen while Quick Claw would work", axes: {} }],
   l2StaticReason:
-    "The only user is a legacy closure (no library form until R-B07-1), so the twin has nothing it can rebuild; the engine site (BypassSpeedTag.canAdd reading the chosen move from the turn commands) is driven directly in test/tests/elite-redux/decomp/B07/flag-sites-3.test.ts.",
+    "No scenario template of the shared battle twin gives the holder Quick Claw or Quick Draw, so nothing asks for the speed bypass; the engine site (BypassSpeedTag.canAdd reading the chosen move from the turn commands) is driven directly with the original, the rebuild and a control in test/tests/elite-redux/decomp/B07/flag-sites-3.test.ts.",
   status: "decomposed",
   notes:
     "Tier A. User (live dump): Mycelium Might (298, attr 1), closure `(_pokemon, move) => move.category === STATUS` (category 2), showAbility true. Mycelium Might also carries ChangeMovePriorityInBracketAbAttr (attr 0) and MoveAbilityBypassAbAttr (attr 2, chunk 1). The dispatch key is an alias of the WHEN calc.speed-bypass (its alsoDispatchKeys), shared with BypassSpeedChanceAbAttr, which raises the chance and sits in another batch. ODDITY (not fixed): `condition(pokemon, move!)` is called with `move` undefined when the command is FIGHT but no move was recorded; the one closure would then throw on `move.category`.",

@@ -97,11 +97,14 @@ bindEach(
 
 // =============================================================================================
 // PostStatStageChangeStatStageChangeAbAttr (Tier A). Slot ctor:0, a PokemonStatStageChangeCondition
-// (target, stats, stages) => boolean. All six users pass `stages < 0` (stage.just-changed, direction lowered), but no
-// adapter turns a library IF into that signature yet (request B02-7), so each is a legacy closure with that reason.
+// (target, stats, stages) => boolean. All six users pass `stages < 0`. The stat-change context (S2) hands the library
+// frame `stat: stats[0]`, and stage.just-changed answers false without a stat, but StatStageChangePhase dispatches with
+// `stats: filteredStats`, which is EMPTY when Mist or a stat-protecting ability cancels every drop: the closure still says
+// yes there (Defiant fires), the library form says no. decomp/B02/stat-change-empty.test.ts shows both in battle, so each
+// user stays a legacy closure.
 // =============================================================================================
 const STAT_CHANGE_REASON =
-  "Closure `stages < 0` maps to stage.just-changed (direction lowered), but the slot has no adapter: the library only adapts attack, defend and holder closures, not the (target, stats, stages) signature of a stat-change condition (request B02-7 in requests/B02.md)";
+  "Closure `stages < 0`. The library form stage.just-changed (direction lowered) through the stat-change context differs when the engine dispatches an empty stat list (Mist or Clear Body cancelled every drop): the closure answers true and Defiant still fires, the atom has no stat and answers false (decomp/B02/stat-change-empty.test.ts)";
 for (const [abilityId, attrIndex] of [
   [128, 0], // Defiant
   [172, 0], // Competitive

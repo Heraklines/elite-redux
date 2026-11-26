@@ -4,17 +4,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// B07 chunk 4 / calc modifier (AI only), Tier A. PARKED: status legacy-closure-pending-request.
+// B07 chunk 4 / calc modifier (AI only), Tier A. PARKED until R-B07-16 (a class edit, deferred to the owner).
 //
-// Not named `*.decl.ts`, so the registry glob does not pick it up. Reasons (requests/B07.md):
-//   R-B07-15  the WHEN for the AI moveset moment does not exist (the dispatch key AiMovegenMoveStatsAbAttr is unexposed), the same blocker as
-//             the parent class AiMovegenMoveStatsAbAttr (see its parked declaration);
+// Not named `*.decl.ts`, so the registry glob does not pick it up. Reason (requests/B07.md):
 //   R-B07-16  the constructor arguments (`moveType`, `boostedMove`) are captured inside the closure and never stored on the instance, so the
 //             harness cannot read them back from a live attr (L0: "param has no path"). The request asks for two stored fields.
+// The moment itself is settled: like the parent AiMovegenMoveStatsAbAttr, the key stays unexposed and the class will be exempt.
 // It has no binding of its own: the closure is built inside the constructor (not an argument), see notes.
 //
-// To finish: after both requests are done, set `when` to the final id, rename this file to SummonTerrainAiMovegenMoveStatsAbAttr.decl.ts,
-// run L0 / L1 / L2.
+// To finish: after R-B07-16, set `when: "unexposed"` and `status: "exempt"` (as the parent), rename this file to
+// SummonTerrainAiMovegenMoveStatsAbAttr.decl.ts, run L0 / L1 / L2.
 //
 // What the class is (read from ab-attrs.ts):
 //   constructor(moveType, boostedMove?)  builds the closure and passes it to AiMovegenMoveStatsAbAttr (showAbility false):
