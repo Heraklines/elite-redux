@@ -58,9 +58,8 @@ export default defineDecl(ToxicTerrainSelfPoisonOnTerrainChangeAbAttr, {
     },
   ],
   conditions: [
-    // The gate: "the terrain that just began is Toxic Terrain" (the event's own terrain). Same request as the entry class (R-B12-20):
-    // the atom has to read the terrain object, and for this trigger the event's terrain equals it.
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The gate: "the terrain that just began is Toxic Terrain" (the event's own terrain) = field.terrain-just-set { TOXIC }.
+    { slot: "gate", ctx: "params", lib: "field.terrain-just-set", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -72,9 +71,7 @@ export default defineDecl(ToxicTerrainSelfPoisonOnTerrainChangeAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "terrain changing to toxic and to other terrains", axes: {} }],
-  l2StaticReason:
-    "The only user's gate is a legacy-closure (no atom for 'the terrain that began is Toxic'), so the shared L2 has no rebuilt attr to twin. B12's own test (B12/chunk3.test.ts) sets every terrain in a real battle and compares the class with the old formula.",
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request for the gate of the one user: Toxic Boost (137 attr 3, status Poison). The old apply tested 'Toxic Terrain is on the field' a second time through a helper; the event's terrain equals the terrain on the field at the moment of dispatch (arena.trySetTerrain sets it just before the loop that dispatches), so that second test never changed an outcome and was dropped to make the gate honestly replaceable. The only case where they could differ is an earlier ability in the same dispatch loop changing the terrain again (none of the terrain, seed or tag handlers does). The status became an optional constructor argument (default Poison). Request R-B12-20 for the atom. Oddities, not fixed: (a) the terrain test uses the terrain the event reports, which Clueless does not hide, while the terrain's chip damage does ignore a Clueless field; (b) a holder that is already poisoned (or has any status) is left alone and the poison is not renewed.",
+    "The gate of the one user, Toxic Boost (137 attr 3, status Poison), is field.terrain-just-set { TOXIC } (the dispatched terrain === TOXIC; TOXIC is not 0, so the atom's `!!` never differs); B12/chunk3.test.ts compares the class and the rebuild for every terrain. The old apply tested 'Toxic Terrain is on the field' a second time through a helper; the event's terrain equals the terrain on the field at the moment of dispatch (arena.trySetTerrain sets it just before the loop that dispatches), so that second test never changed an outcome and was dropped to make the gate honestly replaceable. The only case where they could differ is an earlier ability in the same dispatch loop changing the terrain again (none of the terrain, seed or tag handlers does). The status became an optional constructor argument (default Poison). Oddities, not fixed: (a) the terrain test uses the terrain the event reports, which Clueless does not hide, while the terrain's chip damage does ignore a Clueless field; (b) a holder that is already poisoned (or has any status) is left alone and the poison is not renewed.",
 });

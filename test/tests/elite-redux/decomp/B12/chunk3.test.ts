@@ -111,6 +111,7 @@ describe("B12 chunk 3: type, trap, recoil, decay and toxic terrain classes", () 
     }
     expect(rebuilt).toEqual({
       ToxicTerrainSelfPoisonOnSummonAbAttr: 1,
+      ToxicTerrainSelfPoisonOnTerrainChangeAbAttr: 1,
       TrapDurationModifierAbAttr: 3,
       TurnDecayDamageMultiplierAbAttr: 1,
       TypeConversionAbAttr: 39,
@@ -118,7 +119,7 @@ describe("B12 chunk 3: type, trap, recoil, decay and toxic terrain classes", () 
       TypeDamageBoostAbAttr: 63,
       TypeRecoilAbAttr: 5,
     });
-    expect(legacy).toEqual(["Toxic Boost:3:ToxicTerrainSelfPoisonOnTerrainChangeAbAttr"]);
+    expect(legacy).toEqual([]);
   });
 
   // -------------------------------------------------------------------------------------------
@@ -223,9 +224,11 @@ describe("B12 chunk 3: type, trap, recoil, decay and toxic terrain classes", () 
     globalScene.arena.trySetTerrain(TerrainType.NONE, true);
   });
 
-  it("ToxicTerrainSelfPoison (terrain change): the gate and the poison equal the old formula for every terrain", async () => {
+  it("ToxicTerrainSelfPoison (terrain change): the gate and the poison equal the old formula for every terrain (original and rebuild)", async () => {
     const { holder } = await startWorld(phaserGame);
-    const attr = sitesOf("ToxicTerrainSelfPoisonOnTerrainChangeAbAttr")[0].attr as AnyAttr;
+    const site = sitesOf("ToxicTerrainSelfPoisonOnTerrainChangeAbAttr")[0];
+    const attr = site.attr as AnyAttr;
+    const copy = rebuild(site)!;
     const status = vi.spyOn(holder, "trySetStatus").mockReturnValue(true);
     for (const terrain of [
       TerrainType.NONE,
@@ -244,6 +247,7 @@ describe("B12 chunk 3: type, trap, recoil, decay and toxic terrain classes", () 
           // Old formula: canApply = terrain === TOXIC; apply = !simulated && toxic on the field && no status -> poison.
           const expectedCan = terrain === TerrainType.TOXIC;
           expect(attr.canApply(params)).toBe(expectedCan);
+          expect(copy.canApply(params), `rebuilt ${TerrainType[terrain]}`).toBe(expectedCan);
           if (expectedCan) {
             attr.apply(params);
           }

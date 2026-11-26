@@ -76,6 +76,8 @@ export default defineDecl(HeavyweightPowerAbAttr, {
       { setting: "percent", param: "percentPerClass" },
       { setting: "max", param: "maxClasses" },
     ],
+    // Proven in test/tests/elite-redux/decomp/B13/unpack-rows.test.ts.
+    unpackRows: ["5982:0", "5997:1"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },

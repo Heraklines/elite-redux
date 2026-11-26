@@ -28,6 +28,7 @@ import {
   NOT_CARRIED,
   rowKeyOf,
   siteOfRow,
+  structuralCausesOfRow,
   unpackHonestyCauses,
 } from "#test/tests/elite-redux/decomp/harness/gate-row";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
@@ -86,33 +87,73 @@ describe("Unpack honesty", () => {
     const filter = gateRow(siteOf(AbilityId.FILTER, 0));
     expect(filter).toMatchObject({ unpackable: true });
     expect(filter?.twinProven).toBeUndefined();
-    // Drizzle keeps class checks the block does not list, but its row key is proven by an Unpack twin.
-    const drizzle = gateRow(siteOf(AbilityId.DRIZZLE, 0));
-    expect(drizzle).toMatchObject({ unpackable: true, className: "ErWeatherSummonAbAttr", twinProven: true });
+    // DamageReduction 241:2 keeps class checks the block does not list, but its row key is proven by an Unpack twin.
+    const damageReduction = gateRow(siteOf(241, 2));
+    expect(damageReduction).toMatchObject({ unpackable: true, className: "DamageReductionAbAttr", twinProven: true });
   });
 
   it("a twin opens only the row keys it proved, never the rest of the class", () => {
-    const drizzle = siteOf(AbilityId.DRIZZLE, 0);
-    const drought = siteOf(AbilityId.DROUGHT, 0);
-    const module = declRegistry.get(drizzle.className);
+    const proven = siteOf(241, 2);
+    const other = siteOf(5010, 0);
+    const module = declRegistry.get(proven.className);
     const effect = module?.decl.effect;
-    if (module === undefined || effect === undefined) {
-      throw new Error("Drizzle's class has no declaration with an effect");
+    if (module === undefined || effect === undefined || other.className !== proven.className) {
+      throw new Error("DamageReductionAbAttr has no declaration with an effect, or 5010:0 is another class");
     }
     const claiming = (unpackRows: readonly string[]): DeclModule => ({
       ...module,
       decl: { ...module.decl, effect: { ...effect, unpackRows } },
     });
-    const onlyDrizzle = claiming([rowKeyOf(drizzle)]);
-    expect(gateRow(drizzle, onlyDrizzle)).toMatchObject({ unpackable: true, twinProven: true });
-    expect(gateRow(drought, onlyDrizzle)).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
-    expect(gateRow(drizzle, claiming([]))).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
+    const onlyProven = claiming([rowKeyOf(proven)]);
+    expect(gateRow(proven, onlyProven)).toMatchObject({ unpackable: true, twinProven: true });
+    expect(gateRow(other, onlyProven)).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
+    expect(gateRow(proven, claiming([]))).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
     // The twin itself builds the rule it is about to prove, proven or not; the dump never does.
-    expect(gateRow(drought, onlyDrizzle, { skipHonesty: true })).toMatchObject({
+    expect(gateRow(other, onlyProven, { skipHonesty: true })).toMatchObject({
       unpackable: true,
-      do: [{ block: "effect.set-weather", params: { weather: "SUNNY", turns: 8 } }],
+      do: [{ block: "effect.multiply-damage-taken" }],
     });
-    expect(gateRow(drought, onlyDrizzle, { skipHonesty: true })?.twinProven).toBeUndefined();
+    expect(gateRow(other, onlyProven, { skipHonesty: true })?.twinProven).toBeUndefined();
+  });
+
+  it("keeps a row closed for what no twin can show, even when its key is in unpackRows", () => {
+    /** The row of `rowKey` with its key claimed as twin-proven, and the structural causes L0 reports for it. */
+    const claimed = (rowKey: string): { row: Json | undefined; causes: string[] } => {
+      const site = siteOfRow(rowKey);
+      const module = declRegistry.get(site.className);
+      const effect = module?.decl.effect;
+      if (module === undefined || effect === undefined) {
+        throw new Error(`${rowKey}: ${site.className} has no declaration with an effect`);
+      }
+      const claiming: DeclModule = { ...module, decl: { ...module.decl, effect: { ...effect, unpackRows: [rowKey] } } };
+      return { row: gateRow(site, claiming), causes: structuralCausesOfRow(site, claiming) };
+    };
+    // Banner: Bitter Drill and Synchronized Current show the ability banner on a real hit; a calc carrier never does.
+    for (const rowKey of ["6044:1", "5921:1"]) {
+      const { row, causes } = claimed(rowKey);
+      expect(row, rowKey).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
+      expect(row?.detail, rowKey).toContain("ability banner");
+      expect(causes.join("; "), rowKey).toContain("ability banner");
+    }
+    // Fixed damage: Readied Action's first-turn multiplier also changes fixed-damage moves; the carrier does not.
+    const firstTurn = claimed("5278:0");
+    expect(firstTurn.row).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
+    expect(firstTurn.row?.detail).toContain("fixed-damage moves");
+    // Moment: end of turn adds "I am not fainted"; the class has no such check, and a fainted holder can still act.
+    const hurt = claimed("5314:0");
+    expect(hurt.row).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
+    expect(hurt.row?.detail).toContain('the trigger "event.end-of-turn" adds its own check (not-fainted)');
+    expect(hurt.causes).not.toEqual([]);
+    // Endless Ability Echo: the class's name lacks "PostSummon", so the echo applies it twice; the carrier is a
+    // PostSummonAbAttr, which the echo skips.
+    const highest = claimed("5068:0");
+    expect(highest.row).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
+    expect(highest.row?.detail).toContain('name part "PostSummon"');
+    // A DamageReduction row a twin proved stays open: nothing structural tells it from its carrier.
+    expect(claimed("241:2")).toEqual({
+      row: expect.objectContaining({ unpackable: true, twinProven: true }),
+      causes: [],
+    });
   });
 
   it("knows every moment check of compile-composition.ts", () => {

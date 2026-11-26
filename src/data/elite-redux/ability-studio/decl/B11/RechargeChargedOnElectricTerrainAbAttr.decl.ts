@@ -17,8 +17,7 @@
 //
 // Clause 1 is the condition staff would change ("when Grassy Terrain begins"). It reads the terrain slot of the event, which is the
 // terrain that was JUST SET: the library atom field.terrain-just-set { terrains: ELECTRIC } (not field.terrain, which reads
-// `arena.terrainType`, NONE while a Clueless-style effect suppresses fields). The gate stays a legacy closure until the shared harness
-// can prove a gate on this trigger (no engine-parameter builder for event.terrain-changed in harness/world.ts). The effect is the
+// `arena.terrainType`, NONE while a Clueless-style effect suppresses fields); both users bind it (bindings.ts). The effect is the
 // library block effect.apply-tag with a fixed tag (Charged): the class has no constructor argument for the tag or the duration, so they
 // are not settings (request R-B11-C2-11 asks the class to take them).
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
@@ -44,7 +43,7 @@ export default defineDecl(RechargeChargedOnElectricTerrainAbAttr, {
   noParamsReason:
     "The class has no constructor arguments: the Charged state and its duration (until used) are fixed in the effect, and the terrain is the condition block, not a setting. Staff cannot change them until the class takes them as arguments (request R-B11-C2-11).",
   conditions: [
-    // "The terrain that just began is Electric Terrain" (a legacy closure for now, see the header).
+    // "The terrain that just began is Electric Terrain" (field.terrain-just-set { ELECTRIC }, see the header).
     { slot: "gate", ctx: "params", lib: "field.terrain-just-set", removable: true, editable: true },
   ],
   guards: [],
@@ -55,5 +54,5 @@ export default defineDecl(RechargeChargedOnElectricTerrainAbAttr, {
   probes: [{ name: "Electric Terrain starting at full HP and at half HP", axes: { hp: ["max", "50%"] } }],
   status: "decomposed",
   notes:
-    "Tier B, justified in the header. Users: Generator (5208, attr 1) and Energized (5402, attr 1); both are paired with an entry-time Charged attr (PostSummonAddBattlerTagAbAttr). The gate is bound as a legacy closure for both: its atom field.terrain-just-set exists, but L1 cannot prove a gate binding on event.terrain-changed until the harness has an engine-parameter builder for it. Charged (the tag) is the same state Charge gives; adding it while already charged is refused by `canAddTag`, which is why the residual exists. Shared state: none in the class.",
+    "Tier B, justified in the header. Users: Generator (5208, attr 1) and Energized (5402, attr 1); both are paired with an entry-time Charged attr (PostSummonAddBattlerTagAbAttr). Both gates are field.terrain-just-set { ELECTRIC }; L1 drives them through the event.terrain-changed parameter builder and B11/chunk2.test.ts compares the class with the rebuild for Electric, Grassy and no terrain. Charged (the tag) is the same state Charge gives; adding it while already charged is refused by `canAddTag`, which is why the residual exists. Shared state: none in the class.",
 });

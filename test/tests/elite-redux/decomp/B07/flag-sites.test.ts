@@ -242,7 +242,7 @@ describe("B07 chunk 1 at the engine sites", () => {
   }
 
   // ---------------------------------------------------------------------------------------------
-  // MoveAbilityBypassAbAttr (Tier A, six closures kept as legacy closures): Move.doesFlagEffectApply(IGNORE_ABILITIES)
+  // MoveAbilityBypassAbAttr (Tier A, closures bound through the holder-move context): Move.doesFlagEffectApply(IGNORE_ABILITIES)
   // ---------------------------------------------------------------------------------------------
   describe("MoveAbilityBypassAbAttr closures at the engine site", () => {
     const ignores =
@@ -252,13 +252,18 @@ describe("B07 chunk 1 at the engine sites", () => {
 
     it("Mold Breaker, `() => true`: every move ignores the target's ability", async () => {
       const read = (ctx: Ctx) => ({ tackle: ignores(MoveId.TACKLE)(ctx), celebrate: ignores(MoveId.CELEBRATE)(ctx) });
-      expect(await observe(MOLD_BREAKER, {}, read)).toEqual({ tackle: true, celebrate: true });
-      expect(await observe(BALL_FETCH, {}, read)).toEqual({ tackle: false, celebrate: false });
+      const result = await threeWays(MOLD_BREAKER, 1, read);
+      expect(result.original).toEqual({ tackle: true, celebrate: true });
+      expect(result.rebuilt).toEqual(result.original);
+      expect(result.control).toEqual({ tackle: false, celebrate: false });
     });
 
     it("Mycelium Might, `move.category === STATUS`: only status moves ignore the target's ability", async () => {
       const read = (ctx: Ctx) => ({ tackle: ignores(MoveId.TACKLE)(ctx), celebrate: ignores(MoveId.CELEBRATE)(ctx) });
-      expect(await observe(MYCELIUM_MIGHT, {}, read)).toEqual({ tackle: false, celebrate: true });
+      const result = await threeWays(MYCELIUM_MIGHT, 2, read);
+      expect(result.original).toEqual({ tackle: false, celebrate: true });
+      expect(result.rebuilt).toEqual(result.original);
+      expect(result.control).toEqual({ tackle: false, celebrate: false });
     });
 
     it("Stonecutter, `getMoveType(move) === ROCK`: only Rock moves ignore the target's ability", async () => {
@@ -266,7 +271,23 @@ describe("B07 chunk 1 at the engine sites", () => {
         rockSlide: ignores(MoveId.ROCK_SLIDE)(ctx),
         tackle: ignores(MoveId.TACKLE)(ctx),
       });
-      expect(await observe(STONECUTTER, {}, read)).toEqual({ rockSlide: true, tackle: false });
+      const result = await threeWays(STONECUTTER, 2, read);
+      expect(result.original).toEqual({ rockSlide: true, tackle: false });
+      expect(result.rebuilt).toEqual(result.original);
+      expect(result.control).toEqual({ rockSlide: false, tackle: false });
+    });
+
+    it("Deadly Precision, gate move.effectiveness above 1x: super effective against a known foe only (no foe fails closed)", async () => {
+      const read = (ctx: Ctx) => ({
+        superEffective: ignores(MoveId.THUNDERBOLT)(ctx),
+        neutral: ignores(MoveId.TACKLE)(ctx),
+        resisted: ignores(MoveId.WATER_GUN)(ctx),
+        noFoe: allMoves[MoveId.THUNDERBOLT].doesFlagEffectApply({ flag: MoveFlags.IGNORE_ABILITIES, user: ctx.holder }),
+      });
+      const result = await threeWays(DEADLY_PRECISION, 1, read);
+      expect(result.original).toEqual({ superEffective: true, neutral: false, resisted: false, noFoe: false });
+      expect(result.rebuilt).toEqual(result.original);
+      expect(result.control).toEqual({ superEffective: false, neutral: false, resisted: false, noFoe: false });
     });
   });
 
@@ -338,7 +359,7 @@ describe("B07 chunk 1 at the engine sites", () => {
   });
 
   // ---------------------------------------------------------------------------------------------
-  // IncreasePpAbAttr (Pressure) and SyncEncounterNatureAbAttr (Synchronize): both parked, the original is driven here
+  // IncreasePpAbAttr (Pressure, parked: the original is driven here) and SyncEncounterNatureAbAttr (Synchronize)
   // ---------------------------------------------------------------------------------------------
   it("IncreasePpAbAttr: a foe's move aimed at the Pressure holder costs one extra PP, one aimed elsewhere costs none", async () => {
     // The engine function that counts the extra PP, asked for a foe move that targets the holder and for one that targets nobody.
@@ -360,7 +381,9 @@ describe("B07 chunk 1 at the engine sites", () => {
       applyAbAttrs("SyncEncounterNatureAbAttr", { pokemon: holder, target: foe });
       return foe.getNature();
     };
-    expect(await observe(SYNCHRONIZE, {}, read)).toBe(Nature.ADAMANT);
-    expect(await observe(BALL_FETCH, {}, read)).toBe(Nature.BOLD);
+    const result = await threeWays(SYNCHRONIZE, 0, read);
+    expect(result.original).toBe(Nature.ADAMANT);
+    expect(result.rebuilt).toBe(result.original);
+    expect(result.control).toBe(Nature.BOLD);
   });
 });

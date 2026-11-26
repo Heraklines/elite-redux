@@ -385,6 +385,14 @@ export const PARAM_BUILDERS: Readonly<Record<string, ParamBuilder>> = {
   // move and its user (the category resolver of Pokemon.getAttackDamage).
   "event.foe-enters": ({ holder, foe }) => ({ pokemon: holder, opponent: foe, simulated: false }),
   "calc.move-category": ({ holder, move }) => ({ move, user: holder }),
+  // The one dispatch, Move.doesFlagEffectApply(IGNORE_ABILITIES) (moves/move.ts): `{ pokemon: user, cancelled: new BooleanHolder(false),
+  // move: this, target }` (MoveAbilityBypassAbAttrParams); no `simulated` key is passed, so none here. The target is the defender.
+  "calc.ability-bypass": ({ holder, foe, move }) => ({
+    pokemon: holder,
+    cancelled: new BooleanHolder(false),
+    move,
+    target: foe,
+  }),
   "calc.damage-taken": ctx => ({
     pokemon: ctx.holder,
     opponent: ctx.foe,

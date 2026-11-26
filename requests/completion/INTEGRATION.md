@@ -43,3 +43,26 @@ handle before any push; each line says what proves it done.
   - B11 PriorityModifier 18 rows: the class only acts while the move's priority is previewed (`Move.getPriority`
     defaults to preview; the turn queue passes `true`), and the helper ignores preview applies.
   - B13 5990:0, 5982:0, 5997:1: `decomp-l2-reach.json` lists `calc.move-power` as never reached.
+
+## Row review of the 92 new rows (RowReview, 2026-11-26)
+- Wrong: 6044:1 Bitter Drill, 5921:1 Synchronized Current (banner: class shows it, the calc carrier does not); also
+  already-open 5922:0 Positive Feedback (same) and 5278:0, 5320:0 FirstTurnDirectDamageMultiplier (class applies to
+  fixed damage, carrier does not). B15 PostTurnHurtNonTyped 7 rows: end-of-turn moment gate, as Void. SelfHighest 6 rows:
+  Endless Ability Echo skips names containing "PostSummon" (carrier name differs).
+- Fix in progress: structural causes in `harness/gate-row.ts` that a twin cannot override (W3H), key removals (W3C),
+  stronger B08 proofs (contact/type-change/weather suppression/4x) (W3C). Wave-1 push candidate must include them.
+- After merging w3c + w3h: drop Magician 170:0 from `effect.unpackRows` in decl/B17/ErMagicianStealAbAttr.decl.ts
+  (structural moment cause: after-my-hit adds "hit connected"; W3C already dropped the other 23 keys L0 flags).
+- Stale `l2StaticReason` texts for calc.move-power (W3H's reach table now marks it reached): FanFavorite, Heavyweight
+  and the classes W3H lists (B02 LowHpMoveTypePowerBoost, MovePowerBoost, MoveTypePowerBoost; B08 ConditionalDamage,
+  DefenseStatSwapOnFlag; B09 FlagDamageBoost; B10 OneShotTypeBoost; B11 RepeatMovePowerBoost; B12 OffensiveTypeMultiplier,
+  SuperEffectiveMultiplierBoost, TypeDamageBoost, WeatherTypeBoost; B13 EclipseWing, FanFavorite, FinalSeason, Heavyweight,
+  Porous, TwoFaced; B14 BitterDrill, ElectrodynamicsGalvanize, PositiveFeedback, SynchronizedCurrentBothAttack; B15
+  BrainOverBrawn, Crosscut; B16 Stellarize; B17 PentaPunchFury; B18 FirstTurnDirectDamageMultiplier,
+  SameTypeStabOtherwiseBoost). Removing them makes L2 actually run those classes: do it with an L2 mode=all run per
+  group, after the wave-3 merge. StabAdd keeps its reason (5123:1 not evaluated) and so its feasibility lines.
+- Weather scenario template ("The enemy sets sun, then rain", harness/scenarios.ts) soft-locks at TurnStartPhase, so no
+  L2 battle reaches event.weather-each-turn: B05 weather gates 44:0, 87:0, 87:1, 115:1, 5632:4, 5953:1 stay legacy
+  (L1 passes with field.weather-in-effect). Harness fix needed, then rebind.
+- Defiant family (B02) stays legacy: Mist-cancelled drops reach the class with an empty stat list (battle test
+  B02/stat-change-empty.test.ts).

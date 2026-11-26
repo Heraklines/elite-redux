@@ -16,12 +16,13 @@
 import { AbAttr, AbilityAttrs } from "#abilities/ab-attrs";
 import { AbBuilder, type Ability } from "#abilities/ability";
 import { allAbilities } from "#data/data-lists";
-import { WHEN_REGISTRY } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
+import { WHEN_REGISTRY, type WhenDef } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
 import type { AbilityId } from "#enums/ability-id";
 import { BattleTrace } from "#test/tests/elite-redux/decomp/harness/battle-trace";
 import { freshGame } from "#test/tests/elite-redux/decomp/harness/game";
 import { registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
 import { runScenario, templateForWhen } from "#test/tests/elite-redux/decomp/harness/scenarios";
+import { DEFAULT_SEED } from "#test/tests/elite-redux/decomp/harness/twin";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import Phaser from "phaser";
@@ -46,6 +47,18 @@ function probeAbility(dispatchKey: string): Ability {
   return builder.build();
 }
 
+/**
+ * The WHEN fires under its main key or any of its `alsoDispatchKeys` (same moment, same parameters): the damage
+ * calculation dispatches calc.move-power as VariableMovePowerAbAttr (Move.calculateBattlePower), the ancestor of
+ * MovePowerBoostAbAttr, and uses the main key only for fixed-damage moves.
+ */
+function probeEvaluated(when: WhenDef, attrEvents: readonly string[]): boolean {
+  const keys = [when.dispatchKey, ...(when.alsoDispatchKeys ?? [])];
+  return attrEvents.some(
+    event => event.startsWith(`${PROBE_ID}#0 `) && keys.includes(event.split(" via ")[1]?.split(" ")[0] ?? ""),
+  );
+}
+
 describe("L2 scenario templates reach their triggers", () => {
   let phaserGame: Phaser.Game;
   beforeAll(() => {
@@ -65,20 +78,27 @@ describe("L2 scenario templates reach their triggers", () => {
           continue;
         }
         registerShadow(PROBE_ID, probeAbility(when.dispatchKey));
+        // The L2 twins run the templates with the seeded stream (twin.ts); the all-max stream is kept as a second try so a
+        // trigger reached before is not lost. Either way each twin still checks, per scenario, that it reached its attr.
+        const problems: string[] = [];
         try {
-          const trace = await runScenario(freshGame(phaserGame), template, { abilityId: PROBE_ID }, game =>
-            BattleTrace.attach(game, { rng: "max" }),
-          );
-          const seen = trace.attrEvents.some(
-            event => event.startsWith(`${PROBE_ID}#0 `) && event.includes(`via ${when.dispatchKey}`),
-          );
-          if (seen) {
-            reached.push(when.id);
-          } else {
-            unreached[when.id] = `${template.id}: the engine never evaluated a ${when.dispatchKey} attr of the holder`;
+          for (const rng of ["seeded", "max"] as const) {
+            try {
+              const trace = await runScenario(freshGame(phaserGame), template, { abilityId: PROBE_ID }, game =>
+                BattleTrace.attach(game, { rng, seed: DEFAULT_SEED }),
+              );
+              if (probeEvaluated(when, trace.attrEvents)) {
+                reached.push(when.id);
+                break;
+              }
+              problems.push(`${template.id}: the engine never evaluated a ${when.dispatchKey} attr of the holder`);
+            } catch (error) {
+              problems.push(`${template.id}: ${(error as Error).message.split("\n")[0]}`);
+            }
           }
-        } catch (error) {
-          unreached[when.id] = `${template.id}: ${(error as Error).message.split("\n")[0]}`;
+          if (!reached.includes(when.id)) {
+            unreached[when.id] = problems[0];
+          }
         } finally {
           unregisterShadows();
           delete (allAbilities as Ability[])[PROBE_ID];

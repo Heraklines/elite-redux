@@ -43,8 +43,8 @@ export default defineDecl(ClearOpponentStatBuffsOnSummonAbAttr, {
       { setting: "target", value: "adjacent-foes" },
       { setting: "onlyRaised", value: true },
     ],
-    // Proven in test/tests/elite-redux/decomp/B17/unpack-rows.test.ts.
-    unpackRows: ["46:2"],
+    // No unpackRows: B17/unpack-rows.test.ts shows 46:2 battle-equal outside Endless Ability Echo, but it stays closed (echo
+    // name rule: the class name lacks "PostSummon", so under Ability Echo the class applies twice and the rule once).
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },

@@ -7,7 +7,7 @@
 // B12 chunk 4 probes. What the shared L1 grid and L2 twin cannot see, driven on the ORIGINAL attr and on its REBUILD side by side:
 //   * OffensiveTypeMultiplier: the foe's type for every type, single and dual, a missing foe, the power,
 //   * TypeFilteredEffectChanceMultiplier: the guard (chance above 0, not Order Up or Electro Shot) survives a replaced gate, the clamp at 100,
-//     and the library move.type atom reads false in this moment today (why Corrupted Mind stays legacy, request R-B12-30),
+//     and the rebuild from the library move.type atom (the effect-chance moment gives it the move user) answers like the class for every move,
 //   * TypeGatedStatTriggerOnAttack: the gate for every move (a status move counts), the stat phases, the hazard clear, the preview flag,
 //   * TypeImmunityHighestAttackStatStage: the inherited immunity rule (a status move counts), the cancel flag, the higher-stat pick, the preview flag,
 //   * TypedImmunityWithArenaTag: the attack-move gate for every move, the residual immunity rule, the field effect and its side, the preview flag,
@@ -111,15 +111,14 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
     }
     expect(rebuilt).toEqual({
       OffensiveTypeMultiplierAbAttr: 6,
+      TypeFilteredEffectChanceMultiplierAbAttr: 1,
       TypeGatedStatTriggerOnAttackAbAttr: 2,
       TypeImmunityHighestAttackStatStageAbAttr: 5,
       TypedImmunityWithArenaTagAbAttr: 1,
       UserFieldFlagImmunityAbAttr: 1,
       WeatherBasedMoveBlockAbAttr: 2,
     });
-    expect(legacy.sort()).toEqual(
-      ["Corrupted Mind:1:TypeFilteredEffectChanceMultiplierAbAttr", "Rude Awakening:1:WakeStatBoostAbAttr"].sort(),
-    );
+    expect(legacy).toEqual(["Rude Awakening:1:WakeStatBoostAbAttr"]);
   });
 
   // -------------------------------------------------------------------------------------------
@@ -234,23 +233,20 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
     }
   });
 
-  it("TypeFilteredEffectChance: the library move.type atom reads false in the effect-chance moment today (why the user is legacy until R-B12-30)", async () => {
+  it("TypeFilteredEffectChance: the rebuild from the library move.type atom answers like the class for every move and chance", async () => {
     const { holder } = await startWorld(phaserGame);
     const site = sitesOf("TypeFilteredEffectChanceMultiplierAbAttr")[0];
-    const module = declRegistry.get(site.className)!;
-    const libraryGate = buildAttr(
-      module,
-      { type: "PSYCHIC", multiplier: 1.4 },
-      { gate: { block: "move.type", params: { type: "PSYCHIC", effective: true } } as never },
-    ) as AnyAttr;
-    const params = {
-      pokemon: holder,
-      move: allMoves[MoveId.PSYCHIC],
-      chance: new NumberHolder(30),
-      simulated: false,
-    } as never;
-    expect((site.attr as AnyAttr).canApply(params)).toBe(true);
-    expect(libraryGate.canApply(params)).toBe(false);
+    const copy = rebuild(site)!;
+    let psychicTrue = 0;
+    for (const move of realMoves()) {
+      for (const chance of [0, 30, 100]) {
+        const params = { pokemon: holder, move, chance: new NumberHolder(chance), simulated: false } as never;
+        const answer = (site.attr as AnyAttr).canApply(params);
+        expect(copy.canApply(params), `${MoveId[move.id]} ${chance}`).toBe(answer);
+        psychicTrue += answer ? 1 : 0;
+      }
+    }
+    expect(psychicTrue).toBeGreaterThan(30);
   });
 
   // -------------------------------------------------------------------------------------------

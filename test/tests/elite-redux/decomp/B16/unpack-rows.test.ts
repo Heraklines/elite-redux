@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// B16 Unpack proofs: one battle twin per gates.json row of ErWeatherSummonAbAttr and ErTerrainSummonAbAttr
-// (harness/unpack-twin.ts). Each row's key is listed in its declaration's `unpackRows` only because the line here passes.
+// B16 Unpack battle twins: one per gates.json row of ErWeatherSummonAbAttr and ErTerrainSummonAbAttr (harness/unpack-twin.ts).
+// Battle-equal outside Endless Ability Echo; the rows STAY CLOSED (echo name rule: the class names lack "PostSummon", so under
+// Ability Echo the class applies twice and the unpacked rule once), so no key is listed in the declarations' `unpackRows`.
 //
 // The rows keep class checks the block bundles as its own feasibility (a lasting weather cannot be overwritten, the
 // weather or terrain must differ) and the length patch, so besides the declared entry scenario each row runs:
@@ -90,7 +91,7 @@ const terrainScenarios = (own: keyof typeof TerrainType) => ({
   ],
 });
 
-describe("B16 Unpack rows equal their class in battle", () => {
+describe("B16 weather and terrain summon rows: battle-equal outside Endless Ability Echo; stays closed: echo name rule", () => {
   it(
     "ErWeatherSummonAbAttr rows",
     async () => {

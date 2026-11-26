@@ -107,25 +107,13 @@ describe("B12 chunk 1: stat-trigger family", () => {
     }
     expect(Object.fromEntries(rebuilt)).toEqual({
       FaintCountTriggerAbAttr: 1,
-      StatTriggerOnKoAbAttr: 1,
+      StatTriggerOnKoAbAttr: 10,
       StatTriggerOnHitAbAttr: 13,
       StatTriggerOnStatLoweredAbAttr: 13,
       StatTriggerOnAllyStatLoweredAbAttr: 6,
       StatusCascadeAbAttr: 1,
     });
-    expect(legacy.sort()).toEqual(
-      [
-        "ChillngNeigh:0",
-        "Adrenaline Rush:0",
-        "Super Strain:0",
-        "Hubris:0",
-        "Haunting Frenzy:1",
-        "Dragon's Ritual:0",
-        "Breezy Neigh:0",
-        "Hydra:1",
-        "As One:0",
-      ].sort(),
-    );
+    expect(legacy).toEqual([]);
   });
 
   it("StatTriggerOnHit: the guard and the filter agree for every move and every hit result", async () => {
@@ -281,7 +269,7 @@ describe("B12 chunk 1: stat-trigger family", () => {
     expect(once.map(call => call[4])).toEqual([2]);
   });
 
-  it("StatTriggerOnKo: the Moxie gate, clause by clause, and Forsaken Heart's any-faint gate as a rebuild", async () => {
+  it("StatTriggerOnKo: the Moxie gate, clause by clause, every credited user's rebuild, and Forsaken Heart's any-faint gate", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const chilling = sitesOf("StatTriggerOnKoAbAttr").find(site => site.abilityName === "ChillngNeigh")!;
     const forsaken = sitesOf("StatTriggerOnKoAbAttr").find(site => site.abilityName === "Forsaken Heart")!;
@@ -329,17 +317,23 @@ describe("B12 chunk 1: stat-trigger family", () => {
         expect(copy.canApply(params(victim))).toBe(true);
       }
     }
-    // The nine credited users are rebuilt by hand from the library part of their rule: not(side.is self) alone would be too
-    // wide (it ignores the credit), which is exactly why those gates stay legacy until R-B12-01.
-    const module = declRegistry.get("StatTriggerOnKoAbAttr")!;
-    const wide = buildAttr(
-      module,
-      { stats: "Attack +1" },
-      { gate: { not: { block: "side.is", params: { kind: "self" } } } },
-    ) as AnyAttr;
-    credit(foe);
-    expect(wide.canApply(params(foe))).toBe(true);
-    expect((chilling.attr as AnyAttr).canApply(params(foe))).toBe(false);
+    // The nine credited users: the live attr and the rebuild (all[ not side.is self, hit.credited-knock-out ]) give the same
+    // answer for every credit and victim, my own faint included.
+    const credited = sitesOf("StatTriggerOnKoAbAttr").filter(site => site.abilityName !== "Forsaken Heart");
+    expect(credited).toHaveLength(9);
+    for (const site of credited) {
+      const rebuilt = rebuild(site)!;
+      for (const attacker of [holder, foe, undefined]) {
+        credit(attacker);
+        for (const victim of [foe, holder]) {
+          expect(rebuilt.canApply(params(victim)), `${site.abilityName} ${victim === foe ? "foe" : "own"} faint`).toBe(
+            (site.attr as AnyAttr).canApply(params(victim)),
+          );
+        }
+      }
+      credit(holder);
+      expect(rebuilt.canApply(params(foe)), `${site.abilityName} credited`).toBe(true);
+    }
   });
 
   it("StatTriggerOnKo and the others queue the same phases in the same order, and apply nothing when simulated", async () => {

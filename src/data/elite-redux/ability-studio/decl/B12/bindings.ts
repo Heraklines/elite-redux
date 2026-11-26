@@ -14,7 +14,7 @@
 //
 // Classes of chunk 1 and what they bind:
 //   FaintCountTriggerAbAttr            gate  not side.is { self }
-//   StatTriggerOnKoAbAttr              gate  empty group (any faint) for Forsaken Heart; legacy for the nine "credited with the knock out" users
+//   StatTriggerOnKoAbAttr              gate  empty group (any faint) for Forsaken Heart; all[ not side.is self, hit.credited-knock-out ] for the nine others
 //   StatTriggerOnHitAbAttr             gate  empty group, an `any` of move.type, or move.inherent-flag (plain contact flag)
 //   StatTriggerOnStatLoweredAbAttr     gate  stage.just-changed { lowered }
 //   StatTriggerOnAllyStatLoweredAbAttr gate  stage.just-changed { lowered }
@@ -49,22 +49,19 @@ bindEach({ not: { id: "side.is", kind: "self" } }, [[5589, 0, "Soul Harvest"]]);
 // `triggerOnAnyFaint` true: the gate is `true` before any other clause. An empty group is always true.
 bindEach({ all: [] }, [[5472, 0, "Forsaken Heart"]]);
 
-// `victim !== pokemon && victim.turnData?.attacksReceived?.[0]?.sourceId === pokemon.id`. The first half is
-// not(side.is self); the second half ("I am credited with the knock out") has no atom: request R-B12-01.
-legacyEach(
-  "needs an atom for 'I am the Pokemon credited with the knock out' (victim.turnData.attacksReceived[0].sourceId === holder.id); request R-B12-01",
-  [
-    [5003, 0, "Chilling Neigh"],
-    [5185, 0, "Adrenaline Rush"],
-    [5217, 0, "Super Strain"],
-    [5262, 0, "Hubris"],
-    [5301, 1, "Haunting Frenzy"],
-    [5400, 0, "Dragon's Ritual"],
-    [5559, 0, "Breezy Neigh"],
-    [5630, 1, "Hydra"],
-    [20022, 0, "As One"],
-  ],
-);
+// `victim !== pokemon && victim.turnData?.attacksReceived?.[0]?.sourceId === pokemon.id` (the victim is the other Pokemon of
+// event.on-ko) = all[ not side.is self, hit.credited-knock-out ], in that order.
+bindEach({ all: [{ not: { id: "side.is", kind: "self" } }, { id: "hit.credited-knock-out" }] }, [
+  [5003, 0, "Chilling Neigh"],
+  [5185, 0, "Adrenaline Rush"],
+  [5217, 0, "Super Strain"],
+  [5262, 0, "Hubris"],
+  [5301, 1, "Haunting Frenzy"],
+  [5400, 0, "Dragon's Ritual"],
+  [5559, 0, "Breezy Neigh"],
+  [5630, 1, "Hydra"],
+  [20022, 0, "As One"],
+]);
 
 // =============================================================================================
 // StatTriggerOnHitAbAttr (13 attrs). The class `guards` (hit landed) stays in the class; the gate is the filter.
@@ -205,7 +202,7 @@ bindEach({ id: "time.once-per-unused", scope: "wave", key: "upgrade:forewarn:two
 // Chunk 3. Every gate below was read from the live attr (the dump of its fields in the running game) and mapped to the atom that reads the SAME
 // engine value. Classes of chunk 3 and what they bind:
 //   ToxicTerrainSelfPoisonOnSummonAbAttr   gate  field.terrain-unhidden { TOXIC } (arena.terrain?.terrainType, not Clueless-hidden)
-//   ToxicTerrainSelfPoisonOnTerrainChangeAbAttr gate legacy: field.terrain-just-set { TOXIC } is the formula, but L1 cannot prove it yet (no param builder)
+//   ToxicTerrainSelfPoisonOnTerrainChangeAbAttr gate field.terrain-just-set { TOXIC } (the dispatched terrain)
 //   TrapDurationModifierAbAttr          gate  any[ move.is-move ... ] (the trapping moves, or the configured subset)
 //   TypeConversionAbAttr                gate  move.type { effective: false } for a type source; all[ move.inherent-flag, move.type { effective: false } ] for a property source
 //   TypeConversionPowerBoostAbAttr      gate  the same filter as the conversion next to it
@@ -221,13 +218,9 @@ const typeIs = (type: string, effective: boolean): unknown => ({ id: "move.type"
 // ---------------------------------------------------------------------------------------------
 // On entry: `arena.terrain?.terrainType === TOXIC` (TOXIC is not 0, so the atom's `!!terrain` never differs).
 bindEach({ id: "field.terrain-unhidden", terrains: "TOXIC" }, [[137, 2, "Toxic Boost (on entry)"]]);
-// On terrain change: the dispatched terrain `=== TOXIC`, which is field.terrain-just-set { TOXIC }; kept legacy until the L1 harness can drive it.
-bindLegacyClosure(
-  137,
-  3,
-  "the gate is field.terrain-just-set { TOXIC } (the dispatched terrain === TOXIC), but the L1 harness has no engine-parameter builder for event.terrain-changed (harness/world.ts PARAM_BUILDERS), so the rebind cannot be proven yet; request R-B12-20",
-  "gate",
-);
+// On terrain change: the dispatched terrain `=== TOXIC` = field.terrain-just-set { TOXIC } (L1 drives it through the
+// event.terrain-changed parameter builder).
+bindEach({ id: "field.terrain-just-set", terrains: "TOXIC" }, [[137, 3, "Toxic Boost (on terrain change)"]]);
 
 // ---------------------------------------------------------------------------------------------
 // TrapDurationModifierAbAttr (3 attrs). `TRAPPING_MOVES.has(move.id) && (moveIds === undefined || moveIds.includes(move.id))`.
@@ -444,7 +437,7 @@ bindEach(recoilGate("DARK"), [
 // Chunk 4: the type-gated archetype classes. Every gate is read from the live attr (the dump showed the fields), in the original clause order.
 //
 //   OffensiveTypeMultiplierAbAttr          gate  mon.has-type { other }: `opponent.isOfType(type)` (the other Pokemon of "while the game calculates a move's power" is the foe)
-//   TypeFilteredEffectChanceMultiplierAbAttr gate move.type { effective }   (legacy until R-B12-30)
+//   TypeFilteredEffectChanceMultiplierAbAttr gate move.type { effective }: `pokemon.getMoveType(move) === type` (the holder is the move user)
 //   TypeGatedStatTriggerOnAttackAbAttr     gate  move.type { effective }: `pokemon.getMoveType(move) === type`
 //   TypedImmunityWithArenaTagAbAttr        gate  move.is-attack-move          (`move.is("AttackMove")`, needs only the move)
 //   UserFieldFlagImmunityAbAttr            gate  move.flag { flag }: `move.doesFlagEffectApply({ flag, user: attacker, target: pokemon })`
@@ -462,10 +455,8 @@ bindEach(defenderIs("GRASS"), [
 bindEach(defenderIs("DARK"), [[5255, 0, "Monster Hunter"]]);
 bindEach(defenderIs("FIRE"), [[5505, 0, "Firefighter"]]);
 
-legacyEach(
-  "Corrupted Mind: the gate is move.type { PSYCHIC, effective } but the effect-chance moment gives the library no move user (WHEN_MOVE_USER has no entry for calc.effect-chance), so the atom reads false; needs that entry (request R-B12-30)",
-  [[5475, 1, "Corrupted Mind"]],
-);
+// Corrupted Mind: `pokemon.getMoveType(move) === PSYCHIC`; calc.effect-chance gives the library the move user (completion S4).
+bindEach(typeIs("PSYCHIC", true), [[5475, 1, "Corrupted Mind"]]);
 
 bindEach({ id: "move.type", type: "FIGHTING", effective: true }, [
   [5142, 0, "Spinning Top"],

@@ -76,8 +76,8 @@ export default defineDecl(ErTerrainSummonAbAttr, {
   effect: {
     id: "effect.set-terrain",
     params: ["terrain", "turns"],
-    // Proven row by row in test/tests/elite-redux/decomp/B16/unpack-rows.test.ts.
-    unpackRows: ["227:0", "228:0", "229:0", "289:0", "20000:2"],
+    // No unpackRows: B16/unpack-rows.test.ts shows the rows battle-equal outside Endless Ability Echo, but they stay closed (echo
+    // name rule: the class name lacks "PostSummon", so under Ability Echo the class applies twice and the rule once).
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },

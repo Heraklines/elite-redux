@@ -40,15 +40,44 @@ function isContainer(value: unknown): value is Container {
 
 function sameEntries(container: Container, saved: readonly unknown[]): boolean {
   if (Array.isArray(container)) {
-    return container.length === saved.length && container.every((value, index) => value === saved[index]);
+    if (container.length !== saved.length) {
+      return false;
+    }
+    for (let index = 0; index < saved.length; index++) {
+      if (container[index] !== saved[index]) {
+        return false;
+      }
+    }
+    return true;
   }
   if (container.size !== saved.length) {
     return false;
   }
   if (container instanceof Set) {
-    return saved.every(value => container.has(value));
+    for (const value of saved) {
+      if (!container.has(value)) {
+        return false;
+      }
+    }
+    return true;
   }
-  return (saved as [unknown, unknown][]).every(([key, value]) => container.has(key) && container.get(key) === value);
+  for (const [key, value] of saved as [unknown, unknown][]) {
+    if (!container.has(key) || container.get(key) !== value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** The number of own enumerable keys (as Object.keys counts them), without building the array. */
+function ownKeyCount(target: object): number {
+  let count = 0;
+  for (const key in target) {
+    if (Object.hasOwn(target, key)) {
+      count++;
+    }
+  }
+  return count;
 }
 
 function putEntries(container: Container, saved: readonly unknown[]): void {
@@ -103,10 +132,10 @@ class FieldSnapshot {
         target[keys[index]] = values[index];
       }
     }
-    const now = Object.keys(target);
-    if (now.length !== keys.length) {
+    // A key the object did not have at the mark (an own field added later) is removed again.
+    if (ownKeyCount(target) !== keys.length) {
       const known = new Set(keys);
-      for (const key of now) {
+      for (const key of Object.keys(target)) {
         if (!known.has(key)) {
           delete target[key];
         }
@@ -148,6 +177,12 @@ const { set: nativeSet, delete: nativeDelete, has: nativeHas, get: nativeGet } =
 export class HolderMemory {
   private readonly watched: ReadonlySet<object>;
   private readonly journal: JournalEntry[] = [];
+  /**
+   * The (map, key) pairs already in the journal since the last mark or rewind. Only the first write of a pair keeps the value
+   * to rewind to, and the engine rewrites the same entries many times per evaluation (getPassiveAbilities resets three
+   * per-Pokemon WeakMaps on every call), so later writes are not journalled again.
+   */
+  private readonly journalled = new Map<WeakMap<WeakKey, unknown>, Set<WeakKey>>();
   private snapshots: PokemonSnapshot[] = [];
 
   constructor(private readonly mons: readonly Pokemon[]) {
@@ -155,11 +190,20 @@ export class HolderMemory {
   }
 
   open(): void {
-    const { journal, watched } = this;
+    const { journal, journalled, watched } = this;
     const note = (map: WeakMap<WeakKey, unknown>, key: WeakKey): void => {
-      if (watched.has(key)) {
-        journal.push({ map, key, had: nativeHas.call(map, key), value: nativeGet.call(map, key) });
+      if (!watched.has(key)) {
+        return;
       }
+      let keys = journalled.get(map);
+      if (keys === undefined) {
+        keys = new Set();
+        journalled.set(map, keys);
+      } else if (keys.has(key)) {
+        return;
+      }
+      keys.add(key);
+      journal.push({ map, key, had: nativeHas.call(map, key), value: nativeGet.call(map, key) });
     };
     WEAK_MAP.set = function (this: WeakMap<WeakKey, unknown>, key: WeakKey, value: unknown) {
       note(this, key);
@@ -175,11 +219,13 @@ export class HolderMemory {
     WEAK_MAP.set = nativeSet;
     WEAK_MAP.delete = nativeDelete;
     this.journal.length = 0;
+    this.journalled.clear();
   }
 
   /** Takes the current memory as the state every `rewind` returns to; the journal starts empty. */
   mark(): void {
     this.journal.length = 0;
+    this.journalled.clear();
     this.snapshots = this.mons.map(mon => {
       const fields = MEMORY_FIELDS.map(field => (mon as unknown as Record<string, unknown>)[field]);
       return {
@@ -206,6 +252,7 @@ export class HolderMemory {
       }
     }
     journal.length = 0;
+    this.journalled.clear();
     for (const { mon, hp, fields, data } of this.snapshots) {
       const record = mon as unknown as Record<string, unknown>;
       mon.hp = hp;

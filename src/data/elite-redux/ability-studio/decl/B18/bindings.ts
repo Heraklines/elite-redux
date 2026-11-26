@@ -177,11 +177,10 @@ bindCondition(
 // frame.stat = the stat being worked out. The declaration's gateParams write the live `candidates` into its `stats`.
 bindCondition(122, 3, { id: "stat.is-highest", stats: "Attack, Sp. Atk" }, "gate"); // HigherStatMultiplierAbAttr, holder
 bindCondition(122, 4, { id: "stat.is-highest", stats: "Defense, Sp. Def" }, "gate"); // HigherStatMultiplierAbAttr, holder
-// The ally class compares the RECEIVING ally's stats; stat.is-highest reads the holder only (request R-B18-23; needs a `who` setting).
-const allyHighestStatReason =
-  "Flower Gift: the gate is 'the stat being worked out is the highest of the listed stats' (a loop over getStat(candidate, false), strict greater-than, ties to the first listed) of the RECEIVING ally; the atom stat.is-highest reads the holder only and needs a `who` setting (request R-B18-23)";
-bindLegacyClosure(122, 5, allyHighestStatReason, "gate"); // AllyHigherStatMultiplierAbAttr, Attack and Sp. Atk of the ally
-bindLegacyClosure(122, 6, allyHighestStatReason, "gate"); // AllyHigherStatMultiplierAbAttr, Defense and Sp. Def of the ally
+// The ally class compares the RECEIVING ally's stats: stat.is-highest with who other (the frame's other is the dispatch's `target`,
+// the Pokemon whose stat is worked out). Its declaration's gateParams write the live `candidates` into `stats` too.
+bindCondition(122, 5, { id: "stat.is-highest", who: "other", stats: "Attack, Sp. Atk" }, "gate"); // AllyHigherStatMultiplierAbAttr
+bindCondition(122, 6, { id: "stat.is-highest", who: "other", stats: "Defense, Sp. Def" }, "gate"); // AllyHigherStatMultiplierAbAttr
 
 // =============================================================================================
 // CHUNK 4. Tier B gates of OnceLowHpStatRaiseAbAttr, OnDirectFaintRetaliationAbAttr, ChancePostAttackStealHeldItemAbAttr and

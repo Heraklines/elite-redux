@@ -52,7 +52,12 @@ export default defineDecl(ReceivedMoveDamageMultiplierAbAttr, {
   ],
   guards: [],
   feasibility: [],
-  effect: { id: "effect.multiply-damage-taken", params: ["multiplier", "affectsFixedDamage"] },
+  effect: {
+    id: "effect.multiply-damage-taken",
+    params: ["multiplier", "affectsFixedDamage"],
+    // Proven in test/tests/elite-redux/decomp/precedents/unpack-rows-auto.test.ts.
+    unpackRows: ["5518:0", "6047:3"],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [

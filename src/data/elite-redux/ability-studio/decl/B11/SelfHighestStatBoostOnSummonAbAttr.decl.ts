@@ -77,8 +77,9 @@ export default defineDecl(SelfHighestStatBoostOnSummonAbAttr, {
       { setting: "stats", param: "candidates" },
       { setting: "stages", param: "stages" },
     ],
-    // Proven in test/tests/elite-redux/decomp/B11/unpack-rows.test.ts.
-    unpackRows: ["5068:0", "5094:0", "5117:0", "5258:0", "5329:0", "5608:1"],
+    // No unpackRows: B11/unpack-rows.test.ts shows the six rows equal the class in battle, but Endless Ability Echo
+    // applies this class twice (its name lacks "PostSummon") and the rule's PostSummonAbAttr carrier once, which no
+    // twin shows (gate-row.ts structuralUnpackCauses), so the rows stay closed.
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
