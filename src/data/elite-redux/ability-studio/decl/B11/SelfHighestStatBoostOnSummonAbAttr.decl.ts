@@ -77,6 +77,8 @@ export default defineDecl(SelfHighestStatBoostOnSummonAbAttr, {
       { setting: "stats", param: "candidates" },
       { setting: "stages", param: "stages" },
     ],
+    // Proven in test/tests/elite-redux/decomp/B11/unpack-rows.test.ts.
+    unpackRows: ["5068:0", "5094:0", "5117:0", "5258:0", "5329:0", "5608:1"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
