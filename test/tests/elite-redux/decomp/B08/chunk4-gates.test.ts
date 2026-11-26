@@ -131,7 +131,7 @@ describe("B08 chunk 4: gate classes", () => {
   // -------------------------------------------------------------------------------------------
   // A grid over 66 attrs and several weathers: 22 s before B19, 30 s after (more vocabulary to rebuild from) on a busy
   // shared server, over the default 20 s; give it 120 s.
-  it("DamageReductionAbAttr: all 66 attrs answer like the class's own filter, refactored and rebuilt (the 9 legacy gates too, on the class side), and multiply the same", async () => {
+  it("DamageReductionAbAttr: all 66 attrs answer like the class's own filter, refactored and rebuilt, and multiply the same", async () => {
     const world = await startWorld(phaserGame);
     loadMoves();
     const { game, holder, foe } = world;
@@ -215,8 +215,9 @@ describe("B08 chunk 4: gate classes", () => {
     setTypesOf(holder, undefined);
     setWeatherOf(game, WeatherType.NONE);
     (holder as Any).turnData.attacksReceived = [];
-    expect(rebuiltCount).toBe(57);
-    expect(legacy).toBe(9);
+    // Every kind has a library tree now (move.type-chart-effectiveness, hit.critical who holder): nothing stays legacy.
+    expect(rebuiltCount).toBe(66);
+    expect(legacy).toBe(0);
     // Every kind of filter really accepted some move in the sweep, so the true branch of each was compared.
     for (const kind of [
       "all",
@@ -468,7 +469,7 @@ describe("B08 chunk 4: gate classes", () => {
   });
 
   // -------------------------------------------------------------------------------------------
-  it("DodgeFirstSuperEffectiveAbAttr: Anticipation and Telepathy answer like the original chain, spend the charge once, and a simulated call spends nothing", async () => {
+  it("DodgeFirstSuperEffectiveAbAttr: Anticipation and Telepathy answer like the original chain, spend the charge once, and a simulated call spends nothing (the charge gate is legacy)", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     loadMoves();
     const module = declRegistry.get("DodgeFirstSuperEffectiveAbAttr")!;
@@ -482,7 +483,11 @@ describe("B08 chunk 4: gate classes", () => {
       && !pokemon.battleData.anticipationDodgeUsed;
     for (const site of sites) {
       const attr = site.attr as Any;
-      const rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex) as Any;
+      // The charge is the class's own field battleData.anticipationDodgeUsed; time.once-per would be a twin memory, so the gate stays a
+      // legacy closure (LIBRARY-DECISIONS section 5, B08-26) and the library cannot rebuild it.
+      expect(() => recomposeAttr(module, site.attr, site.abilityId, site.attrIndex)).toThrow(
+        /no library binding for gate/,
+      );
       let accepted = 0;
       for (const used of [false, true]) {
         for (const move of [MoveId.TACKLE, MoveId.SWORDS_DANCE, MoveId.WATER_GUN, MoveId.GROWL]) {
@@ -501,31 +506,11 @@ describe("B08 chunk 4: gate classes", () => {
               expect(attr.canApply(params()), `${site.abilityName} ${MoveId[move]} x${multiplier} used ${used}`).toBe(
                 expected,
               );
-              // The rebuilt gate keeps its own charge (a library memory, separate from the class's field). With the field set and the
-              // library memory unspent the two stores disagree: that known limit is checked after the sweep (request R-B08-26).
-              if (!used) {
-                expect(
-                  rebuilt.canApply(params()),
-                  `rebuilt ${site.abilityName} ${MoveId[move]} x${multiplier} used ${used}`,
-                ).toBe(expected);
-              }
               accepted += expected ? 1 : 0;
             }
           }
         }
       }
-      // The known limit: a charge spent in the class's own field is NOT seen by a rebuilt gate whose library memory is unspent.
-      holder.battleData.anticipationDodgeUsed = true;
-      expect(
-        rebuilt.canApply({
-          pokemon: holder,
-          opponent: foe,
-          move: allMoves[MoveId.WATER_GUN],
-          typeMultiplier: new NumberHolder(2),
-          cancelled: new BooleanHolder(false),
-          simulated: false,
-        }),
-      ).toBe(true);
       holder.battleData.anticipationDodgeUsed = false;
       expect(accepted).toBeGreaterThanOrEqual(4);
 
@@ -542,7 +527,7 @@ describe("B08 chunk 4: gate classes", () => {
       expect(sim.typeMultiplier.value).toBe(0);
       expect(sim.cancelled.value).toBe(true);
       expect(holder.battleData.anticipationDodgeUsed).toBe(false);
-      // The real hit spends the class's charge; afterwards both the class and a fresh rebuild refuse a second dodge.
+      // The real hit spends the class's charge; afterwards the class refuses a second dodge.
       const real = () => ({
         pokemon: holder,
         opponent: foe,
@@ -551,17 +536,17 @@ describe("B08 chunk 4: gate classes", () => {
         cancelled: new BooleanHolder(false),
         simulated: false,
       });
-      const fresh = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex) as Any;
-      expect(fresh.canApply(real())).toBe(true);
-      fresh.apply(real());
+      expect(attr.canApply(real())).toBe(true);
+      attr.apply(real());
       expect(holder.battleData.anticipationDodgeUsed).toBe(true);
-      expect(fresh.canApply(real())).toBe(false);
       expect(attr.canApply(real())).toBe(false);
-      // A new battle starts with fresh battle data: the class's field and the library memory are both re-armed.
+      // A new battle starts with fresh battle data: the class's field is re-armed.
       (holder as Any).battleData = new PokemonBattleData(undefined);
-      // The threshold setting moves the boundary: 4 means only a double super effective hit is dodged.
+      // The threshold setting moves the boundary: 4 means only a double super effective hit is dodged. The gate is the class's own
+      // (handed over as a closure, since the slot has no library binding).
       const strict = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex, {
         params: { minMultiplier: 4 },
+        conds: { gate: (params: Any) => attr.gate(params) },
       }) as Any;
       expect(strict.canApply({ ...real(), typeMultiplier: new NumberHolder(2) })).toBe(false);
       expect(strict.canApply({ ...real(), typeMultiplier: new NumberHolder(4) })).toBe(true);

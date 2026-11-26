@@ -12,7 +12,7 @@
 //
 //   guards    1. the move is an attacking move (move.is("AttackMove"))
 //             3. the damage comes from another Pokemon (attacker !== pokemon): the charge is not burned on self or ally hits
-//   gate      4. the once-per-battle charge is still there: !pokemon.battleData.anticipationDodgeUsed        -> atom time.once-per (battle)
+//   gate      4. the once-per-battle charge is still there: !pokemon.battleData.anticipationDodgeUsed        -> legacy closure (B08-26)
 //   residual  2. the type chart multiplier of the hit is at least minMultiplier (2): typeMultiplier.value >= 2   -> NO library atom yet (R-B08-37)
 //   apply     typeMultiplier.value = 0, cancelled.value = true (hides the "No Effect" message); unless simulated, battleData.anticipationDodgeUsed = true.
 //             getTriggerMessage shows the "avoided damage" line. No random draw.
@@ -54,8 +54,14 @@ export default defineDecl(DodgeFirstSuperEffectiveAbAttr, {
     },
   ],
   conditions: [
-    // The gate is [time.once-per battle] (bindings.ts): the charge of this battle is not spent yet.
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The gate is the class's own charge, a legacy closure (bindings.ts, B08-26): time.once-per would be a twin memory.
+    {
+      slot: "gate",
+      ctx: "params",
+      lib: "needs an atom that reads and writes battleData.anticipationDodgeUsed (R-B08-26); time.once-per is a twin memory",
+      removable: true,
+      editable: true,
+    },
   ],
   guards: [],
   feasibility: [
@@ -75,5 +81,5 @@ export default defineDecl(DodgeFirstSuperEffectiveAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B split by hand (guards: attacking move, another Pokemon; gate: the charge is unspent; residual: the multiplier test). PARTLY DECOMPOSED, request R-B08-37: the multiplier test reads `typeMultiplier.value`, the running chart multiplier that the engine hands to this very hook; the library has no slot for it (the frame has no typeMultiplier) and move.effectiveness would call getMoveEffectiveness, which itself asks this hook (a loop) and is a different number. So that clause stays in the class as a locked 'also requires' line until an atom `move.type-multiplier` (with a slot) exists; this is the clause marked legacy-closure-pending-request. The effect is `effect.negate` (the library calc effect that sets `cancelled`), but the class ALSO zeroes typeMultiplier and spends the charge, so the effect is partly a package: nothing in the library spends a once-per-battle memory by itself except the atom time.once-per, which does it when the rule applies. The charge: the class keeps it in battleData.anticipationDodgeUsed (a plain field), the library atom keeps its own memory in a WeakMap keyed by the same battle-data object; both are reset when a new battle starts and both are written when the rule applies, so a rebuilt attr is consistent with itself, but the two stores are separate (see request R-B08-26, extended to this class, which asks for an atom that reads and writes a named field). Users (2): Anticipation (107, attr 1, after PostSummonMessageAbAttr, before BiomeRevealBonusAbAttr) and Telepathy (140, attr 2, after MoveImmunityAbAttr and PostSummonMessageAbAttr), both with the default 2, both gate [time.once-per battle]. ODDITIES, NOT FIXED: (1) `simulated`: canApply and apply ignore it for the multiplier (a simulated type-effectiveness call is zeroed just like the real one) and only the charge write skips simulated calls, so a preview already counts the dodge while the charge is spent only by the real hit. (2) getTriggerMessage reuses the Ice Face line ('avoided damage'). showAbility is true (TypeImmunityAbAttr passes true to AbAttr).",
+    "Tier B split by hand (guards: attacking move, another Pokemon; gate: the charge is unspent; residual: the multiplier test). PARTLY DECOMPOSED, request R-B08-37: the multiplier test reads `typeMultiplier.value`, the running chart multiplier that the engine hands to this very hook; the library has no slot for it (the frame has no typeMultiplier) and move.effectiveness would call getMoveEffectiveness, which itself asks this hook (a loop) and is a different number. So that clause stays in the class as a locked 'also requires' line until an atom `move.type-multiplier` (with a slot) exists; this is the clause marked legacy-closure-pending-request. The effect is `effect.negate` (the library calc effect that sets `cancelled`), but the class ALSO zeroes typeMultiplier and spends the charge, so the effect is partly a package. The charge gate is a LEGACY closure (B08-26, LIBRARY-DECISIONS section 5; bound to time.once-per before the completion pass and reverted): the class keeps the charge in battleData.anticipationDodgeUsed (a plain field that `new PokemonBattleData(source)` carries over when a Pokemon is rebuilt from data), while time.once-per keeps its own memory in a WeakMap keyed by the battle-data object, a separate twin store that such a rebuild loses. Request R-B08-26, extended to this class, asks for an atom that reads and writes a named field. Users (2): Anticipation (107, attr 1, after PostSummonMessageAbAttr, before BiomeRevealBonusAbAttr) and Telepathy (140, attr 2, after MoveImmunityAbAttr and PostSummonMessageAbAttr), both with the default 2, both gate legacy. ODDITIES, NOT FIXED: (1) `simulated`: canApply and apply ignore it for the multiplier (a simulated type-effectiveness call is zeroed just like the real one) and only the charge write skips simulated calls, so a preview already counts the dodge while the charge is spent only by the real hit. (2) getTriggerMessage reuses the Ice Face line ('avoided damage'). showAbility is true (TypeImmunityAbAttr passes true to AbAttr).",
 });
