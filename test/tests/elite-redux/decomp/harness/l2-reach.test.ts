@@ -16,7 +16,7 @@
 import { AbAttr, AbilityAttrs } from "#abilities/ab-attrs";
 import { AbBuilder, type Ability } from "#abilities/ability";
 import { allAbilities } from "#data/data-lists";
-import { WHEN_REGISTRY } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
+import { WHEN_REGISTRY, type WhenDef } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
 import type { AbilityId } from "#enums/ability-id";
 import { BattleTrace } from "#test/tests/elite-redux/decomp/harness/battle-trace";
 import { freshGame } from "#test/tests/elite-redux/decomp/harness/game";
@@ -46,6 +46,18 @@ function probeAbility(dispatchKey: string): Ability {
   return builder.build();
 }
 
+/**
+ * The WHEN fires under its main key or any of its `alsoDispatchKeys` (same moment, same parameters): the damage
+ * calculation dispatches calc.move-power as VariableMovePowerAbAttr (Move.calculateBattlePower), the ancestor of
+ * MovePowerBoostAbAttr, and uses the main key only for fixed-damage moves.
+ */
+function probeEvaluated(when: WhenDef, attrEvents: readonly string[]): boolean {
+  const keys = [when.dispatchKey, ...(when.alsoDispatchKeys ?? [])];
+  return attrEvents.some(
+    event => event.startsWith(`${PROBE_ID}#0 `) && keys.includes(event.split(" via ")[1]?.split(" ")[0] ?? ""),
+  );
+}
+
 describe("L2 scenario templates reach their triggers", () => {
   let phaserGame: Phaser.Game;
   beforeAll(() => {
@@ -69,10 +81,7 @@ describe("L2 scenario templates reach their triggers", () => {
           const trace = await runScenario(freshGame(phaserGame), template, { abilityId: PROBE_ID }, game =>
             BattleTrace.attach(game, { rng: "max" }),
           );
-          const seen = trace.attrEvents.some(
-            event => event.startsWith(`${PROBE_ID}#0 `) && event.includes(`via ${when.dispatchKey}`),
-          );
-          if (seen) {
+          if (probeEvaluated(when, trace.attrEvents)) {
             reached.push(when.id);
           } else {
             unreached[when.id] = `${template.id}: the engine never evaluated a ${when.dispatchKey} attr of the holder`;
