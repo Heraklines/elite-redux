@@ -168,6 +168,9 @@ export default defineDecl(PostDefendHpGatedStatStageChangeAbAttr, {
       { setting: "stages", param: "stages" },
       { setting: "target", param: "selfTarget", values: { true: "me" } },
     ],
+    // Proven by test/tests/elite-redux/decomp/B01/unpack-rows.test.ts. Anger Shell (271:0, 271:1) has an ability-level
+    // condition, which the dump refuses before the honesty check.
+    unpackRows: ["5372:0"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },

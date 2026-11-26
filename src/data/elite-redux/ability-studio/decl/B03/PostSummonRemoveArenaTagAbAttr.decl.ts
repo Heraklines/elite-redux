@@ -102,6 +102,9 @@ export default defineDecl(PostSummonRemoveArenaTagAbAttr, {
       },
       { setting: "onlyWhenPresent", value: true },
     ],
+    // Each key is proven by test/tests/elite-redux/decomp/B03/unpack-rows.test.ts. Screen Cleaner (251:0) is not listed:
+    // its ER_SMOKESCREEN is not a name the block accepts.
+    unpackRows: ["53:1", "5320:2"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },

@@ -102,7 +102,32 @@ export default defineDecl(PostSummonMessageAbAttr, {
   feasibility: ["It does nothing in a preview"],
   // The block's `announcement` choices are the same ANNOUNCEMENTS keys (codecs.ts); ZERO_TO_HERO is not one, so it does
   // not fit (B03/completion-twins "message announcement twins PostSummonMessageAbAttr for every built-in announcement").
-  effect: { id: "effect.message", params: ["message"], settings: [{ setting: "announcement", param: "message" }] },
+  // unpackRows: each key is proven by test/tests/elite-redux/decomp/B03/unpack-rows.test.ts.
+  effect: {
+    id: "effect.message",
+    params: ["message"],
+    settings: [{ setting: "announcement", param: "message" }],
+    unpackRows: [
+      "46:1",
+      "104:0",
+      "163:0",
+      "164:0",
+      "186:0",
+      "187:0",
+      "266:0",
+      "267:0",
+      "284:1",
+      "285:2",
+      "286:1",
+      "287:2",
+      "5392:3",
+      "5397:2",
+      "5935:0",
+      "6023:2",
+      "20001:0",
+      "20013:0",
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entry with the default field", axes: {} }],

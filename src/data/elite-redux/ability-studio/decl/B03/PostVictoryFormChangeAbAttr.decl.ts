@@ -12,8 +12,9 @@
 // `apply` never reads the function: the species' registered ability-trigger edge decides the new form. The function
 // only tells canApply whether a change is still due. The two users are both Battle Bond attrs (Greninja: always form
 // 2; any other Battle Bond species: the target form that its form-change table names), each with an attr-level
-// condition that picks the species. The library has no yes/no atom for "I am already in my Battle Bond target form",
-// and its condition slots take yes/no closures, so the slot is a legacy closure until requests/B03.md is answered.
+// condition that picks the species. The slot is a "form-gate" (define-decl.ts): Greninja's `() => 2` is bound to "not
+// form number 2"; the other species' function stays a legacy closure (no atom for "I am already in my Battle Bond
+// target form").
 import { PostVictoryFormChangeAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -29,7 +30,7 @@ export default defineDecl(PostVictoryFormChangeAbAttr, {
   params: [],
   noParamsReason:
     "The only constructor argument is a form function that returns a form number per Pokemon; there is no number or word staff could type, and the real target form comes from the species' registered form-change table.",
-  conditions: [{ slot: "ctor:0", ctx: "none", path: "formFunc", removable: false, editable: false }],
+  conditions: [{ slot: "ctor:0", ctx: "form-gate", path: "formFunc", removable: false, editable: false }],
   guards: [],
   feasibility: [
     "My species must have a form change registered for this ability",
@@ -42,5 +43,5 @@ export default defineDecl(PostVictoryFormChangeAbAttr, {
   probes: [{ name: "knock out a foe", axes: {} }],
   status: "decomposed",
   notes:
-    "Legacy closure pending a library request. Two attrs, both Battle Bond (210): attr 0 `() => 2` for Greninja, attr 3 `getBattleBondTargetFormIndex(p) ?? p.formIndex` for the other species, both with an attr-level extraCondition. A rebuild is impossible without the closure, so L1 and L2 carry the original attr over (counted as undecomposed). Needs: an atom 'I am already in my ability-trigger target form' and a form-function slot that compiles it. Quirk recorded, not fixed: `apply` ignores formFunc, so if the registered edge led to a different form than formFunc names, canApply would keep passing; the L1 pair of Battle Bond is consistent today.",
+    "Two attrs, both Battle Bond (210), in a form-gate slot: attr 0 `() => 2` for Greninja is bound to 'not form number 2'; attr 3 `getBattleBondTargetFormIndex(p) ?? p.formIndex` for the other species stays a legacy closure (needs an atom 'I am already in my ability-trigger target form'). Both carry an attr-level extraCondition, unchanged. test/tests/elite-redux/decomp/B03/completion-rebinds.test.ts compares attr 0 and its rebuild over every form number. Quirk recorded, not fixed: `apply` ignores formFunc, so if the registered edge led to a different form than formFunc names, canApply would keep passing; the L1 pair of Battle Bond is consistent today.",
 });

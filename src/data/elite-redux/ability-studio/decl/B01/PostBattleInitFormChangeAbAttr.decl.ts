@@ -16,9 +16,10 @@
 // Dispatch: applyAbAttrs("PostBattleInitAbAttr", { pokemon }) at battle-scene.ts:2684 and in two mystery encounters
 // (colosseum, the-winstrate-challenge). `simulated` is never passed there, so it is undefined (falsy).
 //
-// THE CLOSURE: `formFunc` answers "which form index should I have?" with a number, not a yes/no. The library has only
-// yes/no atoms and the binding model can only hold a yes/no tree, so every user stays a legacy-closure (counted as
-// undecomposed) until the librarian adds number-valued form pickers (requests/B01.md, R-B01-3).
+// THE CLOSURE: `formFunc` answers "which form index should I have?" with a number, not a yes/no. Its only consumer is
+// the `!== pokemon.formIndex` test above, so the slot is a "form-gate" (define-decl.ts): the bound library rule answers
+// "my form changes now", and the adapter returns -1 (never a form index) for yes and the current form index for no.
+// Every user but Revelation is bound (bindings.ts); Revelation's form number is found at start-up and stays legacy.
 import { PostBattleInitFormChangeAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -33,10 +34,10 @@ export default defineDecl(PostBattleInitFormChangeAbAttr, {
   examples: ["Return to my normal form at the start of every battle, like Zen Mode"],
   params: [],
   noParamsReason:
-    "The only argument is a function that returns a form number. It cannot be a typed setting until the library has number-valued form pickers (request R-B01-3); each user's function is bound as a legacy closure meanwhile.",
+    "The only argument is a function that returns a form number; the class only asks whether that number differs from my current form, which is the yes/no rule of the form-gate slot. There is no number or word staff could type.",
   conditions: [
-    // A number-returning closure, not a yes/no condition: ctx "none" means no library tree can be compiled into it.
-    { slot: "ctor:0", ctx: "none", path: "formFunc", removable: false, editable: false },
+    // A form function whose only consumer tests `formFunc(p) !== p.formIndex`: the rule is "my form changes now".
+    { slot: "ctor:0", ctx: "form-gate", path: "formFunc", removable: false, editable: false },
   ],
   guards: [],
   feasibility: [
@@ -52,5 +53,5 @@ export default defineDecl(PostBattleInitFormChangeAbAttr, {
     "The shared battle-start template never calls applyAbAttrs for the start of a battle, so no template evaluates this attr; the test/tests/elite-redux/decomp/B01/post-battle-init.test.ts drives the real dispatch with a stand-in form function.",
   status: "decomposed",
   notes:
-    "Users (10 attrs, all legacy-closure): Zen Mode, Schooling, Disguise (attr 3), Ice Face (attr 5), Zero to Hero (attr 2) and Patchwork (attr 3) return 0; Shields Down returns formIndex % 7 (keeps its colour); Battle Bond returns 1 and carries an attr-level condition (Greninja, not fused); Power Construct returns formIndex - 2 and carries an attr-level condition (form 4 or 5); Revelation returns the School form above 25% HP and the base form at or below it. The class is also pushed by init-elite-redux-unown-school.ts (Revelation) and appears in Pokemon.FORM_CHANGE_DRIVER_ATTRS (pokemon.ts:3581), which lets a locked innate still drive a form change. The effect is effect.ability-form-change ('Change to the form my ability asks for'): the target form comes from the species' registered ability-trigger form changes, never from the closure number (R-B01-4).",
+    "Users (10 attrs): Zen Mode, Schooling, Disguise (attr 3), Ice Face (attr 5), Zero to Hero (attr 2) and Patchwork (attr 3) return 0 (bound: not form number 0); Shields Down returns formIndex % 7, keeping its colour (bound: form number at least 7); Battle Bond returns 1 and carries an attr-level condition (Greninja, not fused; bound: not form number 1); Power Construct returns formIndex - 2 and carries an attr-level condition (form 4 or 5; bound: always, since formIndex - 2 never equals formIndex); Revelation returns the School form above 25% HP and the base form at or below it (legacy: its form number is found at start-up). test/tests/elite-redux/decomp/B01/post-battle-init.test.ts compares every bound site with its live function over every form index. The class is also pushed by init-elite-redux-unown-school.ts (Revelation) and appears in Pokemon.FORM_CHANGE_DRIVER_ATTRS (pokemon.ts:3581), which lets a locked innate still drive a form change. The effect is effect.ability-form-change ('Change to the form my ability asks for'): the target form comes from the species' registered ability-trigger form changes, never from the closure number (R-B01-4).",
 });

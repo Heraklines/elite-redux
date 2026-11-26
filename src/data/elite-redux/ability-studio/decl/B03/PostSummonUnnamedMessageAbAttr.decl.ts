@@ -51,7 +51,14 @@ export default defineDecl(PostSummonUnnamedMessageAbAttr, {
   conditions: [],
   guards: [],
   feasibility: ["It does nothing in a preview"],
-  effect: { id: "effect.message", params: ["message"], settings: [{ setting: "text", param: "message" }] },
+  // unpackRows: proven by test/tests/elite-redux/decomp/B03/unpack-rows.test.ts (Malicious Empathy 20006:8 is a studio
+  // carrier, not a use of this class).
+  effect: {
+    id: "effect.message",
+    params: ["message"],
+    settings: [{ setting: "text", param: "message" }],
+    unpackRows: ["76:1"],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entry with the default field", axes: {} }],

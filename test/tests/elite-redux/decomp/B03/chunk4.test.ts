@@ -43,9 +43,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 //   - doubles (an ally to cure or copy, two foes to pick from), which the single-battle L2 template never has;
 //   - Imposter's random pick and draw count, and its own battle twin (the shared entry template cannot select a move after
 //     the holder was transformed into a Pokemon that has other moves);
-//   - the seven form functions of PostSummonFormChangeAbAttr, which are legacy closures: each one is checked against the
-//     yes/no gate it will become, over a grid of HP, level and form number, so the gate written in bindings.ts is proven
-//     before the library atoms exist.
+//   - the seven form functions of PostSummonFormChangeAbAttr: each one is checked against the yes/no gate written next to
+//     its binding in bindings.ts (six bound, Revelation a legacy closure), over a grid of HP, level and form number
+//     (completion-rebinds.test.ts compares the live attrs with their rebuilds).
 
 const FORM_CHANGE = "PostSummonFormChangeAbAttr";
 const sitesOf = (className: string): AttrSite[] => allAttrSites().filter(site => site.className === className);
@@ -96,7 +96,7 @@ describe("B03 chunk 4: every user of the four classes", () => {
     unregisterShadows();
   });
 
-  it("the three rebuildable classes rebuild every site, and the seven form functions are written down as legacy closures with a reason", () => {
+  it("the three rebuildable classes rebuild every site, six form functions are bound and Revelation's is a legacy closure with a reason", () => {
     const counts: Record<string, number> = {
       PostSummonUserFieldRemoveStatusEffectAbAttr: 1,
       PostSummonCopyAllyStatsAbAttr: 1,
@@ -125,15 +125,21 @@ describe("B03 chunk 4: every user of the four classes", () => {
       }
     }
     const legacy = new Map<number, string>();
+    const bound: number[] = [];
     for (const site of sitesOf(FORM_CHANGE)) {
       const binding = getBinding(site.abilityId, site.attrIndex, "ctor:0");
+      if (binding?.spec !== undefined) {
+        expect(rebuild(site).constructor.name, site.abilityName).toBe(FORM_CHANGE);
+        bound.push(site.abilityId);
+        continue;
+      }
       expect(binding?.legacyClosure?.reason.length ?? 0, site.abilityName).toBeGreaterThan(40);
-      expect(binding?.spec, site.abilityName).toBeUndefined();
       expect(() => rebuild(site), site.abilityName).toThrow(/no library binding/);
       legacy.set(site.abilityId, site.abilityName);
     }
-    // Zen Mode, Shields Down, Schooling, Power Construct, Ice Face, Tera Shift, Revelation.
-    expect([...legacy.keys()].sort((a, b) => a - b)).toEqual([161, 197, 208, 211, 248, 307, 5586]);
+    // Zen Mode, Shields Down, Schooling, Power Construct, Ice Face, Tera Shift are bound; Revelation is not.
+    expect(bound.sort((a, b) => a - b)).toEqual([161, 197, 208, 211, 248, 307]);
+    expect([...legacy.keys()]).toEqual([5586]);
   });
 
   it("PostSummonUserFieldRemoveStatusEffectAbAttr: Sweet Veil cures the listed status on me and on my ally with the same messages, and nothing when simulated", async () => {

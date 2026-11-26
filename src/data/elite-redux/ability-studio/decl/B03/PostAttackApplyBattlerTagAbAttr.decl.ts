@@ -127,12 +127,13 @@ export default defineDecl(PostAttackApplyBattlerTagAbAttr, {
   probes: [
     {
       // The L2 scenario hits twice (Tackle, then the multi-hit Double Slap), both contact moves. The non-contact and status-move
-      // paths are proven by test/tests/elite-redux/decomp/B03/gate-refactor.test.ts (every roll 0 to 99, every clause).
-      name: "contact (Tackle) and multi-hit contact (Double Slap) attacks",
-      axes: {},
+      // paths are proven by test/tests/elite-redux/decomp/B03/gate-refactor.test.ts (every roll 0 to 99, every clause). The
+      // foe is a Psychic type: Spectralize turns Tackle into a Ghost move, which the default Normal foe is immune to.
+      name: "contact (Tackle) and multi-hit contact (Double Slap) attacks on a Psychic foe",
+      axes: { foeType: ["PSYCHIC"] },
     },
   ],
   status: "decomposed",
   notes:
-    "Tier B. 24 attrs of 23 ability ids (23 bound, 1 legacy). Gate bindings: constant chance (Oblivious 20, Cute Charm, Prim and Proper, Pure Love, Tender Affection 50 with contact; Wings of Pestilence 20 and 10 without), 'chance if my type and my move type match' (Hydrate, Waterborne x2, Deviate, Mob Boss, Two-Faced), Stench and Pungency (roll 10, then not move.has-flinch-effect and not move.hits-substitute), Balloon Bomb, Hollow Ice Zone and Wrestle Showman (`rng.chance` 100 with alwaysRoll, since a chance of 100 still draws, then the move or its type), Frostmaw, Deep Cuts, Puncture, Sharp Talons and Icicle Fist (`move.inherent-flag`, the raw `move.hasFlag`). Legacy gate: Spectralize (no L2 scenario reaches a Ghost move because the harness foe is Normal; waits for a foe-species axis). Quirks recorded, not fixed: the class ignores `simulated` in canApply (it draws and rolls even for a simulated call, `rng.chance` answers true without a draw); the extra clauses guards() now run before the damaging-move test (all pure, so the draw count is unchanged); a chance of 0 still consumes a draw.",
+    "Tier B. 24 attrs of 23 ability ids, all bound. Gate bindings: constant chance (Oblivious 20, Cute Charm, Prim and Proper, Pure Love, Tender Affection 50 with contact; Wings of Pestilence 20 and 10 without), 'chance if my type and my move type match' (Hydrate, Waterborne x2, Spectralize, Deviate, Mob Boss, Two-Faced), Stench and Pungency (roll 10, then not move.has-flinch-effect and not move.hits-substitute), Balloon Bomb, Hollow Ice Zone and Wrestle Showman (`rng.chance` 100 with alwaysRoll, since a chance of 100 still draws, then the move or its type), Frostmaw, Deep Cuts, Puncture, Sharp Talons and Icicle Fist (`move.inherent-flag`, the raw `move.hasFlag`). The L2 probe hits a Psychic foe so Spectralize's Ghost-typed Tackle lands. Quirks recorded, not fixed: the class ignores `simulated` in canApply (it draws and rolls even for a simulated call, `rng.chance` answers true without a draw); the extra clauses guards() now run before the damaging-move test (all pure, so the draw count is unchanged); a chance of 0 still consumes a draw.",
 });
