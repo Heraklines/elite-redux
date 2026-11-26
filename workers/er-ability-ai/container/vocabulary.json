@@ -1435,7 +1435,8 @@
       "dispatchKey": "MoveEffectChanceMultiplierAbAttr",
       "provides": [
         "holder",
-        "move"
+        "move",
+        "moveUser"
       ],
       "label": "While the game calculates my move's effect chance",
       "group": "Damage and power",
@@ -1447,7 +1448,8 @@
         "secondary chance"
       ],
       "summary": "Runs while the game works out the chance of this Pokemon's move extra effect. Example: Serene Grace doubles it.",
-      "category": "Moves"
+      "category": "Moves",
+      "moveUserIs": "holder"
     },
     {
       "id": "calc.incoming-effect-chance",
@@ -1905,7 +1907,9 @@
       "dispatchKey": "MoveAbilityBypassAbAttr",
       "provides": [
         "holder",
-        "move"
+        "other",
+        "move",
+        "moveUser"
       ],
       "label": "While the game decides whether my move ignores abilities",
       "group": "Type",
@@ -1917,7 +1921,8 @@
         "ignore ability"
       ],
       "summary": "Runs while the game decides whether my move ignores the target's ability. Example: Mold Breaker ignores Levitate.",
-      "category": "Moves"
+      "category": "Moves",
+      "moveUserIs": "holder"
     },
     {
       "id": "cancel.stat-drop",
@@ -7228,12 +7233,28 @@
     {
       "id": "stat.is-highest",
       "group": "Pokemon",
-      "label": "The stat being worked out is my highest of {stats}",
+      "label": "The stat being worked out is {who}'s highest of {stats}",
       "requires": [
-        "holder",
         "stat"
       ],
+      "whoParam": "who",
       "params": [
+        {
+          "id": "who",
+          "label": "Which Pokemon",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "ally"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "ally": "My ally"
+          }
+        },
         {
           "id": "stats",
           "label": "Stats to compare (names, separated by commas)",
@@ -7243,20 +7264,21 @@
       ],
       "pure": true,
       "formula": {
-        "expr": "highest = stats[0]; for s of stats[1..]: if holder.getStat(s, false) > holder.getStat(highest, false) highest = s; frame.stat === highest  (a tie goes to the stat listed first; raw stats, no stage or ability step)",
-        "source": "src/data/elite-redux/ability-upgrades/attrs/requested-combat-riders.ts:446-453; src/data/elite-redux/archetypes/self-highest-stat-multiplier.ts:96-106"
+        "expr": "highest = stats[0]; for s of stats[1..]: if pokemon.getStat(s, false) > pokemon.getStat(highest, false) highest = s; frame.stat === highest  (a tie goes to the stat listed first; raw stats, no stage or ability step; who = other: the receiving ally of an ally-stat trigger)",
+        "source": "src/data/elite-redux/ability-upgrades/attrs/requested-combat-riders.ts:446-453 (holder), :483-491 (target, the receiving ally); src/data/elite-redux/archetypes/self-highest-stat-multiplier.ts:96-106"
       },
       "synonyms": [
         "highest stat",
         "best stat",
         "strongest stat",
         "protosynthesis",
-        "beast boost"
+        "beast boost",
+        "flower gift"
       ],
       "examples": [
         "Boost whichever of my Attack or Sp. Atk is higher in the sun"
       ],
-      "summary": "Yes when the stat being worked out is my highest of the listed stats, before stages. A tie goes to the first listed. Example: 120 Attack beats 110 Sp. Atk.",
+      "summary": "Yes when the stat being worked out is the chosen Pokemon's highest of the listed stats, before stages. A tie goes to the first listed. Example: 120 Attack beats 110 Sp. Atk.",
       "category": "Stats"
     },
     {
@@ -8009,12 +8031,14 @@
           "options": [
             "holder",
             "other",
-            "ally"
+            "ally",
+            "first-active-ally"
           ],
           "optionLabels": {
             "holder": "The ability owner",
             "other": "The other Pokemon",
-            "ally": "My ally"
+            "ally": "My ally",
+            "first-active-ally": "My first ally on the field"
           }
         }
       ],
@@ -8032,7 +8056,7 @@
       "examples": [
         "Heal at the end of the turn if neither of us attacked"
       ],
-      "summary": "Yes when the chosen Pokemon moved this turn and its last move was a damaging move. Example: a status move or a skipped turn is a no.",
+      "summary": "Yes when the chosen Pokemon moved this turn and its last move was a damaging move. My first active ally skips an ally that is not on the field. Example: a status move or a skipped turn is a no.",
       "category": "Moves"
     },
     {
@@ -8228,6 +8252,60 @@
         "Cast my wish at most 3 times per wave, like Wishmaker"
       ],
       "summary": "Advanced: yes while the named counter was used fewer times this wave than the limit. Only the built-in ability adds to the count; no block does, so on its own it stays yes.",
+      "category": "Other"
+    },
+    {
+      "id": "hit.credited-knock-out",
+      "group": "Move",
+      "label": "I knocked the fainted Pokemon out myself",
+      "requires": [
+        "holder",
+        "other"
+      ],
+      "params": [],
+      "pure": true,
+      "formula": {
+        "expr": "lastAttack = other.turnData?.attacksReceived?.[0]; !!lastAttack && lastAttack.sourceId === holder.id  (the guard credited-with-the-knock-out as a condition; on a knock-out trigger other is the victim)",
+        "source": "src/data/elite-redux/ability-studio/vocabulary/evaluate/guards.ts credited-with-the-knock-out; src/data/elite-redux/archetypes/stat-trigger-on-event.ts:255-263 (StatTriggerOnKoAbAttr.gate)"
+      },
+      "synonyms": [
+        "my knock out",
+        "I fainted it",
+        "kill credit",
+        "direct knock out",
+        "last hit",
+        "moxie"
+      ],
+      "examples": [
+        "Raise my Attack only when my own attack knocked the foe out, like Chilling Neigh"
+      ],
+      "summary": "Yes when the fainted Pokemon's last direct hit came from me, so I get the credit. Example: a foe I knocked out counts; one that fainted to poison or to my ally's hit does not.",
+      "category": "Damage"
+    },
+    {
+      "id": "time.previewing",
+      "group": "Time",
+      "label": "The game is only previewing this trigger",
+      "requires": [
+        "simulated"
+      ],
+      "params": [],
+      "pure": true,
+      "formula": {
+        "expr": "frame.simulated  (the negation of the guard not-simulated)",
+        "source": "src/data/abilities/ab-attrs.ts:6352-6354 (SpeedBoostAbAttr.gate: simulated || ...)"
+      },
+      "synonyms": [
+        "simulated",
+        "preview",
+        "dry run",
+        "only checking",
+        "not for real"
+      ],
+      "examples": [
+        "Always pass a preview, like Speed Boost, and check the turn only for real"
+      ],
+      "summary": "Yes when the game is only previewing the trigger (damage forecasts, the opponent weighing its moves), not doing it for real. Example: Speed Boost always passes a preview.",
       "category": "Other"
     }
   ],
@@ -12740,5 +12818,5 @@
       "category": "Switching"
     }
   ],
-  "hash": "0d668ec28ed8e7"
+  "hash": "00ca7bc8bb3458"
 }
