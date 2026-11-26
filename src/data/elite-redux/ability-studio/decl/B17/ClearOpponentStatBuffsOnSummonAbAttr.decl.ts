@@ -19,7 +19,7 @@ import { ClearOpponentStatBuffsOnSummonAbAttr } from "#data/elite-redux/init-eli
 
 export default defineDecl(ClearOpponentStatBuffsOnSummonAbAttr, {
   tier: "C",
-  kind: "package",
+  kind: "event-effect",
   when: "event.on-entry",
   label: "Wipe the stat boosts of adjacent foes when I enter",
   summary: () =>
@@ -36,7 +36,14 @@ export default defineDecl(ClearOpponentStatBuffsOnSummonAbAttr, {
     "Only foes next to me are affected in a double or triple battle, and fainted foes are skipped",
     "It never changes anything for a preview (a simulated entry)",
   ],
-  effect: { id: "effect.package", params: [] },
+  effect: {
+    id: "effect.reset-stat-stages",
+    params: [],
+    settings: [
+      { setting: "target", value: "adjacent-foes" },
+      { setting: "onlyRaised", value: true },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
@@ -49,5 +56,5 @@ export default defineDecl(ClearOpponentStatBuffsOnSummonAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier C, PACKAGE with a written reason: effect.stat-stage only RAISES or LOWERS a chosen stat by a number of stages, so it cannot reproduce 'set every stage above zero back to zero, leave stages below zero alone, for seven stats on every adjacent foe' (the amount differs per stat and per foe). Request R21 asks for a 'reset raised stat stages' effect with who (adjacent foes, holder, all) and which stats. No typed param exists (the seven stats are fixed). The trigger is a separate block, extra IFs can be ANDed on top. Users: Pressure (46, attr 2) only. Oddity, not a bug: canApply counts all foes while apply only reaches adjacent ones, so with no adjacent foe the ability flyout shows and nothing happens; the class shows no message of its own (the Pressure entry message comes from PostSummonMessageAbAttr). No game bug found.",
+    "Tier C. The effect is the library block effect.reset-stat-stages with target 'adjacent-foes' and onlyRaised on (constants; the class has no typed param): the block's feasibility is the class's canApply (a foe exists, all foes counted) and its run is the class's apply (the same seven stats in the same order, only stages above 0 set to 0, fainted foes skipped, updateInfo per foe, nothing for a preview), proven by the twin 'reset-stat-stages twins ClearOpponentStatBuffsOnSummonAbAttr (raised stats only, fainted foes, no foes)' in library-completion-wave-bc.test.ts. The trigger is a separate block, extra IFs can be ANDed on top. Users: Pressure (46, attr 2) only. Oddity, not a bug: canApply counts all foes while apply only reaches adjacent ones, so with no adjacent foe the ability flyout shows and nothing happens (the block keeps that); the class shows no message of its own (the Pressure entry message comes from PostSummonMessageAbAttr). No game bug found.",
 });

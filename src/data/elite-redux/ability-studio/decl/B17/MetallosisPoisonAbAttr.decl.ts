@@ -14,11 +14,10 @@ import { MetallosisPoisonAbAttr } from "#data/elite-redux/abilities/fakemon-pitc
 //   2. condition    the move deals damage: PostAttackAbAttr's default attackCondition,
 //                   `move.category !== STATUS`                                                 -> `gate`, atom move.damaging
 //   3. condition    the target took a critical hit: `opponent.turnData.attacksReceived[0]?.critical`
-//                   ([0] is the newest record: move-effect-phase.ts:989 unshifts)               -> `gate`, NO ATOM (request R5)
+//                   ([0] is the newest record: move-effect-phase.ts:989 unshifts)               -> `gate`, atom hit.critical (who: other)
 //   4. feasibility  opponent.canSetStatus(status, true, false, holder)                         -> `residual`
 //   apply: opponent.trySetStatus(status, holder), unless simulated. No random draw.
-// Clauses 2 and 3 are one gate slot, so a missing atom for clause 3 makes the whole gate a legacy-closure
-// (legacy-closure-pending-request), even though clause 2 alone maps to move.damaging.
+// Clauses 2 and 3 are one gate slot, bound to all[move.damaging, hit.critical (who: other)].
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { enumCodec } from "#data/elite-redux/ability-studio/param-codecs";
 import { StatusEffect } from "#enums/status-effect";
@@ -54,11 +53,11 @@ export default defineDecl(MetallosisPoisonAbAttr, {
     },
   ],
   conditions: [
-    // The gate: all[move.damaging, <critical hit received>]. The second part has no atom (request R5).
+    // The gate: all[move.damaging, hit.critical (who: other)].
     {
       slot: "gate",
       ctx: "params",
-      lib: "move.damaging plus request R5: the hit was a critical hit",
+      lib: "all[move.damaging, hit.critical (who: other)]",
       removable: true,
       editable: true,
     },
@@ -80,5 +79,5 @@ export default defineDecl(MetallosisPoisonAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B. The status is a typed select (the six real statuses; the class would also accept NONE or FAINT, which make no sense as a 'give status' setting, so they are not offered). The gate is legacy-closure-pending-request R5 ('the hit was a critical hit': opponent.turnData.attacksReceived[0]?.critical); until it exists the attr cannot be rebuilt from the library. The `damage > 0` guard has no registry id (request R6), so it is written as feasibility. The inherited attackCondition (the move deals damage) maps to move.damaging, but it shares the gate slot with the critical-hit test. Users: Metallosis (6049, attr 1) only; its attr 0 is CritDamageMultiplierAbAttr. No game bug found. Oddity: clause order moved (damage > 0 before the damaging-move test), both pure reads, no behaviour change.",
+    "Tier B. The status is a typed select (the six real statuses; the class would also accept NONE or FAINT, which make no sense as a 'give status' setting, so they are not offered). The gate is bound to all[move.damaging, hit.critical {who: other}]: the inherited attackCondition (`move.category !== STATUS`) and 'the hit was a critical hit' (opponent.turnData.attacksReceived[0]?.critical), same order, both pure. The `damage > 0` guard has no registry id (request R6), so it is written as feasibility. Unpack stays off: the decl effect effect.inflict-status would give the status to the holder (no `target` mapping) and the block has no canSetStatus feasibility, so the composed rule is not the class. Users: Metallosis (6049, attr 1) only; its attr 0 is CritDamageMultiplierAbAttr. No game bug found. Oddity: clause order moved (damage > 0 before the damaging-move test), both pure reads, no behaviour change.",
 });

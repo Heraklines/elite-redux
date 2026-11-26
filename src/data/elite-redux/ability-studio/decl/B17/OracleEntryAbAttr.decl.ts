@@ -12,7 +12,7 @@
 // canApply is the inherited `true`, on purpose; the rule runs in `apply`, in the original order:
 //   1. feasibility  not simulated
 //   2. condition    the first time I enter this battle: `!battleData.erAbilityProvenance.includes("oracle:first-entry")`
-//                   -> `gate`, run through gatedCanApply inside apply (NO ATOM: request R3 reads the marker memory)
+//                   -> `gate`, run through gatedCanApply inside apply: not time.marker-set {holder, battle, "oracle:first-entry"}
 //   3. effect       battleData.erAbilityProvenance.push("oracle:first-entry"); drop every "oracle:guard:*" marker from
 //                   summonData.erAbilityProvenance; push `oracle:guard:${guardTurns}`
 // The gate stays in apply and not in canApply because the flyout is queued per entry (apply-ab-attrs.ts), also on a
@@ -54,11 +54,11 @@ export default defineDecl(OracleEntryAbAttr, {
     },
   ],
   conditions: [
-    // The gate: "this is my first entry in this battle". No atom reads the marker memory yet (request R3).
+    // The gate: "this is my first entry in this battle" (the class's own marker in the battle memory).
     {
       slot: "gate",
       ctx: "params",
-      lib: "request R3: this is my first entry in the battle (a marker in the battle memory)",
+      lib: "not time.marker-set (holder, battle, oracle:first-entry, exact)",
       removable: true,
       editable: true,
     },
@@ -71,5 +71,5 @@ export default defineDecl(OracleEntryAbAttr, {
   probes: [{ name: "enter and wait two quiet turns", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier B (the gate runs through gatedCanApply inside apply, see the header) with a PACKAGE effect. Written reason: the effect writes two string markers in the ER provenance memory (battleData 'oracle:first-entry', summonData 'oracle:guard:N'), and a closure of ANOTHER attr (ReceivedMoveDamageMultiplierAbAttr in Oracle, bound legacy in the precedents) reads them back by string prefix; there is no library effect to set a typed marker (request R9) and no atom to read it (request R3). The number of turns is the typed `guardTurns` setting (1 to 10; the class itself accepts any number, 0 or less would start an already-expired guard). The gate binding is legacy-closure-pending-request R3, so the rebuild is skipped by L2. Users: Oracle (6047, attr 1) only. Oddity, not changed: the ability text says incoming attacks are 'treated as not very effective', but the damage attr halves the damage (x0.5), which is what the guard does in code. Replacing an existing guard marker means a second entry in the same battle never restarts the guard (the first-entry memory blocks it).",
+    "Tier B (the gate runs through gatedCanApply inside apply, see the header) with a PACKAGE effect. Written reason: the effect writes two string markers in the ER provenance memory (battleData 'oracle:first-entry', summonData 'oracle:guard:N'), and a closure of ANOTHER attr (ReceivedMoveDamageMultiplierAbAttr in Oracle) reads them back by string prefix; there is no library effect to set a typed marker (request R9), and clear-marker removes one exact key while the class drops every 'oracle:guard:' marker by prefix. The number of turns is the typed `guardTurns` setting (1 to 10; the class itself accepts any number, 0 or less would start an already-expired guard). The gate is bound to `not time.marker-set {who: holder, scope: battle, key: oracle:first-entry, match: exact}`, the same read of the battle memory; the shared L1 compares canApply only (always true here), so test/tests/elite-redux/decomp/B17/gates.test.ts compares the gate inside apply directly. Users: Oracle (6047, attr 1) only. Oddity, not changed: the ability text says incoming attacks are 'treated as not very effective', but the damage attr halves the damage (x0.5), which is what the guard does in code. Replacing an existing guard marker means a second entry in the same battle never restarts the guard (the first-entry memory blocks it).",
 });

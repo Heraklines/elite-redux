@@ -22,14 +22,9 @@ bindCondition(6032, 0, { all: [{ id: "move.damaging" }, { id: "status.has", who:
 bindCondition(6104, 0, { not: { id: "side.is", kind: "ally" } }, "gate");
 
 // Metallosis (6049, attr 1): `super.canApply(params) && !!opponent.turnData.attacksReceived[0]?.critical`.
-// The first half is move.damaging, but there is no atom for "the hit was a critical hit" (request R5), and both halves
-// share one gate slot, so the whole gate stays legacy.
-bindLegacyClosure(
-  6049,
-  1,
-  "No atom reads whether the hit was a critical hit (opponent.turnData.attacksReceived[0]?.critical); see request R5 in requests/B17.md",
-  "gate",
-);
+// super.canApply is PostAttackAbAttr's default attackCondition, `move.category !== STATUS` = move.damaging; hit.critical (who: other)
+// reads the same first received attack of the foe. Same order, both pure.
+bindCondition(6049, 1, { all: [{ id: "move.damaging" }, { id: "hit.critical", who: "other" }] }, "gate");
 
 // Lingering Musk (6084, attr 3): the gate is the marker tempSummonData.lingeringMuskFaint that attr 2 sets.
 bindLegacyClosure(
@@ -39,32 +34,28 @@ bindLegacyClosure(
   "gate",
 );
 
-// Oracle (6047, attrs 1 and 2): the gates read string markers in the ER provenance memory ("oracle:first-entry" in
-// battleData, "oracle:guard:N" in summonData). No atom reads that memory yet (request R3).
-bindLegacyClosure(
+// Oracle (6047, attrs 1 and 2): the gates read string markers in the ER provenance memory, both inside apply (through gatedCanApply).
+// Attr 1: `!battleData.erAbilityProvenance.includes("oracle:first-entry")`, the exact key in the battle memory.
+// Attr 2: `summonData.erAbilityProvenance.some(v => v.startsWith("oracle:guard:"))`, a prefix in the switch-in memory.
+bindCondition(
   6047,
   1,
-  "No atom reads the ER provenance marker memory (battleData 'oracle:first-entry'); see request R3 in requests/B17.md",
+  { not: { id: "time.marker-set", who: "holder", scope: "battle", key: "oracle:first-entry", match: "exact" } },
   "gate",
 );
-bindLegacyClosure(
+bindCondition(
   6047,
   2,
-  "No atom reads the ER provenance marker memory (summonData 'oracle:guard:N'); see request R3 in requests/B17.md",
+  { id: "time.marker-set", who: "holder", scope: "switch-in", key: "oracle:guard:", match: "prefix" },
   "gate",
 );
 
 // ---- Chunk 2 (Penta-Punch, Perpetual Motion, Phoenix Foliage). Same method as chunk 1: each line was read by hand from the
 // live `gate` method and mapped to the atom that calls the SAME engine predicate.
 
-// Penta-Punch (6015, attr 1): `move.id === ErMoveId.FIVE_STAR_FURY`. move.is-move resolves its name in MoveId and Five-Star Fury
-// only exists in ErMoveId, so the atom would throw (request R10).
-bindLegacyClosure(
-  6015,
-  1,
-  "No atom can name an Elite Redux move: move.is-move looks the name up in MoveId, and Five-Star Fury only exists in ErMoveId; see request R10 in requests/B17.md",
-  "gate",
-);
+// Penta-Punch (6015, attr 1): `move.id === ErMoveId.FIVE_STAR_FURY`. move.is-move resolves its name in MoveId first and ErMoveId
+// second; Five-Star Fury only exists in ErMoveId (5156), so the atom compares the same id.
+bindCondition(6015, 1, { id: "move.is-move", moveId: "FIVE_STAR_FURY" }, "gate");
 
 // Perpetual Motion (6022, attr 0): `super.canApply(params) && SUCCESSFUL_HITS.has(hitResult) && !move has the "perpetual-motion" marker`.
 // The first clause is move.damaging; the other two have no atom (requests R12 and R13) and share one gate slot.
@@ -78,18 +69,10 @@ bindLegacyClosure(
 // Perpetual Motion (6022, attr 1): `(pokemon.tempSummonData?.turnCount ?? 0) > 0`. turnCount is an integer, so "> 0" is ">= 1".
 bindCondition(6022, 1, { id: "time.turn-count", cmp: "gte", n: 1 }, "gate");
 
-// Perpetual Motion (6022, attr 2): the gate is `pokemon.getLastXMoves(1)[0]?.move === MoveId.ROLLOUT`, which IS the atom
-// `{ id: "time.last-move", who: "holder", moveId: "ROLLOUT" }` (proved by hand in test/.../B17/penta-perpetual.test.ts). It stays
-// a written legacy-closure only because the shared L1 differential proves a gate through `canApply`, and this class runs its
-// gate inside `apply` (the inherited canApply is always true, on purpose) with a trigger, event.my-move-starts, that has no
-// engine-parameter builder in harness/world.ts (request R22 to the harness owner). Once R22 exists, replace this line with the
-// bindCondition above.
-bindLegacyClosure(
-  6022,
-  2,
-  "The gate maps to atom time.last-move (holder, ROLLOUT) but the shared L1 cannot prove a gate that runs inside apply for the my-move-starts trigger: no engine-parameter builder exists in harness/world.ts; see request R22 in requests/B17.md",
-  "gate",
-);
+// Perpetual Motion (6022, attr 2): the gate (read inside apply) is `pokemon.getLastXMoves(1)[0]?.move === MoveId.ROLLOUT`, which IS
+// the atom time.last-move (holder, ROLLOUT): `getLastXMoves()[0]?.move === id`, and the default count is 1. The shared L1 compares
+// canApply only, so the gate is compared directly in test/tests/elite-redux/decomp/B17/penta-perpetual.test.ts.
+bindCondition(6022, 2, { id: "time.last-move", who: "holder", moveId: "ROLLOUT" }, "gate");
 
 // Phoenix Foliage (6029, attr 1, after I attack): `!isLiveCurrent(pokemon) && isPhoenixFoliageType(pokemon.getMoveType(move))`.
 // mon.in-form reads getFormKey(), which equals `species.forms[formIndex]?.formKey` for a valid index and "" otherwise (never "live-current").
