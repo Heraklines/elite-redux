@@ -524,7 +524,7 @@ describe("Ability Studio", () => {
   });
 
   it("applies an attr on the same instance its own event IF gate checked (Scavenger, Magician)", () => {
-    const state = { checks: 0, log: [] as string[] };
+    const state = { checks: 0, log: [] as string[], rolls: [] as boolean[] };
     const source = new AbBuilder(AbilityId.BLAZE, 3).attr(PicksInCanApplyAbAttr, state).build();
     const ref = { abilityId: AbilityId.BLAZE, attrIndex: 0, attrType: "PicksInCanApplyAbAttr" };
     const compileRule = (rule: AbilityStudioRuntimeComponentRule) =>
