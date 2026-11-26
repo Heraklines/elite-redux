@@ -13,11 +13,12 @@
 //   canApply, in the ORIGINAL clause order (now guards && gate, every clause a pure read, no draw):
 //     guard   stat is not Accuracy or Evasion, and is one of the listed stats      -> WHICH stats the boost may touch (the list is a setting)
 //     gate    stat === the listed stat with the highest `holder.getStat(stat, false)` (strict `>`, a tie goes to the first listed)
-//                                                                                    -> condition WITHOUT a library atom yet (request R-B18-23)
+//                                                                                    -> atom stat.is-highest (stats = the listed stats)
 //   apply     inherited `statVal.value *= multiplier`. No random draw, no state, `simulated` is not read.
 // The gate ("this stat is my highest of the listed ones") is a real, swappable condition, so it is split out of the effect with the
-// gate/residual convention. It has no library atom, so its binding is a legacy-closure (counted as undecomposed) until request
-// R-B18-23 exists; the effect is the library's multiply-stat with the listed stats and the multiplier as typed settings.
+// gate/residual convention. Its binding is the atom stat.is-highest (the same loop); gateParams write the live `candidates` into its
+// `stats`, so an edited list moves the compiled gate too. The effect is the library's multiply-stat with the listed stats and the
+// multiplier as typed settings.
 //
 // NOT PART OF THIS CLASS: Flower Gift (122) gives every attr of this class an attr-level condition, "the weather is Sun or Extremely
 // harsh sunlight and not suppressed" (`AbAttr.addCondition`, not a constructor argument). `recomposeAttr` copies it onto a rebuild, so
@@ -53,8 +54,8 @@ export default defineDecl(HigherStatMultiplierAbAttr, {
       control: "select",
       label: "Which stats to compare (the highest of them is multiplied)",
       editable: true,
-      // Read by the legacy gate (the class's own highest-stat loop) and by the effect; no gate binding repeats it yet.
-      gateIndependent: true,
+      // Read by the gate (stat.is-highest, through gateParams), by the class's guard and by the effect.
+      gateIndependent: false,
       default: "Attack, Sp. Atk",
       options: STAT_SET_OPTIONS,
       codec: statSetCodec,
@@ -73,7 +74,8 @@ export default defineDecl(HigherStatMultiplierAbAttr, {
       default: 1.5,
     },
   ],
-  conditions: [{ slot: "gate", ctx: "params", removable: true, editable: true }],
+  conditions: [{ slot: "gate", ctx: "params", lib: "stat.is-highest", removable: true, editable: true }],
+  gateParams: [{ param: "candidates", block: "stat.is-highest", field: "stats" }],
   guards: [],
   feasibility: [
     "Only the listed stats can be multiplied, never Accuracy or Evasion",
@@ -85,5 +87,5 @@ export default defineDecl(HigherStatMultiplierAbAttr, {
   probes: [{ name: "my stats in sun and in clear weather", axes: { weather: ["SUNNY", "NONE"] } }],
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request: the gate (highest of the listed stats) has no library atom (request R-B18-23: condition 'the stat being worked out is my highest of {stats}', formula in the header), so its binding is bindLegacyClosure and the 2 attrs are counted undecomposed; the guard part and the effect are typed settings. Users (2 attrs, Flower Gift 122): attr 3 compares Attack and Sp. Atk, attr 4 compares Defense and Sp. Def, both x1.5, both with the attr-level 'in sun' condition (see header, request R-B18-27: the atom field.weather answers for one weather and does not test suppression, `!arena.weather?.isEffectSuppressed() && [SUNNY, HARSH_SUN].includes(weatherType)` needs a list-and-suppression atom). The user abilities were patched by the vanilla rebalance (init-elite-redux-vanilla-rebalance.ts patchFlowerGift), which removes the vanilla StatMultiplierAbAttr and AllyStatMultiplierAbAttr first. Class change (pure move of the old canApply into guards and gate, same clause order). Because the gate is legacy, B18/chunk3.test.ts drives the real class (stat order, ties, Accuracy and Evasion, every listed stat) against an independent oracle. Oddities, not fixed: the highest stat is read with getStat(stat, false) (in-battle stats without stages, items or abilities), so a Choice Scarf or a stat stage never changes which stat is the highest; a tie goes to the first listed stat.",
+    "The gate (highest of the listed stats) is the atom stat.is-highest (the same loop over getStat(stat, false), strict greater-than, a tie to the first listed), with the live candidates written into its stats by gateParams; the guard part and the effect are typed settings. Users (2 attrs, Flower Gift 122): attr 3 compares Attack and Sp. Atk, attr 4 compares Defense and Sp. Def, both x1.5, both with the attr-level 'in sun' condition (see header, request R-B18-27: the atom field.weather answers for one weather and does not test suppression, `!arena.weather?.isEffectSuppressed() && [SUNNY, HARSH_SUN].includes(weatherType)` needs a list-and-suppression atom). The user abilities were patched by the vanilla rebalance (init-elite-redux-vanilla-rebalance.ts patchFlowerGift), which removes the vanilla StatMultiplierAbAttr and AllyStatMultiplierAbAttr first. Class change (pure move of the old canApply into guards and gate, same clause order). B18/chunk3.test.ts drives the real class and its rebuild (stat order, ties, Accuracy and Evasion, every listed stat, an edited stat list) against an independent oracle, since the L1 grid never changes which raw stat is the highest. Oddities, not fixed: the highest stat is read with getStat(stat, false) (in-battle stats without stages, items or abilities), so a Choice Scarf or a stat stage never changes which stat is the highest; a tie goes to the first listed stat.",
 });

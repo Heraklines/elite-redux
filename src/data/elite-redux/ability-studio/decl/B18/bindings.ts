@@ -86,7 +86,9 @@ bindCondition(
 // when contactRequired), the move carries the option's flag (`hasFlag`, only when a flag is set). The "opponent standing" clause
 // is the class's own guard and is not in the gate.
 bindCondition(5059, 2, { all: [{ id: "move.damaging" }, { id: "move.flag", flag: "MAKES_CONTACT" }] }, "gate"); // Juggernaut: contactRequired
-bindCondition(5112, 2, { all: [{ id: "move.damaging" }, { id: "move.flag", flag: "PUNCHING_MOVE" }] }, "gate"); // Precise Fist: flag PUNCHING_MOVE
+// The option's flag is `move.hasFlag` (the move's OWN flag), so move.inherent-flag; move.flag (doesFlagEffectApply) would also answer
+// for a flag injected by an item or ability.
+bindCondition(5112, 2, { all: [{ id: "move.damaging" }, { id: "move.inherent-flag", flag: "PUNCHING_MOVE" }] }, "gate"); // Precise Fist: flag PUNCHING_MOVE
 
 // =============================================================================================
 // CHUNK 3. Tier B gates of AttackerTypeDamageReductionAbAttr, FullHpMoveTypeDamageReductionAbAttr, ReverseNegativeStatChangesAbAttr,
@@ -169,25 +171,17 @@ bindCondition(
 
 // HigherStatMultiplierAbAttr and AllyHigherStatMultiplierAbAttr (Tier B). Slot "gate" = "this stat is the highest of the listed stats",
 // the loop `highest = candidates[0]; for each other candidate: if getStat(c, false) > getStat(highest, false) then highest = c;
-// stat === highest` (the holder's stats for the first class, the receiving ally's stats for the second). No library atom compares
-// the stats of a Pokemon with each other, so these four stay legacy-closure (request R-B18-23). The class's own guard (which stats
-// the boost may touch) is not part of the gate.
-const highestStatReason =
-  "Flower Gift: the gate is 'the stat being worked out is the highest of the listed stats' (a loop over getStat(candidate, false), strict greater-than, ties to the first listed); no library atom compares a Pokemon's own stats with each other (request R-B18-23)";
-bindLegacyClosure(122, 3, highestStatReason, "gate"); // HigherStatMultiplierAbAttr, Attack and Sp. Atk of the holder
-bindLegacyClosure(122, 4, highestStatReason, "gate"); // HigherStatMultiplierAbAttr, Defense and Sp. Def of the holder
-bindLegacyClosure(
-  122,
-  5,
-  `${highestStatReason}; for the ally class the compared stats belong to the receiving ally and the frame has no slot for it`,
-  "gate",
-); // AllyHigherStatMultiplierAbAttr, Attack and Sp. Atk of the ally
-bindLegacyClosure(
-  122,
-  6,
-  `${highestStatReason}; for the ally class the compared stats belong to the receiving ally and the frame has no slot for it`,
-  "gate",
-); // AllyHigherStatMultiplierAbAttr, Defense and Sp. Def of the ally
+// stat === highest` (the holder's stats for the first class, the receiving ally's stats for the second). The class's own guard (which
+// stats the boost may touch) is not part of the gate.
+// The holder class is the atom stat.is-highest: the same loop over holder.getStat(s, false), strict `>`, ties to the first listed, and
+// frame.stat = the stat being worked out. The declaration's gateParams write the live `candidates` into its `stats`.
+bindCondition(122, 3, { id: "stat.is-highest", stats: "Attack, Sp. Atk" }, "gate"); // HigherStatMultiplierAbAttr, holder
+bindCondition(122, 4, { id: "stat.is-highest", stats: "Defense, Sp. Def" }, "gate"); // HigherStatMultiplierAbAttr, holder
+// The ally class compares the RECEIVING ally's stats; stat.is-highest reads the holder only (request R-B18-23; needs a `who` setting).
+const allyHighestStatReason =
+  "Flower Gift: the gate is 'the stat being worked out is the highest of the listed stats' (a loop over getStat(candidate, false), strict greater-than, ties to the first listed) of the RECEIVING ally; the atom stat.is-highest reads the holder only and needs a `who` setting (request R-B18-23)";
+bindLegacyClosure(122, 5, allyHighestStatReason, "gate"); // AllyHigherStatMultiplierAbAttr, Attack and Sp. Atk of the ally
+bindLegacyClosure(122, 6, allyHighestStatReason, "gate"); // AllyHigherStatMultiplierAbAttr, Defense and Sp. Def of the ally
 
 // =============================================================================================
 // CHUNK 4. Tier B gates of OnceLowHpStatRaiseAbAttr, OnDirectFaintRetaliationAbAttr, ChancePostAttackStealHeldItemAbAttr and

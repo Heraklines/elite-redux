@@ -437,7 +437,9 @@ describe("B18 chunk 2", () => {
     const gateTrees = {
       NONE: { all: [{ block: "move.damaging" }] },
       MAKES_CONTACT: { all: [{ block: "move.damaging" }, { block: "move.flag", params: { flag: "MAKES_CONTACT" } }] },
-      PUNCHING_MOVE: { all: [{ block: "move.damaging" }, { block: "move.flag", params: { flag: "PUNCHING_MOVE" } }] },
+      PUNCHING_MOVE: {
+        all: [{ block: "move.damaging" }, { block: "move.inherent-flag", params: { flag: "PUNCHING_MOVE" } }],
+      },
     } as const;
 
     it("the split canApply and the rebuild give the old answer for every option, move and target state", async () => {
@@ -547,6 +549,32 @@ describe("B18 chunk 2", () => {
       // Juggernaut: every damaging contact move in the list. Precise Fist: exactly the punching moves.
       expect(fired[5059]).toEqual([MoveId.TACKLE, MoveId.MACH_PUNCH, MoveId.ICE_PUNCH, MoveId.FIRE_PUNCH]);
       expect(fired[5112]).toEqual([MoveId.MACH_PUNCH, MoveId.ICE_PUNCH, MoveId.FIRE_PUNCH]);
+    });
+
+    it("Precise Fist reads the move's OWN punching flag: a flag injected by an ability (doesFlagEffectApply) moves neither the class nor its rebuild", async () => {
+      const { holder, foe } = await startWorld(phaserGame);
+      const module = declRegistry.get("BreakScreensOnAttackAbAttr")!;
+      const live = allAbilities[5112].attrs[2] as BreakScreensOnAttackAbAttr;
+      const rebuilt = recomposeAttr(module, live, 5112, 2) as BreakScreensOnAttackAbAttr;
+      // A holder whose ability injects PUNCHING_MOVE into every move (the MoveFlagInjector shape doesFlagEffectApply scans).
+      const injector = { injects: (flag: MoveFlags) => flag === MoveFlags.PUNCHING_MOVE };
+      const spy = vi.spyOn(holder, "getAllActiveAbilityAttrs").mockReturnValue([injector] as never);
+      const tackle = allMoves[MoveId.TACKLE];
+      expect(tackle.doesFlagEffectApply({ flag: MoveFlags.PUNCHING_MOVE, user: holder, target: foe })).toBe(true);
+      expect(tackle.hasFlag(MoveFlags.PUNCHING_MOVE)).toBe(false);
+      for (const moveId of [MoveId.TACKLE, MoveId.MACH_PUNCH]) {
+        const params = {
+          pokemon: holder,
+          opponent: foe,
+          move: allMoves[moveId],
+          damage: 5,
+          hitResult: HitResult.EFFECTIVE,
+          simulated: false,
+        } as never;
+        expect(live.canApply(params), MoveId[moveId]).toBe(moveId === MoveId.MACH_PUNCH);
+        expect(rebuilt.canApply(params), `rebuilt ${MoveId[moveId]}`).toBe(live.canApply(params));
+      }
+      spy.mockRestore();
     });
 
     it("applying removes the three screens of the target's side only, and nothing when simulated", async () => {

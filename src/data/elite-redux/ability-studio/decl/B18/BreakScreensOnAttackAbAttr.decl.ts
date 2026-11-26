@@ -6,8 +6,6 @@
 
 import { defineDecl, type ParamCodec } from "#data/elite-redux/ability-studio/define-decl";
 import { enumOptions } from "#data/elite-redux/ability-studio/param-codecs";
-import { ArenaTagType } from "#enums/arena-tag-type";
-import { MoveFlags } from "#enums/move-flags";
 // Juggernaut and Precise Fist (Tier B). "After my attack lands, IF it was a damaging move AND (when asked) it made contact AND
 // (when asked) it carries a move property, DO remove Reflect, Light Screen and Aurora Veil from the target's side".
 //
@@ -22,6 +20,8 @@ import { MoveFlags } from "#enums/move-flags";
 //   gate part 3   options.flag === undefined || move.hasFlag(options.flag)
 // apply: unless simulated, arena.removeTagsOnSide(the screens list, default [REFLECT, LIGHT_SCREEN, AURORA_VEIL], the OPPONENT's side).
 import { BreakScreensOnAttackAbAttr } from "#data/elite-redux/ability-upgrades/attrs/requested-combat-riders";
+import { ArenaTagType } from "#enums/arena-tag-type";
+import { MoveFlags } from "#enums/move-flags";
 
 /** Every move property a screen breaker can ask for. "NONE" = no property (any damaging hit); "MAKES_CONTACT" = the contact option. */
 const PROPERTY_NAMES = [
@@ -122,7 +122,7 @@ export default defineDecl(BreakScreensOnAttackAbAttr, {
       path: "options",
       control: "select",
       label: "Only moves with this property break screens (None = any damaging move)",
-      // Not editable: the property test is one of the gate's atoms (move.flag), spelled out per user in bindings.ts, so a
+      // Not editable: the property test is one of the gate's atoms (move.flag / move.inherent-flag), spelled out per user in bindings.ts, so a
       // changed value would be ignored by the compiled gate (and a different value changes the SHAPE of the gate);
       // staff add, drop or swap that atom instead.
       editable: false,
@@ -144,8 +144,8 @@ export default defineDecl(BreakScreensOnAttackAbAttr, {
     },
   ],
   conditions: [
-    // The gate is all[move.damaging, move.flag MAKES_CONTACT] for the contact user and all[move.damaging, move.flag
-    // PUNCHING_MOVE] for the punching user, spelled out per user in bindings.ts, in the class's own order.
+    // The gate is all[move.damaging, move.flag MAKES_CONTACT] for the contact user (doesFlagEffectApply) and all[move.damaging,
+    // move.inherent-flag PUNCHING_MOVE] for the punching user (hasFlag), spelled out per user in bindings.ts, in the class's own order.
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   // The class keeps "the target must still be standing" in its own `guards` method; no registered guard id says it yet
