@@ -72,12 +72,22 @@ bindLegacyClosure(
 );
 
 // =============================================================================================
-// SpeedBoostAbAttr, slot gate: `simulated || (!turnData.switchedInThisTurn && !turnData.failedRunAway)`. No atom for either test.
+// SpeedBoostAbAttr, slot gate: `simulated || (!turnData.switchedInThisTurn && !turnData.failedRunAway)`, in that order:
+// time.previewing (frame.simulated) first, then the two turnData atoms on the holder. No draw.
 // =============================================================================================
-const SPEED_BOOST_REASON =
-  "no atom for 'I did not switch in this turn' (turnData.switchedInThisTurn) or 'I did not fail to run away this turn' (turnData.failedRunAway) (R-B06-7)";
-bindLegacyClosure(3, 0, `Speed Boost: ${SPEED_BOOST_REASON}`, "gate");
-bindLegacyClosure(5379, 0, `Max Acceleration: ${SPEED_BOOST_REASON}`, "gate");
+const SPEED_BOOST_GATE = {
+  any: [
+    { id: "time.previewing" },
+    {
+      all: [
+        { not: { id: "time.switched-in-this-turn", who: "holder" } },
+        { not: { id: "time.failed-run-away", who: "holder" } },
+      ],
+    },
+  ],
+};
+bindCondition(3, 0, SPEED_BOOST_GATE, "gate"); // Speed Boost
+bindCondition(5379, 0, SPEED_BOOST_GATE, "gate"); // Max Acceleration
 
 // =============================================================================================
 // PostTurnFormChangeAbAttr, slot ctor:0: `formFunc(pokemon)`, a form NUMBER, not a yes/no condition (R-B06-8).

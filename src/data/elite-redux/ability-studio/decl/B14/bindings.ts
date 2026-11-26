@@ -181,11 +181,18 @@ bindCondition(
 );
 
 // Synchronized Current (5921), attr 2 (SynchronizedCurrentHealAbAttr). Gate = [an active ally exists, I did not attack this turn,
-// the ally did not attack this turn]. No guard, no residual.
-bindLegacyClosure(
+// the ally did not attack this turn], in that order: party.any-ally-active and time.attacked-this-turn on the holder and on the
+// first active ally (`getAllies().find(isActive(true))`, the class's activeAlly). No guard, no residual.
+bindCondition(
   5921,
   2,
-  "Needs 'an active ally is on the field' (R-B14-5.8, the first ally with isActive(true); party.ally-exists uses getAlly() which is not active-filtered) and 'attacked this turn' (R-B14-5.10: turnData.acted and a last move that is neither None nor a status move; time.acted reads only turnData.acted).",
+  {
+    all: [
+      { id: "party.any-ally-active" },
+      { not: { id: "time.attacked-this-turn", who: "holder" } },
+      { not: { id: "time.attacked-this-turn", who: "first-active-ally" } },
+    ],
+  },
   "gate",
 );
 

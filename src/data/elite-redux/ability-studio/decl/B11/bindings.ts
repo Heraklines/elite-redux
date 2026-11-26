@@ -228,14 +228,13 @@ bindCondition(5132, 2, ACCURACY_BELOW_80, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------
 // RechargeChargedOnElectricTerrainAbAttr, slot gate: `terrain === TerrainType.ELECTRIC` on the terrain slot of the event (the terrain
-// that was just set). The atom is field.terrain-just-set (`!!terrains.find(t => t === frame.terrain)`, frame.terrain = `params.terrain`),
-// but a gate binding is proven by the L1 attr differential, which needs an engine-parameter builder for event.terrain-changed in the
-// shared harness (harness/world.ts PARAM_BUILDERS) and has none, so the gate stays a legacy closure until that builder exists.
+// that was just set) = field.terrain-just-set { ELECTRIC } (`!!terrains.find(t => t === frame.terrain)`, frame.terrain =
+// `params.terrain`; ELECTRIC is not 0, so the `!!` never differs). The L1 attr differential drives it through the
+// event.terrain-changed parameter builder (completion S5).
 //   Generator (5208, attr 1) and Energized (5402, attr 1).
-const TERRAIN_REASON =
-  "The gate is 'the terrain that just began is Electric Terrain' (the event's own terrain). The atom field.terrain-just-set { terrains: ELECTRIC } is the same expression, but the L1 attr differential that proves a gate binding has no engine-parameter builder for event.terrain-changed (harness/world.ts PARAM_BUILDERS), so the binding cannot be proven yet.";
-bindLegacyClosure(5208, 1, TERRAIN_REASON, "gate");
-bindLegacyClosure(5402, 1, TERRAIN_REASON, "gate");
+const ELECTRIC_TERRAIN_SET = { id: "field.terrain-just-set", terrains: "ELECTRIC" };
+bindCondition(5208, 1, ELECTRIC_TERRAIN_SET, "gate");
+bindCondition(5402, 1, ELECTRIC_TERRAIN_SET, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------
 // RechargeChargedOnElectricKoAbAttr, slot gate: the holder's most recent move exists and its PRINTED type is Electric
