@@ -91,6 +91,13 @@ export const WHO_OPTIONS = ["holder", "other", "ally"] as const;
 export type WhoOption = (typeof WHO_OPTIONS)[number];
 
 /**
+ * WHO_OPTIONS plus `first-active-ally`: the first of the holder's allies that is active on the field
+ * (`holder.getAllies().find(a => a?.isActive(true))`). Unlike `ally` (`holder.getAlly()`, the first ally
+ * whether or not it is active) it needs no slot: it is read from the holder.
+ */
+export const ACTIVE_ALLY_WHO_OPTIONS = [...WHO_OPTIONS, "first-active-ally"] as const;
+
+/**
  * HP rounding variants (spec 1.3). `exact` keeps the original comparison as written (integer cross
  * multiplication for percentages, the class's own float expression for ratios). `floor-half` first
  * floors the threshold: hp <= floor(maxHp * pct / 100), the form Berserk-style abilities use.

@@ -11,6 +11,7 @@
 
 import type { ConditionBase } from "./conditions";
 import {
+  ACTIVE_ALLY_WHO_OPTIONS,
   COMPARE_OPTIONS,
   HIT_SIDE_OPTIONS,
   HP_CROSSING_WHO_OPTIONS,
@@ -605,16 +606,17 @@ export const LIBRARY_CONDITIONS: readonly ConditionBase[] = [
   {
     id: "stat.is-highest",
     group: "Pokemon",
-    label: "The stat being worked out is my highest of {stats}",
-    requires: ["holder", "stat"],
-    params: [textParam("stats", "Stats to compare (names, separated by commas)", "Attack, Sp. Atk")],
+    label: "The stat being worked out is {who}'s highest of {stats}",
+    requires: ["stat"],
+    whoParam: "who",
+    params: [WHO(), textParam("stats", "Stats to compare (names, separated by commas)", "Attack, Sp. Atk")],
     pure: true,
     formula: {
-      expr: "highest = stats[0]; for s of stats[1..]: if holder.getStat(s, false) > holder.getStat(highest, false) highest = s; frame.stat === highest  (a tie goes to the stat listed first; raw stats, no stage or ability step)",
+      expr: "highest = stats[0]; for s of stats[1..]: if pokemon.getStat(s, false) > pokemon.getStat(highest, false) highest = s; frame.stat === highest  (a tie goes to the stat listed first; raw stats, no stage or ability step; who = other: the receiving ally of an ally-stat trigger)",
       source:
-        "src/data/elite-redux/ability-upgrades/attrs/requested-combat-riders.ts:446-453; src/data/elite-redux/archetypes/self-highest-stat-multiplier.ts:96-106",
+        "src/data/elite-redux/ability-upgrades/attrs/requested-combat-riders.ts:446-453 (holder), :483-491 (target, the receiving ally); src/data/elite-redux/archetypes/self-highest-stat-multiplier.ts:96-106",
     },
-    synonyms: ["highest stat", "best stat", "strongest stat", "protosynthesis", "beast boost"],
+    synonyms: ["highest stat", "best stat", "strongest stat", "protosynthesis", "beast boost", "flower gift"],
     examples: ["Boost whichever of my Attack or Sp. Atk is higher in the sun"],
   },
   {
@@ -865,7 +867,7 @@ export const LIBRARY_CONDITIONS: readonly ConditionBase[] = [
     label: "{who} attacked with a damaging move this turn",
     requires: [],
     whoParam: "who",
-    params: [WHO()],
+    params: [selectParam("who", "Which Pokemon", ACTIVE_ALLY_WHO_OPTIONS, "holder")],
     pure: true,
     formula: {
       expr: "pokemon.turnData.acted && last = getLastXMoves(1)[0]; last !== undefined && last.move !== NONE && allMoves[last.move]?.category !== STATUS",
@@ -935,5 +937,36 @@ export const LIBRARY_CONDITIONS: readonly ConditionBase[] = [
     },
     synonyms: ["uses left", "limited uses", "times per wave", "use cap", "wishmaker"],
     examples: ["Cast my wish at most 3 times per wave, like Wishmaker"],
+  },
+
+  // ---- Completion pass S3 (requests/completion/PLAN.md section 2) ----------------------------
+  {
+    id: "hit.credited-knock-out",
+    group: "Move",
+    label: "I knocked the fainted Pokemon out myself",
+    requires: ["holder", "other"],
+    params: [],
+    pure: true,
+    formula: {
+      expr: "lastAttack = other.turnData?.attacksReceived?.[0]; !!lastAttack && lastAttack.sourceId === holder.id  (the guard credited-with-the-knock-out as a condition; on a knock-out trigger other is the victim)",
+      source:
+        "src/data/elite-redux/ability-studio/vocabulary/evaluate/guards.ts credited-with-the-knock-out; src/data/elite-redux/archetypes/stat-trigger-on-event.ts:255-263 (StatTriggerOnKoAbAttr.gate)",
+    },
+    synonyms: ["my knock out", "I fainted it", "kill credit", "direct knock out", "last hit", "moxie"],
+    examples: ["Raise my Attack only when my own attack knocked the foe out, like Chilling Neigh"],
+  },
+  {
+    id: "time.previewing",
+    group: "Time",
+    label: "The game is only previewing this trigger",
+    requires: ["simulated"],
+    params: [],
+    pure: true,
+    formula: {
+      expr: "frame.simulated  (the negation of the guard not-simulated)",
+      source: "src/data/abilities/ab-attrs.ts:6352-6354 (SpeedBoostAbAttr.gate: simulated || ...)",
+    },
+    synonyms: ["simulated", "preview", "dry run", "only checking", "not for real"],
+    examples: ["Always pass a preview, like Speed Boost, and check the turn only for real"],
   },
 ];

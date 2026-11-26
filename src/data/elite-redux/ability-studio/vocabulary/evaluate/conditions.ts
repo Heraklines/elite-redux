@@ -898,7 +898,11 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
     if (stats.length === 0) {
       throw new Error("name at least one stat to compare");
     }
-    return frame => frame.stat !== undefined && frame.stat === highestStat(frame.holder, stats);
+    const who = String(p.who);
+    return frame => {
+      const pokemon = holderLikeOf(frame, who);
+      return pokemon !== undefined && frame.stat !== undefined && frame.stat === highestStat(pokemon, stats);
+    };
   },
   "mon.tera-type": p => {
     const type = enumValue(PokemonType, String(p.type), "type") as PokemonType;
@@ -1037,6 +1041,12 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
     const target = holderLikeOf(frame, String(p.who));
     return !!target && /gmax|gigantamax/i.test(target.getFormKey());
   },
+  // Completion pass S3
+  "hit.credited-knock-out": () => frame => {
+    const lastAttack = frame.other?.turnData?.attacksReceived?.[0];
+    return !!lastAttack && lastAttack.sourceId === frame.holder.id;
+  },
+  "time.previewing": () => frame => frame.simulated,
   "time.max-uses-per-wave": p => {
     const prefix = `${String(p.key)}#`;
     const max = Number(p.max);

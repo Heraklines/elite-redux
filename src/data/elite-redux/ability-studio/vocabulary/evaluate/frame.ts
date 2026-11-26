@@ -143,6 +143,9 @@ export function holderLikeOf(frame: Frame, who: string): Pokemon | undefined {
       return frame.other;
     case "ally":
       return frame.ally;
+    // Not `frame.ally` (holder.getAlly(), active or not): the first ally that is active on the field.
+    case "first-active-ally":
+      return frame.holder.getAllies().find(a => a?.isActive(true));
     default:
       return;
   }

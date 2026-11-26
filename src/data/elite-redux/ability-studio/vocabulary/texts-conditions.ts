@@ -528,7 +528,7 @@ export const CONDITION_TEXTS: Readonly<Record<string, VocabularyText>> = {
   },
   "stat.is-highest": {
     summary:
-      "Yes when the stat being worked out is my highest of the listed stats, before stages. A tie goes to the first listed. Example: 120 Attack beats 110 Sp. Atk.",
+      "Yes when the stat being worked out is the chosen Pokemon's highest of the listed stats, before stages. A tie goes to the first listed. Example: 120 Attack beats 110 Sp. Atk.",
     category: "Stats",
   },
   "mon.tera-type": {
@@ -611,7 +611,7 @@ export const CONDITION_TEXTS: Readonly<Record<string, VocabularyText>> = {
   },
   "time.attacked-this-turn": {
     summary:
-      "Yes when the chosen Pokemon moved this turn and its last move was a damaging move. Example: a status move or a skipped turn is a no.",
+      "Yes when the chosen Pokemon moved this turn and its last move was a damaging move. My first active ally skips an ally that is not on the field. Example: a status move or a skipped turn is a no.",
     category: "Moves",
   },
   "mon.charge-stacks": {
@@ -631,6 +631,16 @@ export const CONDITION_TEXTS: Readonly<Record<string, VocabularyText>> = {
   "time.max-uses-per-wave": {
     summary:
       "Advanced: yes while the named counter was used fewer times this wave than the limit. Only the built-in ability adds to the count; no block does, so on its own it stays yes.",
+    category: "Other",
+  },
+  "hit.credited-knock-out": {
+    summary:
+      "Yes when the fainted Pokemon's last direct hit came from me, so I get the credit. Example: a foe I knocked out counts; one that fainted to poison or to my ally's hit does not.",
+    category: "Damage",
+  },
+  "time.previewing": {
+    summary:
+      "Yes when the game is only previewing the trigger (damage forecasts, the opponent weighing its moves), not doing it for real. Example: Speed Boost always passes a preview.",
     category: "Other",
   },
 };
