@@ -37,14 +37,26 @@ export type DeclStatus = "todo" | "decomposed" | "verified" | "exempt";
 /**
  * How the engine signature of a condition slot maps onto the frame (see evaluate/conditions.ts).
  *
- *  - `attack`  PokemonAttackCondition `(user, target, move)`
- *  - `defend`  PokemonDefendCondition `(target, user, move)`
- *  - `holder`  AbAttrCondition `(pokemon)`
- *  - `params`  the whole engine parameter object of the WHEN (the Tier B `gate` slot): the frame is built
- *              from it exactly as the composition carrier builds it
- *  - `none`    the slot takes a ready closure only
+ *  - `attack`       PokemonAttackCondition `(user, target, move)`
+ *  - `defend`       PokemonDefendCondition `(target, user, move)`
+ *  - `holder`       AbAttrCondition `(pokemon)`
+ *  - `form-gate`    a form function `(pokemon) => formIndex` whose consumers only test `!== pokemon.formIndex`:
+ *                   the condition says "the form changes now"
+ *  - `stat-change`  PokemonStatStageChangeCondition `(target, stats, stages)`
+ *  - `holder-move`  `(pokemon, move)`, the holder being the move's user
+ *  - `params`       the whole engine parameter object of the WHEN (the Tier B `gate` slot): the frame is built
+ *                   from it exactly as the composition carrier builds it
+ *  - `none`         the slot takes a ready closure only
  */
-export type ConditionContext = "attack" | "defend" | "holder" | "params" | "none";
+export type ConditionContext =
+  | "attack"
+  | "defend"
+  | "holder"
+  | "form-gate"
+  | "stat-change"
+  | "holder-move"
+  | "params"
+  | "none";
 
 /**
  * Translates between the value staff see (a string such as "GROUND", a 0-100 percent) and the value the

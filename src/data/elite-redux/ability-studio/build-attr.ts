@@ -23,8 +23,11 @@ import type { ConditionNode } from "./vocabulary/composition-types";
 import {
   asAttackCondition,
   asDefendCondition,
+  asFormGate,
   asHolderCondition,
+  asHolderMoveCondition,
   asParamsGate,
+  asStatChangeCondition,
   compileCondition,
 } from "./vocabulary/evaluate/conditions";
 import type { Condition } from "./vocabulary/evaluate/frame";
@@ -48,6 +51,13 @@ export function adaptCondition(ctx: DeclCondition["ctx"], condition: Condition):
       return asDefendCondition(condition) as Closure;
     case "holder":
       return asHolderCondition(condition) as Closure;
+    case "form-gate":
+      // A number-returning form function; the slot only stores it, so the boolean Closure type is nominal.
+      return asFormGate(condition) as unknown as Closure;
+    case "stat-change":
+      return asStatChangeCondition(condition) as Closure;
+    case "holder-move":
+      return asHolderMoveCondition(condition) as Closure;
     default:
       throw new Error('a condition slot with context "none" cannot take a library condition');
   }

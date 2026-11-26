@@ -898,7 +898,11 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
     if (stats.length === 0) {
       throw new Error("name at least one stat to compare");
     }
-    return frame => frame.stat !== undefined && frame.stat === highestStat(frame.holder, stats);
+    const who = String(p.who);
+    return frame => {
+      const pokemon = holderLikeOf(frame, who);
+      return pokemon !== undefined && frame.stat !== undefined && frame.stat === highestStat(pokemon, stats);
+    };
   },
   "mon.tera-type": p => {
     const type = enumValue(PokemonType, String(p.type), "type") as PokemonType;
@@ -1037,6 +1041,12 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
     const target = holderLikeOf(frame, String(p.who));
     return !!target && /gmax|gigantamax/i.test(target.getFormKey());
   },
+  // Completion pass S3
+  "hit.credited-knock-out": () => frame => {
+    const lastAttack = frame.other?.turnData?.attacksReceived?.[0];
+    return !!lastAttack && lastAttack.sourceId === frame.holder.id;
+  },
+  "time.previewing": () => frame => frame.simulated,
   "time.max-uses-per-wave": p => {
     const prefix = `${String(p.key)}#`;
     const max = Number(p.max);
@@ -1142,6 +1152,28 @@ export function asDefendCondition(
   condition: Condition,
 ): (target: Pokemon, user: Pokemon, move: Frame["move"]) => boolean {
   return (target, user, move) => condition({ holder: target, other: user, move, moveUser: user, simulated: true });
+}
+
+/**
+ * A form function `(pokemon) => formIndex` whose only consumers test `formFunc(p) !== p.formIndex`
+ * (PostBattleInitFormChange, PostSummonFormChange, PostVictoryFormChange; apply never reads the number).
+ * The condition answers "the form changes now": true yields -1 (never a real form index), false yields
+ * the current form index, so the consumers' inequality is exactly the condition.
+ */
+export function asFormGate(condition: Condition): (pokemon: Pokemon) => number {
+  return pokemon => (condition({ holder: pokemon, simulated: true }) ? -1 : pokemon.formIndex);
+}
+
+/** PokemonStatStageChangeCondition: (target, stats, stages) => boolean; the frame reads the first stat. */
+export function asStatChangeCondition(
+  condition: Condition,
+): (target: Pokemon, stats: readonly number[], stages: number) => boolean {
+  return (target, stats, stages) => condition({ holder: target, stat: stats[0], stages, simulated: true });
+}
+
+/** `(pokemon, move) => boolean` of the move-bypass classes: the holder is the move's user. */
+export function asHolderMoveCondition(condition: Condition): (pokemon: Pokemon, move: Frame["move"]) => boolean {
+  return (pokemon, move) => condition({ holder: pokemon, move, moveUser: pokemon, simulated: true });
 }
 
 /**

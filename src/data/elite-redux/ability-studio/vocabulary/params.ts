@@ -39,6 +39,7 @@ export const PLAYER_OPTION_LABELS: Readonly<Record<string, string>> = {
   holder: "The ability owner",
   other: "The other Pokemon",
   ally: "My ally",
+  "first-active-ally": "My first ally on the field",
   "any-foe": "Any foe",
   lt: "less than",
   lte: "at most",

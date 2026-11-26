@@ -90,7 +90,11 @@ function firstPokemon(...candidates: unknown[]): Pokemon | undefined {
 export function frameFromAttrParams(whenId: string, params: object): Frame {
   const raw = params as Record<string, unknown>;
   const holder = raw.pokemon as Pokemon;
-  const other = firstPokemon(raw.opponent, raw.attacker, raw.victim, raw.target, raw.sourcePokemon, raw.source);
+  // calc.defensive-stat-pick passes the foe as `defender`; only that WHEN reads it, so no other frame changes.
+  const other =
+    whenId === "calc.defensive-stat-pick"
+      ? (raw.defender as Pokemon | undefined)
+      : firstPokemon(raw.opponent, raw.attacker, raw.victim, raw.target, raw.sourcePokemon, raw.source);
   const rawMove = raw.move as (Move & { getMove?: () => Move }) | undefined;
   const move = rawMove !== undefined && typeof rawMove.getMove === "function" ? rawMove.getMove() : rawMove;
   const moveUserIs = WHEN_MOVE_USER[whenId];
@@ -143,6 +147,9 @@ export function holderLikeOf(frame: Frame, who: string): Pokemon | undefined {
       return frame.other;
     case "ally":
       return frame.ally;
+    // Not `frame.ally` (holder.getAlly(), active or not): the first ally that is active on the field.
+    case "first-active-ally":
+      return frame.holder.getAllies().find(a => a?.isActive(true));
     default:
       return;
   }

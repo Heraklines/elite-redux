@@ -567,7 +567,7 @@ const WHEN_BASE: readonly WhenBase[] = [
   calc(
     "calc.effect-chance",
     "MoveEffectChanceMultiplierAbAttr",
-    [H, M],
+    [H, M, MU],
     "While the game calculates my move's effect chance",
     "Damage and power",
     "effectChance",
@@ -801,7 +801,7 @@ const WHEN_BASE: readonly WhenBase[] = [
   calc(
     "calc.ability-bypass",
     "MoveAbilityBypassAbAttr",
-    [H, M],
+    [H, O, M, MU],
     "While the game decides whether my move ignores abilities",
     "Type",
     "cancelled",
@@ -1267,4 +1267,7 @@ export const WHEN_MOVE_USER: Readonly<Record<string, "holder" | "other">> = {
   "calc.my-attack-matchup": "holder",
   "calc.move-category": "holder",
   "calc.always-hit-check": "holder",
+  // The only dispatches pass the move's user as `pokemon` (move.ts getMoveChance; move.ts doesFlagEffectApply).
+  "calc.effect-chance": "holder",
+  "calc.ability-bypass": "holder",
 };

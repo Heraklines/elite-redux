@@ -16,7 +16,6 @@
 //    original attr and the rebuilt attr must agree on `canApply`, `getCondition()` and (for calc
 //    moments) on the value `apply` leaves in every NumberHolder.
 
-import Phaser from "phaser";
 import type { AbAttr } from "#abilities/ab-attrs";
 import type { Ability } from "#abilities/ability";
 import { getBinding } from "#data/elite-redux/ability-studio/bindings";
@@ -27,7 +26,7 @@ import {
   recomposeAttr,
 } from "#data/elite-redux/ability-studio/build-attr";
 import type { DeclRegistry } from "#data/elite-redux/ability-studio/decl-registry";
-import type { DeclModule } from "#data/elite-redux/ability-studio/define-decl";
+import type { ConditionContext, DeclModule } from "#data/elite-redux/ability-studio/define-decl";
 import type { ConditionNode } from "#data/elite-redux/ability-studio/vocabulary/composition-types";
 import { compileCondition } from "#data/elite-redux/ability-studio/vocabulary/evaluate/conditions";
 import type { ParamValues } from "#data/elite-redux/ability-studio/vocabulary/params";
@@ -35,6 +34,7 @@ import { Stat } from "#enums/stat";
 import type { GameManager } from "#test/framework/game-manager";
 import { abilityFingerprint, attrFingerprint } from "#test/tests/elite-redux/decomp/fingerprint";
 import { BooleanHolder, NumberHolder } from "#utils/common";
+import Phaser from "phaser";
 import { type MockInstance, vi } from "vitest";
 import { seededGenerator } from "./battle-trace";
 import type { AttrSite } from "./sites";
@@ -142,11 +142,14 @@ export class RngProbe {
 
 type Closure = (...args: never[]) => boolean;
 
+/** The condition contexts the predicate differential can call (every ctx with a library adapter except `params`). */
+export type CaseContext = Exclude<ConditionContext, "params" | "none">;
+
 export interface BindingCase {
   readonly site: AttrSite;
   readonly module: DeclModule;
   readonly slot: string;
-  readonly ctx: "attack" | "defend" | "holder";
+  readonly ctx: CaseContext;
   readonly spec: ConditionNode;
   readonly original: Closure;
   readonly library: Closure;
@@ -213,9 +216,50 @@ export interface Mismatch {
   readonly message: string;
 }
 
-function callClosure(fn: Closure, ctx: BindingCase["ctx"], world: World, move: unknown): boolean {
-  const f = fn as unknown as (...a: unknown[]) => boolean;
-  return ctx === "holder" ? f(world.holder) : f(world.holder, world.foe, move);
+/** One way to call a closure of a given context in the current world; `label` names it in mismatches. */
+interface Probe {
+  readonly label: string;
+  readonly call: (fn: Closure, world: World) => boolean;
+}
+
+/** The (stats, stages) pairs a stat-change closure is asked about: falls and rises, single and multi-stat. */
+const STAT_CHANGE_INPUTS: readonly (readonly [readonly number[], number])[] = [
+  [[Stat.ATK], -1],
+  [[Stat.ATK], 1],
+  [[Stat.DEF], -2],
+  [[Stat.SPATK], -1],
+  [[Stat.SPDEF], 2],
+  [[Stat.SPD], -1],
+  [[Stat.ACC], -1],
+  [[Stat.EVA], 1],
+  [[Stat.ATK, Stat.DEF], -1],
+];
+
+/** Every call a case of context `ctx` gets in one world state. */
+export function probesFor(ctx: CaseContext): Probe[] {
+  const loose = (fn: Closure) => fn as unknown as (...a: unknown[]) => unknown;
+  switch (ctx) {
+    case "holder":
+      return [{ label: "-", call: (fn, world) => loose(fn)(world.holder) as boolean }];
+    case "form-gate":
+      // The consumers only test `formFunc(p) !== p.formIndex`, so that is the observable answer.
+      return [{ label: "form changes", call: (fn, world) => loose(fn)(world.holder) !== world.holder.formIndex }];
+    case "stat-change":
+      return STAT_CHANGE_INPUTS.map(([stats, stages]) => ({
+        label: `${stats.map(s => Stat[s]).join("+")} ${stages > 0 ? "+" : ""}${stages}`,
+        call: (fn, world) => loose(fn)(world.holder, stats, stages) as boolean,
+      }));
+    case "holder-move":
+      return gridMoves().map(move => ({
+        label: move.name,
+        call: (fn, world) => loose(fn)(world.holder, move) as boolean,
+      }));
+    default:
+      return gridMoves().map(move => ({
+        label: move.name,
+        call: (fn, world) => loose(fn)(world.holder, world.foe, move) as boolean,
+      }));
+  }
 }
 
 /** Evaluates every case in the CURRENT world state with every grid move. */
@@ -227,27 +271,26 @@ export function evaluateCasesInState(
   limit: { remaining: number },
 ): Mismatch[] {
   const mismatches: Mismatch[] = [];
-  const moves = gridMoves();
   for (const testCase of cases) {
-    for (const move of testCase.ctx === "holder" ? [moves[0]] : moves) {
+    for (const probe of probesFor(testCase.ctx)) {
       rng.reset();
-      const original = callClosure(testCase.original, testCase.ctx, world, move);
+      const original = probe.call(testCase.original, world);
       const originalDraws = rng.count;
       rng.reset();
-      const library = callClosure(testCase.library, testCase.ctx, world, move);
+      const library = probe.call(testCase.library, world);
       const libraryDraws = rng.count;
       if ((original !== library || originalDraws !== libraryDraws) && limit.remaining-- > 0) {
         mismatches.push({
           site: testCase.site,
           slot: testCase.slot,
           state: stateName,
-          move: move.name,
+          move: probe.label,
           original,
           library,
           originalDraws,
           libraryDraws,
           message:
-            `${testCase.site.abilityName} (attr ${testCase.site.attrIndex}, ${testCase.slot}) in "${stateName}" with ${move.name}: `
+            `${testCase.site.abilityName} (attr ${testCase.site.attrIndex}, ${testCase.slot}) in "${stateName}" with ${probe.label}: `
             + `the original answers ${original} after ${originalDraws} random draws, the library form ${library} after ${libraryDraws}`,
         });
       }
@@ -273,7 +316,7 @@ export function runPredicateDifferential(
   } finally {
     rng.restore();
   }
-  const perCase = cases.reduce((sum, c) => sum + (c.ctx === "holder" ? 1 : gridMoves().length), 0);
+  const perCase = cases.reduce((sum, c) => sum + probesFor(c.ctx).length, 0);
   return { mismatches: all, evaluations: perCase * states.length };
 }
 
