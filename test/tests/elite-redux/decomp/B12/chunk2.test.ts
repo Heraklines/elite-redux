@@ -494,7 +494,7 @@ describe("B12 chunk 2: status, effectiveness and entry-window classes", () => {
       const original = site.attr as AnyAttr & { appliesToFixedDamage(): boolean };
       expect(rule.appliesToFixedDamage()).toBe(original.appliesToFixedDamage());
       expect(rule.showAbility).toBe(original.showAbility);
-      for (const value of [0, 0.25, 0.5, 1, 2, 4]) {
+      for (const value of [0, 0.25, 0.5, 1, 2, 4] as const) {
         vi.spyOn(foe, "getMoveEffectiveness").mockReturnValue(value);
         for (const move of moves) {
           const run = (attr: AnyAttr): number | undefined => {
