@@ -43,3 +43,13 @@ handle before any push; each line says what proves it done.
   - B11 PriorityModifier 18 rows: the class only acts while the move's priority is previewed (`Move.getPriority`
     defaults to preview; the turn queue passes `true`), and the helper ignores preview applies.
   - B13 5990:0, 5982:0, 5997:1: `decomp-l2-reach.json` lists `calc.move-power` as never reached.
+
+## Row review of the 92 new rows (RowReview, 2026-11-26)
+- Wrong: 6044:1 Bitter Drill, 5921:1 Synchronized Current (banner: class shows it, the calc carrier does not); also
+  already-open 5922:0 Positive Feedback (same) and 5278:0, 5320:0 FirstTurnDirectDamageMultiplier (class applies to
+  fixed damage, carrier does not). B15 PostTurnHurtNonTyped 7 rows: end-of-turn moment gate, as Void. SelfHighest 6 rows:
+  Endless Ability Echo skips names containing "PostSummon" (carrier name differs).
+- Fix in progress: structural causes in `harness/gate-row.ts` that a twin cannot override (W3H), key removals (W3C),
+  stronger B08 proofs (contact/type-change/weather suppression/4x) (W3C). Wave-1 push candidate must include them.
+- After merging w3c + w3h: drop Magician 170:0 from `effect.unpackRows` in decl/B17/ErMagicianStealAbAttr.decl.ts
+  (structural moment cause: after-my-hit adds "hit connected"; W3C already dropped the other 23 keys L0 flags).
