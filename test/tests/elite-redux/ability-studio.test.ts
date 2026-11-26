@@ -82,17 +82,19 @@ class GuardedReusableEffectAbAttr extends PostAttackAbAttr {
 /** Picks in canApply and acts on the pick in apply, like ScavengerLootAbAttr (lootItem) and Magician (stolenItem). */
 class PicksInCanApplyAbAttr extends PostAttackAbAttr {
   private pick: string | undefined;
-  private readonly state: { checks: number; log: string[] };
+  private readonly state: { checks: number; log: string[]; rolls?: boolean[] };
 
-  constructor(state: { checks: number; log: string[] }) {
+  constructor(state: { checks: number; log: string[]; rolls?: boolean[] }) {
     super(() => true, true);
     this.state = state;
   }
 
+  /** Each call draws once; `rolls` (default all pass) decides whether the draw succeeds. */
   override canApply(_params: PostMoveInteractionAbAttrParams): boolean {
     this.state.checks++;
-    this.pick = `pick-${this.state.checks}`;
-    return true;
+    const ok = this.state.rolls?.shift() ?? true;
+    this.pick = ok ? `pick-${this.state.checks}` : undefined;
+    return ok;
   }
 
   override apply(_params: PostMoveInteractionAbAttrParams): void {
@@ -575,6 +577,27 @@ describe("Ability Studio", () => {
     expect(anyRule.canApply(second as never)).toBe(true);
     anyRule.apply(second as never);
     expect(state.log).toEqual(["pick-2"]);
+
+    // A gate that RAN and failed ends the attempt, even when another `any` condition lets the rule fire: one draw, no
+    // loot, no second roll by the effect (ScavengerLootAbAttr: a failed draw is the end of that attempt).
+    state.checks = 0;
+    state.log.length = 0;
+    state.rolls = [false, true];
+    const gateFirst = compileRule({
+      key: "loot-gate-first",
+      hook: ref,
+      chance: 100,
+      conditionLogic: "any",
+      conditions: [
+        { ...ref, kind: "event" },
+        { kind: "holder-hp", minPercent: 50 },
+      ],
+      effects: [ref],
+    });
+    // The HP condition passes, but the only effect is the failed draw: nothing is left to do, so the rule does not fire.
+    expect(gateFirst.canApply(at(1, 0) as never)).toBe(false);
+    expect(state.checks).toBe(1);
+    expect(state.log).toEqual([]);
   });
 
   it("observes an event IF gate across different runtime hooks", () => {

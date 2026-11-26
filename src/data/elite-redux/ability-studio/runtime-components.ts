@@ -488,9 +488,9 @@ export function compileAbilityStudioRuntimeComponentRule(
   };
   /**
    * Clones that explicit event gates of this rule run `canApply` on, by source, so the matching effect reuses them, and
-   * the dispatches (params objects) for which that clone's `canApply` passed: only then is its pick current.
+   * the outcome of that `canApply` per dispatch (params object): a pick is current only if the gate passed for it.
    */
-  const eventGateSources = new Map<string, { instanceKey: string; attr: AbAttr; passed: WeakSet<object> }>();
+  const eventGateSources = new Map<string, { instanceKey: string; attr: AbAttr; outcome: WeakMap<object, boolean> }>();
   const conditions = rule.conditions.map(reference => {
     if (!isRuntimeCondition(reference)) {
       if (reference.kind === "move" && !abilityStudioRuntimeHookContext(hookId).includes("move")) {
@@ -520,17 +520,15 @@ export function compileAbilityStudioRuntimeComponentRule(
     }
     if (abilityStudioRuntimeHookSupports(hookId, abilityStudioRuntimeHookId(source.attr))) {
       if (reference.kind === "event") {
-        const passed = new WeakSet<object>();
+        const outcome = new WeakMap<object, boolean>();
         eventGateSources.set(runtimeSourceBaseKey(reference), {
           instanceKey: runtimeSourceInstanceKey(configuredSource(reference)),
           attr: source.attr,
-          passed,
+          outcome,
         });
         return (params: AbAttrBaseParams) => {
           const ok = source.attr.canApply(params as never);
-          if (ok) {
-            passed.add(params);
-          }
+          outcome.set(params, ok);
           return ok;
         };
       }
@@ -618,11 +616,11 @@ export function compileAbilityStudioRuntimeComponentRule(
     // The same attr as an explicit event gate of this rule: run `apply` on the clone whose `canApply` the gate just ran.
     // Classes that pick in canApply and act on the pick in apply (Scavenger's loot, Magician's stolen item) keep that pick
     // on the instance; a separate clone would loot nothing or draw a second, unchecked item. Only this direct path shares
-    // it: the paths above rewire the attr they get. The pick is trusted only if the gate passed for THIS dispatch (an
-    // `any` rule can skip the gate, and a failed chance leaves an old pick behind); otherwise the clone checks again.
+    // it: the paths above rewire the attr they get. The effect follows the gate's outcome for THIS dispatch: passed = act
+    // on the pick; failed = the attempt is over (no second roll); never ran (an `any` rule short-circuited) = check now.
     const gateSource = eventGateSources.get(runtimeSourceBaseKey(reference));
     if (gateSource !== undefined && gateSource.instanceKey === runtimeSourceInstanceKey(configuredSource(reference))) {
-      return { attr: gateSource.attr, checkEligibility: true, gatePassed: gateSource.passed } as const;
+      return { attr: gateSource.attr, checkEligibility: true, gateOutcome: gateSource.outcome } as const;
     }
     return {
       attr: source.attr,
@@ -635,7 +633,9 @@ export function compileAbilityStudioRuntimeComponentRule(
       if (!("attr" in effect) || !effect.checkEligibility) {
         return true;
       }
-      return ("gatePassed" in effect && effect.gatePassed?.has(params)) || effect.attr.canApply(params as never);
+      return (
+        ("gateOutcome" in effect ? effect.gateOutcome?.get(params) : undefined) ?? effect.attr.canApply(params as never)
+      );
     });
   const carrier = cloneRuntimeSourceAttr(configuredSource(rule.hook), hookSource.attr) as AbAttr & {
     apply: (params: AbAttrBaseParams) => void;
