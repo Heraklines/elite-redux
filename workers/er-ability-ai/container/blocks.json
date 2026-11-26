@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "vocabularyHash": "0d668ec28ed8e7",
-  "hash": "075c3e0628b612",
+  "vocabularyHash": "00ca7bc8bb3458",
+  "hash": "15a26174b1cc09",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -329,7 +329,7 @@
       "conditions": [
         {
           "slot": "gate",
-          "lib": "time.once-per",
+          "lib": "time.once-per-unused",
           "removable": true,
           "editable": true,
           "optional": false
@@ -343,7 +343,7 @@
       "gateParams": [
         {
           "param": "key",
-          "block": "time.once-per",
+          "block": "time.once-per-unused",
           "field": "key"
         }
       ],
@@ -358,7 +358,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "legacy-closure-pending-request. Package for the effect only: opening a NAMED window (an entry-local flag in `tempSummonData.abilityEntryWindows` that resets on switch, plus the per-wave 'already opened' memory) has no library effect (R-B12-15) and the window has no reading atom (R-B12-16: `time.in-entry-window{key}`). 1 attr: Forewarn (108 attr 1, key 'upgrade:forewarn:two-turn-soothsayer', the shipped upgrade that gives Forewarn a two-turn Soothsayer; attr 0 is EntryEffectAbAttr, attr 2 TimeLimitedEffectivenessFloorAbAttr). The gate is `canApply` moved into `gate` (Tier B split, pure move of code). Its natural library form is time.once-per { wave, key }, which reads and writes the same Set (`waveData.entryEffectsFired`), BUT the carrier writes the key right BEFORE this class's `apply` runs, and `apply` returns early when the key is already present, so the window would never open (a test in B12/chunk2.test.ts proves it). So the user's gate stays a legacy-closure until the library offers either the window effect (R-B12-15) or a once-per whose write waits until after the effect. Oddities, not fixed: (a) the name says 'once per battle' but the memory is `waveData`, which is reset every wave, so the window opens once per WAVE; (b) `apply` re-tests the key although the dispatcher already ran `canApply`, which is harmless but is what makes the library atom unusable; (c) a simulated call neither opens the window nor remembers the key.",
+      "packageReason": "Package for the effect only: opening a NAMED window (an entry-local flag in `tempSummonData.abilityEntryWindows` that resets on switch, plus the per-wave 'already opened' memory) has no library effect (R-B12-15) and the window has no reading atom (R-B12-16: `time.in-entry-window{key}`). 1 attr: Forewarn (108 attr 1, key 'upgrade:forewarn:two-turn-soothsayer', the shipped upgrade that gives Forewarn a two-turn Soothsayer; attr 0 is EntryEffectAbAttr, attr 2 TimeLimitedEffectivenessFloorAbAttr). The gate is `canApply` moved into `gate` (Tier B split, pure move of code), bound to time.once-per-unused { wave, key }: the same read of `waveData.entryEffectsFired`, and the atom never writes. (time.once-per { wave, key } would read AND write the same Set right BEFORE this class's `apply` runs, and `apply` returns early when the key is already present, so the window would never open; a test in B12/chunk2.test.ts proves it.) Oddities, not fixed: (a) the name says 'once per battle' but the memory is `waveData`, which is reset every wave, so the window opens once per WAVE; (b) `apply` re-tests the key although the dispatcher already ran `canApply`, which is harmless but is what makes the writing once-per atom unusable; (c) a simulated call neither opens the window nor remembers the key.",
       "uses": 1
     },
     {
@@ -4559,7 +4559,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "PACKAGE for the EFFECT only. The trigger (after my hit) is a normal WHEN, the attack condition is the library atom move.damaging (ctor:0) and 'the target was knocked out' is the editable gate (a legacy-closure binding until R-B13-44 `mon.fainted{who}` exists). Why the effect cannot be split with today's blocks: it plants a field effect of a kind the library does not list (`effect.arena-tag` takes a free text tag name, is not implemented, cannot carry the owner id, the 'quiet' flag or the 0-turn lifetime, and the entry damage and Speed drop live in applyGraveMarkerOnEntry, not in the tag); requested as R-B13-46 `effect.plant-entry-marker`. The 1/8 HP and the 1 stage were literals of that function; they are now constructor arguments 2 and 3 (defaults 8 and 1) and the function reads them from the planter's attr (marker.sourceId -> getPokemonById -> attr; defaults when the planter or attr is gone, so a marker whose planter left the field still behaves as shipped). The base class takes the first two arguments. Users: Boot Hill (5985, attr 0). ODDITIES (not fixed): (1) apply ignores `simulated`, so a simulated call plants a marker; no engine path simulates PostAttack today; (2) the class is also a plain PostAttack effect, so a knock-out by an ordinary hit of a multi-hit move counts on the hit that kills; (3) the marker is planted even when the foe side has no Pokemon left to enter; it is created with 0 turns and is only ever removed by applyGraveMarkerOnEntry; (4) a second marker does not stack, the existing one only changes owner (GraveMarkerTag.onOverlap), so damage credit goes to the latest planter.",
+      "packageReason": "PACKAGE for the EFFECT only. The trigger (after my hit) is a normal WHEN, the attack condition is the library atom move.damaging (ctor:0) and 'the target was knocked out' is the editable gate (library atom mon.fainted{who: other}). Why the effect cannot be split with today's blocks: it plants a field effect of a kind the library does not list (`effect.arena-tag` takes a free text tag name, is not implemented, cannot carry the owner id, the 'quiet' flag or the 0-turn lifetime, and the entry damage and Speed drop live in applyGraveMarkerOnEntry, not in the tag); requested as R-B13-46 `effect.plant-entry-marker`. The 1/8 HP and the 1 stage were literals of that function; they are now constructor arguments 2 and 3 (defaults 8 and 1) and the function reads them from the planter's attr (marker.sourceId -> getPokemonById -> attr; defaults when the planter or attr is gone, so a marker whose planter left the field still behaves as shipped). The base class takes the first two arguments. Users: Boot Hill (5985, attr 0). ODDITIES (not fixed): (1) apply ignores `simulated`, so a simulated call plants a marker; no engine path simulates PostAttack today; (2) the class is also a plain PostAttack effect, so a knock-out by an ordinary hit of a multi-hit move counts on the hit that kills; (3) the marker is planted even when the foe side has no Pokemon left to enter; it is created with 0 turns and is only ever removed by applyGraveMarkerOnEntry; (4) a second marker does not stack, the existing one only changes owner (GraveMarkerTag.onOverlap), so damage credit goes to the latest planter.",
       "uses": 1
     },
     {
@@ -7568,7 +7568,7 @@
       "label": "Wipe the stat boosts of adjacent foes when I enter",
       "summary": "When I enter the battle, every raised stat of each adjacent foe goes back to normal. Lowered stats stay lowered. Example: a foe at +2 Attack and -1 Defense ends at 0 and -1.",
       "tier": "C",
-      "kind": "package",
+      "kind": "event-effect",
       "status": "decomposed",
       "category": "Stats",
       "when": "event.on-entry",
@@ -7594,15 +7594,24 @@
         "It never changes anything for a preview (a simulated entry)"
       ],
       "effect": {
-        "id": "effect.package",
-        "params": []
+        "id": "effect.reset-stat-stages",
+        "params": [],
+        "settings": [
+          {
+            "setting": "target",
+            "value": "adjacent-foes"
+          },
+          {
+            "setting": "onlyRaised",
+            "value": true
+          }
+        ]
       },
       "reusableAlone": {
         "when": true,
         "if": true,
         "do": true
       },
-      "packageReason": "Tier C, PACKAGE with a written reason: effect.stat-stage only RAISES or LOWERS a chosen stat by a number of stages, so it cannot reproduce 'set every stage above zero back to zero, leave stages below zero alone, for seven stats on every adjacent foe' (the amount differs per stat and per foe). Request R21 asks for a 'reset raised stat stages' effect with who (adjacent foes, holder, all) and which stats. No typed param exists (the seven stats are fixed). The trigger is a separate block, extra IFs can be ANDed on top. Users: Pressure (46, attr 2) only. Oddity, not a bug: canApply counts all foes while apply only reaches adjacent ones, so with no adjacent foe the ability flyout shows and nothing happens; the class shows no message of its own (the Pressure entry message comes from PostSummonMessageAbAttr). No game bug found.",
       "uses": 1
     },
     {
@@ -9448,7 +9457,7 @@
           "label": "Kind of move that spends the bonus",
           "control": "select",
           "default": "BITING_MOVE",
-          "editable": false,
+          "editable": true,
           "options": [
             "MAKES_CONTACT",
             "SOUND_BASED",
@@ -9487,6 +9496,13 @@
       "guards": [],
       "feasibility": [
         "The bonus must not be spent yet"
+      ],
+      "gateParams": [
+        {
+          "param": "flag",
+          "block": "time.last-move-flag",
+          "field": "flag"
+        }
       ],
       "effect": {
         "id": "effect.spend-first-move-bonus",
@@ -11202,6 +11218,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "needs an atom that reads and writes battleData.cowardProtectUsed (R-B08-26); time.once-per is a twin memory",
           "removable": true,
           "editable": true,
           "optional": false
@@ -11687,9 +11704,15 @@
       "guards": [],
       "feasibility": [],
       "effect": {
-        "id": "effect.package",
+        "id": "effect.raise-crit-stage",
         "params": [
           "bonus"
+        ],
+        "settings": [
+          {
+            "setting": "stages",
+            "param": "bonus"
+          }
         ]
       },
       "reusableAlone": {
@@ -12289,6 +12312,18 @@
         "params": [
           "reduction",
           "affectsFixedDamage"
+        ],
+        "settings": [
+          {
+            "setting": "multiplier",
+            "param": "reduction",
+            "scale": -1,
+            "offset": 1
+          },
+          {
+            "setting": "affectsFixedDamage",
+            "param": "affectsFixedDamage"
+          }
         ]
       },
       "reusableAlone": {
@@ -13052,6 +13087,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "needs an atom that reads and writes battleData.anticipationDodgeUsed (R-B08-26); time.once-per is a twin memory",
           "removable": true,
           "editable": true,
           "optional": false
@@ -13243,7 +13279,7 @@
         {
           "label": "Raise my Attack",
           "conditions": [
-            "foe.average-defense-not-higher (requested)"
+            "foe.average-defense-not-higher"
           ],
           "effect": {
             "id": "effect.stat-stage",
@@ -13253,7 +13289,7 @@
         {
           "label": "Raise my Sp. Atk",
           "conditions": [
-            "not foe.average-defense-not-higher (requested)"
+            "not foe.average-defense-not-higher"
           ],
           "effect": {
             "id": "effect.stat-stage",
@@ -14072,7 +14108,7 @@
       "gateParams": [
         {
           "param": "status",
-          "block": "move.can-inflict-status",
+          "block": "move.inflicts-status",
           "field": "status"
         }
       ],
@@ -16272,7 +16308,7 @@
       "gateParams": [
         {
           "param": "hpPercent",
-          "block": "hp.ratio-at-most",
+          "block": "hp.at-most",
           "field": "pct"
         }
       ],
@@ -16934,7 +16970,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "PACKAGE for the EFFECT only; the trigger (my move's accuracy) and the 'a teammate waits' condition are separate blocks (the condition is a legacy-closure gate until R-B13-29). Why the effect cannot be split with today's blocks: the multiplier is 1 + 5% * (number of waiting teammates), read live from the party; requested as R-B13-27 (`effect.multiply-accuracy-per-count`). The first clause (accuracy > 0) is a guard inside the class (R-B13-28). The 5% and the cap of 5 were literals, now constructor arguments 0 and 1 with the old values as defaults. Users: Fan Favorite (5990, attr 1). ODDITIES (not fixed): (1) this attr has no category test, so physical moves get the bonus too, while the power attr tests for a special move (this matches the ability text: accuracy for all moves, damage for special ones). (2) the bonus is applied to the move's base accuracy before evasion and stat stages (move.ts, calcAccuracy).",
+      "packageReason": "PACKAGE for the EFFECT only; the trigger (my move's accuracy) and the 'a teammate waits' condition are separate blocks (the condition is the library atom party.bench-count gt 0; `min(maxBenched, n) > 0` equals `n > 0` because maxBenched >= 1). Why the effect cannot be split with today's blocks: the multiplier is 1 + 5% * (number of waiting teammates), read live from the party; requested as R-B13-27 (`effect.multiply-accuracy-per-count`). The first clause (accuracy > 0) is a guard inside the class (R-B13-28). The 5% and the cap of 5 were literals, now constructor arguments 0 and 1 with the old values as defaults. Users: Fan Favorite (5990, attr 1). ODDITIES (not fixed): (1) this attr has no category test, so physical moves get the bonus too, while the power attr tests for a special move (this matches the ability text: accuracy for all moves, damage for special ones). (2) the bonus is applied to the move's base accuracy before evasion and stat stages (move.ts, calcAccuracy).",
       "uses": 1
     },
     {
@@ -17004,10 +17040,24 @@
         "At least one healthy teammate must be waiting on the bench: not fainted and not on the field (checked inside the class until the librarian adds that condition, R-B13-29)"
       ],
       "effect": {
-        "id": "effect.package",
+        "id": "effect.multiply-power-per-count",
         "params": [
           "bonusPercentPerBenched",
           "maxBenched"
+        ],
+        "settings": [
+          {
+            "setting": "counter",
+            "value": "benched-teammates"
+          },
+          {
+            "setting": "percent",
+            "param": "bonusPercentPerBenched"
+          },
+          {
+            "setting": "max",
+            "param": "maxBenched"
+          }
         ]
       },
       "reusableAlone": {
@@ -17015,7 +17065,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "PACKAGE for the EFFECT only; the trigger (move power) and the special-move condition are separate and bound to a library atom. Why the effect cannot be split with today's blocks: the multiplier is 1 + 5% * (number of waiting teammates), read live from the party, not a constant that effect.multiply-power can hold; requested as R-B13-26 (`effect.multiply-power-per-count`). The 'a teammate waits' clause stays in the class as the residual (second position, as in the original) and is listed under 'also requires'; R-B13-29 adds `party.bench-count` so it can move into the gate. The 5% and the cap of 5 were literals, now constructor arguments 0 and 1 with the old values as defaults (the cap of 5 is also the most that can wait: a party has 6 and one is on the field). Users: Fan Favorite (5990, attr 0; attr 1 is FanFavoriteAccuracyAbAttr). ODDITIES (not fixed): (1) in a double battle both field slots are 'on the field', so only the 4 back Pokemon can count. (2) the cap of 5 is also the most that can wait, so a bigger value of the second param changes nothing in a normal party.",
+      "packageReason": "The effect is the library block effect.multiply-power-per-count (counter benched-teammates; percent = bonusPercentPerBenched, max = maxBenched): the multiplier is 1 + percent% * (number of waiting teammates, capped), read live from the party, and the block bundles the class's residual 'a teammate waits' as its feasibility (the same livingBenchCount test); the twin in library-completion-wave-bc.test.ts compares the class's residual+apply with the block's feasible+run for 0, 1, 5 and 6 benched teammates. The trigger (move power) and the special-move condition are separate and bound to a library atom. The 'a teammate waits' clause stays in the class as the residual (second position, as in the original) and is listed under 'also requires'. The 5% and the cap of 5 were literals, now constructor arguments 0 and 1 with the old values as defaults (the cap of 5 is also the most that can wait: a party has 6 and one is on the field). Users: Fan Favorite (5990, attr 0; attr 1 is FanFavoriteAccuracyAbAttr). ODDITIES (not fixed): (1) in a double battle both field slots are 'on the field', so only the 4 back Pokemon can count. (2) the cap of 5 is also the most that can wait, so a bigger value of the second param changes nothing in a normal party.",
       "uses": 1
     },
     {
@@ -20220,7 +20270,7 @@
       "label": "Boost power for each weight class I am above the target",
       "summary": "My move gains 10% power for every weight class I am above the target, up to 5 classes. Example: 3 classes above at 10% turn 100 power into 130.",
       "tier": "B",
-      "kind": "package",
+      "kind": "calc-modifier",
       "status": "decomposed",
       "category": "Damage",
       "when": "calc.move-power",
@@ -20270,14 +20320,26 @@
         }
       ],
       "guards": [],
-      "feasibility": [
-        "A weight class counts how many of the weights 10, 25, 50, 100 and 200 kg a Pokemon has reached (fixed in the class), so 5 is the most classes that can ever differ"
-      ],
+      "feasibility": [],
       "effect": {
-        "id": "effect.package",
+        "id": "effect.multiply-power-per-count",
         "params": [
           "percentPerClass",
           "maxClasses"
+        ],
+        "settings": [
+          {
+            "setting": "counter",
+            "value": "weight-classes"
+          },
+          {
+            "setting": "percent",
+            "param": "percentPerClass"
+          },
+          {
+            "setting": "max",
+            "param": "maxClasses"
+          }
         ]
       },
       "reusableAlone": {
@@ -20285,7 +20347,6 @@
         "if": true,
         "do": true
       },
-      "packageReason": "PACKAGE for the EFFECT only; the trigger (move power) and the move condition are separate and bound to library atoms. Why the effect cannot be split with today's blocks: the multiplier is computed from the LIVE weights of the holder and of the target (weight classes, capped), not a constant that effect.multiply-power can hold; requested as R-B13-16 (`effect.multiply-power-by-weight-difference`). Review of the numbers: 10% per class and the cap of 5 were literals, now trailing constructor arguments (defaults reproduce the old maths exactly, 10/100 equals 0.1 in floating point) and params; the five weight thresholds stay fixed in the class. Users: Heavyweight (5982, attr 0) and Meteor Mass (5997, attr 1; its first attr is a weight multiplier of 3 that raises the holder's weight class). The shipped ability text says 'up to 50%': that is maxClasses 5 x 10%. Bound gate: the punching atom move.flag asks doesFlagEffectApply while the class asks move.hasFlag; for PUNCHING_MOVE no ability injects the flag today, so the two agree (L1 compares them over the grid). ODDITIES (not fixed): apply has no side effects, so simulated calls make no difference. The ability text promises 'weight-based moves' but only Heavy Slam and Heat Crash are included, not Low Kick or Grass Knot.",
       "uses": 2
     },
     {
@@ -20355,7 +20416,7 @@
             "Defense, Sp. Atk, Sp. Def, Speed",
             "Attack, Defense, Sp. Atk, Sp. Def, Speed"
           ],
-          "gateIndependent": true
+          "gateIndependent": false
         },
         {
           "id": "multiplier",
@@ -20372,6 +20433,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "stat.is-highest",
           "removable": true,
           "editable": true,
           "optional": false
@@ -20381,6 +20443,13 @@
       "feasibility": [
         "Only the listed stats can be multiplied, never Accuracy or Evasion",
         "The highest stat is picked by the real stat value right now, before stat stages; when two are equal the one listed first wins (Attack before Sp. Atk)"
+      ],
+      "gateParams": [
+        {
+          "param": "candidates",
+          "block": "stat.is-highest",
+          "field": "stats"
+        }
       ],
       "effect": {
         "id": "effect.multiply-stat",
@@ -23318,7 +23387,7 @@
       "conditions": [
         {
           "slot": "gate",
-          "lib": "move.damaging plus request R5: the hit was a critical hit",
+          "lib": "all[move.damaging, hit.critical (who: other)]",
           "removable": true,
           "editable": true,
           "optional": false
@@ -26321,7 +26390,8 @@
         {
           "param": "skipType",
           "block": "mon.has-type",
-          "field": "type"
+          "field": "type",
+          "unusedValue": "NONE"
         }
       ],
       "branches": [
@@ -27101,7 +27171,7 @@
       "conditions": [
         {
           "slot": "gate",
-          "lib": "request R3: this is my first entry in the battle (a marker in the battle memory)",
+          "lib": "not time.marker-set (holder, battle, oracle:first-entry, exact)",
           "removable": true,
           "editable": true,
           "optional": false
@@ -27122,7 +27192,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "Tier B (the gate runs through gatedCanApply inside apply, see the header) with a PACKAGE effect. Written reason: the effect writes two string markers in the ER provenance memory (battleData 'oracle:first-entry', summonData 'oracle:guard:N'), and a closure of ANOTHER attr (ReceivedMoveDamageMultiplierAbAttr in Oracle, bound legacy in the precedents) reads them back by string prefix; there is no library effect to set a typed marker (request R9) and no atom to read it (request R3). The number of turns is the typed `guardTurns` setting (1 to 10; the class itself accepts any number, 0 or less would start an already-expired guard). The gate binding is legacy-closure-pending-request R3, so the rebuild is skipped by L2. Users: Oracle (6047, attr 1) only. Oddity, not changed: the ability text says incoming attacks are 'treated as not very effective', but the damage attr halves the damage (x0.5), which is what the guard does in code. Replacing an existing guard marker means a second entry in the same battle never restarts the guard (the first-entry memory blocks it).",
+      "packageReason": "Tier B (the gate runs through gatedCanApply inside apply, see the header) with a PACKAGE effect. Written reason: the effect writes two string markers in the ER provenance memory (battleData 'oracle:first-entry', summonData 'oracle:guard:N'), and a closure of ANOTHER attr (ReceivedMoveDamageMultiplierAbAttr in Oracle) reads them back by string prefix; there is no library effect to set a typed marker (request R9), and clear-marker removes one exact key while the class drops every 'oracle:guard:' marker by prefix. The number of turns is the typed `guardTurns` setting (1 to 10; the class itself accepts any number, 0 or less would start an already-expired guard). The gate is bound to `not time.marker-set {who: holder, scope: battle, key: oracle:first-entry, match: exact}`, the same read of the battle memory; the shared L1 compares canApply only (always true here), so test/tests/elite-redux/decomp/B17/gates.test.ts compares the gate inside apply directly. Users: Oracle (6047, attr 1) only. Oddity, not changed: the ability text says incoming attacks are 'treated as not very effective', but the damage attr halves the damage (x0.5), which is what the guard does in code. Replacing an existing guard marker means a second entry in the same battle never restarts the guard (the first-entry memory blocks it).",
       "uses": 1
     },
     {
@@ -27155,7 +27225,7 @@
       "conditions": [
         {
           "slot": "gate",
-          "lib": "request R3: a guard marker is running on me",
+          "lib": "time.marker-set (holder, switch-in, oracle:guard:, prefix)",
           "removable": true,
           "editable": true,
           "optional": false
@@ -27174,7 +27244,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "Tier B (gate run through gatedCanApply inside apply) with a PACKAGE effect. Written reason: the countdown parses a number out of a string marker ('oracle:guard:3'), removes it and writes the marker back with one less; there is no library effect for 'count a timed marker down' (request R9, the same marker family as the entry half) and no atom to read it (R3). The gate binding is legacy-closure-pending-request R3. Users: Oracle (6047, attr 2) only. Oddity, not changed: the marker is written by the entry half, so the tick only does anything after that half ran; marker state lives in summonData, i.e. it is dropped on a switch.",
+      "packageReason": "Tier B (gate run through gatedCanApply inside apply) with a PACKAGE effect. Written reason: the countdown parses a number out of a string marker ('oracle:guard:3'), removes it and writes the marker back with one less; there is no library effect for 'count a timed marker down' (request R9, the same marker family as the entry half). The gate is bound to time.marker-set {who: holder, scope: switch-in, key: oracle:guard:, match: prefix}, the same `summonData.erAbilityProvenance.some(startsWith)` read; the shared L1 compares canApply only (always true here), so test/tests/elite-redux/decomp/B17/gates.test.ts compares the gate inside apply directly. Users: Oracle (6047, attr 2) only. Oddity, not changed: the marker is written by the entry half, so the tick only does anything after that half ran; marker state lives in summonData, i.e. it is dropped on a switch.",
       "uses": 1
     },
     {
@@ -28641,7 +28711,7 @@
       "conditions": [
         {
           "slot": "gate",
-          "lib": "request R10: the move is a named Elite Redux move",
+          "lib": "move.is-move (FIVE_STAR_FURY)",
           "removable": true,
           "editable": true,
           "optional": false
@@ -28660,7 +28730,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "Tier B, effect kept as a PACKAGE only because the library has no 'set the move's power to N' effect: effect.multiply-power multiplies, and a multiplier cannot reproduce a SET for a move whose base power staff may change (request R11, effect.set-power; the formula is `power.value = N`). The package still has a typed number (power 1-250) and the trigger and condition are separate, swappable blocks. The gate is legacy-closure-pending-request R10 (move.is-move cannot name Five-Star Fury because it only exists in ErMoveId); until R10 exists the attr cannot be rebuilt from the library. Users: Penta-Punch (6015, attr 1) only; attrs 0 (marker), 2 (priority +1 for Five-Star Fury, a closure) and 3 (+1 crit stage for Five-Star Fury) belong to other classes and use the same move test, so R10 serves them too. Oddity, not a bug: apply overwrites the power instead of multiplying, so any power multiplier applied earlier in the chain is thrown away and later ones still apply; this is what the ability text asks for. No game bug found.",
+      "packageReason": "Tier B, effect kept as a PACKAGE only because the library has no 'set the move's power to N' effect: effect.multiply-power multiplies, and a multiplier cannot reproduce a SET for a move whose base power staff may change (request R11, effect.set-power; the formula is `power.value = N`). The package still has a typed number (power 1-250) and the trigger and condition are separate, swappable blocks. The gate is bound to move.is-move {moveId: FIVE_STAR_FURY}: the atom resolves the name in MoveId first and ErMoveId second, and Five-Star Fury only exists in ErMoveId, so it compares the same id. The shared grid has no Elite Redux move axis, so penta-perpetual.test.ts drives Five-Star Fury through the class and the rebuild. Users: Penta-Punch (6015, attr 1) only; attrs 0 (marker), 2 (priority +1 for Five-Star Fury, a closure) and 3 (+1 crit stage for Five-Star Fury) belong to other classes and use the same move test. Oddity, not a bug: apply overwrites the power instead of multiplying, so any power multiplier applied earlier in the chain is thrown away and later ones still apply; this is what the ability text asks for. No game bug found.",
       "uses": 1
     },
     {
@@ -29021,7 +29091,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "Tier B with a PACKAGE effect. Written reason: the effect writes two fields of per-switch-in chain state (erPerpetualMotionPending and erPerpetualMotionStreak) that the Progress and Power attrs of the same ability (B14) also read and write; there is no library effect or atom for a named chain flag and counter (request R16), and splitting it would invent behaviour. No typed param exists: nothing numeric is used. The gate (my last move was Rollout) is the exact library atom time.last-move, but its binding is legacy-closure-pending-request R22: the shared L1 proves gates through canApply, this class runs its gate inside apply, and the my-move-starts trigger has no engine-parameter builder in the harness (the equivalence is proved by hand in penta-perpetual.test.ts); the residual (pending, indirect, not a success) stays in the class as feasibility, with request R17 for the atoms that would let it be promoted into the gate. Users: Perpetual Motion (6022, attr 2) only. The gate runs inside `apply`, not `canApply` (the inherited canApply is `true`), so the ability flyout is queued at every one of my moves even when nothing happens; this is existing behaviour, kept. No game bug found.",
+      "packageReason": "Tier B with a PACKAGE effect. Written reason: the effect writes two fields of per-switch-in chain state (erPerpetualMotionPending and erPerpetualMotionStreak) that the Progress and Power attrs of the same ability (B14) also read and write; there is no library effect or atom for a named chain flag and counter (request R16), and splitting it would invent behaviour. No typed param exists: nothing numeric is used. The gate (my last move was Rollout) is bound to the exact library atom time.last-move {who: holder, moveId: ROLLOUT}; the shared L1 compares canApply only (always true here, the gate runs inside apply), so penta-perpetual.test.ts compares the gate and the whole apply of the class and the rebuild over every last-move and chain state. The residual (pending, indirect, not a success) stays in the class as feasibility, with request R17 for the atoms that would let it be promoted into the gate. Users: Perpetual Motion (6022, attr 2) only. The gate runs inside `apply`, not `canApply` (the inherited canApply is `true`), so the ability flyout is queued at every one of my moves even when nothing happens; this is existing behaviour, kept. No game bug found.",
       "uses": 1
     },
     {
@@ -32055,7 +32125,7 @@
         "Mummy and Lingering Aroma are never given to an attacker that already has Mummy, Lingering Aroma or the swapping capability"
       ],
       "effect": {
-        "id": "effect.package",
+        "id": "effect.give-ability",
         "params": [
           "ability"
         ]
@@ -32806,8 +32876,7 @@
             "DRAGON_CHEER",
             "CHARGED",
             "MINIMIZED"
-          ],
-          "gateIndependent": true
+          ]
         },
         {
           "id": "turnCount",
@@ -32840,6 +32909,11 @@
           "block": "hp.crossed-below",
           "field": "ratio",
           "scale": 0.01
+        },
+        {
+          "param": "tagType",
+          "block": "tag.has",
+          "field": "tag"
         }
       ],
       "effect": {
@@ -32965,11 +33039,28 @@
         }
       ],
       "effect": {
-        "id": "effect.stat-stage",
+        "id": "effect.stat-stages",
         "params": [
           "stats",
           "stages",
           "selfTarget"
+        ],
+        "settings": [
+          {
+            "setting": "stats",
+            "param": "stats"
+          },
+          {
+            "setting": "stages",
+            "param": "stages"
+          },
+          {
+            "setting": "target",
+            "param": "selfTarget",
+            "values": {
+              "true": "me"
+            }
+          }
         ]
       },
       "reusableAlone": {
@@ -33009,6 +33100,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "hit.landed-damage",
           "removable": true,
           "editable": true,
           "optional": false
@@ -33314,13 +33406,37 @@
         "Nothing happens when the game only previews the move"
       ],
       "effect": {
-        "id": "effect.stat-stage",
+        "id": "effect.stat-stages",
         "params": [
           "stat",
           "stages",
           "selfTarget",
           "allOthers",
           "opponentsOnly"
+        ],
+        "settings": [
+          {
+            "setting": "stats",
+            "param": "stat"
+          },
+          {
+            "setting": "stages",
+            "param": "stages"
+          },
+          {
+            "setting": "target",
+            "params": [
+              "selfTarget",
+              "allOthers",
+              "opponentsOnly"
+            ],
+            "values": {
+              "true|false|false": "me",
+              "false|false|false": "the other Pokemon",
+              "true|true|false": "every other adjacent Pokemon",
+              "false|true|false": "every other adjacent Pokemon"
+            }
+          }
         ]
       },
       "reusableAlone": {
@@ -34840,10 +34956,35 @@
         "At least one active ally standing next to me must exist, otherwise nothing happens and the ability does not show",
         "It does nothing in a preview"
       ],
+      "effect": {
+        "id": "effect.heal-fraction-of-max-hp",
+        "params": [
+          "healRatio",
+          "showAnim"
+        ],
+        "settings": [
+          {
+            "setting": "denominator",
+            "param": "healRatio"
+          },
+          {
+            "setting": "showAnimation",
+            "param": "showAnim"
+          },
+          {
+            "setting": "target",
+            "value": "adjacent-allies"
+          },
+          {
+            "setting": "basedOn",
+            "value": "holder"
+          }
+        ]
+      },
       "reusableAlone": {
         "when": true,
         "if": true,
-        "do": false
+        "do": true
       },
       "uses": 3
     },
@@ -35335,8 +35476,14 @@
         "There must be an active weather to clear"
       ],
       "effect": {
-        "id": "effect.package",
-        "params": []
+        "id": "effect.clear-weather",
+        "params": [],
+        "settings": [
+          {
+            "setting": "keepExtreme",
+            "value": false
+          }
+        ]
       },
       "reusableAlone": {
         "when": true,
@@ -35594,7 +35741,7 @@
         "My species must have a weather-based form change that is allowed right now"
       ],
       "effect": {
-        "id": "effect.package",
+        "id": "effect.match-weather-form",
         "params": []
       },
       "reusableAlone": {
@@ -35739,6 +35886,12 @@
         "id": "effect.message",
         "params": [
           "message"
+        ],
+        "settings": [
+          {
+            "setting": "announcement",
+            "param": "message"
+          }
         ]
       },
       "reusableAlone": {
@@ -35909,10 +36062,36 @@
         "At least one of the listed field effects must be active on either side, otherwise nothing happens and the ability does not show",
         "It does nothing in a preview"
       ],
+      "effect": {
+        "id": "effect.remove-arena-tags",
+        "params": [
+          "arenaTags",
+          "side"
+        ],
+        "settings": [
+          {
+            "setting": "tags",
+            "param": "arenaTags"
+          },
+          {
+            "setting": "side",
+            "param": "side",
+            "values": {
+              "OWN_SIDE": "holder-side",
+              "FOE_SIDE": "opposing-side",
+              "BOTH_SIDES": "both"
+            }
+          },
+          {
+            "setting": "onlyWhenPresent",
+            "value": true
+          }
+        ]
+      },
       "reusableAlone": {
         "when": true,
         "if": true,
-        "do": false
+        "do": true
       },
       "uses": 3
     },
@@ -36683,11 +36862,41 @@
         "It does nothing in a preview"
       ],
       "effect": {
-        "id": "effect.stat-stage",
+        "id": "effect.stat-stages",
         "params": [
           "stats",
           "stages",
-          "target"
+          "target",
+          "intimidate",
+          "afterDrop"
+        ],
+        "settings": [
+          {
+            "setting": "stats",
+            "param": "stats"
+          },
+          {
+            "setting": "stages",
+            "param": "stages"
+          },
+          {
+            "setting": "target",
+            "param": "target",
+            "values": {
+              "ME": "me",
+              "FOES": "every adjacent foe"
+            }
+          },
+          {
+            "setting": "intimidateRules",
+            "param": "intimidate"
+          },
+          {
+            "param": "afterDrop",
+            "accept": [
+              "NONE"
+            ]
+          }
         ]
       },
       "reusableAlone": {
@@ -36816,9 +37025,41 @@
         }
       ],
       "effect": {
-        "id": "effect.stat-stage",
+        "id": "effect.stat-stage-on-highest",
         "params": [
           "stat"
+        ],
+        "settings": [
+          {
+            "setting": "stats",
+            "param": "stat",
+            "values": {
+              "HIGHER_ATTACK": "ATK,SPATK",
+              "ATK": "ATK",
+              "DEF": "DEF",
+              "SPATK": "SPATK",
+              "SPDEF": "SPDEF",
+              "SPD": "SPD",
+              "ACC": "ACC",
+              "EVA": "EVA"
+            }
+          },
+          {
+            "setting": "stages",
+            "value": 1
+          },
+          {
+            "setting": "target",
+            "value": "holder"
+          },
+          {
+            "setting": "tie",
+            "value": "first"
+          },
+          {
+            "setting": "source",
+            "value": "in-battle"
+          }
         ]
       },
       "reusableAlone": {
@@ -36981,6 +37222,12 @@
         "id": "effect.message",
         "params": [
           "message"
+        ],
+        "settings": [
+          {
+            "setting": "text",
+            "param": "message"
+          }
         ]
       },
       "reusableAlone": {
@@ -37408,6 +37655,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "field.terrain-just-set",
           "removable": true,
           "editable": true,
           "optional": false
@@ -37524,7 +37772,7 @@
       "label": "Drain foes' HP every turn and heal me (like Life Steal)",
       "summary": "At the end of every turn, every foe next to me loses 10% of its max HP and I heal by what I took. Example: 10 = a tenth of each foe's max HP.",
       "tier": "B",
-      "kind": "package",
+      "kind": "event-effect",
       "status": "decomposed",
       "category": "Healing",
       "when": "event.end-of-turn",
@@ -37588,10 +37836,24 @@
         "Nothing happens in a preview"
       ],
       "effect": {
-        "id": "effect.package",
+        "id": "effect.drain-adjacent-foes",
         "params": [
           "percent",
           "onlyTrapped"
+        ],
+        "settings": [
+          {
+            "setting": "fraction",
+            "param": "percent",
+            "values": {
+              "10": 0.1,
+              "16.6667": 0.16666666666666666
+            }
+          },
+          {
+            "setting": "onlyTrapped",
+            "param": "onlyTrapped"
+          }
         ]
       },
       "reusableAlone": {
@@ -37599,7 +37861,6 @@
         "if": true,
         "do": true
       },
-      "packageReason": "Tier B split by hand (gate = the weather list, residual = a living (trapped) foe; no guards, no random draw; the preview check stays in apply as before). Users (3 attrs): Life Steal attr 0 (a tenth, any weather), Soul Tap attr 0 (a tenth, Fog or Eerie fog) and Poseidon's Dominion attr 3 (a sixth, only trapped foes). Bindings: Life Steal and Poseidon's Dominion have no weather clause (an empty ALL group); Soul Tap is any-of two field.weather atoms (the class reads arena.weather?.weatherType ?? NONE and the atom reads arena.weatherType, the same expression). Package justified in the header (hurt by a share of max HP, then heal by what was really taken from each foe, no library pieces: request R-B10-c5-05, which also asks for the shared piece R-B10-08). The share is shown as a percent and snapped to the exact unit fraction when it is within a hundred-thousandth of one, so a sixth survives the round trip (a plain percent / 100 would not). Oddities, NOT fixed: canApply asks whether ANY opponent qualifies (getOpponents) but apply only drains ADJACENT opponents (a far foe in a triple battle lets it fire with nobody to drain); the heal message is the generic end-of-turn heal text with the ability's name; the amount healed is the HP the foe really lost (so a foe with little HP left gives less), queued as one heal per foe although the class description says the holder heals by the total drained.",
       "uses": 3
     },
     {
@@ -37904,12 +38165,34 @@
         "It does nothing in a preview"
       ],
       "effect": {
-        "id": "effect.package",
+        "id": "effect.hurt-percent-of-max-hp",
         "params": [
           "damageFraction",
           "safeTypes",
           "fieldWide",
           "poisonHealRecovers"
+        ],
+        "settings": [
+          {
+            "setting": "fraction",
+            "param": "damageFraction"
+          },
+          {
+            "setting": "sparedTypes",
+            "param": "safeTypes"
+          },
+          {
+            "setting": "targets",
+            "param": "fieldWide",
+            "values": {
+              "false": "foes",
+              "true": "everyone-else"
+            }
+          },
+          {
+            "setting": "poisonHealRecovers",
+            "param": "poisonHealRecovers"
+          }
         ]
       },
       "reusableAlone": {
@@ -38202,6 +38485,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "time.turn-count-multiple",
           "removable": true,
           "editable": true,
           "optional": false
@@ -38825,6 +39109,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "field.weather-in-effect",
           "removable": true,
           "editable": true,
           "optional": false
@@ -38902,6 +39187,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "field.weather-in-effect",
           "removable": true,
           "editable": true,
           "optional": false
@@ -38963,6 +39249,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "move.sets-weather",
           "removable": true,
           "editable": true,
           "optional": false
@@ -40096,6 +40383,12 @@
         "id": "effect.change-priority",
         "params": [
           "priority"
+        ],
+        "settings": [
+          {
+            "setting": "amount",
+            "param": "priority"
+          }
         ]
       },
       "reusableAlone": {
@@ -42313,6 +42606,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "time.last-move-type",
           "removable": true,
           "editable": true,
           "optional": false
@@ -42364,7 +42658,7 @@
       "conditions": [
         {
           "slot": "gate",
-          "lib": "field.terrain",
+          "lib": "field.terrain-just-set",
           "removable": true,
           "editable": true,
           "optional": false
@@ -43300,6 +43594,7 @@
       "conditions": [
         {
           "slot": "ctor:1",
+          "lib": "move.inherent-flag",
           "removable": true,
           "editable": true,
           "optional": false
@@ -43703,6 +43998,12 @@
         "id": "effect.multiply-power",
         "params": [
           "fallbackMultiplier"
+        ],
+        "settings": [
+          {
+            "setting": "multiplier",
+            "param": "fallbackMultiplier"
+          }
         ]
       },
       "reusableAlone": {
@@ -43743,6 +44044,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "field.weather-in-effect",
           "removable": true,
           "editable": true,
           "optional": false
@@ -43814,6 +44116,7 @@
       "conditions": [
         {
           "slot": "ctor:0",
+          "lib": "field.weather-in-effect",
           "removable": true,
           "editable": true,
           "optional": false
@@ -44197,6 +44500,7 @@
       "conditions": [
         {
           "slot": "ctor:1",
+          "lib": "mon.fainted",
           "removable": true,
           "editable": true,
           "optional": false
@@ -44317,10 +44621,20 @@
         "Never in a preview"
       ],
       "effect": {
-        "id": "effect.package",
+        "id": "effect.stat-stage-on-highest",
         "params": [
           "candidates",
           "stages"
+        ],
+        "settings": [
+          {
+            "setting": "stats",
+            "param": "candidates"
+          },
+          {
+            "setting": "stages",
+            "param": "stages"
+          }
         ]
       },
       "reusableAlone": {
@@ -46026,7 +46340,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "Package, reason: the effect rewrites `battle.turnCommands[*].targets` and `command.move.targets` for every queued command; no library effect touches the turn queue (requested as effect.rotate-queued-targets). Users (1): Southern Cross Punch (6016) attr 0 (its only attr). Gate legacy-closure pending move.has-own-flag; the guards need not-simulated and hit-dealt-damage (requested). The inherited attackCondition (constructor argument 0, default `move.category !== STATUS`) is never read: this canApply does not call super. Oddities, not fixed: (1) the class rewrites commands that already executed this turn as well as later ones, harmless but wider than the description 'later intended targets'; (2) the rotation also re-aims the holder's own queued command and its ally's; (3) clause 5 is redundant for the shipped ability.",
+      "packageReason": "Package, reason: the effect rewrites `battle.turnCommands[*].targets` and `command.move.targets` for every queued command; no library effect touches the turn queue (requested as effect.rotate-queued-targets). Users (1): Southern Cross Punch (6016) attr 0 (its only attr). Gate bound to move.inherent-flag PUNCHING_MOVE; the guards need not-simulated and hit-dealt-damage (requested). The inherited attackCondition (constructor argument 0, default `move.category !== STATUS`) is never read: this canApply does not call super. Oddities, not fixed: (1) the class rewrites commands that already executed this turn as well as later ones, harmless but wider than the description 'later intended targets'; (2) the rotation also re-aims the holder's own queued command and its ally's; (3) clause 5 is redundant for the shipped ability.",
       "uses": 1
     },
     {
@@ -46108,11 +46422,24 @@
             "Add on top of the stat",
             "Replace the stat"
           ]
+        },
+        {
+          "id": "movesBuiltFor",
+          "label": "Which moves it was built for (shown for information; change it with the condition)",
+          "control": "select",
+          "default": "Every move",
+          "editable": false,
+          "options": [
+            "Every move",
+            "Contact moves only",
+            "Moves that do not make contact"
+          ]
         }
       ],
       "conditions": [
         {
           "slot": "ctor:1",
+          "lib": "move.inherent-flag",
           "removable": true,
           "editable": true,
           "optional": false
@@ -46364,7 +46691,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "PACKAGE for the EFFECT only. The trigger (after my hit) and the conditions that can be expressed are separate and bound to library atoms: the attack condition (ctor:0, move.damaging) and the punching rule (gate, move.flag). Why the effect cannot be split with today's blocks: it queues a SCRIPTED follow-up of the SAME move I just used at a share of ITS power (and the move's own category), with flags (always hits, ignores defence boosts, cannot crit, suppresses on-KO) held in module WeakSets; effect.scripted-move takes a fixed move id and a fixed power, so it cannot echo 'the move I used'. Requested: R-B13-40 `effect.echo-move` (echo the move I used at {percent}% power as a {type} hit, with the four fixed flags). Several conditions stay inside the class as guards/residual and are listed as 'also requires' with requests: damage dealt (R-B13-3), hit not blocked (R-B13-4), once per move (R-B13-5), a single-hit move (R-B13-36) and not-one-of-my-own-follow-ups (R-B13-37, a correctness rule that should become a guard). Review of the numbers: the 30% / 50% powers and the two types were literals; they are now trailing constructor arguments 2 to 5 (defaults reproduce the old values: 30/100 and 50/100 are the very doubles 0.3 and 0.5). Users: Spirit Punch (5983, attr 0). ODDITIES (not fixed): (1) apply stores the move record BEFORE its simulated and fainted-target checks, so a simulated call or a KO still spends the once-per-move memory; (2) a move with variable power (power -1) or 0 echoes at power max(1, floor(...)) because the helper clamps it; (3) the 'cannot crit' and 'no on-KO effects' of the ability text are enforced by the scripted move outside this class.",
+      "packageReason": "PACKAGE for the EFFECT only. The trigger (after my hit) and the conditions that can be expressed are separate and bound to library atoms: the attack condition (ctor:0, move.damaging) and the punching rule (gate, move.inherent-flag). Why the effect cannot be split with today's blocks: it queues a SCRIPTED follow-up of the SAME move I just used at a share of ITS power (and the move's own category), with flags (always hits, ignores defence boosts, cannot crit, suppresses on-KO) held in module WeakSets; effect.scripted-move takes a fixed move id and a fixed power, so it cannot echo 'the move I used'. Requested: R-B13-40 `effect.echo-move` (echo the move I used at {percent}% power as a {type} hit, with the four fixed flags). Several conditions stay inside the class as guards/residual and are listed as 'also requires' with requests: damage dealt (R-B13-3), hit not blocked (R-B13-4), once per move (R-B13-5), a single-hit move (R-B13-36) and not-one-of-my-own-follow-ups (R-B13-37, a correctness rule that should become a guard). Review of the numbers: the 30% / 50% powers and the two types were literals; they are now trailing constructor arguments 2 to 5 (defaults reproduce the old values: 30/100 and 50/100 are the very doubles 0.3 and 0.5). Users: Spirit Punch (5983, attr 0). ODDITIES (not fixed): (1) apply stores the move record BEFORE its simulated and fainted-target checks, so a simulated call or a KO still spends the once-per-move memory; (2) a move with variable power (power -1) or 0 echoes at power max(1, floor(...)) because the helper clamps it; (3) the 'cannot crit' and 'no on-KO effects' of the ability text are enforced by the scripted move outside this class.",
       "uses": 1
     },
     {
@@ -46634,6 +46961,7 @@
         },
         {
           "slot": "ctor:2",
+          "lib": "move.type-is-mine",
           "removable": true,
           "editable": true,
           "optional": false
@@ -46764,6 +47092,7 @@
         },
         {
           "slot": "ctor:1",
+          "lib": "move.type-is-mine",
           "removable": true,
           "editable": true,
           "optional": false
@@ -47022,6 +47351,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "stat.is",
           "removable": true,
           "editable": true,
           "optional": false
@@ -47365,11 +47695,28 @@
         }
       ],
       "effect": {
-        "id": "effect.stat-stage",
+        "id": "effect.stat-stages",
         "params": [
           "stats",
           "stages",
           "recipient"
+        ],
+        "settings": [
+          {
+            "setting": "target",
+            "param": "recipient",
+            "values": {
+              "Myself": "me"
+            }
+          },
+          {
+            "setting": "stats",
+            "param": "stats"
+          },
+          {
+            "setting": "stages",
+            "param": "stages"
+          }
         ]
       },
       "reusableAlone": {
@@ -48286,6 +48633,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "move.inflicts-status",
           "removable": true,
           "editable": true,
           "optional": false
@@ -48795,6 +49143,12 @@
         "id": "effect.multiply-power",
         "params": [
           "factor"
+        ],
+        "settings": [
+          {
+            "setting": "multiplier",
+            "param": "factor"
+          }
         ]
       },
       "reusableAlone": {
@@ -49918,6 +50272,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "field.terrain-unhidden",
           "removable": true,
           "editable": true,
           "optional": false
@@ -52602,7 +52957,7 @@
       "label": "Steal one random item from any foe",
       "summary": "At the end of every turn I take one random item that any foe holds, if I can carry it. It can be any foe on the field, not only the one I hit.",
       "tier": "C",
-      "kind": "package",
+      "kind": "event-effect",
       "status": "decomposed",
       "category": "Items",
       "when": "event.end-of-turn",
@@ -52630,15 +52985,20 @@
         "Every foe on the field counts, whether next to me or not"
       ],
       "effect": {
-        "id": "effect.package",
-        "params": []
+        "id": "effect.steal-item",
+        "params": [],
+        "settings": [
+          {
+            "setting": "from",
+            "value": "any-foe"
+          }
+        ]
       },
       "reusableAlone": {
         "when": true,
         "if": true,
         "do": true
       },
-      "packageReason": "Tier C, PACKAGE for the effect only, with a written reason: the library effect.steal-item steals from one named other Pokemon (it requires the `other` slot, which the end-of-turn trigger does not provide) and has no random-pick rule; this rule gathers every takeable item of every foe into one list, in foe order, and picks one with a seeded random draw. The rule needs a scope of its own (all foes) and a pick mode (random among all), which request R39 in requests/B17.md asks for. There is no typed setting: nothing numeric or typed is used in the rule. The trigger (end of turn) is a separate block and any IF can be ANDed on top (the class has no condition of its own, so nothing is hidden inside the package). Users: Void (6102, attr 0) only, constructed with no arguments. Source edit: `export` only. Oddities, not bugs: (1) canApply and apply each rebuild the candidate list, so the list is computed twice (pure reads, the same result within one step; no RNG between them); (2) fainted foes still count as sources while they remain in getOpponents(), and `isTransferable` is read from the modifier, so only items the game allows to be taken count; (3) tryTransferHeldItemModifier is called with transferStack=false, so one copy of a stacked item moves, matching Magician. No game bug found.",
       "uses": 1
     },
     {
@@ -52824,6 +53184,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "field.weather-in-effect",
           "removable": true,
           "editable": true,
           "optional": false
@@ -52884,6 +53245,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "field.weather-in-effect",
           "removable": true,
           "editable": true,
           "optional": false
@@ -52978,6 +53340,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "field.weather-in-effect",
           "removable": true,
           "editable": true,
           "optional": false

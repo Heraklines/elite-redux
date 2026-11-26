@@ -57,9 +57,11 @@ export default defineDecl(ReceivedMoveDamageMultiplierAbAttr, {
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
     {
-      // L1 uses every hp value (the boundary max / max-1 and 1 HP); L2 takes the first six combinations.
+      // L1 uses every hp value (the boundary max / max-1 and 1 HP); L2 takes the first six combinations. The special
+      // move is Surf, not Water Gun: Water Gun has +1 priority in Elite Redux, so a priority-blocking holder (Empress)
+      // stops it before damage is calculated and the twin would never reach this attr.
       name: "full HP boundary against a special, a physical contact and a Fire move",
-      axes: { hp: ["max", "max-1", 1], foeMove: ["WATER_GUN", "BITE", "EMBER"] },
+      axes: { hp: ["max", "max-1", 1], foeMove: ["SURF", "BITE", "EMBER"] },
     },
   ],
   status: "verified",
