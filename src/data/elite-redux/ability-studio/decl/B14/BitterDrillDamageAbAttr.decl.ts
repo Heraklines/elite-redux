@@ -16,11 +16,9 @@
 //
 // apply: `power.value *= multiplier` (the class used a fixed `* 2`; the constructor argument now defaults to 2).
 //
-// Both gate clauses are conditions (a different foe state or a different flag is a different ability). The gate binding is
-// LEGACY for one reason: clause 1 uses `move.hasFlag`, which differs from the library atom `move.flag`
-// (doesFlagEffectApply also counts flags that abilities inject). Clause 2 maps to `tag.has { who: other, tag: ER_EMBEDDED }`,
-// but a legacy binding covers the gate as a whole, so the tag test cannot be split out until the own-flag atom exists
-// (request move.has-own-flag in requests/B14.md, the same atom B08 and B09 call move.inherent-flag).
+// Both gate clauses are conditions (a different foe state or a different flag is a different ability).
+// Gate bound to library atoms, in the original order: all[ move.inherent-flag DRILL_BASED (`move.hasFlag`, the class's own call;
+// not `move.flag`, which also counts injected flags), tag.has { who: other, tag: ER_EMBEDDED } ].
 import { BitterDrillDamageAbAttr } from "#data/elite-redux/abilities/fakemon-pitch-mechanics";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -68,8 +66,8 @@ export default defineDecl(BitterDrillDamageAbAttr, {
   flags: { rng: "none", state: "none", simulated: "ignores" },
   probes: [{ name: "a drill move and a normal move against an Embedded and a normal foe", axes: {} }],
   l2StaticReason:
-    "The gate binding is a legacy closure (no atom for a move's own flag yet), so the twin has no rebuilt attr to compare; the Tier B split and the multiplier are proven by test/tests/elite-redux/decomp/B14/chunk2-gate-split.test.ts instead.",
+    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so no scenario template reaches calc.move-power for this attr (request R-B13-12). The bound gate is proven by the L1 differential; the Tier B split and the multiplier are proven by B14/chunk2-gate-split.test.ts.",
   status: "decomposed",
   notes:
-    "Tier B, effect maps 1:1 to effect.multiply-power (not a package). The multiplier was a hard-coded `* 2`; it is now constructor argument 0 (default 2, behaviour identical) and an editable param. Users (1): Bitter Drill (6044) attr 1 (attr 0 is BitterDrillAbAttr, chunk 1). Gate legacy-closure pending move.has-own-flag (clause 1); clause 2 would be tag.has { who: other, tag: ER_EMBEDDED } (the atom exists). Oddities, not fixed: (1) the inherited `condition` argument is dead (canApply never calls super); (2) the class ignores `simulated`, which is right for a power preview; (3) the drill flag is the move's own flag, so a move that only gains the flag from an injecting ability is not boosted (no shipped ability injects DRILL_BASED).",
+    "Tier B, effect maps 1:1 to effect.multiply-power (not a package). The multiplier was a hard-coded `* 2`; it is now constructor argument 0 (default 2, behaviour identical) and an editable param. Users (1): Bitter Drill (6044) attr 1 (attr 0 is BitterDrillAbAttr, chunk 1). Gate bound to all[ move.inherent-flag DRILL_BASED, tag.has { who: other, tag: ER_EMBEDDED } ]. Oddities, not fixed: (1) the inherited `condition` argument is dead (canApply never calls super); (2) the class ignores `simulated`, which is right for a power preview; (3) the drill flag is the move's own flag, so a move that only gains the flag from an injecting ability is not boosted (no shipped ability injects DRILL_BASED).",
 });

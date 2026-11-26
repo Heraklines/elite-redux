@@ -22,8 +22,8 @@
 //   5. otherwise `!usesAtePriority(user)`            usesAtePriority = holds Aerilate, Pixilate or Refrigerate (hasAbility)
 // All of it is pure. As one tree: all[ type Normal (own, not after ability changes), may-be-retyped, not any[ate abilities],
 //   not all[ terastallized, any[ is-move Tera Blast, all[ is-move Tera Starstorm, tera type Stellar, species Terapagos ] ] ] ].
-// The closure is a LEGACY binding until the four atoms of R-B14-5.4 to R-B14-5.7 exist (may-be-retyped, terastallized, tera type,
-// species); the planned tree is checked against the original in B14/chunk5.test.ts. Nothing is random.
+// The closure is bound to that tree (bindings.ts ELECTRODYNAMICS_CONVERT, the atoms move.ability-can-change-type, mon.terastallized,
+// mon.tera-type and mon.species now exist); B14/chunk5.test.ts checks the tree against the original. Nothing is random.
 // Class edit (pure move of code): the new type and the condition are constructor arguments with the old values as defaults.
 import { ElectrodynamicsGalvanizeAbAttr } from "#data/elite-redux/abilities/fakemon-pitch-raichu";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
@@ -62,7 +62,7 @@ export default defineDecl(ElectrodynamicsGalvanizeAbAttr, {
     },
   ],
   conditions: [
-    // ctor:1 = canElectrodynamicsConvert. Legacy until the atoms of R-B14-5.4 to R-B14-5.7 exist.
+    // ctor:1 = canElectrodynamicsConvert, bound to the library tree (bindings.ts).
     { slot: "ctor:1", ctx: "attack", removable: true, editable: true },
   ],
   guards: [],
@@ -71,9 +71,7 @@ export default defineDecl(ElectrodynamicsGalvanizeAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "I use a Normal move", axes: { foeMove: ["TACKLE"] } }],
-  l2StaticReason:
-    "The condition binding is a legacy closure (four library atoms are missing), so the twin has no rebuilt attr to compare; B14/chunk5.test.ts compares the closure with a literal copy of the original rule over normal, Tera and -ate states and with the tree requested for the library.",
   status: "decomposed",
   notes:
-    "Tier A calc-modifier; the effect is the library change-move-type (the parent's `moveType.value = newType`). The ONE closure is a legacy binding: existing atoms cover `move.type` (own type, effective=false), the -ate abilities (has-ability), and the two Tera moves (is-move); the missing ones are `move.ability-can-change-type` (R-B14-5.4), `mon.terastallized` (R-B14-5.5), `mon.tera-type` (R-B14-5.6) and `mon.species` (R-B14-5.7). Users (1): Electrodynamics (6062) attr 4; attr 5 is the power rider of the same rule. Oddities, not fixed: (1) clause 1 reads the move's own type (`move.type`), not `getMoveType`, so a move that another ability already retyped is not converted again, which is the intended -ate precedence; (2) the Tera Starstorm exception depends on the species Terapagos, so a different Pokemon with a Stellar tera type still converts it. The ability-level conditions are none.",
+    "Tier A calc-modifier; the effect is the library change-move-type (the parent's `moveType.value = newType`). The ONE closure is bound to library atoms: `move.type` (own type, effective=false), `move.ability-can-change-type`, `mon.terastallized`, the two Tera moves (is-move), `mon.tera-type`, `mon.species` and the -ate abilities (has-ability). Users (1): Electrodynamics (6062) attr 4; attr 5 is the power rider of the same rule. Oddities, not fixed: (1) clause 1 reads the move's own type (`move.type`), not `getMoveType`, so a move that another ability already retyped is not converted again, which is the intended -ate precedence; (2) the Tera Starstorm exception depends on the species Terapagos, so a different Pokemon with a Stellar tera type still converts it. The ability-level conditions are none.",
 });

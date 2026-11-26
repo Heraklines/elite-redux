@@ -58,7 +58,7 @@ export default defineDecl(OverloadedChipAbAttr, {
     },
   ],
   conditions: [
-    // Gate = [I hold exactly the maximum stacks] (bindings.ts, legacy until R-B14-6.2). Removable: "lose HP every turn" and "lose HP
+    // Gate = [I hold exactly the maximum stacks] (bindings.ts, mon.charge-stacks eq 4). Removable: "lose HP every turn" and "lose HP
     // while I hold some other number of stacks" are valid designs.
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
@@ -74,8 +74,8 @@ export default defineDecl(OverloadedChipAbAttr, {
   flags: { rng: "none", state: "battle", simulated: "respects" },
   probes: [{ name: "the turn ends", axes: {} }],
   l2StaticReason:
-    "The gate binding is a legacy closure (no atom reads the charge stacks yet, and no scenario axis can build them), so the twin has no rebuilt attr to compare; B14/chunk7.test.ts drives the end-of-turn dispatch with every stack count, a fainted holder and a preview.",
+    "No scenario axis can build charge stacks, so the twin cannot separate the gate's answers; B14/chunk7.test.ts drives the end-of-turn dispatch with every stack count, a fainted holder and a preview, and B14/overloaded-chip-gate.test.ts drives the bound gate against the original for stacks 0 to 4.",
   status: "decomposed",
   notes:
-    "Tier B, gate kept inside apply (reason in the header: the inherited canApply is always true and the flyout shows every turn). Users (1): Overloaded (5927) attr 2. The effect is a package ONLY because the library has no 'lose a share of my own max HP as indirect damage' effect: effect.heal-percent heals, effect.recoil is a share of the damage dealt. R-B14-7.1 requests effect.lose-hp-percent with the exact formula; the one number is a typed setting. The gate is a legacy binding until R-B14-6.2 (charge stacks). The class is also the marker the engine finds by name; removing it from a rebuilt ability switches off the power and priority halves and the switch lock. Oddities, not fixed: (1) SUSPECTED BUG (cosmetic): the ability flyout is shown at every end of turn, even when the holder has fewer than 4 stacks and nothing happens; (2) the chip is indirect damage with no source, so it is not reduced by anything that reads an attacker; (3) the count is exactly 4 (`===`), same as 'at least 4' only because the store clamps at 4.",
+    "Tier B, gate kept inside apply (reason in the header: the inherited canApply is always true and the flyout shows every turn). Users (1): Overloaded (5927) attr 2. The effect is a package ONLY because the library has no 'lose a share of my own max HP as indirect damage' effect: effect.heal-percent heals, effect.recoil is a share of the damage dealt. R-B14-7.1 requests effect.lose-hp-percent with the exact formula; the one number is a typed setting. The gate is bound to mon.charge-stacks { holder, eq, 4 } (the same getCharge call; CHARGE_STACK_MAX is the constant 4). The class is also the marker the engine finds by name; removing it from a rebuilt ability switches off the power and priority halves and the switch lock. Oddities, not fixed: (1) SUSPECTED BUG (cosmetic): the ability flyout is shown at every end of turn, even when the holder has fewer than 4 stacks and nothing happens; (2) the chip is indirect damage with no source, so it is not reduced by anything that reads an attacker; (3) the count is exactly 4 (`===`), same as 'at least 4' only because the store clamps at 4.",
 });
