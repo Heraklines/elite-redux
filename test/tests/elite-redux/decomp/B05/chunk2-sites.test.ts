@@ -18,6 +18,7 @@ import { recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { AbilityId } from "#enums/ability-id";
 import { BattlerTagType } from "#enums/battler-tag-type";
+import { ErMoveId } from "#enums/er-move-id";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
@@ -32,7 +33,7 @@ import { allocateShadowId, type TwinScenario, twinById } from "#test/tests/elite
 import { setStatusOf, setTypesOf } from "#test/tests/elite-redux/decomp/harness/world";
 import { BooleanHolder, NumberHolder } from "#utils/common";
 import Phaser from "phaser";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const BALL_FETCH = AbilityId.BALL_FETCH as number;
 
@@ -220,14 +221,87 @@ describe("B05 chunk 2: crit, block and priority classes", () => {
     }
   }, 300000);
 
-  it("ChangeMovePriority: the two legacy gates (Opportunist, Penta-Punch) stay the original closure and are not rebuilt", () => {
-    for (const [id, index] of [
-      [290, 0],
-      [6015, 2],
+  it("ChangeMovePriority: Opportunist and Penta-Punch, the rebuilt gate answers like the closure for every foe HP, Five Star Fury and other moves, and a failing opponent list", async () => {
+    const { holder, foe } = await startWorld(phaserGame);
+    expect(holder.getOpponents()).toContain(foe);
+    const fury = allMoves[ErMoveId.FIVE_STAR_FURY as unknown as MoveId];
+    expect(fury?.id).toBe(ErMoveId.FIVE_STAR_FURY);
+    const moves = [fury, allMoves[MoveId.TACKLE], allMoves[MoveId.FOCUS_PUNCH], allMoves[MoveId.SPLASH]];
+    const trueSeen = new Map<string, number>();
+    const falseSeen = new Map<string, number>();
+    let compared = 0;
+    for (const [id, index, name] of [
+      [290, 0, "Opportunist"],
+      [6015, 2, "Penta-Punch"],
     ] as const) {
-      expect(() => rebuilt("ChangeMovePriorityAbAttr", id, index)).toThrow(/no library binding/);
+      const original = allAbilities[id].attrs[index] as AbAttr;
+      const rebuiltAttr = rebuilt("ChangeMovePriorityAbAttr", id, index);
+      // every HP of the foe, so each two-decimal rounding step around 50% is crossed
+      for (let hp = 1; hp <= foe.getMaxHp(); hp++) {
+        foe.hp = hp;
+        for (const move of moves) {
+          const make = () => ({ pokemon: holder, move, priority: new NumberHolder(move.priority), simulated: false });
+          const a = make();
+          const b = make();
+          const can = original.canApply(a as never);
+          expect(rebuiltAttr.canApply(b as never), `${name} foe hp ${hp}/${foe.getMaxHp()} ${move.name}`).toBe(can);
+          if (can) {
+            original.apply(a as never);
+            rebuiltAttr.apply(b as never);
+            expect(b.priority.value).toBe(a.priority.value);
+          }
+          (can ? trueSeen : falseSeen).set(name, ((can ? trueSeen : falseSeen).get(name) ?? 0) + 1);
+          compared++;
+        }
+      }
     }
-  });
+    foe.hp = foe.getMaxHp();
+    for (const name of ["Opportunist", "Penta-Punch"]) {
+      expect(trueSeen.get(name) ?? 0, `${name}: the TRUE side must occur`).toBeGreaterThan(0);
+      expect(falseSeen.get(name) ?? 0, `${name}: the FALSE side must occur`).toBeGreaterThan(0);
+    }
+    expect(compared).toBeGreaterThan(400);
+    // Opportunist's closure catches an error of the opponent list and answers no; so does the any-foe atom.
+    const original = allAbilities[290].attrs[0] as AbAttr;
+    const rebuiltAttr = rebuilt("ChangeMovePriorityAbAttr", 290, 0);
+    foe.hp = 1;
+    const broken = vi.spyOn(holder, "getOpponents").mockImplementation(() => {
+      throw new Error("no opponents");
+    });
+    const params = { pokemon: holder, move: allMoves[MoveId.TACKLE], priority: new NumberHolder(0), simulated: false };
+    expect(original.canApply(params as never)).toBe(false);
+    expect(rebuiltAttr.canApply(params as never)).toBe(false);
+    broken.mockRestore();
+    foe.hp = foe.getMaxHp();
+  }, 300000);
+
+  it("ConditionalCritAbAttr: Ape Shift, the rebuilt condition answers like `getHpRatio() < 0.5` at every HP of the holder", async () => {
+    const { holder, foe } = await startWorld(phaserGame);
+    const original = allAbilities[5436].attrs[1] as AbAttr;
+    const rebuiltAttr = rebuilt("ConditionalCritAbAttr", 5436, 1);
+    let low = 0;
+    let high = 0;
+    for (let hp = 1; hp <= holder.getMaxHp(); hp++) {
+      holder.hp = hp;
+      const make = () => ({
+        pokemon: holder,
+        target: foe,
+        move: allMoves[MoveId.TACKLE],
+        isCritical: new BooleanHolder(false),
+      });
+      const can = original.canApply(make() as never);
+      expect(rebuiltAttr.canApply(make() as never), `Ape Shift hp ${hp}/${holder.getMaxHp()}`).toBe(can);
+      expect(can).toBe(holder.getHpRatio() < 0.5);
+      if (can) {
+        low++;
+      } else {
+        high++;
+      }
+    }
+    holder.hp = holder.getMaxHp();
+    expect(low).toBeGreaterThan(0);
+    expect(high).toBeGreaterThan(0);
+  }, 300000);
 
   it("BlockStatusDamageAbAttr: every gate answers like the class for every status of the holder, blocked or not yet", async () => {
     const { holder } = await startWorld(phaserGame);
@@ -385,9 +459,10 @@ describe("B05 chunk 2: crit, block and priority classes", () => {
     };
     const result = await threeBattles(SNIPER, 0, "MultCritAbAttr", template);
     expect(result.rebuiltDiffs).toEqual([]);
-    expect(result.controlDiffs.length, "the control must differ (the critical hit is 1.5 times stronger)").toBeGreaterThan(
-      0,
-    );
+    expect(
+      result.controlDiffs.length,
+      "the control must differ (the critical hit is 1.5 times stronger)",
+    ).toBeGreaterThan(0);
   });
 
   it("BlockNonDirectDamageAbAttr: whole battle, a poisoned holder takes no poison damage (Magic Guard)", async () => {
@@ -406,7 +481,9 @@ describe("B05 chunk 2: crit, block and priority classes", () => {
     };
     const result = await threeBattles(MAGIC_GUARD, 0, "BlockNonDirectDamageAbAttr", template);
     expect(result.rebuiltDiffs).toEqual([]);
-    expect(result.controlDiffs.length, "the control must differ (poison damage without Magic Guard)").toBeGreaterThan(0);
+    expect(result.controlDiffs.length, "the control must differ (poison damage without Magic Guard)").toBeGreaterThan(
+      0,
+    );
   });
 
   it("BlockStatusDamageAbAttr: whole battle, a poisoned holder takes no poison damage (Poison Heal), a burned one with Flare Boost neither", async () => {

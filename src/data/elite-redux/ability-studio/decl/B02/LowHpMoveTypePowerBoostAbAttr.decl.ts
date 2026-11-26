@@ -19,8 +19,8 @@
 // overrides canApply without calling super, so the field is never read (see notes).
 // No random draw, no state. Tier A.
 import { LowHpMoveTypePowerBoostAbAttr } from "#abilities/ab-attrs";
-import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { boostedTypeCodec } from "#data/elite-redux/ability-studio/decl/B02/boosted-codecs";
+import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { TYPE_OPTIONS } from "#data/elite-redux/ability-studio/vocabulary/enums";
 
 export default defineDecl(LowHpMoveTypePowerBoostAbAttr, {
@@ -40,7 +40,10 @@ export default defineDecl(LowHpMoveTypePowerBoostAbAttr, {
     "when almost fainted",
     "desperation boost",
   ],
-  examples: ["Make Fire moves 50% stronger while my HP is low, like Blaze", "Make Water moves 50% stronger in a pinch, like Torrent"],
+  examples: [
+    "Make Fire moves 50% stronger while my HP is low, like Blaze",
+    "Make Water moves 50% stronger in a pinch, like Torrent",
+  ],
   params: [
     {
       id: "type",
@@ -83,5 +86,5 @@ export default defineDecl(LowHpMoveTypePowerBoostAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier A, 5 attrs (Overgrow, Blaze, Torrent, Swarm, Lepidopteran), each next to a MoveTypePowerBoostAbAttr copy (1.2x with the opposite HP condition added by addCondition). The low-HP test `pokemon.getHpRatio() <= 0.33` is NOT the library atom hp.at-most: getHpRatio() rounds hp/maxHp to two decimals (Math.round(ratio * 100) / 100), so 33.4% counts as low and 33.5% does not, while hp.at-most (hp * 100 <= maxHp * pct) would say no at 33.4%. All five closures are therefore legacy-closure pending request B02-21 (an HP atom with the two-decimal rounding of getHpRatio). `getCondition()` is the class's own attr-level condition: it ignores any condition added with addCondition. Suspected game oddity (not fixed): `skipDuringMovesetGen = true` is never read because MovePowerBoostAbAttr.canApply does not call super. The type is the `type` setting (the move.type atom with effective = true).",
+    "Tier A, 5 attrs (Overgrow, Blaze, Torrent, Swarm, Lepidopteran), each next to a MoveTypePowerBoostAbAttr copy (1.2x with the opposite HP condition added by addCondition). The low-HP test `pokemon.getHpRatio() <= 0.33` is the library atom hp.at-most with rounding `rounded-ratio`: getHpRatio() rounds hp/maxHp to two decimals (Math.round(ratio * 100) / 100), exactly the rounded-ratio expression, so 33.4% counts as low and 33.5% does not (the plain `exact` rounding would say no at 33.4%). All five closures are bound to it. `getCondition()` is the class's own attr-level condition: it ignores any condition added with addCondition. Suspected game oddity (not fixed): `skipDuringMovesetGen = true` is never read because MovePowerBoostAbAttr.canApply does not call super. The type is the `type` setting (the move.type atom with effective = true).",
 });

@@ -176,8 +176,8 @@ describe("B02 chunk 3: power and damage boosts", () => {
     const sites = allAttrSites().filter(site => (MY_CLASSES as readonly string[]).includes(site.className));
     const { cases, problems } = bindingCases(sites, declRegistry);
     expect(problems).toEqual([]);
-    // 57 bound MovePowerBoostAbAttr closures, 3 MoveDamageBoostAbAttr, 7 AddMoveFlagAbAttr.
-    expect(cases.length).toBe(67);
+    // 86 bound MovePowerBoostAbAttr closures, 3 MoveDamageBoostAbAttr, 7 AddMoveFlagAbAttr, 5 LowHpMoveTypePowerBoostAbAttr.
+    expect(cases.length).toBe(101);
     const moves = wideMoves();
     expect(moves.length).toBeGreaterThan(60);
     const { mismatches, evaluations } = compare(world, cases, moves, wideStates());
@@ -224,10 +224,10 @@ describe("B02 chunk 3: power and damage boosts", () => {
       return { total: sites.length, bound, legacy };
     };
     console.log(`B02_C3 counts MovePowerBoost ${JSON.stringify(counts("MovePowerBoostAbAttr", "ctor:0"))}`);
-    expect(counts("MovePowerBoostAbAttr", "ctor:0")).toEqual({ total: 109, bound: 57, legacy: 52 });
+    expect(counts("MovePowerBoostAbAttr", "ctor:0")).toEqual({ total: 109, bound: 86, legacy: 23 });
     expect(counts("MoveDamageBoostAbAttr", "ctor:1")).toEqual({ total: 4, bound: 3, legacy: 1 });
     expect(counts("AddMoveFlagAbAttr", "ctor:1")).toEqual({ total: 7, bound: 7, legacy: 0 });
-    expect(counts("LowHpMoveTypePowerBoostAbAttr", "ctor:2")).toEqual({ total: 5, bound: 0, legacy: 5 });
+    expect(counts("LowHpMoveTypePowerBoostAbAttr", "ctor:2")).toEqual({ total: 5, bound: 5, legacy: 0 });
   });
 
   it("the settings read back from the live attrs are the ones of the abilities", () => {
@@ -366,11 +366,14 @@ describe("B02 chunk 3: power and damage boosts", () => {
     const lines: string[] = [];
     for (const site of sitesOf("LowHpMoveTypePowerBoostAbAttr")) {
       const original = site.attr as unknown as LowHpMoveTypePowerBoostAbAttr;
-      // the legacy closure rebuilds with the original closure passed through, so the setting wiring is what is proven
-      const closure = (original as unknown as { lowHpCondition: unknown }).lowHpCondition;
-      const rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex, {
-        conds: { "ctor:2": closure as never },
-      }) as unknown as LowHpMoveTypePowerBoostAbAttr;
+      // the rebuild compiles the bound hp.at-most (rounded-ratio) block
+      const rebuilt = recomposeAttr(
+        module,
+        site.attr,
+        site.abilityId,
+        site.attrIndex,
+      ) as unknown as LowHpMoveTypePowerBoostAbAttr;
+      expect(rebuilt).not.toBe(original);
       let atBoundary = 0;
       for (const maxHp of [100, 101, 297, 300, 1000]) {
         for (let hp = 1; hp <= maxHp; hp++) {

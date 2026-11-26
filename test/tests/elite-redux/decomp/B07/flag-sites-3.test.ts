@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { MoneyAbAttr } from "#abilities/ab-attrs";
+import { type AbAttr, MoneyAbAttr, PostSummonStatStageChangeOnArenaAbAttr } from "#abilities/ab-attrs";
 // B07 chunk 3: the engine sites that the shared L1 / L2 suites cannot reach for the eight classes of the chunk.
 //
 // The shared battle twin has no scenario that ends a battle (event.after-battle), replaces or suppresses the holder's ability, picks a
@@ -17,14 +17,20 @@ import { MoneyAbAttr } from "#abilities/ab-attrs";
 //
 // The rebuilt run must equal the original one and the control must differ. The control is what proves the scenario really reaches the
 // site, so equal results are never two empty recordings. The parked class (IllusionBreakAbAttr) and the classes whose only condition is a legacy closure
-// (PreventBypassSpeedChanceAbAttr, and the gates of MoneyAbAttr and PostDefendIllusionBreakAbAttr until R-B07-10) have no rebuilt attr, so only original and control are compared for them.
+// (PreventBypassSpeedChanceAbAttr and the gate of MoneyAbAttr) have no rebuilt attr, so only original and control are compared for them.
 import type { Ability } from "#abilities/ability";
 import { applyAbAttrs, applyOnLoseAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { BypassSpeedTag } from "#data/battler-tags";
 import { allAbilities, allMoves } from "#data/data-lists";
-import { recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
+import { getBinding } from "#data/elite-redux/ability-studio/bindings";
+import { readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
+import { effectSettingValues } from "#data/elite-redux/ability-studio/define-decl";
+import { STAT_OPTIONS } from "#data/elite-redux/ability-studio/vocabulary/enums";
+import { compileCondition } from "#data/elite-redux/ability-studio/vocabulary/evaluate/conditions";
+import { compileEffect } from "#data/elite-redux/ability-studio/vocabulary/evaluate/effects";
+import { frameFromAttrParams } from "#data/elite-redux/ability-studio/vocabulary/evaluate/frame";
 import { AbilityId } from "#enums/ability-id";
 import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
@@ -32,6 +38,7 @@ import { Command } from "#enums/command";
 import { HitResult } from "#enums/hit-result";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { type BattleStat, Stat } from "#enums/stat";
 import type { GameManager } from "#test/framework/game-manager";
 import { freshGame } from "#test/tests/elite-redux/decomp/harness/game";
 import { rebuildAbility, registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
@@ -268,7 +275,7 @@ describe("B07 chunk 3 at the engine sites", () => {
         notDisguised: outcome(HitResult.EFFECTIVE, false),
       };
     };
-    const result = await twoWays(ILLUSION, read);
+    const result = await threeWays(ILLUSION, 2, read);
     // true = the disguise is still on afterwards.
     expect(result.original).toEqual({
       effective: false,
@@ -281,6 +288,8 @@ describe("B07 chunk 3 at the engine sites", () => {
       indirect: true,
       notDisguised: false,
     });
+    // The gate is hit.landed-damage (the same four hit results as the class's own set).
+    expect(result.rebuilt).toEqual(result.original);
     expect(result.control).toEqual({
       effective: true,
       superEffective: true,
@@ -413,6 +422,93 @@ describe("B07 chunk 3 at the engine sites", () => {
       expect(result.none).toEqual({ dflt: false, reflect: false, original: false });
       expect(result.tailwind).toEqual({ dflt: true, reflect: false, original: true });
       expect(result.reflect).toEqual({ dflt: false, reflect: true, original: false });
+    });
+
+    // The Unpack row of Wind Rider (274:1): IF the bound gate (field.arena-tag, its tag written from `arenaTag` by gateParams), DO
+    // effect.stat-stage-on-highest with the settings the declaration's map gives. Compared with the class's canApply then apply for
+    // every stat choice (Higher attack through the resolver, Attack through the parent's own apply, any other stat through a fixed
+    // resolver), Tailwind on my side, on the other side or nowhere, Attack above, below and equal to Sp. Atk, and a preview.
+    it("stat-stage-on-highest twins PostSummonStatStageChangeOnArenaAbAttr (Wind Rider higher attack, tie goes to Attack, one fixed stat through the parent apply, preview)", async () => {
+      const module = declRegistry.get("PostSummonStatStageChangeOnArenaAbAttr")!;
+      const declEffect = module.decl.effect!;
+      const live = (allAbilities[WIND_RIDER] as Ability).attrs[1];
+      const liveParams = readDeclParams(module, live);
+      expect(liveParams).toEqual({ arenaTag: "TAILWIND", stat: "HIGHER_ATTACK" });
+      const gate = getBinding(WIND_RIDER, 1, "gate")?.spec;
+      expect(gate).toEqual({ block: "field.arena-tag", params: { tag: "TAILWIND", side: "holder-side" } });
+      const unpackedIf = compileCondition(gate!);
+      const classFor = (stat: string): AbAttr => {
+        if (stat === "HIGHER_ATTACK") {
+          return live;
+        }
+        const fixed = Stat[stat as keyof typeof Stat] as BattleStat;
+        return new PostSummonStatStageChangeOnArenaAbAttr(
+          ArenaTagType.TAILWIND,
+          stat === "ATK" ? undefined : () => fixed,
+        ) as unknown as AbAttr;
+      };
+      const read = (ctx: Ctx) => {
+        const mismatches: string[] = [];
+        let raised = 0;
+        for (const stat of ["HIGHER_ATTACK", ...STAT_OPTIONS]) {
+          const { settings, misfits } = effectSettingValues(declEffect, { ...liveParams, stat });
+          expect(misfits, stat).toEqual([]);
+          const unpackedDo = compileEffect({ block: declEffect.id, params: settings });
+          const cls = classFor(stat);
+          for (const side of [null, ArenaTagSide.PLAYER, ArenaTagSide.ENEMY] as const) {
+            globalScene.arena.removeTagOnSide(ArenaTagType.TAILWIND, ArenaTagSide.PLAYER, true);
+            globalScene.arena.removeTagOnSide(ArenaTagType.TAILWIND, ArenaTagSide.ENEMY, true);
+            if (side !== null) {
+              globalScene.arena.addTag(ArenaTagType.TAILWIND, 4, MoveId.TAILWIND, ctx.holder.id, side);
+            }
+            for (const [atk, spatk] of [
+              [120, 90],
+              [90, 120],
+              [100, 100],
+            ]) {
+              const stats = vi
+                .spyOn(ctx.holder, "getStat")
+                .mockImplementation(((s: Stat) => (s === Stat.ATK ? atk : s === Stat.SPATK ? spatk : 100)) as never);
+              for (const simulated of [false, true]) {
+                const run = (useClass: boolean): unknown[][] => {
+                  const queued: unknown[][] = [];
+                  const spy = vi
+                    .spyOn(globalScene.phaseManager, "unshiftNew")
+                    .mockImplementation(((...args: unknown[]) => queued.push(args)) as never);
+                  const params = { pokemon: ctx.holder, simulated };
+                  if (useClass) {
+                    if (cls.canApply(params as never)) {
+                      cls.apply(params as never);
+                    }
+                  } else {
+                    const frame = frameFromAttrParams("event.on-entry", params);
+                    if (unpackedIf(frame) && unpackedDo.feasible?.({ frame, params }) !== false) {
+                      unpackedDo.run({ frame, params });
+                    }
+                  }
+                  spy.mockRestore();
+                  return queued;
+                };
+                const fromClass = run(true);
+                const fromRule = run(false);
+                if (JSON.stringify(fromClass) !== JSON.stringify(fromRule)) {
+                  mismatches.push(
+                    `${stat} tag ${String(side)} ${atk}/${spatk} simulated ${simulated}: class ${JSON.stringify(fromClass)}, rule ${JSON.stringify(fromRule)}`,
+                  );
+                }
+                raised += fromClass.length;
+              }
+              stats.mockRestore();
+            }
+          }
+        }
+        globalScene.arena.removeTagOnSide(ArenaTagType.TAILWIND, ArenaTagSide.PLAYER, true);
+        return { mismatches, raised };
+      };
+      const result = await observe(BALL_FETCH, {}, read);
+      expect(result.mismatches).toEqual([]);
+      // 8 stat choices x 3 stat spreads, only with Tailwind on my side and not in a preview.
+      expect(result.raised).toBe(8 * 3);
     });
   });
 

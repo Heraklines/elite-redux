@@ -84,11 +84,13 @@ export default defineDecl(PostDefendAbilityGiveAbAttr, {
     "The attacker's ability must not already be one that gives abilities on contact",
     "Mummy and Lingering Aroma are never given to an attacker that already has Mummy, Lingering Aroma or the swapping capability",
   ],
-  effect: { id: "effect.package", params: ["ability"] },
+  // The block's `feasible` (giver "when-hit", its default) is this class's residual and its `run` is `apply`: twin
+  // "give-ability twins PostAttackAbilityGiveAbAttr and PostDefendAbilityGiveAbAttr (residuals, Mummy rules, preview)".
+  effect: { id: "effect.give-ability", params: ["ability"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "contact and non-contact hit", axes: { foeMove: ["TACKLE", "WATER_GUN"] } }],
   status: "decomposed",
   notes:
-    "Tier B. Four users: Mummy (152), Lingering Aroma (268), Lingering Musk (6084, gives Lingering Aroma) and Blood Stain (5377, gives itself; ER id 5377 has no AbilityId name, so the param codec maps BLOOD_STAIN to ER_ID_MAP.abilities[673]). The `ability` param is gateIndependent: the gate is only the contact test, while the given ability also decides whether the Mummy-family clause of the residual is evaluated at all (an existing coupling, kept). `apply` honours `simulated` and gives a TEMP ability. The DO (set the attacker's ability) has no library effect yet: effect.package, request B02-5. Oddity, not changed: the hasAttr clause blocks every attacker whose ability is itself a giver (so Mummy never replaces Lingering Aroma and the reverse), which makes the Mummy-family clause redundant for Mummy and Lingering Aroma; it only adds the swapping-capability case.",
+    "Tier B. Four users: Mummy (152), Lingering Aroma (268), Lingering Musk (6084, gives Lingering Aroma) and Blood Stain (5377, gives itself; ER id 5377 has no AbilityId name, so the param codec maps BLOOD_STAIN to ER_ID_MAP.abilities[673]). The `ability` param is gateIndependent: the gate is only the contact test, while the given ability also decides whether the Mummy-family clause of the residual is evaluated at all (an existing coupling, kept). `apply` honours `simulated` and gives a TEMP ability. The DO is effect.give-ability (giver when-hit; the BUILT-BC twin compares its feasible/run with residual/apply). Unpack still needs a twin of its own: the event.after-hit carrier adds the hit-dealt-damage and hit-connected checks that this class does not have. Oddity, not changed: the hasAttr clause blocks every attacker whose ability is itself a giver (so Mummy never replaces Lingering Aroma and the reverse), which makes the Mummy-family clause redundant for Mummy and Lingering Aroma; it only adds the swapping-capability case.",
 });

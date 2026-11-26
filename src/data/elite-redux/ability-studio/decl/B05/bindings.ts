@@ -62,11 +62,9 @@ bindCondition(196, 0, FOE_IS_HURT); // Merciless
 bindCondition(5419, 0, FOE_IS_HURT); // Depravity
 bindCondition(5473, 1, FOE_IS_HURT); // Relentless
 
-bindLegacyClosure(
-  5436,
-  1,
-  "Ape Shift: pokemon.getHpRatio() < .5 uses the HP ratio ROUNDED to two decimals (true below 49.5% HP); hp.at-most/at-least compare exact integers, so no existing atom gives the same answer (request R-B05-12)",
-); // Ape Shift
+// Ape Shift `pokemon => pokemon.getHpRatio() < 0.5` (archetype-dispatcher.ts, case 734). getHpRatio() is the two-decimal ratio
+// of the `rounded-ratio` rounding (hp-math.ts hpRatioRounded), and `!(r >= 0.5)` is `r < 0.5` for every finite r.
+bindCondition(5436, 1, { not: { id: "hp.at-least", who: "holder", pct: 50, rounding: "rounded-ratio" } }); // Ape Shift
 
 // ---------------------------------------------------------------------------------------------
 // BlockStatusDamageAbAttr (Tier B). Slot "gate": `!!pokemon.status?.effect && effects.includes(status.effect)`. `!cancelled.value`
@@ -113,18 +111,12 @@ bindCondition(
 ); // Gale Wings: pokemon.isFullHp() && pokemon.getMoveType(move) === FLYING, +1
 bindCondition(205, 0, { id: "move.flag", flag: "TRIAGE_MOVE" }, "gate"); // Triage: move.hasFlag(TRIAGE_MOVE), +3
 bindCondition(6083, 4, { id: "move.is-move", moveId: "FOCUS_PUNCH" }, "gate"); // Monk: move.id === 264, +3
-bindLegacyClosure(
-  290,
-  0,
-  "Opportunist: true when ANY opponent has getHpRatio() <= .5 (rounded ratio), inside a try/catch; no atom reads the list of opponents or the rounded ratio (request R-B05-12)",
-  "gate",
-); // Opportunist
-bindLegacyClosure(
-  6015,
-  2,
-  "Penta-Punch: the rule is move.id === ErMoveId.FIVE_STAR_FURY (5156), an Elite Redux move id; move.is-move only names MoveId members (request R-B05-13)",
-  "gate",
-); // Penta-Punch
+// Opportunist (init-elite-redux-vanilla-rebalance.ts rewriteOpportunist): true when ANY opponent has `getHpRatio() <= 0.5`, the
+// list read with `pokemon.getOpponents?.() ?? []` inside a try/catch. hp.at-most `who: any-foe` reads `getOpponents()` in the
+// same try (an error answers no foe), then `.some(...)` over the rounded ratio of each: same reads, same first-match stop.
+bindCondition(290, 0, { id: "hp.at-most", who: "any-foe", pct: 50, rounding: "rounded-ratio" }, "gate"); // Opportunist
+// Penta-Punch `move.id === ErMoveId.FIVE_STAR_FURY` (5156): move.is-move resolves ER move names after MoveId.
+bindCondition(6015, 2, { id: "move.is-move", moveId: "FIVE_STAR_FURY" }, "gate"); // Penta-Punch
 
 // =============================================================================================
 // Chunk 3 of 4. Written by hand from the live attrs (the dump printed every field).
@@ -276,20 +268,17 @@ bindCondition(
 
 // ---------------------------------------------------------------------------------------------
 // PostWeatherLapseHealAbAttr and PostWeatherLapseDamageAbAttr (Tier B). Slot "gate": the class's own getCondition,
-// `getWeatherCondition(...weatherTypes)` (ab-attrs.ts:7735). It answers false while the weather effect is switched off
-// (Weather.isEffectSuppressed: Cloud Nine, Air Lock), true when the arena weather is a listed one, and for a list with SUNNY or
-// HARSH_SUN also true in Grassy Terrain while any field Pokemon has Reap and Sow. field.weather is the bare arena weather and has
-// neither of the two extra rules, so no existing atom gives the same answer: every gate is legacy-closure (request R-B05-25).
+// `getWeatherCondition(...weatherTypes)`. It answers false while the weather effect is switched off (Weather.isEffectSuppressed:
+// Cloud Nine, Air Lock), true when the arena weather is a listed one, and for a list with SUNNY or HARSH_SUN also true in Grassy
+// Terrain while any field Pokemon has Reap and Sow. The library form is field.weather-in-effect with `reapAndSow: true` and the
+// user's own list (it calls that very helper on the frame's holder); decomp/B05/chunk4-sites.test.ts proves it equal for every
+// user. The gate stays legacy-closure because L1 can only prove a Tier B gate through canApply, which needs an engine-parameter
+// builder for event.weather-each-turn in harness/world.ts (a shared harness change, not part of this batch).
 // ---------------------------------------------------------------------------------------------
 const WEATHER_GATE_REASON =
-  "the class test getWeatherCondition also says no while Cloud Nine or Air Lock switch the weather off and, for a sun list, yes in Grassy Terrain with Reap and Sow; field.weather reads only the bare arena weather (request R-B05-25)";
+  "library form field.weather-in-effect (reapAndSow: true) with this list, proven equal in decomp/B05/chunk4-sites.test.ts; kept legacy until harness/world.ts has an engine-parameter builder for event.weather-each-turn, so that L1 can prove the gate through canApply";
 bindLegacyClosure(44, 0, `Rain Dish, RAIN or HEAVY_RAIN: ${WEATHER_GATE_REASON}`, "gate"); // Rain Dish
-bindLegacyClosure(
-  87,
-  0,
-  `Dry Skin damage, SUNNY or HARSH_SUN (also Reap and Sow in Grassy Terrain): ${WEATHER_GATE_REASON}`,
-  "gate",
-); // Dry Skin
+bindLegacyClosure(87, 0, `Dry Skin damage, SUNNY or HARSH_SUN: ${WEATHER_GATE_REASON}`, "gate"); // Dry Skin
 bindLegacyClosure(87, 1, `Dry Skin heal, RAIN or HEAVY_RAIN: ${WEATHER_GATE_REASON}`, "gate"); // Dry Skin
 bindLegacyClosure(115, 1, `Ice Body, HAIL or SNOW: ${WEATHER_GATE_REASON}`, "gate"); // Ice Body
 bindLegacyClosure(5632, 4, `Sundae, HAIL or SNOW: ${WEATHER_GATE_REASON}`, "gate"); // Sundae
@@ -297,13 +286,13 @@ bindLegacyClosure(5953, 1, `Ice Body (second dex entry), HAIL or SNOW: ${WEATHER
 
 // ---------------------------------------------------------------------------------------------
 // PostTerrainChangeAddBattlerTagAttr (Tier B). Slot "gate": `!!terrainTypes.find(t => t === terrain)` over the terrain the dispatch
-// passes. field.terrain reads `arena.terrainType`, which is NONE while Clueless switches field effects off, so it is not the same
-// predicate (request R-B05-29): legacy-closure until an atom reads the `terrain` slot.
+// passes. The library form is field.terrain-just-set ELECTRIC (the same `find` then `!!` over `frame.terrain` = params.terrain, so
+// a Clueless field changes neither); decomp/B05/chunk4-sites.test.ts proves it equal. Legacy-closure for the same harness reason.
 // ---------------------------------------------------------------------------------------------
 bindLegacyClosure(
   282,
   1,
-  "Quark Drive, ELECTRIC: the class compares the terrain the dispatch passes; field.terrain reads arena.terrainType, which says NONE while Clueless is on the field (request R-B05-29)",
+  "Quark Drive, ELECTRIC: library form field.terrain-just-set ELECTRIC, proven equal in decomp/B05/chunk4-sites.test.ts; kept legacy until harness/world.ts has an engine-parameter builder for event.terrain-changed, so that L1 can prove the gate through canApply",
   "gate",
 ); // Quark Drive
 

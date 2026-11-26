@@ -66,8 +66,8 @@ export default defineDecl(PostWeatherLapseHealAbAttr, {
       ctorIndex: 1,
       path: "weatherTypes",
       control: "text",
-      // The list is also the gate ("the weather is one of these"), which staff edit through the gate block. This list only
-      // feeds the class's own default gate, so editing it alone would not move a replaced gate.
+      // The list is also the gate ("the weather is one of these"), which staff edit through the gate block (each user's binding
+      // names its own list). This list only feeds the class's own default gate, so editing it alone would not move a replaced gate.
       label: "Weathers that heal me (comma separated names)",
       editable: false,
       default: "RAIN,HEAVY_RAIN",
@@ -76,9 +76,9 @@ export default defineDecl(PostWeatherLapseHealAbAttr, {
     },
   ],
   conditions: [
-    // The gate: "one of these weathers is in effect". NOT the library atom field.weather: the class's own test also says no while
-    // Cloud Nine or Air Lock switch the weather off, and yes in Grassy Terrain with Reap and Sow for a sun list (request R-B05-25).
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The gate: "one of these weathers is in effect" = field.weather-in-effect with the Reap and Sow rule (the atom calls the
+    // class's own getWeatherCondition helper: switched-off weather says no, Grassy Terrain with Reap and Sow counts for a sun list).
+    { slot: "gate", ctx: "params", lib: "field.weather-in-effect", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -98,5 +98,5 @@ export default defineDecl(PostWeatherLapseHealAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B, split in the base class: the weather test (getCondition) is the gate and gets a `gateOverride`; `canApply` (`!isFullHp()`) is the residual and is untouched. The gate has NO library form yet: the class test also reads Weather.isEffectSuppressed and the Reap and Sow rule, which field.weather does not, so every user's gate is bound `legacy-closure` pending R-B05-25 and none of the five attrs is rebuilt by L1 or L2 (the weather tick, event.weather-each-turn, is also a WHEN the L2 templates do not reach). Their equality is proven by test/tests/elite-redux/decomp/B05/chunk4-sites.test.ts instead: original vs a rebuild with the override set, and the unset path against the class's own rule. The effect is a package ONLY because no library effect heals a sixteenths share with the ability message (R-B05-26); the moment, the weather test and the number are separate. Users, all five with healFactor 2 as read from the live attrs: Rain Dish (44 attr 0, RAIN and HEAVY_RAIN), Dry Skin (87 attr 1, RAIN and HEAVY_RAIN), Ice Body (115 attr 1, HAIL and SNOW), Sundae (5632 attr 4, HAIL and SNOW), Ice Body of the second dex (5953 attr 1, HAIL and SNOW). Rain Dish and Ice Body are built with 1 and then raised to 2 by init-elite-redux-vanilla-rebalance.ts (mutateHealFactor writes the private field after construction), so the live value is the one the param reads. Observation, not fixed: Ice Body also lists SNOW but plain Snow never damages (see BlockWeatherDamageAttr), so the heal in Snow is the only snow effect. The heal is queued with the full-HP message flag set, but canApply already refuses at full HP, so that message is unreachable. The class does not look at who owns the ability slot: a passive copy heals the same way.",
+    "Tier B, split in the base class: the weather test (getCondition) is the gate and gets a `gateOverride`; `canApply` (`!isFullHp()`) is the residual and is untouched. The library form of every user's gate is field.weather-in-effect with `reapAndSow: true` and the user's own list, which calls the class's own getWeatherCondition on the holder (suppression by Cloud Nine / Air Lock and the Reap and Sow sun rule included); test/tests/elite-redux/decomp/B05/chunk4-sites.test.ts proves a rebuild with that gate equal to the original over every weather, suppressed or not, Grassy Terrain with and without Reap and Sow. The bindings stay legacy-closure only because L1 proves a Tier B gate through canApply, which needs an engine-parameter builder for event.weather-each-turn in harness/world.ts (the L2 templates do not reach that WHEN either). The effect is a package ONLY because no library effect heals a sixteenths share with the ability message (R-B05-26); the moment, the weather test and the number are separate. Users, all five with healFactor 2 as read from the live attrs: Rain Dish (44 attr 0, RAIN and HEAVY_RAIN), Dry Skin (87 attr 1, RAIN and HEAVY_RAIN), Ice Body (115 attr 1, HAIL and SNOW), Sundae (5632 attr 4, HAIL and SNOW), Ice Body of the second dex (5953 attr 1, HAIL and SNOW). Rain Dish and Ice Body are built with 1 and then raised to 2 by init-elite-redux-vanilla-rebalance.ts (mutateHealFactor writes the private field after construction), so the live value is the one the param reads. Observation, not fixed: Ice Body also lists SNOW but plain Snow never damages (see BlockWeatherDamageAttr), so the heal in Snow is the only snow effect. The heal is queued with the full-HP message flag set, but canApply already refuses at full HP, so that message is unreachable. The class does not look at who owns the ability slot: a passive copy heals the same way.",
 });

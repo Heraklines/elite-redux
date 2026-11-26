@@ -148,38 +148,63 @@ bindCondition(5486, 8, { all: [{ not: { id: "mon.in-form", who: "holder", key: "
 bindCondition(5486, 10, { all: [{ id: "mon.in-form", who: "holder", key: "hangry" }, RAW_NORMAL] }, "ctor:1");
 
 // `anyTypeMoveConversionCondition(user, target, move)` (init-abilities.ts:2380) = "the move may have its type changed
-// by an ability": not one of the eight fixed-type moves (Weather Ball, Judgment, Revelation Dance, Multi Attack, Terrain
-// Pulse, Natural Gift, Techno Blast, Hidden Power), and, for a Terastallized user, not Tera Blast and not Tera Starstorm
-// of a Stellar Terapagos. The Terastallized, Tera type and species tests have no atom: request B02-14.
-const ANY_TYPE_REASON =
-  "The closure calls anyTypeMoveConversionCondition (the move may have its type changed by an ability: not Weather Ball, Judgment, Revelation Dance, Multi Attack, Terrain Pulse, Natural Gift, Techno Blast or Hidden Power, and for a Terastallized user not Tera Blast or Stellar Tera Starstorm of Terapagos); there is no atom for the Terastallized state, the Tera type or the species yet (request B02-14 in requests/B02.md)";
-const NORMAL_AND_ANY_REASON = `Normal-type move AND anyTypeMoveConversionCondition. ${ANY_TYPE_REASON}`;
-const SOUND_AND_NORMAL_AND_ANY_REASON = `Sound move (library atom move.flag SOUND_BASED) AND Normal-type move AND anyTypeMoveConversionCondition. ${ANY_TYPE_REASON}`;
+// by an ability":
+//   `noAbilityTypeOverrideMoves.has(move.id)` -> false   move.ability-can-change-type (the same imported set)
+//   `!user.isTerastallized` -> true                      not mon.terastallized
+//   `move.id === TERA_BLAST` -> false                    not move.is-move TERA_BLAST
+//   `move.id === TERA_STARSTORM && user.getTeraType() === STELLAR && user.hasSpecies(TERAPAGOS)` -> false
+//   else true.
+// Groups may nest 4 levels (COMPOSITION_LIMITS.groupDepth), so the Tera part is written in disjunctive form:
+//   not Terastallized OR (not Tera Blast AND not Tera Starstorm) OR (not Tera Blast AND not Stellar)
+//                     OR (not Tera Blast AND not Terapagos)
+// which is `!tera || (!blast && !(starstorm && stellar && terapagos))`. Every atom is a pure read, so the repeated Tera Blast
+// read changes nothing; the first read of each fact still comes in the closure's order (Terastallized, Tera Blast, Tera
+// Starstorm, Tera type, species). The two clauses are spread into the caller's ALL group.
+// Shared with the MovePowerBoostAbAttr "-ate" closures below (`normalTypeMoveConversionCondition`, init-abilities.ts:2408).
+const NOT_TERA_BLAST = { not: { id: "move.is-move", moveId: "TERA_BLAST" } };
+const ANY_TYPE = [
+  { id: "move.ability-can-change-type" },
+  {
+    any: [
+      { not: { id: "mon.terastallized", who: "holder" } },
+      { all: [NOT_TERA_BLAST, { not: { id: "move.is-move", moveId: "TERA_STARSTORM" } }] },
+      { all: [NOT_TERA_BLAST, { not: { id: "mon.tera-type", who: "holder", type: "STELLAR" } }] },
+      { all: [NOT_TERA_BLAST, { not: { id: "mon.species", who: "holder", species: "TERAPAGOS" } }] },
+    ],
+  },
+];
+// `normalTypeMoveConversionCondition` = `move.type === NORMAL && anyTypeMoveConversionCondition(...)`.
+const NORMAL_AND_ANY_TYPE = { all: [RAW_NORMAL, ...ANY_TYPE] };
 
 // Normalize: the condition alone.
-bindLegacyClosure(96, 0, ANY_TYPE_REASON, "ctor:1");
+bindEach({ all: ANY_TYPE }, [[96, 0, "Normalize"]], "ctor:1");
 // Normal-type AND convertible: the "-ate" family and its ER copies.
-for (const [abilityId, attrIndex] of [
-  [174, 0], // Refrigerate
-  [182, 0], // Pixilate
-  [184, 0], // Aerilate
-  [206, 0], // Galvanize
-  [5152, 1], // Atomic Burst
-  [5954, 0], // Pixilate (second id)
-  [6019, 0], // Fluttering Spirit
-  [20005, 2], // Thunder Gods Vessel
-  [20006, 2], // Malicious Empathy
-  [20007, 0], // Fae Heart
-] as const) {
-  bindLegacyClosure(abilityId, attrIndex, NORMAL_AND_ANY_REASON, "ctor:1");
-}
+bindEach(
+  NORMAL_AND_ANY_TYPE,
+  [
+    [174, 0, "Refrigerate"],
+    [182, 0, "Pixilate"],
+    [184, 0, "Aerilate"],
+    [206, 0, "Galvanize"],
+    [5152, 1, "Atomic Burst"],
+    [5954, 0, "Pixilate (second id)"],
+    [6019, 0, "Fluttering Spirit"],
+    [20005, 2, "Thunder Gods Vessel"],
+    [20006, 2, "Malicious Empathy"],
+    [20007, 0, "Fae Heart"],
+  ],
+  "ctor:1",
+);
 // Liquid Voice and Siren's Song: `move.doesFlagEffectApply({ flag: SOUND_BASED, user }) && normalTypeMoveConversionCondition`.
-for (const [abilityId, attrIndex] of [
-  [204, 0], // Liquid Voice
-  [20015, 1], // Siren's Song
-] as const) {
-  bindLegacyClosure(abilityId, attrIndex, SOUND_AND_NORMAL_AND_ANY_REASON, "ctor:1");
-}
+// The atom move.flag also passes the target, which the SOUND_BASED branch of doesFlagEffectApply never reads (move.ts).
+bindEach(
+  { all: [{ id: "move.flag", flag: "SOUND_BASED" }, RAW_NORMAL, ...ANY_TYPE] },
+  [
+    [204, 0, "Liquid Voice"],
+    [20015, 1, "Siren's Song"],
+  ],
+  "ctor:1",
+);
 
 // =============================================================================================
 // AllAttacksMultiHitAbAttr (Tier B). Slot "gate": `hitCount.value === 1` is `not move.multi-hit` (hits.count > 1; the
@@ -241,10 +266,11 @@ bindEach({ id: "move.flag", flag: "KICKING_MOVE" }, [[5470, 1, "JunshiSanda (kic
 bindEach({ id: "move.category", category: "STATUS" }, [[5481, 1, "Gunman (status moves count as pulse)"]], "ctor:1");
 
 // ---- LowHpMoveTypePowerBoostAbAttr (Tier A). Slot ctor:2, an AbAttrCondition (pokemon). ------------------------------
-// `pokemon.getHpRatio() <= 0.33`; getHpRatio() rounds hp / maxHp to two decimals, so hp.at-most (hp * 100 <= maxHp * pct) is a
-// different test (33.4% is low here, not there). No atom has that rounding yet.
-legacyEach(
-  "Closure `pokemon.getHpRatio() <= 0.33`: getHpRatio() rounds the ratio to two decimals (Math.round(hp / maxHp * 100) / 100), which the library HP atoms do not do (hp.at-most uses hp * 100 <= maxHp * pct); an HP atom with that rounding is request B02-21 in requests/B02.md",
+// `pokemon.getHpRatio() <= 0.33`; getHpRatio() is `Math.round(hp / maxHp * 100) / 100`, which is the `rounded-ratio`
+// rounding of the HP atoms (hp-math.ts hpRatioRounded, the same expression), compared with 33 / 100 (the same double as 0.33).
+const LOW_HP = { id: "hp.at-most", who: "holder", pct: 33, rounding: "rounded-ratio" };
+bindEach(
+  LOW_HP,
   [
     [65, 0, "Overgrow"],
     [66, 0, "Blaze"],
@@ -407,10 +433,11 @@ bindEach({ all: [FOG, { id: "move.type", type: "GHOST", effective: true }] }, [
 // the game never keeps one with NONE), the atom status.has ANY on the target.
 bindEach({ id: "status.has", who: "other", status: "ANY" }, [[5473, 2, "Relentless"]]);
 
-// ---- MovePowerBoostAbAttr: closures that stay legacy-closure, each with the exact atom that is missing. --------------
-const CONTACT_RAW_REASON =
-  "Closure reads the printed flag with move.hasFlag(MAKES_CONTACT). The atom move.flag asks doesFlagEffectApply, which for contact also says no for Long Reach, Punching Glove, a hit on a substitute and Manifest; an atom for the printed flag is request B02-22 in requests/B02.md";
-legacyEach(CONTACT_RAW_REASON, [
+// ---- MovePowerBoostAbAttr: closures that read the printed flag, the raw terrain, suppressed weather, the rounded HP ratio,
+// the Tera rules or the command-ability markers (bound in the completion pass; requests B02-14, 21, 22, 30, 32, 33, 35, 36).
+// `move.hasFlag(MAKES_CONTACT)`: the printed flag, atom move.inherent-flag (`move.hasFlag(flag)`), not move.flag.
+const CONTACT_RAW = { id: "move.inherent-flag", flag: "MAKES_CONTACT" };
+bindEach(CONTACT_RAW, [
   [145, 0, "Big Pecks"],
   [181, 0, "Tough Claws"],
   [5122, 1, "Nosferatu"],
@@ -420,13 +447,80 @@ legacyEach(CONTACT_RAW_REASON, [
   [5704, 0, "Bird of Prey"],
   [5726, 0, "Reaper's Embarce"],
 ]);
-legacyEach(
-  `Physical move that does not make contact: \`category === PHYSICAL && !move.hasFlag(MAKES_CONTACT)\`. ${CONTACT_RAW_REASON}`,
-  [
-    [5550, 0, "World Serpent"],
-    [5933, 2, "First Serpent"],
-  ],
+// `move.category === PHYSICAL && !move.hasFlag(MAKES_CONTACT)` (move.category compares the raw `move.category`).
+bindEach({ all: [{ id: "move.category", category: "PHYSICAL" }, { not: CONTACT_RAW }] }, [
+  [5550, 0, "World Serpent"],
+  [5933, 2, "First Serpent"],
+]);
+// `!!target?.turnData.switchedInThisTurn`: the target came in this turn (other = target ?? undefined in the attack frame).
+bindEach({ id: "time.switched-in-this-turn", who: "other" }, [
+  [198, 0, "Stakeout"],
+  [5429, 0, "Overwatch"],
+]);
+// Gunman `hasCommandAbilityProvenance(user, "quick-draw:proc") || hasCommandAbilityProvenance(user, "quick-claw:proc")`; the helper
+// is `user.turnData.erAbilityProvenance.includes(key)` (innate-slot-suppression.ts), the turn scope of time.marker-set.
+bindEach(
+  {
+    any: [
+      { id: "time.marker-set", who: "holder", scope: "turn", key: "quick-draw:proc", match: "exact" },
+      { id: "time.marker-set", who: "holder", scope: "turn", key: "quick-claw:proc", match: "exact" },
+    ],
+  },
+  [[5481, 2, "Gunman (quick draw part)"]],
 );
+// `!!move && move.type === F && !!user && user.getHpRatio() < 1 / 3`: the printed type, then the two-decimal ratio k / 100,
+// which is below 1 / 3 exactly when k <= 33, i.e. the rounded-ratio test "at most 33%".
+const lowHpType = (type: string) => ({
+  all: [
+    { id: "move.type", type, effective: false },
+    { id: "hp.at-most", who: "holder", pct: 33, rounding: "rounded-ratio" },
+  ],
+});
+bindEach(lowHpType("GHOST"), [
+  [5014, 1, "Vengeance"],
+  [5283, 2, "Vengeful Spirit"],
+]);
+bindEach(lowHpType("GROUND"), [[5037, 1, "Earthbound"]]);
+// `move.type === NORMAL && anyTypeMoveConversionCondition(user, target, move)` (normalTypeMoveConversionCondition).
+bindEach(NORMAL_AND_ANY_TYPE, [
+  [174, 1, "Refrigerate"],
+  [182, 1, "Pixilate"],
+  [184, 1, "Aerilate"],
+  [206, 1, "Galvanize"],
+  [5152, 2, "Atomic Burst"],
+  [5954, 1, "Pixilate (second id)"],
+  [6019, 1, "Fluttering Spirit"],
+  [20005, 3, "Thunder Gods Vessel (convert part)"],
+  [20006, 3, "Malicious Empathy (convert part)"],
+  [20007, 1, "Fae Heart"],
+]);
+// Color Spectrum `user.isOfType(user.getMoveType(move))`: isOfType's defaults ask `getTypes(true, false, false)`, the atom
+// `holder.getTypes(includeTera, false).includes(holder.getMoveType(move))` with the holder = the user. Its re-entry latch only
+// answers a nested ask for the same holder, which calc.move-power never makes.
+bindEach({ id: "move.type-is-mine", includeTera: true }, [[5403, 0, "Color Spectrum"]]);
+// Nika: weather set and not suppressed, SUNNY or HARSH_SUN, then `user.getMoveType(move) === WATER` (field.weather-in-effect
+// without the Reap and Sow rule is exactly the first three reads; move.type effective asks getMoveType of the move user).
+bindEach(
+  {
+    all: [
+      { id: "field.weather-in-effect", weathers: "SUNNY,HARSH_SUN", reapAndSow: false },
+      { id: "move.type", type: "WATER", effective: true },
+    ],
+  },
+  [[5200, 1, "Nika (sun and water part)"]],
+);
+// Flourish `!!move && move.type === GRASS && arena.terrain?.terrainType === GRASSY`: the printed type and the raw terrain object.
+bindEach(
+  {
+    all: [
+      { id: "move.type", type: "GRASS", effective: false },
+      { id: "field.terrain-unhidden", terrains: "GRASSY" },
+    ],
+  },
+  [[5310, 0, "Flourish"]],
+);
+
+// ---- MovePowerBoostAbAttr: closures that stay legacy-closure, each with the exact atom that is missing. --------------
 const GRANTED_REASON =
   "Closure `move.hasFlag(F) || AddMoveFlagAbAttr.userGrantsFlag(user, move, F)`: the move has the property printed OR one of my abilities grants it (Brawling Wyvern, Junshi Sanda, ...). No atom reads the granted properties (request B02-23 in requests/B02.md)";
 legacyEach(GRANTED_REASON, [
@@ -476,50 +570,15 @@ legacyEach(
   ],
 );
 legacyEach(
-  "Closure `target?.turnData.switchedInThisTurn`: the target came in this turn; no atom reads switchedInThisTurn (request B02-30 in requests/B02.md)",
-  [
-    [198, 0, "Stakeout"],
-    [5429, 0, "Overwatch"],
-  ],
-);
-legacyEach(
   "Closure `move.id === TERRAIN_PULSE && target !== null && !user.isOfType(resolveRequestedMoveType(user, target, move, user.getMoveType(move)))`: the requested-type resolver and 'the move's type is not one of my types' have no atom (request B02-31 in requests/B02.md)",
   [[250, 2, "Mimicry"]],
 );
 legacyEach(
-  "Closure reads hasCommandAbilityProvenance(user, 'quick-draw:proc' / 'quick-claw:proc') and, for Quick Draw and Minigun, abilityQuery(target, QUICK_DRAW_TARGET); no atom reads the command-ability provenance (request B02-32 in requests/B02.md)",
+  "Closure reads the command-ability markers 'quick-draw:proc' / 'quick-claw:proc' (time.marker-set, turn scope) AND abilityQuery(target, QUICK_DRAW_TARGET), the engine query over the target's abilities; no atom asks that query (request B02-32 in requests/B02.md)",
   [
     [259, 1, "Quick Draw"],
     [5996, 1, "Minigun"],
-    [5481, 2, "Gunman (quick draw part)"],
   ],
-);
-legacyEach(
-  "Closure `move.type === F && user.getHpRatio() < 1 / 3`: the printed type (atom move.type, effective false) AND an HP test on getHpRatio(), which rounds to two decimals; the HP atoms do not round that way (request B02-21 in requests/B02.md)",
-  [
-    [5014, 1, "Vengeance"],
-    [5037, 1, "Earthbound"],
-    [5283, 2, "Vengeful Spirit"],
-  ],
-);
-legacyEach(
-  "Closure `move.type === NORMAL && anyTypeMoveConversionCondition(user, target, move)`: the move may have its type changed by an ability; there is no atom for the Terastallized state, Tera Blast and the fixed-type moves (request B02-14 in requests/B02.md)",
-  [
-    [174, 1, "Refrigerate"],
-    [182, 1, "Pixilate"],
-    [184, 1, "Aerilate"],
-    [206, 1, "Galvanize"],
-    [5152, 2, "Atomic Burst"],
-    [5954, 1, "Pixilate (second id)"],
-    [6019, 1, "Fluttering Spirit"],
-    [20005, 3, "Thunder Gods Vessel (convert part)"],
-    [20006, 3, "Malicious Empathy (convert part)"],
-    [20007, 1, "Fae Heart"],
-  ],
-);
-legacyEach(
-  "Closure `user.isOfType(user.getMoveType(move))`: the move's type is one of my own types (same-type bonus); no atom compares the move type with my types (request B02-33 in requests/B02.md)",
-  [[5403, 0, "Color Spectrum"]],
 );
 legacyEach(
   "Closure reads holderHasUpcycle / holderHasUpcyclePoisonBoost / isErFoodPokemon (upcycle and food-type rules); no atom exists for them (request B02-34 in requests/B02.md)",
@@ -527,14 +586,6 @@ legacyEach(
     [5356, 0, "Sugar Rush (boost)"],
     [5356, 1, "Sugar Rush (poison boost)"],
   ],
-);
-legacyEach(
-  "Closure reads the weather object and its suppression (`weather.isEffectSuppressed()`) and tests Sun or Harsh Sun with a Water move; field.weather ignores suppression, so it is not the same test (request B02-35 in requests/B02.md)",
-  [[5200, 1, "Nika (sun and water part)"]],
-);
-legacyEach(
-  "Closure `move.type === GRASS && arena.terrain?.terrainType === GRASSY`: reads the terrain object directly, while field.terrain asks arena.terrainType, which a Clueless-style field suppression sets to None; an atom for the raw terrain is request B02-36 in requests/B02.md",
-  [[5310, 0, "Flourish"]],
 );
 
 // =============================================================================================
@@ -573,21 +624,12 @@ bindCondition(
 // Rage Point `pokemon => pokemon.status !== null && pokemon.status?.effect !== NONE` (ATK and SPATK attrs).
 bindCondition(5406, 0, { id: "status.has", who: "holder", status: "ANY" }, "ctor:2");
 bindCondition(5406, 1, { id: "status.has", who: "holder", status: "ANY" }, "ctor:2");
-// Propeller Tail `getWeatherCondition(RAIN, HEAVY_RAIN)`: `!arena.weather?.isEffectSuppressed() && weatherType in [RAIN, HEAVY_RAIN]`
-// (its Sun and Grassy branch cannot be reached with a rain list). field.weather ignores suppression.
-bindLegacyClosure(
-  239,
-  1,
-  "Closure `getWeatherCondition(RAIN, HEAVY_RAIN)` reads the weather object and its suppression (`weather.isEffectSuppressed()`); field.weather ignores suppression, so it is not the same test (request B02-35 in requests/B02.md)",
-  "ctor:2",
-);
-// Jungle Fever `globalSceneTerrainIs(GRASSY)` = `arena.terrain?.terrainType === GRASSY` (the raw terrain object).
-bindLegacyClosure(
-  5728,
-  0,
-  "Closure `arena.terrain?.terrainType === GRASSY` reads the terrain object directly, while field.terrain asks arena.terrainType, which a Clueless-style field suppression sets to None; an atom for the raw terrain is request B02-36 in requests/B02.md",
-  "ctor:2",
-);
+// Propeller Tail `getWeatherCondition(RAIN, HEAVY_RAIN)`, called with the user as its Pokemon: field.weather-in-effect with
+// `reapAndSow: true` calls that very helper on the frame's holder (= the user), suppression and Reap and Sow rule included.
+bindCondition(239, 1, { id: "field.weather-in-effect", weathers: "RAIN,HEAVY_RAIN", reapAndSow: true }, "ctor:2");
+// Jungle Fever `globalSceneTerrainIs(GRASSY)` = `arena.terrain?.terrainType === GRASSY` (the raw terrain object), the atom
+// field.terrain-unhidden (`!!arena.terrain?.terrainType && list.includes(...)`; GRASSY is not 0).
+bindCondition(5728, 0, { id: "field.terrain-unhidden", terrains: "GRASSY" }, "ctor:2");
 
 // ---- PostAttackApplyStatusEffectAbAttr (Tier B). Slot "gate": [the move deals damage, chance]. The class default attack
 // condition is `move.category !== STATUS` (= move.damaging). The Shield Dust and "not myself" tests are guards in the class, the
