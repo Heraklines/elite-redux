@@ -8,7 +8,7 @@
 //
 // Chunk 1: only SetMoveAccuracyAbAttr has a gate; the seven other classes are presence flags (no closure, no gate), so they need
 // no binding. Chunk 2 (further down): condition closures and gates of the crit, block and priority classes.
-import { bindCondition, bindLegacyClosure } from "#data/elite-redux/ability-studio/bindings";
+import { bindCondition } from "#data/elite-redux/ability-studio/bindings";
 
 // =============================================================================================
 // SetMoveAccuracyAbAttr (Tier B). Slot "gate": the original first clause `moveIds.includes(move.id)`.
@@ -272,28 +272,21 @@ bindCondition(
 // Cloud Nine, Air Lock), true when the arena weather is a listed one, and for a list with SUNNY or HARSH_SUN also true in Grassy
 // Terrain while any field Pokemon has Reap and Sow. The library form is field.weather-in-effect with `reapAndSow: true` and the
 // user's own list (it calls that very helper on the frame's holder); decomp/B05/chunk4-sites.test.ts proves it equal for every
-// user. The gate stays legacy-closure because L1 can only prove a Tier B gate through canApply, which needs an engine-parameter
-// builder for event.weather-each-turn in harness/world.ts (a shared harness change, not part of this batch).
+// user, including HAIL, which the L1 grid does not build. L1 reaches the gate through canApply with the engine parameters of
+// event.weather-each-turn (harness/world.ts).
 // ---------------------------------------------------------------------------------------------
-const WEATHER_GATE_REASON =
-  "library form field.weather-in-effect (reapAndSow: true) with this list, proven equal in decomp/B05/chunk4-sites.test.ts; kept legacy until harness/world.ts has an engine-parameter builder for event.weather-each-turn, so that L1 can prove the gate through canApply";
-bindLegacyClosure(44, 0, `Rain Dish, RAIN or HEAVY_RAIN: ${WEATHER_GATE_REASON}`, "gate"); // Rain Dish
-bindLegacyClosure(87, 0, `Dry Skin damage, SUNNY or HARSH_SUN: ${WEATHER_GATE_REASON}`, "gate"); // Dry Skin
-bindLegacyClosure(87, 1, `Dry Skin heal, RAIN or HEAVY_RAIN: ${WEATHER_GATE_REASON}`, "gate"); // Dry Skin
-bindLegacyClosure(115, 1, `Ice Body, HAIL or SNOW: ${WEATHER_GATE_REASON}`, "gate"); // Ice Body
-bindLegacyClosure(5632, 4, `Sundae, HAIL or SNOW: ${WEATHER_GATE_REASON}`, "gate"); // Sundae
-bindLegacyClosure(5953, 1, `Ice Body (second dex entry), HAIL or SNOW: ${WEATHER_GATE_REASON}`, "gate"); // Ice Body
+bindCondition(44, 0, { id: "field.weather-in-effect", weathers: "RAIN,HEAVY_RAIN", reapAndSow: true }, "gate"); // Rain Dish
+bindCondition(87, 0, { id: "field.weather-in-effect", weathers: "SUNNY,HARSH_SUN", reapAndSow: true }, "gate"); // Dry Skin
+bindCondition(87, 1, { id: "field.weather-in-effect", weathers: "RAIN,HEAVY_RAIN", reapAndSow: true }, "gate"); // Dry Skin
+bindCondition(115, 1, { id: "field.weather-in-effect", weathers: "HAIL,SNOW", reapAndSow: true }, "gate"); // Ice Body
+bindCondition(5632, 4, { id: "field.weather-in-effect", weathers: "HAIL,SNOW", reapAndSow: true }, "gate"); // Sundae
+bindCondition(5953, 1, { id: "field.weather-in-effect", weathers: "HAIL,SNOW", reapAndSow: true }, "gate"); // Ice Body
 
 // ---------------------------------------------------------------------------------------------
 // PostTerrainChangeAddBattlerTagAttr (Tier B). Slot "gate": `!!terrainTypes.find(t => t === terrain)` over the terrain the dispatch
 // passes. The library form is field.terrain-just-set ELECTRIC (the same `find` then `!!` over `frame.terrain` = params.terrain, so
-// a Clueless field changes neither); decomp/B05/chunk4-sites.test.ts proves it equal. Legacy-closure for the same harness reason.
+// a Clueless field changes neither); decomp/B05/chunk4-sites.test.ts proves it equal, L1 through the event.terrain-changed builder.
 // ---------------------------------------------------------------------------------------------
-bindLegacyClosure(
-  282,
-  1,
-  "Quark Drive, ELECTRIC: library form field.terrain-just-set ELECTRIC, proven equal in decomp/B05/chunk4-sites.test.ts; kept legacy until harness/world.ts has an engine-parameter builder for event.terrain-changed, so that L1 can prove the gate through canApply",
-  "gate",
-); // Quark Drive
+bindCondition(282, 1, { id: "field.terrain-just-set", terrains: "ELECTRIC" }, "gate"); // Quark Drive
 
 // PostTurnRandomBerryEffectAbAttr (Tier C): no condition slot, nothing to bind (Craving, 5591 attr 0).

@@ -144,6 +144,8 @@ export default defineDecl(PostSummonStatStageChangeOnArenaAbAttr, {
       { setting: "tie", value: "first" },
       { setting: "source", value: "in-battle" },
     ],
+    // Proven in test/tests/elite-redux/decomp/B07/unpack-rows.test.ts.
+    unpackRows: ["274:1"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },

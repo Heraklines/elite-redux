@@ -6,9 +6,8 @@
 
 // B05 chunk 4: what the shared L1 grid and L2 twin cannot see for the weather-tick, terrain-change and random-berry classes.
 //   - the weather and terrain gates of PostWeatherLapseHealAbAttr, PostWeatherLapseDamageAbAttr and
-//     PostTerrainChangeAddBattlerTagAttr stay `legacy-closure` until harness/world.ts has engine-parameter builders for
-//     event.weather-each-turn and event.terrain-changed (L1 proves a Tier B gate through canApply). Their library forms are
-//     field.weather-in-effect (Reap and Sow rule on, the user's own list) and field.terrain-just-set: here the ORIGINAL attr of
+//     PostTerrainChangeAddBattlerTagAttr are bound to field.weather-in-effect (Reap and Sow rule on, the user's own list) and
+//     field.terrain-just-set. L1 proves them through canApply on its grid, which has no HAIL weather; here the ORIGINAL attr of
 //     every user is compared with a copy built with that gate over every weather, a switched-off weather, Grassy Terrain with and
 //     without Reap and Sow (or every terrain passed, every arena terrain, with and without Clueless). A hand-built copy whose gate
 //     is a plain field.weather / field.terrain tree also checks the override path, hurt and unhurt;
