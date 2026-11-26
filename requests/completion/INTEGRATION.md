@@ -1,0 +1,36 @@
+# Completion pass: integration notes (wave 1)
+
+Branch `completion/integration` merges the wave-1 builder branches and the serial steps. Items the integrator must
+handle before any push; each line says what proves it done.
+
+## Unpack rows (per-row proof, `effect.unpackRows` + `expectUnpackRowMatchesClass`)
+- Builders wrote effect twins without opening rows. Converting a twin to a row proof needs the battle helper per row key;
+  every row that newly opens in the regenerated `gates.json` is reviewed against the class before the push.
+- Do NOT open these rows, whatever a positive battle twin shows (known mismatches a twin cannot exercise):
+  - B12 SuperEffectiveMultiplierBoostAbAttr 5224:1, 5294:0, 5295:0, 5936:1, 20000:1: the declared feasibility says a
+    matchup exception means "false"; the mapped rule (`move.effectiveness` + multiply-power) lets the exception through.
+    Open only after a test that injects a throwing `getMoveEffectiveness` shows both paths return false.
+  - B17 Void 6102:0: end-of-turn adds "I am not fainted"; the class has no such check.
+  - B11 StatChangeOnAttack 5186:8-10, 5941:9-11: the twin compares apply only; the after-my-hit trigger adds
+    "hit connected".
+  - B08 Drakelp Head 5690:1: a Substitute-absorbed hit reaches the class with 0 damage and the class still acts.
+- B13 HeavyweightPower: its only feasibility line moved to notes; check its rows did not open through the automatic
+  check without a row proof.
+- Stale comments naming `effect.unpackTwin`: `decomp/B08/completion-twins.test.ts:9`, `decomp/B18/completion-twins.test.ts:9`,
+  `decomp/B12/chunk2.test.ts:477`, `decl/B17/VoidPostTurnStealAbAttr.decl.ts:75`.
+
+## Legacy sites waiting on shared changes
+- Harness parameter builders (SerialS5): `event.weather-each-turn`, `event.terrain-changed`, `event.got-status`:
+  B05 44:0, 87:0, 87:1, 115:1, 5632:4, 5953:1, 282:1; B11 5208:1, 5402:1; B12 137:3; B03 Synchronize 28:1.
+- L1 holder-memory isolation (SerialS5): B10 PostFaintDetonate 106:0, 253:1, 5721:2, 6085:1.
+- Owner decision: Celestial Jelly 6078:0 (class throws on an undefined weather, the atom answers false; aligning them is
+  a game change).
+- Class edit needed: Relativity 5911:0 gate parameters carry no holder.
+
+## Generated files
+- `editor/data/blocks.json`, `instances.json`, `workers/er-ability-ai/container/blocks.json` were taken from
+  `completion/s0b` during the merge; regenerate all catalog and gates data once after the last merge.
+
+## Editor Unpack: ability metadata
+- Unpack can drop inherited `bypassFaint` / `postSummonPriority` (they come from source abilities only, not from
+  composition rules). Fix in progress on `completion/s0b` (preserve the flag, refuse a priority change); re-merge it.

@@ -15,6 +15,7 @@ import { modifierTypes } from "#data/data-lists";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
+import type { PokemonHeldItemModifier } from "#modifiers/modifier";
 import { celebrate, type ScenarioSpec, TEMPLATES, use } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { getModifierType } from "#utils/modifier-utils";
@@ -26,8 +27,10 @@ const FOE_WITH_ITEMS: ScenarioSpec = {
   label: "The holder hits an enemy holding two items: non-contact, contact, non-contact",
   holderMoves: [MoveId.SWIFT, MoveId.TACKLE, MoveId.WATER_GUN, MoveId.CELEBRATE],
   setup: ({ game, foe }) => {
-    game.scene.addEnemyModifier(getModifierType(modifierTypes.LEFTOVERS).newModifier(foe), true, true);
-    game.scene.addEnemyModifier(getModifierType(modifierTypes.SHELL_BELL).newModifier(foe), true, true);
+    const held = (type: typeof modifierTypes.LEFTOVERS) =>
+      getModifierType(type).newModifier(foe) as PokemonHeldItemModifier;
+    void game.scene.addEnemyModifier(held(modifierTypes.LEFTOVERS), true, true);
+    void game.scene.addEnemyModifier(held(modifierTypes.SHELL_BELL), true, true);
   },
   turns: [use(MoveId.SWIFT), use(MoveId.TACKLE), use(MoveId.WATER_GUN)],
 };
