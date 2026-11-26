@@ -21,7 +21,8 @@ import type { FirstTurnStatMultiplierAbAttr } from "#data/elite-redux/archetypes
 //
 //   1. FirstFlagged / Consume / ConsumeOnUse / Rearm share one memory: spend, blocked, give back, regain on a knock-out.
 //   2. Rearm and the clamp rebuild from their bindings and agree with the original for every history / turn counter.
-//   3. The legacy-closure classes cannot be rebuilt (they are carried), so a staff rule cannot silently drop the memory.
+//   3. The three bound classes (move.inherent-flag, mon.fainted, time.last-move-flag) rebuild for every user and agree with the
+//      original over moves, knock-outs, histories and the spent bonus; FirstTurnStatMultiplier stays legacy and is carried.
 //   4. FirstTurnStatMultiplier: the gate is "no move used since I came in", NOT "turn one".
 //   5. FlagDamageBoost: every user rebuilds identically; the low-HP pair reads back and rebuilds exactly.
 //   6. FlareBoost on entry: the fog gate (both fog kinds), an existing status, a Fire type, fainted, simulated, and the popup.
@@ -221,21 +222,86 @@ describe("B09 first-move priority family (memory, history, first turn)", () => {
     expect(onUse.canApply({ pokemon: holder })).toBe(false);
   });
 
-  it("the legacy-closure classes are carried, not rebuilt, so a rebuild can never drop the memory", async () => {
-    await startWorld(phaserGame);
-    const cases: [number, number, string][] = [
-      [CUTTHROAT, 0, "FirstFlaggedMovePriorityAbAttr"],
-      [CUTTHROAT, 1, "ConsumeFirstFlaggedMovePriorityAbAttr"],
-      [COIL_UP, 1, "ConsumeFirstFlaggedMoveOnUseAbAttr"],
-      [VIOLENT_RUSH, 0, "FirstTurnStatMultiplierAbAttr"],
+  it("every user of the three bound classes rebuilds and agrees with the original over moves, knock-outs, histories and the spent bonus", async () => {
+    const { holder, foe } = await startWorld(phaserGame);
+    const spend = liveAbility(COIL_UP).attrs[1] as ConsumeFirstFlaggedMoveOnUseAbAttr;
+    const restore = liveAbility(CUTTHROAT).attrs[2] as RearmFirstFlaggedMoveOnMoveAbAttr;
+    const setSpent = (spent: boolean) => (spent ? spend : restore).apply({ pokemon: holder });
+    const flags = [
+      MoveFlags.SLICING_MOVE,
+      MoveFlags.BITING_MOVE,
+      MoveFlags.RECKLESS_MOVE,
+      MoveFlags.ARROW_BASED,
+      MoveFlags.HORN_BASED,
+      MoveFlags.PUNCHING_MOVE,
     ];
-    for (const [abilityId, index, className] of cases) {
+    const moves = [...flags.map(flag => moveWith(flag)), allMoves[MoveId.TACKLE], allMoves[MoveId.GROWL]];
+    const counts: Record<string, number> = {};
+    for (const className of [
+      "FirstFlaggedMovePriorityAbAttr",
+      "ConsumeFirstFlaggedMovePriorityAbAttr",
+      "ConsumeFirstFlaggedMoveOnUseAbAttr",
+    ]) {
       const module = declRegistry.get(className)!;
       expect(module, className).toBeDefined();
-      const attr = liveAbility(abilityId).attrs[index];
-      expect(attr.constructor.name).toBe(className);
-      expect(() => recomposeAttr(module, attr, abilityId, index), className).toThrow(/no library binding for gate/);
+      for (const site of allAttrSites().filter(s => s.className === className)) {
+        counts[className] = (counts[className] ?? 0) + 1;
+        const original = site.attr;
+        const rebuilt = recomposeAttr(module, original, site.abilityId, site.attrIndex);
+        expect(rebuilt, site.abilityName).not.toBe(original);
+        let passes = 0;
+        let blocks = 0;
+        const agree = (params: object, label: string) => {
+          const expected = original.canApply(params as never);
+          expect(rebuilt.canApply(params as never), `${site.abilityName} attr ${site.attrIndex} ${label}`).toBe(
+            expected,
+          );
+          passes += expected ? 1 : 0;
+          blocks += expected ? 0 : 1;
+        };
+        for (const spent of [false, true]) {
+          setSpent(spent);
+          for (const move of moves) {
+            if (className === "FirstFlaggedMovePriorityAbAttr") {
+              agree(priorityParams(holder, move), `${move.name} spent ${spent}`);
+            } else if (className === "ConsumeFirstFlaggedMovePriorityAbAttr") {
+              for (const fainted of [false, true]) {
+                foe.hp = fainted ? 0 : foe.getMaxHp();
+                for (const result of [HitResult.EFFECTIVE, HitResult.MISS]) {
+                  agree(hitParams(holder, foe, move, result), `${move.name} fainted ${fainted} ${HitResult[result]}`);
+                }
+              }
+              foe.hp = foe.getMaxHp();
+            } else {
+              // The move I just used is the last history entry; an empty history and an older flagged move as well.
+              for (const history of [[move.id], [move.id, MoveId.TACKLE], []]) {
+                holder.summonData.moveHistory.length = 0;
+                pushHistory(holder, ...history);
+                agree({ pokemon: holder }, `history ${history.map(id => MoveId[id]).join(",")} spent ${spent}`);
+              }
+              holder.summonData.moveHistory.length = 0;
+            }
+          }
+        }
+        setSpent(false);
+        // Not vacuous: every user passes some case and blocks some case.
+        expect(passes, `${site.abilityName} passes something`).toBeGreaterThan(0);
+        expect(blocks, `${site.abilityName} blocks something`).toBeGreaterThan(0);
+      }
     }
+    expect(counts).toEqual({
+      FirstFlaggedMovePriorityAbAttr: 9,
+      ConsumeFirstFlaggedMovePriorityAbAttr: 7,
+      ConsumeFirstFlaggedMoveOnUseAbAttr: 2,
+    });
+  });
+
+  it("the first-turn stat multiplier stays a legacy closure: it is carried, not rebuilt, so a rebuild can never drop the test", async () => {
+    await startWorld(phaserGame);
+    const module = declRegistry.get("FirstTurnStatMultiplierAbAttr")!;
+    const attr = liveAbility(VIOLENT_RUSH).attrs[0];
+    expect(attr.constructor.name).toBe("FirstTurnStatMultiplierAbAttr");
+    expect(() => recomposeAttr(module, attr, VIOLENT_RUSH, 0)).toThrow(/no library binding for gate/);
   });
 
   it("First turn clamp: the gate is waveTurnCount === 1 (original and rebuild agree); negative priority becomes 0, others get +1", async () => {

@@ -33,7 +33,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 //   1. IncomingAccuracyMultiplier: the "single target only" setting (no ability uses it), the never-miss marker, and the rebuild.
 //   2. ScavengerLoot: the order and the ranges of the two random draws, with the guards that must stop before the first one.
 //   3. LifestealOnHit: the new guards+gate+residual split agrees with the closure that the constructor still hands to the parent
-//      (the old canApply) over every move, damage, target-tag and null-target case; every user reads back; the legacy users throw.
+//      (the old canApply) over every move, damage, target-tag and null-target case, and so does the rebuild of every user;
+//      every user reads back.
 //   4. LifestealOnKo: the rule of who is credited, the biting bonus, and the heal amount of the original and of the rebuild.
 //   5. MoveCategoryOverride: both ways of testing the property, and the six users.
 //   6. The three type-absorb classes: the settings read back, and apply does the same in the original and in the rebuild.
@@ -247,7 +248,6 @@ describe("B09 chunk 4 (absorb a type, incoming accuracy, lifesteal, loot, catego
       "Vitality Strike",
     ]);
     const module = moduleOf("LifestealOnHitAbAttr");
-    const legacy = new Set(["Nosferatu", "Vitality Strike", "Energy Horns", "Twin Lion Fists"]);
     const moves = [
       allMoves[MoveId.TACKLE],
       allMoves[MoveId.WATER_GUN],
@@ -263,14 +263,8 @@ describe("B09 chunk 4 (absorb a type, incoming accuracy, lifesteal, loot, catego
       const oldClosure = (
         original as unknown as { attackCondition: (u: Pokemon, t: Pokemon | null, m: unknown) => boolean }
       ).attackCondition;
-      const rebuilt = legacy.has(site.abilityName)
-        ? undefined
-        : (recomposeAttr(module, original, site.abilityId, site.attrIndex) as LifestealOnHitAbAttr);
-      if (rebuilt === undefined) {
-        expect(() => recomposeAttr(module, original, site.abilityId, site.attrIndex), site.abilityName).toThrow(
-          /no library binding for gate/,
-        );
-      }
+      // Every user rebuilds: the four property filters are move.inherent-flag (the class's move.hasFlag call).
+      const rebuilt = recomposeAttr(module, original, site.abilityId, site.attrIndex) as LifestealOnHitAbAttr;
       let passes = 0;
       let blocks = 0;
       for (const infatuated of [false, true]) {
@@ -289,9 +283,7 @@ describe("B09 chunk 4 (absorb a type, incoming accuracy, lifesteal, loot, catego
             const expected = oldClosure(holder, foe, move) && damage > 0;
             const label = `${site.abilityName} ${move.name} damage ${damage} infatuated ${infatuated}`;
             expect(original.canApply(params), label).toBe(expected);
-            if (rebuilt !== undefined) {
-              expect(rebuilt.canApply(params), `${label} (rebuilt)`).toBe(expected);
-            }
+            expect(rebuilt.canApply(params), `${label} (rebuilt)`).toBe(expected);
             passes += expected ? 1 : 0;
             blocks += expected ? 0 : 1;
           }
@@ -308,7 +300,7 @@ describe("B09 chunk 4 (absorb a type, incoming accuracy, lifesteal, loot, catego
       } as never;
       expect(original.canApply(noTarget)).toBe(false);
       expect(oldClosure(holder, null, moves[0])).toBe(false);
-      expect(rebuilt?.canApply(noTarget) ?? false).toBe(false);
+      expect(rebuilt.canApply(noTarget)).toBe(false);
       // The agreement is not vacuous: every user passes some case and blocks some case.
       expect(passes, `${site.abilityName} passes something`).toBeGreaterThan(0);
       expect(blocks, `${site.abilityName} blocks something`).toBeGreaterThan(0);

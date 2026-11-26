@@ -22,10 +22,9 @@ import { enumListCodec } from "#data/elite-redux/ability-studio/param-codecs";
 // Constructor: (flag | flags[], amount = 1). Quick Charge (arrow or reckless moves) and Flicker Jab (horn or punching moves) pass two.
 // Tier B: guards = clause 1, gate = clause 2, no prepare, no residual.
 //
-// Why the gate stays a legacy-closure for all 9 users: the library atom move.flag calls doesFlagEffectApply, which also
-// counts flags that OTHER abilities inject (Rapier turns slicing into horn and horn into slicing, Taekkyeon adds dance, ...).
-// The class reads the printed flag with hasFlag. The two differ in real battles, so the atom would change behaviour. Request
-// R-B09-01 asks the librarian for an atom that calls move.hasFlag. The memory (clause 1) has no atom either (R-B09-03).
+// The gate of all 9 users is move.inherent-flag (move.hasFlag, the printed flag the class reads), an any group for two flags.
+// move.flag is not used: it calls doesFlagEffectApply, which also counts flags OTHER abilities inject (Rapier, Taekkyeon). The
+// memory (clause 1) has no atom (R-B09-03) and stays the class's guard.
 import { FirstFlaggedMovePriorityAbAttr } from "#data/elite-redux/archetypes/first-move-priority";
 import { MoveFlags } from "#enums/move-flags";
 
@@ -59,8 +58,7 @@ export default defineDecl(FirstFlaggedMovePriorityAbAttr, {
       path: "flags",
       control: "text",
       label: "Kinds of move that get the bonus (comma separated, any of them counts)",
-      // Decides the SHAPE of the gate (one atom per property): staff replace the whole gate instead. It becomes
-      // editable together with request R-B09-01.
+      // Decides the SHAPE of the gate (one atom per property, an any group for several): staff replace the whole gate instead.
       editable: false,
       default: "SLICING_MOVE",
       codec: enumListCodec(MoveFlags, "move property"),
@@ -98,5 +96,5 @@ export default defineDecl(FirstFlaggedMovePriorityAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B. 9 users: Coil Up (5040 attr 0), Sidewinder (5380 attr 0), Cutthroat (5444 attr 0), Edgelord (5583 attr 0), Curlipede (5687 attr 1), First Serpent (5933 attr 0), Head First (6033 attr 0), Quick Charge (6092 attr 0, two flags), Flicker Jab (6093 attr 0, two flags). All 9 gates are legacy-closure pending request R-B09-01 (an atom that calls move.hasFlag; the existing move.flag atom sees injected flags, which would change behaviour with Rapier or Taekkyeon in play). The priority step is the constructor argument amount (default 1, so all 9 users keep +1); the parent's changeAmount is 0 and never used. The memory lives in tempSummonData under a module-private Symbol; the sister classes ConsumeFirstFlaggedMovePriorityAbAttr, ConsumeFirstFlaggedMoveOnUseAbAttr and RearmFirstFlaggedMoveOnMoveAbAttr write it. The rebuild shares it because it reads the same Symbol. Parent ChangeMovePriorityAbAttr (B05) will get its own gate/gateOverride members; at merge this class's gateOverride and gate need the `override` keyword.",
+    "Tier B. 9 users: Coil Up (5040 attr 0), Sidewinder (5380 attr 0), Cutthroat (5444 attr 0), Edgelord (5583 attr 0), Curlipede (5687 attr 1), First Serpent (5933 attr 0), Head First (6033 attr 0), Quick Charge (6092 attr 0, two flags), Flicker Jab (6093 attr 0, two flags). All 9 gates are bound to move.inherent-flag (the class's own move.hasFlag call on the printed property; an any group for the two-flag users, in the live list's order); move.flag is not used because it also sees flags other abilities inject (Rapier, Taekkyeon). The priority step is the constructor argument amount (default 1, so all 9 users keep +1); the parent's changeAmount is 0 and never used. The memory lives in tempSummonData under a module-private Symbol; the sister classes ConsumeFirstFlaggedMovePriorityAbAttr, ConsumeFirstFlaggedMoveOnUseAbAttr and RearmFirstFlaggedMoveOnMoveAbAttr write it. The rebuild shares it because it reads the same Symbol. Parent ChangeMovePriorityAbAttr (B05) will get its own gate/gateOverride members; at merge this class's gateOverride and gate need the `override` keyword.",
 });

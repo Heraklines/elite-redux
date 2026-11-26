@@ -21,8 +21,8 @@ import { MOVE_FLAG_OPTIONS } from "#data/elite-redux/ability-studio/vocabulary/e
 // apply: sets the used-flag. No random draw, nothing reads `simulated`.
 // Constructor: (flag), one flag. Tier B: guards = clause 1, gate = clause 2.
 //
-// Both gate bindings are legacy-closure: the library has no atom that looks at the move I just used (the move slot is empty at
-// this trigger) and reads its printed flag (R-B09-04).
+// Both gate bindings are time.last-move-flag on the holder: the last history entry's printed flag (`allMoves[last.move]?.hasFlag`),
+// the class's own read (the move slot is empty at this trigger, so the move comes from the history).
 import { ConsumeFirstFlaggedMoveOnUseAbAttr } from "#data/elite-redux/archetypes/first-move-priority";
 import { MoveFlags } from "#enums/move-flags";
 
@@ -49,15 +49,16 @@ export default defineDecl(ConsumeFirstFlaggedMoveOnUseAbAttr, {
       path: "flag",
       control: "select",
       label: "Kind of move that spends the bonus",
-      // The gate binding will repeat the property once R-B09-04 exists; editable together with that atom.
-      editable: false,
+      // The gate repeats the property (time.last-move-flag), patched through gateParams.
+      editable: true,
       default: "BITING_MOVE",
       options: MOVE_FLAG_OPTIONS,
       codec: enumCodec(MoveFlags, "move property"),
     },
   ],
+  gateParams: [{ param: "flag", block: "time.last-move-flag", field: "flag" }],
   conditions: [
-    // The gate: "the move I just used has the printed property". Both users are legacy-closure (bindings.ts).
+    // The gate: "the move I just used has the printed property" (time.last-move-flag, bindings.ts).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -73,5 +74,5 @@ export default defineDecl(ConsumeFirstFlaggedMoveOnUseAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B. 2 users, both gates legacy-closure pending request R-B09-04: Coil Up (5040 attr 1) and Curlipede (5687 attr 2), both biting. The effect is the new planned word effect.spend-first-move-bonus (R-B09-05, not wired yet): it sets the used-flag in tempSummonData that the first-move priority family shares. The WHEN event.my-move-starts provides only the holder, so the declaration does not claim the move slot: the move is read from the move history (the engine pushes it just before this trigger). The attr never reads `simulated`.",
+    "Tier B. 2 users, both gates bound to time.last-move-flag on the holder (the class's own read of the last history entry's printed flag): Coil Up (5040 attr 1) and Curlipede (5687 attr 2), both biting. The effect is the new planned word effect.spend-first-move-bonus (R-B09-05, not wired yet): it sets the used-flag in tempSummonData that the first-move priority family shares. The WHEN event.my-move-starts provides only the holder, so the declaration does not claim the move slot: the move is read from the move history (the engine pushes it just before this trigger). The attr never reads `simulated`.",
 });
