@@ -6,9 +6,9 @@
 
 // B05 chunk 4: what the shared L1 grid and L2 twin cannot see for the weather-tick, terrain-change and random-berry classes.
 //   - the weather and terrain gates of PostWeatherLapseHealAbAttr, PostWeatherLapseDamageAbAttr and
-//     PostTerrainChangeAddBattlerTagAttr stay `legacy-closure` until harness/world.ts has engine-parameter builders for
-//     event.weather-each-turn and event.terrain-changed (L1 proves a Tier B gate through canApply). Their library forms are
-//     field.weather-in-effect (Reap and Sow rule on, the user's own list) and field.terrain-just-set: here the ORIGINAL attr of
+//     PostTerrainChangeAddBattlerTagAttr are bound to field.weather-in-effect (Reap and Sow rule on, the user's own list) and
+//     field.terrain-just-set. L1 proves them through canApply on its grid, which has no HAIL (one test below drives the live
+//     bindings in HAIL); here the ORIGINAL attr of
 //     every user is compared with a copy built with that gate over every weather, a switched-off weather, Grassy Terrain with and
 //     without Reap and Sow (or every terrain passed, every arena terrain, with and without Clueless). A hand-built copy whose gate
 //     is a plain field.weather / field.terrain tree also checks the override path, hurt and unhurt;
@@ -332,6 +332,42 @@ describe("B05 chunk 4: weather tick, terrain change and random berry", () => {
     // Dry Skin's sun list counts Grassy Terrain with Reap and Sow as sun.
     expect(seen.reap).toBeGreaterThan(0);
   }, 300000);
+
+  it("weather gates through the LIVE bindings: the HAIL,SNOW users heal in HAIL like the original (the L1 grid has no HAIL)", async () => {
+    const world = await startWorld(phaserGame);
+    const holder = globalScene.getPlayerPokemon()!;
+    const module = declRegistry.get("PostWeatherLapseHealAbAttr")!;
+    let hailHeals = 0;
+    for (const [id, index] of [
+      [115, 1],
+      [5632, 4],
+      [5953, 1],
+    ] as const) {
+      const original = allAbilities[id].attrs[index] as AbAttr;
+      // recomposeAttr reads the registered binding of (id, index), so this is the spec bindings.ts ships.
+      const rebuilt = recomposeAttr(module, original, id, index);
+      expect(rebuilt).not.toBe(original);
+      for (const weather of [WeatherType.HAIL, WeatherType.SNOW, WeatherType.RAIN, WeatherType.NONE]) {
+        for (const suppressed of [false, true]) {
+          setWeatherOf(world.game, weather);
+          holder.hp = holder.getMaxHp() - 7;
+          const off = vi.spyOn(Weather.prototype, "isEffectSuppressed").mockReturnValue(suppressed);
+          const params = { pokemon: holder, weather: world.game.scene.arena.weather, simulated: false };
+          const label = `${id}:${index} in ${String(weather)}, suppressed ${suppressed}`;
+          const want = original.getCondition()!(holder);
+          expect(rebuilt.getCondition()!(holder), `${label}: the gate`).toBe(want);
+          expect(rebuilt.canApply(params as never), `${label}: canApply`).toBe(original.canApply(params as never));
+          if (weather === WeatherType.HAIL && !suppressed) {
+            expect(want, `${label}: the original heals in hail`).toBe(true);
+            hailHeals++;
+          }
+          off.mockRestore();
+        }
+      }
+    }
+    setWeatherOf(world.game, WeatherType.NONE);
+    expect(hailHeals).toBe(3);
+  }, 120000);
 
   it("terrain gate: field.terrain-just-set ELECTRIC answers like the Quark Drive gate for every terrain passed, every arena terrain and Clueless", async () => {
     const world = await startWorld(phaserGame);
