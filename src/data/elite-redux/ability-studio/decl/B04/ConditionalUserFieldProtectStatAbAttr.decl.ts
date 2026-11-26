@@ -21,9 +21,9 @@
 //                                    but never stores it (`_protectedStat` is unused), so `protectedStat` is always undefined and
 //                                    every stat is always protected. Hence NO setting is declared (suspected game bug, notes).
 //   4. `condition(target)`           constructor closure ctor:0. Both users pass `target.isOfType(GRASS, true, true)` (third
-//                                    argument returnOriginalTypesIfStellar = true). No library atom is the same predicate
-//                                    (`mon.has-type` uses the default third argument false), requested in requests/B04.md, so the
-//                                    closure is a legacy closure for now (bindings.ts).
+//                                    argument returnOriginalTypesIfStellar = true). Slot ctx "holder": the Pokemon whose stat
+//                                    drops is the frame's holder, so the binding is `mon.has-type { who: holder, GRASS,
+//                                    originalIfStellar }`, the same call (bindings.ts).
 //   apply     `cancelled.value = true` -> the EFFECT (library "Block it"). It never reads `simulated`.
 // No RNG. No trigger message override.
 import { ConditionalUserFieldProtectStatAbAttr } from "#abilities/ab-attrs";
@@ -48,11 +48,11 @@ export default defineDecl(ConditionalUserFieldProtectStatAbAttr, {
   examples: ["Grass-type Pokemon on my side cannot have their stats lowered by foes, like Flower Veil"],
   params: [],
   noParamsReason:
-    "The constructor takes a stat as its second argument but never stores it (the parameter is unused), so every stat is always protected and there is no setting to expose. The only input is the check on the protected Pokemon, a function that staff cannot type; it is bound as a legacy closure until the type atom in requests/B04.md exists.",
+    "The constructor takes a stat as its second argument but never stores it (the parameter is unused), so every stat is always protected and there is no setting to expose. The only input is the check on the protected Pokemon, bound to the library type atom (Grass, a Stellar Tera Pokemon keeps its own types).",
   conditions: [
     {
       slot: "ctor:0",
-      ctx: "none",
+      ctx: "holder",
       path: "condition",
       removable: false,
       editable: false,
@@ -67,8 +67,6 @@ export default defineDecl(ConditionalUserFieldProtectStatAbAttr, {
   effect: { id: "effect.negate", params: [] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "Both users keep a legacy closure, so the shared twin has nothing to rebuild for them. b04-chunk3.test.ts rebuilds the attr with the original closure and drives every stat, stage amount, cancelled yes/no and target type against the original.",
   probes: [
     {
       name: "a foe lowers my Attack (Growl)",
@@ -77,5 +75,5 @@ export default defineDecl(ConditionalUserFieldProtectStatAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request. Users (live dump): Flower Veil (id 166, attr 2) and Jungle's Guard (id 5194, attr 2, archetype-dispatcher.ts case 463): no stat argument, the same Grass closure. Suspected game bug, NOT fixed: the constructor's `_protectedStat` is never assigned, so the `protectedStat` field and the clause that reads it are dead code and a caller that passes a stat would believe it limited the block. Unlike ProtectStatAbAttr this class is asked for the dropped Pokemon itself AND its ally, so the Pokemon with Flower Veil is covered too. Sticky Web (arena-tag.ts) does not ask this class (only ProtectStatAbAttr).",
+    "Users (live dump): Flower Veil (id 166, attr 2) and Jungle's Guard (id 5194, attr 2, archetype-dispatcher.ts case 463): no stat argument, the same Grass closure, bound to mon.has-type { GRASS, originalIfStellar } on the Pokemon whose stat drops (the slot's holder). Suspected game bug, NOT fixed: the constructor's `_protectedStat` is never assigned, so the `protectedStat` field and the clause that reads it are dead code and a caller that passes a stat would believe it limited the block. Unlike ProtectStatAbAttr this class is asked for the dropped Pokemon itself AND its ally, so the Pokemon with Flower Veil is covered too. Sticky Web (arena-tag.ts) does not ask this class (only ProtectStatAbAttr).",
 });

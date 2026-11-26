@@ -51,7 +51,7 @@ export default defineDecl(PostSummonUnnamedMessageAbAttr, {
   conditions: [],
   guards: [],
   feasibility: ["It does nothing in a preview"],
-  effect: { id: "effect.message", params: ["message"] },
+  effect: { id: "effect.message", params: ["message"], settings: [{ setting: "text", param: "message" }] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entry with the default field", axes: {} }],

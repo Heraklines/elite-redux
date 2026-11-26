@@ -20,8 +20,8 @@
 //   (b) `move.hasFlag(MAKES_CONTACT)`  (the plain flag)                            Gooey, Mucus Membrane, Slime Mold
 //   (c) `move.category !== STATUS`                                                 Stamina x2, Crowned Shield, Moustache, Cotton Down
 //   (d) `user.getMoveType(move) === T && move.category !== STATUS`                 Water Compaction, Thermal Exchange, Thermal Entropy, Steam Engine, Rattled
-// (a), (c), (d) map onto library atoms exactly. (b) stays a legacy-closure: the library flag atom asks doesFlagEffectApply
-// (which also honours Long Reach, Punching Glove and flags an ability injects) where these three read the plain flag.
+// All four map onto library atoms exactly: (b) is move.inherent-flag (the same plain `hasFlag`), (a) move.flag (the same
+// doesFlagEffectApply, which also honours Long Reach, Punching Glove and flags an ability injects).
 import { PostDefendStatStageChangeAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { enumCodec } from "#data/elite-redux/ability-studio/param-codecs";
@@ -126,7 +126,28 @@ export default defineDecl(PostDefendStatStageChangeAbAttr, {
     "A stat that is already at its limit does not move further",
     "Nothing happens when the game only previews the move",
   ],
-  effect: { id: "effect.stat-stage", params: ["stat", "stages", "selfTarget", "allOthers", "opponentsOnly"] },
+  // effect.stat-stages is this apply (library-completion-wave-bc "stat-stages twins ..." for the other and every other
+  // adjacent Pokemon, B01/completion-rebinds "stat-stages me twins ..." for my own stat). The three yes/no settings pick
+  // the block's target together; `opponentsOnly` (Cotton Down's Intimidate-style phase over the adjacent foes) is not one
+  // of its targets, so that row does not fit.
+  effect: {
+    id: "effect.stat-stages",
+    params: ["stat", "stages", "selfTarget", "allOthers", "opponentsOnly"],
+    settings: [
+      { setting: "stats", param: "stat" },
+      { setting: "stages", param: "stages" },
+      {
+        setting: "target",
+        params: ["selfTarget", "allOthers", "opponentsOnly"],
+        values: {
+          "true|false|false": "me",
+          "false|false|false": "the other Pokemon",
+          "true|true|false": "every other adjacent Pokemon",
+          "false|true|false": "every other adjacent Pokemon",
+        },
+      },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
@@ -138,5 +159,5 @@ export default defineDecl(PostDefendStatStageChangeAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Users (18 attrs, 15 abilities): Weak Armor (133 attr 0 Defense -1, attr 1 Speed +2, both contact), Rattled (155, Bug, Ghost or Dark damaging move: Speed +1), Gooey (183), Stamina (192) and its copy (6002), Water Compaction (195, Water, Defense +2), Tangling Hair (221), Cotton Down (238, every adjacent foe, Speed -1, damaging), Steam Engine (243, Fire or Water, Speed +6), Thermal Exchange (270) and Thermal Entropy (5711, Fire, Attack +1), Crowned Shield (5257 attr 2), Moustache (5602 attr 0 and attr 2), Massive Pelt (5647), Mucus Membrane (5685), Slime Mold (5734 attr 1). Bound: every closure of kinds (a), (c) and (d). Legacy-closure (kind b, plain contact flag): Gooey, Mucus Membrane, Slime Mold attr 1 (request R-B01-10). Oddities (not fixed): Gooey, Mucus Membrane and Slime Mold use the plain flag where Tangling Hair, Massive Pelt, Moustache and Weak Armor use doesFlagEffectApply, so only the second group respects Long Reach, Punching Glove and substitutes; the ER vanilla-rebalance patcher rewrites the vanilla closures after construction (init-elite-redux-vanilla-rebalance.ts), so the bindings were read from the live attrs. The subclass FirstDefendAttackerAtkDropAbAttr (archetype consume-on-first-defend) overrides canApply and is a separate declaration in another batch. With `allOthers` or `opponentsOnly` the attacker is not the target, the phase targets each adjacent Pokemon (placement matters in triples); no user sets `allOthers`.",
+    "Users (18 attrs, 15 abilities): Weak Armor (133 attr 0 Defense -1, attr 1 Speed +2, both contact), Rattled (155, Bug, Ghost or Dark damaging move: Speed +1), Gooey (183), Stamina (192) and its copy (6002), Water Compaction (195, Water, Defense +2), Tangling Hair (221), Cotton Down (238, every adjacent foe, Speed -1, damaging), Steam Engine (243, Fire or Water, Speed +6), Thermal Exchange (270) and Thermal Entropy (5711, Fire, Attack +1), Crowned Shield (5257 attr 2), Moustache (5602 attr 0 and attr 2), Massive Pelt (5647), Mucus Membrane (5685), Slime Mold (5734 attr 1). Bound: every closure; kind b (plain contact flag: Gooey, Mucus Membrane, Slime Mold attr 1) to move.inherent-flag MAKES_CONTACT. Oddities (not fixed): Gooey, Mucus Membrane and Slime Mold use the plain flag where Tangling Hair, Massive Pelt, Moustache and Weak Armor use doesFlagEffectApply, so only the second group respects Long Reach, Punching Glove and substitutes; the ER vanilla-rebalance patcher rewrites the vanilla closures after construction (init-elite-redux-vanilla-rebalance.ts), so the bindings were read from the live attrs. The subclass FirstDefendAttackerAtkDropAbAttr (archetype consume-on-first-defend) overrides canApply and is a separate declaration in another batch. With `allOthers` or `opponentsOnly` the attacker is not the target, the phase targets each adjacent Pokemon (placement matters in triples); no user sets `allOthers`.",
 });

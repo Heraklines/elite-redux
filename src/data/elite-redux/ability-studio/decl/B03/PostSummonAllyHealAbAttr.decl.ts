@@ -65,10 +65,24 @@ export default defineDecl(PostSummonAllyHealAbAttr, {
     "At least one active ally standing next to me must exist, otherwise nothing happens and the ability does not show",
     "It does nothing in a preview",
   ],
-  reusableAlone: { when: true, if: true, do: false },
+  // effect.heal-fraction-of-max-hp on my active adjacent allies, a share of MY max HP: the same feasibility (an active
+  // adjacent ally) and the same PokemonHealPhase per ally (wave-bc "heal-fraction-of-max-hp twins PostSummonAllyHealAbAttr
+  // (active and inactive allies, animation, preview)"; B03/completion-twins for every ratio). The block's denominator
+  // starts at 2, so a ratio of 1 does not fit.
+  effect: {
+    id: "effect.heal-fraction-of-max-hp",
+    params: ["healRatio", "showAnim"],
+    settings: [
+      { setting: "denominator", param: "healRatio" },
+      { setting: "showAnimation", param: "showAnim" },
+      { setting: "target", value: "adjacent-allies" },
+      { setting: "basedOn", value: "holder" },
+    ],
+  },
+  reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entry with the default field", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier A, 3 attrs of 3 abilities, no closure: Hospitality (301), Butter Up (5389) and Food Lovers (5595), all `(4, true)`: a quarter of MY max HP, with the animation. No effect id is declared on purpose: the library effect `effect.heal-percent` heals a percentage of the TARGET's max HP, while this class heals every adjacent ALLY by a share of the HOLDER's max HP, so declaring it would publish a false rule. The new effect ('heal my allies next to me by a share of my max HP') is requested in requests/B03.md and gets declared when it exists. `healRatio || 4` means a ratio of 0 becomes 4; the param's minimum is 1 so staff cannot hit that. In a triple battle every active adjacent ally is healed (the code comment says the old check missed the second ally). Quirk recorded, not fixed: the heal message always reads 'ally had its HP restored' even when the ally is at full HP (the heal phase prints it anyway).",
+    "Tier A, 3 attrs of 3 abilities, no closure: Hospitality (301), Butter Up (5389) and Food Lovers (5595), all `(4, true)`: a quarter of MY max HP, with the animation. The effect is the library block effect.heal-fraction-of-max-hp (target adjacent-allies, basedOn holder), which heals every active adjacent ally by a share of the HOLDER's max HP with the class's message (effect.heal-percent would heal a share of the TARGET's max HP). `healRatio || 4` means a ratio of 0 becomes 4; the param's minimum is 1 so staff cannot hit that. In a triple battle every active adjacent ally is healed (the code comment says the old check missed the second ally). Quirk recorded, not fixed: the heal message always reads 'ally had its HP restored' even when the ally is at full HP (the heal phase prints it anyway).",
 });

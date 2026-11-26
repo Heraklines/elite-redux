@@ -15,6 +15,14 @@
 // so it needs no binding. The other classes of the chunk have no closure.
 import { bindCondition, bindLegacyClosure } from "#data/elite-redux/ability-studio/bindings";
 
+type Site = readonly [abilityId: number, attrIndex: number, name: string];
+
+function bindEach(spec: unknown, sites: readonly Site[], slot = "ctor:0"): void {
+  for (const [abilityId, attrIndex] of sites) {
+    bindCondition(abilityId, attrIndex, spec, slot);
+  }
+}
+
 // `() => 0`: always the base form.
 const BASE_FORM =
   "The form function is `() => 0` (always the base form): it returns a form number, not a yes/no answer";
@@ -71,34 +79,36 @@ bindCondition(5490, 1, { id: "hp.full", who: "holder" }, "gate");
 bindCondition(308, 0, { id: "hp.full", who: "holder" }, "gate");
 bindCondition(309, 2, { id: "hp.full", who: "holder" }, "gate");
 
-// NonSuperEffectiveImmunityAbAttr (Tier B). Slot "gate": `move.is("AttackMove") && typeMultiplier.value < 2`.
-bindLegacyClosure(
-  25,
-  0,
-  "Wonder Guard gate: `move.is('AttackMove') && typeMultiplier.value < 2`. The frame has no typeMultiplier slot and no atom reads the matchup computed so far (move.effectiveness would recurse into this very check); `instanceof AttackMove` also has no exact atom (R-B01-14).",
-  "gate",
-);
+// NonSuperEffectiveImmunityAbAttr (Tier B). Slot "gate": `move.is('AttackMove') && typeMultiplier.value < 2`.
+// move.is-attack-move is the same `move.is("AttackMove")`; move.type-multiplier reads `typeMultiplier.value` of the same
+// dispatch (copied into the frame when the frame is built, before the gate reads it).
+bindCondition(25, 0, { all: [{ id: "move.is-attack-move" }, { id: "move.type-multiplier", cmp: "lt", n: 2 }] }, "gate"); // Wonder Guard
 
 // FieldPriorityMoveImmunityAbAttr (Tier B). Slot "gate": clause 2 of the old canApply, `move.getPriority(attacker) > 0`.
 // The same function for every user; the six weather/terrain users also carry an attr-level condition that is carried
-// over as it is. No atom calls `move.getPriority(user)` (R-B01-13).
-const PRIORITY_GATE =
-  "gate is `move.getPriority(attacker) > 0`, the priority AFTER the user's abilities and the move's own attrs (Prankster, Gale Wings); the atom move.priority reads the static field. Needs `move.effective-priority` (R-B01-13).";
-bindLegacyClosure(214, 0, `Queenly Majesty: ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(219, 0, `Dazzling: ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(296, 0, `Armor Tail: ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(5194, 4, `Jungle's Guard (attr-level condition: Grassy Terrain): ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(5213, 1, `Sand Guard (attr-level condition: weather helper): ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(5293, 1, `Sun Basking (attr-level condition: weather helper): ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(5506, 2, `Sepia Lens (attr-level condition: weather helper): ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(5558, 0, `Royal Decree: ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(5601, 3, `Sand Fiend (attr-level condition: weather helper): ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(5625, 0, `Empress: ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(5660, 1, `Rain Shroud (attr-level condition: Rain or Heavy rain): ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(5686, 0, `Lucha Libre: ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(6074, 0, `Moonarch: ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(20010, 1, `Duplicity: ${PRIORITY_GATE}`, "gate");
-bindLegacyClosure(20019, 2, `Radiant Jewel: ${PRIORITY_GATE}`, "gate");
+// over as it is. move.effective-priority calls the same `move.getPriority(attacker)` (calc.move-immunity names no move
+// user, so the atom's attacker is the frame's `other`, the dispatch's `opponent`).
+bindEach(
+  { id: "move.effective-priority", cmp: "gt", n: 0 },
+  [
+    [214, 0, "Queenly Majesty"],
+    [219, 0, "Dazzling"],
+    [296, 0, "Armor Tail"],
+    [5194, 4, "Jungle's Guard (attr-level condition: Grassy Terrain)"],
+    [5213, 1, "Sand Guard (attr-level condition: weather helper)"],
+    [5293, 1, "Sun Basking (attr-level condition: weather helper)"],
+    [5506, 2, "Sepia Lens (attr-level condition: weather helper)"],
+    [5558, 0, "Royal Decree"],
+    [5601, 3, "Sand Fiend (attr-level condition: weather helper)"],
+    [5625, 0, "Empress"],
+    [5660, 1, "Rain Shroud (attr-level condition: Rain or Heavy rain)"],
+    [5686, 0, "Lucha Libre"],
+    [6074, 0, "Moonarch"],
+    [20010, 1, "Duplicity"],
+    [20019, 2, "Radiant Jewel"],
+  ],
+  "gate",
+);
 
 // MoveImmunityAbAttr (Tier A). Slot ctor:0, a `(pokemon, attacker, move)` closure.
 // (c) `pokemon !== attacker && move.doesFlagEffectApply({ flag: SOUND_BASED, user: attacker })`, exact: the attacker is not
@@ -110,34 +120,32 @@ bindCondition(5272, 1, {
   all: [{ not: { id: "side.is", kind: "self" } }, { id: "move.flag", flag: "SOUND_BASED" }],
 });
 
-// (a) `pokemon !== attacker && move.hasFlag(POWDER_MOVE)`: the plain flag, not doesFlagEffectApply (which also counts a flag
-// that an ability injects). Needs `move.has-built-in-flag` (R-B01-10).
-const POWDER =
-  "closure is `pokemon !== attacker && move.hasFlag(POWDER_MOVE)` (the plain built-in flag); the atom move.flag calls doesFlagEffectApply, which also counts flags injected by abilities. Needs `move.has-built-in-flag` (R-B01-10).";
-bindLegacyClosure(19, 1, `Shield Dust: ${POWDER}`);
-bindLegacyClosure(142, 1, `Overcoat: ${POWDER}`);
-bindLegacyClosure(5243, 1, `Powder Burst: ${POWDER}`);
-bindLegacyClosure(5539, 2, `Guardian Coat: ${POWDER}`);
+// (a) `pokemon !== attacker && move.hasFlag(POWDER_MOVE)`: the plain flag (move.inherent-flag calls the same
+// `move.hasFlag`, not doesFlagEffectApply).
+const NOT_SELF = { not: { id: "side.is", kind: "self" } };
+const inherentFlag = (flag: string): unknown => ({ id: "move.inherent-flag", flag });
+bindEach({ all: [NOT_SELF, inherentFlag("POWDER_MOVE")] }, [
+  [19, 1, "Shield Dust"],
+  [142, 1, "Overcoat"],
+  [5243, 1, "Powder Burst"],
+  [5539, 2, "Guardian Coat"],
+]);
 
-// (b) `pokemon !== attacker && move.hasFlag(BALLBOMB_MOVE)`, same reason.
-const BALLBOMB =
-  "closure is `pokemon !== attacker && move.hasFlag(BALLBOMB_MOVE)` (the plain built-in flag); the atom move.flag calls doesFlagEffectApply, which also counts flags injected by abilities. Needs `move.has-built-in-flag` (R-B01-10).";
-bindLegacyClosure(171, 0, `Bulletproof: ${BALLBOMB}`);
-bindLegacyClosure(5657, 1, `Chestnut Shield: ${BALLBOMB}`);
+// (b) `pokemon !== attacker && move.hasFlag(BALLBOMB_MOVE)`, same shape.
+bindEach({ all: [NOT_SELF, inherentFlag("BALLBOMB_MOVE")] }, [
+  [171, 0, "Bulletproof"],
+  [5657, 1, "Chestnut Shield"],
+]);
 
-// (d) Telepathy.
-bindLegacyClosure(
-  140,
-  0,
-  "Telepathy: closure is `pokemon.getAlly() === attacker && move.is('AttackMove')`. getAlly() is the FIRST ally (the atom side.is ally accepts any teammate) and `instanceof AttackMove` has no exact atom. Needs `mon.is-first-ally` and `move.is-attack-move` (R-B01-12).",
-);
+// (d) Telepathy: `pokemon.getAlly() === attacker && move.is('AttackMove')`. mon.is-first-ally is `holder.getAlly() ===
+// other` (the FIRST ally, as getAlly), move.is-attack-move the same `instanceof AttackMove` test.
+bindCondition(140, 0, { all: [{ id: "mon.is-first-ally" }, { id: "move.is-attack-move" }] });
 
-// (e) Good as Gold.
-bindLegacyClosure(
-  283,
-  0,
-  "Good as Gold: closure is `pokemon !== attacker && move.category === STATUS && ![BOTH_SIDES, ENEMY_SIDE, USER_SIDE].includes(move.moveTarget)`. The not-self and status-category parts have atoms (side.is, move.category) but 'targets a whole side' has none exact (move.target-kind groups other targets as well). Needs `move.targets-whole-side` (R-B01-11).",
-);
+// (e) Good as Gold: `pokemon !== attacker && move.category === STATUS && ![BOTH_SIDES, ENEMY_SIDE, USER_SIDE]
+// .includes(move.moveTarget)`. move.targets-whole-side is that same three-entry list.
+bindCondition(283, 0, {
+  all: [NOT_SELF, { id: "move.category", category: "STATUS" }, { not: { id: "move.targets-whole-side" } }],
+});
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Chunk 3 (the after-hit and before-hit family). Every line below was read from the live attr (closure source printed
@@ -148,15 +156,12 @@ bindLegacyClosure(
 // is the target and `other` / the move user is the attacker). The Tier B classes PostDefendHpGatedStatStageChangeAbAttr,
 // PreHitResistTypeChangeAbAttr and PostDefendTerrainChangeAbAttr have a gate. ReverseDrainAbAttr has neither.
 //
-// The plain contact flag `move.hasFlag(MAKES_CONTACT)` and `move.hasFlag(WIND_MOVE)` are NOT the library flag atom (that
-// one asks doesFlagEffectApply, which also counts flags an ability injects, Long Reach, Punching Glove and substitutes), so
-// those closures are legacy-closures until the librarian adds move.has-built-in-flag (R-B01-10).
+// The plain flags `move.hasFlag(MAKES_CONTACT)` and `move.hasFlag(WIND_MOVE)` are move.inherent-flag (the same
+// `move.hasFlag` call), NOT move.flag (doesFlagEffectApply, which also counts flags an ability injects).
 
 const CONTACT = { id: "move.flag", flag: "MAKES_CONTACT" };
 const DAMAGING = { id: "move.damaging" };
 const OF_TYPE = (type: string): unknown => ({ id: "move.type", type });
-const PLAIN_CONTACT =
-  "the closure is `(_target, _user, move) => move.hasFlag(MAKES_CONTACT)` (the plain flag, no doesFlagEffectApply); the library flag atom is not the same predicate (R-B01-10)";
 
 // PostDefendStatStageChangeAbAttr, slot ctor:0.
 // `move.doesFlagEffectApply({ flag: MAKES_CONTACT, user, target })` -> move.flag (same call).
@@ -178,36 +183,37 @@ bindCondition(5711, 0, { all: [OF_TYPE("FIRE"), DAMAGING] }); // Thermal Entropy
 // `move.category !== STATUS && (moveType === T1 || moveType === T2 ...)` (the category first).
 bindCondition(155, 0, { all: [DAMAGING, { any: [OF_TYPE("DARK"), OF_TYPE("BUG"), OF_TYPE("GHOST")] }] }); // Rattled
 bindCondition(243, 0, { all: [DAMAGING, { any: [OF_TYPE("FIRE"), OF_TYPE("WATER")] }] }); // Steam Engine
-bindLegacyClosure(183, 0, `Gooey: ${PLAIN_CONTACT}.`);
-bindLegacyClosure(5685, 0, `Mucus Membrane: ${PLAIN_CONTACT}.`);
-bindLegacyClosure(5734, 1, `Slime Mold: ${PLAIN_CONTACT}.`);
+// `(_target, _user, move) => move.hasFlag(MAKES_CONTACT)` (the plain flag, no doesFlagEffectApply).
+bindEach(inherentFlag("MAKES_CONTACT"), [
+  [183, 0, "Gooey"],
+  [5685, 0, "Mucus Membrane"],
+  [5734, 1, "Slime Mold"],
+]);
 
 // MoveImmunityStatStageChangeAbAttr, slot ctor:0: `pokemon !== attacker && move.hasFlag(WIND_MOVE) && move.category !== STATUS`.
-bindLegacyClosure(
-  274,
-  0,
-  "Wind Rider: the closure is `pokemon !== attacker && move.hasFlag(WIND_MOVE) && move.category !== STATUS`. It maps to all[ not side.is{self}, move.has-built-in-flag{WIND_MOVE}, move.damaging ], but the plain-flag atom does not exist yet and the library flag atom asks doesFlagEffectApply (R-B01-10).",
-);
+bindCondition(274, 0, { all: [NOT_SELF, inherentFlag("WIND_MOVE"), DAMAGING] }); // Wind Rider
 
-// PostDefendApplyArenaTrapTagAbAttr, slot ctor:0.
-bindLegacyClosure(295, 0, `Toxic Debris: ${PLAIN_CONTACT}.`);
+// PostDefendApplyArenaTrapTagAbAttr, slot ctor:0: `move.hasFlag(MAKES_CONTACT)`, the plain flag.
+bindCondition(295, 0, inherentFlag("MAKES_CONTACT")); // Toxic Debris
 
 // PostDefendApplyBattlerTagAbAttr, slot ctor:0. `() => true` is the always-true group.
 bindCondition(280, 0, { all: [] }); // Electromorphosis
 bindCondition(5152, 0, { all: [] }); // Atomic Burst
-bindLegacyClosure(
-  277,
-  0,
-  "Wind Power: the closure is `(_target, _user, move) => move.hasFlag(WIND_MOVE)` (the plain flag, no doesFlagEffectApply); the library flag atom is not the same predicate (R-B01-10).",
-);
+bindCondition(277, 0, inherentFlag("WIND_MOVE")); // Wind Power: `move.hasFlag(WIND_MOVE)`, the plain flag
 
-// PostDefendHpGatedStatStageChangeAbAttr (Tier B). Slot "gate" is the WHOLE old canApply (damaging move, optional guard
-// battle effect, HP line crossed with toDmgValue), see R-B01-21 for why the HP part cannot be bound yet.
-const HP_LINE =
-  "the gate is [move.damaging, (not tag.has guardTag), the HP line just crossed with `t = toDmgValue(maxHp * hpGate)`: hp <= t && hp + damage > t]; toDmgValue never goes below 1, which hp.crossed-below floor-half does, so a 1 max HP Pokemon differs (R-B01-21)";
-bindLegacyClosure(271, 0, `Anger Shell (attr 0, +2 Attack, Sp. Atk, Speed): ${HP_LINE}.`, "gate");
-bindLegacyClosure(271, 1, `Anger Shell (attr 1, -1 Defense, Sp. Def): ${HP_LINE}.`, "gate");
-bindLegacyClosure(5372, 0, `No Turning Back (guard battle effect NO_RETREAT): ${HP_LINE}.`, "gate");
+// PostDefendHpGatedStatStageChangeAbAttr (Tier B). Slot "gate" is the WHOLE old canApply, in its order: damaging move,
+// (not the guard battle effect), the HP line just crossed with `t = toDmgValue(maxHp * hpGate)`: hp <= t && hp + damage > t.
+// hp.crossed-below with rounding "damage-value" is that very line (t = max(floor(maxHp * ratio), 1)); gateParams moves
+// the ratio with the class's `hpGate`.
+const HP_LINE = { id: "hp.crossed-below", who: "holder", ratio: 0.5, rounding: "damage-value" };
+bindCondition(271, 0, { all: [DAMAGING, HP_LINE] }, "gate"); // Anger Shell, +2 Attack, Sp. Atk, Speed
+bindCondition(271, 1, { all: [DAMAGING, HP_LINE] }, "gate"); // Anger Shell, -1 Defense, Sp. Def
+bindCondition(
+  5372,
+  0,
+  { all: [DAMAGING, { not: { id: "tag.has", who: "holder", tag: "NO_RETREAT" } }, HP_LINE] },
+  "gate",
+); // No Turning Back (guard battle effect NO_RETREAT)
 
 // PreHitResistTypeChangeAbAttr (Tier B). Slot "gate": `pokemon !== opponent && move.category !== STATUS`; the Terastallized,
 // typeless and best-type clauses stay in the class as `residual`.
@@ -215,13 +221,9 @@ const NOT_MY_OWN_DAMAGING = { all: [{ not: { id: "side.is", kind: "self" } }, DA
 bindCondition(16, 0, NOT_MY_OWN_DAMAGING, "gate"); // Color Change
 bindCondition(5176, 0, NOT_MY_OWN_DAMAGING, "gate"); // Prismatic Fur
 
-// PostDefendTerrainChangeAbAttr (Tier B). Slot "gate": `hitResult < HitResult.NO_EFFECT`.
-bindLegacyClosure(
-  269,
-  0,
-  "Seed Sower gate: `hitResult < HitResult.NO_EFFECT` (the hit dealt damage). The frame carries the hitResult slot but no atom reads it (R-B01-23).",
-  "gate",
-);
+// PostDefendTerrainChangeAbAttr (Tier B). Slot "gate": `hitResult < HitResult.NO_EFFECT` (the hit dealt damage).
+// hit.landed-damage is EFFECTIVE, SUPER_EFFECTIVE, NOT_VERY_EFFECTIVE or ONE_HIT_KO: every HitResult below NO_EFFECT.
+bindCondition(269, 0, { id: "hit.landed-damage" }, "gate"); // Seed Sower, Grassy Terrain
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Chunk 4 (the after-hit status and battle-effect family). Every line below was read from the live attr (fields printed
@@ -230,14 +232,10 @@ bindLegacyClosure(
 // None of the three classes has a constructor closure (no `condition` field), so the only binding of each is its Tier B gate.
 
 // PostDefendPartyStatusHealAbAttr (Tier B). Slot "gate": clause 1 of the old canApply, `!(hitResult >= HitResult.NO_EFFECT)`
-// (the hit dealt damage). The frame carries the hitResult slot but no atom reads it (R-B01-23, the same clause as Seed Sower's
-// terrain half). The residual (a team member has a status) stays in the class.
-bindLegacyClosure(
-  269,
-  1,
-  "Seed Sower party heal gate: `!(hitResult >= HitResult.NO_EFFECT)` (the hit dealt damage). The frame carries the hitResult slot but no atom reads it (R-B01-23).",
-  "gate",
-);
+// (the hit dealt damage), the same clause as Seed Sower's terrain half. It differs from hit.landed-damage only for an
+// undefined hitResult, which the only PostDefendAbAttr dispatch (move-effect-phase.ts) never passes. The residual (a team
+// member has a status) stays in the class.
+bindCondition(269, 1, { id: "hit.landed-damage" }, "gate"); // Seed Sower, party heal
 
 // EffectSporeAbAttr (Tier B, inherited gate). Slot "gate", in the ORIGINAL clause order of the parent:
 //   move.doesFlagEffectApply(MAKES_CONTACT) && !attacker.status && randBattleSeedInt(100) < 10

@@ -18,9 +18,9 @@
 //        b. `includes(tag.tagType)`  WHICH battle effects -> the SETTING (constructor argument 1, a list).
 //   2. `condition(target)`        constructor closure ctor:0. Both users pass `target.isOfType(GRASS, true, true)` (third
 //                                 argument returnOriginalTypesIfStellar = true, so a Stellar Tera Pokemon keeps its original types).
-//                                 No library atom is the same predicate (`mon.has-type` uses the default third argument false)
-//                                 and the frame's `other` is the target, which a closure of this shape cannot name; requested in
-//                                 requests/B04.md, so the closure is a legacy closure for now (bindings.ts).
+//                                 Slot ctx "holder": the one Pokemon the class passes (the PROTECTED Pokemon, often my partner)
+//                                 is the frame's holder, so the binding is `mon.has-type { who: holder, GRASS, originalIfStellar }`,
+//                                 the same `isOfType(GRASS, true, true)` call (bindings.ts).
 //   Note the order differs from the status sibling (there the closure runs first); both closures are pure, so it is not visible.
 //   apply     inherited `cancelled.value = true` -> the EFFECT (library "Block it"). Does not read `simulated`.
 //   getTriggerMessage: inherited ("<holder>'s <ability> prevents <effect>").
@@ -62,7 +62,7 @@ export default defineDecl(ConditionalUserFieldBattlerTagImmunityAbAttr, {
   conditions: [
     {
       slot: "ctor:0",
-      ctx: "none",
+      ctx: "holder",
       path: "condition",
       removable: false,
       editable: false,
@@ -78,7 +78,7 @@ export default defineDecl(ConditionalUserFieldBattlerTagImmunityAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   l2StaticReason:
-    "Both users keep a legacy closure, so the shared twin has nothing to rebuild for them, and no L2 template puts a battle effect on a partner in a double battle. b04-chunk3.test.ts rebuilds the attr with the original closure, drives every battle effect, cancelled yes/no and target type against the original, and runs a real double battle.",
+    "No L2 template puts a battle effect on a partner in a double battle. b04-chunk3.test.ts rebuilds the attr from its library binding, drives every battle effect, cancelled yes/no and target type against the original, and runs a real double battle; B04/completion-rebinds.test.ts compares the binding with the closure for every type and a Stellar Tera Pokemon.",
   probes: [
     {
       name: "the foe makes the Pokemon next to me drowsy (Yawn) or confuses it (Confuse Ray)",
@@ -87,5 +87,5 @@ export default defineDecl(ConditionalUserFieldBattlerTagImmunityAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request. Users (live dump): Flower Veil (id 166, attr 1) and Jungle's Guard (id 5194, attr 1): the Grass closure and the single battle effect Drowsiness (Yawn). The closure is a legacy closure until the type atom of requests/B04.md exists; the setting is fully declared. Same oddity as the sibling status block: the holder is never protected itself (only the target's allies are asked), and the Drowsiness-only list means a Grass partner still gets confused or infatuated. The ER description comment in archetype-dispatcher.ts (case 463) mentions only status and stat drops; the Yawn immunity is vanilla behaviour kept as is.",
+    "Users (live dump): Flower Veil (id 166, attr 1) and Jungle's Guard (id 5194, attr 1): the Grass closure and the single battle effect Drowsiness (Yawn). The closure is bound to mon.has-type { GRASS, originalIfStellar } on the protected Pokemon (the slot's holder, which is not always the ability owner, so the condition stays fixed for staff); the setting is fully declared. Same oddity as the sibling status block: the holder is never protected itself (only the target's allies are asked), and the Drowsiness-only list means a Grass partner still gets confused or infatuated. The ER description comment in archetype-dispatcher.ts (case 463) mentions only status and stat drops; the Yawn immunity is vanilla behaviour kept as is.",
 });

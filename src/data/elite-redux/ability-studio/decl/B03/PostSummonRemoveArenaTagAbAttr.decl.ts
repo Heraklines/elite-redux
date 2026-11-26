@@ -14,8 +14,10 @@
 // for nothing. It stays in the class. Both constructor arguments are params; the second one is stored as a word
 // (own / opponent / both) even when a user passed the old boolean form, so the live value always reads back.
 //
-// No existing effect block removes FIELD effects (`effect.remove-tag` removes a battle effect from a Pokemon), so the
-// DO block is requested in requests/B03.md (`effect.remove-field-effect`) and `effect` is left out here.
+// The DO block is the library effect.remove-arena-tags (the same `arena.hasTag(tags)` feasibility with onlyWhenPresent,
+// the same removeTagsOnSide call). Its tag names are the screens, hazards, Smokescreen and Tailwind; a list holding
+// ER_SMOKESCREEN under its class name is not one of them yet (the block spells it SMOKESCREEN), so that row does not
+// unpack until the library accepts the class name.
 import { PostSummonRemoveArenaTagAbAttr } from "#abilities/ab-attrs";
 import { defineDecl, type ParamCodec } from "#data/elite-redux/ability-studio/define-decl";
 import { ArenaTagType } from "#enums/arena-tag-type";
@@ -88,10 +90,23 @@ export default defineDecl(PostSummonRemoveArenaTagAbAttr, {
     "At least one of the listed field effects must be active on either side, otherwise nothing happens and the ability does not show",
     "It does nothing in a preview",
   ],
-  reusableAlone: { when: true, if: true, do: false },
+  effect: {
+    id: "effect.remove-arena-tags",
+    params: ["arenaTags", "side"],
+    settings: [
+      { setting: "tags", param: "arenaTags" },
+      {
+        setting: "side",
+        param: "side",
+        values: { OWN_SIDE: "holder-side", FOE_SIDE: "opposing-side", BOTH_SIDES: "both" },
+      },
+      { setting: "onlyWhenPresent", value: true },
+    ],
+  },
+  reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entry with the default field", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier A, 3 attrs of 3 abilities, no closure: Pickup (53 attr 1: Spikes, Toxic Spikes, Stealth Rock, Sticky Web from my own side), Screen Cleaner (251: Aurora Veil, Light Screen, Reflect and ER Smokescreen from the foe's side) and Demolitionist (5320 attr 2: Reflect, Light Screen, Aurora Veil on both sides). Pending request for the missing DO block 'remove field effects' (requests/B03.md). Quirk recorded, not fixed: `canApply` asks `arena.hasTag` on BOTH sides, while `apply` removes only from the chosen side, so Pickup shows its ability name when only the FOE's side has a hazard and then removes nothing. The old boolean second argument (true = own, false = both) is still accepted by the class; the stored field is always the word.",
+    "Tier A, 3 attrs of 3 abilities, no closure: Pickup (53 attr 1: Spikes, Toxic Spikes, Stealth Rock, Sticky Web from my own side), Screen Cleaner (251: Aurora Veil, Light Screen, Reflect and ER Smokescreen from the foe's side) and Demolitionist (5320 attr 2: Reflect, Light Screen, Aurora Veil on both sides). The DO block is effect.remove-arena-tags (wave-bc twin 'remove-arena-tags twins PostSummonRemoveArenaTagAbAttr (each side mode) and BreakScreensOnAttackAbAttr'); Screen Cleaner's ER_SMOKESCREEN needs the library to accept the class's tag name. Quirk recorded, not fixed: `canApply` asks `arena.hasTag` on BOTH sides, while `apply` removes only from the chosen side, so Pickup shows its ability name when only the FOE's side has a hazard and then removes nothing. The old boolean second argument (true = own, false = both) is still accepted by the class; the stored field is always the word.",
 });

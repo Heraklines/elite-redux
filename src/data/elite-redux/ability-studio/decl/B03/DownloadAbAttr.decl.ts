@@ -16,8 +16,8 @@
 //              for the holder. The stat list is written to a field of the instance even when simulated.
 //
 // Same shape as the HpThresholdFormChangeAbAttr precedent: two branches, one compare. The trigger is a swappable WHEN,
-// the compare is the gate (library atom `foe.average-defense-not-higher`, requested in requests/B03.md, so the gate is
-// a legacy binding for now), feasibility stays in the class, and the effect of both branches is the existing
+// the compare is the gate (library atom `foe.average-defense-not-higher`, which also contains the class's residual, so
+// the second branch is its negation), feasibility stays in the class, and the effect of both branches is the existing
 // `effect.stat-stage` with the stat and the 1 stage fixed by the branch (not constructor arguments, so no params).
 import { DownloadAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
@@ -53,12 +53,12 @@ export default defineDecl(DownloadAbAttr, {
   branches: [
     {
       label: "Raise my Attack",
-      conditions: ["foe.average-defense-not-higher (requested)"],
+      conditions: ["foe.average-defense-not-higher"],
       effect: { id: "effect.stat-stage", params: [] },
     },
     {
       label: "Raise my Sp. Atk",
-      conditions: ["not foe.average-defense-not-higher (requested)"],
+      conditions: ["not foe.average-defense-not-higher"],
       effect: { id: "effect.stat-stage", params: [] },
     },
   ],
@@ -67,5 +67,5 @@ export default defineDecl(DownloadAbAttr, {
   probes: [{ name: "entry with the default field", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier B, 1 user: Download (88 attr 0). Rewritten from a package after review: `canApply` is now prepare (read the adjacent foes, round the two averages) plus residual (a foe exists and both averages above 0), and the compare is the replaceable `gate`, read by `apply` through `gateOverride` to choose Attack or Sp. Atk; the body of apply is otherwise unchanged. The gate is not removable (without it the ability would always raise Attack). The gate binding is a legacy closure until the atom `foe.average-defense-not-higher` exists (requests/B03.md); both branch effects are `effect.stat-stage` with the stat and the 1 stage fixed per branch. Quirks recorded, not fixed: the average is rounded per stat before the compare (round half up), so two foes at 100/101 Defense compare as 101; `prepare` mutates `enemyDef`, `enemySpDef`, `enemyCountTally` on the shared instance, and `apply` writes `stats` even for a simulated call (the numbers are recomputed every canApply, so it is harmless); `getAdjacentOpponents` skips an empty slot, the null guard comes from a daily-run crash fix.",
+    "Tier B, 1 user: Download (88 attr 0). Rewritten from a package after review: `canApply` is now prepare (read the adjacent foes, round the two averages) plus residual (a foe exists and both averages above 0), and the compare is the replaceable `gate`, read by `apply` through `gateOverride` to choose Attack or Sp. Atk; the body of apply is otherwise unchanged. The gate is not removable (without it the ability would always raise Attack). The gate is bound to the atom `foe.average-defense-not-higher`, which recomputes the same rounded averages and equals the class's compare whenever the residual passed (the only time apply reads it); test/tests/elite-redux/decomp/B03/completion-rebinds.test.ts drives apply of the class and of the rebuild over foe Defense and Sp. Def values, ties included. Both branch effects are `effect.stat-stage` with the stat and the 1 stage fixed per branch. Quirks recorded, not fixed: the average is rounded per stat before the compare (round half up), so two foes at 100/101 Defense compare as 101; `prepare` mutates `enemyDef`, `enemySpDef`, `enemyCountTally` on the shared instance, and `apply` writes `stats` even for a simulated call (the numbers are recomputed every canApply, so it is harmless); `getAdjacentOpponents` skips an empty slot, the null guard comes from a daily-run crash fix.",
 });

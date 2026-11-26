@@ -14,11 +14,9 @@
 // `apply` (skipped when `simulated`, no random draw) queues ONE StatStageChangePhase for ALL the stats on the holder
 // (`selfTarget`) or on the attacker.
 //
-// Honest limit of the gate binding: clause 3 uses `toDmgValue` (floor, but never below 1). The library atom
-// hp.crossed-below has only `exact` (a float test with a Shell Bell term) and `floor-half` (floor WITHOUT the minimum
-// of 1), which differ from clause 3 for a Pokemon with 1 max HP (Shedinja: threshold 1 versus 0). Using floor-half would
-// be a lookalike, so every user's gate is a legacy-closure until the librarian adds the rounding (requests/B01.md,
-// R-B01-21). The rest of the gate maps to move.damaging and tag.has.
+// The gate binding: clause 3 uses `toDmgValue` (floor, but never below 1), which is hp.crossed-below with rounding
+// "damage-value" (t = max(floor(maxHp * ratio), 1); the `exact` and `floor-half` roundings differ from it for a Pokemon
+// with 1 max HP). The rest of the gate maps to move.damaging and tag.has.
 import { PostDefendHpGatedStatStageChangeAbAttr } from "#abilities/ab-attrs";
 import { defineDecl, type ParamCodec } from "#data/elite-redux/ability-studio/define-decl";
 import { Stat } from "#enums/stat";
@@ -159,7 +157,18 @@ export default defineDecl(PostDefendHpGatedStatStageChangeAbAttr, {
     "A stat that is already at its limit does not move further",
     "Nothing happens when the game only previews the move",
   ],
-  effect: { id: "effect.stat-stage", params: ["stats", "stages", "selfTarget"] },
+  // effect.stat-stages "me" is this apply with `selfTarget` true (one phase on the holder, selfTarget true; B01
+  // completion-rebinds "stat-stages me twins PostDefendHpGatedStatStageChangeAbAttr"). With `selfTarget` false the class
+  // targets the attacker but still queues the phase with selfTarget true, which no block target does, so it does not fit.
+  effect: {
+    id: "effect.stat-stages",
+    params: ["stats", "stages", "selfTarget"],
+    settings: [
+      { setting: "stats", param: "stats" },
+      { setting: "stages", param: "stages" },
+      { setting: "target", param: "selfTarget", values: { true: "me" } },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
@@ -171,5 +180,5 @@ export default defineDecl(PostDefendHpGatedStatStageChangeAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Users (3 attrs): Anger Shell (271 attr 0: Attack, Sp. Atk and Speed +2, attr 1: Defense and Sp. Def -1, both at 0.5) and No Turning Back (5372 attr 0: all five stats +1, guard battle effect NO_RETREAT so it fires once, like its sibling PostDefendHpGatedSelfTagAbAttr). All three gates are legacy-closures pending R-B01-21 (the toDmgValue rounding of the HP line). The same HP-line rule is mirrored by the archetype post-defend-hp-gated-self-tag (another batch). Oddities (not fixed): (1) with `selfTarget` false the stats go to the attacker but the phase is queued with selfTarget true (the argument is hard-coded), unlike PostDefendStatStageChangeAbAttr; no user sets it false. (2) the old comment says the effect should wait for the last hit of a multi-hit move (a TODO in the class): it fires on any single hit that crosses the line. (3) `guardTag` is shown but not editable because the gate repeats it as a tag rule. (4) ER rebalance code (init-elite-redux-vanilla-rebalance.ts) reads and rewrites these attrs by class name after construction; the bindings come from the live attrs.",
+    "Users (3 attrs): Anger Shell (271 attr 0: Attack, Sp. Atk and Speed +2, attr 1: Defense and Sp. Def -1, both at 0.5) and No Turning Back (5372 attr 0: all five stats +1, guard battle effect NO_RETREAT so it fires once, like its sibling PostDefendHpGatedSelfTagAbAttr). All three gates are bound to [move.damaging, (not tag.has NO_RETREAT), hp.crossed-below with the damage-value rounding]; the HP sweep is in test/tests/elite-redux/decomp/B01/completion-rebinds.test.ts. The same HP-line rule is mirrored by the archetype post-defend-hp-gated-self-tag (another batch). Oddities (not fixed): (1) with `selfTarget` false the stats go to the attacker but the phase is queued with selfTarget true (the argument is hard-coded), unlike PostDefendStatStageChangeAbAttr; no user sets it false. (2) the old comment says the effect should wait for the last hit of a multi-hit move (a TODO in the class): it fires on any single hit that crosses the line. (3) `guardTag` is shown but not editable because the gate repeats it as a tag rule. (4) ER rebalance code (init-elite-redux-vanilla-rebalance.ts) reads and rewrites these attrs by class name after construction; the bindings come from the live attrs.",
 });

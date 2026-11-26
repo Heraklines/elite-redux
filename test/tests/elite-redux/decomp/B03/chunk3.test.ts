@@ -59,22 +59,9 @@ const CLASSES = [
 
 const sitesOf = (className: string): AttrSite[] => allAttrSites().filter(site => site.className === className);
 
-/**
- * Download's gate has no library atom yet (`foe.average-defense-not-higher` is requested in requests/B03.md), so its
- * binding is a legacy closure. This closure is written by hand from the same formula the atom will use (adjacent foes,
- * empty slots skipped, rounded per stat average, a tie is true) and is passed as an override, so the rebuild proves the
- * gate plumbing (`gateOverride` read by `apply`) against the original.
- */
-const downloadGate = ({ pokemon }: { pokemon: Pokemon }): boolean => {
-  const foes = pokemon.getAdjacentOpponents().filter(foe => foe != null);
-  const def = Math.round(foes.reduce((sum, foe) => sum + foe.getEffectiveStat(Stat.DEF), 0) / foes.length);
-  const spdef = Math.round(foes.reduce((sum, foe) => sum + foe.getEffectiveStat(Stat.SPDEF), 0) / foes.length);
-  return def <= spdef;
-};
-
+/** The rebuild from the declaration and the library bindings (Download's gate is foe.average-defense-not-higher). */
 function rebuild(site: AttrSite): AbAttr {
-  const overrides = site.className === "DownloadAbAttr" ? { conds: { gate: downloadGate as never } } : {};
-  return recomposeAttr(declRegistry.get(site.className)!, site.attr, site.abilityId, site.attrIndex, overrides);
+  return recomposeAttr(declRegistry.get(site.className)!, site.attr, site.abilityId, site.attrIndex);
 }
 
 const STATUSES = [
@@ -440,9 +427,14 @@ describe("B03 chunk 3: every user of the eight classes rebuilds like the origina
           stat === Stat.DEF ? d2 : s2) as never);
         calls.length = 0;
         const canApply = attr.canApply({ pokemon: holder });
-        attr.apply({ pokemon: holder, simulated: false });
+        // The engine applies only after canApply passed (the gate is read in apply; the atom also holds the residual).
+        if (canApply) {
+          attr.apply({ pokemon: holder, simulated: false });
+        }
         const afterSimulated = [...calls];
-        attr.apply({ pokemon: holder, simulated: true });
+        if (canApply) {
+          attr.apply({ pokemon: holder, simulated: true });
+        }
         outcome.push({ canApply, calls: afterSimulated, simulatedAdded: calls.length - afterSimulated.length });
         vi.restoreAllMocks();
         vi.spyOn(globalScene.phaseManager, "unshiftNew").mockImplementation(((...args: unknown[]) => {

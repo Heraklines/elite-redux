@@ -122,7 +122,20 @@ export default defineDecl(PostSummonStatStageChangeAbAttr, {
     "A stat that is already at its limit only shows the 'cannot go any higher' message",
     "It does nothing in a preview",
   ],
-  effect: { id: "effect.stat-stage", params: ["stats", "stages", "target"] },
+  // effect.stat-stages is this apply for ME and for the adjacent foes (with or without the Intimidate rules), except the
+  // Fear follow-up the block does not have: only `afterDrop` NONE fits (B03/completion-twins "stat-stages twins
+  // PostSummonStatStageChangeAbAttr (me, foes with and without the Intimidate rules, no follow-up)").
+  effect: {
+    id: "effect.stat-stages",
+    params: ["stats", "stages", "target", "intimidate", "afterDrop"],
+    settings: [
+      { setting: "stats", param: "stats" },
+      { setting: "stages", param: "stages" },
+      { setting: "target", param: "target", values: { ME: "me", FOES: "every adjacent foe" } },
+      { setting: "intimidateRules", param: "intimidate" },
+      { param: "afterDrop", accept: ["NONE"] },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: {
     rng: "apply",

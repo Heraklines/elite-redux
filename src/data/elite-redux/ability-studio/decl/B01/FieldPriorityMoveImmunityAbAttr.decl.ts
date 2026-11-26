@@ -12,8 +12,8 @@
 //                                             pattern). The class's own `guards()`, never removable.
 //   2. `move.getPriority(attacker) > 0`     = the GATE: the design rule ("priority moves"). `getPriority` asks the user's
 //                                             abilities and the move's own attrs too (Prankster, Gale Wings, Triage
-//                                             raise it), so a library atom must call it, not read the move's static
-//                                             priority (R-B01-13).
+//                                             raise it), so the library atom move.effective-priority calls it rather
+//                                             than reading the move's static priority.
 //   3. `!move.isAllyTarget()`               = residual / feasibility: a move aimed at the attacker itself or its ally
 //                                             (Helping Hand, a self-boost) is never blocked.
 //   4. `attacker.isOpponent(pokemon)`       = residual / feasibility: only foes are blocked, not my own side.
@@ -24,9 +24,9 @@
 // pokemon.ts:4214 (type-effectiveness previews, only when `simulated`, for the target's allies). In both the frame's
 // holder is the Pokemon that owns the ability and `other` is the attacker.
 //
-// WHY THE GATE IS A LEGACY CLOSURE FOR ALL 15 USERS: the library has no atom that calls `move.getPriority(user)`; the
-// atom move.priority reads the move's static `priority` field and would be wrong for Prankster and friends. Request
-// R-B01-13 (`move.effective-priority`). Once it exists every binding is the same one-atom tree.
+// THE GATE OF ALL 15 USERS is the library atom move.effective-priority { gt 0 }, which calls the same
+// `move.getPriority(attacker)` (the atom move.priority reads the move's static `priority` field and would be wrong for
+// Prankster and friends).
 import { FieldPriorityMoveImmunityAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -51,7 +51,7 @@ export default defineDecl(FieldPriorityMoveImmunityAbAttr, {
   noParamsReason:
     "The class has no constructor argument: the rule 'priority above 0' is the gate, a condition staff swap, and the foe-only and own-side exceptions are fixed safety rules.",
   conditions: [
-    // The gate: clause 2 of the old canApply. Every user's binding is a legacy-closure for now (see the header).
+    // The gate: clause 2 of the old canApply. Every user is bound to move.effective-priority { gt 0 } (see the header).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -71,5 +71,5 @@ export default defineDecl(FieldPriorityMoveImmunityAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Users (15 attrs): Queenly Majesty (214), Dazzling (219), Armor Tail (296), Royal Decree (5558), Empress (5625), Lucha Libre (5686), Moonarch (6074), Duplicity (20010 attr 1) and Radiant Jewel (20019 attr 2) carry no extra rule. Jungle's Guard (5194 attr 4: only on Grassy Terrain), Sand Guard (5213 attr 1), Sun Basking (5293 attr 1), Sepia Lens (5506 attr 2) and Sand Fiend (5601 attr 3) (a weather helper with a Reap and Sow exception) and Rain Shroud (5660 attr 1: Rain or Heavy rain, weather not suppressed) carry an ATTR-LEVEL condition set with addCondition. That is not a constructor argument and is copied onto a rebuilt attr as it is (build-attr.ts recomposeAttr); mapping those rules to library atoms needs a binding slot for attr-level conditions (request R-B01-16). All 15 gates are legacy-closures pending R-B01-13, so the attr cannot be rebuilt and the shared L2 twin skips them. The Tier B split is a pure move of code, proven by test/tests/elite-redux/decomp/B01/immunity-gates.test.ts against the old formula. Oddity (not fixed): the class never reads `simulated`, so the preview site (pokemon.ts:4214) sets the shared `cancelled` holder in a simulated call exactly like the real move-phase site does.",
+    "Users (15 attrs): Queenly Majesty (214), Dazzling (219), Armor Tail (296), Royal Decree (5558), Empress (5625), Lucha Libre (5686), Moonarch (6074), Duplicity (20010 attr 1) and Radiant Jewel (20019 attr 2) carry no extra rule. Jungle's Guard (5194 attr 4: only on Grassy Terrain), Sand Guard (5213 attr 1), Sun Basking (5293 attr 1), Sepia Lens (5506 attr 2) and Sand Fiend (5601 attr 3) (a weather helper with a Reap and Sow exception) and Rain Shroud (5660 attr 1: Rain or Heavy rain, weather not suppressed) carry an ATTR-LEVEL condition set with addCondition. That is not a constructor argument and is copied onto a rebuilt attr as it is (build-attr.ts recomposeAttr); mapping those rules to library atoms needs a binding slot for attr-level conditions (request R-B01-16). All 15 gates are bound to move.effective-priority { gt 0 } (the same `move.getPriority(attacker)` call), proven against the class by L1 and by test/tests/elite-redux/decomp/B01/completion-rebinds.test.ts over every move. The Tier B split is a pure move of code, proven by test/tests/elite-redux/decomp/B01/immunity-gates.test.ts against the old formula. Oddity (not fixed): the class never reads `simulated`, so the preview site (pokemon.ts:4214) sets the shared `cancelled` holder in a simulated call exactly like the real move-phase site does.",
 });
