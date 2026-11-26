@@ -319,7 +319,7 @@ describe("B11 chunk 2: the eight classes", () => {
     holder.hp = maxHp;
     holder.tempSummonData.waveTurnCount = 1;
 
-    // The five gates that stay legacy closures, read plainly: the shipped gate gives the answers the abilities promise.
+    // The five gates rebound in the completion pass (move.inherent-flag, move.accuracy), read plainly on the shipped attr.
     const answer = (abilityName: string, moveId: MoveId, hp = holder.getMaxHp()): boolean => {
       holder.hp = hp;
       const site = siteOf("PriorityModifierAbAttr", abilityName);

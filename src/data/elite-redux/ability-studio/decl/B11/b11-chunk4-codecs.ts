@@ -57,6 +57,41 @@ export const bonusModeCodec: ParamCodec = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------
+// The move filter a SpeedBonusToStatAbAttr was built with (`filter`, kept by the class as `bonusFilter`). Only its default
+// condition reads it; the condition block carries the real test, so this is a record of the shipped choice. No user has a
+// category filter.
+
+const BONUS_FILTER_CHOICES = [
+  { words: "Every move", filter: {} },
+  { words: "Contact moves only", filter: { contact: "only" } },
+  { words: "Moves that do not make contact", filter: { contact: "non" } },
+] as const;
+
+export const BONUS_FILTER_OPTIONS: readonly string[] = BONUS_FILTER_CHOICES.map(choice => choice.words);
+
+export const bonusFilterCodec: ParamCodec = {
+  toCtor: value => {
+    const choice = BONUS_FILTER_CHOICES.find(candidate => candidate.words === value);
+    if (choice === undefined) {
+      throw new Error(`"${String(value)}" is not one of: ${BONUS_FILTER_OPTIONS.join(", ")}`);
+    }
+    return { ...choice.filter };
+  },
+  fromInstance: raw => {
+    if (typeof raw !== "object" || raw === null) {
+      return;
+    }
+    const record = raw as Record<string, unknown>;
+    const keys = Object.keys(record);
+    return BONUS_FILTER_CHOICES.find(
+      choice =>
+        keys.length === Object.keys(choice.filter).length
+        && keys.every(key => (choice.filter as Record<string, unknown>)[key] === record[key]),
+    )?.words;
+  },
+};
+
+// ---------------------------------------------------------------------------------------------------------------
 // An ability, typed by its name the way a player writes it ("Slow Start", "slow start"). Vanilla and Elite Redux abilities
 // are both found by their display name; when two share a name the lower id (the vanilla one) wins, which is also what the
 // reverse lookup answers, so reading a value back and building it again gives the same ability.

@@ -16,10 +16,9 @@
 //     is queued for the holder with the scripted move (`scriptedPokemonMove(moveId, power)`), in INDIRECT use mode (no PP, no
 //     move history). No random draw.
 //
-// The cadence is a real condition ("only on every 2nd turn out"), so it is the gate block. The library has no atom for "a
-// multiple of N turns" (time.turn-count only compares: request R-B11-C1-04), so both shipped gates are legacy closures for now:
-// reusable as a whole, swappable by staff, counted as undecomposed. Because that closure reads the class's own `everyNTurns`,
-// the setting is locked (a changed value would be ignored by the kept gate); it becomes editable the moment the atom exists.
+// The cadence is a real condition ("only on every 2nd turn out"), so it is the gate block: the library atom time.turn-count-multiple
+// { n: 2 } (`turn > 0 && turn % n === 0` on the same counter). The setting `everyNTurns` stays locked: the atom carries N itself, so
+// staff change the cadence in the condition block.
 // The effect is one piece: effect.scripted-move needs the foe as a slot (`other`), which the end of the turn does not provide,
 // and it refuses to start from an indirect move (request R-B11-C1-05 for the variant that targets the first living foe).
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
@@ -90,8 +89,8 @@ export default defineDecl(PostTurnScriptedMoveAbAttr, {
     },
   ],
   conditions: [
-    // The cadence of the shipped abilities (a legacy closure for now, see the header). Staff swap it for any condition.
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The cadence of the shipped abilities (time.turn-count-multiple n 2). Staff swap it for any condition.
+    { slot: "gate", ctx: "params", lib: "time.turn-count-multiple", removable: true, editable: true },
   ],
   guards: ["not-fainted"],
   feasibility: [
@@ -110,5 +109,5 @@ export default defineDecl(PostTurnScriptedMoveAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B, justified in the header. Users: Sumo Wrestler (5638: Circle Throw, power 20, every 2 turns) and Cool Exit (5641: Chilly Reception, own power, every 2 turns); both gates are bound as legacy closures (request R-B11-C1-04) and `everyNTurns` is locked until then. The effect is one piece for the reason in the header (request R-B11-C1-05). The turn counter is `tempSummonData.turnCount`, which counts turns since the holder entered (turn 0 never fires). Remark, NOT fixed: the class's header comment also lists Life Steal and Soul Tap as users, but only the two abilities above build this class today.",
+    "Tier B, justified in the header. Users: Sumo Wrestler (5638: Circle Throw, power 20, every 2 turns) and Cool Exit (5641: Chilly Reception, own power, every 2 turns); both gates are bound to time.turn-count-multiple n 2 and `everyNTurns` stays locked (the atom carries N). The effect is one piece for the reason in the header (request R-B11-C1-05). The turn counter is `tempSummonData.turnCount`, which counts turns since the holder entered (turn 0 never fires). Remark, NOT fixed: the class's header comment also lists Life Steal and Soul Tap as users, but only the two abilities above build this class today.",
 });

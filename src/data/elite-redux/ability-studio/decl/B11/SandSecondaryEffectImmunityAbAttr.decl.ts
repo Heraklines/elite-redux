@@ -14,9 +14,9 @@
 //     2. residual: super.canApply: `chance.value > 0`                                                              (feasibility)
 //   apply (the parent's): `chance.value = 0`. No random draw, nothing read from `simulated`.
 //
-// The weather test is not the library atom field.weather (that one ignores suppression; request R-B11-05 in requests/B11.md),
-// so the shipped gate is a legacy-closure binding for now: reusable as a whole, swappable by staff, counted as undecomposed. The
-// effect "set the effect chance to zero" has no library effect either (request R-B11-07), so it is shown as "Block it".
+// The weather test is the library atom field.weather-in-effect with the one weather SANDSTORM (it asks `isEffectSuppressed` too,
+// which the plain field.weather does not). The effect "set the effect chance to zero" has no library effect wired to this trigger
+// (request R-B11-07), so it is shown as "Block it".
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { SandSecondaryEffectImmunityAbAttr } from "#data/elite-redux/archetypes/sand-cloak";
 
@@ -40,8 +40,8 @@ export default defineDecl(SandSecondaryEffectImmunityAbAttr, {
   noParamsReason:
     "The class has no constructor arguments and the effect (set the extra-effect chance to zero) takes no setting; the weather it waits for is the condition block below.",
   conditions: [
-    // The sandstorm test of the shipped abilities (a legacy closure for now, see the header). Staff swap it for any condition.
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The sandstorm test of the shipped abilities (field.weather-in-effect SANDSTORM). Staff swap it for any condition.
+    { slot: "gate", ctx: "params", lib: "field.weather-in-effect", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -58,8 +58,8 @@ export default defineDecl(SandSecondaryEffectImmunityAbAttr, {
     },
   ],
   l2StaticReason:
-    "The shipped gate is a legacy closure (sandstorm and NOT suppressed, request R-B11-05), so the shared twin cannot rebuild it. In addition the L2 reach check demands that the engine evaluates the WHEN's primary dispatch key (IgnoreMoveEffectsAbAttr), but this class is dispatched under the other key of the same moment (UserFieldIgnoreMoveEffectsAbAttr, listed in alsoDispatchKeys), so the check can never pass for it (request R-B11-12). test/tests/elite-redux/decomp/B11/chunk3.test.ts drives the original and the rebuild (with the gate handed in) in a sandstorm, a suppressed sandstorm, hail and rain.",
+    "The L2 reach check demands that the engine evaluates the WHEN's primary dispatch key (IgnoreMoveEffectsAbAttr), but this class is dispatched under the other key of the same moment (UserFieldIgnoreMoveEffectsAbAttr, listed in alsoDispatchKeys), so the check can never pass for it (request R-B11-12). test/tests/elite-redux/decomp/B11/chunk3.test.ts drives the original and the rebuild in a sandstorm, a suppressed sandstorm, hail and rain.",
   status: "decomposed",
   notes:
-    "Tier B, justified in the header. Users: Desert Cloak and Dune Veil, always together with SandStatusImmunityAbAttr; the gate is bound as a legacy closure on both. The parent already tells its holder's side apart because the dispatch site iterates the target's whole field, so this class adds only the sandstorm test in front.",
+    "Tier B, justified in the header. Users: Desert Cloak and Dune Veil, always together with SandStatusImmunityAbAttr; the gate is bound to field.weather-in-effect SANDSTORM on both. The parent already tells its holder's side apart because the dispatch site iterates the target's whole field, so this class adds only the sandstorm test in front.",
 });

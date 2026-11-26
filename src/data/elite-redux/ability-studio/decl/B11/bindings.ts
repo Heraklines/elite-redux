@@ -16,16 +16,11 @@ import { bindCondition, bindLegacyClosure } from "#data/elite-redux/ability-stud
 // ---------------------------------------------------------------------------------------------------------------
 // ReflectDamageOnDefendAbAttr, slot ctor:1, a PokemonDefendCondition (holder, attacker, move). The holder of the frame is the
 // defender and `other` is the attacker.
-//   Soul Linker: `(_t, attacker) => !(exception != null && attacker?.hasAbility(exception))` with the exception being Soul Linker.
-//   This IS not(mon.has-ability { other }), but the atom resolves its ability NAME in the vanilla AbilityId enum, which has no entry for
-//   ER custom abilities such as Soul Linker (5070): compiling it throws '"SOUL_LINKER" is not a known ability'. So it stays a legacy
-//   closure until the atom can name an ER ability (request R-B11-14).
-bindLegacyClosure(
-  5070,
-  0,
-  "The condition is 'the attacker does not have Soul Linker', but the atom mon.has-ability only knows vanilla ability names and Soul Linker is an ER custom ability (5070). Needs the atom to accept ER ability names (R-B11-14).",
-  "ctor:1",
-);
+//   Soul Linker: `(_t, attacker) => !(exception != null && attacker?.hasAbility(exception))` with the exception being Soul Linker
+//   (`ER_ID_MAP.abilities[332]`, ErAbilityId.SOUL_LINKER 5070). This IS not(mon.has-ability { other }): the atom calls
+//   `other?.hasAbility(id) ?? false` and resolves the ER name SOUL_LINKER to 5070.
+const NOT_SOUL_LINKER = { not: { id: "mon.has-ability", who: "other", ability: "SOUL_LINKER" } };
+bindCondition(5070, 0, NOT_SOUL_LINKER, "ctor:1");
 
 // ---------------------------------------------------------------------------------------------------------------
 // RemoveScreensOnTypedAttackAbAttr, slot gate. `pokemon.getMoveType(move) === moveType` is move.type with effective true
@@ -35,24 +30,19 @@ bindCondition(5730, 3, { block: "move.type", params: { type: "FIGHTING", effecti
 
 // ---------------------------------------------------------------------------------------------------------------
 // RepeatMovePowerBoostAbAttr, slot ctor:1, a PokemonAttackCondition.
-//   Rhythmic: `(_p, _t, move) => move.hasFlag(SOUND_BASED)`, the move's own bit. move.flag would ask `doesFlagEffectApply`, which also
-//   counts flags that abilities inject (Musical Notes makes status moves sound-based), so it is not the same predicate.
-bindLegacyClosure(
-  5344,
-  0,
-  "The class tests the move's own SOUND_BASED bit (move.hasFlag); the library atom move.flag asks doesFlagEffectApply, which also counts injected flags. Needs an atom for the plain move property (R-B11-13).",
-  "ctor:1",
-);
+//   Rhythmic: `(_p, _t, move) => move.hasFlag(SOUND_BASED)`, the move's own bit = move.inherent-flag (`frame.move?.hasFlag(flag)`).
+//   move.flag would ask `doesFlagEffectApply`, which also counts flags that abilities inject, so it is not the same predicate.
+bindCondition(5344, 0, { id: "move.inherent-flag", flag: "SOUND_BASED" }, "ctor:1");
 
 // ---------------------------------------------------------------------------------------------------------------
 // SandStatusImmunityAbAttr (slot ctor:0) and SandSecondaryEffectImmunityAbAttr (slot gate): `sandActive()`, a sandstorm that is NOT
-// suppressed (`weather.weatherType === SANDSTORM && !weather.isEffectSuppressed()`). field.weather reads `arena.weatherType` and has
-// no suppression test, so it is not the same predicate (request R-B11-05: weather is X and not suppressed).
-const SAND_REASON =
-  "The sandstorm test also asks weather.isEffectSuppressed(); the library atom field.weather has no suppression test. Needs the atom 'the weather is X and is not suppressed' (R-B11-05).";
+// suppressed (`weather.weatherType === SANDSTORM && !weather.isEffectSuppressed()`). This IS field.weather-in-effect with the one
+// weather SANDSTORM (`!!w && !w.isEffectSuppressed() && weathers.includes(w.weatherType)`): both pure, other clause order only.
+//   Desert Cloak (5148) and Dune Veil (5604).
+const SANDSTORM_IN_EFFECT = { id: "field.weather-in-effect", weathers: "SANDSTORM" };
 for (const abilityId of [5148, 5604]) {
-  bindLegacyClosure(abilityId, 0, SAND_REASON, "ctor:0");
-  bindLegacyClosure(abilityId, 1, SAND_REASON, "gate");
+  bindCondition(abilityId, 0, SANDSTORM_IN_EFFECT, "ctor:0");
+  bindCondition(abilityId, 1, SANDSTORM_IN_EFFECT, "gate");
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -65,13 +55,9 @@ bindCondition(5529, 0, { block: "move.effectiveness", params: { cmp: "gte", n: 2
 //   Super Strain (5217) and Blood Price (5264): always.
 bindCondition(5217, 1, { all: [] }, "ctor:1");
 bindCondition(5264, 1, { all: [] }, "ctor:1");
-//   Soul Linker (5070): the target has NOT fainted (`target?.isFainted()`) and is not another Soul Linker.
-bindLegacyClosure(
-  5070,
-  1,
-  "The condition needs 'the target has fainted' (target.isFainted()), which has no library atom (status.has FAINT reads the status, not hp), and 'the target has Soul Linker', which mon.has-ability cannot name (ER custom ability). Needs a fainted atom (R-B11-13) and ER ability names in the atom (R-B11-14).",
-  "ctor:1",
-);
+//   Soul Linker (5070): the target has NOT fainted (`target?.isFainted()` answers false first) and is not another Soul Linker. With no
+//   target both atoms answer no, so the group answers yes, as the closure does.
+bindCondition(5070, 1, { all: [{ not: { id: "mon.fainted", who: "other" } }, NOT_SOUL_LINKER] }, "ctor:1");
 
 // ---------------------------------------------------------------------------------------------------------------
 // SelfHighestStatBoostOnSummonAbAttr, slot ctor:1, an AbAttrCondition (holder). The weather list test `weather?.weatherType` in the
@@ -124,13 +110,11 @@ bindCondition(5608, 1, { all: [] }, "ctor:1");
 
 // ---------------------------------------------------------------------------------------------------------------
 // PostTurnScriptedMoveAbAttr, slot gate: `turn > 0 && turn % everyNTurns === 0` on `tempSummonData.turnCount`. Both users have
-// everyNTurns 2. time.turn-count only compares (`compare(turnCount, cmp, n)`), it has no "a multiple of N" form, so the cadence is a
-// legacy closure (request R-B11-C1-04).
+// everyNTurns 2 (a locked setting, so no gateParams). This IS time.turn-count-multiple n 2 (the same expression on the holder).
 //   Sumo Wrestler (5638) and Cool Exit (5641).
-const CADENCE_REASON =
-  "The gate is 'turn > 0 and the turn count is a multiple of N' (here N = 2). The library atom time.turn-count only compares the turn count with a number, so it cannot say 'every 2nd turn'. Needs an atom for 'I have been out for a multiple of N turns' (R-B11-C1-04).";
-bindLegacyClosure(5638, 0, CADENCE_REASON, "gate");
-bindLegacyClosure(5641, 0, CADENCE_REASON, "gate");
+const EVERY_OTHER_TURN = { id: "time.turn-count-multiple", n: 2 };
+bindCondition(5638, 0, EVERY_OTHER_TURN, "gate");
+bindCondition(5641, 0, EVERY_OTHER_TURN, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------
 // PostVictoryClearRechargeAbAttr, slot gate: `pokemon.getTag(BattlerTagType.RECHARGING) !== undefined`. This IS the atom tag.has
@@ -148,16 +132,11 @@ bindCondition(5693, 1, RECHARGING, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------
 // PostWeatherMoveFollowUpAbAttr, slot gate: `source.getBattlerIndex() === pokemon.getBattlerIndex()` (the mover is the holder,
-// side.is self) AND `move.getMove().hasAttr("WeatherChangeAttr")` (the move sets the weather: no library atom). One gate slot holds
-// one binding, so the whole gate stays a legacy closure until the atom exists (request R-B11-C1-07); then it is
-// `all [side.is self, move.sets-weather]`.
+// side.is self: the frame's `other` is `params.source`) AND `move.getMove().hasAttr("WeatherChangeAttr")` (move.sets-weather; the
+// frame's `move` is `params.move.getMove()`). The index test is the identity test here: the dispatch only reaches Pokemon on the
+// field, and two Pokemon on the field never share a battler index.
 //   Forecast (59, attr 3).
-bindLegacyClosure(
-  59,
-  3,
-  "The gate is 'the mover is me AND the move sets the weather'. The first half is the atom side.is self, but the second half (the move carries the weather-change effect, move.getMove().hasAttr('WeatherChangeAttr')) has no library atom, and one gate holds one binding. Needs an atom 'the move sets the weather' (R-B11-C1-07).",
-  "gate",
-);
+bindCondition(59, 3, { all: [{ id: "side.is", kind: "self" }, { id: "move.sets-weather" }] }, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------
 // AllyFaintPowerBoostTriggerAbAttr, slot gate: `victim.id !== pokemon.id && victim.isPlayer() === pokemon.isPlayer()`. In the
@@ -233,42 +212,36 @@ bindCondition(6073, 0, typeAtFullHp("WATER"), "gate");
 bindCondition(5332, 0, typeAtFullHp("FAIRY"), "gate");
 //   Perfectionist (5026 attr 1): moves with 25 base power or less, no HP condition.
 bindCondition(5026, 1, { block: "move.power", params: { cmp: "lte", n: 25 } }, "gate");
-//   Punching or sound moves at full HP: `move.hasFlag(flag)`, the move's own bit. move.flag asks doesFlagEffectApply, which also counts
-//   flags that abilities inject, so it is not the same predicate (request R-B11-13 of chunk 3).
-const OWN_FLAG_REASON =
-  "The filter tests the move's own property bit (move.hasFlag) and the holder's full HP. The library atom move.flag asks doesFlagEffectApply, which also counts flags that abilities inject, so it is not the same predicate; one gate holds one binding. Needs an atom for the plain move property (R-B11-13).";
+//   Punching or sound moves at full HP: `move.hasFlag(flag)`, the move's own bit = move.inherent-flag (`frame.move?.hasFlag(flag)`),
+//   then `holder.isFullHp()`, in that order. move.flag would ask doesFlagEffectApply, which also counts flags that abilities inject.
+const ownFlagAtFullHp = (flag: string) => ({ all: [{ id: "move.inherent-flag", flag }, FULL_HP] }) as const;
 //   Blitz Boxer (5015): punching moves.   Presto (5468) and Siren's Song (20015): sound moves.
-bindLegacyClosure(5015, 0, OWN_FLAG_REASON, "gate");
-bindLegacyClosure(5468, 0, OWN_FLAG_REASON, "gate");
-bindLegacyClosure(20015, 0, OWN_FLAG_REASON, "gate");
-//   Accuracy limit: `move.accuracy >= 0 && move.accuracy < 80` (an always-hit move, accuracy -1, never qualifies).
-const ACCURACY_REASON =
-  "The filter is 'the move's accuracy is 0 or more and below 80' (an always-hit move never qualifies). The library has no atom for a move's accuracy. Needs an atom 'the move's accuracy is {cmp} {n}' (R-B11-C2-09).";
+bindCondition(5015, 0, ownFlagAtFullHp("PUNCHING_MOVE"), "gate");
+bindCondition(5468, 0, ownFlagAtFullHp("SOUND_BASED"), "gate");
+bindCondition(20015, 0, ownFlagAtFullHp("SOUND_BASED"), "gate");
+//   Accuracy limit: `move.accuracy >= 0 && move.accuracy < 80` (an always-hit move, accuracy -1, never qualifies) = move.accuracy lt 80
+//   (`accuracy >= 0 && compare(accuracy, lt, 80)`).
 //   Sighting System (5106 attr 1) and Iron Barrage (5132 attr 2): priority -3.
-bindLegacyClosure(5106, 1, ACCURACY_REASON, "gate");
-bindLegacyClosure(5132, 2, ACCURACY_REASON, "gate");
+const ACCURACY_BELOW_80 = { id: "move.accuracy", cmp: "lt", n: 80 };
+bindCondition(5106, 1, ACCURACY_BELOW_80, "gate");
+bindCondition(5132, 2, ACCURACY_BELOW_80, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------
 // RechargeChargedOnElectricTerrainAbAttr, slot gate: `terrain === TerrainType.ELECTRIC` on the terrain slot of the event (the terrain
-// that was just set). field.terrain reads `arena.terrainType`, which is NONE while a field-suppressing effect is up, so it is not the
-// same predicate (request R-B11-C2-10).
+// that was just set). The atom is field.terrain-just-set (`!!terrains.find(t => t === frame.terrain)`, frame.terrain = `params.terrain`),
+// but a gate binding is proven by the L1 attr differential, which needs an engine-parameter builder for event.terrain-changed in the
+// shared harness (harness/world.ts PARAM_BUILDERS) and has none, so the gate stays a legacy closure until that builder exists.
 //   Generator (5208, attr 1) and Energized (5402, attr 1).
 const TERRAIN_REASON =
-  "The gate is 'the terrain that just began is Electric Terrain' and reads the event's own terrain. The library atom field.terrain reads arena.terrainType, which is None while the field is suppressed (Clueless), so it is not the same predicate. Needs an atom 'the terrain that just began is {terrain}' (R-B11-C2-10).";
+  "The gate is 'the terrain that just began is Electric Terrain' (the event's own terrain). The atom field.terrain-just-set { terrains: ELECTRIC } is the same expression, but the L1 attr differential that proves a gate binding has no engine-parameter builder for event.terrain-changed (harness/world.ts PARAM_BUILDERS), so the binding cannot be proven yet.";
 bindLegacyClosure(5208, 1, TERRAIN_REASON, "gate");
 bindLegacyClosure(5402, 1, TERRAIN_REASON, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------
 // RechargeChargedOnElectricKoAbAttr, slot gate: the holder's most recent move exists and its PRINTED type is Electric
-// (`allMoves[last.move]?.type === ELECTRIC`). The trigger has no move slot (move.type cannot read it) and time.last-move names a single
-// move, not a type (request R-B11-C2-12).
+// (`allMoves[last.move]?.type === ELECTRIC`) = time.last-move-type on the holder (the same expression).
 //   Energized (5402, attr 2).
-bindLegacyClosure(
-  5402,
-  2,
-  "The gate is 'my most recent move's printed type is Electric' (allMoves[last.move].type). move.type reads the move slot, which the win trigger does not provide, and time.last-move names one move, not a type. Needs an atom 'my last move was a {type}-type move' (R-B11-C2-12).",
-  "gate",
-);
+bindCondition(5402, 2, { id: "time.last-move-type", who: "holder", type: "ELECTRIC" }, "gate");
 
 // =================================================================================================================================
 // CHUNK 4 of 5: SelfHighestStatMultiplierAbAttr, SelfPersistentBleedAbAttr, SelfSwitchOnMoveTypeAbAttr, SelfSwitchOnStatLowerAbAttr,
@@ -359,14 +332,14 @@ bindCondition(
 );
 
 // ---------------------------------------------------------------------------------------------------------------
-// SetFogOnHitAbAttr, slot gate: `move?.is("AttackMove")` and the active weather is not the weather to set. The first clause is the
-// engine class test, NOT the atom move.damaging (`category !== STATUS`): L1 found 9 moves where they differ (status moves whose data
-// category is Physical or Special: Whirlwind, Growl, Poison Gas, Flash, Splash, Nightmare, Captivate, Octolock, Decorate).
+// SetFogOnHitAbAttr, slot gate: `move?.is("AttackMove")` and the active weather is not the weather to set. Both clauses now have
+// atoms (move.is-attack-move, not field.weather), but the binding would offer this attr for Unpack as effect.set-weather, which is not
+// the class's apply, so it stays a legacy closure until the declaration's effect is corrected (completion plan B11, SETFOG-EFFECT).
 //   Fog Machine (5606): Eerie fog.
 bindLegacyClosure(
   5606,
   0,
-  "The gate is 'the move is an attack (the AttackMove class) and the weather is not already up'. The library atom move.damaging asks category !== STATUS, which differs for 9 status moves with a Physical or Special data category (Splash, Whirlwind, Growl...). Needs an atom 'the move is an attack move' (R-B11-C4-08); the weather clause maps to not(field.weather).",
+  "The gate is 'the move is an attack (move.is-attack-move) and the weather is not already up (not field.weather)'. Both atoms exist, but bound, the rule would be offered for Unpack as effect.set-weather, which is not the class's apply (that block refuses a lasting weather and works out its own turns; the class calls trySetWeather). Waits for the declaration's effect fix (completion plan B11, SETFOG-EFFECT).",
   "gate",
 );
 
@@ -409,23 +382,29 @@ for (const [abilityId, attrIndexes] of [
     bindCondition(abilityId, attrIndex, { all: [] }, "ctor:1");
   }
 }
-const RAW_CONTACT_REASON =
-  "The filter tests the move's RAW contact bit (move.hasFlag(MAKES_CONTACT)). The library atom move.flag asks doesFlagEffectApply (which also counts Long Reach, Punching Glove and substitutes) and needs the moveUser slot, which a stat calculation does not provide. Needs an atom 'the move has this property, plain' that needs only the move slot (R-B11-13 a, widened in R-B11-C4-07).";
-//   Contact moves only: Speed Force (5093 attrs 0, 1, 2), Juggernaut (5059 attr 0), Iron Giant (5386 attr 3), Sumo Guard (5637 attr 0),
-//   Blur (5510 attrs 0, 1).
+//   Contact moves only (`move.hasFlag(MAKES_CONTACT)`, the RAW bit) = move.inherent-flag (`frame.move?.hasFlag(flag)`, needs only the
+//   move slot); non-contact only = its negation. The class asks the test only when a move is passed, so the atom always has its move.
+//   Speed Force (5093 attrs 0, 1, 2), Juggernaut (5059 attr 0), Iron Giant (5386 attr 3), Sumo Guard (5637 attr 0), Blur (5510 attrs 0, 1).
+const CONTACT_MOVE = { id: "move.inherent-flag", flag: "MAKES_CONTACT" };
 for (const [abilityId, attrIndexes] of [
   [5093, [0, 1, 2]],
   [5059, [0]],
   [5386, [3]],
   [5637, [0]],
   [5510, [0, 1]],
-  // Moves that do NOT make contact: Terminal Velocity (5275 attrs 0, 1), Impulse (5274 attrs 0, 1), Elude (5511 attrs 0, 1).
+] as const) {
+  for (const attrIndex of attrIndexes) {
+    bindCondition(abilityId, attrIndex, CONTACT_MOVE, "ctor:1");
+  }
+}
+//   Moves that do NOT make contact: Terminal Velocity (5275 attrs 0, 1), Impulse (5274 attrs 0, 1), Elude (5511 attrs 0, 1).
+for (const [abilityId, attrIndexes] of [
   [5275, [0, 1]],
   [5274, [0, 1]],
   [5511, [0, 1]],
 ] as const) {
   for (const attrIndex of attrIndexes) {
-    bindLegacyClosure(abilityId, attrIndex, RAW_CONTACT_REASON, "ctor:1");
+    bindCondition(abilityId, attrIndex, { not: CONTACT_MOVE }, "ctor:1");
   }
 }
 
@@ -438,11 +417,10 @@ for (const [abilityId, attrIndexes] of [
 // StabAddAbAttr, slot ctor:1 (which moves) and slot ctor:2 (the move's type is not one of my own types), both PokemonAttackConditions
 // called as (holder, target, move).
 //   ctor:1 is `pokemon.getMoveType(move) === targetType` (no target type: always true) = move.type with effective true
-//   (`moveUser.getMoveType(move)`). ctor:2 is `!pokemon.getTypes(false, false).includes(pokemon.getMoveType(move))`: the library has no
-//   atom for "the move's type is one of my own types" (and mon.has-type asks isOfType, which counts a Tera type), so every ctor:2 is a
-//   legacy closure (request R-B11-C5-01).
-const STAB_OFF_TYPE_REASON =
-  "The test is 'the move's resolved type is NOT one of my own types, Tera type left out' (!getTypes(false, false).includes(getMoveType(move))). The library has no atom 'the move's type is one of my own types' (mon.has-type needs a fixed type and counts a Tera type). Needs request R-B11-C5-01.";
+//   (`moveUser.getMoveType(move)`). ctor:2 is `!pokemon.getTypes(false, false).includes(pokemon.getMoveType(move))` = not
+//   move.type-is-mine with includeTera false (`holder.getTypes(includeTera, false).includes(holder.getMoveType(move))`; the attack
+//   adapter's holder is the class's `pokemon`, and calc.move-power always passes the move).
+const OFF_TYPE = { not: { id: "move.type-is-mine", includeTera: false } };
 // [abilityId, attrIndex, type or "ANY"]; every user has the multiplier 1.5.
 for (const [abilityId, attrIndex, type] of [
   [5017, 1, "FIRE"], // Immolate
@@ -511,31 +489,32 @@ for (const [abilityId, attrIndex, type] of [
     type === "ANY" ? { all: [] } : { block: "move.type", params: { type, effective: true } },
     "ctor:1",
   );
-  bindLegacyClosure(abilityId, attrIndex, STAB_OFF_TYPE_REASON, "ctor:2");
+  bindCondition(abilityId, attrIndex, OFF_TYPE, "ctor:2");
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // StabSuppressAuraAbAttr, slot ctor:0 (another battler on the field has my ability) and slot ctor:1 (the move's type is one of my own
-// types, Tera type counted). Users: Relic Stone (5567 attr 0) and Titan (5934 attr 1). Neither test has a library atom.
+// types, Tera type counted). Users: Relic Stone (5567 attr 0) and Titan (5934 attr 1).
+//   ctor:0 has no atom: the request for it (R-B11-C5-02) was rejected as a one-class atom, so it stays a legacy closure.
+//   ctor:1 is `pokemon.getTypes(true).includes(pokemon.getMoveType(move))` (getTypes(true, false)) = move.type-is-mine with
+//   includeTera true.
 const STAB_AURA_REASON =
-  "The test is 'another battler on the field (not fainted, not me) has my ability as its ability or its passive' (field.some(p => p !== pokemon && (p.hasAbility(id) || p.getPassiveAbility().id === id))). The library has no atom for it (party.ally-ability only looks at the ally). Needs request R-B11-C5-02.";
-const STAB_OWN_TYPE_REASON =
-  "The test is 'the move's resolved type is one of my own types, Tera type counted' (getTypes(true).includes(getMoveType(move))). The library has no atom 'the move's type is one of my own types' (mon.has-type needs a fixed type). Needs request R-B11-C5-01.";
+  "The test is 'another battler on the field (not fainted, not me) has my ability as its ability or its passive' (field.some(p => p !== pokemon && (p.hasAbility(id) || p.getPassiveAbility().id === id))). The library has no atom for it (party.ally-ability only looks at the ally); request R-B11-C5-02 was rejected as a one-class atom.";
 for (const [abilityId, attrIndex] of [
   [5567, 0],
   [5934, 1],
 ] as const) {
   bindLegacyClosure(abilityId, attrIndex, STAB_AURA_REASON, "ctor:0");
-  bindLegacyClosure(abilityId, attrIndex, STAB_OWN_TYPE_REASON, "ctor:1");
+  bindCondition(abilityId, attrIndex, { id: "move.type-is-mine", includeTera: true }, "ctor:1");
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// StatBlendAbAttr, slot gate: `appliesTo.includes(stat)` with Attack and Sp. Atk. The library has no atom for "the stat being worked
-// out is one of these" (request R-B11-C5-03), so both users keep the class's own gate as a legacy closure.
-const STAT_BLEND_GATE_REASON =
-  "The gate is 'the stat being worked out is Attack or Sp. Atk' (appliesTo.includes(stat)). The library has no atom for the stat being calculated. Needs request R-B11-C5-03.";
-bindLegacyClosure(5545, 1, STAT_BLEND_GATE_REASON, "gate");
-bindLegacyClosure(5547, 1, STAT_BLEND_GATE_REASON, "gate");
+// StatBlendAbAttr, slot gate: `appliesTo.includes(stat)` with Attack and Sp. Atk (a locked setting, so no gateParams) = stat.is
+// (`frame.stat !== undefined && stats.includes(frame.stat)`; calc.stat-value hands over one `stat`).
+//   Best Offense (5545 attr 1) and Magus Blades (5547 attr 1).
+const ATTACK_STATS = { id: "stat.is", stats: "ATK, SPATK" };
+bindCondition(5545, 1, ATTACK_STATS, "gate");
+bindCondition(5547, 1, ATTACK_STATS, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------
 // StatChangeOnAttackAbAttr, slot gate: [damaging move (the parent test `move.category !== STATUS`), the flag or the type test, the chance

@@ -17,7 +17,7 @@
 //   2. the move's resolved type is the target type (no target type: any type)   `pokemon.getMoveType(move) === targetType`
 //        (CONDITION: ctor:1, library atom move.type with the ability-changed type)
 //   3. the move's resolved type is NOT one of my own types (Tera type not counted): `!pokemon.getTypes(false, false).includes(moveType)`
-//        (CONDITION: ctor:2, no library atom yet, request R-B11-C5-01)
+//        (CONDITION: ctor:2, library atom not move.type-is-mine with includeTera false)
 //   apply: the parent's `power.value *= powerMultiplier` (the library effect "multiply the move's power").
 // No random draw, no state, and `simulated` is not looked at (a power calculation is a pure read). The resolved type comes from
 // `getMoveType`, which is a pure read (simulated by default), so asking for it in both halves does not change anything.
@@ -87,14 +87,21 @@ export default defineDecl(StabAddAbAttr, {
     // every off-type move (Mystic Power, Arcane Force, Color Spectrum, Unown Power, Brain Food, Psychic Supremacy) are bound to
     // an always-true test.
     { slot: "ctor:1", ctx: "attack", lib: "move.type", path: "typeCondition", removable: true, editable: true },
-    // The move's type is NOT one of my own types. Legacy closure for now (request R-B11-C5-01).
-    { slot: "ctor:2", ctx: "attack", path: "offTypeCondition", removable: true, editable: true },
+    // The move's type is NOT one of my own types, Tera type left out: not move.type-is-mine { includeTera: false } for every user.
+    {
+      slot: "ctor:2",
+      ctx: "attack",
+      lib: "move.type-is-mine",
+      path: "offTypeCondition",
+      removable: true,
+      editable: true,
+    },
   ],
   guards: [],
-  feasibility: [
-    "The type is the move's type after abilities such as Aerilate have changed it",
-    "My own types are counted without a Tera type, so a Terastallized Pokemon still counts as its normal types here",
-  ],
+  // The two former feasibility lines only described the two condition blocks (the type after ability changes, own types without
+  // Tera); both are library atoms now (move.type effective, not move.type-is-mine includeTera false), so the class has no check
+  // of its own besides its conditions (canApply is the condition, apply is MovePowerBoostAbAttr's).
+  feasibility: [],
   effect: { id: "effect.multiply-power", params: ["multiplier"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "ignores" },
@@ -104,7 +111,9 @@ export default defineDecl(StabAddAbAttr, {
       axes: { foeMove: ["TACKLE", "WATER_GUN"] },
     },
   ],
+  l2StaticReason:
+    "The shared reach table (decomp-l2-reach.json) lists calc.move-power as unreached (the engine dispatches the moment under the key VariableMovePowerAbAttr; request B02-37 asks to move the trigger to reached), so every twin of this class reports only that, and the whole-battle traces of the original and the rebuild are still compared. test/tests/elite-redux/decomp/B11/chunk5.test.ts drives the shipped attr and the rebuild for every type combination of holder and move.",
   status: "decomposed",
   notes:
-    "Tier A, justified in the header (the class code only gained two optional constructor arguments with the old behaviour as default). Users (every one multiplier 1.5; type given as the first-condition binding): Immolate (5017 attr 1, Fire), Mystic Power (5025 attr 0, any), Aurora Borealis (5029 attr 0, Ice), Amphibious (5035 attr 0, Water), Fighting Spirit (5038 attr 1, Fighting), Tectonize (5046 attr 1, Ground), Hydrate (5053 attr 1, Water), Intoxicate (5063 attr 1, Poison), Lunar Eclipse (5103 attrs 0 Fairy and 1 Dark), Solar Flare (5104 attr 2, Fire), Pollinate (5118 attr 1, Bug), Spectralize (5123 attr 1, Ghost), Mineralize (5140 attr 1, Rock), Draconize (5149 attr 1, Dragon), Emanate (5190 attr 1, Psychic), Moon Spirit (5209 attrs 0 Fairy and 1 Dark), Enlightened (5219 attr 1, Psychic), Arcane Force (5224 attr 0, any), Fertilize (5237 attr 1, Grass), Old Mariner (5324 attr 2, Water), Unicorn (5351 attr 3, Fairy), Color Spectrum (5403 attr 2, any), Steel Beetle (5404 attr 3, Bug), Sludgy Mix (5428 attr 1, Poison), Twinkle Toes (5457 attr 2, Fairy), Acidic Slime (5461 attr 2, Poison), Qigong (5463 attr 3, Fighting), Unown Power (5477 attr 0, any), Two-Faced (5486 attr 11, Dark; its attr-level 'only in the hangry form' condition is copied by the rebuild), Deviate (5501 attr 1, Dark), Tender Affection (5527 attr 2, Fairy), Stainless Steel (5530 and 6003 attr 5, Steel), Draconic Might (5542 attr 1, Dragon), Komodo (5552, 5957 attr 1, Dragon), Molten Coat (5557 attr 1, Rock), Dragonfruit (5619, 5956 attr 1, Dragon), Lead Claws (5621 attr 2, Rock), Hand Barnacles (5668 attr 1, Water), Storm Cloud (5688 attr 1, Electric), Waterborne (5689, 5955 attr 1, Water), Mob Boss (5714 attr 2, Dark), Warrior's Spear (5730 attr 2, Fighting), Brain Food (5936 attr 0, any), Brainpower (5940 attr 1, Psychic), Nucleus (6036 attr 3, Psychic), Stellarize (6053 attr 1, Stellar), Moonarch (6074 attrs 1 Fairy and 2 Dark), Bodhisattva (6076 attr 1, Water), Blaze Release (6108 attr 1, Fire), Bejeweled (6111 attr 3, Stellar), Psychic Supremacy (20000 attr 0, any), Heartless Style (20008 attr 4, Fighting). All first conditions are bound; all second conditions are legacy closures (request R-B11-C5-01: the atom 'the move's type is one of my own types', with the Tera type left out). Remarks, NOT fixed: (1) the real same-type bonus counts a Tera type (a Terastallized holder keeps STAB only on its Tera type), but the off-type test here uses the types without Tera, so a Terastallized holder that gets a type boosted by this ability can also get the real STAB bonus from its Tera type on top: possible double bonus. (2) the effect is a power multiplier, not the real same-type bonus, so it shows in the power preview and stacks with every other power boost. (3) 'Stellar' is offered as a type; the engine treats Stellar specially (Stellarize and Bejeweled use it), so check a Stellar rule before shipping it.",
+    "Tier A, justified in the header (the class code only gained two optional constructor arguments with the old behaviour as default). Users (every one multiplier 1.5; type given as the first-condition binding): Immolate (5017 attr 1, Fire), Mystic Power (5025 attr 0, any), Aurora Borealis (5029 attr 0, Ice), Amphibious (5035 attr 0, Water), Fighting Spirit (5038 attr 1, Fighting), Tectonize (5046 attr 1, Ground), Hydrate (5053 attr 1, Water), Intoxicate (5063 attr 1, Poison), Lunar Eclipse (5103 attrs 0 Fairy and 1 Dark), Solar Flare (5104 attr 2, Fire), Pollinate (5118 attr 1, Bug), Spectralize (5123 attr 1, Ghost), Mineralize (5140 attr 1, Rock), Draconize (5149 attr 1, Dragon), Emanate (5190 attr 1, Psychic), Moon Spirit (5209 attrs 0 Fairy and 1 Dark), Enlightened (5219 attr 1, Psychic), Arcane Force (5224 attr 0, any), Fertilize (5237 attr 1, Grass), Old Mariner (5324 attr 2, Water), Unicorn (5351 attr 3, Fairy), Color Spectrum (5403 attr 2, any), Steel Beetle (5404 attr 3, Bug), Sludgy Mix (5428 attr 1, Poison), Twinkle Toes (5457 attr 2, Fairy), Acidic Slime (5461 attr 2, Poison), Qigong (5463 attr 3, Fighting), Unown Power (5477 attr 0, any), Two-Faced (5486 attr 11, Dark; its attr-level 'only in the hangry form' condition is copied by the rebuild), Deviate (5501 attr 1, Dark), Tender Affection (5527 attr 2, Fairy), Stainless Steel (5530 and 6003 attr 5, Steel), Draconic Might (5542 attr 1, Dragon), Komodo (5552, 5957 attr 1, Dragon), Molten Coat (5557 attr 1, Rock), Dragonfruit (5619, 5956 attr 1, Dragon), Lead Claws (5621 attr 2, Rock), Hand Barnacles (5668 attr 1, Water), Storm Cloud (5688 attr 1, Electric), Waterborne (5689, 5955 attr 1, Water), Mob Boss (5714 attr 2, Dark), Warrior's Spear (5730 attr 2, Fighting), Brain Food (5936 attr 0, any), Brainpower (5940 attr 1, Psychic), Nucleus (6036 attr 3, Psychic), Stellarize (6053 attr 1, Stellar), Moonarch (6074 attrs 1 Fairy and 2 Dark), Bodhisattva (6076 attr 1, Water), Blaze Release (6108 attr 1, Fire), Bejeweled (6111 attr 3, Stellar), Psychic Supremacy (20000 attr 0, any), Heartless Style (20008 attr 4, Fighting). All first conditions are bound; every second condition is bound to not move.type-is-mine { includeTera: false } (the Tera type left out, as the class reads it). Remarks, NOT fixed: (1) the real same-type bonus counts a Tera type (a Terastallized holder keeps STAB only on its Tera type), but the off-type test here uses the types without Tera, so a Terastallized holder that gets a type boosted by this ability can also get the real STAB bonus from its Tera type on top: possible double bonus. (2) the effect is a power multiplier, not the real same-type bonus, so it shows in the power preview and stacks with every other power boost. (3) 'Stellar' is offered as a type; the engine treats Stellar specially (Stellarize and Bejeweled use it), so check a Stellar rule before shipping it.",
 });

@@ -16,8 +16,8 @@
 //     3. `condition(holder, attacker, move)` is false                            -> false   (CONDITION, slot ctor:1)
 //     4. `!simulated && damage > 0 && attacker != null && attacker !== holder && !attacker.isFainted()`   (feasibility)
 //   apply: the attacker takes `damage` back as INDIRECT damage that ignores boss health segments. No random draw.
-// Only user: Soul Linker (5070), whose condition is "the attacker does not have Soul Linker either" (legacy closure for now:
-// mon.has-ability cannot name an ER ability, request R-B11-14).
+// Only user: Soul Linker (5070), whose condition is "the attacker does not have Soul Linker either": not(mon.has-ability { other,
+// SOUL_LINKER }), the atom resolving the ER name to 5070.
 //
 // The effect "the attacker takes the damage I took" has no library block (request R-B11-01 in requests/B11.md), so the effect
 // is one piece; the rule WHEN it may happen is the condition block below, which staff can swap or extend.
@@ -57,5 +57,5 @@ export default defineDecl(ReflectDamageOnDefendAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier A, justified in the header. Only user: Soul Linker, attr 0. Its condition IS not(attacker has Soul Linker), but the atom mon.has-ability cannot name an ER custom ability (R-B11-14), so it is bound as a legacy closure; the rebuild gets the shipped closure handed in. The Fun and Games clause reads `globalScene.currentBattle.mysteryEncounter`, so the L1 grid and the L2 twin never reach it; test/tests/elite-redux/decomp/B11/chunk3.test.ts drives canApply on the original and the rebuild. The effect stays one piece until R-B11-01 exists; the minigame clause stays written feasibility until R-B11-02 exists. Remark, NOT a bug: the class comment says it does not work when EITHER Pokemon is KO'd; the holder is tested by the not-fainted guard and the attacker by `attacker.isFainted()`, which covers both.",
+    "Tier A, justified in the header. Only user: Soul Linker, attr 0. Its condition is bound to not(mon.has-ability { who: other, ability: SOUL_LINKER }) (the atom resolves the Elite Redux name to 5070, the class's `ER_ID_MAP.abilities[332]`). The Fun and Games clause reads `globalScene.currentBattle.mysteryEncounter`, so the L1 grid and the L2 twin never reach it; test/tests/elite-redux/decomp/B11/chunk3.test.ts drives canApply on the original and the rebuild. The effect stays one piece until R-B11-01 exists; the minigame clause stays written feasibility until R-B11-02 exists. Remark, NOT a bug: the class comment says it does not work when EITHER Pokemon is KO'd; the holder is tested by the not-fainted guard and the attacker by `attacker.isFainted()`, which covers both.",
 });

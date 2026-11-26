@@ -76,8 +76,9 @@ export default defineDecl(SelfDamageOnAttackAbAttr, {
     },
   ],
   conditions: [
-    // Soul Linker: "the target has not fainted and is not another Soul Linker"; Blood Price and Super Strain: always.
-    { slot: "ctor:1", ctx: "attack", path: "condition", removable: true, editable: true },
+    // Soul Linker: "the target has not fainted and is not another Soul Linker" (all [not mon.fainted, not mon.has-ability SOUL_LINKER]
+    // on the other Pokemon); Blood Price and Super Strain: always.
+    { slot: "ctor:1", ctx: "attack", lib: "mon.fainted", path: "condition", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -96,5 +97,5 @@ export default defineDecl(SelfDamageOnAttackAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier A, justified in the header. Users: Blood Price (5264, `maxHp`, 0.1) and Super Strain (5217, `damageDealt`, 0.25), both with the always-true condition (bound `{ all: [] }`), and Soul Linker (5070, `damageDealt`, 1.0, minigame guard on) whose condition is a legacy closure: 'the target has not fainted' has no library atom (request R-B11-13: a fainted atom) and mon.has-ability cannot name Soul Linker, an ER ability (R-B11-14). The Fun and Games clause and the multi-hit clause read game state the L1 grid cannot grow, so test/tests/elite-redux/decomp/B11/chunk3.test.ts drives canApply and apply on the original and the rebuild. The effect stays one piece until R-B11-09 exists. Remark, NOT fixed: the maxHp basis ignores `damage` for the amount but still needs `damage > 0` to trigger.",
+    "Tier A, justified in the header. Users: Blood Price (5264, `maxHp`, 0.1) and Super Strain (5217, `damageDealt`, 0.25), both with the always-true condition (bound `{ all: [] }`), and Soul Linker (5070, `damageDealt`, 1.0, minigame guard on) whose condition is bound to all [not mon.fainted { other }, not mon.has-ability { other, SOUL_LINKER }] (the class answers no for a fainted target first, then for a Soul Linker target; with no target both answer yes). The Fun and Games clause and the multi-hit clause read game state the L1 grid cannot grow, so test/tests/elite-redux/decomp/B11/chunk3.test.ts drives canApply and apply on the original and the rebuild. The effect stays one piece until R-B11-09 exists. Remark, NOT fixed: the maxHp basis ignores `damage` for the amount but still needs `damage > 0` to trigger.",
 });

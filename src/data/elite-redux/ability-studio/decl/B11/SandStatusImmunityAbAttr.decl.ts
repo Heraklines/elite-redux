@@ -17,9 +17,8 @@
 // The condition (slot ctor:0) and the blocked statuses (setting at ctor argument 1 onwards) are both handed in. No random draw.
 // Nothing is read from `simulated`.
 //
-// The sandstorm test is NOT the library atom field.weather: that atom reads `arena.weatherType` and ignores suppression, this
-// one also asks `isEffectSuppressed`. Until the suppression-aware atom exists (request R-B11-05 in requests/B11.md) the shipped
-// closure is a legacy-closure binding: reusable as a whole, swappable by staff, counted as undecomposed.
+// The sandstorm test is the library atom field.weather-in-effect with the one weather SANDSTORM: it asks `isEffectSuppressed` too
+// (`!!w && !w.isEffectSuppressed() && weathers.includes(w.weatherType)`), which the plain field.weather does not.
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { SandStatusImmunityAbAttr } from "#data/elite-redux/archetypes/sand-cloak";
 import { BLOCKED_STATUS_ALL, BLOCKED_STATUS_OPTIONS, blockedStatusCodec } from "./b11-chunk3-codecs";
@@ -56,8 +55,15 @@ export default defineDecl(SandStatusImmunityAbAttr, {
     },
   ],
   conditions: [
-    // The sandstorm test of the shipped abilities (a legacy closure for now, see the header). Staff swap it for any condition.
-    { slot: "ctor:0", ctx: "holder", path: "condition", removable: true, editable: true },
+    // The sandstorm test of the shipped abilities (field.weather-in-effect SANDSTORM). Staff swap it for any condition.
+    {
+      slot: "ctor:0",
+      ctx: "holder",
+      lib: "field.weather-in-effect",
+      path: "condition",
+      removable: true,
+      editable: true,
+    },
   ],
   guards: [],
   feasibility: ["Fainting is never blocked", "Works for me and for my allies, not for the foes"],
@@ -67,5 +73,5 @@ export default defineDecl(SandStatusImmunityAbAttr, {
   probes: [{ name: "a sandstorm, another weather and no weather", axes: { weather: ["SANDSTORM", "RAIN", "NONE"] } }],
   status: "decomposed",
   notes:
-    "Tier A, justified in the header. Users: Desert Cloak and Dune Veil, always together with SandSecondaryEffectImmunityAbAttr (dispatcher: `ok([new SandStatusImmunityAbAttr(), new SandSecondaryEffectImmunityAbAttr()])`). Both are bound as a legacy closure (sandstorm and NOT suppressed, request R-B11-05), so the shared L1 differential and the L2 twin leave them out (an attr with a legacy binding cannot be rebuilt); chunk3.test.ts rebuilds the attr with the original closure handed in and drives it in a sandstorm, a suppressed sandstorm and other weather. The class never reads `simulated`, so a preview behaves like the real check. The module-level `sandActive` helper is shared with SandSecondaryEffectImmunityAbAttr.",
+    "Tier A, justified in the header. Users: Desert Cloak and Dune Veil, always together with SandSecondaryEffectImmunityAbAttr (dispatcher: `ok([new SandStatusImmunityAbAttr(), new SandSecondaryEffectImmunityAbAttr()])`). Both are bound to field.weather-in-effect SANDSTORM (sandstorm and NOT suppressed); chunk3.test.ts drives the original and the rebuild in a sandstorm, a suppressed sandstorm and other weather. The class never reads `simulated`, so a preview behaves like the real check. The module-level `sandActive` helper is shared with SandSecondaryEffectImmunityAbAttr.",
 });

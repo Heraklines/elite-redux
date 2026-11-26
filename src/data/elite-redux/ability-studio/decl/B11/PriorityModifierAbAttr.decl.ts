@@ -25,10 +25,9 @@
 // staff edit. The two other settings (`movesBuiltFor`, `whenBuiltFor`) are NOT editable: the class keeps its two option objects in
 // fields of their own and the identity check compares them, so a rebuilt rule starts from the same words the shipped one was built
 // with (each word is exactly one object shape a live ability uses). Once the gate is replaced they have no effect on the rule.
-// The 18 users are read from the live attrs (bindings.ts): 13 map completely to library atoms (a move type, a base power limit, and full
-// HP); 3 filter by a move property (punching, sound) and 2 by accuracy, for which the library has no matching atom (requests
-// R-B11-13 of chunk 3 for the plain move property and R-B11-C2-09 for accuracy), so those 5 gates stay legacy closures. The effect is the
-// library block effect.change-priority.
+// The 18 users are read from the live attrs (bindings.ts) and every gate maps to library atoms: a move type, a base power limit, a
+// move's own property bit (move.inherent-flag: punching, sound), an accuracy limit (move.accuracy) and full HP. The effect is the
+// library block effect.change-priority, whose `amount` is the class's `priority` (the settings map below).
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { PriorityModifierAbAttr } from "#data/elite-redux/archetypes/priority-modifier";
 import {
@@ -107,12 +106,16 @@ export default defineDecl(PriorityModifierAbAttr, {
   ],
   conditions: [
     // The whole filter-and-condition rule. Shipped users: a move type, with or without "I am at full HP" (move.type, hp.full), a base power
-    // limit (move.power), or a move property / accuracy limit (legacy closures, see the header).
+    // limit (move.power), a move's own property bit at full HP (move.inherent-flag, hp.full) or an accuracy limit (move.accuracy).
     { slot: "gate", ctx: "params", lib: "move.type", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [],
-  effect: { id: "effect.change-priority", params: ["priority"] },
+  effect: {
+    id: "effect.change-priority",
+    params: ["priority"],
+    settings: [{ setting: "amount", param: "priority" }],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "ignores" },
   probes: [
@@ -124,5 +127,5 @@ export default defineDecl(PriorityModifierAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B, justified in the header. 18 users, the gate bound for each: Galeforce Wings (5624) and Sky Sovereign (20023, attr 0): Flying, always; Flaming Soul (5089), Flame Bubble (5368 attr 4): Fire, full HP; Frozen Soul (5100): Ice; Volt Rush (5166) and Ultra Recon Hunter (20002 attr 1): Electric; Early Grave (5251): Ghost; Stygian Rush (5279): Dark; Tidal Rush (5281) and Ebb and Flow (6073): Water; Pretty Privilege (5332): Fairy (all full HP); Perfectionist (5026 attr 1): power at most 25. Legacy closures: Blitz Boxer (5015) punching moves at full HP, Presto (5468) and Siren's Song (20015) sound moves at full HP (the plain move property, request R-B11-13); Sighting System (5106 attr 1) and Iron Barrage (5132 attr 2): accuracy below 80, priority -3 (request R-B11-C2-09). The `low-hp` and `first-turn` conditions are in the class but no live ability uses them; low-hp reads the ROUNDED ratio (`getHpRatio()` rounds to 2 decimals), which no integer atom reproduces exactly, so a future user needs a decision. The class used to hand its predicate to the parent (`moveFunc`); the parent's field is still built the same way but `canApply` is now the class's own gatedCanApply, so the constructor and `attrs[]` are unchanged.",
+    "Tier B, justified in the header. 18 users, the gate bound for each: Galeforce Wings (5624) and Sky Sovereign (20023, attr 0): Flying, always; Flaming Soul (5089), Flame Bubble (5368 attr 4): Fire, full HP; Frozen Soul (5100): Ice; Volt Rush (5166) and Ultra Recon Hunter (20002 attr 1): Electric; Early Grave (5251): Ghost; Stygian Rush (5279): Dark; Tidal Rush (5281) and Ebb and Flow (6073): Water; Pretty Privilege (5332): Fairy (all full HP); Perfectionist (5026 attr 1): power at most 25; Blitz Boxer (5015) punching moves at full HP, Presto (5468) and Siren's Song (20015) sound moves at full HP (move.inherent-flag, the plain move property, then hp.full); Sighting System (5106 attr 1) and Iron Barrage (5132 attr 2): accuracy below 80 (move.accuracy lt 80), priority -3. The `low-hp` and `first-turn` conditions are in the class but no live ability uses them; low-hp reads the ROUNDED ratio (`getHpRatio()` rounds to 2 decimals), which no integer atom reproduces exactly, so a future user needs a decision. The class used to hand its predicate to the parent (`moveFunc`); the parent's field is still built the same way but `canApply` is now the class's own gatedCanApply, so the constructor and `attrs[]` are unchanged.",
 });
