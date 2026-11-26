@@ -81,6 +81,8 @@ export default defineDecl(SameTypeStabOtherwiseBoostAbAttr, {
     id: "effect.multiply-power",
     params: ["fallbackMultiplier"],
     settings: [{ setting: "multiplier", param: "fallbackMultiplier" }],
+    // Proven in test/tests/elite-redux/decomp/B18/unpack-rows.test.ts.
+    unpackRows: ["5075:0"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
