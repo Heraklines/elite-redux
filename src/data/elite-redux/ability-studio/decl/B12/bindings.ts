@@ -15,12 +15,12 @@
 // Classes of chunk 1 and what they bind:
 //   FaintCountTriggerAbAttr            gate  not side.is { self }
 //   StatTriggerOnKoAbAttr              gate  empty group (any faint) for Forsaken Heart; legacy for the nine "credited with the knock out" users
-//   StatTriggerOnHitAbAttr             gate  empty group, an `any` of move.type, or legacy (plain contact flag)
+//   StatTriggerOnHitAbAttr             gate  empty group, an `any` of move.type, or move.inherent-flag (plain contact flag)
 //   StatTriggerOnStatLoweredAbAttr     gate  stage.just-changed { lowered }
 //   StatTriggerOnAllyStatLoweredAbAttr gate  stage.just-changed { lowered }
 //   StatusCascadeAbAttr                gate  status.has { other, Poison }
 //   PerFaintStatMultiplierAbAttr, StatTriggerOnEntryAbAttr: nothing to bind (no closure, no gate)
-// Classes of chunk 5 (the four weather classes): every gate is a legacy-closure until the weather atom exists (R-B12-39), see the end of the file.
+// Classes of chunk 5 (the four weather classes): every gate is field.weather-in-effect, see the end of the file.
 import { bindCondition, bindLegacyClosure } from "#data/elite-redux/ability-studio/bindings";
 
 type Site = readonly [abilityId: number, attrIndex: number, name: string];
@@ -113,12 +113,10 @@ bindEach(
   [[5488, 0, "Cryo Architect"]],
 );
 
-// `filter.flags = [MAKES_CONTACT]`: `move.hasFlag(MAKES_CONTACT)`, the plain flag. The library move.flag atom asks
-// doesFlagEffectApply, which is false for an attacker with Long Reach, for Punching Glove and for a substitute.
-legacyEach(
-  "reads the plain move flag move.hasFlag(MAKES_CONTACT); the library move.flag atom asks doesFlagEffectApply (Long Reach, Punching Glove, substitutes), a different answer; request R-B12-04",
-  [[5199, 1, "Super Hot Goo"]],
-);
+// `filter.flags = [MAKES_CONTACT]`, no types: `move.hasFlag(MAKES_CONTACT)`, the plain flag bit, which is move.inherent-flag (not
+// move.flag, which asks doesFlagEffectApply: Long Reach, Punching Glove and substitutes differ). The class also computes
+// `opponent.getMoveType(move)` before the type test; with no type list the value is unused.
+bindEach({ id: "move.inherent-flag", flag: "MAKES_CONTACT" }, [[5199, 1, "Super Hot Goo"]]);
 
 // =============================================================================================
 // StatTriggerOnStatLoweredAbAttr (13 attrs) and StatTriggerOnAllyStatLoweredAbAttr (6 attrs).
@@ -158,27 +156,26 @@ bindEach({ id: "status.has", who: "other", status: "POISON" }, [[5451, 0, "Neuro
 
 // =============================================================================================
 // CHUNK 2. Classes of this chunk and what they bind:
-//   StatusChanceMultiplierAbAttr            gate  legacy (no atom for "the move inflicts a status"; R-B12-11)
+//   StatusChanceMultiplierAbAttr            gate  move.inflicts-status { status } (the frostbite rider for FREEZE is in the atom)
 //   SuperEffectiveMultiplierBoostAbAttr     gate  move.effectiveness { gte 2 }
 //   TimeLimitedEffectivenessFloorAbAttr     gate  time.turn-count { lte turns }, or legacy when a window must be open (R-B12-16)
-//   ActivateOncePerBattleEntryWindowAbAttr  gate  legacy (the library once-per writes before this class's apply; R-B12-15)
+//   ActivateOncePerBattleEntryWindowAbAttr  gate  time.once-per-unused { wave, key } (read only; the class's apply writes the key)
 //   StatusEffectImmunityAbAttrEr, IntimidateImmunityAbAttrEr, TargetHighestStatDropAbAttr: nothing to bind (no closure, no gate)
 //   StatusMoveTypeImmunityBypassAbAttr: parked (decl/B12/pending), nothing to bind
 // =============================================================================================
 
 // StatusChanceMultiplierAbAttr (6 attrs). The gate is `move.getAttrs("StatusEffectAttr").some(a => a.effect === status)`, plus for
-// FREEZE the frostbite battler-tag effect. Every user needs it and the library has no such atom.
-legacyEach(
-  "needs an atom for 'the move inflicts <status>' (a StatusEffectAttr of that status, for freeze also the frostbite tag effect); request R-B12-11",
-  [
-    [5008, 0, "Pyromancy"],
-    [5187, 0, "Cryomancy"],
-    [5564, 0, "Thermomancy (burn)"],
-    [5564, 1, "Thermomancy (freeze)"],
-    [5665, 2, "Chandelier"],
-    [5682, 0, "Cryostasis"],
-  ],
-);
+// FREEZE the frostbite battler-tag effect: exactly move.inflicts-status, same order. `status` is moved by the decl's gateParams.
+bindEach({ id: "move.inflicts-status", status: "BURN" }, [
+  [5008, 0, "Pyromancy"],
+  [5564, 0, "Thermomancy (burn)"],
+  [5665, 2, "Chandelier"],
+]);
+bindEach({ id: "move.inflicts-status", status: "FREEZE" }, [
+  [5187, 0, "Cryomancy"],
+  [5564, 1, "Thermomancy (freeze)"],
+  [5682, 0, "Cryostasis"],
+]);
 
 // SuperEffectiveMultiplierBoostAbAttr (5 attrs). `target.getMoveEffectiveness(user, move) >= 2` is the atom move.effectiveness
 // (defender = the other Pokemon when the move user is the holder).
@@ -198,20 +195,19 @@ legacyEach(
   [[108, 2, "Forewarn (two-turn Soothsayer upgrade)"]],
 );
 
-// ActivateOncePerBattleEntryWindowAbAttr (1 attr). `!waveData.entryEffectsFired.has(key)` is time.once-per { wave, key }, but that atom
-// writes the key BEFORE this class's apply runs and the apply returns early on a present key, so the window would never open (proved
-// in test B12/chunk2.test.ts). Needs the library effect that opens the window or an atom whose write waits; request R-B12-15.
-legacyEach(
-  "time.once-per {wave} would write the key before this class's apply runs, and apply then returns early without opening the window; needs the window effect or a deferred-write memory; request R-B12-15",
-  [[108, 1, "Forewarn (opens the window)"]],
-);
+// ActivateOncePerBattleEntryWindowAbAttr (1 attr). `!waveData.entryEffectsFired.has(key)` is time.once-per-unused { wave, key }: the
+// same read, and the atom never writes (the write stays in the class's apply). `key` is moved by the decl's gateParams.
+bindEach({ id: "time.once-per-unused", scope: "wave", key: "upgrade:forewarn:two-turn-soothsayer" }, [
+  [108, 1, "Forewarn (opens the window)"],
+]);
 
 // =============================================================================================
 // Chunk 3. Every gate below was read from the live attr (the dump of its fields in the running game) and mapped to the atom that reads the SAME
 // engine value. Classes of chunk 3 and what they bind:
-//   ToxicTerrainSelfPoisonOnSummonAbAttr / OnTerrainChangeAbAttr  gate  legacy: 'Toxic Terrain is set' read from the terrain object (R-B12-20)
+//   ToxicTerrainSelfPoisonOnSummonAbAttr   gate  field.terrain-unhidden { TOXIC } (arena.terrain?.terrainType, not Clueless-hidden)
+//   ToxicTerrainSelfPoisonOnTerrainChangeAbAttr gate legacy: field.terrain-just-set { TOXIC } is the formula, but L1 cannot prove it yet (no param builder)
 //   TrapDurationModifierAbAttr          gate  any[ move.is-move ... ] (the trapping moves, or the configured subset)
-//   TypeConversionAbAttr                gate  move.type { effective: false } for a type source, legacy for a property source (R-B12-04)
+//   TypeConversionAbAttr                gate  move.type { effective: false } for a type source; all[ move.inherent-flag, move.type { effective: false } ] for a property source
 //   TypeConversionPowerBoostAbAttr      gate  the same filter as the conversion next to it
 //   TypeDamageBoostAbAttr               gate  move.type { effective: true }
 //   TypeRecoilAbAttr                    gate  all[ move.damaging, move.type { effective: true } ]
@@ -223,12 +219,14 @@ const typeIs = (type: string, effective: boolean): unknown => ({ id: "move.type"
 // ---------------------------------------------------------------------------------------------
 // ToxicTerrainSelfPoisonOnSummonAbAttr (1 attr) and ToxicTerrainSelfPoisonOnTerrainChangeAbAttr (1 attr): Toxic Boost.
 // ---------------------------------------------------------------------------------------------
-legacyEach(
-  "needs an atom for 'Toxic Terrain is set on the field' read from the terrain object (arena.terrain?.terrainType === TOXIC; field.terrain reads arena.terrainType, which Clueless turns into NONE); request R-B12-20",
-  [
-    [137, 2, "Toxic Boost (on entry)"],
-    [137, 3, "Toxic Boost (terrain change)"],
-  ],
+// On entry: `arena.terrain?.terrainType === TOXIC` (TOXIC is not 0, so the atom's `!!terrain` never differs).
+bindEach({ id: "field.terrain-unhidden", terrains: "TOXIC" }, [[137, 2, "Toxic Boost (on entry)"]]);
+// On terrain change: the dispatched terrain `=== TOXIC`, which is field.terrain-just-set { TOXIC }; kept legacy until the L1 harness can drive it.
+bindLegacyClosure(
+  137,
+  3,
+  "the gate is field.terrain-just-set { TOXIC } (the dispatched terrain === TOXIC), but the L1 harness has no engine-parameter builder for event.terrain-changed (harness/world.ts PARAM_BUILDERS), so the rebind cannot be proven yet; request R-B12-20",
+  "gate",
 );
 
 // ---------------------------------------------------------------------------------------------
@@ -256,10 +254,13 @@ bindEach({ any: [{ id: "move.is-move", moveId: "FIRE_SPIN" }] }, [[5420, 1, "Wil
 
 // ---------------------------------------------------------------------------------------------
 // TypeConversionAbAttr (39 attrs): `matchesSource(source, user, move)`. A type source reads `move.type === source.type` (the move's base type,
-// the atom with effective false). A property source reads `move.hasFlag(flag)` (the plain bit) AND, when named, the base type.
+// the atom with effective false). A property source reads `move.hasFlag(flag)` (the plain bit, move.inherent-flag: Musical Notes injects
+// SOUND_BASED through doesFlagEffectApply, so move.flag would differ) AND, when named, the base type, in that order.
 // ---------------------------------------------------------------------------------------------
-const SOURCE_FLAG_REASON =
-  "the source is a move property (move.hasFlag on the plain flag bit, not doesFlagEffectApply, which also counts abilities that grant a property); needs the atom move.has-built-in-flag, request R-B12-04";
+const propertySource = (flag: string, requireType?: string): unknown =>
+  requireType === undefined
+    ? { id: "move.inherent-flag", flag }
+    : { all: [{ id: "move.inherent-flag", flag }, typeIs(requireType, false)] };
 
 // Source type Normal.
 bindEach(typeIs("NORMAL", false), [
@@ -301,11 +302,13 @@ bindEach(typeIs("ROCK", false), [
 bindEach(typeIs("STEEL", false), [[5363, 0, "Superconductor"]]);
 bindEach(typeIs("FLYING", false), [[5639, 0, "Cosmic Wings"]]);
 // Property sources (Sound moves that are Normal; Drill moves that are Normal).
-legacyEach(SOURCE_FLAG_REASON, [
+bindEach(propertySource("SOUND_BASED", "NORMAL"), [
   [5012, 0, "Sand Song"],
   [5268, 0, "Banshee"],
   [5328, 0, "Snow Song"],
   [5361, 0, "Power Metal"],
+]);
+bindEach(propertySource("DRILL_BASED", "NORMAL"), [
   [5959, 0, "Grievous Spear"],
   [5964, 0, "Grim Jab"],
 ]);
@@ -319,11 +322,14 @@ bindEach(typeIs("ROCK", false), [
 ]);
 bindEach(typeIs("STEEL", false), [[5363, 1, "Superconductor"]]);
 bindEach(typeIs("NORMAL", false), [[5124, 1, "Spectral Shroud"]]);
-legacyEach(SOURCE_FLAG_REASON, [
+// Property sources: Sound moves (no type named), Drill moves that are Normal.
+bindEach(propertySource("SOUND_BASED"), [
   [5012, 1, "Sand Song"],
   [5268, 1, "Banshee"],
   [5328, 1, "Snow Song"],
   [5361, 1, "Power Metal"],
+]);
+bindEach(propertySource("DRILL_BASED", "NORMAL"), [
   [5959, 1, "Grievous Spear"],
   [5964, 1, "Grim Jab"],
 ]);
@@ -440,7 +446,7 @@ bindEach(recoilGate("DARK"), [
 //   OffensiveTypeMultiplierAbAttr          gate  mon.has-type { other }: `opponent.isOfType(type)` (the other Pokemon of "while the game calculates a move's power" is the foe)
 //   TypeFilteredEffectChanceMultiplierAbAttr gate move.type { effective }   (legacy until R-B12-30)
 //   TypeGatedStatTriggerOnAttackAbAttr     gate  move.type { effective }: `pokemon.getMoveType(move) === type`
-//   TypedImmunityWithArenaTagAbAttr        gate  move.damaging                (legacy until R-B12-30)
+//   TypedImmunityWithArenaTagAbAttr        gate  move.is-attack-move          (`move.is("AttackMove")`, needs only the move)
 //   UserFieldFlagImmunityAbAttr            gate  move.flag { flag }: `move.doesFlagEffectApply({ flag, user: attacker, target: pokemon })`
 //   WakeStatBoostAbAttr                    gate  legacy (the flag atom, R-B12-33)
 //   WeatherBasedMoveBlockAbAttr            gate  any of 15 move.is-move
@@ -466,10 +472,7 @@ bindEach({ id: "move.type", type: "FIGHTING", effective: true }, [
   [20021, 0, "Spin To Win"],
 ]);
 
-legacyEach(
-  "Evaporate: the gate is move.damaging (the attack-move test), but the type-immunity moment gives the library no move user (WHEN_MOVE_USER has no entry for calc.move-immunity), so the atom reads false for every move; needs that entry (request R-B12-30)",
-  [[5180, 0, "Evaporate"]],
-);
+bindEach({ id: "move.is-attack-move" }, [[5180, 0, "Evaporate"]]);
 
 bindEach({ id: "move.flag", flag: "SOUND_BASED" }, [[5302, 0, "Noise Cancel"]]);
 
@@ -502,38 +505,29 @@ bindEach({ any: WEATHER_MOVES.map(moveId => ({ id: "move.is-move", moveId })) },
 ]);
 
 // =============================================================================================
-// Chunk 5: the four weather classes. Every gate is a legacy-closure today: the weather test is "one of the listed weathers is on AND
-// the weather's effects are not switched off (Cloud Nine / Air Lock)", and the library's `field.weather` is `arena.weatherType === X`,
-// which has no suppression test and takes one weather. Binding it would change behaviour under Cloud Nine (request R-B12-39).
-// Nothing here is bound to a lookalike: a legacy-closure keeps the class's own gate running unchanged.
-//   WeatherStatMultiplierAbAttr   5 attrs  gate legacy (the stat test is the class's own `guards`)
-//   WeatherTypeBoostAbAttr        2 attrs  gate legacy (the move-type half maps to `move.type { effective }`, the weather half does not)
-//   WeatherDamageReductionAbAttr  2 attrs  gate legacy
-//   WeatherGroundAirborneAbAttr   1 attr   gate legacy (Desert Spirit 5311 attr 1)
+// Chunk 5: the four weather classes. The weather test is "one of the listed weathers is on AND the weather's effects are not switched off
+// (Cloud Nine / Air Lock)": field.weather-in-effect { reapAndSow: false }. The class reads `arena.weatherType` (= weather?.weatherType ?? NONE)
+// and no list holds NONE, so the atom's `!!weather` never differs.
+//   WeatherStatMultiplierAbAttr   5 attrs  gate field.weather-in-effect (the stat test is the class's own `guards`)
+//   WeatherTypeBoostAbAttr        2 attrs  gate all[ move.type { effective }, field.weather-in-effect ] (the class's order)
+//   WeatherDamageReductionAbAttr  2 attrs  gate field.weather-in-effect
+//   WeatherGroundAirborneAbAttr   1 attr   gate field.weather-in-effect (Desert Spirit 5311 attr 1)
 // =============================================================================================
-const WEATHER_GATE_REASON =
-  "needs an atom for 'one of these weathers is on and its effects are not switched off' (arena.weather?.isEffectSuppressed() is false and arena.weatherType is in the list); field.weather takes one weather and has no suppression test; request R-B12-39";
+const weatherIn = (weathers: string): unknown => ({ id: "field.weather-in-effect", weathers, reapAndSow: false });
 
-legacyEach(WEATHER_GATE_REASON, [
-  [5563, 0, "Thermal Slide (Speed x1.5 in Sun, Extremely harsh sunlight, Hail, Snow)"],
-  [5331, 0, "Ethereal Rush (Speed x1.5 in Fog, Eerie fog)"],
-  [5503, 0, "Rite Of Spring (Speed x1.5 in Sun, Extremely harsh sunlight)"],
-  [5359, 0, "Smokey Maneuvers (Evasion x4/3 in Fog, Eerie fog)"],
-  [5719, 0, "Abominable Monster (Sp. Def x1.5 in Hail, Snow)"],
+bindEach(weatherIn("SUNNY, HARSH_SUN, HAIL, SNOW"), [[5563, 0, "Thermal Slide (Speed x1.5)"]]);
+bindEach(weatherIn("FOG, EERIE_FOG"), [
+  [5331, 0, "Ethereal Rush (Speed x1.5)"],
+  [5359, 0, "Smokey Maneuvers (Evasion x4/3)"],
 ]);
+bindEach(weatherIn("SUNNY, HARSH_SUN"), [[5503, 0, "Rite Of Spring (Speed x1.5)"]]);
+bindEach(weatherIn("HAIL, SNOW"), [[5719, 0, "Abominable Monster (Sp. Def x1.5)"]]);
 
-legacyEach(
-  `${WEATHER_GATE_REASON}; the move-type half of this gate is move.type { effective: true } and the final binding is all [move.type, weather atom]`,
-  [
-    [5296, 0, "Catastrophe attr 0 (Rock moves x1.5 in Hail, Snow)"],
-    [5296, 1, "Catastrophe attr 1 (Ice moves x1.5 in a Sandstorm)"],
-  ],
-);
+bindEach({ all: [typeIs("ROCK", true), weatherIn("HAIL, SNOW")] }, [[5296, 0, "Catastrophe attr 0 (Rock moves x1.5)"]]);
+bindEach({ all: [typeIs("ICE", true), weatherIn("SANDSTORM")] }, [[5296, 1, "Catastrophe attr 1 (Ice moves x1.5)"]]);
 
-legacyEach(WEATHER_GATE_REASON, [
-  [5021, 0, "Christmas Spirit (x0.5 damage taken in Hail, Snow)"],
-  [5167, 0, "Dune Terror (x0.65 damage taken in a Sandstorm)"],
-]);
+bindEach(weatherIn("HAIL, SNOW"), [[5021, 0, "Christmas Spirit (x0.5 damage taken)"]]);
+bindEach(weatherIn("SANDSTORM"), [[5167, 0, "Dune Terror (x0.65 damage taken)"]]);
 
-// WeatherGroundAirborneAbAttr (1 attr, declaration activated by the merge captain): the same weather gate as the four classes above.
-legacyEach(WEATHER_GATE_REASON, [[5311, 1, "Desert Spirit (my Ground moves hit airborne Pokemon in a Sandstorm)"]]);
+// WeatherGroundAirborneAbAttr (1 attr): the gate is literally the atom's expression.
+bindEach(weatherIn("SANDSTORM"), [[5311, 1, "Desert Spirit (Ground moves hit airborne Pokemon)"]]);

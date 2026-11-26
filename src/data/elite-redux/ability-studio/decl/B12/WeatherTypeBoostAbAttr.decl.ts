@@ -13,7 +13,7 @@
 // `condition(user, target, move)`, i.e. the closure, which asks in this order:
 //   canApply 1  there is a user (`pokemon` is not undefined or null)                                    (always true in the engine; part of the gate)
 //   canApply 2  the move's type AFTER other abilities changed it (`user.getMoveType(move)`) is `type`     GATE (replaceable) part 1: library atom move.type { effective }
-//   canApply 3  the weather is not switched off (Cloud Nine / Air Lock) and is one of `weathers`         GATE (replaceable) part 2: no atom yet (R-B12-39)
+//   canApply 3  the weather is not switched off (Cloud Nine / Air Lock) and is one of `weathers`         GATE (replaceable) part 2: field.weather-in-effect
 //   apply       the parent's: `power *= multiplier`                                                      EFFECT (calc)
 // No random draw, no state, no `simulated` test. The three clauses are ONE gate method (`gate`), so a replaced gate takes all three away together.
 //
@@ -92,7 +92,7 @@ export default defineDecl(WeatherTypeBoostAbAttr, {
   // The type setting is the same value as the type part of the gate: moving the setting moves the compiled gate's type once the gate is a library form.
   gateParams: [{ param: "type", block: "move.type", field: "type" }],
   conditions: [
-    // The gate: the move's type after other abilities changed it is `type` (move.type { effective }) AND the weather test (no atom, R-B12-39). Both users are a legacy-closure today.
+    // The gate: all[ move.type { type, effective } (the move's type after other abilities changed it), field.weather-in-effect { weathers } ], the class's order.
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -111,8 +111,8 @@ export default defineDecl(WeatherTypeBoostAbAttr, {
     },
   ],
   l2StaticReason:
-    "Both users are legacy-closures today (the weather test has no library atom, R-B12-39), so there is nothing to rebuild for a twin, and the shared L2 reports calc.move-power as unreached (R-B12-19). B12/chunk5.test.ts runs the class on the live attr and on a fresh build for every move type, every weather, with and without Cloud Nine, and for a move whose type another ability changed.",
+    "The shared L2 reports calc.move-power as unreached (R-B12-19). B12/chunk5.test.ts runs the class on the live attr and on a fresh build for every move type, every weather, with and without Cloud Nine, and for a move whose type another ability changed.",
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request: Tier B, 2 attrs, both legacy-closure until the library has the atom 'one of these weathers is on and not switched off' (R-B12-39, the same formula as R-B02-35); the move-type half maps today to move.type { effective: true } and the final binding is `all [move.type, weather atom]`. Users, both of Catastrophe (5296, a maintainer override of the ER text, see the comment in archetype-dispatcher.ts case 589): attr 0 Rock moves x1.5 in Hail or Snow, attr 1 Ice moves x1.5 in a Sandstorm. Catastrophe's other attrs (the companions that cancel the adverse weather penalty, WeatherTypeDebuffCancelAbAttr) are another class, not part of this declaration. The old canApply was the parent's call of the constructor closure; it is now the shared helper `weatherTypeBoostApplies`, read by both the closure the constructor still hands the parent (so the parent's accessors behave as before) and by `gate`, so the two cannot drift. The multiplied power is not rounded. The ability banner is hidden. Oddity, not fixed: the class comment says Catastrophe composes a sun-Water and a rain-Fire boost, but the live ability is Rock in hail or snow and Ice in a sandstorm (the maintainer override); the stale text is in the class documentation only.",
+    "Tier B, 2 attrs, both gates bound to all [move.type { effective: true }, field.weather-in-effect { weathers, reapAndSow: false }] (the weather atom is the same formula as R-B02-35). Users, both of Catastrophe (5296, a maintainer override of the ER text, see the comment in archetype-dispatcher.ts case 589): attr 0 Rock moves x1.5 in Hail or Snow, attr 1 Ice moves x1.5 in a Sandstorm. Catastrophe's other attrs (the companions that cancel the adverse weather penalty, WeatherTypeDebuffCancelAbAttr) are another class, not part of this declaration. The old canApply was the parent's call of the constructor closure; it is now the shared helper `weatherTypeBoostApplies`, read by both the closure the constructor still hands the parent (so the parent's accessors behave as before) and by `gate`, so the two cannot drift. The multiplied power is not rounded. The ability banner is hidden. Oddity, not fixed: the class comment says Catastrophe composes a sun-Water and a rain-Fire boost, but the live ability is Rock in hail or snow and Ice in a sandstorm (the maintainer override); the stale text is in the class documentation only.",
 });

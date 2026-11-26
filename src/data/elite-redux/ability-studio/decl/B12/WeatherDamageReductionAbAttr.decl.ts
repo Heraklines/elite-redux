@@ -11,7 +11,7 @@
 // `() => weatherListIsActive(weathers)` (shared helper) and the multiplier; `showAbility` is off and `affectsFixedDamage` is left at its default false.
 // Dispatched while the game calculates the damage the holder takes (applyAbAttrs("ReceivedMoveDamageMultiplierAbAttr")). Clauses, in the original order (Tier B). The old
 // canApply was the parent's `condition(target, attacker, move)`, which here asks only:
-//   canApply 1  the weather is not switched off (Cloud Nine / Air Lock) and is one of `weathers`   GATE (replaceable): no atom yet (R-B12-39). It never looks at the move or the attacker.
+//   canApply 1  the weather is not switched off (Cloud Nine / Air Lock) and is one of `weathers`   GATE (replaceable): field.weather-in-effect. It never looks at the move or the attacker.
 //   apply       the parent's: `damage = toDmgValue(damage * multiplier)`                           EFFECT (calc)
 // No random draw, no state, no `simulated` test.
 //
@@ -73,8 +73,8 @@ export default defineDecl(WeatherDamageReductionAbAttr, {
     },
   ],
   conditions: [
-    // The gate: one of the listed weathers is on and its effects are not switched off. No atom asks both questions yet (R-B12-39), so both users are a legacy-closure.
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The gate: one of the listed weathers is on and its effects are not switched off: field.weather-in-effect { weathers, reapAndSow: false }.
+    { slot: "gate", ctx: "params", lib: "field.weather-in-effect", removable: true, editable: true },
   ],
   guards: [],
   feasibility: ["Damage that is a fixed amount is not changed"],
@@ -88,9 +88,7 @@ export default defineDecl(WeatherDamageReductionAbAttr, {
       axes: { weather: ["HAIL", "SNOW", "SANDSTORM", "RAIN", "NONE"], foeMove: ["WATER_GUN", "BITE", "EMBER"] },
     },
   ],
-  l2StaticReason:
-    "Both users are legacy-closures today (the weather test has no library atom, R-B12-39), so there is nothing to rebuild for a twin. B12/chunk5.test.ts runs the class on the live attr and on a fresh build for every weather, with and without Cloud Nine, and checks the rounding of the damage.",
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request: Tier B, 2 attrs, both legacy-closure until the library has the atom 'one of these weathers is on and not switched off' (R-B12-39, the same formula as R-B02-35). Users: Christmas Spirit 5021 attr 0 (Hail or Snow, x0.5; its second attr is a weather-damage block, another class) and Dune Terror 5167 attr 0 (Sandstorm, x0.65; its Ground boost is TypeDamageBoostAbAttr, chunk 3). The old canApply was the parent's call of the constructor closure; it is now the shared helper `weatherListIsActive`, read by the closure the constructor still hands the parent and by `gate`. The effect is the parent's (`toDmgValue(damage * multiplier)`, rounded and at least 1), the library effect multiply-damage-taken; `affectsFixedDamage` stays false (the constructor does not pass it). The class accepts the weather None in its list (then it would fire with no weather), but the staff list never offers it and no user lists it. The reduction applies to every incoming hit regardless of its type, category or attacker. The ability banner is hidden.",
+    "Tier B, 2 attrs, both gates bound to field.weather-in-effect { weathers, reapAndSow: false } (the same formula as R-B02-35). Users: Christmas Spirit 5021 attr 0 (Hail or Snow, x0.5; its second attr is a weather-damage block, another class) and Dune Terror 5167 attr 0 (Sandstorm, x0.65; its Ground boost is TypeDamageBoostAbAttr, chunk 3). The old canApply was the parent's call of the constructor closure; it is now the shared helper `weatherListIsActive`, read by the closure the constructor still hands the parent and by `gate`. The effect is the parent's (`toDmgValue(damage * multiplier)`, rounded and at least 1), the library effect multiply-damage-taken; `affectsFixedDamage` stays false (the constructor does not pass it). The class accepts the weather None in its list (then it would fire with no weather), but the staff list never offers it and no user lists it. The reduction applies to every incoming hit regardless of its type, category or attacker. The ability banner is hidden.",
 });

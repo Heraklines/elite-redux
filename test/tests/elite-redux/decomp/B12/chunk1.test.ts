@@ -11,16 +11,18 @@
 //   * FaintCountTriggerAbAttr / PerFaintStatMultiplierAbAttr: the counter and the stat formula,
 //   * StatusCascadeAbAttr: every status, a fainted target, a simulated call,
 //   * the queued phases of `apply` for every class, and the text codecs.
+import type { AbAttr } from "#abilities/ab-attrs";
+import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
 import { getBinding } from "#data/elite-redux/ability-studio/bindings";
 import { buildAttr, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
-import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import {
   formatHitFilter,
   formatStatChanges,
   parseHitFilter,
   parseStatChanges,
 } from "#data/elite-redux/ability-studio/decl/B12/b12-chunk1-codecs";
+import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { PerFaintStatMultiplierAbAttr } from "#data/elite-redux/archetypes/stat-multiplier-per-faint";
 import {
   StatTriggerOnAllyStatLoweredAbAttr,
@@ -33,10 +35,8 @@ import { HitResult } from "#enums/hit-result";
 import { MoveId } from "#enums/move-id";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
-import type { AbAttr } from "#abilities/ab-attrs";
-import { globalScene } from "#app/global-scene";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
-import { allAttrSites, type AttrSite } from "#test/tests/elite-redux/decomp/harness/sites";
+import { type AttrSite, allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import { setStatusOf } from "#test/tests/elite-redux/decomp/harness/world";
 import { NumberHolder } from "#utils/common";
 import Phaser from "phaser";
@@ -108,7 +108,7 @@ describe("B12 chunk 1: stat-trigger family", () => {
     expect(Object.fromEntries(rebuilt)).toEqual({
       FaintCountTriggerAbAttr: 1,
       StatTriggerOnKoAbAttr: 1,
-      StatTriggerOnHitAbAttr: 12,
+      StatTriggerOnHitAbAttr: 13,
       StatTriggerOnStatLoweredAbAttr: 13,
       StatTriggerOnAllyStatLoweredAbAttr: 6,
       StatusCascadeAbAttr: 1,
@@ -124,7 +124,6 @@ describe("B12 chunk 1: stat-trigger family", () => {
         "Breezy Neigh:0",
         "Hydra:1",
         "As One:0",
-        "Super Hot Goo:1",
       ].sort(),
     );
   });
@@ -143,9 +142,10 @@ describe("B12 chunk 1: stat-trigger family", () => {
         for (const hitResult of HIT_RESULTS) {
           const params = { pokemon: holder, opponent: foe, move, damage: 7, hitResult, simulated: false } as never;
           const expected = (site.attr as AnyAttr).canApply(params);
-          expect(copy.canApply(params), `${site.abilityName} ${MoveId[move.id]} hit result ${HitResult[hitResult]}`).toBe(
-            expected,
-          );
+          expect(
+            copy.canApply(params),
+            `${site.abilityName} ${MoveId[move.id]} hit result ${HitResult[hitResult]}`,
+          ).toBe(expected);
           compared++;
           passes += expected ? 1 : 0;
         }
@@ -176,7 +176,7 @@ describe("B12 chunk 1: stat-trigger family", () => {
     }
   });
 
-  it("StatTriggerOnHit: the plain contact flag of Super Hot Goo differs from the library atom exactly as the request says", async () => {
+  it("StatTriggerOnHit: Super Hot Goo reads the plain contact flag, and so does its rebuilt move.inherent-flag gate", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const goo = sitesOf("StatTriggerOnHitAbAttr").find(site => site.abilityName === "Super Hot Goo")!;
     const params = (move: MoveId) =>
@@ -191,9 +191,17 @@ describe("B12 chunk 1: stat-trigger family", () => {
     expect((goo.attr as AnyAttr).canApply(params(MoveId.TACKLE))).toBe(true);
     expect((goo.attr as AnyAttr).canApply(params(MoveId.WATER_GUN))).toBe(false);
     // The class reads `move.hasFlag`, so it triggers for any move that carries the flag, whatever the attacker's abilities say.
+    const copy = rebuild(goo)!;
     for (const move of allMoves.filter(candidate => candidate !== undefined && candidate.id !== MoveId.NONE)) {
       expect((goo.attr as AnyAttr).canApply(params(move.id))).toBe(move.hasFlag(1));
+      expect(copy.canApply(params(move.id)), `rebuilt ${MoveId[move.id]}`).toBe(move.hasFlag(1));
     }
+    // Long Reach / Punching Glove style: the flag effect does not apply, both still trigger.
+    const tackle = allMoves[MoveId.TACKLE];
+    const flagSpy = vi.spyOn(tackle, "doesFlagEffectApply").mockReturnValue(false);
+    expect((goo.attr as AnyAttr).canApply(params(MoveId.TACKLE))).toBe(true);
+    expect(copy.canApply(params(MoveId.TACKLE))).toBe(true);
+    expect(flagSpy).not.toHaveBeenCalled();
   });
 
   it("the two stat-lowered classes: every stage change, own move or not, one and two stats", async () => {
@@ -237,7 +245,13 @@ describe("B12 chunk 1: stat-trigger family", () => {
         }
         // A simulated call queues nothing in the original and in the rebuild.
         const quiet = recordPhases();
-        (site.attr as AnyAttr).apply({ pokemon: holder, stats: [Stat.ATK], stages: -1, selfTarget: false, simulated: true } as never);
+        (site.attr as AnyAttr).apply({
+          pokemon: holder,
+          stats: [Stat.ATK],
+          stages: -1,
+          selfTarget: false,
+          simulated: true,
+        } as never);
         copy.apply({ pokemon: holder, stats: [Stat.ATK], stages: -1, selfTarget: false, simulated: true } as never);
         expect(quiet).toEqual([]);
         vi.restoreAllMocks();
@@ -246,12 +260,24 @@ describe("B12 chunk 1: stat-trigger family", () => {
     // The scope really multiplies: King's Wrath with two stats lowered raises each of its two stats by 2 stages.
     const kings = sitesOf("StatTriggerOnStatLoweredAbAttr").find(site => site.abilityName === "King's Wrath")!;
     const calls = recordPhases();
-    (kings.attr as AnyAttr).apply({ pokemon: holder, stats: [Stat.SPD, Stat.ACC], stages: -1, selfTarget: false, simulated: false } as never);
+    (kings.attr as AnyAttr).apply({
+      pokemon: holder,
+      stats: [Stat.SPD, Stat.ACC],
+      stages: -1,
+      selfTarget: false,
+      simulated: false,
+    } as never);
     expect(calls.map(call => call[4])).toEqual([2, 2]);
     vi.restoreAllMocks();
     const rattled = sitesOf("StatTriggerOnStatLoweredAbAttr").find(site => site.abilityName === "Rattled")!;
     const once = recordPhases();
-    (rattled.attr as AnyAttr).apply({ pokemon: holder, stats: [Stat.SPD, Stat.ACC], stages: -1, selfTarget: false, simulated: false } as never);
+    (rattled.attr as AnyAttr).apply({
+      pokemon: holder,
+      stats: [Stat.SPD, Stat.ACC],
+      stages: -1,
+      selfTarget: false,
+      simulated: false,
+    } as never);
     expect(once.map(call => call[4])).toEqual([2]);
   });
 
@@ -306,7 +332,11 @@ describe("B12 chunk 1: stat-trigger family", () => {
     // The nine credited users are rebuilt by hand from the library part of their rule: not(side.is self) alone would be too
     // wide (it ignores the credit), which is exactly why those gates stay legacy until R-B12-01.
     const module = declRegistry.get("StatTriggerOnKoAbAttr")!;
-    const wide = buildAttr(module, { stats: "Attack +1" }, { gate: { not: { block: "side.is", params: { kind: "self" } } } }) as AnyAttr;
+    const wide = buildAttr(
+      module,
+      { stats: "Attack +1" },
+      { gate: { not: { block: "side.is", params: { kind: "self" } } } },
+    ) as AnyAttr;
     credit(foe);
     expect(wide.canApply(params(foe))).toBe(true);
     expect((chilling.attr as AnyAttr).canApply(params(foe))).toBe(false);
@@ -348,7 +378,14 @@ describe("B12 chunk 1: stat-trigger family", () => {
     const neurotoxin = sitesOf("StatusCascadeAbAttr")[0];
     const copy = rebuild(neurotoxin)!;
     const params = (simulated = false) =>
-      ({ pokemon: holder, opponent: foe, move: allMoves[MoveId.TACKLE], damage: 5, hitResult: HitResult.EFFECTIVE, simulated }) as never;
+      ({
+        pokemon: holder,
+        opponent: foe,
+        move: allMoves[MoveId.TACKLE],
+        damage: 5,
+        hitResult: HitResult.EFFECTIVE,
+        simulated,
+      }) as never;
     const statuses = [
       StatusEffect.NONE,
       StatusEffect.POISON,
@@ -378,7 +415,11 @@ describe("B12 chunk 1: stat-trigger family", () => {
     }) as AnyAttr;
     const burnOriginal = new StatusCascadeAbAttr({
       trigger: StatusEffect.BURN,
-      stats: [{ stat: Stat.ATK, stages: -1 }, { stat: Stat.SPATK, stages: -1 }, { stat: Stat.SPD, stages: -1 }],
+      stats: [
+        { stat: Stat.ATK, stages: -1 },
+        { stat: Stat.SPATK, stages: -1 },
+        { stat: Stat.SPD, stages: -1 },
+      ],
     }) as unknown as AnyAttr;
     for (const status of statuses) {
       setStatusOf(foe, status);
@@ -416,7 +457,11 @@ describe("B12 chunk 1: stat-trigger family", () => {
     expect(counts()).toBe(2);
     // The stat formula: 1 + 0.05 x count, for every Soul Harvest stat and for a rebuild with another percent.
     const stats = sitesOf("PerFaintStatMultiplierAbAttr");
-    expect(stats.map(site => (site.attr as unknown as { stat: number }).stat)).toEqual([Stat.ATK, Stat.SPATK, Stat.SPDEF]);
+    expect(stats.map(site => (site.attr as unknown as { stat: number }).stat)).toEqual([
+      Stat.ATK,
+      Stat.SPATK,
+      Stat.SPDEF,
+    ]);
     const module = declRegistry.get("PerFaintStatMultiplierAbAttr")!;
     for (const count of [0, 1, 2, 5, 12]) {
       holder.battleData.erSoulHarvestFaintCount = count;
@@ -432,7 +477,14 @@ describe("B12 chunk 1: stat-trigger family", () => {
           expect(value.value).toBe(100 * (1 + 0.05 * count));
         }
         // A different stat is not answered.
-        expect(twin.canApply({ pokemon: holder, move: allMoves[MoveId.TACKLE], stat: Stat.SPD, statVal: new NumberHolder(100) } as never)).toBe(false);
+        expect(
+          twin.canApply({
+            pokemon: holder,
+            move: allMoves[MoveId.TACKLE],
+            stat: Stat.SPD,
+            statVal: new NumberHolder(100),
+          } as never),
+        ).toBe(false);
       }
     }
     // The percent setting reaches the class as a fraction: 10 % is 0.1, 2.5 % is 0.025.
@@ -457,7 +509,6 @@ describe("B12 chunk 1: stat-trigger family", () => {
       "StatTriggerOnAllyStatLoweredAbAttr",
       "StatusCascadeAbAttr",
     ]) {
-      const module = declRegistry.get(className)!;
       for (const site of sitesOf(className)) {
         const stats = (site.attr as unknown as { stats: unknown }).stats;
         const text = formatStatChanges(stats);
@@ -498,7 +549,11 @@ describe("B12 chunk 1: stat-trigger family", () => {
       expect(text, site.abilityName).toBeTypeOf("string");
       expect(parseHitFilter(text!)).toEqual(filter ?? undefined);
     }
-    const built = buildAttr(declRegistry.get("StatTriggerOnHitAbAttr")!, { stats: "Attack +1", filter: "Fire" }, { gate: { all: [] } });
+    const built = buildAttr(
+      declRegistry.get("StatTriggerOnHitAbAttr")!,
+      { stats: "Attack +1", filter: "Fire" },
+      { gate: { all: [] } },
+    );
     expect(built).toBeInstanceOf(StatTriggerOnHitAbAttr);
     expect((built as unknown as { filter: unknown }).filter).toEqual({ types: [9] });
     expect(StatTriggerOnKoAbAttr).toBeDefined();

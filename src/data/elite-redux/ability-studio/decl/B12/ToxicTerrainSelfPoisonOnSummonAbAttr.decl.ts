@@ -61,9 +61,9 @@ export default defineDecl(ToxicTerrainSelfPoisonOnSummonAbAttr, {
     },
   ],
   conditions: [
-    // The gate: "Toxic Terrain is set on the field", read from the terrain object itself. The library atom field.terrain reads
-    // arena.terrainType, which Clueless turns into "no terrain", so it is not the same test: request R-B12-20.
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The gate: "Toxic Terrain is set on the field", read from the terrain object itself: field.terrain-unhidden { TOXIC } (not
+    // field.terrain, which reads arena.terrainType, which Clueless turns into "no terrain"). The class reads it inside apply.
+    { slot: "gate", ctx: "params", lib: "field.terrain-unhidden", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -75,9 +75,7 @@ export default defineDecl(ToxicTerrainSelfPoisonOnSummonAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entering with and without Toxic Terrain", axes: {} }],
-  l2StaticReason:
-    "The only user's gate is a legacy-closure (no atom for 'Toxic Terrain is set, even under Clueless'), so the shared L2 has no rebuilt attr to twin. B12's own test (B12/chunk3.test.ts) drives the class in a real battle with and without Toxic Terrain.",
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request for the gate of the one user: Toxic Boost (137 attr 2, status Poison). The class is split for chunk 3 into a replaceable `gate` (Toxic Terrain is set on the field, evaluated INSIDE apply so the banner still shows on every entry) and the effect; the status became an optional constructor argument (default Poison, so the shipped behaviour is unchanged). The gate has no atom that reads the same value (field.terrain asks arena.terrainType, which Clueless turns into NONE): request R-B12-20. Oddities, not fixed: (a) the ability banner shows on EVERY entry of a Toxic Boost holder, also without Toxic Terrain (the old code did the same; the test is in apply, after the banner), which looks unintended; (b) because the terrain object is read raw, a Toxic Boost holder entering while Clueless suppresses the terrain is still poisoned, while its Toxic Terrain chip damage would not apply (the dex says 'regardless of grounding', so this may be intended).",
+    "Tier B, 1 user: Toxic Boost (137 attr 2, status Poison). The class is split for chunk 3 into a replaceable `gate` (Toxic Terrain is set on the field, evaluated INSIDE apply so the banner still shows on every entry) and the effect; the status became an optional constructor argument (default Poison, so the shipped behaviour is unchanged). The gate is bound to field.terrain-unhidden { TOXIC }, which reads the same raw terrain object (B12/chunk3.test.ts drives the original gate and the rebuilt gateOverride on the same Pokemon). Oddities, not fixed: (a) the ability banner shows on EVERY entry of a Toxic Boost holder, also without Toxic Terrain (the old code did the same; the test is in apply, after the banner), which looks unintended; a composed rule would test the terrain in canApply, so it is NOT an exact Unpack of this class; (b) because the terrain object is read raw, a Toxic Boost holder entering while Clueless suppresses the terrain is still poisoned, while its Toxic Terrain chip damage would not apply (the dex says 'regardless of grounding', so this may be intended).",
 });
