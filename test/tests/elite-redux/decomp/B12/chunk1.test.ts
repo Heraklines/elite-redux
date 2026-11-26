@@ -319,7 +319,7 @@ describe("B12 chunk 1: stat-trigger family", () => {
     }
     // The nine credited users: the live attr and the rebuild (all[ not side.is self, hit.credited-knock-out ]) give the same
     // answer for every credit and victim, my own faint included.
-    const credited = sitesOf("StatTriggerOnKoAbAttr").filter(site => site !== forsaken);
+    const credited = sitesOf("StatTriggerOnKoAbAttr").filter(site => site.abilityName !== "Forsaken Heart");
     expect(credited).toHaveLength(9);
     for (const site of credited) {
       const rebuilt = rebuild(site)!;

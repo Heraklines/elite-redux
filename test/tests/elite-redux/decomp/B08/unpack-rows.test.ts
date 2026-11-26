@@ -29,6 +29,7 @@ import { MoveTypeChangeAbAttr } from "#abilities/ab-attrs";
 // Dead Bark adds the Ghost type on entry, so its rows are hit by Water Gun, Ember and Bite (super effective), and by Bite on
 // a Ghost and Psychic holder (4x).
 import { allAbilities, allMoves } from "#data/data-lists";
+import { AbilityId } from "#enums/ability-id";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import type { Move } from "#moves/move";
@@ -64,8 +65,17 @@ const asType = (types: PokemonType | readonly PokemonType[], foeMove: string, ax
 };
 
 /**
+ * The vanilla "-ate" abilities: their condition (normalTypeMoveConversionCondition, init-abilities.ts) also reads the user,
+ * so the scan below cannot ask it without a battle.
+ */
+const VANILLA_ATE: Partial<Record<PokemonType, number>> = {
+  [PokemonType.ICE]: AbilityId.REFRIGERATE,
+  [PokemonType.ELECTRIC]: AbilityId.GALVANIZE,
+};
+
+/**
  * A stock ability that turns the user's Normal moves into `type` (an "-ate" ability; the one with the fewest attrs and no
- * ability-level condition), read from the live ability list so the proof follows the data.
+ * ability-level condition), read from the live ability list so the proof follows the data; the vanilla ones otherwise.
  */
 function ateAbilityFor(type: PokemonType): number {
   const tackle = allMoves[MoveId.TACKLE];
@@ -98,7 +108,11 @@ function ateAbilityFor(type: PokemonType): number {
     }
   }
   if (best === undefined) {
-    throw new Error(`no stock ability turns Normal moves into ${PokemonType[type]}`);
+    const vanilla = VANILLA_ATE[type];
+    if (vanilla === undefined) {
+      throw new Error(`no stock ability turns Normal moves into ${PokemonType[type]}`);
+    }
+    return vanilla;
   }
   return best.id;
 }
