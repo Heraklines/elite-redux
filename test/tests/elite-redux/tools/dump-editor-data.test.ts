@@ -537,6 +537,9 @@ describe("tools — dump editor SPA data", () => {
           copiable: ability.copiable,
           replaceable: ability.replaceable,
         },
+        // A studio blueprint inherits the highest entry order of its source abilities (compile-ability-blueprint.ts);
+        // the editor's Unpack reads it to refuse a change of when the ability acts on entry.
+        postSummonPriority: ability.postSummonPriority,
         rules: ability.attrs.map((attr, index) => {
           const chain = abilityStudioRuntimeClassChain(attr);
           const hook = mechanicHook(attr, chain);

@@ -76,7 +76,8 @@ function unpacked(): Json {
     abilities: [],
     moves: [],
     mechanics: [],
-    components: [],
+    // Unpack reads each source ability's entry order and fainted flag from the component catalog.
+    components: JSON.parse(read("editor/data/ability-components.json")),
     blueprints: { probe: { ...legacyBlueprint(), id: UNPACKED_ID, name: "Unpacked Gate Probe" } },
     vocabulary: JSON.parse(read("editor/data/vocabulary.json")),
     blocks: JSON.parse(read("editor/data/blocks.json")),

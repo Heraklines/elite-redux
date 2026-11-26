@@ -858,8 +858,46 @@
     }
 
     /**
+     * What the compiled blueprint inherits from its source abilities (compile-ability-blueprint.ts): the highest entry
+     * order (postSummonPriority) and "works while fainted" (bypassFaint, also from the flag or an after-faint rule).
+     * Sources are the includes, the mechanics and every ability a componentRule names; composition rules name none.
+     * `skipRule` leaves one componentRule out (the one Unpack removes). `unknown` lists sources without metadata.
+     */
+    function inheritedMetadata(entry, skipRule) {
+      const ids = [
+        ...(entry.includes ?? []),
+        ...(entry.mechanics ?? []).map(mechanic => mechanic?.abilityId),
+        ...(entry.componentRules ?? [])
+          .filter((_rule, index) => index !== skipRule)
+          .flatMap(rule => [
+            ...(rule.prerequisiteHooks ?? []).map(hook => hook?.abilityId),
+            rule.hook?.abilityId,
+            ...[...(rule.conditions ?? []), ...(rule.effects ?? [])]
+              .filter(part => isObject(part) && "abilityId" in part)
+              .map(part => part.abilityId),
+          ]),
+      ];
+      const known = isObject(opts.sourceAbilities) ? opts.sourceAbilities : {};
+      const unknown = [];
+      let postSummonPriority = 0;
+      let bypassFaint =
+        entry.flags?.bypassFaint === true || (entry.rules ?? []).some(rule => rule?.trigger === "after-faint");
+      for (const id of new Set(ids)) {
+        const meta = known[id];
+        if (typeof meta?.bypassFaint !== "boolean" || typeof meta?.postSummonPriority !== "number") {
+          unknown.push(id);
+          continue;
+        }
+        postSummonPriority = Math.max(postSummonPriority, meta.postSummonPriority);
+        bypassFaint ||= meta.bypassFaint;
+      }
+      return { postSummonPriority, bypassFaint, unknown };
+    }
+
+    /**
      * Can the legacy rule `entry.componentRules[ruleIndex]` be unpacked at its event gate (conditionIndex)?
-     * Returns `{ available, reason, rule }`; `rule` is the V2 composition rule that replaces it.
+     * Returns `{ available, reason, detail?, rule, keepFlags? }`; `rule` is the V2 composition rule that replaces it and
+     * `keepFlags` the blueprint flags Unpack must set so the compiled ability keeps what it inherited from the source.
      */
     function unpackInfo(entry, ruleIndex, conditionIndex) {
       const legacy = entry?.componentRules?.[ruleIndex];
@@ -909,6 +947,23 @@
           detail: crossed,
         };
       }
+      const before = inheritedMetadata(entry, -1);
+      const after = inheritedMetadata(entry, ruleIndex);
+      const unknown = [...new Set([...before.unknown, ...after.unknown])];
+      if (unknown.length > 0) {
+        return {
+          available: false,
+          reason: "unpacking might change when this ability acts on entry or whether it works while fainted",
+          detail: `no entry order or fainted flag is known for ability ${unknown.join(", ")}`,
+        };
+      }
+      if (after.postSummonPriority !== before.postSummonPriority) {
+        return {
+          available: false,
+          reason: "unpacking would change when this ability acts on entry",
+          detail: `its entry order comes from ability ${source.abilityId} (${before.postSummonPriority}); without this rule it would be ${after.postSummonPriority}`,
+        };
+      }
       const composed = {
         key: uniqueRuleKey(entry.composition, legacy.key),
         when: { block: gate.when },
@@ -920,7 +975,9 @@
       if (problems.length > 0) {
         return { available: false, reason: problems[0].replace(/^composition\[0\][^:]*:\s*/, "") };
       }
-      return { available: true, reason: "", rule: composed };
+      // Without the rule's source ability the blueprint would stop working while fainted: Unpack sets the flag instead.
+      const keepFlags = before.bypassFaint && !after.bypassFaint ? { bypassFaint: true } : undefined;
+      return { available: true, reason: "", rule: composed, ...(keepFlags ? { keepFlags } : {}) };
     }
 
     return {

@@ -11,6 +11,7 @@
 // is run, and the blueprint is compiled before and after.
 import type { AbAttr } from "#abilities/ab-attrs";
 import { PostSummonAbAttr } from "#abilities/ab-attrs";
+import type { Ability } from "#abilities/ability";
 import { allAbilities } from "#data/data-lists";
 import { validateAbilityStudioBlueprints } from "#data/elite-redux/ability-studio/ability-blueprint";
 import { compileAbilityStudioBlueprint } from "#data/elite-redux/ability-studio/compile-ability-blueprint";
@@ -61,8 +62,14 @@ interface Studio {
   buildDelta(): { delta: Record<string, Json | null>; errors: string[] };
 }
 
+const COMPONENTS = JSON.parse(read("editor/data/ability-components.json")) as Json[];
+
 /** Opens `source` in the studio and presses Unpack on component rule `ruleIndex`; undefined when it is refused. */
-function unpackInEditor(source: Json, ruleIndex: number): { blueprint?: Json; refusal?: string } {
+function unpackInEditor(
+  source: Json,
+  ruleIndex: number,
+  components: Json[] = COMPONENTS,
+): { blueprint?: Json; refusal?: string } {
   const dom = new JSDOM("<!doctype html><body><div id='root'></div></body>", { runScripts: "outside-only" });
   dom.window.eval(read("editor/composition-builder.js"));
   dom.window.eval(read("editor/ability-studio.js"));
@@ -73,8 +80,9 @@ function unpackInEditor(source: Json, ruleIndex: number): { blueprint?: Json; re
     abilities: [],
     moves: [],
     mechanics: [],
-    // The component catalog, so the componentRules that stay behind still validate.
-    components: JSON.parse(read("editor/data/ability-components.json")),
+    // The component catalog: the componentRules that stay behind validate against it, and Unpack reads each source
+    // ability's entry order and fainted flag from it.
+    components,
     blueprints: { probe: structuredClone(source) },
     vocabulary: JSON.parse(read("editor/data/vocabulary.json")),
     blocks: JSON.parse(read("editor/data/blocks.json")),
@@ -93,10 +101,14 @@ function unpackInEditor(source: Json, ruleIndex: number): { blueprint?: Json; re
   return { blueprint: delta.probe as Json };
 }
 
-function compile(source: Json): readonly AbAttr[] {
+function compileAbility(source: Json): Ability {
   const validated = validateAbilityStudioBlueprints({ probe: source } as never);
   expect(validated.errors).toEqual([]);
-  return compileAbilityStudioBlueprint(validated.blueprints.probe, id => allAbilities[id]).attrs;
+  return compileAbilityStudioBlueprint(validated.blueprints.probe, id => allAbilities[id]);
+}
+
+function compile(source: Json): readonly AbAttr[] {
+  return compileAbility(source).attrs;
 }
 
 /**
@@ -152,5 +164,69 @@ describe("Unpack keeps the order of rules that fire at the same moment", () => {
       { block: "calc.damage-taken" },
       { block: "event.on-entry" },
     ]);
+  });
+});
+
+// A blueprint also inherits from its source abilities (the includes, mechanics and every ability a componentRule names):
+// the highest entry order (postSummonPriority) and "works while fainted" (bypassFaint). Composition rules name no source,
+// so Unpack can remove the last source that gave either.
+describe("Unpack keeps what the ability inherits from its sources", () => {
+  // Samehada (a saved editor ability: Rough Skin + Multiscale) works while fainted; its attr 1 has an Unpack row.
+  const SAMEHADA = { abilityId: 20016, attrIndex: 1, attrType: "ReceivedMoveDamageMultiplierAbAttr" };
+
+  it("sets the fainted flag when it removes the last source that gave it (Samehada 20016:1)", () => {
+    const source = blueprint([componentRule("samehada", SAMEHADA)]);
+    const before = compileAbility(source);
+    expect(before.bypassFaint).toBe(true);
+    const { blueprint: unpacked } = unpackInEditor(source, 0);
+    expect(unpacked?.componentRules).toEqual([]);
+    expect(unpacked?.flags).toEqual({ bypassFaint: true });
+    const after = compileAbility(unpacked as Json);
+    expect(after.bypassFaint).toBe(true);
+    expect(after.postSummonPriority).toBe(before.postSummonPriority);
+    // Without the flag the unpacked ability would stop working while fainted.
+    expect(compileAbility({ ...(unpacked as Json), flags: {} }).bypassFaint).toBe(false);
+  });
+
+  it("changes nothing else when no inherited property is lost (Multiscale 136:0)", () => {
+    const source = blueprint([componentRule("multiscale", MULTISCALE)]);
+    const before = compileAbility(source);
+    const { blueprint: unpacked } = unpackInEditor(source, 0);
+    expect(unpacked?.flags).toEqual({});
+    const after = compileAbility(unpacked as Json);
+    expect([after.bypassFaint, after.postSummonPriority]).toEqual([before.bypassFaint, before.postSummonPriority]);
+  });
+
+  it("refuses when the removed source gave the highest entry order, which no flag can keep", () => {
+    // No ability with an Unpack row has an entry order above 0 today, so Drizzle is given one on both sides: in the
+    // editor's component catalog and in the game.
+    const ordered = COMPONENTS.map(ability =>
+      ability.id === DRIZZLE.abilityId ? { ...ability, postSummonPriority: 1 } : ability,
+    );
+    const source = blueprint([componentRule("drizzle", DRIZZLE), componentRule("multiscale", MULTISCALE)]);
+    const { refusal } = unpackInEditor(source, 0, ordered);
+    expect(refusal).toContain("unpacking would change when this ability acts on entry");
+    expect(refusal).toContain("ability 2 (1); without this rule it would be 0");
+    // What the refusal prevents: the rule Unpack writes with the real catalog drops the entry order in the game.
+    const { blueprint: unpacked } = unpackInEditor(source, 0);
+    const drizzle = allAbilities[DRIZZLE.abilityId];
+    const real = Object.getOwnPropertyDescriptor(drizzle, "postSummonPriority");
+    Object.defineProperty(drizzle, "postSummonPriority", { value: 1, configurable: true });
+    try {
+      expect(compileAbility(source).postSummonPriority).toBe(1);
+      expect(compileAbility(unpacked as Json).postSummonPriority).toBe(0);
+    } finally {
+      if (real !== undefined) {
+        Object.defineProperty(drizzle, "postSummonPriority", real);
+      }
+    }
+  });
+
+  it("refuses when a source's entry order or fainted flag is unknown", () => {
+    const unknown = COMPONENTS.map(ability =>
+      ability.id === MULTISCALE.abilityId ? { ...ability, postSummonPriority: undefined } : ability,
+    );
+    const { refusal } = unpackInEditor(blueprint([componentRule("multiscale", MULTISCALE)]), 0, unknown);
+    expect(refusal).toContain("no entry order or fainted flag is known for ability 136");
   });
 });
