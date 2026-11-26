@@ -47,12 +47,12 @@ export default defineDecl(ActivateOncePerBattleEntryWindowAbAttr, {
       default: "entry-window",
     },
   ],
-  // The name is also the memory key of the gate (the library once-per atom), so a moved setting must move the gate's key.
-  gateParams: [{ param: "key", block: "time.once-per", field: "key" }],
+  // The name is also the memory key the gate reads (the library atom time.once-per-unused), so a moved setting must move the gate's key.
+  gateParams: [{ param: "key", block: "time.once-per-unused", field: "key" }],
   conditions: [
-    // The gate: "the window has not been opened in this wave yet". The library once-per atom (wave) reads and writes the same set,
-    // but writes BEFORE this class's apply runs, which then returns early; see notes. Legacy-closure until R-B12-15 exists.
-    { slot: "gate", ctx: "params", lib: "time.once-per", removable: true, editable: true },
+    // The gate: "the window has not been opened in this wave yet", time.once-per-unused { wave, key }: the same read of
+    // waveData.entryEffectsFired, and the atom never writes (the class's apply writes the key and opens the window).
+    { slot: "gate", ctx: "params", lib: "time.once-per-unused", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -64,8 +64,8 @@ export default defineDecl(ActivateOncePerBattleEntryWindowAbAttr, {
   flags: { rng: "none", state: "entry", simulated: "respects" },
   probes: [{ name: "first entry, then a second entry in the same wave", axes: {} }],
   l2StaticReason:
-    "The only user's gate is a legacy-closure, so the shared L2 has no rebuilt attr to twin. B12's own test (B12/chunk2.test.ts) drives the original attr through two entries, a simulated entry and a gate replaced by the library once-per atom.",
+    "The effect is a package (no library effect opens a named window, R-B12-15), so the shared L2 has no composed rule to twin. B12's own test (B12/chunk2.test.ts) drives the original attr through two entries and a simulated entry, and drives the original gate and the rebuilt gate (time.once-per-unused) on the same Pokemon before and after the window opened.",
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request. Package for the effect only: opening a NAMED window (an entry-local flag in `tempSummonData.abilityEntryWindows` that resets on switch, plus the per-wave 'already opened' memory) has no library effect (R-B12-15) and the window has no reading atom (R-B12-16: `time.in-entry-window{key}`). 1 attr: Forewarn (108 attr 1, key 'upgrade:forewarn:two-turn-soothsayer', the shipped upgrade that gives Forewarn a two-turn Soothsayer; attr 0 is EntryEffectAbAttr, attr 2 TimeLimitedEffectivenessFloorAbAttr). The gate is `canApply` moved into `gate` (Tier B split, pure move of code). Its natural library form is time.once-per { wave, key }, which reads and writes the same Set (`waveData.entryEffectsFired`), BUT the carrier writes the key right BEFORE this class's `apply` runs, and `apply` returns early when the key is already present, so the window would never open (a test in B12/chunk2.test.ts proves it). So the user's gate stays a legacy-closure until the library offers either the window effect (R-B12-15) or a once-per whose write waits until after the effect. Oddities, not fixed: (a) the name says 'once per battle' but the memory is `waveData`, which is reset every wave, so the window opens once per WAVE; (b) `apply` re-tests the key although the dispatcher already ran `canApply`, which is harmless but is what makes the library atom unusable; (c) a simulated call neither opens the window nor remembers the key.",
+    "Package for the effect only: opening a NAMED window (an entry-local flag in `tempSummonData.abilityEntryWindows` that resets on switch, plus the per-wave 'already opened' memory) has no library effect (R-B12-15) and the window has no reading atom (R-B12-16: `time.in-entry-window{key}`). 1 attr: Forewarn (108 attr 1, key 'upgrade:forewarn:two-turn-soothsayer', the shipped upgrade that gives Forewarn a two-turn Soothsayer; attr 0 is EntryEffectAbAttr, attr 2 TimeLimitedEffectivenessFloorAbAttr). The gate is `canApply` moved into `gate` (Tier B split, pure move of code), bound to time.once-per-unused { wave, key }: the same read of `waveData.entryEffectsFired`, and the atom never writes. (time.once-per { wave, key } would read AND write the same Set right BEFORE this class's `apply` runs, and `apply` returns early when the key is already present, so the window would never open; a test in B12/chunk2.test.ts proves it.) Oddities, not fixed: (a) the name says 'once per battle' but the memory is `waveData`, which is reset every wave, so the window opens once per WAVE; (b) `apply` re-tests the key although the dispatcher already ran `canApply`, which is harmless but is what makes the writing once-per atom unusable; (c) a simulated call neither opens the window nor remembers the key.",
 });

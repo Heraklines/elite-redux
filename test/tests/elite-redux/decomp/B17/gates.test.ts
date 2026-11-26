@@ -155,14 +155,25 @@ describe("B17 gates: refactor and bindings against the old canApply, over states
     expect(healed).toEqual([6, 1, 4]);
   });
 
-  it("Metallosis: damage above 0, damaging move, critical hit on the target, target can take the status", async () => {
+  it("Metallosis: damage above 0, damaging move, critical hit on the target, target can take the status; the bound gate agrees", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const original = site(METALLOSIS, "MetallosisPoisonAbAttr").attr as MetallosisPoisonAbAttr;
     expect(original.status).toBe(StatusEffect.POISON);
-    const critical = (value: boolean): void => {
-      foe.turnData.attacksReceived = [
-        { move: MoveId.TACKLE, result: HitResult.EFFECTIVE, damage: 5, critical: value, sourceId: holder.id },
-      ] as never;
+    // The gate bound to all[move.damaging, hit.critical (who: other)], rebuilt from the bindings, and a wrong gate (the holder's hits).
+    const { rebuilt } = rebuildOf(METALLOSIS, "MetallosisPoisonAbAttr");
+    const bound = rebuilt as MetallosisPoisonAbAttr & { gateOverride: (p: never) => boolean };
+    expect(typeof bound.gateOverride).toBe("function");
+    const wrong = recomposeAttr(declRegistry.get("MetallosisPoisonAbAttr")!, original, METALLOSIS, 1, {
+      conds: { gate: { all: [{ block: "move.damaging" }, { block: "hit.critical", params: { who: "holder" } }] } },
+    });
+    let wrongDiffers = false;
+    // undefined = no attack received this turn (the record list is empty).
+    const critical = (value: boolean | undefined): void => {
+      foe.turnData.attacksReceived = (
+        value === undefined
+          ? []
+          : [{ move: MoveId.TACKLE, result: HitResult.EFFECTIVE, damage: 5, critical: value, sourceId: holder.id }]
+      ) as never;
     };
     // The OLD canApply: super.canApply && damage > 0 && critical && canSetStatus(POISON, true, false, holder).
     const oldCanApply = (move: MoveId, damage: number): boolean =>
@@ -171,7 +182,7 @@ describe("B17 gates: refactor and bindings against the old canApply, over states
       && !!foe.turnData.attacksReceived[0]?.critical
       && foe.canSetStatus(StatusEffect.POISON, true, false, holder);
     let trueCount = 0;
-    for (const crit of [false, true]) {
+    for (const crit of [false, true, undefined]) {
       critical(crit);
       for (const status of ALL_STATUSES) {
         setStatusOf(foe, status);
@@ -191,11 +202,16 @@ describe("B17 gates: refactor and bindings against the old canApply, over states
               original.canApply(params as never),
               `crit ${crit}, ${StatusEffect[status]}, ${MoveId[move]}, damage ${damage}`,
             ).toBe(expected);
+            const label = `crit ${crit}, ${StatusEffect[status]}, ${MoveId[move]}, damage ${damage}`;
+            expect(bound.canApply(params as never), `rebuilt ${label}`).toBe(expected);
+            expect(bound.gateOverride(params as never), `gate ${label}`).toBe(original.gate(params as never));
+            wrongDiffers ||= wrong.canApply(params as never) !== expected;
           }
         }
       }
     }
     expect(trueCount).toBeGreaterThan(0);
+    expect(wrongDiffers, "a gate on the holder's received hits is caught").toBe(true);
     // The status is a typed setting: another status is given when the class is built with it.
     expect(new MetallosisPoisonAbAttr(StatusEffect.BURN).status).toBe(StatusEffect.BURN);
   });
@@ -379,5 +395,69 @@ describe("B17 gates: refactor and bindings against the old canApply, over states
     );
     new OracleEntryAbAttr(5).apply(frame());
     expect(guard()).toEqual(["oracle:guard:5"]);
+  });
+
+  it("Oracle: the gates bound to time.marker-set (read inside apply) answer like the class gates in every marker state, and apply agrees", async () => {
+    const { holder } = await startWorld(phaserGame);
+    const entry = rebuildOf(ORACLE, "OracleEntryAbAttr");
+    const tick = rebuildOf(ORACLE, "OracleGuardTickAbAttr");
+    type Gated = { gate: (p: never) => boolean; gateOverride: (p: never) => boolean; apply: (p: never) => void };
+    const entryOriginal = entry.original as unknown as Gated;
+    const entryRebuilt = entry.rebuilt as unknown as Gated;
+    const tickOriginal = tick.original as unknown as Gated;
+    const tickRebuilt = tick.rebuilt as unknown as Gated;
+    expect(typeof entryRebuilt.gateOverride).toBe("function");
+    expect(typeof tickRebuilt.gateOverride).toBe("function");
+    const frame = { pokemon: holder, simulated: false } as never;
+    // Battle memory and switch-in memory, each with the exact keys, near misses and the other memory's keys (the entry gate reads the
+    // battle memory by exact key, the tick gate the switch-in memory by prefix).
+    const memories: string[][] = [
+      [],
+      ["oracle:first-entry"],
+      ["oracle:first-entry:old"],
+      ["oracle:guard:3"],
+      ["oracle:guard:"],
+      ["oracle:guard"],
+      ["eulogy:spent", "oracle:guard:1"],
+      ["oracle:first-entry", "oracle:guard:2"],
+    ];
+    const set = (battle: string[], switchIn: string[]): void => {
+      holder.battleData.erAbilityProvenance = [...battle];
+      holder.summonData.erAbilityProvenance = [...switchIn];
+    };
+    const memory = () => [[...holder.battleData.erAbilityProvenance], [...holder.summonData.erAbilityProvenance]];
+    const entryAnswers: boolean[] = [];
+    const tickAnswers: boolean[] = [];
+    for (const battle of memories) {
+      for (const switchIn of memories) {
+        const label = `battle ${JSON.stringify(battle)} switch-in ${JSON.stringify(switchIn)}`;
+        set(battle, switchIn);
+        const entryGate = entryOriginal.gate(frame);
+        const tickGate = tickOriginal.gate(frame);
+        entryAnswers.push(entryGate);
+        tickAnswers.push(tickGate);
+        expect(entryRebuilt.gateOverride(frame), `entry gate ${label}`).toBe(entryGate);
+        expect(tickRebuilt.gateOverride(frame), `tick gate ${label}`).toBe(tickGate);
+        // The whole apply (where the gate is read) leaves the same memory behind, for real and for a preview.
+        for (const [original, rebuilt, name] of [
+          [entryOriginal, entryRebuilt, "entry"],
+          [tickOriginal, tickRebuilt, "tick"],
+        ] as const) {
+          for (const simulated of [false, true]) {
+            const params = { pokemon: holder, simulated } as never;
+            set(battle, switchIn);
+            original.apply(params);
+            const after = memory();
+            set(battle, switchIn);
+            rebuilt.apply(params);
+            expect(memory(), `${name} apply ${label} simulated ${simulated}`).toEqual(after);
+          }
+        }
+      }
+    }
+    // Both answers are reached for both gates.
+    expect(new Set(entryAnswers)).toEqual(new Set([true, false]));
+    expect(new Set(tickAnswers)).toEqual(new Set([true, false]));
+    set([], []);
   });
 });

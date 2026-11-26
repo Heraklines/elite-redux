@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// B12 chunk 5 probes. The four weather classes. Every user is a legacy-closure today (the library has no atom for "one of these weathers is on AND its effects are
-// not switched off", request R-B12-39), so the shared L1 and L2 have nothing to rebuild. These tests drive the classes themselves, on the live attr and on a fresh
-// build, against the OLD formulas (copied from the code before the Tier B split):
+// B12 chunk 5 probes. The four weather classes. Every gate is bound to field.weather-in-effect ("one of these weathers is on AND its effects are not switched
+// off"; Catastrophe also move.type first). These tests drive the classes themselves, on the live attr and on a fresh build, against the OLD formulas (copied
+// from the code before the Tier B split), and the original gate against the rebuilt gate:
 //   * WeatherStatMultiplier: stat test first, then the weather test, for every stat, every weather and Cloud Nine; the short-circuit; the multiplier,
 //   * WeatherTypeBoost: the move's type (after another ability changed it) and the weather, for every move of the game; a missing user; the multiplier,
 //   * WeatherDamageReduction: the weather only (never the move), the rounding of the damage,
@@ -16,7 +16,7 @@
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
 import { getBinding } from "#data/elite-redux/ability-studio/bindings";
-import { buildAttr, readDeclParams } from "#data/elite-redux/ability-studio/build-attr";
+import { buildAttr, readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { formatWeatherList, parseWeatherList } from "#data/elite-redux/ability-studio/decl/B12/b12-chunk3-codecs";
 import { requiredWeatherListCodec } from "#data/elite-redux/ability-studio/decl/B12/b12-chunk5-codecs";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
@@ -89,7 +89,7 @@ describe("B12 chunk 5: the weather classes", () => {
     vi.restoreAllMocks();
   });
 
-  it("the sites: 5 + 2 + 2 + 1 attrs, the live params read back as the notes say, every gate is a legacy-closure with a written reason", async () => {
+  it("the sites: 5 + 2 + 2 + 1 attrs, the live params read back as the notes say, every gate is bound to the library weather atom", async () => {
     await startWorld(phaserGame);
     const counts: Record<string, number> = {};
     const seen: string[] = [];
@@ -98,8 +98,8 @@ describe("B12 chunk 5: the weather classes", () => {
         counts[className] = (counts[className] ?? 0) + 1;
         const binding = getBinding(site.abilityId, site.attrIndex, "gate");
         {
-          expect(binding?.spec, `${site.abilityName} must not be bound to a lookalike`).toBeUndefined();
-          expect(binding?.legacyClosure?.reason).toContain("R-B12-39");
+          expect(binding?.spec, `${site.abilityName} bound`).toBeDefined();
+          expect(binding?.legacyClosure).toBeUndefined();
           const module = declRegistry.get(className)!;
           expect(module, `${className} declared`).toBeDefined();
           const params = readDeclParams(module, site.attr);
@@ -131,6 +131,44 @@ describe("B12 chunk 5: the weather classes", () => {
         "5311:1 WeatherGroundAirborneAbAttr weathers=Sandstorm",
       ].sort(),
     );
+  });
+
+  it("the original gate and the rebuilt gate (field.weather-in-effect) answer alike for every site, every weather, Cloud Nine on and off, and moves of every type", async () => {
+    const { holder, foe } = await startWorld(phaserGame);
+    savedWeather = (globalScene.arena as unknown as { weather: unknown }).weather;
+    const moves = [MoveId.TACKLE, MoveId.ROCK_SLIDE, MoveId.ICE_BEAM, MoveId.EARTHQUAKE, MoveId.WATER_GUN].map(
+      id => allMoves[id],
+    );
+    let compared = 0;
+    let trues = 0;
+    for (const className of WEATHER_CLASSES) {
+      const module = declRegistry.get(className)!;
+      for (const site of sitesOf(className)) {
+        const original = site.attr as unknown as { gate(p: never): boolean };
+        const copy = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex) as unknown as {
+          gateOverride?: (p: never) => boolean;
+        };
+        expect(copy.gateOverride, `${site.abilityName} rebuilt gate`).toBeTypeOf("function");
+        for (const weather of ALL_WEATHERS) {
+          for (const suppressed of [false, true]) {
+            setWeather(weather, suppressed);
+            for (const move of moves) {
+              const params = { pokemon: holder, opponent: foe, move, simulated: false } as never;
+              const expected = original.gate(params);
+              expect(
+                copy.gateOverride!(params),
+                `${site.abilityName}:${site.attrIndex} ${WeatherType[weather]} suppressed ${suppressed} ${MoveId[move.id]}`,
+              ).toBe(expected);
+              compared++;
+              trues += expected ? 1 : 0;
+            }
+            vi.restoreAllMocks();
+          }
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(500);
+    expect(trues).toBeGreaterThan(0);
   });
 
   it("a fresh build from the live params is an equal attr: same class, same banner, same params, same behaviour with the original's gate", async () => {

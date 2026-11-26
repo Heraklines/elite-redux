@@ -35,7 +35,10 @@ export default defineDecl(SuperEffectiveMultiplierBoostAbAttr, {
     "winged king",
     "iron serpent",
   ],
-  examples: ["Super effective moves deal 33% more damage, like Winged King", "Super effective moves get 10% more power"],
+  examples: [
+    "Super effective moves deal 33% more damage, like Winged King",
+    "Super effective moves get 10% more power",
+  ],
   params: [
     {
       id: "factor",
@@ -62,7 +65,12 @@ export default defineDecl(SuperEffectiveMultiplierBoostAbAttr, {
     "A move without a target is never boosted",
     "If the game cannot work out the matchup, the move counts as not super effective",
   ],
-  effect: { id: "effect.multiply-power", params: ["factor"] },
+  effect: {
+    id: "effect.multiply-power",
+    params: ["factor"],
+    // The class's `power *= factor` is the block's `power *= multiplier`.
+    settings: [{ setting: "multiplier", param: "factor" }],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [

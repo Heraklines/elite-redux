@@ -10,8 +10,8 @@
 //     twin against a sturdy foe (the shared template's Magikarp is knocked out by the retaliation).
 //   - Blind Justice: the order and the ranges of the two random draws.
 //   - Confectious (entry and attack): the gate really is the contact test, and the effect marks the right Pokemon.
-//   - Stellarize power: the gate binding (I am Stellar type), proven with the ORIGINAL constructor closure kept in slot ctor:0, because the
-//     closure itself is a legacy binding (no library atom yet) and so the shared L1 and L2 never rebuild this attr.
+//   - Stellarize power: the gate binding (I am Stellar type) with the ORIGINAL constructor closure kept in slot ctor:0, and the constructor
+//     binding (printed Normal move against a Terastallized, Mega or Gigantamax foe) against the closure over the foe forms the grid never sets.
 import type { AbAttr } from "#abilities/ab-attrs";
 import { allMoves } from "#data/data-lists";
 import { buildAttr, readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
@@ -130,7 +130,7 @@ describe("B16 chunk 1", () => {
       const calls: unknown[][] = [];
       const spy = vi.spyOn(game.scene.phaseManager, "unshiftNew").mockImplementation((...args: unknown[]) => {
         calls.push(args);
-        return undefined;
+        return;
       });
       const record: unknown[] = [];
       for (const hit of hits) {
@@ -367,7 +367,7 @@ describe("B16 chunk 1", () => {
   });
 
   // ---------------------------------------------------------------------------------------------------------------------
-  describe("Stellarize power (gate bound, constructor closure kept)", () => {
+  describe("Stellarize power (gate and constructor condition)", () => {
     for (const [abilityId, attrIndex] of [
       [STELLARIZE, 2],
       [BEJEWELED, 4],
@@ -444,6 +444,81 @@ describe("B16 chunk 1", () => {
         });
         expect(wrongGate.canApply(params as never)).toBe(false);
         foe.isTerastallized = false;
+      });
+    }
+
+    type Condition = (user: Pokemon, target: Pokemon | null, move: unknown) => boolean;
+    for (const [abilityId, attrIndex] of [
+      [STELLARIZE, 2],
+      [BEJEWELED, 4],
+    ] as const) {
+      it(`ability ${abilityId} attr ${attrIndex}: the bound constructor condition answers like the closure for every foe form, and so does the rebuild`, async () => {
+        const { holder, foe } = await startWorld(phaserGame);
+        const original = liveAbility(abilityId).attrs[attrIndex] as AbAttr & { condition: Condition };
+        const module = moduleOf("StellarizePowerAbAttr");
+        const rebuilt = recomposeAttr(module, original, abilityId, attrIndex) as AbAttr & { condition: Condition };
+        expect(rebuilt).not.toBe(original);
+        expect(rebuilt.condition).not.toBe(original.condition);
+        holder.summonData.types = [PokemonType.STELLAR];
+        // [label, terastallized, mega, form key]
+        const forms: [string, boolean, boolean, string][] = [
+          ["plain", false, false, ""],
+          ["tera", true, false, ""],
+          ["mega", false, true, "mega"],
+          ["gigantamax", false, false, "gigantamax"],
+          ["gmax (short key)", false, false, "gmax-rapid"],
+          ["GMAX (upper case)", false, false, "GMAX"],
+          ["another form", false, false, "alola"],
+          ["tera and mega", true, true, "mega"],
+        ];
+        const passed: string[] = [];
+        for (const [label, tera, mega, formKey] of forms) {
+          foe.isTerastallized = tera;
+          const megaSpy = vi.spyOn(foe, "isMega").mockReturnValue(mega);
+          const keySpy = vi.spyOn(foe, "getFormKey").mockReturnValue(formKey);
+          for (const opponent of [foe, null]) {
+            for (const move of [
+              MoveId.TACKLE,
+              MoveId.HYPER_VOICE,
+              MoveId.SWORDS_DANCE,
+              MoveId.WATER_GUN,
+              MoveId.EMBER,
+            ]) {
+              const name = `${label}, ${opponent === null ? "no foe" : "foe"}, ${MoveId[move]}`;
+              const expected = original.condition(holder, opponent, allMoves[move]);
+              expect(rebuilt.condition(holder, opponent, allMoves[move]), name).toBe(expected);
+              const params = (): Record<string, unknown> => ({
+                pokemon: holder,
+                opponent,
+                move: allMoves[move],
+                power: new NumberHolder(allMoves[move].power),
+                simulated: false,
+              });
+              const a = params();
+              const b = params();
+              const canA = original.canApply(a as never);
+              expect(rebuilt.canApply(b as never), `canApply ${name}`).toBe(canA);
+              if (canA) {
+                original.apply(a as never);
+                rebuilt.apply(b as never);
+              }
+              expect((b.power as NumberHolder).value, `power ${name}`).toBe((a.power as NumberHolder).value);
+              if (expected) {
+                passed.push(name);
+              }
+            }
+          }
+          megaSpy.mockRestore();
+          keySpy.mockRestore();
+        }
+        foe.isTerastallized = false;
+        // Pin the closure: a foe is needed, a printed Normal move (any category), and one of the three forms.
+        const normal = ["TACKLE", "HYPER_VOICE", "SWORDS_DANCE"];
+        expect(passed).toEqual(
+          ["tera", "mega", "gigantamax", "gmax (short key)", "GMAX (upper case)", "tera and mega"].flatMap(label =>
+            normal.map(move => `${label}, foe, ${move}`),
+          ),
+        );
       });
     }
   });

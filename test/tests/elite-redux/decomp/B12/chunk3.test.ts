@@ -110,23 +110,15 @@ describe("B12 chunk 3: type, trap, recoil, decay and toxic terrain classes", () 
       }
     }
     expect(rebuilt).toEqual({
+      ToxicTerrainSelfPoisonOnSummonAbAttr: 1,
       TrapDurationModifierAbAttr: 3,
       TurnDecayDamageMultiplierAbAttr: 1,
-      TypeConversionAbAttr: 33,
-      TypeConversionPowerBoostAbAttr: 4,
+      TypeConversionAbAttr: 39,
+      TypeConversionPowerBoostAbAttr: 10,
       TypeDamageBoostAbAttr: 63,
       TypeRecoilAbAttr: 5,
     });
-    expect(legacy.sort()).toEqual(
-      [
-        "Toxic Boost:2:ToxicTerrainSelfPoisonOnSummonAbAttr",
-        "Toxic Boost:3:ToxicTerrainSelfPoisonOnTerrainChangeAbAttr",
-        ...["Sand Song", "Banshee", "Snow Song", "Power Metal", "Grievous Spear", "Grim Jab"].flatMap(name => [
-          `${name}:0:TypeConversionAbAttr`,
-          `${name}:1:TypeConversionPowerBoostAbAttr`,
-        ]),
-      ].sort(),
-    );
+    expect(legacy).toEqual(["Toxic Boost:3:ToxicTerrainSelfPoisonOnTerrainChangeAbAttr"]);
   });
 
   // -------------------------------------------------------------------------------------------
@@ -188,9 +180,46 @@ describe("B12 chunk 3: type, trap, recoil, decay and toxic terrain classes", () 
     globalScene.arena.trySetTerrain(TerrainType.TOXIC, true);
     expect(attr.gate({ pokemon: holder, simulated: false } as never)).toBe(true);
     vi.spyOn(globalScene.arena, "isFieldEffectSuppressed").mockReturnValue(true);
-    // The library atom field.terrain reads arena.terrainType, which Clueless turns into NONE: that is why request R-B12-20 exists.
+    // The library atom field.terrain reads arena.terrainType, which Clueless turns into NONE; field.terrain-unhidden reads the object.
     expect(globalScene.arena.terrainType).toBe(TerrainType.NONE);
     expect(attr.gate({ pokemon: holder, simulated: false } as never)).toBe(true);
+    globalScene.arena.trySetTerrain(TerrainType.NONE, true);
+  });
+
+  it("ToxicTerrainSelfPoison (entry): the original gate and the rebuilt field.terrain-unhidden gate answer alike for every terrain, with and without Clueless; the rebuilt apply poisons only in Toxic Terrain", async () => {
+    const { holder } = await startWorld(phaserGame);
+    const site = sitesOf("ToxicTerrainSelfPoisonOnSummonAbAttr")[0];
+    const original = site.attr as unknown as AnyAttr & { gate(p: never): boolean };
+    const copy = rebuild(site) as AnyAttr & { gateOverride?: (p: never) => boolean };
+    expect(copy.gateOverride).toBeTypeOf("function");
+    const status = vi.spyOn(holder, "trySetStatus").mockReturnValue(true);
+    const params = { pokemon: holder, simulated: false } as never;
+    let seen = 0;
+    for (const terrain of [
+      TerrainType.NONE,
+      TerrainType.MISTY,
+      TerrainType.ELECTRIC,
+      TerrainType.GRASSY,
+      TerrainType.PSYCHIC,
+      TerrainType.TOXIC,
+    ]) {
+      globalScene.arena.trySetTerrain(terrain, true);
+      for (const clueless of [false, true]) {
+        const suppressed = vi.spyOn(globalScene.arena, "isFieldEffectSuppressed").mockReturnValue(clueless);
+        const expected = terrain === TerrainType.TOXIC;
+        expect(original.gate(params), `${TerrainType[terrain]} clueless ${clueless}`).toBe(expected);
+        expect(copy.gateOverride!(params), `rebuilt ${TerrainType[terrain]} clueless ${clueless}`).toBe(expected);
+        // The banner rule: canApply stays true on every entry, the gate is read inside apply.
+        expect(copy.canApply(params)).toBe(true);
+        holder.status = null;
+        status.mockClear();
+        copy.apply(params);
+        expect(status).toHaveBeenCalledTimes(expected ? 1 : 0);
+        seen += expected ? 1 : 0;
+        suppressed.mockRestore();
+      }
+    }
+    expect(seen).toBe(2);
     globalScene.arena.trySetTerrain(TerrainType.NONE, true);
   });
 
@@ -430,7 +459,7 @@ describe("B12 chunk 3: type, trap, recoil, decay and toxic terrain classes", () 
     expect([...signatures.keys()].length).toBeGreaterThanOrEqual(6);
   });
 
-  it("TypeConversion: the property users really read the plain flag bit (why they stay legacy until R-B12-04)", async () => {
+  it("TypeConversion: the property users read the plain flag bit, and so does their rebuilt move.inherent-flag gate", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const sandSong = sitesOf("TypeConversionAbAttr").find(site => site.abilityName === "Sand Song")!;
     // A move that has the sound bit but whose user has an ability that stops the flag from counting still converts: the class asks hasFlag.
@@ -439,6 +468,17 @@ describe("B12 chunk 3: type, trap, recoil, decay and toxic terrain classes", () 
     const flagSpy = vi.spyOn(move, "doesFlagEffectApply").mockReturnValue(false);
     expect(
       (sandSong.attr as AnyAttr).canApply({
+        pokemon: holder,
+        opponent: foe,
+        move,
+        moveType: new NumberHolder(move.type),
+        simulated: false,
+      } as never),
+    ).toBe(true);
+    expect(flagSpy).not.toHaveBeenCalled();
+    const copy = rebuild(sandSong)!;
+    expect(
+      copy.canApply({
         pokemon: holder,
         opponent: foe,
         move,

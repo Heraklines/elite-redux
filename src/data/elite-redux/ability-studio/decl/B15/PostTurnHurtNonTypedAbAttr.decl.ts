@@ -121,7 +121,16 @@ export default defineDecl(PostTurnHurtNonTypedAbAttr, {
     "The damage is not an attack, so it does not set off abilities that react to being hit",
     "It does nothing in a preview",
   ],
-  effect: { id: "effect.package", params: ["damageFraction", "safeTypes", "fieldWide", "poisonHealRecovers"] },
+  effect: {
+    id: "effect.hurt-percent-of-max-hp",
+    params: ["damageFraction", "safeTypes", "fieldWide", "poisonHealRecovers"],
+    settings: [
+      { setting: "fraction", param: "damageFraction" },
+      { setting: "sparedTypes", param: "safeTypes" },
+      { setting: "targets", param: "fieldWide", values: { false: "foes", true: "everyone-else" } },
+      { setting: "poisonHealRecovers", param: "poisonHealRecovers" },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
@@ -133,5 +142,5 @@ export default defineDecl(PostTurnHurtNonTypedAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "PACKAGE for the effect, justified; the trigger and the weather condition are separate blocks. 7 attrs in 7 abilities: Parasitic Spores (5314 attr 0, spares Ghost), Funeral Pyre (5367 attr 0, spares Ghost, Dark and Fire, 1/4), Trash Heap (5427 attr 2, spares Poison, whole field, Poison Heal recovers), Flame Coat (5476 attr 0, spares Fire), Winter Throne (5575 attr 0, spares Ice), Christmas Nightmare (5643 attr 0, spares none, only in Hail or Snow) and Decomposer (5945 attr 0, spares Ghost); all damage 1/8 except Funeral Pyre. Each user is bound by its gate: six with the always-true group, Christmas Nightmare with 'the weather is Hail or the weather is Snow'. The effect cannot be split because the library has no effect that takes HP from other Pokemon as a share of their max HP (effect.recoil and effect.drain are about the holder), no target 'every foe that does not have these types' and no 'Poison Heal recovers instead' branch; requested as R-B15-24 (effect 'Hurt {target} by a share of its max HP' with a per-target type filter, the field-wide switch and the Poison Heal branch). The weather list is not editable as a setting because it changes the SHAPE of the gate (one atom per weather); staff edit it through the condition block. Suspected oddities, NOT fixed: (1) the damage message reuses the held-item text ('is hurt by its item'); (2) with fieldWide and Poison Heal a target at full HP still counts as a valid target in canApply although nothing happens to it; (3) isValidTarget uses isOfType, so a Tera type counts as the target type, which the source comment says is intended.",
+    "Event effect with the library block effect.hurt-percent-of-max-hp, whose run is this class's apply (the same target list, spared-type filter, toDmgValue amount, Poison Heal branch, Magic Guard check, damage and message) and whose feasibility is this class's residual (some valid target). The class params fill the block settings: damageFraction -> fraction, safeTypes -> sparedTypes, fieldWide false/true -> targets foes/everyone-else, poisonHealRecovers -> poisonHealRecovers; proven for every live user in test/tests/elite-redux/decomp/B15/completion.test.ts. Difference kept on record: the block's feasibility also refuses while another chip block of the same kind is running (a re-entrancy latch, chipDamageRunning); the class has none, and no shipped class re-enters it during its damage. 7 attrs in 7 abilities: Parasitic Spores (5314 attr 0, spares Ghost), Funeral Pyre (5367 attr 0, spares Ghost, Dark and Fire, 1/4), Trash Heap (5427 attr 2, spares Poison, whole field, Poison Heal recovers), Flame Coat (5476 attr 0, spares Fire), Winter Throne (5575 attr 0, spares Ice), Christmas Nightmare (5643 attr 0, spares none, only in Hail or Snow) and Decomposer (5945 attr 0, spares Ghost); all damage 1/8 except Funeral Pyre. Each user is bound by its gate: six with the always-true group, Christmas Nightmare with 'the weather is Hail or the weather is Snow'. The weather list is not editable as a setting because it changes the SHAPE of the gate (one atom per weather); staff edit it through the condition block. Suspected oddities, NOT fixed: (1) the damage message reuses the held-item text ('is hurt by its item'); (2) with fieldWide and Poison Heal a target at full HP still counts as a valid target in canApply although nothing happens to it; (3) isValidTarget uses isOfType, so a Tera type counts as the target type, which the source comment says is intended.",
 });

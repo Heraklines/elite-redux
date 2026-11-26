@@ -62,7 +62,7 @@ export default defineDecl(PressureVesselAbAttr, {
     },
   ],
   conditions: [
-    // The gate is the stat clause (the stat being calculated is Defense or Sp. Def). No library atom reads the stat slot yet (R-B15-28).
+    // The gate is the stat clause (the stat being calculated is Defense or Sp. Def): stat.is DEF, SPDEF.
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -84,5 +84,5 @@ export default defineDecl(PressureVesselAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "PACKAGE for the effect, justified; the trigger (calculating one of my stats) is a separate WHEN and the stat clause is a separate gate. 1 attr in 1 ability: Pressure Vessel (5914 attr 0, 1.0 to 1.5). The effect cannot be split because the library has no way to scale a stat by the PP share: effect.multiply-stat takes one fixed number, and there is no value block 'the share of my PP that is left'; requested as R-B15-29 (effect 'Multiply a stat by an amount that grows with the PP I have left', both ends typed). The gate is bound as a legacy closure because no atom reads the stat being calculated; requested as R-B15-28 (condition 'The stat being calculated is {stat}', Defense or Sp. Def here). Both scale ends are typed settings (constructor arguments with the old constants as defaults). Suspected oddities, NOT fixed: (1) the class extends StatMultiplierAbAttr but ignores the inherited stat and multiplier (DEF and 1) and the inherited condition, so the base fields are decoration; (2) the stat gate lists DEF and SPDEF only, so the ability text 'Defense and Sp. Def' matches; (3) the factor is recomputed per call from live PP, so using a move changes the bulk at once.",
+    "PACKAGE for the effect, justified; the trigger (calculating one of my stats) is a separate WHEN and the stat clause is a separate gate. 1 attr in 1 ability: Pressure Vessel (5914 attr 0, 1.0 to 1.5). The effect cannot be split because the library has no way to scale a stat by the PP share: effect.multiply-stat takes one fixed number, and there is no value block 'the share of my PP that is left'; requested as R-B15-29 (effect 'Multiply a stat by an amount that grows with the PP I have left', both ends typed). The gate is bound to stat.is {stats: DEF, SPDEF}, which reads the stat being calculated (calc.stat-value passes one stat, so the first-stat-only caveat of the atom does not apply). Both scale ends are typed settings (constructor arguments with the old constants as defaults). Suspected oddities, NOT fixed: (1) the class extends StatMultiplierAbAttr but ignores the inherited stat and multiplier (DEF and 1) and the inherited condition, so the base fields are decoration; (2) the stat gate lists DEF and SPDEF only, so the ability text 'Defense and Sp. Def' matches; (3) the factor is recomputed per call from live PP, so using a move changes the bulk at once.",
 });

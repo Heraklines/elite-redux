@@ -424,7 +424,7 @@ describe("B16 chunk 2", () => {
         simulated: false,
       }) as never;
 
-    it("the HP test is the old rounded getHpRatio() <= 1 / 3 for EVERY HP of many max HP values, per stat", async () => {
+    it("the HP test is the old rounded getHpRatio() <= 1 / 3 for EVERY HP of many max HP values, per stat; the bound gate answers the same", async () => {
       const { holder } = await startWorld(phaserGame);
       const atk = liveAbility(DEFEATIST).attrs[0];
       const spatk = liveAbility(DEFEATIST).attrs[1];
@@ -432,6 +432,13 @@ describe("B16 chunk 2", () => {
       expect(readDeclParams(module, atk)).toEqual({ stat: "ATK", multiplier: 0.5, hpPercent: 33 });
       expect(readDeclParams(module, spatk)).toEqual({ stat: "SPATK", multiplier: 0.5, hpPercent: 33 });
       const natural = holder.stats[Stat.HP];
+      // The gate bound to hp.at-most (rounding "rounded-ratio"), rebuilt from the bindings; and, through gateParams, a moved threshold
+      // (50, the vanilla line) against the class built with 50.
+      const atkBound = recomposeAttr(module, atk, DEFEATIST, 0);
+      const spatkBound = recomposeAttr(module, spatk, DEFEATIST, 1);
+      const halfBound = recomposeAttr(module, atk, DEFEATIST, 0, { params: { hpPercent: 50 } });
+      const halfClass = new (atk.constructor as new (...args: unknown[]) => AbAttr)(Stat.ATK, 0.5, undefined, 50);
+      expect(atkBound).not.toBe(atk);
       let checked = 0;
       try {
         for (const max of [
@@ -448,6 +455,13 @@ describe("B16 chunk 2", () => {
               || spatk.canApply(statParams(holder, Stat.SPATK)) !== old
             ) {
               throw new Error(`max ${max} hp ${hp}: the old test says ${old}`);
+            }
+            if (
+              atkBound.canApply(statParams(holder, Stat.ATK)) !== old
+              || spatkBound.canApply(statParams(holder, Stat.SPATK)) !== old
+              || halfBound.canApply(statParams(holder, Stat.ATK)) !== halfClass.canApply(statParams(holder, Stat.ATK))
+            ) {
+              throw new Error(`max ${max} hp ${hp}: the bound gate differs from the class`);
             }
             // The wrong stat never passes; the right one follows the HP.
             if (atk.canApply(statParams(holder, Stat.DEF)) || spatk.canApply(statParams(holder, Stat.ATK))) {

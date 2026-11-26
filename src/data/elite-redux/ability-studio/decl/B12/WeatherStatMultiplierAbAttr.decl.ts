@@ -15,8 +15,8 @@
 //   apply       the parent's: `statVal *= multiplier`                                                               EFFECT (calc)
 // No random draw, no state, no `simulated` test.
 //
-// `weathers` is not editable: it decides the shape of the gate, which staff change with the weather condition once the library has one that also
-// asks the Cloud Nine / Air Lock question (request R-B12-39). Until then every gate is a legacy-closure and the class's own gate keeps running.
+// `weathers` is not editable: it decides the shape of the gate (field.weather-in-effect, which also asks the Cloud Nine / Air Lock question),
+// which staff change with the weather condition.
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { enumCodec } from "#data/elite-redux/ability-studio/param-codecs";
 import { STAT_OPTIONS } from "#data/elite-redux/ability-studio/vocabulary/enums";
@@ -94,8 +94,8 @@ export default defineDecl(WeatherStatMultiplierAbAttr, {
     },
   ],
   conditions: [
-    // The gate: one of the listed weathers is on and its effects are not switched off. No atom asks both questions yet (R-B12-39), so every user is a legacy-closure.
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The gate: one of the listed weathers is on and its effects are not switched off: field.weather-in-effect { weathers, reapAndSow: false }.
+    { slot: "gate", ctx: "params", lib: "field.weather-in-effect", removable: true, editable: true },
   ],
   guards: [],
   feasibility: ["Only the chosen stat is changed; the game asks this block about every stat and it answers for one"],
@@ -112,9 +112,7 @@ export default defineDecl(WeatherStatMultiplierAbAttr, {
       },
     },
   ],
-  l2StaticReason:
-    "Every user is a legacy-closure today (the weather test has no library atom, R-B12-39), so there is nothing to rebuild for a twin. B12/chunk5.test.ts runs the class on the live attr and on a fresh build for every weather, with and without Cloud Nine, and for every stat.",
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request: Tier B, 5 attrs, every gate legacy-closure until the library has the atom 'one of these weathers is on and not switched off' (R-B12-39, the same formula as R-B02-35). Users (weathers, stat, multiplier): Thermal Slide 5563 attr 0 (Sun, Extremely harsh sunlight, Hail, Snow; Speed x1.5), Ethereal Rush 5331 attr 0 (Fog, Eerie fog; Speed x1.5), Rite Of Spring 5503 attr 0 (Sun, Extremely harsh sunlight; Speed x1.5), Smokey Maneuvers 5359 attr 0 (Fog, Eerie fog; Evasion x1.3333, exactly 4/3, so the foe's accuracy is lowered by a quarter) and Abominable Monster 5719 attr 0 (Hail, Snow; Sp. Def x1.5). The old canApply (parent's stat test, then the weather test) is split in that order into `guards` and `gate` with the old short-circuit; the weather test is the unchanged `isWeatherActive()`. The parent's closure argument is never given, so the parent's `condition` is empty for every user (that closure is Hustle's, as the class comment says). Evasion is read for the DEFENDER (pokemon.ts getAccuracyMultiplier passes `pokemon: target`), so Smokey Maneuvers acts on the holder's own evasion when it is hit. Other Speed abilities with a weather rule (Swift Swim, Chlorophyll, Sand Rush, Slush Rush) are plain StatMultiplierAbAttr with an ability-level condition, a different class. Staff cannot add None to the weather list (the class refuses it); the multiplier of Smokey Maneuvers is 4/3, which the 0.05 slider step does not hit, so it is kept as the exact live value. Oddity, not fixed: the weather list ignores the ER weather group (Snowy wrath, Tempest storm, Strong winds are listed as separate weathers, so a user that lists Hail and Snow does not react to Snowy wrath).",
+    "Tier B, 5 attrs, every gate bound to field.weather-in-effect { weathers, reapAndSow: false } (the same formula as R-B02-35). Users (weathers, stat, multiplier): Thermal Slide 5563 attr 0 (Sun, Extremely harsh sunlight, Hail, Snow; Speed x1.5), Ethereal Rush 5331 attr 0 (Fog, Eerie fog; Speed x1.5), Rite Of Spring 5503 attr 0 (Sun, Extremely harsh sunlight; Speed x1.5), Smokey Maneuvers 5359 attr 0 (Fog, Eerie fog; Evasion x1.3333, exactly 4/3, so the foe's accuracy is lowered by a quarter) and Abominable Monster 5719 attr 0 (Hail, Snow; Sp. Def x1.5). The old canApply (parent's stat test, then the weather test) is split in that order into `guards` and `gate` with the old short-circuit; the weather test is the unchanged `isWeatherActive()`. The parent's closure argument is never given, so the parent's `condition` is empty for every user (that closure is Hustle's, as the class comment says). Evasion is read for the DEFENDER (pokemon.ts getAccuracyMultiplier passes `pokemon: target`), so Smokey Maneuvers acts on the holder's own evasion when it is hit. Other Speed abilities with a weather rule (Swift Swim, Chlorophyll, Sand Rush, Slush Rush) are plain StatMultiplierAbAttr with an ability-level condition, a different class. Staff cannot add None to the weather list (the class refuses it); the multiplier of Smokey Maneuvers is 4/3, which the 0.05 slider step does not hit, so it is kept as the exact live value. Oddity, not fixed: the weather list ignores the ER weather group (Snowy wrath, Tempest storm, Strong winds are listed as separate weathers, so a user that lists Hail and Snow does not react to Snowy wrath).",
 });

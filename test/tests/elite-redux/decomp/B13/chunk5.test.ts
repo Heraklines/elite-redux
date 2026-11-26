@@ -620,9 +620,9 @@ describe("B13 chunk 5", () => {
         ["EncoreSetAbAttr", ENCORE_SET, 1],
       ] as const) {
         const original = liveAbility(ability).attrs[index];
-        // Skyhook and Boot Hill have a legacy-closure gate (no library binding), so only they take the original gate as an override;
-        // the other two are rebuilt purely from their bindings.
-        const legacyGate = name === "SkyhookAbAttr" || name === "BootHillAbAttr";
+        // Skyhook has a legacy-closure gate (no library binding), so only it takes the original gate as an override; the other
+        // three (Boot Hill now bound to mon.fainted{other}) are rebuilt purely from their bindings.
+        const legacyGate = name === "SkyhookAbAttr";
         const rebuilt = recomposeAttr(
           module(name),
           original,

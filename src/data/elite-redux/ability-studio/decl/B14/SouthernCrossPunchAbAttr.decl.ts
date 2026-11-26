@@ -21,8 +21,8 @@
 // apply: `rotateSouthernCrossPunchTargets(holder)`: needs at least two active foes; maps each foe slot to the next one
 // (cyclic), and rewrites `targets` of EVERY command of `battle.turnCommands` (also commands that already ran).
 //
-// The gate binding is LEGACY: clause 4 uses `move.hasFlag`, which differs from the library atom `move.flag`
-// (doesFlagEffectApply also counts flags that abilities inject). An atom `move.has-own-flag` is requested.
+// The gate binding is the library atom `move.inherent-flag` PUNCHING_MOVE (`move.hasFlag`, the class's own call; not
+// `move.flag`, whose doesFlagEffectApply also counts flags that abilities inject).
 // The effect is a package: it rewrites the battle's queued commands and the library has nothing like it.
 import { SouthernCrossPunchAbAttr } from "#data/elite-redux/abilities/fakemon-pitch-mechanics";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
@@ -61,9 +61,7 @@ export default defineDecl(SouthernCrossPunchAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "the holder attacks", axes: {} }],
-  l2StaticReason:
-    "The gate binding is a legacy closure (no atom for a move's own flag yet), so the twin has no rebuilt attr to compare; the Tier B split is proven by test/tests/elite-redux/decomp/B14/gate-split.test.ts instead.",
   status: "decomposed",
   notes:
-    "Package, reason: the effect rewrites `battle.turnCommands[*].targets` and `command.move.targets` for every queued command; no library effect touches the turn queue (requested as effect.rotate-queued-targets). Users (1): Southern Cross Punch (6016) attr 0 (its only attr). Gate legacy-closure pending move.has-own-flag; the guards need not-simulated and hit-dealt-damage (requested). The inherited attackCondition (constructor argument 0, default `move.category !== STATUS`) is never read: this canApply does not call super. Oddities, not fixed: (1) the class rewrites commands that already executed this turn as well as later ones, harmless but wider than the description 'later intended targets'; (2) the rotation also re-aims the holder's own queued command and its ally's; (3) clause 5 is redundant for the shipped ability.",
+    "Package, reason: the effect rewrites `battle.turnCommands[*].targets` and `command.move.targets` for every queued command; no library effect touches the turn queue (requested as effect.rotate-queued-targets). Users (1): Southern Cross Punch (6016) attr 0 (its only attr). Gate bound to move.inherent-flag PUNCHING_MOVE; the guards need not-simulated and hit-dealt-damage (requested). The inherited attackCondition (constructor argument 0, default `move.category !== STATUS`) is never read: this canApply does not call super. Oddities, not fixed: (1) the class rewrites commands that already executed this turn as well as later ones, harmless but wider than the description 'later intended targets'; (2) the rotation also re-aims the holder's own queued command and its ally's; (3) clause 5 is redundant for the shipped ability.",
 });

@@ -57,7 +57,7 @@ describe("B17 chunk 2: Penta-Punch and Perpetual Motion", () => {
     phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
   });
 
-  it("Penta-Punch: the power is a SET for Five-Star Fury only, the number is a typed setting, and the library cannot name the move yet (request R10)", async () => {
+  it("Penta-Punch: the power is a SET for Five-Star Fury only, the number is a typed setting, and the bound gate (move.is-move FIVE_STAR_FURY) agrees over every move", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const original = site(PENTA_PUNCH, "PentaPunchFuryPowerAbAttr").attr as PentaPunchFuryPowerAbAttr;
     expect(original.power).toBe(80);
@@ -90,11 +90,31 @@ describe("B17 chunk 2: Penta-Punch and Perpetual Motion", () => {
     const module = declRegistry.get("PentaPunchFuryPowerAbAttr")!;
     const built = buildAttr(module, { power: 120 }, { gate: { block: "move.damaging" } }) as PentaPunchFuryPowerAbAttr;
     expect(built.power).toBe(120);
-    // The library atom now resolves a name in MoveId first and ErMoveId second (librarian pass B19, request R10), so
-    // Five-Star Fury can be named; the gate binding itself stays legacy until the completion pass rebinds it.
+    // The library atom resolves a name in MoveId first and ErMoveId second (librarian pass B19, request R10), so Five-Star Fury can
+    // be named, and the gate is bound to it: over EVERY move of the game (the grid has no Elite Redux move axis) the rebuild from the
+    // bindings answers and sets the power like the class.
     const furyGate = compileCondition({ block: "move.is-move", params: { moveId: "FIVE_STAR_FURY" } });
     expect(furyGate({ holder: {} as never, move: { id: 5156 } as never, simulated: true })).toBe(true);
     expect(furyGate({ holder: {} as never, move: { id: MoveId.TACKLE } as never, simulated: true })).toBe(false);
+    const { rebuilt } = rebuildOf(PENTA_PUNCH, "PentaPunchFuryPowerAbAttr");
+    expect(rebuilt).not.toBe(original);
+    let passed = 0;
+    for (const move of allMoves) {
+      if (move === undefined) {
+        continue;
+      }
+      const a = frame(move, 130);
+      const b = frame(move, 130);
+      const can = original.canApply(a as never);
+      passed += can ? 1 : 0;
+      expect(rebuilt.canApply(b as never), `canApply for ${move.name}`).toBe(can);
+      if (can) {
+        original.apply(a as never);
+        rebuilt.apply(b as never);
+      }
+      expect(b.power.value, `power for ${move.name}`).toBe(a.power.value);
+    }
+    expect(passed, "only Five-Star Fury").toBe(1);
   });
 
   it("Perpetual Motion Trigger: old canApply (damaging, hit landed, not the queued follow-up) over every hit result, move and marker", async () => {
@@ -275,7 +295,7 @@ describe("B17 chunk 2: Penta-Punch and Perpetual Motion", () => {
     expect((custom as PerpetualMotionPostTurnAbAttr).power).toBe(55);
   });
 
-  it("Perpetual Motion Resolution: old rule (Rollout, chain pending, indirect, not a success) for the class and the library gate; a wrong gate is caught", async () => {
+  it("Perpetual Motion Resolution: old rule (Rollout, chain pending, indirect, not a success) for the class, the library gate and the rebuild from the bindings; a wrong gate is caught", async () => {
     const { holder } = await startWorld(phaserGame);
     const original = site(PERPETUAL_MOTION, "PerpetualMotionResolutionAbAttr").attr as PerpetualMotionResolutionAbAttr;
     const module = declRegistry.get("PerpetualMotionResolutionAbAttr")!;
@@ -299,6 +319,29 @@ describe("B17 chunk 2: Penta-Punch and Perpetual Motion", () => {
       { label: "queued Rollout that missed", moves: history(MoveId.ROLLOUT, MoveUseMode.INDIRECT, MoveResult.MISS) },
       { label: "queued Rollout that worked", moves: history(MoveId.ROLLOUT, MoveUseMode.INDIRECT, MoveResult.SUCCESS) },
     ];
+    // Two records: the newest one counts (both the class and the atom read getLastXMoves()[0]).
+    lasts.push(
+      {
+        label: "queued Rollout that failed, then Tackle",
+        moves: [
+          ...history(MoveId.ROLLOUT, MoveUseMode.INDIRECT, MoveResult.FAIL),
+          ...history(MoveId.TACKLE, MoveUseMode.NORMAL, MoveResult.FAIL),
+        ],
+      },
+      {
+        label: "Tackle, then a queued Rollout that failed",
+        moves: [
+          ...history(MoveId.TACKLE, MoveUseMode.NORMAL, MoveResult.FAIL),
+          ...history(MoveId.ROLLOUT, MoveUseMode.INDIRECT, MoveResult.FAIL),
+        ],
+      },
+    );
+    // The gate (read inside apply) is bound to time.last-move: the shared L1 only compares canApply, so the gate and the whole apply
+    // of the rebuild are compared here.
+    const { rebuilt } = rebuildOf(PERPETUAL_MOTION, "PerpetualMotionResolutionAbAttr");
+    const bound = rebuilt as PerpetualMotionResolutionAbAttr & { gateOverride: (p: never) => boolean };
+    expect(typeof bound.gateOverride).toBe("function");
+    const gateAnswers = new Set<boolean>();
     let resets = 0;
     let wrongDiffers = false;
     for (const { label, moves } of lasts) {
@@ -310,8 +353,9 @@ describe("B17 chunk 2: Penta-Punch and Perpetual Motion", () => {
           attr.apply({ pokemon: holder, simulated } as never);
           return [holder.summonData.erPerpetualMotionPending, holder.summonData.erPerpetualMotionStreak];
         };
-        // The OLD rule, in apply: !simulated && last move is Rollout && pending && indirect && result !== SUCCESS.
-        const last = moves[0];
+        // The OLD rule, in apply: !simulated && last move is Rollout && pending && indirect && result !== SUCCESS. The history is
+        // oldest first, so the last move is the final record.
+        const last = moves.at(-1);
         const shouldReset =
           last?.move === MoveId.ROLLOUT
           && pending
@@ -319,6 +363,12 @@ describe("B17 chunk 2: Penta-Punch and Perpetual Motion", () => {
           && last.result !== MoveResult.SUCCESS;
         resets += shouldReset ? 1 : 0;
         const expected: [boolean, number] = shouldReset ? [false, 0] : [pending, 3];
+        holder.summonData.moveHistory = [...moves] as never;
+        const gate = original.gate({ pokemon: holder, simulated: false } as never);
+        gateAnswers.add(gate);
+        expect(bound.gateOverride({ pokemon: holder, simulated: false } as never), `gate, ${label}`).toBe(gate);
+        expect(resultOf(bound, false), `rebuild, ${label}, pending ${pending}`).toEqual(expected);
+        expect(resultOf(bound, true), `rebuild preview, ${label}, pending ${pending}`).toEqual([pending, 3]);
         expect(resultOf(original, false), `class, ${label}, pending ${pending}`).toEqual(expected);
         expect(resultOf(library, false), `library gate, ${label}, pending ${pending}`).toEqual(expected);
         expect(resultOf(original, true), `preview changes nothing, ${label}, pending ${pending}`).toEqual([pending, 3]);
@@ -328,6 +378,7 @@ describe("B17 chunk 2: Penta-Punch and Perpetual Motion", () => {
       }
     }
     expect(resets).toBeGreaterThan(0);
+    expect(gateAnswers, "both gate answers are reached").toEqual(new Set([true, false]));
     expect(wrongDiffers, "a gate for the wrong move is caught by this test").toBe(true);
   });
 });

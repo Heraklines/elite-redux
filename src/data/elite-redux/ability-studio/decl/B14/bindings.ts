@@ -28,31 +28,27 @@ bindLegacyClosure(
   "gate",
 );
 
-// Southern Cross Punch (6016), attr 0. Gate = [move.hasFlag(PUNCHING_MOVE)].
-bindLegacyClosure(
-  6016,
-  0,
-  "The gate is move.hasFlag(PUNCHING_MOVE), the move's own flag. The library atom move.flag calls doesFlagEffectApply, which also counts flags that abilities inject, so it is not the same predicate; move.has-own-flag is requested in requests/B14.md.",
-  "gate",
-);
+// Southern Cross Punch (6016), attr 0. Gate = [move.hasFlag(PUNCHING_MOVE)] = move.inherent-flag (the move's own flag).
+bindCondition(6016, 0, { id: "move.inherent-flag", flag: "PUNCHING_MOVE" }, "gate");
 
-// Bitter Drill (6044), attr 0. Gate = [move.hasFlag(DRILL_BASED)].
-bindLegacyClosure(
-  6044,
-  0,
-  "The gate is move.hasFlag(DRILL_BASED), the move's own flag. The library atom move.flag calls doesFlagEffectApply, which also counts flags that abilities inject, so it is not the same predicate; move.has-own-flag is requested in requests/B14.md.",
-  "gate",
-);
+// Bitter Drill (6044), attr 0. Gate = [move.hasFlag(DRILL_BASED)] = move.inherent-flag.
+bindCondition(6044, 0, { id: "move.inherent-flag", flag: "DRILL_BASED" }, "gate");
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Chunk 2. attrIndex read from the live game (a throwaway dump of ability.attrs).
 // ---------------------------------------------------------------------------------------------------------------------------
 
-// Bitter Drill (6044), attr 1 (BitterDrillDamageAbAttr). Gate = [move.hasFlag(DRILL_BASED), opponent has the ER_EMBEDDED tag].
-bindLegacyClosure(
+// Bitter Drill (6044), attr 1 (BitterDrillDamageAbAttr). Gate = [move.hasFlag(DRILL_BASED), opponent has the ER_EMBEDDED tag],
+// in that order (calc.move-power: frame.other = opponent).
+bindCondition(
   6044,
   1,
-  "Clause 1 of the gate is move.hasFlag(DRILL_BASED), the move's own flag. The library atom move.flag calls doesFlagEffectApply, which also counts flags that abilities inject, so it is not the same predicate; move.has-own-flag is requested in requests/B14.md. Clause 2 (target is Embedded) is tag.has, but a legacy binding covers the gate as a whole.",
+  {
+    all: [
+      { id: "move.inherent-flag", flag: "DRILL_BASED" },
+      { id: "tag.has", who: "other", tag: "ER_EMBEDDED" },
+    ],
+  },
   "gate",
 );
 
@@ -83,7 +79,7 @@ bindCondition(6071, 2, { all: [{ id: "move.damaging" }, { id: "move.type", type:
 bindLegacyClosure(
   6078,
   0,
-  "The gate is arena.terrain?.terrainType === MISTY (raw, not hidden by Clueless) OR a Rain or Heavy Rain weather that is not suppressed (weather.isEffectSuppressed()). The library atoms field.terrain (reads arena.terrainType, hidden by Clueless) and field.weather (reads arena.weatherType, ignores Cloud Nine style suppression) are not the same predicates; field.terrain-unhidden and field.weather-unsuppressed are requested in requests/B14.md.",
+  "The gate computes BOTH halves (no short-circuit) and reads `weather !== null && !weather.isEffectSuppressed()`: on a fresh arena (weather undefined) it throws a TypeError, pinned in B14/chunk3.test.ts. The exact atoms any[ field.terrain-unhidden MISTY, field.weather-in-effect RAIN/HEAVY_RAIN ] answer false there instead (`!!weather`), so the rebind would change battle behaviour; stays legacy until the class's `!== null` is fixed to `!= null` (a game change).",
   "gate",
 );
 
@@ -133,26 +129,54 @@ bindLegacyClosure(
 );
 
 // Electrodynamics (6062), attrs 4 and 5 (ElectrodynamicsGalvanizeAbAttr ctor:1, ElectrodynamicsGalvanizePowerAbAttr ctor:0):
-// both closures are canElectrodynamicsConvert(move, user).
-bindLegacyClosure(
-  6062,
-  4,
-  "canElectrodynamicsConvert needs four atoms the library does not have: 'an ability may change this move's type' (not in noAbilityTypeOverrideMoves, R-B14-5.4), 'is Terastallized' (R-B14-5.5), 'Tera type is' (R-B14-5.6) and 'is the species' (R-B14-5.7). The rest maps to move.type (own type), has-ability (Aerilate, Pixilate, Refrigerate) and move.is-move (Tera Blast, Tera Starstorm); the planned tree is in ElectrodynamicsGalvanizeAbAttr.decl.ts.",
-  "ctor:1",
-);
-bindLegacyClosure(
-  6062,
-  5,
-  "The same function as attr 4 (canElectrodynamicsConvert), so it needs the same four atoms: R-B14-5.4 (an ability may change this move's type), R-B14-5.5 (is Terastallized), R-B14-5.6 (Tera type is) and R-B14-5.7 (is the species).",
-  "ctor:0",
-);
+// both closures are canElectrodynamicsConvert(move, user): own type Normal, an ability may change the type, not (Terastallized
+// and (Tera Blast or (Tera Starstorm and Stellar Tera type and Terapagos))), and no Aerilate / Pixilate / Refrigerate.
+// The Tera clause is split by De Morgan into two sibling `not all[...]` clauses (every read is pure, so the split is exact and
+// keeps the tree within the group depth limit): not(T and (TB or TS-rule)) = not(T and TB) and not(T and TS-rule).
+const ELECTRODYNAMICS_CONVERT = {
+  all: [
+    { id: "move.type", type: "NORMAL", effective: false },
+    { id: "move.ability-can-change-type" },
+    {
+      not: {
+        all: [
+          { id: "mon.terastallized", who: "holder" },
+          { id: "move.is-move", moveId: "TERA_BLAST" },
+        ],
+      },
+    },
+    {
+      not: {
+        all: [
+          { id: "mon.terastallized", who: "holder" },
+          { id: "move.is-move", moveId: "TERA_STARSTORM" },
+          { id: "mon.tera-type", who: "holder", type: "STELLAR" },
+          { id: "mon.species", who: "holder", species: "TERAPAGOS" },
+        ],
+      },
+    },
+    {
+      not: {
+        any: [
+          { id: "mon.has-ability", who: "holder", ability: "AERILATE" },
+          { id: "mon.has-ability", who: "holder", ability: "PIXILATE" },
+          { id: "mon.has-ability", who: "holder", ability: "REFRIGERATE" },
+        ],
+      },
+    },
+  ],
+};
+bindCondition(6062, 4, ELECTRODYNAMICS_CONVERT, "ctor:1");
+bindCondition(6062, 5, ELECTRODYNAMICS_CONVERT, "ctor:0");
 
-// Synchronized Current (5921), attr 1 (SynchronizedCurrentBothAttackPowerAbAttr). Gate = [the move deals damage, an active ally has
-// chosen a damaging move this turn]. No guard, no residual.
-bindLegacyClosure(
+// Synchronized Current (5921), attr 1 (SynchronizedCurrentBothAttackPowerAbAttr). Gate = [the move deals damage, an active ally
+// exists, and its selected command this turn is a damaging move]. No guard, no residual.
+bindCondition(
   5921,
   1,
-  "Clause 1 (the move deals damage) is move.damaging, but clauses 2 and 3 (an ACTIVE ally exists and its selected command this turn is a damaging move, read from currentBattle.turnCommands) have no atom: party.ally-chose-damaging-move is requested in requests/B14.md (R-B14-5.9). The library party.ally-exists uses getAlly(), which is not active-filtered.",
+  {
+    all: [{ id: "move.damaging" }, { id: "party.any-ally-active" }, { id: "party.active-ally-chose-damaging-move" }],
+  },
   "gate",
 );
 
@@ -209,13 +233,9 @@ bindLegacyClosure(
   "ctor:0",
 );
 
-// Overloaded (5927), attr 2 (OverloadedChipAbAttr). Gate = [I hold exactly the maximum stacks]. The guard (not fainted) stays in the class.
-bindLegacyClosure(
-  5927,
-  2,
-  "I hold exactly the maximum charge stacks (getCharge(pokemon) === CHARGE_STACK_MAX) has no atom: mon.charge-stacks is requested in requests/B14.md (R-B14-6.2); the planned tree is mon.charge-stacks { holder, '=', 4 }.",
-  "gate",
-);
+// Overloaded (5927), attr 2 (OverloadedChipAbAttr). Gate = [I hold exactly the maximum stacks (CHARGE_STACK_MAX = 4)]. The guard
+// (not fainted) stays in the class. The gate is read inside apply (gatedCanApply), proven by B14/overloaded-chip-gate.test.ts.
+bindCondition(5927, 2, { id: "mon.charge-stacks", who: "holder", cmp: "eq", n: 4 }, "gate");
 
 // Grit (6110), attr 0. Gate = [the holder has a non-volatile status: status exists, its effect is not NONE and not FAINT].
 bindLegacyClosure(

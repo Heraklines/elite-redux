@@ -16,8 +16,8 @@
 //   3. for FREEZE only: the move has an AddBattlerTagAttr for the frostbite tag               ... same GATE: the frostbite analogue
 // apply (inherited): `chance.value = min(chance.value * multiplier, 100)`. No random draw, no state, no `simulated` test.
 //
-// The gate is one idea, "the move inflicts <status>", but the library has no atom for it (request R-B12-11), so every user's gate is
-// a legacy-closure until it exists. The effect is the same "multiply the extra-effect chance" mechanic the librarian already has a
+// The gate is one idea, "the move inflicts <status>", the library atom move.inflicts-status (frostbite rider included). The effect is
+// the same "multiply the extra-effect chance" mechanic the librarian already has a
 // request for (R-B02-10, effect.package until it exists).
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { enumCodec } from "#data/elite-redux/ability-studio/param-codecs";
@@ -73,12 +73,12 @@ export default defineDecl(StatusChanceMultiplierAbAttr, {
       default: 5,
     },
   ],
-  // The status the gate looks for is the same setting as `status`: moving the setting moves the gate's status (the atom of R-B12-11).
+  // The status the gate looks for is the same setting as `status`: moving the setting moves the gate's status (move.inflicts-status).
   gateParams: [{ param: "status", block: "move.inflicts-status", field: "status" }],
   conditions: [
     // The gate is the move test "it inflicts the configured status" (a status effect of the move, or for freeze the frostbite
-    // effect). No library atom yet: R-B12-11. Every user's binding is a legacy-closure with that reason.
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // effect): move.inflicts-status { status }, the same reads in the same order.
+    { slot: "gate", ctx: "params", lib: "move.inflicts-status", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -96,9 +96,7 @@ export default defineDecl(StatusChanceMultiplierAbAttr, {
       axes: {},
     },
   ],
-  l2StaticReason:
-    "Every user's gate is a legacy-closure (no atom for 'the move inflicts a status'), so the shared L2 has no rebuilt attr to twin. B12's own test (B12/chunk2.test.ts) drives the class over every move of the game against a reference formula.",
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request for all 6 attrs. Tier B, 5 abilities: Pyromancy (5008 attr 0, Burn x5), Cryomancy (5187 attr 0, Freeze x5), Thermomancy (5564 attr 0 Burn x5 and attr 1 Freeze x5), Chandelier (5665 attr 2, Burn x5), Cryostasis (5682 attr 0, Freeze x5); every user multiplies by 5. The class is split into `guards` (the parent's canApply: a real chance, not Order Up or Electro Shot, the first clause of the old canApply) and `gate` (the move inflicts the status, clauses 2 and 3) in the original order; the new canApply is gatedCanApply with the same short-circuiting. The gate has no library atom: request R-B12-11 (`move.inflicts-status{status}` with the frostbite rider). The effect is the package 'multiply the extra-effect chance' (R-B02-10), same as Serene Grace. Oddities, not fixed: (a) the status test only looks at `StatusEffectAttr` and (for Freeze) the frostbite tag effect, so a move that inflicts burn through another class (a custom ER move effect, an ability, or a secondary tag) is not boosted; (b) the multiplier is applied to `chance.value`, which already includes Serene Grace if the user also has it, and the parent's cap at 100 applies once at the end; (c) the status is also boosted on a move whose status effect has chance -1 (guaranteed) only if chance.value > 0, so a guaranteed burn is never touched; (d) `showAbility` is false, so no banner shows.",
+    "Tier B, 6 attrs, 5 abilities: Pyromancy (5008 attr 0, Burn x5), Cryomancy (5187 attr 0, Freeze x5), Thermomancy (5564 attr 0 Burn x5 and attr 1 Freeze x5), Chandelier (5665 attr 2, Burn x5), Cryostasis (5682 attr 0, Freeze x5); every user multiplies by 5. The class is split into `guards` (the parent's canApply: a real chance, not Order Up or Electro Shot, the first clause of the old canApply) and `gate` (the move inflicts the status, clauses 2 and 3) in the original order; the new canApply is gatedCanApply with the same short-circuiting. The gate is bound to move.inflicts-status { status } (with the frostbite rider). The effect is the package 'multiply the extra-effect chance' (R-B02-10), same as Serene Grace. Oddities, not fixed: (a) the status test only looks at `StatusEffectAttr` and (for Freeze) the frostbite tag effect, so a move that inflicts burn through another class (a custom ER move effect, an ability, or a secondary tag) is not boosted; (b) the multiplier is applied to `chance.value`, which already includes Serene Grace if the user also has it, and the parent's cap at 100 applies once at the end; (c) the status is also boosted on a move whose status effect has chance -1 (guaranteed) only if chance.value > 0, so a guaranteed burn is never touched; (d) `showAbility` is false, so no banner shows.",
 });

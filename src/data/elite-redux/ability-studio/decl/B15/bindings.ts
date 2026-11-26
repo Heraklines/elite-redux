@@ -46,13 +46,18 @@ bindCondition(
 // hp.crossed-below with floor-half: t = floor(max * ratio); hp <= t && hp + damage > t. For integer hp this is the same truth value as the float test.
 bindCondition(5907, 0, { id: "hp.crossed-below", who: "holder", ratio: 0.5, rounding: "floor-half" }, "gate"); // Dandelion Burst
 
-// CrosscutSecondStrikeAbAttr and CrosscutPowerAbAttr, gate. The clause "the move has the slicing or the pulse flag" is `move.hasFlag(...)` on the move's PRINTED flags.
-// The library atom move.flag calls Move.doesFlagEffectApply, which also answers true for flags that an ability injects (Rapier and the other flag
-// injectors), so it is a different predicate and is not used. Request R-B15-6 asks for a printed-flag atom.
-const CROSSCUT_LEGACY_REASON =
-  "The gate tests the move's printed slicing or pulse flag (move.hasFlag); the library atom move.flag uses doesFlagEffectApply, which counts ability-injected flags too. Needs a printed-flag atom (R-B15-6).";
-bindLegacyClosure(5908, 0, CROSSCUT_LEGACY_REASON, "gate"); // Crosscut, second strike
-bindLegacyClosure(5908, 1, CROSSCUT_LEGACY_REASON, "gate"); // Crosscut, power rider
+// CrosscutSecondStrikeAbAttr and CrosscutPowerAbAttr, gate. The clause "a damaging slicing or pulse move" is `move.category !== STATUS &&
+// (move.hasFlag(SLICING_MOVE) || move.hasFlag(PULSE_MOVE))` on the move's PRINTED flags: move.damaging and move.inherent-flag (move.hasFlag),
+// not move.flag (doesFlagEffectApply also answers for flags an ability injects). The second strike first asks `hitCount.value === 1`:
+// `not move.multi-hit` (hits.count > 1), the same form as the bound Unrelenting gate (B02): the count starts at 1 and is only raised.
+const SLICING_OR_PULSE = {
+  any: [
+    { id: "move.inherent-flag", flag: "SLICING_MOVE" },
+    { id: "move.inherent-flag", flag: "PULSE_MOVE" },
+  ],
+};
+bindCondition(5908, 0, { all: [{ not: { id: "move.multi-hit" } }, { id: "move.damaging" }, SLICING_OR_PULSE] }, "gate"); // Crosscut, second strike
+bindCondition(5908, 1, { all: [{ id: "move.damaging" }, SLICING_OR_PULSE] }, "gate"); // Crosscut, power rider
 
 // =============================================================================================
 // B15 chunk 3. Tier B gates (slot "gate"), keyed by (abilityId, attrIndex). The other classes of this chunk (Hydrapex, Last Host, Library,
@@ -124,36 +129,24 @@ bindCondition(
   "gate",
 );
 
-// PressureVesselAbAttr, gate: `stat === Stat.DEF || stat === Stat.SPDEF`. No atom reads the stat slot (R-B15-28).
-bindLegacyClosure(
-  5914, // Pressure Vessel
-  0,
-  "The gate tests which stat is being calculated (Defense or Sp. Def); no library atom reads the stat slot yet. Needs 'The stat being calculated is {stat}' (R-B15-28).",
-  "gate",
-);
+// PressureVesselAbAttr, gate: `stat === Stat.DEF || stat === Stat.SPDEF`. stat.is reads the stat slot (calc.stat-value passes one stat).
+bindCondition(5914, 0, { id: "stat.is", stats: "DEF, SPDEF" }, "gate"); // Pressure Vessel
 
 // RainPumpAbAttr, gate: isRainingNow() = arena.weather exists, !weather.isEffectSuppressed(), weatherType is RAIN or HEAVY_RAIN.
-// field.weather reads arena.weatherType, which ignores suppression (Cloud Nine, Air Lock), so it is a different predicate.
-bindLegacyClosure(
-  5915, // Rain Pump
-  0,
-  "The gate also asks weather.isEffectSuppressed() before reading the type; the library atom field.weather ignores suppression, so it is not the same predicate. Needs a 'weather is being cancelled' atom (R-B15-32).",
-  "gate",
-);
+// field.weather-in-effect (reapAndSow false) is that exact expression.
+bindCondition(5915, 0, { id: "field.weather-in-effect", weathers: "RAIN, HEAVY_RAIN", reapAndSow: false }, "gate"); // Rain Pump
 
 // RelativityDefenseReductionAbAttr, ctor:0, the closure `(holder, attacker, _move) => pokemonActedBefore(attacker, holder)`.
-bindLegacyClosure(
-  5911, // Relativity, the damage reduction (attr 1; attr 0 is the offence marker)
-  1,
-  "The closure reads the per-turn move order list (getLastTurnOrder) to see whether the attacker moved before the holder; time.acted reads one Pokemon's acted flag, which is a different predicate. Needs 'moved before' (R-B15-36).",
-  "ctor:0",
-);
+// time.acted-before (other-first) calls the same exported helper as pokemonActedBefore(other, holder); the defend adapter maps the
+// holder to the target and the other Pokemon to the attacker.
+bindCondition(5911, 1, { id: "time.acted-before", order: "other-first" }, "ctor:0"); // Relativity, the damage reduction
 
-// RelativityAbAttr, gate: pokemonActedBefore(source, target), the per-turn move order list (getLastTurnOrder). The library atom time.acted reads one Pokemon's acted flag, not the order list.
+// RelativityAbAttr, gate: pokemonActedBefore(source, target), called with the parameter object `{ source, target }`. The atom exists
+// (time.acted-before holder-first), but this gate's parameters carry no `pokemon`, so a compiled gate would have no holder.
 bindLegacyClosure(
   5911, // Relativity, the stat substitution (attr 0)
   0,
-  "The gate tests whether the holder moved before the target by the per-turn move order list (getLastTurnOrder); time.acted reads one Pokemon's acted flag, a different predicate. Needs 'moved before' (R-B15-36).",
+  "The gate is pokemonActedBefore(source, target) (time.acted-before, holder-first), but it is called with the parameter object { source, target }: a compiled gate reads its holder from `pokemon`, which this object does not have. Needs the class to pass { pokemon: source, opponent: target } (relativity-offense-params, a class edit outside this batch).",
   "gate",
 );
 

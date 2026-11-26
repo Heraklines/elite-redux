@@ -16,7 +16,7 @@ import type { AbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
 import { getBinding } from "#data/elite-redux/ability-studio/bindings";
-import { buildAttr, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
+import { buildAttr, readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import {
   formatHighestStatRules,
   formatStatusList,
@@ -25,6 +25,7 @@ import {
   parseStatusList,
 } from "#data/elite-redux/ability-studio/decl/B12/b12-chunk2-codecs";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
+import { compileCompositionRule } from "#data/elite-redux/ability-studio/vocabulary/evaluate/compile-composition";
 import type { StatusChanceMultiplierAbAttr } from "#data/elite-redux/archetypes/status-chance-multiplier";
 import { StatusEffectImmunityAbAttrEr } from "#data/elite-redux/archetypes/status-immunity";
 import { TargetHighestStatDropAbAttr } from "#data/elite-redux/archetypes/target-highest-stat-drop";
@@ -91,24 +92,15 @@ describe("B12 chunk 2: status, effectiveness and entry-window classes", () => {
       }
     }
     expect(rebuilt).toEqual({
+      StatusChanceMultiplierAbAttr: 6,
       StatusEffectImmunityAbAttrEr: 6,
       IntimidateImmunityAbAttrEr: 2,
       SuperEffectiveMultiplierBoostAbAttr: 5,
       TargetHighestStatDropAbAttr: 1,
+      ActivateOncePerBattleEntryWindowAbAttr: 1,
       TimeLimitedEffectivenessFloorAbAttr: 1,
     });
-    expect(legacy.sort()).toEqual(
-      [
-        "Pyromancy:0",
-        "Cryomancy:0",
-        "Thermomancy:0",
-        "Thermomancy:1",
-        "Chandelier:2",
-        "Cryostasis:0",
-        "Forewarn:1",
-        "Forewarn:2",
-      ].sort(),
-    );
+    expect(legacy.sort()).toEqual(["Forewarn:2"]);
   });
 
   it("StatusChanceMultiplier: canApply equals the old formula for every move, every chance and every status of the users", async () => {
@@ -118,6 +110,7 @@ describe("B12 chunk 2: status, effectiveness and entry-window classes", () => {
     let passes = 0;
     for (const site of sitesOf("StatusChanceMultiplierAbAttr")) {
       const attr = site.attr as unknown as StatusChanceMultiplierAbAttr & { status: StatusEffect };
+      const copy = rebuild(site)!;
       for (const move of moves) {
         for (const chance of [-1, 0, 10, 30, 100]) {
           const holderValue = new NumberHolder(chance);
@@ -133,6 +126,7 @@ describe("B12 chunk 2: status, effectiveness and entry-window classes", () => {
             (attr as unknown as AnyAttr).canApply(params),
             `${site.abilityName} ${MoveId[move.id]} ${chance}`,
           ).toBe(expected);
+          expect(copy.canApply(params), `rebuilt ${site.abilityName} ${MoveId[move.id]} ${chance}`).toBe(expected);
           compared++;
           passes += expected ? 1 : 0;
         }
@@ -303,7 +297,7 @@ describe("B12 chunk 2: status, effectiveness and entry-window classes", () => {
     holder.tempSummonData.abilityEntryWindows.delete("b12-test-window");
   });
 
-  it("ActivateOncePerBattleEntryWindow: a gate replaced by the library once-per atom never opens the window (why the user stays legacy)", async () => {
+  it("ActivateOncePerBattleEntryWindow: a gate replaced by the writing library once-per atom never opens the window (why the binding is once-per-unused)", async () => {
     const { holder } = await startWorld(phaserGame);
     const module = declRegistry.get("ActivateOncePerBattleEntryWindowAbAttr")!;
     const key = "b12-test-window-2";
@@ -321,6 +315,33 @@ describe("B12 chunk 2: status, effectiveness and entry-window classes", () => {
     expect(holder.waveData.entryEffectsFired.has(key)).toBe(true);
     expect(holder.tempSummonData.abilityEntryWindows.has(key)).toBe(false);
     holder.waveData.entryEffectsFired.delete(key);
+  });
+
+  it("ActivateOncePerBattleEntryWindow: Forewarn's original gate and its rebuilt time.once-per-unused gate answer alike before and after the window opened", async () => {
+    const { holder } = await startWorld(phaserGame);
+    const site = sitesOf("ActivateOncePerBattleEntryWindowAbAttr").find(s => s.abilityName === "Forewarn")!;
+    const original = site.attr as unknown as AnyAttr & { gate(params: never): boolean; key: string };
+    const copy = rebuild(site) as AnyAttr & { gateOverride?: (params: never) => boolean };
+    expect(copy.gateOverride).toBeTypeOf("function");
+    const key = original.key;
+    const params = { pokemon: holder, simulated: false } as never;
+    holder.waveData.entryEffectsFired.delete(key);
+    holder.tempSummonData.abilityEntryWindows.delete(key);
+    // Not opened yet: both true, and asking does not write the memory.
+    expect(original.gate(params)).toBe(true);
+    expect(copy.gateOverride!(params)).toBe(true);
+    expect(holder.waveData.entryEffectsFired.has(key)).toBe(false);
+    // The rebuilt attr opens the window through the class's own apply.
+    expect(copy.canApply(params)).toBe(true);
+    copy.apply(params);
+    expect(holder.waveData.entryEffectsFired.has(key)).toBe(true);
+    expect(holder.tempSummonData.abilityEntryWindows.has(key)).toBe(true);
+    // Opened: both false.
+    expect(original.gate(params)).toBe(false);
+    expect(copy.gateOverride!(params)).toBe(false);
+    expect(copy.canApply(params)).toBe(false);
+    holder.waveData.entryEffectsFired.delete(key);
+    holder.tempSummonData.abilityEntryWindows.delete(key);
   });
 
   it("StatusEffectImmunity: every status against every user, original and rebuild, plus the empty list", async () => {
@@ -451,5 +472,58 @@ describe("B12 chunk 2: status, effectiveness and entry-window classes", () => {
     quarter.apply(q as never);
     expect(q.typeMultiplier.value).toBe(0.25);
     expect(() => new TimeLimitedEffectivenessFloorAbAttr({ turns: 3, ceiling: -1 })).toThrow();
+  });
+
+  // The unpackTwin of SuperEffectiveMultiplierBoostAbAttr: the unpacked rule (calc.move-power, the bound gate, effect.multiply-power
+  // with multiplier = factor) compiled and run against the class on the same Pokemon, every move and every matchup.
+  it("multiply-power twins SuperEffectiveMultiplierBoostAbAttr (unpacked rule: move.effectiveness gte 2, multiplier = factor)", async () => {
+    const { holder, foe } = await startWorld(phaserGame);
+    const module = declRegistry.get("SuperEffectiveMultiplierBoostAbAttr")!;
+    const moves = allMoves.filter(move => move !== undefined && move.id !== MoveId.NONE);
+    let boosted = 0;
+    for (const site of sitesOf("SuperEffectiveMultiplierBoostAbAttr")) {
+      const factor = readDeclParams(module, site.attr).factor as number;
+      const spec = getBinding(site.abilityId, site.attrIndex, "gate")!.spec!;
+      const rule = compileCompositionRule({
+        key: `twin-${site.abilityId}-${site.attrIndex}`,
+        when: { block: "calc.move-power" },
+        if: [spec as never],
+        do: [{ block: "effect.multiply-power", params: { multiplier: factor } }],
+        chance: 100,
+      }) as AnyAttr & { appliesToFixedDamage(): boolean; showAbility: boolean };
+      const original = site.attr as AnyAttr & { appliesToFixedDamage(): boolean };
+      expect(rule.appliesToFixedDamage()).toBe(original.appliesToFixedDamage());
+      expect(rule.showAbility).toBe(original.showAbility);
+      for (const value of [0, 0.25, 0.5, 1, 2, 4]) {
+        vi.spyOn(foe, "getMoveEffectiveness").mockReturnValue(value);
+        for (const move of moves) {
+          const run = (attr: AnyAttr): number | undefined => {
+            const params = {
+              pokemon: holder,
+              opponent: foe,
+              move,
+              power: new NumberHolder(move.power),
+              simulated: false,
+            };
+            if (!attr.canApply(params as never)) {
+              return;
+            }
+            attr.apply(params as never);
+            return params.power.value;
+          };
+          const expected = run(original);
+          expect(run(rule), `${site.abilityName} ${MoveId[move.id]} ${value}`).toBe(expected);
+          boosted += expected === undefined ? 0 : 1;
+        }
+        vi.restoreAllMocks();
+      }
+      // A move without a target: neither boosts.
+      for (const move of [allMoves[MoveId.KARATE_CHOP], allMoves[MoveId.TACKLE]]) {
+        const params = { pokemon: holder, opponent: undefined, move, power: new NumberHolder(80), simulated: false };
+        expect(rule.canApply(params as never)).toBe(false);
+        expect(original.canApply(params as never)).toBe(false);
+      }
+    }
+    expect(boosted).toBeGreaterThan(0);
   });
 });

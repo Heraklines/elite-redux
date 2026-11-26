@@ -113,15 +113,12 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
       OffensiveTypeMultiplierAbAttr: 6,
       TypeGatedStatTriggerOnAttackAbAttr: 2,
       TypeImmunityHighestAttackStatStageAbAttr: 5,
+      TypedImmunityWithArenaTagAbAttr: 1,
       UserFieldFlagImmunityAbAttr: 1,
       WeatherBasedMoveBlockAbAttr: 2,
     });
     expect(legacy.sort()).toEqual(
-      [
-        "Corrupted Mind:1:TypeFilteredEffectChanceMultiplierAbAttr",
-        "Evaporate:0:TypedImmunityWithArenaTagAbAttr",
-        "Rude Awakening:1:WakeStatBoostAbAttr",
-      ].sort(),
+      ["Corrupted Mind:1:TypeFilteredEffectChanceMultiplierAbAttr", "Rude Awakening:1:WakeStatBoostAbAttr"].sort(),
     );
   });
 
@@ -434,6 +431,7 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
     const module = declRegistry.get(site.className)!;
     expect(readDeclParams(module, site.attr)).toEqual({ type: "WATER", arenaTag: "MIST", turns: 5 });
     const plain = new TypeImmunityAbAttr(PokemonType.WATER) as unknown as AnyAttr;
+    const rebuilt = rebuild(site)!;
     const sameGate = buildAttr(
       module,
       { type: "WATER", arenaTag: "MIST", turns: 5 },
@@ -466,6 +464,7 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
       const expected = move.is("AttackMove") && immune;
       expect((site.attr as AnyAttr).canApply(params), MoveId[move.id]).toBe(expected);
       expect(sameGate.canApply(params), `same gate ${MoveId[move.id]}`).toBe(expected);
+      expect(rebuilt.canApply(params), `rebuilt (move.is-attack-move) ${MoveId[move.id]}`).toBe(expected);
       // Without the gate, a status move of the type passes too: the immunity rule stays as the residual.
       expect(anyMove.canApply(params), `no gate ${MoveId[move.id]}`).toBe(immune);
       if (expected) {
@@ -477,7 +476,7 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
     expect(waterAttack).toBeGreaterThan(10);
     expect(waterStatus).toBeGreaterThan(0);
     console.log(`ATTACK_TEST_DIFFERS ${attackTestDiffers.sort().join(",")}`);
-    // The library atom move.damaging reads no move user in the type-immunity moment today (why Evaporate is legacy until R-B12-30).
+    // The library atom move.damaging reads no move user in the type-immunity moment (why the binding is move.is-attack-move, which needs only the move).
     const libraryGate = buildAttr(
       module,
       { type: "WATER", arenaTag: "MIST", turns: 5 },

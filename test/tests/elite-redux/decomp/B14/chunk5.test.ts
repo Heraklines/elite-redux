@@ -137,7 +137,7 @@ describe("B14 chunk 5: Psionic and Electrodynamics power riders", () => {
     expect(liveAbility(ELECTRODYNAMICS).attrs[0]).toBeInstanceOf(ElectrodynamicsTerrainPowerAbAttr);
     expect(liveAbility(ELECTRODYNAMICS).attrs[4]).toBeInstanceOf(ElectrodynamicsGalvanizeAbAttr);
     expect(liveAbility(ELECTRODYNAMICS).attrs[5]).toBeInstanceOf(ElectrodynamicsGalvanizePowerAbAttr);
-    // The declarations are registered, and the closures of the five shipped attrs are bound (one to the library, four legacy).
+    // The declarations are registered, and the closures of the shipped attrs are bound (library or legacy, see bindings.ts).
     for (const name of [
       "PsionicTerrainPowerAbAttr",
       "ElectrodynamicsTerrainPowerAbAttr",

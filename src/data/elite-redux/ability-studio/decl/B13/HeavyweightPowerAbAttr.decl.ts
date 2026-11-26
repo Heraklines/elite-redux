@@ -10,7 +10,7 @@
 // takes percentPerClass and maxClasses, defaults = the old literals, and still hands the base class a closure and 1).
 //   canApply (the original closure, ONE clause, now the gate):
 //     move.id === HEAVY_SLAM || move.id === HEAT_CRASH || move.hasFlag(PUNCHING_MOVE)
-//       -> library atoms any( move.is-move HEAVY_SLAM, move.is-move HEAT_CRASH, move.flag PUNCHING_MOVE )
+//       -> library atoms any( move.is-move HEAVY_SLAM, move.is-move HEAT_CRASH, move.inherent-flag PUNCHING_MOVE )
 //   apply (overridden): power *= 1 + min(maxClasses, max(0, weightClass(holder) - weightClass(target))) * percent/100
 //     weightClass(w) = how many of the weights 10, 25, 50, 100, 200 the weight w has reached.
 // No RNG, no state. A "ctor:0" slot is impossible (arity 2 is two numbers), so this is Tier B with a gate and no residual.
@@ -19,7 +19,7 @@ import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
 export default defineDecl(HeavyweightPowerAbAttr, {
   tier: "B",
-  kind: "package",
+  kind: "calc-modifier",
   when: "calc.move-power",
   label: "Boost power for each weight class I am above the target",
   summary: params =>
@@ -67,10 +67,16 @@ export default defineDecl(HeavyweightPowerAbAttr, {
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
-  feasibility: [
-    "A weight class counts how many of the weights 10, 25, 50, 100 and 200 kg a Pokemon has reached (fixed in the class), so 5 is the most classes that can ever differ",
-  ],
-  effect: { id: "effect.package", params: ["percentPerClass", "maxClasses"] },
+  feasibility: [],
+  effect: {
+    id: "effect.multiply-power-per-count",
+    params: ["percentPerClass", "maxClasses"],
+    settings: [
+      { setting: "counter", value: "weight-classes" },
+      { setting: "percent", param: "percentPerClass" },
+      { setting: "max", param: "maxClasses" },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   l2StaticReason:
@@ -84,5 +90,5 @@ export default defineDecl(HeavyweightPowerAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "PACKAGE for the EFFECT only; the trigger (move power) and the move condition are separate and bound to library atoms. Why the effect cannot be split with today's blocks: the multiplier is computed from the LIVE weights of the holder and of the target (weight classes, capped), not a constant that effect.multiply-power can hold; requested as R-B13-16 (`effect.multiply-power-by-weight-difference`). Review of the numbers: 10% per class and the cap of 5 were literals, now trailing constructor arguments (defaults reproduce the old maths exactly, 10/100 equals 0.1 in floating point) and params; the five weight thresholds stay fixed in the class. Users: Heavyweight (5982, attr 0) and Meteor Mass (5997, attr 1; its first attr is a weight multiplier of 3 that raises the holder's weight class). The shipped ability text says 'up to 50%': that is maxClasses 5 x 10%. Bound gate: the punching atom move.flag asks doesFlagEffectApply while the class asks move.hasFlag; for PUNCHING_MOVE no ability injects the flag today, so the two agree (L1 compares them over the grid). ODDITIES (not fixed): apply has no side effects, so simulated calls make no difference. The ability text promises 'weight-based moves' but only Heavy Slam and Heat Crash are included, not Low Kick or Grass Knot.",
+    "Fully decomposed: trigger (move power), the move condition bound to library atoms, and the library block effect.multiply-power-per-count (counter weight-classes; percent = percentPerClass, max = maxClasses), which calls the same heavyweightMultiplier helper with the holder and frame.other (= opponent on calc.move-power); the twin in library-completion-wave-bc.test.ts compares the class's apply with the block's run over four weight pairs. A weight class counts how many of the weights 10, 25, 50, 100 and 200 kg a Pokemon has reached (fixed in the class and in the helper the block shares), so 5 is the most classes that can ever differ; this is a description, not a check. Review of the numbers: 10% per class and the cap of 5 were literals, now trailing constructor arguments (defaults reproduce the old maths exactly, 10/100 equals 0.1 in floating point) and params. Users: Heavyweight (5982, attr 0) and Meteor Mass (5997, attr 1; its first attr is a weight multiplier of 3 that raises the holder's weight class). The shipped ability text says 'up to 50%': that is maxClasses 5 x 10%. Bound gate: the punching clause is move.inherent-flag (move.hasFlag, the class's own call). ODDITIES (not fixed): apply has no side effects, so simulated calls make no difference. The ability text promises 'weight-based moves' but only Heavy Slam and Heat Crash are included, not Low Kick or Grass Knot.",
 });

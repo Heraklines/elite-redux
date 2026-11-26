@@ -11,7 +11,7 @@
 //   canApply, ORIGINAL order, now guards && gate && residual (all clauses pure, no RNG):
 //     guards    1. super.canApply: the base attack condition, by default `move.category !== STATUS` -> constructor slot "ctor:0"
 //               2. params.damage > 0                                    (R-B13-3)
-//     gate      3. opponent.isFainted()                                  (the target was knocked out, R-B13-44)
+//     gate      3. opponent.isFainted()                                  (the target was knocked out: mon.fainted{other})
 //     residual  4. !isSignatureFollowup(move)                            (not one of the ability's own follow-up moves, R-B13-37)
 //   apply: globalScene.arena.addTag(GRAVE_MARKER, 0 turns left, no move, my id, the FOE side, quiet = true)   (even when simulated)
 //          message "<me> planted a Grave Marker!"
@@ -72,7 +72,7 @@ export default defineDecl(BootHillAbAttr, {
   conditions: [
     // Clause 1: the base class's attack condition (a real constructor argument). Every user takes the default.
     { slot: "ctor:0", ctx: "attack", lib: "move.damaging", path: "attackCondition", removable: true, editable: true },
-    // Clause 3: the target was knocked out (a legacy-closure binding, see bindings.ts and R-B13-44).
+    // Clause 3: the target was knocked out (library atom mon.fainted{other}, see bindings.ts).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -94,5 +94,5 @@ export default defineDecl(BootHillAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "PACKAGE for the EFFECT only. The trigger (after my hit) is a normal WHEN, the attack condition is the library atom move.damaging (ctor:0) and 'the target was knocked out' is the editable gate (a legacy-closure binding until R-B13-44 `mon.fainted{who}` exists). Why the effect cannot be split with today's blocks: it plants a field effect of a kind the library does not list (`effect.arena-tag` takes a free text tag name, is not implemented, cannot carry the owner id, the 'quiet' flag or the 0-turn lifetime, and the entry damage and Speed drop live in applyGraveMarkerOnEntry, not in the tag); requested as R-B13-46 `effect.plant-entry-marker`. The 1/8 HP and the 1 stage were literals of that function; they are now constructor arguments 2 and 3 (defaults 8 and 1) and the function reads them from the planter's attr (marker.sourceId -> getPokemonById -> attr; defaults when the planter or attr is gone, so a marker whose planter left the field still behaves as shipped). The base class takes the first two arguments. Users: Boot Hill (5985, attr 0). ODDITIES (not fixed): (1) apply ignores `simulated`, so a simulated call plants a marker; no engine path simulates PostAttack today; (2) the class is also a plain PostAttack effect, so a knock-out by an ordinary hit of a multi-hit move counts on the hit that kills; (3) the marker is planted even when the foe side has no Pokemon left to enter; it is created with 0 turns and is only ever removed by applyGraveMarkerOnEntry; (4) a second marker does not stack, the existing one only changes owner (GraveMarkerTag.onOverlap), so damage credit goes to the latest planter.",
+    "PACKAGE for the EFFECT only. The trigger (after my hit) is a normal WHEN, the attack condition is the library atom move.damaging (ctor:0) and 'the target was knocked out' is the editable gate (library atom mon.fainted{who: other}). Why the effect cannot be split with today's blocks: it plants a field effect of a kind the library does not list (`effect.arena-tag` takes a free text tag name, is not implemented, cannot carry the owner id, the 'quiet' flag or the 0-turn lifetime, and the entry damage and Speed drop live in applyGraveMarkerOnEntry, not in the tag); requested as R-B13-46 `effect.plant-entry-marker`. The 1/8 HP and the 1 stage were literals of that function; they are now constructor arguments 2 and 3 (defaults 8 and 1) and the function reads them from the planter's attr (marker.sourceId -> getPokemonById -> attr; defaults when the planter or attr is gone, so a marker whose planter left the field still behaves as shipped). The base class takes the first two arguments. Users: Boot Hill (5985, attr 0). ODDITIES (not fixed): (1) apply ignores `simulated`, so a simulated call plants a marker; no engine path simulates PostAttack today; (2) the class is also a plain PostAttack effect, so a knock-out by an ordinary hit of a multi-hit move counts on the hit that kills; (3) the marker is planted even when the foe side has no Pokemon left to enter; it is created with 0 turns and is only ever removed by applyGraveMarkerOnEntry; (4) a second marker does not stack, the existing one only changes owner (GraveMarkerTag.onOverlap), so damage credit goes to the latest planter.",
 });

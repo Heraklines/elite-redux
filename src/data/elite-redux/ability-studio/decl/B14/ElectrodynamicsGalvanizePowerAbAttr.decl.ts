@@ -12,8 +12,8 @@
 //   condition = (user, _target, move) => canElectrodynamicsConvert(move, user), powerMultiplier = 1.2
 // canApply is the parent's `this.condition(pokemon, opponent, move)`; apply is `power.value *= this.powerMultiplier`.
 // The closure is EXACTLY the one of ElectrodynamicsGalvanizeAbAttr (the same function, so the type change and the power rider can
-// never disagree); its five clauses are written out in ElectrodynamicsGalvanizeAbAttr.decl.ts. It is a LEGACY binding until the
-// atoms of R-B14-5.4 to R-B14-5.7 exist. Nothing is random.
+// never disagree); its five clauses are written out in ElectrodynamicsGalvanizeAbAttr.decl.ts. It is bound to the same library tree
+// (bindings.ts ELECTRODYNAMICS_CONVERT). Nothing is random.
 // Class edit (pure move of code): the condition and the multiplier are constructor arguments with the old values as defaults.
 import { ElectrodynamicsGalvanizePowerAbAttr } from "#data/elite-redux/abilities/fakemon-pitch-raichu";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
@@ -57,8 +57,8 @@ export default defineDecl(ElectrodynamicsGalvanizePowerAbAttr, {
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "I use a Normal move", axes: { foeMove: ["TACKLE"] } }],
   l2StaticReason:
-    "The condition binding is a legacy closure (four library atoms are missing), so the twin has no rebuilt attr to compare; B14/chunk5.test.ts compares the closure with a literal copy of the original rule over normal, Tera and -ate states and with the tree requested for the library.",
+    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so no scenario template reaches calc.move-power for this attr (request R-B13-12). The bound ctor:0 closure is proven by the L1 identity and differential; B14/chunk5.test.ts compares the rule over normal, Tera and -ate states.",
   status: "decomposed",
   notes:
-    "Tier A calc-modifier; the effect is the library multiply-power. The ONE closure is the same function as ElectrodynamicsGalvanizeAbAttr's (legacy binding, atoms R-B14-5.4 to R-B14-5.7). Users (1): Electrodynamics (6062) attr 5. No oddity found: both closures are the same function, so the boost applies to exactly the moves the type change converts (the test compares them over every state). The ability-level conditions are none.",
+    "Tier A calc-modifier; the effect is the library multiply-power. The ONE closure is the same function as ElectrodynamicsGalvanizeAbAttr's, bound to the same library tree. Users (1): Electrodynamics (6062) attr 5. No oddity found: both closures are the same function, so the boost applies to exactly the moves the type change converts (the test compares them over every state). The ability-level conditions are none.",
 });

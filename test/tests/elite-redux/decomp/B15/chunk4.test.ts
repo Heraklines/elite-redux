@@ -10,7 +10,7 @@
 //   - Puppet Strings: the guards / gate / residual split gives the same answer as the ORIGINAL clause order over every combination of its inputs, and a
 //     swapped gate cannot bypass the safety rules or the once-per-switch-in residual;
 //   - Pressure Vessel: the scale over the PP share, the stat gate, the two scale ends;
-//   - Rain Pump: the weather gate (including the suppressed-weather case that is the reason the gate stays a legacy closure), the residual, the PP amount;
+//   - Rain Pump: the weather gate (including the suppressed-weather case, why the gate is field.weather-in-effect and not field.weather), the residual, the PP amount;
 //   - Relativity: the turn-order test of both halves (offence marker and damage reduction) and the substitute stat;
 //   - Rendezvous: the power factor and the heal share are read from the holder's attr, the heal happens once per pair per turn, the partner pick draws only
 //     when there is a real choice;
@@ -131,7 +131,7 @@ describe("B15 chunk 4", () => {
 
     it("every live attr reads back its params; a rebuild with other values carries them", async () => {
       await startWorld(phaserGame);
-      // The three classes with a legacy binding cannot rebuild on their own binding; the original closure is given as the override (what a staff rule keeping the closure does).
+      // The original closure is given as the override (what a staff rule keeping the closure does); the bound library forms are compared in completion.test.ts.
       const keepGate = (attr: unknown) => (params: never) => (attr as { gate: (p: never) => boolean }).gate(params);
       const cases: [
         string,
@@ -563,7 +563,7 @@ describe("B15 chunk 4", () => {
   describe("Rain Pump: the weather gate, the residual and the PP amount", () => {
     const params = (holder: Pokemon, simulated = false) => ({ pokemon: holder, simulated }) as never;
 
-    it("rain and heavy rain open the gate; a spent move is still needed; sun, clear and a suppressed rain do not (the reason the gate is a legacy closure)", async () => {
+    it("rain and heavy rain open the gate; a spent move is still needed; sun, clear and a suppressed rain do not (why the gate is not field.weather)", async () => {
       const { game, holder } = await startWorld(phaserGame);
       game.move.changeMoveset(holder, [MoveId.SPLASH, MoveId.TACKLE]);
       const attr = liveAbility(RAIN_PUMP).attrs[0] as RainPumpAbAttr;

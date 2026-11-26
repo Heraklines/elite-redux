@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// B14 chunk 1: the Tier B split of four classes is a pure move of code. The gates of these classes are legacy bindings
-// (no library atom yet), so L1 and L2 have nothing to rebuild; this file proves the split instead. For every
+// B14 chunk 1: the Tier B split of four classes is a pure move of code. When this file was written the gates were legacy
+// bindings (Southern Cross Punch and Bitter Drill are now bound to move.inherent-flag and proven by L1/L2); this file proves the split. For every
 // combination of the clauses it compares the refactored `canApply` with a literal copy of the ORIGINAL expression
 // (copied from the commit before the split), and it proves that `gateOverride` replaces only the gate and that the
 // clause order and short-circuiting did not change.

@@ -11,7 +11,7 @@
 //
 // canApply, clause by clause (it never called super):
 //   1. condition  the move being used is Five-Star Fury: `move.id === ErMoveId.FIVE_STAR_FURY`   -> `gate`
-//                 NO ATOM: `move.is-move` resolves its name in MoveId, and Five-Star Fury only exists in ErMoveId (request R10)
+//                 -> atom move.is-move FIVE_STAR_FURY (the name resolves in MoveId first, then ErMoveId, where Five-Star Fury lives)
 // apply: `power.value = this.power`, a SET (not a multiplication), also for previews: a calc modifier writes only the frame.
 // No random draw, no memory, no guard, no residual.
 import { PentaPunchFuryPowerAbAttr } from "#data/elite-redux/abilities/fakemon-pitch-mechanics";
@@ -51,11 +51,11 @@ export default defineDecl(PentaPunchFuryPowerAbAttr, {
     },
   ],
   conditions: [
-    // The gate: "the move is Five-Star Fury". The atom move.is-move cannot name an Elite Redux move yet (request R10).
+    // The gate: "the move is Five-Star Fury".
     {
       slot: "gate",
       ctx: "params",
-      lib: "request R10: the move is a named Elite Redux move",
+      lib: "move.is-move (FIVE_STAR_FURY)",
       removable: true,
       editable: true,
     },
@@ -65,6 +65,8 @@ export default defineDecl(PentaPunchFuryPowerAbAttr, {
   effect: { id: "effect.package", params: ["power"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
+  l2StaticReason:
+    "The shared reach table lists calc.move-power as unreached because the engine dispatches the moment under the key VariableMovePowerAbAttr; the twin still compares every trace of the battle where the holder attacks, and penta-perpetual.test.ts drives Five-Star Fury through the class and the rebuild.",
   probes: [
     {
       // Moves other than Five-Star Fury leave the power alone; the Five-Star Fury case is driven in penta-perpetual.test.ts
@@ -75,5 +77,5 @@ export default defineDecl(PentaPunchFuryPowerAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B, effect kept as a PACKAGE only because the library has no 'set the move's power to N' effect: effect.multiply-power multiplies, and a multiplier cannot reproduce a SET for a move whose base power staff may change (request R11, effect.set-power; the formula is `power.value = N`). The package still has a typed number (power 1-250) and the trigger and condition are separate, swappable blocks. The gate is legacy-closure-pending-request R10 (move.is-move cannot name Five-Star Fury because it only exists in ErMoveId); until R10 exists the attr cannot be rebuilt from the library. Users: Penta-Punch (6015, attr 1) only; attrs 0 (marker), 2 (priority +1 for Five-Star Fury, a closure) and 3 (+1 crit stage for Five-Star Fury) belong to other classes and use the same move test, so R10 serves them too. Oddity, not a bug: apply overwrites the power instead of multiplying, so any power multiplier applied earlier in the chain is thrown away and later ones still apply; this is what the ability text asks for. No game bug found.",
+    "Tier B, effect kept as a PACKAGE only because the library has no 'set the move's power to N' effect: effect.multiply-power multiplies, and a multiplier cannot reproduce a SET for a move whose base power staff may change (request R11, effect.set-power; the formula is `power.value = N`). The package still has a typed number (power 1-250) and the trigger and condition are separate, swappable blocks. The gate is bound to move.is-move {moveId: FIVE_STAR_FURY}: the atom resolves the name in MoveId first and ErMoveId second, and Five-Star Fury only exists in ErMoveId, so it compares the same id. The shared grid has no Elite Redux move axis, so penta-perpetual.test.ts drives Five-Star Fury through the class and the rebuild. Users: Penta-Punch (6015, attr 1) only; attrs 0 (marker), 2 (priority +1 for Five-Star Fury, a closure) and 3 (+1 crit stage for Five-Star Fury) belong to other classes and use the same move test. Oddity, not a bug: apply overwrites the power instead of multiplying, so any power multiplier applied earlier in the chain is thrown away and later ones still apply; this is what the ability text asks for. No game bug found.",
 });

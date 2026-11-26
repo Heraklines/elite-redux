@@ -145,7 +145,7 @@ const HEAVYWEIGHT_MOVE = {
   any: [
     { id: "move.is-move", moveId: "HEAVY_SLAM" },
     { id: "move.is-move", moveId: "HEAT_CRASH" },
-    { id: "move.flag", flag: "PUNCHING_MOVE" },
+    { id: "move.inherent-flag", flag: "PUNCHING_MOVE" },
   ],
 };
 bindCondition(5982, 0, HEAVYWEIGHT_MOVE, "gate");
@@ -211,14 +211,10 @@ bindLegacyClosure(
 // Clause 2 (a healthy teammate waits on the bench) is the class's `residual`, see its declaration.
 bindCondition(5990, 0, { id: "move.category", category: "SPECIAL" }, "gate");
 
-// FanFavoriteAccuracyAbAttr (Fan Favorite attr 1), gate = clause 2 of canApply: `livingBenchCount(holder) > 0`
+// FanFavoriteAccuracyAbAttr (Fan Favorite attr 1), gate = clause 2 of canApply: `livingBenchCount(holder, maxBenched) > 0`
 //   (a party member of my side that is neither fainted nor on the field). Clause 1 (accuracy > 0) is the class's `guards`.
-bindLegacyClosure(
-  5990,
-  1,
-  "Fan Favorite accuracy: livingBenchCount(holder) > 0, i.e. a party member of my side that is neither fainted nor on the field; needs the atom party.bench-count (R-B13-29)",
-  "gate",
-);
+//   `min(maxBenched, n) > 0` equals `n > 0` for every maxBenched >= 1 (the decl param has min 1).
+bindCondition(5990, 1, { id: "party.bench-count", cmp: "gt", n: 0 }, "gate");
 
 // ---------------------------------------------------------------------------------------------
 // Chunk 4: Eclipse Wing (5971, attr 1), Spirit Punch (5983), Deadeye Draw (5984, attrs 0 and 1), Center of Attention
@@ -236,8 +232,8 @@ bindCondition(
   0,
   {
     any: [
-      { id: "move.flag", flag: "ARROW_BASED" },
-      { id: "move.flag", flag: "PULSE_MOVE" },
+      { id: "move.inherent-flag", flag: "ARROW_BASED" },
+      { id: "move.inherent-flag", flag: "PULSE_MOVE" },
     ],
   },
   "gate",
@@ -246,15 +242,10 @@ bindCondition(
 // DeadeyeCritAbAttr (Deadeye Draw attr 1), gate = the pulse-move clause of the old closure `deadeyeApplies`:
 // `move.hasFlag(PULSE_MOVE)`. "Not already critical" and "a target exists" are the class's `guards`; "the target is my
 // mark and on the field" is its `residual` (a private memory, R-B13-34).
-bindCondition(5984, 1, { id: "move.flag", flag: "PULSE_MOVE" }, "gate");
+bindCondition(5984, 1, { id: "move.inherent-flag", flag: "PULSE_MOVE" }, "gate");
 
 // CenterSpreadReductionAbAttr (Center of Attention attr 0), gate = the old closure `move.isMultiTarget()`.
-bindLegacyClosure(
-  5993,
-  0,
-  "Center of Attention spread reduction: move.isMultiTarget(), i.e. the move's target kind is one of ALL_OTHERS, ALL_NEAR_OTHERS, ALL_NEAR_ENEMIES, ALL_ENEMIES, USER_AND_ALLIES, ALL, USER_SIDE, ENEMY_SIDE, BOTH_SIDES; move.target-kind groups these differently (PARTY, USER, NEAR_ALLY, ALLY and USER_OR_NEAR_ALLY would match too); needs the atom move.hits-several-targets (R-B13-39)",
-  "gate",
-);
+bindCondition(5993, 0, { id: "move.spread" }, "gate");
 
 // EclipseWingTurnEndAbAttr (Eclipse Wing attr 1), gate = clause 1 of canApply:
 // `ECLIPSE_COUNTER_TARGET.get(holder)?.isFainted() === true` (clause 2, "I have not fainted", is the guard not-fainted).
@@ -271,7 +262,7 @@ bindCondition(5983, 0, { id: "move.damaging" }, "ctor:0");
 // SpiritPunchAbAttr (Spirit Punch attr 0), gate = clause 4 of canApply: `move.hasFlag(PUNCHING_MOVE)`.
 // Clauses 1 to 3 (base attack condition, damage > 0, hit not blocked) are the class's `guards`, clauses 5 to 8 (a
 // single-hit move, not a follow-up move, a last move record that was not counted yet) its `residual`.
-bindCondition(5983, 0, { id: "move.flag", flag: "PUNCHING_MOVE" }, "gate");
+bindCondition(5983, 0, { id: "move.inherent-flag", flag: "PUNCHING_MOVE" }, "gate");
 
 // ---------------------------------------------------------------------------------------------
 // Chunk 5: Eclipse Wing (5971, attr 0), Living Chrome (5980, attr 1), Skyhook (5978), Boot Hill (5985), Encore Set (5988, attr 1)
@@ -318,14 +309,9 @@ bindLegacyClosure(
 // BootHillAbAttr (Boot Hill attr 0), ctor:0 = the base class's default attack condition `move.category !== STATUS`.
 bindCondition(5985, 0, { id: "move.damaging" }, "ctor:0");
 
-// BootHillAbAttr (Boot Hill attr 0), gate = clause 3 of canApply: `opponent.isFainted()`.
+// BootHillAbAttr (Boot Hill attr 0), gate = clause 3 of canApply: `opponent.isFainted()` (frame.other = opponent).
 // Clauses 1 and 2 (base attack condition, damage > 0) are the class's `guards`, clause 4 (not a follow-up move) its `residual`.
-bindLegacyClosure(
-  5985,
-  0,
-  "Boot Hill: opponent.isFainted(), i.e. the target was knocked out by this hit; no library atom reads whether a Pokemon has fainted; needs the atom mon.fainted{who} (R-B13-44)",
-  "gate",
-);
+bindCondition(5985, 0, { id: "mon.fainted", who: "other" }, "gate");
 
 // EncoreSetAbAttr (Encore Set attr 1), ctor:0 = the base class's default attack condition `move.category !== STATUS`.
 // The other clauses stay in canApply (Tier A), see its declaration.

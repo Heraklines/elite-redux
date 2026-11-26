@@ -22,8 +22,8 @@
 // holder (requested as a clarification). The class has no constructor argument, so the field effect and the side are
 // fixed in it.
 //
-// The gate binding is LEGACY: clause 4 uses `move.hasFlag`, which differs from the library atom `move.flag`
-// (doesFlagEffectApply also counts flags that abilities inject). An atom `move.has-own-flag` is requested.
+// The gate binding is the library atom `move.inherent-flag` DRILL_BASED (`move.hasFlag`, the class's own call; not
+// `move.flag`, whose doesFlagEffectApply also counts flags that abilities inject).
 import { BitterDrillAbAttr } from "#data/elite-redux/abilities/fakemon-pitch-mechanics";
 import type { ParamCodec } from "#data/elite-redux/ability-studio/define-decl";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
@@ -128,9 +128,7 @@ export default defineDecl(BitterDrillAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "the holder attacks", axes: {} }],
-  l2StaticReason:
-    "The gate binding is a legacy closure (no atom for a move's own flag yet), so the twin has no rebuilt attr to compare; the Tier B split is proven by test/tests/elite-redux/decomp/B14/gate-split.test.ts instead.",
   status: "decomposed",
   notes:
-    "Event-effect, Tier B. The field effect, its side and its duration are constructor arguments (defaults Drill Bits, opposing side, 0 = until removed; behaviour identical) and editable params; the drill-flag test is the editable gate slot itself, so it is not repeated as a param. The duration param is not in the library effect.arena-tag yet (requested). Users (1): Bitter Drill (6044) attr 0; attr 1 is BitterDrillDamageAbAttr (doubles drill move power against an Embedded foe), declared in a later chunk. Gate legacy-closure pending move.has-own-flag; guards pending not-simulated and hit-dealt-damage; the effect maps to effect.arena-tag, which the librarian must extend with a duration and a source. The inherited attackCondition (constructor argument 0, default `move.category !== STATUS`) is never read: this canApply does not call super. The tag's side is `holder.isPlayer() ? ENEMY : PLAYER`. Oddity, not fixed: the drill flag test is the move's own flag, so a move that only gains the drill flag from an injecting ability does not trigger it (no shipped ability injects DRILL_BASED).",
+    "Event-effect, Tier B. The field effect, its side and its duration are constructor arguments (defaults Drill Bits, opposing side, 0 = until removed; behaviour identical) and editable params; the drill-flag test is the editable gate slot itself, so it is not repeated as a param. The duration param is not in the library effect.arena-tag yet (requested). Users (1): Bitter Drill (6044) attr 0; attr 1 is BitterDrillDamageAbAttr (doubles drill move power against an Embedded foe), declared in a later chunk. Gate bound to move.inherent-flag DRILL_BASED; guards pending not-simulated and hit-dealt-damage; the effect maps to effect.arena-tag, which the librarian must extend with a duration and a source. The inherited attackCondition (constructor argument 0, default `move.category !== STATUS`) is never read: this canApply does not call super. The tag's side is `holder.isPlayer() ? ENEMY : PLAYER`. Oddity, not fixed: the drill flag test is the move's own flag, so a move that only gains the drill flag from an injecting ability does not trigger it (no shipped ability injects DRILL_BASED).",
 });
