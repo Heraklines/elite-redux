@@ -5,25 +5,26 @@
  */
 
 // Completion pass, B03: the sites that moved from a legacy closure to library atoms. The L1 grid holds no biting,
-// slicing, kicking, punching or Ice move, no Explosion and no Flying Press, never puts up a Substitute and never traps the
-// foe, so here the live attr and its rebuild from the binding (recomposeAttr) answer canApply for every move of the game
-// and the rolls around each chance, with the random draws counted, and the trapped-foe closure for trapped and free foes.
-// Synchronize stays legacy (L1 has no parameter builder for event.got-status); its ready library form is compared with
-// the class here for every status, so the rebind is a one-line change once the builder exists. Download's gate (read in
-// apply) is driven in chunk3.test.ts on the rebuilt attr.
+// slicing, kicking, punching or Ice move, no Explosion and no Flying Press, never puts up a Substitute, never traps the
+// foe, never makes the holder a Ghost type, never sets Toxic and never changes the holder's form or level, so here the
+// live attr and its rebuild from the binding (recomposeAttr) answer canApply for every move of the game and the rolls
+// around each chance, with the random draws counted; the trapped-foe closure for trapped and free foes; Synchronize for
+// every status; and the form functions (form-gate slot) for every HP point, level, form number and form key. Download's
+// gate (read in apply) is driven in chunk3.test.ts on the rebuilt attr.
 import type { AbAttr } from "#abilities/ab-attrs";
 import { allAbilities, allMoves } from "#data/data-lists";
-import { getBinding, normalizeBindingSpec } from "#data/elite-redux/ability-studio/bindings";
+import { getBinding } from "#data/elite-redux/ability-studio/bindings";
 import { recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { HitResult } from "#enums/hit-result";
+import { PokemonType } from "#enums/pokemon-type";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
 import type { Pokemon } from "#field/pokemon";
 import { Move } from "#moves/move";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
-import type { World } from "#test/tests/elite-redux/decomp/harness/world";
+import { setTypesOf, type World } from "#test/tests/elite-redux/decomp/harness/world";
 import { BooleanHolder } from "#utils/common";
 import Phaser from "phaser";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -151,13 +152,7 @@ describe("B03 completion: rebound sites answer like the live attrs", () => {
   });
 
   it("Synchronize gate: status.just-set { BURN, PARALYSIS, POISON, TOXIC } answers like the class for every status, with and without a source", () => {
-    const original = allAbilities[28].attrs[1];
-    expect(original.constructor.name).toBe("SynchronizeStatusAbAttr");
-    const spec = normalizeBindingSpec({ id: "status.just-set", statuses: "BURN,PARALYSIS,POISON,TOXIC" });
-    const rebuilt = recomposeAttr(declRegistry.get("SynchronizeStatusAbAttr")!, original, 28, 1, {
-      conds: { gate: spec as never },
-    });
-    const name = "Synchronize";
+    const { name, original, rebuilt } = pairOf(28, 1, "SynchronizeStatusAbAttr", "gate");
     const { holder, foe } = world;
     const answers = new Set<boolean>();
     const statuses = [
@@ -172,6 +167,108 @@ describe("B03 completion: rebound sites answer like the live attrs", () => {
         answers.add(expected);
       }
     }
+    expect([...answers].sort()).toEqual([false, true]);
+  });
+
+  it("Spectralize gate: every move, Ghost and other holders, the rolls around the chance, draws counted", () => {
+    const { name, original, rebuilt } = pairOf(5123, 2, "PostAttackApplyBattlerTagAbAttr", "gate");
+    const { game, holder, foe } = world;
+    let roll = 0;
+    let draws = 0;
+    vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range: number, min = 0) => {
+      draws++;
+      return min + roll;
+    });
+    const moves = allMoves.filter((move): move is Move => move !== undefined && move !== null);
+    const answers = new Set<boolean>();
+    for (const types of [[PokemonType.GHOST], [PokemonType.NORMAL], [PokemonType.GHOST, PokemonType.FIRE]]) {
+      setTypesOf(holder, types);
+      for (const move of moves) {
+        for (roll of [0, 9, 10, 99]) {
+          const params = {
+            pokemon: holder,
+            opponent: foe,
+            move,
+            damage: 5,
+            hitResult: HitResult.EFFECTIVE,
+            simulated: false,
+          };
+          draws = 0;
+          const expected = canApply(original, params);
+          const expectedDraws = draws;
+          draws = 0;
+          const where = `${name} ${types.map(type => PokemonType[type]).join("/")} ${move.name} roll ${roll}`;
+          expect(canApply(rebuilt, params), where).toBe(expected);
+          expect(draws, `${where} draws`).toBe(expectedDraws);
+          answers.add(expected);
+        }
+      }
+    }
+    setTypesOf(holder, undefined);
+    expect([...answers].sort()).toEqual([false, true]);
+  });
+
+  it("PostSummonFormChange form functions (six users): every HP point, level, form number and form key", () => {
+    const pairs = [
+      pairOf(161, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Zen Mode
+      pairOf(197, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Shields Down
+      pairOf(208, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Schooling
+      pairOf(211, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Power Construct
+      pairOf(248, 2, "PostSummonFormChangeAbAttr", "ctor:0"), // Ice Face
+      pairOf(307, 0, "PostSummonFormChangeAbAttr", "ctor:0"), // Tera Shift
+    ];
+    const { holder } = world;
+    const max = holder.getMaxHp();
+    const answers = new Set<string>();
+    let key = "";
+    vi.spyOn(holder, "getFormKey").mockImplementation(() => key);
+    for (key of ["", "tera", "school"]) {
+      for (const level of [5, 19, 20, 21, 100]) {
+        holder.level = level;
+        for (const form of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14]) {
+          holder.formIndex = form;
+          for (let hp = 1; hp <= max; hp++) {
+            holder.hp = hp;
+            for (const { name, original, rebuilt } of pairs) {
+              const params = { pokemon: holder, simulated: false };
+              const expected = canApply(original, params);
+              const actual = canApply(rebuilt, params);
+              if (actual !== expected) {
+                expect(actual, `${name} hp ${hp}/${max} level ${level} form ${form} key "${key}"`).toBe(expected);
+              }
+              answers.add(`${name}:${expected}`);
+            }
+          }
+        }
+      }
+    }
+    holder.level = 100;
+    holder.formIndex = 0;
+    holder.hp = max;
+    for (const { name } of pairs) {
+      // Power Construct's `formIndex + 2` never equals the form: it always answers yes (its attr-level condition decides).
+      const expected = name.startsWith("Power Construct") ? [true] : [false, true];
+      expect(
+        [false, true].filter(answer => answers.has(`${name}:${answer}`)),
+        name,
+      ).toEqual(expected);
+    }
+  }, 300_000);
+
+  it("Battle Bond (Greninja) form function: every form number", () => {
+    const { name, original, rebuilt } = pairOf(210, 0, "PostVictoryFormChangeAbAttr", "ctor:0");
+    const { holder } = world;
+    const answers = new Set<boolean>();
+    for (let form = 0; form < 16; form++) {
+      holder.formIndex = form;
+      for (const simulated of [false, true]) {
+        const params = { pokemon: holder, simulated };
+        const expected = canApply(original, params);
+        expect(canApply(rebuilt, params), `${name} form ${form} simulated ${simulated}`).toBe(expected);
+        answers.add(expected);
+      }
+    }
+    holder.formIndex = 0;
     expect([...answers].sort()).toEqual([false, true]);
   });
 });

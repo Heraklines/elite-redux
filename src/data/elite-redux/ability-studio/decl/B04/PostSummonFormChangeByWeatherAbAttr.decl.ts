@@ -33,6 +33,8 @@ export default defineDecl(PostSummonFormChangeByWeatherAbAttr, {
   conditions: [],
   guards: [],
   feasibility: ["My species must have a weather-based form change that is allowed right now"],
+  // No Unpack row proof: Castform and Cherrim also carry the ability as an always-on innate, and the battle twin differs
+  // (requests/completion/work/B04.md, "Wave 3 outcome").
   effect: { id: "effect.match-weather-form", params: [] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },

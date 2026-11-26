@@ -35,7 +35,13 @@ export default defineDecl(PostSummonClearWeatherAbAttr, {
   conditions: [],
   guards: [],
   feasibility: ["There must be an active weather to clear"],
-  effect: { id: "effect.clear-weather", params: [], settings: [{ setting: "keepExtreme", value: false }] },
+  // unpackRows: each key is proven by test/tests/elite-redux/decomp/B04/unpack-rows.test.ts.
+  effect: {
+    id: "effect.clear-weather",
+    params: [],
+    settings: [{ setting: "keepExtreme", value: false }],
+    unpackRows: ["13:1", "6020:2"],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [

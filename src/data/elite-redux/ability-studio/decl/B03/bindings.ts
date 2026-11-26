@@ -65,13 +65,19 @@ bindEach(
   ],
   "gate",
 );
-// Spectralize (5123 attr 2, Ghost, 10): the library form would be the same as the Water and Dark ones, but the L2
-// battle twin cannot reach it: the scenario foe is a Normal type, so a Ghost move never lands and the attr is never
-// evaluated. Legacy until the harness has a foe-species axis (request in requests/B03.md).
-bindLegacyClosure(
-  5123,
-  2,
-  "Spectralize (Ghost user, Ghost move, 10): the layout is the same as Hydrate and Deviate, but no L2 scenario can reach it (every foe the harness offers is Normal and immune to Ghost moves); needs a foe-species axis in the L2 harness (request in requests/B03.md)",
+// `user.isOfType(GHOST) && user.getMoveType(move) === GHOST ? 10 : 0` (Spectralize, the Ghost analog of Hydrate). Its own
+// MoveTypeChange turns Tackle into a Ghost move, which the Normal default foe is immune to: the class's L2 probe hits a
+// Psychic foe instead (foeType PSYCHIC), so the hit lands and the gate is evaluated.
+bindEach(
+  {
+    all: [
+      damaging,
+      roll(10),
+      { id: "mon.has-type", who: "holder", type: "GHOST" },
+      { id: "move.type", type: "GHOST", effective: true },
+    ],
+  },
+  [[5123, 2, "Spectralize"]],
   "gate",
 );
 // `user.isOfType(DARK) && user.getMoveType(move) === DARK ? 10 : 0`
@@ -165,29 +171,23 @@ bindEach({ id: "move.flag", flag: "MAKES_CONTACT" }, [[124, 0, "Pickpocket"]], "
 // SynchronizeStatusAbAttr (Tier B). Slot "gate": the status carried by the dispatch is Burn, Paralysis, Poison or Toxic.
 // =============================================================================================
 // `syncStatuses.has(effect)` is exactly status.just-set { BURN, PARALYSIS, POISON, TOXIC } (frame.status = the dispatch's
-// `effect`; completion-rebinds.test.ts compares the two for every status), but the L1 attr differential has no
-// engine-parameter builder for event.got-status, and a rebuildable Tier B gate without one fails L1. Legacy until the
-// harness has the builder.
-bindLegacyClosure(
-  28,
-  1,
-  "Synchronize: the gate is `syncStatuses.has(effect)`, which is status.just-set { BURN, PARALYSIS, POISON, TOXIC }; it stays legacy until the L1 harness has an engine-parameter builder for event.got-status (a rebuilt Tier B gate needs one to be proven)",
-  "gate",
-);
+// `effect`; completion-rebinds.test.ts compares the two for every status, with and without a source).
+bindEach({ id: "status.just-set", statuses: "BURN,PARALYSIS,POISON,TOXIC" }, [[28, 1, "Synchronize"]], "gate");
 
 // =============================================================================================
-// PostVictoryFormChangeAbAttr (Tier A). Slot ctor:0 is a form function (pokemon) => form number, not a yes/no closure.
+// PostVictoryFormChangeAbAttr (Tier A). Slot ctor:0 is a form function (pokemon) => form number whose only consumer asks
+// `formFunc(p) !== p.formIndex`: a "form-gate" slot, the rule says "my form changes now".
 // =============================================================================================
-bindLegacyClosure(
-  210,
-  0,
-  "Battle Bond (Greninja): the closure is `() => 2`, a form NUMBER; the library has no 'I am already in my target form' atom and no form-function slot (request in requests/B03.md)",
+// Battle Bond (Greninja, attr-level condition carried unchanged): `() => 2` differs from the form unless it is form 2.
+bindEach(
+  { not: { id: "mon.form-number", who: "holder", cmp: "eq", n: 2 } },
+  [[210, 0, "Battle Bond (Greninja)"]],
   "ctor:0",
 );
 bindLegacyClosure(
   210,
   3,
-  "Battle Bond (other species): the closure is `getBattleBondTargetFormIndex(p) ?? p.formIndex`, read from the species' form-change table; needs the same atom and slot as attr 0 (request in requests/B03.md)",
+  "Battle Bond (other species): the closure is `getBattleBondTargetFormIndex(p) ?? p.formIndex`, read from the species' form-change table; needs an atom 'I am already in my ability-trigger target form' (triage c1-08, Deferred)",
   "ctor:0",
 );
 
@@ -288,61 +288,49 @@ bindEach(
 bindEach({ id: "foe.average-defense-not-higher" }, [[88, 0, "Download"]], "gate");
 
 // =============================================================================================
-// PostSummonFormChangeAbAttr (Tier A). Slot ctor:0 is a FORM FUNCTION (pokemon) => form number, not a yes/no closure. The
-// class only asks `formFunc(p) !== p.formIndex` ("the form I should have is not my form"), so the yes/no rule behind each
-// function is written below as the gate it will become. None can be bound yet: the library has no slot kind that compiles a
-// yes/no rule into a form function ("form function" request, chunk 1), no `mon.form-number` atom (the closures compare the
-// form NUMBER, `mon.in-form` compares the form KEY text), no `mon.level` atom (Schooling) and no whole-percent HP rounding (the
-// closures call `getHpRatio()`, which rounds to the nearest 1%, so `hp.at-most` exact differs at 50.1%). Requests: requests/B03.md.
+// PostSummonFormChangeAbAttr (Tier A). Slot ctor:0 is a FORM FUNCTION (pokemon) => form number whose only consumer asks
+// `formFunc(p) !== p.formIndex` ("the form I should have is not my form"): a "form-gate" slot, so each user is bound to
+// the yes/no rule behind its function. The HP lines are `getHpRatio()`, which rounds to the nearest 1%: hp.at-most with
+// the `rounded-ratio` rounding. A form number is a whole number, never negative.
 // =============================================================================================
+const formIs = (n: number): unknown => ({ id: "mon.form-number", who: "holder", cmp: "eq", n });
+const hpAtMost = (pct: number): unknown => ({ id: "hp.at-most", who: "holder", pct, rounding: "rounded-ratio" });
 // Zen Mode (161 attr 1): formFunc = hp <= 0.5 ? 1 : 0.
-//   gate = any[ all[hp.at-most 50% whole-percent, not form-number 1], all[not hp.at-most 50% whole-percent, not form-number 0] ]
-bindLegacyClosure(
-  161,
-  1,
-  "Zen Mode: the form function is `hp <= 0.5 ? 1 : 0`; needs the atom mon.form-number (the closure compares the form number, mon.in-form compares the form key) and the form-function slot (requests/B03.md)",
+bindEach(
+  {
+    any: [{ all: [hpAtMost(50), { not: formIs(1) }] }, { all: [{ not: hpAtMost(50) }, { not: formIs(0) }] }],
+  },
+  [[161, 1, "Zen Mode"]],
   "ctor:0",
 );
-// Shields Down (197 attr 1): formFunc = formIndex >= 7 ? formIndex : formIndex % 7 + (hp <= 0.5 ? 7 : 0).
-//   (below form 7 the target is formIndex + 7 at or below half HP and formIndex itself above it; from form 7 up it is formIndex)
-//   gate = all[ form-number < 7, hp.at-most 50% whole-percent ]
-bindLegacyClosure(
-  197,
-  1,
-  "Shields Down: the form function is `formIndex >= 7 ? formIndex : formIndex % 7 + (hp <= 0.5 ? 7 : 0)`, arithmetic on the form number; needs mon.form-number (with a cmp and a number) and the form-function slot (requests/B03.md)",
+// Shields Down (197 attr 1): formFunc = formIndex >= 7 ? formIndex : formIndex % 7 + (hp <= 0.5 ? 7 : 0). Below form 7
+// the target is formIndex + 7 at or below half HP and formIndex itself above it; from form 7 up it is formIndex.
+bindEach(
+  { all: [{ id: "mon.form-number", who: "holder", cmp: "lt", n: 7 }, hpAtMost(50)] },
+  [[197, 1, "Shields Down"]],
   "ctor:0",
 );
 // Schooling (208 attr 1): formFunc = level < 20 || hp <= 0.25 ? 0 : 1.
-//   gate = any[ all[any[level < 20, hp.at-most 25%], not form-number 0], all[not any[level < 20, hp.at-most 25%], not form-number 1] ]
-bindLegacyClosure(
-  208,
-  1,
-  "Schooling: the form function is `level < 20 || hp <= 0.25 ? 0 : 1`; needs the atoms mon.level and mon.form-number and the form-function slot (requests/B03.md)",
+const solo = { any: [{ id: "mon.level", who: "holder", cmp: "lt", n: 20 }, hpAtMost(25)] };
+bindEach(
+  {
+    any: [{ all: [solo, { not: formIs(0) }] }, { all: [{ not: solo }, { not: formIs(1) }] }],
+  },
+  [[208, 1, "Schooling"]],
   "ctor:0",
 );
-// Power Construct (211 attr 1): formFunc = formIndex + 2, only ever asked when the attr-level condition
-// `hp <= 0.5 && (formIndex is 2 or 3)` holds (that condition is carried verbatim on the rebuild, see the `extra` slot request).
-//   gate = always true once the attr-level condition holds, because `formIndex + 2` never equals `formIndex`
-bindLegacyClosure(
-  211,
-  1,
-  "Power Construct: the form function is `formIndex + 2` (always a different form once the attr-level HP and form condition holds); needs the form-function slot and the extra slot (requests/B03.md)",
-  "ctor:0",
-);
-// Ice Face (248 attr 2): formFunc = () => 0, attr-level condition = Hail or Snow weather (not suppressed).
-//   gate = not form-number 0
-bindLegacyClosure(
-  248,
-  2,
-  "Ice Face: the form function is `() => 0`; needs mon.form-number and the form-function slot, and the attr-level weather condition needs the extra slot (requests/B03.md)",
-  "ctor:0",
-);
-// Tera Shift (307 attr 0): formFunc = getFormKey() ? 0 : 1.
-//   gate = any[ all[not in-form "", not form-number 0], all[in-form "", not form-number 1] ]
-bindLegacyClosure(
-  307,
-  0,
-  "Tera Shift: the form function is `getFormKey() ? 0 : 1`; needs mon.form-number (to compare the number it returns) and the form-function slot (requests/B03.md)",
+// Power Construct (211 attr 1): formFunc = formIndex + 2 (only asked when the attr-level condition `hp <= 0.5 &&
+// formIndex is 2 or 3` holds, carried unchanged) never equals formIndex: always yes.
+bindEach({ all: [] }, [[211, 1, "Power Construct"]], "ctor:0");
+// Ice Face (248 attr 2): formFunc = () => 0 (attr-level condition: Hail or Snow, carried unchanged).
+bindEach({ not: formIs(0) }, [[248, 2, "Ice Face"]], "ctor:0");
+// Tera Shift (307 attr 0): formFunc = getFormKey() ? 0 : 1 (getFormKey always returns a string; "" is falsy).
+const noFormKey = { id: "mon.in-form", who: "holder", key: "" };
+bindEach(
+  {
+    any: [{ all: [{ not: noFormKey }, { not: formIs(0) }] }, { all: [noFormKey, { not: formIs(1) }] }],
+  },
+  [[307, 0, "Tera Shift"]],
   "ctor:0",
 );
 // Revelation (5586 attr 1): formFunc = hp > 0.25 ? revelationIndex : (formIndex === revelationIndex ? 0 : formIndex).
@@ -350,6 +338,6 @@ bindLegacyClosure(
 bindLegacyClosure(
   5586,
   1,
-  "Revelation: the form function is `hp > 0.25 ? revelationIndex : (formIndex === revelationIndex ? 0 : formIndex)`, with a form number found at start-up; needs mon.form-number and the form-function slot (requests/B03.md)",
+  "Revelation: the form function is `hp > 0.25 ? revelationIndex : (formIndex === revelationIndex ? 0 : formIndex)`, with a form number found at start-up (init-elite-redux-unown-school.ts) that no atom can name (triage c4-51, Deferred)",
   "ctor:0",
 );

@@ -135,6 +135,22 @@ export default defineDecl(PostSummonStatStageChangeAbAttr, {
       { setting: "intimidateRules", param: "intimidate" },
       { param: "afterDrop", accept: ["NONE"] },
     ],
+    // Each key is proven by test/tests/elite-redux/decomp/B03/unpack-rows.test.ts.
+    unpackRows: [
+      "234:0",
+      "235:0",
+      "303:0",
+      "304:0",
+      "305:0",
+      "306:0",
+      "5256:0",
+      "5257:0",
+      "5144:0",
+      "5227:0",
+      "5467:0",
+      "5670:0",
+      "5381:1",
+    ],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: {

@@ -397,15 +397,17 @@ describe("B03 chunk 1: the effect classes rebuilt from their declarations act li
     }
   });
 
-  it("PostVictoryFormChangeAbAttr: both Battle Bond attrs stay legacy closures with a written reason", async () => {
+  it("PostVictoryFormChangeAbAttr: Greninja's Battle Bond attr is bound, the other species' attr stays a legacy closure", async () => {
     await startWorld(phaserGame);
     const module = declRegistry.get("PostVictoryFormChangeAbAttr")!;
-    for (const index of [0, 3]) {
-      const attr = liveAbility(210).attrs[index];
-      expect(attr).toBeInstanceOf(PostVictoryFormChangeAbAttr);
-      expect(getBinding(210, index, "ctor:0")?.legacyClosure).toBeDefined();
-      expect(() => recomposeAttr(module, attr, 210, index)).toThrow();
-    }
+    const greninja = liveAbility(210).attrs[0];
+    expect(greninja).toBeInstanceOf(PostVictoryFormChangeAbAttr);
+    expect(getBinding(210, 0, "ctor:0")?.spec).toBeDefined();
+    expect(recomposeAttr(module, greninja, 210, 0)).toBeInstanceOf(PostVictoryFormChangeAbAttr);
+    const other = liveAbility(210).attrs[3];
+    expect(other).toBeInstanceOf(PostVictoryFormChangeAbAttr);
+    expect(getBinding(210, 3, "ctor:0")?.legacyClosure).toBeDefined();
+    expect(() => recomposeAttr(module, other, 210, 3)).toThrow();
   });
 
   it("PostDefendStealHeldItemAbAttr: Pickpocket and its rebuild draw the item pick at the same moment", async () => {
