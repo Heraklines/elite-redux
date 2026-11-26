@@ -225,7 +225,16 @@ export async function twinById(
   idA: number,
   idB: number,
   scenario: TwinScenario,
-  options: { readonly rng?: "max" | "seeded"; readonly seed?: string; readonly reach?: ReachExpectation } = {},
+  options: {
+    readonly rng?: "max" | "seeded";
+    readonly seed?: string;
+    readonly reach?: ReachExpectation;
+    /**
+     * Run the rebuild under the real id for every ability, not only those in ID_CHECKED_BY_ENGINE: attrs that compare
+     * the holder's ability id with their own (Electrodynamics) then see the same id in both runs.
+     */
+    readonly realId?: boolean;
+  } = {},
 ): Promise<TwinOutcome> {
   const started = Date.now();
   const rng = options.rng ?? "seeded";
@@ -235,13 +244,14 @@ export async function twinById(
       BattleTrace.attach(game, { rng, seed, aliases: { [idB]: idA } }),
     );
   // The engine checks a few ability ids directly (Imposter: the Attack boost of a copied Imposter in
-  // PokemonTransformPhase), so a shadow id would differ for a reason that is not the rebuilt attrs. For those, the
-  // rebuild run swaps the shadow attrs into the live ability (a NEW array: the ability caches per dispatch type, keyed
-  // on the identity of the array) and keeps the real id.
+  // PokemonTransformPhase), and some attrs compare the holder's ability id with their own, so a shadow id would differ
+  // for a reason that is not the rebuilt attrs. For those (and for every ability when `realId` is set), the rebuild run
+  // swaps the shadow attrs into the live ability (a NEW array: the ability caches per dispatch type, keyed on the
+  // identity of the array) and keeps the real id.
   const runRebuild = async (): Promise<TraceData> => {
     const live = allAbilities[idA];
     const shadow = allAbilities[idB];
-    if (!ID_CHECKED_BY_ENGINE.has(idA) || live === undefined || shadow === undefined) {
+    if ((!ID_CHECKED_BY_ENGINE.has(idA) && options.realId !== true) || live === undefined || shadow === undefined) {
       return run(idB);
     }
     const liveAttrs = live.attrs;
