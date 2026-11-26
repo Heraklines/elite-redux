@@ -130,6 +130,8 @@ export default defineDecl(PostTurnHurtNonTypedAbAttr, {
       { setting: "targets", param: "fieldWide", values: { false: "foes", true: "everyone-else" } },
       { setting: "poisonHealRecovers", param: "poisonHealRecovers" },
     ],
+    // Proven in test/tests/elite-redux/decomp/B15/unpack-rows.test.ts.
+    unpackRows: ["5314:0", "5367:0", "5427:2", "5476:0", "5575:0", "5643:0", "5945:0"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
