@@ -98,10 +98,10 @@ export default defineDecl(StabAddAbAttr, {
     },
   ],
   guards: [],
-  // The two former feasibility lines only described the two condition blocks (the type after ability changes, own types without
-  // Tera); both are library atoms now (move.type effective, not move.type-is-mine includeTera false), so the class has no check
-  // of its own besides its conditions (canApply is the condition, apply is MovePowerBoostAbAttr's).
-  feasibility: [],
+  feasibility: [
+    "The type is the move's type after abilities such as Aerilate have changed it",
+    "My own types are counted without a Tera type, so a Terastallized Pokemon still counts as its normal types here",
+  ],
   effect: { id: "effect.multiply-power", params: ["multiplier"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "ignores" },
