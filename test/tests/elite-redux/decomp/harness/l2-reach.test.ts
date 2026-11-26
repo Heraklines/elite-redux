@@ -40,8 +40,11 @@ interface ReachFile {
 function probeAbility(dispatchKey: string): Ability {
   const base = (AbilityAttrs as unknown as Record<string, new (...args: never[]) => AbAttr>)[dispatchKey];
   const attr = Reflect.construct(AbAttr as unknown as new (show?: boolean) => AbAttr, [false], base) as AbAttr;
-  // Looked at by the engine (the trace hook records it), but never applied.
+  // Looked at by the engine (the trace hook records it), but never applied. The constructor never ran, so a condition
+  // built from its fields would throw inside the phase (PostWeatherLapseAbAttr spreads its undefined `weatherTypes`, the
+  // WeatherEffectPhase dies and the battle soft-locks at TurnStartPhase): the probe has no condition of its own.
   attr.canApply = () => false;
+  attr.getCondition = () => null;
   const builder = new AbBuilder(PROBE_ID as AbilityId, 9);
   builder.attrs.push(attr);
   return builder.build();
@@ -115,12 +118,14 @@ describe("L2 scenario templates reach their triggers", () => {
       }
       if (WRITE) {
         const union = [...new Set([...(committed?.reached ?? []), ...reached])].sort();
+        // A committed reason that extends the probe's own (a hand-written note after it) is kept.
         const stillUnreached = Object.fromEntries(
           Object.entries(unreached)
             .filter(([id]) => !union.includes(id))
+            .map(([id, why]) => [id, committed?.unreached[id]?.startsWith(why) ? committed.unreached[id] : why])
             .sort(([a], [b]) => a.localeCompare(b)),
         );
-        writeFileSync(FILE, `${JSON.stringify({ reached: union, unreached: stillUnreached }, null, 1)}\n`, "utf8");
+        writeFileSync(FILE, `${JSON.stringify({ reached: union, unreached: stillUnreached }, null, 2)}\n`, "utf8");
         committed = { reached: union, unreached: stillUnreached };
       }
       expect(committed, `run ER_WRITE_REACH=1 once to create ${FILE}`).toBeDefined();

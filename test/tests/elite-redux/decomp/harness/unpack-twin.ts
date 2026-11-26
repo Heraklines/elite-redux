@@ -166,7 +166,9 @@ export async function unpackRowTwin(rowKey: string, options: UnpackTwinOptions =
   try {
     for (const scenario of scenarios) {
       const raw = await twinById(phaserGame, site.abilityId, shadowId, scenario, {
+        // Under the real id: a sibling attr that compares the holder's ability id with its own sees the same id.
         reach: { attrs: [{ attrIndex: site.attrIndex, className: site.className }] },
+        realId: true,
       });
       const rebuild = asClassEvents(raw.rebuild, prefix, carrier.constructor.name, site.className);
       const outcome: TwinOutcome = {
@@ -222,7 +224,7 @@ async function previewsConsumed(
   registerShadow(silentId, silent.ability);
   try {
     for (const outcome of previewed) {
-      const counter = await twinById(phaserGame, abilityId, silentId, outcome.scenario);
+      const counter = await twinById(phaserGame, abilityId, silentId, outcome.scenario, { realId: true });
       const differences = counter.differences.filter(seenByPlayer);
       if (differences.length > 0) {
         consumed.push({ label: `${outcome.scenario.label} (${outcome.scenario.template.label})`, differences });

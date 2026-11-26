@@ -63,7 +63,8 @@
     "event.stat-changed",
     "event.switch-out",
     "event.terrain-changed",
-    "event.weather-changed"
+    "event.weather-changed",
+    "event.weather-each-turn"
   ],
   "unreached": {
     "calc.berry-threshold": "holder-low-hp-turns: the engine never evaluated a ReduceBerryUseThresholdAbAttr attr of the holder",
@@ -98,7 +99,6 @@
     "event.faint": "holder-faints: the engine never evaluated a PostFaintAbAttr attr of the holder",
     "event.flinched": "foe-hits-holder: the engine never evaluated a FlinchEffectAbAttr attr of the holder",
     "event.item-lost": "foe-removes-item: the engine never evaluated a PostItemLostAbAttr attr of the holder",
-    "event.wake-up": "quiet-turns: the engine never evaluated a PostWakeUpAbAttr attr of the holder",
-    "event.weather-each-turn": "weather-set: PhaseInterceptor.to(\"TurnInitPhase\") did not reach its target (soft-lock / freeze?): stuck at phase \"TurnStartPhase\", UI mode MESSAGE (=0), interceptor state \"running\". runTarget=true, promptTarget=\"TurnInitPhase\"."
+    "event.wake-up": "quiet-turns: the engine never evaluated a PostWakeUpAbAttr attr of the holder"
   }
 }

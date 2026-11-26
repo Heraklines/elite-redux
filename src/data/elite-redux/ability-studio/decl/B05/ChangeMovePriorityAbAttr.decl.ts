@@ -60,7 +60,8 @@ export default defineDecl(ChangeMovePriorityAbAttr, {
   ],
   guards: [],
   feasibility: [],
-  effect: { id: "effect.change-priority", params: ["amount"] },
+  // 290:0 proven in test/tests/elite-redux/decomp/B05/unpack-rows.test.ts.
+  effect: { id: "effect.change-priority", params: ["amount"], unpackRows: ["290:0"] },
   // Constructor argument 0 is the closure that the gate replaces. A rebuilt attr gets this stand-in so that it has a closure
   // like the original (the identity fingerprint compares it); it is only called if staff remove the gate block, and then the change applies to every move.
   fixedCtorArgs: { 0: () => true },

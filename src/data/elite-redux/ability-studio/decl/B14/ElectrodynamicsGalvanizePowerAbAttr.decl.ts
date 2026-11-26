@@ -52,7 +52,8 @@ export default defineDecl(ElectrodynamicsGalvanizePowerAbAttr, {
   conditions: [{ slot: "ctor:0", ctx: "attack", removable: true, editable: true }],
   guards: [],
   feasibility: [],
-  effect: { id: "effect.multiply-power", params: ["multiplier"] },
+  // 6062:5 proven in test/tests/elite-redux/decomp/B14/unpack-rows.test.ts.
+  effect: { id: "effect.multiply-power", params: ["multiplier"], unpackRows: ["6062:5"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "I use a Normal move", axes: { foeMove: ["TACKLE"] } }],

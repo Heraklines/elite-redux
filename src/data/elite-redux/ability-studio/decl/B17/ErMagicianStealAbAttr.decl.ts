@@ -49,8 +49,8 @@ export default defineDecl(ErMagicianStealAbAttr, {
   effect: {
     id: "effect.steal-item",
     params: [],
-    // Proven in test/tests/elite-redux/decomp/B17/unpack-rows.test.ts.
-    unpackRows: ["170:0"],
+    // No unpackRows: B17/unpack-rows.test.ts shows 170:0 equals the class in battle, but the after-my-hit trigger adds its
+    // own check (hit-connected) that the class does not declare, which no twin can lift (gate-row.ts structuralUnpackCauses).
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: {
