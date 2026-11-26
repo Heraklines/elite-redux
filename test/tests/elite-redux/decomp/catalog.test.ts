@@ -16,6 +16,7 @@
 
 import { buildBlocksJson, usesByClass } from "#data/elite-redux/ability-studio/catalog";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
+import { UNEXPOSED_WHEN } from "#data/elite-redux/ability-studio/vocabulary/dispatch-keys";
 import {
   type BlockParamJson,
   type BlocksJson,
@@ -124,7 +125,9 @@ describe("blocks.json and instances.json", () => {
       expect(block.label.includes("AbAttr"), `${block.id} label mentions AbAttr`).toBe(false);
       expect(block.synonyms.length, `${block.id} synonyms`).toBeGreaterThanOrEqual(3);
       expect(block.examples.length, `${block.id} examples`).toBeGreaterThanOrEqual(1);
-      expect(whens.has(block.when), `${block.id} hangs on ${block.when}`).toBe(true);
+      // An exempt class dispatched only under an unexposed key names no WHEN (decl-lint, LIBRARY-DECISIONS section 5).
+      const unexposed = block.when === UNEXPOSED_WHEN && block.status === "exempt";
+      expect(unexposed || whens.has(block.when), `${block.id} hangs on ${block.when}`).toBe(true);
       for (const guard of block.guards) {
         expect(
           live.guards.some(entry => entry.id === guard),

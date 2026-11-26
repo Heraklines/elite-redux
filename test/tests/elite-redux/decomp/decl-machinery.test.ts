@@ -7,6 +7,7 @@
 import {
   AbAttr,
   AbilityAttrs,
+  AiMovegenMoveStatsAbAttr,
   PostDamageAbAttr,
   type PostDamageAbAttrParams,
   PostSummonAbAttr,
@@ -22,10 +23,13 @@ import {
   normalizeBindingSpec,
 } from "#data/elite-redux/ability-studio/bindings";
 import { buildAttr, readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
+import { blockFor } from "#data/elite-redux/ability-studio/catalog";
 import { coverageOf, lintDecl, liveAttrClasses } from "#data/elite-redux/ability-studio/decl-lint";
 import { createDeclRegistry, declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { type ClassDecl, constructorArity, defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { type GatedAttr, gatedCanApply, setGateOverride } from "#data/elite-redux/ability-studio/gate-residual";
+import { UNEXPOSED_WHEN } from "#data/elite-redux/ability-studio/vocabulary/dispatch-keys";
+import { getVocabularyJson } from "#data/elite-redux/ability-studio/vocabulary/index";
 import { AbilityId } from "#enums/ability-id";
 import { multiscaleLike, multiscaleLikeDecl } from "#test/tests/elite-redux/decomp/decl-machinery";
 import { restoreBindings, stashBindings } from "#test/tests/elite-redux/decomp/harness/fixtures";
@@ -80,6 +84,38 @@ describe("defineDecl and L0 declaration lint", () => {
     );
     expect(lintDecl(broken({ when: "calc.nope" })).join(" ")).toContain("is not in WHEN_REGISTRY");
     expect(lintDecl(broken({ kind: "event-effect" })).join(" ")).toContain('does not fit a "calc" trigger');
+  });
+
+  it("lets an exempt class dispatched only under an unexposed key name no WHEN, and nobody else", () => {
+    const ai = (patch: Partial<ClassDecl>) =>
+      defineDecl(AiMovegenMoveStatsAbAttr, {
+        ...multiscaleLikeDecl,
+        params: [],
+        noParamsReason: "The only constructor argument is the rating closure.",
+        conditions: [],
+        effect: undefined,
+        fixedCtorArgs: {},
+        notes:
+          "Only consulted while the enemy AI builds a moveset; never a battle moment (LIBRARY-DECISIONS section 5).",
+        ...patch,
+      });
+    const whenProblems = (problems: string[]) => problems.filter(p => p.includes("when ") || p.includes("trigger"));
+    const exempt = ai({ when: UNEXPOSED_WHEN, status: "exempt" });
+    expect(whenProblems(lintDecl(exempt))).toEqual([]);
+    // The catalog keeps its block (instances still point at it) with a plain trigger label.
+    expect(blockFor(exempt, 0, getVocabularyJson()).whenLabel).toBe("Never in a battle (not offered)");
+    expect(() => blockFor(ai({ when: "calc.ai-moveset-stats", status: "exempt" }), 0, getVocabularyJson())).toThrow(
+      "hangs on the unknown trigger",
+    );
+    expect(lintDecl(ai({ when: UNEXPOSED_WHEN, status: "decomposed" })).join(" ")).toContain(
+      'when "unexposed" is only for an exempt class',
+    );
+    expect(lintDecl(broken({ when: UNEXPOSED_WHEN, status: "exempt" })).join(" ")).toContain(
+      'when "unexposed" is only for an exempt class',
+    );
+    expect(lintDecl(ai({ when: "calc.ai-moveset-stats", status: "exempt" })).join(" ")).toContain(
+      "is not in WHEN_REGISTRY",
+    );
   });
 
   it("rejects a ctorIndex past the constructor arity, and reused indices", () => {

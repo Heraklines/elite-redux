@@ -19,6 +19,7 @@ import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { getWhen } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
 import { checkIdentity } from "#test/tests/elite-redux/decomp/harness/differential";
 import { rebuildAbility, registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
+import { STATIC_WHEN_REASONS, templateForWhen } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { type AttrSite, allAttrSites, batchSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import {
   allocateShadowId,
@@ -90,6 +91,7 @@ describe("L2 battle twin (live registry)", () => {
       const failures: string[] = [];
       let battles = 0;
       let scenarioCount = 0;
+      let staticOnly = 0;
       const inBatch = new Set(batchSites().map(site => site.className));
       for (const id of ids) {
         const original = liveAbility(id);
@@ -108,8 +110,19 @@ describe("L2 battle twin (live registry)", () => {
           string,
           { scenario: TwinScenario; attrs: { attrIndex: number; className: string }[] }
         >();
+        // Rebuilt attrs whose trigger no battle can reach (STATIC_WHEN_REASONS: no template) and whose declaration says so in a
+        // written l2StaticReason: the class's own batch test drives the dispatch; there is no battle to twin.
+        let staticAttrs = 0;
         for (const { attr, index } of rebuiltBatchAttrs) {
-          for (const scenario of scenariosFor(declRegistry.get(attr.constructor.name)!)) {
+          const module = declRegistry.get(attr.constructor.name)!;
+          if (
+            templateForWhen(module.decl.when) === undefined
+            && STATIC_WHEN_REASONS[module.decl.when] !== undefined
+            && module.decl.l2StaticReason !== undefined
+          ) {
+            staticAttrs++;
+          }
+          for (const scenario of scenariosFor(module)) {
             const key = `${scenario.template.id}|${JSON.stringify(scenario.axes)}|${scenario.when}`;
             const entry = scenarios.get(key) ?? { scenario, attrs: [] };
             // A presence flag (while-active, engine-query) is never dispatched, so no trace can show it evaluated.
@@ -130,7 +143,11 @@ describe("L2 battle twin (live registry)", () => {
           }
         }
         if (scenarios.size === 0) {
-          failures.push(`${original.name}: its triggers have no L2 scenario template`);
+          if (staticAttrs === rebuiltBatchAttrs.length) {
+            staticOnly++;
+          } else {
+            failures.push(`${original.name}: its triggers have no L2 scenario template`);
+          }
           continue;
         }
         registerShadow(shadowId, rebuilt.ability);
@@ -152,7 +169,7 @@ describe("L2 battle twin (live registry)", () => {
         unregisterShadows();
       }
       console.log(
-        `DECOMP_L2 mode=${MODE} abilities=${ids.length} scenarios=${scenarioCount} battles=${battles} ${Date.now() - started}ms`,
+        `DECOMP_L2 mode=${MODE} abilities=${ids.length} scenarios=${scenarioCount} battles=${battles} staticOnly=${staticOnly} ${Date.now() - started}ms`,
       );
       expect(failures).toEqual([]);
     },

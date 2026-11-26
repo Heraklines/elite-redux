@@ -14,6 +14,7 @@ import { readDeclParams } from "./build-attr";
 import { classChainNames } from "./decl-lint";
 import type { DeclRegistry } from "./decl-registry";
 import { type DeclEffect, type DeclModule, isAbsentOptional } from "./define-decl";
+import { UNEXPOSED_WHEN } from "./vocabulary/dispatch-keys";
 import {
   type BlockJson,
   type BlockParamJson,
@@ -73,8 +74,12 @@ function effectJson(effect: DeclEffect): NonNullable<BlockJson["effect"]> {
 
 export function blockFor(module: DeclModule, uses: number, vocabulary: VocabularyJson): BlockJson {
   const { decl, className } = module;
-  const when = vocabulary.whens.find(entry => entry.id === decl.when);
-  if (when === undefined) {
+  // An exempt class dispatched only under an unexposed key names no WHEN (decl-lint checks that it is one).
+  const whenLabel =
+    decl.when === UNEXPOSED_WHEN
+      ? "Never in a battle (not offered)"
+      : vocabulary.whens.find(entry => entry.id === decl.when)?.label;
+  if (whenLabel === undefined) {
     throw new Error(`${className} hangs on the unknown trigger "${decl.when}"`);
   }
   const defaults = withDefaults(module, {});
@@ -90,7 +95,7 @@ export function blockFor(module: DeclModule, uses: number, vocabulary: Vocabular
     status: decl.status,
     category: blockCategoryFor(className) ?? "Other",
     when: decl.when,
-    whenLabel: when.label,
+    whenLabel,
     synonyms: decl.synonyms,
     examples: decl.examples,
     params: decl.params.map(paramJson),
