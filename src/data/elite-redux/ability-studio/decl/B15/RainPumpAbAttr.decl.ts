@@ -42,7 +42,7 @@ export default defineDecl(RainPumpAbAttr, {
     },
   ],
   conditions: [
-    // The gate is the weather clause (rain or heavy rain, effect not suppressed). The library atom field.weather ignores suppression (R-B15-32), so it is bound as a legacy closure.
+    // The gate is the weather clause (rain or heavy rain, effect not suppressed): field.weather-in-effect RAIN, HEAVY_RAIN (reapAndSow off).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -63,5 +63,5 @@ export default defineDecl(RainPumpAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "PACKAGE for the effect, justified; the trigger (end of turn) and the weather condition are separate blocks. 1 attr in 1 ability: Rain Pump (5915 attr 0, 1 PP). The effect cannot be split because the library has no PP effect: a block 'Give PP back to every move of mine' (a direct ppUsed decrement, there is no engine helper) and the condition 'at least one of my moves has used PP'; requested as R-B15-33. The weather gate is bound as a legacy closure: the class asks arena.weather.isEffectSuppressed() before reading the type, while the library atom field.weather reads arena.weatherType, which does not know about suppression, so the two disagree when Cloud Nine or Air Lock is on the field; requested as R-B15-32 (condition 'The weather is being cancelled'). The PP amount is a typed setting (constructor argument, old constant as default). Suspected oddities, NOT fixed: (1) the effect shows the ability name but no restore message; (2) heavy rain counts as rain, as the ability text says.",
+    "PACKAGE for the effect, justified; the trigger (end of turn) and the weather condition are separate blocks. 1 attr in 1 ability: Rain Pump (5915 attr 0, 1 PP). The effect cannot be split because the library has no PP effect: a block 'Give PP back to every move of mine' (a direct ppUsed decrement, there is no engine helper) and the condition 'at least one of my moves has used PP'; requested as R-B15-33. The weather gate is bound to field.weather-in-effect {weathers: RAIN, HEAVY_RAIN, reapAndSow: false}: `!!weather && !weather.isEffectSuppressed() && weathers.includes(weather.weatherType)`, the class's isRainingNow() (so Cloud Nine and Air Lock switch it off in both). The PP amount is a typed setting (constructor argument, old constant as default). Suspected oddities, NOT fixed: (1) the effect shows the ability name but no restore message; (2) heavy rain counts as rain, as the ability text says.",
 });

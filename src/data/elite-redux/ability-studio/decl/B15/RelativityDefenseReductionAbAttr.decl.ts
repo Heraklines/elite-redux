@@ -48,7 +48,7 @@ export default defineDecl(RelativityDefenseReductionAbAttr, {
     },
   ],
   conditions: [
-    // The closure differs from every library atom (it reads the turn order list); see the legacy binding in bindings.ts and R-B15-36.
+    // The closure "the attacker acted before me this turn" (the turn order list): time.acted-before, order other-first.
     { slot: "ctor:0", ctx: "defend", path: "condition", removable: true, editable: true },
   ],
   guards: [],
@@ -65,5 +65,5 @@ export default defineDecl(RelativityDefenseReductionAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier A, the same shape as the damage-taken precedent, with a legacy closure. 1 attr in 1 ability: Relativity (5911 attr 1, x0.75). The effect is the library effect.multiply-damage-taken (not a package). The only closure, 'the attacker acted before me this turn', is bound as a legacy closure: it reads the real move order list (getLastTurnOrder), the library atom time.acted reads the acted flag of one Pokemon (PokemonTurnData.acted), not the order list, so it is not the same predicate; requested as R-B15-36 (condition 'The attacker moved before me this turn', time.acted-before by the order list, which the offence half Relativity also needs). The multiplier is a typed setting. Suspected oddities, NOT fixed: (1) if the attacker is not in the order list (a move made outside the normal queue) pokemonActedBefore answers false, so no reduction; (2) the condition compares the order per incoming hit, so a spread move or a second hit from the same attacker is judged each time; (3) it follows the real order of the turn, not raw Speed, so priority and Trick Room count (as the ability text says).",
+    "Tier A, the same shape as the damage-taken precedent. 1 attr in 1 ability: Relativity (5911 attr 1, x0.75). The effect is the library effect.multiply-damage-taken (not a package). The only closure, 'the attacker acted before me this turn', is bound to time.acted-before {order: other-first}, which calls the same exported pokemonActedBefore(attacker, holder) on the real move order list (getLastTurnOrder); the defend adapter maps the holder to the target and the other Pokemon to the attacker. The multiplier is a typed setting. Suspected oddities, NOT fixed: (1) if the attacker is not in the order list (a move made outside the normal queue) pokemonActedBefore answers false, so no reduction; (2) the condition compares the order per incoming hit, so a spread move or a second hit from the same attacker is judged each time; (3) it follows the real order of the turn, not raw Speed, so priority and Trick Room count (as the ability text says).",
 });

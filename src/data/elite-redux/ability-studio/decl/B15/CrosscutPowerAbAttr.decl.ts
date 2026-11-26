@@ -13,7 +13,7 @@
 //   3. residual   move.canBeMultiStrikeEnhanced(pokemon, true, opponent)            (feasibility: not OHKO, charge, multi-hit or spread)
 // apply: power.value *= powerMultiplier (default 0.7, CROSSCUT_POWER_MULTIPLIER). Constructor change (behaviour-neutral): the multiplier is a constructor argument.
 // Dispatch: Move.calculateBattlePower, key VariableMovePowerAbAttr (WHEN calc.move-power). The rider applies to BOTH strikes. No random draw, no state.
-// The gate is a LEGACY closure for the same reason as CrosscutSecondStrikeAbAttr: clause 2 is the printed flag (move.hasFlag), not doesFlagEffectApply.
+// The gate is bound like CrosscutSecondStrikeAbAttr's: clause 2 is the printed flag (move.hasFlag) = move.inherent-flag, not doesFlagEffectApply.
 import { CrosscutPowerAbAttr } from "#data/elite-redux/abilities/crosscut";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -61,5 +61,5 @@ export default defineDecl(CrosscutPowerAbAttr, {
   probes: [{ name: "the holder attacks with a slicing move, a pulse move and a Normal move", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier B, gate LEGACY (pending request R-B15-6). 1 attr: Crosscut (5908 attr 1). Ready for the library: once a printed-flag atom exists the legacy binding becomes all[ move.damaging, any[ printed flag SLICING, printed flag PULSE ] ] with the same residual. Pair: CrosscutSecondStrikeAbAttr, which uses the same eligibility. Constructor change is behaviour-neutral (default 0.7). Power is multiplied as a float (no rounding here, the engine rounds later).",
+    "Tier B. 1 attr: Crosscut (5908 attr 1). The gate is bound to all[ move.damaging, any[ move.inherent-flag SLICING_MOVE, move.inherent-flag PULSE_MOVE ] ] (the printed flags) with the same residual (canBeMultiStrikeEnhanced, in the class, so Unpack to multiply-power would drop it and is not offered). Pair: CrosscutSecondStrikeAbAttr, which uses the same eligibility. Constructor change is behaviour-neutral (default 0.7). Power is multiplied as a float (no rounding here, the engine rounds later).",
 });

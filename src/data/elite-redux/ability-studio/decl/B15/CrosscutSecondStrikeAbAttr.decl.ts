@@ -17,9 +17,9 @@
 // constructor.name check) and flips the category of strike index 1 (the second) with the same four-part eligibility test; the first strike keeps
 // its native category. It reads no state and draws nothing.
 // Dispatch: Move.getHitCount / the multi-strike seam, applyAbAttrs("AddSecondStrikeAbAttr") (WHEN calc.hit-count). No random draw, no state.
-// The gate is bound as a LEGACY closure: clause 3 is `move.hasFlag` (the move's own printed flags). The library atom move.flag asks
-// Move.doesFlagEffectApply, which also counts flags injected by abilities (Rapier and other flag-injection attrs) and would differ for such a holder.
-// A library atom for the printed flag is requested (R-B15-6).
+// The gate is bound to all[not move.multi-hit, move.damaging, any[move.inherent-flag SLICING_MOVE, move.inherent-flag PULSE_MOVE]]: clause 3 is
+// `move.hasFlag` (the move's own printed flags) = move.inherent-flag, not move.flag (Move.doesFlagEffectApply, which also counts flags
+// injected by abilities such as Rapier).
 import { CrosscutSecondStrikeAbAttr } from "#data/elite-redux/abilities/crosscut";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -56,5 +56,5 @@ export default defineDecl(CrosscutSecondStrikeAbAttr, {
   probes: [{ name: "the holder attacks with a slicing move, a pulse move and a Normal move", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier B, gate LEGACY (pending request R-B15-6). 1 attr: Crosscut (5908 attr 0; attr 1 is the power rider CrosscutPowerAbAttr, same eligibility). The gate is split off and ready: once the librarian adds a printed-flag atom the legacy binding becomes all[ not move.multi-hit (hits.count is hitCount.value, equal to 1 for a single hit), move.damaging, any[ printed flag SLICING, printed flag PULSE ] ]. The second half (category flip of strike two) is a method the engine finds by constructor name, so a rebuilt instance keeps it as long as it is a CrosscutSecondStrikeAbAttr. Pair: CrosscutPowerAbAttr. Suspected oddity, NOT fixed: resolveSecondStrikeCategory repeats the full eligibility test on every hit instead of remembering the decision made when the hit count was raised, so a move whose eligibility changes between strike one and two could flip the category on a strike that was never added by this attr.",
+    "Tier B. 1 attr: Crosscut (5908 attr 0; attr 1 is the power rider CrosscutPowerAbAttr, same eligibility). The gate is bound to all[ not move.multi-hit (hits.count is hitCount.value, equal to 1 for a single hit and never below 1), move.damaging, any[ move.inherent-flag SLICING_MOVE, move.inherent-flag PULSE_MOVE ] ] (the printed flags, move.hasFlag), in the class's order. The second half (category flip of strike two) is a method the engine finds by constructor name, so a rebuilt instance keeps it as long as it is a CrosscutSecondStrikeAbAttr; the residual canBeMultiStrikeEnhanced stays in the class, so Unpack (effect.hit-n-times) would not be the class. Pair: CrosscutPowerAbAttr. Suspected oddity, NOT fixed: resolveSecondStrikeCategory repeats the full eligibility test on every hit instead of remembering the decision made when the hit count was raised, so a move whose eligibility changes between strike one and two could flip the category on a strike that was never added by this attr.",
 });
