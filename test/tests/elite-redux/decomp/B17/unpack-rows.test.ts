@@ -7,11 +7,15 @@
 // B17 Unpack proofs: one battle twin per gates.json row of ErMagicianStealAbAttr (harness/unpack-twin.ts). The key is
 // listed in the declaration's `unpackRows` only because the line here passes.
 //
-// The declared scenario (contact hits on a foe without items) never steals, so the proof adds a foe that holds two
-// items (the steal draws which one) hit by non-contact moves, around a contact hit that must not steal.
+// ErMagicianStealAbAttr: the declared scenario (contact hits on a foe without items) never steals, so the proof adds a foe
+// that holds two items (the steal draws which one) hit by non-contact moves, around a contact hit that must not steal.
+// ClearOpponentStatBuffsOnSummonAbAttr (Pressure): the battle starts with neutral foe stages, so the proof also brings
+// the holder back in against a foe with raised and lowered stages (only the raised ones may reset).
 import { modifierTypes } from "#data/data-lists";
 import { MoveId } from "#enums/move-id";
-import { type ScenarioSpec, TEMPLATES, use } from "#test/tests/elite-redux/decomp/harness/scenarios";
+import { SpeciesId } from "#enums/species-id";
+import { Stat } from "#enums/stat";
+import { celebrate, type ScenarioSpec, TEMPLATES, use } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { getModifierType } from "#utils/modifier-utils";
 import { describe, it } from "vitest";
@@ -28,8 +32,39 @@ const FOE_WITH_ITEMS: ScenarioSpec = {
   turns: [use(MoveId.SWIFT), use(MoveId.TACKLE), use(MoveId.WATER_GUN)],
 };
 
+const REENTRY_VS_STAGED_FOE: ScenarioSpec = {
+  ...TEMPLATES.entry,
+  id: "unpack-reentry-staged-foe",
+  label: "The holder switches out and back in against a foe at +2 Attack, -1 Defense, +1 Speed and +3 evasion",
+  party: [SpeciesId.MAGIKARP],
+  foeMoves: [MoveId.CELEBRATE],
+  setup: ({ foe }) => {
+    foe.setStatStage(Stat.ATK, 2);
+    foe.setStatStage(Stat.DEF, -1);
+    foe.setStatStage(Stat.SPD, 1);
+    foe.setStatStage(Stat.EVA, 3);
+  },
+  turns: [{ switchTo: 1 }, { switchTo: 1 }, celebrate()],
+};
+
+const REENTRY_VS_LOWERED_FOE: ScenarioSpec = {
+  ...REENTRY_VS_STAGED_FOE,
+  id: "unpack-reentry-lowered-foe",
+  label: "The holder switches out and back in against a foe whose stages are all lowered",
+  setup: ({ foe }) => {
+    foe.setStatStage(Stat.ATK, -2);
+    foe.setStatStage(Stat.SPATK, -1);
+  },
+};
+
 describe("B17 Unpack rows equal their class in battle", () => {
   it("ErMagicianStealAbAttr rows", async () => {
     await expectUnpackRowMatchesClass("170:0", { scenarios: [{ template: FOE_WITH_ITEMS }] });
+  }, 600_000);
+
+  it("ClearOpponentStatBuffsOnSummonAbAttr rows", async () => {
+    await expectUnpackRowMatchesClass("46:2", {
+      scenarios: [{ template: REENTRY_VS_STAGED_FOE }, { template: REENTRY_VS_LOWERED_FOE }],
+    });
   }, 600_000);
 });
