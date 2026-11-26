@@ -61,3 +61,8 @@ handle before any push; each line says what proves it done.
   BrainOverBrawn, Crosscut; B16 Stellarize; B17 PentaPunchFury; B18 FirstTurnDirectDamageMultiplier,
   SameTypeStabOtherwiseBoost). Removing them makes L2 actually run those classes: do it with an L2 mode=all run per
   group, after the wave-3 merge. StabAdd keeps its reason (5123:1 not evaluated) and so its feasibility lines.
+- Weather scenario template ("The enemy sets sun, then rain", harness/scenarios.ts) soft-locks at TurnStartPhase, so no
+  L2 battle reaches event.weather-each-turn: B05 weather gates 44:0, 87:0, 87:1, 115:1, 5632:4, 5953:1 stay legacy
+  (L1 passes with field.weather-in-effect). Harness fix needed, then rebind.
+- Defiant family (B02) stays legacy: Mist-cancelled drops reach the class with an empty stat list (battle test
+  B02/stat-change-empty.test.ts).
