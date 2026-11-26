@@ -92,7 +92,8 @@ describe("coverage gate", () => {
         verifiedClasses: [...new Set([...(committed?.verifiedClasses ?? []), ...next.verifiedClasses])].sort(),
       };
       writeFileSync(RATCHET_FILE, `${JSON.stringify(merged, null, 2)}\n`, "utf8");
-      writeFileSync(REPORT_FILE, `${JSON.stringify(report, null, 1)}\n`, "utf8");
+      // Indent 2 is exactly what the repo formatter writes, so a regeneration never reformats the whole fixture.
+      writeFileSync(REPORT_FILE, `${JSON.stringify(report, null, 2)}\n`, "utf8");
     }
     const ratchet = readJson<Ratchet>(RATCHET_FILE);
     expect(ratchet, `run ER_WRITE_COVERAGE=1 once to create ${RATCHET_FILE}`).toBeDefined();

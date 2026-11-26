@@ -12,9 +12,9 @@
 //             short-circuit comes first (a preview always passes); then "I did not switch in this turn" and "I did not fail
 //             to run away this turn" are the two real conditions staff reasonably change.
 //   effect-side `apply`: queues a StatStageChangePhase for Speed +1 (the stat and the amount are now constructor settings, defaults Speed and +1).
-// Neither condition has a library atom yet (requests/B06.md R-B06-7), so both users are bound as legacy-closure on the gate
-// slot. The slot is already separate: staff can replace it with any IF tree, or remove it (for example to boost on the turn I
-// switched in); it is the original clause that is not in the library.
+// Both users bind the gate to `any[ time.previewing, all[ not time.switched-in-this-turn holder, not time.failed-run-away holder ] ]`,
+// the same clauses in the same order (bindings.ts). Staff can replace the IF tree or remove it (for example to boost on the turn I
+// switched in).
 import { SpeedBoostAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { enumCodec } from "#data/elite-redux/ability-studio/param-codecs";
@@ -58,7 +58,7 @@ export default defineDecl(SpeedBoostAbAttr, {
     },
   ],
   conditions: [
-    // The IF staff may swap or drop: "I did not just switch in and did not fail to run away". Legacy until R-B06-7 is done.
+    // The IF staff may swap or drop: "a preview, or I did not just switch in and did not fail to run away".
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -69,5 +69,5 @@ export default defineDecl(SpeedBoostAbAttr, {
   probes: [{ name: "end of turn at full HP and at 1 HP", axes: { hp: ["max", 1] } }],
   status: "decomposed",
   notes:
-    "Users (2 attrs): Speed Boost (3, attr 0) and Max Acceleration (5379, attr 0, followed by two SpeedBonusToStatAbAttr). Both gates are legacy-closure (no atom for 'I switched in this turn' (turnData.switchedInThisTurn) or 'I failed to run away this turn' (turnData.failedRunAway)). The `simulated ||` part is a pass-through that lives inside the legacy-closure gate binding; a staff-replaced gate loses it (harmless today, because a preview only reads the gate). Oddity, not fixed: the class comment says the simulated check could move to apply. The stat raise is a StatStageChangePhase with showAbility true; at +6 the phase itself reports the stat cannot go higher.",
+    "Users (2 attrs): Speed Boost (3, attr 0) and Max Acceleration (5379, attr 0, followed by two SpeedBonusToStatAbAttr). Both gates are the library tree any[ time.previewing, all[ not time.switched-in-this-turn, not time.failed-run-away ] ] on the holder: the `simulated ||` short-circuit is the atom time.previewing (frame.simulated), so a staff-replaced gate keeps it only if staff keep that block (harmless today, because a preview only reads the gate). library-completion-s3.test.ts compares the tree with SpeedBoostAbAttr.gate. Oddity, not fixed: the class comment says the simulated check could move to apply. The stat raise is a StatStageChangePhase with showAbility true; at +6 the phase itself reports the stat cannot go higher.",
 });

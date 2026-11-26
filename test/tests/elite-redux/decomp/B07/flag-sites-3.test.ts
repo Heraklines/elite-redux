@@ -16,8 +16,8 @@ import { type AbAttr, MoneyAbAttr, PostSummonStatStageChangeOnArenaAbAttr } from
 //   control   Ball Fetch (no such attr)
 //
 // The rebuilt run must equal the original one and the control must differ. The control is what proves the scenario really reaches the
-// site, so equal results are never two empty recordings. The parked class (IllusionBreakAbAttr) and the classes whose only condition is a legacy closure
-// (PreventBypassSpeedChanceAbAttr and the gate of MoneyAbAttr) have no rebuilt attr, so only original and control are compared for them.
+// site, so equal results are never two empty recordings. MoneyAbAttr, whose gate is still a legacy closure, has no rebuilt attr, so only
+// original and control are compared for it.
 import type { Ability } from "#abilities/ability";
 import { applyAbAttrs, applyOnLoseAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
@@ -326,7 +326,7 @@ describe("B07 chunk 3 at the engine sites", () => {
   });
 
   // ---------------------------------------------------------------------------------------------
-  // IllusionBreakAbAttr (parked): applyOnLoseAbAttrs, as Pokemon.suppressAbility and setTempAbility call it
+  // IllusionBreakAbAttr: applyOnLoseAbAttrs, as Pokemon.suppressAbility and setTempAbility call it
   // ---------------------------------------------------------------------------------------------
   it("IllusionBreakAbAttr: the disguise is dropped when the ability is lost (Illusion)", async () => {
     const read = ({ holder, foe }: Ctx) => {
@@ -334,8 +334,10 @@ describe("B07 chunk 3 at the engine sites", () => {
       applyOnLoseAbAttrs({ pokemon: holder });
       return holder.summonData.illusion != null;
     };
-    expect(await observe(ILLUSION, {}, read)).toBe(false);
-    expect(await observe(BALL_FETCH, {}, read)).toBe(true);
+    const result = await threeWays(ILLUSION, 1, read);
+    expect(result.original).toBe(false);
+    expect(result.rebuilt).toBe(result.original);
+    expect(result.control).toBe(true);
   });
 
   // ---------------------------------------------------------------------------------------------
@@ -571,7 +573,7 @@ describe("B07 chunk 3 at the engine sites", () => {
   });
 
   // ---------------------------------------------------------------------------------------------
-  // PreventBypassSpeedChanceAbAttr (legacy closure): the BYPASS_SPEED tag asks it from BypassSpeedTag.canAdd
+  // PreventBypassSpeedChanceAbAttr: the BYPASS_SPEED tag asks it from BypassSpeedTag.canAdd
   // ---------------------------------------------------------------------------------------------
   it("PreventBypassSpeedChanceAbAttr: a chosen status move may not jump the turn order, a damaging one may (Mycelium Might)", async () => {
     const read = ({ holder }: Ctx) => {
@@ -587,7 +589,9 @@ describe("B07 chunk 3 at the engine sites", () => {
         switching: may(Command.POKEMON),
       };
     };
-    expect(await observe(MYCELIUM_MIGHT, {}, read)).toEqual({ status: false, damaging: true, switching: true });
-    expect(await observe(BALL_FETCH, {}, read)).toEqual({ status: true, damaging: true, switching: true });
+    const result = await threeWays(MYCELIUM_MIGHT, 1, read);
+    expect(result.original).toEqual({ status: false, damaging: true, switching: true });
+    expect(result.rebuilt).toEqual(result.original);
+    expect(result.control).toEqual({ status: true, damaging: true, switching: true });
   });
 });

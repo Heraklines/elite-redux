@@ -54,7 +54,12 @@ export default defineDecl(CenterSpreadReductionAbAttr, {
   ],
   guards: [],
   feasibility: [],
-  effect: { id: "effect.multiply-damage-taken", params: ["multiplier"] },
+  effect: {
+    id: "effect.multiply-damage-taken",
+    params: ["multiplier"],
+    // Proven in test/tests/elite-redux/decomp/B13/unpack-rows-auto.test.ts.
+    unpackRows: ["5993:0"],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [

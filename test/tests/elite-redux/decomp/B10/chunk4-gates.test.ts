@@ -12,7 +12,7 @@
 //   (c) the REBUILD, whose gate is the library tree of the user's binding (bindings.ts),
 // over the states above and compares them.
 import { globalScene } from "#app/global-scene";
-import { getBinding, normalizeBindingSpec } from "#data/elite-redux/ability-studio/bindings";
+import { getBinding } from "#data/elite-redux/ability-studio/bindings";
 import { recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import type { DeclModule } from "#data/elite-redux/ability-studio/define-decl";
@@ -54,10 +54,9 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
       for (const site of sites) {
         const binding = getBinding(site.abilityId, site.attrIndex, "gate");
         expect(binding, `${site.abilityName} ${name}`).toBeDefined();
-        // Every gate is a library tree except the detonate family, kept legacy until L1 stops sharing the armed-turn memory.
-        const legacy = name === "PostFaintDetonateAbAttr";
-        expect(binding?.legacyClosure === undefined, `${site.abilityName} legacy ${legacy}`).toBe(!legacy);
-        expect(binding?.spec === undefined, `${site.abilityName} library tree ${!legacy}`).toBe(legacy);
+        // Every gate is a library tree.
+        expect(binding?.legacyClosure, `${site.abilityName} legacy`).toBeUndefined();
+        expect(binding?.spec, `${site.abilityName} library tree`).toBeDefined();
       }
     }
     expect(
@@ -231,14 +230,10 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
     const sites = sitesOf("PostFaintDetonateAbAttr");
     const [site] = sites;
     const attr = site.attr as PostFaintDetonateAbAttr;
-    // The exact library form of the gate, built over the class (the binding stays legacy, see bindings.ts).
+    // Every user's rebuild from its own binding (hit.would-knock-out { holder, ignoreOneHpMax }, bindings.ts).
     const rebuilds = sites.map(s => ({
       name: s.abilityName,
-      attr: recomposeAttr(moduleOf("PostFaintDetonateAbAttr"), s.attr, s.abilityId, s.attrIndex, {
-        conds: {
-          gate: normalizeBindingSpec({ id: "hit.would-knock-out", who: "holder", ignoreOneHpMax: true }) as never,
-        },
-      }),
+      attr: recomposeAttr(moduleOf("PostFaintDetonateAbAttr"), s.attr, s.abilityId, s.attrIndex),
     }));
     const blocked = vi.spyOn(PostFaintDetonateAbAttr as Any, "isExplosionBlocked");
     // Frozen original, with no arming memory (the armed turn is checked on its own below).

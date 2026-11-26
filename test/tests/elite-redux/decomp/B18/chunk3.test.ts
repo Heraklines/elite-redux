@@ -12,9 +12,9 @@
 //  - PostDefendAddTagAbAttr (Tier B): the gate (not myself, damaging, type) and the residual (I do not have it) give the old answer.
 //  - SameTypeStabOtherwiseBoostAbAttr (Tier B): the clause that moved from apply into the gate gives the same power for every holder
 //    type and move type, in a real battle's power calculation too.
-//  - HigherStatMultiplierAbAttr (Tier B, gate stat.is-highest) / AllyHigherStatMultiplierAbAttr (Tier B, legacy gate): guard +
-//    highest-stat gate give the old answer for every stat, tie and ability-ignoring state, the holder class's rebuild too (an edited
-//    stat list moves the gate); Flower Gift's real stat calculation.
+//  - HigherStatMultiplierAbAttr (Tier B, gate stat.is-highest) / AllyHigherStatMultiplierAbAttr (Tier B, gate stat.is-highest who
+//    other): guard + highest-stat gate give the old answer for every stat, tie and ability-ignoring state, both rebuilds too (an
+//    edited stat list moves the gate); Flower Gift's real stat calculation.
 //  - FaintedAllyStatMultiplierAbAttr (Tier C): the multiplier is 1 + 5% per fainted ally, never counting the holder.
 import type { AbAttr } from "#abilities/ab-attrs";
 import { allMoves } from "#data/data-lists";
@@ -540,7 +540,7 @@ describe("B18 chunk 3", () => {
       }
     });
 
-    it("the ally class: the RECEIVING ally's stats are compared, and an ability-ignoring attacker switches it off", async () => {
+    it("the ally class: the RECEIVING ally's stats are compared, an ability-ignoring attacker switches it off, and the stat.is-highest { who: other } rebuild (an edited list too) agrees", async () => {
       const { holder, foe } = await startWorld(phaserGame);
       for (const [index, expectedList] of [
         [5, [Stat.ATK, Stat.SPATK]],
@@ -548,6 +548,15 @@ describe("B18 chunk 3", () => {
       ] as const) {
         const attr = siteOf("AllyHigherStatMultiplierAbAttr", 122, index) as AllyHigherStatMultiplierAbAttr;
         expect([...attr.candidates]).toEqual(expectedList);
+        const module = declRegistry.get("AllyHigherStatMultiplierAbAttr")!;
+        expect(readDeclParams(module, attr)).toEqual({
+          candidates: index === 5 ? "Attack, Sp. Atk" : "Defense, Sp. Def",
+          multiplier: 1.5,
+        });
+        const rebuilt = recomposeAttr(module, attr, 122, index);
+        const editedWords = index === 5 ? "Defense, Sp. Def" : "Attack, Sp. Atk, Speed";
+        const edited = recomposeAttr(module, attr, 122, index, { params: { candidates: editedWords } });
+        const editedList = statSetCodec.toCtor(editedWords) as number[];
         for (const table of statTables) {
           // The holder's own table is the opposite of the target's, so comparing the wrong Pokemon would show.
           vi.spyOn(foe, "getStat").mockImplementation(
@@ -567,8 +576,15 @@ describe("B18 chunk 3", () => {
                 ignoreAbility,
                 simulated: false,
               };
-              expect(attr.canApply(params as never), `attr ${index} stat ${Stat[stat]} ignore ${ignoreAbility}`).toBe(
+              const label = `attr ${index} stat ${Stat[stat]} ignore ${ignoreAbility} table ${JSON.stringify(table)}`;
+              expect(attr.canApply(params as never), label).toBe(
                 oldAllyHigher(attr.candidates, foe, stat, ignoreAbility),
+              );
+              expect(rebuilt.canApply(params as never), `rebuilt ${label}`).toBe(
+                oldAllyHigher(attr.candidates, foe, stat, ignoreAbility),
+              );
+              expect(edited.canApply(params as never), `edited ${label}`).toBe(
+                oldAllyHigher(editedList, foe, stat, ignoreAbility),
               );
             }
           }

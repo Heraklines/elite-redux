@@ -297,17 +297,14 @@ bindCondition(
 ); // Shallow Grave: Fog or Eerie fog
 bindCondition(5600, 0, { id: "field.terrain-unhidden", terrains: "ELECTRIC" }, "gate"); // Backup Power: Electric terrain
 
-// ---- PostFaintDetonateAbAttr: `!(pokemon.getMaxHp() <= 1 || damage.value < pokemon.hp)`. The exact library form is
-// hit.would-knock-out { who: holder, ignoreOneHpMax: true }, but it stays legacy: the L1 attr differential applies the original and
-// then the rebuild to the SAME holder, and the class's ARMED_TURN memory written by the first apply sends the second into the
-// sub-hit branch (damage 1 vs 0), a harness artifact that needs a shared harness change (a fresh memory per side) before L1 can
-// prove the rebind. ----
-const LETHAL_HIT =
-  "The hit would knock me out: exactly hit.would-knock-out (who holder, ignoreOneHpMax), kept legacy until the L1 attr differential stops sharing the class's armed-turn memory between the original and the rebuild (completion pass wave 1)";
-bindLegacyClosure(106, 0, LETHAL_HIT, "gate"); // Aftermath
-bindLegacyClosure(253, 1, LETHAL_HIT, "gate"); // Perish Body
-bindLegacyClosure(5721, 2, LETHAL_HIT, "gate"); // Unstable Core
-bindLegacyClosure(6085, 1, LETHAL_HIT, "gate"); // Pungency
+// ---- PostFaintDetonateAbAttr: `!(pokemon.getMaxHp() <= 1 || damage.value < pokemon.hp)` = hit.would-knock-out { who: holder,
+// ignoreOneHpMax } (the same negated or). The L1 attr differential gives the original and the rebuild separate holder memory
+// (completion S5), so the class's ARMED_TURN memory no longer leaks from one apply into the other. ----
+const LETHAL_HIT = { id: "hit.would-knock-out", who: "holder", ignoreOneHpMax: true };
+bindCondition(106, 0, LETHAL_HIT, "gate"); // Aftermath
+bindCondition(253, 1, LETHAL_HIT, "gate"); // Perish Body
+bindCondition(5721, 2, LETHAL_HIT, "gate"); // Unstable Core
+bindCondition(6085, 1, LETHAL_HIT, "gate"); // Pungency
 
 // ---- PostSummonClearTerrainAbAttr: a terrain is active, `arena.terrain?.terrainType !== undefined && !== NONE` (the terrain object,
 // so a terrain negated by Clueless still counts). field.terrain-unhidden reads the same object; listing every terrain but NONE

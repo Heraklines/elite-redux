@@ -14,9 +14,8 @@
 // apply is the parent's `cancelled.value = true`. The engine asks in Move.doesFlagEffectApply(IGNORE_ABILITIES) (move.ts) and
 // threads the defender through as `target`.
 //
-// Honest limit: the library atom `move.effectiveness` needs the slots `other` (the foe) and `moveUser`, and the WHEN
-// `calc.ability-bypass` provides only the holder and the move, and has no entry in WHEN_MOVE_USER. The gate is therefore
-// bound as a legacy closure with the exact formula (request R-B07-1 asks the librarian for the two slots).
+// Library form: ctor:0 through the holder-move context, and the gate as move.effectiveness above 1x; the WHEN `calc.ability-bypass`
+// provides `other` (= params.target, the defender) and `moveUser` (the holder), and a missing foe answers false like the class.
 import { SuperEffectiveMoveAbilityBypassAbAttr } from "#abilities/ab-attrs";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 
@@ -41,8 +40,8 @@ export default defineDecl(SuperEffectiveMoveAbilityBypassAbAttr, {
   noParamsReason:
     "The only constructor argument is the per-move closure, which is the condition slot (ctor:0), not a setting. showAbility is not an argument (`super(false)`).",
   conditions: [
-    // `(pokemon, move) => boolean`: no library context takes this signature yet (see MoveAbilityBypassAbAttr).
-    { slot: "ctor:0", ctx: "none", path: "moveIgnoreFunc", removable: false, editable: false },
+    // `(pokemon, move) => boolean`: the holder-move context (see MoveAbilityBypassAbAttr).
+    { slot: "ctor:0", ctx: "holder-move", path: "moveIgnoreFunc", removable: false, editable: false },
     // The gate: "the move is super effective against the target". Each user's binding names it (bindings.ts).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
@@ -58,5 +57,5 @@ export default defineDecl(SuperEffectiveMoveAbilityBypassAbAttr, {
   probes: [{ name: "a super effective, a neutral and a resisted move against a known foe, and no foe", axes: {} }],
   status: "decomposed",
   notes:
-    "Tier B. The gate/guards split is a pure move of code (guards = `super.canApply`, gate = the second clause, order unchanged); the direct test test/tests/elite-redux/decomp/B07/super-effective-bypass.test.ts compares the split with a verbatim copy of the old body. Users (live dump): Deadly Precision (5495, attr 1), Flawless Precision (5622, attr 1) and Mach 3 (5635, attr 1); all three use the constructor default closure `() => true` and showAbility false. Both slots are legacy closures for now: ctor:0 (no context for `(pokemon, move)`) and gate (the WHEN lacks `other` and `moveUser`); see requests/B07.md R-B07-1. The effect is 'package' for the missing 'ignore the target's ability' effect. ENGINE QUERY ASPECT: Move.doesFlagEffectApply and Pokemon.getAccuracyMultiplier ask `hasAbilityWithAttr(\"MoveAbilityBypassAbAttr\")` by presence; the subclass counts because it extends the class, so the pre-filter lets it through and the gate decides. The class ignores `simulated`.",
+    "Tier B. The gate/guards split is a pure move of code (guards = `super.canApply`, gate = the second clause, order unchanged); the direct test test/tests/elite-redux/decomp/B07/super-effective-bypass.test.ts compares the split with a verbatim copy of the old body. Users (live dump): Deadly Precision (5495, attr 1), Flawless Precision (5622, attr 1) and Mach 3 (5635, attr 1); all three use the constructor default closure `() => true` and showAbility false. Both slots are bound to library conditions: ctor:0 an empty ALL group through the holder-move context, the gate move.effectiveness above 1x (the WHEN provides `other` and `moveUser`). The effect is 'package' for the missing 'ignore the target's ability' effect. ENGINE QUERY ASPECT: Move.doesFlagEffectApply and Pokemon.getAccuracyMultiplier ask `hasAbilityWithAttr(\"MoveAbilityBypassAbAttr\")` by presence; the subclass counts because it extends the class, so the pre-filter lets it through and the gate decides. The class ignores `simulated`.",
 });

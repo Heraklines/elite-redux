@@ -11,7 +11,7 @@
 // a fainted Pokemon cannot run a move, so the class keeps the holder alive at 1 HP on a lethal damaging hit and has it use a one-off
 // 100 power explosion while briefly alive. Constructor `{ power = 100, flinch = true, type = NORMAL }`, `super()` (banner shown); throws
 // when power is not positive. canApply in the ORIGINAL clause order:
-//   1. maxHp <= 1 or damage < hp -> false                      gate      (the hit would knock me out; no library atom, R-B10-c4-03)
+//   1. maxHp <= 1 or damage < hp -> false                      gate      (the hit would knock me out: hit.would-knock-out)
 //   2. ARMED_TURN has the current wave:turn key -> true        residual  (keep enduring the rest of a multi-hit volley)
 //      a stale arming key from an earlier turn is deleted      residual  (side effect inside canApply)
 //   3. a STURDY tag is already on me -> false                  residual  (do not arm on top of Sturdy / Focus Sash)
@@ -97,9 +97,9 @@ export default defineDecl(PostFaintDetonateAbAttr, {
     },
   ],
   conditions: [
-    // The gate: the hit would knock me out (max HP above 1 and damage at least my current HP). All four users are legacy until the
-    // library has a would-knock-out atom (R-B10-c4-03).
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The gate: the hit would knock me out (max HP above 1 and damage at least my current HP). All four users bind it to
+    // hit.would-knock-out { who: holder, ignoreOneHpMax } (bindings.ts).
+    { slot: "gate", ctx: "params", lib: "hit.would-knock-out", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -118,9 +118,7 @@ export default defineDecl(PostFaintDetonateAbAttr, {
       axes: { hp: ["max", "50%"], foeMove: ["TACKLE", "WATER_GUN"] },
     },
   ],
-  l2StaticReason:
-    "All four users are legacy-closure gates, so the rebuild cannot be built and the L2 twin has no rebuilt attr to compare. The B10 test (test/tests/elite-redux/decomp/B10/chunk4-gates.test.ts) drives canApply of the class and of a frozen copy of the original rule over HP, damage, max HP, the multi-hit memory, Sturdy and Damp states.",
   status: "decomposed",
   notes:
-    "Tier B split by hand (gate: the lethal-hit test; residual: multi-hit memory, Sturdy test, Damp block). Users (4 attrs): Aftermath attr 0, Perish Body attr 1, Unstable Core attr 2 and Pungency attr 1, all `{ power: 100, flinch: true }` with the default Normal type (the dispatcher replaces the vanilla contact-chip attr in place, patchAftermath). All four gates are legacy: the library has no atom for 'the damage of this hit is at least my HP' (request R-B10-c4-03). Package justified: the effect (a) leaves the holder at 1 HP through the Sturdy tag and a direct clamp of later sub-hits, (b) cuts the attacker's multi-hit volley, (c) builds a one-off Explosion-id move with the chosen power, type, always-flinch rider, no contact, all-adjacent targets and a self-KO, and (d) queues it as a FOLLOW_UP move ahead of every other move. Library pieces exist for (a) only (effect.cap-damage), not for (b), (c) or (d), and splitting (a) from the rest would let a rule survive without exploding (request R-B10-c4-08). Typed settings: power, always-flinch, type. Oddities, NOT fixed: the class name says PostFaint but it is a pre-damage clamp; the KO is credited to the explosion, not to the attacker (class comment); a hit that would knock out a holder under a Damp-class ability faints it normally; the explosion category is chosen with getEffectiveStat at the moment of the hit.",
+    "Tier B split by hand (gate: the lethal-hit test; residual: multi-hit memory, Sturdy test, Damp block). Users (4 attrs): Aftermath attr 0, Perish Body attr 1, Unstable Core attr 2 and Pungency attr 1, all `{ power: 100, flinch: true }` with the default Normal type (the dispatcher replaces the vanilla contact-chip attr in place, patchAftermath). All four gates are hit.would-knock-out { who: holder, ignoreOneHpMax } (the class's own negated or, so a 1 max HP holder never arms); B10/chunk4-gates.test.ts compares a frozen original, the class and every user's rebuild over max HP, HP, damage, Sturdy and Damp states. Package justified: the effect (a) leaves the holder at 1 HP through the Sturdy tag and a direct clamp of later sub-hits, (b) cuts the attacker's multi-hit volley, (c) builds a one-off Explosion-id move with the chosen power, type, always-flinch rider, no contact, all-adjacent targets and a self-KO, and (d) queues it as a FOLLOW_UP move ahead of every other move. Library pieces exist for (a) only (effect.cap-damage), not for (b), (c) or (d), and splitting (a) from the rest would let a rule survive without exploding (request R-B10-c4-08). Typed settings: power, always-flinch, type. Oddities, NOT fixed: the class name says PostFaint but it is a pre-damage clamp; the KO is credited to the explosion, not to the attacker (class comment); a hit that would knock out a holder under a Damp-class ability faints it normally; the explosion category is chosen with getEffectiveStat at the moment of the hit.",
 });

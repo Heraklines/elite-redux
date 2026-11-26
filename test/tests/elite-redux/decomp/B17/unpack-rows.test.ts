@@ -4,13 +4,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// B17 Unpack proofs: one battle twin per gates.json row of ErMagicianStealAbAttr (harness/unpack-twin.ts). The key is
-// listed in the declaration's `unpackRows` only because the line here passes.
+// B17 Unpack proofs: one battle twin per gates.json row (harness/unpack-twin.ts). A key is listed in its declaration's
+// `unpackRows` only because its line here passes and nothing structural keeps the row closed.
 //
 // ErMagicianStealAbAttr: the declared scenario (contact hits on a foe without items) never steals, so the proof adds a foe
 // that holds two items (the steal draws which one) hit by non-contact moves, around a contact hit that must not steal.
-// ClearOpponentStatBuffsOnSummonAbAttr (Pressure): the battle starts with neutral foe stages, so the proof also brings
-// the holder back in against a foe with raised and lowered stages (only the raised ones may reset).
+// ClearOpponentStatBuffsOnSummonAbAttr (Pressure) 46:2: battle-equal outside Endless Ability Echo, but the row STAYS CLOSED
+// (echo name rule: the class name lacks "PostSummon", so under Ability Echo the class applies twice and the unpacked rule
+// once). The battle starts with neutral foe stages, so the twin also brings the holder back in against a foe with raised
+// and lowered stages (only the raised ones may reset).
 import { modifierTypes } from "#data/data-lists";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
@@ -65,7 +67,7 @@ describe("B17 Unpack rows equal their class in battle", () => {
     await expectUnpackRowMatchesClass("170:0", { scenarios: [{ template: FOE_WITH_ITEMS }] });
   }, 600_000);
 
-  it("ClearOpponentStatBuffsOnSummonAbAttr rows", async () => {
+  it("ClearOpponentStatBuffsOnSummonAbAttr 46:2: battle-equal outside Endless Ability Echo; stays closed: echo name rule", async () => {
     await expectUnpackRowMatchesClass("46:2", {
       scenarios: [{ template: REENTRY_VS_STAGED_FOE }, { template: REENTRY_VS_LOWERED_FOE }],
     });

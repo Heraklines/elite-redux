@@ -882,11 +882,13 @@ bindCondition(5383, 4, { id: "move.inherent-flag", flag: "PUNCHING_MOVE" }, "gat
 
 // =============================================================================================
 // DefenseStatSwapOnStatusedFoeAbAttr (Tier B, 2 attrs). Slot "gate": the foe has a status condition. The class now asks it itself (the engine
-// call site used to test it); the guard (there is a defender) stays in the class. The test is `status != null && status.effect !== NONE`. The atom
-// status.has ANY would read `status != null` only (a Status object whose effect is NONE would pass), and the frame of this WHEN does not map the
-// defender to the other slot yet, so the gate is a legacy closure with a reason (request R-B08-40).
+// call site used to test it); the guard (there is a defender) stays in the class. The test is `status != null && status.effect !== NONE`
+// = status.has-any on the defender (the frame of calc.defensive-stat-pick maps it to other) listing every StatusEffect but NONE.
 // =============================================================================================
-const STATUSED_FOE_REASON =
-  "The foe-has-a-status test also requires the effect to be something other than none, which the atom status.has ANY does not check, and the frame of this WHEN does not yet map the defender to the other Pokemon (request R-B08-40).";
-bindLegacyClosure(5022, 0, STATUSED_FOE_REASON, "gate"); // Exploit Weakness
-bindLegacyClosure(5473, 0, STATUSED_FOE_REASON, "gate"); // Relentless
+const STATUSED_FOE = {
+  id: "status.has-any",
+  who: "other",
+  statuses: "POISON, TOXIC, PARALYSIS, SLEEP, FREEZE, BURN, FAINT",
+};
+bindCondition(5022, 0, STATUSED_FOE, "gate"); // Exploit Weakness
+bindCondition(5473, 0, STATUSED_FOE, "gate"); // Relentless
