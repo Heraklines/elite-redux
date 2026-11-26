@@ -9,7 +9,7 @@
 // DECOMP_STRICT=1 (the merge captain, after the last batch) any missing declaration is.
 import { ReceivedMoveDamageMultiplierAbAttr } from "#abilities/ab-attrs";
 import { bindCondition } from "#data/elite-redux/ability-studio/bindings";
-import { testTitlesOf } from "#data/elite-redux/ability-studio/decl-lint";
+import { provenUnpackRowsOf, UNPACK_TWIN_HELPER, unpackRowProblems } from "#data/elite-redux/ability-studio/decl-lint";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { WHEN_REGISTRY } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
@@ -23,6 +23,7 @@ import {
 } from "#test/tests/elite-redux/decomp/harness/fixtures";
 import {
   bindingProblems,
+  classOfRow,
   completenessOf,
   declarationProblems,
   whenTemplateProblems,
@@ -126,24 +127,38 @@ describe("L0 lint detects broken declarations and bindings (self-test)", () => {
     expect(report.unknown).toEqual(["NotInTheGame"]);
   });
 
-  it("catches an unpackTwin that names no test, and accepts one that does", () => {
+  it("catches unpackRows that no twin proves or that name another class's attr, and accepts a proven row", () => {
     const effect = multiscaleHarnessDecl.effect;
     if (effect === undefined) {
       throw new Error("the Multiscale fixture has an effect");
     }
-    const missing = multiscaleRegistry({ effect: { ...effect, unpackTwin: "a twin nobody wrote" } });
-    expect(declarationProblems(missing).join("\n")).toContain('unpackTwin "a twin nobody wrote" is not the title');
-    const real = multiscaleRegistry({
-      effect: { ...effect, unpackTwin: "catches a declaration for a class that is not in the game" },
-    });
-    expect(declarationProblems(real).join("\n")).not.toContain("unpackTwin");
+    const own = `${MULTISCALE_ID}:0`;
+    const lint = (unpackRows: string[], proven: string[]): string => {
+      const [module] = multiscaleRegistry({ effect: { ...effect, unpackRows } }).all();
+      return unpackRowProblems(module, new Set(proven), classOfRow).join("\n");
+    };
+    expect(lint([own], [])).toContain(`unpackRows "${own}" has no test calling ${UNPACK_TWIN_HELPER}("${own}")`);
+    expect(lint([own], [own])).toBe("");
+    // A twin of another row of the class (or of another class) proves nothing about this one.
+    expect(lint([own], [`${AbilityId.FILTER}:0`])).toContain("has no test calling");
+    expect(lint(["47:0"], ["47:0"])).toContain('"47:0" is an attr of ReceivedTypeDamageMultiplierAbAttr');
+    expect(lint(["99999:0"], ["99999:0"])).toContain('"99999:0" is not an attr of the game');
+    expect(lint(["Multiscale"], [])).toContain('"Multiscale" is not a row key');
+    // The live scan of the test tree: nobody proves the fixture's row.
+    const claimed = multiscaleRegistry({ effect: { ...effect, unpackRows: [own] } });
+    expect(declarationProblems(claimed).join("\n")).toContain(`unpackRows "${own}" has no test calling`);
   });
 
-  it("reads it/test titles in every quote style", () => {
-    const titles = testTitlesOf([
-      'it("double \\"quoted\\"", () => {});\ntest(\n  \'single\', () => {});\nit.skipIf(x)(`back`, () => {});',
-    ]);
-    expect([...titles].sort()).toEqual(["back", 'double "quoted"', "single"]);
+  it("reads the row keys of twin helper calls in every quote style, and nothing else", () => {
+    const call = UNPACK_TWIN_HELPER;
+    const source = [
+      `await ${call}("2:0");`,
+      `await ${call}(\n  '45:0', { scenarios });`,
+      `await ${call}(\`70:0\`);`,
+      `await unpackRowTwin("47:0");`,
+      `await ${call}(key);`,
+    ].join("\n");
+    expect([...provenUnpackRowsOf([source])].sort()).toEqual(["2:0", "45:0", "70:0"]);
   });
 
   it("checks a settings map: real params and block settings, values the block accepts, every effect param read", () => {

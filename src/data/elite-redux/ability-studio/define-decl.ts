@@ -170,11 +170,12 @@ export interface DeclEffect {
   /** How the class params fill the block's settings when they are not named alike. Absent = same names. */
   readonly settings?: readonly DeclEffectSetting[];
   /**
-   * Exact title of a test (under test/tests/elite-redux/decomp/) that compiles the unpacked rule (this WHEN, the bound IF,
-   * this block with these settings) and compares it with the class. With it, Unpack is offered even when the class keeps
-   * checks or params the block does not show; without it, only a class that is plainly the block is offered.
+   * Row keys ("abilityId:attrIndex", the keys of editor/data/gates.json) of this class whose Unpack a battle twin proves:
+   * each key needs a test under test/tests/elite-redux/decomp/ that calls `expectUnpackRowMatchesClass("<key>")`
+   * (harness/unpack-twin.ts; L0 checks the call exists). A listed row is offered even when the class keeps checks or
+   * params the block does not show; every other row of the class is offered only when the class is plainly the block.
    */
-  readonly unpackTwin?: string;
+  readonly unpackRows?: readonly string[];
 }
 
 export interface EffectSettingValues {

@@ -825,6 +825,39 @@
     }
 
     /**
+     * Unpack moves the rule from componentRules to the front of composition, and the game compiles every componentRule
+     * before the composition (compile-ability-blueprint.ts), so the rule jumps past the LATER componentRules and nothing
+     * else. The engine runs a dispatch over every attr that is an instance of one class, in attr order, so the jump
+     * reorders two rules of one pass when their class chains (blocks.json `classChain`) share a class. Returns why the
+     * jump is unsafe (a part of a later rule shares a class, or its classes are unknown), or null.
+     */
+    function sameMomentCrossing(entry, ruleIndex, className) {
+      const own = blocksByClass.get(className)?.classChain;
+      if (!Array.isArray(own)) {
+        return `the class chain of ${className} is unknown`;
+      }
+      for (const later of (entry.componentRules ?? []).slice(ruleIndex + 1)) {
+        const parts = [
+          later.hook,
+          ...(later.prerequisiteHooks ?? []),
+          ...(later.conditions ?? []),
+          ...(later.effects ?? []),
+        ];
+        for (const part of parts) {
+          const chain = typeof part?.attrType === "string" ? blocksByClass.get(part.attrType)?.classChain : undefined;
+          if (!Array.isArray(chain)) {
+            return `rule "${later.key}" has a part whose trigger is unknown (${part?.attrType ?? part?.kind ?? "a built-in part"})`;
+          }
+          const shared = chain.find(name => own.includes(name));
+          if (shared !== undefined) {
+            return `rule "${later.key}" (${part.attrType}) also fires in the ${shared} pass`;
+          }
+        }
+      }
+      return null;
+    }
+
+    /**
      * Can the legacy rule `entry.componentRules[ruleIndex]` be unpacked at its event gate (conditionIndex)?
      * Returns `{ available, reason, rule }`; `rule` is the V2 composition rule that replaces it.
      */
@@ -866,6 +899,14 @@
         return {
           available: false,
           reason: "its settings were changed; restore them (the reset arrows) before unpacking",
+        };
+      }
+      const crossed = sameMomentCrossing(entry, ruleIndex, gate.className);
+      if (crossed !== null) {
+        return {
+          available: false,
+          reason: "unpacking would change the order of rules that fire at the same moment",
+          detail: crossed,
         };
       }
       const composed = {

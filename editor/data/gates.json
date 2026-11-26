@@ -18,7 +18,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -769,7 +769,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -1207,7 +1207,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -2090,7 +2090,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -3115,7 +3115,7 @@
       "when": "event.after-my-hit",
       "effect": "effect.steal-item",
       "unpackable": true,
-      "unpackTwin": "Magician's unpacked do steals what ErMagicianStealAbAttr steals (the Pokemon it hit)",
+      "twinProven": true,
       "if": [
         {
           "not": {
@@ -4277,7 +4277,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-terrain",
       "unpackable": true,
-      "unpackTwin": "set-terrain with turns equals ErTerrainSummonAbAttr (canApply then apply), including an active terrain",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -4314,7 +4314,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-terrain",
       "unpackable": true,
-      "unpackTwin": "set-terrain with turns equals ErTerrainSummonAbAttr (canApply then apply), including an active terrain",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -4351,7 +4351,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-terrain",
       "unpackable": true,
-      "unpackTwin": "set-terrain with turns equals ErTerrainSummonAbAttr (canApply then apply), including an active terrain",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -5337,7 +5337,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -5383,7 +5383,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-terrain",
       "unpackable": true,
-      "unpackTwin": "set-terrain with turns equals ErTerrainSummonAbAttr (canApply then apply), including an active terrain",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -9342,7 +9342,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -13062,7 +13062,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -15511,7 +15511,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -16538,7 +16538,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -21532,7 +21532,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-weather",
       "unpackable": true,
-      "unpackTwin": "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+      "twinProven": true,
       "if": [],
       "do": [
         {
@@ -23354,7 +23354,7 @@
       "when": "event.on-entry",
       "effect": "effect.set-terrain",
       "unpackable": true,
-      "unpackTwin": "set-terrain with turns equals ErTerrainSummonAbAttr (canApply then apply), including an active terrain",
+      "twinProven": true,
       "if": [],
       "do": [
         {
