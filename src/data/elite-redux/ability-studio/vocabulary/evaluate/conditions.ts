@@ -1145,6 +1145,28 @@ export function asDefendCondition(
 }
 
 /**
+ * A form function `(pokemon) => formIndex` whose only consumers test `formFunc(p) !== p.formIndex`
+ * (PostBattleInitFormChange, PostSummonFormChange, PostVictoryFormChange; apply never reads the number).
+ * The condition answers "the form changes now": true yields -1 (never a real form index), false yields
+ * the current form index, so the consumers' inequality is exactly the condition.
+ */
+export function asFormGate(condition: Condition): (pokemon: Pokemon) => number {
+  return pokemon => (condition({ holder: pokemon, simulated: true }) ? -1 : pokemon.formIndex);
+}
+
+/** PokemonStatStageChangeCondition: (target, stats, stages) => boolean; the frame reads the first stat. */
+export function asStatChangeCondition(
+  condition: Condition,
+): (target: Pokemon, stats: readonly number[], stages: number) => boolean {
+  return (target, stats, stages) => condition({ holder: target, stat: stats[0], stages, simulated: true });
+}
+
+/** `(pokemon, move) => boolean` of the move-bypass classes: the holder is the move's user. */
+export function asHolderMoveCondition(condition: Condition): (pokemon: Pokemon, move: Frame["move"]) => boolean {
+  return (pokemon, move) => condition({ holder: pokemon, move, moveUser: pokemon, simulated: true });
+}
+
+/**
  * A library IF tree installed as the Tier B `gate` slot (decl condition ctx "params"). The gate receives
  * the engine parameter object of the WHEN, exactly like `canApply`, and builds the frame the way the
  * composition carrier does (so the effective-damage rewrite of after-taking-damage applies here too).
