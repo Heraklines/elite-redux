@@ -147,8 +147,6 @@ export default defineDecl(PostDefendStatStageChangeAbAttr, {
         },
       },
     ],
-    // The selfTarget rows; each key is proven by test/tests/elite-redux/decomp/B01/unpack-rows.test.ts.
-    unpackRows: ["133:0", "133:1", "155:0", "192:0", "195:0", "243:0", "270:0", "5257:2", "5602:2", "5711:0", "6002:0"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
