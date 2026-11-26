@@ -22,6 +22,7 @@ import { BattleTrace } from "#test/tests/elite-redux/decomp/harness/battle-trace
 import { freshGame } from "#test/tests/elite-redux/decomp/harness/game";
 import { registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
 import { runScenario, templateForWhen } from "#test/tests/elite-redux/decomp/harness/scenarios";
+import { DEFAULT_SEED } from "#test/tests/elite-redux/decomp/harness/twin";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import Phaser from "phaser";
@@ -77,17 +78,27 @@ describe("L2 scenario templates reach their triggers", () => {
           continue;
         }
         registerShadow(PROBE_ID, probeAbility(when.dispatchKey));
+        // The L2 twins run the templates with the seeded stream (twin.ts); the all-max stream is kept as a second try so a
+        // trigger reached before is not lost. Either way each twin still checks, per scenario, that it reached its attr.
+        const problems: string[] = [];
         try {
-          const trace = await runScenario(freshGame(phaserGame), template, { abilityId: PROBE_ID }, game =>
-            BattleTrace.attach(game, { rng: "max" }),
-          );
-          if (probeEvaluated(when, trace.attrEvents)) {
-            reached.push(when.id);
-          } else {
-            unreached[when.id] = `${template.id}: the engine never evaluated a ${when.dispatchKey} attr of the holder`;
+          for (const rng of ["seeded", "max"] as const) {
+            try {
+              const trace = await runScenario(freshGame(phaserGame), template, { abilityId: PROBE_ID }, game =>
+                BattleTrace.attach(game, { rng, seed: DEFAULT_SEED }),
+              );
+              if (probeEvaluated(when, trace.attrEvents)) {
+                reached.push(when.id);
+                break;
+              }
+              problems.push(`${template.id}: the engine never evaluated a ${when.dispatchKey} attr of the holder`);
+            } catch (error) {
+              problems.push(`${template.id}: ${(error as Error).message.split("\n")[0]}`);
+            }
           }
-        } catch (error) {
-          unreached[when.id] = `${template.id}: ${(error as Error).message.split("\n")[0]}`;
+          if (!reached.includes(when.id)) {
+            unreached[when.id] = problems[0];
+          }
         } finally {
           unregisterShadows();
           delete (allAbilities as Ability[])[PROBE_ID];

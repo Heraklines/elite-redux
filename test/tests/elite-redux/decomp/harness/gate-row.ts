@@ -208,6 +208,8 @@ type ComposedRow =
   | {
       readonly base: Json;
       readonly rule: CompositionRuleV2;
+      /** The attr the game builds from `rule` (compile-composition.ts). */
+      readonly carrier: AbAttr;
       readonly params: Record<string, unknown>;
       readonly decl: ClassDecl;
       readonly declEffect: DeclEffect;
@@ -310,7 +312,14 @@ function composedRow(site: AttrSite, module: DeclModule | undefined): ComposedRo
       },
     };
   }
-  return { base, rule, params, decl, declEffect };
+  // The game must also build it: a value the validator accepts can still be one the block's runtime refuses.
+  let carrier: AbAttr;
+  try {
+    carrier = compileCompositionRule(rule);
+  } catch (error) {
+    return { closed: { ...base, unpackable: false, reason: DOES_NOT_FIT, detail: (error as Error).message } };
+  }
+  return { base, rule, carrier, params, decl, declEffect };
 }
 
 /**
@@ -322,7 +331,7 @@ export function structuralCausesOfRow(site: AttrSite, module: DeclModule): strin
   if (composed === undefined || "closed" in composed) {
     return [];
   }
-  return structuralUnpackCauses(composed.decl, site.attr, compileCompositionRule(composed.rule));
+  return structuralUnpackCauses(composed.decl, site.attr, composed.carrier);
 }
 
 /** The gates.json row of one attr, or undefined when the declaration has no single effect. */
@@ -335,8 +344,8 @@ export function gateRow(
   if (composed === undefined || "closed" in composed) {
     return composed?.closed;
   }
-  const { base, rule, params, decl, declEffect } = composed;
-  const structural = structuralUnpackCauses(decl, site.attr, compileCompositionRule(rule));
+  const { base, rule, carrier, params, decl, declEffect } = composed;
+  const structural = structuralUnpackCauses(decl, site.attr, carrier);
   // A row the honesty check refuses is offered only when a twin proves THIS row (its key in `unpackRows`); a structural
   // cause closes it whatever a twin showed.
   const causes = unpackHonestyCauses(decl, declEffect, params);
