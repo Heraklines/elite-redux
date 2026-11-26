@@ -53,3 +53,11 @@ handle before any push; each line says what proves it done.
   stronger B08 proofs (contact/type-change/weather suppression/4x) (W3C). Wave-1 push candidate must include them.
 - After merging w3c + w3h: drop Magician 170:0 from `effect.unpackRows` in decl/B17/ErMagicianStealAbAttr.decl.ts
   (structural moment cause: after-my-hit adds "hit connected"; W3C already dropped the other 23 keys L0 flags).
+- Stale `l2StaticReason` texts for calc.move-power (W3H's reach table now marks it reached): FanFavorite, Heavyweight
+  and the classes W3H lists (B02 LowHpMoveTypePowerBoost, MovePowerBoost, MoveTypePowerBoost; B08 ConditionalDamage,
+  DefenseStatSwapOnFlag; B09 FlagDamageBoost; B10 OneShotTypeBoost; B11 RepeatMovePowerBoost; B12 OffensiveTypeMultiplier,
+  SuperEffectiveMultiplierBoost, TypeDamageBoost, WeatherTypeBoost; B13 EclipseWing, FanFavorite, FinalSeason, Heavyweight,
+  Porous, TwoFaced; B14 BitterDrill, ElectrodynamicsGalvanize, PositiveFeedback, SynchronizedCurrentBothAttack; B15
+  BrainOverBrawn, Crosscut; B16 Stellarize; B17 PentaPunchFury; B18 FirstTurnDirectDamageMultiplier,
+  SameTypeStabOtherwiseBoost). Removing them makes L2 actually run those classes: do it with an L2 mode=all run per
+  group, after the wave-3 merge. StabAdd keeps its reason (5123:1 not evaluated) and so its feasibility lines.
