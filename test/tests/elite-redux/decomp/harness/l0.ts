@@ -16,10 +16,11 @@ import { allBindings } from "#data/elite-redux/ability-studio/bindings";
 import { lintDecl, provenUnpackRowsOf, unpackRowProblems } from "#data/elite-redux/ability-studio/decl-lint";
 import { duplicateLabelProblems } from "#data/elite-redux/ability-studio/decl-naming";
 import type { DeclRegistry } from "#data/elite-redux/ability-studio/decl-registry";
-import { isAbsentOptional } from "#data/elite-redux/ability-studio/define-decl";
+import { type DeclModule, isAbsentOptional } from "#data/elite-redux/ability-studio/define-decl";
 import { WHEN_REGISTRY } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { siteOfRow, structuralCausesOfRow } from "./gate-row";
 import { mappedWhenIds, STATIC_WHEN_REASONS, TEMPLATES, templateForWhen } from "./scenarios";
 import { type AttrSite, allAttrSites, isRuleCarrier } from "./sites";
 import { probeProblems } from "./twin";
@@ -60,6 +61,7 @@ export function declarationProblems(registry: DeclRegistry): string[] {
   for (const module of registry.all()) {
     problems.push(...lintDecl(module));
     problems.push(...unpackRowProblems(module, provenUnpackRows(), classOfRow));
+    problems.push(...structuralUnpackRowProblems(module));
     problems.push(...probeProblems(module));
     const { decl, className } = module;
     for (const param of decl.params) {
@@ -83,6 +85,21 @@ export function declarationProblems(registry: DeclRegistry): string[] {
     ),
   );
   return problems;
+}
+
+/** An `unpackRows` key whose row a structural cause closes (gate-row.ts `structuralUnpackCauses`): no twin can open it. */
+export function structuralUnpackRowProblems(module: DeclModule): string[] {
+  if (module.decl.branches !== undefined) {
+    return [];
+  }
+  return (module.decl.effect?.unpackRows ?? [])
+    .filter(key => classOfRow(key) === module.className)
+    .flatMap(key => {
+      const causes = structuralCausesOfRow(siteOfRow(key), module);
+      return causes.length === 0
+        ? []
+        : [`${module.className}: unpackRows "${key}" stays closed whatever a twin shows: ${causes.join("; ")}`];
+    });
 }
 
 /** Bindings against the live game and against the declarations. */

@@ -124,7 +124,8 @@ export interface TwinOutcome {
   readonly millis: number;
 }
 
-const DEFAULT_SEED = "decomp-l2";
+/** The seed every L2 twin runs with (the reach probe, l2-reach.test.ts, runs the templates the same way). */
+export const DEFAULT_SEED = "decomp-l2";
 /** Cartesian products of probe axes are capped; the first values of each axis (the boundaries) win. */
 const MAX_AXIS_COMBINATIONS = 6;
 
