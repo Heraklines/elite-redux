@@ -11,6 +11,7 @@
 import type { AbAttr } from "#abilities/ab-attrs";
 import { getBinding } from "./bindings";
 import { readDeclParams } from "./build-attr";
+import { classChainNames } from "./decl-lint";
 import type { DeclRegistry } from "./decl-registry";
 import { type DeclEffect, type DeclModule, isAbsentOptional } from "./define-decl";
 import {
@@ -81,6 +82,7 @@ export function blockFor(module: DeclModule, uses: number, vocabulary: Vocabular
   return {
     id: blockIdForClass(className),
     className,
+    classChain: classChainNames(module.ctor).filter(name => name !== "AbAttr"),
     label: decl.label,
     summary: decl.summary(defaults),
     tier: decl.tier,

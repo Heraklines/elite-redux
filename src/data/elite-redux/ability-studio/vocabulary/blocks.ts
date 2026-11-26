@@ -90,6 +90,11 @@ export interface BlockJson {
   readonly id: string;
   /** The class the block describes (the game keeps it as the single source of behaviour). */
   readonly className: string;
+  /**
+   * The class and its ancestors below AbAttr: every dispatch that reaches an attr of this class (the engine picks attrs
+   * with `instanceof`). The editor's Unpack reads it to keep the order of rules that fire at the same moment.
+   */
+  readonly classChain: readonly string[];
   /** Plain-language name, never the class name. */
   readonly label: string;
   /** The summary sentence rendered with the default params. */

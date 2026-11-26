@@ -746,7 +746,7 @@
     const prefix = `data-as-component-rule="${ruleIndex}" data-as-component-condition="${conditionIndex}"`;
     return info.available
       ? `<span class="cb-unpack"><button type="button" class="cb-small" title="Replace this gate with its explicit blocks and locked safety rules. The rebuilt rule is listed with your block rules." data-as-action="unpack-gate" ${prefix}>Unpack</button></span>`
-      : `<span class="cb-unpack cb-unpack-off" title="${esc(info.reason)}"><button type="button" class="cb-small" disabled ${prefix}>Unpack</button><small>${esc(info.reason)}</small></span>`;
+      : `<span class="cb-unpack cb-unpack-off" title="${esc(info.detail ? `${info.reason} (${info.detail})` : info.reason)}"><button type="button" class="cb-small" disabled ${prefix}>Unpack</button><small>${esc(info.reason)}</small></span>`;
   }
 
   function componentRuleHtml(rule, index, number) {
@@ -2801,7 +2801,9 @@
       }
       window.erCompositionBuilder.upgradeEntry(entry);
       entry.componentRules.splice(Number(button.dataset.asComponentRule), 1);
-      entry.composition.push(info.rule);
+      // First in the composition: the game compiles every componentRule, then the composition in order, so the rule keeps
+      // its place before the existing composition rules (unpackInfo refuses when it would jump a later same-moment rule).
+      entry.composition.unshift(info.rule);
       notify(true);
       return true;
     }
