@@ -478,13 +478,15 @@ describe("B14 chunk 5: Synchronized Current, the pair heal", () => {
     vi.restoreAllMocks();
   });
 
-  it("canApply equals the original expression for every ally state and every 'attacked' state of both", async () => {
+  it("canApply (original and rebuild) equals the original expression for every ally state and every 'attacked' state of both", async () => {
     const game = newGame(phaserGame, { ability: SYNC, double: true });
     await game.classicMode.startBattle(SpeciesId.PLUSLE, SpeciesId.MINUN);
     const [holder, ally] = game.scene.getPlayerField();
     const attr = liveAbility(SYNC).attrs[2] as SynchronizedCurrentHealAbAttr;
     expect(attr.constructor.name).toBe("SynchronizedCurrentHealAbAttr");
     expect(attr.healFraction).toBe(0.25);
+    // The rebuild from the library gate (party.any-ally-active, time.attacked-this-turn on me and on the first active ally).
+    const rebuilt = recomposeAttr(declRegistry.get("SynchronizedCurrentHealAbAttr")!, attr, SYNC, 2);
     // The states one Pokemon can be in at the end of a turn: (acted, last move).
     const states: { acted: boolean; last: MoveId | undefined }[] = [
       { acted: false, last: undefined },
@@ -518,6 +520,7 @@ describe("B14 chunk 5: Synchronized Current, the pair heal", () => {
           const partner = holder.getAllies().find(a => a?.isActive(true));
           const expected = partner !== undefined && !attacked(holder) && !attacked(partner);
           expect(attr.canApply({ pokemon: holder, simulated: false } as never)).toBe(expected);
+          expect(rebuilt.canApply({ pokemon: holder, simulated: false } as never), "rebuilt").toBe(expected);
           compared++;
           accepted += expected ? 1 : 0;
         }

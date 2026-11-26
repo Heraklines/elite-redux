@@ -16,7 +16,7 @@
 //     guard   abilities are being ignored (Mold Breaker style), or Accuracy or Evasion, or not one of the listed stats
 //                                                                                    -> safety rule + WHICH stats the boost may touch
 //     gate    stat === the listed stat with the highest `target.getStat(stat, false)` (strict `>`, a tie goes to the first listed)
-//                                                                                    -> condition WITHOUT a library atom yet (request R-B18-23)
+//                                                                                    -> stat.is-highest { who: other } (the receiving ally)
 //   apply     inherited `statVal.value *= multiplier`. No random draw, no state, `simulated` is not read.
 // Same shape as HigherStatMultiplierAbAttr, but the stat that is compared belongs to the receiving ally (`target`), not to the holder.
 // NOT PART OF THIS CLASS: Flower Gift gives each attr an attr-level "in sun" condition (see HigherStatMultiplierAbAttr, request R-B18-27).
@@ -51,8 +51,8 @@ export default defineDecl(AllyHigherStatMultiplierAbAttr, {
       control: "select",
       label: "Which of my ally's stats to compare (the highest of them is multiplied)",
       editable: true,
-      // Read by the legacy gate (the class's own highest-stat loop) and by the effect; no gate binding repeats it yet.
-      gateIndependent: true,
+      // Read by the gate (stat.is-highest, through gateParams), by the class's guard and by the effect.
+      gateIndependent: false,
       default: "Attack, Sp. Atk",
       options: STAT_SET_OPTIONS,
       codec: statSetCodec,
@@ -71,7 +71,8 @@ export default defineDecl(AllyHigherStatMultiplierAbAttr, {
       default: 1.5,
     },
   ],
-  conditions: [{ slot: "gate", ctx: "params", removable: true, editable: true }],
+  conditions: [{ slot: "gate", ctx: "params", lib: "stat.is-highest", removable: true, editable: true }],
+  gateParams: [{ param: "candidates", block: "stat.is-highest", field: "stats" }],
   guards: [],
   feasibility: [
     "Switched off when the attacker ignores my ability (Mold Breaker style)",
@@ -82,7 +83,9 @@ export default defineDecl(AllyHigherStatMultiplierAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "my ally's stats in sun and in clear weather", axes: { weather: ["SUNNY", "NONE"] } }],
+  l2StaticReason:
+    "The engine asks this class only for the ALLY of the Pokemon whose stat is worked out (AllyStatMultiplierAbAttr in Pokemon.getEffectiveStat and the accuracy check), so the shared single-battle template of calc.stat-value never evaluates it. B18/chunk3.test.ts drives the class and its stat.is-highest { who: other } rebuild (an edited list too) against an independent oracle over stat tables where the holder's and the receiver's stats disagree, and Flower Gift's real stat calculation.",
   status: "decomposed",
   notes:
-    "legacy-closure-pending-request: the gate (the receiving ally's highest of the listed stats) has no library atom (request R-B18-23, 'who' of the compared Pokemon must be selectable: me or my ally), so its binding is bindLegacyClosure and the 2 attrs are counted undecomposed; the guard part and the effect are typed settings. Users (2 attrs, Flower Gift 122): attr 5 compares Attack and Sp. Atk, attr 6 compares Defense and Sp. Def, both x1.5, both with the attr-level 'in sun' condition (request R-B18-27). Class change (pure move of the old canApply into guards and gate, same clause order). The WHEN calc.stat-value lists AllyStatMultiplierAbAttr as an extra dispatch key; its frame holds the ally as holder and has no slot for the receiving Pokemon (`target`), which is why the gate cannot be an atom yet (request R-B18-23). B18/chunk3.test.ts drives the real class through the real ally dispatch against an independent oracle. Oddities, not fixed: (a) the class never reads the parent's `ignorable` flag, abilities being ignored always switches it off; (b) the highest stat is read with getStat(stat, false) of the receiving ally (no stages, items or abilities); (c) with both allies holding Flower Gift, both boosts multiply.",
+    "The gate (the receiving ally's highest of the listed stats) is the atom stat.is-highest with who other: the WHEN calc.stat-value lists AllyStatMultiplierAbAttr as an extra dispatch key, its frame holds the ally (the holder of this ability) as holder and the dispatch's `target` (the Pokemon whose stat is worked out) as other. gateParams write the live candidates into its stats, as for HigherStatMultiplierAbAttr. The guard part and the effect are typed settings. Users (2 attrs, Flower Gift 122): attr 5 compares Attack and Sp. Atk, attr 6 compares Defense and Sp. Def, both x1.5, both with the attr-level 'in sun' condition (request R-B18-27). Class change (pure move of the old canApply into guards and gate, same clause order). B18/chunk3.test.ts drives the class and its rebuild (an edited list too) against an independent oracle over stat tables where the holder's and the receiver's stats disagree. Oddities, not fixed: (a) the class never reads the parent's `ignorable` flag, abilities being ignored always switches it off; (b) the highest stat is read with getStat(stat, false) of the receiving ally (no stages, items or abilities); (c) with both allies holding Flower Gift, both boosts multiply.",
 });

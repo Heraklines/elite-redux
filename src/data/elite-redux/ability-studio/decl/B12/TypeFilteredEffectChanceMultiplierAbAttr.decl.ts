@@ -70,8 +70,8 @@ export default defineDecl(TypeFilteredEffectChanceMultiplierAbAttr, {
   // The type setting is the same value as the gate's type: moving the setting moves the compiled gate's type.
   gateParams: [{ param: "type", block: "move.type", field: "type" }],
   conditions: [
-    // The gate: the move's type after other abilities changed it is the type (move.type { effective: true }, which needs the move user: R-B12-30).
-    { slot: "gate", ctx: "params", removable: true, editable: true },
+    // The gate: the move's type after other abilities changed it is the type (move.type { effective: true }; the moment gives it the move user).
+    { slot: "gate", ctx: "params", lib: "move.type", removable: true, editable: true },
   ],
   guards: [],
   feasibility: [
@@ -92,5 +92,5 @@ export default defineDecl(TypeFilteredEffectChanceMultiplierAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B, 1 attr: Corrupted Mind (5475 attr 1, Psychic x1.4; attr 0 is a type-chart override class that is another block). The old canApply was `super.canApply(params) && getMoveType(move) === moveType`; it is split in that order into `guards` (the parent's: chance above 0, not Order Up or Electro Shot) and `gate` (the type test). The effect is `effect.package` only because no library effect multiplies the extra-effect chance (request R-B12-29, with the clamp at 100); the number and the type are typed params. The gate binding is a legacy-closure until the librarian lets the effect-chance moment read the move's user (request R-B12-30: WHEN_MOVE_USER has no entry for calc.effect-chance, so move.type reads no move user and is always false there). Oddities, not fixed: (a) the multiplied chance is not rounded (the game compares it with a random roll later); (b) the guard `chance <= 0` means a move with a 0 chance, or with no chance at all, is never changed, as with Serene Grace; (c) Sheer Force and Shield Dust act elsewhere; (d) the ability banner is hidden.",
+    "Tier B, 1 attr: Corrupted Mind (5475 attr 1, Psychic x1.4; attr 0 is a type-chart override class that is another block). The old canApply was `super.canApply(params) && getMoveType(move) === moveType`; it is split in that order into `guards` (the parent's: chance above 0, not Order Up or Electro Shot) and `gate` (the type test). The effect is `effect.package` only because no library effect multiplies the extra-effect chance (request R-B12-29, with the clamp at 100); the number and the type are typed params. The gate is move.type { PSYCHIC, effective: true }: calc.effect-chance gives the library the holder as move user (WHEN_MOVE_USER), so the atom is `holder.getMoveType(move) === type`, the class's own test; B12/chunk4.test.ts compares the class with the rebuild for every move. Oddities, not fixed: (a) the multiplied chance is not rounded (the game compares it with a random roll later); (b) the guard `chance <= 0` means a move with a 0 chance, or with no chance at all, is never changed, as with Serene Grace; (c) Sheer Force and Shield Dust act elsewhere; (d) the ability banner is hidden.",
 });

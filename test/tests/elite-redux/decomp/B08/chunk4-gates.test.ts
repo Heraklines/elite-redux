@@ -317,8 +317,11 @@ describe("B08 chunk 4: gate classes", () => {
     const sites = sitesOf("DefenseStatSwapOnStatusedFoeAbAttr");
     expect(sites.map(site => site.abilityName).sort()).toEqual(["Exploit Weakness", "Relentless"]);
     const picked = new Set<number>();
+    const module = declRegistry.get("DefenseStatSwapOnStatusedFoeAbAttr")!;
+    const rebuiltOf = (site: (typeof sites)[number]): Any =>
+      recomposeAttr(module, site.attr, site.abilityId, site.attrIndex) as Any;
     for (const site of sites) {
-      // The gate is a legacy closure (bindings.ts), so the library cannot rebuild it yet: compare the live class only.
+      // The live attr and the rebuild (gate = status.has-any on the defender) against the original apply.
       for (const [def, spdef] of [
         [80, 100],
         [100, 80],
@@ -343,6 +346,7 @@ describe("B08 chunk 4: gate classes", () => {
             return statHolder.value;
           };
           expect(run(site.attr), `${site.abilityName} ${def}/${spdef}`).toBe(original());
+          expect(run(rebuiltOf(site)), `${site.abilityName} rebuilt ${def}/${spdef}`).toBe(original());
           picked.add(run(site.attr));
         }
         vi.restoreAllMocks();
@@ -351,24 +355,27 @@ describe("B08 chunk 4: gate classes", () => {
     // Both outcomes (Defense and Sp. Def) were produced.
     expect([...picked].sort()).toEqual([Stat.DEF, Stat.SPDEF].sort());
     // The foe-status test is the class gate now (it used to be in the engine call site): no defender -> false, no status -> false,
-    // status NONE -> false, a real status -> true. The rebuilt attr keeps the same answer.
+    // status NONE -> false, any real status -> true. The rebuild (status.has-any on the defender, every status but NONE) answers
+    // the same for every status value.
     const statusParams = (defender: Any): Any => ({
       pokemon: holder,
       defender,
       statHolder: new NumberHolder(Stat.DEF),
     });
+    const statuses = Object.values(StatusEffect).filter((value): value is StatusEffect => typeof value === "number");
     const savedStatus = foe.status;
     try {
       for (const site of sites) {
-        // Both users bind the gate as a legacy closure (no library tree to rebuild yet), so the class itself answers.
-        for (const attr of [site.attr as Any]) {
+        for (const attr of [site.attr as Any, rebuiltOf(site)]) {
           foe.status = null;
           expect(attr.canApply(statusParams(foe))).toBe(false);
           expect(attr.canApply(statusParams(undefined))).toBe(false);
-          foe.status = new Status(StatusEffect.NONE);
-          expect(attr.canApply(statusParams(foe))).toBe(false);
-          foe.status = new Status(StatusEffect.BURN);
-          expect(attr.canApply(statusParams(foe))).toBe(true);
+          for (const effect of statuses) {
+            foe.status = new Status(effect);
+            expect(attr.canApply(statusParams(foe)), `${site.abilityName} ${StatusEffect[effect]}`).toBe(
+              effect !== StatusEffect.NONE,
+            );
+          }
         }
       }
     } finally {
