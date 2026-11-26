@@ -65,8 +65,9 @@ export default defineDecl(FieldPriorityMoveImmunityAbAttr, {
   flags: { rng: "none", state: "none", simulated: "ignores" },
   probes: [
     {
-      name: "a priority move, a normal move and a priority status move",
-      axes: { foeMove: ["QUICK_ATTACK", "TACKLE", "PROTECT"] },
+      // Every probe move targets me (a self-targeted move such as Protect never reaches this trigger).
+      name: "a priority move, a normal move and a status move aimed at me",
+      axes: { foeMove: ["QUICK_ATTACK", "TACKLE", "GROWL"] },
     },
   ],
   status: "decomposed",

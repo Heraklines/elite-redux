@@ -111,8 +111,9 @@ export default defineDecl(MoveImmunityStatStageChangeAbAttr, {
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
     {
-      name: "a wind move, a status wind move and a plain move",
-      axes: { foeMove: ["AIR_CUTTER", "TAILWIND", "TACKLE"] },
+      // Every probe move targets me (Tailwind targets its own side and never reaches this trigger).
+      name: "a wind move, a plain move and a status move aimed at me",
+      axes: { foeMove: ["AIR_CUTTER", "TACKLE", "GROWL"] },
     },
   ],
   status: "decomposed",
