@@ -75,7 +75,10 @@ describe("B02 wave 3: Defiant family on a stat drop that Mist cancels completely
   it("the engine dispatches the class with no stats and Defiant still raises Attack", async () => {
     // Without Mist: Growl lowers Attack by 1 and Defiant raises it by 2.
     const plain = await growlOnDefiant(false);
-    expect(plain.seen.map(call => call.stats), JSON.stringify(plain.seen)).toContainEqual([Stat.ATK]);
+    expect(
+      plain.seen.map(call => call.stats),
+      JSON.stringify(plain.seen),
+    ).toContainEqual([Stat.ATK]);
     expect(plain.atk).toBe(1);
     // With Mist: the drop is cancelled, the class is still asked with an empty stat list, and Defiant acts on it.
     const misted = await growlOnDefiant(true);
