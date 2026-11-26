@@ -34,3 +34,12 @@ handle before any push; each line says what proves it done.
 ## Editor Unpack: ability metadata
 - Unpack can drop inherited `bypassFaint` / `postSummonPriority` (they come from source abilities only, not from
   composition rules). Fix in progress on `completion/s0b` (preserve the flag, refuse a priority change); re-merge it.
+
+## Unpack rows opened in wave 1 (UnpackRowsWave1, commits 4dd2ea1e76, 0160e22bc7, 9d98bad6eb, cbb9cebec3)
+- Opened by per-row battle proof: B08 DamageReduction 65 rows, B11 SelfHighestStatBoostOnSummon 6, B15
+  PostTurnHurtNonTyped 7, B17 Pressure 46:2. Opened by the automatic check: B18 5041:0, 5075:0. All need the
+  review against their class before the push.
+- Not openable with today's helper (no trace difference, the proof's "class acted" check fails):
+  - B11 PriorityModifier 18 rows: the class only acts while the move's priority is previewed (`Move.getPriority`
+    defaults to preview; the turn queue passes `true`), and the helper ignores preview applies.
+  - B13 5990:0, 5982:0, 5997:1: `decomp-l2-reach.json` lists `calc.move-power` as never reached.
