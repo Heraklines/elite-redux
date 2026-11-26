@@ -185,7 +185,7 @@ describe("RunSuccessAbAttr (Run Away and its ER kin)", () => {
   });
 });
 
-describe("ArenaTrapAbAttr (Arena Trap, Salt Circle, and the legacy closures of Shadow Tag and Magnet Pull)", () => {
+describe("ArenaTrapAbAttr (Arena Trap, Salt Circle, Magnet Pull, and the legacy closures of Shadow Tag and Frenzied Phantom)", () => {
   const ARENA_TRAP = 71;
   const SALT_CIRCLE = 5273;
 
@@ -234,13 +234,57 @@ describe("ArenaTrapAbAttr (Arena Trap, Salt Circle, and the legacy closures of S
     }
   });
 
-  it("the legacy closures answer as read: Magnet Pull traps Steel types, Shadow Tag and Frenzied Phantom everything but Ghosts and Shadow Tag", async () => {
+  it("Magnet Pull: the original closure and the rebuild's library closure agree on Ghost, Steel, both, and Stellar or Steel Tera foes", async () => {
+    const { holder, foe } = await startWorld(phaserGame);
+    const MAGNET_PULL = 42;
+    const original = liveAbility(MAGNET_PULL).attrs[0] as ArenaTrapAbAttr;
+    const rebuilt = recomposeAttr(moduleOf("ArenaTrapAbAttr"), original, MAGNET_PULL, 0) as ArenaTrapAbAttr;
+    expect(rebuilt).not.toBe(original);
+    // The constructor closure is a protected field; read it as a value and check it is callable.
+    const closureOf = (attr: ArenaTrapAbAttr): ((user: unknown, target: unknown) => boolean) => {
+      const closure: unknown = Reflect.get(attr, "arenaTrapCondition");
+      expect(typeof closure).toBe("function");
+      return closure as (user: unknown, target: unknown) => boolean;
+    };
+    // [types, tera type (undefined = not Terastallized), the closure's answer]. A Stellar Tera foe keeps its original types for
+    // the Steel test (isOfType(STEEL, true, true)) but not for the wrapper's plain Ghost test, so a Stellar Ghost/Steel foe passes
+    // the closure (the class's own clause 2 then refuses it, which canApply would hide; the closures are compared directly).
+    const cases: [PokemonType[], PokemonType | undefined, boolean][] = [
+      [[PokemonType.STEEL], undefined, true],
+      [[PokemonType.WATER], undefined, false],
+      [[PokemonType.GHOST], undefined, false],
+      [[PokemonType.GHOST, PokemonType.STEEL], undefined, false],
+      [[PokemonType.STEEL], PokemonType.STELLAR, true],
+      [[PokemonType.WATER], PokemonType.STELLAR, false],
+      [[PokemonType.GHOST, PokemonType.STEEL], PokemonType.STELLAR, true],
+      [[PokemonType.WATER], PokemonType.STEEL, true],
+      [[PokemonType.STEEL], PokemonType.WATER, false],
+      [[PokemonType.STEEL], PokemonType.GHOST, false],
+    ];
+    for (const [types, tera, expected] of cases) {
+      setTypesOf(foe, types);
+      foe.isTerastallized = tera !== undefined;
+      const spy = tera === undefined ? undefined : vi.spyOn(foe, "getTeraType").mockReturnValue(tera);
+      const label = `${types.map(t => PokemonType[t]).join("/")} tera ${tera === undefined ? "none" : PokemonType[tera]}`;
+      expect(closureOf(original)(holder, foe), `original ${label}`).toBe(expected);
+      expect(closureOf(rebuilt)(holder, foe), `rebuild ${label}`).toBe(expected);
+      spy?.mockRestore();
+      foe.isTerastallized = false;
+    }
+    // And through canApply (the class's Ghost and Run Away clauses after the closure).
+    for (const [types, expected] of [
+      [[PokemonType.STEEL], true],
+      [[PokemonType.WATER], false],
+    ] as const) {
+      setTypesOf(foe, [...types]);
+      for (const attr of [original, rebuilt]) {
+        expect(trapped(attr, holder, foe), `canApply ${types.join(",")}`).toBe(expected);
+      }
+    }
+  });
+
+  it("the legacy closures answer as read: Shadow Tag and Frenzied Phantom trap everything but Ghosts and Shadow Tag", async () => {
     const { game, holder, foe } = await startWorld(phaserGame);
-    const magnet = liveAbility(42).attrs[0] as ArenaTrapAbAttr;
-    setTypesOf(foe, [PokemonType.STEEL]);
-    expect(trapped(magnet, holder, foe)).toBe(true);
-    setTypesOf(foe, [PokemonType.WATER]);
-    expect(trapped(magnet, holder, foe)).toBe(false);
     for (const [abilityId, attrIndex] of [
       [23, 0],
       [5491, 2],

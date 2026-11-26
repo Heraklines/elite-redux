@@ -163,7 +163,8 @@ bindCondition(5469, 1, { id: "move.flag", flag: "DANCE_MOVE" }, "gate"); // Samb
 // The class itself still adds `not Ghost (true, true)` and `no Run Away` after the closure, so those two are not bound.
 //   Arena Trap (71):   not a Ghost type and grounded      (ER wrapper, then `target.isGrounded()`)
 //   Salt Circle (5273): every foe                          (`() => true`, no wrapper)
-//   Magnet Pull (42):  not a Ghost type and a Steel type   -> legacy: the original calls isOfType(STEEL, true, true)
+//   Magnet Pull (42):  not a Ghost type and a Steel type   (ER wrapper: plain `isOfType(GHOST)`, then `isOfType(STEEL, true, true)`, the
+//                      original types under Stellar Terastallization: mon.has-type with originalIfStellar makes the same call)
 //   Shadow Tag (23), Frenzied Phantom (5491, identical answers): not a Ghost type and the foe lacks Shadow Tag -> legacy
 //
 // Not bound here (no constructor closure and no gate): PreventItemUseAbAttr, HealFromBerryUseAbAttr (a number, not a closure),
@@ -178,12 +179,17 @@ bindCondition(
   "ctor:0",
 ); // Arena Trap
 bindCondition(5273, 0, { all: [] }, "ctor:0"); // Salt Circle
-bindLegacyClosure(
+bindCondition(
   42,
   0,
-  "Magnet Pull: not a Ghost and a Steel type, but the original asks isOfType(STEEL, true, true) (original types under Stellar Terastallization) and the type atom asks isOfType(type) (R-B06-17)",
+  {
+    all: [
+      { not: { id: "mon.has-type", who: "other", type: "GHOST" } },
+      { id: "mon.has-type", who: "other", type: "STEEL", originalIfStellar: true },
+    ],
+  },
   "ctor:0",
-);
+); // Magnet Pull
 const SHADOW_TAG_REASON =
   "not a Ghost and the foe does not have Shadow Tag, asked as abilityQuery(target, SHADOW_TAG_TRAP_IMMUNITY), which also counts role carriers; the ability atom calls plain hasAbility (R-B06-17)";
 bindLegacyClosure(23, 0, `Shadow Tag: ${SHADOW_TAG_REASON}`, "ctor:0");

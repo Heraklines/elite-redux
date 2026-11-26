@@ -22,9 +22,8 @@ import { enumListCodec } from "#data/elite-redux/ability-studio/param-codecs";
 // every time the rule applies.
 // Tier B: guards = clause 1, gate = clause 2.
 //
-// Gate bindings (bindings.ts): all 7 are legacy-closure. The flag test needs an atom that calls move.hasFlag (R-B09-01, the
-// existing move.flag atom also counts flags other abilities inject), and the four users with regainOnKo also need an atom for
-// "the target has fainted" (R-B09-02).
+// Gate bindings (bindings.ts): move.inherent-flag (the class's move.hasFlag call), and for the four users with regainOnKo, OR
+// mon.fainted on the other Pokemon (the engine's opponent).
 import { ConsumeFirstFlaggedMovePriorityAbAttr } from "#data/elite-redux/archetypes/first-move-priority";
 import { MoveFlags } from "#enums/move-flags";
 
@@ -56,7 +55,7 @@ export default defineDecl(ConsumeFirstFlaggedMovePriorityAbAttr, {
       path: "flags",
       control: "text",
       label: "Kinds of move that spend the bonus (comma separated, any of them counts)",
-      // Decides the SHAPE of the gate (one atom per property); editable together with request R-B09-01.
+      // Decides the SHAPE of the gate (one atom per property, an any group for several).
       editable: false,
       default: "SLICING_MOVE",
       codec: enumListCodec(MoveFlags, "move property"),
@@ -100,5 +99,5 @@ export default defineDecl(ConsumeFirstFlaggedMovePriorityAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Tier B. 7 users, all gates legacy-closure pending requests R-B09-01 (move.hasFlag atom) and R-B09-02 (target fainted atom): Sidewinder (5380 attr 1, biting, regain), Cutthroat (5444 attr 1, slicing, no regain), Edgelord (5583 attr 1, slicing, regain), First Serpent (5933 attr 1, biting, regain), Head First (6033 attr 1, reckless, regain), Quick Charge (6092 attr 1, arrow or reckless, no regain), Flicker Jab (6093 attr 1, horn or punching, no regain). The two effects are the new planned words effect.spend-first-move-bonus and effect.restore-first-move-bonus (R-B09-05, not wired yet); they set and clear the used-flag in tempSummonData. The bonus memory is the Symbol key in tempSummonData that FirstFlaggedMovePriorityAbAttr reads. Oddities, not fixed: (a) the parent's attackCondition is never used; (b) when a flagged move also knocks out the target on a regainOnKo user the same apply spends and then restores the bonus, which is the documented intent; (c) showAbility is true, so the ability name pops up on every matching hit even though the player sees no effect; (d) the hit-result list is the same set as `hitResult < NO_EFFECT`, the test that the composition carrier for this trigger uses.",
+    "Tier B. 7 users, all gates bound to library atoms: move.inherent-flag (the class's move.hasFlag call; an any group for two flags) and, for the four regainOnKo users, OR mon.fainted on the other Pokemon (the engine's opponent, second as in the class): Sidewinder (5380 attr 1, biting, regain), Cutthroat (5444 attr 1, slicing, no regain), Edgelord (5583 attr 1, slicing, regain), First Serpent (5933 attr 1, biting, regain), Head First (6033 attr 1, reckless, regain), Quick Charge (6092 attr 1, arrow or reckless, no regain), Flicker Jab (6093 attr 1, horn or punching, no regain). The two effects are the new planned words effect.spend-first-move-bonus and effect.restore-first-move-bonus (R-B09-05, not wired yet); they set and clear the used-flag in tempSummonData. The bonus memory is the Symbol key in tempSummonData that FirstFlaggedMovePriorityAbAttr reads. Oddities, not fixed: (a) the parent's attackCondition is never used; (b) when a flagged move also knocks out the target on a regainOnKo user the same apply spends and then restores the bonus, which is the documented intent; (c) showAbility is true, so the ability name pops up on every matching hit even though the player sees no effect; (d) the hit-result list is the same set as `hitResult < NO_EFFECT`, the test that the composition carrier for this trigger uses.",
 });

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import type { PostTurnHealAbAttr } from "#abilities/ab-attrs";
+import { isComatoseLike, type PostTurnHealAbAttr } from "#abilities/ab-attrs";
 // B10 chunk 2, the three Tier B classes: OncePerEntryContactDamageReductionAbAttr (Chuckster), PassiveRecoveryAbAttr (17 abilities)
 // and PoisonedFoePurgeAbAttr (Hemolysis). The shared L1 grid has one max HP family, no fog, no Toxic or Misty terrain, no Ice holder
 // and no poisoned foe, so this test drives canApply of
@@ -12,16 +12,16 @@ import type { PostTurnHealAbAttr } from "#abilities/ab-attrs";
 //   (b) the refactored class (guards && gate),
 //   (c) the REBUILD whose gate is the library tree of the binding,
 // over the states the grid cannot reach, and compares all three. It also checks the memory of Chuckster's charge, that a preview
-// spends nothing, the heal amount of PassiveRecovery, the purge of Hemolysis and the two legacy users.
+// spends nothing, the heal amount of PassiveRecovery, the purge of Hemolysis and the Comatose half of the two sleep users.
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
-import { getBinding } from "#data/elite-redux/ability-studio/bindings";
 import { readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { passiveRecoveryWhenCodec } from "#data/elite-redux/ability-studio/decl/B10/b10-codecs";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import type { DeclModule } from "#data/elite-redux/ability-studio/define-decl";
 import { PassiveRecoveryAbAttr } from "#data/elite-redux/archetypes/passive-recovery";
 import { TerrainType } from "#data/terrain";
+import { AbilityId } from "#enums/ability-id";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
@@ -93,34 +93,22 @@ describe("B10: PassiveRecoveryAbAttr (Tier B: not at full HP, then the situation
     expect(() => passiveRecoveryWhenCodec.toCtor("While the weather is Gloom")).toThrow(/not a known weather/);
   });
 
-  it("frozen original, refactored class and rebuild agree over HP, weather, terrain, status and type states; the two sleep users stay legacy", async () => {
+  it("frozen original, refactored class and rebuild agree over HP, weather, terrain, status and type states, and for the sleep users over Comatose", async () => {
     const { game, holder } = await startWorld(phaserGame);
     const module = moduleOf("PassiveRecoveryAbAttr");
     const sites = sitesOf("PassiveRecoveryAbAttr");
-    const legacy = new Set([
-      "5071:0",
-      "5220:0", // Sweet Dreams and Peaceful Slumber (first part): asleep OR comatose-like
-    ]);
+    // Sweet Dreams and Peaceful Slumber (first part): asleep OR comatose-like, bound as status.asleep-or-comatose.
+    const sleepUsers = new Set(["5071:0", "5220:0"]);
     const hpValues = ["max", "max-1", "50%+1", "50%", "50%-1", 1] as const;
     const weathers = [WeatherType.NONE, WeatherType.FOG, WeatherType.EERIE_FOG, WeatherType.RAIN, WeatherType.SUNNY];
     const terrains = [TerrainType.NONE, TerrainType.MISTY, TerrainType.GRASSY, TerrainType.TOXIC, TerrainType.ELECTRIC];
     const typeSets: PokemonType[][] = [[PokemonType.NORMAL], [PokemonType.ICE], [PokemonType.ICE, PokemonType.FLYING]];
     const statuses = [StatusEffect.NONE, StatusEffect.SLEEP, StatusEffect.BURN];
     let compared = 0;
+    let comatoseCompared = 0;
     for (const site of sites) {
       const original = site.attr as unknown as PassiveRecoveryAbAttr;
       const key = `${site.abilityId}:${site.attrIndex}`;
-      if (legacy.has(key)) {
-        expect(
-          getBinding(site.abilityId, site.attrIndex, "gate")?.legacyClosure,
-          `${site.abilityName} is legacy`,
-        ).toBeDefined();
-        expect(
-          () => recomposeAttr(module, site.attr, site.abilityId, site.attrIndex),
-          `${site.abilityName} cannot rebuild`,
-        ).toThrow(/no library binding/);
-        continue;
-      }
       const rebuilt = recomposeAttr(
         module,
         site.attr,
@@ -157,9 +145,29 @@ describe("B10: PassiveRecoveryAbAttr (Tier B: not at full HP, then the situation
           }
         }
       }
+      if (sleepUsers.has(key)) {
+        // A Comatose holder counts as asleep without a status: the class's isComatoseLike half, read by the atom too.
+        game.override.ability(AbilityId.COMATOSE);
+        expect(isComatoseLike(holder), "the holder is comatose-like").toBe(true);
+        for (const status of statuses) {
+          for (const hp of hpValues) {
+            holder.hp = resolveHp(hp, holder.getMaxHp());
+            setStatusOf(holder, status);
+            const params = { pokemon: holder, simulated: false } as never;
+            const want = frozen(holder);
+            const label = `${site.abilityName}: Comatose hp ${holder.hp} status ${StatusEffect[status]}`;
+            expect(original.canApply(params), `class, ${label}`).toBe(want);
+            expect(rebuilt.canApply(params), `rebuild, ${label}`).toBe(want);
+            comatoseCompared++;
+          }
+        }
+        game.override.ability(AbilityId.BALL_FETCH);
+        expect(isComatoseLike(holder), "the holder is no longer comatose-like").toBe(false);
+      }
     }
-    // 15 rebuildable attrs x 2 max HP x 6 HP x 5 weathers x 5 terrains x 3 types x 3 statuses
-    expect(compared).toBe(15 * 2 * 6 * 5 * 5 * 3 * 3);
+    // 17 attrs x 2 max HP x 6 HP x 5 weathers x 5 terrains x 3 types x 3 statuses, and the 2 sleep users x 3 statuses x 6 HP
+    expect(compared).toBe(17 * 2 * 6 * 5 * 5 * 3 * 3);
+    expect(comatoseCompared).toBe(2 * 3 * 6);
   });
 
   it("the heal is the share of max HP the setting says, for the original and the rebuild; a preview and full HP heal nothing", async () => {
@@ -170,9 +178,6 @@ describe("B10: PassiveRecoveryAbAttr (Tier B: not at full HP, then the situation
       queued.push(args);
     }) as never);
     for (const site of sitesOf("PassiveRecoveryAbAttr")) {
-      if (site.abilityId === 5071 || (site.abilityId === 5220 && site.attrIndex === 0)) {
-        continue;
-      }
       const original = site.attr as unknown as PostTurnHealAbAttr;
       const rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex) as unknown as PostTurnHealAbAttr;
       for (const [name, attr] of [

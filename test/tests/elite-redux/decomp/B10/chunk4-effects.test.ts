@@ -5,11 +5,10 @@
  */
 
 // B10 chunk 4, what the L1 grid and the L2 twin cannot show for the seven classes that have an effect to compare: each user is rebuilt
-// from its declaration (the Tier B classes with their own gate as a stand-in, because their library gate is a written legacy binding)
+// from its declaration (the library gate of the user's binding; the detonate family, still legacy, with its own gate as a stand-in)
 // and driven next to the original. The rebuilt attr must be identical (fingerprint) and every queued phase, damage call and tag call must
 // match, in the same order, including the guards (no foe, fainted foe, preview).
 import { globalScene } from "#app/global-scene";
-import { normalizeBindingSpec } from "#data/elite-redux/ability-studio/bindings";
 import { buildAttr, readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import type { DeclModule } from "#data/elite-redux/ability-studio/define-decl";
@@ -26,7 +25,7 @@ import type { Pokemon } from "#field/pokemon";
 import { rebuildWithClassGate } from "#test/tests/elite-redux/decomp/B10/rebuild-with-class-gate";
 import { attrFingerprint } from "#test/tests/elite-redux/decomp/fingerprint";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
-import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
+import { type AttrSite, allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import Phaser from "phaser";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -34,8 +33,8 @@ const moduleOf = (name: string): DeclModule => declRegistry.get(name) as DeclMod
 const sitesOf = (name: string) => allAttrSites().filter(site => site.className === name);
 type Any = Record<string, any>; // biome-ignore lint/suspicious/noExplicitAny: reads private fields of the attrs under test
 
-/** Rebuild with the library gate when the binding has one, else with the class's own gate as a stand-in. */
-function rebuild(name: string, site: ReturnType<typeof sitesOf>[number]) {
+/** Rebuild with the library gate when the binding has one, else (the detonate family) with the class's own gate as a stand-in. */
+function rebuild(name: string, site: AttrSite) {
   const module = moduleOf(name);
   try {
     return recomposeAttr(module, site.attr, site.abilityId, site.attrIndex);
@@ -354,22 +353,7 @@ describe("B10 chunk 4: effects of the classes", () => {
     const savedWeather = arena.weather;
     arena.weather = { weatherType: WeatherType.FOG };
     const [site] = sitesOf("PostFaintDeferredReviveAbAttr").filter(s => s.abilityName === "Shallow Grave");
-    const rebuilt = recomposeAttr(
-      moduleOf("PostFaintDeferredReviveAbAttr"),
-      site.attr,
-      site.abilityId,
-      site.attrIndex,
-      {
-        conds: {
-          gate: normalizeBindingSpec({
-            any: [
-              { id: "field.weather", weather: "FOG" },
-              { id: "field.weather", weather: "EERIE_FOG" },
-            ],
-          }) as never,
-        },
-      },
-    );
+    const rebuilt = recomposeAttr(moduleOf("PostFaintDeferredReviveAbAttr"), site.attr, site.abilityId, site.attrIndex);
     for (const [attr, who] of [
       [site.attr, holder],
       [rebuilt, foe],

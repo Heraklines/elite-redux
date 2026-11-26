@@ -16,8 +16,8 @@
 //   3. healFractionOnCleared > 0 && !holder.isFullHp(): PokemonHealPhase for toDmgValue(maxHp * fraction) with the "post attack heal" message
 // No closure, no random draw.
 //
-// Clause classification: "a terrain is active" is a rule staff would change, so it is the gate; it is bound legacy because it reads the
-// terrain OBJECT, while the library terrain atom reads the terrain after the Clueless negation (request R-B10-c4-02). The effect is three
+// Clause classification: "a terrain is active" is a rule staff would change, so it is the gate; it is bound to field.terrain-unhidden
+// with every terrain but None, which reads the terrain OBJECT like the class (a terrain negated by Clueless still counts). The effect is three
 // outcomes of the library (clear the terrain = set it to None, raise a stat, heal a share of max HP), declared as three branches so each
 // maps to its library block; they run together, in this order, and the stat raise of a terrain depends on which terrain was cleared (the
 // class reads it BEFORE clearing), so the three stay in the class (requests R-B10-c4-06 and R-B10-c4-11). Every number, stat and terrain is
@@ -252,7 +252,7 @@ export default defineDecl(PostSummonClearTerrainAbAttr, {
   ],
   assembleCtorArg: { index: 0, build: buildClearTerrainOptions },
   conditions: [
-    // The gate: a terrain is active (the terrain object is set and is not None). All three users are legacy until R-B10-c4-02 exists.
+    // The gate: a terrain is active (the terrain object is set and is not None): field.terrain-unhidden with every terrain (bindings.ts).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -297,9 +297,7 @@ export default defineDecl(PostSummonClearTerrainAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "entry with and without a terrain", axes: { hp: ["max", "50%"] } }],
-  l2StaticReason:
-    "All three users are legacy-closure gates, so the rebuild cannot be built and the L2 twin has no rebuilt attr to compare. The B10 test (test/tests/elite-redux/decomp/B10/chunk4-gates.test.ts) drives canApply of the class and of a frozen copy of the original rule over every terrain, and chunk4-effects.test.ts compares the queued phases of the original and the rebuild for each user.",
   status: "decomposed",
   notes:
-    "Tier B split by hand (no guards, gate = the whole old canApply, no residual). Users (3 attrs): Lawnmower attr 0 (no common raise, per terrain Grassy and Electric raise Defense 1, Misty, Psychic and Toxic raise Sp. Def 1, no heal), Curse of Famine attr 0 (common raise Defense 1, heal 25%) and Turf War attr 0 (no options at all: it only clears the terrain; its stat boost is the next attr, SelfHighestStatBoostOnSummonAbAttr); the three gates are legacy (request R-B10-c4-02: the class tests the terrain object, so a terrain negated by Clueless still counts here, while the library atom answers None then). The effect is declared as three branches (clear, raise a stat, heal) that each map to a library block (set terrain to None, raise a stat, heal a share of max HP); they are not equal to the library blocks yet because the stat raise depends on the terrain read before the clear and the order of the queued phases (stat raises first, then the heal, each unshifted to the front) is part of the behaviour (requests R-B10-c4-06 and R-B10-c4-11). The class keeps every list as data: the per-terrain list holds one entry per terrain in the order Grassy, Electric, Misty, Psychic, Toxic (an entry list that does not fit is reported as not representable instead of dropped). Oddities, NOT fixed: the heal uses the generic post-attack heal message text; two entries for the same terrain would both apply (the settings allow only one per terrain); the heal needs `!isFullHp()` at queue time, not when the heal phase runs.",
+    "Tier B split by hand (no guards, gate = the whole old canApply, no residual). Users (3 attrs): Lawnmower attr 0 (no common raise, per terrain Grassy and Electric raise Defense 1, Misty, Psychic and Toxic raise Sp. Def 1, no heal), Curse of Famine attr 0 (common raise Defense 1, heal 25%) and Turf War attr 0 (no options at all: it only clears the terrain; its stat boost is the next attr, SelfHighestStatBoostOnSummonAbAttr); the three gates are bound to field.terrain-unhidden with Misty, Electric, Grassy, Psychic and Toxic: the atom reads `arena.terrain?.terrainType` (the terrain object, so a terrain negated by Clueless still counts, as in the class) and every listed terrain is non-zero, so `!!t && list.includes(t)` is the class's `t !== undefined && t !== NONE`. The effect is declared as three branches (clear, raise a stat, heal) that each map to a library block (set terrain to None, raise a stat, heal a share of max HP); they are not equal to the library blocks yet because the stat raise depends on the terrain read before the clear and the order of the queued phases (stat raises first, then the heal, each unshifted to the front) is part of the behaviour (requests R-B10-c4-06 and R-B10-c4-11). The class keeps every list as data: the per-terrain list holds one entry per terrain in the order Grassy, Electric, Misty, Psychic, Toxic (an entry list that does not fit is reported as not representable instead of dropped). Oddities, NOT fixed: the heal uses the generic post-attack heal message text; two entries for the same terrain would both apply (the settings allow only one per terrain); the heal needs `!isFullHp()` at queue time, not when the heal phase runs.",
 });

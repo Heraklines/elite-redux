@@ -28,42 +28,47 @@ bindCondition(5429, 1, { id: "time.first-turn" }, "gate"); // Overwatch
 // =============================================================================================
 // FirstFlaggedMovePriorityAbAttr. Slot gate: `flags.some(flag => move.hasFlag(flag))`.
 // =============================================================================================
-// The library atom move.flag calls doesFlagEffectApply, which also counts flags that other abilities inject (Rapier: horn <->
-// slicing; Taekkyeon and Festivities: dance, sound). The class reads the PRINTED flag with hasFlag, so the atom would change
-// behaviour while such an ability is in play. Request R-B09-01 (an atom on move.hasFlag).
-const PRINTED_FLAG =
-  "no library atom reads the move's own printed property (move.hasFlag): move.flag also counts properties that other abilities inject (Rapier turns slicing into horn, Taekkyeon makes attacks dances), which would change behaviour; request R-B09-01";
-bindLegacyClosure(5040, 0, `${PRINTED_FLAG} (Coil Up, biting)`, "gate");
-bindLegacyClosure(5380, 0, `${PRINTED_FLAG} (Sidewinder, biting)`, "gate");
-bindLegacyClosure(5444, 0, `${PRINTED_FLAG} (Cutthroat, slicing)`, "gate");
-bindLegacyClosure(5583, 0, `${PRINTED_FLAG} (Edgelord, slicing)`, "gate");
-bindLegacyClosure(5687, 1, `${PRINTED_FLAG} (Curlipede, biting)`, "gate");
-bindLegacyClosure(5933, 0, `${PRINTED_FLAG} (First Serpent, biting)`, "gate");
-bindLegacyClosure(6033, 0, `${PRINTED_FLAG} (Head First, reckless)`, "gate");
-bindLegacyClosure(6092, 0, `${PRINTED_FLAG} (Quick Charge, arrow or reckless)`, "gate");
-bindLegacyClosure(6093, 0, `${PRINTED_FLAG} (Flicker Jab, horn or punching)`, "gate");
+// move.inherent-flag is `frame.move?.hasFlag(flag) ?? false`, the class's own call on the printed property (no ability injection);
+// `flags.some(...)` over the live list is an ANY group in the same order. calc.priority provides the move; no random draw.
+const printed = (flag: string) => ({ id: "move.inherent-flag", flag });
+const BITING = printed("BITING_MOVE");
+const SLICING = printed("SLICING_MOVE");
+const RECKLESS = printed("RECKLESS_MOVE");
+const ARROW_OR_RECKLESS = { any: [printed("ARROW_BASED"), RECKLESS] };
+const HORN_OR_PUNCHING = { any: [printed("HORN_BASED"), printed("PUNCHING_MOVE")] };
+bindCondition(5040, 0, BITING, "gate"); // Coil Up
+bindCondition(5380, 0, BITING, "gate"); // Sidewinder
+bindCondition(5444, 0, SLICING, "gate"); // Cutthroat
+bindCondition(5583, 0, SLICING, "gate"); // Edgelord
+bindCondition(5687, 1, BITING, "gate"); // Curlipede
+bindCondition(5933, 0, BITING, "gate"); // First Serpent
+bindCondition(6033, 0, RECKLESS, "gate"); // Head First
+bindCondition(6092, 0, ARROW_OR_RECKLESS, "gate"); // Quick Charge
+bindCondition(6093, 0, HORN_OR_PUNCHING, "gate"); // Flicker Jab
 
 // =============================================================================================
 // ConsumeFirstFlaggedMovePriorityAbAttr. Slot gate: `flags.some(hasFlag) || (regainOnKo && opponent.isFainted())`.
 // The "landed" test is the guards() stage of the class (the WHEN "After my attack lands"), not part of the gate.
 // =============================================================================================
-const REGAIN =
-  "no library atom reads the move's own printed property (move.hasFlag; request R-B09-01) and none says the target has fainted (opponent.isFainted(); request R-B09-02)";
-bindLegacyClosure(5444 /* Cutthroat */, 1, `${PRINTED_FLAG} (slicing, no regain on a knock-out)`, "gate");
-bindLegacyClosure(6092 /* Quick Charge */, 1, `${PRINTED_FLAG} (arrow or reckless, no regain)`, "gate");
-bindLegacyClosure(6093 /* Flicker Jab */, 1, `${PRINTED_FLAG} (horn or punching, no regain)`, "gate");
-bindLegacyClosure(5380 /* Sidewinder */, 1, `${REGAIN} (biting, regain on a knock-out)`, "gate");
-bindLegacyClosure(5583 /* Edgelord */, 1, `${REGAIN} (slicing, regain on a knock-out)`, "gate");
-bindLegacyClosure(5933 /* First Serpent */, 1, `${REGAIN} (biting, regain on a knock-out)`, "gate");
-bindLegacyClosure(6033 /* Head First */, 1, `${REGAIN} (reckless, regain on a knock-out)`, "gate");
+// The flag test as above; with regainOnKo, OR mon.fainted on `other` (`frame.other?.isFainted() ?? false`; on this WHEN `other` is
+// the engine's `opponent`, the class's target), second, as in the class. Without regainOnKo the second operand is constant false.
+const orTargetFainted = (flagTest: unknown) => ({ any: [flagTest, { id: "mon.fainted", who: "other" }] });
+bindCondition(5444, 1, SLICING, "gate"); // Cutthroat, no regain on a knock-out
+bindCondition(6092, 1, ARROW_OR_RECKLESS, "gate"); // Quick Charge, no regain
+bindCondition(6093, 1, HORN_OR_PUNCHING, "gate"); // Flicker Jab, no regain
+bindCondition(5380, 1, orTargetFainted(BITING), "gate"); // Sidewinder, regain on a knock-out
+bindCondition(5583, 1, orTargetFainted(SLICING), "gate"); // Edgelord, regain on a knock-out
+bindCondition(5933, 1, orTargetFainted(BITING), "gate"); // First Serpent, regain on a knock-out
+bindCondition(6033, 1, orTargetFainted(RECKLESS), "gate"); // Head First, regain on a knock-out
 
 // =============================================================================================
 // ConsumeFirstFlaggedMoveOnUseAbAttr. Slot gate: the move I just used (last history entry) has the printed flag.
 // =============================================================================================
-const LAST_MOVE_FLAG =
-  "no library atom looks at the move I just used (this trigger provides no move slot) and reads its printed property (allMoves[lastMove.move].hasFlag); request R-B09-04";
-bindLegacyClosure(5040, 1, `${LAST_MOVE_FLAG} (Coil Up, biting)`, "gate");
-bindLegacyClosure(5687, 2, `${LAST_MOVE_FLAG} (Curlipede, biting)`, "gate");
+// time.last-move-flag is `last = holder.getLastXMoves(1)[0]; last !== undefined && allMoves[last.move]?.hasFlag(flag) === true`,
+// the class's `lastMove != null && (allMoves[lastMove.move]?.hasFlag(flag) ?? false)` (getLastXMoves returns a sliced array, so the
+// entry is a TurnMove or undefined, never null).
+bindCondition(5040, 1, { id: "time.last-move-flag", who: "holder", flag: "BITING_MOVE" }, "gate"); // Coil Up
+bindCondition(5687, 2, { id: "time.last-move-flag", who: "holder", flag: "BITING_MOVE" }, "gate"); // Curlipede
 
 // =============================================================================================
 // FirstTurnStatMultiplierAbAttr. Slot gate: `!summonData?.moveHistory || moveHistory.length === 0`.
@@ -230,16 +235,12 @@ bindCondition(5159, 1, { id: "move.type", type: "WATER", effective: true }, "gat
 // Pure Love (heal only against an infatuated target): tag.has on the OTHER Pokemon is `other.getTag(INFATUATED) !== undefined`,
 // the negation of the class test, and the frame's other is the opponent of the hit.
 bindCondition(5238, 2, { id: "tag.has", who: "other", tag: "INFATUATED" }, "gate"); // Pure Love
-// The four property filters read the PRINTED property (`move.hasFlag(flag)`, no ability injection, no contact special cases).
-// move.flag calls doesFlagEffectApply, which also counts properties that other abilities inject (Rapier turns slicing into horn,
-// Taekkyeon makes attacks dances) and has special contact rules, so it would change behaviour while such an ability is in play.
-// Request R-B09-01 (an atom on move.hasFlag).
-const PRINTED_FLAG_LIFESTEAL =
-  "no library atom reads the move's own printed property (move.hasFlag): move.flag also counts properties that other abilities inject and has special contact rules, which would change behaviour; request R-B09-01";
-bindLegacyClosure(5122, 0, `${PRINTED_FLAG_LIFESTEAL} (Nosferatu, contact)`, "gate");
-bindLegacyClosure(5390, 0, `${PRINTED_FLAG_LIFESTEAL} (Vitality Strike, punching)`, "gate");
-bindLegacyClosure(5452, 2, `${PRINTED_FLAG_LIFESTEAL} (Energy Horns, horn)`, "gate");
-bindLegacyClosure(6094, 2, `${PRINTED_FLAG_LIFESTEAL} (Twin Lion Fists, punching)`, "gate");
+// The four property filters read the PRINTED property (`move.hasFlag(flag)`, no ability injection, no contact special cases), the
+// call move.inherent-flag makes (`frame.move?.hasFlag(flag) ?? false`). No target tag and no type is set on these four.
+bindCondition(5122, 0, printed("MAKES_CONTACT"), "gate"); // Nosferatu, contact
+bindCondition(5390, 0, printed("PUNCHING_MOVE"), "gate"); // Vitality Strike, punching
+bindCondition(5452, 2, printed("HORN_BASED"), "gate"); // Energy Horns, horn
+bindCondition(6094, 2, printed("PUNCHING_MOVE"), "gate"); // Twin Lion Fists, punching
 
 // ---------------------------------------------------------------------------------------------
 // ScavengerLootAbAttr. Slot gate = clause 4 of the old canApply: random draw 1,
