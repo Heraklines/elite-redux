@@ -49,7 +49,8 @@ export default defineDecl(ErMagicianStealAbAttr, {
   effect: {
     id: "effect.steal-item",
     params: [],
-    unpackTwin: "Magician's unpacked do steals what ErMagicianStealAbAttr steals (the Pokemon it hit)",
+    // Proven in test/tests/elite-redux/decomp/B17/unpack-rows.test.ts.
+    unpackRows: ["170:0"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: {

@@ -76,8 +76,8 @@ export default defineDecl(ErTerrainSummonAbAttr, {
   effect: {
     id: "effect.set-terrain",
     params: ["terrain", "turns"],
-    unpackTwin:
-      "set-terrain with turns equals ErTerrainSummonAbAttr (canApply then apply), including an active terrain",
+    // Proven row by row in test/tests/elite-redux/decomp/B16/unpack-rows.test.ts.
+    unpackRows: ["227:0", "228:0", "229:0", "289:0", "20000:2"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },

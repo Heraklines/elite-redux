@@ -76,8 +76,8 @@ export default defineDecl(ErWeatherSummonAbAttr, {
   effect: {
     id: "effect.set-weather",
     params: ["weather", "turns"],
-    unpackTwin:
-      "set-weather with turns equals ErWeatherSummonAbAttr (canApply then apply), including an active weather",
+    // Proven row by row in test/tests/elite-redux/decomp/B16/unpack-rows.test.ts.
+    unpackRows: ["2:0", "45:0", "70:0", "117:0", "288:0", "5232:0", "5445:0", "5568:0", "5632:0", "6028:0"],
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },

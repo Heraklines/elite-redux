@@ -319,27 +319,59 @@ export function effectSettingsProblems(effect: DeclEffect, declParams: readonly 
   return problems;
 }
 
+/** The Unpack twin helper (test/tests/elite-redux/decomp/harness/unpack-twin.ts) whose calls prove gates.json rows. */
+export const UNPACK_TWIN_HELPER = "expectUnpackRowMatchesClass";
+
 /**
- * Every `it(` / `test(` title in the given test sources (string search, any quote style). Feeds
- * {@linkcode unpackTwinProblems}; the caller reads the files, so this module stays free of the file system.
+ * Every row key a test proves: the literal first argument of each `expectUnpackRowMatchesClass("<key>"` call (string
+ * search, any quote style). Feeds {@linkcode unpackRowProblems}; the caller reads the files, so this module stays free
+ * of the file system.
  */
-export function testTitlesOf(sources: readonly string[]): Set<string> {
-  const titles = new Set<string>();
-  const pattern = /\b(?:it|test)(?:\.\w+)*(?:\([^()]*\))?\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
+export function provenUnpackRowsOf(sources: readonly string[]): Set<string> {
+  const keys = new Set<string>();
+  const pattern = new RegExp(`\\b${UNPACK_TWIN_HELPER}\\(\\s*(["'\`])(\\d+:\\d+)\\1`, "g");
   for (const source of sources) {
     for (const match of source.matchAll(pattern)) {
-      titles.add(match[2].replace(/\\(.)/g, "$1"));
+      keys.add(match[2]);
     }
   }
-  return titles;
+  return keys;
 }
 
-/** An `unpackTwin` must be the exact title of an existing test, otherwise Unpack would trust a twin nobody runs. */
-export function unpackTwinProblems(module: DeclModule, titles: ReadonlySet<string>): string[] {
+/**
+ * Every `unpackRows` key must be a row of this class that a test proves with the twin helper, otherwise Unpack would
+ * trust a twin nobody runs. `classOfRow` names the class of the live attr behind a key (undefined: no such attr).
+ */
+export function unpackRowProblems(
+  module: DeclModule,
+  proven: ReadonlySet<string>,
+  classOfRow: (rowKey: string) => string | undefined,
+): string[] {
   const { decl, className } = module;
-  return [decl.effect, ...(decl.branches ?? []).map(branch => branch.effect)]
-    .filter(effect => effect?.unpackTwin !== undefined && !titles.has(effect.unpackTwin))
-    .map(effect => `${className}: unpackTwin "${effect?.unpackTwin}" is not the title of any it(...) or test(...)`);
+  const problems: string[] = [];
+  if (decl.branches !== undefined) {
+    if ([decl.effect, ...decl.branches.map(branch => branch.effect)].some(effect => effect?.unpackRows !== undefined)) {
+      problems.push(`${className}: lists unpackRows, but Unpack never offers a class with branches`);
+    }
+    return problems;
+  }
+  for (const key of decl.effect?.unpackRows ?? []) {
+    if (!/^\d+:\d+$/.test(key)) {
+      problems.push(`${className}: unpackRows "${key}" is not a row key (abilityId:attrIndex)`);
+      continue;
+    }
+    const owner = classOfRow(key);
+    if (owner !== className) {
+      problems.push(
+        `${className}: unpackRows "${key}" is ${owner === undefined ? "not an attr of the game" : `an attr of ${owner}`}`,
+      );
+    } else if (!proven.has(key)) {
+      problems.push(
+        `${className}: unpackRows "${key}" has no test calling ${UNPACK_TWIN_HELPER}("${key}") under test/tests/elite-redux/decomp/`,
+      );
+    }
+  }
+  return problems;
 }
 
 export interface CoverageReport {
