@@ -17,7 +17,8 @@
 //      and is compiled by the runtime compiler of blueprint compositions (compile-composition.ts `compileComposition`);
 //   3. the ability is rebuilt with that one attr replaced by the compiled rule, every other attr untouched, in place.
 //      The editor moves the rule behind the later componentRules, but unpackInfo refuses whenever one of them runs in
-//      a dispatch pass of the class (editor/unpack-order.test.ts), so in every pass the order is the one tested here;
+//      a dispatch pass of the class, and keeps the fainted flag and entry order the source ability gave the blueprint
+//      (editor/unpack-order.test.ts), so in every pass the order and the ability's own flags are the ones tested here;
 //   4. original and rebuild run every scenario of the class (its WHEN's template times its declared probes) plus the
 //      scenarios the caller adds for the states the row's WHEN and settings depend on;
 //   5. the traces must be identical, the attr evaluations included (the carrier's class name is mapped to the class's,

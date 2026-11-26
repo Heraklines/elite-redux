@@ -81,6 +81,14 @@ const primitiveCatalog = readJson("editor/data/ability-primitives.json");
 const vocabularyJson = readJson("editor/data/vocabulary.json");
 const blocksJson = readJson("editor/data/blocks.json");
 const gatesJson = readJson("editor/data/gates.json");
+const componentsJson = JSON.parse(read("editor/data/ability-components.json")) as Json[];
+/** What Unpack needs from the component catalog: each source ability's fainted flag and entry order. */
+const sourceAbilities = Object.fromEntries(
+  componentsJson.map(ability => [
+    ability.id,
+    { bypassFaint: (ability.flags as Json).bypassFaint, postSummonPriority: ability.postSummonPriority },
+  ]),
+);
 const savedAbilities = readJson("src/data/elite-redux/er-custom-abilities.json") as Record<string, Json>;
 const builderSource = read("editor/composition-builder.js");
 const studioSource = read("editor/ability-studio.js");
@@ -119,7 +127,7 @@ function initStudio(blueprints: Record<string, Json>, extra: Record<string, unkn
 }
 
 function model(): Model {
-  return builder.createModel(vocabularyJson, blocksJson, gatesJson);
+  return builder.createModel(vocabularyJson, blocksJson, gatesJson, { sourceAbilities });
 }
 
 const q = <T extends Element = HTMLElement>(selector: string): T => {
@@ -850,7 +858,7 @@ describe("Unpack of a legacy event gate", () => {
   };
 
   it("offers Unpack on a gate that has a block form and replaces the legacy rule with explicit blocks", () => {
-    initStudio({ "block-test": withoutComposition() });
+    initStudio({ "block-test": withoutComposition() }, { components: componentsJson });
     click("[data-as-action='unpack-gate']");
     const { delta, errors } = studio.buildDelta();
     expect(errors).toEqual([]);

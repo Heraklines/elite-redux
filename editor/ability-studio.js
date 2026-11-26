@@ -2804,6 +2804,10 @@
       // First in the composition: the game compiles every componentRule, then the composition in order, so the rule keeps
       // its place before the existing composition rules (unpackInfo refuses when it would jump a later same-moment rule).
       entry.composition.unshift(info.rule);
+      // The removed rule may have been the last source that made the ability work while fainted: keep it as a flag.
+      if (info.keepFlags) {
+        entry.flags = { ...entry.flags, ...info.keepFlags };
+      }
       notify(true);
       return true;
     }
@@ -3194,6 +3198,13 @@
                   .replace(/^_+|_+$/g, ""),
               )
               .filter(Boolean),
+            // What a blueprint inherits from its source abilities (compile-ability-blueprint.ts), for Unpack.
+            sourceAbilities: Object.fromEntries(
+              componentCatalog.map(ability => [
+                ability.id,
+                { bypassFaint: ability.flags?.bypassFaint, postSummonPriority: ability.postSummonPriority },
+              ]),
+            ),
           })
         : null;
     callbacks = options.callbacks || {};
