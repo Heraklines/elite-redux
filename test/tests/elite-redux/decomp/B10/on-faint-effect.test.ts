@@ -9,11 +9,12 @@ import { globalScene } from "#app/global-scene";
 // The L2 faint scenario never makes the engine evaluate a PostFaint attr of the holder, so this file is the behavioural proof:
 //  1. the sentence codec round-trips all seven payload kinds (built directly, because only three kinds are used by a live ability)
 //     and every rebuilt attr has the original's fingerprint;
-//  2. every live user (the rebuild of Haunted Spirit, Vengeful Spirit, Guilt Trip, Ill Will and the Cursed Spirit part) gives the
-//     same canApply answer and the same side effects as the original for an attacker that is normal, a Ghost, fainted, or absent;
+//  2. every live user (the rebuild of Haunted Spirit, Vengeful Spirit, Guilt Trip, Ill Will and the Cursed Spirit part, with its library
+//     gate from bindings.ts) gives the same canApply answer and the same side effects as the original for an attacker that is normal,
+//     a Ghost, fainted, or absent, and for a damaging, a status or no move;
 //  3. the codec refuses text that is not one of the seven forms.
 import { allMoves } from "#data/data-lists";
-import { buildAttr, readDeclParams } from "#data/elite-redux/ability-studio/build-attr";
+import { buildAttr, readDeclParams, recomposeAttr } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import type { DeclModule } from "#data/elite-redux/ability-studio/define-decl";
 import { OnFaintEffectAbAttr } from "#data/elite-redux/archetypes/on-faint-effect";
@@ -30,7 +31,6 @@ import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import Phaser from "phaser";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { rebuildWithClassGate } from "./rebuild-with-class-gate";
 
 const module = declRegistry.get("OnFaintEffectAbAttr") as DeclModule;
 
@@ -147,13 +147,13 @@ describe("B10: do something when I faint (OnFaintEffectAbAttr)", () => {
       expect(names, name).toContain(name);
     }
     for (const site of sitesOf()) {
-      const rebuilt = rebuildWithClassGate(module, site.attr, site.abilityId, site.attrIndex);
+      const rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex);
       expect(rebuilt).not.toBe(site.attr);
       expect(attrFingerprint(rebuilt as never), site.abilityName).toEqual(attrFingerprint(site.attr as never));
     }
   });
 
-  it("original and rebuild answer canApply the same and cause the same effects, for a normal, a Ghost, a fainted and a missing attacker", async () => {
+  it("original and the rebuild with its library gate answer canApply the same and cause the same effects, for a normal, a Ghost, a fainted and a missing attacker, and a damaging, a status or no move", async () => {
     const { holder, foe, game } = await startWorld(phaserGame);
     game.move.changeMoveset(foe, MoveId.TACKLE);
     const log: unknown[] = [];
@@ -180,32 +180,34 @@ describe("B10: do something when I faint (OnFaintEffectAbAttr)", () => {
     ];
     for (const site of sitesOf()) {
       const original = site.attr as unknown as OnFaintEffectAbAttr;
-      const rebuilt = rebuildWithClassGate(
+      const rebuilt = recomposeAttr(
         module,
         site.attr,
         site.abilityId,
         site.attrIndex,
       ) as unknown as OnFaintEffectAbAttr;
       for (const { name, attacker, ghost, fainted } of attackers) {
-        const run = (attr: OnFaintEffectAbAttr): unknown[] => {
-          log.length = 0;
-          foe.getMoveset().forEach(move => {
-            move.ppUsed = 0;
-          });
-          vi.spyOn(foe, "isOfType").mockImplementation(
-            ((type: PokemonType) => ghost && type === PokemonType.GHOST) as never,
-          );
-          vi.spyOn(foe, "isFainted").mockImplementation((() => fainted) as never);
-          const params = { pokemon: holder, attacker, move: allMoves[MoveId.TACKLE], simulated: false } as never;
-          const can = attr.canApply(params);
-          if (can) {
-            attr.apply(params);
-          }
-          return [can, ...log, foe.getMoveset()[0]?.ppUsed];
-        };
-        const a = run(original);
-        const b = run(rebuilt);
-        expect(b, `${site.abilityName}: ${name}`).toEqual(a);
+        for (const move of [allMoves[MoveId.TACKLE], allMoves[MoveId.GROWL], undefined]) {
+          const run = (attr: OnFaintEffectAbAttr): unknown[] => {
+            log.length = 0;
+            foe.getMoveset().forEach(slot => {
+              slot.ppUsed = 0;
+            });
+            vi.spyOn(foe, "isOfType").mockImplementation(
+              ((type: PokemonType) => ghost && type === PokemonType.GHOST) as never,
+            );
+            vi.spyOn(foe, "isFainted").mockImplementation((() => fainted) as never);
+            const params = { pokemon: holder, attacker, move, simulated: false } as never;
+            const can = attr.canApply(params);
+            if (can) {
+              attr.apply(params);
+            }
+            return [can, ...log, foe.getMoveset()[0]?.ppUsed];
+          };
+          const a = run(original);
+          const b = run(rebuilt);
+          expect(b, `${site.abilityName}: ${name}, move ${move?.name ?? "none"}`).toEqual(a);
+        }
       }
     }
   });

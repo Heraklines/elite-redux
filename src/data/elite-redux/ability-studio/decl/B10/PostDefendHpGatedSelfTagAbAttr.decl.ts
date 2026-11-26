@@ -16,8 +16,8 @@
 //
 // Clause classification: every clause is a rule staff would change (damaging hits only, the HP line, "not twice"), so the whole of
 // canApply is the gate. The effect is the library's "apply a lasting effect" aimed at myself, plus the duration. The gate is bound
-// legacy: clause 2 uses `toDmgValue`, which is `max(floor(x), 1)`, and the library's `floor-half` crossing is `floor(x)`; they differ
-// only at a max HP of 1 (the library line would be 0). A bound atom that tests something else would be a lie (request R-B10-c4-01).
+// with library atoms: hp.crossed-below with rounding `damage-value` draws the line at `max(floor(x), 1)`, the class's `toDmgValue`
+// (also at a max HP of 1), between move.damaging and the negated tag.has.
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { PostDefendHpGatedSelfTagAbAttr } from "#data/elite-redux/archetypes/post-defend-hp-gated-self-tag";
 import { fractionAsPercentCodec } from "./b10-codecs";
@@ -65,7 +65,7 @@ export default defineDecl(PostDefendHpGatedSelfTagAbAttr, {
       control: "select",
       label: "Lasting effect I get (No retreat = cannot switch out or flee)",
       editable: true,
-      gateIndependent: true,
+      // The gate repeats it ("the effect is not on me yet", tag.has), patched through gateParams.
       default: "NO_RETREAT",
       options: [...SELF_TAGS],
     },
@@ -84,10 +84,14 @@ export default defineDecl(PostDefendHpGatedSelfTagAbAttr, {
       default: 0,
     },
   ],
-  // The HP line is the one setting the gate reads: "this hit crossed below the line" (the library crossing atom, ratio = percent / 100).
-  gateParams: [{ param: "hpGate", block: "hp.crossed-below", field: "ratio", scale: 0.01 }],
+  // The HP line and the tag are the settings the gate reads: "this hit crossed below the line" (the library crossing atom, ratio =
+  // percent / 100) and "the effect is not on me yet" (tag.has).
+  gateParams: [
+    { param: "hpGate", block: "hp.crossed-below", field: "ratio", scale: 0.01 },
+    { param: "tagType", block: "tag.has", field: "tag" },
+  ],
   conditions: [
-    // The gate: damaging move, the hit crossed the HP line, the effect is not already on me. Legacy until R-B10-c4-01 exists.
+    // The gate: damaging move, the hit crossed the HP line, the effect is not already on me (bindings.ts).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -101,9 +105,7 @@ export default defineDecl(PostDefendHpGatedSelfTagAbAttr, {
       axes: { hp: ["max", "50%+1", "50%", "50%-1"], foeMove: ["TACKLE", "GROWL"] },
     },
   ],
-  l2StaticReason:
-    "The only user's gate is a legacy-closure binding, so the rebuild cannot be built and the L2 twin has no rebuilt attr to compare. The B10 test (test/tests/elite-redux/decomp/B10/chunk4-gates.test.ts) drives canApply of the class and of a frozen copy of the original rule over HP, damage, move category and tag states, including a max HP of 1.",
   status: "decomposed",
   notes:
-    "Tier B split by hand (no guards, gate = the whole old canApply, no residual). Only user (1 attr): No Turning Back attr 1 (0.5, NO_RETREAT, turnCount 0), next to PostDefendHpGatedStatStageChangeAbAttr attr 0, which uses the same crossing line and the same tag so the boost and the trap fire on one hit. The gate is bound legacy: the class threshold is toDmgValue(maxHp * hpGate) = max(floor(..), 1), the library floor-half threshold is floor(..); they differ at max HP 1 (Shedinja: line 1 vs 0), so a bound library atom would change behaviour there (request R-B10-c4-01, a third rounding on hp.crossed-below). The effect is the library's 'apply a lasting effect' (effect.apply-tag, planned and not compiled yet: request R-B10-c4-04) aimed at me, with the holder as the source of the tag. Oddity, not fixed: canApply has no fainted check, so for a hit that takes the holder to 0 HP with damage above the line it returns true (shown by the B10 test); whether the engine calls the after-hit hook for a fainted target was not checked here.",
+    "Tier B split by hand (no guards, gate = the whole old canApply, no residual). Only user (1 attr): No Turning Back attr 1 (0.5, NO_RETREAT, turnCount 0), next to PostDefendHpGatedStatStageChangeAbAttr attr 0, which uses the same crossing line and the same tag so the boost and the trap fire on one hit. The gate is bound with library atoms: move.damaging, hp.crossed-below on the holder with rounding damage-value (line max(floor(maxHp * ratio), 1) = the class's toDmgValue, so Shedinja's line is 1 in both), and not tag.has on the holder. The effect is the library's 'apply a lasting effect' (effect.apply-tag, planned and not compiled yet: request R-B10-c4-04) aimed at me, with the holder as the source of the tag. Oddity, not fixed: canApply has no fainted check, so for a hit that takes the holder to 0 HP with damage above the line it returns true (shown by the B10 test); whether the engine calls the after-hit hook for a fainted target was not checked here.",
 });

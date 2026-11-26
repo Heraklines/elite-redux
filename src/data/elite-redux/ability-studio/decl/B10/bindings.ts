@@ -14,13 +14,11 @@
 // The only closure in any user of the type-chart class is the attr-level holder condition that Draconize and Draconic Might add with
 // `addCondition`; `recomposeAttr` copies it onto the rebuild, so it is not a constructor slot.
 //
-// The three gates are legacy on purpose: each needs a library atom that does not exist yet (requests in requests/B10.md), and a
-// bound atom that tests something else would be a lie.
-//  - NullifyFirstNHits: `used(pokemon) < n`, the per-battle counter of hits already cancelled (R-B10-01 time.hits-taken-this-battle).
-//  - OnCritStatBoostLowest: once per turn (R-B10-05) and "the target's first hit this turn was critical" (R-B10-04).
-//  - OnFaintEffect: the clauses about the Pokemon that knocked me out, "it is still standing" (R-B10-c1-05 mon.is-standing), for
-//    the curse also "it is not of the skipped type" (mon.has-type, who other, which exists) and for the PP drain "the move was a
-//    damaging move" (move.damaging, which exists).
+// NullifyFirstNHits and OnCritStatBoostLowest stay legacy on purpose: each needs a library atom that does not exist (requests in
+// requests/B10.md), and a bound atom that tests something else would be a lie.
+//  - NullifyFirstNHits: `used(pokemon) < n`, the per-battle counter of hits already cancelled (R-B10-01, Rejected: private memory).
+//  - OnCritStatBoostLowest: once per turn (R-B10-05, the class's private turn flag) and "the target's first hit this turn was critical".
+// OnFaintEffect is bound with library atoms on the Pokemon that knocked me out (`other` = params.attacker on event.faint).
 // Chunk 2 of 5 binds the Tier B gates (slot "gate") of OncePerEntryContactDamageReductionAbAttr, OneShotTypeBoostAbAttr,
 // OneShotTypeBoostFollowupAbAttr, PassiveRecoveryAbAttr and PoisonedFoePurgeAbAttr, written by hand after reading each class and its live users. The other three classes of the chunk are Tier C
 // and have nothing to bind: OutgoingStatDropMultiplierAbAttr,
@@ -35,7 +33,7 @@
 import { bindCondition, bindLegacyClosure } from "#data/elite-redux/ability-studio/bindings";
 
 // =============================================================================================
-// Chunk 1 gates (Tier B, all legacy until the requested atoms exist).
+// Chunk 1 gates (Tier B).
 // =============================================================================================
 const HITS_COUNTER =
   "Fewer than n hits cancelled so far in this battle: the count lives in the class's own per-Pokemon, per-battle memory and the library has no atom that reads it, request R-B10-01 in requests/B10.md";
@@ -49,13 +47,30 @@ bindLegacyClosure(
   "gate",
 ); // Home Run
 
-const KNOCKER_STANDING =
-  "The Pokemon that knocked me out is still standing (and, for the curse, is not of the skipped type): the library has no is-still-standing atom for the other Pokemon, request R-B10-c1-05 in requests/B10.md";
-bindLegacyClosure(5073, 0, KNOCKER_STANDING, "gate"); // Haunted Spirit: curse unless Ghost
-bindLegacyClosure(5283, 0, KNOCKER_STANDING, "gate"); // Vengeful Spirit: curse unless Ghost
-bindLegacyClosure(5280, 0, KNOCKER_STANDING, "gate"); // Guilt Trip: attacker still standing
-bindLegacyClosure(5285, 0, KNOCKER_STANDING, "gate"); // Ill Will: attacker standing and the move was damaging
-bindLegacyClosure(6095, 0, KNOCKER_STANDING, "gate"); // Cursed Spirit: attacker standing and the move was damaging
+// OnFaintEffect. "The attacker exists" is `attacker !== undefined`: no atom says it, but side.is answers false for a missing `other`
+// and its three kinds (self, ally, foe) partition every defined `other`, so the ANY of the three is exactly `other !== undefined`.
+// mon.fainted is `other?.isFainted() ?? false`, mon.has-type `other?.isOfType(type) ?? false` (the class's own call, default args).
+const OTHER_EXISTS = {
+  any: [
+    { id: "side.is", kind: "foe" },
+    { id: "side.is", kind: "ally" },
+    { id: "side.is", kind: "self" },
+  ],
+};
+const OTHER_STANDING = { not: { id: "mon.fainted", who: "other" } };
+// attacker-battler-tag (the curse, skip Ghost): `attacker !== undefined && !attacker.isFainted() && !excluded.some(isOfType)`.
+const curseUnlessGhost = (): unknown => ({
+  all: [OTHER_EXISTS, OTHER_STANDING, { not: { id: "mon.has-type", who: "other", type: "GHOST" } }],
+});
+bindCondition(5073, 0, curseUnlessGhost(), "gate"); // Haunted Spirit: curse unless Ghost
+bindCondition(5283, 0, curseUnlessGhost(), "gate"); // Vengeful Spirit: curse unless Ghost
+// attacker-stat-change: `attacker !== undefined && !attacker.isFainted()`.
+bindCondition(5280, 0, { all: [OTHER_EXISTS, OTHER_STANDING] }, "gate"); // Guilt Trip: attacker still standing
+// attacker-pp-drain: `attacker && move && !attacker.isFainted() && move.category !== STATUS`. Without an attacker, not-fainted is
+// true and move.damaging is false (its moveUser is `other` on event.faint, WHEN_MOVE_USER); without a move, move.damaging is false.
+const ppDrainGate = (): unknown => ({ all: [OTHER_STANDING, { id: "move.damaging" }] });
+bindCondition(5285, 0, ppDrainGate(), "gate"); // Ill Will: attacker standing and the move was damaging
+bindCondition(6095, 0, ppDrainGate(), "gate"); // Cursed Spirit: attacker standing and the move was damaging
 
 // =============================================================================================
 // OncePerEntryContactDamageReductionAbAttr (Tier B). Slot "gate" = the parent's closure = move.doesFlagEffectApply(MAKES_CONTACT,
@@ -117,21 +132,11 @@ bindCondition(5575, 1, { id: "mon.has-type", who: "holder", type: "ICE" }, "gate
 // HP 1, which the parent's not-at-full-HP guard has already excluded (see the declaration notes).
 bindCondition(5692, 0, { id: "hp.at-most", who: "holder", pct: 50, rounding: "floor-half" }, "gate"); // Resilience: 1/4 at half HP or less
 
-// status SLEEP: matchesCondition is true when the status is SLEEP OR isComatoseLike(pokemon) (an ability with the Comatose rule, or
-// an active Honk Shoo). The library has no atom for the second half, so these two stay legacy (request R-B10-23); a plain
-// status.has SLEEP would give a different answer for a Comatose holder.
-bindLegacyClosure(
-  5071,
-  0,
-  "Asleep OR Comatose-like (isComatoseLike): the library has no atom for the Comatose half, request R-B10-23 in requests/B10.md",
-  "gate",
-); // Sweet Dreams: 1/8 while asleep
-bindLegacyClosure(
-  5220,
-  0,
-  "Asleep OR Comatose-like (isComatoseLike): the library has no atom for the Comatose half, request R-B10-23 in requests/B10.md",
-  "gate",
-); // Peaceful Slumber (first part): 1/8 while asleep
+// status SLEEP: matchesCondition is true when isComatoseLike(pokemon) (an ability with the Comatose rule, or an active Honk Shoo) OR the
+// status is SLEEP. status.asleep-or-comatose reads the same two (the same imported isComatoseLike); both reads are pure, so the
+// other order gives the same answer.
+bindCondition(5071, 0, { id: "status.asleep-or-comatose", who: "holder" }, "gate"); // Sweet Dreams: 1/8 while asleep
+bindCondition(5220, 0, { id: "status.asleep-or-comatose", who: "holder" }, "gate"); // Peaceful Slumber (first part): 1/8 while asleep
 
 // =============================================================================================
 // OneShotTypeBoostAbAttr and OneShotTypeBoostFollowupAbAttr (Tier B, Power Outage). Slot "gate" = pokemon.getMoveType(move) === opts.type
@@ -214,15 +219,17 @@ bindCondition(5345, 0, hasFlag("SOUND_BASED"), "gate"); // Chunky Bass Line: sou
 bindCondition(5513, 1, hasFlag("SOUND_BASED"), "gate"); // Reverberate: sound moves
 bindCondition(5134, 0, hasFlag("PULSE_MOVE"), "gate"); // Pyro Shells: pulse moves
 bindCondition(5192, 1, { id: "move.is-move", moveId: "TICKLE" }, "gate"); // Monkey Business: only Tickle
-const TYPE_LIST =
-  "The move's type OR any type another of my abilities lets it count as (getTriggeredMoveTypes, Sea Specter) is on the list: the library move.type atom reads only the move's own type, request R-B10-c3-07 in requests/B10.md";
-bindLegacyClosure(5119, 0, TYPE_LIST, "gate"); // Volcano Rage: Fire moves
-bindLegacyClosure(5206, 0, TYPE_LIST, "gate"); // Frost Burn: Fire moves
-bindLegacyClosure(5233, 0, TYPE_LIST, "gate"); // High Tide: Water moves
-bindLegacyClosure(6073, 1, TYPE_LIST, "gate"); // Ebb and Flow: Water moves
-bindLegacyClosure(5489, 0, TYPE_LIST, "gate"); // Glacial Rage: Ice moves
-bindLegacyClosure(5710, 0, TYPE_LIST, "gate"); // Frost Dragon: Ice moves
-bindLegacyClosure(5596, 0, TYPE_LIST, "gate"); // Lunar Wrath: Ghost moves
+// Type list: `new Set([move.type, ...getTriggeredMoveTypes(move) of every active ability attr of pokemon])` has one of the types.
+// move.type-counts-as builds the same set from frame.holder (= params.pokemon on this WHEN) in the same order; every live user has
+// one type (type2 NONE) and no other filter.
+const countsAs = (type: string): unknown => ({ id: "move.type-counts-as", type });
+bindCondition(5119, 0, countsAs("FIRE"), "gate"); // Volcano Rage: Fire moves
+bindCondition(5206, 0, countsAs("FIRE"), "gate"); // Frost Burn: Fire moves
+bindCondition(5233, 0, countsAs("WATER"), "gate"); // High Tide: Water moves
+bindCondition(6073, 1, countsAs("WATER"), "gate"); // Ebb and Flow: Water moves
+bindCondition(5489, 0, countsAs("ICE"), "gate"); // Glacial Rage: Ice moves
+bindCondition(5710, 0, countsAs("ICE"), "gate"); // Frost Dragon: Ice moves
+bindCondition(5596, 0, countsAs("GHOST"), "gate"); // Lunar Wrath: Ghost moves
 
 // ---- PostAttackSetTerrainByMoveTypeAbAttr and PostAttackSetHazardByMoveTypeAbAttr: damaging move, the move's PRINTED type (move.type,
 // so `effective: false`), then the chance roll LAST (the class's one random draw). The chance and the hazard's type are settings
@@ -250,54 +257,65 @@ bindLegacyClosure(5393, 0, ATTACKER_MOVE, "gate"); // Restraining Order
 bindLegacyClosure(5565, 1, ATTACKER_MOVE, "gate"); // Chuckster
 
 // =============================================================================================
-// Chunk 4 (Tier B gates). Written by hand after reading each class and every live user.
-//   PostDefendHpGatedSelfTagAbAttr (No Turning Back): legacy, the class line is toDmgValue(maxHp * gate) = max(floor, 1) and the library
-//     crossing atoms use floor(..) (they differ at max HP 1), request R-B10-c4-01.
-//   PostFaintDeferredReviveAbAttr: Shallow Grave has an exact two-atom form but is legacy until L1 can drive event.faint (R-B10-c4-12); Backup Power is legacy (terrain object vs Clueless, R-B10-c4-02).
-//   PostFaintDetonateAbAttr (4 users): legacy, "the hit would knock me out" has no atom, request R-B10-c4-03.
-//   PostSummonClearTerrainAbAttr (3 users): legacy, the class tests the terrain object, request R-B10-c4-02.
+// Chunk 4 (Tier B gates). Written by hand after reading each class and every live user; every gate below is the class's formula.
 // The other four classes of the chunk have nothing to bind: PostDefendSuppressOpponentDamageBoostAbAttr is a presence flag,
 // PostFaintSpreadDetonateAbAttr, PostItemLostScriptedMoveAbAttr and PostSummonApplyTagOnFoesAbAttr take only plain values.
 // =============================================================================================
-bindLegacyClosure(
+// ---- PostDefendHpGatedSelfTagAbAttr (No Turning Back): `category !== STATUS`, then `t = toDmgValue(maxHp * hpGate)`,
+// `hp <= t && hp + damage > t`, then `getTag(tagType) === undefined`. move.damaging is `category !== STATUS` (moveUser = the
+// attacker); hp.crossed-below with rounding damage-value draws the line at max(floor(maxHp * ratio), 1) = toDmgValue (vocabulary/hp-math.ts)
+// on the holder and frame.damage = params.damage; tag.has is `getTag(tag) !== undefined`. hpGate and tagType reach the gate through
+// gateParams. ----
+bindCondition(
   5372,
   1,
-  "damaging move, the hit crossed the line toDmgValue(maxHp * gate) = max(floor(..), 1), and the tag is not on me yet: the library crossing atoms floor the line without the minimum of 1 (they differ at max HP 1), request R-B10-c4-01 in requests/B10.md",
+  {
+    all: [
+      { id: "move.damaging" },
+      { id: "hp.crossed-below", who: "holder", ratio: 0.5, rounding: "damage-value" },
+      { not: { id: "tag.has", who: "holder", tag: "NO_RETREAT" } },
+    ],
+  },
   "gate",
 ); // No Turning Back
 
-// ---- PostFaintDeferredReviveAbAttr: the weather requirement is exact with the library weather atom (arena.weatherType), the terrain
-// requirement is not. Shallow Grave's gate IS exactly `any[ field.weather FOG, field.weather EERIE_FOG ]` (chunk4-gates.test.ts proves it by
-// compiling that tree over every weather, terrain and latch state), but it stays legacy for now: the L1 differential has no
-// engine-parameter builder for the trigger `event.faint` (harness/world.ts, not a batch file), and L1 refuses a Tier B class whose library
-// gate it cannot drive (request R-B10-c4-12). Replace this line with the bindCondition shown in the request once the builder exists. ----
-bindLegacyClosure(
+// ---- PostFaintDeferredReviveAbAttr: the required weather (`arena.weather?.weatherType` in the list; no weather object -> false)
+// and the required terrain (`arena.terrain?.terrainType ?? NONE` in the list), each only when set. field.weather reads
+// `arena.weatherType` = `weather?.weatherType ?? NONE`, and NONE is never in the list, so it answers like the class.
+// field.terrain-unhidden reads the terrain OBJECT (`!!arena.terrain?.terrainType && list.includes(...)`), the class's read, not the
+// Clueless-negated arena.terrainType; ELECTRIC is non-zero, so the truthiness test changes nothing. ----
+bindCondition(
   5333,
   0,
-  "Fog or Eerie fog must be active when I faint: this is exactly any-of two field.weather atoms (proved in chunk4-gates.test.ts), but the L1 harness has no engine-parameter builder for the trigger 'when I faint' yet, so it cannot drive a library gate for this class, request R-B10-c4-12 in requests/B10.md",
+  {
+    any: [
+      { id: "field.weather", weather: "FOG" },
+      { id: "field.weather", weather: "EERIE_FOG" },
+    ],
+  },
   "gate",
-); // Shallow Grave
-bindLegacyClosure(
-  5600,
-  0,
-  "The Electric terrain must be active when I faint: the class reads the terrain object (arena.terrain?.terrainType) while the library terrain atom reads arena.terrainType, which is None while Clueless negates the terrain, request R-B10-c4-02 in requests/B10.md",
-  "gate",
-); // Backup Power
+); // Shallow Grave: Fog or Eerie fog
+bindCondition(5600, 0, { id: "field.terrain-unhidden", terrains: "ELECTRIC" }, "gate"); // Backup Power: Electric terrain
 
-// ---- PostFaintDetonateAbAttr: "the hit would knock me out" (max HP above 1 and damage at least my current HP) ----
+// ---- PostFaintDetonateAbAttr: `!(pokemon.getMaxHp() <= 1 || damage.value < pokemon.hp)`. The exact library form is
+// hit.would-knock-out { who: holder, ignoreOneHpMax: true }, but it stays legacy: the L1 attr differential applies the original and
+// then the rebuild to the SAME holder, and the class's ARMED_TURN memory written by the first apply sends the second into the
+// sub-hit branch (damage 1 vs 0), a harness artifact that needs a shared harness change (a fresh memory per side) before L1 can
+// prove the rebind. ----
 const LETHAL_HIT =
-  "The hit would knock me out (max HP above 1 and the damage is at least my current HP): the library has no would-knock-out atom, request R-B10-c4-03 in requests/B10.md";
+  "The hit would knock me out: exactly hit.would-knock-out (who holder, ignoreOneHpMax), kept legacy until the L1 attr differential stops sharing the class's armed-turn memory between the original and the rebuild (completion pass wave 1)";
 bindLegacyClosure(106, 0, LETHAL_HIT, "gate"); // Aftermath
 bindLegacyClosure(253, 1, LETHAL_HIT, "gate"); // Perish Body
 bindLegacyClosure(5721, 2, LETHAL_HIT, "gate"); // Unstable Core
 bindLegacyClosure(6085, 1, LETHAL_HIT, "gate"); // Pungency
 
-// ---- PostSummonClearTerrainAbAttr: a terrain is active (the terrain object is set and is not None) ----
-const TERRAIN_OBJECT =
-  "A terrain is active: the class tests the terrain object (arena.terrain?.terrainType is set and not None), so a terrain negated by Clueless still counts, while the library terrain atom answers None then, request R-B10-c4-02 in requests/B10.md";
-bindLegacyClosure(5309, 0, TERRAIN_OBJECT, "gate"); // Lawnmower
-bindLegacyClosure(5587, 0, TERRAIN_OBJECT, "gate"); // Curse of Famine
-bindLegacyClosure(5608, 0, TERRAIN_OBJECT, "gate"); // Turf War
+// ---- PostSummonClearTerrainAbAttr: a terrain is active, `arena.terrain?.terrainType !== undefined && !== NONE` (the terrain object,
+// so a terrain negated by Clueless still counts). field.terrain-unhidden reads the same object; listing every terrain but NONE
+// (all non-zero) makes `!!t && list.includes(t)` exactly `t !== undefined && t !== NONE`. ----
+const ANY_TERRAIN = { id: "field.terrain-unhidden", terrains: "MISTY, ELECTRIC, GRASSY, PSYCHIC, TOXIC" };
+bindCondition(5309, 0, ANY_TERRAIN, "gate"); // Lawnmower
+bindCondition(5587, 0, ANY_TERRAIN, "gate"); // Curse of Famine
+bindCondition(5608, 0, ANY_TERRAIN, "gate"); // Turf War
 
 // =============================================================================================
 // Chunk 5 gates (Tier B). Quash foes, stack set effects and apply tag on foes (turn end) are Tier A with no closure and nothing to bind.
@@ -349,11 +367,12 @@ for (const [abilityId, attrIndex] of noMemoryUsers) {
 // Once per battle, written on the same per-wave Set the class uses (pokemon.waveData.entryEffectsFired, the plain key).
 bindCondition(5421, 0, { id: "time.once-per", scope: "wave", key: "jumpscare-scripted-move" }, "gate"); // Jumpscare: Astonish, once
 bindCondition(6114, 0, { id: "time.once-per", scope: "wave", key: "jackpot-happy-hour" }, "gate"); // Jackpot: Happy Hour on me, once
-// A cap of three casts: the class counts `key#N` markers in that Set, the library has no counted memory (R-B10-c5-01).
-const CAST_CAP =
-  "At most 3 casts per battle: the class counts the markers wishmaker#0, wishmaker#1, ... in the per-battle memory and stops at the cap, while the library only has a one-time flag (time.once-per) and a counter that lives elsewhere (time.nth-use), request R-B10-c5-01 in requests/B10.md";
-bindLegacyClosure(5226, 0, CAST_CAP, "gate"); // Wishmaker
-bindLegacyClosure(6012, 1, CAST_CAP, "gate"); // Daydreamer (second copy of the Wishmaker rule, same memory key)
+// A cap of three casts: the class counts the `key#` markers in that Set and refuses at `>= max`; time.max-uses-per-wave runs the same
+// loop over frame.holder.waveData.entryEffectsFired and answers `used < max` (read-only, like the class gate). The class's preview
+// clause stays first in its own canApply, before the gate.
+const CAST_CAP = { id: "time.max-uses-per-wave", key: "wishmaker", max: 3 };
+bindCondition(5226, 0, CAST_CAP, "gate"); // Wishmaker
+bindCondition(6012, 1, CAST_CAP, "gate"); // Daydreamer (second copy of the Wishmaker rule, same memory key)
 
 // ---- PostTurnDrainAbAttr: the gate is the weather list; Life Steal and Poseidon's Dominion require none (an empty ALL group). ----
 bindCondition(5439, 0, noMemory(), "gate"); // Life Steal: any weather

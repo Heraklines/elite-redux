@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// B10 chunk 5, what the L1 grid and the L2 twin cannot show for the five classes: each user is rebuilt from its declaration (the two
-// capped Wishmaker rules, whose library gate is a written legacy binding, with the class's own gate as a stand-in) and driven next to the
+// B10 chunk 5, what the L1 grid and the L2 twin cannot show for the five classes: each user is rebuilt from its declaration (every gate
+// is a library tree, the capped Wishmaker rules included) and driven next to the
 // original. The rebuilt attr must be identical (fingerprint), read its settings back, and queue the same phases and make the same calls,
 // in the same order, including the memory (once per battle, three casts), the guards (no foe, fainted foe, preview) and the weather gate.
 import { globalScene } from "#app/global-scene";
@@ -20,10 +20,9 @@ import { MoveUseMode } from "#enums/move-use-mode";
 import { Stat } from "#enums/stat";
 import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
-import { rebuildWithClassGate } from "#test/tests/elite-redux/decomp/B10/rebuild-with-class-gate";
 import { attrFingerprint } from "#test/tests/elite-redux/decomp/fingerprint";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
-import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
+import { type AttrSite, allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import Phaser from "phaser";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -31,14 +30,9 @@ const moduleOf = (name: string): DeclModule => declRegistry.get(name) as DeclMod
 const sitesOf = (name: string) => allAttrSites().filter(site => site.className === name);
 type Any = Record<string, any>; // biome-ignore lint/suspicious/noExplicitAny: reads private fields of the attrs under test
 
-/** Rebuild with the library gate when the binding has one, else with the class's own gate as a stand-in. */
-function rebuild(name: string, site: ReturnType<typeof sitesOf>[number]) {
-  const module = moduleOf(name);
-  try {
-    return recomposeAttr(module, site.attr, site.abilityId, site.attrIndex);
-  } catch {
-    return rebuildWithClassGate(module, site.attr, site.abilityId, site.attrIndex);
-  }
+/** Rebuild from the declaration and the user's library gate binding. */
+function rebuild(name: string, site: AttrSite) {
+  return recomposeAttr(moduleOf(name), site.attr, site.abilityId, site.attrIndex);
 }
 
 /** What a queued phase looks like once the move object is reduced to what it will do. */

@@ -5,12 +5,11 @@
  */
 
 // B10 chunk 4, the four Tier B classes: PostDefendHpGatedSelfTagAbAttr, PostFaintDeferredReviveAbAttr, PostFaintDetonateAbAttr and
-// PostSummonClearTerrainAbAttr. The shared L1 grid has no max HP of 1, no terrain object that is None, no armed-turn memory and no
-// Damp, so this test drives canApply of
+// PostSummonClearTerrainAbAttr. The shared L1 grid has no max HP of 1, no terrain object that is None, no Clueless, no armed-turn memory
+// and no Damp, and cannot drive "when I faint" at all, so this test drives canApply of
 //   (a) the FROZEN original rule, written here from the source as it was before the split,
 //   (b) the refactored class (guards && gate && residual),
-//   (c) the REBUILD: for Shallow Grave the exact library tree of its gate, for every other user the class gate as a stand-in (every gate is a
-//       written legacy binding, so no library tree is bound),
+//   (c) the REBUILD, whose gate is the library tree of the user's binding (bindings.ts),
 // over the states above and compares them.
 import { globalScene } from "#app/global-scene";
 import { getBinding, normalizeBindingSpec } from "#data/elite-redux/ability-studio/bindings";
@@ -23,7 +22,6 @@ import { TerrainType } from "#data/terrain";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveCategory } from "#enums/move-category";
 import { WeatherType } from "#enums/weather-type";
-import { rebuildWithClassGate } from "#test/tests/elite-redux/decomp/B10/rebuild-with-class-gate";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import Phaser from "phaser";
@@ -32,14 +30,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 const moduleOf = (name: string): DeclModule => declRegistry.get(name) as DeclModule;
 const sitesOf = (name: string) => allAttrSites().filter(site => site.className === name);
 type Any = Record<string, any>; // biome-ignore lint/suspicious/noExplicitAny: reads private fields of the attrs under test
-
-/** The exact library form of the Shallow Grave gate (the binding stays legacy until L1 can drive the trigger, request R-B10-c4-12). */
-const SHALLOW_GRAVE_GATE = normalizeBindingSpec({
-  any: [
-    { id: "field.weather", weather: "FOG" },
-    { id: "field.weather", weather: "EERIE_FOG" },
-  ],
-}) as never;
 
 describe("B10 chunk 4: the gates of the four Tier B classes", () => {
   let phaserGame: Phaser.Game;
@@ -50,7 +40,7 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
     vi.restoreAllMocks();
   });
 
-  it("every user has the expected number of attrs and a written legacy gate binding", async () => {
+  it("every user has the expected number of attrs and a library gate binding", async () => {
     await startWorld(phaserGame);
     const counts: Record<string, number> = {
       PostDefendHpGatedSelfTagAbAttr: 1,
@@ -64,8 +54,10 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
       for (const site of sites) {
         const binding = getBinding(site.abilityId, site.attrIndex, "gate");
         expect(binding, `${site.abilityName} ${name}`).toBeDefined();
-        // Every gate is a written legacy binding (the reasons are in bindings.ts and requests/B10.md).
-        expect(binding?.legacyClosure, `${site.abilityName} is legacy`).toBeDefined();
+        // Every gate is a library tree except the detonate family, kept legacy until L1 stops sharing the armed-turn memory.
+        const legacy = name === "PostFaintDetonateAbAttr";
+        expect(binding?.legacyClosure === undefined, `${site.abilityName} legacy ${legacy}`).toBe(!legacy);
+        expect(binding?.spec === undefined, `${site.abilityName} library tree ${!legacy}`).toBe(legacy);
       }
     }
     expect(
@@ -75,9 +67,18 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
     ).toEqual(["Backup Power", "Shallow Grave"]);
   });
 
-  it("No Turning Back: frozen original and class agree over every HP, damage, max HP, move category and tag state", async () => {
+  it("No Turning Back: frozen original, class and rebuild agree over every HP, damage, max HP, move category and tag state", async () => {
     await startWorld(phaserGame);
     const [site] = sitesOf("PostDefendHpGatedSelfTagAbAttr");
+    const rebuilt = recomposeAttr(
+      moduleOf("PostDefendHpGatedSelfTagAbAttr"),
+      site.attr,
+      site.abilityId,
+      site.attrIndex,
+    );
+    expect(rebuilt).not.toBe(site.attr);
+    // The attacker of the hit (the frame's `other`, the move user of "after I am hit"); the class never reads it.
+    const attacker = { id: 99 };
     const frozen = (a: Any, p: Any): boolean => {
       if (p.move.category === MoveCategory.STATUS) {
         return false;
@@ -92,10 +93,11 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
           for (const category of [MoveCategory.PHYSICAL, MoveCategory.SPECIAL, MoveCategory.STATUS]) {
             for (const tagged of [false, true]) {
               const pokemon = { hp, getMaxHp: () => maxHp, getTag: () => (tagged ? {} : undefined) };
-              const params = { pokemon, move: { category }, damage, simulated: false } as never;
-              expect(site.attr.canApply(params), `${maxHp}/${hp} dmg ${damage} cat ${category} tag ${tagged}`).toBe(
-                frozen(site.attr as Any, params as Any),
-              );
+              const params = { pokemon, opponent: attacker, move: { category }, damage, simulated: false } as never;
+              const want = frozen(site.attr as Any, params as Any);
+              const label = `${maxHp}/${hp} dmg ${damage} cat ${category} tag ${tagged}`;
+              expect(site.attr.canApply(params), `class ${label}`).toBe(want);
+              expect(rebuilt.canApply(params), `rebuild ${label}`).toBe(want);
               checked++;
             }
           }
@@ -105,25 +107,26 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
     expect(checked).toBeGreaterThan(1000);
   });
 
-  it("No Turning Back: the library floor-half crossing differs only at max HP 1, which is why the gate is a legacy binding", async () => {
+  it("No Turning Back: the damage-value crossing is the class's line at every max HP; floor-half would differ at max HP 1", async () => {
     await startWorld(phaserGame);
     const [site] = sitesOf("PostDefendHpGatedSelfTagAbAttr");
-    const differs: string[] = [];
+    const floorHalfDiffers: string[] = [];
     for (const maxHp of [1, 2, 3, 4, 5, 10, 99, 100, 101]) {
       for (let hp = 0; hp <= maxHp; hp++) {
         for (const damage of [1, 2, 3, maxHp, maxHp + 5]) {
           const pokemon = { hp, getMaxHp: () => maxHp, getTag: () => undefined };
           const params = { pokemon, move: { category: MoveCategory.PHYSICAL }, damage, simulated: false } as never;
           const classSays = site.attr.canApply(params);
-          const atomSays = crossedBelow(pokemon as never, damage, 0.5, "floor-half");
-          if (classSays !== atomSays) {
-            differs.push(`max ${maxHp} hp ${hp} damage ${damage}`);
+          const label = `max ${maxHp} hp ${hp} damage ${damage}`;
+          expect(crossedBelow(pokemon as never, damage, 0.5, "damage-value"), label).toBe(classSays);
+          if (crossedBelow(pokemon as never, damage, 0.5, "floor-half") !== classSays) {
+            floorHalfDiffers.push(label);
           }
         }
       }
     }
-    expect(differs.length).toBeGreaterThan(0);
-    expect(differs.every(entry => entry.startsWith("max 1 "))).toBe(true);
+    expect(floorHalfDiffers.length).toBeGreaterThan(0);
+    expect(floorHalfDiffers.every(entry => entry.startsWith("max 1 "))).toBe(true);
   });
 
   it("No Turning Back: canApply has no fainted check (hp 0 and a big hit still passes) and apply adds the tag with the holder as source", async () => {
@@ -138,11 +141,12 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
     expect(addTag).toHaveBeenCalledWith(BattlerTagType.NO_RETREAT, 0, undefined, holder.id);
   });
 
-  it("Deferred revive: frozen original, class and (Shallow Grave) rebuild agree over every weather, terrain and latch state", async () => {
+  it("Deferred revive: frozen original, class and rebuild agree over every weather, terrain, Clueless and latch state", async () => {
     const { holder } = await startWorld(phaserGame);
     const arena = globalScene.arena as Any;
     const savedWeather = arena.weather;
     const savedTerrain = arena.terrain;
+    const suppressed = vi.spyOn(globalScene.arena, "isFieldEffectSuppressed");
     const weathers: (WeatherType | undefined)[] = [
       undefined,
       ...Object.values(WeatherType).filter(v => typeof v === "number"),
@@ -153,13 +157,12 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
     ] as never;
     for (const site of sitesOf("PostFaintDeferredReviveAbAttr")) {
       const a = site.attr as Any;
-      // Shallow Grave: the exact library form of its gate; Backup Power: the class's own gate as a stand-in.
-      const rebuilt =
-        site.abilityName === "Shallow Grave"
-          ? recomposeAttr(moduleOf("PostFaintDeferredReviveAbAttr"), site.attr, site.abilityId, site.attrIndex, {
-              conds: { gate: SHALLOW_GRAVE_GATE },
-            })
-          : rebuildWithClassGate(moduleOf("PostFaintDeferredReviveAbAttr"), site.attr, site.abilityId, site.attrIndex);
+      const rebuilt = recomposeAttr(
+        moduleOf("PostFaintDeferredReviveAbAttr"),
+        site.attr,
+        site.abilityId,
+        site.attrIndex,
+      );
       const frozen = (): boolean => {
         // (the latch clause is tested separately below: it needs the real apply to set it)
         if (a.requireWeather !== null) {
@@ -177,17 +180,20 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
         return true;
       };
       let trues = 0;
-      for (const weather of weathers) {
-        for (const terrain of terrains) {
-          arena.weather = weather === undefined ? undefined : { weatherType: weather };
-          arena.terrain = terrain === undefined ? undefined : { terrainType: terrain };
-          const params = { pokemon: holder, simulated: false } as never;
-          const want = frozen();
-          expect(a.canApply(params), `${site.abilityName} class w${String(weather)} t${String(terrain)}`).toBe(want);
-          expect(rebuilt.canApply(params), `${site.abilityName} rebuild w${String(weather)} t${String(terrain)}`).toBe(
-            want,
-          );
-          trues += want ? 1 : 0;
+      for (const clueless of [false, true]) {
+        // Clueless negates arena.terrainType but leaves the terrain object set; the class and the bound atom read the object.
+        suppressed.mockReturnValue(clueless);
+        for (const weather of weathers) {
+          for (const terrain of terrains) {
+            arena.weather = weather === undefined ? undefined : { weatherType: weather };
+            arena.terrain = terrain === undefined ? undefined : { terrainType: terrain };
+            const params = { pokemon: holder, simulated: false } as never;
+            const want = frozen();
+            const label = `${site.abilityName} w${String(weather)} t${String(terrain)} clueless ${clueless}`;
+            expect(a.canApply(params), `class ${label}`).toBe(want);
+            expect(rebuilt.canApply(params), `rebuild ${label}`).toBe(want);
+            trues += want ? 1 : 0;
+          }
         }
       }
       expect(trues, site.abilityName).toBeGreaterThan(0);
@@ -202,15 +208,7 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
     const savedWeather = arena.weather;
     arena.weather = { weatherType: WeatherType.FOG };
     const [site] = sitesOf("PostFaintDeferredReviveAbAttr").filter(s => s.abilityName === "Shallow Grave");
-    const rebuilt = recomposeAttr(
-      moduleOf("PostFaintDeferredReviveAbAttr"),
-      site.attr,
-      site.abilityId,
-      site.attrIndex,
-      {
-        conds: { gate: SHALLOW_GRAVE_GATE },
-      },
-    );
+    const rebuilt = recomposeAttr(moduleOf("PostFaintDeferredReviveAbAttr"), site.attr, site.abilityId, site.attrIndex);
     const { erDeferredReviveState } = await import("#data/elite-redux/archetypes/post-faint-deferred-revive");
     for (const [label, attr, who] of [
       ["original", site.attr, holder],
@@ -228,10 +226,20 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
     arena.weather = savedWeather;
   });
 
-  it("Detonate: frozen original and class agree over max HP, HP, damage, Sturdy and Damp states; the armed turn keeps enduring", async () => {
+  it("Detonate: frozen original, class and every user's rebuild agree over max HP, HP, damage, Sturdy and Damp states; the armed turn keeps enduring", async () => {
     const { holder } = await startWorld(phaserGame);
-    const [site] = sitesOf("PostFaintDetonateAbAttr");
+    const sites = sitesOf("PostFaintDetonateAbAttr");
+    const [site] = sites;
     const attr = site.attr as PostFaintDetonateAbAttr;
+    // The exact library form of the gate, built over the class (the binding stays legacy, see bindings.ts).
+    const rebuilds = sites.map(s => ({
+      name: s.abilityName,
+      attr: recomposeAttr(moduleOf("PostFaintDetonateAbAttr"), s.attr, s.abilityId, s.attrIndex, {
+        conds: {
+          gate: normalizeBindingSpec({ id: "hit.would-knock-out", who: "holder", ignoreOneHpMax: true }) as never,
+        },
+      }),
+    }));
     const blocked = vi.spyOn(PostFaintDetonateAbAttr as Any, "isExplosionBlocked");
     // Frozen original, with no arming memory (the armed turn is checked on its own below).
     const frozen = (p: Any, sturdy: boolean, damp: boolean): boolean => {
@@ -259,9 +267,12 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
                 getTag: (tag: BattlerTagType) => (sturdy && tag === BattlerTagType.STURDY ? {} : undefined),
               };
               const params = { pokemon, damage: { value: Math.max(damage, 0) }, simulated: false } as never;
-              expect(attr.canApply(params), `max ${maxHp} hp ${hp} dmg ${damage} sturdy ${sturdy} damp ${damp}`).toBe(
-                frozen(params as Any, sturdy, damp),
-              );
+              const want = frozen(params as Any, sturdy, damp);
+              const label = `max ${maxHp} hp ${hp} dmg ${damage} sturdy ${sturdy} damp ${damp}`;
+              expect(attr.canApply(params), `class ${label}`).toBe(want);
+              for (const rebuilt of rebuilds) {
+                expect(rebuilt.attr.canApply(params), `${rebuilt.name} rebuild ${label}`).toBe(want);
+              }
               checked++;
             }
           }
@@ -300,20 +311,31 @@ describe("B10 chunk 4: the gates of the four Tier B classes", () => {
     battle.turn = turn;
   });
 
-  it("Clear terrain: frozen original and class agree for no terrain object, None and every terrain", async () => {
+  it("Clear terrain: frozen original, class and rebuild agree for no terrain object, None and every terrain, with and without Clueless", async () => {
     const { holder } = await startWorld(phaserGame);
     const arena = globalScene.arena as Any;
     const saved = arena.terrain;
+    const suppressed = vi.spyOn(globalScene.arena, "isFieldEffectSuppressed");
     const frozen = (): boolean =>
       arena.terrain?.terrainType !== undefined && arena.terrain.terrainType !== TerrainType.NONE;
     const terrains = Object.values(TerrainType).filter(v => typeof v === "number") as TerrainType[];
     for (const site of sitesOf("PostSummonClearTerrainAbAttr")) {
-      for (const terrain of [undefined, ...terrains]) {
-        arena.terrain = terrain === undefined ? undefined : { terrainType: terrain };
-        expect(
-          site.attr.canApply({ pokemon: holder, simulated: false } as never),
-          `${site.abilityName} ${String(terrain)}`,
-        ).toBe(frozen());
+      const rebuilt = recomposeAttr(
+        moduleOf("PostSummonClearTerrainAbAttr"),
+        site.attr,
+        site.abilityId,
+        site.attrIndex,
+      );
+      for (const clueless of [false, true]) {
+        // Clueless makes arena.terrainType None but keeps the object: the class (and the bound atom) still see the terrain.
+        suppressed.mockReturnValue(clueless);
+        for (const terrain of [undefined, ...terrains]) {
+          arena.terrain = terrain === undefined ? undefined : { terrainType: terrain };
+          const params = { pokemon: holder, simulated: false } as never;
+          const label = `${site.abilityName} ${String(terrain)} clueless ${clueless}`;
+          expect(site.attr.canApply(params), `class ${label}`).toBe(frozen());
+          expect(rebuilt.canApply(params), `rebuild ${label}`).toBe(frozen());
+        }
       }
     }
     arena.terrain = saved;

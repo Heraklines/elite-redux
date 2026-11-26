@@ -403,25 +403,40 @@ describe("B10 chunk 3: the gates of the eight Tier B classes", () => {
     holder.summonData.moveHistory.length = 0;
   });
 
-  it("PostAttackScriptedMove: the type-list gate is legacy because a second type from another ability changes the answer; targetStatsDecreased round-trips", async () => {
+  it("PostAttackScriptedMove: the type-list gate (move.type-counts-as) follows a second type from another ability, like the class; targetStatsDecreased round-trips", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const name = "PostAttackScriptedMoveAbAttr";
-    const highTide = sitesOf(name).find(site => site.abilityName === "High Tide")!;
-    expect(getBinding(highTide.abilityId, highTide.attrIndex, "gate")?.legacyClosure).toBeDefined();
+    const typeListUsers = sitesOf(name).filter(site => (site.attr as Any).opts.typeFilter !== undefined);
+    expect(typeListUsers.map(site => site.abilityName).sort()).toEqual(
+      ["Ebb and Flow", "Frost Burn", "Frost Dragon", "Glacial Rage", "High Tide", "Lunar Wrath", "Volcano Rage"].sort(),
+    );
     const tackle = allMoves[MoveId.TACKLE];
     const ghostMove = everyMove().find(
       move => move.type === PokemonType.GHOST && move.category !== MoveCategory.STATUS,
     )!;
     const params = { pokemon: holder, opponent: foe, move: ghostMove, hitResult: 1, simulated: false } as never;
-    expect(highTide.attr.canApply(params)).toBe(false);
-    vi.spyOn(holder, "getAllActiveAbilityAttrs").mockReturnValue([
-      {
-        getTriggeredMoveTypes: (move: Move) =>
-          move.type === PokemonType.GHOST ? [PokemonType.GHOST, PokemonType.WATER] : [move.type],
-      },
-    ] as never);
-    expect(highTide.attr.canApply(params), "a Ghost move counts as Water with Sea Specter").toBe(true);
-    vi.restoreAllMocks();
+    // A Sea Specter-like attr on the holder: a Ghost move also counts as Water, Fire and Ice.
+    const extra = [PokemonType.WATER, PokemonType.FIRE, PokemonType.ICE];
+    for (const site of typeListUsers) {
+      const rebuilt = rebuildOf(name, site);
+      expect(rebuilt, `${site.abilityName} rebuilds`).toBeDefined();
+      const type = (site.attr as Any).opts.typeFilter[0] as PokemonType;
+      for (const withExtra of [false, true]) {
+        if (withExtra) {
+          vi.spyOn(holder, "getAllActiveAbilityAttrs").mockReturnValue([
+            {
+              getTriggeredMoveTypes: (move: Move) =>
+                move.type === PokemonType.GHOST ? [PokemonType.GHOST, ...extra] : [move.type],
+            },
+          ] as never);
+        }
+        const want = type === PokemonType.GHOST || (withExtra && extra.includes(type));
+        const label = `${site.abilityName} ${PokemonType[type]} extra types ${withExtra}`;
+        expect(site.attr.canApply(params), `class ${label}`).toBe(want);
+        expect(rebuilt!.canApply(params), `rebuild ${label}`).toBe(want);
+        vi.restoreAllMocks();
+      }
+    }
     // the setting for "the target lost a stat stage" builds and reads back
     const module = moduleOf(name);
     const attr = buildAttr(
