@@ -11,7 +11,7 @@
 //   ConditionalCritAbAttr.canApply = !isCritical.value && condition(holder, target, move); apply: isCritical.value = true.
 //   Original condition `deadeyeApplies(holder, target, move)`, in order, all pure, no RNG:
 //     a. !!target  b. DEADEYE_MARK[holder] === target  c. move.hasFlag(PULSE_MOVE)  d. target.isOnField()
-//   canApply now: guards (not already critical, a target exists) && gate (pulse move: library atom move.flag) &&
+//   canApply now: guards (not already critical, a target exists) && gate (pulse move: library atom move.inherent-flag) &&
 //   residual (the target is my mark, it is on the field). Clause c moved in front of a and b; every clause is pure, so
 //   no result, draw or side effect changes (L1 compares the old and new rule over the grid).
 // Dispatched by pokemon.ts:6438 (applyAbAttrs("ConditionalCritAbAttr", ...)) when the game decides if a hit is a crit.
@@ -38,7 +38,7 @@ export default defineDecl(DeadeyeCritAbAttr, {
   noParamsReason:
     "Forcing a critical hit has no number or choice. The pulse-move rule is the editable gate; the mark is remembered by the Deadeye marking part.",
   conditions: [
-    // Clause c: the move is a pulse move (library atom move.flag, see bindings.ts). The base closure is a fixed always-true
+    // Clause c: the move is a pulse move (library atom move.inherent-flag, see bindings.ts). The base closure is a fixed always-true
     // function, so there is no ctor:0 slot.
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],

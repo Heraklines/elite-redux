@@ -49,7 +49,7 @@ export default defineDecl(CenterSpreadReductionAbAttr, {
     },
   ],
   conditions: [
-    // The whole original closure: `move.isMultiTarget()`. No library atom equals it (see bindings.ts and R-B13-39).
+    // The whole original closure: `move.isMultiTarget()` = library atom move.spread (see bindings.ts).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -66,5 +66,5 @@ export default defineDecl(CenterSpreadReductionAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "Fully decomposed: trigger 'while the game calculates damage I take', effect 'multiply damage I take' (library effect, the multiplier is a param), condition = the move is a spread move. The condition is a legacy-closure binding because no library atom equals Move.isMultiTarget: move.target-kind covers ALL_NEAR_ENEMIES / ALL_ENEMIES / ENEMY_SIDE (all-foes), ALL_OTHERS / ALL_NEAR_OTHERS (all-others) and BOTH_SIDES / USER_SIDE (field), but its field kind also holds ALL and PARTY, and USER_AND_ALLIES sits in 'user-or-ally' with USER, NEAR_ALLY, ALLY and USER_OR_NEAR_ALLY; an any() of kinds would also match PARTY, USER, NEAR_ALLY, ALLY and USER_OR_NEAR_ALLY (requested as R-B13-39 `move.hits-several-targets`). The multiplier was a literal (0.75), now the constructor argument 0. Users: Center of Attention (5993, attr 0; attr 1 is the marker). ODDITIES (not fixed): (1) the rule is a property of the move's target kind, so it also applies to a spread move that ended up with a single target (as the ability text says); (2) field-wide moves such as Rain Dance count as spread moves but deal no damage, so the multiplier never matters for them; (3) the constructor no longer passes the old closure to the base class, so `condition` on a live instance is always-true and the gate is the only place of the rule (same pattern as Ring General).",
+    "Fully decomposed: trigger 'while the game calculates damage I take', effect 'multiply damage I take' (library effect, the multiplier is a param), condition = the move is a spread move, bound to the library atom move.spread (Move.isMultiTarget, the same call). The multiplier was a literal (0.75), now the constructor argument 0. Users: Center of Attention (5993, attr 0; attr 1 is the marker). ODDITIES (not fixed): (1) the rule is a property of the move's target kind, so it also applies to a spread move that ended up with a single target (as the ability text says); (2) field-wide moves such as Rain Dance count as spread moves but deal no damage, so the multiplier never matters for them; (3) the constructor no longer passes the old closure to the base class, so `condition` on a live instance is always-true and the gate is the only place of the rule (same pattern as Ring General).",
 });

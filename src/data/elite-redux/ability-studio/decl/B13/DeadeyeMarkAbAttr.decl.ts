@@ -13,7 +13,7 @@
 //                -> constructor slot "ctor:0" (library atom move.damaging)
 //             2. params.damage > 0                                (no library atom yet: R-B13-3)
 //     gate    3. move.hasFlag(ARROW_BASED) || move.hasFlag(PULSE_MOVE)
-//                -> library atoms any( move.flag ARROW_BASED, move.flag PULSE_MOVE )
+//                -> library atoms any( move.inherent-flag ARROW_BASED, move.inherent-flag PULSE_MOVE )
 //   apply: DEADEYE_MARK.set(holder, foe I hit)   (one mark per holder: a new mark replaces the old one; ignores `simulated`)
 //          then the message "<me>'s Deadeye Draw marked <foe>!"
 // The mark is read by DeadeyeCritAbAttr (always crit, pulse moves) and by shouldDeadeyeUseLowerDefense (pokemon.ts, the

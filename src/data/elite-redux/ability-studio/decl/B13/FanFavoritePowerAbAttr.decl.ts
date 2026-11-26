@@ -73,7 +73,15 @@ export default defineDecl(FanFavoritePowerAbAttr, {
   feasibility: [
     "At least one healthy teammate must be waiting on the bench: not fainted and not on the field (checked inside the class until the librarian adds that condition, R-B13-29)",
   ],
-  effect: { id: "effect.package", params: ["bonusPercentPerBenched", "maxBenched"] },
+  effect: {
+    id: "effect.multiply-power-per-count",
+    params: ["bonusPercentPerBenched", "maxBenched"],
+    settings: [
+      { setting: "counter", value: "benched-teammates" },
+      { setting: "percent", param: "bonusPercentPerBenched" },
+      { setting: "max", param: "maxBenched" },
+    ],
+  },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   l2StaticReason:
@@ -87,5 +95,5 @@ export default defineDecl(FanFavoritePowerAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "PACKAGE for the EFFECT only; the trigger (move power) and the special-move condition are separate and bound to a library atom. Why the effect cannot be split with today's blocks: the multiplier is 1 + 5% * (number of waiting teammates), read live from the party, not a constant that effect.multiply-power can hold; requested as R-B13-26 (`effect.multiply-power-per-count`). The 'a teammate waits' clause stays in the class as the residual (second position, as in the original) and is listed under 'also requires'; R-B13-29 adds `party.bench-count` so it can move into the gate. The 5% and the cap of 5 were literals, now constructor arguments 0 and 1 with the old values as defaults (the cap of 5 is also the most that can wait: a party has 6 and one is on the field). Users: Fan Favorite (5990, attr 0; attr 1 is FanFavoriteAccuracyAbAttr). ODDITIES (not fixed): (1) in a double battle both field slots are 'on the field', so only the 4 back Pokemon can count. (2) the cap of 5 is also the most that can wait, so a bigger value of the second param changes nothing in a normal party.",
+    "The effect is the library block effect.multiply-power-per-count (counter benched-teammates; percent = bonusPercentPerBenched, max = maxBenched): the multiplier is 1 + percent% * (number of waiting teammates, capped), read live from the party, and the block bundles the class's residual 'a teammate waits' as its feasibility (the same livingBenchCount test); the twin in library-completion-wave-bc.test.ts compares the class's residual+apply with the block's feasible+run for 0, 1, 5 and 6 benched teammates. The trigger (move power) and the special-move condition are separate and bound to a library atom. The 'a teammate waits' clause stays in the class as the residual (second position, as in the original) and is listed under 'also requires'. The 5% and the cap of 5 were literals, now constructor arguments 0 and 1 with the old values as defaults (the cap of 5 is also the most that can wait: a party has 6 and one is on the field). Users: Fan Favorite (5990, attr 0; attr 1 is FanFavoriteAccuracyAbAttr). ODDITIES (not fixed): (1) in a double battle both field slots are 'on the field', so only the 4 back Pokemon can count. (2) the cap of 5 is also the most that can wait, so a bigger value of the second param changes nothing in a normal party.",
 });

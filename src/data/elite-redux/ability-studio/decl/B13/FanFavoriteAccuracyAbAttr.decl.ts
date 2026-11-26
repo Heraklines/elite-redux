@@ -11,7 +11,7 @@
 // the base class [MoveId.NONE] and 0, which the overridden canApply ignores).
 //   canApply, ORIGINAL order, now guards && gate (every clause is pure, no RNG):
 //     guards    1. accuracy.value > 0                              (a real accuracy, not a move that never misses)
-//     gate      2. livingBenchCount(holder, maxBenched) > 0        (a teammate waits on the bench: R-B13-29)
+//     gate      2. livingBenchCount(holder, maxBenched) > 0        (a teammate waits on the bench: party.bench-count gt 0)
 //   apply       accuracy.value *= 1 + livingBenchCount(holder, maxBenched) * (bonusPercentPerBenched / 100)
 // Unlike the power attr, there is NO move-category clause: every move with a real accuracy counts.
 import { FanFavoriteAccuracyAbAttr } from "#data/elite-redux/abilities/newcomer-signature-mechanics";
@@ -64,7 +64,7 @@ export default defineDecl(FanFavoriteAccuracyAbAttr, {
     },
   ],
   conditions: [
-    // Clause 2: a healthy teammate waits on the bench. No library atom counts those yet, so the binding is legacy.
+    // Clause 2: a healthy teammate waits on the bench (library atom party.bench-count gt 0, see bindings.ts).
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
@@ -83,5 +83,5 @@ export default defineDecl(FanFavoriteAccuracyAbAttr, {
   ],
   status: "decomposed",
   notes:
-    "PACKAGE for the EFFECT only; the trigger (my move's accuracy) and the 'a teammate waits' condition are separate blocks (the condition is a legacy-closure gate until R-B13-29). Why the effect cannot be split with today's blocks: the multiplier is 1 + 5% * (number of waiting teammates), read live from the party; requested as R-B13-27 (`effect.multiply-accuracy-per-count`). The first clause (accuracy > 0) is a guard inside the class (R-B13-28). The 5% and the cap of 5 were literals, now constructor arguments 0 and 1 with the old values as defaults. Users: Fan Favorite (5990, attr 1). ODDITIES (not fixed): (1) this attr has no category test, so physical moves get the bonus too, while the power attr tests for a special move (this matches the ability text: accuracy for all moves, damage for special ones). (2) the bonus is applied to the move's base accuracy before evasion and stat stages (move.ts, calcAccuracy).",
+    "PACKAGE for the EFFECT only; the trigger (my move's accuracy) and the 'a teammate waits' condition are separate blocks (the condition is the library atom party.bench-count gt 0; `min(maxBenched, n) > 0` equals `n > 0` because maxBenched >= 1). Why the effect cannot be split with today's blocks: the multiplier is 1 + 5% * (number of waiting teammates), read live from the party; requested as R-B13-27 (`effect.multiply-accuracy-per-count`). The first clause (accuracy > 0) is a guard inside the class (R-B13-28). The 5% and the cap of 5 were literals, now constructor arguments 0 and 1 with the old values as defaults. Users: Fan Favorite (5990, attr 1). ODDITIES (not fixed): (1) this attr has no category test, so physical moves get the bonus too, while the power attr tests for a special move (this matches the ability text: accuracy for all moves, damage for special ones). (2) the bonus is applied to the move's base accuracy before evasion and stat stages (move.ts, calcAccuracy).",
 });
