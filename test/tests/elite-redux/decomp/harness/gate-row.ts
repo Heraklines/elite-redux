@@ -9,10 +9,12 @@
 // the editor writes.
 //
 // Unpack replaces the class with `{ when, if, do }` (editor/composition-builder.js unpackInfo): the class's guards,
-// feasibility lines and any param the block does not show are dropped. So a row is offered only when the class is plainly
-// that rule (the honesty check below), or when its declaration lists the row key in `DeclEffect.unpackRows`: a test
-// proves that very row with `expectUnpackRowMatchesClass(key)` (unpack-twin.ts), which L0 checks. What no battle twin
-// can show (`structuralUnpackCauses`: the banner, fixed damage, a moment check, the Endless echo) closes a row either way.
+// feasibility lines and any param the block does not show are dropped. So a row is offered only when its declaration lists
+// the row key in `DeclEffect.unpackRows`: a test proves that very row with `expectUnpackRowMatchesClass(key)`
+// (unpack-twin.ts), which L0 checks. The honesty check below is a necessary condition, never a sufficient one: a row it
+// refuses still opens with that proof (the twin shows the dropped check does not matter for that row), a row it accepts
+// stays closed without one. What no battle twin can show (`structuralUnpackCauses`: the banner, fixed damage, a moment
+// check, the Endless echo) and `DeclEffect.unpackHold` close a row whatever its proof.
 import type { AbAttr } from "#abilities/ab-attrs";
 import { allAbilities } from "#data/data-lists";
 import { getBinding } from "#data/elite-redux/ability-studio/bindings";
@@ -48,6 +50,7 @@ export const MOMENT_GATE_GUARDS: Readonly<Record<string, readonly string[]>> = {
 
 export const NOT_CARRIED = "the ability has a detail this block does not carry yet";
 export const DOES_NOT_FIT = "this ability's settings do not fit the block's choices yet";
+export const UNPROVEN = "this rule has not been proven equal to the ability yet";
 
 /** The gates.json key of an attr: "abilityId:attrIndex". */
 export function rowKeyOf(site: { readonly abilityId: number; readonly attrIndex: number }): string {
@@ -105,7 +108,7 @@ function isEmptyAll(node: unknown): boolean {
 /**
  * Why `{ when, if, do: block }` is not plainly the class (empty = it is): a guard or feasibility line of the class the
  * block does not bundle (or one the block adds), a class param that reaches neither a block setting nor the gate. A
- * battle twin of the row may show these do not matter for that row (`unpackRows`).
+ * battle twin of the row may show these do not matter for that row (`unpackRows`); an empty list opens nothing by itself.
  */
 export function unpackHonestyCauses(
   decl: ClassDecl,
@@ -196,7 +199,7 @@ export function structuralUnpackCauses(decl: ClassDecl, attr: AbAttr, carrier: A
 
 export interface GateRowOptions {
   /**
-   * Build the composed rule even when the honesty or the structural check fails and no twin proves the row: the Unpack
+   * Build the composed rule even when the row stays closed (honesty or structural check, hold, no twin proof): the Unpack
    * twin (unpack-twin.ts) needs the very rule it is about to prove. The dump never sets it.
    */
   readonly skipHonesty?: boolean;
@@ -346,24 +349,34 @@ export function gateRow(
   }
   const { base, rule, carrier, params, decl, declEffect } = composed;
   const structural = structuralUnpackCauses(decl, site.attr, carrier);
-  // A row the honesty check refuses is offered only when a twin proves THIS row (its key in `unpackRows`); a structural
-  // cause closes it whatever a twin showed.
+  // A row is offered only when a twin proves THIS row (its key in `unpackRows`); the honesty check alone never opens one.
+  // A structural cause or a hold closes it whatever a twin showed.
   const causes = unpackHonestyCauses(decl, declEffect, params);
-  if (structural.length > 0 && options.skipHonesty !== true) {
-    return { ...base, unpackable: false, reason: NOT_CARRIED, detail: [...structural, ...causes].join("; ") };
-  }
-  const twinProven = causes.length > 0 && (declEffect.unpackRows ?? []).includes(rowKeyOf(site));
-  if (causes.length > 0 && !twinProven && options.skipHonesty !== true) {
-    return { ...base, unpackable: false, reason: NOT_CARRIED, detail: causes.join("; ") };
-  }
-  const held = declEffect.unpackHold?.[rowKeyOf(site)];
-  if (held !== undefined && options.skipHonesty !== true) {
-    return { ...base, unpackable: false, reason: NOT_CARRIED, detail: `held closed: ${held}` };
+  const key = rowKeyOf(site);
+  const twinProven = (declEffect.unpackRows ?? []).includes(key);
+  if (options.skipHonesty !== true) {
+    if (structural.length > 0) {
+      return { ...base, unpackable: false, reason: NOT_CARRIED, detail: [...structural, ...causes].join("; ") };
+    }
+    if (causes.length > 0 && !twinProven) {
+      return { ...base, unpackable: false, reason: NOT_CARRIED, detail: causes.join("; ") };
+    }
+    const held = declEffect.unpackHold?.[key];
+    if (held !== undefined) {
+      return { ...base, unpackable: false, reason: NOT_CARRIED, detail: `held closed: ${held}` };
+    }
+    if (!twinProven) {
+      return {
+        ...base,
+        unpackable: false,
+        reason: UNPROVEN,
+        detail: `no battle proof of this row: its key goes into the declaration's unpackRows once a test calling expectUnpackRowMatchesClass("${key}") passes`,
+      };
+    }
   }
   return {
     ...base,
     unpackable: true,
-    ...(twinProven ? { twinProven: true } : {}),
     if: rule.if ?? [],
     do: rule.do,
     guards: decl.guards,

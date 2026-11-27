@@ -12,9 +12,9 @@
 // This only READS the declarations and bindings that humans wrote; it never invents one.
 //
 // The row builder lives in decomp/harness/gate-row.ts, shared with the Unpack twin (decomp/harness/unpack-twin.ts), so
-// the rule a twin proves is the rule written here. A row is offered when the class is plainly the block (the honesty
-// check), or when its key is in the declaration's `unpackRows` (a test proves that row with
-// `expectUnpackRowMatchesClass`, which L0 checks).
+// the rule a twin proves is the rule written here. A row is offered only when its key is in the declaration's
+// `unpackRows` (a test proves that row with `expectUnpackRowMatchesClass`, which L0 checks); the honesty check is a
+// necessary condition, never a sufficient one.
 import { readDeclParams } from "#data/elite-redux/ability-studio/build-attr";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { type DeclEffect, type DeclModule, effectSettingValues } from "#data/elite-redux/ability-studio/define-decl";
@@ -29,6 +29,7 @@ import {
   rowKeyOf,
   siteOfRow,
   structuralCausesOfRow,
+  UNPROVEN,
   unpackHonestyCauses,
 } from "#test/tests/elite-redux/decomp/harness/gate-row";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
@@ -82,14 +83,35 @@ describe("Unpack honesty", () => {
     }
   });
 
-  it("offers Unpack where the class is plainly the block, or a twin proves that very row", () => {
-    // Filter: "multiply damage taken by 0.65 when the move is super effective" is the whole class.
-    const filter = gateRow(siteOf(AbilityId.FILTER, 0));
-    expect(filter).toMatchObject({ unpackable: true });
-    expect(filter?.twinProven).toBeUndefined();
+  it("offers Unpack only where a twin proves that very row, however plainly the class is the block", () => {
+    // Filter: "multiply damage taken by 0.65 when the move is super effective" is the whole class, so the honesty check
+    // passes; without its key in unpackRows the row is still closed, with the plain "not proven" reason.
+    const site = siteOf(AbilityId.FILTER, 0);
+    const module = declRegistry.get(site.className);
+    const effect = module?.decl.effect;
+    if (module === undefined || effect === undefined) {
+      throw new Error("Filter's class has no declaration with an effect");
+    }
+    const params = readDeclParams(module, site.attr) as Record<string, unknown>;
+    expect(unpackHonestyCauses(module.decl, effect, params)).toEqual([]);
+    const unproven: DeclModule = { ...module, decl: { ...module.decl, effect: { ...effect, unpackRows: [] } } };
+    const closed = gateRow(site, unproven);
+    expect(closed).toMatchObject({ unpackable: false, reason: UNPROVEN });
+    expect(closed?.detail).toContain('expectUnpackRowMatchesClass("111:0")');
+    const proven: DeclModule = { ...module, decl: { ...module.decl, effect: { ...effect, unpackRows: ["111:0"] } } };
+    expect(gateRow(site, proven)).toMatchObject({ unpackable: true });
+    // A hold gives the unproven row its own reason instead.
+    const held: DeclModule = {
+      ...module,
+      decl: { ...module.decl, effect: { ...effect, unpackRows: [], unpackHold: { "111:0": "no scenario acts" } } },
+    };
+    expect(gateRow(site, held)).toMatchObject({
+      unpackable: false,
+      reason: NOT_CARRIED,
+      detail: "held closed: no scenario acts",
+    });
     // DamageReduction 241:2 keeps class checks the block does not list, but its row key is proven by an Unpack twin.
-    const damageReduction = gateRow(siteOf(241, 2));
-    expect(damageReduction).toMatchObject({ unpackable: true, className: "DamageReductionAbAttr", twinProven: true });
+    expect(gateRow(siteOf(241, 2))).toMatchObject({ unpackable: true, className: "DamageReductionAbAttr" });
   });
 
   it("a twin opens only the row keys it proved, never the rest of the class", () => {
@@ -105,7 +127,7 @@ describe("Unpack honesty", () => {
       decl: { ...module.decl, effect: { ...effect, unpackRows } },
     });
     const onlyProven = claiming([rowKeyOf(proven)]);
-    expect(gateRow(proven, onlyProven)).toMatchObject({ unpackable: true, twinProven: true });
+    expect(gateRow(proven, onlyProven)).toMatchObject({ unpackable: true });
     expect(gateRow(other, onlyProven)).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
     expect(gateRow(proven, claiming([]))).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
     // The twin itself builds the rule it is about to prove, proven or not; the dump never does.
@@ -113,7 +135,6 @@ describe("Unpack honesty", () => {
       unpackable: true,
       do: [{ block: "effect.multiply-damage-taken" }],
     });
-    expect(gateRow(other, onlyProven, { skipHonesty: true })?.twinProven).toBeUndefined();
   });
 
   it("keeps a row closed for what no twin can show, even when its key is in unpackRows", () => {
@@ -150,10 +171,7 @@ describe("Unpack honesty", () => {
     expect(highest.row).toMatchObject({ unpackable: false, reason: NOT_CARRIED });
     expect(highest.row?.detail).toContain('name part "PostSummon"');
     // A DamageReduction row a twin proved stays open: nothing structural tells it from its carrier.
-    expect(claimed("241:2")).toEqual({
-      row: expect.objectContaining({ unpackable: true, twinProven: true }),
-      causes: [],
-    });
+    expect(claimed("241:2")).toEqual({ row: expect.objectContaining({ unpackable: true }), causes: [] });
   });
 
   it("knows every moment check of compile-composition.ts", () => {
@@ -244,7 +262,12 @@ describe("Unpack settings map (DeclEffect.settings)", () => {
       ...module,
       decl: {
         ...module.decl,
-        effect: { id: "effect.multiply-damage-taken", params: ["multiplier", "affectsFixedDamage"], settings },
+        effect: {
+          id: "effect.multiply-damage-taken",
+          params: ["multiplier", "affectsFixedDamage"],
+          settings,
+          unpackRows: [rowKeyOf(site)],
+        },
       },
     });
     const linear = gateRow(

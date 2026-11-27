@@ -4,9 +4,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// The Unpack twin: proves ONE gates.json row (abilityId:attrIndex) is its class. A declaration may list a row key in
-// `DeclEffect.unpackRows` only when a test calls `expectUnpackRowMatchesClass` with that key (L0 checks it), and the dump
-// (tools/dump-composition-data.test.ts) then offers Unpack for that row alone.
+// The Unpack twin: proves ONE gates.json row (abilityId:attrIndex) is its class. The dump
+// (tools/dump-composition-data.test.ts) offers Unpack for a row only when its key is in the declaration's
+// `DeclEffect.unpackRows`, and a key may be listed there only when a test calls `expectUnpackRowMatchesClass` with it
+// (L0 checks it): no row opens without its own twin, however plainly the class is the block.
 //
 // How it compares, on the L2 battle twin (twin.ts), not on fakes: a fake world only shows what its author thought to
 // fake, while the twin runs the real engine on both sides with the same pinned seed and diffs everything a player can

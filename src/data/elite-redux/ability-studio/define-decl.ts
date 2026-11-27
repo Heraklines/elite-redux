@@ -172,14 +172,14 @@ export interface DeclEffect {
   /**
    * Row keys ("abilityId:attrIndex", the keys of editor/data/gates.json) of this class whose Unpack a battle twin proves:
    * each key needs a test under test/tests/elite-redux/decomp/ that calls `expectUnpackRowMatchesClass("<key>")`
-   * (harness/unpack-twin.ts; L0 checks the call exists). A listed row is offered even when the class keeps checks or
-   * params the block does not show; every other row of the class is offered only when the class is plainly the block.
+   * (harness/unpack-twin.ts; L0 checks the call exists). Only a listed row is offered, and it is offered even when the
+   * class keeps checks or params the block does not show; every other row of the class stays closed, however plainly
+   * the class is the block.
    */
   readonly unpackRows?: readonly string[];
   /**
-   * Row keys this class keeps closed in Unpack even when the automatic honesty check would offer them, each with the
-   * reason (e.g. no battle proof could make the class act, so the row is unproven). L0 checks each key is a row of
-   * this class and not also in `unpackRows`.
+   * Row keys this class keeps closed in Unpack with a reason shown instead of the plain "not proven" one (e.g. no battle
+   * proof could make the class act). L0 checks each key is a row of this class and not also in `unpackRows`.
    */
   readonly unpackHold?: Readonly<Record<string, string>>;
 }

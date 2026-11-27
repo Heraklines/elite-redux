@@ -7233,7 +7233,7 @@
     {
       "id": "stat.is-highest",
       "group": "Pokemon",
-      "label": "The stat being worked out is {who}'s highest of {stats}",
+      "label": "This stat is {who}'s highest of {stats}",
       "requires": [
         "stat"
       ],
@@ -12818,5 +12818,5 @@
       "category": "Switching"
     }
   ],
-  "hash": "00ca7bc8bb3458"
+  "hash": "0c9eed751f68ab"
 }

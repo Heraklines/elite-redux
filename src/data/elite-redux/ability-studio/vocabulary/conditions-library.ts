@@ -606,7 +606,7 @@ export const LIBRARY_CONDITIONS: readonly ConditionBase[] = [
   {
     id: "stat.is-highest",
     group: "Pokemon",
-    label: "The stat being worked out is {who}'s highest of {stats}",
+    label: "This stat is {who}'s highest of {stats}",
     requires: ["stat"],
     whoParam: "who",
     params: [WHO(), textParam("stats", "Stats to compare (names, separated by commas)", "Attack, Sp. Atk")],
