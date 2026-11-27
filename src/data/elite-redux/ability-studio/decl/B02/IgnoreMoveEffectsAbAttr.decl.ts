@@ -45,8 +45,6 @@ export default defineDecl(IgnoreMoveEffectsAbAttr, {
   effect: { id: "effect.package", params: [] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The shared reach table (decomp-l2-reach.json) lists this trigger as unreached because its generic foe-hits-holder run uses a move without an extra effect. With the probe foe moves below (Ember and Flamethrower, both with a burn chance) the original DOES evaluate and apply the attr in every scenario (request B02-17 asks B20 to refresh the table); B02's own tests (B02/chance-and-effects.test.ts, B02/l2-chunk2.test.ts) read the trace by eye.",
   probes: [
     {
       name: "the enemy hits the holder with a move that has an extra effect",

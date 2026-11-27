@@ -47,8 +47,6 @@ export default defineDecl(UserFieldIgnoreOptionalMoveEffectsAbAttr, {
   probes: [
     { name: "a move with no extra effect and a move with an uncertain one", axes: { foeMove: ["TACKLE", "EMBER"] } },
   ],
-  l2StaticReason:
-    "The twin scenarios only reach the holder through Tackle-class moves, which have no effect chance, so the effect-chance calc is never evaluated there (decomp-l2-reach.json). B18/chunk2.test.ts drives the real dispatch (the ally walk of the target's side) with every chance from -1 to 100.",
   status: "decomposed",
   notes:
     "WHY THE EFFECT STAYS ONE PIECE: same as the holder half, 'set the move's effect chance to 0' changes a frame value no library effect owns yet (request R-B18-12); the condition has no atom (request R-B18-11) so the gate is a legacy closure. The WHEN is shared with the holder half (calc.incoming-effect-chance lists this class's dispatch key as `alsoDispatchKeys`), so the two cannot be told apart in the editor until the librarian gives the side-wide dispatch its own WHEN (request R-B18-13). Users: Aroma Veil (165, attr 2). ODDITIES (not fixed): (1) Sand Cloak's SandSecondaryEffectImmunityAbAttr extends the unconditional UserFieldIgnoreMoveEffectsAbAttr, not this class; (2) the ally walk includes the target itself, so on a holder this attr and the holder half both run on the same hit (the second finds chance 0 and does nothing).",

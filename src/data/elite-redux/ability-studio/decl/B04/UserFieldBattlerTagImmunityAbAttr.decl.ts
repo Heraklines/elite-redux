@@ -63,8 +63,6 @@ export default defineDecl(UserFieldBattlerTagImmunityAbAttr, {
   effect: { id: "effect.negate", params: ["effects"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The partner pass needs a double battle in which a foe puts a battle effect on the holder's partner, and no L2 template does that (the shared template only inflicts Paralysis and Burn, in singles). b04-chunk3.test.ts proves it by hand: every user, every battle effect, cancelled yes/no, and a real double battle in which a foe uses Heal Block.",
   probes: [
     {
       name: "the foe makes the Pokemon next to me drowsy (Yawn) or confuses it (Confuse Ray)",

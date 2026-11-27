@@ -78,9 +78,9 @@ export default defineDecl(PostItemLostScriptedMoveAbAttr, {
   effect: { id: "effect.scripted-move", params: ["moveId", "power"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  probes: [{ name: "lose the held item with a foe in front of me", axes: {} }],
   l2StaticReason:
-    "The L2 twin has no scenario that makes the holder lose an item (event.item-lost is listed as unreached in decomp-l2-reach.json), so the original cannot be shown evaluated. The B10 test (test/tests/elite-redux/decomp/B10/chunk4-effects.test.ts) calls apply of the original and the rebuild for a living foe, a fainted foe and a preview and compares the queued move.",
+    "This declaration's probe sets no axis, so its only L2 scenario is the shared item-lost template (the enemy uses Knock Off on a holder with a berry), and there the original Greedy never evaluated the attr: Knock Off does not take the starting berry in that scenario (the same observation as in BoobyTrapItemLostAbAttr's notes, cause not investigated), so the item-lost moment never comes. The reach table lists event.item-lost as reached only through BoobyTrapItemLostAbAttr's Thief probe. The B10 test (test/tests/elite-redux/decomp/B10/chunk4-effects.test.ts) calls apply of the original and the rebuild for a living foe, a fainted foe and a preview and compares the queued move.",
+  probes: [{ name: "lose the held item with a foe in front of me", axes: {} }],
   status: "decomposed",
   notes:
     "Tier A. Only user (1 attr): Greedy attr 0 (Thief at its own power, power setting 0); nothing to bind. The move and the power are separate settings. The effect is the library's 'Use a move' by id, but not equal to it yet: the library effect needs the frame slot `other` (the item hook has no foe in every call: modifier.ts passes none), refuses when the holder has fainted and refuses a move that came from an indirect move, while the class picks the first living foe by itself and checks none of that (request R-B10-c4-07). Oddities, NOT fixed: the hook is applied from several places (item removal in modifier.ts, item effects in pokemon.ts and move.ts, item transfer in battle-scene.ts), and the holder is not checked for fainting before the move is queued (a fainted holder's MovePhase is dropped by the engine, not by the class).",

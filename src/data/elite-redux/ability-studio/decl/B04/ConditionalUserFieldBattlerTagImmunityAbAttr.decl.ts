@@ -77,8 +77,6 @@ export default defineDecl(ConditionalUserFieldBattlerTagImmunityAbAttr, {
   effect: { id: "effect.negate", params: ["effects"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "No L2 template puts a battle effect on a partner in a double battle. b04-chunk3.test.ts rebuilds the attr from its library binding, drives every battle effect, cancelled yes/no and target type against the original, and runs a real double battle; B04/completion-rebinds.test.ts compares the binding with the closure for every type and a Stellar Tera Pokemon.",
   probes: [
     {
       name: "the foe makes the Pokemon next to me drowsy (Yawn) or confuses it (Confuse Ray)",

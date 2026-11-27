@@ -57,8 +57,6 @@ export default defineDecl(SandSecondaryEffectImmunityAbAttr, {
       axes: { weather: ["SANDSTORM", "RAIN", "NONE"], foeMove: ["EMBER", "BITE"] },
     },
   ],
-  l2StaticReason:
-    "The L2 reach check demands that the engine evaluates the WHEN's primary dispatch key (IgnoreMoveEffectsAbAttr), but this class is dispatched under the other key of the same moment (UserFieldIgnoreMoveEffectsAbAttr, listed in alsoDispatchKeys), so the check can never pass for it (request R-B11-12). test/tests/elite-redux/decomp/B11/chunk3.test.ts drives the original and the rebuild in a sandstorm, a suppressed sandstorm, hail and rain.",
   status: "decomposed",
   notes:
     "Tier B, justified in the header. Users: Desert Cloak and Dune Veil, always together with SandStatusImmunityAbAttr; the gate is bound to field.weather-in-effect SANDSTORM on both. The parent already tells its holder's side apart because the dispatch site iterates the target's whole field, so this class adds only the sandstorm test in front.",

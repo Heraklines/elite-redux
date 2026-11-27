@@ -67,8 +67,6 @@ export default defineDecl(BattlerTagImmunityAbAttr, {
   effect: { id: "effect.negate", params: ["effects"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "No L2 template makes a foe put a battle effect on the holder (the shared template only inflicts the statuses Paralysis and Burn), so the engine never evaluates this attr in the shared twin. b04-chunk3.test.ts proves it by hand: every user, every battle effect, cancelled yes/no, and real battles in which a foe uses Confuse Ray and Taunt.",
   probes: [
     {
       name: "the foe confuses (Confuse Ray) me and makes me drowsy (Yawn)",
