@@ -51,9 +51,9 @@ export default defineDecl(ReflectStatusMoveAbAttr, {
   fixedCtorArgs: { 0: true },
   reusableAlone: { when: true, if: false, do: true },
   flags: { rng: "none", state: "none", simulated: "ignores" },
-  l2StaticReason:
-    "The probe's foeMove=TACKLE scenario is a control case that cannot reach the bounce: Tackle is not a status move, so the engine never asks isMoveReflectableBy and never dispatches MoveReflectPhase, and the original attr is not evaluated there (the L2 run without this reason failed only on that scenario's reach check). In the same run the foeMove=TOXIC scenario showed the original evaluating the attr in all four users (Magic Bounce twice, Conjurer Of Deceit, Duplicity) with identical traces. test/tests/elite-redux/decomp/B07/flag-sites-2.test.ts drives the engine sites directly.",
-  probes: [{ name: "a reflectable status move is aimed at the holder", axes: { foeMove: ["TOXIC", "TACKLE"] } }],
+  // Only status moves reach the bounce (isMoveReflectableBy is asked for status moves only), so the probe has no
+  // damaging-move control; flag-sites-2.test.ts covers the non-status case at the engine site.
+  probes: [{ name: "a reflectable status move is aimed at the holder", axes: { foeMove: ["TOXIC"] } }],
   status: "decomposed",
   notes:
     'Tier C, one-piece effect (it queues a whole extra move phase). Users (live dump): Magic Bounce (156, attr 0), the second Magic Bounce (5950, attr 0), Conjurer Of Deceit (5464, attr 1) and Duplicity (20010, attr 0); showAbility true for all. No closure, so no binding. ENGINE QUERY ASPECT: `hasAbilityWithAttr("ReflectStatusMoveAbAttr")` in isMoveReflectableBy decides whether the bounce happens at all, so a rebuilt attr must stay on the Pokemon. The class ignores `simulated`.',

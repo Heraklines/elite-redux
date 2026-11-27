@@ -71,3 +71,9 @@ handle before any push; each line says what proves it done.
   B08.g5). L2 mode=all: 7 of 16 shards failed (reach on cancel.burn-attack-cut, scenarios that never reach Hydration /
   Old Ocean Relic, a Radiance trace difference, three soft-locks). Triage on branches completion/fix-t1 (L2) and
   completion/fix-t2 (batch folders), each failure classified against the pushed tip.
+- Triage done (2026-11-27): fix-t2 (Speed Boost stale test; B07/B08 failures were worker freezes under outside memory
+  pressure, each with 2+ clean reruns) and fix-t1 (twin loop records throws per scenario; reach probe runs templates in
+  the declarations' probe states: cancel.burn-attack-cut and five more now reached; Hydration/Leaf Guard probes run in
+  rain and sun; Old Ocean Relic probe uses Dazzling Gleam; Radiance checked by its real id because the engine's
+  failIfRadianceOnFieldCondition looks it up). Hydration, Old Ocean Relic and Radiance failed on the pushed tip too.
+  The three mode=all soft-locks (Flame Body, Cotton Down, Final Blow) did not reproduce.
