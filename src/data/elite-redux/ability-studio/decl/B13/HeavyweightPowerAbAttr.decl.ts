@@ -81,8 +81,6 @@ export default defineDecl(HeavyweightPowerAbAttr, {
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so the shared reach probe cannot see it (decomp-l2-reach.json, request R-B13-12). The twin still shows the original evaluating this attr when a damaging move is used, and B13/heavyweight.test.ts drives the weight-class maths.",
   probes: [
     {
       // Heavy Slam, a punch and a plain move decide the one condition.

@@ -88,8 +88,6 @@ export default defineDecl(OffensiveTypeMultiplierAbAttr, {
       axes: {},
     },
   ],
-  l2StaticReason:
-    "The shared L2 reports calc.move-power as unreached (it is dispatched under VariableMovePowerAbAttr, see R-B12-19) although the twins are identical; B12's own test (B12/chunk4.test.ts) runs the class on the original and the rebuild for every foe type, with and without Terastallization.",
   status: "decomposed",
   notes:
     "Tier B, 6 attrs, every gate bound to mon.has-type { who: other }: Dragonslayer (5051 attr 0, Dragon x1.5), Fae Hunter (5178 attr 0, Fairy x1.5), Lumberjack (5181 attr 0, Grass x1.5), Monster Hunter (5255 attr 0, Dark x1.5), Firefighter (5505 attr 0, Fire x1.5), King of the Jungle (5729 attr 1, Grass x1.5). The old canApply was the closure the constructor hands to the parent; the gate method now holds the same test (`opponent?.isOfType?.(type) === true`, vanilla isOfType defaults so a Tera type counts) and the closure calls the same helper, so the class is the single source of behaviour. The defensive half of the same archetype (buildTypeEffectivenessModAttrs) is a separate ReceivedTypeDamageMultiplierAbAttr and is another block. Oddities, not fixed: (a) the multiplied power is not rounded; (b) fixed-damage moves are not boosted because appliesToFixedDamage() is false; (c) the ability banner is hidden; (d) a foe whose type is changed by an ability or a move (Soak, Forest's Curse) counts as the new type.",

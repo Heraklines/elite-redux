@@ -89,8 +89,6 @@ export default defineDecl(MoveTypePowerBoostAbAttr, {
   effect: { id: "effect.multiply-power", params: ["multiplier"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The shared reach table (decomp-l2-reach.json) lists calc.move-power as unreached, although the original's attrs ARE evaluated in the shared scenario (the run shows no attr-not-evaluated problem for this class and every twin trace is identical): the engine dispatches the moment under the key VariableMovePowerAbAttr. Request B02-37 asks B20 to move the trigger to reached. B02/power-boost.test.ts proves the closures over a wide move list.",
   probes: [
     { name: "my attack against a foe that uses different move types", axes: { foeMove: ["TACKLE", "WATER_GUN"] } },
   ],

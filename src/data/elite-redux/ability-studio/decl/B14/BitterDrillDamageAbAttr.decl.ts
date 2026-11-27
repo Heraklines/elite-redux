@@ -65,8 +65,6 @@ export default defineDecl(BitterDrillDamageAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "ignores" },
   probes: [{ name: "a drill move and a normal move against an Embedded and a normal foe", axes: {} }],
-  l2StaticReason:
-    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so no scenario template reaches calc.move-power for this attr (request R-B13-12). The bound gate is proven by the L1 differential; the Tier B split and the multiplier are proven by B14/chunk2-gate-split.test.ts.",
   status: "decomposed",
   notes:
     "Tier B, effect maps 1:1 to effect.multiply-power (not a package). The multiplier was a hard-coded `* 2`; it is now constructor argument 0 (default 2, behaviour identical) and an editable param. Users (1): Bitter Drill (6044) attr 1 (attr 0 is BitterDrillAbAttr, chunk 1). Gate bound to all[ move.inherent-flag DRILL_BASED, tag.has { who: other, tag: ER_EMBEDDED } ]. Oddities, not fixed: (1) the inherited `condition` argument is dead (canApply never calls super); (2) the class ignores `simulated`, which is right for a power preview; (3) the drill flag is the move's own flag, so a move that only gains the flag from an injecting ability is not boosted (no shipped ability injects DRILL_BASED).",

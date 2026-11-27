@@ -62,8 +62,6 @@ export default defineDecl(PositiveFeedbackPowerAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "ignores" },
   probes: [{ name: "I attack a foe", axes: { foeMove: ["TACKLE"] } }],
-  l2StaticReason:
-    "The shared L2 check looks for evaluations of the WHEN's main dispatch key (MovePowerBoostAbAttr), but this class is dispatched under the sibling key VariableMovePowerAbAttr, so the trace cannot show it evaluated; the shared scenarios also cannot put a status on the FOE. B14/chunk6.test.ts proves the gate against a literal copy of the original over every foe status and compares the rebuilt attr in a real battle with a paralyzed foe.",
   status: "decomposed",
   notes:
     "Tier B calc-modifier, effect = the library multiply-power. Users (1): Positive Feedback (5922) attr 0 (attr 1 is PositiveFeedbackAbAttr, the consume-and-drop half). The gate is fully bound to status.has { who: other, status: PARALYSIS }, the same predicate (`status?.effect === PARALYSIS`). The shared L2 scenarios cannot put a status on the FOE (their `status` axis is the holder's), so the paralyzed branch is proven by B14/chunk6.test.ts against a literal copy of the original over every foe status. The class ignores `simulated` (it only reads state, so power previews and the AI see the boost too, as before). The other half of the ability (PositiveFeedbackAbAttr) is what removes the paralysis after the hit, so the boost lasts only until that attr has run.",

@@ -65,8 +65,6 @@ export default defineDecl(PentaPunchFuryPowerAbAttr, {
   effect: { id: "effect.package", params: ["power"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The shared reach table lists calc.move-power as unreached because the engine dispatches the moment under the key VariableMovePowerAbAttr; the twin still compares every trace of the battle where the holder attacks, and penta-perpetual.test.ts drives Five-Star Fury through the class and the rebuild.",
   probes: [
     {
       // Moves other than Five-Star Fury leave the power alone; the Five-Star Fury case is driven in penta-perpetual.test.ts

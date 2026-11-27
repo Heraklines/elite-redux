@@ -57,8 +57,6 @@ export default defineDecl(ElectrodynamicsGalvanizePowerAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [{ name: "I use a Normal move", axes: { foeMove: ["TACKLE"] } }],
-  l2StaticReason:
-    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so no scenario template reaches calc.move-power for this attr (request R-B13-12). The bound ctor:0 closure is proven by the L1 identity and differential; B14/chunk5.test.ts compares the rule over normal, Tera and -ate states.",
   status: "decomposed",
   notes:
     "Tier A calc-modifier; the effect is the library multiply-power. The ONE closure is the same function as ElectrodynamicsGalvanizeAbAttr's, bound to the same library tree. Users (1): Electrodynamics (6062) attr 5. No oddity found: both closures are the same function, so the boost applies to exactly the moves the type change converts (the test compares them over every state). The ability-level conditions are none.",

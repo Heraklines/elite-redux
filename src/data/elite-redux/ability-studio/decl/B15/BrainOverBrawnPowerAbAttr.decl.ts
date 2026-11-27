@@ -56,8 +56,6 @@ export default defineDecl(BrainOverBrawnPowerAbAttr, {
   effect: { id: "effect.multiply-power", params: ["multiplier"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The shared reach table lists calc.move-power as unreached because the engine dispatches the moment under the key VariableMovePowerAbAttr; the twin still compares every trace of the battle where the holder attacks.",
   probes: [{ name: "the holder attacks with a Fighting move and a Normal move", axes: {} }],
   status: "decomposed",
   notes:

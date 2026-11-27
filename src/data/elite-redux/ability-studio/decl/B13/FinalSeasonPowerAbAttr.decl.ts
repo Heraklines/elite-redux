@@ -55,8 +55,6 @@ export default defineDecl(FinalSeasonPowerAbAttr, {
   effect: { id: "effect.multiply-power", params: ["multiplier"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "battle", simulated: "respects" },
-  l2StaticReason:
-    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so the shared reach probe cannot see it (decomp-l2-reach.json). The twin still shows the original evaluating this attr when a damaging move is used, and B13/final-season.test.ts drives the real fog flow.",
   probes: [
     {
       // The default grid has no Eerie Fog owner, so the closure is false everywhere; the fog case is in B13/final-season.test.ts.

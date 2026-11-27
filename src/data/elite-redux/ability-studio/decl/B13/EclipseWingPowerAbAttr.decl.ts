@@ -55,14 +55,10 @@ export default defineDecl(EclipseWingPowerAbAttr, {
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],
-  feasibility: [
-    "My HP, rounded to a whole percent, must be below a third of my max HP",
-  ],
+  feasibility: ["My HP, rounded to a whole percent, must be below a third of my max HP"],
   effect: { id: "effect.multiply-power", params: ["multiplier"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so the shared reach probe cannot see it (decomp-l2-reach.json, request R-B13-12). The twin still shows the original evaluating this attr when a damaging move is used, and B13/chunk5.test.ts drives the HP boundary at several max HP values.",
   probes: [
     {
       // The 33% boundary (rounded to whole percents) is the interesting one; L1 runs every value at several max HP sizes.

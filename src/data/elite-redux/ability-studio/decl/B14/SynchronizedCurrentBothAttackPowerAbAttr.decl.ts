@@ -67,8 +67,6 @@ export default defineDecl(SynchronizedCurrentBothAttackPowerAbAttr, {
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "ignores" },
   probes: [{ name: "I attack in a double battle", axes: { foeMove: ["TACKLE"] } }],
-  l2StaticReason:
-    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so no scenario template reaches calc.move-power for this attr (request R-B13-12). The bound gate is proven by the L1 differential; B14/chunk5.test.ts proves the Tier B split in a real double battle.",
   status: "decomposed",
   notes:
     "Tier B calc-modifier, effect = the library multiply-power. Users (1): Synchronized Current (5921) attr 1 (attr 0 is the marker SynchronizedCurrentAbAttr, attr 2 the heal). No guard: the original canApply had none, and the base `skipDuringMovesetGen` check was never called. The gate is bound to all[ move.damaging, party.any-ally-active, party.active-ally-chose-damaging-move ]; both party atoms take the first ally with isActive(true) (`activeAlly`), so clause 3 reads the same ally as clause 2. Oddities, not fixed: (1) the boost counts the ally's SELECTED command, so it applies even if the ally is then stopped (asleep, flinched, fully paralyzed) and never attacks; (2) in a triple battle only the first active ally counts; (3) the hook runs on every power calculation including previews and the AI's, because the class ignores `simulated` (it only reads state); (4) the ability text says 'both attack', and the boost is also given to a holder whose ally targets a different foe (documented as intended in the class comment). The ability-level conditions are none.",

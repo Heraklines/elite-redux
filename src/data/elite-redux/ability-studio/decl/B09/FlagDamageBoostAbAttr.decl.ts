@@ -118,8 +118,6 @@ export default defineDecl(FlagDamageBoostAbAttr, {
   effect: { id: "effect.multiply-power", params: ["multiplier"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The shared reach table (decomp-l2-reach.json) lists calc.move-power as unreached, although the engine dispatches the moment under the key VariableMovePowerAbAttr. The attrs of this class are proven by the L1 attr differential over the state grid (canApply and the value apply leaves behind) and by the last test of B09/first-move-priority.test.ts (every user, every flag, with and without a low-HP pair).",
   probes: [
     {
       name: "my attack at several HP values against foes that use different move types",

@@ -80,8 +80,6 @@ export default defineDecl(SuperEffectiveMultiplierBoostAbAttr, {
       axes: { foeMove: ["KARATE_CHOP", "TACKLE", "EMBER"] },
     },
   ],
-  l2StaticReason:
-    "The shared reach table lists calc.move-power as unreached because the engine dispatches this moment under the key VariableMovePowerAbAttr (same as B02's MovePowerBoostAbAttr, request B02-37); the L2 run shows no other difference between the original and the rebuilt abilities. B12/chunk2.test.ts proves the gate over every move of the game against every defender type.",
   status: "decomposed",
   notes:
     "Tier B, 5 attrs, all bound to move.effectiveness { gte 2 }: Winged King (5294 attr 0, x1.33), Iron Serpent (5295 attr 0, x1.33), Arcane Force (5224 attr 1, x1.1, after StabAddAbAttr), Brain Food (5936 attr 1, x1.1, after StabAddAbAttr, before LifestealOnKoAbAttr) and Psychic Supremacy (a saved editor ability, 20000 attr 1, x1.1). The closure was not a constructor argument, so canApply is now gatedCanApply with `gate` (the old closure body, shared through `isSuperEffective`); the parent's own closure field is unchanged and unused. The atom has one difference from the class: the class wraps the matchup call in try/catch and answers no when the engine throws, the atom does not catch (the engine does not throw for a real move; the L1 grid compares both). `getMoveEffectiveness` ALSO runs the holder's type-matchup abilities (Tera Shell style caps) and the foe's, so 'super effective' means 'effectiveness as the game finally computes it', not the plain type chart. Oddity, not fixed: the class doc says it multiplies the TYPE multiplier, but it multiplies the move POWER (so the extra 33% shows only for moves with a power, and not for fixed-damage or variable-damage moves).",

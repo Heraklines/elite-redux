@@ -86,8 +86,6 @@ export default defineDecl(FanFavoritePowerAbAttr, {
   },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
-  l2StaticReason:
-    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so the shared reach probe cannot see it (decomp-l2-reach.json, request R-B13-12). The twin still shows the original evaluating this attr when a damaging move is used, and B13/chunk3.test.ts drives the bench count.",
   probes: [
     {
       // Special and physical foe moves are irrelevant here (the holder attacks); the bench size is in B13/chunk3.test.ts.

@@ -59,8 +59,6 @@ export default defineDecl(PorousPowerAbAttr, {
   effect: { id: "effect.package", params: ["percentPerCharge"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "battle", simulated: "respects" },
-  l2StaticReason:
-    "The trigger's registered dispatch key (MovePowerBoostAbAttr) is never dispatched by the engine, which dispatches VariableMovePowerAbAttr, so the shared reach probe cannot see it (decomp-l2-reach.json). The twin still shows the original evaluating this attr when a damaging move is used, and B13/porous.test.ts drives the charge, spend and reset flow.",
   probes: [
     {
       // Attacks of different types; the charge counter is empty in the grid, so the residual decides it.

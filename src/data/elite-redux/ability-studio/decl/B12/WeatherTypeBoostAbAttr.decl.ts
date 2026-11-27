@@ -110,8 +110,6 @@ export default defineDecl(WeatherTypeBoostAbAttr, {
       axes: { weather: ["HAIL", "SNOW", "SANDSTORM", "RAIN", "NONE"], foeMove: ["TACKLE", "WATER_GUN"] },
     },
   ],
-  l2StaticReason:
-    "The shared L2 reports calc.move-power as unreached (R-B12-19). B12/chunk5.test.ts runs the class on the live attr and on a fresh build for every move type, every weather, with and without Cloud Nine, and for a move whose type another ability changed.",
   status: "decomposed",
   notes:
     "Tier B, 2 attrs, both gates bound to all [move.type { effective: true }, field.weather-in-effect { weathers, reapAndSow: false }] (the weather atom is the same formula as R-B02-35). Users, both of Catastrophe (5296, a maintainer override of the ER text, see the comment in archetype-dispatcher.ts case 589): attr 0 Rock moves x1.5 in Hail or Snow, attr 1 Ice moves x1.5 in a Sandstorm. Catastrophe's other attrs (the companions that cancel the adverse weather penalty, WeatherTypeDebuffCancelAbAttr) are another class, not part of this declaration. The old canApply was the parent's call of the constructor closure; it is now the shared helper `weatherTypeBoostApplies`, read by both the closure the constructor still hands the parent (so the parent's accessors behave as before) and by `gate`, so the two cannot drift. The multiplied power is not rounded. The ability banner is hidden. Oddity, not fixed: the class comment says Catastrophe composes a sun-Water and a rain-Fire boost, but the live ability is Rock in hail or snow and Ice in a sandstorm (the maintainer override); the stale text is in the class documentation only.",
