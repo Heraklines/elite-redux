@@ -65,3 +65,9 @@ handle before any push; each line says what proves it done.
   B02/stat-change-empty.test.ts).
 - B05 weather gates 44:0, 87:0, 87:1, 115:1, 5632:4, 5953:1 rebound after the reach-probe fix (W3B, f2427e22ee):
   L0/L1/L2 mode=all green, HAIL direct test added.
+
+## Final verification of 6656d438ac (2026-11-27): FAILED, not pushed
+- L1 41/41 slices green. L2 signatures: 3 of 8 shards failed. Batch folders: 5 groups failed (B06, B07, B08.g1, B08.g4,
+  B08.g5). L2 mode=all: 7 of 16 shards failed (reach on cancel.burn-attack-cut, scenarios that never reach Hydration /
+  Old Ocean Relic, a Radiance trace difference, three soft-locks). Triage on branches completion/fix-t1 (L2) and
+  completion/fix-t2 (batch folders), each failure classified against the pushed tip.
