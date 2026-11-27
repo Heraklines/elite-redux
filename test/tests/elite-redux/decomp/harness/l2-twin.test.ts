@@ -155,18 +155,29 @@ describe("L2 battle twin (live registry)", () => {
           // Carried attrs that ask `pokemon.hasAbility(<own id>)` (Electrodynamics) would see a stranger under the shadow id.
           Object.defineProperty(rebuilt.ability, "id", { value: id, configurable: true });
         }
-        for (const { scenario, attrs } of scenarios.values()) {
-          scenarioCount++;
-          battles += 2;
-          // The original must show every rebuilt attr of this scenario being evaluated, else L2 is vacuous.
-          const outcome = await twinById(phaserGame, id, shadowId, scenario, {
-            reach: { attrs, presenceOnly: attrs.length === 0 },
-          });
-          if (outcome.differences.length > 0) {
-            failures.push(describeTwinFailure(original.name, outcome));
+        try {
+          for (const { scenario, attrs } of scenarios.values()) {
+            scenarioCount++;
+            battles += 2;
+            // A battle that throws (a soft-lock) is a failure of this scenario; the next twin starts its own game
+            // (freshGame resets the shared scene), so the rest of the shard still runs and reports.
+            try {
+              // The original must show every rebuilt attr of this scenario being evaluated, else L2 is vacuous.
+              const outcome = await twinById(phaserGame, id, shadowId, scenario, {
+                reach: { attrs, presenceOnly: attrs.length === 0 },
+              });
+              if (outcome.differences.length > 0) {
+                failures.push(describeTwinFailure(original.name, outcome));
+              }
+            } catch (error) {
+              failures.push(
+                `${original.name} | ${scenario.label} (${scenario.template.label}): threw ${(error as Error).message}`,
+              );
+            }
           }
+        } finally {
+          unregisterShadows();
         }
-        unregisterShadows();
       }
       console.log(
         `DECOMP_L2 mode=${MODE} abilities=${ids.length} scenarios=${scenarioCount} battles=${battles} staticOnly=${staticOnly} ${Date.now() - started}ms`,

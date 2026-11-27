@@ -53,8 +53,15 @@ export default defineDecl(AttackTypeImmunityAbAttr, {
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
     {
-      name: "a move of the type, a neutral move, a Dark and a Ghost move",
-      axes: { foeMove: ["EARTHQUAKE", "TACKLE", "BITE", "SHADOW_BALL"] },
+      name: "a move of the type, a neutral move and a Ghost move",
+      axes: { foeMove: ["EARTHQUAKE", "TACKLE", "SHADOW_BALL"] },
+    },
+    {
+      // The Dark move is a Normal move the foe's Deviate (5501) turns Dark, not Bite: while Radiance is on the field every
+      // move that is Dark by its data fails before it is aimed (move-condition.ts, failIfRadianceOnFieldCondition), so Bite
+      // never reaches Radiance's Dark immunity. A move that turns Dark in battle does (the case this attr exists for).
+      name: "a Dark move",
+      axes: { foeMove: ["TACKLE"], foeAbility: [5501] },
     },
   ],
   status: "verified",

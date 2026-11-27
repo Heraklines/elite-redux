@@ -49,8 +49,10 @@ export default defineDecl(BlockCritAbAttr, {
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [
     {
+      // The special move is Dazzling Gleam, not Water Gun: Old Ocean Relic carries Water Absorb (no Water move reaches the
+      // crit check), and Water Gun has +1 priority in Elite Redux, which a priority-blocking holder stops before damage.
       name: "a foe hits me with a physical and a special move that always crit",
-      axes: { foeMove: ["BITE", "WATER_GUN"] },
+      axes: { foeMove: ["BITE", "DAZZLING_GLEAM"] },
     },
   ],
   status: "decomposed",
