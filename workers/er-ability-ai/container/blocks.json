@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "vocabularyHash": "00ca7bc8bb3458",
-  "hash": "15a26174b1cc09",
+  "vocabularyHash": "0c9eed751f68ab",
+  "hash": "0f7d4b1f5d9a68",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -594,6 +594,58 @@
       "uses": 1
     },
     {
+      "id": "block.ai-movegen-move-stats",
+      "className": "AiMovegenMoveStatsAbAttr",
+      "classChain": [
+        "AiMovegenMoveStatsAbAttr"
+      ],
+      "label": "Change how computer opponents rate my moves",
+      "summary": "Only when the game picks moves for a computer-controlled Pokemon: it rates my moves as stronger or more accurate, so it picks them more often. Never changes a real battle.",
+      "tier": "A",
+      "kind": "calc-modifier",
+      "status": "exempt",
+      "category": "Other",
+      "when": "unexposed",
+      "whenLabel": "Never in a battle (not offered)",
+      "synonyms": [
+        "ai moveset",
+        "enemy ai",
+        "move rating",
+        "move scoring",
+        "moveset generation",
+        "trainer moves",
+        "huge power",
+        "compound eyes"
+      ],
+      "examples": [
+        "The AI treats physical moves as twice as strong, like Huge Power"
+      ],
+      "params": [],
+      "conditions": [
+        {
+          "slot": "ctor:0",
+          "removable": false,
+          "editable": false,
+          "optional": false
+        }
+      ],
+      "guards": [],
+      "feasibility": [
+        "Only runs while the game is building the moveset of a computer-controlled Pokemon, never during a real battle"
+      ],
+      "effect": {
+        "id": "effect.package",
+        "params": []
+      },
+      "reusableAlone": {
+        "when": true,
+        "if": true,
+        "do": true
+      },
+      "packageReason": "Exempt: the AI moveset moment stays unexposed (UNEXPOSED_DISPATCH_KEYS, LIBRARY-DECISIONS section 5), and no library context or effect fits a (params) closure that writes AI ratings (R-B07-15: 'multiply the AI's power rating', 'multiply the AI's accuracy rating', 'treat the move as never missing', 'treat the move as always hitting its maximum', 'treat the move as charging instantly'). EVERY closure is a legacy closure, bound by hand in decl/B07/bindings.ts with its exact formula. Users, 43 (live dump of ability id, attr index): Drizzle 2/2, Damp 6/1, Compound Eyes 14/1, Huge Power 37/1, Hustle 55/2, Drought 70/2, Pure Power 74/1, Skill Link 92/1, Sniper 97/1, Snow Warning 117/2, Analytic 148/1, Victory Star 162/2, Parental Bond 185/2, Primordial Sea 189/3, Desolate Land 190/3, Dazzling 219/2, Misty Surge 228/2, Intrepid Sword 234/1, Dauntless Shield 235/1, Gorilla Tactics 255/1, Sword of Ruin 285/1, Beads of Ruin 287/1, Orichalcum Pulse 288/3, Hadron Engine 289/2, Ninja's Blade 5191/2, Seaborne 5232/2, Crowned Sword 5256/1, Crowned Shield 5257/1, Sword of Damnation 5392/2, Desolate Sun 5447/3, Calculative 5494/1, Super Sniper 5507/1, Haste Makes Waste 5561/2, Supercell 5568/2, Fire Aspect 5570/3, Blistering Sun 5572/3, Sundae 5632/2, Lucha Libre 5686/2, Sword's Nature 6023/1, Solar Panel 6028/2, Fourth Degree 6107/1, Kagutsuchi 6109/3, Radiant Jewel 20019/4 (a composed ability that includes the class's accuracy closure). Subclasses are their own declarations: AlwaysHitAbAttr (live), SummonTerrainAiMovegenMoveStatsAbAttr (parked: R-B07-16, its constructor arguments are not stored on the instance) and the archetype PerMoveAlwaysHitAbAttr (another batch). The closure's source mixes the moves' own attrs (hasAttr('ThunderAccuracyAttr'), 'CritOnlyAttr', 'DefAtkAttr') with fixed move ids and types, which is why no single atom set covers all of them. SUSPECTED ODDITIES (not fixed): the comment inside the Desolate Land, Desolate Sun, Fire Aspect and Blistering Sun closures (copied from Primordial Sea) says 'fire type move has 0 power' but the code tests the WATER type (the harsh sun rule; Primordial Sea itself tests FIRE, the heavy rain rule), so the comment misleads; Misty Surge is a plain AiMovegenMoveStatsAbAttr with an inline closure while the other three terrain surges use the subclass, and its Dragon x0.5 check runs BEFORE the flying/levitate early return while the subclass's boost does not.",
+      "uses": 43
+    },
+    {
       "id": "block.all-attacks-multi-hit",
       "className": "AllAttacksMultiHitAbAttr",
       "classChain": [
@@ -1112,7 +1164,7 @@
             "Defense, Sp. Atk, Sp. Def, Speed",
             "Attack, Defense, Sp. Atk, Sp. Def, Speed"
           ],
-          "gateIndependent": true
+          "gateIndependent": false
         },
         {
           "id": "multiplier",
@@ -1129,6 +1181,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "stat.is-highest",
           "removable": true,
           "editable": true,
           "optional": false
@@ -1139,6 +1192,13 @@
         "Switched off when the attacker ignores my ability (Mold Breaker style)",
         "Only the listed stats can be multiplied, never Accuracy or Evasion",
         "The highest stat is picked by the ally's real stat value right now, before stat stages; when two are equal the one listed first wins"
+      ],
+      "gateParams": [
+        {
+          "param": "candidates",
+          "block": "stat.is-highest",
+          "field": "stats"
+        }
       ],
       "effect": {
         "id": "effect.multiply-stat",
@@ -12841,6 +12901,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "status.has-any",
           "removable": true,
           "editable": true,
           "optional": false
@@ -21803,6 +21864,48 @@
         "do": true
       },
       "uses": 9
+    },
+    {
+      "id": "block.illusion-break",
+      "className": "IllusionBreakAbAttr",
+      "classChain": [
+        "IllusionBreakAbAttr"
+      ],
+      "label": "Drop my disguise when my ability is lost",
+      "summary": "When my ability is replaced, switched off or I change form, my disguise (the look of another Pokemon) is dropped. Example: Gastro Acid on a disguised Zoroark.",
+      "tier": "C",
+      "kind": "event-effect",
+      "status": "decomposed",
+      "category": "Other",
+      "when": "event.ability-lost",
+      "whenLabel": "When my ability is lost or switched off",
+      "synonyms": [
+        "illusion",
+        "zoroark",
+        "disguise ends when the ability is lost",
+        "gastro acid reveals",
+        "neutralizing gas reveals",
+        "show my real form"
+      ],
+      "examples": [
+        "Stop looking like a teammate when my ability gets switched off, like Zoroark"
+      ],
+      "params": [],
+      "conditions": [],
+      "guards": [],
+      "feasibility": [
+        "Does nothing when I am not disguised"
+      ],
+      "effect": {
+        "id": "effect.package",
+        "params": []
+      },
+      "reusableAlone": {
+        "when": true,
+        "if": true,
+        "do": true
+      },
+      "uses": 1
     },
     {
       "id": "block.illusion-post-battle",
@@ -33916,6 +34019,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "hit.would-knock-out",
           "removable": true,
           "editable": true,
           "optional": false
@@ -33942,7 +34046,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "Tier B split by hand (gate: the lethal-hit test; residual: multi-hit memory, Sturdy test, Damp block). Users (4 attrs): Aftermath attr 0, Perish Body attr 1, Unstable Core attr 2 and Pungency attr 1, all `{ power: 100, flinch: true }` with the default Normal type (the dispatcher replaces the vanilla contact-chip attr in place, patchAftermath). All four gates are legacy: the library has no atom for 'the damage of this hit is at least my HP' (request R-B10-c4-03). Package justified: the effect (a) leaves the holder at 1 HP through the Sturdy tag and a direct clamp of later sub-hits, (b) cuts the attacker's multi-hit volley, (c) builds a one-off Explosion-id move with the chosen power, type, always-flinch rider, no contact, all-adjacent targets and a self-KO, and (d) queues it as a FOLLOW_UP move ahead of every other move. Library pieces exist for (a) only (effect.cap-damage), not for (b), (c) or (d), and splitting (a) from the rest would let a rule survive without exploding (request R-B10-c4-08). Typed settings: power, always-flinch, type. Oddities, NOT fixed: the class name says PostFaint but it is a pre-damage clamp; the KO is credited to the explosion, not to the attacker (class comment); a hit that would knock out a holder under a Damp-class ability faints it normally; the explosion category is chosen with getEffectiveStat at the moment of the hit.",
+      "packageReason": "Tier B split by hand (gate: the lethal-hit test; residual: multi-hit memory, Sturdy test, Damp block). Users (4 attrs): Aftermath attr 0, Perish Body attr 1, Unstable Core attr 2 and Pungency attr 1, all `{ power: 100, flinch: true }` with the default Normal type (the dispatcher replaces the vanilla contact-chip attr in place, patchAftermath). All four gates are hit.would-knock-out { who: holder, ignoreOneHpMax } (the class's own negated or, so a 1 max HP holder never arms); B10/chunk4-gates.test.ts compares a frozen original, the class and every user's rebuild over max HP, HP, damage, Sturdy and Damp states. Package justified: the effect (a) leaves the holder at 1 HP through the Sturdy tag and a direct clamp of later sub-hits, (b) cuts the attacker's multi-hit volley, (c) builds a one-off Explosion-id move with the chosen power, type, always-flinch rider, no contact, all-adjacent targets and a self-KO, and (d) queues it as a FOLLOW_UP move ahead of every other move. Library pieces exist for (a) only (effect.cap-damage), not for (b), (c) or (d), and splitting (a) from the rest would let a rule survive without exploding (request R-B10-c4-08). Typed settings: power, always-flinch, type. Oddities, NOT fixed: the class name says PostFaint but it is a pre-damage clamp; the KO is credited to the explosion, not to the attacker (class comment); a hit that would knock out a holder under a Damp-class ability faints it normally; the explosion category is chosen with getEffectiveStat at the moment of the hit.",
       "uses": 4
     },
     {
@@ -49501,6 +49605,48 @@
       "uses": 1
     },
     {
+      "id": "block.sync-encounter-nature",
+      "className": "SyncEncounterNatureAbAttr",
+      "classChain": [
+        "SyncEncounterNatureAbAttr"
+      ],
+      "label": "Give wild Pokemon my nature",
+      "summary": "Every wild Pokemon that appears gets the same nature as me. Example: with an Adamant lead, wild Pokemon are Adamant too. If several party members have it, the first in the party wins.",
+      "tier": "C",
+      "kind": "event-effect",
+      "status": "decomposed",
+      "category": "Other",
+      "when": "event.wild-pokemon-created",
+      "whenLabel": "When a wild Pokemon is created for an encounter",
+      "synonyms": [
+        "synchronize",
+        "copy nature",
+        "same nature",
+        "match nature",
+        "wild nature",
+        "nature sync"
+      ],
+      "examples": [
+        "Wild Pokemon get my nature, like Synchronize"
+      ],
+      "params": [],
+      "conditions": [],
+      "guards": [],
+      "feasibility": [
+        "Only happens for wild Pokemon created for an encounter, and only for the front of the player's party"
+      ],
+      "effect": {
+        "id": "effect.package",
+        "params": []
+      },
+      "reusableAlone": {
+        "when": true,
+        "if": true,
+        "do": true
+      },
+      "uses": 1
+    },
+    {
       "id": "block.synchronize-status",
       "className": "SynchronizeStatusAbAttr",
       "classChain": [
@@ -50346,6 +50492,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "field.terrain-just-set",
           "removable": true,
           "editable": true,
           "optional": false
@@ -51448,6 +51595,7 @@
       "conditions": [
         {
           "slot": "gate",
+          "lib": "move.type",
           "removable": true,
           "editable": true,
           "optional": false

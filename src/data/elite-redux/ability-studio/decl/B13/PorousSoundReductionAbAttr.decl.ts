@@ -50,7 +50,8 @@ export default defineDecl(PorousSoundReductionAbAttr, {
   conditions: [{ slot: "gate", ctx: "params", lib: "move.flag", removable: true, editable: true }],
   guards: [],
   feasibility: [],
-  effect: { id: "effect.multiply-damage-taken", params: ["multiplier"] },
+  // Proven in test/tests/elite-redux/decomp/B13/unpack-rows-sweep.test.ts.
+  effect: { id: "effect.multiply-damage-taken", params: ["multiplier"], unpackRows: ["5974:1"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "none", simulated: "respects" },
   probes: [

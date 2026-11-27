@@ -58,7 +58,8 @@ export default defineDecl(FirstDefendDamageReductionAbAttr, {
   ],
   guards: [],
   feasibility: [],
-  effect: { id: "effect.multiply-damage-taken", params: ["multiplier"] },
+  // Proven in test/tests/elite-redux/decomp/B08/unpack-rows-sweep.test.ts.
+  effect: { id: "effect.multiply-damage-taken", params: ["multiplier"], unpackRows: ["5690:0"] },
   reusableAlone: { when: true, if: true, do: true },
   flags: { rng: "none", state: "battle", simulated: "respects" },
   probes: [

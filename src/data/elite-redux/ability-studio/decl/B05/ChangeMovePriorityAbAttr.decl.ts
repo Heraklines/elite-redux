@@ -60,11 +60,11 @@ export default defineDecl(ChangeMovePriorityAbAttr, {
   ],
   guards: [],
   feasibility: [],
-  // 290:0 proven in test/tests/elite-redux/decomp/B05/unpack-rows.test.ts.
+  // 290:0 proven in test/tests/elite-redux/decomp/B05/unpack-rows.test.ts, the others in B05/unpack-rows-sweep.test.ts.
   effect: {
     id: "effect.change-priority",
     params: ["amount"],
-    unpackRows: ["290:0"],
+    unpackRows: ["290:0", "158:0", "177:0", "205:0", "6083:4"],
     unpackHold: {
       "6015:2":
         "no battle proof yet: in the scenario tried (Shuckle using Five-Star Fury) the class never acted outside a preview",

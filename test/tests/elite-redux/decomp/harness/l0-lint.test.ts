@@ -144,9 +144,10 @@ describe("L0 lint detects broken declarations and bindings (self-test)", () => {
     expect(lint(["47:0"], ["47:0"])).toContain('"47:0" is an attr of ReceivedTypeDamageMultiplierAbAttr');
     expect(lint(["99999:0"], ["99999:0"])).toContain('"99999:0" is not an attr of the game');
     expect(lint(["Multiscale"], [])).toContain('"Multiscale" is not a row key');
-    // The live scan of the test tree: nobody proves the fixture's row.
-    const claimed = multiscaleRegistry({ effect: { ...effect, unpackRows: [own] } });
-    expect(declarationProblems(claimed).join("\n")).toContain(`unpackRows "${own}" has no test calling`);
+    // The live scan of the test tree: nobody proves Sugar Rush 5356:2 (its condition is still a legacy closure).
+    const unproven = "5356:2";
+    const claimed = multiscaleRegistry({ effect: { ...effect, unpackRows: [unproven] } });
+    expect(declarationProblems(claimed).join("\n")).toContain(`unpackRows "${unproven}" has no test calling`);
   });
 
   it("reads the row keys of twin helper calls in every quote style, and nothing else", () => {

@@ -6,16 +6,17 @@
 
 // "Unpack" must not change the order in which rules of one moment run. The editor moves the unpacked rule from the
 // componentRules to the composition, and the game compiles every componentRule before the composition
-// (compile-ability-blueprint.ts), so the rule jumps past the later componentRules. Two "set the weather on entry" rules
-// show why that matters: the later one decides the weather. The editor's own Unpack path (the button in a jsdom studio)
-// is run, and the blueprint is compiled before and after.
+// (compile-ability-blueprint.ts), so the rule jumps past the later componentRules. Two "raise my stat on entry" rules
+// (Intrepid Sword 234:0 Attack, Dauntless Shield 235:0 Defense, both usable Unpack rows of one class) show why that
+// matters: the player sees the raises, and their messages, in rule order. The editor's own Unpack path (the button in a
+// jsdom studio) is run, and the blueprint is compiled before and after.
 import type { AbAttr } from "#abilities/ab-attrs";
 import { PostSummonAbAttr } from "#abilities/ab-attrs";
 import type { Ability } from "#abilities/ability";
 import { allAbilities } from "#data/data-lists";
 import { validateAbilityStudioBlueprints } from "#data/elite-redux/ability-studio/ability-blueprint";
 import { compileAbilityStudioBlueprint } from "#data/elite-redux/ability-studio/compile-ability-blueprint";
-import { WeatherType } from "#enums/weather-type";
+import { Stat } from "#enums/stat";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
@@ -24,11 +25,11 @@ import { describe, expect, it } from "vitest";
 type Json = Record<string, unknown>;
 
 const read = (path: string): string => readFileSync(resolve(process.cwd(), path), "utf8");
-const DRIZZLE = { abilityId: 2, attrIndex: 0, attrType: "ErWeatherSummonAbAttr" };
-const DROUGHT = { abilityId: 70, attrIndex: 0, attrType: "ErWeatherSummonAbAttr" };
+const INTREPID_SWORD = { abilityId: 234, attrIndex: 0, attrType: "PostSummonStatStageChangeAbAttr" };
+const DAUNTLESS_SHIELD = { abilityId: 235, attrIndex: 0, attrType: "PostSummonStatStageChangeAbAttr" };
 const MULTISCALE = { abilityId: 136, attrIndex: 0, attrType: "ReceivedMoveDamageMultiplierAbAttr" };
 
-function componentRule(key: string, source: typeof DRIZZLE): Json {
+function componentRule(key: string, source: typeof INTREPID_SWORD): Json {
   return {
     key,
     hook: source,
@@ -112,52 +113,52 @@ function compile(source: Json): readonly AbAttr[] {
 }
 
 /**
- * The weather of each entry rule, in compiled order. A componentRule runs a copy of the class (its `weatherType`); the
+ * The stats each entry rule raises, in compiled order. A componentRule runs a copy of the class (its `stats`); the
  * composition rules are compiled last, in order, so the remaining entry attrs are the composition's rules.
  */
-function entryWeathers(source: Json): string[] {
+function entryStats(source: Json): string[] {
   const entry = compile(source).filter(attr => attr instanceof PostSummonAbAttr);
   const composed = ((source.composition as Json[] | undefined) ?? []).map(
-    rule => ((rule.do as Json[])[0].params as Json).weather as string,
+    rule => ((rule.do as Json[])[0].params as Json).stats as string,
   );
-  const fromClasses = entry.filter(attr => "weatherType" in attr);
+  const fromClasses = entry.filter(attr => "stats" in attr);
   expect(fromClasses.length + composed.length).toBe(entry.length);
   return [
-    ...fromClasses.map(attr => WeatherType[(attr as unknown as { weatherType: WeatherType }).weatherType]),
+    ...fromClasses.map(attr => (attr as unknown as { stats: readonly Stat[] }).stats.map(stat => Stat[stat]).join(",")),
     ...composed,
   ];
 }
 
 describe("Unpack keeps the order of rules that fire at the same moment", () => {
-  it("refuses to move a rule past a later rule of the same moment (the later weather would no longer win)", () => {
-    const source = blueprint([componentRule("drizzle", DRIZZLE), componentRule("drought", DROUGHT)]);
-    expect(entryWeathers(source)).toEqual(["RAIN", "SUNNY"]);
+  it("refuses to move a rule past a later rule of the same moment (the raises would show in another order)", () => {
+    const source = blueprint([componentRule("intrepid", INTREPID_SWORD), componentRule("dauntless", DAUNTLESS_SHIELD)]);
+    expect(entryStats(source)).toEqual(["ATK", "DEF"]);
     const { blueprint: unpacked, refusal } = unpackInEditor(source, 0);
     expect(unpacked).toBeUndefined();
     expect(refusal).toContain("unpacking would change the order of rules that fire at the same moment");
-    expect(refusal).toContain('rule "drought"');
+    expect(refusal).toContain('rule "dauntless"');
   });
 
-  it("unpacks the last rule of the moment, and the compiled order and the winning weather stay the same", () => {
-    const source = blueprint([componentRule("drizzle", DRIZZLE), componentRule("drought", DROUGHT)]);
+  it("unpacks the last rule of the moment, and the compiled order stays the same", () => {
+    const source = blueprint([componentRule("intrepid", INTREPID_SWORD), componentRule("dauntless", DAUNTLESS_SHIELD)]);
     const { blueprint: unpacked } = unpackInEditor(source, 1);
-    expect(unpacked?.componentRules).toEqual([expect.objectContaining(componentRule("drizzle", DRIZZLE))]);
+    expect(unpacked?.componentRules).toEqual([expect.objectContaining(componentRule("intrepid", INTREPID_SWORD))]);
     expect(unpacked?.composition).toEqual([
       expect.objectContaining({
         when: { block: "event.on-entry" },
-        do: [expect.objectContaining({ block: "effect.set-weather" })],
+        do: [expect.objectContaining({ block: "effect.stat-stages" })],
       }),
     ]);
-    expect(entryWeathers(unpacked as Json)).toEqual(entryWeathers(source));
+    expect(entryStats(unpacked as Json)).toEqual(entryStats(source));
   });
 
   it("unpacks past a later rule of another moment, ahead of the existing composition rules", () => {
-    const source = blueprint([componentRule("drizzle", DRIZZLE), componentRule("multiscale", MULTISCALE)]);
+    const source = blueprint([componentRule("intrepid", INTREPID_SWORD), componentRule("multiscale", MULTISCALE)]);
     const { blueprint: unpacked } = unpackInEditor(source, 0);
     expect(unpacked?.componentRules).toEqual([expect.objectContaining(componentRule("multiscale", MULTISCALE))]);
-    const weather = (unpacked?.composition as Json[])[0];
-    expect(weather).toMatchObject({ when: { block: "event.on-entry" } });
-    expect(entryWeathers(unpacked as Json)).toEqual(["RAIN"]);
+    const raise = (unpacked?.composition as Json[])[0];
+    expect(raise).toMatchObject({ when: { block: "event.on-entry" } });
+    expect(entryStats(unpacked as Json)).toEqual(["ATK"]);
     // A second Unpack (Multiscale) goes in front of it, which is where the game ran it before.
     const again = unpackInEditor(unpacked as Json, 0).blueprint;
     expect((again?.composition as Json[]).map(rule => rule.when)).toEqual([
@@ -198,26 +199,26 @@ describe("Unpack keeps what the ability inherits from its sources", () => {
   });
 
   it("refuses when the removed source gave the highest entry order, which no flag can keep", () => {
-    // No ability with an Unpack row has an entry order above 0 today, so Drizzle is given one on both sides: in the
-    // editor's component catalog and in the game.
+    // No ability with an Unpack row has an entry order above 0 today, so Intrepid Sword is given one on both sides: in
+    // the editor's component catalog and in the game.
     const ordered = COMPONENTS.map(ability =>
-      ability.id === DRIZZLE.abilityId ? { ...ability, postSummonPriority: 1 } : ability,
+      ability.id === INTREPID_SWORD.abilityId ? { ...ability, postSummonPriority: 1 } : ability,
     );
-    const source = blueprint([componentRule("drizzle", DRIZZLE), componentRule("multiscale", MULTISCALE)]);
+    const source = blueprint([componentRule("intrepid", INTREPID_SWORD), componentRule("multiscale", MULTISCALE)]);
     const { refusal } = unpackInEditor(source, 0, ordered);
     expect(refusal).toContain("unpacking would change when this ability acts on entry");
-    expect(refusal).toContain("ability 2 (1); without this rule it would be 0");
+    expect(refusal).toContain("ability 234 (1); without this rule it would be 0");
     // What the refusal prevents: the rule Unpack writes with the real catalog drops the entry order in the game.
     const { blueprint: unpacked } = unpackInEditor(source, 0);
-    const drizzle = allAbilities[DRIZZLE.abilityId];
-    const real = Object.getOwnPropertyDescriptor(drizzle, "postSummonPriority");
-    Object.defineProperty(drizzle, "postSummonPriority", { value: 1, configurable: true });
+    const intrepid = allAbilities[INTREPID_SWORD.abilityId];
+    const real = Object.getOwnPropertyDescriptor(intrepid, "postSummonPriority");
+    Object.defineProperty(intrepid, "postSummonPriority", { value: 1, configurable: true });
     try {
       expect(compileAbility(source).postSummonPriority).toBe(1);
       expect(compileAbility(unpacked as Json).postSummonPriority).toBe(0);
     } finally {
       if (real !== undefined) {
-        Object.defineProperty(drizzle, "postSummonPriority", real);
+        Object.defineProperty(intrepid, "postSummonPriority", real);
       }
     }
   });
