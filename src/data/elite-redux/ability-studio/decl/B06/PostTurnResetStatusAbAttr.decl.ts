@@ -86,8 +86,14 @@ export default defineDecl(PostTurnResetStatusAbAttr, {
   },
   probes: [
     {
-      name: "each status at full and half HP, and none",
-      axes: { status: ["BURN", "PARALYSIS", "SLEEP", "POISON"], hp: ["max", "50%"] },
+      // Hydration only works in rain and Leaf Guard only in sun (an ability-level weather condition): without its weather
+      // the ability is never evaluated. Every state runs in rain and in sun, so each user meets its weather.
+      name: "each status, in rain and in sun",
+      axes: { status: ["BURN", "PARALYSIS", "SLEEP"], weather: ["RAIN", "SUNNY"] },
+    },
+    {
+      name: "poisoned at half HP, in rain and in sun",
+      axes: { status: ["POISON"], hp: ["50%"], weather: ["RAIN", "SUNNY"] },
     },
   ],
   status: "decomposed",
