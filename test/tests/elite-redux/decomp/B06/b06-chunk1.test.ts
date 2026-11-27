@@ -244,17 +244,33 @@ describe("SpeedBoostAbAttr (Speed Boost, Max Acceleration)", () => {
     }
   });
 
-  it("a staff gate replaces the class gate: with no condition it boosts on the switch-in turn too", async () => {
+  it("a staff gate replaces the class gate: with no condition it boosts on the switch-in turn too; the bound rule rebuilds the class gate", async () => {
     const { holder } = await startWorld(phaserGame);
     const original = liveAbility(SPEED_BOOST).attrs[0] as SpeedBoostAbAttr;
     const free = recomposeAttr(moduleOf("SpeedBoostAbAttr"), original, SPEED_BOOST, 0, {
       conds: { gate: { all: [] } },
     }) as SpeedBoostAbAttr;
     holder.turnData.switchedInThisTurn = true;
+    holder.turnData.failedRunAway = false;
     expect(original.canApply(base(holder))).toBe(false);
     expect(free.canApply(base(holder))).toBe(true);
-    // The unchanged rule keeps the legacy binding, so it is not rebuilt without an override (counted as undecomposed).
-    expect(() => recomposeAttr(moduleOf("SpeedBoostAbAttr"), original, SPEED_BOOST, 0)).toThrow(/no library binding/);
+    // The unchanged rule is bound to the library tree any[ time.previewing, all[ not switched in, not failed to run away ] ]
+    // (bindings.ts), so it is rebuilt without an override and answers like the class gate on every input.
+    for (const id of [SPEED_BOOST, 5379]) {
+      const live = liveAbility(id).attrs[0] as SpeedBoostAbAttr;
+      const rebuilt = recomposeAttr(moduleOf("SpeedBoostAbAttr"), live, id, 0) as SpeedBoostAbAttr;
+      for (const switched of [false, true]) {
+        for (const failed of [false, true]) {
+          holder.turnData.switchedInThisTurn = switched;
+          holder.turnData.failedRunAway = failed;
+          for (const simulated of [false, true]) {
+            const label = `${id} switched ${switched} failed ${failed} simulated ${simulated}`;
+            expect(rebuilt.canApply(base(holder, simulated)), label).toBe(live.canApply(base(holder, simulated)));
+            expect(rebuilt.canApply(base(holder, simulated)), label).toBe(simulated || (!switched && !failed));
+          }
+        }
+      }
+    }
   });
 
   it("apply queues Speed +1", async () => {
