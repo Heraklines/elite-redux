@@ -262,8 +262,16 @@ export async function twinById(
       (live as unknown as { attrs: readonly unknown[] }).attrs = liveAttrs;
     }
   };
-  const original = await run(idA);
-  const rebuild = await runRebuild();
+  // Which of the two battles threw (a soft-lock in the original is a scenario problem, in the rebuild a rebuild problem).
+  const named = async (which: string, battle: () => Promise<TraceData>): Promise<TraceData> => {
+    try {
+      return await battle();
+    } catch (error) {
+      throw new Error(`${which} run: ${(error as Error).message}`, { cause: error });
+    }
+  };
+  const original = await named("original", () => run(idA));
+  const rebuild = await named("rebuild", runRebuild);
   return {
     scenario,
     differences: [...reachProblems(idA, original, scenario, options.reach), ...diffTraces(original, rebuild)],
