@@ -1,8 +1,8 @@
 {
   "attrsFull": 339,
-  "attrsPartlyOrBetter": 2826,
+  "attrsPartlyOrBetter": 2871,
   "abilitiesFull": 62,
-  "attrsNotStartedMax": 49,
+  "attrsNotStartedMax": 4,
   "verifiedClasses": [
     "AttackTypeImmunityAbAttr",
     "BerserkOnThresholdAbAttr",

@@ -1,10 +1,10 @@
 {
   "attrs": {
     "full": 339,
-    "partly": 2205,
-    "packageOnly": 112,
+    "partly": 2207,
+    "packageOnly": 155,
     "engineQuery": 170,
-    "notStarted": 49,
+    "notStarted": 4,
     "total": 2875
   },
   "abilities": {
@@ -118,15 +118,15 @@
     {
       "className": "AiMovegenMoveStatsAbAttr",
       "uses": 43,
-      "status": "undeclared",
-      "tier": "-",
-      "kind": "-",
+      "status": "exempt",
+      "tier": "A",
+      "kind": "calc-modifier",
       "buckets": {
         "full": 0,
         "partly": 0,
-        "packageOnly": 0,
+        "packageOnly": 43,
         "engineQuery": 0,
-        "notStarted": 43
+        "notStarted": 0
       }
     },
     {
@@ -3212,15 +3212,15 @@
     {
       "className": "IllusionBreakAbAttr",
       "uses": 1,
-      "status": "undeclared",
-      "tier": "-",
-      "kind": "-",
+      "status": "decomposed",
+      "tier": "C",
+      "kind": "event-effect",
       "buckets": {
         "full": 0,
-        "partly": 0,
+        "partly": 1,
         "packageOnly": 0,
         "engineQuery": 0,
-        "notStarted": 1
+        "notStarted": 0
       }
     },
     {
@@ -7818,15 +7818,15 @@
     {
       "className": "SyncEncounterNatureAbAttr",
       "uses": 1,
-      "status": "undeclared",
-      "tier": "-",
-      "kind": "-",
+      "status": "decomposed",
+      "tier": "C",
+      "kind": "event-effect",
       "buckets": {
         "full": 0,
-        "partly": 0,
+        "partly": 1,
         "packageOnly": 0,
         "engineQuery": 0,
-        "notStarted": 1
+        "notStarted": 0
       }
     },
     {
