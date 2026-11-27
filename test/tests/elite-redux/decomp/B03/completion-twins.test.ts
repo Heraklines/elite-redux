@@ -19,7 +19,7 @@ import { ANNOUNCEMENTS } from "#data/elite-redux/ability-studio/decl/B03/codecs"
 import { compileEffect } from "#data/elite-redux/ability-studio/vocabulary/evaluate/effects";
 import { frameFromAttrParams } from "#data/elite-redux/ability-studio/vocabulary/evaluate/frame";
 import { BattlerTagType } from "#enums/battler-tag-type";
-import { Stat } from "#enums/stat";
+import { type BattleStat, Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import type { World } from "#test/tests/elite-redux/decomp/harness/world";
@@ -105,7 +105,7 @@ describe("B03 completion: settings-map twins", () => {
 
   it("stat-stages twins PostSummonStatStageChangeAbAttr (me, foes with and without the Intimidate rules, no follow-up)", () => {
     const { holder, foe } = world;
-    const cases: [stats: Stat[], text: string, stages: number][] = [
+    const cases: [stats: BattleStat[], text: string, stages: number][] = [
       [[Stat.ATK], "ATK", -1],
       [[Stat.SPATK], "SPATK", -2],
       [[Stat.ATK, Stat.DEF], "ATK,DEF", 1],
