@@ -6,7 +6,7 @@ import { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveCategory, type MoveDamageCategory } from "#enums/move-category";
 import { MoveFlags } from "#enums/move-flags";
-import type { MoveId } from "#enums/move-id";
+import { MoveId } from "#enums/move-id";
 import { MoveTarget } from "#enums/move-target";
 import { PokemonType } from "#enums/pokemon-type";
 import type { WeatherType } from "#enums/weather-type";
@@ -197,13 +197,47 @@ const NEAR_TARGETS: ReadonlySet<MoveTarget> = new Set([
  *
  * Binary battles are unaffected: every pair is mutually adjacent, so nothing is removed.
  */
+/**
+ * Additional moves that can target any opposing slot in triple battles regardless of
+ * positional adjacency (delayed strikes, underground/underwater/shadow strikes, and
+ * wind/storm moves).
+ */
+export const TRIPLE_HIT_ANYWHERE_MOVES: ReadonlySet<MoveId> = new Set([
+  MoveId.FUTURE_SIGHT,
+  MoveId.DOOM_DESIRE,
+  MoveId.DIG,
+  MoveId.DIVE,
+  MoveId.PHANTOM_FORCE,
+  MoveId.SHADOW_FORCE,
+  MoveId.WILDBOLT_STORM,
+  MoveId.SANDSEAR_STORM,
+  MoveId.BLEAKWIND_STORM,
+  MoveId.SPRINGTIDE_STORM,
+  MoveId.ESPER_WING,
+  MoveId.MOUNTAIN_GALE,
+  MoveId.FAIRY_WIND,
+  MoveId.OMINOUS_WIND,
+  MoveId.SILVER_WIND,
+  MoveId.HEAT_WAVE,
+  MoveId.TWISTER,
+  MoveId.STEEL_WING,
+  MoveId.ICY_WIND,
+  MoveId.POWDER_SNOW,
+  MoveId.POISON_GAS,
+  MoveId.BLIZZARD,
+]);
+
 function applyTripleAdjacency(user: Pokemon, move: Move, moveTarget: MoveTarget, set: Pokemon[]): Pokemon[] {
   const arrangement = globalScene.currentBattle?.arrangement;
   if (!arrangement || !NEAR_TARGETS.has(moveTarget)) {
     return set;
   }
-  // Bypass: flying-type + pulse moves reach the whole field regardless of position.
-  if (move.type === PokemonType.FLYING || move.hasFlag(MoveFlags.PULSE_MOVE)) {
+  // Bypass: flying-type, pulse moves, and long-range storm/shadow/delayed moves reach the whole field.
+  if (
+    move.type === PokemonType.FLYING
+    || move.hasFlag(MoveFlags.PULSE_MOVE)
+    || TRIPLE_HIT_ANYWHERE_MOVES.has(move.id)
+  ) {
     return set;
   }
   const userId = effectiveBattlerId(user);

@@ -205,6 +205,8 @@ import {
   ConsumableModifier,
   ConsumablePokemonModifier,
   DoubleBattleChanceBoosterModifier,
+  TripleBattleChanceBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   ErRelicModifier,
   ExpBalanceModifier,
   ExpShareModifier,
@@ -2556,7 +2558,11 @@ export class BattleScene extends SceneBase {
         return false;
       }
     }
-    const oneInN = ghost ? TRIPLE_BATTLE_GHOST_RARITY : TRIPLE_BATTLE_RARITY;
+    const hasTripleLure =
+      !ghost
+      && (this.getModifiers(TripleBattleChanceBoosterModifier).length > 0
+        || this.getModifiers(PermanentTripleBattleBoosterModifier).length > 0);
+    const oneInN = ghost ? TRIPLE_BATTLE_GHOST_RARITY : hasTripleLure ? 20 : TRIPLE_BATTLE_RARITY;
 
     // Scheduled ghosts are indexed by their position in the ghost gauntlet, not by raw wave
     // number. This keeps 20% meaningful even where the endgame schedule has adjacent waves.

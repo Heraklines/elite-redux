@@ -160,7 +160,9 @@ export class HitMultiplierAbAttr extends AddSecondStrikeAbAttr {
    * configured filter. Both must pass for the extra strike(s) to fire.
    */
   public override canApply(params: AddSecondStrikeAbAttrParams): boolean {
-    if (!super.canApply(params)) {
+    // ER multi-hit passives (Ice Cold Hunter, Dual Wield, Raging Boxer, etc.) apply
+    // to spread moves in doubles/triples too (unlike vanilla Parental Bond).
+    if (!params.move.canBeMultiStrikeEnhanced(params.pokemon, false, params.opponent)) {
       return false;
     }
     return HitMultiplierAbAttr.matchesFilter(this.filter, params.pokemon, params.move);

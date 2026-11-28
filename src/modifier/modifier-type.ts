@@ -70,6 +70,8 @@ import {
   DamageCalculatorModifier,
   DamageMoneyRewardModifier,
   DoubleBattleChanceBoosterModifier,
+  TripleBattleChanceBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   EnemyAttackStatusEffectChanceModifier,
   EnemyDamageBoosterModifier,
   EnemyDamageReducerModifier,
@@ -2613,6 +2615,34 @@ const modifierTypeInitObj = Object.freeze({
   LURE: () => new DoubleBattleChanceBoosterModifierType("modifierType:ModifierType.LURE", "lure", 10),
   SUPER_LURE: () => new DoubleBattleChanceBoosterModifierType("modifierType:ModifierType.SUPER_LURE", "super_lure", 15),
   MAX_LURE: () => new DoubleBattleChanceBoosterModifierType("modifierType:ModifierType.MAX_LURE", "max_lure", 30),
+  TRIPLE_LURE: () =>
+    new (class extends ModifierType {
+      override get name(): string {
+        return "Triple Lure";
+      }
+      override getDescription(): string {
+        return "Increases the chance of Triple Battles to 5% for 5 waves.";
+      }
+    })(
+      "modifierType:ModifierType.TRIPLE_LURE",
+      "super_lure",
+      (type, _args) => new TripleBattleChanceBoosterModifier(type, 5),
+      "lure",
+    ),
+  TRIPLE_CHARM: () =>
+    new (class extends ModifierType {
+      override get name(): string {
+        return "Triple Charm";
+      }
+      override getDescription(): string {
+        return "Permanent key item that raises the Triple Battle chance to 5% for the rest of the run.";
+      }
+    })(
+      "modifierType:ModifierType.TRIPLE_CHARM",
+      "max_lure",
+      (type, _args) => new PermanentTripleBattleBoosterModifier(type),
+      "lure",
+    ),
 
   SPECIES_STAT_BOOSTER: () => new SpeciesStatBoosterModifierTypeGenerator(false),
   RARE_SPECIES_STAT_BOOSTER: () => new SpeciesStatBoosterModifierTypeGenerator(true),

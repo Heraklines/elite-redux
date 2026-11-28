@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { allAbilities, allMoves } from "#data/data-lists";
+import { allAbilities, allMoves, modifierTypes } from "#data/data-lists";
 import { TRIPLE_BATTLE_RARITY } from "#data/battle-format";
+import { TRIPLE_HIT_ANYWHERE_MOVES } from "#moves/move-utils";
+import { initModifierTypes } from "#modifiers/modifier-type";
 import { MoveId } from "#enums/move-id";
 import { Stat } from "#enums/stat";
 
 describe("Phase 1 bugfixes and QoL", () => {
+  initModifierTypes();
   it("Triple Dive scales 20/40/60 like Triple Axel", () => {
     const move = allMoves[MoveId.TRIPLE_DIVE];
     expect(move.power).toBe(20);
@@ -25,7 +28,24 @@ describe("Phase 1 bugfixes and QoL", () => {
     expect(coward!.description.toLowerCase()).not.toContain("retreat trigger");
   });
 
-  it("Base Triple Battle rarity is 1-in-100 (~1%)", () => {
+  it("Base Triple Battle rarity is 1-in-100 (~1%) and Triple Lure / Triple Charm exist", () => {
     expect(TRIPLE_BATTLE_RARITY).toBe(100);
+    expect(modifierTypes.TRIPLE_LURE().name).toBe("Triple Lure");
+    expect(modifierTypes.TRIPLE_CHARM().name).toBe("Triple Charm");
+  });
+
+  it("Hit-anywhere multi-battle move set includes storm, shadow, and delayed moves", () => {
+    for (const id of [
+      MoveId.FUTURE_SIGHT,
+      MoveId.DOOM_DESIRE,
+      MoveId.DIG,
+      MoveId.DIVE,
+      MoveId.PHANTOM_FORCE,
+      MoveId.BLIZZARD,
+      MoveId.HEAT_WAVE,
+      MoveId.ICY_WIND,
+    ]) {
+      expect(TRIPLE_HIT_ANYWHERE_MOVES.has(id)).toBe(true);
+    }
   });
 });

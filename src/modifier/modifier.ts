@@ -542,6 +542,41 @@ export class DoubleBattleChanceBoosterModifier extends LapsingPersistentModifier
 }
 
 /**
+ * Temporary 5-battle lure that increases the Triple Battle chance from 1% to 5%.
+ */
+export class TripleBattleChanceBoosterModifier extends LapsingPersistentModifier {
+  match(modifier: Modifier): boolean {
+    return modifier instanceof TripleBattleChanceBoosterModifier && modifier.getMaxBattles() === this.getMaxBattles();
+  }
+
+  clone(): TripleBattleChanceBoosterModifier {
+    return new TripleBattleChanceBoosterModifier(
+      this.type,
+      this.getMaxBattles(),
+      this.getBattleCount(),
+      this.stackCount,
+    );
+  }
+}
+
+/**
+ * Permanent high-rarity key item that boosts Triple Battle chance from 1% to 5% for the entire run.
+ */
+export class PermanentTripleBattleBoosterModifier extends PersistentModifier {
+  match(modifier: Modifier): boolean {
+    return modifier instanceof PermanentTripleBattleBoosterModifier;
+  }
+
+  override getMaxStackCount(): number {
+    return 1;
+  }
+
+  clone(): PermanentTripleBattleBoosterModifier {
+    return new PermanentTripleBattleBoosterModifier(this.type, this.stackCount);
+  }
+}
+
+/**
  * Modifier used for party-wide items, specifically the X items, that
  * temporarily increases the stat stage multiplier of the corresponding
  * {@linkcode TempBattleStat}.
@@ -4664,6 +4699,8 @@ const ModifierClassMap = Object.freeze({
   AddVoucherModifier,
   LapsingPersistentModifier,
   DoubleBattleChanceBoosterModifier,
+  TripleBattleChanceBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   TempStatStageBoosterModifier,
   TempCritBoosterModifier,
   MapModifier,

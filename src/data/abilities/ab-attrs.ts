@@ -1727,7 +1727,7 @@ export class AddSecondStrikeAbAttr extends PreAttackAbAttr {
  */
 export class AllAttacksMultiHitAbAttr extends PreAttackAbAttr {
   override canApply({ pokemon, opponent, move, hitCount }: AddSecondStrikeAbAttrParams): boolean {
-    return hitCount.value === 1 && move.canBeMultiStrikeEnhanced(pokemon, true, opponent);
+    return hitCount.value === 1 && move.canBeMultiStrikeEnhanced(pokemon, false, opponent);
   }
 
   override apply({ pokemon, hitCount }: AddSecondStrikeAbAttrParams): void {
