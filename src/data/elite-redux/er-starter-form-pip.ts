@@ -103,12 +103,14 @@ export function getStarterFormPip(
     }
   }
 
-  // Also check PokeRogue's separate-ID regional sibling species (Alola/Galar/Hisui/Paldea)
-  // for base species (< 2000), e.g. Zigzagoon (263) -> Galarian Zigzagoon (4263).
+  // Also check PokeRogue's separate-ID regional sibling species (Alola/Galar/Hisui/Paldea).
+  // Works both when viewing the base species (< 2000) AND when swapped in-place to a regional form (2000..9999).
   let unlockedRegionalCount = 0;
-  if (isSpeciesUnlocked && species.speciesId > 0 && species.speciesId < 2000) {
-    for (const offset of REGIONAL_SPECIES_OFFSETS) {
-      if (isSpeciesUnlocked(species.speciesId + offset)) {
+  if (isSpeciesUnlocked && species.speciesId > 0 && species.speciesId < 10000) {
+    const baseId = species.speciesId % 2000;
+    const siblingIds = [baseId, ...REGIONAL_SPECIES_OFFSETS.map(o => baseId + o)];
+    for (const sid of siblingIds) {
+      if (sid !== species.speciesId && isSpeciesUnlocked(sid)) {
         unlockedRegionalCount++;
       }
     }
@@ -146,21 +148,39 @@ export function getStarterFormPip(
   };
 }
 
+function getRegionalLabel(speciesId: number): string | null {
+  if (speciesId >= 2000 && speciesId < 4000) {
+    return "Alola";
+  }
+  if (speciesId >= 4000 && speciesId < 6000) {
+    return "Galar";
+  }
+  if (speciesId >= 6000 && speciesId < 8000) {
+    return "Hisui";
+  }
+  if (speciesId >= 8000 && speciesId < 10000) {
+    return "Paldea";
+  }
+  return null;
+}
+
 /**
  * Formats the left-panel form label on the starter-select screen.
  * Wraps the current form name in `< ... >` arrows whenever the player has 2+
- * unlocked selectable forms so it is immediately clear the form can be cycled
- * (including when viewing Form 0 / "Normal").
+ * unlocked selectable forms (including regional siblings) so it is immediately
+ * clear the form can be cycled in-place.
  */
 export function formatStarterFormLabel(
   formText: string,
   species: PokemonSpecies,
   caughtAttr: bigint,
+  isSpeciesUnlocked?: (speciesId: number) => boolean,
 ): string {
-  const pip = getStarterFormPip(species, caughtAttr);
-  if (!pip) {
+  const regional = getRegionalLabel(species.speciesId);
+  const pip = getStarterFormPip(species, caughtAttr, isSpeciesUnlocked);
+  if (!pip && !regional) {
     return formText;
   }
-  const display = formText.trim().length > 0 ? formText.trim() : "Normal";
-  return `< ${display} >`;
+  const baseLabel = formText.trim().length > 0 ? formText.trim() : regional ?? "Normal";
+  return `< ${baseLabel} >`;
 }

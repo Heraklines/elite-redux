@@ -419,7 +419,8 @@ export class VictoryPhase extends PokemonPhase {
           && gameMode.isFun
           && getFunModeConfig().trainerSwap
         ) {
-          const trainerName = globalScene.currentBattle.trainer?.getNameToRender() ?? "the Trainer";
+          const trainer = globalScene.currentBattle.trainer;
+          const trainerName = trainer?.getName(0, true) ?? "the Trainer";
           const enemyRoster = globalScene.getEnemyParty().slice(0);
           if (enemyRoster.length > 0) {
             globalScene.phaseManager.pushNew("TrainerSwapPhase", enemyRoster, trainerName);

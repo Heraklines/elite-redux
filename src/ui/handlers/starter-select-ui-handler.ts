@@ -1235,6 +1235,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       if (!Object.hasOwn(speciesStarterCosts, species.speciesId)) {
         continue;
       }
+      // Consolidate separate-ID regional starters (Alola/Galar/Hisui/Paldea) onto
+      // their base species tile when the base starter exists; L1 / F cycles them in-place.
+      if (
+        species.speciesId >= 2000
+        && species.speciesId < 10000
+        && Object.hasOwn(speciesStarterCosts, species.speciesId % 2000)
+      ) {
+        continue;
+      }
 
       starterSpecies.push(species.speciesId);
       this.speciesLoaded.set(species.speciesId, false);
@@ -3693,52 +3702,84 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             break;
           case Button.CYCLE_FORM:
             if (this.canCycleForm) {
-              const formCount = this.lastSpecies.forms.length;
-              let newFormIndex = props.formIndex;
-              if (formCount > 1) {
-                do {
-                  newFormIndex = (newFormIndex + 1) % formCount;
-                  if (
-                    this.lastSpecies.forms[newFormIndex].isStarterSelectable
-                    && this.speciesStarterDexEntry!.caughtAttr! & globalScene.gameData.getFormAttr(newFormIndex)
-                  ) {
-                    break;
-                  }
-                } while (newFormIndex !== props.formIndex);
-              }
-              if (newFormIndex !== props.formIndex) {
-                starterAttributes.form = newFormIndex; // store the selected form
-                originalStarterAttributes.form = newFormIndex;
-                starterAttributes.tera = this.lastSpecies.forms[newFormIndex].type1;
-                originalStarterAttributes.tera = starterAttributes.tera;
-                this.setSpeciesDetails(this.lastSpecies, {
-                  formIndex: newFormIndex,
-                  teraType: starterAttributes.tera,
-                });
-                success = true;
-              } else {
-                // Jump between separate-ID regional siblings (Base / Alola / Galar / Hisui / Paldea)
-                const curId = this.lastSpecies.speciesId;
-                const baseId = curId < 10000 ? curId % 2000 : curId;
-                const siblingIds =
-                  baseId > 0 && baseId < 2000
-                    ? [baseId, baseId + 2000, baseId + 4000, baseId + 6000, baseId + 8000]
-                    : [];
-                const visibleSiblings = siblingIds
-                  .map(id => this.filteredStarterContainers.findIndex(c => c.species.speciesId === id))
-                  .filter(idx => idx !== -1);
-                if (visibleSiblings.length > 1) {
-                  const curPos = visibleSiblings.indexOf(this.cursor);
-                  const nextIdx = visibleSiblings[(curPos + 1) % visibleSiblings.length];
-                  const maxColumns = 9;
-                  const targetRow = Math.floor(nextIdx / maxColumns);
-                  if (targetRow < this.scrollCursor || targetRow >= this.scrollCursor + 9) {
-                    this.scrollCursor = Math.max(0, targetRow);
-                    this.updateScroll();
-                  }
-                  this.setCursor(nextIdx);
-                  success = true;
+              // Build unified in-place cycle list across internal forms (e.g. Base, Redux)
+              // AND separate-ID regional siblings (Alola, Galar, Hisui, Paldea).
+              const curId = this.lastSpecies.speciesId;
+              const baseId = curId < 10000 ? curId % 2000 : curId;
+              const familyIds =
+                baseId > 0 && baseId < 2000
+                  ? [baseId, baseId + 2000, baseId + 4000, baseId + 6000, baseId + 8000].filter(id =>
+                      Object.hasOwn(speciesStarterCosts, id),
+                    )
+                  : [curId];
+              const cycleEntries: { species: PokemonSpecies; formIndex: number }[] = [];
+              for (const sid of familyIds) {
+                const sp = getPokemonSpecies(sid as SpeciesId);
+                const { dexEntry: spDex } = this.getSpeciesData(sid as SpeciesId);
+                if (!sp || !spDex?.caughtAttr) {
+                  continue;
                 }
+                if (sp.forms.length > 0) {
+                  for (let f = 0; f < sp.forms.length; f++) {
+                    if (
+                      sp.forms[f].isStarterSelectable
+                      && (spDex.caughtAttr & globalScene.gameData.getFormAttr(f)) !== 0n
+                    ) {
+                      cycleEntries.push({ species: sp, formIndex: f });
+                    }
+                  }
+                } else {
+                  cycleEntries.push({ species: sp, formIndex: 0 });
+                }
+              }
+
+              if (cycleEntries.length > 1) {
+                const curEntryIdx = cycleEntries.findIndex(
+                  e => e.species.speciesId === curId && e.formIndex === props.formIndex,
+                );
+                const nextEntry = cycleEntries[(curEntryIdx + 1 + cycleEntries.length) % cycleEntries.length];
+                if (nextEntry.species.speciesId === curId) {
+                  starterAttributes.form = nextEntry.formIndex;
+                  originalStarterAttributes.form = nextEntry.formIndex;
+                  starterAttributes.tera = this.lastSpecies.forms[nextEntry.formIndex]?.type1 ?? this.lastSpecies.type1;
+                  originalStarterAttributes.tera = starterAttributes.tera;
+                  this.setSpeciesDetails(this.lastSpecies, {
+                    formIndex: nextEntry.formIndex,
+                    teraType: starterAttributes.tera,
+                  });
+                } else {
+                  // Swap the container's active species IN-PLACE (cursor stays on the same tile!)
+                  const container = this.filteredStarterContainers[this.cursor];
+                  const nextSp = nextEntry.species;
+                  const allIdx = this.allSpecies.indexOf(container.species);
+                  if (allIdx !== -1) {
+                    this.allSpecies[allIdx] = nextSp;
+                  }
+                  container.species = nextSp;
+                  if (!this.starterPreferences[nextSp.speciesId]) {
+                    this.starterPreferences[nextSp.speciesId] = this.initStarterPrefs(nextSp, this.starterPreferences);
+                    this.originalStarterPreferences[nextSp.speciesId] = this.initStarterPrefs(
+                      nextSp,
+                      this.originalStarterPreferences,
+                      true,
+                    );
+                  }
+                  const nextAttrs = this.starterPreferences[nextSp.speciesId];
+                  nextAttrs.form = nextEntry.formIndex;
+                  const nextProps = globalScene.gameData.getSpeciesDexAttrProps(
+                    nextSp,
+                    this.getSpeciesDefaultDexAttr(nextSp.speciesId),
+                  );
+                  container.icon
+                    .setTexture(nextSp.getIconAtlasKey(nextEntry.formIndex, nextProps.shiny, nextProps.variant))
+                    .setFrame(
+                      nextSp.getIconId(nextProps.female, nextEntry.formIndex, nextProps.shiny, nextProps.variant),
+                    )
+                    .setScale(0.5 * nextSp.getIconScale(nextEntry.formIndex));
+                  this.setSpecies(nextSp);
+                  this.updateScroll();
+                }
+                success = true;
               }
             }
             break;
@@ -7080,7 +7121,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             .map((_, f) => dexEntry.caughtAttr & globalScene.gameData.getFormAttr(f))
             .filter(f => f).length > 1;
         const baseRegionalId = species.speciesId < 10000 ? species.speciesId % 2000 : species.speciesId;
-        const hasVisibleRegionalSibling =
+        const hasUnlockedRegionalSibling =
           baseRegionalId > 0
           && baseRegionalId < 2000
           && [
@@ -7089,8 +7130,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             baseRegionalId + 4000,
             baseRegionalId + 6000,
             baseRegionalId + 8000,
-          ].filter(id => this.filteredStarterContainers.some(c => c.species.speciesId === id)).length > 1;
-        this.canCycleForm = hasInternalMultiForm || hasVisibleRegionalSibling;
+          ].filter(
+            id =>
+              id !== species.speciesId
+              && Object.hasOwn(speciesStarterCosts, id)
+              && !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
+          ).length > 0;
+        this.canCycleForm = hasInternalMultiForm || hasUnlockedRegionalSibling;
         this.canCycleNature = globalScene.gameData.getNaturesForAttr(dexEntry.natureAttr).length > 1;
         this.canCycleTera =
           !this.statsMode
@@ -7256,7 +7302,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         const speciesForm = getPokemonSpeciesForm(displaySpecies.speciesId, displayFormIndex);
         const formText = displaySpecies.getFormNameToDisplay(displayFormIndex);
         this.pokemonFormText.setText(
-          formatStarterFormLabel(formText, displaySpecies, this.speciesStarterDexEntry?.caughtAttr ?? 0n),
+          formatStarterFormLabel(
+            formText,
+            displaySpecies,
+            this.speciesStarterDexEntry?.caughtAttr ?? 0n,
+            id => Object.hasOwn(speciesStarterCosts, id) && !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
+          ),
         );
 
         this.setTypeIcons(speciesFormTypes(speciesForm));
