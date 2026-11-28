@@ -3639,6 +3639,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                 // this refreshes the real black atlas, Luck 5, shiny marker, and
                 // an already-selected party entry atomically.
                 this.setSpeciesDetails(this.lastSpecies, { shiny: true, variant: 2 });
+                this.pokemonShinyIcon.setFrame(getVariantIcon(2)).setTint(0x0a0a0a).setVisible(true);
                 success = true;
               } else {
                 // If shiny, we update the variant
@@ -3694,25 +3695,51 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             if (this.canCycleForm) {
               const formCount = this.lastSpecies.forms.length;
               let newFormIndex = props.formIndex;
-              do {
-                newFormIndex = (newFormIndex + 1) % formCount;
-                if (
-                  this.lastSpecies.forms[newFormIndex].isStarterSelectable
-                  && this.speciesStarterDexEntry!.caughtAttr! & globalScene.gameData.getFormAttr(newFormIndex)
-                ) {
-                  // TODO: are those bangs correct?
-                  break;
+              if (formCount > 1) {
+                do {
+                  newFormIndex = (newFormIndex + 1) % formCount;
+                  if (
+                    this.lastSpecies.forms[newFormIndex].isStarterSelectable
+                    && this.speciesStarterDexEntry!.caughtAttr! & globalScene.gameData.getFormAttr(newFormIndex)
+                  ) {
+                    break;
+                  }
+                } while (newFormIndex !== props.formIndex);
+              }
+              if (newFormIndex !== props.formIndex) {
+                starterAttributes.form = newFormIndex; // store the selected form
+                originalStarterAttributes.form = newFormIndex;
+                starterAttributes.tera = this.lastSpecies.forms[newFormIndex].type1;
+                originalStarterAttributes.tera = starterAttributes.tera;
+                this.setSpeciesDetails(this.lastSpecies, {
+                  formIndex: newFormIndex,
+                  teraType: starterAttributes.tera,
+                });
+                success = true;
+              } else {
+                // Jump between separate-ID regional siblings (Base / Alola / Galar / Hisui / Paldea)
+                const curId = this.lastSpecies.speciesId;
+                const baseId = curId < 10000 ? curId % 2000 : curId;
+                const siblingIds =
+                  baseId > 0 && baseId < 2000
+                    ? [baseId, baseId + 2000, baseId + 4000, baseId + 6000, baseId + 8000]
+                    : [];
+                const visibleSiblings = siblingIds
+                  .map(id => this.filteredStarterContainers.findIndex(c => c.species.speciesId === id))
+                  .filter(idx => idx !== -1);
+                if (visibleSiblings.length > 1) {
+                  const curPos = visibleSiblings.indexOf(this.cursor);
+                  const nextIdx = visibleSiblings[(curPos + 1) % visibleSiblings.length];
+                  const maxColumns = 9;
+                  const targetRow = Math.floor(nextIdx / maxColumns);
+                  if (targetRow < this.scrollCursor || targetRow >= this.scrollCursor + 9) {
+                    this.scrollCursor = Math.max(0, targetRow);
+                    this.updateScroll();
+                  }
+                  this.setCursor(nextIdx);
+                  success = true;
                 }
-              } while (newFormIndex !== props.formIndex);
-              starterAttributes.form = newFormIndex; // store the selected form
-              originalStarterAttributes.form = newFormIndex;
-              starterAttributes.tera = this.lastSpecies.forms[newFormIndex].type1;
-              originalStarterAttributes.tera = starterAttributes.tera;
-              this.setSpeciesDetails(this.lastSpecies, {
-                formIndex: newFormIndex,
-                teraType: starterAttributes.tera,
-              });
-              success = true;
+              }
             }
             break;
           case Button.CYCLE_GENDER:
@@ -6497,7 +6524,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     const renderFormIndex = renderStage?.formIndex ?? props.formIndex;
     const isBlackShiny = this.isBlackShinyPick(
       species.speciesId,
-      globalScene.gameData.getStarterDataEntry(species.speciesId),
+      this.getSpeciesData(species.speciesId).starterDataEntry,
       props.shiny,
       props.variant,
     );
@@ -6520,7 +6547,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     const initialShaderSpriteKey = initialLabCacheKey ?? spriteKey;
     const initialStateKey = hasExactLabFx
       ? this.shinyLabPreviewStateKey(spriteKey, labPreview?.loadout, labPreview?.params)
-      : `${spriteKey}|${initialShaderSpriteKey}|${labPaletteId ?? ""}`;
+      : `${spriteKey}|${initialShaderSpriteKey}|${labPaletteId ?? ""}|${props.shiny ? 1 : 0}|${props.variant}|${isBlackShiny ? 1 : 0}`;
     if (
       this.pokemonSprite.pipelineData["previewStateKey"] === initialStateKey
       && (!hasExactLabFx || this.shinyLabFxSprite.visible)
@@ -7047,11 +7074,23 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           [hasAbility1, hasAbility2, hasHiddenAbility].slice(0, cycleSpeciesForm.getAbilityCount()).filter(a => a)
             .length > 1;
 
-        this.canCycleForm =
+        const hasInternalMultiForm =
           species.forms
             .filter(f => f.isStarterSelectable || !pokemonFormChanges[species.speciesId]?.find(fc => fc.formKey))
             .map((_, f) => dexEntry.caughtAttr & globalScene.gameData.getFormAttr(f))
             .filter(f => f).length > 1;
+        const baseRegionalId = species.speciesId < 10000 ? species.speciesId % 2000 : species.speciesId;
+        const hasVisibleRegionalSibling =
+          baseRegionalId > 0
+          && baseRegionalId < 2000
+          && [
+            baseRegionalId,
+            baseRegionalId + 2000,
+            baseRegionalId + 4000,
+            baseRegionalId + 6000,
+            baseRegionalId + 8000,
+          ].filter(id => this.filteredStarterContainers.some(c => c.species.speciesId === id)).length > 1;
+        this.canCycleForm = hasInternalMultiForm || hasVisibleRegionalSibling;
         this.canCycleNature = globalScene.gameData.getNaturesForAttr(dexEntry.natureAttr).length > 1;
         this.canCycleTera =
           !this.statsMode
