@@ -21,6 +21,9 @@ import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { erStreakBonusPercent } from "#data/elite-redux/er-money-streak";
 import { getErMoveDetailPages, type MoveDetailRow } from "#data/elite-redux/er-move-details";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
+import { ChallengeType } from "#enums/challenge-type";
+import { applyChallenges } from "#utils/challenge-utils";
+import { BooleanHolder } from "#utils/common";
 import { getMoodyModeState, MOODY_BOON_BY_ID, MOODY_CURSE_BY_ID } from "#data/elite-redux/moody/moody-state";
 import { getLevelRelExp, getLevelTotalExp } from "#data/exp";
 import { getGenderColor, getGenderSymbol } from "#data/gender";
@@ -2309,18 +2312,22 @@ export class SummaryUiHandler extends UiHandler {
         const unlocked = isSlotUnlocked(passiveAttr, row.slot);
         const enabled = isSlotEnabled(passiveAttr, row.slot);
         const levelReq = isEnemy ? enemyLevelForSlot[row.slot] : 0;
-        const levelLocked = isEnemy && mon.level < levelReq;
+        const challengePassive = new BooleanHolder(false);
+        applyChallenges(ChallengeType.PASSIVE_ACCESS, mon, challengePassive);
+        const isWildCaught = !isEnemy && mon.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
+        const levelLocked = isEnemy && mon.level < levelReq && !challengePassive.value;
         // Player FREE-innate slots, mirroring the in-battle innate panel
-        // (battle-info-overlay): the Youngster level ramp, Daily runs, an Innate
-        // Shrine attunement, and a TRUANT innate (a nerf) are live for free this
-        // run - NOT candy-gated. Without this the summary screen wrongly showed
-        // "unlock with candy" for innates that are actually active (the Youngster
-        // "shows all 4 but not unlocked" report).
+        // (battle-info-overlay): Active Passives challenge, wild-caught innates,
+        // Youngster level ramp, Daily runs, Innate Shrine, and TRUANT are live
+        // for free this run - NOT candy-gated.
         const freeInnate =
           !isEnemy
-          && (row.slot < erYoungsterFreeInnateSlots(mon.level)
+          && (challengePassive.value
+            || isWildCaught
+            || row.slot < erYoungsterFreeInnateSlots(mon.level)
             || globalScene.gameMode?.isDaily === true
             || mon.customPokemonData?.erInnateShrineUnlocked === true
+            || mon.customPokemonData?.erRunUnlockedAbilitySlots?.includes(row.slot + 1) === true
             || row.ability?.id === AbilityId.TRUANT);
         if (levelLocked) {
           locked = true;

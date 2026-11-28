@@ -417,7 +417,7 @@ export class TitlePhase extends Phase {
               return true;
             },
           });
-          if (gameData.isUnlocked(Unlockables.ENDLESS_MODE)) {
+          if (gameData.isUnlocked(Unlockables.ENDLESS_MODE) || import.meta.env.VITE_BYPASS_LOGIN === "1") {
             options.push({
               label: GameMode.getModeName(GameModes.CHALLENGE),
               handler: () => {
