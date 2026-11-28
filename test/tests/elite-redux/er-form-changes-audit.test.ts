@@ -132,4 +132,21 @@ describe("Elite Redux Form-Changing Abilities & Fan Primals Audit", () => {
       expect((edge?.findTrigger(SpeciesFormChangeItemTrigger) as SpeciesFormChangeItemTrigger | undefined)?.item).toBe(expectedOrb);
     }
   });
+
+  it("wires Polartic -> Polartic Bluemoon via Blue Moon Orb with real ER abilities and innates", () => {
+    const polarticId = ER_ID_MAP.species[1031];
+    const polartic = getPokemonSpecies(polarticId as SpeciesId);
+    const bluemoon = polartic.forms.find(f => f.formKey === "bluemoon");
+    expect(bluemoon).toBeDefined();
+    expect(bluemoon?.isUnobtainable).toBe(false);
+    // Last Stand innate (ER 634)
+    expect(bluemoon?.getPassiveAbilities()).toContain(mapErAbilityId(634));
+
+    const edge = (pokemonFormChanges[polarticId] ?? []).find(
+      e => e.preFormKey === "" && e.formKey === "bluemoon",
+    );
+    expect((edge?.findTrigger(SpeciesFormChangeItemTrigger) as SpeciesFormChangeItemTrigger | undefined)?.item).toBe(
+      FormChangeItem.BLUE_MOON_ORB,
+    );
+  });
 });

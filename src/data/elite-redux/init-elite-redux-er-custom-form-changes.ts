@@ -295,6 +295,16 @@ const ER_CUSTOM_FORM_SPECS: readonly ErCustomFormSpec[] = [
     item: FormChangeItem.PHANTOM_METEOR,
     isUnobtainable: false,
   },
+  {
+    // Polartic -> Polartic Bluemoon via Blue Moon Orb (item-triggered form change).
+    baseErId: 1031, // SPECIES_POLARTIC → pkrg 10005
+    sourceErId: 1846, // SPECIES_POLARTIC_BLUEMOON → pkrg 10438
+    formKey: "bluemoon",
+    formName: "Blue Moon",
+    trigger: "item",
+    item: FormChangeItem.BLUE_MOON_ORB,
+    isUnobtainable: false,
+  },
 ];
 
 /** Lazily-built map: an ER battle-FORM dump species pk id -> its BASE species pk id. */

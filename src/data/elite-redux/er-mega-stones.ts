@@ -293,6 +293,8 @@ const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
   ["SKUNTANKITE", "lucarionite"],
   ["DODRIONITE", "lucarionite"],
   ["PYUKUMUKUNITE", "lucarionite"],
+  // Polartic -> Polartic Bluemoon form item (ice-blue orb icon).
+  ["BLUE_MOON_ORB", "glalitite"],
 ];
 
 type FcRecord = Record<string, number>;
