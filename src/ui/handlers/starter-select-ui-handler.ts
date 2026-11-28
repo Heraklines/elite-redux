@@ -80,6 +80,7 @@ import {
 } from "#data/elite-redux/er-shiny-lab-renderer";
 import { resetErRunTrainerTracking } from "#data/elite-redux/er-trainer-runtime-hook";
 import { resetErTrainingCacheState } from "#data/elite-redux/er-training-cache";
+import { formatStarterFormLabel, getStarterFormPip } from "#data/elite-redux/er-starter-form-pip";
 import { copyTextToClipboard } from "#data/elite-redux/showdown/showdown-clipboard";
 import { isMegaStage, listEvolutionStages, listMegaStages } from "#data/elite-redux/showdown/showdown-evolutions";
 import { SHOWDOWN_ITEM_POOL, type ShowdownItemKey } from "#data/elite-redux/showdown/showdown-item-pool";
@@ -1038,7 +1039,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     this.pokemonAbilityLabelText = addTextObject(
       6,
-      127 + starterInfoYOffset,
+      125 + starterInfoYOffset,
       i18next.t("starterSelectUiHandler:ability"),
       TextStyle.SUMMARY_ALT,
       { fontSize: starterInfoTextSize },
@@ -1046,7 +1047,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       .setOrigin(0)
       .setVisible(false);
 
-    this.pokemonAbilityText = addTextObject(starterInfoXPos, 127 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
+    this.pokemonAbilityText = addTextObject(starterInfoXPos, 125 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
       fontSize: starterInfoTextSize,
     })
       .setOrigin(0)
@@ -1054,7 +1055,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     this.pokemonPassiveLabelText = addTextObject(
       6,
-      136 + starterInfoYOffset,
+      133 + starterInfoYOffset,
       i18next.t("starterSelectUiHandler:passive"),
       TextStyle.SUMMARY_ALT,
       { fontSize: starterInfoTextSize },
@@ -1062,32 +1063,29 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       .setOrigin(0)
       .setVisible(false);
 
-    this.pokemonPassiveText = addTextObject(starterInfoXPos, 136 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
+    this.pokemonPassiveText = addTextObject(starterInfoXPos, 133 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
       fontSize: starterInfoTextSize,
     })
       .setOrigin(0)
       .setInteractive(new Phaser.Geom.Rectangle(0, 0, 250, 55), Phaser.Geom.Rectangle.Contains);
 
     this.pokemonPassiveDisabledIcon = globalScene.add
-      .sprite(starterInfoXPos, 137 + starterInfoYOffset, "icon_stop")
+      .sprite(starterInfoXPos, 134 + starterInfoYOffset, "icon_stop")
       .setOrigin(0, 0.5)
       .setScale(0.35)
       .setVisible(false);
 
     this.pokemonPassiveLockedIcon = globalScene.add
-      .sprite(starterInfoXPos, 137 + starterInfoYOffset, "icon_lock")
+      .sprite(starterInfoXPos, 134 + starterInfoYOffset, "icon_lock")
       .setOrigin(0, 0.5)
       .setScale(0.42, 0.38)
       .setVisible(false);
 
     // ER 3-passive layout — slot 2 + slot 3 text rows immediately below slot 1.
-    // Spacing matches the existing 7-8px row pitch (ability=127, passive=136).
-    // We piggy-back on the legacy `pokemonPassiveLabelText` at y=136 — it labels
-    // the whole passive group; individual slots are unlabeled (their slot index
-    // is implicit in the visual stacking, mirroring the option-list "1. Foo,
-    // 2. Bar, 3. Baz" rows in the candy submenu).
-    const passiveSlot2Y = 143 + starterInfoYOffset;
-    const passiveSlot3Y = 150 + starterInfoYOffset;
+    // Compact pitch (ability=125, passive=133/140/147, nature=155) keeps all
+    // rows cleanly above the bottom hotkey strip at y=166.
+    const passiveSlot2Y = 140 + starterInfoYOffset;
+    const passiveSlot3Y = 147 + starterInfoYOffset;
     this.pokemonPassiveSlotTexts = [
       addTextObject(starterInfoXPos, passiveSlot2Y, "", TextStyle.SUMMARY_ALT, { fontSize: starterInfoTextSize })
         .setOrigin(0)
@@ -1123,7 +1121,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     this.pokemonNatureLabelText = addTextObject(
       6,
-      157 + starterInfoYOffset,
+      155 + starterInfoYOffset,
       i18next.t("starterSelectUiHandler:nature"),
       TextStyle.SUMMARY_ALT,
       { fontSize: starterInfoTextSize },
@@ -1131,7 +1129,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       .setOrigin(0)
       .setVisible(false);
 
-    this.pokemonNatureText = addBBCodeTextObject(starterInfoXPos, 157 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
+    this.pokemonNatureText = addBBCodeTextObject(starterInfoXPos, 155 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
       fontSize: starterInfoTextSize,
     }).setOrigin(0);
 
@@ -1572,7 +1570,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // (white-on-white, seamless) and extends down to cover all rows. Sits just
     // above the bg and below every text object, so the text stays on white.
     const starterInfoPanelExtension = globalScene.add
-      .rectangle(1, 145 + starterInfoYOffset, 157, 24, 0xffffff)
+      .rectangle(1, 145 + starterInfoYOffset, 106, 19, 0xffffff)
       .setOrigin(0, 0);
 
     this.starterSelectContainer.add([
@@ -5712,6 +5710,18 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         .setTexture(dexEntry.ribbons.has(RibbonData.NUZLOCKE) ? "champion_ribbon_emerald" : "champion_ribbon");
       container.favoriteIcon.setVisible(this.starterPreferences[speciesId]?.favorite ?? false);
 
+      // Option D form indicator pip (R / F / C) — only shown once 2+ selectable forms are unlocked
+      const formPip = getStarterFormPip(container.species, dexEntry.caughtAttr);
+      if (formPip) {
+        container.formPipLabel
+          .setText(formPip.letter)
+          .setColor(formPip.color)
+          .setX(container.classicWinIcon.visible ? 6 : 1)
+          .setVisible(true);
+      } else {
+        container.formPipLabel.setVisible(false);
+      }
+
       // 'Candy Icon' mode
       if (globalScene.candyUpgradeDisplay === 0) {
         if (!starterColors[speciesId]) {
@@ -7197,7 +7207,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         // stage in showdown, else to the root species/form (identical to the pre-item-15 behavior).
         const speciesForm = getPokemonSpeciesForm(displaySpecies.speciesId, displayFormIndex);
         const formText = displaySpecies.getFormNameToDisplay(displayFormIndex);
-        this.pokemonFormText.setText(formText);
+        this.pokemonFormText.setText(
+          formatStarterFormLabel(formText, displaySpecies, this.speciesStarterDexEntry?.caughtAttr ?? 0n),
+        );
 
         this.setTypeIcons(speciesFormTypes(speciesForm));
 

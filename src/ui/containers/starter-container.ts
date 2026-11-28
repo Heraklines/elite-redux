@@ -14,6 +14,7 @@ export class StarterContainer extends Phaser.GameObjects.Container {
   public classicWinIcon: Phaser.GameObjects.Image;
   public candyUpgradeIcon: Phaser.GameObjects.Image;
   public candyUpgradeOverlayIcon: Phaser.GameObjects.Image;
+  public formPipLabel: Phaser.GameObjects.Text;
   public cost = 0;
 
   constructor(species: PokemonSpecies) {
@@ -109,6 +110,17 @@ export class StarterContainer extends Phaser.GameObjects.Container {
     candyUpgradeOverlayIcon.setVisible(false);
     this.add(candyUpgradeOverlayIcon);
     this.candyUpgradeOverlayIcon = candyUpgradeOverlayIcon;
+
+    // Option D form indicator pip (boxless outlined pixel letter: R / F / C)
+    const formPipLabel = addTextObject(1, 11, "", TextStyle.WINDOW, {
+      fontSize: "28px",
+    });
+    formPipLabel.setStroke("#14141e", 6);
+    formPipLabel.setShadowOffset(2, 2);
+    formPipLabel.setOrigin(0, 0);
+    formPipLabel.setVisible(false);
+    this.add(formPipLabel);
+    this.formPipLabel = formPipLabel;
   }
 
   checkIconId(female, formIndex, shiny, variant) {
