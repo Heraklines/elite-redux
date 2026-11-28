@@ -5983,22 +5983,23 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       const dexAttr = this.getCurrentDexProps(this.lastSpecies.speciesId);
       const props = globalScene.gameData.getSpeciesDexAttrProps(this.lastSpecies, dexAttr);
       const speciesIndex = this.allSpecies.indexOf(this.lastSpecies);
-      const lastSpeciesIcon = this.starterContainers[speciesIndex].icon;
-      this.checkIconId(lastSpeciesIcon, this.lastSpecies, props.female, props.formIndex, props.shiny, props.variant);
-      this.refreshShinyLabIconFx(
-        lastSpeciesIcon,
-        this.lastSpecies,
-        props.female,
-        props.formIndex,
-        props.shiny,
-        props.variant,
-        `starter-grid-shiny-lab-icon-${this.lastSpecies.speciesId}`,
-      );
-      this.iconAnimHandler.addOrUpdate(lastSpeciesIcon, PokemonIconAnimMode.NONE);
+      if (speciesIndex !== -1 && this.starterContainers[speciesIndex]) {
+        const lastSpeciesIcon = this.starterContainers[speciesIndex].icon;
+        this.checkIconId(lastSpeciesIcon, this.lastSpecies, props.female, props.formIndex, props.shiny, props.variant);
+        this.refreshShinyLabIconFx(
+          lastSpeciesIcon,
+          this.lastSpecies,
+          props.female,
+          props.formIndex,
+          props.shiny,
+          props.variant,
+          `starter-grid-shiny-lab-icon-${this.lastSpecies.speciesId}`,
+        );
+        this.iconAnimHandler.addOrUpdate(lastSpeciesIcon, PokemonIconAnimMode.NONE);
 
-      // Resume the animation for the previously selected species
-      const icon = this.starterContainers[speciesIndex].icon;
-      globalScene.tweens.getTweensOf(icon).forEach(tween => tween.play());
+        // Resume the animation for the previously selected species
+        globalScene.tweens.getTweensOf(lastSpeciesIcon).forEach(tween => tween.play());
+      }
     }
 
     this.lastSpecies = species!; // TODO: is this bang correct?
