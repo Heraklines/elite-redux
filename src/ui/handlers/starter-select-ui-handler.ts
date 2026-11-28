@@ -3766,9 +3766,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                   }
                   const nextAttrs = this.starterPreferences[nextSp.speciesId];
                   nextAttrs.form = nextEntry.formIndex;
+                  if (!this.speciesLoaded.has(nextSp.speciesId)) {
+                    this.speciesLoaded.set(nextSp.speciesId, false);
+                  }
                   const nextProps = globalScene.gameData.getSpeciesDexAttrProps(
                     nextSp,
-                    this.getSpeciesDefaultDexAttr(nextSp.speciesId),
+                    globalScene.gameData.getSpeciesDefaultDexAttr(nextSp, false, true),
                   );
                   container.icon
                     .setTexture(nextSp.getIconAtlasKey(nextEntry.formIndex, nextProps.shiny, nextProps.variant))
@@ -3776,6 +3779,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                       nextSp.getIconId(nextProps.female, nextEntry.formIndex, nextProps.shiny, nextProps.variant),
                     )
                     .setScale(0.5 * nextSp.getIconScale(nextEntry.formIndex));
+                  container.checkIconId(nextProps.female, nextEntry.formIndex, nextProps.shiny, nextProps.variant);
                   this.setSpecies(nextSp);
                   this.updateScroll();
                 }
