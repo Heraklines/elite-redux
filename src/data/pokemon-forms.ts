@@ -457,6 +457,8 @@ export const pokemonFormChanges: PokemonFormChanges = {
     new SpeciesFormChange(SpeciesId.XERNEAS, "active", "neutral", new SpeciesFormChangeActiveTrigger(false), true)
   ],
   [SpeciesId.ZYGARDE]: [
+    new SpeciesFormChange(SpeciesId.ZYGARDE, "50", "complete", new SpeciesFormChangeAbilityTrigger(), true),
+    new SpeciesFormChange(SpeciesId.ZYGARDE, "10", "10-complete", new SpeciesFormChangeAbilityTrigger(), true),
     new SpeciesFormChange(SpeciesId.ZYGARDE, "50-pc", "complete", new SpeciesFormChangeAbilityTrigger(), true),
     new SpeciesFormChange(SpeciesId.ZYGARDE, "complete", "50-pc", new SpeciesFormChangeAbilityTrigger(), true),
     new SpeciesFormChange(SpeciesId.ZYGARDE, "10-pc", "10-complete", new SpeciesFormChangeAbilityTrigger(), true),

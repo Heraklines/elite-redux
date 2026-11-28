@@ -668,6 +668,10 @@ const ER_ABILITY_ID_REMAP: Readonly<Record<number, AbilityId>> = {
  * for empty slots (ER stores `0` for "no innate") and for unmapped ids
  * (defensive — shouldn't happen if `er-id-map.ts` is complete).
  */
+export function mapErAbilityId(erAbilityId: number): AbilityId {
+  return mapAbilityId(erAbilityId);
+}
+
 function mapAbilityId(erAbilityId: number): AbilityId {
   if (erAbilityId === 0) {
     return AbilityId.NONE;
