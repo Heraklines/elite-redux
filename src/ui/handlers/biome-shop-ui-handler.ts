@@ -53,13 +53,15 @@ export type BiomeShopSelectCallback = (index: number) => boolean;
 
 const GRID_COLS = 4;
 
-// Layout in the 320x180 logical screen (container sits at the screen top-left,
-// matching the egg-gacha convention: child (0,0) == screen top-left).
-const COL_STEP = 52;
-const ROW_STEP = 26;
-const GRID_X = 124; // centre of the first column
-const GRID_Y = 50; // centre of the first row
-const KEEPER_X = 46;
+// Layout in the 320x180 logical screen — matches PokeRogue's native Reward Shop
+// (`ModifierSelectUiHandler`): live battle arena visible behind a light dim,
+// top-left biome keeper badge, top-right money window, full-width floating item
+// shelf, bottom-left item description window, bottom-right action window.
+const COL_STEP = 74;
+const ROW_STEP = 22;
+const GRID_X = 48; // centre of the first column
+const GRID_Y = 46; // centre of the first row
+const KEEPER_X = 18;
 
 const DEFAULT_KEEPER = "clerk_m";
 
@@ -234,76 +236,85 @@ export class BiomeShopUiHandler extends UiHandler {
     this.shopContainer.setVisible(false);
     ui.add(this.shopContainer);
 
-    // Backdrop: the ACTUAL biome scenery, exactly as it looks during play (the
-    // bg already loaded for this wave's arena), set per-biome in show(). Only a
-    // very light dimming so it reads as the live biome, not a darkened panel -
-    // the grid window already darkens the item area for readability.
-    // Falls back to the game's default_bg panel if a biome bg is missing.
-    this.bg = globalScene.add.image(0, 0, "default_bg").setOrigin(0);
+    // Native shop framework: keep the live battle arena visible behind a light
+    // dim (no jarring full-screen backdrop swap). Keep `bg` and `playerBack`
+    // instantiated (hidden) for compatibility with existing methods/tests.
+    this.bg = globalScene.add.image(0, 0, "default_bg").setOrigin(0).setVisible(false);
     this.bg.setDisplaySize(w, h);
     this.shopContainer.add(this.bg);
 
-    this.bgOverlay = globalScene.add.rectangle(0, 0, w, h, 0x10101c, 0.12).setOrigin(0);
+    this.bgOverlay = globalScene.add.rectangle(0, 0, w, h, 0x10101c, 0.3).setOrigin(0);
     this.shopContainer.add(this.bgOverlay);
 
-    // Framed shelf window for the item grid (right two thirds).
-    this.gridWindow = addWindow(96, 20, w - 98, 150);
+    // Top-left compact Biome Market + Keeper badge window (matches Shop header).
+    const headerWin = addWindow(4, 4, 214, 24);
+    this.shopContainer.add(headerWin);
+
+    // Top-right native Money window (exact ModifierSelectUiHandler spot).
+    const moneyWin = addWindow(w - 98, 4, 94, 24);
+    this.shopContainer.add(moneyWin);
+
+    // Full-width native shop shelf window (4x4 grid with generous spacing).
+    this.gridWindow = addWindow(4, 30, w - 8, 98);
     this.shopContainer.add(this.gridWindow);
 
-    // Shopkeeper (behind the counter, upper-left) + the player's BACK sprite in
-    // the foreground (lower-left), facing the keeper - a proper shop scene.
-    this.keeper = globalScene.add.sprite(KEEPER_X - 6, h - 22, "clerk_m");
+    // Bottom-left native item description window + bottom-right action window.
+    const descWin = addWindow(4, 130, w - 76, 46);
+    const actionWin = addWindow(w - 70, 130, 66, 46);
+    this.shopContainer.add([descWin, actionWin]);
+
+    // Compact biome shopkeeper portrait inside the top-left badge window.
+    this.keeper = globalScene.add.sprite(KEEPER_X, 25, "clerk_m");
     this.keeper.setOrigin(0.5, 1);
     this.shopContainer.add(this.keeper);
 
-    this.playerBack = globalScene.add.sprite(KEEPER_X + 30, h + 6, "trainer_m_back");
-    this.playerBack.setOrigin(0.5, 1);
-    this.playerBack.setScale(0.7);
+    this.playerBack = globalScene.add.sprite(0, 0, "trainer_m_back").setVisible(false);
     this.shopContainer.add(this.playerBack);
 
-    this.bannerText = addTextObject(208, 4, "", TextStyle.WINDOW, { fontSize: "84px" });
-    this.bannerText.setOrigin(0.5, 0);
+    this.bannerText = addTextObject(34, 8, "", TextStyle.HEADER_LABEL, { fontSize: "42px" });
+    this.bannerText.setOrigin(0, 0);
     this.shopContainer.add(this.bannerText);
 
-    this.itemNameText = addTextObject(208, 22, "", TextStyle.PARTY, { fontSize: "54px" });
-    this.itemNameText.setOrigin(0.5, 0);
-    this.shopContainer.add(this.itemNameText);
-
-    this.moodyMarketText = addTextObject(100, 20, "", TextStyle.PARTY, {
-      fontSize: "26px",
-      fixedWidth: 210 * 6,
+    this.moodyMarketText = addTextObject(34, 18, "", TextStyle.SETTINGS_LABEL, {
+      fontSize: "24px",
+      fixedWidth: 178 * 6,
       maxLines: 1,
     })
       .setOrigin(0, 0)
       .setVisible(false);
     this.shopContainer.add(this.moodyMarketText);
 
-    // Focused item's description, wrapped, just under the grid.
-    this.descText = addTextObject(208, 150, "", TextStyle.PARTY, {
-      fontSize: "40px",
-      align: "center",
-      wordWrap: { width: (w - 110) * 6 },
+    // Focused item name + wrapped description inside the bottom-left native window.
+    this.itemNameText = addTextObject(10, 134, "", TextStyle.SUMMARY_HEADER, { fontSize: "40px" });
+    this.itemNameText.setOrigin(0, 0);
+    this.shopContainer.add(this.itemNameText);
+
+    this.descText = addTextObject(10, 146, "", TextStyle.WINDOW, {
+      fontSize: "34px",
+      align: "left",
+      wordWrap: { width: (w - 92) * 6, useAdvancedWrap: true },
     });
-    this.descText.setOrigin(0.5, 0);
+    this.descText.setOrigin(0, 0);
     this.shopContainer.add(this.descText);
 
-    this.moneyText = addTextObject(w - 4, 4, "", TextStyle.MONEY);
+    this.moneyText = addTextObject(w - 10, 11, "", TextStyle.MONEY);
     this.moneyText.setOrigin(1, 0);
     this.shopContainer.add(this.moneyText);
 
-    // "<button>: Leave" hint. The button glyph is resolved to the player's
-    // actual Cancel binding (keyboard key or gamepad face button) in
-    // updateLeaveHint(), refreshed each show() so a rebind / device swap shows
-    // the right key instead of a hardcoded "B".
-    this.leaveText = addTextObject(w - 4, h - 6, "Leave", TextStyle.PARTY, { fontSize: "42px" });
+    // Bottom-right native action hints ([Z] Buy / [X] Leave).
+    const buyHint = addTextObject(w - 64, 138, "Z  Buy", TextStyle.SETTINGS_LABEL, { fontSize: "34px" });
+    buyHint.setOrigin(0, 0).setAlpha(0.9);
+    this.shopContainer.add(buyHint);
+
+    this.leaveText = addTextObject(w - 10, 166, "Leave", TextStyle.SETTINGS_LABEL, { fontSize: "34px" });
     this.leaveText.setOrigin(0, 1);
     this.shopContainer.add(this.leaveText);
 
-    this.leaveIcon = globalScene.add.sprite(0, h - 6, "keyboard", "X.png");
-    this.leaveIcon.setOrigin(1, 1).setScale(0.6);
+    this.leaveIcon = globalScene.add.sprite(0, 166, "keyboard", "X.png");
+    this.leaveIcon.setOrigin(1, 1).setScale(0.55);
     this.shopContainer.add(this.leaveIcon);
 
-    this.cursorObj = globalScene.add.rectangle(0, 0, 44, 26, 0xffffff, 0);
+    this.cursorObj = globalScene.add.rectangle(0, 0, 66, 20, 0xf8d030, 0.14);
     this.cursorObj.setStrokeStyle(1, 0xf8d030);
     this.cursorObj.setOrigin(0.5);
     this.cursorObj.setVisible(false);
@@ -370,36 +381,23 @@ export class BiomeShopUiHandler extends UiHandler {
     if (gamepadType && iconPath) {
       this.leaveIcon.setTexture(gamepadType, iconPath).setVisible(true);
     }
-    const textX = globalScene.scaledCanvas.width - 4 - this.leaveText.displayWidth;
+    const textX = globalScene.scaledCanvas.width - 10 - this.leaveText.displayWidth;
     this.leaveText.setX(textX);
     this.leaveIcon.setX(textX - 2);
   }
 
-  /** Use the live biome scenery as the backdrop; fall back to default_bg. */
-  private setBackground(biome: BiomeId): void {
-    const w = globalScene.scaledCanvas.width;
-    const h = globalScene.scaledCanvas.height;
-    const biomeKey = `${getBiomeKey(biome)}_bg`;
-    const key = globalScene.textures.exists(biomeKey) ? biomeKey : "default_bg";
-    this.bg.setTexture(key);
-    this.bg.setDisplaySize(w, h);
+  /** Native shop framework keeps the live battle arena visible behind the dim overlay. */
+  private setBackground(_biome: BiomeId): void {
+    this.bg.setVisible(false);
   }
 
-  /** Show the player's BACK sprite (gender-matched) in the shop foreground. */
+  /** Player back sprite is omitted in native shop mode so the live arena stays clean. */
   private setPlayer(): void {
-    const key = globalScene.gameData.gender === PlayerGender.FEMALE ? "trainer_f_back" : "trainer_m_back";
-    if (globalScene.textures.exists(key)) {
-      this.playerBack.setTexture(key).setFrame(0);
-      this.playerBack.setVisible(true);
-    } else {
-      this.playerBack.setVisible(false);
-    }
+    this.playerBack.setVisible(false);
   }
 
   private setKeeper(biome: BiomeId): void {
-    // Pokemon keeper (Clefairy in Space, Kecleon in caves). Show the always-
-    // loaded dex icon immediately (no blank frame), then upgrade to the full
-    // battle sprite once its atlas loads. Takes priority over trainers.
+    // Pokemon keeper (Clefairy in Space, Kecleon in caves) fits inside the 20px top-left badge.
     const pkmn = POKEMON_KEEPER_BY_BIOME[biome];
     if (pkmn != null) {
       const species = getPokemonSpecies(pkmn);
@@ -407,19 +405,18 @@ export class BiomeShopUiHandler extends UiHandler {
       const frame = species.getIconId(false, 0, false, 0);
       if (globalScene.textures.exists(atlas)) {
         this.keeper.stop();
-        this.keeper.setTexture(atlas, frame).setVisible(true).setScale(2.6);
+        this.keeper.setTexture(atlas, frame).setVisible(true).setScale(0.75);
       }
-      this.loadKeeperPokemonSprite(species);
       return;
     }
 
     const key = KEEPER_BY_BIOME[biome] ?? DEFAULT_KEEPER;
     if (globalScene.textures.exists(key)) {
-      this.keeper.stop(); // drop any Pokemon-keeper animation from a prior biome
+      this.keeper.stop();
       this.keeper.setTexture(key).setFrame(0);
       this.keeper.setVisible(true);
       const sh = this.keeper.height || 1;
-      const maxH = 120;
+      const maxH = 19;
       this.keeper.setScale(sh > maxH ? maxH / sh : 1);
     } else {
       this.keeper.setVisible(false);
@@ -468,12 +465,8 @@ export class BiomeShopUiHandler extends UiHandler {
       const y = GRID_Y + row * ROW_STEP;
       const type = this.options[i].type;
 
-      // Most items are FRAMES in the "items" atlas, but ER customs (gems, terrain
-      // seeds, reactive items) are STANDALONE textures loaded via loadImage. Those
-      // aren't frames in the atlas, so addItemIconSprite looks them up as their own
-      // texture first - otherwise the atlas-frame lookup misses and every one renders
-      // the same placeholder.
-      const icon = addItemIconSprite(x, y - 3, type?.iconImage).setScale(0.75);
+      // Side-by-side native shop cell: icon on left, price + stock on right.
+      const icon = addItemIconSprite(x - 20, y, type?.iconImage).setScale(0.7);
       if (type?.iconTint != null) {
         icon.setTint(type.iconTint);
       }
@@ -482,15 +475,15 @@ export class BiomeShopUiHandler extends UiHandler {
       }
       this.shopContainer.add(icon);
 
-      const price = addTextObject(x, y + 9, money(this.options[i].cost), TextStyle.MONEY, {
-        fontSize: "38px",
+      const price = addTextObject(x - 6, y - 5, money(this.options[i].cost), TextStyle.MONEY, {
+        fontSize: "34px",
       });
-      price.setOrigin(0.5, 0);
+      price.setOrigin(0, 0);
       this.shopContainer.add(price);
 
-      // Remaining stock, top-right of the cell (rarer items stock fewer).
-      const qty = addTextObject(x + 20, y - 13, "", TextStyle.PARTY, { fontSize: "38px" });
-      qty.setOrigin(1, 0);
+      // Remaining stock, bottom-right of the cell (rarer items stock fewer).
+      const qty = addTextObject(x + 30, y + 7, "", TextStyle.SETTINGS_LABEL, { fontSize: "28px" });
+      qty.setOrigin(1, 1);
       this.shopContainer.add(qty);
 
       this.cells.push({ icon, price, qty });
