@@ -140,7 +140,17 @@ import {
   resetErBlackShinyState,
 } from "#data/elite-redux/er-black-shinies";
 import { erBlackSpritePath, erBlackSpritePathFromBase } from "#data/elite-redux/er-black-sprite-manifest";
-import { erTryApplyOmniGem } from "#data/elite-redux/er-community-items";
+import {
+  erDuskMaskDamageMultiplier,
+  erDuskMaskIgnoresGhostImmunity,
+  erHasLuckyClover,
+  erHasShiningGlasses,
+  erTryApplyOmniGem,
+} from "#data/elite-redux/er-community-items";
+import {
+  getMagicRunIncomingDamageMultiplier,
+  getMagicRunOutgoingDamageMultiplier,
+} from "#data/elite-redux/er-magic-run";
 import { erTryApplyGem } from "#data/elite-redux/er-elemental-gems";
 import {
   getErEndlessEnemyAvalancheCount,
@@ -197,6 +207,7 @@ import {
   getFunRandomLevelMoves,
   getFunRandomTypes,
   isFunDebugModeActive,
+  applyFunTierShift,
   rollFunRandomSpecies,
 } from "#data/elite-redux/er-fun-mode";
 import {
@@ -2094,6 +2105,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       critStage.value += 1;
     }
 
+    // Lucky Clover: +1 critical-hit stage.
+    if (erHasLuckyClover(source)) {
+      critStage.value += 1;
+    }
+
     console.log(`crit stage: +${critStage.value}`);
     return critStage.value;
   }
@@ -2336,6 +2352,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     let baseStats = this.getSpeciesForm(true).baseStats.slice(0);
     if (this.isFunPseudoMega() && funMegaStone != null) {
       baseStats = applyFunMegaStatDelta(baseStats, funMegaStone);
+    }
+    if (getFunModeConfig().tierShift) {
+      baseStats = applyFunTierShift(baseStats);
     }
     if (getFunModeConfig().shuffleStats) {
       baseStats = shuffleFunStats(baseStats, this.id, this.isMega() ? funMegaStone : undefined);
@@ -4347,7 +4366,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       if (
         source?.isActive(true)
         && typeMulti === 0
-        && this.checkIgnoreTypeImmunity({ source, simulated, moveType, defenderType, ignoreSourceAbility })
+        && (this.checkIgnoreTypeImmunity({ source, simulated, moveType, defenderType, ignoreSourceAbility })
+          || erDuskMaskIgnoresGhostImmunity(source, moveType, defenderType))
       ) {
         continue;
       }
@@ -5502,6 +5522,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     userAccStage.value = ignoreAccStatStage.value ? 0 : Math.min(userAccStage.value, 6);
     targetEvaStage.value = ignoreEvaStatStage.value ? 0 : targetEvaStage.value;
 
+    // Shining Glasses (Illuminate-style): ignore own negative accuracy drops and opponent evasion boosts.
+    const hasShiningGlasses = erHasShiningGlasses(this);
+    if (hasShiningGlasses) {
+      if (userAccStage.value < 0) {
+        userAccStage.value = 0;
+      }
+      if (targetEvaStage.value > 0) {
+        targetEvaStage.value = 0;
+      }
+    }
+
     if (target.findTag(t => t instanceof ExposedTag)) {
       targetEvaStage.value = Math.min(0, targetEvaStage.value);
     }
@@ -5561,10 +5592,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
 
     // ER Zoom Lens (held by the attacker): +20% accuracy when the target has
-    // already acted this turn.
+    // already acted this turn. Shining Glasses: +20% accuracy.
     return (
       (accuracyMultiplier.value / evasionMultiplier.value)
       * erTacticalZoomLensMultiplier(this, target)
+      * (hasShiningGlasses ? 1.2 : 1)
       * getMoodyAccuracyMultiplier(this, target, sourceMove)
     );
   }
@@ -6089,13 +6121,22 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // holder (`this` = the defender) to roll minimum damage. No-op for every
     // ability lacking EnemyMinDamageRollAbAttr.
     if (!simulated) {
+      if (forcedRandomMultiplier === undefined && erHasLuckyClover(source)) {
+        randomMultiplierHolder.value = 1;
+      }
       applyAbAttrs("EnemyMinDamageRollAbAttr", {
         pokemon: this,
         simulated,
         rollMultiplier: randomMultiplierHolder,
       });
     }
-    const randomMultiplier = randomMultiplierHolder.value;
+    const magicMult =
+      globalScene.gameMode?.isFun && getFunModeConfig().magicRun
+        ? source.isPlayer()
+          ? getMagicRunOutgoingDamageMultiplier()
+          : getMagicRunIncomingDamageMultiplier()
+        : 1;
+    const randomMultiplier = randomMultiplierHolder.value * erDuskMaskDamageMultiplier(source, moveType) * magicMult;
 
     /** A damage multiplier for when the attack is of the attacker's type and/or Tera type. */
     const stabMultiplier = this.calculateStabMultiplier(source, move, ignoreSourceAbility, simulated);

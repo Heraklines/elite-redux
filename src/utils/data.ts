@@ -257,6 +257,10 @@ const FUN_MODE_CONFIG_KEYS: readonly (keyof SavedFunModeConfig)[] = [
   "scrambleMoves",
   "abilityAvalanche",
   "moodyMode",
+  "sprintMode",
+  "tierShift",
+  "ultraLuck",
+  "magicRun",
 ];
 
 const LEGACY_FUN_MODE_CONFIG_KEYS: readonly (keyof SavedFunModeConfig)[] = [

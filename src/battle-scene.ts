@@ -43,6 +43,7 @@ import { getDailyMysteryEncounter } from "#data/daily-seed/daily-run";
 import { allMoves, allSpecies, biomeDepths, modifierTypes } from "#data/data-lists";
 import { classicFinalBossDialogue } from "#data/dialogue";
 import { ER_SILKEN_DECREE_ABILITY_ID } from "#data/elite-redux/abilities/silken-decree";
+import { erHasAntiTheftLock } from "#data/elite-redux/er-community-items";
 import { COOP_WAVE_NO_ME } from "#data/elite-redux/coop/coop-battle-stream";
 import { getCoopBiomeTransitionTailPermit } from "#data/elite-redux/coop/coop-renderer-gate";
 import {
@@ -4282,12 +4283,16 @@ export class BattleScene extends SceneBase {
     instant?: boolean,
     ignoreUpdate?: boolean,
     itemLost = true,
+    bypassAntiTheft = false,
   ): boolean {
     const source = itemModifier.pokemonId ? itemModifier.getPokemon() : null;
     const cancelled = new BooleanHolder(false);
 
     if (source && source.isPlayer() !== target.isPlayer()) {
       applyAbAttrs("BlockItemTheftAbAttr", { pokemon: source, cancelled });
+      if (!bypassAntiTheft && erHasAntiTheftLock(source)) {
+        cancelled.value = true;
+      }
     }
 
     if (cancelled.value) {
@@ -4409,13 +4414,21 @@ export class BattleScene extends SceneBase {
     return this.removeModifier(itemModifier);
   }
 
-  canTransferHeldItemModifier(itemModifier: PokemonHeldItemModifier, target: Pokemon, transferQuantity = 1): boolean {
+  canTransferHeldItemModifier(
+    itemModifier: PokemonHeldItemModifier,
+    target: Pokemon,
+    transferQuantity = 1,
+    bypassAntiTheft = false,
+  ): boolean {
     const mod = itemModifier.clone() as PokemonHeldItemModifier;
     const source = mod.pokemonId ? mod.getPokemon() : null;
     const cancelled = new BooleanHolder(false);
 
     if (source && source.isPlayer() !== target.isPlayer()) {
       applyAbAttrs("BlockItemTheftAbAttr", { pokemon: source, cancelled });
+      if (!bypassAntiTheft && erHasAntiTheftLock(source)) {
+        cancelled.value = true;
+      }
     }
 
     if (cancelled.value) {

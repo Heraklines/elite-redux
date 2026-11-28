@@ -30,6 +30,19 @@ import { getMoveRandomizerCandidates } from "#data/elite-redux/er-move-randomize
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
 import { erReactiveItemType } from "#data/elite-redux/er-reactive-items";
 import { ER_ASSAULT_VEST_TYPE, ER_LIFE_ORB_TYPE, ER_ROCKY_HELMET_TYPE } from "#data/elite-redux/er-recreated-items";
+import {
+  ErEvoSplicerModifier,
+  ErMegaStoneChunkModifier,
+  ErPrimalOrbModifier,
+  ErProdigalAbilityCapsuleModifier,
+  ErStoneOfEvolutionModifier,
+  ErUltimateAbilityCapsuleModifier,
+  findCrossEvolution,
+  findMegaFormChange,
+  findPrimalFormChange,
+  findUnconditionalEvolution,
+  getProdigalPreEvoAbilities,
+} from "#data/elite-redux/er-phase2-consumables";
 import { ER_RELIC_CONFIG, type ErRelicKind } from "#data/elite-redux/er-relics";
 import { getErProgressionWave, isErSprintMode } from "#data/elite-redux/er-run-pacing";
 import { hasErAilment } from "#data/elite-redux/er-status-cure";
@@ -1015,6 +1028,32 @@ export function erRelicModifierType(kind: ErRelicKind): ModifierType {
  * name + the two option labels are English hardcoded / i18n'd under the `modifierType`
  * namespace (ER-custom item, no shared locale entry).
  */
+/** Helper for Phase 2 single-use Pokémon consumables with custom name, description, and icon tint. */
+function erCustomConsumableType(
+  displayName: string,
+  description: string,
+  iconImage: string,
+  tint: number,
+  tier: ModifierTier,
+  newModifierFunc: ModifierTypeNewModifierFunc,
+  selectFilter: PokemonSelectFilter,
+): PokemonModifierType {
+  class ErCustomConsumableModifierType extends PokemonModifierType {
+    constructor() {
+      super("", iconImage, newModifierFunc, selectFilter);
+      this.iconTint = tint;
+      this.setTier(tier);
+    }
+    override get name(): string {
+      return displayName;
+    }
+    override getDescription(): string {
+      return description;
+    }
+  }
+  return new ErCustomConsumableModifierType();
+}
+
 export class ErAbilityCapsuleModifierType extends PokemonModifierType {
   constructor() {
     super(
@@ -2479,6 +2518,74 @@ const modifierTypeInitObj = Object.freeze({
   ER_LUCKY_HEART: () => erCommunityItemModifierType("luckyHeart"),
   ER_OMNI_GEM: () => erCommunityItemModifierType("omniGem"),
   ER_POWER_HERB: () => erCommunityItemModifierType("powerHerb"),
+  ER_ANTI_THEFT_LOCK: () => erCommunityItemModifierType("antiTheftLock"),
+  ER_DUSK_MASK: () => erCommunityItemModifierType("duskMask"),
+  ER_CHECK_IN_KEY: () => erCommunityItemModifierType("checkInKey"),
+  ER_LUCKY_CLOVER: () => erCommunityItemModifierType("luckyClover"),
+  ER_SHINING_GLASSES: () => erCommunityItemModifierType("shiningGlasses"),
+  ER_STONE_OF_EVOLUTION: () =>
+    erCustomConsumableType(
+      "Stone of Evolution",
+      "Immediately evolves a Pokémon regardless of its level or evolution condition.",
+      "rare_candy",
+      0x64b5f6,
+      ModifierTier.ULTRA,
+      (type, args) => new ErStoneOfEvolutionModifier(type, (args[0] as PlayerPokemon).id),
+      p => (findUnconditionalEvolution(p) ? null : PartyUiHandler.NoEffectMessage),
+    ),
+  ER_MEGA_STONE_CHUNK: () =>
+    erCustomConsumableType(
+      "Mega Stone Chunk",
+      "Mega Evolves a compatible Pokémon immediately without needing a Mega Bracelet.",
+      "mega_bracelet",
+      0xce93d8,
+      ModifierTier.MASTER,
+      (type, args) => new ErMegaStoneChunkModifier(type, (args[0] as PlayerPokemon).id),
+      p => (findMegaFormChange(p) ? null : PartyUiHandler.NoEffectMessage),
+    ),
+  ER_PRIMAL_ORB: () =>
+    erCustomConsumableType(
+      "Primal Orb",
+      "Triggers Primal Reversion on a compatible Pokémon (including Primal Cascoon, Victini, and Snorlax).",
+      "red_orb",
+      0xff7043,
+      ModifierTier.MASTER,
+      (type, args) => new ErPrimalOrbModifier(type, (args[0] as PlayerPokemon).id),
+      p => (findPrimalFormChange(p) ? null : PartyUiHandler.NoEffectMessage),
+    ),
+  ER_PRODIGAL_ABILITY_CAPSULE: () =>
+    erCustomConsumableType(
+      "Prodigal Ability Capsule",
+      "Grants a Pokémon an ability or innate from an earlier evolution in its line.",
+      "ability_capsule",
+      0x26c6da,
+      ModifierTier.MASTER,
+      (type, args) => new ErProdigalAbilityCapsuleModifier(type, (args[0] as PlayerPokemon).id),
+      p => (getProdigalPreEvoAbilities(p).length > 0 ? null : PartyUiHandler.NoEffectMessage),
+    ),
+  ER_ULTIMATE_ABILITY_CAPSULE: () =>
+    erCustomConsumableType(
+      "Ultimate Ability Capsule",
+      "Replaces a Pokémon's primary ability with a top-tier ability (once per Pokémon).",
+      "ability_capsule",
+      0xffca28,
+      ModifierTier.MASTER,
+      (type, args) => new ErUltimateAbilityCapsuleModifier(type, (args[0] as PlayerPokemon).id),
+      p =>
+        (p.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean })?.erUltimateCapsuleUsed
+          ? PartyUiHandler.NoEffectMessage
+          : null,
+    ),
+  ER_EVO_SPLICER: () =>
+    erCustomConsumableType(
+      "Evo Splicer",
+      "Triggers a cross-evolution / alternate branch evolution for a compatible Pokémon.",
+      "dna_splicers",
+      0xec407a,
+      ModifierTier.MASTER,
+      (type, args) => new ErEvoSplicerModifier(type, (args[0] as PlayerPokemon).id),
+      p => (findCrossEvolution(p) ? null : PartyUiHandler.NoEffectMessage),
+    ),
 
   // ER recreated trainer-only items (Life Orb / Assault Vest / Rocky Helmet).
   // Registered ONLY so the loader's getModifierTypeFuncById(typeId) guard resolves
@@ -3819,6 +3926,9 @@ export const MAX_PARTY_LUCK = 18;
  *   party's total luck value (Daily Run rolls a random 0-14 from the seed).
  */
 export function getPartyLuckValue(party: readonly Pokemon[]): number {
+  if (globalScene.gameMode?.isFun && getFunModeConfig().ultraLuck) {
+    return MAX_PARTY_LUCK;
+  }
   if (globalScene.gameMode.isDaily) {
     const DailyLuck = new NumberHolder(0);
     globalScene.executeWithSeedOffset(

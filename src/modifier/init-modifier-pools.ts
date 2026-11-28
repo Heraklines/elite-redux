@@ -646,6 +646,8 @@ function initUltraModifierPool() {
     new WeightedModifierType(modifierTypes.ER_LUCKY_HEART, 4),
     new WeightedModifierType(modifierTypes.ER_DEX_NAV, 6),
     new WeightedModifierType(modifierTypes.ER_POWER_HERB, 4),
+    new WeightedModifierType(modifierTypes.ER_CHECK_IN_KEY, 3),
+    new WeightedModifierType(modifierTypes.ER_STONE_OF_EVOLUTION, 3),
     // ER Learner's Shroom (#404): ULTRA per maintainer (2026-06-12).
     new WeightedModifierType(modifierTypes.ER_LEARNERS_SHROOM, 4),
     // ER Greater Ability Capsule: ULTRA - the rarer, stronger Ability Capsule
@@ -720,6 +722,10 @@ function initRogueModifierPool() {
     new WeightedModifierType(modifierTypes.MOVE_SLOT_EXPANDER, 4),
     new WeightedModifierType(modifierTypes.ER_GREATER_MOVE_RANDOMIZER, () => (globalScene.gameMode.isCoop ? 0 : 2), 2),
     new WeightedModifierType(modifierTypes.ER_OMNI_GEM, 3),
+    new WeightedModifierType(modifierTypes.ER_LIFE_ORB, 4),
+    new WeightedModifierType(modifierTypes.ER_ANTI_THEFT_LOCK, 3),
+    new WeightedModifierType(modifierTypes.ER_DUSK_MASK, 3),
+    new WeightedModifierType(modifierTypes.ER_SHINING_GLASSES, 3),
     // ER tactical held items - batch 2 ROGUE-tier additions (2026-07-16).
     new WeightedModifierType(modifierTypes.ER_METRONOME_ITEM, 3),
     new WeightedModifierType(modifierTypes.ER_BOOSTER_ENERGY, (party: Pokemon[]) =>
@@ -812,6 +818,12 @@ function initMasterModifierPool() {
     // Weight 2 to match its sibling ER_GREATER_ABILITY_CAPSULE (weight 8 made it
     // appear far too often in the Master Ball tier).
     new WeightedModifierType(modifierTypes.ER_GREATER_ABILITY_RANDOMIZER, 2),
+    new WeightedModifierType(modifierTypes.ER_LUCKY_CLOVER, 2),
+    new WeightedModifierType(modifierTypes.ER_MEGA_STONE_CHUNK, 2),
+    new WeightedModifierType(modifierTypes.ER_PRIMAL_ORB, 2),
+    new WeightedModifierType(modifierTypes.ER_PRODIGAL_ABILITY_CAPSULE, 2),
+    new WeightedModifierType(modifierTypes.ER_ULTIMATE_ABILITY_CAPSULE, 2),
+    new WeightedModifierType(modifierTypes.ER_EVO_SPLICER, 2),
   ].map(m => {
     m.setTier(ModifierTier.MASTER);
     return m;

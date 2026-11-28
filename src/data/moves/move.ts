@@ -54,6 +54,7 @@ import {
   erHasUsablePowerHerb,
   erLoadedDiceMinHitBonus,
   erLuckyHeartChanceBonus,
+  erCheckInKeyExtraRoomTurns,
 } from "#data/elite-redux/er-community-items";
 import { erGemItemType } from "#data/elite-redux/er-elemental-gems";
 import { getErEndlessHeldItemCandidateIndex } from "#data/elite-redux/er-endless-continuation";
@@ -8268,7 +8269,8 @@ export class AddArenaTagAttr extends MoveEffectAttr {
         (this.selfSideTarget ? user : target).isPlayer() === (move.hasAttr("AddArenaTrapTagAttr") && target === user)
           ? ArenaTagSide.ENEMY
           : ArenaTagSide.PLAYER;
-      globalScene.arena.addTag(this.tagType, this.turnCount, move.id, user.id, side);
+      const turns = this.turnCount + erCheckInKeyExtraRoomTurns(user, this.tagType);
+      globalScene.arena.addTag(this.tagType, turns, move.id, user.id, side);
       return true;
     }
 
@@ -13366,7 +13368,7 @@ export function initMoves() {
             .filter(p => p?.isActive())
             .find(p => !![AbilityId.PLUS, AbilityId.MINUS].find(a => p?.hasAbility(a, false))),
       ),
-    new StatusMove(MoveId.HAPPY_HOUR, PokemonType.NORMAL, -1, 30, -1, 0, 6) // No animation
+    new StatusMove(MoveId.HAPPY_HOUR, PokemonType.NORMAL, -1, 30, -1, 4, 6) // +4 priority
       .attr(AddArenaTagAttr, ArenaTagType.HAPPY_HOUR, 0, true)
       .target(MoveTarget.USER_SIDE),
     new StatusMove(MoveId.ELECTRIC_TERRAIN, PokemonType.ELECTRIC, -1, 10, -1, 0, 6)
@@ -14319,13 +14321,10 @@ export function initMoves() {
       .target(MoveTarget.ALL_NEAR_ENEMIES)
       .unimplemented(),
     End Unused */
-    new AttackMove(MoveId.TERA_BLAST, PokemonType.NORMAL, MoveCategory.SPECIAL, 80, 100, 10, -1, 0, 9)
+    new AttackMove(MoveId.TERA_BLAST, PokemonType.NORMAL, MoveCategory.SPECIAL, 90, 100, 10, -1, 0, 9)
       .attr(TeraMoveCategoryAttr)
       .attr(TeraBlastTypeAttr)
-      .attr(TeraBlastPowerAttr)
-      .attr(StatStageChangeAttr, [Stat.ATK, Stat.SPATK], -1, true, {
-        condition: user => user.isTerastallized && user.isOfType(PokemonType.STELLAR, true, false),
-      }),
+      .attr(TeraBlastPowerAttr),
     new SelfStatusMove(MoveId.SILK_TRAP, PokemonType.BUG, -1, 10, -1, 4, 9)
       .attr(ProtectAttr, BattlerTagType.SILK_TRAP)
       .condition(failIfLastCondition, 3),

@@ -994,7 +994,7 @@ export class BaseStatModifier extends PokemonHeldItemModifier {
    * @returns always `true`
    */
   override apply(_pokemon: Pokemon, baseStats: number[]): boolean {
-    baseStats[this.stat] = Math.floor(baseStats[this.stat] * (1 + this.getStackCount() * 0.1));
+    baseStats[this.stat] = Math.floor(baseStats[this.stat] * (1 + this.getStackCount() * 0.15));
     return true;
   }
 
@@ -1003,7 +1003,7 @@ export class BaseStatModifier extends PokemonHeldItemModifier {
   }
 
   getMaxHeldItemCount(pokemon: Pokemon): number {
-    return pokemon.ivs[this.stat];
+    return Math.max(10, pokemon.ivs[this.stat]);
   }
 }
 
@@ -4041,7 +4041,7 @@ export abstract class HeldItemTransferModifier extends PokemonHeldItemModifier {
       );
       const randItem = itemModifiers[randItemIndex];
       const stackBefore = randItem.stackCount;
-      if (globalScene.tryTransferHeldItemModifier(randItem, pokemon, false)) {
+      if (globalScene.tryTransferHeldItemModifier(randItem, pokemon, false, 1, undefined, undefined, true, true)) {
         transferredModifierTypes.push(randItem.type);
         itemModifiers.splice(randItemIndex, 1);
       } else if (randItem.stackCount < stackBefore && randItem.stackCount <= 0) {

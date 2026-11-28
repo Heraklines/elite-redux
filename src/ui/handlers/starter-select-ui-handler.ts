@@ -80,6 +80,7 @@ import {
 } from "#data/elite-redux/er-shiny-lab-renderer";
 import { resetErRunTrainerTracking } from "#data/elite-redux/er-trainer-runtime-hook";
 import { resetErTrainingCacheState } from "#data/elite-redux/er-training-cache";
+import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
 import { formatStarterFormLabel, getStarterFormPip } from "#data/elite-redux/er-starter-form-pip";
 import { copyTextToClipboard } from "#data/elite-redux/showdown/showdown-clipboard";
 import { isMegaStage, listEvolutionStages, listMegaStages } from "#data/elite-redux/showdown/showdown-evolutions";
@@ -7738,6 +7739,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
               setErRunPacing(supportsErSprintPacing(globalScene.gameMode.modeId) ? pacing : "normal");
               resetErSprintVoucherCredit();
               resetErTrainingCacheState();
+      resetMagicRunState();
               // Co-op (#633): the HOST publishes the authoritative run config
               // (difficulty + challenges) so the guest mirrors it - the run stays
               // coherent (both players get the same difficulty + challenge set).

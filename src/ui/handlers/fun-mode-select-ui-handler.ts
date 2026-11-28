@@ -99,6 +99,26 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; description: str
     label: "Moody Mode",
     description: "Every 10 waves, choose a boon or upgrade and receive a curse. Enemy trainers also receive boons.",
   },
+  {
+    key: "sprintMode",
+    label: "Sprint Mode",
+    description: "Run Fun Mode with Sprint pacing (100 waves, 2x progression, 5-wave checkpoints).",
+  },
+  {
+    key: "tierShift",
+    label: "Tier Shift",
+    description: "Lower-BST Pokemon gain +5 to +20 to every base stat so underdogs scale into late game.",
+  },
+  {
+    key: "ultraLuck",
+    label: "Ultra Luck",
+    description: "Locks party Luck to maximum (SSS) for high-tier shop upgrades all run.",
+  },
+  {
+    key: "magicRun",
+    label: "Magic Run",
+    description: "Every 5 waves, pick 1 of 3 buff/debuff cards. Picking duplicates fuses them into stronger tiers.",
+  },
 ];
 
 export const FUN_MODE_OPTION_COUNT = OPTIONS.length;

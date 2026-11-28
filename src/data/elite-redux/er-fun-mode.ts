@@ -10,6 +10,7 @@ import {
   MANUAL_COMPOSITE_PARTS,
 } from "#data/elite-redux/abilities/composite-newcomers";
 import type { PokemonSpecies } from "#data/pokemon-species";
+import { setErRunPacing } from "#data/elite-redux/er-run-pacing";
 import { TerrainType } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
 import { MoveCategory } from "#enums/move-category";
@@ -35,6 +36,10 @@ export interface FunModeConfig {
   scrambleMoves: boolean;
   abilityAvalanche: boolean;
   moodyMode: boolean;
+  sprintMode: boolean;
+  tierShift: boolean;
+  ultraLuck: boolean;
+  magicRun: boolean;
   abilityRerollSeed: number;
 }
 
@@ -54,6 +59,10 @@ export const DEFAULT_FUN_MODE_CONFIG: Readonly<FunModeConfig> = Object.freeze({
   scrambleMoves: false,
   abilityAvalanche: false,
   moodyMode: false,
+  sprintMode: false,
+  tierShift: false,
+  ultraLuck: false,
+  magicRun: false,
   abilityRerollSeed: 0,
 });
 
@@ -103,8 +112,42 @@ export function setFunModeConfig(config: FunModeConfig): void {
     scrambleMoves: config.scrambleMoves === true,
     abilityAvalanche: config.abilityAvalanche === true,
     moodyMode: config.moodyMode === true,
+    sprintMode: config.sprintMode === true,
+    tierShift: config.tierShift === true,
+    ultraLuck: config.ultraLuck === true,
+    magicRun: config.magicRun === true,
     abilityRerollSeed: Number.isFinite(config.abilityRerollSeed) ? Math.max(0, Math.floor(config.abilityRerollSeed)) : 0,
   };
+  setErRunPacing(currentConfig.sprintMode ? "sprint" : "normal");
+}
+
+/**
+ * Fun Mode Tier Shift: boosts every base stat of lower-BST Pokémon so weaker
+ * species can compete alongside high-BST threats.
+ */
+export function getFunTierShiftBonus(bst: number): number {
+  if (bst < 400) {
+    return 20;
+  }
+  if (bst < 460) {
+    return 15;
+  }
+  if (bst < 510) {
+    return 10;
+  }
+  if (bst < 550) {
+    return 5;
+  }
+  return 0;
+}
+
+export function applyFunTierShift(baseStats: number[]): number[] {
+  const bst = baseStats.reduce((sum, v) => sum + v, 0);
+  const bonus = getFunTierShiftBonus(bst);
+  if (bonus <= 0) {
+    return baseStats;
+  }
+  return baseStats.map(stat => Math.min(255, stat + bonus));
 }
 
 export function resetFunModeConfig(): void {
