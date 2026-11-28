@@ -92,6 +92,21 @@ describe("er-starter-form-pip (Option D)", () => {
     expect(getStarterFormPip(species, FORM0 | FORM1)).toBeNull();
   });
 
+  it("detects separate-ID regional sibling species (e.g. Galarian Zigzagoon)", () => {
+    const zigzagoon = {
+      speciesId: 263,
+      forms: [],
+      getPassiveAbilities: () => [AbilityId.PICKUP, AbilityId.NONE, AbilityId.NONE],
+    } as unknown as PokemonSpecies;
+    expect(getStarterFormPip(zigzagoon, FORM0, id => id === 4263)).toEqual({
+      kind: "mechanical",
+      letter: "F",
+      color: "#7DD3FC",
+      unlockedCount: 2,
+    });
+    expect(getStarterFormPip(zigzagoon, FORM0, () => false)).toBeNull();
+  });
+
   it("formats left-panel form label with < ... > only when 2+ forms are unlocked", () => {
     const species = makeSpecies([
       makeForm({ formName: "", formKey: "" }),

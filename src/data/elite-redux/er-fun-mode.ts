@@ -10,7 +10,7 @@ import {
   MANUAL_COMPOSITE_PARTS,
 } from "#data/elite-redux/abilities/composite-newcomers";
 import type { PokemonSpecies } from "#data/pokemon-species";
-import { setErRunPacing } from "#data/elite-redux/er-run-pacing";
+import { isErSprintRun, setErRunPacing } from "#data/elite-redux/er-run-pacing";
 import { TerrainType } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
 import { MoveCategory } from "#enums/move-category";
@@ -235,9 +235,11 @@ export function getFunRandomAbilityId(pokemonId: number, slot: number): AbilityI
   return selected;
 }
 
-export function getFunAbilityAvalancheCount(waveIndex: number): number {
+export function getFunAbilityAvalancheCount(waveIndex: number, sprint = isErSprintRun()): number {
   const normalizedWave = Math.max(0, Math.floor(waveIndex));
-  return normalizedWave < 60 ? 0 : Math.floor((normalizedWave - 60) / 20) + 1;
+  const startWave = sprint ? 30 : 60;
+  const interval = sprint ? 10 : 20;
+  return normalizedWave < startWave ? 0 : Math.floor((normalizedWave - startWave) / interval) + 1;
 }
 
 export function getFunAbilityAvalancheIds(

@@ -1404,12 +1404,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // The font size should be set per language
     const instructionTextSize = textSettings.instructionTextSize;
 
-    // ER layout: the 3-passive expansion (slots y=136/143/150) + nature (157)
-    // push the cycle-hotkey strip down. At y=172 with a 3-row wrap the bottom
-    // hotkeys fell past the 180px UI height and were clipped. y=166 with a
-    // 2-row/3-column wrap (see updateButtonIcon) keeps all 6 visible and clear
-    // of the nature row.
-    this.instructionsContainer = globalScene.add.container(4, 166).setVisible(true);
+    // ER layout: compact 2-row/3-column grid at y=164 with 7px row pitch keeps
+    // all 6 cycle-hotkeys (including Cycle Form) cleanly inside the 180px canvas.
+    this.instructionsContainer = globalScene.add.container(4, 164).setVisible(true);
 
     const iRowX = this.instructionRowX;
     const iRowY = this.instructionRowY;
@@ -1571,7 +1568,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // (white-on-white, seamless) and extends down to cover all rows. Sits just
     // above the bg and below every text object, so the text stays on white.
     const starterInfoPanelExtension = globalScene.add
-      .rectangle(1, 145 + starterInfoYOffset, 106, 19, 0xffffff)
+      .rectangle(1, 145 + starterInfoYOffset, 106, 18, 0xffffff)
       .setOrigin(0, 0);
 
     this.starterSelectContainer.add([
@@ -4972,13 +4969,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       .setPosition(this.instructionRowX + this.instructionRowTextOffset, this.instructionRowY)
       .setVisible(true);
     this.instructionsContainer.add([iconElement, controlLabel]);
-    this.instructionRowY += 8;
-    // ER: wrap after 2 rows (not 3) → a 3-column × 2-row grid. Combined with
-    // the higher container y (see constructor), all 6 cycle-hotkeys stay
-    // within the 180px-tall UI space instead of being clipped off the bottom.
-    if (this.instructionRowY >= 16) {
+    this.instructionRowY += 7;
+    // ER: wrap after 2 rows (7px pitch → y=0 and y=7 inside container at y=164)
+    // so all 6 cycle-hotkeys fit cleanly inside the 180px-tall canvas.
+    if (this.instructionRowY >= 14) {
       this.instructionRowY = 0;
-      this.instructionRowX += 50;
+      this.instructionRowX += 46;
     }
   }
 
@@ -5714,8 +5710,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         .setTexture(dexEntry.ribbons.has(RibbonData.NUZLOCKE) ? "champion_ribbon_emerald" : "champion_ribbon");
       container.favoriteIcon.setVisible(this.starterPreferences[speciesId]?.favorite ?? false);
 
-      // Option D form indicator pip (R / F / C) — only shown once 2+ selectable forms are unlocked
-      const formPip = getStarterFormPip(container.species, dexEntry.caughtAttr);
+      // Option D form indicator pip (R / F / C) — only shown once 2+ selectable forms
+      // (including regional sibling species like Galarian Zigzagoon) are unlocked.
+      const formPip = getStarterFormPip(
+        container.species,
+        dexEntry.caughtAttr,
+        id => !!this.getSpeciesData(id).dexEntry?.caughtAttr,
+      );
       if (formPip) {
         container.formPipLabel
           .setText(formPip.letter)
@@ -5966,7 +5967,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         const defaultProps = globalScene.gameData.getSpeciesDexAttrProps(species, defaultDexAttr);
         const isBlackShiny = this.refreshStarterLuck(
           species,
-          globalScene.gameData.getStarterDataEntry(species.speciesId),
+          this.getSpeciesData(species.speciesId).starterDataEntry,
           defaultProps.shiny,
           defaultProps.variant,
           this.speciesStarterDexEntry.caughtAttr,
@@ -6114,7 +6115,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         // generated atlas use the documented interim obsidian tint.
         const previewBlackShiny = this.isBlackShinyPick(
           species.speciesId,
-          globalScene.gameData.getStarterDataEntry(species.speciesId),
+          this.getSpeciesData(species.speciesId).starterDataEntry,
           props.shiny,
           props.variant,
         );
@@ -6814,7 +6815,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     caughtAttr: bigint,
   ): boolean {
     const isBlackShiny = this.isBlackShinyPick(species.speciesId, starterDataEntry, shiny, variant);
-    const luck = isBlackShiny ? ER_BLACK_SHINY_LUCK : globalScene.gameData.getDexAttrLuck(caughtAttr);
+    const dexLuck = globalScene.gameData.getDexAttrLuck(caughtAttr);
+    // PokeRogue highest-unlocked-shiny rule: unlocking Black Shiny grants Luck 5
+    // regardless of which shiny tier is currently displayed.
+    const luck = starterDataEntry?.erBlackShiny ? Math.max(ER_BLACK_SHINY_LUCK, dexLuck) : dexLuck;
     this.pokemonLuckText
       .setVisible(!!luck)
       .setText(luck.toString())
@@ -7042,8 +7046,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             .length > 1;
 
         this.canCycleForm =
-          !isFunDebugModeActive(globalScene.gameMode.isFun)
-          && species.forms
+          species.forms
             .filter(f => f.isStarterSelectable || !pokemonFormChanges[species.speciesId]?.find(fc => fc.formKey))
             .map((_, f) => dexEntry.caughtAttr & globalScene.gameData.getFormAttr(f))
             .filter(f => f).length > 1;
@@ -7859,10 +7862,6 @@ export class StarterSelectUiHandler extends MessageUiHandler {
               const showdownCallback = this.starterSelectCallback;
               this.starterSelectCallback = null;
               showdownCallback?.(showdownStarters);
-              return;
-            }
-            if (globalScene.gameMode.isFun) {
-              startRun(getFunModeConfig().difficulty);
               return;
             }
             // ER Community Challenge: a launched community card forces its run

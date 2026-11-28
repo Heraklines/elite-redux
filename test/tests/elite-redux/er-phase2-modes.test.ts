@@ -6,6 +6,7 @@ import { PokemonType } from "#enums/pokemon-type";
 import {
   DEFAULT_FUN_MODE_CONFIG,
   applyFunTierShift,
+  getFunAbilityAvalancheCount,
   getFunTierShiftBonus,
   resetFunModeConfig,
   setFunModeConfig,
@@ -37,6 +38,15 @@ describe("Phase 2 modes & mechanics", () => {
     expect(isErSprintRun()).toBe(true);
     setFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, sprintMode: false });
     expect(isErSprintRun()).toBe(false);
+  });
+
+  it("scales Ability Avalanche to wave 30 (+1 every 10 waves) in Sprint Mode", () => {
+    expect(getFunAbilityAvalancheCount(59, false)).toBe(0);
+    expect(getFunAbilityAvalancheCount(60, false)).toBe(1);
+    expect(getFunAbilityAvalancheCount(80, false)).toBe(2);
+    expect(getFunAbilityAvalancheCount(29, true)).toBe(0);
+    expect(getFunAbilityAvalancheCount(30, true)).toBe(1);
+    expect(getFunAbilityAvalancheCount(40, true)).toBe(2);
   });
 
   it("Tier Shift boosts low-BST stats without boosting 550+ BST Pokémon", () => {

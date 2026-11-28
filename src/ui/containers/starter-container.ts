@@ -119,6 +119,18 @@ export class StarterContainer extends Phaser.GameObjects.Container {
     formPipLabel.setShadowOffset(2, 2);
     formPipLabel.setOrigin(0, 0);
     formPipLabel.setVisible(false);
+    formPipLabel
+      .setInteractive(new Phaser.Geom.Rectangle(0, 0, 28, 28), Phaser.Geom.Rectangle.Contains)
+      .on("pointerover", () => {
+        globalScene.ui.showTooltip(
+          "Form Pip Legend",
+          "R = Redux (+ Alt Forms)  |  F = Regional / Alt Form  |  C = Cosmetic Form",
+          true,
+        );
+      })
+      .on("pointerout", () => {
+        globalScene.ui.hideTooltip();
+      });
     this.add(formPipLabel);
     this.formPipLabel = formPipLabel;
   }

@@ -64,48 +64,75 @@ function hasMechanicalDifference(
 }
 
 /**
+ * Regional species ID offsets used by PokeRogue's SpeciesId enum:
+ * +2000 = Alola, +4000 = Galar, +6000 = Hisui, +8000 = Paldea.
+ */
+const REGIONAL_SPECIES_OFFSETS = [2000, 4000, 6000, 8000] as const;
+
+/**
  * Computes the Option D starter-grid form indicator pip for a species given the
- * player's unlocked `caughtAttr` bitmask.
+ * player's unlocked `caughtAttr` bitmask (plus optional unlocked-species lookup
+ * to detect PokeRogue's separate-ID regional forms like Galarian Zigzagoon).
  *
  * Returns `null` when fewer than 2 starter-selectable forms are unlocked so the
  * grid stays clean and never spoils unowned forms.
  *
  * Priority when 2+ selectable forms are unlocked:
- *   1. `"R"` (soft lavender) — at least one unlocked form is a Redux form.
- *   2. `"F"` (soft sky)      — at least one unlocked form differs mechanically
- *                              (types, base stats, abilities, or innates).
+ *   1. `"R"` (soft lavender) — at least one unlocked form is a Redux form
+ *                              (also covers species that have both Redux + Regional).
+ *   2. `"F"` (soft sky)      — at least one unlocked Regional or mechanically
+ *                              distinct alternate form (types, stats, abilities, innates).
  *   3. `"C"` (muted silver)  — all unlocked forms are purely cosmetic.
  */
-export function getStarterFormPip(species: PokemonSpecies, caughtAttr: bigint): StarterFormPip | null {
-  if (!caughtAttr || !species.forms || species.forms.length < 2) {
+export function getStarterFormPip(
+  species: PokemonSpecies,
+  caughtAttr: bigint,
+  isSpeciesUnlocked?: (speciesId: number) => boolean,
+): StarterFormPip | null {
+  if (!caughtAttr) {
     return null;
   }
 
   const unlockedIndices: number[] = [];
-  for (let i = 0; i < species.forms.length; i++) {
-    const form = species.forms[i];
-    if (form?.isStarterSelectable && (caughtAttr & formBit(i)) !== 0n) {
-      unlockedIndices.push(i);
+  if (species.forms && species.forms.length > 0) {
+    for (let i = 0; i < species.forms.length; i++) {
+      const form = species.forms[i];
+      if (form?.isStarterSelectable && (caughtAttr & formBit(i)) !== 0n) {
+        unlockedIndices.push(i);
+      }
     }
   }
 
-  if (unlockedIndices.length < 2) {
+  // Also check PokeRogue's separate-ID regional sibling species (Alola/Galar/Hisui/Paldea)
+  // for base species (< 2000), e.g. Zigzagoon (263) -> Galarian Zigzagoon (4263).
+  let unlockedRegionalCount = 0;
+  if (isSpeciesUnlocked && species.speciesId > 0 && species.speciesId < 2000) {
+    for (const offset of REGIONAL_SPECIES_OFFSETS) {
+      if (isSpeciesUnlocked(species.speciesId + offset)) {
+        unlockedRegionalCount++;
+      }
+    }
+  }
+
+  const totalUnlocked = Math.max(unlockedIndices.length, 1) + unlockedRegionalCount;
+  if (unlockedIndices.length < 2 && unlockedRegionalCount === 0) {
     return null;
   }
 
   let hasRedux = false;
-  let hasMechanical = false;
-  const firstIdx = unlockedIndices[0];
-  const firstForm = species.forms[firstIdx];
-
-  for (const idx of unlockedIndices) {
-    const form = species.forms[idx];
-    if (isReduxForm(form)) {
-      hasRedux = true;
-      break;
-    }
-    if (idx !== firstIdx && hasMechanicalDifference(species, firstIdx, firstForm, idx, form)) {
-      hasMechanical = true;
+  let hasMechanical = unlockedRegionalCount > 0;
+  if (unlockedIndices.length >= 1) {
+    const firstIdx = unlockedIndices[0];
+    const firstForm = species.forms[firstIdx];
+    for (const idx of unlockedIndices) {
+      const form = species.forms[idx];
+      if (isReduxForm(form)) {
+        hasRedux = true;
+        break;
+      }
+      if (idx !== firstIdx && hasMechanicalDifference(species, firstIdx, firstForm, idx, form)) {
+        hasMechanical = true;
+      }
     }
   }
 
@@ -115,7 +142,7 @@ export function getStarterFormPip(species: PokemonSpecies, caughtAttr: bigint): 
     kind,
     letter: style.letter,
     color: style.color,
-    unlockedCount: unlockedIndices.length,
+    unlockedCount: totalUnlocked,
   };
 }
 

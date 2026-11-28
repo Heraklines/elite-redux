@@ -2572,10 +2572,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const jackpotLuck = (this.waveData as unknown as { erJackpotLuck?: boolean }).erJackpotLuck ? 1 : 0;
     const base = this.luck + (this.isFusion() ? this.fusionLuck : 0) + jackpotLuck;
     // ER (#432): a Black Shiny is the rarest shiny tier and grants a flat
-    // Luck 5 (a regular shiny caps at 3). DERIVED here, never stored - the
-    // save keeps its ordinary variant/luck fields untouched, so this is
-    // additive and fully save-safe.
-    return this.customPokemonData?.erBlackShiny ? Math.max(base, 5) : base;
+    // Luck 5 (a regular shiny caps at 3). Following PokeRogue's highest-tier
+    // rule, unlocking Black Shiny on a starter grants Luck 5 even if the player
+    // chooses to display a different shiny tier or non-shiny look.
+    const rootId = this.species.getRootSpeciesId();
+    const hasBlackShinyUnlock =
+      !!this.customPokemonData?.erBlackShiny
+      || (this.isPlayer() && !!globalScene?.gameData?.starterData?.[rootId]?.erBlackShiny);
+    return hasBlackShinyUnlock ? Math.max(base, 5) : base;
   }
 
   /**
