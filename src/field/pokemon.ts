@@ -4021,6 +4021,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     return (
       !isElectrodynamicsPosition(this)
       && (!!this.getTag(GroundedTag)
+        || globalScene.arena?.hasActiveGravity() === true
         || (!this.isOfType(PokemonType.FLYING, true, true)
           && !this.hasAbility(AbilityId.LEVITATE) // Elite Redux: `FloatAbAttr` (Hover, Fey Flight, …) ungrounds like Levitate.
           && !this.hasAbilityWithAttr("FloatAbAttr")

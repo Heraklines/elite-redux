@@ -90,7 +90,7 @@ export const ER_TYPE_NATIVIZATION: readonly TypeNativizationEntry[] = [
   { species: "SPECIES_DRAGALGE", grant: ErAbilityId.AQUATIC, grantedType: PokemonType.WATER, replacement: ErAbilityId.HYDRATE },
   { species: "SPECIES_TYNAMO", grant: ErAbilityId.AQUATIC, grantedType: PokemonType.WATER, replacement: AbilityId.LEVITATE, needsMaintainerEntry: true, note: "Eelektross-line signature ability." },
   { species: "SPECIES_EELEKTRIK", grant: ErAbilityId.AQUATIC, grantedType: PokemonType.WATER, replacement: AbilityId.LEVITATE, needsMaintainerEntry: true, note: "Eelektross-line signature ability." },
-  { species: "SPECIES_STUNFISK", grant: ErAbilityId.AQUATIC, grantedType: PokemonType.WATER, replacement: AbilityId.STATIC, needsMaintainerEntry: true, note: "Stunfisk native ability." },
+  { species: "SPECIES_STUNFISK", grant: ErAbilityId.AQUATIC, grantedType: PokemonType.WATER, replacement: AbilityId.LIMBER, needsMaintainerEntry: true, note: "Stunfisk native ability (avoids duplicating Static innate)." },
   { species: "SPECIES_DODRIO", grant: ErAbilityId.GROUNDED, grantedType: PokemonType.GROUND, replacement: ErAbilityId.BRUISER, note: "[?] resolved to first option." },
   { species: "SPECIES_DODUO", grant: ErAbilityId.GROUNDED, grantedType: PokemonType.GROUND, replacement: ErAbilityId.FIGHTER, note: "[?] resolved to first option." },
   { species: "SPECIES_ARCHEN", grant: ErAbilityId.GROUNDED, grantedType: PokemonType.GROUND, replacement: AbilityId.AERILATE, note: "SMALL CHANGES supersedes Tectonize." },

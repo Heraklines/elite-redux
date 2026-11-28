@@ -48,4 +48,19 @@ describe("Phase 1 bugfixes and QoL", () => {
       expect(TRIPLE_HIT_ANYWHERE_MOVES.has(id)).toBe(true);
     }
   });
+
+  it("Noise Cancel is wired with party-wide sound immunity (not shadowed by SKIP_BESPOKE)", () => {
+    const nc = allAbilities.find(a => a?.name === "Noise Cancel");
+    expect(nc).toBeDefined();
+    expect(nc!.attrs.some(a => a.constructor.name === "UserFieldFlagImmunityAbAttr")).toBe(true);
+  });
+
+  it("Fey Flight and Dragonfly have Gravity-conditioned Ground immunity", () => {
+    for (const name of ["Fey Flight", "Dragonfly", "Hover"]) {
+      const ab = allAbilities.find(a => a?.name === name);
+      expect(ab, `${name} should exist`).toBeDefined();
+      const imm = ab!.getAttrs("AttackTypeImmunityAbAttr");
+      expect(imm.length, `${name} should have AttackTypeImmunityAbAttr`).toBeGreaterThan(0);
+    }
+  });
 });

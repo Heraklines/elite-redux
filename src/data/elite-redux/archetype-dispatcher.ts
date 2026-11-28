@@ -3147,7 +3147,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // was dropped. Ground immunity via the vanilla Levitate-shaped primitive.
       return ok([
         new EntryEffectAbAttr({ kind: "add-self-type", type: PokemonType.DRAGON }),
-        new AttackTypeImmunityAbAttr(PokemonType.GROUND),
+        new AttackTypeImmunityAbAttr(PokemonType.GROUND, p => !p.isGrounded()),
         // FloatAbAttr ungrounds the holder so it also dodges grounded field
         // effects (Spikes / grounded terrain), per "immunity to ... field effects
         // that require you to be grounded" — AttackTypeImmunity alone only blocks
@@ -4841,7 +4841,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // ungrounding, so Spikes / terrain / Arena Trap no longer apply).
       return ok([
         new EntryEffectAbAttr({ kind: "add-self-type", type: PokemonType.PSYCHIC }),
-        new AttackTypeImmunityAbAttr(PokemonType.GROUND),
+        new AttackTypeImmunityAbAttr(PokemonType.GROUND, p => !p.isGrounded()),
         new FloatAbAttr(),
       ]);
     case 720:
@@ -4858,7 +4858,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // Levitate-style ungrounding) + the Flying ×1.25 boost (was missing).
       return ok([
         new EntryEffectAbAttr({ kind: "add-self-type", type: PokemonType.FAIRY }),
-        new AttackTypeImmunityAbAttr(PokemonType.GROUND),
+        new AttackTypeImmunityAbAttr(PokemonType.GROUND, p => !p.isGrounded()),
         new FloatAbAttr(),
         new TypeDamageBoostAbAttr({ type: PokemonType.FLYING, multiplier: 1.25 }),
       ]);
@@ -6369,12 +6369,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // Battle Aura — "Boosts each battler's crit rate by +2 (allies AND
       // opponents)." Field-wide crit aura, read by Pokemon.getCritStage.
       return ok([new FieldCritBoostAbAttr(2)]);
-    case 595:
-      // Noise Cancel — "Protects the party from sound-based moves." Party-
-      // wide sound-move immunity needs a field-aura primitive. Approximate
-      // as self-only sound-move immunity via PreApplyBattlerTagImmunity —
-      // there's no SOUND-specific battler tag; defer the full wiring.
-      return SKIP_BESPOKE;
+    // (case 595 Noise Cancel is wired below via UserFieldFlagImmunityAbAttr)
     // -------------------------------------------------------------------------
     // Round 20 — HP-conditional stat boost cluster using vanilla
     // StatMultiplierAbAttr with HP-threshold predicates.
