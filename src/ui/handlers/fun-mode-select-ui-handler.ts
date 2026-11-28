@@ -199,10 +199,10 @@ export class FunModeSelectUiHandler extends UiHandler {
     this.lastSetupButton.setPositionRelative(header, headerText.x + headerText.displayWidth + 10, header.height / 2);
     this.lastSetupText.setPosition(this.lastSetupButton.x + 6, this.lastSetupButton.y);
     const optionsWidth = Math.floor(width * 0.6);
-    this.rulesText = addTextObject(optionsWidth + 6, height - 36, "No Favor or Vouchers", TextStyle.SETTINGS_LABEL)
-      .setOrigin(0, 0)
-      .setAlpha(0.65);
-    this.rulesText.setScale(this.rulesText.scaleX * 0.65, this.rulesText.scaleY * 0.65);
+    const rightW = width - optionsWidth;
+    const loadoutH = 38;
+    const startH = 24;
+    const descH = height - 26 - loadoutH - startH;
 
     // Option B header category filter pills (right-aligned, leaving room for FUN MODE + Last Setup on left).
     this.filterTexts = [];
@@ -223,23 +223,25 @@ export class FunModeSelectUiHandler extends UiHandler {
     }
 
     const optionsWindow = addWindow(0, 24, optionsWidth, height - 26).setOrigin(0);
-    const descriptionWindow = addWindow(optionsWidth, 24, width - optionsWidth, height - 50).setOrigin(0);
-    const startWindow = addWindow(optionsWidth, height - 26, width - optionsWidth, 24).setOrigin(0);
+    const descriptionWindow = addWindow(optionsWidth, 24, rightW, descH).setOrigin(0);
+    const loadoutWindow = addWindow(optionsWidth, 24 + descH, rightW, loadoutH).setOrigin(0);
+    const startWindow = addWindow(optionsWidth, height - 26, rightW, startH).setOrigin(0);
 
-    // Active Loadout summary anchored inside the lower portion of the right description window.
-    const loadoutDivider = globalScene.add
-      .rectangle(optionsWidth + 6, height - 74, width - optionsWidth - 12, 1, 0x6b6384, 0.75)
-      .setOrigin(0, 0);
-    this.activeLoadoutHeader = addTextObject(optionsWidth + 6, height - 71, "ACTIVE (0)", TextStyle.SETTINGS_LABEL)
+    // Separate native PokeRogue Active Loadout window — guaranteed zero overlap with description!
+    this.activeLoadoutHeader = addTextObject(optionsWidth + 6, 24 + descH + 4, "ACTIVE (0)", TextStyle.SETTINGS_LABEL)
       .setOrigin(0, 0)
       .setAlpha(0.9);
-    this.activeLoadoutHeader.setScale(this.activeLoadoutHeader.scaleX * 0.7, this.activeLoadoutHeader.scaleY * 0.7);
-    this.activeLoadoutText = addTextObject(optionsWidth + 6, height - 62, "None", TextStyle.SETTINGS_LABEL, {
-      wordWrap: { width: (width - optionsWidth - 12) * 8.5, useAdvancedWrap: true },
+    this.activeLoadoutHeader.setScale(this.activeLoadoutHeader.scaleX * 0.68, this.activeLoadoutHeader.scaleY * 0.68);
+    this.rulesText = addTextObject(width - 6, 24 + descH + 4, "[F] Filter", TextStyle.SETTINGS_LABEL)
+      .setOrigin(1, 0)
+      .setAlpha(0.65);
+    this.rulesText.setScale(this.rulesText.scaleX * 0.62, this.rulesText.scaleY * 0.62);
+    this.activeLoadoutText = addTextObject(optionsWidth + 6, 24 + descH + 14, "None", TextStyle.SETTINGS_LABEL, {
+      wordWrap: { width: (rightW - 12) * 9, useAdvancedWrap: true },
     })
       .setOrigin(0, 0)
       .setTint(0x68e888);
-    this.activeLoadoutText.setScale(this.activeLoadoutText.scaleX * 0.68, this.activeLoadoutText.scaleY * 0.68);
+    this.activeLoadoutText.setScale(this.activeLoadoutText.scaleX * 0.65, this.activeLoadoutText.scaleY * 0.65);
 
     const rowObjects: Phaser.GameObjects.GameObject[] = [];
     OPTIONS.forEach((option, index) => {
@@ -260,13 +262,13 @@ export class FunModeSelectUiHandler extends UiHandler {
       .setOrigin(0);
     this.descriptionText = new BBCodeText(globalScene, optionsWidth + 6, 28, "", {
       fontFamily: "emerald",
-      fontSize: 84,
+      fontSize: 60,
       color: Color.ORANGE,
-      padding: { bottom: 6 },
+      padding: { bottom: 4 },
       wrap: { mode: "word", width: (width - optionsWidth - 12) * 6 },
     })
       .setScale(1 / 6)
-      .setShadow(4, 5, ShadowColor.ORANGE)
+      .setShadow(3, 4, ShadowColor.ORANGE)
       .setOrigin(0);
     globalScene.add.existing(this.descriptionText);
     this.startText = addTextObject(0, 0, "START", TextStyle.SETTINGS_LABEL).setOrigin(0.5, 0.5);
@@ -308,8 +310,8 @@ export class FunModeSelectUiHandler extends UiHandler {
       ...this.filterTexts,
       optionsWindow,
       descriptionWindow,
+      loadoutWindow,
       startWindow,
-      loadoutDivider,
       this.activeLoadoutHeader,
       this.activeLoadoutText,
       this.rulesText,
@@ -514,9 +516,7 @@ export class FunModeSelectUiHandler extends UiHandler {
   }
 
   private refresh(): void {
-    this.rulesText.setText(
-      this.config.debugMode ? "Debug: no account progress" : "No Favor or Vouchers  |  [F] Filter",
-    );
+    this.rulesText.setText(this.config.debugMode ? "No Progress" : "[F] Filter");
     // Update header category pills
     this.filterTexts.forEach((pill, i) => {
       const active = FUN_MODE_CATEGORIES[i]?.id === this.activeCategory;
