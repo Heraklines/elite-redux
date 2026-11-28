@@ -45,6 +45,23 @@ export const sharedConfig: UserConfigFnPromise = async ({ mode }) => {
           keepNames: true,
           // Needed to prevent import timing issues with the phaser3 rex plugins
           strictExecutionOrder: true,
+          // Split multi-MB static ER data tables into dedicated, long-lived cacheable chunks
+          // so gameplay code updates don't force players to re-download 12+ MB of static data.
+          manualChunks(id) {
+            if (id.includes("src/data/elite-redux/er-species")) {
+              return "er-data-species";
+            }
+            if (id.includes("src/data/elite-redux/er-trainers")) {
+              return "er-data-trainers";
+            }
+            if (id.includes("src/data/elite-redux/er-sprite-manifest")) {
+              return "er-data-sprites";
+            }
+            if (id.includes("src/data/balance/tm-species-map")) {
+              return "er-data-tms";
+            }
+            return undefined;
+          },
           minify: {
             mangle: {
               keepNames: true,

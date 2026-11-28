@@ -76,6 +76,10 @@ export function initEliteReduxTmMoves(): InitEliteReduxTmMovesResult {
   const reverseEntryIsSpecies = (entry: SpeciesId | Array<SpeciesId | string>, id: number): boolean =>
     Array.isArray(entry) ? entry[0] === id : entry === id;
 
+  // Collect reverse-map removals across all species first so each move's
+  // species array is filtered at most ONCE instead of O(species * removedTms).
+  const removalsByMove = new Map<number, Set<number>>();
+
   for (const draft of ER_SPECIES) {
     const pokerogueSpeciesId = ER_ID_MAP.species[draft.id];
     if (pokerogueSpeciesId === undefined) {
@@ -104,10 +108,15 @@ export function initEliteReduxTmMoves(): InitEliteReduxTmMovesResult {
     const oldForward = tmsBySpecies[pokerogueSpeciesId] ?? [];
     const oldMoveIds = new Set<number>(oldForward.map(entryMoveId));
 
-    // Reverse-map removals: drop this species from any move it no longer learns.
+    // Record reverse-map removals for a single O(N) pass after the loop.
     for (const oldMoveId of oldMoveIds) {
       if (!erSet.has(oldMoveId) && speciesByTm[oldMoveId]) {
-        speciesByTm[oldMoveId] = speciesByTm[oldMoveId].filter(e => !reverseEntryIsSpecies(e, pokerogueSpeciesId));
+        let removeSet = removalsByMove.get(oldMoveId);
+        if (!removeSet) {
+          removeSet = new Set<number>();
+          removalsByMove.set(oldMoveId, removeSet);
+        }
+        removeSet.add(pokerogueSpeciesId);
       }
     }
 
@@ -129,6 +138,14 @@ export function initEliteReduxTmMoves(): InitEliteReduxTmMovesResult {
         tiers[moveId] = ModifierTier.ULTRA;
         result.movesAddedToPool++;
       }
+    }
+  }
+
+  // Apply all reverse-map removals in a single pass per move.
+  for (const [moveId, removeSet] of removalsByMove) {
+    const arr = speciesByTm[moveId];
+    if (arr) {
+      speciesByTm[moveId] = arr.filter(e => !removeSet.has(Array.isArray(e) ? (e[0] as number) : (e as number)));
     }
   }
 

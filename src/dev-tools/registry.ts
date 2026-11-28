@@ -963,14 +963,6 @@ export function consumePendingDevGhostTeam(): GhostTeamSnapshot | null {
 
 // --- Lazy, env-gated loader --------------------------------------------------
 
-// Lazy glob: returns importers WITHOUT running them.
-//   - `test-suite/`  TRACKED, shipped to the repo. Built into the STAGING bundle
-//                    (which sets VITE_DEV_TOOLS=1) so the test team gets it.
-//                    NEVER activates in production (gate below is false there).
-//   - `local/`       GITIGNORED scratch area for personal experiments; absent on
-//                    CI, so the glob just resolves to nothing there.
-const localModules = import.meta.glob("./{local,test-suite}/**/index.ts");
-
 let loadStarted = false;
 
 /**
@@ -985,8 +977,9 @@ export function isDevToolsEnabled(): boolean {
 
 /**
  * Load local dev modules if dev tools are enabled. Safe to call repeatedly.
- * Gated by env so the tools never activate in a production build even if the
- * (gitignored) files happen to be present in the working tree.
+ * Gated statically on `import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === "1"`
+ * so Vite tree-shakes the entire `test-suite/` bundle (~700 KB) out of
+ * production & standalone builds.
  */
 export async function loadDevTools(): Promise<void> {
   if (loadStarted) {
@@ -998,12 +991,15 @@ export async function loadDevTools(): Promise<void> {
     return;
   }
 
-  for (const load of Object.values(localModules)) {
-    try {
-      await load();
-    } catch (err) {
-      // biome-ignore lint/suspicious/noConsole: dev-only diagnostic
-      console.warn("[dev-tools] failed to load a local module:", err);
+  if (import.meta.env.DEV || (import.meta.env as unknown as Record<string, unknown>)?.VITE_DEV_TOOLS === "1") {
+    const localModules = import.meta.glob("./{local,test-suite}/**/index.ts");
+    for (const load of Object.values(localModules)) {
+      try {
+        await load();
+      } catch (err) {
+        // biome-ignore lint/suspicious/noConsole: dev-only diagnostic
+        console.warn("[dev-tools] failed to load a local module:", err);
+      }
     }
   }
 }

@@ -1719,10 +1719,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (!globalScene) {
       return [];
     }
-    return globalScene.findModifiers(
-      m => m instanceof PokemonHeldItemModifier && m.pokemonId === this.id,
-      this.isPlayer(),
-    ) as PokemonHeldItemModifier[];
+    return globalScene.getHeldItemsForPokemon(this.id, this.isPlayer());
   }
 
   updateScale(): void {
@@ -2110,7 +2107,6 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       critStage.value += 1;
     }
 
-    console.log(`crit stage: +${critStage.value}`);
     return critStage.value;
   }
 
@@ -3387,9 +3383,21 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * Dragon moves hit Fairies. All such sites must route through this.
    */
   public getAllActiveAbilityAttrs(): readonly AbAttrMap[AbAttrString][] {
-    return this.getActiveAbilitySources().flatMap(source =>
-      source.ability.attrs.filter(attr => abilityStudioRuntimeComponentIsActive(attr, this)),
-    );
+    const sources = this.getActiveAbilitySources();
+    if (sources.length === 0) {
+      return [];
+    }
+    const result: AbAttrMap[AbAttrString][] = [];
+    for (let i = 0; i < sources.length; i++) {
+      const attrs = sources[i].ability.attrs;
+      for (let j = 0; j < attrs.length; j++) {
+        const attr = attrs[j];
+        if (abilityStudioRuntimeComponentIsActive(attr, this)) {
+          result.push(attr);
+        }
+      }
+    }
+    return result;
   }
 
   public isEndlessAvalancheAbility(abilityId: AbilityId): boolean {

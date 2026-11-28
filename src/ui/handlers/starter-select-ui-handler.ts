@@ -5633,46 +5633,49 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   updateScroll = () => {
     const maxColumns = 9;
     const maxRows = 9;
+    const total = this.filteredStarterContainers.length;
     const onScreenFirstIndex = this.scrollCursor * maxColumns;
-    const onScreenLastIndex = Math.min(
-      this.filteredStarterContainers.length - 1,
-      onScreenFirstIndex + maxRows * maxColumns - 1,
-    );
+    const onScreenLastIndex = Math.min(total - 1, onScreenFirstIndex + maxRows * maxColumns - 1);
 
     this.starterSelectScrollBar.setScrollCursor(this.scrollCursor);
 
+    // Hide all cursors and previously-visible off-screen containers in O(N) boolean checks
+    // without doing expensive dex lookups or layout work on off-screen tiles.
+    for (let c = 0; c < this.pokerusCursorObjs.length; c++) {
+      this.pokerusCursorObjs[c].setVisible(false);
+    }
+    for (let c = 0; c < this.starterCursorObjs.length; c++) {
+      this.starterCursorObjs[c].setVisible(false);
+    }
+    for (let i = 0; i < total; i++) {
+      if (i < onScreenFirstIndex || i > onScreenLastIndex) {
+        const offscreen = this.filteredStarterContainers[i];
+        if (offscreen.visible) {
+          offscreen.setVisible(false);
+        }
+      }
+    }
+
+    const pokerusSet = new Set(this.pokerusSpecies);
     let pokerusCursorIndex = 0;
-    this.filteredStarterContainers.forEach((container, i) => {
+
+    // Only compute positions, dex data, icons, and pips for the <= 81 visible tiles.
+    for (let i = onScreenFirstIndex; i <= onScreenLastIndex; i++) {
+      const container = this.filteredStarterContainers[i];
       const { dexEntry, starterDataEntry } = this.getSpeciesData(container.species.speciesId);
 
       const pos = calcStarterPosition(i, this.scrollCursor);
       container.setPosition(pos.x, pos.y);
-      if (i < onScreenFirstIndex || i > onScreenLastIndex) {
-        container.setVisible(false);
-
-        if (this.pokerusSpecies.includes(container.species)) {
-          this.pokerusCursorObjs[pokerusCursorIndex].setPosition(pos.x - 1, pos.y + 1).setVisible(false);
-          pokerusCursorIndex++;
-        }
-
-        if (this.starterSpecies.includes(container.species)) {
-          this.starterCursorObjs[this.starterSpecies.indexOf(container.species)]
-            .setPosition(pos.x - 1, pos.y + 1)
-            .setVisible(false);
-        }
-        return;
-      }
       container.setVisible(true);
 
-      if (this.pokerusSpecies.includes(container.species)) {
+      if (pokerusSet.has(container.species) && pokerusCursorIndex < this.pokerusCursorObjs.length) {
         this.pokerusCursorObjs[pokerusCursorIndex].setPosition(pos.x - 1, pos.y + 1).setVisible(true);
         pokerusCursorIndex++;
       }
 
-      if (this.starterSpecies.includes(container.species)) {
-        this.starterCursorObjs[this.starterSpecies.indexOf(container.species)]
-          .setPosition(pos.x - 1, pos.y + 1)
-          .setVisible(true);
+      const starterIdx = this.starterSpecies.indexOf(container.species);
+      if (starterIdx !== -1 && starterIdx < this.starterCursorObjs.length) {
+        this.starterCursorObjs[starterIdx].setPosition(pos.x - 1, pos.y + 1).setVisible(true);
       }
 
       const speciesId = container.species.speciesId;
@@ -5739,7 +5742,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         container.candyUpgradeIcon.setVisible(false);
         container.candyUpgradeOverlayIcon.setVisible(false);
       }
-    });
+    }
 
     // Roster-pick: re-apply the selection marks after a re-filter/scroll re-renders.
     this.refreshRosterMarks();

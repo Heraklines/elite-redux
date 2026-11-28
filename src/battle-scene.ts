@@ -4916,6 +4916,23 @@ export class BattleScene extends SceneBase {
     return (isPlayer ? this.modifiers : this.enemyModifiers).filter(modifierFilter);
   }
 
+  /** Fast, closure-free held-item lookup for a specific Pokémon ID. */
+  getHeldItemsForPokemon(pokemonId: number, isPlayer: boolean): PokemonHeldItemModifier[] {
+    const list = isPlayer ? this.modifiers : this.enemyModifiers;
+    let out: PokemonHeldItemModifier[] | null = null;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (m instanceof PokemonHeldItemModifier && m.pokemonId === pokemonId) {
+        if (out === null) {
+          out = [m];
+        } else {
+          out.push(m);
+        }
+      }
+    }
+    return out ?? [];
+  }
+
   /**
    * Find the first modifier that pass the `modifierFilter` function
    * @param modifierFilter The function used to filter a target's modifiers
