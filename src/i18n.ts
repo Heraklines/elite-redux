@@ -230,7 +230,7 @@ await i18next
     },
     async () => {
       i18next.services.formatter?.add("money", i18nMoneyFormatter);
-      await initFonts(localStorage.getItem("prLang") ?? undefined);
+      await initFonts((typeof localStorage !== "undefined" ? localStorage.getItem("prLang") : null) ?? undefined);
     },
   );
 

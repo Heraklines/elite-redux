@@ -1221,7 +1221,16 @@ export class LimitedCatchChallenge extends Challenge {
         && globalScene.currentBattle.mysteryEncounter.selectedOption
           !== globalScene.currentBattle.mysteryEncounter.options[2]; // don't allow catch when not choosing biome change option
       const isFirstWave = isErChapterStartWave(pokemon.metWave);
-      isValid.value = isTeleporter || isFirstWave;
+      const chapter = Math.floor(Math.max(0, pokemon.metWave - 1) / 10);
+      const alreadyCaughtInBiome = globalScene
+        .getPlayerParty()
+        .some(
+          p =>
+            p.metWave > 0
+            && p.metBiome === pokemon.metBiome
+            && Math.floor(Math.max(0, p.metWave - 1) / 10) === chapter,
+        );
+      isValid.value = isTeleporter || isFirstWave || !alreadyCaughtInBiome;
       return true;
     }
     return false;

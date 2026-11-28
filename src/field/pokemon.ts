@@ -3532,9 +3532,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // (#379): DAILY runs likewise unlock all innates for the run.
       // #611: read each slot's unlock from the species that OWNS it (fusion-aware),
       // so a fusion whose 3rd innate is unlocked only on the fusion species counts.
+      const isWildCaught = this.metWave > 0 && !gameMode.isFreshStartChallenge?.();
       basePassive =
         ([0, 1, 2] as const).some(s => isSlotActive(this.innateSlotPassiveAttr(s), s))
-        || ((erYoungsterFreeInnateSlots(this.level) > 0 || gameMode.isDaily)
+        || ((erYoungsterFreeInnateSlots(this.level) > 0 || gameMode.isDaily || isWildCaught)
           && this.getPassiveAbilities().some(a => a != null)) // ER (#381): a TRUANT innate is always live (it is a nerf). // ER Ability Capsule run-unlock (maintainer request): a run-unlocked innate // makes the mon "have a passive" this run, so the candy-unlock gate at the // top of canApplyAbility (which short-circuits when hasPassive() is false) // lets the run-only innate through. Run-scoped; never a permanent unlock.
         || (this.customPokemonData?.erRunUnlockedAbilitySlots?.length ?? 0) > 0
         || this.getPassiveAbilities()
@@ -3639,6 +3640,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * keeping "shown locked" in sync with "actually live".
    */
   public innateSlotPassiveAttr(slot: 0 | 1 | 2): number {
+    // Fresh Start challenge strips permanent candy unlocks so starters behave as freshly unlocked.
+    if (globalScene.gameMode?.isFreshStartChallenge?.()) {
+      return 0;
+    }
     // Co-op (#633 Fix #3): a merged co-op mon carries its OWNER's per-account innate-unlock
     // snapshot. Read that instead of THIS client's local `starterData` - otherwise the same
     // shared mon's active innates would be gated by each player's own candy unlocks (a
@@ -3735,8 +3740,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         // ER (#379): DAILY runs unlock ALL innates for the run, run-only.
         // ER (#381): a TRUANT innate is a NERF - it is always active for free
         // (gating a downside behind a candy purchase makes no sense).
+        const challengePassive = new BooleanHolder(false);
+        applyChallenges(ChallengeType.PASSIVE_ACCESS, this, challengePassive);
+        const isWildCaught = this.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
         const freeInnate =
-          passiveSlot < erYoungsterFreeInnateSlots(this.level)
+          challengePassive.value
+          || isWildCaught
+          || passiveSlot < erYoungsterFreeInnateSlots(this.level)
           || globalScene.gameMode?.isDaily === true // ER Innate Shrine (#514): a mon attuned at the Temple shrine has all its // innate slots unlocked for the run.
           || this.customPokemonData?.erInnateShrineUnlocked === true // ER Ability Capsule run-unlock (maintainer request): the INVERSE of the // Curiosity lock - a slot the player paid a capsule to "unlock an innate for // the run" fires this run without the permanent candy unlock. Stored as the // ER slot index (passiveSlot + 1), serialized run-only on customPokemonData; // never writes starterData.passiveAttr. The Curiosity lock above (which // returns false before reaching here) still wins, so a run-unlocked slot that // is ALSO Curiosity-locked stays dead.
           || this.customPokemonData?.erRunUnlockedAbilitySlots?.includes(passiveSlot + 1) === true
@@ -3900,8 +3910,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // #611: a fusion's slots 0/2 are owned by the fusion species, so read each
       // slot's unlock from its owner (mirrors `canApplyAbility`/`hasPassive`) - keeps
       // reward-pool gating consistent with what is actually live in battle.
+      const challengePassive = new BooleanHolder(false);
+      applyChallenges(ChallengeType.PASSIVE_ACCESS, this, challengePassive);
+      const isWildCaught = this.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
       const passiveAttr = this.innateSlotPassiveAttr(slot as 0 | 1 | 2);
-      if (overridden || isSlotActive(passiveAttr, slot as 0 | 1 | 2)) {
+      if (overridden || challengePassive.value || isWildCaught || isSlotActive(passiveAttr, slot as 0 | 1 | 2)) {
         return true;
       }
     }
@@ -6683,6 +6696,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @returns The true amount of HP restored; may be less than `amount` if `amount` would overheal
    */
   public heal(amount: number, revive = false): number {
+    if (!revive && this.isOnField() && this.getTag(BattlerTagType.HEAL_BLOCK)) {
+      return 0;
+    }
     const requestedAmount = amount;
     amount = Math.floor(amount * getMoodyHealingMultiplier(this));
     amount = applyErEndlessHealing(this, amount, revive).amount;

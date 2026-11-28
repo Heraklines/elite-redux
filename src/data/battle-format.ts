@@ -226,8 +226,8 @@ function makeFormat(id: string, playerCap: number, enemyCap: number, enemyBase: 
 // all battles wild or trainer should be triples." These are 1-in-N rarities consumed
 // by the seeded triple roll in BattleScene.resolveBattleFormat.
 
-/** 1-in-N chance a natural WILD or TRAINER battle is upgraded to a triple (20 => ~5%). */
-export const TRIPLE_BATTLE_RARITY = 20;
+/** 1-in-N chance a natural WILD or TRAINER battle is upgraded to a triple (100 => ~1%). */
+export const TRIPLE_BATTLE_RARITY = 100;
 /** 1-in-N chance a GHOST battle (>=3-mon roster) is upgraded to a triple (5 => ~20%). */
 export const TRIPLE_BATTLE_GHOST_RARITY = 5;
 

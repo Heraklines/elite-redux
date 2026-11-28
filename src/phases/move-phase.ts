@@ -749,6 +749,24 @@ export class MovePhase extends PokemonPhase {
 
       this.targets[0] = redirectTarget.value;
     }
+
+    // Multi-battle auto-retarget: if the chosen single opponent fainted earlier in the turn,
+    // automatically retarget to a living, reachable opponent instead of failing the move.
+    const chosenIdx = this.targets[0];
+    if (chosenIdx !== BattlerIndex.ATTACKER) {
+      const opponents = this.pokemon.getOpponents(true);
+      const isTargetingEnemySide = opponents.some(o => o.getBattlerIndex() === chosenIdx)
+        || (this.pokemon.isPlayer() ? chosenIdx >= BattlerIndex.ENEMY : chosenIdx < BattlerIndex.ENEMY);
+      if (isTargetingEnemySide) {
+        const currentMon = globalScene.getField(true).find(p => p.getBattlerIndex() === chosenIdx);
+        if (!currentMon || currentMon.isFainted()) {
+          const fallback = opponents.find(p => !p.isFainted() && this.canRedirectTo(p));
+          if (fallback) {
+            this.targets[0] = fallback.getBattlerIndex();
+          }
+        }
+      }
+    }
   }
 
   /**
