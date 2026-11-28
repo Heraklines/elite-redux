@@ -208,6 +208,7 @@ import {
   getFunRandomTypes,
   isFunDebugModeActive,
   applyFunTierShift,
+  getFunUltraLuckBonusPerPokemon,
   rollFunRandomSpecies,
 } from "#data/elite-redux/er-fun-mode";
 import {
@@ -2350,7 +2351,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       baseStats = applyFunMegaStatDelta(baseStats, funMegaStone);
     }
     if (getFunModeConfig().tierShift) {
-      baseStats = applyFunTierShift(baseStats);
+      const rootId = this.species.getRootSpeciesId();
+      const cost = speciesStarterCosts[rootId] ?? 5;
+      baseStats = applyFunTierShift(baseStats, cost);
     }
     if (getFunModeConfig().shuffleStats) {
       baseStats = shuffleFunStats(baseStats, this.id, this.isMega() ? funMegaStone : undefined);
@@ -2579,7 +2582,12 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const hasBlackShinyUnlock =
       !!this.customPokemonData?.erBlackShiny
       || (this.isPlayer() && !!globalScene?.gameData?.starterData?.[rootId]?.erBlackShiny);
-    return hasBlackShinyUnlock ? Math.max(base, 5) : base;
+    const shinyLuck = hasBlackShinyUnlock ? Math.max(base, 5) : base;
+    const ultraLuckBonus =
+      this.isPlayer() && globalScene?.gameMode?.isFun && getFunModeConfig().ultraLuck
+        ? getFunUltraLuckBonusPerPokemon(globalScene.currentBattle?.waveIndex ?? 0)
+        : 0;
+    return shinyLuck + ultraLuckBonus;
   }
 
   /**

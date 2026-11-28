@@ -5712,10 +5712,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
       // Option D form indicator pip (R / F / C) — only shown once 2+ selectable forms
       // (including regional sibling species like Galarian Zigzagoon) are unlocked.
+      // Guard with `Object.hasOwn(speciesStarterCosts, id)` so non-existent regional IDs
+      // (e.g. Bulbasaur + 2000) never crash `getSpeciesData`.
       const formPip = getStarterFormPip(
         container.species,
         dexEntry.caughtAttr,
-        id => !!this.getSpeciesData(id).dexEntry?.caughtAttr,
+        id => Object.hasOwn(speciesStarterCosts, id) && !!this.getSpeciesData(id).dexEntry?.caughtAttr,
       );
       if (formPip) {
         container.formPipLabel

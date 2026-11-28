@@ -122,32 +122,51 @@ export function setFunModeConfig(config: FunModeConfig): void {
 }
 
 /**
- * Fun Mode Tier Shift: boosts every base stat of lower-BST Pokémon so weaker
- * species can compete alongside high-BST threats.
+ * Fun Mode Tier Shift (Showdown format adapted to PokeRogue starter cost tiers):
+ * Lower-tier Pokémon receive a flat boost to all base stats (preserving Shedinja's 1 HP).
+ *   Cost 1-2 (PU/ZU/LC): +30 | Cost 3 (NU): +25 | Cost 4 (RU): +20
+ *   Cost 5 (UU): +15         | Cost 6: +10      | Cost 7 (OU): +5 | Cost 8+: +0
  */
-export function getFunTierShiftBonus(bst: number): number {
-  if (bst < 400) {
+export function getFunTierShiftBonus(starterCost: number): number {
+  if (starterCost <= 2) {
+    return 30;
+  }
+  if (starterCost === 3) {
+    return 25;
+  }
+  if (starterCost === 4) {
     return 20;
   }
-  if (bst < 460) {
+  if (starterCost === 5) {
     return 15;
   }
-  if (bst < 510) {
+  if (starterCost === 6) {
     return 10;
   }
-  if (bst < 550) {
+  if (starterCost === 7) {
     return 5;
   }
   return 0;
 }
 
-export function applyFunTierShift(baseStats: number[]): number[] {
-  const bst = baseStats.reduce((sum, v) => sum + v, 0);
-  const bonus = getFunTierShiftBonus(bst);
+export function applyFunTierShift(baseStats: number[], starterCost: number): number[] {
+  const bonus = getFunTierShiftBonus(starterCost);
   if (bonus <= 0) {
     return baseStats;
   }
-  return baseStats.map(stat => Math.min(255, stat + bonus));
+  return baseStats.map((stat, idx) => (idx === 0 && stat === 1 ? 1 : Math.min(255, stat + bonus)));
+}
+
+/**
+ * Fun Mode Ultra Luck: every party Pokémon gains +1 Luck every 10 waves after
+ * wave 60 (or every 5 waves after wave 30 in Sprint Mode), and party Luck is
+ * uncapped past EX (18).
+ */
+export function getFunUltraLuckBonusPerPokemon(waveIndex: number, sprint = isErSprintRun()): number {
+  const wave = Math.max(0, Math.floor(waveIndex));
+  const startWave = sprint ? 30 : 60;
+  const interval = sprint ? 5 : 10;
+  return wave <= startWave ? 0 : Math.floor((wave - startWave) / interval);
 }
 
 export function resetFunModeConfig(): void {

@@ -8,6 +8,7 @@ import {
   applyFunTierShift,
   getFunAbilityAvalancheCount,
   getFunTierShiftBonus,
+  getFunUltraLuckBonusPerPokemon,
   resetFunModeConfig,
   setFunModeConfig,
 } from "#data/elite-redux/er-fun-mode";
@@ -49,14 +50,27 @@ describe("Phase 2 modes & mechanics", () => {
     expect(getFunAbilityAvalancheCount(40, true)).toBe(2);
   });
 
-  it("Tier Shift boosts low-BST stats without boosting 550+ BST Pokémon", () => {
-    expect(getFunTierShiftBonus(350)).toBe(20);
-    expect(getFunTierShiftBonus(440)).toBe(15);
-    expect(getFunTierShiftBonus(500)).toBe(10);
-    expect(getFunTierShiftBonus(540)).toBe(5);
-    expect(getFunTierShiftBonus(600)).toBe(0);
-    expect(applyFunTierShift([50, 50, 50, 50, 50, 50])).toEqual([70, 70, 70, 70, 70, 70]);
-    expect(applyFunTierShift([100, 100, 100, 100, 100, 100])).toEqual([100, 100, 100, 100, 100, 100]);
+  it("Tier Shift boosts stats by starter cost tier and preserves Shedinja 1 HP", () => {
+    expect(getFunTierShiftBonus(1)).toBe(30);
+    expect(getFunTierShiftBonus(2)).toBe(30);
+    expect(getFunTierShiftBonus(3)).toBe(25);
+    expect(getFunTierShiftBonus(4)).toBe(20);
+    expect(getFunTierShiftBonus(5)).toBe(15);
+    expect(getFunTierShiftBonus(6)).toBe(10);
+    expect(getFunTierShiftBonus(7)).toBe(5);
+    expect(getFunTierShiftBonus(8)).toBe(0);
+    expect(applyFunTierShift([50, 50, 50, 50, 50, 50], 2)).toEqual([80, 80, 80, 80, 80, 80]);
+    expect(applyFunTierShift([1, 90, 45, 30, 30, 40], 3)).toEqual([1, 115, 70, 55, 55, 65]);
+    expect(applyFunTierShift([100, 100, 100, 100, 100, 100], 9)).toEqual([100, 100, 100, 100, 100, 100]);
+  });
+
+  it("Ultra Luck scales +1 per mon every 10 waves after 60 (and every 5 waves after 30 in Sprint)", () => {
+    expect(getFunUltraLuckBonusPerPokemon(60, false)).toBe(0);
+    expect(getFunUltraLuckBonusPerPokemon(70, false)).toBe(1);
+    expect(getFunUltraLuckBonusPerPokemon(100, false)).toBe(4);
+    expect(getFunUltraLuckBonusPerPokemon(30, true)).toBe(0);
+    expect(getFunUltraLuckBonusPerPokemon(35, true)).toBe(1);
+    expect(getFunUltraLuckBonusPerPokemon(50, true)).toBe(4);
   });
 
   it("Magic Run drafts 3 cards every 5 waves and fuses duplicate picks stronger", () => {

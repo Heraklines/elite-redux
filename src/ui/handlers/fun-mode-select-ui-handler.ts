@@ -98,12 +98,14 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; description: str
   {
     key: "tierShift",
     label: "Tier Shift",
-    description: "Lower-BST Pokemon gain +5 to +20 to every base stat so underdogs scale into late game.",
+    description:
+      "Showdown Tier Shift: boosts all base stats by starter cost tier (Cost 1-2: +30, 3: +25, 4: +20, 5: +15, 6: +10, 7: +5).",
   },
   {
     key: "ultraLuck",
     label: "Ultra Luck",
-    description: "Locks party Luck to maximum (EX) for high-tier shop upgrades all run.",
+    description:
+      "Uncaps party Luck past EX! Every party Pokemon gains +1 Luck every 10 waves after wave 60 (every 5 waves after wave 30 in Sprint).",
   },
   {
     key: "magicRun",

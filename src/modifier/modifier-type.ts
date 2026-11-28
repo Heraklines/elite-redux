@@ -3926,9 +3926,6 @@ export const MAX_PARTY_LUCK = 18;
  *   party's total luck value (Daily Run rolls a random 0-14 from the seed).
  */
 export function getPartyLuckValue(party: readonly Pokemon[]): number {
-  if (globalScene.gameMode?.isFun && getFunModeConfig().ultraLuck) {
-    return MAX_PARTY_LUCK;
-  }
   if (globalScene.gameMode.isDaily) {
     const DailyLuck = new NumberHolder(0);
     globalScene.executeWithSeedOffset(
@@ -3947,17 +3944,16 @@ export function getPartyLuckValue(party: readonly Pokemon[]): number {
     return DailyLuck.value;
   }
 
+  const isUltraLuck = globalScene.gameMode?.isFun === true && getFunModeConfig().ultraLuck;
   const eventSpecies = timedEventManager.getEventLuckBoostedSpecies();
-  const luck = Phaser.Math.Clamp(
-    party
-      .map(p => (p.isAllowedInBattle() ? p.getLuck() + (eventSpecies.includes(p.species.speciesId) ? 1 : 0) : 0))
-      .reduce((total: number, value: number) => (total += value), 0),
-    0,
-    MAX_PARTY_LUCK,
-  );
+  const rawLuck = party
+    .map(p => (p.isAllowedInBattle() ? p.getLuck() + (eventSpecies.includes(p.species.speciesId) ? 1 : 0) : 0))
+    .reduce((total: number, value: number) => (total += value), 0);
+  const luck = isUltraLuck ? Math.max(0, rawLuck) : Phaser.Math.Clamp(rawLuck, 0, MAX_PARTY_LUCK);
   // ER (#542): a Fairy's Boon grants a TEMPORARY party luck surge for a few waves.
   const fairyLuck = getErTemporaryLuck(globalScene.currentBattle?.waveIndex ?? 0);
-  return Math.min(timedEventManager.getEventLuckBoost() + (luck ?? 0) + fairyLuck, MAX_PARTY_LUCK);
+  const total = timedEventManager.getEventLuckBoost() + (luck ?? 0) + fairyLuck;
+  return isUltraLuck ? total : Math.min(total, MAX_PARTY_LUCK);
 }
 
 /**
@@ -4008,6 +4004,9 @@ const LUCK_RANK_TABLE = [
 ];
 
 export function getLuckString(luckValue: number): string {
+  if (luckValue > MAX_PARTY_LUCK) {
+    return `EX+${luckValue - MAX_PARTY_LUCK}`;
+  }
   const idx = Phaser.Math.Clamp(luckValue, 0, MAX_PARTY_LUCK);
   return LUCK_RANK_TABLE[idx];
 }
