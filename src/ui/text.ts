@@ -461,10 +461,13 @@ export function getTextStyleOptions(
 
   if (extraStyleOptions) {
     if (extraStyleOptions.fontSize) {
-      const sizeRatio =
-        Number.parseInt(extraStyleOptions.fontSize.toString().slice(0, -2))
-        / Number.parseInt(styleOptions.fontSize?.toString().slice(0, -2) ?? "1");
-      shadowXpos *= sizeRatio;
+      const extraPx = Number.parseFloat(String(extraStyleOptions.fontSize));
+      const basePx = Number.parseFloat(String(styleOptions.fontSize ?? defaultFontSize));
+      if (Number.isFinite(extraPx) && Number.isFinite(basePx) && basePx > 0) {
+        const sizeRatio = extraPx / basePx;
+        shadowXpos *= sizeRatio;
+        shadowYpos *= sizeRatio;
+      }
     }
     styleOptions = Object.assign(styleOptions, extraStyleOptions);
   }
