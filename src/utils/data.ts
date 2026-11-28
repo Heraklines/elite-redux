@@ -261,6 +261,7 @@ const FUN_MODE_CONFIG_KEYS: readonly (keyof SavedFunModeConfig)[] = [
   "tierShift",
   "ultraLuck",
   "magicRun",
+  "trainerSwap",
 ];
 
 const LEGACY_FUN_MODE_CONFIG_KEYS: readonly (keyof SavedFunModeConfig)[] = [

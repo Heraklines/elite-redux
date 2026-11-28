@@ -414,6 +414,18 @@ export class VictoryPhase extends PokemonPhase {
           globalScene.phaseManager.pushNew("SelectMagicCardPhase", currentWaveIndex);
         }
 
+        if (
+          globalScene.currentBattle.battleType === BattleType.TRAINER
+          && gameMode.isFun
+          && getFunModeConfig().trainerSwap
+        ) {
+          const trainerName = globalScene.currentBattle.trainer?.getNameToRender() ?? "the Trainer";
+          const enemyRoster = globalScene.getEnemyParty().slice(0);
+          if (enemyRoster.length > 0) {
+            globalScene.phaseManager.pushNew("TrainerSwapPhase", enemyRoster, trainerName);
+          }
+        }
+
         if (fireBiomeShop) {
           // ER Abyss: the Abyss has no market - its every-10-waves "shop" slot is
           // Giratina's Bargain (a dialogue event, see TheBargainPhase). Everywhere

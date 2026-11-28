@@ -112,6 +112,11 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; description: str
     label: "Magic Run",
     description: "Every 5 waves, pick 1 of 3 buff/debuff cards. Picking duplicates fuses them into stronger tiers.",
   },
+  {
+    key: "trainerSwap",
+    label: "Trainer Swap",
+    description: "After every trainer battle, you must swap one of your party Pokemon with one the opposing trainer used.",
+  },
 ];
 
 export const FUN_MODE_OPTION_COUNT = OPTIONS.length;

@@ -41,6 +41,7 @@ export interface FunModeConfig {
   tierShift: boolean;
   ultraLuck: boolean;
   magicRun: boolean;
+  trainerSwap: boolean;
   abilityRerollSeed: number;
 }
 
@@ -64,6 +65,7 @@ export const DEFAULT_FUN_MODE_CONFIG: Readonly<FunModeConfig> = Object.freeze({
   tierShift: false,
   ultraLuck: false,
   magicRun: false,
+  trainerSwap: false,
   abilityRerollSeed: 0,
 });
 
@@ -117,6 +119,7 @@ export function setFunModeConfig(config: FunModeConfig): void {
     tierShift: config.tierShift === true,
     ultraLuck: config.ultraLuck === true,
     magicRun: config.magicRun === true,
+    trainerSwap: config.trainerSwap === true,
     abilityRerollSeed: Number.isFinite(config.abilityRerollSeed) ? Math.max(0, Math.floor(config.abilityRerollSeed)) : 0,
   };
   setErRunPacing(currentConfig.sprintMode ? "sprint" : "normal");
