@@ -228,6 +228,19 @@ export function getErLineTier(rootSpeciesId: number): number | undefined {
 }
 
 /**
+ * Resolves a root line's effective tier index (0=OU, 1=UU, 2=RU, 3=PU, 4=NU),
+ * using live usage-tier data when loaded and falling back to the local egg-tier
+ * band when offline or unranked.
+ */
+export function getErEffectiveLineTier(rootSpeciesId: number): number {
+  const ranked = getErLineTier(rootSpeciesId);
+  if (ranked !== undefined) {
+    return ranked;
+  }
+  return eggBand(eggTierOf(rootSpeciesId));
+}
+
+/**
  * Whether a starter LINE (root species id) is legal under the given Usage Tier
  * challenge value (1=UU .. 4=NU). Value 0 allows everything.
  *

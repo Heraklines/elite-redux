@@ -99,7 +99,7 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; description: str
     key: "tierShift",
     label: "Tier Shift",
     description:
-      "Showdown Tier Shift: boosts all base stats by starter cost tier (Cost 1-2: +30, 3: +25, 4: +20, 5: +15, 6: +10, 7: +5).",
+      "Uses PRR's built-in usage tiers to boost all base stats (OU: +0, UU: +15, RU: +20, PU: +25, NU: +30).",
   },
   {
     key: "ultraLuck",

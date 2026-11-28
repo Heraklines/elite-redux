@@ -29,6 +29,7 @@ import {
   shouldErEndlessRiftPulseAfterWave,
 } from "#data/elite-redux/er-endless-continuation";
 import { restoreErEndlessBattleOverlays } from "#data/elite-redux/er-endless-rift-runtime";
+import { isMagicRunDraftWave } from "#data/elite-redux/er-magic-run";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { hasErGhostOverride, reportErEndlessGhostEncounter } from "#data/elite-redux/er-ghost-teams";
 import { resetErMapNodes } from "#data/elite-redux/er-map-nodes";
@@ -407,6 +408,10 @@ export class VictoryPhase extends PokemonPhase {
 
         if (isMoodyBoonRewardWave(currentWaveIndex) && gameMode.isFun && getFunModeConfig().moodyMode) {
           globalScene.phaseManager.pushNew("SelectMoodyBoonPhase", currentWaveIndex);
+        }
+
+        if (isMagicRunDraftWave(currentWaveIndex) && gameMode.isFun && getFunModeConfig().magicRun) {
+          globalScene.phaseManager.pushNew("SelectMagicCardPhase", currentWaveIndex);
         }
 
         if (fireBiomeShop) {

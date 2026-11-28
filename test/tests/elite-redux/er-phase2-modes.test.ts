@@ -50,18 +50,15 @@ describe("Phase 2 modes & mechanics", () => {
     expect(getFunAbilityAvalancheCount(40, true)).toBe(2);
   });
 
-  it("Tier Shift boosts stats by starter cost tier and preserves Shedinja 1 HP", () => {
-    expect(getFunTierShiftBonus(1)).toBe(30);
-    expect(getFunTierShiftBonus(2)).toBe(30);
-    expect(getFunTierShiftBonus(3)).toBe(25);
-    expect(getFunTierShiftBonus(4)).toBe(20);
-    expect(getFunTierShiftBonus(5)).toBe(15);
-    expect(getFunTierShiftBonus(6)).toBe(10);
-    expect(getFunTierShiftBonus(7)).toBe(5);
-    expect(getFunTierShiftBonus(8)).toBe(0);
-    expect(applyFunTierShift([50, 50, 50, 50, 50, 50], 2)).toEqual([80, 80, 80, 80, 80, 80]);
+  it("Tier Shift boosts stats by PRR usage tier (OU/UU/RU/PU/NU) and preserves Shedinja 1 HP", () => {
+    expect(getFunTierShiftBonus(0)).toBe(0); // OU
+    expect(getFunTierShiftBonus(1)).toBe(15); // UU
+    expect(getFunTierShiftBonus(2)).toBe(20); // RU
+    expect(getFunTierShiftBonus(3)).toBe(25); // PU
+    expect(getFunTierShiftBonus(4)).toBe(30); // NU
+    expect(applyFunTierShift([50, 50, 50, 50, 50, 50], 4)).toEqual([80, 80, 80, 80, 80, 80]);
     expect(applyFunTierShift([1, 90, 45, 30, 30, 40], 3)).toEqual([1, 115, 70, 55, 55, 65]);
-    expect(applyFunTierShift([100, 100, 100, 100, 100, 100], 9)).toEqual([100, 100, 100, 100, 100, 100]);
+    expect(applyFunTierShift([100, 100, 100, 100, 100, 100], 0)).toEqual([100, 100, 100, 100, 100, 100]);
   });
 
   it("Ultra Luck scales +1 per mon every 10 waves after 60 (and every 5 waves after 30 in Sprint)", () => {

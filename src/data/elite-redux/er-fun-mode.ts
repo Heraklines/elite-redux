@@ -11,6 +11,7 @@ import {
 } from "#data/elite-redux/abilities/composite-newcomers";
 import type { PokemonSpecies } from "#data/pokemon-species";
 import { isErSprintRun, setErRunPacing } from "#data/elite-redux/er-run-pacing";
+import { preloadErUsageTiers } from "#data/elite-redux/er-usage-tiers";
 import { TerrainType } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
 import { MoveCategory } from "#enums/move-category";
@@ -119,38 +120,25 @@ export function setFunModeConfig(config: FunModeConfig): void {
     abilityRerollSeed: Number.isFinite(config.abilityRerollSeed) ? Math.max(0, Math.floor(config.abilityRerollSeed)) : 0,
   };
   setErRunPacing(currentConfig.sprintMode ? "sprint" : "normal");
+  if (currentConfig.tierShift) {
+    preloadErUsageTiers();
+  }
 }
 
 /**
- * Fun Mode Tier Shift (Showdown format adapted to PokeRogue starter cost tiers):
- * Lower-tier Pokémon receive a flat boost to all base stats (preserving Shedinja's 1 HP).
- *   Cost 1-2 (PU/ZU/LC): +30 | Cost 3 (NU): +25 | Cost 4 (RU): +20
- *   Cost 5 (UU): +15         | Cost 6: +10      | Cost 7 (OU): +5 | Cost 8+: +0
+ * Fun Mode Tier Shift (uses PRR's built-in OU/UU/RU/PU/NU usage tier index):
+ *   0 = OU: +0 | 1 = UU: +15 | 2 = RU: +20 | 3 = PU: +25 | 4 = NU: +30
+ * Boosts all 6 base stats while preserving Shedinja's 1 HP.
  */
-export function getFunTierShiftBonus(starterCost: number): number {
-  if (starterCost <= 2) {
-    return 30;
-  }
-  if (starterCost === 3) {
-    return 25;
-  }
-  if (starterCost === 4) {
-    return 20;
-  }
-  if (starterCost === 5) {
-    return 15;
-  }
-  if (starterCost === 6) {
-    return 10;
-  }
-  if (starterCost === 7) {
-    return 5;
-  }
-  return 0;
+const TIER_SHIFT_BONUSES = [0, 15, 20, 25, 30] as const;
+
+export function getFunTierShiftBonus(usageTierIndex: number): number {
+  const idx = Math.max(0, Math.min(TIER_SHIFT_BONUSES.length - 1, Math.floor(usageTierIndex)));
+  return TIER_SHIFT_BONUSES[idx];
 }
 
-export function applyFunTierShift(baseStats: number[], starterCost: number): number[] {
-  const bonus = getFunTierShiftBonus(starterCost);
+export function applyFunTierShift(baseStats: number[], usageTierIndex: number): number[] {
+  const bonus = getFunTierShiftBonus(usageTierIndex);
   if (bonus <= 0) {
     return baseStats;
   }

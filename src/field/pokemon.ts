@@ -151,6 +151,7 @@ import {
   getMagicRunIncomingDamageMultiplier,
   getMagicRunOutgoingDamageMultiplier,
 } from "#data/elite-redux/er-magic-run";
+import { getErEffectiveLineTier } from "#data/elite-redux/er-usage-tiers";
 import { erTryApplyGem } from "#data/elite-redux/er-elemental-gems";
 import {
   getErEndlessEnemyAvalancheCount,
@@ -2351,9 +2352,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       baseStats = applyFunMegaStatDelta(baseStats, funMegaStone);
     }
     if (getFunModeConfig().tierShift) {
-      const rootId = this.species.getRootSpeciesId();
-      const cost = speciesStarterCosts[rootId] ?? 5;
-      baseStats = applyFunTierShift(baseStats, cost);
+      const tierIndex = getErEffectiveLineTier(this.species.getRootSpeciesId());
+      baseStats = applyFunTierShift(baseStats, tierIndex);
     }
     if (getFunModeConfig().shuffleStats) {
       baseStats = shuffleFunStats(baseStats, this.id, this.isMega() ? funMegaStone : undefined);

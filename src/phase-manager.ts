@@ -164,6 +164,7 @@ import { SelectChallengePhase } from "#phases/select-challenge-phase";
 import { SelectFunModePhase } from "#phases/select-fun-mode-phase";
 import { SelectGenderPhase } from "#phases/select-gender-phase";
 import { SelectModifierPhase } from "#phases/select-modifier-phase";
+import { SelectMagicCardPhase } from "#phases/select-magic-card-phase";
 import { SelectMoodyBoonPhase } from "#phases/select-moody-boon-phase";
 import { SelectStarterPhase } from "#phases/select-starter-phase";
 import { SelectTargetPhase } from "#phases/select-target-phase";
@@ -347,6 +348,7 @@ const PHASES = Object.freeze({
   SelectFunModePhase,
   SelectGenderPhase,
   SelectModifierPhase,
+  SelectMagicCardPhase,
   SelectMoodyBoonPhase,
   MoodyRuntimeChoicePhase,
   SelectStarterPhase,
