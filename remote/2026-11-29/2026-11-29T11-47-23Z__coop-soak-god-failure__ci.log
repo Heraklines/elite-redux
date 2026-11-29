@@ -1,0 +1,576 @@
+{
+  "invariant": "lockstep",
+  "seed": 20261129,
+  "wave": 31,
+  "detail": "reward shop did not advance both counters once (before=36 host=36 guest=36)",
+  "replay": "SOAK_SEED=20261129",
+  "phaseState": {
+    "hostPhase": "ErDexNavPhase",
+    "guestPhase": "ErDexNavPhase",
+    "hostInteractionCounter": 36,
+    "guestInteractionCounter": 36,
+    "hostWave": 31,
+    "hostBattleType": 0,
+    "hostPlayerField": [
+      {
+        "id": 1949558532,
+        "battlerIndex": -1,
+        "speciesId": 493,
+        "speciesName": "Arceus",
+        "hp": 1862,
+        "maxHp": 1865,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 34,
+            "ppUsed": 0
+          },
+          {
+            "id": 247,
+            "ppUsed": 0
+          },
+          {
+            "id": 53,
+            "ppUsed": 0
+          },
+          {
+            "id": 85,
+            "ppUsed": 0
+          }
+        ],
+        "coopOwner": "host"
+      },
+      {
+        "id": 2535678290,
+        "battlerIndex": -1,
+        "speciesId": 150,
+        "speciesName": "Mewtwo",
+        "hp": 1725,
+        "maxHp": 1725,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 34,
+            "ppUsed": 0
+          },
+          {
+            "id": 247,
+            "ppUsed": 0
+          },
+          {
+            "id": 53,
+            "ppUsed": 0
+          },
+          {
+            "id": 85,
+            "ppUsed": 0
+          }
+        ],
+        "coopOwner": "guest"
+      }
+    ],
+    "hostEnemyField": [
+      {
+        "id": 398569144,
+        "battlerIndex": -1,
+        "speciesId": 15,
+        "speciesName": "Beedrill",
+        "hp": 0,
+        "maxHp": 62,
+        "fainted": true,
+        "status": 7,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 679,
+            "ppUsed": 0
+          },
+          {
+            "id": 372,
+            "ppUsed": 0
+          },
+          {
+            "id": 314,
+            "ppUsed": 0
+          },
+          {
+            "id": 40,
+            "ppUsed": 1
+          }
+        ]
+      },
+      {
+        "id": 254085737,
+        "battlerIndex": -1,
+        "speciesId": 944,
+        "speciesName": "Shroodle",
+        "hp": 0,
+        "maxHp": 50,
+        "fainted": true,
+        "status": 7,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 305,
+            "ppUsed": 0
+          },
+          {
+            "id": 158,
+            "ppUsed": 0
+          },
+          {
+            "id": 382,
+            "ppUsed": 0
+          },
+          {
+            "id": 102,
+            "ppUsed": 1
+          }
+        ]
+      }
+    ],
+    "guestPlayerField": [
+      {
+        "id": 1949558532,
+        "battlerIndex": 0,
+        "speciesId": 493,
+        "speciesName": "Arceus",
+        "hp": 1862,
+        "maxHp": 1865,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 34,
+            "ppUsed": 0
+          },
+          {
+            "id": 247,
+            "ppUsed": 0
+          },
+          {
+            "id": 53,
+            "ppUsed": 0
+          },
+          {
+            "id": 85,
+            "ppUsed": 0
+          }
+        ],
+        "coopOwner": "host"
+      },
+      {
+        "id": 2535678290,
+        "battlerIndex": 1,
+        "speciesId": 150,
+        "speciesName": "Mewtwo",
+        "hp": 1725,
+        "maxHp": 1725,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 34,
+            "ppUsed": 0
+          },
+          {
+            "id": 247,
+            "ppUsed": 0
+          },
+          {
+            "id": 53,
+            "ppUsed": 0
+          },
+          {
+            "id": 85,
+            "ppUsed": 0
+          }
+        ],
+        "coopOwner": "guest"
+      }
+    ],
+    "guestEnemyField": [
+      {
+        "id": 398569144,
+        "battlerIndex": 2,
+        "speciesId": 15,
+        "speciesName": "Beedrill",
+        "hp": 0,
+        "maxHp": 62,
+        "fainted": true,
+        "status": 7,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 679,
+            "ppUsed": 0
+          },
+          {
+            "id": 372,
+            "ppUsed": 0
+          },
+          {
+            "id": 314,
+            "ppUsed": 0
+          },
+          {
+            "id": 40,
+            "ppUsed": 1
+          }
+        ]
+      },
+      {
+        "id": 254085737,
+        "battlerIndex": 3,
+        "speciesId": 944,
+        "speciesName": "Shroodle",
+        "hp": 0,
+        "maxHp": 50,
+        "fainted": true,
+        "status": 7,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 305,
+            "ppUsed": 0
+          },
+          {
+            "id": 158,
+            "ppUsed": 0
+          },
+          {
+            "id": 382,
+            "ppUsed": 0
+          },
+          {
+            "id": 102,
+            "ppUsed": 1
+          }
+        ]
+      }
+    ]
+  },
+  "actionScript": [
+    "SKIP mysteryEncounterDisabledV1",
+    "content seed=coop-soak-20261129 preseeded=false",
+    "wave 1 turn 1: committed frontier omitted seat 1; guest remained a replay spectator until host action",
+    "wave 1: host slot move=85 guest slot move=0",
+    "wave 1 turn 1: progress enemyHp=[16:0/14] playerHp=[890:2065/2065]",
+    "wave 1: reward shop owner=host leave",
+    "wave 2 turn 1: replay guest crossed cmd:2:1 through real public COMMAND=opened",
+    "wave 2 turn 1: host SWITCH -> party[2]",
+    "wave 2: host slot move=247 guest slot move=85",
+    "wave 2 turn 1: progress enemyHp=[831:16/16,824:0/15] playerHp=[493:1865/1865,384:1715/1715]",
+    "wave 2 turn 2: replay guest crossed cmd:2:2 through real public COMMAND=opened",
+    "wave 2: reward shop owner=guest leave",
+    "wave 3 turn 1: replay guest crossed cmd:3:1 through real public COMMAND=opened",
+    "wave 3: host slot move=53 guest slot move=85",
+    "wave 3 turn 1: progress enemyHp=[19:0/15,21:0/16] playerHp=[493:1865/1865,384:1715/1715]",
+    "wave 3: reward shop owner=host leave",
+    "wave 4 turn 1: replay guest crossed cmd:4:1 through real public COMMAND=opened",
+    "wave 4: host slot move=53 guest slot move=53",
+    "wave 4 turn 1: progress enemyHp=[293:0/21,915:0/19] playerHp=[493:1865/1865,384:1715/1715]",
+    "wave 4: reward shop owner=guest leave",
+    "wave 5 turn 1: replay guest crossed cmd:5:1 through real public COMMAND=opened",
+    "wave 5: TRAINER (fixed)",
+    "wave 5: host slot move=34 guest slot move=34",
+    "wave 5 turn 1: progress enemyHp=[399:0/20,13:0/18] playerHp=[493:1865/1865,384:1712/1715]",
+    "wave 5: reward shop owner=host take-nonparty",
+    "wave 5: guest chose Crossroads Leave through public UI",
+    "wave 5: guest drove World Map via public UI=true and both consumed 1839055540868158:1:BIOME_PICK:9700005",
+    "wave 6 turn 1: replay guest crossed cmd:6:1 through real public COMMAND=opened",
+    "wave 6: BIOME 0->1",
+    "wave 6 turn 1: host SWITCH -> party[2]",
+    "wave 6: host slot move=85 guest slot move=85",
+    "wave 6 turn 1: progress enemyHp=[399:23/23,41:0/20] playerHp=[890:2065/2065,384:1710/1715]",
+    "wave 6 turn 2: replay guest crossed cmd:6:2 through real public COMMAND=opened",
+    "wave 6: reward shop owner=host leave",
+    "wave 7 turn 1: replay guest crossed cmd:7:1 through real public COMMAND=opened",
+    "wave 7: host slot move=34 guest slot move=85",
+    "wave 7 turn 1: progress enemyHp=[263:0/20,52:0/20] playerHp=[890:2065/2065,384:1710/1715]",
+    "wave 7: reward shop owner=guest take-nonparty",
+    "wave 8 turn 1: replay guest crossed cmd:8:1 through real public COMMAND=opened",
+    "wave 8: TRAINER (fixed)",
+    "wave 8 turn 1: host SWITCH -> party[2]",
+    "wave 8: host slot move=85 guest slot move=53",
+    "wave 8 turn 1: progress enemyHp=[813:26/26,396:0/22] playerHp=[493:1865/1865,384:1709/1715]",
+    "wave 8 turn 2: replay guest crossed cmd:8:2 through real public COMMAND=opened",
+    "wave 8: reward shop owner=host leave",
+    "wave 9 turn 1: replay guest crossed cmd:9:1 through real public COMMAND=opened",
+    "wave 9: host slot move=34 guest slot move=34",
+    "wave 9 turn 1: progress enemyHp=[16:0/24,261:0/24] playerHp=[493:1865/1865,384:1709/1715]",
+    "wave 9: reward shop owner=guest leave",
+    "wave 10 turn 1: replay guest crossed cmd:10:1 through real public COMMAND=opened",
+    "wave 10: host slot move=53 guest slot move=34",
+    "wave 10 turn 1: progress enemyHp=[52:0/24,446:0/38] playerHp=[493:1865/1865,384:1709/1715]",
+    "wave 10: biome market owner=host leave",
+    "wave 10: drained 1 milestone reward continuation(s)",
+    "wave 10: guest chose Crossroads Leave through public UI",
+    "wave 10: guest drove World Map via public UI=true and both consumed 1839055540868158:1:BIOME_PICK:9700011",
+    "wave 11 turn 1: replay guest crossed cmd:11:1 through real public COMMAND=opened",
+    "wave 11: BIOME 1->2",
+    "wave 11: host slot move=34 guest slot move=53",
+    "wave 11 turn 1: progress enemyHp=[187:0/24,370:0/26] playerHp=[493:1865/1865,384:1715/1715]",
+    "wave 11: reward shop owner=host take-nonparty",
+    "wave 12 turn 1: replay guest crossed cmd:12:1 through real public COMMAND=opened",
+    "wave 12 turn 1: host SWITCH -> party[2]",
+    "wave 12: host slot move=85 guest slot move=247",
+    "wave 12 turn 1: progress enemyHp=[191:29/29,543:0/25] playerHp=[890:2065/2065,384:1715/1715]",
+    "wave 12 turn 2: replay guest crossed cmd:12:2 through real public COMMAND=opened",
+    "wave 12: reward shop owner=guest leave",
+    "wave 13 turn 1: replay guest crossed cmd:13:1 through real public COMMAND=opened",
+    "wave 13: host slot move=53 guest slot move=53",
+    "wave 13 turn 1: progress enemyHp=[546:0/28,108:0/37] playerHp=[890:2065/2065,384:1715/1715]",
+    "wave 13: reward shop owner=host take-nonparty",
+    "wave 14 turn 1: replay guest crossed cmd:14:1 through real public COMMAND=opened",
+    "wave 14: host slot move=247 guest slot move=34",
+    "wave 14 turn 1: progress enemyHp=[548:0/32,387:0/32] playerHp=[890:2065/2065,384:1715/1715]",
+    "wave 14: reward shop owner=guest leave",
+    "wave 15 turn 1: replay guest crossed cmd:15:1 through real public COMMAND=opened",
+    "wave 15: TRAINER (random)",
+    "wave 15 turn 1: host SWITCH -> party[2]",
+    "wave 15: host slot move=34 guest slot move=53",
+    "wave 15 turn 1: progress enemyHp=[172:25/25,439:0/25] playerHp=[493:1865/1865,384:1713/1715]",
+    "wave 15 turn 2: replay guest crossed cmd:15:2 through real public COMMAND=opened",
+    "wave 15 turn 3: replay guest crossed cmd:15:3 through real public COMMAND=opened",
+    "wave 15: reward shop owner=host take-nonparty",
+    "wave 15: guest chose Crossroads Leave through public UI",
+    "wave 15: guest drove World Map via public UI=true and both consumed 1839055540868158:1:BIOME_PICK:9700017",
+    "wave 16 turn 1: replay guest crossed cmd:16:1 through real public COMMAND=opened",
+    "wave 16 turn 1: host SWITCH -> party[2]",
+    "wave 16: host slot move=85 guest slot move=247",
+    "wave 16 turn 1: progress enemyHp=[420:32/32,285:0/37] playerHp=[890:2065/2065,384:1710/1715]",
+    "wave 16 turn 2: replay guest crossed cmd:16:2 through real public COMMAND=opened",
+    "wave 16: reward shop owner=host leave",
+    "wave 17 turn 1: replay guest crossed cmd:17:1 through real public COMMAND=opened",
+    "wave 17: host slot move=53 guest slot move=34",
+    "wave 17 turn 1: guest SWITCH -> party[3]",
+    "wave 17 turn 1: progress enemyHp=[191:0/36,590:36/36] playerHp=[890:2065/2065,150:1725/1725]",
+    "wave 17 turn 2: replay guest crossed cmd:17:2 through real public COMMAND=opened",
+    "wave 17: reward shop owner=guest take-nonparty",
+    "wave 18 turn 1: replay guest crossed cmd:18:1 through real public COMMAND=opened",
+    "wave 18 turn 1: host SWITCH -> party[2]",
+    "wave 18: host slot move=247 guest slot move=85",
+    "wave 18 turn 1: guest SWITCH -> party[3]",
+    "wave 18 turn 1: progress enemyHp=[434:40/40,302:39/39] playerHp=[493:1863/1865,384:1711/1715]",
+    "wave 18 turn 2: replay guest crossed cmd:18:2 through real public COMMAND=opened",
+    "wave 18 turn 2: guest SWITCH -> party[3]",
+    "wave 18 turn 3: replay guest crossed cmd:18:3 through real public COMMAND=opened",
+    "wave 18 turn 4: replay guest crossed cmd:18:4 through real public COMMAND=opened",
+    "wave 18: reward shop owner=host take-nonparty",
+    "wave 19 turn 1: replay guest crossed cmd:19:1 through real public COMMAND=opened",
+    "wave 19: host slot move=34 guest slot move=53",
+    "wave 19 turn 1: progress enemyHp=[266:0/40,546:0/33] playerHp=[493:1862/1865,150:1724/1725]",
+    "wave 19: reward shop owner=guest take-nonparty",
+    "wave 20 turn 1: replay guest crossed cmd:20:1 through real public COMMAND=opened",
+    "wave 20: TRAINER (random)",
+    "wave 20 turn 1: host SWITCH -> party[2]",
+    "wave 20: host slot move=85 guest slot move=247",
+    "wave 20 turn 1: progress enemyHp=[459:42/42,762:0/42] playerHp=[890:2065/2065,150:1718/1725]",
+    "wave 20 turn 2: replay guest crossed cmd:20:2 through real public COMMAND=opened",
+    "wave 20: biome market owner=host leave",
+    "wave 20: drained 1 milestone reward continuation(s)",
+    "wave 20: guest chose Crossroads Leave through public UI",
+    "wave 20: guest drove World Map via public UI=true and both consumed 1839055540868158:1:BIOME_PICK:9700023",
+    "wave 21 turn 1: replay guest crossed cmd:21:1 through real public COMMAND=opened",
+    "wave 21: BIOME 2->3",
+    "wave 21: host slot move=53 guest slot move=34",
+    "wave 21 turn 1: guest SWITCH -> party[3]",
+    "wave 21 turn 1: progress enemyHp=[171:0/63,29:38/38] playerHp=[890:2065/2065,384:1715/1715]",
+    "wave 21 turn 2: replay guest crossed cmd:21:2 through real public COMMAND=opened",
+    "wave 21: reward shop owner=host leave",
+    "wave 22 turn 1: replay guest crossed cmd:22:1 through real public COMMAND=opened",
+    "wave 22: host slot move=247 guest slot move=85",
+    "wave 22 turn 1: progress enemyHp=[37:0/36,761:0/40] playerHp=[890:2054/2065,384:1714/1715]",
+    "wave 22: reward shop owner=guest take-nonparty",
+    "wave 23 turn 1: replay guest crossed cmd:23:1 through real public COMMAND=opened",
+    "wave 23: host slot move=34 guest slot move=53",
+    "wave 23 turn 1: guest SWITCH -> party[3]",
+    "wave 23 turn 1: progress enemyHp=[171:0/67,665:40/40] playerHp=[890:2065/2065,150:1725/1725]",
+    "wave 23 turn 2: replay guest crossed cmd:23:2 through real public COMMAND=opened",
+    "wave 23: reward shop owner=host leave",
+    "wave 24 turn 1: replay guest crossed cmd:24:1 through real public COMMAND=opened",
+    "wave 24: host slot move=85 guest slot move=247",
+    "wave 24 turn 1: progress enemyHp=[665:0/43,32:0/43] playerHp=[890:2065/2065,150:1725/1725]",
+    "wave 24: reward shop owner=guest leave",
+    "wave 25 turn 1: replay guest crossed cmd:25:1 through real public COMMAND=opened",
+    "wave 25: TRAINER (fixed)",
+    "wave 25: host slot move=53 guest slot move=53",
+    "wave 25 turn 1: progress enemyHp=[814:0/56,397:0/50] playerHp=[890:2065/2065,150:1725/1725]",
+    "wave 25 turn 2: replay guest crossed cmd:25:2 through real public COMMAND=opened",
+    "wave 25: reward shop owner=host leave",
+    "wave 25: guest chose Crossroads Leave through public UI",
+    "wave 25: guest drove World Map via public UI=true and both consumed 1839055540868158:1:BIOME_PICK:9700029",
+    "wave 26 turn 1: replay guest crossed cmd:26:1 through real public COMMAND=opened",
+    "wave 26: host slot move=247 guest slot move=85",
+    "wave 26 turn 1: progress enemyHp=[10012:0/58,48:0/52] playerHp=[890:2065/2065,150:1725/1725]",
+    "wave 26: reward shop owner=host leave",
+    "wave 27 turn 1: replay guest crossed cmd:27:1 through real public COMMAND=opened",
+    "wave 27: host slot move=34 guest slot move=53",
+    "wave 27 turn 1: progress enemyHp=[171:0/70,761:0/48] playerHp=[890:2065/2065,150:1725/1725]",
+    "wave 27: reward shop owner=guest leave",
+    "wave 28 turn 1: replay guest crossed cmd:28:1 through real public COMMAND=opened",
+    "wave 28: host slot move=85 guest slot move=247",
+    "wave 28 turn 1: progress enemyHp=[30:0/61,919:43/43] playerHp=[890:2065/2065,150:1725/1725]",
+    "wave 28 turn 2: replay guest crossed cmd:28:2 through real public COMMAND=opened",
+    "wave 28 turn 2: guest SWITCH -> party[3]",
+    "wave 28: reward shop owner=host take-nonparty",
+    "wave 29 turn 1: replay guest crossed cmd:29:1 through real public COMMAND=opened",
+    "wave 29: host slot move=53 guest slot move=34",
+    "wave 29 turn 1: progress enemyHp=[33:0/58,753:0/50] playerHp=[890:2065/2065,384:1715/1715]",
+    "wave 29: reward shop owner=guest leave",
+    "wave 30 turn 1: replay guest crossed cmd:30:1 through real public COMMAND=opened",
+    "wave 30 turn 1: host SWITCH -> party[2]",
+    "wave 30: host slot move=34 guest slot move=85",
+    "wave 30 turn 1: progress enemyHp=[352:55/55,919:0/45] playerHp=[493:1865/1865,384:1708/1715]",
+    "wave 30 turn 2: replay guest crossed cmd:30:2 through real public COMMAND=opened",
+    "wave 30 turn 3: replay guest crossed cmd:30:3 through real public COMMAND=opened",
+    "wave 30 turn 3: guest SWITCH -> party[3]",
+    "wave 30 turn 4: replay guest crossed cmd:30:4 through real public COMMAND=opened",
+    "wave 30 turn 4: host SWITCH -> party[2]",
+    "wave 30 turn 5: replay guest crossed cmd:30:5 through real public COMMAND=opened",
+    "wave 30 turn 6: replay guest crossed cmd:30:6 through real public COMMAND=opened",
+    "wave 30 turn 6: host SWITCH -> party[2]",
+    "wave 30 turn 7: replay guest crossed cmd:30:7 through real public COMMAND=opened",
+    "wave 30 turn 8: replay guest crossed cmd:30:8 through real public COMMAND=opened",
+    "wave 30 turn 9: replay guest crossed cmd:30:9 through real public COMMAND=opened",
+    "wave 30 turn 10: replay guest crossed cmd:30:10 through real public COMMAND=opened",
+    "wave 30 turn 10: progress enemyHp=[352:55/55,919:0/45] playerHp=[493:1865/1865,150:1685/1725]",
+    "wave 30 turn 11: replay guest crossed cmd:30:11 through real public COMMAND=opened",
+    "wave 30 turn 12: replay guest crossed cmd:30:12 through real public COMMAND=opened",
+    "wave 30 turn 13: replay guest crossed cmd:30:13 through real public COMMAND=opened",
+    "wave 30 turn 14: replay guest crossed cmd:30:14 through real public COMMAND=opened",
+    "wave 30 turn 15: replay guest crossed cmd:30:15 through real public COMMAND=opened",
+    "wave 30 turn 15: guest SWITCH -> party[3]",
+    "wave 30 turn 16: replay guest crossed cmd:30:16 through real public COMMAND=opened",
+    "wave 30 turn 17: replay guest crossed cmd:30:17 through real public COMMAND=opened",
+    "wave 30 turn 18: replay guest crossed cmd:30:18 through real public COMMAND=opened",
+    "wave 30 turn 19: replay guest crossed cmd:30:19 through real public COMMAND=opened",
+    "wave 30 turn 20: replay guest crossed cmd:30:20 through real public COMMAND=opened",
+    "wave 30 turn 20: progress enemyHp=[352:55/55,919:0/45] playerHp=[493:1865/1865,384:1715/1715]",
+    "wave 30 turn 21: replay guest crossed cmd:30:21 through real public COMMAND=opened",
+    "wave 30 turn 21: host SWITCH -> party[2]",
+    "wave 30 turn 22: replay guest crossed cmd:30:22 through real public COMMAND=opened",
+    "wave 30 turn 23: replay guest crossed cmd:30:23 through real public COMMAND=opened",
+    "wave 30 turn 23: guest SWITCH -> party[3]",
+    "wave 30 turn 24: replay guest crossed cmd:30:24 through real public COMMAND=opened",
+    "wave 30 turn 25: replay guest crossed cmd:30:25 through real public COMMAND=opened",
+    "wave 30 turn 26: replay guest crossed cmd:30:26 through real public COMMAND=opened",
+    "wave 30 turn 27: replay guest crossed cmd:30:27 through real public COMMAND=opened",
+    "wave 30 turn 27: host SWITCH -> party[2]",
+    "wave 30 turn 28: replay guest crossed cmd:30:28 through real public COMMAND=opened",
+    "wave 30 turn 28: host SWITCH -> party[2]",
+    "wave 30 turn 29: replay guest crossed cmd:30:29 through real public COMMAND=opened",
+    "wave 30 turn 30: replay guest crossed cmd:30:30 through real public COMMAND=opened",
+    "wave 30 turn 30: progress enemyHp=[352:55/55,919:0/45] playerHp=[890:2065/2065,150:1701/1725]",
+    "wave 30 turn 31: replay guest crossed cmd:30:31 through real public COMMAND=opened",
+    "wave 30 turn 31: guest SWITCH -> party[3]",
+    "wave 30 turn 32: replay guest crossed cmd:30:32 through real public COMMAND=opened",
+    "wave 30 turn 33: replay guest crossed cmd:30:33 through real public COMMAND=opened",
+    "wave 30 turn 34: replay guest crossed cmd:30:34 through real public COMMAND=opened",
+    "wave 30 turn 35: replay guest crossed cmd:30:35 through real public COMMAND=opened",
+    "wave 30 turn 36: replay guest crossed cmd:30:36 through real public COMMAND=opened",
+    "wave 30 turn 37: replay guest crossed cmd:30:37 through real public COMMAND=opened",
+    "wave 30 turn 38: replay guest crossed cmd:30:38 through real public COMMAND=opened",
+    "wave 30 turn 38: host SWITCH -> party[2]",
+    "wave 30 turn 39: replay guest crossed cmd:30:39 through real public COMMAND=opened",
+    "wave 30 turn 39: host SWITCH -> party[2]",
+    "wave 30 turn 40: replay guest crossed cmd:30:40 through real public COMMAND=opened",
+    "wave 30 turn 40: progress enemyHp=[352:55/55,919:0/45] playerHp=[890:2065/2065,384:1697/1715]",
+    "wave 30 turn 41: replay guest crossed cmd:30:41 through real public COMMAND=opened",
+    "wave 30 turn 41: host SWITCH -> party[2]",
+    "wave 30 turn 42: replay guest crossed cmd:30:42 through real public COMMAND=opened",
+    "wave 30 turn 43: replay guest crossed cmd:30:43 through real public COMMAND=opened",
+    "wave 30 turn 43: guest SWITCH -> party[3]",
+    "wave 30 turn 44: replay guest crossed cmd:30:44 through real public COMMAND=opened",
+    "wave 30 turn 45: replay guest crossed cmd:30:45 through real public COMMAND=opened",
+    "wave 30 turn 46: replay guest crossed cmd:30:46 through real public COMMAND=opened",
+    "wave 30 turn 47: replay guest crossed cmd:30:47 through real public COMMAND=opened",
+    "wave 30 turn 47: guest SWITCH -> party[3]",
+    "wave 30 turn 48: replay guest crossed cmd:30:48 through real public COMMAND=opened",
+    "wave 30 turn 49: replay guest crossed cmd:30:49 through real public COMMAND=opened",
+    "wave 30 turn 50: replay guest crossed cmd:30:50 through real public COMMAND=opened",
+    "wave 30 turn 50: guest SWITCH -> party[3]",
+    "wave 30 turn 50: progress enemyHp=[352:3/55,919:0/45] playerHp=[493:1865/1865,150:1723/1725]",
+    "wave 30 turn 51: replay guest crossed cmd:30:51 through real public COMMAND=opened",
+    "wave 30: biome market owner=host leave",
+    "wave 30: drained 1 milestone reward continuation(s)",
+    "wave 30: guest chose Crossroads Leave through public UI",
+    "wave 30: guest drove World Map via public UI=true and both consumed 1839055540868158:1:BIOME_PICK:9700035",
+    "wave 31 turn 1: replay guest crossed cmd:31:1 through real public COMMAND=opened",
+    "wave 31: BIOME 3->5",
+    "wave 31: host slot move=34 guest slot move=85",
+    "wave 31 turn 1: progress enemyHp=[15:0/62,944:0/50] playerHp=[493:1862/1865,150:1725/1725]",
+    "wave 31: reward shop owner=host take-nonparty"
+  ]
+}
