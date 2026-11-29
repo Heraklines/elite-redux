@@ -69,6 +69,32 @@ function hasMechanicalDifference(
  */
 const REGIONAL_SPECIES_OFFSETS = [2000, 4000, 6000, 8000] as const;
 
+/** Grotom (10069) + its 5 separate-ID forms consolidated onto the base Grotom tile (matching Rotom). */
+export const GROTOM_FAMILY_IDS: readonly number[] = [10069, 10632, 10633, 10634, 10635, 10636];
+const GROTOM_FORM_LABELS: Readonly<Record<number, string>> = {
+  10069: "Normal",
+  10632: "Glass",
+  10633: "Roll",
+  10634: "Drum",
+  10635: "Kick",
+  10636: "Fill",
+};
+
+/**
+ * Return all separate-ID starter sibling species IDs that share a single consolidated
+ * tile with `speciesId` (regional Alola/Galar/Hisui/Paldea siblings + Grotom forms).
+ */
+export function getStarterSiblingIds(speciesId: number): number[] {
+  if (GROTOM_FAMILY_IDS.includes(speciesId)) {
+    return [...GROTOM_FAMILY_IDS];
+  }
+  if (speciesId > 0 && speciesId < 10000) {
+    const baseId = speciesId % 2000;
+    return [baseId, ...REGIONAL_SPECIES_OFFSETS.map(o => baseId + o)];
+  }
+  return [speciesId];
+}
+
 /**
  * Computes the Option D starter-grid form indicator pip for a species given the
  * player's unlocked `caughtAttr` bitmask (plus optional unlocked-species lookup
@@ -103,15 +129,15 @@ export function getStarterFormPip(
     }
   }
 
-  // Also check PokeRogue's separate-ID regional sibling species (Alola/Galar/Hisui/Paldea).
-  // Works both when viewing the base species (< 2000) AND when swapped in-place to a regional form (2000..9999).
+  // Also check separate-ID sibling species (Alola/Galar/Hisui/Paldea regionals + Grotom forms).
   let unlockedRegionalCount = 0;
-  if (isSpeciesUnlocked && species.speciesId > 0 && species.speciesId < 10000) {
-    const baseId = species.speciesId % 2000;
-    const siblingIds = [baseId, ...REGIONAL_SPECIES_OFFSETS.map(o => baseId + o)];
-    for (const sid of siblingIds) {
-      if (sid !== species.speciesId && isSpeciesUnlocked(sid)) {
-        unlockedRegionalCount++;
+  if (isSpeciesUnlocked) {
+    const siblingIds = getStarterSiblingIds(species.speciesId);
+    if (siblingIds.length > 1) {
+      for (const sid of siblingIds) {
+        if (sid !== species.speciesId && isSpeciesUnlocked(sid)) {
+          unlockedRegionalCount++;
+        }
       }
     }
   }
@@ -149,6 +175,9 @@ export function getStarterFormPip(
 }
 
 function getRegionalLabel(speciesId: number): string | null {
+  if (GROTOM_FORM_LABELS[speciesId]) {
+    return GROTOM_FORM_LABELS[speciesId];
+  }
   if (speciesId >= 2000 && speciesId < 4000) {
     return "Alola";
   }

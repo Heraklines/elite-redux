@@ -156,13 +156,16 @@ async function openScene(page, sceneName) {
       );
       const { UiMode } = await import("/src/enums/ui-mode.ts");
       await s.ui.setMode(UiMode.FUN_MODE_SELECT);
-      // Toggle 3 options ON so Active Loadout is populated
+      // Toggle ALL options ON to stress-test Active Loadout overflow, then UP -> RIGHT to focus header filter!
       const h = s.ui.getHandler();
       if (h && h.config) {
-        h.config.moodyMode = true;
-        h.config.tierShift = true;
-        h.config.trainerSwap = true;
+        for (const k of Object.keys(h.config)) {
+          if (typeof h.config[k] === "boolean") h.config[k] = true;
+        }
         h.refresh?.();
+        const { Button } = await import("/src/enums/buttons.ts");
+        h.processInput(Button.UP);
+        h.processInput(Button.RIGHT);
       }
       return true;
     });

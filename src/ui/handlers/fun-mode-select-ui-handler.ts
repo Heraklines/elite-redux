@@ -161,9 +161,12 @@ export class FunModeSelectUiHandler extends UiHandler {
   private lastSetupText: Phaser.GameObjects.Text;
   private rulesText: Phaser.GameObjects.Text;
   private filterTexts: Phaser.GameObjects.Text[] = [];
+  private headerCursorObj: Phaser.GameObjects.NineSlice;
   private activeLoadoutHeader: Phaser.GameObjects.Text;
   private activeLoadoutText: Phaser.GameObjects.Text;
   private activeCategory: FunModeCategory = "all";
+  /** -1 = Last Setup button (when saved); 0..3 = FUN_MODE_CATEGORIES[idx]. */
+  private headerCursorIndex = 0;
   private readonly valueTexts: Phaser.GameObjects.Text[] = [];
   private readonly optionLabels: Phaser.GameObjects.Text[] = [];
   private readonly leftArrows: Phaser.GameObjects.Image[] = [];
@@ -260,6 +263,10 @@ export class FunModeSelectUiHandler extends UiHandler {
     this.cursorObject = globalScene.add
       .nineslice(4, 28, "summary_moves_cursor", undefined, optionsWidth - 8, 16, 1, 1, 1, 1)
       .setOrigin(0);
+    this.headerCursorObj = globalScene.add
+      .nineslice(0, 4, "summary_moves_cursor", undefined, 32, 16, 1, 1, 1, 1)
+      .setOrigin(0)
+      .setVisible(false);
     this.descriptionText = new BBCodeText(globalScene, optionsWidth + 6, 28, "", {
       fontFamily: "emerald",
       fontSize: 60,
@@ -308,6 +315,7 @@ export class FunModeSelectUiHandler extends UiHandler {
       this.lastSetupButton,
       this.lastSetupText,
       ...this.filterTexts,
+      this.headerCursorObj,
       optionsWindow,
       descriptionWindow,
       loadoutWindow,
@@ -408,8 +416,27 @@ export class FunModeSelectUiHandler extends UiHandler {
   }
 
   private processHeaderInput(button: Button): boolean {
+    const hasLastSetup = loadLastFunModeConfig() != null;
+    const minIdx = hasLastSetup ? -1 : 0;
+    const maxIdx = FUN_MODE_CATEGORIES.length - 1;
+    if (button === Button.LEFT) {
+      this.headerCursorIndex = this.headerCursorIndex <= minIdx ? maxIdx : this.headerCursorIndex - 1;
+      return true;
+    }
+    if (button === Button.RIGHT) {
+      this.headerCursorIndex = this.headerCursorIndex >= maxIdx ? minIdx : this.headerCursorIndex + 1;
+      return true;
+    }
     if (button === Button.ACTION || button === Button.SUBMIT) {
-      return this.applyLastSetup();
+      if (this.headerCursorIndex === -1 && hasLastSetup) {
+        return this.applyLastSetup();
+      }
+      const cat = FUN_MODE_CATEGORIES[Math.max(0, this.headerCursorIndex)];
+      if (cat) {
+        this.setCategory(cat.id);
+        return true;
+      }
+      return false;
     }
     if (button !== Button.UP && button !== Button.DOWN) {
       return false;
@@ -447,11 +474,15 @@ export class FunModeSelectUiHandler extends UiHandler {
   }
 
   private moveCursorUp(): boolean {
-    const startIndex = this.getFilteredIndices().length;
-    if (this.cursor === 0 && loadLastFunModeConfig()) {
+    if (this.cursor === 0) {
+      const hasLastSetup = loadLastFunModeConfig() != null;
+      this.headerCursorIndex = hasLastSetup
+        ? -1
+        : Math.max(0, FUN_MODE_CATEGORIES.findIndex(c => c.id === this.activeCategory));
       this.setHeaderFocus(true);
       return true;
     }
+    const startIndex = this.getFilteredIndices().length;
     return this.setCursor(this.cursor === 0 ? startIndex : this.cursor - 1);
   }
 
@@ -527,12 +558,20 @@ export class FunModeSelectUiHandler extends UiHandler {
         pill.clearTint();
       }
     });
-    // Update Active Loadout summary in lower-right description box
+    // Update Active Loadout summary in lower-right window (clamped to <= 2 lines so it never overflows START!)
     const enabledLabels = OPTIONS.filter(opt => this.config[opt.key] === true).map(opt => opt.label);
     this.activeLoadoutHeader?.setText(`ACTIVE (${enabledLabels.length})`);
-    this.activeLoadoutText?.setText(
-      enabledLabels.length > 0 ? enabledLabels.join(", ") : "None — toggle a modifier",
-    );
+    let loadoutStr: string;
+    if (enabledLabels.length === 0) {
+      loadoutStr = "None — toggle a modifier";
+    } else if (enabledLabels.length === OPTIONS.length) {
+      loadoutStr = `All ${OPTIONS.length} modifiers enabled`;
+    } else if (enabledLabels.length <= 3) {
+      loadoutStr = enabledLabels.join(", ");
+    } else {
+      loadoutStr = `${enabledLabels.slice(0, 3).join(", ")} +${enabledLabels.length - 3} more`;
+    }
+    this.activeLoadoutText?.setText(loadoutStr);
     this.activeLoadoutText?.setAlpha(enabledLabels.length > 0 ? 1 : 0.5);
 
     if (!this.cursorObject || !this.descriptionText) {
@@ -598,7 +637,7 @@ export class FunModeSelectUiHandler extends UiHandler {
     if (this.cursor < startIndex) {
       this.startRegionOption = 0;
       this.cursorObject
-        .setVisible(true)
+        .setVisible(!this.onHeaderButton)
         .setPosition(4, 28 + (this.cursor - this.visibleStart) * 16)
         .setSize(optionsWidth - 8, 16);
       this.startCursor.setVisible(false);
@@ -657,11 +696,34 @@ export class FunModeSelectUiHandler extends UiHandler {
 
   private updateLastSetupButton(): void {
     const available = loadLastFunModeConfig() != null;
-    if (!available) {
-      this.onHeaderButton = false;
+    if (!available && this.headerCursorIndex === -1) {
+      this.headerCursorIndex = 0;
     }
-    this.lastSetupButton.setVisible(available).setAlpha(this.onHeaderButton ? 1 : 0.6);
-    this.lastSetupText.setVisible(available).setAlpha(this.onHeaderButton ? 1 : 0.6);
+    const lastFocused = this.onHeaderButton && this.headerCursorIndex === -1 && available;
+    this.lastSetupButton.setVisible(available).setAlpha(lastFocused ? 1 : 0.6);
+    this.lastSetupText.setVisible(available).setAlpha(lastFocused ? 1 : 0.6);
+
+    if (this.headerCursorObj) {
+      if (!this.onHeaderButton) {
+        this.headerCursorObj.setVisible(false);
+      } else if (lastFocused) {
+        this.headerCursorObj
+          .setVisible(true)
+          .setPosition(this.lastSetupButton.x - 1, this.lastSetupButton.y - this.lastSetupButton.height / 2 - 1)
+          .setSize(this.lastSetupButton.width + 2, this.lastSetupButton.height + 2);
+      } else {
+        const pill = this.filterTexts[this.headerCursorIndex];
+        if (pill) {
+          const w = Math.ceil(pill.displayWidth) + 6;
+          this.headerCursorObj
+            .setVisible(true)
+            .setPosition(pill.x - Math.ceil(pill.displayWidth) - 3, 4)
+            .setSize(w, 16);
+        } else {
+          this.headerCursorObj.setVisible(false);
+        }
+      }
+    }
   }
 
   private applyLastSetup(): boolean {

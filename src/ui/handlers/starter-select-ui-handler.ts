@@ -81,7 +81,12 @@ import {
 import { resetErRunTrainerTracking } from "#data/elite-redux/er-trainer-runtime-hook";
 import { resetErTrainingCacheState } from "#data/elite-redux/er-training-cache";
 import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
-import { formatStarterFormLabel, getStarterFormPip } from "#data/elite-redux/er-starter-form-pip";
+import {
+  formatStarterFormLabel,
+  getStarterFormPip,
+  getStarterSiblingIds,
+  GROTOM_FAMILY_IDS,
+} from "#data/elite-redux/er-starter-form-pip";
 import { copyTextToClipboard } from "#data/elite-redux/showdown/showdown-clipboard";
 import { isMegaStage, listEvolutionStages, listMegaStages } from "#data/elite-redux/showdown/showdown-evolutions";
 import { SHOWDOWN_ITEM_POOL, type ShowdownItemKey } from "#data/elite-redux/showdown/showdown-item-pool";
@@ -1243,6 +1248,27 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         && Object.hasOwn(speciesStarterCosts, species.speciesId % 2000)
       ) {
         continue;
+      }
+      // Consolidate Grotom's 5 alternate forms (Glass/Roll/Drum/Kick/Fill) onto base Grotom (10069).
+      if (species.speciesId !== GROTOM_FAMILY_IDS[0] && GROTOM_FAMILY_IDS.includes(species.speciesId)) {
+        continue;
+      }
+      // Consolidate duplicate separate-ID Redux starters (e.g. Chimchar Redux 10782) when the
+      // base starter already carries a starter-selectable Redux form cycled via L1 / F.
+      if (species.speciesId >= 10000 && /\sRedux$/i.test(species.name)) {
+        const baseName = species.name.replace(/\sRedux$/i, "").toLowerCase();
+        const hasBaseWithReduxForm = allSpecies.some(
+          base =>
+            base.speciesId < 10000
+            && base.name.toLowerCase() === baseName
+            && Object.hasOwn(speciesStarterCosts, base.speciesId)
+            && base.forms.some(
+              f => f.isStarterSelectable && (f.formKey.toLowerCase().includes("redux") || f.formName.toLowerCase().includes("redux")),
+            ),
+        );
+        if (hasBaseWithReduxForm) {
+          continue;
+        }
       }
 
       starterSpecies.push(species.speciesId);
@@ -3703,15 +3729,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           case Button.CYCLE_FORM:
             if (this.canCycleForm) {
               // Build unified in-place cycle list across internal forms (e.g. Base, Redux)
-              // AND separate-ID regional siblings (Alola, Galar, Hisui, Paldea).
+              // AND separate-ID sibling species (Alola, Galar, Hisui, Paldea, Grotom forms).
               const curId = this.lastSpecies.speciesId;
-              const baseId = curId < 10000 ? curId % 2000 : curId;
-              const familyIds =
-                baseId > 0 && baseId < 2000
-                  ? [baseId, baseId + 2000, baseId + 4000, baseId + 6000, baseId + 8000].filter(id =>
-                      Object.hasOwn(speciesStarterCosts, id),
-                    )
-                  : [curId];
+              const familyIds = getStarterSiblingIds(curId).filter(id => Object.hasOwn(speciesStarterCosts, id));
               const cycleEntries: { species: PokemonSpecies; formIndex: number }[] = [];
               for (const sid of familyIds) {
                 const sp = getPokemonSpecies(sid as SpeciesId);
@@ -7125,17 +7145,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             .filter(f => f.isStarterSelectable || !pokemonFormChanges[species.speciesId]?.find(fc => fc.formKey))
             .map((_, f) => dexEntry.caughtAttr & globalScene.gameData.getFormAttr(f))
             .filter(f => f).length > 1;
-        const baseRegionalId = species.speciesId < 10000 ? species.speciesId % 2000 : species.speciesId;
         const hasUnlockedRegionalSibling =
-          baseRegionalId > 0
-          && baseRegionalId < 2000
-          && [
-            baseRegionalId,
-            baseRegionalId + 2000,
-            baseRegionalId + 4000,
-            baseRegionalId + 6000,
-            baseRegionalId + 8000,
-          ].filter(
+          getStarterSiblingIds(species.speciesId).filter(
             id =>
               id !== species.speciesId
               && Object.hasOwn(speciesStarterCosts, id)
