@@ -37,6 +37,7 @@ import { UiMode } from "#enums/ui-mode";
 import { getBiomeKey } from "#field/arena";
 import type { ModifierTypeOption } from "#modifiers/modifier-type";
 import { SettingKeyboard } from "#system/settings-keyboard";
+import { PartyUiMode } from "#ui/party-ui-handler";
 import { addTextObject } from "#ui/text";
 import { UiHandler } from "#ui/ui-handler";
 import { addWindow } from "#ui/ui-theme";
@@ -301,16 +302,20 @@ export class BiomeShopUiHandler extends UiHandler {
     this.moneyText.setOrigin(1, 0);
     this.shopContainer.add(this.moneyText);
 
-    // Bottom-right native action hints ([Z] Buy / [X] Leave).
-    const buyHint = addTextObject(w - 64, 138, "Z  Buy", TextStyle.SETTINGS_LABEL, { fontSize: "34px" });
+    // Bottom-right native action hints ([Z] Buy / [C] Team / [X] Leave).
+    const buyHint = addTextObject(w - 64, 135, "Z  Buy", TextStyle.SETTINGS_LABEL, { fontSize: "34px" });
     buyHint.setOrigin(0, 0).setAlpha(0.9);
     this.shopContainer.add(buyHint);
 
-    this.leaveText = addTextObject(w - 10, 166, "Leave", TextStyle.SETTINGS_LABEL, { fontSize: "34px" });
+    const teamHint = addTextObject(w - 64, 146, "C  Team", TextStyle.SETTINGS_LABEL, { fontSize: "34px" });
+    teamHint.setOrigin(0, 0).setAlpha(0.9);
+    this.shopContainer.add(teamHint);
+
+    this.leaveText = addTextObject(w - 10, 169, "Leave", TextStyle.SETTINGS_LABEL, { fontSize: "34px" });
     this.leaveText.setOrigin(0, 1);
     this.shopContainer.add(this.leaveText);
 
-    this.leaveIcon = globalScene.add.sprite(0, 166, "keyboard", "X.png");
+    this.leaveIcon = globalScene.add.sprite(0, 169, "keyboard", "X.png");
     this.leaveIcon.setOrigin(1, 1).setScale(0.55);
     this.shopContainer.add(this.leaveIcon);
 
@@ -592,6 +597,18 @@ export class BiomeShopUiHandler extends UiHandler {
           this.onSelect(-1);
         }
         return true;
+      case Button.STATS:
+        if (globalScene.getPlayerParty().length > 0) {
+          globalScene.ui.playSelect();
+          this.hideForOverlay();
+          void globalScene.ui.setModeWithoutClear(UiMode.PARTY, PartyUiMode.CHECK, -1, () => {
+            void globalScene.ui.revertMode().then(() => {
+              this.show([]);
+            });
+          });
+          return true;
+        }
+        return false;
       case Button.UP:
         if (this.cursor - GRID_COLS >= 0) {
           moved = this.setCursor(this.cursor - GRID_COLS);

@@ -16,7 +16,10 @@ import { addWindow } from "#ui/ui-theme";
 import { loadLastFunModeConfig, saveLastFunModeConfig } from "#utils/data";
 import BBCodeText from "phaser3-rex-plugins/plugins/bbcodetext";
 
-type FunModeKey = Exclude<keyof FunModeConfig, "abilityRerollSeed" | "megaMixMode" | "difficulty" | "sprintMode">;
+type FunModeKey = Exclude<
+  keyof FunModeConfig,
+  "abilityRerollSeed" | "megaMixMode" | "difficulty" | "sprintMode" | "magicRun"
+>;
 type FunModeOptionKey = FunModeKey;
 type FunModeCategory = "all" | "modes" | "random" | "chaos";
 
@@ -129,12 +132,6 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
     category: "modes",
     description:
       "Uncaps party Luck past EX! Every party Pokemon gains +1 Luck every 10 waves after wave 60 (every 5 waves after wave 30 in Sprint).",
-  },
-  {
-    key: "magicRun",
-    label: "Magic Run",
-    category: "modes",
-    description: "Every 5 waves, pick 1 of 3 buff/debuff cards. Picking duplicates fuses them into stronger tiers.",
   },
   {
     key: "trainerSwap",

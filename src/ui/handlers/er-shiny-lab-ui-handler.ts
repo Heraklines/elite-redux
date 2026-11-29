@@ -35,6 +35,7 @@
 // =============================================================================
 
 import { globalScene } from "#app/global-scene";
+import { pokemonEvolutions } from "#data/balance/pokemon-evolutions";
 import { ensureErSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import {
   ER_SHINY_LAB_AURA_SIZE_MAX,
@@ -269,6 +270,9 @@ export class ErShinyLabUiHandler extends UiHandler {
   private previewFxVersion = 0;
   private previewFxTick = 0;
   private previewAnimTimer: Phaser.Time.TimerEvent | null = null;
+  private previewTargets: { speciesId: number; formIndex: number; label: string }[] = [];
+  private previewIndex = 0;
+  private previewLoadToken = 0;
 
   constructor() {
     super(UiMode.ER_SHINY_LAB);
@@ -466,7 +470,9 @@ export class ErShinyLabUiHandler extends UiHandler {
 
     this.candyText.setText(String(cfg.candy));
     this.repositionCandyIcon();
-    this.nameText.setText(cfg.speciesName);
+    this.previewTargets = this.buildPreviewTargets(cfg.speciesId, cfg.speciesName);
+    this.previewIndex = 0;
+    this.updatePreviewLabel();
     this.refreshTier();
     this.render();
 
@@ -475,7 +481,12 @@ export class ErShinyLabUiHandler extends UiHandler {
     this.active = true;
     this.startPreviewAnimation();
     // After active=true so the synchronous (cached) path is allowed to reveal the sprite.
-    this.loadPreviewSprite(cfg.speciesId);
+    const initialTarget = this.previewTargets[0] ?? {
+      speciesId: cfg.speciesId,
+      formIndex: 0,
+      label: cfg.speciesName,
+    };
+    this.loadPreviewSprite(initialTarget.speciesId, initialTarget.formIndex);
     return true;
   }
 
@@ -524,12 +535,90 @@ export class ErShinyLabUiHandler extends UiHandler {
 
   // ---- Preview sprite -----------------------------------------------------
 
-  private loadPreviewSprite(speciesId: number): void {
+  private buildPreviewTargets(
+    rootSpeciesId: number,
+    rootName: string,
+  ): { speciesId: number; formIndex: number; label: string }[] {
+    const targets: { speciesId: number; formIndex: number; label: string }[] = [];
+    const seenSpecies = new Set<number>();
+    const seenSpriteKeys = new Set<string>();
+    const queue: number[] = [rootSpeciesId];
+
+    while (queue.length > 0) {
+      const sid = queue.shift()!;
+      if (seenSpecies.has(sid)) {
+        continue;
+      }
+      seenSpecies.add(sid);
+
+      let species: ReturnType<typeof getPokemonSpecies>;
+      try {
+        species = getPokemonSpecies(sid);
+      } catch {
+        continue;
+      }
+      if (!species) {
+        continue;
+      }
+
+      const baseLabel = sid === rootSpeciesId ? rootName : species.name;
+      const baseSpriteKey = species.getSpriteKey(false, 0, false, 0);
+      seenSpriteKeys.add(baseSpriteKey);
+      targets.push({ speciesId: sid, formIndex: 0, label: baseLabel });
+
+      const forms = species.forms ?? [];
+      for (let formIndex = 1; formIndex < forms.length; formIndex++) {
+        const form = forms[formIndex];
+        const formSpriteKey = species.getSpriteKey(false, formIndex, false, 0);
+        if (!formSpriteKey || seenSpriteKeys.has(formSpriteKey)) {
+          continue;
+        }
+        seenSpriteKeys.add(formSpriteKey);
+        const formTag = (form?.formName || form?.formKey || "").trim();
+        const formLabel = formTag ? `${species.name} (${formTag})` : `${species.name} #${formIndex + 1}`;
+        targets.push({ speciesId: sid, formIndex, label: formLabel });
+      }
+
+      const evos = pokemonEvolutions[sid as keyof typeof pokemonEvolutions];
+      if (Array.isArray(evos)) {
+        for (const evo of evos) {
+          if (evo?.speciesId != null && !seenSpecies.has(evo.speciesId)) {
+            queue.push(evo.speciesId);
+          }
+        }
+      }
+    }
+
+    return targets.length > 0 ? targets : [{ speciesId: rootSpeciesId, formIndex: 0, label: rootName }];
+  }
+
+  private updatePreviewLabel(): void {
+    const target = this.previewTargets[this.previewIndex];
+    if (!target) {
+      return;
+    }
+    this.nameText.setText(this.previewTargets.length > 1 ? `< ${target.label} >` : target.label);
+  }
+
+  private cyclePreviewTarget(): void {
+    if (this.previewTargets.length <= 1) {
+      return;
+    }
+    this.previewIndex = (this.previewIndex + 1) % this.previewTargets.length;
+    const target = this.previewTargets[this.previewIndex];
+    this.updatePreviewLabel();
+    this.loadPreviewSprite(target.speciesId, target.formIndex);
+    globalScene.ui.playSelect();
+  }
+
+  private loadPreviewSprite(speciesId: number, formIndex = 0): void {
+    const loadToken = ++this.previewLoadToken;
     const species = getPokemonSpecies(speciesId);
-    const key = species.getSpriteKey(false, 0, false, 0);
+    const key = species.getSpriteKey(false, formIndex, false, 0);
+    this.previewSourcePixels = null;
     let retryCount = 0;
     const apply = () => {
-      if (!this.active) {
+      if (!this.active || loadToken !== this.previewLoadToken) {
         return;
       }
       if (!globalScene.textures.exists(key)) {
@@ -558,7 +647,7 @@ export class ErShinyLabUiHandler extends UiHandler {
       apply();
     }
     species
-      .loadAssets(false, 0, false, 0, true, false, true)
+      .loadAssets(false, formIndex, false, 0, true, false, true)
       .then(apply)
       .catch(() => {});
   }
@@ -1325,10 +1414,15 @@ export class ErShinyLabUiHandler extends UiHandler {
   }
 
   private refreshHint(): void {
+    const hasCycle = this.previewTargets.length > 1;
     this.hintText.setText(
       this.tab === "tune"
-        ? "L/R Adjust    U/D Select    A Apply    B Effects"
-        : "L/R Tab    U/D Browse    A Equip / Unlock    B Exit",
+        ? hasCycle
+          ? "L/R Adjust   U/D Select   F Evo/Form   A Apply   B Effects"
+          : "L/R Adjust    U/D Select    A Apply    B Effects"
+        : hasCycle
+          ? "L/R Tab   U/D Browse   F Evo/Form   A Equip   B Exit"
+          : "L/R Tab    U/D Browse    A Equip / Unlock    B Exit",
     );
   }
 
@@ -1336,6 +1430,10 @@ export class ErShinyLabUiHandler extends UiHandler {
 
   processInput(button: Button): boolean {
     if (performance.now() - this.openedAt < 250) {
+      return true;
+    }
+    if (button === Button.CYCLE_FORM && this.previewTargets.length > 1) {
+      this.cyclePreviewTarget();
       return true;
     }
     return this.tab === "tune" ? this.inputTune(button) : this.inputEffect(button);

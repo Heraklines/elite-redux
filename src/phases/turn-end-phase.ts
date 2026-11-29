@@ -190,7 +190,7 @@ export class TurnEndPhase extends FieldPhase {
       const reactivatedIds = new Set(lapseTimedAbilitySuppressions(pokemon));
       if (reactivatedIds.size > 0) {
         for (const source of pokemon.getActiveAbilitySources()) {
-          if (reactivatedIds.has(source.ability.id)) {
+          if (source?.ability && reactivatedIds.has(source.ability.id)) {
             applyOnGainAbAttrs({
               pokemon,
               passive: source.passive,
