@@ -1,16 +1,24 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { AbilityId } from "#enums/ability-id";
+import { FormChangeItem } from "#enums/form-change-item";
 import { GameModes } from "#enums/game-modes";
 import { MoveFlags } from "#enums/move-flags";
 import { PokemonType } from "#enums/pokemon-type";
+import { SpeciesId } from "#enums/species-id";
 import {
+  COLORFUL_MONS_MAX_TYPES,
+  COLORFUL_MONS_PLATES,
   DEFAULT_FUN_MODE_CONFIG,
   applyFunTierShift,
+  getColorfulMonsFloorPlate,
+  getColorfulPlateType,
   getFunAbilityAvalancheCount,
   getFunTierShiftBonus,
   getFunUltraLuckBonusPerPokemon,
+  isColorfulMonsUncapped,
   resetFunModeConfig,
   setFunModeConfig,
+  shouldGrantFunCaptureProgress,
 } from "#data/elite-redux/er-fun-mode";
 import { isErSprintRun, resetErRunPacing, supportsErSprintPacing } from "#data/elite-redux/er-run-pacing";
 import {
@@ -137,5 +145,31 @@ describe("Phase 2 modes & mechanics", () => {
     expect(getSharpenedNoisePowerMultiplier(soundMove)).toBeCloseTo(1.2);
     expect(getSharpenedNoisePowerMultiplier(slicingMove)).toBeCloseTo(1.2);
     expect(getSharpenedNoisePowerMultiplier(tackle)).toBe(1);
+  });
+
+  it("All in 1 disables capture ability unlocks while active", () => {
+    expect(shouldGrantFunCaptureProgress(false)).toBe(true);
+    setFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, allInOne: true });
+    expect(shouldGrantFunCaptureProgress(false)).toBe(false);
+    expect(shouldGrantFunCaptureProgress(true)).toBe(false);
+  });
+
+  it("Colorful Mons exposes all 17 Plates, caps at 6 types except Primal Regigigas, and rolls per 10-floor block", () => {
+    expect(COLORFUL_MONS_PLATES).toHaveLength(17);
+    expect(COLORFUL_MONS_MAX_TYPES).toBe(6);
+    expect(getColorfulPlateType(FormChangeItem.SPLASH_PLATE)).toBe(PokemonType.WATER);
+    expect(getColorfulPlateType(FormChangeItem.FLAME_PLATE)).toBe(PokemonType.FIRE);
+    expect(isColorfulMonsUncapped(SpeciesId.REGIGIGAS, "primal")).toBe(true);
+    expect(isColorfulMonsUncapped(SpeciesId.REGIGIGAS, "")).toBe(false);
+    expect(isColorfulMonsUncapped(SpeciesId.GRENINJA, "ash")).toBe(false);
+
+    expect(getColorfulMonsFloorPlate(1, "seed-a")).toBeNull();
+    setFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, colorfulMons: true });
+    const w1 = getColorfulMonsFloorPlate(1, "seed-a");
+    const w10 = getColorfulMonsFloorPlate(10, "seed-a");
+    const w11 = getColorfulMonsFloorPlate(11, "seed-a");
+    expect(w1).not.toBeNull();
+    expect(w1).toEqual(w10);
+    expect(w11).not.toBeNull();
   });
 });

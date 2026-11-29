@@ -139,6 +139,20 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
     category: "modes",
     description: "After every trainer battle, you must swap one of your party Pokemon with one the opposing trainer used.",
   },
+  {
+    key: "allInOne",
+    label: "All in 1",
+    category: "modes",
+    description:
+      "Every Pokemon (yours and opponents) has all of its innates and all 3 choice abilities active at once. Capturing Pokemon does not unlock abilities.",
+  },
+  {
+    key: "colorfulMons",
+    label: "Colorful Mons",
+    category: "modes",
+    description:
+      "All 17 Plates appear in Master Ball tier and add their type to any holder (up to 6 types; Primal Regigigas uncapped). Every 10 floors, opponents gain a designated Plate type.",
+  },
 ];
 
 export const FUN_MODE_OPTION_COUNT = OPTIONS.length;

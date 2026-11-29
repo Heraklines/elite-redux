@@ -14,9 +14,11 @@ import { isErSprintRun, setErRunPacing } from "#data/elite-redux/er-run-pacing";
 import { preloadErUsageTiers } from "#data/elite-redux/er-usage-tiers";
 import { TerrainType } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
+import { FormChangeItem } from "#enums/form-change-item";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
+import { SpeciesId } from "#enums/species-id";
 import { WeatherType } from "#enums/weather-type";
 import type { LevelMoves } from "#types/pokemon-level-moves";
 import { randSeedInt, randSeedItem } from "#utils/common";
@@ -42,6 +44,8 @@ export interface FunModeConfig {
   ultraLuck: boolean;
   magicRun: boolean;
   trainerSwap: boolean;
+  allInOne: boolean;
+  colorfulMons: boolean;
   abilityRerollSeed: number;
 }
 
@@ -66,6 +70,8 @@ export const DEFAULT_FUN_MODE_CONFIG: Readonly<FunModeConfig> = Object.freeze({
   ultraLuck: false,
   magicRun: false,
   trainerSwap: false,
+  allInOne: false,
+  colorfulMons: false,
   abilityRerollSeed: 0,
 });
 
@@ -90,7 +96,12 @@ export function getFunModeConfig(): Readonly<FunModeConfig> {
  * to shiny catches so it cannot be used as a permanent shiny-farming modifier.
  */
 export function shouldGrantFunCaptureProgress(isShiny: boolean): boolean {
-  return !currentConfig.debugMode && !currentConfig.randomizePokemon && !(currentConfig.itemChaos && isShiny);
+  return (
+    !currentConfig.debugMode
+    && !currentConfig.randomizePokemon
+    && !currentConfig.allInOne
+    && !(currentConfig.itemChaos && isShiny)
+  );
 }
 
 /** Whether the current Fun run is an isolated, progression-free debug run. */
@@ -120,6 +131,8 @@ export function setFunModeConfig(config: FunModeConfig): void {
     ultraLuck: config.ultraLuck === true,
     magicRun: config.magicRun === true,
     trainerSwap: config.trainerSwap === true,
+    allInOne: config.allInOne === true,
+    colorfulMons: config.colorfulMons === true,
     abilityRerollSeed: Number.isFinite(config.abilityRerollSeed) ? Math.max(0, Math.floor(config.abilityRerollSeed)) : 0,
   };
   setErRunPacing(currentConfig.sprintMode ? "sprint" : "normal");
@@ -525,4 +538,63 @@ export function rollFunRandomSpecies(): FunRandomSpeciesChoice | null {
     species,
     formIndex: formIndices.length > 0 ? formIndices[randSeedInt(formIndices.length)] : 0,
   };
+}
+
+/** Maximum combined typings per Pokemon in Colorful Mons (except Primal Regigigas). */
+export const COLORFUL_MONS_MAX_TYPES = 6;
+
+export interface ColorfulMonsPlateEntry {
+  readonly item: FormChangeItem;
+  readonly type: PokemonType;
+}
+
+/** All 17 type Plates available in Master Ball tier during Colorful Mons. */
+export const COLORFUL_MONS_PLATES: readonly ColorfulMonsPlateEntry[] = Object.freeze([
+  { item: FormChangeItem.FIST_PLATE, type: PokemonType.FIGHTING },
+  { item: FormChangeItem.SKY_PLATE, type: PokemonType.FLYING },
+  { item: FormChangeItem.TOXIC_PLATE, type: PokemonType.POISON },
+  { item: FormChangeItem.EARTH_PLATE, type: PokemonType.GROUND },
+  { item: FormChangeItem.STONE_PLATE, type: PokemonType.ROCK },
+  { item: FormChangeItem.INSECT_PLATE, type: PokemonType.BUG },
+  { item: FormChangeItem.SPOOKY_PLATE, type: PokemonType.GHOST },
+  { item: FormChangeItem.IRON_PLATE, type: PokemonType.STEEL },
+  { item: FormChangeItem.FLAME_PLATE, type: PokemonType.FIRE },
+  { item: FormChangeItem.SPLASH_PLATE, type: PokemonType.WATER },
+  { item: FormChangeItem.MEADOW_PLATE, type: PokemonType.GRASS },
+  { item: FormChangeItem.ZAP_PLATE, type: PokemonType.ELECTRIC },
+  { item: FormChangeItem.MIND_PLATE, type: PokemonType.PSYCHIC },
+  { item: FormChangeItem.ICICLE_PLATE, type: PokemonType.ICE },
+  { item: FormChangeItem.DRACO_PLATE, type: PokemonType.DRAGON },
+  { item: FormChangeItem.DREAD_PLATE, type: PokemonType.DARK },
+  { item: FormChangeItem.PIXIE_PLATE, type: PokemonType.FAIRY },
+]);
+
+const COLORFUL_PLATE_TYPE_BY_ITEM = new Map<FormChangeItem, PokemonType>(
+  COLORFUL_MONS_PLATES.map(entry => [entry.item, entry.type]),
+);
+
+export function getColorfulPlateType(item: FormChangeItem): PokemonType | null {
+  return COLORFUL_PLATE_TYPE_BY_ITEM.get(item) ?? null;
+}
+
+/** Primal Regigigas is explicitly exempt from the 6-type cap in Colorful Mons. */
+export function isColorfulMonsUncapped(speciesId: number, formKey: string): boolean {
+  return speciesId === SpeciesId.REGIGIGAS && formKey.toLowerCase().includes("primal");
+}
+
+/**
+ * Deterministic designated Plate for opposing Pokemon on each 10-floor segment
+ * (waves 1-10, 11-20, ...) in Colorful Mons.
+ */
+export function getColorfulMonsFloorPlate(waveIndex: number, runSeed = ""): ColorfulMonsPlateEntry | null {
+  if (!currentConfig.colorfulMons) {
+    return null;
+  }
+  const block = Math.floor(Math.max(0, waveIndex - 1) / 10);
+  let seedHash = 0x517cc1b7;
+  for (let i = 0; i < runSeed.length; i++) {
+    seedHash = Math.imul(seedHash ^ runSeed.charCodeAt(i), 0x01000193);
+  }
+  const idx = deterministicIndex(block + 1, seedHash ^ 0x2f6e2b1, COLORFUL_MONS_PLATES.length);
+  return COLORFUL_MONS_PLATES[idx] ?? null;
 }

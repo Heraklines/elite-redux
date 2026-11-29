@@ -199,7 +199,10 @@ import {
   shuffleFunStats,
 } from "#data/elite-redux/er-fun-mega-mode";
 import {
+  COLORFUL_MONS_MAX_TYPES,
   extendEndlessAbilityAvalancheIds,
+  getColorfulMonsFloorPlate,
+  getColorfulPlateType,
   getEndlessAbilityAvalancheIds,
   getFunAbilityAvalancheIds,
   getFunEvolutionTarget,
@@ -207,6 +210,7 @@ import {
   getFunRandomAbilityId,
   getFunRandomLevelMoves,
   getFunRandomTypes,
+  isColorfulMonsUncapped,
   isFunDebugModeActive,
   applyFunTierShift,
   getFunUltraLuckBonusPerPokemon,
@@ -2831,6 +2835,30 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
 
+    // Colorful Mons (Fun Mode): held Plates add their typing (up to 6 types;
+    // Primal Regigigas uncapped), and opponents gain the 10-floor designated Plate.
+    if (globalScene.gameMode?.isFun && getFunModeConfig().colorfulMons) {
+      const maxTypes = isColorfulMonsUncapped(this.species.speciesId, this.getFormKey())
+        ? Number.POSITIVE_INFINITY
+        : COLORFUL_MONS_MAX_TYPES;
+      const heldPlates = globalScene.findModifiers(
+        modifier =>
+          modifier instanceof PokemonFormChangeItemModifier && modifier.pokemonId === this.id && modifier.active,
+      ) as PokemonFormChangeItemModifier[];
+      for (const mod of heldPlates) {
+        const plateType = getColorfulPlateType(mod.formChangeItem);
+        if (plateType != null && !types.has(plateType) && types.size < maxTypes) {
+          types.add(plateType);
+        }
+      }
+      if (this.isEnemy()) {
+        const floorPlate = getColorfulMonsFloorPlate(globalScene.currentBattle?.waveIndex ?? 1, globalScene.seed);
+        if (floorPlate != null && !types.has(floorPlate.type) && types.size < maxTypes) {
+          types.add(floorPlate.type);
+        }
+      }
+    }
+
     return Array.from(types) as Mutable<NonEmptyTuple<PokemonType>>;
   }
 
@@ -3101,6 +3129,23 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     for (const abilityId of getMoodyCoordinatorExtraAbilityIds(this.id)) {
       appendUniqueAbility(allAbilities[abilityId]);
+    }
+    if (globalScene.gameMode.isFun && getFunModeConfig().allInOne) {
+      const activeId = this.getAbility().id;
+      const speciesForm = this.getSpeciesForm();
+      const choiceIds = [speciesForm.ability1, speciesForm.ability2, speciesForm.abilityHidden];
+      for (let idx = 0; idx < choiceIds.length; idx++) {
+        let abilityId = choiceIds[idx];
+        if (abilityId === AbilityId.NONE) {
+          continue;
+        }
+        if (getFunModeConfig().randomizeAbilities) {
+          abilityId = getFunRandomAbilityId(this.id, idx) ?? abilityId;
+        }
+        if (abilityId !== activeId) {
+          appendUniqueAbility(allAbilities[abilityId]);
+        }
+      }
     }
     const avalancheSlots: RandomizableAvalancheAbilitySlot[] = [];
     const resolveAvalancheAbility = (key: string, fallbackId: AbilityId): Ability => {
@@ -3536,7 +3581,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // ER Black Shinies (#349): the GIFT slot is always active, regardless of
     // candy unlocks — a black shiny always "has a passive", and so does an
     // ally currently RECEIVING a shared gift on the field.
-    if (this.customPokemonData?.erBlackShiny || getErSharedGiftAbilityIdsFor(this).length > 0) {
+    if (
+      this.customPokemonData?.erBlackShiny
+      || getErSharedGiftAbilityIdsFor(this).length > 0
+      || (globalScene.gameMode?.isFun && getFunModeConfig().allInOne)
+    ) {
       return true;
     }
     // returns override if valid for current case
@@ -3787,6 +3836,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           || isWildCaught
           || passiveSlot < erYoungsterFreeInnateSlots(this.level)
           || globalScene.gameMode?.isDaily === true // ER Innate Shrine (#514): a mon attuned at the Temple shrine has all its // innate slots unlocked for the run.
+          || (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne)
           || this.customPokemonData?.erInnateShrineUnlocked === true // ER Ability Capsule run-unlock (maintainer request): the INVERSE of the // Curiosity lock - a slot the player paid a capsule to "unlock an innate for // the run" fires this run without the permanent candy unlock. Stored as the // ER slot index (passiveSlot + 1), serialized run-only on customPokemonData; // never writes starterData.passiveAttr. The Curiosity lock above (which // returns false before reaching here) still wins, so a run-unlocked slot that // is ALSO Curiosity-locked stays dead.
           || this.customPokemonData?.erRunUnlockedAbilitySlots?.includes(passiveSlot + 1) === true
           || ability.id === AbilityId.TRUANT;

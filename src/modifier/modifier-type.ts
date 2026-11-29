@@ -22,7 +22,13 @@ import {
   getFunMegaStoneItems,
   getFunRealMegaChange,
 } from "#data/elite-redux/er-fun-mega-mode";
-import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import {
+  COLORFUL_MONS_MAX_TYPES,
+  COLORFUL_MONS_PLATES,
+  getColorfulPlateType,
+  getFunModeConfig,
+  isColorfulMonsUncapped,
+} from "#data/elite-redux/er-fun-mode";
 import { greaterCapsuleHasAnyOption } from "#data/elite-redux/er-greater-ability-capsule";
 import { erMegaStoneIconFrame, isErMegaStone } from "#data/elite-redux/er-mega-stones";
 import { erMegaStoneAppearsAtGate, erMegaStoneTier, pickErMegaStoneWeighted } from "#data/elite-redux/er-mega-tiers";
@@ -1742,6 +1748,26 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
         : FormChangeItem[formChangeItem].toLowerCase(),
       (_type, args) => new PokemonFormChangeItemModifier(this, (args[0] as PlayerPokemon).id, formChangeItem, true),
       (pokemon: PlayerPokemon) => {
+        if (globalScene.gameMode.isFun && getFunModeConfig().colorfulMons) {
+          const plateType = getColorfulPlateType(this.formChangeItem);
+          if (plateType != null) {
+            const alreadyHoldingPlate = globalScene.findModifier(
+              modifier =>
+                modifier instanceof PokemonFormChangeItemModifier
+                && modifier.pokemonId === pokemon.id
+                && modifier.formChangeItem === this.formChangeItem
+                && modifier.active,
+            );
+            if (alreadyHoldingPlate) {
+              return PartyUiHandler.NoEffectMessage;
+            }
+            const uncapped = isColorfulMonsUncapped(pokemon.species.speciesId, pokemon.getFormKey());
+            if (!uncapped && pokemon.getTypes(false, true, true).length >= COLORFUL_MONS_MAX_TYPES) {
+              return PartyUiHandler.NoEffectMessage;
+            }
+            return null;
+          }
+        }
         if (globalScene.gameMode.isFun && getFunModeConfig().megaMode) {
           const activeStone = globalScene.findModifier(
             modifier =>
@@ -1788,6 +1814,15 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
 
   getDescription(): string {
     const description = i18next.t("modifierType:ModifierType.FormChangeItemModifierType.description");
+    if (globalScene.gameMode.isFun && getFunModeConfig().colorfulMons) {
+      const plateType = getColorfulPlateType(this.formChangeItem);
+      if (plateType != null) {
+        const typeName = PokemonType[plateType]
+          ? PokemonType[plateType].charAt(0) + PokemonType[plateType].slice(1).toLowerCase()
+          : "type";
+        return `Adds ${typeName} typing to the holder (max ${COLORFUL_MONS_MAX_TYPES} types; Primal Regigigas uncapped).`;
+      }
+    }
     if (!globalScene.gameMode.isFun || !getFunModeConfig().megaMode) {
       return description;
     }
@@ -2252,6 +2287,42 @@ export class FormChangeItemModifierTypeGenerator extends ModifierTypeGenerator {
   }
 }
 
+export class ColorfulPlateModifierTypeGenerator extends ModifierTypeGenerator {
+  constructor() {
+    super(
+      (party: readonly Pokemon[], pregenArgs?: any[]) => {
+        if (pregenArgs && pregenArgs.length === 1 && pregenArgs[0] in FormChangeItem) {
+          return new FormChangeItemModifierType(pregenArgs[0] as FormChangeItem);
+        }
+        if (!globalScene.gameMode.isFun || !getFunModeConfig().colorfulMons) {
+          return null;
+        }
+        const eligiblePlates = COLORFUL_MONS_PLATES.filter(({ item }) =>
+          party.some(pokemon => {
+            const alreadyHolding = globalScene.findModifier(
+              modifier =>
+                modifier instanceof PokemonFormChangeItemModifier
+                && modifier.pokemonId === pokemon.id
+                && modifier.formChangeItem === item
+                && modifier.active,
+            );
+            if (alreadyHolding) {
+              return false;
+            }
+            return (
+              isColorfulMonsUncapped(pokemon.species.speciesId, pokemon.getFormKey())
+              || pokemon.getTypes(false, true, true).length < COLORFUL_MONS_MAX_TYPES
+            );
+          }),
+        );
+        const pool = eligiblePlates.length > 0 ? eligiblePlates : COLORFUL_MONS_PLATES;
+        return new FormChangeItemModifierType(randSeedItem(pool).item);
+      },
+      "COLORFUL_PLATE",
+    );
+  }
+}
+
 export class ContactHeldItemTransferChanceModifierType extends PokemonHeldItemModifierType {
   private chancePercent: number;
 
@@ -2417,6 +2488,7 @@ const modifierTypeInitObj = Object.freeze({
   RARE_EVOLUTION_ITEM: () => new EvolutionItemModifierTypeGenerator(true),
   FORM_CHANGE_ITEM: () => new FormChangeItemModifierTypeGenerator(false),
   RARE_FORM_CHANGE_ITEM: () => new FormChangeItemModifierTypeGenerator(true),
+  COLORFUL_PLATE: () => new ColorfulPlateModifierTypeGenerator(),
 
   EVOLUTION_TRACKER_GIMMIGHOUL: () =>
     new PokemonHeldItemModifierType(

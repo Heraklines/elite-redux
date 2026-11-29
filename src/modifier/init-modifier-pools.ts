@@ -779,6 +779,11 @@ function initRogueModifierPool() {
 function initMasterModifierPool() {
   modifierPool[ModifierTier.MASTER] = [
     new WeightedModifierType(modifierTypes.MASTER_BALL, () => (hasMaximumBalls(PokeballType.MASTER_BALL) ? 0 : 24), 24),
+    new WeightedModifierType(
+      modifierTypes.COLORFUL_PLATE,
+      () => (globalScene.gameMode.isFun && getFunModeConfig().colorfulMons ? 18 : 0),
+      18,
+    ),
     new WeightedModifierType(modifierTypes.SHINY_CHARM, 14),
     new WeightedModifierType(modifierTypes.HEALING_CHARM, 18),
     new WeightedModifierType(modifierTypes.MULTI_LENS, 18),

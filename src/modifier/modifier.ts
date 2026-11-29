@@ -15,7 +15,7 @@ import { ER_COMMUNITY_ITEM_CONFIG, type ErCommunityItemKind } from "#data/elite-
 import { getErEndlessHeldItemCandidateIndex, hasErEndlessRift } from "#data/elite-redux/er-endless-continuation";
 import { applyErEndlessHealing } from "#data/elite-redux/er-endless-rift-runtime";
 import { canUseFunMegaStone, getFunRealMegaChange } from "#data/elite-redux/er-fun-mega-mode";
-import { getFunModeConfig, isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
+import { getColorfulPlateType, getFunModeConfig, isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import type { GreaterAbilityRandomizerChoiceCache } from "#data/elite-redux/er-greater-ability-randomizer";
 import { randomizePokemonMove } from "#data/elite-redux/er-move-randomizer";
 import { ER_RELIC_CONFIG, type ErRelicKind } from "#data/elite-redux/er-relics";
@@ -3607,6 +3607,16 @@ export class PokemonFormChangeItemModifier extends PokemonHeldItemModifier {
    * @returns `true` if the form change item was applied
    */
   override apply(pokemon: Pokemon, active: boolean): boolean {
+    if (
+      globalScene.gameMode.isFun
+      && getFunModeConfig().colorfulMons
+      && getColorfulPlateType(this.formChangeItem) != null
+      && pokemon.species.speciesId !== SpeciesId.ARCEUS
+    ) {
+      this.active = active;
+      void pokemon.updateInfo();
+      return true;
+    }
     if (globalScene.gameMode.isFun && getFunModeConfig().megaMode) {
       if (active) {
         if (pokemon.customPokemonData.erFunMegaStone === this.formChangeItem) {
@@ -3673,7 +3683,10 @@ export class PokemonFormChangeItemModifier extends PokemonHeldItemModifier {
 export function isPlayerManagedHeldItemTransferable(modifier: PokemonHeldItemModifier): boolean {
   return (
     modifier.isTransferable
-    || (modifier instanceof PokemonFormChangeItemModifier && globalScene.gameMode.isFun && getFunModeConfig().megaMode)
+    || (modifier instanceof PokemonFormChangeItemModifier
+      && globalScene.gameMode.isFun
+      && (getFunModeConfig().megaMode
+        || (getFunModeConfig().colorfulMons && getColorfulPlateType(modifier.formChangeItem) != null)))
   );
 }
 
