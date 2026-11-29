@@ -87,6 +87,7 @@ import {
   getStarterSiblingIds,
   GROTOM_FAMILY_IDS,
 } from "#data/elite-redux/er-starter-form-pip";
+import { erBattleFormDumpToBaseSpeciesId } from "#data/elite-redux/init-elite-redux-er-custom-form-changes";
 import { copyTextToClipboard } from "#data/elite-redux/showdown/showdown-clipboard";
 import { isMegaStage, listEvolutionStages, listMegaStages } from "#data/elite-redux/showdown/showdown-evolutions";
 import { SHOWDOWN_ITEM_POOL, type ShowdownItemKey } from "#data/elite-redux/showdown/showdown-item-pool";
@@ -1251,6 +1252,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       }
       // Consolidate Grotom's 5 alternate forms (Glass/Roll/Drum/Kick/Fill) onto base Grotom (10069).
       if (species.speciesId !== GROTOM_FAMILY_IDS[0] && GROTOM_FAMILY_IDS.includes(species.speciesId)) {
+        continue;
+      }
+      // Hide battle-only form dumps (e.g. Lumbering Sloth Engulfed 10439) and Polartic Bluemoon (10438,
+      // now formed from Polartic via Blue Moon Orb) from the starter grid.
+      if (erBattleFormDumpToBaseSpeciesId(species.speciesId) !== undefined || species.speciesId === 10438) {
         continue;
       }
       // Consolidate duplicate separate-ID Redux starters (e.g. Chimchar Redux 10782) when the
