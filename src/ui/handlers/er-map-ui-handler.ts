@@ -30,6 +30,7 @@ import { UiMode } from "#enums/ui-mode";
 import { getBiomeKey } from "#field/arena";
 import { addTextObject } from "#ui/text";
 import { UiHandler } from "#ui/ui-handler";
+import { addWindow } from "#ui/ui-theme";
 import { getBiomeName } from "#utils/common";
 
 /** Optional callback fired when the overlay is dismissed. */
@@ -42,18 +43,18 @@ const PANEL_W = 284;
 // dead band that used to sit between the journey and routes rows is reclaimed instead.
 const PANEL_H = 178;
 // --- Ancient treasure-map palette (aged parchment + sepia ink) -------------
-const PARCH_BASE = 0xe2d2ab; // aged paper
-const FRAME_DARK = 0x4a3217; // leather map border
-const FRAME_MID = 0x6e4d28; // inner rule + tile frames
-const INK = "#33240f"; // body text (dark sepia) - text FILL colour, set directly
-const INK_HEAD = "#7a3410"; // section headings (burnt sienna ink)
-const DIM = "#8a7044"; // faint sepia (hints / older-biomes arrow)
-const MAP_RED = 0xb23320; // current biome + hovered route - tile BORDERS (numeric)
-const MAP_RED_HEX = "#b23320"; // ... and the matching current/hovered NAME colour
-const ROUTE = 0x946127; // traveled path + a base onward path (brown trail)
-/** Onward-route node colours by source (muted so they read as map ink). */
-const GREEN = 0x4a7a2a; // a route a Map Upgrade revealed
-const BLUE = 0x2f5f93; // a route a mystery event (e.g. Fortune Teller) foretold
+const PARCH_BASE = 0x1b1e2e; // native dark window backdrop
+const FRAME_DARK = 0x3b4466; // subtle divider
+const FRAME_MID = 0x6070a0; // inner rule + tile frames
+const INK = "#f0f2fa"; // crisp light body text
+const INK_HEAD = "#f8d030"; // native gold headings
+const DIM = "#a4b0cc"; // muted slate hints
+const MAP_RED = 0xf8d030; // current biome + hovered route - gold tile BORDERS (numeric)
+const MAP_RED_HEX = "#f8d030"; // ... and the matching current/hovered NAME colour
+const ROUTE = 0x8a9ac0; // traveled path + a base onward path
+/** Onward-route node colours by source. */
+const GREEN = 0x50d870; // a route a Map Upgrade revealed
+const BLUE = 0x58b8ff; // a route a mystery event (e.g. Fortune Teller) foretold
 
 /** Colour for an onward route by why it is shown. */
 function routeColor(source?: string): number {
@@ -170,9 +171,7 @@ function erInkText(
   fontSize: string,
   align: "left" | "center" = "left",
 ): Phaser.GameObjects.Text {
-  const t = addTextObject(x, y, content, TextStyle.WINDOW, { fontSize, align, color });
-  t.setShadow(0, 0, "rgba(0,0,0,0)", 0, false, false);
-  return t;
+  return addTextObject(x, y, content, TextStyle.WINDOW, { fontSize, align, color });
 }
 
 export class ErMapUiHandler extends UiHandler {
@@ -243,18 +242,21 @@ export class ErMapUiHandler extends UiHandler {
     this.container.setVisible(false);
     ui.add(this.container);
 
-    // Warm, parchment-friendly dim behind the modal.
-    const dim = globalScene.add.rectangle(0, 0, w, h, 0x140d06, 0.62).setOrigin(0, 0);
+    // Subtle dark dim over the live battle arena.
+    const dim = globalScene.add.rectangle(0, 0, w, h, 0x101420, 0.58).setOrigin(0, 0);
     this.container.add(dim);
 
     this.card = globalScene.add.container(px, py);
     this.container.add(this.card);
 
-    // The aged-parchment panel, leather frame, compass watermark + Conditions
-    // cartouche, all drawn once with Graphics (so the ancient-map look is ours,
-    // not the default window theme).
+    // Native PokeRogue framed windows for the map body + Conditions footer.
+    const mapWin = addWindow(0, 0, PANEL_W, FOOTER_Y - 1);
+    const footerWin = addWindow(0, FOOTER_Y, PANEL_W, PANEL_H - FOOTER_Y);
+    this.card.add([mapWin, footerWin]);
+
+    // Faint compass-rose watermark inside the native map window.
     this.parchment = globalScene.add.graphics();
-    drawErParchment(this.parchment);
+    drawErCompass(this.parchment, PANEL_W / 2, 62, 34, 0xffffff, 0.06);
     this.card.add(this.parchment);
 
     this.headerText = erInkText(PANEL_W / 2, 6, "World Map", INK_HEAD, "60px", "center");

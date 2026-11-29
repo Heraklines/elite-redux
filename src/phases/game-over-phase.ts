@@ -171,7 +171,7 @@ export class GameOverPhase extends BattlePhase {
         globalScene.ui.setMode(
           UiMode.CONFIRM,
           () => {
-            globalScene.ui.fadeOut(1250).then(() => {
+            globalScene.ui.fadeOut(300).then(() => {
               globalScene.reset();
               globalScene.phaseManager.clearPhaseQueue();
               globalScene.gameData.loadSession(globalScene.sessionSlotId).then(() => {
@@ -196,7 +196,7 @@ export class GameOverPhase extends BattlePhase {
                   }
                 }
 
-                globalScene.ui.fadeIn(1250);
+                globalScene.ui.fadeIn(300);
                 this.end();
               });
             });

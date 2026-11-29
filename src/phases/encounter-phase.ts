@@ -1445,7 +1445,13 @@ export class EncounterPhase extends BattlePhase {
 
       totalBst += enemyPokemon.getSpeciesForm().baseTotal;
 
-      loadEnemyAssets.push(enemyPokemon.loadAssets());
+      // Only block encounter start on lead enemy Pokemon; preload benched
+      // trainer mons in the background so 6-mon trainers don't hitch for seconds.
+      if (e < battle.getBattlerCount()) {
+        loadEnemyAssets.push(enemyPokemon.loadAssets());
+      } else {
+        void enemyPokemon.loadAssets();
+      }
 
       const stats: string[] = [
         `HP: ${enemyPokemon.stats[0]} (${enemyPokemon.ivs[0]})`,
@@ -1549,8 +1555,24 @@ export class EncounterPhase extends BattlePhase {
     }
 
     applyErEndlessBattleStart();
-    for (const pokemon of [...globalScene.getPlayerParty(), ...globalScene.getEnemyParty()]) {
-      loadEnemyAssets.push(pokemon.loadAssets());
+    // Only block on lead player Pokemon (enemy leads are already queued above);
+    // preload benched party/enemy Pokemon asynchronously in the background.
+    const leadCount = battle.getBattlerCount();
+    const playerParty = globalScene.getPlayerParty();
+    for (let i = 0; i < playerParty.length; i++) {
+      if (i < leadCount) {
+        loadEnemyAssets.push(playerParty[i].loadAssets());
+      } else {
+        void playerParty[i].loadAssets();
+      }
+    }
+    const enemyParty = globalScene.getEnemyParty();
+    for (let i = 0; i < enemyParty.length; i++) {
+      if (i < leadCount) {
+        loadEnemyAssets.push(enemyParty[i].loadAssets());
+      } else {
+        void enemyParty[i].loadAssets();
+      }
     }
 
     // Co-op HOST (#633): the enemy party's IDENTITY is generated here, but its HELD ITEMS

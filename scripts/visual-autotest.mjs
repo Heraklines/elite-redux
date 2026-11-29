@@ -186,6 +186,45 @@ async function openScene(page, sceneName) {
       return true;
     });
   }
+  if (sceneName === "er-bargain") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { UiMode } = await import("/src/enums/ui-mode.ts");
+      await s.ui.setMode(
+        UiMode.ER_BARGAIN,
+        ["Curiosity", "Greed", "Wrath", "Leave"],
+        [
+          "Replace one innate with a random choice of 7 abilities.",
+          "Gain a Master-tier relic, but double wild encounter hostility.",
+          "Boost offensive power for 10 waves at the cost of max HP.",
+          "Walk away from Giratina's offer untouched.",
+        ],
+        "You have wandered far into the Distortion. What will you trade?",
+        ["Choose wisely...", "Greed always collects.", "Power demands blood."],
+        () => {},
+        () => {},
+        () => {},
+      );
+      return true;
+    });
+  }
+  if (sceneName === "er-map") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { UiMode } = await import("/src/enums/ui-mode.ts");
+      const { BiomeId } = await import("/src/enums/biome-id.ts");
+      await s.ui.setMode(UiMode.ER_MAP, {
+        origin: BiomeId.PLAINS,
+        nodes: [
+          { biome: BiomeId.FOREST, revealed: true, special: false },
+          { biome: BiomeId.LAKE, revealed: true, special: false },
+          { biome: BiomeId.METROPOLIS, revealed: true, special: true },
+        ],
+        onSelect: () => {},
+      });
+      return true;
+    });
+  }
   if (sceneName === "moody-draft") {
     return await page.evaluate(async () => {
       const s = globalThis.dev.scene;
