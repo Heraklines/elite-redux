@@ -115,7 +115,7 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
   },
   {
     key: "moodyMode",
-    label: "Moody Mode",
+    label: "Boons & Curses",
     category: "modes",
     description: "Every 10 waves, choose a boon or upgrade and receive a curse. Enemy trainers also receive boons.",
   },
