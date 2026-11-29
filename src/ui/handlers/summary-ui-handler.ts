@@ -2226,6 +2226,18 @@ export class SummaryUiHandler extends UiHandler {
           rows.push({ label: `Ability ${avalancheNumber++}`, ability, avalanche: true });
         }
       }
+      if (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
+        for (const ability of innateAbilities.slice(3)) {
+          if (
+            ability
+            && ability.id !== AbilityId.NONE
+            && !avalancheIds.has(ability.id)
+            && !rows.some(row => row.ability.id === ability.id)
+          ) {
+            rows.push({ label: "All in 1", ability, temporary: true });
+          }
+        }
+      }
     }
 
     if (!viewOnly) {
@@ -2314,15 +2326,17 @@ export class SummaryUiHandler extends UiHandler {
         const levelReq = isEnemy ? enemyLevelForSlot[row.slot] : 0;
         const challengePassive = new BooleanHolder(false);
         applyChallenges(ChallengeType.PASSIVE_ACCESS, mon, challengePassive);
+        const allInOneActive = globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne;
         const isWildCaught = !isEnemy && mon.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
-        const levelLocked = isEnemy && mon.level < levelReq && !challengePassive.value;
+        const levelLocked = isEnemy && mon.level < levelReq && !challengePassive.value && !allInOneActive;
         // Player FREE-innate slots, mirroring the in-battle innate panel
         // (battle-info-overlay): Active Passives challenge, wild-caught innates,
-        // Youngster level ramp, Daily runs, Innate Shrine, and TRUANT are live
+        // Youngster level ramp, Daily runs, Innate Shrine, All in 1, and TRUANT are live
         // for free this run - NOT candy-gated.
         const freeInnate =
           !isEnemy
           && (challengePassive.value
+            || allInOneActive
             || isWildCaught
             || row.slot < erYoungsterFreeInnateSlots(mon.level)
             || globalScene.gameMode?.isDaily === true
@@ -2424,6 +2438,14 @@ export class SummaryUiHandler extends UiHandler {
     const cyclePrompt = addTextObject(panelW - 4, 2, listPrompt, TextStyle.SUMMARY, { fontSize: "38px" });
     cyclePrompt.setOrigin(1, 0);
     container.add(cyclePrompt);
+    if (!viewOnly && globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
+      const allInOneBadge = addTextObject(6, 2, "ALL IN 1", TextStyle.SUMMARY, {
+        fontSize: "38px",
+        color: "#40c850",
+      });
+      allInOneBadge.setOrigin(0, 0);
+      container.add(allInOneBadge);
+    }
 
     // Selection cursor + "Ⓐ Detail" prompt while the list owns directional input.
     this.abilitiesCursorObj = globalScene.add

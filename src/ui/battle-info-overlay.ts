@@ -18,6 +18,7 @@
 // =============================================================================
 
 import { globalScene } from "#app/global-scene";
+import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { getErAbilityDescription } from "#data/elite-redux/er-ability-descriptions";
 import {
@@ -692,6 +693,7 @@ export class BattleInfoOverlay {
         continue;
       }
       const passiveSlot = slot as PassiveSlot;
+      const allInOneActive = globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne;
       let label = "Innate";
       let locked = false;
       if (runLocked(slot + 1)) {
@@ -700,12 +702,13 @@ export class BattleInfoOverlay {
         label = "Innate (Locked)";
       } else if (isEnemy) {
         const levelReq = enemyLevelForSlot[passiveSlot] ?? 0;
-        if (mon.level < levelReq && !challengePassive.value) {
+        if (mon.level < levelReq && !challengePassive.value && !allInOneActive) {
           locked = true;
           label = `Innate (Locked Lv${levelReq})`;
         }
       } else if (
         challengePassive.value
+        || allInOneActive
         || isWildCaught
         || slot < youngsterFree
         || globalScene.gameMode?.isDaily === true
@@ -736,6 +739,17 @@ export class BattleInfoOverlay {
     for (const ability of innates.slice(3)) {
       if (ability?.id && avalancheIds.has(ability.id) && !rows.some(row => row.abilityId === ability.id)) {
         rows.push({ label: `Ability ${avalancheNumber++}`, abilityId: ability.id, locked: false });
+      }
+    }
+    if (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
+      for (const ability of innates.slice(3)) {
+        if (
+          ability?.id
+          && !avalancheIds.has(ability.id)
+          && !rows.some(row => row.abilityId === ability.id)
+        ) {
+          rows.push({ label: "All in 1", abilityId: ability.id, locked: false });
+        }
       }
     }
 
