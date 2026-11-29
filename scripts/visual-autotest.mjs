@@ -35,7 +35,7 @@ if (scenes.length === 0) {
   scenes.push("fun-mode", "moody-draft", "biome-shop");
 }
 
-const PORT = 8017;
+const PORT = Number(process.env.VISUAL_TEST_PORT || 8017);
 let viteProc = null;
 
 async function waitForServer(url, timeoutMs = 45000) {
@@ -170,6 +170,22 @@ async function openScene(page, sceneName) {
       return true;
     });
   }
+  if (sceneName === "challenges") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { UiMode } = await import("/src/enums/ui-mode.ts");
+      const { GameModes } = await import("/src/enums/game-modes.ts");
+      const { getGameMode } = await import("/src/game-mode.ts");
+      s.gameMode = getGameMode(GameModes.CHALLENGE);
+      if (s.gameMode.challenges.length >= 4) {
+        s.gameMode.challenges[0].value = 1;
+        s.gameMode.challenges[2].value = 1;
+        s.gameMode.challenges[3].value = 1;
+      }
+      await s.ui.setMode(UiMode.CHALLENGE_SELECT);
+      return true;
+    });
+  }
   if (sceneName === "moody-draft") {
     return await page.evaluate(async () => {
       const s = globalThis.dev.scene;
@@ -232,7 +248,7 @@ try {
   const page = await browser.newPage();
   const pageErrors = [];
   page.on("pageerror", e => pageErrors.push(e.message));
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.waitForFunction(() => document.querySelector("canvas")?.width > 0, { timeout: 60000 });
   await page.waitForFunction(
     () => {

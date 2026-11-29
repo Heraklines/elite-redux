@@ -44,9 +44,14 @@ export class GameChallengesUiHandler extends UiHandler {
   // ER (#382): header "Last Setup" button (UP from the top row focuses it).
   private lastSetupBtnBg: Phaser.GameObjects.NineSlice;
   private lastSetupBtnText: Phaser.GameObjects.Text;
+  private headerCursorObj: Phaser.GameObjects.NineSlice;
   private onHeaderButton = false;
   private favourCandyIcon: Phaser.GameObjects.Sprite;
   private favourText: Phaser.GameObjects.Text;
+  private activeLoadoutHeader: Phaser.GameObjects.Text;
+  private activeLoadoutText: Phaser.GameObjects.Text;
+  private scrollUpArrow: Phaser.GameObjects.Image;
+  private scrollDownArrow: Phaser.GameObjects.Image;
 
   private cursorObj: Phaser.GameObjects.NineSlice | null;
 
@@ -82,7 +87,7 @@ export class GameChallengesUiHandler extends UiHandler {
     );
 
     const bgOverlay = globalScene.add
-      .rectangle(-1, -1, canvasWidth, canvasHeight, 0x424242, 0.8)
+      .rectangle(-1, -1, canvasWidth, canvasHeight, 0x181c28, 0.58)
       .setName("rect-challenge-overlay")
       .setOrigin(0);
     this.challengesContainer.add(bgOverlay);
@@ -114,6 +119,13 @@ export class GameChallengesUiHandler extends UiHandler {
       .setVisible(false);
     this.lastSetupBtnBg.setPositionRelative(headerBg, headerText.x + headerText.displayWidth + 10, headerBg.height / 2);
     this.lastSetupBtnText.setPosition(this.lastSetupBtnBg.x + 6, this.lastSetupBtnBg.y);
+
+    this.headerCursorObj = globalScene.add
+      .nineslice(0, 0, "summary_moves_cursor", undefined, this.lastSetupBtnBg.width + 2, 18, 1, 1, 1, 1)
+      .setName("9s-header-cursor")
+      .setOrigin(0, 0.5)
+      .setPosition(this.lastSetupBtnBg.x - 1, this.lastSetupBtnBg.y)
+      .setVisible(false);
 
     // ER: Favour → shiny-odds readout, RIGHT-aligned in the header so it sits
     // clear of the (long) title. Compact font; the shiny-star icon sits just
@@ -150,33 +162,52 @@ export class GameChallengesUiHandler extends UiHandler {
       .setName("window-options-bg")
       .setOrigin(0);
 
-    const descriptionBg = addWindow(
-      0,
-      headerBg.height,
-      canvasWidth - this.optionsWidth,
-      canvasHeight - headerBg.height - 26,
-    )
+    const rightColWidth = canvasWidth - this.optionsWidth;
+    const rightColHeight = canvasHeight - headerBg.height - 2;
+    const startHeight = 24;
+    const activeLoadoutHeight = 36;
+    const descHeight = rightColHeight - startHeight - activeLoadoutHeight;
+
+    const descriptionBg = addWindow(0, headerBg.height, rightColWidth, descHeight)
       .setName("window-desc-bg")
       .setOrigin(0)
       .setPositionRelative(this.optionsBg, this.optionsBg.width, 0);
 
     this.descriptionText = new BBCodeText(globalScene, descriptionBg.x + 6, descriptionBg.y + 4, "", {
       fontFamily: "emerald",
-      fontSize: 84,
+      fontSize: 60,
       color: Color.ORANGE,
       padding: { bottom: 6 },
       wrap: { mode: "word", width: (descriptionBg.width - 12) * 6 },
     })
       .setName("text-desc")
       .setScale(1 / 6)
-      .setShadow(4, 5, ShadowColor.ORANGE)
+      .setShadow(3, 4, ShadowColor.ORANGE)
       .setOrigin(0);
     globalScene.add.existing(this.descriptionText);
 
-    this.startBg = addWindow(0, 0, descriptionBg.width, 24)
-      .setName("window-start-bg")
+    const activeLoadoutBg = addWindow(0, 0, rightColWidth, activeLoadoutHeight)
+      .setName("window-active-loadout-bg")
       .setOrigin(0)
       .setPositionRelative(descriptionBg, 0, descriptionBg.height);
+
+    this.activeLoadoutHeader = addTextObject(0, 0, "ACTIVE (0)", TextStyle.SETTINGS_LABEL, { fontSize: "48px" })
+      .setName("text-active-loadout-header")
+      .setOrigin(0)
+      .setPositionRelative(activeLoadoutBg, 6, 4);
+
+    this.activeLoadoutText = addTextObject(0, 0, "None selected", TextStyle.SETTINGS_LABEL, {
+      fontSize: "40px",
+      wordWrap: { width: (rightColWidth - 12) * 6, useAdvancedWrap: true },
+    })
+      .setName("text-active-loadout-body")
+      .setOrigin(0)
+      .setPositionRelative(activeLoadoutBg, 6, 15);
+
+    this.startBg = addWindow(0, 0, descriptionBg.width, startHeight)
+      .setName("window-start-bg")
+      .setOrigin(0)
+      .setPositionRelative(activeLoadoutBg, 0, activeLoadoutBg.height);
 
     this.startText = addTextObject(0, 0, i18next.t("challenges:noneSelected"), TextStyle.SETTINGS_LABEL)
       .setName("text-start")
@@ -229,11 +260,32 @@ export class GameChallengesUiHandler extends UiHandler {
       .setVisible(false);
     this.valuesContainer.add(this.monoTypeValue);
 
+    this.scrollUpArrow = globalScene.add
+      .image(this.optionsBg.x + this.optionsBg.width - 10, this.optionsBg.y + 5, "cursor")
+      .setName("challenge-scroll-up")
+      .setOrigin(0.5)
+      .setScale(0.55)
+      .setAngle(-90)
+      .setVisible(false);
+
+    this.scrollDownArrow = globalScene.add
+      .image(
+        this.optionsBg.x + this.optionsBg.width - 10,
+        this.optionsBg.y + this.optionsBg.height - 6,
+        "cursor",
+      )
+      .setName("challenge-scroll-down")
+      .setOrigin(0.5)
+      .setScale(0.55)
+      .setAngle(90)
+      .setVisible(false);
+
     this.challengesContainer.add([
       headerBg,
       headerText,
       this.lastSetupBtnBg,
       this.lastSetupBtnText,
+      this.headerCursorObj,
       this.favourCandyIcon,
       this.favourIcon,
       this.favourText,
@@ -241,8 +293,13 @@ export class GameChallengesUiHandler extends UiHandler {
       // this.difficultyText,
       // difficultyName,
       this.optionsBg,
+      this.scrollUpArrow,
+      this.scrollDownArrow,
       descriptionBg,
       this.descriptionText,
+      activeLoadoutBg,
+      this.activeLoadoutHeader,
+      this.activeLoadoutText,
       this.startBg,
       this.startText,
       this.startCursor,
@@ -352,12 +409,18 @@ export class GameChallengesUiHandler extends UiHandler {
           .setText(challenge.getValue())
           .setX(optionX)
           .setOrigin(0.5, 0)
+          .setColor(challenge.value !== 0 ? "#40c850" : Color.ORANGE)
+          .setAlpha(challenge.value !== 0 ? 1 : 0.72)
           .setVisible(true);
       }
     }
     tempText.destroy();
 
+    this.scrollUpArrow?.setVisible(this.scrollCursor > 0);
+    this.scrollDownArrow?.setVisible(this.scrollCursor + MAX_ROWS_TO_DISPLAY < challenges.length);
+
     this.updateFavourDisplay();
+    this.updateActiveLoadoutSummary(challenges);
 
     if (!monoTypeVisible) {
       this.monoTypeValue.setVisible(false);
@@ -390,8 +453,34 @@ export class GameChallengesUiHandler extends UiHandler {
     }
     this.lastSetupBtnBg.setVisible(available);
     this.lastSetupBtnText.setVisible(available);
-    this.lastSetupBtnText.setAlpha(this.onHeaderButton ? 1 : 0.6);
-    this.lastSetupBtnBg.setAlpha(this.onHeaderButton ? 1 : 0.6);
+    this.lastSetupBtnText.setAlpha(this.onHeaderButton ? 1 : 0.65);
+    this.lastSetupBtnBg.setAlpha(this.onHeaderButton ? 1 : 0.65);
+    this.headerCursorObj?.setVisible(available && this.onHeaderButton);
+  }
+
+  private updateActiveLoadoutSummary(challenges: readonly Challenge[]): void {
+    if (!this.activeLoadoutHeader || !this.activeLoadoutText) {
+      return;
+    }
+    const active = challenges.filter(c => c.value !== 0);
+    this.activeLoadoutHeader.setText(`ACTIVE (${active.length})`);
+    if (active.length === 0) {
+      this.activeLoadoutText.setText("None selected").setColor(Color.ORANGE).setAlpha(0.65);
+      return;
+    }
+    let summary: string;
+    if (active.length === challenges.length) {
+      summary = `All ${active.length} challenges enabled`;
+    } else if (active.length <= 3) {
+      summary = active.map(c => c.getName()).join(", ");
+    } else {
+      const preview = active
+        .slice(0, 2)
+        .map(c => c.getName())
+        .join(", ");
+      summary = `${preview} +${active.length - 2} more`;
+    }
+    this.activeLoadoutText.setText(summary).setColor("#40c850").setAlpha(1);
   }
 
   /** ER (#382): move focus between the header button and the challenge list. */
