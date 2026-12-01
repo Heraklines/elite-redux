@@ -600,13 +600,13 @@
     const markCls = (rule, field) =>
       (state.flash.has(`${rule.uid}:${field}`) ? " flash" : "") + (S.isMark(rule.uid, field) ? " new" : "");
     /** One setting as a clickable word (or plain text when the block fixes it). */
-    S.h.setTok = (rule, p) => {
+    S.h.setTok = (rule, p, words) => {
       const dir = SIGNED.test(p.value) ? (p.value[0] === "+" ? " up" : " down") : "";
       const can = p.editable && !p.locked && p.control !== "fixed";
       const title = esc(p.dlabel || p.label);
       return can
-        ? `<button type="button" class="tk${dir}${markCls(rule, p.path)}" data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" title="${title}">${fmtVal(p.value)}</button>`
-        : `<span class="tk ro${dir}" title="${title} (fixed by this block)">${fmtVal(p.value)}</span>`;
+        ? `<button type="button" class="tk${dir}${markCls(rule, p.path)}" data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" title="${title}">${words == null ? fmtVal(p.value) : esc(words)}</button>`
+        : `<span class="tk ro${dir}" title="${title} (fixed by this block)">${words == null ? fmtVal(p.value) : esc(words)}</span>`;
     };
     /** On/off settings of a rule that players can switch. */
     const switches = rule =>
@@ -655,17 +655,35 @@
      * (the moment shows that), its chance ("30% chance", the chance word shows that), its example and its fine print
      * are left out. Null when a setting the phrase needs is not set (the block's title is shown then).
      */
-    const effectPhrase = (rule, cap) => {
+    const effectPhrase = (S.effectPhrase = (rule, cap) => {
       const tpl = S.block(rule).tpl;
       if (!tpl || /NaN|undefined|\[object/.test(tpl)) {
-        return null;
+        return { missing: ["(no template)"] };
       }
-      const param = id => rule.params.find(x => x.did === id);
+      // The block names its settings by id; a rule whose setting carries no id is matched by its path or label.
+      const squash = s =>
+        String(s)
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "");
+      const param = id =>
+        rule.params.find(x => x.did === id)
+        || rule.params.find(
+          x => !x.did && (squash(x.path.split(".").pop()) === squash(id) || squash(x.label) === squash(id)),
+        );
       const unset = id => !param(id) || !S.isSet(param(id)) || param(id).value === "Yes";
+      // A value the block keeps in a condition (e.g. the move's type) reads from that condition.
+      const fromCond = id => {
+        const walk = n => n && (n.params?.[id] != null ? n.params[id] : (walkList(n.all || n.any) ?? walk(n.not)));
+        const walkList = l => (l || []).map(walk).find(v => v != null);
+        return walkList(rule.conds);
+      };
       let t = tpl
         .replace(/\s*Example:.*$/s, "")
         .replace(/^(.*?\S[.!?])\s+[A-Z].*$/s, "$1")
+        // "⟦target⟧ get ⟦stats⟧ changed by ⟦stages⟧ stage(s)": the target is a yes/no setting (me / the foes)
+        .replace(/⟦target⟧ get ⟦stats⟧ changed by ⟦stages⟧ stage\(s\)/, "⟦~stages⟧ ⟦~target⟧ ⟦stats⟧ by ⟦stages⟧")
         .replace(/\s*\((?:or|and|plus)\s+⟦(\w+)⟧[^)]*\)/g, (m, id) => (unset(id) ? "" : m))
+        .replace(/\s*\([^()⟦]*⟦(\w+)⟧[^()]*\)/g, (m, id) => (unset(id) && fromCond(id) == null ? "" : m))
         .replace(/\s*\(⟦\w+⟧% chance\)/g, "")
         .replace(/(?:there is an? )?⟦\w+⟧% chance(?: that| to| of)?\s*/g, "")
         .replace(/^(?:When|After|While|Whenever|If)\b[^,]*,\s*/, "")
@@ -679,23 +697,46 @@
         )
         .replace(/[\s.]+$/, "")
         .trim();
-      if (!t || !t.includes("⟦")) {
-        return null;
+      if (!t) {
+        return { missing: ["(no template)"] };
+      }
+      // A phrase without settings is used as it is when it is short enough to read in a row.
+      if (!t.includes("⟦")) {
+        return t.length <= 70
+          ? { html: esc((cap ? t.charAt(0).toUpperCase() : t.charAt(0).toLowerCase()) + t.slice(1)), used: new Set() }
+          : { missing: ["(no setting in the phrase)"] };
       }
       t = (cap || /^I\b/.test(t) ? t.charAt(0).toUpperCase() : t.charAt(0).toLowerCase()) + t.slice(1);
       const used = new Set();
-      let ok = true;
-      const html = esc(t).replace(/⟦(\w+)⟧(%?)/g, (_m, id, pct) => {
+      const missing = [];
+      const html = esc(t).replace(/⟦(~?)(\w+)⟧(%?)/g, (_m, word, id, pct) => {
         const p = param(id);
+        if (word && p) {
+          // Words for a setting: the direction of a stat change, whose stats change.
+          used.add(p.path);
+          if (id === "stages" && SIGNED.test(p.value)) {
+            return p.value[0] === "+" ? "raise" : "lower";
+          }
+          if (p.control === "boolean") {
+            return S.h.setTok(rule, p, p.value === "Yes" ? "my" : "each foe’s");
+          }
+        }
         if (unset(id)) {
-          ok = false;
+          const v = fromCond(id);
+          if (v != null && !p) {
+            return S.h.val(v);
+          }
+          missing.push(p ? `${id}=${p.value}` : `${id} (no such setting)`);
           return "";
         }
         used.add(p.path);
+        if (id === "stages" && SIGNED.test(p.value) && /⟦~stages⟧/.test(t)) {
+          return S.h.setTok(rule, p, p.value.slice(1));
+        }
         return S.h.setTok(rule, p) + (pct && !/%$/.test(p.value) ? "%" : "");
       });
-      return ok ? { html, used } : null;
-    };
+      return missing.length === 0 ? { html, used } : { missing };
+    });
     /** DO: what the rule does, as a phrase with its settings as clickable words (or the block's title and settings).
      * `cap`: the phrase starts the line. */
     S.h.doPart = (rule, cap = true) => {
@@ -703,8 +744,8 @@
         return `<span class="do"><span class="do-l">${esc(S.block(rule).l)}</span> <span class="sk" style="width:80px"></span></span>`;
       }
       const ph = effectPhrase(rule, cap);
-      const rest = S.h.settings(rule, ph?.used);
-      return ph
+      const rest = S.h.settings(rule, ph.used);
+      return ph.html
         ? `<span class="do" title="${esc(S.block(rule).l)}"><span class="do-p">${ph.html}</span>${rest ? ` <span class="sets">${rest}</span>` : ""}</span>`
         : `<span class="do"><button type="button" class="do-l" data-act="sel" data-rule="${rule.uid}" title="${esc(S.block(rule).l)}: everything about this rule">${esc(doLabel(rule))}</button> <span class="sets">${rest}</span></span>`;
     };

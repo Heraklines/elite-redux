@@ -383,7 +383,13 @@ describe("Ability Studio Flow view", () => {
     expect(editor.root.querySelector(`${first} .do-p [data-act='param']`)?.textContent).toBe("Burn");
     const intimidate = S.get(AbilityId.INTIMIDATE);
     S.openAbility(intimidate.id);
-    expect(text(`.ers .row[data-rule="${intimidate.rules[0].uid}"] .row-s`)).toContain("Attack −1");
+    expect(text(`.ers .row[data-rule="${intimidate.rules[0].uid}"] .row-s`)).toMatch(
+      /^lower each foe’s Attack by 1\b/i,
+    );
+    const intrepid = S.get(AbilityId.INTREPID_SWORD);
+    S.openAbility(intrepid.id);
+    expect(text(".ers .row .row-s")).toMatch(/raise my Attack by 1\b/i);
+    S.openAbility(intimidate.id);
     // No condition and no chance roll: the row says neither.
     expect(text(`.ers .row[data-rule="${intimidate.rules[0].uid}"] .row-s`)).not.toMatch(/always|every time/);
     const multiscale = S.get(AbilityId.MULTISCALE);
