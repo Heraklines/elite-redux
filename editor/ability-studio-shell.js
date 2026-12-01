@@ -665,11 +665,15 @@
         String(s)
           .toLowerCase()
           .replace(/[^a-z0-9]/g, "");
+      // Nested settings use their own names: "rules.0.defenderType" fills ⟦targetType⟧, "source.type" fills ⟦source⟧.
+      const ALIAS = { targettype: ["defendertype"], multiplier: ["newmultiplier"], source: ["type", "flag"] };
       const param = id =>
         rule.params.find(x => x.did === id)
-        || rule.params.find(
-          x => !x.did && (squash(x.path.split(".").pop()) === squash(id) || squash(x.label) === squash(id)),
-        );
+        || [squash(id), ...(ALIAS[squash(id)] || [])]
+          .map(key =>
+            rule.params.find(x => !x.did && (squash(x.path.split(".").pop()) === key || squash(x.label) === key)),
+          )
+          .find(Boolean);
       const unset = id => !param(id) || !S.isSet(param(id)) || param(id).value === "Yes";
       // A value the block keeps in a condition (e.g. the move's type) reads from that condition.
       const fromCond = id => {
@@ -695,6 +699,14 @@
         .replace(/(⟦(\w+)⟧) of (?:their|my|its) max HP/g, (m, ph, id) =>
           /max HP/.test(param(id)?.value || "") ? ph : m,
         )
+        // a value that already says "2x" needs no "x" before it
+        .replace(/\bx(⟦(\w+)⟧)/g, (m, ph, id) => (/x$/i.test(param(id)?.value || "") ? ph : m))
+        // filters a rule leaves empty ("that are ⟦flag⟧", "and are used in ⟦weather⟧ weather") are not said
+        .replace(
+          /\s+(?:that are|and are(?: used in)?|and hit a target that is) ⟦(\w+)⟧(?: moves| weather)?/g,
+          (m, id) => (unset(id) && fromCond(id) == null ? "" : m),
+        )
+        .replace(/\bmoves and (are|hit)\b/, "moves that $1")
         .replace(/[\s.]+$/, "")
         .trim();
       if (!t) {
@@ -735,7 +747,22 @@
         }
         return S.h.setTok(rule, p) + (pct && !/%$/.test(p.value) ? "%" : "");
       });
-      return missing.length === 0 ? { html, used } : { missing };
+      if (missing.length > 0) {
+        return { missing };
+      }
+      // A follow-up after a real stat drop ("FEAR_10_PERCENT_2_TURNS") reads as its own clause, never as the drop's chance.
+      const after = rule.params.find(
+        p => !used.has(p.path) && /fear\D*?(\d+)[_\s]*percent\D*?(\d+)[_\s]*turn/i.test(String(p.value)),
+      );
+      if (after) {
+        const [, pc, turns] = /(\d+)[_\s]*percent\D*?(\d+)/i.exec(String(after.value));
+        used.add(after.path);
+        return {
+          html: `${html}, then ${S.h.setTok(rule, after, `${pc}% chance: Fear for ${turns} turn${turns === "1" ? "" : "s"}`)}`,
+          used,
+        };
+      }
+      return { html, used };
     });
     /** DO: what the rule does, as a phrase with its settings as clickable words (or the block's title and settings).
      * `cap`: the phrase starts the line. */

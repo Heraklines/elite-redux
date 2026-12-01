@@ -392,6 +392,13 @@ describe("Ability Studio Flow view", () => {
     S.openAbility(intimidate.id);
     // No condition and no chance roll: the row says neither.
     expect(text(`.ers .row[data-rule="${intimidate.rules[0].uid}"] .row-s`)).not.toMatch(/always|every time/);
+    // Its after-drop Fear reads as its own clause, and the text's 10% counts as used.
+    expect(text(`.ers .row[data-rule="${intimidate.rules[0].uid}"] .row-s`)).toMatch(
+      /then 10% chance: Fear for 2 turns/,
+    );
+    expect(S.checks(intimidate).map((c: { text: string }) => c.text)).not.toContainEqual(
+      expect.stringMatching(/The text says 10%/),
+    );
     const multiscale = S.get(AbilityId.MULTISCALE);
     S.state.dir = "A";
     S.openAbility(multiscale.id);

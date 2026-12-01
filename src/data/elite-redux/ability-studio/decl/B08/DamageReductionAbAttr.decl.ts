@@ -47,7 +47,12 @@ export default defineDecl(DamageReductionAbAttr, {
   label: "Take less damage from a kind of move",
   summary: params => {
     const kind = String(params.situation);
-    return `Damage from ${kind.charAt(0).toLowerCase()}${kind.slice(1)} is cut by ${Math.round(Number(params.reduction) * 1000) / 10}%. Example: 0.5 means half damage, 0.35 means 35% less.`;
+    const reduction = Number(params.reduction);
+    // The editor's template passes a ⟦reduction⟧ hole, not a number: name the setting instead of computing with it.
+    const amount = Number.isFinite(reduction)
+      ? `${Math.round(reduction * 1000) / 10}%`
+      : `${params.reduction} (as a fraction)`;
+    return `Damage from ${kind.charAt(0).toLowerCase()}${kind.slice(1)} is cut by ${amount}. Example: 0.5 means half damage, 0.35 means 35% less.`;
   },
   synonyms: [
     "resist",

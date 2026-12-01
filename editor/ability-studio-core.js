@@ -1377,6 +1377,11 @@
           if (x) {
             used.add(Math.round((Number.parseFloat(x[1]) - 1) * 100));
           }
+          // A choice can carry its own chance: "FEAR_10_PERCENT_2_TURNS" uses 10%.
+          const c = /(\d+(?:\.\d+)?)\s*(?:%|[_\s]percent)/i.exec(String(p.value));
+          if (c) {
+            used.add(Number.parseFloat(c[1]));
+          }
         });
       });
       if (!a.desc.trim()) {
