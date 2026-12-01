@@ -1364,7 +1364,8 @@
     function rawMeta(a) {
       if (!meta.has(a.id)) {
         const g = new Set(a.r.map(r => (r.w && WHEN[r.w] ? WHEN[r.w].group : "Other")));
-        const ok = a.r.filter(r => D.blocks[r.b].dc).length;
+        // Share of rules fully rebuilt from blocks (the coverage bucket "full"), not merely documented by a block.
+        const ok = a.r.filter(r => r.bk === "full").length;
         meta.set(a.id, { groups: S.GROUP_ORDER.filter(x => g.has(x)), ready: a.r.length > 0 ? ok / a.r.length : 0 });
       }
       return meta.get(a.id);
@@ -1402,7 +1403,7 @@
         `<th class="${cls}"><button type="button" data-act="sort" data-k="${k2}">${label}${key === k2 ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
       el.className = "home";
       el.innerHTML = `${homeFilters(list.length, D.abilities.length)}
-  <table class="tbl idx"><thead><tr>${th("n", "Ability")}<th class="hide-s">What players read</th>${th("r", "Rules", "r")}${th("hn", "Pokémon", "r")}${th("ready", "Blocks ready", "r hide-s")}</tr></thead><tbody>
+  <table class="tbl idx"><thead><tr>${th("n", "Ability")}<th class="hide-s">What players read</th>${th("r", "Rules", "r")}${th("hn", "Pokémon", "r")}${th("ready", '<span title="Share of the rules that are fully rebuilt from blocks">Rebuilt from blocks</span>', "r hide-s")}</tr></thead><tbody>
   ${list
     .slice(0, state.homeLimit)
     .map(a => {

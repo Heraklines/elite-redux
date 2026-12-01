@@ -323,6 +323,41 @@ describe("Ability Studio Flow view", () => {
     expect(inspector.textContent).toContain("Unpack: not yet");
     expect(editor.errors).toEqual([]);
   });
+
+  it("shows on the home list the share of rules fully rebuilt from blocks, not of rules with a block", () => {
+    const state = S.state as FlowStudio["state"] & { homeLimit: number; homeGroup: string | null; q: string };
+    state.view = "home";
+    state.homeState = "all";
+    state.homeGroup = null;
+    state.q = "";
+    state.homeLimit = S.D.abilities.length;
+    S.emit();
+    const header = editor.root.querySelector(".ers th button[data-k='ready']");
+    expect(header?.textContent).toContain("Rebuilt from blocks");
+    const shown = new Map<number, number>();
+    for (const row of editor.root.querySelectorAll(".ers tr[data-act='open'][data-id]")) {
+      const last = row.querySelector("td:last-child");
+      shown.set(Number((row as HTMLElement).dataset.id), Number.parseInt(last?.textContent ?? "", 10));
+    }
+    expect(shown.size).toBe(S.D.abilities.length);
+    const fullyRebuilt = (raw: { r: unknown[] }) =>
+      raw.r.length > 0 && (raw.r as { bk?: string }[]).every(rule => rule.bk === "full");
+    const expectedFull = S.D.abilities
+      .filter(fullyRebuilt)
+      .map(raw => raw.id)
+      .sort((x, y) => x - y);
+    const shownFull = [...shown]
+      .filter(([, pct]) => pct === 100)
+      .map(([id]) => id)
+      .sort((x, y) => x - y);
+    expect(shownFull).toEqual(expectedFull);
+    // "3 > 1" is only partly rebuilt: every rule has a block, but not every rule is rebuilt from blocks.
+    const threeToOne = S.D.abilities.find(raw => raw.n === "3 > 1");
+    expect(threeToOne && fullyRebuilt(threeToOne)).toBe(false);
+    expect(shown.get(threeToOne?.id ?? -1)).toBeLessThan(100);
+    expect(shown.get(AbilityId.MULTISCALE)).toBe(100);
+    expect(editor.errors).toEqual([]);
+  });
 });
 
 // Saved blueprints reopened in the Flow view: a rule Flow can't show exactly is carried through, and reopening then
