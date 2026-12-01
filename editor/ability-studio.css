@@ -1967,3 +1967,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Way back from the blueprint editor to the Ability Studio diagram (the Flow view). */
+.as-flow-back {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+}

@@ -57,6 +57,11 @@
   let savedBlueprintRefreshAt = 0;
   let aiAbortController = null;
   let aiRefreshTimer = null;
+  // The Flow view ("diagram"): "flow" shows it, "classic" the blueprint editor below. Built on first use.
+  let studioView = "flow";
+  let studioData = {};
+  let flow = null;
+  let flowProblems = new Map();
   let aiState = {
     prompt: "",
     running: false,
@@ -395,43 +400,7 @@
     aiAbortController = new AbortController();
     refreshInspector();
     try {
-      const { componentCandidates, componentOptionSets } = aiComponentContext();
-      const response = await aiRequest(
-        "/generate",
-        {
-          requestId: aiState.requestId,
-          prompt,
-          primitiveCatalog,
-          abilityIndex: aiAbilityContext(),
-          componentCandidates,
-          componentOptionSets,
-          moveIndex: aiMoveContext(),
-        },
-        aiAbortController.signal,
-      );
-      if (!response.body) {
-        throw new Error("The Ability Builder returned an empty response");
-      }
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-        for (const line of lines) {
-          if (line.trim()) {
-            handleAiEvent(JSON.parse(line));
-          }
-        }
-      }
-      if (buffer.trim()) {
-        handleAiEvent(JSON.parse(buffer));
-      }
+      await streamAiGeneration(aiState.requestId, prompt, handleAiEvent, aiAbortController.signal);
     } catch (error) {
       if (error.name !== "AbortError") {
         aiState.error = error.message || String(error);
@@ -441,6 +410,85 @@
       aiAbortController = null;
       refreshInspector();
     }
+  }
+
+  /** Sends one generation request to the Ability Builder and hands every streamed event (one JSON line) to `onEvent`. */
+  async function streamAiGeneration(requestId, prompt, onEvent, signal) {
+    const { componentCandidates, componentOptionSets } = aiComponentContext();
+    const response = await aiRequest(
+      "/generate",
+      {
+        requestId,
+        prompt,
+        primitiveCatalog,
+        abilityIndex: aiAbilityContext(),
+        componentCandidates,
+        componentOptionSets,
+        moveIndex: aiMoveContext(),
+      },
+      signal,
+    );
+    if (!response.body) {
+      throw new Error("The Ability Builder returned an empty response");
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+      for (const line of lines) {
+        if (line.trim()) {
+          onEvent(JSON.parse(line));
+        }
+      }
+    }
+    if (buffer.trim()) {
+      onEvent(JSON.parse(buffer));
+    }
+  }
+
+  /**
+   * The Flow view's AI bar: the same endpoint, but the result comes back as a blueprint (not installed) so the Flow view
+   * can show it step by step before staff apply it. Status events go to `onEvent`.
+   */
+  function requestAiBlueprint(prompt, onEvent, signal) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const requestId = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+      streamAiGeneration(
+        requestId,
+        prompt,
+        event => {
+          if (settled) {
+            return;
+          }
+          if (event.type === "result") {
+            settled = true;
+            try {
+              resolve({ blueprint: normalizeAiBlueprint(event.blueprint), explanation: event.explanation || "" });
+            } catch (error) {
+              reject(error);
+            }
+          } else if (event.type === "error") {
+            settled = true;
+            reject(new Error(event.message || "Ability generation failed"));
+          } else {
+            onEvent(event);
+          }
+        },
+        signal,
+      ).then(() => {
+        if (!settled) {
+          reject(new Error("The AI returned no ability"));
+        }
+      }, reject);
+    });
   }
 
   async function cancelAiAbility() {
@@ -475,7 +523,9 @@
   }
 
   function nextId() {
-    const used = new Set(visibleEntries().map(([, entry]) => entry.id));
+    // Abilities open in the Flow view hold their id before they are saved (a new one, or an edit not yet synced).
+    const held = flow ? [...flow.ids.values(), ...flow.S.cached().map(ability => ability.id)] : [];
+    const used = new Set([...visibleEntries().map(([, entry]) => entry.id), ...held]);
     for (let id = primitiveCatalog.idRange[0]; id <= primitiveCatalog.idRange[1]; id++) {
       if (!used.has(id)) {
         return id;
@@ -1140,6 +1190,9 @@
   }
 
   function handleKeyDown(event) {
+    if (flowActive()) {
+      return false;
+    }
     if (compositionModel && currentEntry() && window.erCompositionBuilder.handleKeyDown(event, builderContext())) {
       return true;
     }
@@ -1334,7 +1387,7 @@
     if (!loadSavedBlueprints) {
       return false;
     }
-    if (savedBlueprintRefresh) {
+    if (await savedBlueprintRefresh) {
       return savedBlueprintRefresh;
     }
     if (!force && Date.now() - savedBlueprintRefreshAt < 5000) {
@@ -2177,10 +2230,200 @@
         names.set(normalized, entry.name);
       }
     }
+    for (const [key, problems] of flowProblems) {
+      if (state[key]) {
+        errors.push(...problems.map(problem => `${state[key].name}: ${problem}`));
+      }
+    }
     return [...errors, ...cycleErrors()];
   }
 
+  /* ---- the Flow view (ability-studio-core / -blueprint / -shell / -flow / -library .js) ---- */
+
+  /** Why the Flow view can't open (missing parts, or generated files from different vocabularies); "" when it can. */
+  function flowUnavailableReason() {
+    const parts = [
+      window.erAbilityStudioModel,
+      window.erAbilityStudioCore,
+      window.erAbilityStudioBlueprint,
+      window.erAbilityStudioShell,
+      window.erAbilityStudioFlow,
+      window.erAbilityStudioLibrary,
+    ];
+    if (!compositionModel || parts.some(part => !part)) {
+      return "The Flow view's files or the block library did not load.";
+    }
+    if (!studioData.instances) {
+      return "The rule library (instances.json) did not load.";
+    }
+    return (
+      window.erAbilityStudioModel.consistencyProblem?.({
+        vocabulary: studioData.vocabulary,
+        blocks: studioData.blocks,
+        instances: studioData.instances,
+        gates: studioData.gates,
+      }) || ""
+    );
+  }
+
+  function flowActive() {
+    return mode === "studio" && studioView === "flow" && !!flow;
+  }
+
+  /** Lazy: the folded data and the studio are built the first time the Flow view opens. */
+  function ensureFlow() {
+    if (flow) {
+      return flow;
+    }
+    const data = window.erAbilityStudioModel.build({
+      components: componentCatalog,
+      instances: studioData.instances,
+      vocabulary: studioData.vocabulary,
+      blocks: studioData.blocks,
+      gates: studioData.gates,
+      speciesAbilities: studioData.speciesAbilities,
+      species: studioData.species,
+      stats: studioData.stats,
+    });
+    const S = window.erAbilityStudioCore.create(data, { model: compositionModel, newId: nextId });
+    window.erAbilityStudioBlueprint.install(S, {
+      model: compositionModel,
+      components: componentCatalog,
+      gates: studioData.gates,
+      moves: moveCatalog,
+    });
+    const root = document.createElement("div");
+    root.className = "ers";
+    flow = { S, root, keys: new Map(), ids: new Map(), icons: null };
+    window.erAbilityStudioShell.install(S, {
+      root,
+      model: compositionModel,
+      ai: aiEndpoint ? requestAiBlueprint : null,
+      save: () => document.getElementById("save")?.click(),
+      deploy: () => document.getElementById("deploy")?.click(),
+      classic: () => {
+        studioView = "classic";
+        callbacks.render?.();
+      },
+      assign: () => {
+        syncFlow();
+        mode = "assignments";
+        callbacks.render?.();
+      },
+      blueprintOf: ability => {
+        const key = flow.keys.get(ability.id);
+        return key && state[key] ? state[key] : null;
+      },
+      savedBlueprints: () => visibleEntries(),
+      openSaved: openSavedInFlow,
+      icons: () => flow.icons,
+    });
+    window.erAbilityStudioFlow.install(S);
+    window.erAbilityStudioLibrary.install(S);
+    S.mount();
+    S.on(syncFlow);
+    loadFlowIcons();
+    return flow;
+  }
+
+  /** The party-icon atlas, loaded once in the background; the studio shows plain dots until it arrives. */
+  function loadFlowIcons() {
+    if (typeof fetch !== "function") {
+      return;
+    }
+    fetch("./data/studio-icons.json")
+      .then(response => (response.ok ? response.json() : null))
+      .then(atlas => {
+        if (!atlas || !flow || !atlas.src) {
+          return;
+        }
+        flow.icons = atlas;
+        flow.root.style.setProperty("--pki-src", `url("./data/${atlas.src}")`);
+        flow.root.style.setProperty("--cols", String(atlas.cols));
+        flow.S.emit();
+      })
+      .catch(() => {});
+  }
+
+  /** Opens a saved blueprint in the Flow view (what the diagram can't draw is carried along unchanged). */
+  function openSavedInFlow(key) {
+    const entry = state[key];
+    if (!entry || !flow) {
+      return;
+    }
+    const { S } = flow;
+    if (!S.has(entry.id)) {
+      S.remember(S.fromBlueprint(entry));
+    }
+    flow.keys.set(entry.id, key);
+    flow.ids.set(entry.id, entry.id);
+    S.openAbility(entry.id);
+  }
+
+  /**
+   * Keeps the blueprint list in step with the Flow view: every changed ability is a blueprint (a new ability, id 20000+)
+   * under its own key, so the editor's Save / Commit & Deploy (buildDelta) sends it like any other blueprint. An
+   * ability changed back to how it was drops its blueprint again (or returns to the saved one).
+   */
+  function syncFlow() {
+    if (!flow) {
+      return;
+    }
+    const { S } = flow;
+    let touched = false;
+    for (const ability of S.cached()) {
+      let key = flow.keys.get(ability.id);
+      const wanted = S.isChanged(ability) && (!ability.isNew || ability.rules.length > 0 || ability.desc.trim() !== "");
+      if (!wanted) {
+        if (key && !eq(state[key], baseline[key])) {
+          if (baseline[key]) {
+            state[key] = clone(baseline[key]);
+          } else {
+            delete state[key];
+            flow.keys.delete(ability.id);
+            flowProblems.delete(key);
+          }
+          touched = true;
+        }
+        continue;
+      }
+      if (!key) {
+        key = uniqueKey(S.blueprintName(ability));
+        flow.keys.set(ability.id, key);
+      }
+      if (!flow.ids.has(ability.id)) {
+        flow.ids.set(ability.id, ability.id >= primitiveCatalog.idRange[0] ? ability.id : nextId());
+      }
+      const { entry, problems } = S.toBlueprint(ability, flow.ids.get(ability.id));
+      const ready = prepareLoadedBlueprint(entry);
+      if (problems.length > 0) {
+        flowProblems.set(key, problems);
+      } else {
+        flowProblems.delete(key);
+      }
+      if (!eq(state[key], ready)) {
+        state[key] = ready;
+        touched = true;
+      }
+    }
+    if (touched) {
+      callbacks.onCatalogChange?.(getCustomCatalog());
+      callbacks.onChange?.();
+    }
+  }
+
+  function renderFlow(root) {
+    const { root: element, S } = ensureFlow();
+    root.replaceChildren(element);
+    S.render();
+  }
+
   function renderContent(root) {
+    const flowOff = flowUnavailableReason();
+    if (studioView === "flow" && !flowOff) {
+      renderFlow(root);
+      return;
+    }
     const entries = visibleEntries();
     if (!selected || !state[selected]) {
       selected = entries[0]?.[0] || null;
@@ -2189,7 +2432,10 @@
     const allIds = new Set(getAbilityCatalog().map(ability => ability.id));
     const entryCycleErrors = entry ? cycleErrors().filter(error => error.startsWith(`${entry.name}:`)) : [];
     const errors = entry ? [...validateEntry(selected, entry, allIds), ...entryCycleErrors] : [];
-    root.innerHTML = `<div class="as-shell">
+    const flowBack = flowOff
+      ? `<div class="as-flow-back"><span>The Ability Studio diagram is switched off: ${esc(flowOff)}</span></div>`
+      : '<div class="as-flow-back"><button type="button" data-as-action="open-flow">← Back to the Ability Studio diagram</button><span>The blueprint editor: older-style rules, included abilities and always-on modifiers.</span></div>';
+    root.innerHTML = `${flowBack}<div class="as-shell">
       <aside class="as-list" aria-label="Created abilities"><div class="as-list-head"><button type="button" class="primary as-new-ability" data-as-action="new-ability">+ New ability</button><label class="as-list-search"><span aria-hidden="true">⌕</span><input aria-label="Search authored abilities" placeholder="Search abilities…" value="${esc(listQuery)}" data-as-list-search></label><div class="as-list-meta"><b>Created abilities</b><span>${entries.length} total</span></div></div><div class="as-list-scroll">${
         entries.length > 0
           ? entries
@@ -2439,6 +2685,9 @@
   }
 
   function handleInput(element) {
+    if (flowActive()) {
+      return false;
+    }
     if (compositionModel && currentEntry() && window.erCompositionBuilder.handleInput(element, builderContext())) {
       return true;
     }
@@ -2638,6 +2887,9 @@
   }
 
   function handleDragStart(event) {
+    if (flowActive()) {
+      return false;
+    }
     const source = event.target.closest?.("[data-as-drag-part]");
     if (!source || !currentEntry()) {
       return false;
@@ -2654,6 +2906,9 @@
   }
 
   function handleDragOver(event) {
+    if (flowActive()) {
+      return false;
+    }
     const zone = event.target.closest?.("[data-as-drop-part]");
     if (!zone || !studioDrag) {
       return false;
@@ -2671,6 +2926,9 @@
   }
 
   function handleDrop(event) {
+    if (flowActive()) {
+      return false;
+    }
     const zone = event.target.closest?.("[data-as-drop-part]");
     const entry = currentEntry();
     if (!zone || !entry || !studioDrag) {
@@ -2758,6 +3016,15 @@
   }
 
   function handleClick(event) {
+    if (flowActive()) {
+      return false;
+    }
+    const viewSwitch = event.target.closest?.("[data-as-action='open-flow'], [data-as-action='open-classic']");
+    if (viewSwitch) {
+      studioView = viewSwitch.dataset.asAction === "open-flow" ? "flow" : "classic";
+      callbacks.render?.();
+      return true;
+    }
     if (
       compositionModel
       && currentEntry()
@@ -3208,6 +3475,18 @@
           })
         : null;
     callbacks = options.callbacks || {};
+    studioData = {
+      vocabulary: options.vocabulary,
+      blocks: options.blocks,
+      gates: options.gates,
+      instances: options.instances || null,
+      speciesAbilities: options.speciesAbilities || {},
+      species: Array.isArray(options.species) ? options.species : [],
+      stats: options.stats || null,
+    };
+    flow = null;
+    flowProblems = new Map();
+    studioView = "flow";
     aiEndpoint = String(options.aiEndpoint || "").replace(/\/$/, "");
     loadSavedBlueprints = typeof options.loadSavedBlueprints === "function" ? options.loadSavedBlueprints : null;
     savedBlueprintRefresh = null;
@@ -3259,7 +3538,18 @@
     buildDelta,
     markSaved() {
       baseline = clone(state);
+      // What was just saved is the new starting point of the abilities open in the Flow view.
+      for (const ability of flow ? flow.S.cached() : []) {
+        if (flow.keys.has(ability.id)) {
+          ability._orig = flow.S.snap(ability);
+          ability._origObj = clone(ability);
+          ability.isNew = false;
+        }
+      }
     },
+    /** The Flow view's studio object (tests and debugging). */
+    flowStudio: () => (flow ? flow.S : null),
+    studioView: () => studioView,
     dirtyCount() {
       return Object.keys(buildDelta().delta).length;
     },

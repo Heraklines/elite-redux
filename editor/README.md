@@ -97,6 +97,31 @@ studio simply keeps the classic builder. The golden recipes can be authored and
 battle-tested through the real editor in Chrome with
 `ER_BROWSER=1 npx vitest run test/tests/elite-redux/editor/composition-builder.browser.test.ts`.
 
+### Ability Studio diagram (Flow view)
+
+The Abilities tab's **Ability Studio** mode opens on a diagram of every ability
+(WHEN → IF → chance → DO) with a library rail (blocks, conditions, moments and
+"X + Y" to borrow another ability's rules), a rule inspector, checks and an AI
+bar that uses the same AI endpoint as the blueprint editor and shows its answer
+step by step before it is applied. Files, all loaded before `ability-studio.js`:
+`ability-studio-core.js` (working model, undo, what-if, checks; moment and
+condition fit come from `composition-builder.js`), `ability-studio-blueprint.js`
+(saving), `ability-studio-shell.js`, `ability-studio-flow.js`,
+`ability-studio-library.js` and `ability-studio-flow.css` (scoped under `.ers`).
+
+The game's own abilities are never edited in place: an edited ability is saved
+as a blueprint, a new ability with an id from 20000, through the usual Save /
+Commit & Deploy. Untouched abilities are `includes`d whole; otherwise each rule
+is a `componentRule` with the changed settings as `parameterOverrides`, and a
+rule that was unpacked or whose moment or conditions changed goes to
+`composition`, as does a new rule whose block form can replace it (Unpack in
+the inspector does what the blueprint editor's Unpack button does). A change
+the game can't save yet is listed with the checks and
+blocks the save. "Give to a Pokémon" is done in Assignments. The older
+blueprint editor stays one click away ("Blueprint editor").
+`test/tests/elite-redux/editor/ability-studio-flow.test.ts` opens every ability
+in the diagram and checks saving and Unpack.
+
 The `Refresh ER Editor` GitHub workflow now runs these generators and validates
 their cross-references on every push to `feat/elite-redux-port`, then deploys a
 clean, cache-revalidated bundle to the standalone `er-editor` Pages project.
