@@ -22,8 +22,10 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const REDIRECTS_PATH = join("deploy", "cloudflare", "_redirects");
-const API_URL = "https://api.github.com/repos/Heraklines/er-assets/commits/main";
-const SHA_RE = /er-assets@[0-9a-f]{40}/g;
+const OWNER = (process.env.ER_ASSETS_OWNER || "kiwiofspades").trim();
+const BRANCH = (process.env.ER_ASSETS_BRANCH || "fix/rom-chibi-icons").trim();
+const API_URL = `https://api.github.com/repos/${OWNER}/er-assets/commits/${BRANCH}`;
+const SHA_RE = /[^/\s]+\/er-assets@[0-9a-f]{40}/g;
 
 const headers = { Accept: "application/vnd.github+json", "User-Agent": "er-assets-pin-bump" };
 if (process.env.GH_TOKEN) {
@@ -44,10 +46,10 @@ const pins = [...new Set(before.match(SHA_RE) ?? [])];
 if (pins.length === 0) {
   throw new Error(`${REDIRECTS_PATH} has no er-assets@<sha> pins - redirect format changed?`);
 }
-if (pins.length === 1 && pins[0] === `er-assets@${sha}`) {
-  console.log(`Already pinned to er-assets HEAD (${sha}). Nothing to do.`);
+if (pins.length === 1 && pins[0] === `${OWNER}/er-assets@${sha}`) {
+  console.log(`Already pinned to ${OWNER}/er-assets HEAD (${sha}). Nothing to do.`);
 } else {
-  await writeFile(REDIRECTS_PATH, before.replace(SHA_RE, `er-assets@${sha}`));
-  console.log(`Re-pinned ${REDIRECTS_PATH}: ${pins.join(", ")} -> er-assets@${sha}`);
+  await writeFile(REDIRECTS_PATH, before.replace(SHA_RE, `${OWNER}/er-assets@${sha}`));
+  console.log(`Re-pinned ${REDIRECTS_PATH}: ${pins.join(", ")} -> ${OWNER}/er-assets@${sha}`);
   console.log("Commit the change to make it live for production builds.");
 }

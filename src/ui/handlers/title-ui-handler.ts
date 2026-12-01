@@ -3,7 +3,7 @@ import { loggedInUser } from "#app/account";
 import { FAKE_TITLE_LOGO_CHANCE } from "#app/constants";
 import { timedEventManager } from "#app/global-event-manager";
 import { globalScene } from "#app/global-scene";
-import { ER_VERSION, isBeta, isDev } from "#constants/app-constants";
+import { bypassLogin, ER_VERSION, isBeta, isDev } from "#constants/app-constants";
 import {
   GHOST_NOTIF_SETTING_KEY,
   initErNotifications,
@@ -27,6 +27,7 @@ import { TimedEventDisplay } from "#ui/event-display";
 import { OptionSelectUiHandler } from "#ui/option-select-ui-handler";
 import { type RichNotificationContent, RichNotificationViewer } from "#ui/rich-notification-viewer";
 import { addTextObject } from "#ui/text";
+import { addWindow } from "#ui/ui-theme";
 import { fixedInt, randInt, randItem } from "#utils/common";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import i18next from "i18next";
@@ -61,6 +62,54 @@ export class TitleUiHandler extends OptionSelectUiHandler {
   /** Bridges a notification type's settingKey to the live scene toggle. */
   private readonly notifEnabled = (key: string): boolean =>
     key === GHOST_NOTIF_SETTING_KEY ? globalScene.ghostNotifications !== false : true;
+
+  /** PRR+ drag-and-drop `.prsv` import overlay + window listeners. */
+  private prsvDropOverlay?: Phaser.GameObjects.Container;
+  private dragDepth = 0;
+  private readonly onWindowDragEnter = (e: DragEvent): void => {
+    if (!e.dataTransfer?.types?.includes("Files")) {
+      return;
+    }
+    e.preventDefault();
+    this.dragDepth++;
+    this.prsvDropOverlay?.setVisible(true);
+  };
+  private readonly onWindowDragOver = (e: DragEvent): void => {
+    if (!e.dataTransfer?.types?.includes("Files")) {
+      return;
+    }
+    e.preventDefault();
+    if (e.dataTransfer) {
+      e.dataTransfer.dropEffect = "copy";
+    }
+  };
+  private readonly onWindowDragLeave = (e: DragEvent): void => {
+    if (!e.dataTransfer?.types?.includes("Files")) {
+      return;
+    }
+    e.preventDefault();
+    this.dragDepth = Math.max(0, this.dragDepth - 1);
+    if (this.dragDepth === 0) {
+      this.prsvDropOverlay?.setVisible(false);
+    }
+  };
+  private readonly onWindowDrop = (e: DragEvent): void => {
+    const file = e.dataTransfer?.files?.[0];
+    this.dragDepth = 0;
+    this.prsvDropOverlay?.setVisible(false);
+    if (!file) {
+      return;
+    }
+    e.preventDefault();
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const text = ev.target?.result?.toString() ?? "";
+      if (text) {
+        globalScene.gameData.importDroppedPrsvText(text);
+      }
+    };
+    reader.readAsText(file);
+  };
 
   /**
    * Returns the username of logged in user. If the username is hidden, the trainer name based on gender will be displayed.
@@ -138,12 +187,47 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     this.appVersionText = addTextObject(logoX - 60, logoHeight + 4, "", TextStyle.MONEY, { fontSize: "54px" }) // formatting
       .setOrigin();
 
+    // PRR+ fork badge in top-left corner (Guest-only v1).
+    const prrBadgeBg = addWindow(4, 4, 58, 15).setOrigin(0, 0);
+    const prrBadgeLabel = addTextObject(10, 8, "PRR+", TextStyle.SUMMARY_HEADER, { fontSize: "42px" })
+      .setOrigin(0, 0)
+      .setColor("#f8d030");
+    const prrBadgeSub = addTextObject(34, 8, "v1.0", TextStyle.WINDOW, { fontSize: "36px" })
+      .setOrigin(0, 0)
+      .setColor("#a6b0cc");
+
+    // Drag-and-drop `.prsv` import overlay (hidden until a file is dragged over the window).
+    const dropOverlay = globalScene.add.container(0, 0).setVisible(false).setDepth(100);
+    const dropDim = globalScene.add.rectangle(0, 0, scaledWidth, scaledHeight, 0x0a0e1a, 0.84).setOrigin(0, 0);
+    const dropBox = addWindow(scaledWidth / 2 - 110, scaledHeight / 2 - 26, 220, 52).setOrigin(0, 0);
+    const dropTitle = addTextObject(scaledWidth / 2, scaledHeight / 2 - 16, "DROP .PRSV SAVE TO IMPORT", TextStyle.SUMMARY_HEADER, {
+      fontSize: "44px",
+      align: "center",
+    })
+      .setOrigin(0.5, 0)
+      .setColor("#58c8ff");
+    const dropSub = addTextObject(
+      scaledWidth / 2,
+      scaledHeight / 2 + 2,
+      "Supports PokeRogue Redux & local .prsv saves.\nYour current browser save is backed up automatically.",
+      TextStyle.WINDOW,
+      { fontSize: "30px", align: "center" },
+    )
+      .setOrigin(0.5, 0)
+      .setColor("#dce4f8");
+    dropOverlay.add([dropDim, dropBox, dropTitle, dropSub]);
+    this.prsvDropOverlay = dropOverlay;
+
     this.titleContainer.add([
       logo,
+      prrBadgeBg,
+      prrBadgeLabel,
+      prrBadgeSub,
       this.usernameLabel,
       this.playerCountLabel,
       this.splashMessageText,
       this.appVersionText,
+      dropOverlay,
     ]);
 
     // Build the small inbox mail icon (types/sources + welcome are registered in
@@ -621,14 +705,24 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     this.randomPokemon();
     this.genderSplash();
 
-    this.updateTitleStats();
-
-    this.titleStatsTimer = setInterval(() => {
+    this.playerCountLabel.setVisible(!bypassLogin);
+    if (!bypassLogin) {
       this.updateTitleStats();
-      // Title inbox refresh. Tournament online-presence alerts also have a page-lifetime 20s
-      // heartbeat, so they continue during normal gameplay after this title handler is cleared.
-      this.refreshInbox();
-    }, 60000);
+
+      this.titleStatsTimer = setInterval(() => {
+        this.updateTitleStats();
+        // Title inbox refresh. Tournament online-presence alerts also have a page-lifetime 20s
+        // heartbeat, so they continue during normal gameplay after this title handler is cleared.
+        this.refreshInbox();
+      }, 60000);
+    }
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("dragenter", this.onWindowDragEnter);
+      window.addEventListener("dragover", this.onWindowDragOver);
+      window.addEventListener("dragleave", this.onWindowDragLeave);
+      window.addEventListener("drop", this.onWindowDrop);
+    }
 
     globalScene.tweens.add({
       targets: [this.titleContainer, ui.getMessageHandler().bg],
@@ -651,6 +745,15 @@ export class TitleUiHandler extends OptionSelectUiHandler {
 
     this.titleStatsTimer && clearInterval(this.titleStatsTimer);
     this.titleStatsTimer = null;
+
+    this.dragDepth = 0;
+    this.prsvDropOverlay?.setVisible(false);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("dragenter", this.onWindowDragEnter);
+      window.removeEventListener("dragover", this.onWindowDragOver);
+      window.removeEventListener("dragleave", this.onWindowDragLeave);
+      window.removeEventListener("drop", this.onWindowDrop);
+    }
 
     globalScene.tweens.add({
       targets: [this.titleContainer, ui.getMessageHandler().bg],

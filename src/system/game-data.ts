@@ -189,7 +189,13 @@ import type {
 import { RUN_HISTORY_LIMIT } from "#ui/run-history-ui-handler";
 import { applyChallenges } from "#utils/challenge-utils";
 import { fixedInt, NumberHolder, randInt, randSeedItem } from "#utils/common";
-import { decrypt, encrypt } from "#utils/data";
+import {
+  backupLocalStorageBeforeImport,
+  decodeImportedPrsvText,
+  decrypt,
+  encrypt,
+  validateImportedRunHistory,
+} from "#utils/data";
 import { getEnumKeys } from "#utils/enums";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { toCamelCase } from "#utils/strings";
@@ -6643,10 +6649,11 @@ export class GameData {
       reader.onload = (_ => {
         return e => {
           const dataName = i18next.t(`gameData:${toCamelCase(GameDataType[dataType])}`);
-          let dataStr = AES.decrypt(e.target?.result?.toString()!, saveKey).toString(enc.Utf8); // TODO: is this bang correct?
+          let dataStr = "";
           let valid = false;
           let parsedImportedSession: SessionSaveData | null = null;
           try {
+            dataStr = decodeImportedPrsvText(e.target?.result?.toString() ?? "");
             switch (dataType) {
               case GameDataType.SYSTEM: {
                 dataStr = this.convertSystemDataStr(dataStr);
@@ -6662,13 +6669,7 @@ export class GameData {
                 break;
               }
               case GameDataType.RUN_HISTORY: {
-                const data = JSON.parse(dataStr);
-                const keys = Object.keys(data);
-                keys.forEach(key => {
-                  const entryKeys = Object.keys(data[key]);
-                  valid =
-                    ["isFavorite", "isVictory", "entry"].every(v => entryKeys.includes(v)) && entryKeys.length === 3;
-                });
+                valid = validateImportedRunHistory(dataStr);
                 break;
               }
               case GameDataType.SETTINGS:
@@ -6794,6 +6795,7 @@ export class GameData {
                         if (localStorage.getItem(dataKey) !== localBeforeCloud) {
                           return false;
                         }
+                        backupLocalStorageBeforeImport(dataKey);
                         return (
                           trySetLocalStorageItem(dataKey, encrypted) && localStorage.getItem(dataKey) === encrypted
                         );
@@ -6812,6 +6814,7 @@ export class GameData {
                   // An authenticated CAS/tombstone authority is required for durable co-op rows.
                   return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
                 }
+                backupLocalStorageBeforeImport(dataKey);
                 const encrypted = encrypt(dataStr, bypassLogin);
                 if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
                   return displayError(i18next.t("menuUiHandler:importError", { dataName }));
@@ -6835,6 +6838,87 @@ export class GameData {
     if (!isIos()) {
       saveFile.click();
     }
+  }
+
+  /**
+   * Import a `.prsv` file dropped onto the Title Screen, auto-detecting SYSTEM vs
+   * SESSION vs RUN_HISTORY and routing through the same `_bak` + confirmation flow.
+   */
+  public importDroppedPrsvText(rawText: string): void {
+    const displayError = (error: string) =>
+      globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(1500));
+
+    let dataStr = "";
+    try {
+      dataStr = decodeImportedPrsvText(rawText);
+    } catch (ex) {
+      console.error(ex);
+      displayError(i18next.t("menuUiHandler:importCorrupt", { dataName: "Save" }));
+      return;
+    }
+
+    let detectedType: GameDataType = GameDataType.SYSTEM;
+    try {
+      const parsed = JSON.parse(dataStr);
+      if (parsed && typeof parsed === "object") {
+        if ("dexData" in parsed && "timestamp" in parsed) {
+          detectedType = GameDataType.SYSTEM;
+        } else if ("party" in parsed && "enemyParty" in parsed && "timestamp" in parsed) {
+          detectedType = GameDataType.SESSION;
+        } else if (validateImportedRunHistory(dataStr)) {
+          detectedType = GameDataType.RUN_HISTORY;
+        }
+      }
+    } catch {
+      displayError(i18next.t("menuUiHandler:importCorrupt", { dataName: "Save" }));
+      return;
+    }
+
+    const dataKey = `${getDataTypeKey(detectedType, 0)}_${loggedInUser?.username}`;
+    const dataName = i18next.t(`gameData:${toCamelCase(GameDataType[detectedType])}`);
+    let normalized = dataStr;
+    try {
+      if (detectedType === GameDataType.SYSTEM) {
+        normalized = this.convertSystemDataStr(dataStr);
+        normalized = normalized.replace(/"playTime":\d+/, `"playTime":${this.gameStats.playTime + 60}`);
+        const sys = GameData.parseSystemData(normalized);
+        if (!sys.dexData || !sys.timestamp) {
+          displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+          return;
+        }
+      } else if (detectedType === GameDataType.SESSION) {
+        const sess = this.parseSessionData(dataStr);
+        if (!sess.party || !sess.enemyParty || !sess.timestamp) {
+          displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+          return;
+        }
+      }
+    } catch (ex) {
+      console.error(ex);
+      displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+      return;
+    }
+
+    globalScene.ui.showText(i18next.t("menuUiHandler:confirmImport", { dataName }), null, () => {
+      globalScene.ui.setOverlayMode(
+        UiMode.CONFIRM,
+        () => {
+          backupLocalStorageBeforeImport(dataKey);
+          const encrypted = encrypt(normalized, bypassLogin);
+          if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
+            displayError(i18next.t("menuUiHandler:importError", { dataName }));
+            return;
+          }
+          window.location.reload();
+        },
+        () => {
+          globalScene.ui.revertMode();
+          globalScene.ui.showText("", 0);
+        },
+        false,
+        -98,
+      );
+    });
   }
 
   private initDexData(): void {

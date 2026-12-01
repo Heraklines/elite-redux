@@ -11,10 +11,12 @@ import {
 } from "#data/elite-redux/coop/coop-session-binding";
 import type { CoopIdentityTicketResponse } from "#types/api";
 
-const COOP_DEFAULT_SERVER = "https://er-coop-api.heraklines.workers.dev";
+const COOP_DEFAULT_SERVER = "";
 
 function defaultServerBase(): string {
-  return (import.meta.env as unknown as Record<string, string | undefined>).VITE_COOP_SERVER_URL ?? COOP_DEFAULT_SERVER;
+  return (
+    (import.meta.env as unknown as Record<string, string | undefined>).VITE_COOP_SERVER_URL ?? COOP_DEFAULT_SERVER
+  ).trim();
 }
 
 export type CoopLobbyProtocol = "legacy" | "p33";

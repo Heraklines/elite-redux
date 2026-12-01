@@ -146,6 +146,9 @@ async function detectTextOverlaps(page) {
 }
 
 async function openScene(page, sceneName) {
+  if (sceneName === "title") {
+    return true;
+  }
   if (sceneName === "fun-mode") {
     return await page.evaluate(async () => {
       const s = globalThis.dev.scene;

@@ -1,0 +1,66 @@
+name: Deploy Pages (PRR+ Guest v1)
+
+# Builds the guest-only standalone bundle and deploys it to Cloudflare Pages.
+#
+# Required GitHub repository secrets (Settings -> Secrets and variables -> Actions):
+#   secrets.CLOUDFLARE_API_TOKEN   - Cloudflare API token with Pages:Edit
+#   secrets.CLOUDFLARE_ACCOUNT_ID  - Cloudflare account ID
+#
+# Optional repository variables:
+#   vars.CF_PAGES_PROJECT          - Cloudflare Pages project name (default: pokerogue-redux-plus)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Write guest-only standalone env
+        run: |
+          cat > .env.standalone.local <<'EOF'
+          VITE_BYPASS_LOGIN=1
+          VITE_BYPASS_TUTORIAL=0
+          VITE_I18N_DEBUG=0
+          VITE_SERVER_URL=
+          VITE_COOP_SERVER_URL=
+          VITE_DEVLOG_SINK_URL=
+          VITE_GHOST_ENDPOINT=
+          VITE_BUGREPORT_ENDPOINT=
+          VITE_BUGREPORT_KEY=
+          EOF
+
+      - name: Build Cloudflare Pages bundle
+        run: pnpm build:standalone
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CF_PAGES_PROJECT || 'pokerogue-redux-plus' }}

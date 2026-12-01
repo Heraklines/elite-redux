@@ -120,6 +120,76 @@ export function decrypt(data: string, bypassLogin: boolean): string {
 }
 
 /**
+ * Decode an imported `.prsv` file supporting BOTH flavours produced by PokeRogue
+ * and PokeRogue Redux:
+ *  1. Bare `LZ1:...` (guest-mode export)
+ *  2. AES-encrypted `.prsv` (standard export — decrypts to either `LZ1:...` or JSON)
+ *  3. Plain JSON or legacy base64 guest save
+ */
+export function decodeImportedPrsvText(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new SaveDecodeError("Empty save payload");
+  }
+  if (trimmed.startsWith(SAVE_COMPRESS_PREFIX)) {
+    const decoded = decrypt(trimmed, true);
+    if (decoded) {
+      return decoded;
+    }
+    throw new SaveDecodeError("Failed to decompress LZ1 save payload");
+  }
+  if (trimmed.startsWith("{")) {
+    return trimmed;
+  }
+  try {
+    const aesDecoded = decrypt(trimmed, false);
+    if (aesDecoded) {
+      return aesDecoded;
+    }
+  } catch {
+    // Fall through to legacy base64 guest decode
+  }
+  return decrypt(trimmed, true);
+}
+
+/** Validate an imported RUN_HISTORY JSON string: every entry must have exact keys. */
+export function validateImportedRunHistory(dataStr: string): boolean {
+  const data = JSON.parse(dataStr);
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return false;
+  }
+  const keys = Object.keys(data);
+  if (keys.length === 0) {
+    return false;
+  }
+  return keys.every(key => {
+    const entry = data[key];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return false;
+    }
+    const entryKeys = Object.keys(entry);
+    return entryKeys.length === 3 && ["isFavorite", "isVictory", "entry"].every(v => entryKeys.includes(v));
+  });
+}
+
+/**
+ * Snapshot an existing localStorage save slot into `<key>_bak` before an import
+ * overwrites it, so a player can always recover if they imported the wrong file.
+ */
+export function backupLocalStorageBeforeImport(dataKey: string): boolean {
+  try {
+    const existing = localStorage.getItem(dataKey);
+    if (existing == null) {
+      return false;
+    }
+    localStorage.setItem(`${dataKey}_bak`, existing);
+    return localStorage.getItem(`${dataKey}_bak`) === existing;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Check if an object has no properties of its own (its shape is `{}`). An empty array is considered a bare object.
  * @param obj - Object to check
  * @returns - Whether the object is bare

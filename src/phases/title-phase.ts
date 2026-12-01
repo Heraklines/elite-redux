@@ -11,6 +11,7 @@ import { getDailyRunStarters, startDailyEventChallenges } from "#data/daily-seed
 import { modifierTypes } from "#data/data-lists";
 import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
 import { CoopLobbyController, type LobbyPlayer } from "#data/elite-redux/coop/coop-lobby";
+import { isCoopNetworkingConfigured } from "#data/elite-redux/coop/coop-webrtc-connect";
 import {
   type CoopResumeCandidate,
   coopResumeBlockMessage,
@@ -361,7 +362,8 @@ export class TitlePhase extends Phase {
           // registry gate); cast since it's not in the typed ImportMetaEnv.
           const devToolsEnabled =
             (import.meta.env as unknown as Record<string, string | undefined>).VITE_DEV_TOOLS === "1";
-          if (isDev || isBeta || devToolsEnabled) {
+          const coopConfigured = isCoopNetworkingConfigured();
+          if (coopConfigured && (isDev || isBeta || devToolsEnabled)) {
             // Co-op is AUTHORITATIVE-ONLY (#633 M3): the HOST is the sole engine and the
             // guest is a pure renderer (it runs no combat + no mystery-encounter engine, so
             // it can never desync by construction). The old "lockstep" dual-engine mode + its
@@ -376,37 +378,39 @@ export class TitlePhase extends Phase {
               },
             });
           }
-          // Showdown (C1): a 1v1 PvP "versus" match. Entry flow is INVERTED (addendum 2026-07-11):
-          // clicking Showdown opens the TEAM PRESET MENU first (build/select a team BEFORE pairing),
-          // not the lobby. "Enter lobby with this team" then routes into the SAME lobby/pairing flow
-          // carrying the chosen preset, so both clients arrive pre-built and pairing leads
-          // near-immediately to the wager (no 10-minute in-lobby pick wait).
-          options.push({
-            semanticId: "showdown",
-            label: GameMode.getModeName(GameModes.SHOWDOWN),
-            handler: () => {
-              if (!isShowdown1v1Enabled()) {
-                showTemporarilyDisabled();
+          if (coopConfigured) {
+            // Showdown (C1): a 1v1 PvP "versus" match. Entry flow is INVERTED (addendum 2026-07-11):
+            // clicking Showdown opens the TEAM PRESET MENU first (build/select a team BEFORE pairing),
+            // not the lobby. "Enter lobby with this team" then routes into the SAME lobby/pairing flow
+            // carrying the chosen preset, so both clients arrive pre-built and pairing leads
+            // near-immediately to the wager (no 10-minute in-lobby pick wait).
+            options.push({
+              semanticId: "showdown",
+              label: GameMode.getModeName(GameModes.SHOWDOWN),
+              handler: () => {
+                if (!isShowdown1v1Enabled()) {
+                  showTemporarilyDisabled();
+                  return true;
+                }
+                this.openShowdownTeamMenu();
                 return true;
-              }
-              this.openShowdownTeamMenu();
-              return true;
-            },
-          });
-          // Showdown TOURNAMENTS (beside the Team Menu path): async single-elim brackets. Opens the
-          // tournament LIST (worker-backed); register / view bracket / play a bracket match from there.
-          options.push({
-            semanticId: "showdown-tournaments",
-            label: "Showdown Tournaments",
-            handler: () => {
-              if (!areShowdownTournamentsEnabled()) {
-                showTemporarilyDisabled();
+              },
+            });
+            // Showdown TOURNAMENTS (beside the Team Menu path): async single-elim brackets. Opens the
+            // tournament LIST (worker-backed); register / view bracket / play a bracket match from there.
+            options.push({
+              semanticId: "showdown-tournaments",
+              label: "Showdown Tournaments",
+              handler: () => {
+                if (!areShowdownTournamentsEnabled()) {
+                  showTemporarilyDisabled();
+                  return true;
+                }
+                this.openShowdownTournaments(setModeAndEnd);
                 return true;
-              }
-              this.openShowdownTournaments(setModeAndEnd);
-              return true;
-            },
-          });
+              },
+            });
+          }
           options.push({
             semanticId: "fun-mode",
             label: GameMode.getModeName(GameModes.FUN),

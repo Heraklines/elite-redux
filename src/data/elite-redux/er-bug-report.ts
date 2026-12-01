@@ -264,13 +264,13 @@ async function postReport(report: BugReport): Promise<boolean> {
 }
 
 /**
- * The same remote sink the dev-tools "Send Logs" button uses: the er-editor-api
- * worker commits each report onto the repo's `dev-logs` branch, which the
- * maintainer pulls with scripts/pull-dev-logs.mjs. This is the PRIMARY channel for
- * the in-game "Report a bug" button (works in prod with no player account), so
- * every report lands where we already collect Send-Logs captures.
+ * Optional remote devlog sink URL (`VITE_DEVLOG_SINK_URL`). Defaults to empty
+ * (disabled) so forks never send player logs, seeds, or party state to an
+ * upstream worker unless explicitly configured at build time.
  */
-const DEVLOG_SINK_URL = "https://er-editor-api.heraklines.workers.dev/devlog";
+function getDevlogSinkUrl(): string {
+  return ((import.meta.env as unknown as Record<string, string | undefined>).VITE_DEVLOG_SINK_URL ?? "").trim();
+}
 
 /**
  * The delimiter that fences the serialized {@linkcode ReplayTrace} JSON in the devlog capture text, so a
@@ -320,11 +320,12 @@ export function buildDevLogText(report: BugReport): string {
 
 /** POST the report to the /devlog sink (the Send-Logs pipeline). Never throws. */
 async function postToDevLog(report: BugReport): Promise<boolean> {
-  if (typeof fetch !== "function") {
+  const sinkUrl = getDevlogSinkUrl();
+  if (!sinkUrl || typeof fetch !== "function") {
     return false;
   }
   try {
-    const res = await fetch(DEVLOG_SINK_URL, {
+    const res = await fetch(sinkUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
