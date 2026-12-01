@@ -1,7 +1,8 @@
 /*
- * Ability Studio: the library rail of the Flow view. Every block, condition and moment, draggable onto the diagram,
- * plus the "X + Y" tab (copy the rules of another ability). While a piece is held, the places that can take it light
- * up and the ones that can't say why (the reasons come from composition-builder.js through S.whyWhen / S.whyCond).
+ * Ability Studio: the library rail, an optional advanced panel (closed by default). Every block, condition and moment,
+ * draggable onto the rules, plus "Copy from" (the rules of another ability). While a piece is held, the rules that can
+ * take it light up and the ones that can't say why (the reasons come from composition-builder.js through S.whyWhen /
+ * S.whyCond). Works on both ways of showing the rules: each rule sits in a `[data-row]` inside `.stage .rules-host`.
  */
 (() => {
   function install(S) {
@@ -27,23 +28,23 @@
       },
     };
     const L = {
-      open: store.get("ers.lib.open") !== "0",
+      open: store.get("ers.lib.open") === "1",
       tab: store.get("ers.lib.tab") || "blocks",
       q: "",
       donor: null,
     };
     const BUSY = "Apply or discard the AI draft first.";
-    /** Below this width the rail steps aside while the rule inspector is open, so the diagram keeps its full width. */
-    const BOTH_FIT = 1480;
     const on = () =>
       root.isConnected
       && state.view === "ability"
-      && state.dir === "A"
-      && !(state.sel && innerWidth < BOTH_FIT)
-      && !(typeof matchMedia === "function" && matchMedia("(max-width:1100px)").matches);
+      && !(typeof matchMedia === "function" && matchMedia("(max-width:1000px)").matches);
+    const host = () => $(".stage .rules-host");
     const afterRender = () => {
       draw();
-      $$(".fl-lib").forEach(b => b.classList.toggle("on", L.open));
+      $$(".fl-lib").forEach(b => {
+        b.classList.toggle("on", L.open);
+        b.setAttribute("aria-pressed", String(L.open));
+      });
     };
     const gd = g => `<i class="gd" style="background:${(GROUPS[g] || GROUPS.Other)[1]}"></i>`;
     const condText = c => S.condText(c);
@@ -62,7 +63,7 @@
       hits: "the hit count",
     };
 
-    /* ---------- the "X + Y" tab: borrow rules from another ability ---------- */
+    /* ---------- the "Copy from" tab: copy rules of another ability ---------- */
     let nameIdx = null;
     /** Abilities named in this ability's own text. ER descriptions are very often literally "Crystalline Armor + Rough Skin." */
     function namedIn(a) {
@@ -133,7 +134,7 @@
         }
       }
       const nd = don.rules.length;
-      h += `<div class="c-donor"><div class="c-dn"><span class="btitle">Borrow from</span><b>${esc(don.name)}</b></div>${don.desc ? `<p class="c-dd">${esc(don.desc)}</p>` : ""}<button type="button" class="c-all" data-lc="addall">+ Add ${nd === 1 ? "its rule" : `all ${nd} rules`} to this ability</button></div>
+      h += `<div class="c-donor"><div class="c-dn"><span class="btitle">Copy from</span><b>${esc(don.name)}</b></div>${don.desc ? `<p class="c-dd">${esc(don.desc)}</p>` : ""}<button type="button" class="c-all" data-lc="addall">+ Copy ${nd === 1 ? "its rule" : `all ${nd} rules`} to this ability</button></div>
     <div class="lg">Or one rule at a time</div>`;
       return (
         h
@@ -198,27 +199,27 @@
           g = w.group;
           h += `<div class="lg">${gd(g)}${esc(g)}</div>`;
         }
-        h += `<button type="button" class="lp k-when${w.kind === "calc" ? " calc" : ""}${w.composable ? "" : " nc"}" data-lk="when" data-id="${w.id}"${w.composable ? "" : ` title="Listed for planning only: not offered for new rules yet"`}><b>${esc(w.label)}</b>${w.composable ? "" : "<small><span>Not offered yet</span></small>"}</button>`;
+        h += `<button type="button" class="lp k-when${w.kind === "calc" ? " calc" : ""}${w.composable ? "" : " nc"}" data-lk="when" data-id="${w.id}"${w.composable ? "" : ` title="Listed for planning only: not offered for new rules yet"`}><b>${esc(w.label)}</b>${w.composable ? "" : "<small><span>Not offered for new rules yet</span></small>"}</button>`;
       }
       return h || `<p class="ln">No moment matches.</p>`;
     }
     const HINT = {
-      blocks: "Drag a block between two rows to add a rule there, or click it to add one at the end.",
+      blocks: "Drag a block between two rules to add a rule there, or click it to add one at the end.",
       conds: "Drag a condition onto a rule. Rules that can take it light up.",
       whens: "Drag a moment onto a rule to change when it runs.",
-      from: "Drag a rule between two rows to copy it there, or click it to copy it at the end.",
+      from: "Drag a rule between two rules to copy it there, or click it to copy it at the end.",
     };
     const TABS = [
       ["blocks", "Blocks", () => D.blocks.length],
       ["conds", "Conditions", () => D.conds.filter(c => !c.escapeHatch && c.id !== "rng.chance").length],
-      ["whens", "Moments", () => D.whens.length],
-      ["from", "X + Y", () => "borrow"],
+      ["whens", "When", () => D.whens.length],
+      ["from", "Copy from", () => "ability"],
     ];
     const PH = {
       blocks: "Search blocks — heal, burn, priority…",
       conds: "Search conditions — HP, contact, weather…",
       whens: "Search moments — entry, hit, end of turn…",
-      from: "Borrow from which ability?",
+      from: "Copy from which ability?",
     };
 
     let rail = null;
@@ -238,15 +239,15 @@
       if (!show) {
         return;
       }
-      const tb = $(".tb");
-      const comp = $(".composer");
-      rail.style.top = `${Math.max(0, tb ? tb.getBoundingClientRect().bottom : 48)}px`;
-      rail.style.bottom = `${comp && !comp.hidden ? comp.offsetHeight : 0}px`;
+      // Under the studio's header, down the left edge of the studio; the rules make room for it (.lib-open).
+      const sh = $(".sh");
+      rail.style.top = `${Math.max(0, sh ? sh.getBoundingClientRect().bottom : 48)}px`;
+      rail.style.left = `${Math.max(0, root.getBoundingClientRect().left)}px`;
       const ae = document.activeElement;
       const keep = ae?.classList?.contains("ers-libq");
       const pos = keep ? ae.selectionStart : 0;
       const sc = rail.querySelector(".ll") ? rail.querySelector(".ll").scrollTop : 0;
-      rail.innerHTML = `<div class="lh"><b>Library</b><span class="sp"></span><button type="button" class="lx" data-lc="close" aria-label="Close the library" title="Close">✕</button></div>
+      rail.innerHTML = `<div class="lh"><b>Library</b><span class="sp"></span><button type="button" class="btn ghost icon sm" data-lc="close" aria-label="Close the library" title="Close">✕</button></div>
     <div class="ltabs" role="tablist">${TABS.map(([key, n, c]) => `<button type="button" role="tab" aria-selected="${L.tab === key}" class="${L.tab === key ? "on" : ""}" data-lc="tab" data-t="${key}">${n}<span class="num">${c()}</span></button>`).join("")}</div>
     <div class="lq"><input class="ers-libq" type="search" placeholder="${PH[L.tab]}" value="${esc(L.q)}" aria-label="Search the library"></div>
     <div class="ll">${list()}</div><p class="lf">${HINT[L.tab]}</p>`;
@@ -267,13 +268,24 @@
       store.set("ers.lib.open", L.open ? "1" : "0");
       S.emit();
     };
-    // Once before each render (this listener is registered before the shell's), so the diagram and its wires are laid
-    // out with the rail already open or closed; once after it, for the rail's height and the diagram's Library buttons.
+    // Once before each render (this listener is registered before the shell's), so the rules are laid out with the
+    // rail already open or closed; once after it, for the Library buttons.
     S.on(() => {
       draw();
       requestAnimationFrame(afterRender);
     });
     addEventListener("resize", () => requestAnimationFrame(draw));
+    addEventListener(
+      "scroll",
+      () =>
+        requestAnimationFrame(() => {
+          const sh = $(".sh");
+          if (rail && !rail.hidden && sh) {
+            rail.style.top = `${Math.max(0, sh.getBoundingClientRect().bottom)}px`;
+          }
+        }),
+      { passive: true },
+    );
 
     /* ---------- applying a piece ---------- */
     const ruleIdx = uid => S.realAb().rules.findIndex(r => r.uid === uid);
@@ -325,7 +337,7 @@
         kind === "cond"
           ? `Added “${esc(condText(COND[d.id]))}” to rule ${ruleIdx(uid) + 1}.`
           : kind === "chance"
-            ? `Rule ${ruleIdx(uid) + 1} now rolls a 30% chance — click the ring to change it.`
+            ? `Rule ${ruleIdx(uid) + 1} now rolls a 30% chance: click it to change it.`
             : `Rule ${ruleIdx(uid) + 1} now runs “${esc(WHEN[d.id].label)}”.`,
         "Undo",
         () => S.undo(),
@@ -365,11 +377,11 @@
       g.innerHTML = `<b>${esc(drag.d.label)}</b><small></small>`;
       root.appendChild(g);
       root.classList.add("lib-dragging", `lib-${drag.d.kind}`);
-      const f = $(".stage.dir-A .flow");
+      const f = host();
       drag.flow = f;
       if (f && !inserts(drag.d.kind)) {
         // mark every rule as able or not able to take the piece
-        $$(".ndo[data-rule]", f).forEach(n => {
+        $$("[data-row][data-rule]", f).forEach(n => {
           const u = n.dataset.rule;
           const ok = !why(drag.d.kind, drag.d, u);
           $$(`[data-rule="${u}"]`, f).forEach(x => x.classList.add(ok ? "lib-can" : "lib-cant"));
@@ -401,39 +413,38 @@
           small.textContent = "";
           return;
         }
-        const rows = $$(".ndo[data-rule]", f);
-        let at = rows.length;
-        let y = rows.length > 0 ? rows.at(-1).getBoundingClientRect().bottom + 6 : fr.top + 40;
-        for (let i = 0; i < rows.length; i++) {
-          const r = rows[i].getBoundingClientRect();
+        // Rows show grouped by moment, so the drop place is the rule's own position, not the row's.
+        const rows = $$("[data-row][data-rule]", f);
+        const count = S.realAb().rules.length;
+        let at = count;
+        let y = rows.length > 0 ? Math.max(...rows.map(x => x.getBoundingClientRect().bottom)) + 6 : fr.top + 40;
+        for (const row of rows) {
+          const r = row.getBoundingClientRect();
           if (e.clientY < r.top + r.height / 2) {
-            at = i;
+            at = ruleIdx(row.dataset.rule);
             y = r.top - 5;
             break;
           }
         }
-        const gr = ($(".fl-grid", f) || f).getBoundingClientRect();
+        const gr = f.getBoundingClientRect();
         Object.assign(drag.line.style, { left: `${gr.left}px`, width: `${gr.width}px`, top: `${y}px` });
         drag.line.hidden = false;
         drag.at = at;
         const verb = drag.d.kind === "rule" ? "copy it" : "add it";
-        small.textContent =
-          at === rows.length ? `Drop to ${verb} as the last rule` : `Drop to ${verb} as rule ${at + 1}`;
+        small.textContent = at === count ? `Drop to ${verb} as the last rule` : `Drop to ${verb} as rule ${at + 1}`;
         return;
       }
       drag.ghost.style.visibility = "hidden";
       const el = document.elementFromPoint(e.clientX, e.clientY);
       drag.ghost.style.visibility = "";
-      const n = el?.closest?.(".stage.dir-A .flow [data-rule]");
+      const n = el?.closest?.(".stage .rules-host [data-rule]");
       if (!n) {
         small.textContent = "";
         return;
       }
       const uid = n.dataset.rule;
       const w = why(drag.d.kind, drag.d, uid);
-      $$(`.ni[data-rule="${uid}"],.ndo[data-rule="${uid}"],.nc[data-rule="${uid}"]`, f).forEach(x =>
-        x.classList.add("lib-over", ...(w ? ["lib-no"] : [])),
-      );
+      $$(`[data-rule="${uid}"]`, f).forEach(x => x.classList.add("lib-over", ...(w ? ["lib-no"] : [])));
       small.textContent = w || `Drop to put it on rule ${ruleIdx(uid) + 1}`;
       drag.ghost.classList.toggle("no", !!w);
       drag.target = w ? null : uid;
@@ -528,6 +539,7 @@
         if (t.classList.contains("fl-lib")) {
           e.preventDefault();
           e.stopPropagation();
+          S.closePop();
           toggle();
           if (L.open) {
             setTimeout(() => {
@@ -578,11 +590,7 @@
           return;
         }
         if (!state.sel) {
-          S.toast(
-            innerWidth < BOTH_FIT
-              ? "Drag it onto a rule."
-              : "Drag it onto a rule — or click a rule first, then click this.",
-          );
+          S.toast("Drag it onto a rule, or click a rule first and then click this.");
           return;
         }
         apply(d.kind, d, state.sel);

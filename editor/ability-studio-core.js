@@ -161,13 +161,6 @@
     FAIRY: "FAI",
   };
   const SHORT = { HP: "HP", ATK: "ATK", DEF: "DEF", SPATK: "SPA", SPDEF: "SPD", SPD: "SPE", ACC: "ACC", EVA: "EVA" };
-  const STATUS_META = {
-    decomposed: ["Decomposed block", "#5fd07a"],
-    verified: ["Verified block", "#5fd07a"],
-    package: ["Works as one piece", "#f5b942"],
-    exempt: ["Exempt", "#8b93a5"],
-    pending: ["Not decomposed yet", "#6c7388"],
-  };
   const HPV = { full: 100, half: 50, low: 20 };
   const MOMENTS = {
     hit: ["A foe hits me", ["start", "use", "calc", "land"], "foe"],
@@ -228,7 +221,24 @@
    */
   function create(D, opts = {}) {
     const model = opts.model || null;
-    const S = { D, dirs: {}, h: {}, esc, clone, nice, TYPES, STATUS, GROUPS, STATIONS, MOMENTS, SITS, FLAGS, SLOTS };
+    const S = {
+      D,
+      dirs: {},
+      h: {},
+      esc,
+      clone,
+      nice,
+      TYPES,
+      STATUS,
+      STAT,
+      STATN,
+      GROUPS,
+      STATIONS,
+      MOMENTS,
+      SITS,
+      FLAGS,
+      SLOTS,
+    };
     const byId = l => Object.fromEntries(l.map(x => [x.id, x]));
     const WHEN = (S.WHEN = byId(D.whens));
     const COND = (S.COND = byId(D.conds));
@@ -403,8 +413,26 @@
     S.flagsOf = flagsOf;
     /** The block a rule is built from. A rule may carry its own label when the block has none of its own. */
     S.block = r => (r.label ? Object.assign(Object.create(D.blocks[r.b]), { l: r.label }) : D.blocks[r.b]);
-    S.changedIds = () => [...cache.values()].filter(a => a.isNew || snap(a) !== a._orig).map(a => a.id);
-    S.isChanged = a => a.isNew || snap(a) !== a._orig;
+    /*
+     * Whether an ability differs from how it was opened. Every change goes through S.edit / S.undo / S.revert, which
+     * bump `rev`, so the answer is remembered per ability until the next change (or a new baseline in `_orig`): the
+     * header and the blueprint sync ask on every render, for every ability opened so far.
+     */
+    let rev = 0;
+    const changedMemo = new WeakMap();
+    S.isChanged = a => {
+      if (a.isNew) {
+        return true;
+      }
+      const m = changedMemo.get(a);
+      if (m && m.rev === rev && m.orig === a._orig) {
+        return m.changed;
+      }
+      const changed = snap(a) !== a._orig;
+      changedMemo.set(a, { rev, orig: a._orig, changed });
+      return changed;
+    };
+    S.changedIds = () => [...cache.values()].filter(S.isChanged).map(a => a.id);
     S.cached = () => [...cache.values()];
 
     /* ---------- state + events ---------- */
@@ -483,6 +511,7 @@
       }
       lastKey = opt.key || null;
       fn(a);
+      rev++;
       if (opt.flash) {
         flashFor(opt.flash);
       }
@@ -497,6 +526,7 @@
         return false;
       }
       Object.assign(a, JSON.parse(a._undo.pop()));
+      rev++;
       lastKey = null;
       S.emit();
       return true;
@@ -516,6 +546,7 @@
         a._undo.push(JSON.stringify(editable(a)));
         Object.assign(a, editable(a._origObj));
       }
+      rev++;
       S.emit();
     };
 
@@ -897,10 +928,6 @@
         ? `<span class="tchip${dark(c) ? " dk" : ""}" style="background:${c}" ${attr}>${esc(k)}</span>`
         : `<span class="tchip ol" ${attr}>${esc(nice(t))}</span>`;
     });
-    S.h.groupBadge = (g, attr = "") => {
-      const m = GROUPS[g] || GROUPS.Other;
-      return `<span class="tchip" style="background:${m[1]}" title="${esc(g)}" ${attr}>${m[0]}</span>`;
-    };
     /** Turns a raw value ("WATER", "BURN, POISON", "+1", "1.5x", "30%") into its badge / coloured text. */
     const valHtml = (S.h.val = v => {
       const s = String(v);
@@ -931,15 +958,6 @@
       }
       return esc(nice(s));
     });
-    S.h.paramTok = (rule, p, extra = "") => {
-      const key = `${rule.uid}:${p.path}`;
-      const cls = (state.flash.has(key) ? " flash" : "") + (S.isMark(rule.uid, p.path) ? " new" : "");
-      const dir = /^\+\d/.test(p.value) ? " up" : /^-\d/.test(p.value) ? " down" : "";
-      const can = p.editable && !p.locked && p.control !== "fixed";
-      return can
-        ? `<button type="button" class="tok${dir}${cls}" data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" title="${esc(p.dlabel || p.label)}" ${extra}>${valHtml(p.value)}</button>`
-        : `<span class="tok ro${cls}" title="${esc(`${p.dlabel || p.label} — fixed by this block`)}">${valHtml(p.value)}</span>`;
-    };
     /** Settings that the IF column already shows as conditions. */
     const condShaped = (rule, p) =>
       (rule.conds.length > 0 || rule.legacy)
@@ -948,21 +966,6 @@
           p.label,
         ));
     S.condShaped = condShaped;
-    const paramTokYes = (rule, p) => {
-      const key = `${rule.uid}:${p.path}`;
-      return `<button type="button" class="tok${state.flash.has(key) ? " flash" : ""}" data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" title="${esc(p.dlabel || p.label)}">✓ ${esc(p.label)}</button>`;
-    };
-    /** Settings of a rule. Compact mode shows only what is set; booleans that are on show as a ticked name. */
-    S.h.params = (rule, all) =>
-      rule.params
-        .filter(p => p.path !== rule.chanceParam && (all || (isSet(p) && !p.locked && !condShaped(rule, p))))
-        .map(p =>
-          !all && p.value === "Yes"
-            ? `<span class="pk">${paramTokYes(rule, p)}</span>`
-            : `<span class="pk"><span>${esc(p.label)}</span>${S.h.paramTok(rule, p)}</span>`,
-        )
-        .join("");
-
     /* ---------- WHEN / IF / CHANCE / DO ---------- */
     S.h.when = (rule, tag = "button") => {
       const g = whenGroup(rule);
@@ -1091,12 +1094,14 @@
           .join(` <span class="dim">${word}</span> `)
       );
     }
-    function condNode(rule, node, path, ev) {
+    function condNode(rule, node, path, ev, noDel) {
       const res = ev?.conds[String(path).split(".")[0]];
       const st = res == null ? "" : res === true ? " pass" : res === false ? " fail" : " unk";
       const fl =
         (state.flash.has(`${rule.uid}:c${path}`) ? " flash" : "") + (S.isMark(rule.uid, `c${path}`) ? " new" : "");
-      const del = `<button type="button" class="x" data-act="cdel" data-rule="${rule.uid}" data-cpath="${path}" aria-label="Remove condition">✕</button>`;
+      const del = noDel
+        ? ""
+        : `<button type="button" class="x" data-act="cdel" data-rule="${rule.uid}" data-cpath="${path}" aria-label="Remove condition" title="Remove this condition">✕</button>`;
       const top = String(path).indexOf(".") < 0 ? ` data-drag="cmove" data-uid="${rule.uid}" data-idx="${path}"` : "";
       if (node.not) {
         return `<span class="cd neg${st}${fl}"${top}><button type="button" class="not" data-act="cnot" data-rule="${rule.uid}" data-cpath="${path}" title="Click to remove NOT">NOT</button>${node.not.block ? atomHtml(rule, node.not, `${path}.n`) : groupHtml(rule, node.not, `${path}.n`)}${del}</span>`;
@@ -1107,15 +1112,16 @@
       const quiet = QUIET.has(node.block) || (node.block === "status.has" && node.params.status === "NONE");
       return `<span class="cd${quiet ? " q" : ""}${st}${fl}"${top}>${atomHtml(rule, node, path)}${del}</span>`;
     }
-    /** The IF part: every real condition, the built-in marker if one remains, and an add button. */
+    /** The IF part: every real condition, the built-in marker if one remains, and an add button (opt.noAdd: none;
+     * opt.noDel: no remove buttons, for sentences that only read the conditions). */
     S.h.conds = (rule, opt = {}) => {
       const ev = opt.ev;
-      let h = rule.conds.map((n, i) => condNode(rule, n, String(i), ev)).join("");
+      let h = rule.conds.map((n, i) => condNode(rule, n, String(i), ev, opt.noDel)).join("");
       if (rule.legacy) {
-        h += `<span class="cd lg" title="${esc(rule.legacy)}">Built-in condition <span class="dim">· not yet a block</span></span>`;
+        h += `<span class="cd lg" title="${esc(rule.legacy)}">a built-in condition</span>`;
       }
       if (!opt.noAdd) {
-        h += `<button type="button" class="cdadd" data-act="cadd" data-rule="${rule.uid}" aria-label="Add a condition" title="Add a condition">+</button>`;
+        h += `<button type="button" class="cdadd" data-act="cadd" data-rule="${rule.uid}" aria-label="Add a condition" title="Add a condition">+ Add a condition</button>`;
       }
       return h;
     };
@@ -1130,17 +1136,6 @@
     S.h.condsText = rule =>
       rule.conds.map(n => S.h.nodeText(rule, n)).join(" · ")
       + (rule.legacy ? `${rule.conds.length > 0 ? " · " : ""}built-in condition` : "");
-    S.h.chance = rule => {
-      const k = `${rule.uid}:chance`;
-      const fl = (state.flash.has(k) ? " flash" : "") + (S.isMark(rule.uid, "chance") ? " new" : "");
-      if (rule.chance == null) {
-        return `<span class="ch always">—</span>`;
-      }
-      if (rule.chance >= 100) {
-        return `<button type="button" class="ch always${fl}" data-act="chance" data-rule="${rule.uid}">Always</button>`;
-      }
-      return `<button type="button" class="ch num${fl}" data-act="chance" data-rule="${rule.uid}" title="Chance each time it triggers">${rule.chance}%<span class="bar"><i style="width:${rule.chance}%"></i></span></button>`;
-    };
     /** A small square that shows a rule's outcome at a glance: status badge, stat change, multiplier, percentage, type… */
     S.h.mark = (rule, cls = "") => {
       const ps = rule.params.filter(p => p.path !== rule.chanceParam && isSet(p) && !p.locked);
@@ -1177,23 +1172,6 @@
       }
       const m = GROUPS[whenGroup(rule)] || GROUPS.Other;
       return `<span class="mk ol ${cls}"><i style="background:${m[1]}"></i></span>`;
-    };
-    S.h.does = (rule, all) =>
-      `<span class="do"><span class="lbl">${esc(S.block(rule).l)}</span>${S.h.params(rule, all)}</span>`;
-    S.ruleStatus = rule => {
-      const b = S.block(rule);
-      if (rule.scope === "package") {
-        return ["package", ...STATUS_META.package];
-      }
-      if (rule.legacy) {
-        return ["legacy", "Built-in condition", "#f5b942"];
-      }
-      const k = b.s || "pending";
-      return [k, ...(STATUS_META[k] || STATUS_META.pending)];
-    };
-    S.h.status = rule => {
-      const s = S.ruleStatus(rule);
-      return `<span class="st"><i style="background:${s[2]}"></i>${s[1]}</span>`;
     };
     /** The block's own plain-language sentence, filled with this rule's numbers. Null when it can't be filled safely. */
     S.h.plain = rule => {
@@ -1269,38 +1247,8 @@
         .join(", ");
       return `${esc(whenLabel(rule))}${cs.length > 0 ? `, if ${esc(cs.join(" and "))}` : ""}: ${rule.chance != null && rule.chance < 100 ? `<b>${rule.chance}%</b> chance — ` : ""}${esc(low(S.block(rule).l))}${ps ? ` (${ps})` : ""}.`;
     };
-    const usersByBlock = new Map();
-    /** Abilities that share the most blocks with this one: [{ id, name, shared, of, holders }]. */
-    S.related = (a, limit = 5) => {
-      if (usersByBlock.size === 0) {
-        D.abilities.forEach(x =>
-          new Set(x.r.map(r => r.b)).forEach(b => {
-            const l = usersByBlock.get(b) || [];
-            l.push(x);
-            usersByBlock.set(b, l);
-          }),
-        );
-      }
-      const mine = new Set(a.rules.map(r => r.b));
-      const score = new Map();
-      mine.forEach(b =>
-        (usersByBlock.get(b) || []).forEach(x => {
-          if (x.id !== a.id) {
-            score.set(x, (score.get(x) || 0) + 1);
-          }
-        }),
-      );
-      return [...score.entries()]
-        .map(([x, n]) => ({ id: x.id, name: x.n, shared: n, of: new Set(x.r.map(r => r.b)).size, holders: x.hn }))
-        .sort((p, q) => q.shared - p.shared || p.of - p.shared - (q.of - q.shared) || q.holders - p.holders)
-        .slice(0, limit);
-    };
     /** Pick data from the run statistics: lines that run this ability, [name, pick %, runs, line win %, tier]. */
     S.usageOf = a => D.use?.[a.name] || [];
-    S.groupsOf = a => {
-      const s = new Set(a.rules.map(whenGroup));
-      return S.GROUP_ORDER.filter(g => s.has(g));
-    };
 
     /* ---------- AI draft marks ---------- */
     S.isMark = (uid, field) => {
@@ -1461,20 +1409,20 @@
       if (pend) {
         out.push({
           level: "info",
-          text: `${pend} rule${pend > 1 ? "s are" : " is"} waiting for the decomposition pass (old labels shown).`,
+          text: `${pend} rule${pend > 1 ? "s are" : " is"} not described as a block yet, so ${pend > 1 ? "they show their" : "it shows its"} older label.`,
         });
       }
       if (a.full) {
         out.push({
           level: "info",
-          text: "Fully rebuilt from blocks: every rule is a block the studio understands end to end.",
+          text: "Built from blocks: every rule is a block the studio understands end to end.",
         });
       } else if (a.bucket === "partly") {
         const nf = a.rules.filter(r => r.bucket && r.bucket !== "full").length;
         if (nf) {
           out.push({
             level: "info",
-            text: `Not fully rebuilt from blocks yet: ${nf} rule${nf > 1 ? "s still keep" : " still keeps"} a part the blocks don't express.`,
+            text: `Partly built from blocks: ${nf} rule${nf > 1 ? "s still keep" : " still keeps"} a part the blocks don't express.`,
           });
         }
       }
@@ -1482,7 +1430,7 @@
       if (up) {
         out.push({
           level: "info",
-          text: `${up} rule${up > 1 ? "s" : ""} can be unpacked into plain WHEN / IF / DO blocks.`,
+          text: `${up} rule${up > 1 ? "s" : ""} can be turned into editable blocks (Rule tab), so ${up > 1 ? "their" : "its"} moment and conditions can change.`,
         });
       }
       if (!out.some(c => c.level === "warn")) {

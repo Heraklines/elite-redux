@@ -4,10 +4,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// Layout check of the Ability Studio's Flow view in the REAL editor (editor/index.html) in a headless Chrome: with a
-// rule's inspector open, nothing of the diagram (no node, no wire end) and not the "What players read" box may sit
-// under the inspector. Every ability is checked at 1280x800, a sample at 1440x900. The library rail starts open.
-// Prints one line, `RESULT:{...}`; ability-studio-flow.browser.test.ts asserts on it.
+// Layout check of the Ability Studio's Flow view in the REAL editor (editor/index.html) in a headless Chrome. Every
+// ability is shown both ways (as sentences and as the wiring diagram) with its first rule open in the side panel's
+// Rule tab: no rule row (and no diagram node or wire end) may be clipped or sit under the side panel, the "What
+// players read" box neither, and the page may not scroll sideways. Every ability is checked at 1280x800, a sample at
+// 1440x900. Prints one line, `RESULT:{...}`; ability-studio-flow.browser.test.ts asserts on it.
 //
 //   node test/tests/elite-redux/editor/ability-studio-flow-layout.mjs [screenshot-dir]
 //
@@ -29,11 +30,15 @@ const TYPES = {
   ".webp": "image/webp",
   ".png": "image/png",
 };
-/** Abilities shown in the screenshots: one rule, many rules, and one with an Unpack-ready rule. */
+/** Abilities shown in the screenshots: one rule, many rules, and one with a rule that can become editable blocks. */
 const SHOWN = [
   [22, "intimidate"],
   [5186, "archmage"],
   [136, "multiscale"],
+];
+const VIEWS = [
+  ["S", "sentences"],
+  ["A", "diagram"],
 ];
 
 function serve() {
@@ -81,49 +86,71 @@ async function launch() {
   });
 }
 
-/** In the page: what of the diagram and the text box lies under the open inspector (empty when nothing does). */
-function covered() {
-  const inspector = document.querySelector(".ers .insp");
-  if (!inspector || inspector.hidden) {
-    return ["the inspector did not open"];
-  }
-  const edge = inspector.getBoundingClientRect().left;
+/** In the page: what of the rules and the text box is clipped or under the side panel, and any sideways scroll. */
+function problemsInPage() {
   const out = [];
+  const side = document.querySelector(".ers .side");
+  if (!side?.querySelector(".side-p .rd")) {
+    out.push("the Rule tab did not open");
+  }
+  const edge = side ? side.getBoundingClientRect().left : innerWidth;
+  const stage = document.querySelector(".ers .stage").getBoundingClientRect();
   const check = (selector, what) =>
     document.querySelectorAll(selector).forEach(element => {
       const box = element.getBoundingClientRect();
       if (box.width > 0 && box.right > edge + 0.5) {
-        out.push(`${what} ends at x=${Math.round(box.right)}, the inspector starts at x=${Math.round(edge)}`);
+        out.push(`${what} ends at x=${Math.round(box.right)}, the side panel starts at x=${Math.round(edge)}`);
+      }
+      if (box.width > 0 && (box.left < stage.left - 0.5 || box.right > stage.right + 0.5)) {
+        out.push(`${what} spans x=${Math.round(box.left)}..${Math.round(box.right)}, outside the rules' column`);
       }
     });
-  check(".ers .stage .nd, .ers .stage .nc", "a diagram node");
+  check(".ers .stage [data-row]", "a rule row");
+  check(".ers .stage .nw, .ers .stage .ni, .ers .stage .nc", "a diagram node");
   check(".ers .stage .wires .port", "a wire end");
-  check(".ers .band .b-text .gbox", "the 'What players read' box");
+  check(".ers .stage .mg", "a moment group");
+  // A row whose words don't fit is clipped (its content is wider than the row).
+  document.querySelectorAll(".ers .stage [data-row]").forEach(row => {
+    if (row.scrollWidth > row.clientWidth + 1) {
+      out.push(`a rule row is clipped (${row.scrollWidth} px of content in ${row.clientWidth} px)`);
+    }
+  });
+  const text = document.querySelector(".ers .ers-desc")?.getBoundingClientRect();
+  if (text && text.right > edge + 0.5) {
+    out.push(`the 'What players read' box ends at x=${Math.round(text.right)}, under the side panel`);
+  }
+  const wide = document.documentElement.scrollWidth;
+  if (wide > innerWidth) {
+    out.push(`the page scrolls sideways (${wide} px wide in a ${innerWidth} px window)`);
+  }
   return out;
 }
 
-/** Two frames: the diagram's wires are drawn in the frame after a render. (The page runs with reduced motion, so the
- * nodes are measured where they end up, not while they glide there.) */
+/** Two frames: the diagram's wires are drawn in the frame after a render. (The page runs with reduced motion.) */
 const settle = page =>
   page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
 
-/** Opens ability `id` with its first rule's inspector open (or none) and returns what is under the inspector. */
-async function open(page, id, withInspector) {
+/** Opens ability `id` shown as `dir`, with its first rule in the Rule tab (or the panel closed), and returns what is
+ * wrong with the layout. */
+async function open(page, id, dir, withRule) {
   await page.evaluate(
-    ([abilityId, inspect]) => {
+    ([abilityId, view, select]) => {
       const S = window.erAbilityStudio.flowStudio();
       S.state.open = [];
       S.state.sel = null;
+      S.state.dir = view;
+      S.openTab(null);
       S.openAbility(abilityId);
       const first = S.get(abilityId).rules[0];
-      if (inspect && first) {
+      if (select && first) {
         S.select(first.uid);
       }
+      scrollTo(0, 0);
     },
-    [id, withInspector],
+    [id, dir, withRule],
   );
   await settle(page);
-  return withInspector ? page.evaluate(covered) : [];
+  return withRule ? page.evaluate(problemsInPage) : [];
 }
 
 const { server, port } = await serve();
@@ -149,7 +176,6 @@ try {
       ? route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
       : route.abort();
   });
-  await page.addInitScript(() => localStorage.setItem("ers.lib.open", "1"));
   await page.goto(`http://127.0.0.1:${port}/index.html`);
   await page.waitForFunction(() => window.erAbilityStudio?.available?.(), null, { timeout: 120_000 });
   await page.click("[data-tab='abilities']");
@@ -167,22 +193,23 @@ try {
   ]) {
     const size = `${width}x${height}`;
     await page.setViewportSize({ width, height });
-    for (const id of sample) {
-      for (const problem of await open(page, id, true)) {
-        problems.push(`${size} ability #${id}: ${problem}`);
+    for (const [dir, view] of VIEWS) {
+      for (const id of sample) {
+        for (const problem of await open(page, id, dir, true)) {
+          problems.push(`${size} ${view} ability #${id}: ${problem}`);
+        }
       }
     }
     checked[size] = sample.length;
     if (SHOTS) {
-      for (const [id, name] of SHOWN) {
-        await open(page, id, false);
-        await page.evaluate(() => {
-          scrollTo(0, 0);
-          return document.fonts.ready.then(() => undefined);
-        });
-        await page.screenshot({ path: join(SHOTS, `flow-${name}-${size}.png`) });
-        await open(page, id, true);
-        await page.screenshot({ path: join(SHOTS, `flow-${name}-inspector-${size}.png`) });
+      for (const [dir, view] of VIEWS) {
+        for (const [id, name] of SHOWN) {
+          await open(page, id, dir, false);
+          await page.evaluate(() => document.fonts.ready.then(() => undefined));
+          await page.screenshot({ path: join(SHOTS, `flow-${name}-${view}-${size}.png`) });
+          await open(page, id, dir, true);
+          await page.screenshot({ path: join(SHOTS, `flow-${name}-${view}-rule-${size}.png`) });
+        }
       }
     }
   }

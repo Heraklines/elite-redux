@@ -2320,8 +2320,9 @@
     });
     window.erAbilityStudioFlow.install(S);
     window.erAbilityStudioLibrary.install(S);
-    S.mount();
+    // Before the shell's render, so the header can say which new ability the changes save as.
     S.on(syncFlow);
+    S.mount();
     loadFlowIcons();
     loadFlowFont();
     return flow;

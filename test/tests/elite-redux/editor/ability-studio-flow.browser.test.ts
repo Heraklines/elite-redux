@@ -4,13 +4,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// The Flow view's layout in the real editor in a headless Chrome (ability-studio-flow-layout.mjs): with a rule's
-// inspector open, no node, no wire end and not the "What players read" box may be under the inspector, for every
-// ability at 1280x800 and a sample at 1440x900, with the library rail open.
+// The Flow view's layout in the real editor in a headless Chrome (ability-studio-flow-layout.mjs): with a rule open
+// in the side panel, no rule row, diagram node or wire end and not the "What players read" box may be clipped or
+// under the panel, and the page may not scroll sideways, as sentences and as the diagram, for every ability at
+// 1280x800 and a sample at 1440x900.
 //
 // Opt-in because it needs a Chrome or Playwright browser:
 //   ER_BROWSER=1 npx vitest run test/tests/elite-redux/editor/ability-studio-flow.browser.test.ts
-// ER_SCREENSHOTS=<dir> also writes screenshots of Intimidate, Archmage and Multiscale at both sizes.
+// ER_SCREENSHOTS=<dir> also writes screenshots of Intimidate, Archmage and Multiscale both ways at both sizes.
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 
@@ -20,7 +21,7 @@ interface LayoutResult {
 }
 
 describe.skipIf(process.env.ER_BROWSER !== "1")("Ability Studio Flow view layout in the real editor", () => {
-  it("never puts the diagram or the text box under the open inspector", () => {
+  it("never clips a rule or puts it under the side panel, and never scrolls sideways", () => {
     const output = execFileSync(
       process.execPath,
       ["test/tests/elite-redux/editor/ability-studio-flow-layout.mjs", process.env.ER_SCREENSHOTS ?? ""],

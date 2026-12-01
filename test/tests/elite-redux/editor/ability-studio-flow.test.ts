@@ -6,11 +6,13 @@
 
 // The Ability Studio's Flow view (editor/ability-studio-*.js), driven in a jsdom window with the generated editor data
 // exactly as editor/index.html loads it:
-//  - every ability opens in the Flow view: no throw, a stage that is not empty, every rule on the stage, and the
-//    rule inspector stays hidden until a rule is selected;
+//  - every ability opens in both ways of showing its rules (sentences and the wiring diagram): no throw, every rule
+//    on the stage, and the side panel stays closed until a rule is selected;
 //  - an edited ability is saved as a blueprint (a new ability, id 20000+) through buildDelta(), the editor's own
-//    save path, and that blueprint passes the game's validator and compiles;
-//  - Unpack in the new inspector writes the same composition rule as the blueprint editor's Unpack button.
+//    save path, and that blueprint passes the game's validator and compiles; editing a chance through its word in
+//    the rule (the token popover) changes the saved blueprint;
+//  - "Turn into editable blocks" in the Rule tab writes the same composition rule as the blueprint editor's Unpack;
+//  - the "Add a rule" picker offers only moments the block builder can run and says why the others can't.
 import { allAbilities } from "#data/data-lists";
 import {
   type AbilityStudioBlueprintV1,
@@ -39,8 +41,11 @@ interface FlowAbility {
   rules: FlowRule[];
 }
 interface FlowStudio {
-  D: { abilities: { id: number; n: string; r: unknown[] }[] };
-  state: { open: number[]; sel: string | null; view: string; homeState: string };
+  D: {
+    abilities: { id: number; n: string; r: unknown[] }[];
+    whens: { id: string; label: string; kind: string; composable?: boolean }[];
+  };
+  state: { open: number[]; sel: string | null; view: string; homeState: string; dir: string };
   get(id: number): FlowAbility;
   realAb(): FlowAbility & { extra: { count: number } | null };
   openAbility(id: number): void;
@@ -147,66 +152,82 @@ describe("Ability Studio Flow view", () => {
     S = editor.studio.flowStudio() as FlowStudio;
   }, 120_000);
 
-  it("opens the Abilities tab's Ability Studio on the Flow view, inspector hidden", () => {
+  const panel = () => editor.root.querySelector(".ers .side-p");
+
+  it("opens the Abilities tab's Ability Studio on the Flow view, side panel closed", () => {
     expect(editor.studio.studioView()).toBe("flow");
     expect(S).not.toBeNull();
     const view = editor.root.querySelector(".ers .ers-view");
     expect(view?.querySelectorAll("tr[data-act='open']").length).toBeGreaterThan(50);
-    const inspector = editor.root.querySelector(".ers .insp") as HTMLElement;
-    expect(inspector.hidden).toBe(true);
-    expect(editor.window.getComputedStyle(inspector).display).toBe("none");
+    S.openAbility(AbilityId.INTIMIDATE);
+    expect(S.state.dir).toBe("S");
+    expect(panel()).toBeNull();
+    expect(editor.root.querySelectorAll(".ers .side-tabs [role='tab']")).toHaveLength(4);
+    // One studio header with the one primary action.
+    expect(editor.root.querySelectorAll(".ers .sh")).toHaveLength(1);
+    expect(editor.root.querySelector(".ers .sh .save")?.textContent).toContain("Save as new ability");
     expect(editor.errors).toEqual([]);
   });
 
-  it("renders every ability in the Flow view with every one of its rules", () => {
-    const inspector = editor.root.querySelector(".ers .insp") as HTMLElement;
+  it("renders every ability, as sentences and as the diagram, with every one of its rules", () => {
     const problems: string[] = [];
-    S.D.abilities.forEach((raw, n) => {
-      const where = `${raw.n} (#${raw.id})`;
-      try {
-        S.state.open = [];
-        S.openAbility(raw.id);
-        const ability = S.get(raw.id);
-        const stage = editor.root.querySelector(".ers .stage");
-        if (!stage || stage.innerHTML.trim() === "") {
-          problems.push(`${where}: empty stage`);
-          return;
-        }
-        if (ability.rules.length === 0 && !stage.querySelector(".fl-empty")) {
-          problems.push(`${where}: no rules and no empty-state`);
-        }
-        for (const rule of ability.rules) {
-          const parts = [
-            `.ndo[data-rule="${rule.uid}"]`,
-            `.ni[data-rule="${rule.uid}"]`,
-            `.nc[data-rule="${rule.uid}"]`,
-            `.nw[data-uids~="${rule.uid}"]`,
-          ];
-          const missing = parts.filter(selector => !stage.querySelector(selector));
-          if (missing.length > 0) {
-            problems.push(`${where}: rule ${ability.rules.indexOf(rule) + 1} is missing ${missing.join(", ")}`);
+    for (const dir of ["S", "A"]) {
+      S.state.dir = dir;
+      S.D.abilities.forEach((raw, n) => {
+        const where = `${dir === "S" ? "sentences" : "diagram"}: ${raw.n} (#${raw.id})`;
+        try {
+          S.state.open = [];
+          S.state.sel = null;
+          S.openAbility(raw.id);
+          const ability = S.get(raw.id);
+          const stage = editor.root.querySelector(`.ers .stage.dir-${dir}`);
+          if (!stage || stage.innerHTML.trim() === "") {
+            problems.push(`${where}: empty stage`);
+            return;
           }
-        }
-        if (!inspector.hidden || (n % 100 === 0 && editor.window.getComputedStyle(inspector).display !== "none")) {
-          problems.push(`${where}: the hidden inspector shows`);
-        }
-        // Every 25th ability: each rule's details open in the inspector, which then shows.
-        if (n % 25 === 0) {
+          if (ability.rules.length === 0 && !stage.querySelector(".fl-empty")) {
+            problems.push(`${where}: no rules and no empty-state`);
+          }
           for (const rule of ability.rules) {
-            S.select(rule.uid);
-            if (inspector.hidden || !inspector.querySelector(".rd")) {
-              problems.push(`${where}: the inspector did not open for rule ${ability.rules.indexOf(rule) + 1}`);
+            const parts =
+              dir === "S"
+                ? [`.row[data-row][data-rule="${rule.uid}"] .row-s .do`, `.mg[data-uids~="${rule.uid}"] .tk-when`]
+                : [
+                    `.ndo[data-row][data-rule="${rule.uid}"]`,
+                    `.ni[data-rule="${rule.uid}"]`,
+                    `.nc[data-rule="${rule.uid}"]`,
+                    `.nw[data-uids~="${rule.uid}"]`,
+                  ];
+            const missing = parts.filter(selector => !stage.querySelector(selector));
+            if (missing.length > 0) {
+              problems.push(`${where}: rule ${ability.rules.indexOf(rule) + 1} is missing ${missing.join(", ")}`);
             }
-            S.select(rule.uid);
           }
+          if (panel()) {
+            problems.push(`${where}: the side panel opened without a rule selected`);
+          }
+          // Every 25th ability: each rule's details open in the Rule tab.
+          if (n % 25 === 0) {
+            for (const rule of ability.rules) {
+              S.select(rule.uid);
+              if (!panel()?.querySelector(".rd")) {
+                problems.push(`${where}: the Rule tab did not open for rule ${ability.rules.indexOf(rule) + 1}`);
+              }
+              S.select(rule.uid);
+            }
+            if (panel()) {
+              problems.push(`${where}: the side panel stayed open after the rule was unselected`);
+            }
+          }
+        } catch (error) {
+          problems.push(`${where}: ${(error as Error).stack ?? error}`);
         }
-      } catch (error) {
-        problems.push(`${where}: ${(error as Error).stack ?? error}`);
-      }
-    });
+      });
+    }
+    S.state.dir = "S";
     expect(problems).toEqual([]);
     expect(editor.errors).toEqual([]);
-  }, 600_000);
+  }, 1_800_000);
 
   it("saves an edited ability as a new blueprint that validates and compiles", () => {
     const flameBody = S.get(AbilityId.FLAME_BODY);
@@ -245,21 +266,24 @@ describe("Ability Studio Flow view", () => {
     S.ops.setWhen(flameBody.rules[0].uid, "event.on-entry");
     const { errors } = editor.studio.buildDelta();
     expect(errors.some(error => /Flame Body \(edited\): Rule 1: changing when it runs/.test(error))).toBe(true);
-    const checks = editor.root.querySelector(".ers .fact.warn");
-    expect(checks).not.toBeNull();
+    // The reason is in view without a click: above the rules, and under the rule itself.
+    expect(editor.root.querySelector(".ers .attn")?.textContent).toContain("Can’t be saved yet");
+    const note = editor.root.querySelector(`.ers .row[data-rule="${flameBody.rules[0].uid}"] .row-w`);
+    expect(note?.textContent).toMatch(/changing when it runs/);
+    expect(editor.root.querySelector(".ers .sh .save")?.classList.contains("warn")).toBe(true);
     S.ops.setWhen(flameBody.rules[0].uid, "event.after-hit");
     expect(editor.studio.buildDelta().errors).toEqual([]);
   });
 
-  it("unpacks a rule through the inspector exactly as the blueprint editor's Unpack does", () => {
+  it("turns a rule into editable blocks from the Rule tab exactly as the blueprint editor's Unpack does", () => {
     const multiscale = S.get(AbilityId.MULTISCALE);
     S.openAbility(multiscale.id);
     const rule = multiscale.rules.find(item => item.unpack === 1) as FlowRule;
     expect(rule).toBeDefined();
-    click(editor.root.querySelector(`.ers .ndo[data-rule="${rule.uid}"]`));
-    const inspector = editor.root.querySelector(".ers .insp") as HTMLElement;
-    expect(inspector.hidden).toBe(false);
-    const button = inspector.querySelector("[data-act='unpack']") as HTMLButtonElement;
+    click(editor.root.querySelector(`.ers .row[data-rule="${rule.uid}"]`));
+    expect(panel()?.querySelector(".rd")).not.toBeNull();
+    const button = panel()?.querySelector("[data-act='unpack']") as HTMLButtonElement;
+    expect(button.textContent).toBe("Turn into editable blocks");
     expect(button.disabled).toBe(false);
     click(button);
     expect(rule.unpacked).toBeTruthy();
@@ -312,19 +336,108 @@ describe("Ability Studio Flow view", () => {
     validateAndCompile({ "multiscale-edited": flowSaved });
   });
 
-  it("shows why a rule can't be unpacked, with the button off", () => {
+  it("shows why a rule can't be turned into blocks, with the button off", () => {
     const flameBody = S.get(AbilityId.FLAME_BODY);
     S.openAbility(flameBody.id);
     S.state.sel = null;
     S.select(flameBody.rules[0].uid);
-    const inspector = editor.root.querySelector(".ers .insp") as HTMLElement;
-    const button = inspector.querySelector("[data-act='unpack']") as HTMLButtonElement | null;
+    const button = panel()?.querySelector("[data-act='unpack']") as HTMLButtonElement | null;
     expect(button?.disabled).toBe(true);
-    expect(inspector.textContent).toContain("Unpack: not yet");
+    expect(panel()?.textContent).toContain("Can’t be turned into blocks yet");
     expect(editor.errors).toEqual([]);
   });
 
-  it("shows on the home list the share of rules fully rebuilt from blocks, not of rules with a block", () => {
+  it("edits a chance through its word in the rule, and the saved blueprint follows", () => {
+    const flameBody = S.get(AbilityId.FLAME_BODY);
+    S.openAbility(flameBody.id);
+    S.state.sel = null;
+    S.emit();
+    const token = editor.root.querySelector(`.ers .row[data-rule="${flameBody.rules[0].uid}"] .tk-ch`);
+    expect(token?.textContent).toMatch(/% chance$/);
+    click(token);
+    const input = editor.root.querySelector(".ers .pop input[type='number']") as HTMLInputElement;
+    expect(input).not.toBeNull();
+    input.value = "45";
+    input.dispatchEvent(new editor.window.Event("input", { bubbles: true }));
+    input.dispatchEvent(new editor.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(editor.root.querySelector(".ers .pop")).toBeNull();
+    expect(editor.root.querySelector(`.ers .row[data-rule="${flameBody.rules[0].uid}"] .tk-ch`)?.textContent).toBe(
+      "45% chance",
+    );
+    const { delta, errors } = editor.studio.buildDelta();
+    expect(errors).toEqual([]);
+    const flame = Object.values(delta).find(entry => entry.name === "Flame Body (edited)") as Json;
+    expect(((flame.componentRules as Json[])[0].effects as Json[])[0].parameterOverrides).toEqual({ chance: 45 });
+    validateAndCompile({ "flame-body-edited": flame });
+    expect(editor.errors).toEqual([]);
+  });
+
+  it("adds a rule through the picker, which refuses moments the block builder can't run and says why", () => {
+    S.openAbility(AbilityId.INTIMIDATE);
+    const before = S.get(AbilityId.INTIMIDATE).rules.length;
+    click(editor.root.querySelector(".ers .ers-addrule"));
+    const sheet = () => editor.root.querySelector(".ers .pk-sheet") as HTMLElement;
+    expect(sheet()).not.toBeNull();
+    // Every kind of moment: the ones the block builder can't run are listed, not clickable, under their reason.
+    const offered = new Set<string>();
+    const refused = new Map<string, string>();
+    for (const group of [...sheet().querySelectorAll(".pk-g[data-g]")].map(x => (x as HTMLElement).dataset.g)) {
+      click(sheet().querySelector(`.pk-g[data-g="${group}"]`));
+      for (const item of sheet().querySelectorAll(".pk-m[data-w]")) {
+        const id = (item as HTMLElement).dataset.w as string;
+        if (item.classList.contains("off")) {
+          expect(item.tagName, `${id} is not a button`).not.toBe("BUTTON");
+          expect(item.hasAttribute("data-pk")).toBe(false);
+          refused.set(id, item.closest(".pk-off")?.querySelector(".why")?.textContent ?? "");
+        } else {
+          offered.add(id);
+        }
+      }
+    }
+    const whens = S.D.whens;
+    expect([...offered].sort()).toEqual(
+      whens
+        .filter(w => w.composable === true && w.kind !== "while-active")
+        .map(w => w.id)
+        .sort(),
+    );
+    for (const w of whens.filter(item => !offered.has(item.id))) {
+      expect(refused.get(w.id), `${w.label} is listed with its reason`).toMatch(
+        /^Not available for new rules yet: .+\.$/,
+      );
+    }
+    expect(refused.get("event.ally-entered")).toBe(
+      "Not available for new rules yet: not wired into the block builder yet.",
+    );
+    // A refused moment does nothing when clicked.
+    click(sheet().querySelector(".pk-m.off"));
+    expect(sheet().querySelector(".pk-s1")).not.toBeNull();
+    // When I enter the battle → an effect → Add rule.
+    click(sheet().querySelector(".pk-g[data-g='enter']"));
+    click(sheet().querySelector(".pk-m[data-w='event.on-entry']"));
+    const block = sheet().querySelector(".pk-item[data-pk='block']") as HTMLElement;
+    expect(block).not.toBeNull();
+    click(block);
+    expect(sheet().querySelector(".pk-s3")).not.toBeNull();
+    click(sheet().querySelector("[data-pk='done']"));
+    expect(editor.root.querySelector(".ers .pk-sheet")).toBeNull();
+    const after = S.get(AbilityId.INTIMIDATE).rules;
+    expect(after).toHaveLength(before + 1);
+    expect(after.at(-1)?.when).toBe("event.on-entry");
+    const { delta, errors } = editor.studio.buildDelta();
+    expect(errors).toEqual([]);
+    validateAndCompile({ intim: Object.values(delta).find(entry => entry.name === "Intimidate (edited)") as Json });
+    // Cancel takes a picked rule out again.
+    click(editor.root.querySelector(".ers .ers-addrule"));
+    click(sheet().querySelector(".pk-m[data-w='event.on-entry']"));
+    click(sheet().querySelector(".pk-item[data-pk='block']"));
+    expect(S.get(AbilityId.INTIMIDATE).rules).toHaveLength(before + 2);
+    click(sheet().querySelector(".pk-f [data-pk='cancel']"));
+    expect(S.get(AbilityId.INTIMIDATE).rules).toHaveLength(before + 1);
+    expect(editor.errors).toEqual([]);
+  });
+
+  it("shows on the home list the share of rules fully built from blocks, not of rules with a block", () => {
     const state = S.state as FlowStudio["state"] & { homeLimit: number; homeGroup: string | null; q: string };
     state.view = "home";
     state.homeState = "all";
@@ -333,11 +446,11 @@ describe("Ability Studio Flow view", () => {
     state.homeLimit = S.D.abilities.length;
     S.emit();
     const header = editor.root.querySelector(".ers th button[data-k='ready']");
-    expect(header?.textContent).toContain("Rebuilt from blocks");
+    expect(header?.textContent).toContain("Built from blocks");
     const shown = new Map<number, number>();
     for (const row of editor.root.querySelectorAll(".ers tr[data-act='open'][data-id]")) {
-      const last = row.querySelector("td:last-child");
-      shown.set(Number((row as HTMLElement).dataset.id), Number.parseInt(last?.textContent ?? "", 10));
+      const last = row.querySelector("td:last-child") as HTMLElement | null;
+      shown.set(Number((row as HTMLElement).dataset.id), Number(last?.dataset.ready));
     }
     expect(shown.size).toBe(S.D.abilities.length);
     const fullyRebuilt = (raw: { r: unknown[] }) =>
