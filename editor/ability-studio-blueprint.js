@@ -361,9 +361,12 @@
         modifiers: clone(extra.modifiers || []),
         flags: clone(flags || {}),
       };
+      // Every key already taken (carried parts and the saved rules of a reopened blueprint), in both lists, so a new or
+      // copied rule, and the composed rule Unpack derives from its key, never reuse one.
       const used = new Set([
         ...(extra.componentRules || []).map(rule => rule.key),
-        ...a.rules.filter(rule => rule.loaded?.cr).map(rule => rule.loaded.cr.key),
+        ...(extra.composition || []).map(rule => rule.key),
+        ...a.rules.filter(rule => rule.loaded).map(rule => (rule.loaded.cr || rule.loaded.comp).key),
       ]);
       const keyFor = src => {
         let key = `a${src[0]}-${src[1]}`;
@@ -386,11 +389,17 @@
         // A rule of a reopened blueprint that nobody touched is written back exactly as it was saved.
         const untouched = !!rule.loaded && S.ruleSnap(rule) === rule.loaded.snap;
         if (rule.unpacked?.fromSave) {
+          // A saved block rule keeps its key and place; a copy of one is a new block rule at the end.
           const composed = untouched
             ? clone(rule.loaded.comp)
-            : composedRule(rule, { rule: { key: rule.loaded.comp.key } }, number, problems);
+            : composedRule(
+                rule,
+                { rule: { key: rule.loaded ? rule.loaded.comp.key : keyFor(rule.src) } },
+                number,
+                problems,
+              );
           if (composed) {
-            savedComposition.push([rule.loaded.slot, composed]);
+            savedComposition.push([rule.loaded ? rule.loaded.slot : Number.MAX_SAFE_INTEGER, composed]);
           }
           return;
         }
@@ -461,6 +470,18 @@
         && saved.mechanics.length === 0
       ) {
         problems.push("This ability has no rules yet, so it can’t be saved.");
+      }
+      // The game refuses two rules with one key in either list; say so instead of saving it.
+      for (const list of [saved.componentRules, composition]) {
+        const seen = new Set();
+        for (const rule of list) {
+          if (seen.has(rule.key)) {
+            problems.push(
+              `Two rules would be saved under the same name (“${rule.key}”). Remove one of them and add it again.`,
+            );
+          }
+          seen.add(rule.key);
+        }
       }
       if (!a.desc || a.desc.trim().length < 2) {
         problems.push("Write the text players read (at least 2 characters) before saving.");

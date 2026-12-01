@@ -520,7 +520,12 @@
     };
 
     const ruleOf = (a, uid) => a.rules.find(r => r.uid === uid);
-    const fresh = (c, from) => {
+    /**
+     * A copy (Duplicate, X + Y) is a NEW rule: same settings, conditions and chance, but no saved identity, so saving
+     * gives it a key of its own. A copy of a reopened block rule keeps its blocks as the content to save.
+     */
+    const fresh = (rule, from) => {
+      const { loaded: _saved, ...c } = rule;
       c.uid = `r${++UID}`;
       c.added = true;
       c.inc = null;

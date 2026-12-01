@@ -53,6 +53,8 @@ interface FlowStudio {
     delCond(uid: string, path: string): void;
     setDesc(text: string): void;
     setName(text: string): void;
+    dupRule(uid: string): void;
+    copyAll(abilityId: number): void;
   };
 }
 interface Studio {
@@ -412,6 +414,20 @@ describe("Ability Studio Flow view: saved blueprints round trip", () => {
         },
       ],
     }),
+    // A rule that can't Unpack (Flame Body's contact burn) and a rule Flow unpacked (Multiscale), for Duplicate and X + Y.
+    "copy-source": blueprint(20105, "Copy Source", {
+      version: 2,
+      componentRules: [componentRule(AbilityId.FLAME_BODY, 0)],
+      composition: [
+        {
+          key: `a${AbilityId.MULTISCALE}-0`,
+          when: { block: "calc.damage-taken" },
+          if: [{ block: "hp.full", params: { who: "holder" } }],
+          do: [{ block: "effect.multiply-damage-taken", params: { multiplier: 0.5, affectsFixedDamage: false } }],
+          chance: 100,
+        },
+      ],
+    }),
   };
   let editor: EditorPage;
   let S: FlowStudio;
@@ -471,5 +487,60 @@ describe("Ability Studio Flow view: saved blueprints round trip", () => {
     expect(rules[1]).toEqual(original[1]);
     expect((rules[2].effects as Json[])[0].parameterOverrides).toEqual({ chance: 25 });
     expect(editor.errors).toEqual([]);
+  });
+
+  it("gives a duplicated rule of a reopened blueprint a key of its own", () => {
+    const ability = reopen("copy-source");
+    expect(ability.rules).toHaveLength(2);
+    for (const rule of ability.rules.slice()) {
+      S.ops.dupRule(rule.uid);
+    }
+    const { delta, errors } = editor.studio.buildDelta();
+    expect(errors).toEqual([]);
+    const entry = delta["copy-source"];
+    const rules = entry.componentRules as Json[];
+    const blocks = entry.composition as Json[];
+    const original = saved["copy-source"];
+    const unkeyed = (rule: Json): Json => ({ ...rule, key: "" });
+    // The originals are written back exactly; each copy is the same rule under a new, unique key.
+    expect(rules).toHaveLength(2);
+    expect(rules[0]).toEqual((original.componentRules as Json[])[0]);
+    expect(unkeyed(rules[1])).toEqual(unkeyed((original.componentRules as Json[])[0]));
+    expect(new Set(rules.map(rule => rule.key)).size).toBe(2);
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toEqual((original.composition as Json[])[0]);
+    expect(unkeyed(blocks[1])).toEqual(unkeyed((original.composition as Json[])[0]));
+    expect(new Set(blocks.map(rule => rule.key)).size).toBe(2);
+    validateAndCompile({ "copy-source": entry });
+  });
+
+  it("borrows the rules of a reopened blueprint with X + Y under keys of their own", () => {
+    const source = reopen("copy-source");
+    S.openAbility(AbilityId.INTIMIDATE);
+    S.ops.copyAll(source.id);
+    const { delta, errors } = editor.studio.buildDelta();
+    expect(errors).toEqual([]);
+    const entry = Object.values(delta).find(item => item.name === "Intimidate (edited)") as Json;
+    expect(entry.includes).toEqual([AbilityId.INTIMIDATE]);
+    const rules = entry.componentRules as Json[];
+    const blocks = entry.composition as Json[];
+    expect(rules.length).toBeGreaterThan(0);
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(new Set(rules.map(rule => rule.key)).size).toBe(rules.length);
+    expect(new Set(blocks.map(rule => rule.key)).size).toBe(blocks.length);
+    validateAndCompile({ "intimidate-edited": entry });
+    expect(editor.errors).toEqual([]);
+  });
+
+  it("refuses to save two rules under one key", () => {
+    const ability = reopen("copy-source") as FlowAbility & { rules: (FlowRule & { loaded?: unknown })[] };
+    // Force the copy of the first rule (Duplicate puts it right after) to claim the first rule's saved key, the way
+    // the old Duplicate did.
+    const [first, copy] = ability.rules;
+    copy.loaded = first.loaded;
+    S.ops.setDesc("Copy Source, with a rule that claims another's key.");
+    const { errors } = editor.studio.buildDelta();
+    expect(errors.some(error => /Two rules would be saved under the same name/.test(error))).toBe(true);
+    copy.loaded = undefined;
   });
 });

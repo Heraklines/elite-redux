@@ -625,6 +625,8 @@
     function draftSteps(a, res, explanation) {
       const steps = [];
       const add = (t, d, fn, marks) => steps.push({ t, d, fn: fn || (() => {}), marks: marks || {} });
+      // The AI's rules are new rules: they carry no saved key of their own (saving gives them unique ones).
+      res.rules = res.rules.map(({ loaded: _fromAi, ...r }) => r);
       // Rules the AI kept from this ability keep their identity, so only real changes light up.
       const pool = a.rules.slice();
       for (const r of res.rules) {
