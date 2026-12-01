@@ -23,7 +23,8 @@ import { join } from "node:path";
 
 const REDIRECTS_PATH = join("deploy", "cloudflare", "_redirects");
 const OWNER = (process.env.ER_ASSETS_OWNER || "kiwiofspades").trim();
-const BRANCH = (process.env.ER_ASSETS_BRANCH || "fix/rom-chibi-icons").trim();
+const DEFAULT_BRANCH = OWNER === "kiwiofspades" ? "fix/rom-chibi-icons" : "main";
+const BRANCH = (process.env.ER_ASSETS_BRANCH || DEFAULT_BRANCH).trim();
 const API_URL = `https://api.github.com/repos/${OWNER}/er-assets/commits/${BRANCH}`;
 const SHA_RE = /[^/\s]+\/er-assets@[0-9a-f]{40}/g;
 

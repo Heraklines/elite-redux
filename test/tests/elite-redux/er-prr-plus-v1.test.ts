@@ -1,12 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AES } from "crypto-js";
 import { saveKey } from "#app/constants";
 import { coopServerBase, isCoopNetworkingConfigured } from "#data/elite-redux/coop/coop-webrtc-connect";
+import { preloadErUsageTiers } from "#data/elite-redux/er-usage-tiers";
 import {
   SaveDecodeError,
   backupLocalStorageBeforeImport,
   decodeImportedPrsvText,
+  discardLocalStorageBackup,
   encrypt,
+  hasLocalStorageBackup,
+  restoreLocalStorageBackup,
   validateImportedRunHistory,
 } from "#utils/data";
 
@@ -57,15 +61,52 @@ describe("PRR+ Guest v1 save import & leak guards", () => {
     expect(validateImportedRunHistory("{}")).toBe(false);
   });
 
-  it("snapshots existing localStorage save to <key>_bak before import overwrite", () => {
-    expect(backupLocalStorageBeforeImport("data_guest")).toBe(false);
+  it("preserves the first _bak across repeated imports, restores and frees it, and aborts on quota error", () => {
+    expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: false });
+    expect(hasLocalStorageBackup("data_guest")).toBe(false);
+
     localStorage.setItem("data_guest", "LZ1:original-save");
-    expect(backupLocalStorageBeforeImport("data_guest")).toBe(true);
+    expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: true });
     expect(localStorage.getItem("data_guest_bak")).toBe("LZ1:original-save");
+    expect(hasLocalStorageBackup("data_guest")).toBe(true);
+
+    // Second import must NOT clobber the original pre-import backup
+    localStorage.setItem("data_guest", "LZ1:imported-save-1");
+    expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: true });
+    expect(localStorage.getItem("data_guest_bak")).toBe("LZ1:original-save");
+
+    // Restoring writes original back and frees _bak to reclaim quota
+    expect(restoreLocalStorageBackup("data_guest")).toBe(true);
+    expect(localStorage.getItem("data_guest")).toBe("LZ1:original-save");
+    expect(hasLocalStorageBackup("data_guest")).toBe(false);
+
+    // Discard frees _bak
+    expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: true });
+    discardLocalStorageBackup("data_guest");
+    expect(hasLocalStorageBackup("data_guest")).toBe(false);
+
+    // Quota failure returns { ok: false } so importData aborts
+    const throwingStorage = {
+      getItem: (k: string) => (k === "data_guest" ? "LZ1:original-save" : null),
+      setItem: () => {
+        throw new DOMException("QuotaExceededError");
+      },
+      removeItem: () => {},
+      clear: () => {},
+    };
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: throwingStorage });
+    expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: false, backedUp: false });
   });
 
   it("does not default co-op networking to an external worker when VITE_COOP_SERVER_URL is unset", () => {
     expect(coopServerBase()).toBe("");
     expect(isCoopNetworkingConfigured()).toBe(false);
+  });
+
+  it("does not fetch remote usage-tiers.json in guest mode (bypassLogin)", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    preloadErUsageTiers();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });

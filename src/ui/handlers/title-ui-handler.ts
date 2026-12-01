@@ -64,10 +64,14 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     key === GHOST_NOTIF_SETTING_KEY ? globalScene.ghostNotifications !== false : true;
 
   /** PRR+ drag-and-drop `.prsv` import overlay + window listeners. */
+  private static readonly MAX_DROPPED_PRSV_BYTES = 5 * 1024 * 1024;
   private prsvDropOverlay?: Phaser.GameObjects.Container;
   private dragDepth = 0;
+  private isTitleDropReady(): boolean {
+    return this.active && globalScene.ui.getMode() === UiMode.TITLE && !this.detailOpen && !this.richInboxDetail;
+  }
   private readonly onWindowDragEnter = (e: DragEvent): void => {
-    if (!e.dataTransfer?.types?.includes("Files")) {
+    if (!this.isTitleDropReady() || !e.dataTransfer?.types?.includes("Files")) {
       return;
     }
     e.preventDefault();
@@ -75,7 +79,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     this.prsvDropOverlay?.setVisible(true);
   };
   private readonly onWindowDragOver = (e: DragEvent): void => {
-    if (!e.dataTransfer?.types?.includes("Files")) {
+    if (!this.isTitleDropReady() || !e.dataTransfer?.types?.includes("Files")) {
       return;
     }
     e.preventDefault();
@@ -97,16 +101,40 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     const file = e.dataTransfer?.files?.[0];
     this.dragDepth = 0;
     this.prsvDropOverlay?.setVisible(false);
-    if (!file) {
+    if (!file || !this.isTitleDropReady()) {
       return;
     }
     e.preventDefault();
+    if (file.size > TitleUiHandler.MAX_DROPPED_PRSV_BYTES) {
+      globalScene.ui.showText(
+        "Save file is too large to import (max 5 MB).",
+        null,
+        () => globalScene.ui.showText("", 0),
+        fixedInt(1500),
+      );
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => {
+      globalScene.ui.showText(
+        "Could not read dropped save file.",
+        null,
+        () => globalScene.ui.showText("", 0),
+        fixedInt(1500),
+      );
+    };
     reader.onload = ev => {
       const text = ev.target?.result?.toString() ?? "";
-      if (text) {
-        globalScene.gameData.importDroppedPrsvText(text);
+      if (!text.trim()) {
+        globalScene.ui.showText(
+          "Dropped save file is empty.",
+          null,
+          () => globalScene.ui.showText("", 0),
+          fixedInt(1500),
+        );
+        return;
       }
+      globalScene.gameData.importDroppedPrsvText(text);
     };
     reader.readAsText(file);
   };
@@ -708,14 +736,15 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     this.playerCountLabel.setVisible(!bypassLogin);
     if (!bypassLogin) {
       this.updateTitleStats();
-
-      this.titleStatsTimer = setInterval(() => {
-        this.updateTitleStats();
-        // Title inbox refresh. Tournament online-presence alerts also have a page-lifetime 20s
-        // heartbeat, so they continue during normal gameplay after this title handler is cleared.
-        this.refreshInbox();
-      }, 60000);
     }
+
+    this.titleStatsTimer = setInterval(() => {
+      if (!bypassLogin) {
+        this.updateTitleStats();
+      }
+      // Title inbox refresh stays active in guest mode too.
+      this.refreshInbox();
+    }, 60000);
 
     if (typeof window !== "undefined") {
       window.addEventListener("dragenter", this.onWindowDragEnter);

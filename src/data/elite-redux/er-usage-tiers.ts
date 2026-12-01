@@ -34,6 +34,7 @@
 // =============================================================================
 
 import { speciesEggTiers } from "#balance/species-egg-tiers";
+import { bypassLogin } from "#constants/app-constants";
 import { erBalanceArr } from "#data/elite-redux/er-balance-tuning";
 import { EggTier } from "#enums/egg-type";
 
@@ -106,7 +107,7 @@ let tierMap: Map<number, number> | null = null;
  * gates apply.
  */
 export function preloadErUsageTiers(): void {
-  if (fetchStarted) {
+  if (bypassLogin || fetchStarted) {
     return;
   }
   fetchStarted = true;

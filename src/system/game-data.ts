@@ -193,7 +193,10 @@ import {
   backupLocalStorageBeforeImport,
   decodeImportedPrsvText,
   decrypt,
+  discardLocalStorageBackup,
   encrypt,
+  hasLocalStorageBackup,
+  restoreLocalStorageBackup,
   validateImportedRunHistory,
 } from "#utils/data";
 import { getEnumKeys } from "#utils/enums";
@@ -6795,7 +6798,9 @@ export class GameData {
                         if (localStorage.getItem(dataKey) !== localBeforeCloud) {
                           return false;
                         }
-                        backupLocalStorageBeforeImport(dataKey);
+                        if (!backupLocalStorageBeforeImport(dataKey).ok) {
+                          return false;
+                        }
                         return (
                           trySetLocalStorageItem(dataKey, encrypted) && localStorage.getItem(dataKey) === encrypted
                         );
@@ -6814,7 +6819,9 @@ export class GameData {
                   // An authenticated CAS/tombstone authority is required for durable co-op rows.
                   return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
                 }
-                backupLocalStorageBeforeImport(dataKey);
+                if (!backupLocalStorageBeforeImport(dataKey).ok) {
+                  return displayError("Import aborted: not enough browser storage to back up your current save.");
+                }
                 const encrypted = encrypt(dataStr, bypassLogin);
                 if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
                   return displayError(i18next.t("menuUiHandler:importError", { dataName }));
@@ -6840,9 +6847,52 @@ export class GameData {
     }
   }
 
+  public hasSystemBackup(): boolean {
+    const dataKey = `${getDataTypeKey(GameDataType.SYSTEM, 0)}_${loggedInUser?.username}`;
+    return hasLocalStorageBackup(dataKey);
+  }
+
+  public restoreSystemBackup(): void {
+    const dataKey = `${getDataTypeKey(GameDataType.SYSTEM, 0)}_${loggedInUser?.username}`;
+    if (!hasLocalStorageBackup(dataKey)) {
+      return;
+    }
+    globalScene.ui.showText("Restore your pre-import save backup?", null, () => {
+      globalScene.ui.setOverlayMode(
+        UiMode.CONFIRM,
+        () => {
+          if (!restoreLocalStorageBackup(dataKey)) {
+            globalScene.ui.showText(
+              "Failed to restore backup.",
+              null,
+              () => globalScene.ui.showText("", 0),
+              fixedInt(1500),
+            );
+            return;
+          }
+          window.location.reload();
+        },
+        () => {
+          globalScene.ui.revertMode();
+          globalScene.ui.showText("", 0);
+        },
+        false,
+        -98,
+      );
+    });
+  }
+
+  public discardSystemBackup(): void {
+    const dataKey = `${getDataTypeKey(GameDataType.SYSTEM, 0)}_${loggedInUser?.username}`;
+    discardLocalStorageBackup(dataKey);
+    globalScene.ui.showText("Backup discarded.", null, () => globalScene.ui.showText("", 0), fixedInt(1200));
+  }
+
   /**
-   * Import a `.prsv` file dropped onto the Title Screen, auto-detecting SYSTEM vs
-   * SESSION vs RUN_HISTORY and routing through the same `_bak` + confirmation flow.
+   * Import a `.prsv` file dropped onto the Title Screen (SYSTEM or RUN_HISTORY),
+   * snapshotting the existing save to `<key>_bak` and aborting if backup fails.
+   * Session saves require slot selection via Manage Data -> Import Session so no
+   * slot is clobbered and all session/co-op guards remain intact.
    */
   public importDroppedPrsvText(rawText: string): void {
     const displayError = (error: string) =>
@@ -6857,19 +6907,25 @@ export class GameData {
       return;
     }
 
-    let detectedType: GameDataType = GameDataType.SYSTEM;
+    let detectedType: GameDataType | null = null;
     try {
       const parsed = JSON.parse(dataStr);
       if (parsed && typeof parsed === "object") {
         if ("dexData" in parsed && "timestamp" in parsed) {
           detectedType = GameDataType.SYSTEM;
         } else if ("party" in parsed && "enemyParty" in parsed && "timestamp" in parsed) {
-          detectedType = GameDataType.SESSION;
+          displayError("Use Manage Data -> Import Session to pick a run slot.");
+          return;
         } else if (validateImportedRunHistory(dataStr)) {
           detectedType = GameDataType.RUN_HISTORY;
         }
       }
     } catch {
+      displayError(i18next.t("menuUiHandler:importCorrupt", { dataName: "Save" }));
+      return;
+    }
+
+    if (detectedType === null) {
       displayError(i18next.t("menuUiHandler:importCorrupt", { dataName: "Save" }));
       return;
     }
@@ -6886,12 +6942,6 @@ export class GameData {
           displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
           return;
         }
-      } else if (detectedType === GameDataType.SESSION) {
-        const sess = this.parseSessionData(dataStr);
-        if (!sess.party || !sess.enemyParty || !sess.timestamp) {
-          displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
-          return;
-        }
       }
     } catch (ex) {
       console.error(ex);
@@ -6903,7 +6953,10 @@ export class GameData {
       globalScene.ui.setOverlayMode(
         UiMode.CONFIRM,
         () => {
-          backupLocalStorageBeforeImport(dataKey);
+          if (!backupLocalStorageBeforeImport(dataKey).ok) {
+            displayError("Import aborted: not enough browser storage to back up your current save.");
+            return;
+          }
           const encrypted = encrypt(normalized, bypassLogin);
           if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
             displayError(i18next.t("menuUiHandler:importError", { dataName }));

@@ -24,6 +24,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.repository == 'kiwiofspades/pokerogue-redux-plus'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

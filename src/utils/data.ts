@@ -172,20 +172,71 @@ export function validateImportedRunHistory(dataStr: string): boolean {
   });
 }
 
+export interface ImportBackupResult {
+  readonly ok: boolean;
+  readonly backedUp: boolean;
+}
+
 /**
  * Snapshot an existing localStorage save slot into `<key>_bak` before an import
- * overwrites it, so a player can always recover if they imported the wrong file.
+ * overwrites it. Preserves the FIRST backup if `<key>_bak` already exists so a
+ * second import cannot clobber the player's original save. Returns `{ ok: false }`
+ * on storage failure (e.g. quota exceeded) so the caller can abort the import.
  */
-export function backupLocalStorageBeforeImport(dataKey: string): boolean {
+export function backupLocalStorageBeforeImport(dataKey: string): ImportBackupResult {
   try {
     const existing = localStorage.getItem(dataKey);
     if (existing == null) {
-      return false;
+      return { ok: true, backedUp: false };
     }
-    localStorage.setItem(`${dataKey}_bak`, existing);
-    return localStorage.getItem(`${dataKey}_bak`) === existing;
+    const bakKey = `${dataKey}_bak`;
+    if (localStorage.getItem(bakKey) != null) {
+      return { ok: true, backedUp: true };
+    }
+    localStorage.setItem(bakKey, existing);
+    const stored = localStorage.getItem(bakKey) === existing;
+    return { ok: stored, backedUp: stored };
+  } catch {
+    return { ok: false, backedUp: false };
+  }
+}
+
+export function hasLocalStorageBackup(dataKey: string): boolean {
+  try {
+    return localStorage.getItem(`${dataKey}_bak`) != null;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Restore `<key>_bak` back into `<key>` and remove `<key>_bak` to immediately
+ * reclaim localStorage quota.
+ */
+export function restoreLocalStorageBackup(dataKey: string): boolean {
+  try {
+    const bakKey = `${dataKey}_bak`;
+    const bak = localStorage.getItem(bakKey);
+    if (bak == null) {
+      return false;
+    }
+    localStorage.setItem(dataKey, bak);
+    if (localStorage.getItem(dataKey) !== bak) {
+      return false;
+    }
+    localStorage.removeItem(bakKey);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Discard `<key>_bak` to reclaim localStorage quota once the player is happy with their import. */
+export function discardLocalStorageBackup(dataKey: string): void {
+  try {
+    localStorage.removeItem(`${dataKey}_bak`);
+  } catch {
+    // ignore storage errors on cleanup
   }
 }
 

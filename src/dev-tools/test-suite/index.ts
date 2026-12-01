@@ -95,8 +95,10 @@ import {
   resetDevOverrides,
 } from "./scenarios";
 
-/** er-editor-api Worker — the remote log sink (commits logs to the dev-logs branch). */
-const REMOTE_LOG_URL = "https://er-editor-api.heraklines.workers.dev/devlog";
+/** Optional remote log sink (`VITE_DEVLOG_SINK_URL`, disabled by default in forks). */
+const REMOTE_LOG_URL = (
+  (import.meta.env as unknown as Record<string, string | undefined>).VITE_DEVLOG_SINK_URL ?? ""
+).trim();
 
 /** Share code of the active BUILDER scenario (embedded in Send Logs captures). */
 let activeShareCode: string | null = null;
@@ -216,6 +218,9 @@ function buildReport(comment?: string): string {
  * tester is playing. `scripts/pull-dev-logs.mjs` syncs them down locally.
  */
 async function sendRemoteLog(report: string, comment: string): Promise<boolean> {
+  if (!REMOTE_LOG_URL) {
+    return { ok: false, error: "Remote devlog sink is not configured." };
+  }
   try {
     const res = await fetch(REMOTE_LOG_URL, {
       method: "POST",

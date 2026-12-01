@@ -383,6 +383,28 @@ export class MenuUiHandler extends MessageUiHandler {
       },
       keepOpen: true,
     });
+    if (globalScene.gameData.hasSystemBackup()) {
+      manageDataOptions.push(
+        {
+          label: "Restore Backup",
+          handler: () => {
+            ui.revertMode();
+            globalScene.gameData.restoreSystemBackup();
+            return true;
+          },
+          keepOpen: true,
+        },
+        {
+          label: "Discard Backup",
+          handler: () => {
+            ui.revertMode();
+            globalScene.gameData.discardSystemBackup();
+            return true;
+          },
+          keepOpen: true,
+        },
+      );
+    }
     manageDataOptions.push(
       {
         label: i18next.t("menuUiHandler:exportData"),
