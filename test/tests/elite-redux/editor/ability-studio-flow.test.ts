@@ -372,6 +372,33 @@ describe("Ability Studio Flow view", () => {
     expect(editor.errors).toEqual([]);
   });
 
+  it("reads what a rule does as a phrase, with its settings as clickable words", () => {
+    const text = (selector: string) =>
+      editor.root.querySelector(selector)?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+    const flameBody = S.get(AbilityId.FLAME_BODY);
+    S.openAbility(flameBody.id);
+    const first = `.ers .row[data-rule="${flameBody.rules[0].uid}"]`;
+    // From the block's summary template, without its "When …," and its chance (the chance word says it).
+    expect(text(`${first} .do-p`)).toBe("give a contact attacker Burn");
+    expect(editor.root.querySelector(`${first} .do-p [data-act='param']`)?.textContent).toBe("Burn");
+    const intimidate = S.get(AbilityId.INTIMIDATE);
+    S.openAbility(intimidate.id);
+    expect(text(`.ers .row[data-rule="${intimidate.rules[0].uid}"] .row-s`)).toContain("Attack −1");
+    // No condition and no chance roll: the row says neither.
+    expect(text(`.ers .row[data-rule="${intimidate.rules[0].uid}"] .row-s`)).not.toMatch(/always|every time/);
+    const multiscale = S.get(AbilityId.MULTISCALE);
+    S.state.dir = "A";
+    S.openAbility(multiscale.id);
+    expect(text(`.ers .ndo[data-rule="${multiscale.rules[0].uid}"] .do-p`)).toBe("Damage I take is multiplied by ×0.5");
+    S.state.dir = "S";
+    S.emit();
+    // Saving still validates and compiles.
+    const { delta, errors } = editor.studio.buildDelta();
+    expect(errors).toEqual([]);
+    validateAndCompile(delta);
+    expect(editor.errors).toEqual([]);
+  });
+
   it("adds a rule through the picker, which refuses moments the block builder can't run and says why", () => {
     S.openAbility(AbilityId.INTIMIDATE);
     const before = S.get(AbilityId.INTIMIDATE).rules.length;

@@ -50,9 +50,14 @@
       ]
         .filter(Boolean)
         .join(" ");
+      // Only the parts that say something: no "always" for no condition, no "every time" for no roll.
+      const lead = [
+        r.conds.length > 0 || r.legacy || (r.building && r.building < 3) ? S.h.ifPart(r, ev) : "",
+        S.rolls(r) || (r.building && r.building < 4) ? S.h.chanceTok(r) : "",
+      ].filter(Boolean);
       return `<li class="${cls}" data-rule="${r.uid}" data-row data-act="sel" tabindex="0" data-flip="r:${r.uid}"><span class="row-n num" title="Rule ${i + 1}">${i + 1}</span>
-      <div class="row-s">${S.h.ifPart(r, ev)}<span class="sep" aria-hidden="true">·</span>${S.h.chanceTok(r)}<span class="sep" aria-hidden="true">→</span>${S.h.doPart(r)}</div>
-      <div class="row-r">${ev ? S.h.fire(ev) : ""}${unpackedBadge(r)}${menuBtn(r, i)}</div>${
+      <div class="row-s">${lead.join(`<span class="sep" aria-hidden="true">·</span>`)}${lead.length > 0 ? `<span class="sep" aria-hidden="true">→</span>` : ""}${S.h.doPart(r, lead.length === 0)}</div>
+      <div class="row-r">${S.h.quietAdds(r)}${ev ? S.h.fire(ev) : ""}${unpackedBadge(r)}${menuBtn(r, i)}</div>${
         problems[i + 1] ? `<p class="row-w">Can’t be saved yet: ${esc(problems[i + 1])}</p>` : ""
       }${r.from && r.added ? `<p class="row-from">Settings copied from ${esc(r.from)}: adjust them.</p>` : ""}</li>`;
     }

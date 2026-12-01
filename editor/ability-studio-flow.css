@@ -1033,6 +1033,9 @@
 .ers .do {
   display: inline;
 }
+.ers .do-p {
+  color: var(--text);
+}
 .ers .do-l {
   font-weight: 600;
   color: var(--text);
@@ -1501,7 +1504,9 @@
   line-height: 18px;
   opacity: 0;
 }
-.ers .fl-grid:hover .ni-add,
+/* "+ condition" shows when its rule is hovered or focused */
+.ers .ni.hl .ni-add,
+.ers .ni:hover .ni-add,
 .ers .ni-add:focus-visible {
   opacity: 1;
 }
@@ -1509,6 +1514,7 @@
   color: var(--accent);
 }
 .ers .nc {
+  position: relative;
   grid-column: 3;
   display: flex;
   justify-content: center;
@@ -1523,13 +1529,46 @@
   background: var(--bg);
   font-size: 12px;
   text-decoration: none;
+  white-space: nowrap;
 }
-.ers .nc .tk-ch.none {
-  width: 7px;
-  height: 7px;
-  padding: 0;
-  border: 1px solid var(--line2);
-  border-radius: 50%;
+/* A rule that always happens: a straight connector, "every time" only while the rule is hovered or focused. */
+.ers .nc:has(.quiet)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: var(--line2);
+}
+.ers .nc .tk-ch.quiet {
+  border-color: var(--line2);
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 11px;
+  opacity: 0;
+}
+.ers .nc.hl .tk-ch.quiet,
+.ers .nc:hover .tk-ch.quiet,
+.ers .nc .tk-ch.quiet:focus-visible {
+  opacity: 1;
+}
+/* "+ condition" / "+ chance" in a sentence row that has neither */
+.ers .tk-add {
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+}
+.ers .row:hover .tk-add,
+.ers .row:focus-within .tk-add {
+  opacity: 1;
+}
+.ers .tk-add:hover {
+  color: var(--accent);
+  background: var(--accentS);
 }
 .ers .ndo {
   grid-column: 4;

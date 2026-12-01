@@ -615,9 +615,9 @@
           p.control === "boolean" && p.path !== rule.chanceParam && p.editable && !p.locked && !S.condShaped(rule, p),
       );
     /** What a rule does, as words: "Attack −1", "×0.5", "Burn"; options that are on are counted, not listed. */
-    S.h.settings = rule => {
+    S.h.settings = (rule, skip) => {
       const ps = rule.params.filter(
-        p => p.path !== rule.chanceParam && S.isSet(p) && !p.locked && !S.condShaped(rule, p),
+        p => p.path !== rule.chanceParam && S.isSet(p) && !p.locked && !S.condShaped(rule, p) && !skip?.has(p.path),
       );
       const vals = ps.filter(p => p.value !== "Yes");
       const ons = ps.filter(p => p.value === "Yes");
@@ -641,11 +641,78 @@
       }
       return out.join(" ");
     };
-    /** DO: the effect's name and its settings. */
-    S.h.doPart = rule =>
+    /** Whether a rule rolls a chance worth saying ("30% chance"); 100% and no roll read as nothing. */
+    S.rolls = rule => rule.chance != null && rule.chance < 100;
+    /** The effect's name as shown: "Sometimes …" / "Chance to …" drop that word when the chance token says it. */
+    const doLabel = rule => {
+      const l = S.block(rule).l;
+      const m = S.rolls(rule) ? /^(?:Sometimes|Chance to)\s+(.)(.*)$/s.exec(l) : null;
+      return m ? m[1].toUpperCase() + m[2] : l;
+    };
+    /**
+     * What the rule does as a phrase, from the block's summary template filled with this rule's settings as clickable
+     * words: "give a contact attacker Burn", "damage I take is multiplied by ×0.5". The template's opening "When …,"
+     * (the moment shows that), its chance ("30% chance", the chance word shows that), its example and its fine print
+     * are left out. Null when a setting the phrase needs is not set (the block's title is shown then).
+     */
+    const effectPhrase = (rule, cap) => {
+      const tpl = S.block(rule).tpl;
+      if (!tpl || /NaN|undefined|\[object/.test(tpl)) {
+        return null;
+      }
+      const param = id => rule.params.find(x => x.did === id);
+      const unset = id => !param(id) || !S.isSet(param(id)) || param(id).value === "Yes";
+      let t = tpl
+        .replace(/\s*Example:.*$/s, "")
+        .replace(/^(.*?\S[.!?])\s+[A-Z].*$/s, "$1")
+        .replace(/\s*\((?:or|and|plus)\s+⟦(\w+)⟧[^)]*\)/g, (m, id) => (unset(id) ? "" : m))
+        .replace(/\s*\(⟦\w+⟧% chance\)/g, "")
+        .replace(/(?:there is an? )?⟦\w+⟧% chance(?: that| to| of)?\s*/g, "")
+        .replace(/^(?:When|After|While|Whenever|If)\b[^,]*,\s*/, "")
+        .replace(/\s*stage\(s\)|\s+stages\b/g, "")
+        // "the target becomes Burn" reads as "give the target Burn"
+        .replace(/\b(the (?:target|attacker|foe)) becomes (⟦\w+⟧)/g, "give $1 $2")
+        // a value that already says "1/8 max HP" needs no "1/" before it or "of their max HP" after it
+        .replace(/\b\d+\/(⟦(\w+)⟧)/g, (m, ph, id) => (/\//.test(param(id)?.value || "") ? ph : m))
+        .replace(/(⟦(\w+)⟧) of (?:their|my|its) max HP/g, (m, ph, id) =>
+          /max HP/.test(param(id)?.value || "") ? ph : m,
+        )
+        .replace(/[\s.]+$/, "")
+        .trim();
+      if (!t || !t.includes("⟦")) {
+        return null;
+      }
+      t = (cap || /^I\b/.test(t) ? t.charAt(0).toUpperCase() : t.charAt(0).toLowerCase()) + t.slice(1);
+      const used = new Set();
+      let ok = true;
+      const html = esc(t).replace(/⟦(\w+)⟧(%?)/g, (_m, id, pct) => {
+        const p = param(id);
+        if (unset(id)) {
+          ok = false;
+          return "";
+        }
+        used.add(p.path);
+        return S.h.setTok(rule, p) + (pct && !/%$/.test(p.value) ? "%" : "");
+      });
+      return ok ? { html, used } : null;
+    };
+    /** DO: what the rule does, as a phrase with its settings as clickable words (or the block's title and settings).
+     * `cap`: the phrase starts the line. */
+    S.h.doPart = (rule, cap = true) => {
+      if (rule.building) {
+        return `<span class="do"><span class="do-l">${esc(S.block(rule).l)}</span> <span class="sk" style="width:80px"></span></span>`;
+      }
+      const ph = effectPhrase(rule, cap);
+      const rest = S.h.settings(rule, ph?.used);
+      return ph
+        ? `<span class="do" title="${esc(S.block(rule).l)}"><span class="do-p">${ph.html}</span>${rest ? ` <span class="sets">${rest}</span>` : ""}</span>`
+        : `<span class="do"><button type="button" class="do-l" data-act="sel" data-rule="${rule.uid}" title="${esc(S.block(rule).l)}: everything about this rule">${esc(doLabel(rule))}</button> <span class="sets">${rest}</span></span>`;
+    };
+    /** Faint "+ condition" / "+ chance" for a sentence row that has neither, shown on hover and focus. */
+    S.h.quietAdds = rule =>
       rule.building
-        ? `<span class="do"><span class="do-l">${esc(S.block(rule).l)}</span> <span class="sk" style="width:80px"></span></span>`
-        : `<span class="do"><button type="button" class="do-l" data-act="sel" data-rule="${rule.uid}" title="Everything about this rule">${esc(S.block(rule).l)}</button> <span class="sets">${S.h.settings(rule)}</span></span>`;
+        ? ""
+        : `${rule.conds.length === 0 && !rule.legacy ? `<button type="button" class="tk-add" data-act="conds" data-rule="${rule.uid}" title="No condition: it happens every time. Click to add one.">+ condition</button>` : ""}${rule.chance != null && rule.chance >= 100 ? `<button type="button" class="tk-add" data-act="chance" data-rule="${rule.uid}" title="It happens every time. Click to give it a chance.">+ chance</button>` : ""}`;
     /** IF: "always" when there is no condition, else "if" and the conditions with their clickable words. */
     S.h.ifPart = (rule, ev) => {
       if (rule.building && rule.building < 3) {
@@ -668,13 +735,17 @@
       if (rule.building && rule.building < 4) {
         return `<span class="sk" style="width:40px"></span>`;
       }
-      if (rule.chance == null) {
+      if (rule.chance == null || (short && rule.chance >= 100)) {
+        // In the diagram a rule that always happens shows a plain connector; "every time" appears on hover.
+        const tip =
+          rule.chance == null ? "No chance roll: it happens every time" : "Every time: click to give it a chance";
         return short
-          ? `<span class="tk-ch none" title="No chance roll: it happens every time"></span>`
-          : `<span class="tk-ch none" title="No chance roll: it happens every time">every time</span>`;
+          ? rule.chance == null
+            ? `<span class="tk-ch quiet" title="${tip}">every time</span>`
+            : `<button type="button" class="tk tk-ch quiet${markCls(rule, "chance")}" data-act="chance" data-rule="${rule.uid}" title="${tip}">every time</button>`
+          : `<span class="tk-ch none" title="${tip}">every time</span>`;
       }
-      const txt =
-        rule.chance >= 100 ? (short ? "100%" : "every time") : short ? `${rule.chance}%` : `${rule.chance}% chance`;
+      const txt = rule.chance >= 100 ? "every time" : short ? `${rule.chance}%` : `${rule.chance}% chance`;
       return `<button type="button" class="tk tk-ch${markCls(rule, "chance")}" data-act="chance" data-rule="${rule.uid}" title="Chance each time it triggers: click to change">${txt}</button>`;
     };
     /** WHEN of a group of rules that share a moment. */
@@ -2301,7 +2372,7 @@
           ? "Change something first: every change is saved as a new ability"
           : blocked.length > 0
             ? "Something can’t be saved yet: click to see why"
-            : `Save ${n === 1 ? "the changed ability" : `all ${n} changed abilities`} as new abilities (the editor’s Save)`;
+            : `Save ${n === 1 ? "the changed ability" : `all ${n} changed abilities`} as new abilities. This is the editor’s Save (the same as “Save … changes” at the top, which also counts these), so your name and the editor password go there.`;
       $(".sh-r").innerHTML = `${
         home
           ? `<button type="button" class="btn ghost" data-act="new">+ New ability</button>`
