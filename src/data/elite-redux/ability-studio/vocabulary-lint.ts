@@ -17,7 +17,11 @@ import {
   GUARD_REGISTRY,
   type ParamDef,
   vocabularyTextIds,
+  WHEN_LANES,
+  WHEN_PLACES,
   WHEN_REGISTRY,
+  WHEN_STATIONS,
+  type WhenPlace,
 } from "./vocabulary/index";
 
 /** The first words an effect label may start with (spec 8.1: effects start with a verb). */
@@ -161,6 +165,34 @@ function duplicateLabels(kind: string, entries: readonly { id: string; label: st
   return problems;
 }
 
+/**
+ * Every WHEN names its moment of the turn (when-stations.ts), so the Ability Studio's turn strip never guesses; a
+ * new trigger without one would silently fall into "Any time".
+ */
+export function whenPlaceProblems(
+  whens: readonly { readonly id: string; readonly station?: string; readonly lane?: string }[] = WHEN_REGISTRY,
+  places: Readonly<Record<string, WhenPlace>> = WHEN_PLACES,
+): string[] {
+  const problems: string[] = [];
+  for (const when of whens) {
+    if (when.station === undefined) {
+      problems.push(`trigger "${when.id}": give it a station (the moment of the turn) in vocabulary/when-stations.ts`);
+    } else if (!(WHEN_STATIONS as readonly string[]).includes(when.station)) {
+      problems.push(`trigger "${when.id}": "${when.station}" is not a station (${WHEN_STATIONS.join(", ")})`);
+    }
+    if (when.lane !== undefined && !(WHEN_LANES as readonly string[]).includes(when.lane)) {
+      problems.push(`trigger "${when.id}": "${when.lane}" is not a lane (${WHEN_LANES.join(", ")}, or leave it out)`);
+    }
+  }
+  const ids = new Set(whens.map(when => when.id));
+  for (const id of Object.keys(places)) {
+    if (!ids.has(id)) {
+      problems.push(`the station of "${id}" (vocabulary/when-stations.ts) belongs to no trigger`);
+    }
+  }
+  return problems;
+}
+
 /** Every plain-language problem in the vocabulary (empty when it passes spec section 8). */
 export function vocabularyNamingProblems(): string[] {
   const problems: string[] = [];
@@ -171,6 +203,7 @@ export function vocabularyNamingProblems(): string[] {
       problems.push(`trigger "${when.id}": the label must start with "When" or "While": "${when.label}"`);
     }
   }
+  problems.push(...whenPlaceProblems());
   problems.push(...duplicateLabels("trigger", WHEN_REGISTRY));
 
   for (const condition of CONDITION_REGISTRY) {

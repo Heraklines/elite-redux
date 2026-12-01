@@ -14,6 +14,7 @@
 
 import type { SlotId } from "./slots";
 import { type BrowseCategory, withVocabularyText } from "./texts";
+import { WHEN_PLACES, type WhenLane, type WhenStation } from "./when-stations";
 
 export type WhenKind = "event" | "calc" | "while-active";
 
@@ -46,10 +47,14 @@ export interface WhenDef {
    * with a plain-language message until a class agent verifies the engine parameter shape.
    */
   readonly composable?: boolean;
+  /** The moment of a battle turn (when-stations.ts); the vocabulary lint requires it for every WHEN. */
+  readonly station?: WhenStation;
+  /** Whether the ability owner acts ("me") or something is done to it ("foe"); absent = either. */
+  readonly lane?: WhenLane;
 }
 
 /** A WHEN as written in the registry; its summary and category come from texts-whens.ts. */
-export type WhenBase = Omit<WhenDef, "summary" | "category">;
+export type WhenBase = Omit<WhenDef, "summary" | "category" | "station" | "lane">;
 
 type Slots = readonly SlotId[];
 
@@ -1210,7 +1215,10 @@ const WHEN_BASE: readonly WhenBase[] = [
   },
 ];
 
-export const WHEN_REGISTRY: readonly WhenDef[] = WHEN_BASE.map(when => withVocabularyText(when));
+export const WHEN_REGISTRY: readonly WhenDef[] = WHEN_BASE.map(when => ({
+  ...withVocabularyText(when),
+  ...WHEN_PLACES[when.id],
+}));
 
 const BY_ID: ReadonlyMap<string, WhenDef> = new Map(WHEN_REGISTRY.map(when => [when.id, when]));
 const BY_DISPATCH_KEY: ReadonlyMap<string, WhenDef> = (() => {

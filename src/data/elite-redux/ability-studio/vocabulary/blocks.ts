@@ -32,6 +32,8 @@ export interface BlockParamJson {
   readonly control: ParamControl;
   readonly default: ParamValue;
   readonly editable: boolean;
+  /** Where the value lives on the class instance (the setting path of an ability rule); absent for assembled params. */
+  readonly path?: string;
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
@@ -99,6 +101,8 @@ export interface BlockJson {
   readonly label: string;
   /** The summary sentence rendered with the default params. */
   readonly summary: string;
+  /** The same sentence with a `⟦param id⟧` hole per param; null when the summary computes with the values. */
+  readonly summaryTemplate: string | null;
   readonly tier: "A" | "B" | "C";
   readonly kind: "event-effect" | "calc-modifier" | "while-active" | "engine-query" | "package" | "trigger-source";
   readonly status: "todo" | "decomposed" | "verified" | "exempt";
@@ -123,6 +127,8 @@ export interface BlockJson {
   readonly requires?: readonly SlotId[];
   /** Why the class is a package or exempt ("Works as one piece"); absent for every other kind. */
   readonly packageReason?: string;
+  /** Where the class rolls the battle RNG (none, canApply, apply or both); the editor marks chance-based blocks. */
+  readonly rng: "none" | "canApply" | "apply" | "both";
   /** How many (ability, attr) sites use the class. */
   readonly uses: number;
 }

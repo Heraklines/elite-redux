@@ -54,6 +54,7 @@ function paramJson(param: DeclModule["decl"]["params"][number]): BlockParamJson 
     control: param.control,
     default: param.default,
     editable: param.editable,
+    ...(param.path === undefined ? {} : { path: param.path }),
     ...(param.min === undefined ? {} : { min: param.min }),
     ...(param.max === undefined ? {} : { max: param.max }),
     ...(param.step === undefined ? {} : { step: param.step }),
@@ -70,6 +71,20 @@ function effectJson(effect: DeclEffect): NonNullable<BlockJson["effect"]> {
     params: effect.params,
     ...(effect.settings === undefined ? {} : { settings: effect.settings }),
   };
+}
+
+/**
+ * The summary sentence with a `⟦param⟧` hole for every param, so the editor can print the live sentence of a rule
+ * from its settings. `null` when the summary cannot be written as one template (it computes with the values).
+ */
+function summaryTemplate(module: DeclModule): string | null {
+  const holes = Object.fromEntries(module.decl.params.map(param => [param.id, `⟦${param.id}⟧`]));
+  try {
+    const text: unknown = module.decl.summary(holes);
+    return typeof text === "string" ? text : null;
+  } catch {
+    return null;
+  }
 }
 
 export function blockFor(module: DeclModule, uses: number, vocabulary: VocabularyJson): BlockJson {
@@ -90,6 +105,7 @@ export function blockFor(module: DeclModule, uses: number, vocabulary: Vocabular
     classChain: classChainNames(module.ctor).filter(name => name !== "AbAttr"),
     label: decl.label,
     summary: decl.summary(defaults),
+    summaryTemplate: summaryTemplate(module),
     tier: decl.tier,
     kind: decl.kind,
     status: decl.status,
@@ -134,6 +150,7 @@ export function blockFor(module: DeclModule, uses: number, vocabulary: Vocabular
     ...(decl.provides === undefined ? {} : { provides: decl.provides }),
     ...(decl.requires === undefined ? {} : { requires: decl.requires }),
     ...(describesPackage ? { packageReason: decl.notes } : {}),
+    rng: decl.flags.rng,
     uses,
   };
 }

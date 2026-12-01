@@ -15,7 +15,11 @@ import {
   selectParam,
   WHEN_REGISTRY,
 } from "#data/elite-redux/ability-studio/vocabulary/index";
-import { entryProblems, vocabularyNamingProblems } from "#data/elite-redux/ability-studio/vocabulary-lint";
+import {
+  entryProblems,
+  vocabularyNamingProblems,
+  whenPlaceProblems,
+} from "#data/elite-redux/ability-studio/vocabulary-lint";
 import { describe, expect, it } from "vitest";
 
 describe("L0 vocabulary naming lint", () => {
@@ -66,6 +70,19 @@ describe("L0 vocabulary naming lint", () => {
     expect(
       text({ params: [{ id: "x", label: "Which BattlerTagType", control: "boolean", default: false }] }),
     ).toContain("BattlerTagType");
+  });
+
+  it("places every trigger on a station of the turn, and catches a missing or unknown station or lane", () => {
+    expect(whenPlaceProblems()).toEqual([]);
+    expect(WHEN_REGISTRY.every(when => when.station !== undefined)).toBe(true);
+    const text = whenPlaceProblems(
+      [{ id: "event.none" }, { id: "event.odd", station: "lunch" }, { id: "event.lane", station: "use", lane: "both" }],
+      { "event.none": { station: "enter" }, "event.gone": { station: "end" } },
+    ).join("\n");
+    expect(text).toContain(`"event.none": give it a station`);
+    expect(text).toContain(`"lunch" is not a station`);
+    expect(text).toContain(`"both" is not a lane`);
+    expect(text).toContain(`"event.gone" (vocabulary/when-stations.ts) belongs to no trigger`);
   });
 
   it("keeps the shared ALL CAPS allowance to words players really use", () => {

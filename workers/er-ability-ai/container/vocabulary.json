@@ -103,7 +103,8 @@
       ],
       "composable": true,
       "summary": "Runs when this Pokemon comes into the battle, at the start or after a switch. Example: Intimidate lowers the foes' Attack as soon as it enters.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "enter"
     },
     {
       "id": "event.ally-entered",
@@ -123,7 +124,8 @@
         "ally revived"
       ],
       "summary": "Runs when my partner comes onto the field or is revived. Example: Commander hops into an ally Dondozo's mouth the moment Dondozo arrives.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "enter"
     },
     {
       "id": "event.foe-enters",
@@ -143,7 +145,8 @@
         "when the foe appears"
       ],
       "summary": "Runs when an opposing Pokemon comes onto the field. Example: answer every new foe with a free move.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "enter"
     },
     {
       "id": "event.wild-pokemon-created",
@@ -164,7 +167,8 @@
         "wild spawn"
       ],
       "summary": "Runs while a wild Pokemon is being made for an encounter, before any battle starts. Example: Synchronize gives the wild Pokemon my nature.",
-      "category": "Other"
+      "category": "Other",
+      "station": "enter"
     },
     {
       "id": "event.ability-lost",
@@ -183,7 +187,8 @@
         "skill swap"
       ],
       "summary": "Runs when this ability is taken away, replaced or switched off while the Pokemon stays on the field. Example: Illusion ends when Gastro Acid hits.",
-      "category": "Other"
+      "category": "Other",
+      "station": "any"
     },
     {
       "id": "event.before-entry",
@@ -202,7 +207,8 @@
         "just before I enter the battle"
       ],
       "summary": "Runs just before this Pokemon appears, while the game still prepares the entry. Example: prepare a disguise before the Pokemon shows up.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "enter"
     },
     {
       "id": "event.battle-start",
@@ -222,7 +228,8 @@
         "battle begins"
       ],
       "summary": "Runs once when a new battle begins, before the first turn. Example: reset a form at the start of every battle.",
-      "category": "Other"
+      "category": "Other",
+      "station": "enter"
     },
     {
       "id": "event.after-battle",
@@ -242,7 +249,8 @@
         "after the battle ends"
       ],
       "summary": "Runs once when the battle is over. Example: Pickup-style abilities hand out loot after the win.",
-      "category": "Other"
+      "category": "Other",
+      "station": "leave"
     },
     {
       "id": "event.switch-out",
@@ -261,7 +269,8 @@
         "regenerator"
       ],
       "summary": "Runs when this Pokemon is recalled to the party. Example: Regenerator heals a third of max HP when it switches out.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "leave"
     },
     {
       "id": "event.leave-field",
@@ -280,7 +289,8 @@
         "faint or switch"
       ],
       "summary": "Runs when this Pokemon leaves the field in any way: switching out, fainting or being forced out. Example: end a weather it created.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "leave"
     },
     {
       "id": "event.faint",
@@ -305,6 +315,8 @@
       "composable": true,
       "summary": "Runs when this Pokemon faints, with the attacker when a move did it. Example: Aftermath hurts the attacker for a quarter of its max HP.",
       "category": "Other",
+      "station": "ko",
+      "lane": "foe",
       "moveUserIs": "other"
     },
     {
@@ -329,7 +341,8 @@
       ],
       "composable": true,
       "summary": "Runs at the end of every turn this Pokemon is on the field. Example: Speed Boost raises Speed by 1 stage each turn.",
-      "category": "Other"
+      "category": "Other",
+      "station": "end"
     },
     {
       "id": "event.turn-start",
@@ -350,7 +363,8 @@
         "start of each turn"
       ],
       "summary": "Runs at the start of a turn, before anyone moves. Example: choose a free move before the foes act.",
-      "category": "Other"
+      "category": "Other",
+      "station": "start"
     },
     {
       "id": "event.wake-up",
@@ -368,7 +382,8 @@
         "end of sleep"
       ],
       "summary": "Runs when this Pokemon wakes from sleep. Example: raise Attack the first time it wakes up.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "end"
     },
     {
       "id": "event.flinched",
@@ -387,7 +402,8 @@
         "lost its turn"
       ],
       "summary": "Runs when this Pokemon flinches and loses its move. Example: Steadfast raises Speed by 1 stage after a flinch.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land"
     },
     {
       "id": "event.berry-phase-end",
@@ -404,7 +420,8 @@
         "cud chew moment"
       ],
       "summary": "Runs after the berries of the turn have been eaten. Example: Cud Chew eats last turn's berry again at this moment.",
-      "category": "Items"
+      "category": "Items",
+      "station": "end"
     },
     {
       "id": "event.berry-eaten",
@@ -424,7 +441,8 @@
         "after I eat a berry"
       ],
       "summary": "Runs after this Pokemon eats a berry. Example: Cheek Pouch heals a third of max HP right after a berry.",
-      "category": "Items"
+      "category": "Items",
+      "station": "end"
     },
     {
       "id": "event.before-i-use-move",
@@ -448,6 +466,8 @@
       ],
       "summary": "Runs just before this Pokemon uses a move, once the move is chosen. Example: change my type to match the move I am about to use.",
       "category": "Moves",
+      "station": "use",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -466,7 +486,9 @@
         "when my move starts to execute"
       ],
       "summary": "Runs when this Pokemon's chosen move starts to execute. Example: lock the Pokemon into its first move, like Gorilla Tactics.",
-      "category": "Moves"
+      "category": "Moves",
+      "station": "use",
+      "lane": "me"
     },
     {
       "id": "event.after-my-hit",
@@ -495,6 +517,8 @@
       "composable": true,
       "summary": "Runs after this Pokemon's attack lands on a target. Example: Poison Touch may poison the target after a contact hit.",
       "category": "Moves",
+      "station": "land",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -521,7 +545,9 @@
       ],
       "composable": true,
       "summary": "Runs after this Pokemon knocks out a Pokemon. Example: Moxie raises Attack by 1 stage after a knockout.",
-      "category": "Moves"
+      "category": "Moves",
+      "station": "ko",
+      "lane": "me"
     },
     {
       "id": "event.on-win",
@@ -543,7 +569,9 @@
         "made a Pokemon faint"
       ],
       "summary": "Runs for the Pokemon whose attack just knocked another out, once per knockout. Example: +1 Attack after each knockout.",
-      "category": "Moves"
+      "category": "Moves",
+      "station": "ko",
+      "lane": "me"
     },
     {
       "id": "event.after-any-move",
@@ -569,6 +597,7 @@
       ],
       "summary": "Runs after any Pokemon on the field uses a move. Example: Dancer copies a dance move that was just used.",
       "category": "Moves",
+      "station": "land",
       "moveUserIs": "other"
     },
     {
@@ -591,7 +620,9 @@
         "gave a status"
       ],
       "summary": "Runs after this Pokemon gives a foe a status condition. Example: confuse a foe right after it gets burned.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land",
+      "lane": "me"
     },
     {
       "id": "event.after-hit",
@@ -622,6 +653,8 @@
       "composable": true,
       "summary": "Runs after a move has hit this Pokemon. Example: Static may paralyze an attacker that made contact.",
       "category": "Damage",
+      "station": "land",
+      "lane": "foe",
       "moveUserIs": "other"
     },
     {
@@ -650,7 +683,9 @@
       ],
       "composable": true,
       "summary": "Runs after this Pokemon takes any damage, from a move or not. Example: Wimp Out switches me out when a hit drops my HP below half.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "event.after-crit-taken",
@@ -676,6 +711,8 @@
       ],
       "summary": "Runs when a critical hit lands on this Pokemon. Example: Anger Point raises Attack to the maximum after a critical hit.",
       "category": "Damage",
+      "station": "land",
+      "lane": "foe",
       "moveUserIs": "other"
     },
     {
@@ -698,6 +735,8 @@
       ],
       "summary": "Runs just before a hit lands on this Pokemon, when the game still lets the ability react. Example: change my type to resist the incoming move.",
       "category": "Damage",
+      "station": "land",
+      "lane": "foe",
       "moveUserIs": "other"
     },
     {
@@ -720,7 +759,9 @@
         "paralyzed"
       ],
       "summary": "Runs when this Pokemon gets a status condition. Example: Synchronize passes the burn back to whoever caused it.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "event.item-lost",
@@ -739,7 +780,9 @@
         "item consumed"
       ],
       "summary": "Runs when this Pokemon loses its held item. Example: use a free move when my item is knocked off.",
-      "category": "Items"
+      "category": "Items",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "event.intimidated",
@@ -761,7 +804,9 @@
         "attack drop on entry"
       ],
       "summary": "Runs when a foe's Intimidate lands on this Pokemon. Example: Competitive raises Sp. Atk by 2 stages after an Intimidate.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "enter",
+      "lane": "foe"
     },
     {
       "id": "event.weather-changed",
@@ -781,7 +826,8 @@
         "rain starts"
       ],
       "summary": "Runs when the weather changes. Example: Forecast changes Castform's form to match the new weather.",
-      "category": "Weather & terrain"
+      "category": "Weather & terrain",
+      "station": "any"
     },
     {
       "id": "event.weather-each-turn",
@@ -802,7 +848,8 @@
         "each turn while weather is active"
       ],
       "summary": "Runs every turn while a weather is active. Example: Rain Dish heals 1/16 of max HP each turn in the rain.",
-      "category": "Weather & terrain"
+      "category": "Weather & terrain",
+      "station": "end"
     },
     {
       "id": "event.terrain-changed",
@@ -825,7 +872,8 @@
         "terrain starts"
       ],
       "summary": "Runs when the terrain changes. Example: Quark Drive gets a boost when Electric Terrain is set.",
-      "category": "Weather & terrain"
+      "category": "Weather & terrain",
+      "station": "any"
     },
     {
       "id": "event.biome-changed",
@@ -844,7 +892,8 @@
         "new biome"
       ],
       "summary": "Runs when the run moves to a new biome. Example: set the weather again after every biome change.",
-      "category": "Weather & terrain"
+      "category": "Weather & terrain",
+      "station": "enter"
     },
     {
       "id": "event.stat-changed",
@@ -870,7 +919,8 @@
         "stat drop"
       ],
       "summary": "Runs when one of this Pokemon's stats goes up or down. Example: Defiant raises Attack by 2 stages when a foe lowers a stat.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "land"
     },
     {
       "id": "event.ally-stat-changed",
@@ -892,7 +942,8 @@
         "ally boost"
       ],
       "summary": "Runs when one of my partner's stats goes up or down. Example: raise my own Attack when someone lowers my ally's stats.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "land"
     },
     {
       "id": "event.foe-raised-stat",
@@ -911,7 +962,8 @@
         "foe boosted"
       ],
       "summary": "Runs when a foe raises one of its stats. Example: Opportunist copies the boost for myself.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "land"
     },
     {
       "id": "event.foe-switches-out",
@@ -931,7 +983,8 @@
         "tag"
       ],
       "summary": "Runs when an opposing Pokemon is about to switch out. Example: strike a foe with a move as it leaves.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "leave"
     },
     {
       "id": "calc.redirect-move",
@@ -955,6 +1008,8 @@
       ],
       "summary": "Runs while the game picks who a move targets. Example: Lightning Rod draws every Electric move to me.",
       "category": "Moves",
+      "station": "start",
+      "lane": "foe",
       "moveUserIs": "other"
     },
     {
@@ -980,6 +1035,8 @@
       "composable": true,
       "summary": "Runs while the game works out a move's priority. Example: Gale Wings gives Flying moves +1 priority at full HP.",
       "category": "Moves",
+      "station": "start",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1001,7 +1058,9 @@
         "jump the queue"
       ],
       "summary": "Runs while the game decides whether this Pokemon jumps the turn order. Example: Quick Claw sometimes lets me move first.",
-      "category": "Moves"
+      "category": "Moves",
+      "station": "start",
+      "lane": "me"
     },
     {
       "id": "calc.trap-check",
@@ -1022,7 +1081,8 @@
         "stop switching"
       ],
       "summary": "Runs while the game checks whether a foe may switch or run. Example: Arena Trap stops every foe from leaving.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "start"
     },
     {
       "id": "calc.run-chance",
@@ -1040,7 +1100,9 @@
         "escape chance"
       ],
       "summary": "Runs while the game rolls this Pokemon's chance to flee a wild battle. Example: Run Away always succeeds.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "start",
+      "lane": "me"
     },
     {
       "id": "calc.double-battle-chance",
@@ -1058,7 +1120,8 @@
         "encounter chance"
       ],
       "summary": "Runs while the game rolls whether a wild encounter is a double battle. Example: Arena Trap makes doubles four times as likely.",
-      "category": "Other"
+      "category": "Other",
+      "station": "enter"
     },
     {
       "id": "calc.weight",
@@ -1076,7 +1139,8 @@
         "weigh more"
       ],
       "summary": "Runs while the game works out this Pokemon's weight. Example: Heavy Metal doubles it, which changes Heavy Slam.",
-      "category": "Other"
+      "category": "Other",
+      "station": "calc"
     },
     {
       "id": "calc.burn-damage",
@@ -1094,7 +1158,8 @@
         "burn chip damage"
       ],
       "summary": "Runs while the game works out the damage burn does to this Pokemon at turn end. Example: Heatproof halves it.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "end"
     },
     {
       "id": "cancel.burn-attack-cut",
@@ -1116,7 +1181,8 @@
         "burn or frostbite weakens my attacks"
       ],
       "summary": "Runs while the game checks whether burn halves my attacks. Example: Guts keeps full strength while burned.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "calc"
     },
     {
       "id": "calc.status-duration",
@@ -1135,7 +1201,8 @@
         "status turns"
       ],
       "summary": "Runs while the game works out how long a status lasts. Example: Early Bird makes sleep end twice as fast.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "end"
     },
     {
       "id": "calc.berry-effect",
@@ -1153,7 +1220,8 @@
         "berry healing"
       ],
       "summary": "Runs while the game works out how much a berry heals. Example: Ripen doubles the healing of berries I eat.",
-      "category": "Items"
+      "category": "Items",
+      "station": "end"
     },
     {
       "id": "calc.berry-threshold",
@@ -1172,7 +1240,8 @@
         "pinch berry"
       ],
       "summary": "Runs while the game checks at what HP a pinch berry is eaten. Example: Gluttony eats it at half HP instead of a quarter.",
-      "category": "Items"
+      "category": "Items",
+      "station": "end"
     },
     {
       "id": "calc.move-power",
@@ -1202,6 +1271,8 @@
       "composable": true,
       "summary": "Runs while the game works out a move's power, before damage. Example: Technician raises the power of 60-power moves by 1.5.",
       "category": "Damage",
+      "station": "calc",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1227,6 +1298,8 @@
       "composable": true,
       "summary": "Runs while the game works out the damage this Pokemon deals. Example: multiply the damage of every hit by 1.3.",
       "category": "Damage",
+      "station": "calc",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1261,6 +1334,8 @@
       "composable": true,
       "summary": "Runs while the game works out the damage this Pokemon takes. Example: Multiscale halves the damage at full HP.",
       "category": "Damage",
+      "station": "calc",
+      "lane": "foe",
       "moveUserIs": "other"
     },
     {
@@ -1281,7 +1356,9 @@
         "stab bonus"
       ],
       "summary": "Runs while the game works out the same-type attack bonus. Example: Adaptability makes the bonus 2x instead of 1.5x.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "calc",
+      "lane": "me"
     },
     {
       "id": "calc.crit-stage",
@@ -1299,7 +1376,9 @@
         "critical chance"
       ],
       "summary": "Runs while the game works out the critical hit level of a move. Example: Super Luck adds 1 level.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "calc",
+      "lane": "me"
     },
     {
       "id": "calc.crit-multiplier",
@@ -1318,7 +1397,9 @@
         "sniper"
       ],
       "summary": "Runs while the game works out how much extra damage a critical hit does. Example: Sniper makes crits hit 1.5 times harder.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "calc",
+      "lane": "me"
     },
     {
       "id": "calc.crit-roll",
@@ -1341,6 +1422,8 @@
       ],
       "summary": "Runs while the game decides whether a hit is critical. Example: always land a critical hit against a poisoned foe, like Merciless.",
       "category": "Damage",
+      "station": "calc",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1368,6 +1451,8 @@
       ],
       "summary": "Runs while the game decides how many times a move hits. Example: Parental Bond adds a second, weaker strike.",
       "category": "Damage",
+      "station": "calc",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1387,7 +1472,9 @@
         "max hits"
       ],
       "summary": "Runs while the game rolls the hits of a 2 to 5 hit move. Example: Skill Link always gives the maximum 5 hits.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "calc",
+      "lane": "me"
     },
     {
       "id": "calc.accuracy",
@@ -1408,6 +1495,8 @@
       ],
       "summary": "Runs while the game works out how accurate this Pokemon's move is. Example: Compound Eyes multiplies accuracy by 1.3.",
       "category": "Moves",
+      "station": "use",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1427,7 +1516,9 @@
         "hard to hit"
       ],
       "summary": "Runs while the game works out how accurate a move aimed at this Pokemon is. Example: Wonder Skin makes status moves 50% accurate.",
-      "category": "Moves"
+      "category": "Moves",
+      "station": "use",
+      "lane": "foe"
     },
     {
       "id": "calc.effect-chance",
@@ -1449,6 +1540,8 @@
       ],
       "summary": "Runs while the game works out the chance of this Pokemon's move extra effect. Example: Serene Grace doubles it.",
       "category": "Moves",
+      "station": "land",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1472,7 +1565,9 @@
         "secondary effects against me"
       ],
       "summary": "Runs while the game works out the chance of an extra effect against this Pokemon. Example: Shield Dust sets it to 0.",
-      "category": "Moves"
+      "category": "Moves",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "calc.damage-roll",
@@ -1491,7 +1586,8 @@
         "damage variance"
       ],
       "summary": "Runs while the game rolls the random damage spread of a hit. Example: foes always roll the lowest damage against me.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "calc"
     },
     {
       "id": "calc.weather-type-debuff",
@@ -1510,7 +1606,9 @@
         "sun weakens water"
       ],
       "summary": "Runs while the game applies weather damage changes to a move. Example: a Fire move keeps full power in the rain.",
-      "category": "Weather & terrain"
+      "category": "Weather & terrain",
+      "station": "calc",
+      "lane": "me"
     },
     {
       "id": "calc.stat-value",
@@ -1536,7 +1634,8 @@
         "huge power"
       ],
       "summary": "Runs while the game works out one of this Pokemon's stats. Example: Huge Power doubles Attack.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "calc"
     },
     {
       "id": "calc.foe-stat-value",
@@ -1558,7 +1657,8 @@
         "enemy stat aura"
       ],
       "summary": "Runs while the game works out a stat of a foe. Example: an aura that lowers every foe's Speed by 10%.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "calc"
     },
     {
       "id": "calc.ally-stat-aura",
@@ -1581,7 +1681,8 @@
         "rat king"
       ],
       "summary": "Runs while the game works out a stat of any Pokemon on my side. Example: Plus and Minus-style auras boost my whole team.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "calc"
     },
     {
       "id": "calc.recoil-taken",
@@ -1601,7 +1702,9 @@
         "rock head"
       ],
       "summary": "Runs while the game works out the recoil this Pokemon takes. Example: Reckless-style abilities scale recoil up or down.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "land",
+      "lane": "me"
     },
     {
       "id": "calc.ignore-stat-stages",
@@ -1621,7 +1724,9 @@
         "ignore drops"
       ],
       "summary": "Runs while the game applies a foe's stat changes to the damage. Example: Unaware ignores the foe's boosts.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "calc",
+      "lane": "me"
     },
     {
       "id": "calc.attack-stat",
@@ -1648,6 +1753,8 @@
       ],
       "summary": "Runs while the game picks the stat my attack uses. Example: Body Press-style abilities attack with Defense.",
       "category": "Stats",
+      "station": "calc",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1671,6 +1778,8 @@
       ],
       "summary": "Runs while the game decides whether a move is physical or special. Example: use the higher of Attack and Sp. Atk to pick.",
       "category": "Moves",
+      "station": "calc",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1702,6 +1811,8 @@
       ],
       "summary": "Runs while the game rates how well my attack matches the target's types. Example: bone moves hit immune types for full damage.",
       "category": "Types & immunities",
+      "station": "calc",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1727,6 +1838,8 @@
       ],
       "summary": "Runs while the game checks whether a move is allowed to miss. Example: No Guard makes every move hit.",
       "category": "Moves",
+      "station": "use",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1745,7 +1858,9 @@
         "defensive stat"
       ],
       "summary": "Runs while the game picks the stat this Pokemon defends with. Example: defend with Speed instead of Defense.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "calc",
+      "lane": "foe"
     },
     {
       "id": "calc.defensive-stat-pick",
@@ -1767,7 +1882,9 @@
         "target defense"
       ],
       "summary": "Runs while the game picks which defense of the foe my attack hits. Example: hit the weaker of the foe's Defense and Sp. Def.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "calc",
+      "lane": "me"
     },
     {
       "id": "calc.stage-change-amount",
@@ -1785,7 +1902,8 @@
         "double stat changes"
       ],
       "summary": "Runs while the game works out how many stages a stat change moves. Example: Simple doubles every change, Contrary flips it.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "land"
     },
     {
       "id": "calc.move-type",
@@ -1808,6 +1926,8 @@
       ],
       "summary": "Runs while the game decides a move's type. Example: Pixilate turns Normal moves into Fairy moves.",
       "category": "Types & immunities",
+      "station": "use",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1829,7 +1949,9 @@
         "filter"
       ],
       "summary": "Runs while the game works out how well an incoming move matches this Pokemon's types. Example: Tera Shell caps every hit at not very effective.",
-      "category": "Types & immunities"
+      "category": "Types & immunities",
+      "station": "calc",
+      "lane": "foe"
     },
     {
       "id": "calc.move-immunity",
@@ -1858,7 +1980,9 @@
       ],
       "composable": true,
       "summary": "Runs while the game checks whether a move can hit this Pokemon at all. Example: Levitate blocks Ground moves.",
-      "category": "Types & immunities"
+      "category": "Types & immunities",
+      "station": "use",
+      "lane": "foe"
     },
     {
       "id": "calc.ignore-type-immunity",
@@ -1876,7 +2000,9 @@
         "ignore immunity"
       ],
       "summary": "Runs while the game checks the foe's immunity to my move's type. Example: Scrappy lets Normal moves hit Ghost types.",
-      "category": "Types & immunities"
+      "category": "Types & immunities",
+      "station": "use",
+      "lane": "me"
     },
     {
       "id": "calc.my-type-chart-override",
@@ -1899,7 +2025,9 @@
         "type chart override"
       ],
       "summary": "Runs while the game applies my own type chart to my attacks. Example: my attacks count as super effective against one type.",
-      "category": "Types & immunities"
+      "category": "Types & immunities",
+      "station": "calc",
+      "lane": "me"
     },
     {
       "id": "calc.ability-bypass",
@@ -1922,6 +2050,8 @@
       ],
       "summary": "Runs while the game decides whether my move ignores the target's ability. Example: Mold Breaker ignores Levitate.",
       "category": "Moves",
+      "station": "use",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -1945,7 +2075,9 @@
         "block stat drop"
       ],
       "summary": "Runs while the game checks whether a stat drop can land on me. Example: Clear Body blocks every drop a foe causes.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.stat-protect",
@@ -1969,7 +2101,9 @@
         "stat protection"
       ],
       "summary": "Runs while the game checks whether one of my stats is protected from a drop. Example: Keen Eye protects accuracy.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.stat-protect-field",
@@ -1989,7 +2123,9 @@
         "side stat guard"
       ],
       "summary": "Runs while the game checks whether a stat of my side is protected. Example: Flower Veil protects Grass-type partners.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.stat-reflect",
@@ -2011,7 +2147,9 @@
         "reflect drop"
       ],
       "summary": "Runs while the game checks whether a stat drop is bounced back. Example: Mirror Armor sends the drop to the attacker.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.intimidate",
@@ -2033,7 +2171,9 @@
         "scrappy"
       ],
       "summary": "Runs while the game checks whether Intimidate lands on me. Example: Inner Focus blocks the Attack drop.",
-      "category": "Stats"
+      "category": "Stats",
+      "station": "enter",
+      "lane": "foe"
     },
     {
       "id": "cancel.status",
@@ -2055,7 +2195,9 @@
         "insomnia"
       ],
       "summary": "Runs while the game checks whether a status can land on me. Example: Insomnia blocks sleep.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.status-immunity",
@@ -2074,7 +2216,9 @@
         "immune to sleep"
       ],
       "summary": "Runs while the game checks my immunity to chosen statuses. Example: Limber blocks paralysis.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.status-immunity-field",
@@ -2094,7 +2238,9 @@
         "ally status immunity"
       ],
       "summary": "Runs while the game checks whether my side is immune to a status. Example: Sweet Veil keeps my partner awake.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.status-type-immunity",
@@ -2114,7 +2260,9 @@
         "type status immunity"
       ],
       "summary": "Runs while the game checks type-based status immunity. Example: Corrosion poisons Steel and Poison types.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.battle-effect",
@@ -2139,7 +2287,9 @@
         "effect immunity"
       ],
       "summary": "Runs while the game checks whether a battle effect such as confusion can land on me. Example: Own Tempo blocks confusion.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.battle-effect-immunity",
@@ -2158,7 +2308,9 @@
         "oblivious"
       ],
       "summary": "Runs while the game checks my immunity to chosen battle effects. Example: Oblivious blocks infatuation and taunt.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.battle-effect-immunity-field",
@@ -2179,7 +2331,9 @@
         "ally taunt guard"
       ],
       "summary": "Runs while the game checks whether my side is immune to a battle effect. Example: Aroma Veil protects my partner from Taunt.",
-      "category": "Status conditions"
+      "category": "Status conditions",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.weather-damage",
@@ -2200,7 +2354,8 @@
         "weather immunity"
       ],
       "summary": "Runs while the game checks whether weather damage hurts me. Example: Sand Veil takes no damage in a sandstorm.",
-      "category": "Weather & terrain"
+      "category": "Weather & terrain",
+      "station": "end"
     },
     {
       "id": "cancel.weather-effect",
@@ -2221,7 +2376,9 @@
         "ignore weather"
       ],
       "summary": "Runs while the game checks whether a weather affects me at all. Example: be unaffected by the weather's side effects.",
-      "category": "Weather & terrain"
+      "category": "Weather & terrain",
+      "station": "end",
+      "lane": "foe"
     },
     {
       "id": "cancel.weather-suppress",
@@ -2240,7 +2397,8 @@
         "no weather"
       ],
       "summary": "Runs while the game checks whether the weather is switched off. Example: Cloud Nine cancels every weather effect.",
-      "category": "Weather & terrain"
+      "category": "Weather & terrain",
+      "station": "any"
     },
     {
       "id": "cancel.interaction",
@@ -2260,7 +2418,9 @@
         "prevent"
       ],
       "summary": "Runs while the game checks whether a move interaction is blocked. Example: block an interaction a move would normally have.",
-      "category": "Other"
+      "category": "Other",
+      "station": "use",
+      "lane": "foe"
     },
     {
       "id": "cancel.crit",
@@ -2278,7 +2438,9 @@
         "no crits"
       ],
       "summary": "Runs while the game checks whether I can be critically hit. Example: Battle Armor blocks critical hits.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "calc",
+      "lane": "foe"
     },
     {
       "id": "cancel.item-theft",
@@ -2296,7 +2458,9 @@
         "keep my item"
       ],
       "summary": "Runs while the game checks whether my held item can be taken. Example: Sticky Hold keeps the item.",
-      "category": "Items"
+      "category": "Items",
+      "station": "land",
+      "lane": "foe"
     },
     {
       "id": "cancel.indirect-damage",
@@ -2318,7 +2482,8 @@
         "no recoil"
       ],
       "summary": "Runs while the game checks whether indirect damage hurts me. Example: Magic Guard blocks poison, weather and recoil damage.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "end"
     },
     {
       "id": "cancel.one-hit-ko",
@@ -2336,7 +2501,9 @@
         "fissure guard"
       ],
       "summary": "Runs while the game checks whether a one-hit KO move works on me. Example: Sturdy makes Fissure fail.",
-      "category": "Damage"
+      "category": "Damage",
+      "station": "calc",
+      "lane": "foe"
     },
     {
       "id": "cancel.forced-switch",
@@ -2354,7 +2521,8 @@
         "no phazing"
       ],
       "summary": "Runs while the game checks whether I can be forced out. Example: Suction Cups ignores Roar and Whirlwind.",
-      "category": "Switching"
+      "category": "Switching",
+      "station": "leave"
     },
     {
       "id": "cancel.explosive-moves",
@@ -2373,7 +2541,8 @@
         "stop explosion"
       ],
       "summary": "Runs while the game checks whether explosive moves are blocked. Example: Damp stops Explosion and Self-Destruct.",
-      "category": "Moves"
+      "category": "Moves",
+      "station": "use"
     },
     {
       "id": "cancel.berry-use",
@@ -2391,7 +2560,8 @@
         "no berries"
       ],
       "summary": "Runs while the game checks whether a berry may be eaten. Example: Unnerve stops the foes from eating berries.",
-      "category": "Items"
+      "category": "Items",
+      "station": "end"
     },
     {
       "id": "cancel.reflect-status-move",
@@ -2412,7 +2582,9 @@
         "reflect toxic"
       ],
       "summary": "Runs while the game checks whether a status move is bounced back. Example: Magic Bounce reflects Toxic.",
-      "category": "Moves"
+      "category": "Moves",
+      "station": "use",
+      "lane": "foe"
     },
     {
       "id": "cancel.infiltrate",
@@ -2431,7 +2603,9 @@
         "bypass substitute"
       ],
       "summary": "Runs while the game checks whether my move passes screens and Substitute. Example: Infiltrator ignores Reflect.",
-      "category": "Moves"
+      "category": "Moves",
+      "station": "use",
+      "lane": "me"
     },
     {
       "id": "calc.incoming-move",
@@ -2458,6 +2632,8 @@
       ],
       "summary": "Runs while the game prepares a hit against this Pokemon, before type and damage are worked out. Example: block a move that meets a rule.",
       "category": "Damage",
+      "station": "calc",
+      "lane": "foe",
       "moveUserIs": "other"
     },
     {
@@ -2484,6 +2660,8 @@
       ],
       "summary": "Runs while the game prepares this Pokemon's attack, before type and damage are worked out. Example: change a stat used for the hit.",
       "category": "Damage",
+      "station": "calc",
+      "lane": "me",
       "moveUserIs": "holder"
     },
     {
@@ -2576,7 +2754,8 @@
         "flag"
       ],
       "summary": "Always on while this ability is active; the game just looks for it. Example: Levitate keeps the Pokemon off the ground.",
-      "category": "Other"
+      "category": "Other",
+      "station": "any"
     }
   ],
   "conditions": [
@@ -12818,5 +12997,5 @@
       "category": "Switching"
     }
   ],
-  "hash": "0c9eed751f68ab"
+  "hash": "1f36ca450e1c6a"
 }

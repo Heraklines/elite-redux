@@ -23,3 +23,4 @@ export * from "./validate-composition";
 export { STATEFUL_CONDITION_IDS, validateCompositionWith, validateConditionSpecWith } from "./validate-core";
 export * from "./vocabulary-json";
 export * from "./when-registry";
+export * from "./when-stations";
