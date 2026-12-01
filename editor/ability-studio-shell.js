@@ -673,7 +673,7 @@
       const unset = id => !param(id) || !S.isSet(param(id)) || param(id).value === "Yes";
       // A value the block keeps in a condition (e.g. the move's type) reads from that condition.
       const fromCond = id => {
-        const walk = n => n && (n.params?.[id] != null ? n.params[id] : (walkList(n.all || n.any) ?? walk(n.not)));
+        const walk = n => n && (n.params?.[id] == null ? (walkList(n.all || n.any) ?? walk(n.not)) : n.params[id]);
         const walkList = l => (l || []).map(walk).find(v => v != null);
         return walkList(rule.conds);
       };
