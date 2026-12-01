@@ -22,6 +22,10 @@ const USAGE_TIERS_URL = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/u
 const BALANCE_OBSERVATIONS_URL = LOCAL_DEMO
   ? "../stats/data/balance-observations.json"
   : "https://er-stats.pages.dev/data/balance-observations.json";
+// Run statistics for the Ability Studio usage panel (optional: the panel hides when the file is missing).
+const SPECIES_STATS_URL = LOCAL_DEMO
+  ? "../stats/data/species-stats.json"
+  : "https://er-stats.pages.dev/data/species-stats.json";
 
 const EGG_TIER_NAMES = ["Common", "Rare", "Epic", "Legendary"];
 const ITEM_TIERS = ["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"];
@@ -6563,6 +6567,8 @@ async function init() {
       abilityVocabularyData,
       abilityBlocksData,
       abilityGatesData,
+      abilityInstancesData,
+      speciesStatsData,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
       fetch("./data/moves.json").then(r => r.json()),
@@ -6621,6 +6627,8 @@ async function init() {
       fetchJson("./data/vocabulary.json", null),
       fetchJson("./data/blocks.json", null),
       fetchJson("./data/gates.json", null),
+      fetchJson("./data/instances.json", null),
+      fetchJson(SPECIES_STATS_URL, null),
     ]);
     SPECIES = species;
     MOVES = moves;
@@ -6677,6 +6685,10 @@ async function init() {
         vocabulary: abilityVocabularyData,
         blocks: abilityBlocksData,
         gates: abilityGatesData,
+        instances: abilityInstancesData,
+        speciesAbilities: abData,
+        species: POKEDEX_SPECIES,
+        stats: speciesStatsData,
         blueprints: customAbilitiesLive,
         aiEndpoint: ABILITY_AI_URL,
         loadSavedBlueprints: () => fetchJson(`${LIVE_BASE}/er-custom-abilities.json?t=${Date.now()}`, {}),

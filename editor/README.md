@@ -64,13 +64,28 @@ node scripts/gen-editor-data.mjs
 # gap; the old egg-move-key roster dropped e.g. Pikachu):
 ER_SCENARIO=1 npx vitest run test/tests/elite-redux/tools/dump-editor-data.test.ts
 
-# vocabulary.json + blocks.json + gates.json (the Ability Studio block builder:
-# triggers, conditions, effects, safety rules, one entry per class declaration,
-# and the library form of each legacy gate for "Unpack"). Small, committed, and
-# read straight from the hand-written declarations; a test pins their hash to
-# the game vocabulary, so a stale file fails CI:
+# vocabulary.json + blocks.json + instances.json (the Ability Studio block
+# library: triggers with their station of the turn, conditions, effects, safety
+# rules, one entry per class declaration with its summary template, param paths
+# and rng flag, and each ability rule's block), then gates.json (the library form
+# of each legacy gate for "Unpack"). Small, committed, and read straight from the
+# hand-written declarations; a test pins their hash to the game vocabulary, so a
+# stale file fails CI:
+ER_WRITE_CATALOG=1 npx vitest run test/tests/elite-redux/tools/dump-catalog.test.ts
 ER_SCENARIO=1 npx vitest run test/tests/elite-redux/tools/dump-composition-data.test.ts
+npx biome format --write editor/data/gates.json
+
+# studio-icons.webp + studio-icons.json (party-icon atlas of every Pokemon that
+# holds an ability, for the Ability Studio; loaded only when it shows an icon).
+# Needs the er-assets sprites (the `assets` submodule or any checkout of it):
+node scripts/elite-redux/build-studio-icons.mjs --sprites <er-assets>/images/pokemon/elite-redux \
+  [--stats <species-stats.json>] --out editor/data
 ```
+
+`ability-studio-model.js` folds those files (plus `ability-components.json`,
+`species-abilities.json` and, when the stats site answers, `species-stats.json`)
+into the one model the Ability Studio views read; app.js passes them to
+`erAbilityStudio.init`.
 
 ### Ability Studio block builder
 
