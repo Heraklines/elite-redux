@@ -40,16 +40,19 @@ interface FlowAbility {
 }
 interface FlowStudio {
   D: { abilities: { id: number; n: string; r: unknown[] }[] };
-  state: { open: number[]; sel: string | null };
+  state: { open: number[]; sel: string | null; view: string; homeState: string };
   get(id: number): FlowAbility;
+  realAb(): FlowAbility & { extra: { count: number } | null };
   openAbility(id: number): void;
   select(uid: string): void;
+  emit(): void;
   ops: {
     setChance(uid: string, value: number): void;
     setParam(uid: string, path: string, value: string): void;
     setWhen(uid: string, id: string): void;
     delCond(uid: string, path: string): void;
     setDesc(text: string): void;
+    setName(text: string): void;
   };
 }
 interface Studio {
@@ -316,6 +319,157 @@ describe("Ability Studio Flow view", () => {
     const button = inspector.querySelector("[data-act='unpack']") as HTMLButtonElement | null;
     expect(button?.disabled).toBe(true);
     expect(inspector.textContent).toContain("Unpack: not yet");
+    expect(editor.errors).toEqual([]);
+  });
+});
+
+// Saved blueprints reopened in the Flow view: a rule Flow can't show exactly is carried through, and reopening then
+// saving after a rename only writes every rule back exactly as it was saved.
+describe("Ability Studio Flow view: saved blueprints round trip", () => {
+  const components = data("ability-components.json") as {
+    id: number;
+    rules: {
+      hook: { source: Json };
+      conditions: { source: Json; kind: string }[];
+      effects: { source: Json }[];
+    }[];
+  }[];
+  /** A componentRule exactly as the blueprint editor writes it, from rule `index` of ability `abilityId`. */
+  const componentRule = (abilityId: number, index: number, fields: Json = {}, overrides?: Json): Json => {
+    const rule = (components.find(ability => ability.id === abilityId) as (typeof components)[number]).rules[index];
+    return {
+      key: `component-${abilityId}-${index}`,
+      prerequisiteHooks: [],
+      hook: rule.hook.source,
+      chance: 100,
+      conditionLogic: "all",
+      conditions: rule.conditions.map(condition => ({ ...condition.source, kind: condition.kind })),
+      effects: rule.effects.map((effect, n) => ({
+        ...effect.source,
+        ...(overrides && n === 0 ? { parameterOverrides: overrides } : {}),
+      })),
+      ...fields,
+    };
+  };
+  const blueprint = (id: number, name: string, fields: Json): Json => ({
+    version: 1,
+    id,
+    name,
+    description: `${name} does things.`,
+    generation: 9,
+    includes: [],
+    mechanics: [],
+    componentRules: [],
+    rules: [],
+    modifiers: [],
+    flags: {},
+    ...fields,
+  });
+  const saved: Record<string, Json> = {
+    // Flame Body's contact rule rolls its own 30%; a 50% wrapper on top is something Flow can't show.
+    "wrapper-chance": blueprint(20101, "Wrapper Chance", {
+      componentRules: [componentRule(AbilityId.FLAME_BODY, 0, { chance: 50 })],
+    }),
+    "any-logic": blueprint(20102, "Any Logic", {
+      componentRules: [componentRule(AbilityId.FLAME_BODY, 1, { conditionLogic: "any" })],
+    }),
+    // An editable rule with a changed setting, a carried "any" rule between two editable ones, an explicit false flag.
+    mixed: blueprint(20103, "Mixed Shape", {
+      componentRules: [
+        componentRule(AbilityId.FLAME_BODY, 0, {}, { chance: 40 }),
+        componentRule(AbilityId.FLAME_BODY, 1, { conditionLogic: "any" }),
+        componentRule(AbilityId.FLAME_BODY, 2),
+      ],
+      flags: { ignorable: false },
+    }),
+    // An included ability, a rule Flow unpacked, a hand-made block rule and an older-style rule.
+    composed: blueprint(20104, "Composed Shape", {
+      version: 2,
+      includes: [AbilityId.INTIMIDATE],
+      composition: [
+        {
+          key: `a${AbilityId.MULTISCALE}-0`,
+          when: { block: "calc.damage-taken" },
+          if: [{ block: "hp.full", params: { who: "holder" } }],
+          do: [{ block: "effect.multiply-damage-taken", params: { multiplier: 0.5, affectsFixedDamage: false } }],
+          chance: 100,
+        },
+        {
+          key: "hand-made",
+          when: { block: "event.on-entry" },
+          do: [{ block: "effect.stat-stage", params: { target: "holder", stat: "SPD", stages: 1 } }],
+          chance: 100,
+        },
+      ],
+      rules: [
+        {
+          key: "entry-boost",
+          trigger: "on-entry",
+          chance: 100,
+          conditionLogic: "all",
+          conditions: [],
+          effects: [{ kind: "stat-stage", target: "holder", stat: "ATK", stages: 1 }],
+        },
+      ],
+    }),
+  };
+  let editor: EditorPage;
+  let S: FlowStudio;
+  const reopen = (key: string): FlowAbility & { extra: { count: number } | null } => {
+    S.state.view = "home";
+    S.state.homeState = "saved";
+    S.emit();
+    const row = editor.root.querySelector(`.ers tr[data-key="${key}"]`);
+    expect(row, `the saved list offers ${key}`).not.toBeNull();
+    row?.dispatchEvent(new editor.window.MouseEvent("click", { bubbles: true }));
+    return S.realAb();
+  };
+  /** Everything but the name, which is the one thing these tests change. */
+  const withoutName = (entry: Json): Json => {
+    const { name: _name, ...rest } = entry;
+    return rest;
+  };
+
+  beforeAll(() => {
+    editor = openEditor(FLOW_SCRIPTS, { blueprints: JSON.parse(JSON.stringify(saved)) });
+    S = editor.studio.flowStudio() as FlowStudio;
+  }, 120_000);
+
+  it("carries a wrapper chance and 'any' conditions through, unchanged after a rename", () => {
+    for (const key of ["wrapper-chance", "any-logic"]) {
+      const ability = reopen(key);
+      expect(ability.rules, `${key}: nothing Flow can't show exactly becomes an editable rule`).toEqual([]);
+      expect(ability.extra?.count).toBe(1);
+      S.ops.setName(`${saved[key].name} Renamed`);
+      const entry = editor.studio.buildDelta().delta[key];
+      expect(entry.name).toBe(`${saved[key].name} Renamed`);
+      expect(entry.componentRules).toEqual(saved[key].componentRules);
+      expect(JSON.stringify(withoutName(entry))).toBe(JSON.stringify(withoutName(saved[key])));
+    }
+  });
+
+  it("saves every reopened shape back exactly after a rename only", () => {
+    for (const key of ["mixed", "composed"]) {
+      reopen(key);
+      expect(editor.studio.buildDelta().delta[key], `${key}: opening alone changes nothing`).toBeUndefined();
+      S.ops.setName(`${saved[key].name} Renamed`);
+      const { delta, errors } = editor.studio.buildDelta();
+      expect(errors).toEqual([]);
+      expect(JSON.stringify(withoutName(delta[key]))).toBe(JSON.stringify(withoutName(saved[key])));
+    }
+    validateAndCompile(editor.studio.buildDelta().delta);
+  });
+
+  it("keeps the carried rules and their places when another rule is edited", () => {
+    const ability = reopen("mixed");
+    const last = ability.rules.at(-1) as FlowRule;
+    S.ops.setChance(last.uid, 25);
+    const rules = editor.studio.buildDelta().delta.mixed.componentRules as Json[];
+    const original = saved.mixed.componentRules as Json[];
+    expect(rules.map(rule => rule.key)).toEqual(original.map(rule => rule.key));
+    expect(rules[0]).toEqual(original[0]);
+    expect(rules[1]).toEqual(original[1]);
+    expect((rules[2].effects as Json[])[0].parameterOverrides).toEqual({ chance: 25 });
     expect(editor.errors).toEqual([]);
   });
 });

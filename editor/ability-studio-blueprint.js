@@ -195,6 +195,20 @@
       };
     }
 
+    /**
+     * Where a changed setting is written: the effect that owns it (the blueprint editor does the same; the game hands it
+     * to the trigger and the gate of the same source too), else the effect of the rule's own source. -1 means the hook.
+     */
+    function overrideTarget(source, effects, path) {
+      const owner = effects.findIndex(
+        (effect, i) =>
+          "abilityId" in effect && (source.effects[i].parameters || []).some(item => (item.path || item.key) === path),
+      );
+      return owner >= 0
+        ? owner
+        : effects.findIndex(effect => "abilityId" in effect && sourceKey(effect) === sourceKey(source.source));
+    }
+
     /** A rule as a componentRule of the ability it comes from, with its changed settings as overrides. */
     function asComponentRule(rule, key, number, problems) {
       const source = componentRule(rule.src);
@@ -218,16 +232,8 @@
           problems.push(`Rule ${number}: “${p.dlabel || p.label}” is set to “${p.value}”, which the game can’t read.`);
           continue;
         }
-        // The setting goes on the effect that owns it (the blueprint editor does the same); the game hands it to the
-        // trigger and the gate of the same source too.
-        const target =
-          out.effects.find(
-            (effect, i) =>
-              "abilityId" in effect
-              && (source.effects[i].parameters || []).some(item => (item.path || item.key) === p.path),
-          )
-          || out.effects.find(effect => "abilityId" in effect && sourceKey(effect) === sourceKey(source.source))
-          || out.hook;
+        const at = overrideTarget(source, out.effects, p.path);
+        const target = at >= 0 ? out.effects[at] : out.hook;
         target.parameterOverrides = { ...(target.parameterOverrides || {}), [p.path]: raw.value };
       }
       return out;
@@ -285,27 +291,46 @@
     /** The name the saved blueprint gets: an existing ability keeps its name with "(edited)" until it is renamed. */
     S.blueprintName = a => (isNamedAfterSource(a) ? `${a.name.slice(0, 31)} (edited)` : a.name);
 
+    /** The blueprint flags for working flags `f`. */
+    const flagsFor = f => ({
+      ...(f.bypassFaint ? { bypassFaint: true } : {}),
+      ...(f.ignorable ? { ignorable: true } : {}),
+      ...(f.suppressable ? {} : { unsuppressable: true }),
+      ...(f.copiable ? {} : { uncopiable: true }),
+      ...(f.replaceable ? {} : { unreplaceable: true }),
+    });
+    /** Everything about the rules of a working ability (what a reopened blueprint compares against). */
+    const rulesKey = a =>
+      JSON.stringify({ r: a.rules.map(r => [r.uid, S.ruleSnap(r), r.unpacked || null]), x: a.extra || null });
+    /** Puts carried-through parts back at the places they had in the saved blueprint. */
+    const placeAt = (list, carried, slots) => {
+      const out = list.slice();
+      carried.forEach((item, n) => out.splice(Math.min(slots[n], out.length), 0, clone(item)));
+      return out;
+    };
+
     /** Maps working ability `a` onto a blueprint with id `id`. Returns { entry, problems } (problems in plain words). */
     S.toBlueprint = (a, id, opt = {}) => {
       const keys = new Map();
       const problems = [];
+      const loaded = a.loaded;
+      const flags = loaded && same(a.flags, loaded.flags) ? loaded.entry.flags : flagsFor(a.flags);
+      // A reopened blueprint whose rules nobody touched is saved back exactly as it was (only name, text, flags move).
+      if (loaded && !opt.expand && rulesKey(a) === loaded.rulesKey) {
+        if (!a.desc || a.desc.trim().length < 2) {
+          problems.push("Write the text players read (at least 2 characters) before saving.");
+        }
+        // Spread first, so every field keeps its place in the saved JSON.
+        const entry = {
+          ...clone(loaded.entry),
+          id,
+          name: S.blueprintName(a),
+          description: a.desc,
+          ...(flags ? { flags: clone(flags) } : {}),
+        };
+        return { entry, problems, keys };
+      }
       const extra = a.extra || {};
-      const flags = {};
-      if (a.flags.bypassFaint) {
-        flags.bypassFaint = true;
-      }
-      if (a.flags.ignorable) {
-        flags.ignorable = true;
-      }
-      if (!a.flags.suppressable) {
-        flags.unsuppressable = true;
-      }
-      if (!a.flags.copiable) {
-        flags.uncopiable = true;
-      }
-      if (!a.flags.replaceable) {
-        flags.unreplaceable = true;
-      }
       // Leading rules that are a whole, untouched ability stay one `includes` entry.
       const includes = [];
       let i = 0;
@@ -334,9 +359,12 @@
         componentRules: [],
         rules: clone(extra.rules || []),
         modifiers: clone(extra.modifiers || []),
-        flags,
+        flags: clone(flags || {}),
       };
-      const used = new Set((extra.componentRules || []).map(rule => rule.key));
+      const used = new Set([
+        ...(extra.componentRules || []).map(rule => rule.key),
+        ...a.rules.filter(rule => rule.loaded?.cr).map(rule => rule.loaded.cr.key),
+      ]);
       const keyFor = src => {
         let key = `a${src[0]}-${src[1]}`;
         for (let n = 2; used.has(key); n++) {
@@ -346,6 +374,8 @@
         return key;
       };
       const plan = [];
+      // Composition rules of a reopened blueprint stay where they were: [slot, rule] pairs.
+      const savedComposition = [];
       a.rules.slice(i).forEach((rule, k) => {
         const number = i + k + 1;
         const source = componentRule(rule.src);
@@ -353,14 +383,28 @@
           problems.push(`Rule ${number}: the game has no copy of this rule to build from.`);
           return;
         }
+        // A rule of a reopened blueprint that nobody touched is written back exactly as it was saved.
+        const untouched = !!rule.loaded && S.ruleSnap(rule) === rule.loaded.snap;
+        if (rule.unpacked?.fromSave) {
+          const composed = untouched
+            ? clone(rule.loaded.comp)
+            : composedRule(rule, { rule: { key: rule.loaded.comp.key } }, number, problems);
+          if (composed) {
+            savedComposition.push([rule.loaded.slot, composed]);
+          }
+          return;
+        }
         const ch = changesOf(rule);
-        const comp = asComponentRule(rule, keyFor(rule.src), number, problems);
+        const comp =
+          untouched && !rule.unpacked
+            ? clone(rule.loaded.cr)
+            : asComponentRule(rule, rule.loaded?.cr ? rule.loaded.cr.key : keyFor(rule.src), number, problems);
         keys.set(rule.uid, comp.key);
         const structural = ch.when || ch.conds || (ch.chance && !ch.chanceAdded);
         plan.push({ rule, number, comp, want: rule.unpacked || structural ? "must" : rule.added ? "try" : "keep" });
         entry.componentRules.push(comp);
       });
-      entry.componentRules.push(...clone(extra.componentRules || []));
+      entry.componentRules = placeAt(entry.componentRules, extra.componentRules || [], extra.componentRuleSlots || []);
       entry.composition = [];
       // Last to first, like pressing Unpack on each: every unpacked rule goes to the front of the composition.
       for (const step of plan.slice().reverse()) {
@@ -400,9 +444,13 @@
           Object.assign(entry.flags, info.keepFlags);
         }
       }
+      const carried = [
+        ...savedComposition,
+        ...(extra.composition || []).map((rule, n) => [extra.compositionSlots?.[n] ?? Number.MAX_SAFE_INTEGER, rule]),
+      ].sort((x, y) => x[0] - y[0]);
       // A blueprint without block rules stays version 1 with no `composition` key (the editor saves it that way too).
       const { composition: built, ...plain } = entry;
-      const composition = [...built, ...clone(extra.composition || [])];
+      const composition = [...built, ...carried.map(([, rule]) => clone(rule))];
       const saved = composition.length > 0 ? { ...plain, version: 2, composition } : plain;
       if (
         saved.includes.length === 0
@@ -463,12 +511,37 @@
       return problems;
     };
 
-    /** A working rule from a componentRule of the blueprint, or null when the Flow view can't show it. */
+    const RULE_FIELDS = new Set([
+      "key",
+      "prerequisiteHooks",
+      "hook",
+      "chance",
+      "conditionLogic",
+      "conditions",
+      "effects",
+    ]);
+    const COMPOSED_FIELDS = new Set(["key", "when", "if", "do", "chance"]);
+    const onlyFields = (item, allowed) => Object.keys(item).every(field => allowed.has(field));
+
+    /**
+     * A working rule from a componentRule of a saved blueprint, or null when the Flow view can't show it exactly (it is
+     * then carried through unchanged): "any" conditions, chained triggers, other fields, a wrapper chance on a rule that
+     * rolls its own chance, overrides on the trigger or on another part than Flow would write them, or a value that
+     * does not read back to the same game value.
+     */
     function ruleFromComponent(cr) {
       const hook = cr.hook;
       const ability = comps.get(hook?.abilityId);
       const raw = ability && S.raw(ability.id);
-      if (!raw || (cr.prerequisiteHooks || []).length > 0) {
+      if (
+        !raw
+        || !onlyFields(cr, RULE_FIELDS)
+        || (cr.prerequisiteHooks || []).length > 0
+        || (cr.conditionLogic ?? "all") !== "all"
+        || !Number.isInteger(cr.chance)
+        || !Array.isArray(cr.conditions)
+        || !Array.isArray(cr.effects)
+      ) {
         return null;
       }
       const index = ability.rules.findIndex(
@@ -482,50 +555,59 @@
         const { parameterOverrides: _drop, ...rest } = item;
         return rest;
       };
-      const expected = {
-        conditions: source.conditions.map(condition => ({ ...condition.source, kind: condition.kind })),
-        effects: source.effects.map(effect => effect.source),
-      };
       if (
-        !same(cr.conditions.map(plain), expected.conditions)
-        || !same(cr.effects.map(plain), expected.effects)
-        || (hook.parameterOverrides && Object.keys(hook.parameterOverrides).length > 0)
+        !same(hook, source.hook.source)
+        || !same(
+          cr.conditions,
+          source.conditions.map(condition => ({ ...condition.source, kind: condition.kind })),
+        )
+        || !same(
+          cr.effects.map(plain),
+          source.effects.map(effect => effect.source),
+        )
       ) {
         return null;
       }
       const rule = S.normRule(raw.r[index], ability.id, index);
       rule.inc = null;
-      for (const effect of cr.effects) {
+      if (cr.chance !== 100 && (rule.chanceParam || rule.chance != null)) {
+        return null;
+      }
+      for (const [at, effect] of cr.effects.entries()) {
         for (const [path, value] of Object.entries(effect.parameterOverrides || {})) {
           const p = rule.params.find(item => item.path === path);
           const def = (source.parameters || []).find(item => (item.path || item.key) === path);
-          if (!p || !def) {
+          if (!p || !def || overrideTarget(source, cr.effects, path) !== at) {
             return null;
           }
           p.value = displayFromRaw(def, value, lookup);
+          const back = rawFromDisplay(def, p.value, lookup);
+          if (!back.ok || !same(back.value, value) || p.value === p.base) {
+            return null;
+          }
           if (rule.chanceParam === path) {
             rule.chance = Number.parseFloat(p.value);
           }
         }
       }
-      if (cr.chance !== 100 && !rule.chanceParam && rule.chance == null) {
+      if (cr.chance !== 100) {
         rule.chance = cr.chance;
       }
       return rule;
     }
 
-    /** A working rule from a composition rule that the Flow view unpacked, or null. */
+    /** A working rule from a composition rule that the Flow view unpacked, or null when it can't show it exactly. */
     function ruleFromComposition(comp) {
       const m = KEY_PATTERN.exec(comp.key || "");
       const ability = m && comps.get(Number(m[1]));
       const index = ability ? ability.rules.findIndex(rule => rule.source.attrIndex === Number(m[2])) : -1;
       const raw = ability && S.raw(ability.id);
-      if (!raw || index < 0 || !raw.r[index]) {
+      if (!raw || index < 0 || !raw.r[index] || !onlyFields(comp, COMPOSED_FIELDS)) {
         return null;
       }
       const source = ability.rules[index];
       const gate = gates[`${source.hook.source.abilityId}:${source.hook.source.attrIndex}`];
-      if (!gate || gate.unpackable !== true || !S.WHEN[comp.when.block]) {
+      if (!gate || gate.unpackable !== true || !S.WHEN[comp.when?.block]) {
         return null;
       }
       const rule = S.normRule(raw.r[index], ability.id, index);
@@ -548,14 +630,20 @@
       return rule;
     }
 
-    /** Reads a saved blueprint back into a working ability; what the Flow view can't show is carried in `extra`. */
+    /**
+     * Reads a saved blueprint back into a working ability. What the Flow view can't show exactly is carried in `extra`
+     * with its place; every imported rule remembers how it was saved, so saving without touching it writes it back
+     * unchanged, and a blueprint whose rules nobody touched is saved back exactly (`loaded`).
+     */
     S.fromBlueprint = entry => {
       const f = entry.flags || {};
       const extra = {
         includes: [],
         mechanics: clone(entry.mechanics || []),
         componentRules: [],
+        componentRuleSlots: [],
         composition: [],
+        compositionSlots: [],
         rules: clone(entry.rules || []),
         modifiers: clone(entry.modifiers || []),
       };
@@ -568,24 +656,34 @@
           extra.includes.push(id);
         }
       }
-      for (const cr of entry.componentRules || []) {
+      (entry.componentRules || []).forEach((cr, slot) => {
         const rule = ruleFromComponent(cr);
         if (rule) {
+          rule.loaded = { cr: clone(cr), slot, snap: S.ruleSnap(rule) };
           rules.push(rule);
         } else {
           extra.componentRules.push(clone(cr));
+          extra.componentRuleSlots.push(slot);
         }
-      }
-      for (const comp of entry.composition || []) {
+      });
+      (entry.composition || []).forEach((comp, slot) => {
         const rule = ruleFromComposition(comp);
         if (rule) {
+          rule.loaded = { comp: clone(comp), slot, snap: S.ruleSnap(rule) };
           rules.push(rule);
         } else {
           extra.composition.push(clone(comp));
+          extra.compositionSlots.push(slot);
         }
-      }
-      extra.count = Object.values(extra).reduce((n, list) => n + list.length, 0);
-      return {
+      });
+      extra.count =
+        extra.includes.length
+        + extra.mechanics.length
+        + extra.componentRules.length
+        + extra.composition.length
+        + extra.rules.length
+        + extra.modifiers.length;
+      const a = {
         id: entry.id,
         name: entry.name,
         desc: entry.description || "",
@@ -603,6 +701,8 @@
         rules,
         extra: extra.count ? extra : null,
       };
+      a.loaded = { entry: clone(entry), flags: clone(a.flags), rulesKey: rulesKey(a) };
+      return a;
     };
     return S;
   }

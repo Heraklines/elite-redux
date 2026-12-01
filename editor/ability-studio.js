@@ -2323,7 +2323,24 @@
     S.mount();
     S.on(syncFlow);
     loadFlowIcons();
+    loadFlowFont();
     return flow;
+  }
+
+  /**
+   * The in-game text box uses the game's pixel font (Pixelify Sans, Google Fonts, the same host as the prototype);
+   * loaded once, only when the Flow view opens. The editor sends no Content-Security-Policy, and when the font host
+   * can't be reached the box falls back to the monospace font (ability-studio-flow.css).
+   */
+  function loadFlowFont() {
+    if (document.querySelector("link[data-ers-font]")) {
+      return;
+    }
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500&display=swap";
+    link.dataset.ersFont = "";
+    document.head.appendChild(link);
   }
 
   /** The party-icon atlas, loaded once in the background; the studio shows plain dots until it arrives. */

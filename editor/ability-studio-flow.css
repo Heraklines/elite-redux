@@ -2768,11 +2768,18 @@
     display: none;
   }
 }
-/* With the library rail open the diagram can't also give the inspector its column below 1600px: the inspector floats over it instead. */
-@media (max-width: 1599px) {
-  .ers.lib-open .ws.has-insp .stage,
-  .ers.lib-open .ws.has-insp .band {
-    padding-right: max(20px, env(safe-area-inset-right, 0px));
+/*
+ * Beside the open inspector the diagram's columns and gaps get narrower so its whole width fits from 1181px up; the
+ * library rail steps aside while the inspector is open below 1480px (ability-studio-library.js), so nothing is ever
+ * under the inspector.
+ */
+@media (min-width: 1181px) {
+  .ers .ws.has-insp .dir-A .flow {
+    --gapx: 28px;
+  }
+  .ers .ws.has-insp .dir-A .fl-cols,
+  .ers .ws.has-insp .dir-A .fl-grid {
+    grid-template-columns: minmax(140px, 0.72fr) minmax(200px, 1.3fr) 56px minmax(220px, 1.6fr);
   }
 }
 @media (max-width: 760px) {

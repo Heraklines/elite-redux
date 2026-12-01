@@ -33,11 +33,18 @@
       donor: null,
     };
     const BUSY = "Apply or discard the AI draft first.";
+    /** Below this width the rail steps aside while the rule inspector is open, so the diagram keeps its full width. */
+    const BOTH_FIT = 1480;
     const on = () =>
       root.isConnected
       && state.view === "ability"
       && state.dir === "A"
+      && !(state.sel && innerWidth < BOTH_FIT)
       && !(typeof matchMedia === "function" && matchMedia("(max-width:1100px)").matches);
+    const afterRender = () => {
+      draw();
+      $$(".fl-lib").forEach(b => b.classList.toggle("on", L.open));
+    };
     const gd = g => `<i class="gd" style="background:${(GROUPS[g] || GROUPS.Other)[1]}"></i>`;
     const condText = c => S.condText(c);
     const KNOWS = {
@@ -228,7 +235,6 @@
       const show = L.open && on();
       rail.hidden = !show;
       root.classList.toggle("lib-open", show);
-      $$(".fl-lib").forEach(b => b.classList.toggle("on", L.open));
       if (!show) {
         return;
       }
@@ -261,7 +267,12 @@
       store.set("ers.lib.open", L.open ? "1" : "0");
       S.emit();
     };
-    S.on(() => requestAnimationFrame(draw));
+    // Once before each render (this listener is registered before the shell's), so the diagram and its wires are laid
+    // out with the rail already open or closed; once after it, for the rail's height and the diagram's Library buttons.
+    S.on(() => {
+      draw();
+      requestAnimationFrame(afterRender);
+    });
     addEventListener("resize", () => requestAnimationFrame(draw));
 
     /* ---------- applying a piece ---------- */
@@ -567,7 +578,11 @@
           return;
         }
         if (!state.sel) {
-          S.toast("Drag it onto a rule — or click a rule first, then click this.");
+          S.toast(
+            innerWidth < BOTH_FIT
+              ? "Drag it onto a rule."
+              : "Drag it onto a rule — or click a rule first, then click this.",
+          );
           return;
         }
         apply(d.kind, d, state.sel);

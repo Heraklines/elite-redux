@@ -118,9 +118,18 @@ rule that was unpacked or whose moment or conditions changed goes to
 the inspector does what the blueprint editor's Unpack button does). A change
 the game can't save yet is listed with the checks and
 blocks the save. "Give to a Pokémon" is done in Assignments. The older
-blueprint editor stays one click away ("Blueprint editor").
+blueprint editor stays one click away ("Blueprint editor"). A saved blueprint
+reopens in the diagram; what the diagram can't show exactly (an "any" rule, a
+wrapper chance on a rule with its own chance, …) is carried through unchanged,
+and saving after a rename only writes every rule back as it was. Below 1480px
+the library rail steps aside while a rule's inspector is open. The in-game text
+box loads Pixelify Sans from Google Fonts when the diagram first opens (monospace
+when unreachable).
 `test/tests/elite-redux/editor/ability-studio-flow.test.ts` opens every ability
-in the diagram and checks saving and Unpack.
+in the diagram and checks saving, round trips and Unpack;
+`ER_BROWSER=1 … ability-studio-flow.browser.test.ts` checks in Chrome that
+nothing of the diagram sits under the open inspector (every ability at
+1280x800, a sample at 1440x900).
 
 The `Refresh ER Editor` GitHub workflow now runs these generators and validates
 their cross-references on every push to `feat/elite-redux-port`, then deploys a
