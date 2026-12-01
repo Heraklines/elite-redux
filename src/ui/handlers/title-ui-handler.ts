@@ -70,22 +70,26 @@ export class TitleUiHandler extends OptionSelectUiHandler {
   private isTitleDropReady(): boolean {
     return this.active && globalScene.ui.getMode() === UiMode.TITLE && !this.detailOpen && !this.richInboxDetail;
   }
+  // The window listeners stay on for the whole session (added once in setup) and always
+  // preventDefault file drags, so a file dropped mid-run is ignored instead of the browser
+  // opening it and navigating away from the game. Only the title screen imports it.
   private readonly onWindowDragEnter = (e: DragEvent): void => {
-    if (!this.isTitleDropReady() || !e.dataTransfer?.types?.includes("Files")) {
+    if (!e.dataTransfer?.types?.includes("Files")) {
       return;
     }
     e.preventDefault();
+    if (!this.isTitleDropReady()) {
+      return;
+    }
     this.dragDepth++;
     this.prsvDropOverlay?.setVisible(true);
   };
   private readonly onWindowDragOver = (e: DragEvent): void => {
-    if (!this.isTitleDropReady() || !e.dataTransfer?.types?.includes("Files")) {
+    if (!e.dataTransfer?.types?.includes("Files")) {
       return;
     }
     e.preventDefault();
-    if (e.dataTransfer) {
-      e.dataTransfer.dropEffect = "copy";
-    }
+    e.dataTransfer.dropEffect = this.isTitleDropReady() ? "copy" : "none";
   };
   private readonly onWindowDragLeave = (e: DragEvent): void => {
     if (!e.dataTransfer?.types?.includes("Files")) {
@@ -101,10 +105,13 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     const file = e.dataTransfer?.files?.[0];
     this.dragDepth = 0;
     this.prsvDropOverlay?.setVisible(false);
-    if (!file || !this.isTitleDropReady()) {
+    if (!file) {
       return;
     }
     e.preventDefault();
+    if (!this.isTitleDropReady()) {
+      return;
+    }
     if (file.size > TitleUiHandler.MAX_DROPPED_PRSV_BYTES) {
       globalScene.ui.showText(
         "Save file is too large to import (max 5 MB).",
@@ -168,6 +175,13 @@ export class TitleUiHandler extends OptionSelectUiHandler {
 
     const ui = this.getUi();
 
+    if (typeof window !== "undefined") {
+      window.addEventListener("dragenter", this.onWindowDragEnter);
+      window.addEventListener("dragover", this.onWindowDragOver);
+      window.addEventListener("dragleave", this.onWindowDragLeave);
+      window.addEventListener("drop", this.onWindowDrop);
+    }
+
     const scaledHeight = globalScene.scaledCanvas.height;
     const scaledWidth = globalScene.scaledCanvas.width;
 
@@ -228,10 +242,16 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     const dropOverlay = globalScene.add.container(0, 0).setVisible(false).setDepth(100);
     const dropDim = globalScene.add.rectangle(0, 0, scaledWidth, scaledHeight, 0x0a0e1a, 0.84).setOrigin(0, 0);
     const dropBox = addWindow(scaledWidth / 2 - 110, scaledHeight / 2 - 26, 220, 52).setOrigin(0, 0);
-    const dropTitle = addTextObject(scaledWidth / 2, scaledHeight / 2 - 16, "DROP .PRSV SAVE TO IMPORT", TextStyle.SUMMARY_HEADER, {
-      fontSize: "44px",
-      align: "center",
-    })
+    const dropTitle = addTextObject(
+      scaledWidth / 2,
+      scaledHeight / 2 - 16,
+      "DROP .PRSV SAVE TO IMPORT",
+      TextStyle.SUMMARY_HEADER,
+      {
+        fontSize: "44px",
+        align: "center",
+      },
+    )
       .setOrigin(0.5, 0)
       .setColor("#58c8ff");
     const dropSub = addTextObject(
@@ -746,13 +766,6 @@ export class TitleUiHandler extends OptionSelectUiHandler {
       this.refreshInbox();
     }, 60000);
 
-    if (typeof window !== "undefined") {
-      window.addEventListener("dragenter", this.onWindowDragEnter);
-      window.addEventListener("dragover", this.onWindowDragOver);
-      window.addEventListener("dragleave", this.onWindowDragLeave);
-      window.addEventListener("drop", this.onWindowDrop);
-    }
-
     globalScene.tweens.add({
       targets: [this.titleContainer, ui.getMessageHandler().bg],
       duration: fixedInt(325),
@@ -777,12 +790,6 @@ export class TitleUiHandler extends OptionSelectUiHandler {
 
     this.dragDepth = 0;
     this.prsvDropOverlay?.setVisible(false);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("dragenter", this.onWindowDragEnter);
-      window.removeEventListener("dragover", this.onWindowDragOver);
-      window.removeEventListener("dragleave", this.onWindowDragLeave);
-      window.removeEventListener("drop", this.onWindowDrop);
-    }
 
     globalScene.tweens.add({
       targets: [this.titleContainer, ui.getMessageHandler().bg],

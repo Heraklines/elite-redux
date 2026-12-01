@@ -219,7 +219,7 @@ function buildReport(comment?: string): string {
  */
 async function sendRemoteLog(report: string, comment: string): Promise<boolean> {
   if (!REMOTE_LOG_URL) {
-    return { ok: false, error: "Remote devlog sink is not configured." };
+    return false; // no sink configured: sendLogs falls back to the local dev server or a download
   }
   try {
     const res = await fetch(REMOTE_LOG_URL, {

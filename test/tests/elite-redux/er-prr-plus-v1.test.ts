@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AES } from "crypto-js";
 import { saveKey } from "#app/constants";
+import { setBypassLoginForTesting } from "#constants/app-constants";
 import { coopServerBase, isCoopNetworkingConfigured } from "#data/elite-redux/coop/coop-webrtc-connect";
 import { preloadErUsageTiers } from "#data/elite-redux/er-usage-tiers";
 import {
@@ -61,29 +62,45 @@ describe("PRR+ Guest v1 save import & leak guards", () => {
     expect(validateImportedRunHistory("{}")).toBe(false);
   });
 
-  it("preserves the first _bak across repeated imports, restores and frees it, and aborts on quota error", () => {
+  it("keeps the original and the pre-latest-import save, restores newest first, frees both, aborts on quota error", () => {
     expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: false });
     expect(hasLocalStorageBackup("data_guest")).toBe(false);
 
+    // First import: original save goes to _bak
     localStorage.setItem("data_guest", "LZ1:original-save");
     expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: true });
     expect(localStorage.getItem("data_guest_bak")).toBe("LZ1:original-save");
     expect(hasLocalStorageBackup("data_guest")).toBe(true);
 
-    // Second import must NOT clobber the original pre-import backup
-    localStorage.setItem("data_guest", "LZ1:imported-save-1");
+    // Weeks of play, then a later import: that progress goes to _bak_prev, original stays in _bak
+    localStorage.setItem("data_guest", "LZ1:weeks-of-progress");
     expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: true });
     expect(localStorage.getItem("data_guest_bak")).toBe("LZ1:original-save");
+    expect(localStorage.getItem("data_guest_bak_prev")).toBe("LZ1:weeks-of-progress");
 
-    // Restoring writes original back and frees _bak to reclaim quota
+    // A third import replaces only _bak_prev
+    localStorage.setItem("data_guest", "LZ1:imported-save-2");
+    expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: true });
+    expect(localStorage.getItem("data_guest_bak")).toBe("LZ1:original-save");
+    expect(localStorage.getItem("data_guest_bak_prev")).toBe("LZ1:imported-save-2");
+
+    // Restore steps back newest first, freeing each slot
+    localStorage.setItem("data_guest", "LZ1:imported-save-3");
+    expect(restoreLocalStorageBackup("data_guest")).toBe(true);
+    expect(localStorage.getItem("data_guest")).toBe("LZ1:imported-save-2");
+    expect(localStorage.getItem("data_guest_bak_prev")).toBeNull();
+    expect(hasLocalStorageBackup("data_guest")).toBe(true);
     expect(restoreLocalStorageBackup("data_guest")).toBe(true);
     expect(localStorage.getItem("data_guest")).toBe("LZ1:original-save");
     expect(hasLocalStorageBackup("data_guest")).toBe(false);
+    expect(restoreLocalStorageBackup("data_guest")).toBe(false);
 
-    // Discard frees _bak
+    // Discard frees both slots
+    expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: true });
     expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: true, backedUp: true });
     discardLocalStorageBackup("data_guest");
     expect(hasLocalStorageBackup("data_guest")).toBe(false);
+    expect(localStorage.getItem("data_guest_bak_prev")).toBeNull();
 
     // Quota failure returns { ok: false } so importData aborts
     const throwingStorage = {
@@ -104,9 +121,14 @@ describe("PRR+ Guest v1 save import & leak guards", () => {
   });
 
   it("does not fetch remote usage-tiers.json in guest mode (bypassLogin)", () => {
+    setBypassLoginForTesting(true);
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    preloadErUsageTiers();
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
+    try {
+      preloadErUsageTiers();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+      setBypassLoginForTesting(null);
+    }
   });
 });

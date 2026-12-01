@@ -1109,7 +1109,7 @@ export class GameData {
     const currentKey = `data_${loggedInUser?.username}`;
     const candidates: string[] = [];
     for (const key of Object.keys(localStorage)) {
-      if (!key || key.endsWith("_bak") || key === currentKey || (key !== "data" && !key.startsWith("data_"))) {
+      if (!key || /_bak(_prev)?$/.test(key) || key === currentKey || (key !== "data" && !key.startsWith("data_"))) {
         continue;
       }
       candidates.push(key);
@@ -1184,7 +1184,7 @@ export class GameData {
     const candidates: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (!key || !key.startsWith("data_") || key.endsWith("_bak") || key === currentKey) {
+      if (!key || !key.startsWith("data_") || /_bak(_prev)?$/.test(key) || key === currentKey) {
         continue;
       }
       candidates.push(key);
@@ -6890,7 +6890,7 @@ export class GameData {
 
   /**
    * Import a `.prsv` file dropped onto the Title Screen (SYSTEM or RUN_HISTORY),
-   * snapshotting the existing save to `<key>_bak` and aborting if backup fails.
+   * snapshotting the existing save to `<key>_bak` / `<key>_bak_prev` and aborting if backup fails.
    * Session saves require slot selection via Manage Data -> Import Session so no
    * slot is clobbered and all session/co-op guards remain intact.
    */

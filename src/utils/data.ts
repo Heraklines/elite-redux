@@ -178,10 +178,12 @@ export interface ImportBackupResult {
 }
 
 /**
- * Snapshot an existing localStorage save slot into `<key>_bak` before an import
- * overwrites it. Preserves the FIRST backup if `<key>_bak` already exists so a
- * second import cannot clobber the player's original save. Returns `{ ok: false }`
- * on storage failure (e.g. quota exceeded) so the caller can abort the import.
+ * Snapshot an existing localStorage save slot before an import overwrites it.
+ * Two slots: `<key>_bak` holds the save from before the FIRST import (kept until
+ * restored or discarded), `<key>_bak_prev` holds the save from just before the
+ * LATEST import (replaced on every later import). So a wrong-file import cannot
+ * lose the original, and weeks of play before a later import are still backed up.
+ * Returns `{ ok: false }` on storage failure (e.g. quota) so the caller can abort.
  */
 export function backupLocalStorageBeforeImport(dataKey: string): ImportBackupResult {
   try {
@@ -189,10 +191,7 @@ export function backupLocalStorageBeforeImport(dataKey: string): ImportBackupRes
     if (existing == null) {
       return { ok: true, backedUp: false };
     }
-    const bakKey = `${dataKey}_bak`;
-    if (localStorage.getItem(bakKey) != null) {
-      return { ok: true, backedUp: true };
-    }
+    const bakKey = localStorage.getItem(`${dataKey}_bak`) == null ? `${dataKey}_bak` : `${dataKey}_bak_prev`;
     localStorage.setItem(bakKey, existing);
     const stored = localStorage.getItem(bakKey) === existing;
     return { ok: stored, backedUp: stored };
@@ -203,19 +202,20 @@ export function backupLocalStorageBeforeImport(dataKey: string): ImportBackupRes
 
 export function hasLocalStorageBackup(dataKey: string): boolean {
   try {
-    return localStorage.getItem(`${dataKey}_bak`) != null;
+    return localStorage.getItem(`${dataKey}_bak_prev`) != null || localStorage.getItem(`${dataKey}_bak`) != null;
   } catch {
     return false;
   }
 }
 
 /**
- * Restore `<key>_bak` back into `<key>` and remove `<key>_bak` to immediately
- * reclaim localStorage quota.
+ * Restore the newest backup into `<key>` and remove it to reclaim quota:
+ * `<key>_bak_prev` first, then `<key>_bak`. Restoring twice steps back to the
+ * save from before the first import.
  */
 export function restoreLocalStorageBackup(dataKey: string): boolean {
   try {
-    const bakKey = `${dataKey}_bak`;
+    const bakKey = localStorage.getItem(`${dataKey}_bak_prev`) == null ? `${dataKey}_bak` : `${dataKey}_bak_prev`;
     const bak = localStorage.getItem(bakKey);
     if (bak == null) {
       return false;
@@ -231,9 +231,10 @@ export function restoreLocalStorageBackup(dataKey: string): boolean {
   }
 }
 
-/** Discard `<key>_bak` to reclaim localStorage quota once the player is happy with their import. */
+/** Discard both backups to reclaim localStorage quota once the player is happy with their import. */
 export function discardLocalStorageBackup(dataKey: string): void {
   try {
+    localStorage.removeItem(`${dataKey}_bak_prev`);
     localStorage.removeItem(`${dataKey}_bak`);
   } catch {
     // ignore storage errors on cleanup
