@@ -213,6 +213,10 @@ export class PokemonData {
           this,
         );
 
+    if (!this.player) {
+      (ret as EnemyPokemon).initialTeamIndex = partyMemberIndex;
+    }
+
     // when loading from saved session, recover summonData.speciesFrom and form index species object
     // used to stay transformed on reload session
     if (this.summonData.speciesForm) {

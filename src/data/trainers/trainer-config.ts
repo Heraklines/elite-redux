@@ -121,6 +121,14 @@ export class TrainerAI {
       this.teraLogic.push(index);
     }
   }
+
+  /**
+   * Clears previously generated instant-Tera slots so shared TrainerConfig singletons
+   * do not accumulate extra Teras across repeated battles.
+   */
+  public clearInstantTeras() {
+    this.teraLogic.length = 0;
+  }
 }
 
 export class TrainerConfig {
@@ -534,6 +542,7 @@ export class TrainerConfig {
    */
   setRandomTeraModifiers(count: () => number, slot?: number): TrainerConfig {
     this.genAIFuncs.push((party: readonly EnemyPokemon[]) => {
+      this.trainerAI.clearInstantTeras();
       const shedinjaCanTera = !this.hasSpecialtyType() || this.specialtyType === PokemonType.BUG; // Better to check one time than 6
       const partyMemberIndexes = new Array(party.length)
         .fill(null)
