@@ -2134,8 +2134,8 @@ export class GameData {
     const localEncrypted = localStorage.getItem(localKey);
 
     // Offline/guest saves have no cloud replica to reconcile.
-    if (bypassLogin && localEncrypted != null) {
-      return this.parseSessionData(decrypt(localEncrypted, true));
+    if (bypassLogin) {
+      return localEncrypted != null ? this.parseSessionData(decrypt(localEncrypted, true)) : undefined;
     }
 
     // A logged-in solo cache is not automatically authoritative: another

@@ -2337,14 +2337,14 @@ export class BattleScene extends SceneBase {
     // The opening wild encounter is always a single battle. This runs before
     // lures, challenge forcing, and developer overrides so a fresh solo run can
     // never begin by requiring multiple leads. Co-op still needs both seats.
-    if (battleType === BattleType.WILD && waveIndex === 1 && !this.gameMode.isCoop) {
-      return false;
-    }
-
     // TODO: enforce using the proper override depending on whether it's a trainer or a wild battle
     const doubleBattleOverride = this.doCheckDoubleOverride(waveIndex);
     if (doubleBattleOverride != null) {
       return doubleBattleOverride;
+    }
+
+    if (battleType === BattleType.WILD && waveIndex === 1 && !this.gameMode.isCoop) {
+      return false;
     }
 
     // Edge cases
