@@ -96,7 +96,11 @@ describe("Items - Grip Claw", () => {
   });
 
   it("should not steal items when the holder faints from the target's contact damage", async () => {
-    game.override.battleStyle("single").enemyAbility(AbilityId.ROUGH_SKIN).criticalHits(false);
+    game.override
+      .battleStyle("single")
+      .enemyAbility(AbilityId.ROUGH_SKIN)
+      .enemyMoveset(MoveId.CELEBRATE)
+      .criticalHits(false);
     await game.classicMode.startBattle(SpeciesId.FEEBAS, SpeciesId.MILOTIC);
 
     const playerPokemon = game.field.getPlayerPokemon();
@@ -114,6 +118,8 @@ describe("Items - Grip Claw", () => {
     game.move.use(MoveId.TACKLE);
     await game.phaseInterceptor.to("FaintPhase");
 
+    // Enemy only used Celebrate, so enemy taking damage + holder fainting proves Tackle hit Rough Skin.
+    expect(enemyPokemon.hp).toBeLessThan(enemyPokemon.getMaxHp());
     expect(playerPokemon.isFainted()).toBe(true);
     expect(getHeldItemCount(enemyPokemon)).toBe(enemyHeldItemCount);
   });
