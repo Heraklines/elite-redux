@@ -9145,9 +9145,13 @@ export class PlayerPokemon extends Pokemon {
 
     const tms = Object.keys(tmSpecies);
     for (const tm of tms) {
+      const speciesList = tmSpecies[tm];
+      if (!Array.isArray(speciesList)) {
+        continue;
+      }
       const moveId = Number.parseInt(tm) as MoveId;
       let compatible = false;
-      for (const p of tmSpecies[tm]) {
+      for (const p of speciesList) {
         if (Array.isArray(p)) {
           const [pkm, form] = p;
           if (

@@ -35,11 +35,28 @@ describe("applyErPokedexOverrides (editor Pokedex overrides)", () => {
     const fwd = speciesTmMoves as Record<number, unknown>;
     const rev = tmSpecies as Record<number, unknown>;
     const prevFwd = fwd[ID];
-    const prevRev = moveIds.map(m => [m, rev[m]] as const);
+    const touchedMoves = new Set<number>(moveIds);
+    if (Array.isArray(prevFwd)) {
+      for (const entry of prevFwd) {
+        const m = Array.isArray(entry) ? entry[1] : entry;
+        if (typeof m === "number") {
+          touchedMoves.add(m);
+        }
+      }
+    }
+    const prevRev = [...touchedMoves].map(m => [m, Object.hasOwn(rev, m) ? rev[m] : undefined, Object.hasOwn(rev, m)] as const);
     restores.push(() => {
-      fwd[ID] = prevFwd;
-      for (const [m, v] of prevRev) {
-        rev[m] = v;
+      if (prevFwd === undefined) {
+        delete fwd[ID];
+      } else {
+        fwd[ID] = prevFwd;
+      }
+      for (const [m, v, existed] of prevRev) {
+        if (!existed) {
+          delete rev[m];
+        } else {
+          rev[m] = v;
+        }
       }
     });
   }
