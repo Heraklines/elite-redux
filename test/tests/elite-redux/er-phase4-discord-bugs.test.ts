@@ -13,6 +13,7 @@ import { SpeciesId } from "#enums/species-id";
 import { TrainerType } from "#enums/trainer-type";
 import type { EnemyPokemon } from "#field/pokemon";
 import { Trainer } from "#field/trainer";
+import type { PersistentModifier } from "#modifiers/modifier";
 import { initModifierTypes } from "#modifiers/modifier-type";
 import { PokemonData } from "#system/pokemon-data";
 import { GameManager } from "#test/framework/game-manager";
@@ -129,7 +130,7 @@ describe("Phase 4 Discord bugfixes", () => {
   it("Discord 2.6: Stunfisk does not duplicate Static in both regular ability and innate slots", () => {
     const stunfisk = getPokemonSpecies(SpeciesId.STUNFISK);
     const regularAbilities = [stunfisk.ability1, stunfisk.ability2, stunfisk.abilityHidden];
-    const innates = stunfisk.erInnates ?? [];
+    const innates = stunfisk.getPassiveAbilities();
     const duplicatedStatic = regularAbilities.includes(AbilityId.STATIC) && innates.includes(AbilityId.STATIC);
     expect(duplicatedStatic).toBe(false);
   });
@@ -186,7 +187,7 @@ describe("Phase 4 Discord bugfixes", () => {
     await game.classicMode.startBattle(SpeciesId.ALAKAZAM);
     const enemy = game.field.getEnemyPokemon();
     game.scene.addEnemyModifier(
-      modifierTypes.LEFTOVERS().withIdFromFunc(modifierTypes.LEFTOVERS).newModifier(enemy)!,
+      modifierTypes.LEFTOVERS().withIdFromFunc(modifierTypes.LEFTOVERS).newModifier(enemy) as PersistentModifier,
     );
 
     game.move.use(MoveId.PSYCHIC_NOISE);
