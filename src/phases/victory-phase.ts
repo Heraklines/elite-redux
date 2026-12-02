@@ -179,7 +179,7 @@ export class VictoryPhase extends PokemonPhase {
     const endlessRaidBossDefeated = endlessRaid && globalScene.getEnemyParty()[0]?.isFainted(true) === true;
     const ordinaryEnemySideDefeated = !globalScene
       .getEnemyParty()
-      .find(p => (globalScene.currentBattle.battleType === BattleType.WILD ? p.isOnField() : !p?.isFainted(true)));
+      .find(p => (globalScene.currentBattle.battleType === BattleType.WILD ? p.isOnField() : !p?.isFainted()));
     if (retainedResolvedVictory || endlessRaidBossDefeated || (!endlessRaid && ordinaryEnemySideDefeated)) {
       // A spread KO can queue one VictoryPhase per faint while every target is
       // already marked fainted. All of those phases must award their own EXP,
