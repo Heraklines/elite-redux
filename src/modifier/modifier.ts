@@ -557,6 +557,10 @@ export class TripleBattleChanceBoosterModifier extends LapsingPersistentModifier
       this.stackCount,
     );
   }
+
+  override apply(): boolean {
+    return true;
+  }
 }
 
 /**
@@ -573,6 +577,10 @@ export class PermanentTripleBattleBoosterModifier extends PersistentModifier {
 
   clone(): PermanentTripleBattleBoosterModifier {
     return new PermanentTripleBattleBoosterModifier(this.type, this.stackCount);
+  }
+
+  override apply(): boolean {
+    return true;
   }
 }
 

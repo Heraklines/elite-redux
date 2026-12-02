@@ -1256,7 +1256,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       }
       // Hide battle-only form dumps (e.g. Lumbering Sloth Engulfed 10439) and Polartic Bluemoon (10438,
       // now formed from Polartic via Blue Moon Orb) from the starter grid.
-      if (erBattleFormDumpToBaseSpeciesId(species.speciesId) !== undefined || species.speciesId === 10438) {
+      if (erBattleFormDumpToBaseSpeciesId(species.speciesId) !== undefined || (species.speciesId as number) === 10438) {
         continue;
       }
       // Consolidate duplicate separate-ID Redux starters (e.g. Chimchar Redux 10782) when the
@@ -3791,7 +3791,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                     );
                   }
                   const nextAttrs = this.starterPreferences[nextSp.speciesId];
-                  nextAttrs.form = nextEntry.formIndex;
+                  if (nextAttrs) {
+                    nextAttrs.form = nextEntry.formIndex;
+                  }
                   if (!this.speciesLoaded.has(nextSp.speciesId)) {
                     this.speciesLoaded.set(nextSp.speciesId, false);
                   }

@@ -570,7 +570,7 @@ export class PartyUiHandler extends MessageUiHandler {
 
   private blockInput: boolean;
 
-  private static FilterAll = (_pokemon: PlayerPokemon) => null;
+  public static FilterAll = (_pokemon: PlayerPokemon) => null;
 
   public static FilterNonFainted = (pokemon: PlayerPokemon) => {
     if (pokemon.isFainted()) {

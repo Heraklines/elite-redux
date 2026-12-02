@@ -269,7 +269,7 @@ export class FilterText extends Phaser.GameObjects.Container {
    * @param container the StarterContainer to compare position against
    * @returns the index of the closest filter
    */
-  getNearestFilter(container: StarterContainer): number {
+  getNearestFilter(container: { y: number; icon: { displayHeight: number } }): number {
     const midy = container.y + container.icon.displayHeight / 2;
     let nearest = 0;
     let nearestDist = 1000;

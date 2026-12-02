@@ -1041,7 +1041,7 @@ function erCustomConsumableType(
   iconImage: string,
   tint: number,
   tier: ModifierTier,
-  newModifierFunc: ModifierTypeNewModifierFunc,
+  newModifierFunc: NewModifierFunc,
   selectFilter: PokemonSelectFilter,
 ): PokemonModifierType {
   class ErCustomConsumableModifierType extends PokemonModifierType {
