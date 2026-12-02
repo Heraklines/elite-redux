@@ -1,7 +1,10 @@
 import { PassivesChallenge, SingleTypeChallenge } from "#data/challenge";
 import { allAbilities, modifierTypes } from "#data/data-lists";
 import { resetErEndlessContinuation, restoreErEndlessContinuation } from "#data/elite-redux/er-endless-continuation";
-import { restoreErEndlessBattleOverlays } from "#data/elite-redux/er-endless-rift-runtime";
+import {
+  clearErEndlessBattleRuntime,
+  restoreErEndlessBattleOverlays,
+} from "#data/elite-redux/er-endless-rift-runtime";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { trainerConfigs } from "#data/trainers/trainer-config";
 import { AbilityId } from "#enums/ability-id";
@@ -49,7 +52,14 @@ describe("Phase 4 Discord bugfixes", () => {
     await game.classicMode.startBattle(SpeciesId.SQUIRTLE);
 
     const squirtle = game.field.getPlayerPokemon();
-    // Pick a seed/type mismatch check: rift overrides active types, while ignoreOverride keeps canonical Water
+    // Deterministically pick a PID whose full-type-flux hash overrides Water to a non-Water type
+    for (let pid = 1; pid <= 50; pid++) {
+      squirtle.id = pid;
+      clearErEndlessBattleRuntime();
+      if (!squirtle.getTypes(false, false, false).includes(PokemonType.WATER)) {
+        break;
+      }
+    }
     const canonicalTypes = squirtle.getTypes(false, false, true);
     expect(canonicalTypes).toContain(PokemonType.WATER);
 
