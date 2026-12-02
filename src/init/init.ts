@@ -261,6 +261,9 @@ function initPhaseErSpritesRebalance(): void {
   console.info(
     `[er-r57] C-source corrections applied: ${cSrcResult.movesPatched} move stats, ${cSrcResult.flagsPatched} flag patches, ${cSrcResult.movesMissing} missing`,
   );
+  // Install Ability Studio source-ability markers before composite refresh so
+  // composite abilities (e.g. Superheavy <- Heavy Metal) inherit the full package.
+  installAbilityStudioSourceAbilityComponents(allAbilities);
   // Re-resolve composite-vanilla-mashup abilities NOW that every vanilla part
   // has its final (rebalance- + C-source-patched) attrs. Composites were first
   // built before those patches ran, so any embedding a patched vanilla part
