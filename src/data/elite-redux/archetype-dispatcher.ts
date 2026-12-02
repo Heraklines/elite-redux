@@ -214,9 +214,8 @@ import { GroundEntryHazardImmunityAbAttr } from "#data/elite-redux/archetypes/gr
 import { HitMultiplierAbAttr, HitMultiplierPowerAbAttr } from "#data/elite-redux/archetypes/hit-multiplier";
 import { HpScalingStatMultiplierAbAttr } from "#data/elite-redux/archetypes/hp-scaling-stat-multiplier";
 import {
+  createHpThresholdSchoolLifecycleAttrs,
   HpThresholdFormChangeAbAttr,
-  HpThresholdSummonFormChangeAbAttr,
-  HpThresholdTurnEndFormChangeAbAttr,
 } from "#data/elite-redux/archetypes/hp-threshold-form-change";
 import {
   TypeAbsorbHealAbAttr,
@@ -5749,23 +5748,13 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // Wispywaspy, so today the change is a no-op (the archetype now logs a
       // one-time console.warn flagging the missing form). Completing it requires
       // a dedicated init module (out of scope for this dispatcher change).
-      return ok([
-        new HpThresholdFormChangeAbAttr({
+      return ok(
+        createHpThresholdSchoolLifecycleAttrs({
           hpThreshold: 0.25,
           targetFormKey: "hivemind",
           formAboveThreshold: true,
         }),
-        new HpThresholdSummonFormChangeAbAttr({
-          hpThreshold: 0.25,
-          targetFormKey: "hivemind",
-          formAboveThreshold: true,
-        }),
-        new HpThresholdTurnEndFormChangeAbAttr({
-          hpThreshold: 0.25,
-          targetFormKey: "hivemind",
-          formAboveThreshold: true,
-        }),
-      ]);
+      );
     case 885:
       // Revelation — same shape as Locust Swarm (884).
       return ok([

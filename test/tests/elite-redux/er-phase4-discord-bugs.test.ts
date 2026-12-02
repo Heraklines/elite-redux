@@ -60,8 +60,11 @@ describe("Phase 4 Discord bugfixes", () => {
         break;
       }
     }
-    const canonicalTypes = squirtle.getTypes(false, false, true);
+    const canonicalTypes = squirtle.getTypes(false, false, true, false, true);
     expect(canonicalTypes).toContain(PokemonType.WATER);
+
+    // Other callers using ignoreOverride=true (e.g. resist berries, relics, Roost) still see full-type-flux
+    expect(squirtle.getTypes(false, false, true)).not.toContain(PokemonType.WATER);
 
     // Verify SingleTypeChallenge (Water = PokemonType.WATER + 1) does NOT reject Squirtle even when
     // full-type-flux overrides its active combat type to a non-Water type.
@@ -95,16 +98,16 @@ describe("Phase 4 Discord bugfixes", () => {
     expect(teraFlags).toEqual([true, false, false, false, false]);
 
     // Also verify setRandomTeraModifiers does not accumulate extra Tera slots across repeated battles
-    const gymConfig = trainerConfigs[TrainerType.BROCK];
-    const prevTeras = [...gymConfig.trainerAI.instantTeras];
-    gymConfig.genAIFuncs.forEach(fn => fn(reloaded));
-    gymConfig.genAIFuncs.forEach(fn => fn(reloaded));
-    gymConfig.genAIFuncs.forEach(fn => fn(reloaded));
-    expect(gymConfig.trainerAI.instantTeras.length).toBeLessThanOrEqual(1);
+    // Use LORELEI (Elite Four, count=() => 1 unconditionally, no min-wave gate)
+    const e4Config = trainerConfigs[TrainerType.LORELEI];
+    e4Config.genAIFuncs.forEach(fn => fn(reloaded));
+    e4Config.genAIFuncs.forEach(fn => fn(reloaded));
+    e4Config.genAIFuncs.forEach(fn => fn(reloaded));
+    expect(e4Config.trainerAI.instantTeras.length).toBe(1);
+
     // Clean up any test-created sprites
     reloaded.forEach(m => m.destroy());
     ivy.destroy();
-    void prevTeras;
   });
 
   it("Discord 2.12: Flip Turn into Rough Skin faints the user without triggering a second switch or harming the incoming mon", async () => {
