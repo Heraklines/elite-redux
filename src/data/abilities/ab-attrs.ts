@@ -410,7 +410,7 @@ export class AlliedFieldDamageReductionAbAttr extends PreDefendAbAttr {
   private readonly damageMultiplier: number;
 
   constructor(damageMultiplier: number) {
-    super();
+    super(false);
     this.damageMultiplier = damageMultiplier;
   }
 
@@ -1708,6 +1708,10 @@ export interface AddSecondStrikeAbAttrParams extends Omit<AugmentMoveInteraction
  * @see {@linkcode MoveId.PARENTAL_BOND | Parental Bond}
  */
 export class AddSecondStrikeAbAttr extends PreAttackAbAttr {
+  constructor() {
+    super(false);
+  }
+
   override canApply({ pokemon, opponent, move }: AddSecondStrikeAbAttrParams): boolean {
     return move.canBeMultiStrikeEnhanced(pokemon, true, opponent);
   }
@@ -4841,7 +4845,7 @@ export class ForewarnAbAttr extends PostSummonAbAttr {
  * @see {@link https://www.smogon.com/dex/sv/abilities/forewarn/}
  */
 function getForewarnPower(move: Move): number {
-  if (move.is("StatusMove")) {
+  if (move.is("StatusMove") || move.is("SelfStatusMove")) {
     return 1;
   }
 
@@ -7045,7 +7049,7 @@ export class PreventBypassSpeedChanceAbAttr extends AbAttr {
  */
 export class TerrainEventTypeChangeAbAttr extends PostSummonAbAttr {
   constructor() {
-    super(true);
+    super(false);
   }
 
   override canApply({ pokemon }: AbAttrBaseParams): boolean {

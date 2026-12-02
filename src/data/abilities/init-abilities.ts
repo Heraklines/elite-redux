@@ -589,7 +589,6 @@ export function initAbilities() {
       .build(),
     new AbBuilder(AbilityId.STICKY_HOLD, 3) //
       .attr(BlockItemTheftAbAttr)
-      .bypassFaint()
       .ignorable()
       .build(),
     new AbBuilder(AbilityId.SHED_SKIN, 3) //
@@ -605,6 +604,7 @@ export function initAbilities() {
       .build(),
     new AbBuilder(AbilityId.LIQUID_OOZE, 3) //
       .attr(ReverseDrainAbAttr)
+      .bypassFaint()
       .build(),
     new AbBuilder(AbilityId.OVERGROW, 3) //
       .attr(LowHpMoveTypePowerBoostAbAttr, PokemonType.GRASS)
