@@ -2092,11 +2092,11 @@ export class TitlePhase extends Phase {
         this.loaded = true;
         globalScene.ui.showText(i18next.t("menu:sessionSuccess"), null, () => this.end());
       } else {
-        this.returnToTitleAfterSaveLoadFailure(globalScene.gameData.consumeSessionLoadRefusalMessage());
+        this.returnToTitleAfterSaveLoadFailure(globalScene.gameData.consumeSessionLoadRefusalMessage?.());
       }
     } catch (err) {
       console.error(err);
-      this.returnToTitleAfterSaveLoadFailure(globalScene.gameData.consumeSessionLoadRefusalMessage());
+      this.returnToTitleAfterSaveLoadFailure(globalScene.gameData.consumeSessionLoadRefusalMessage?.());
     }
   }
 
