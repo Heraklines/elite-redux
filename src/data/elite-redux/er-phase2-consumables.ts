@@ -67,6 +67,15 @@ export function getProdigalPreEvoAbilities(pokemon: PlayerPokemon): AbilityId[] 
   return results;
 }
 
+/**
+ * A mon already in a Mega or Primal form can't use a chunk or orb again. Without this,
+ * in-Mega stance changes such as Aegislash Redux `mega` -> `mega-blade` would match.
+ */
+function isAlreadyMegaOrPrimal(pokemon: PlayerPokemon): boolean {
+  const key = pokemon.getFormKey();
+  return key.startsWith(SpeciesFormKey.MEGA) || key.startsWith(SpeciesFormKey.PRIMAL);
+}
+
 /** Dedupe form changes by target `formKey` while preserving registration order. */
 function dedupeByFormKey(changes: SpeciesFormChange[]): SpeciesFormChange[] {
   const seen = new Set<string>();
@@ -87,7 +96,7 @@ function dedupeByFormKey(changes: SpeciesFormChange[]): SpeciesFormChange[] {
  */
 export function findMegaFormChanges(pokemon: PlayerPokemon): SpeciesFormChange[] {
   const changes = pokemonFormChanges[pokemon.species.speciesId];
-  if (!changes) {
+  if (!changes || isAlreadyMegaOrPrimal(pokemon)) {
     return [];
   }
   const currentFormKey = pokemon.getFormKey();
@@ -111,7 +120,7 @@ export function findMegaFormChange(pokemon: PlayerPokemon, targetFormKey?: strin
 /** Returns every Primal form change valid from `pokemon`'s current form (`preFormKey`). */
 export function findPrimalFormChanges(pokemon: PlayerPokemon): SpeciesFormChange[] {
   const changes = pokemonFormChanges[pokemon.species.speciesId];
-  if (!changes) {
+  if (!changes || isAlreadyMegaOrPrimal(pokemon)) {
     return [];
   }
   const currentFormKey = pokemon.getFormKey();

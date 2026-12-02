@@ -6,12 +6,14 @@ import {
   findMegaFormChange,
   findMegaFormChanges,
   findPrimalFormChange,
+  findPrimalFormChanges,
   openFormChangePicker,
 } from "#data/elite-redux/er-phase2-consumables";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import { MoveId } from "#enums/move-id";
 import { SpeciesFormKey } from "#enums/species-form-key";
 import { SpeciesId } from "#enums/species-id";
+import type { PlayerPokemon } from "#field/pokemon";
 import { UiMode } from "#enums/ui-mode";
 import { ModifierType } from "#modifiers/modifier-type";
 import { GameManager } from "#test/framework/game-manager";
@@ -121,6 +123,21 @@ describe("ER - Phase 2 Consumables (Mega Stone Chunk Form Picker & Primal Orb)",
     expect(onCancel).toHaveBeenCalledOnce();
     expect(onSelect).not.toHaveBeenCalled();
     expect(charizard.getFormKey()).toBe("");
+  });
+
+  it("refuses a mon already in a Mega or Primal form, even when an in-Mega stance change exists (Aegislash Redux)", () => {
+    // In-Mega/Primal transitions in live ER data, e.g. Aegislash Redux `mega` -> `mega-blade` (stance change).
+    const inMega = Object.entries(pokemonFormChanges).flatMap(([id, changes]) =>
+      changes
+        .filter(fc => /^(mega|primal)/.test(fc.preFormKey) && /^(mega|primal)/.test(fc.formKey))
+        .map(fc => ({ speciesId: Number(id), preFormKey: fc.preFormKey })),
+    );
+    expect(inMega.length, "ER data should contain an in-Mega stance change").toBeGreaterThan(0);
+    for (const { speciesId, preFormKey } of inMega) {
+      const mon = { species: { speciesId }, getFormKey: () => preFormKey } as unknown as PlayerPokemon;
+      expect(findMegaFormChanges(mon), `species ${speciesId} in form ${preFormKey}`).toEqual([]);
+      expect(findPrimalFormChanges(mon), `species ${speciesId} in form ${preFormKey}`).toEqual([]);
+    }
   });
 
   it("lists all Mega options for a species with 3+ valid Mega forms (including ER-only mega-* keys)", async () => {
