@@ -6086,6 +6086,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           },
           attr => attr.appliesToFixedDamage(),
         );
+        // Fixed-damage returns early before the normal endure pass; apply PreDefendFullHpEndureAbAttr
+        // here too (no outer isFullHp gate because ER subclasses gate HP themselves).
+        applyAbAttrs("PreDefendFullHpEndureAbAttr", {
+          pokemon: this,
+          opponent: source,
+          move,
+          simulated,
+          damage: fixedDamage,
+        });
       }
 
       return {
