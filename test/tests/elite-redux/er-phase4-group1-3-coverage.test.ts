@@ -192,9 +192,9 @@ describe("Phase 4 Groups 1-3 behavior and reproduction coverage", () => {
     game.scene.gameMode.challenges.push(hardcore);
 
     // Invoke EndlessContinuationPhase's party heal step via enterEndless (stubbing UI fade & ghost pool)
-    vi.spyOn(game.scene.ui, "fadeOut").mockResolvedValue(true);
+    vi.spyOn(game.scene.ui, "fadeOut").mockResolvedValue();
     vi.spyOn(game.scene.ui, "fadeIn").mockResolvedValue();
-    vi.spyOn(game.scene.ui, "showEndlessRiftReceived").mockResolvedValue();
+    vi.spyOn(game.scene.ui, "showEndlessRiftReceived").mockResolvedValue(undefined as never);
 
     const phase = new EndlessContinuationPhase();
     await (phase as unknown as { enterEndless: () => Promise<void> }).enterEndless();
