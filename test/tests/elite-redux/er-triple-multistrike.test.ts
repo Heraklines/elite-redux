@@ -46,6 +46,8 @@ describe("ER Triple Axel / Triple Kick multi-strike ramp (#313)", () => {
 
     game.override.moveset(MoveId.TRIPLE_AXEL);
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    // Commit 32c3cd1 scales wave <30 move power down (0.4x at wave 1 -> 1.0x at wave 30).
+    game.scene.currentBattle.waveIndex = 30;
     game.move.select(MoveId.TRIPLE_AXEL);
     await game.move.forceHit(); // guarantee all 3 strikes land
     await game.phaseInterceptor.to("TurnEndPhase");
@@ -63,6 +65,7 @@ describe("ER Triple Axel / Triple Kick multi-strike ramp (#313)", () => {
 
     game.override.moveset(MoveId.TRIPLE_KICK);
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    game.scene.currentBattle.waveIndex = 30;
     game.move.select(MoveId.TRIPLE_KICK);
     await game.move.forceHit();
     await game.phaseInterceptor.to("TurnEndPhase");

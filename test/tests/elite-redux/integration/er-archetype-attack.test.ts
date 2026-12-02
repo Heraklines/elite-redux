@@ -66,6 +66,8 @@ describe("ER integration — flag-damage-boost archetype boosts real move damage
     try {
       game.override.ability(AbilityId.IRON_FIST).moveset([MoveId.MACH_PUNCH]);
       await game.classicMode.startBattle(SpeciesId.HITMONCHAN);
+      // Commit 32c3cd1 scales wave <30 move power down (0.4x at wave 1 -> 1.0x at wave 30).
+      game.scene.currentBattle.waveIndex = 30;
 
       const machPunch = allMoves[MoveId.MACH_PUNCH];
       const basePower = machPunch.power;
