@@ -6,6 +6,7 @@ import { AbilityId } from "#enums/ability-id";
 import { SpeciesFormKey } from "#enums/species-form-key";
 import type { PlayerPokemon } from "#field/pokemon";
 import { ConsumablePokemonModifier } from "#modifiers/modifier";
+import type { ModifierType } from "#modifiers/modifier-type";
 
 /** Curated pool of top-tier abilities offered by the Ultimate Ability Capsule. */
 export const ER_ULTIMATE_CAPSULE_ABILITIES: readonly AbilityId[] = [
@@ -63,29 +64,42 @@ export function getProdigalPreEvoAbilities(pokemon: PlayerPokemon): AbilityId[] 
   return results;
 }
 
-/** Finds a Mega form change for `pokemon` regardless of Mega Bracelet ownership. */
-export function findMegaFormChange(pokemon: PlayerPokemon) {
+/** Returns all Mega form changes valid from `pokemon`'s current form (`preFormKey`). */
+export function findMegaFormChanges(pokemon: PlayerPokemon): SpeciesFormChange[] {
   const changes = pokemonFormChanges[pokemon.species.speciesId];
   if (!changes) {
-    return null;
+    return [];
   }
-  return (
-    changes.find(
-      fc =>
-        fc.formKey === SpeciesFormKey.MEGA
+  const currentFormKey = pokemon.getFormKey();
+  return changes.filter(
+    fc =>
+      fc.preFormKey === currentFormKey
+      && (fc.formKey === SpeciesFormKey.MEGA
         || fc.formKey === SpeciesFormKey.MEGA_X
-        || fc.formKey === SpeciesFormKey.MEGA_Y,
-    ) ?? null
+        || fc.formKey === SpeciesFormKey.MEGA_Y),
   );
 }
 
-/** Finds a Primal form change for `pokemon` (Cascoon, Victini, Snorlax, Groudon, Kyogre, etc.). */
-export function findPrimalFormChange(pokemon: PlayerPokemon) {
+/** Finds a Mega form change valid from `pokemon`'s current form, optionally targeting a specific formKey (e.g. MEGA_Y). */
+export function findMegaFormChange(pokemon: PlayerPokemon, targetFormKey?: string): SpeciesFormChange | null {
+  const candidates = findMegaFormChanges(pokemon);
+  if (candidates.length === 0) {
+    return null;
+  }
+  if (targetFormKey !== undefined) {
+    return candidates.find(fc => fc.formKey === targetFormKey) ?? null;
+  }
+  return candidates[0];
+}
+
+/** Finds a Primal form change valid from `pokemon`'s current form (Cascoon, Victini, Snorlax, Groudon, Kyogre, etc.). */
+export function findPrimalFormChange(pokemon: PlayerPokemon): SpeciesFormChange | null {
   const changes = pokemonFormChanges[pokemon.species.speciesId];
   if (!changes) {
     return null;
   }
-  return changes.find(fc => fc.formKey === SpeciesFormKey.PRIMAL) ?? null;
+  const currentFormKey = pokemon.getFormKey();
+  return changes.find(fc => fc.preFormKey === currentFormKey && fc.formKey === SpeciesFormKey.PRIMAL) ?? null;
 }
 
 /** Finds any direct evolution for `pokemon`, ignoring level/item/time requirements. */
@@ -125,8 +139,15 @@ function queueDirectFormChange(playerPokemon: PlayerPokemon, fc: SpeciesFormChan
 }
 
 export class ErMegaStoneChunkModifier extends ConsumablePokemonModifier {
+  private readonly targetFormKey?: string;
+
+  constructor(type: ModifierType, pokemonId: number, targetFormKey?: string) {
+    super(type, pokemonId);
+    this.targetFormKey = targetFormKey;
+  }
+
   override apply(playerPokemon: PlayerPokemon): boolean {
-    const fc = findMegaFormChange(playerPokemon);
+    const fc = findMegaFormChange(playerPokemon, this.targetFormKey);
     if (!fc) {
       return false;
     }

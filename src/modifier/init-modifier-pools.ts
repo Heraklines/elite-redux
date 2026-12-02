@@ -825,6 +825,7 @@ function initMasterModifierPool() {
     new WeightedModifierType(modifierTypes.ER_GREATER_ABILITY_RANDOMIZER, 2),
     new WeightedModifierType(modifierTypes.ER_LUCKY_CLOVER, 2),
     new WeightedModifierType(modifierTypes.ER_MEGA_STONE_CHUNK, 2),
+    new WeightedModifierType(modifierTypes.ER_MEGA_STONE_CHUNK_Y, 1),
     new WeightedModifierType(modifierTypes.ER_PRIMAL_ORB, 2),
     new WeightedModifierType(modifierTypes.ER_PRODIGAL_ABILITY_CAPSULE, 2),
     new WeightedModifierType(modifierTypes.ER_ULTIMATE_ABILITY_CAPSULE, 2),

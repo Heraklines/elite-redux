@@ -1,4 +1,9 @@
-import { ErMegaStoneChunkModifier, ErPrimalOrbModifier } from "#data/elite-redux/er-phase2-consumables";
+import {
+  ErMegaStoneChunkModifier,
+  ErPrimalOrbModifier,
+  findMegaFormChange,
+  findPrimalFormChange,
+} from "#data/elite-redux/er-phase2-consumables";
 import { MoveId } from "#enums/move-id";
 import { SpeciesFormKey } from "#enums/species-form-key";
 import { SpeciesId } from "#enums/species-id";
@@ -22,34 +27,55 @@ describe("ER - Phase 2 Consumables (Mega Stone Chunk & Primal Orb)", () => {
     game.override.battleStyle("single").enemyMoveset(MoveId.CELEBRATE);
   });
 
-  it("Mega Stone Chunk transforms Charizard into a Mega form without a held Mega Stone", async () => {
+  it("Mega Stone Chunk transforms Charizard into Mega X and rejects an already-Mega Charizard", async () => {
     await game.classicMode.startBattle(SpeciesId.CHARIZARD);
     const charizard = game.field.getPlayerPokemon();
     expect(charizard.getFormKey()).toBe("");
 
     const chunk = new ErMegaStoneChunkModifier({} as ModifierType, charizard.id);
-    const applied = chunk.apply(charizard);
-    expect(applied).toBe(true);
+    expect(chunk.apply(charizard)).toBe(true);
 
     // Advance past CommandPhase so the queued FormChangePhase runs.
     game.move.use(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("FormChangePhase");
 
-    expect(charizard.getFormKey()).toContain(SpeciesFormKey.MEGA);
+    expect(charizard.getFormKey()).toBe(SpeciesFormKey.MEGA_X);
+
+    // Once already Mega, neither findMegaFormChange nor apply() accepts it.
+    expect(findMegaFormChange(charizard)).toBeNull();
+    expect(findMegaFormChange(charizard, SpeciesFormKey.MEGA_Y)).toBeNull();
+    expect(chunk.apply(charizard)).toBe(false);
   });
 
-  it("Primal Orb transforms Kyogre into Primal Kyogre without a held Blue Orb", async () => {
+  it("Mega Stone Chunk Y transforms Charizard into Mega Charizard Y", async () => {
+    await game.classicMode.startBattle(SpeciesId.CHARIZARD);
+    const charizard = game.field.getPlayerPokemon();
+    expect(charizard.getFormKey()).toBe("");
+    expect(findMegaFormChange(charizard, SpeciesFormKey.MEGA_Y)).not.toBeNull();
+
+    const chunkY = new ErMegaStoneChunkModifier({} as ModifierType, charizard.id, SpeciesFormKey.MEGA_Y);
+    expect(chunkY.apply(charizard)).toBe(true);
+
+    game.move.use(MoveId.CELEBRATE);
+    await game.phaseInterceptor.to("FormChangePhase");
+
+    expect(charizard.getFormKey()).toBe(SpeciesFormKey.MEGA_Y);
+    expect(chunkY.apply(charizard)).toBe(false);
+  });
+
+  it("Primal Orb transforms Kyogre into Primal Kyogre and rejects an already-Primal Kyogre", async () => {
     await game.classicMode.startBattle(SpeciesId.KYOGRE);
     const kyogre = game.field.getPlayerPokemon();
     expect(kyogre.getFormKey()).toBe("");
 
     const orb = new ErPrimalOrbModifier({} as ModifierType, kyogre.id);
-    const applied = orb.apply(kyogre);
-    expect(applied).toBe(true);
+    expect(orb.apply(kyogre)).toBe(true);
 
     game.move.use(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("FormChangePhase");
 
     expect(kyogre.getFormKey()).toBe(SpeciesFormKey.PRIMAL);
+    expect(findPrimalFormChange(kyogre)).toBeNull();
+    expect(orb.apply(kyogre)).toBe(false);
   });
 });

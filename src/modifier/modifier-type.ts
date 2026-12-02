@@ -2608,12 +2608,22 @@ const modifierTypeInitObj = Object.freeze({
   ER_MEGA_STONE_CHUNK: () =>
     erCustomConsumableType(
       "Mega Stone Chunk",
-      "Mega Evolves a compatible Pokémon immediately without needing a Mega Bracelet.",
+      "Mega Evolves a compatible Pokémon immediately without needing a Mega Bracelet (Mega or Mega X).",
       "mega_bracelet",
       0xce93d8,
       ModifierTier.MASTER,
       (type, args) => new ErMegaStoneChunkModifier(type, (args[0] as PlayerPokemon).id),
       p => (findMegaFormChange(p) ? null : PartyUiHandler.NoEffectMessage),
+    ),
+  ER_MEGA_STONE_CHUNK_Y: () =>
+    erCustomConsumableType(
+      "Mega Stone Chunk Y",
+      "Mega Evolves a compatible Pokémon into its Mega Y form immediately without needing a Mega Bracelet.",
+      "mega_bracelet",
+      0xf48fb1,
+      ModifierTier.MASTER,
+      (type, args) => new ErMegaStoneChunkModifier(type, (args[0] as PlayerPokemon).id, SpeciesFormKey.MEGA_Y),
+      p => (findMegaFormChange(p, SpeciesFormKey.MEGA_Y) ? null : PartyUiHandler.NoEffectMessage),
     ),
   ER_PRIMAL_ORB: () =>
     erCustomConsumableType(
