@@ -97,6 +97,8 @@ function stubRuntime(over: {
     v2DeferredCommandStarts: new Set(),
     v2DeferredInteractionStarts: new Set(),
     v2WaveTransactions: new Map(),
+    meNarration: { hostAdvanceTimer: null, hostPending: null, nextStepByPinned: new Map(), guestLease: null },
+    mutationLedger: { reset: noop },
   } as unknown as CoopRuntime;
 }
 
