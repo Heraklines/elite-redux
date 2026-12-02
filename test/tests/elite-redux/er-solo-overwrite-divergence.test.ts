@@ -161,7 +161,11 @@ describe("ER save-integrity: solo overwrite over a diverged local/cloud slot (P0
     const explicit = await gd.deleteSessionCloudSafely(0, localRaw, "cloud", true);
 
     expect(explicit.error).toBeNull();
-    expect(deleteSpy).toHaveBeenCalledWith(expect.objectContaining({ slot: 0, exactDigest: expect.any(String) }));
+    // game-data.ts:3121 passes an AbortSignal as the 2nd arg from withCoopPersistenceNetworkTimeout.
+    expect(deleteSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ slot: 0, exactDigest: expect.any(String) }),
+      expect.anything(),
+    );
   });
 
   it("still protects a divergent opaque row from an automatic/background delete", async () => {
@@ -202,7 +206,11 @@ describe("ER save-integrity: solo overwrite over a diverged local/cloud slot (P0
     const result = await game.scene.gameData.deleteSession(0, true);
 
     expect(result).toBe(true);
-    expect(deleteSpy).toHaveBeenCalledWith(expect.objectContaining({ slot: 0, exactDigest: expect.any(String) }));
+    // game-data.ts:3106 passes an AbortSignal as the 2nd arg from withCoopPersistenceNetworkTimeout.
+    expect(deleteSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ slot: 0, exactDigest: expect.any(String) }),
+      expect.anything(),
+    );
     expect(localStorage.getItem("sessionData_cloud")).toBeNull();
   });
 

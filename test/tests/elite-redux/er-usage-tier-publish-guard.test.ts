@@ -56,10 +56,14 @@ describe("ER usage-tier publishing guard", () => {
   it("keeps the nightly stats dump pointed at the production D1 dataset", () => {
     const repo = process.cwd();
     const workflow = fs.readFileSync(path.join(repo, ".github/workflows/stats-nightly.yml"), "utf8");
+    const dumpScript = fs.readFileSync(path.join(repo, "stats/dump-cloudflare-data.mjs"), "utf8");
 
-    expect(workflow).toContain("wrangler d1 execute er-saves --remote --json");
-    expect(workflow).toContain("--config workers/er-save-api/wrangler.toml");
+    // stats-nightly.yml:40 delegates D1 export to stats/dump-cloudflare-data.mjs:65
+    expect(workflow).toContain("node stats/dump-cloudflare-data.mjs");
+    expect(dumpScript).toContain('databaseId("workers/er-save-api/wrangler.toml", "er-saves")');
     expect(workflow).not.toContain("wrangler.staging.toml");
     expect(workflow).not.toContain("er-saves-staging");
+    expect(dumpScript).not.toContain("wrangler.staging.toml");
+    expect(dumpScript).not.toContain("er-saves-staging");
   });
 });
