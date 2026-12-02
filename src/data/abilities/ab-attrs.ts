@@ -7473,8 +7473,7 @@ export class PostDamageForceSwitchAbAttr extends PostDamageAbAttr {
 export function isComatoseLike(pokemon: Pokemon): boolean {
   return (
     pokemon.hasAbility(AbilityId.COMATOSE)
-    || (typeof pokemon.getActiveAbilitySources === "function"
-      && pokemon.getActiveAbilitySources().some(source => source.ability.id === (ER_HONK_SHOO_ABILITY_ID as AbilityId)))
+    || pokemon.getActiveAbilitySources().some(source => source.ability.id === (ER_HONK_SHOO_ABILITY_ID as AbilityId))
   );
 }
 /**

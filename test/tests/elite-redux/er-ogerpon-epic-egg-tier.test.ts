@@ -17,7 +17,7 @@ import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { beforeAll, describe, expect, it } from "vitest";
 
-describe("ER Ogerpon forms are EPIC egg-tier", () => {
+describe("ER Ogerpon forms are EPIC or higher egg-tier", () => {
   let phaserGame: Phaser.Game;
 
   beforeAll(() => {

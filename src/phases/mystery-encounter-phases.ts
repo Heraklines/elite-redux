@@ -1819,13 +1819,12 @@ export class PostMysteryEncounterPhase extends Phase {
   continueEncounter() {
     const encounter = globalScene.currentBattle?.mysteryEncounter;
     if (encounter) {
-      const options = encounter.options ?? [];
-      const selectedOptionIndex = encounter.selectedOption ? options.indexOf(encounter.selectedOption) : -1;
+      const selectedOptionIndex = encounter.selectedOption ? encounter.options.indexOf(encounter.selectedOption) : -1;
       recordTelemetryMysteryEncounter({
         stage: "resolved",
         encounterType: encounter.encounterType,
         encounterTier: encounter.encounterTier,
-        optionCount: options.length,
+        optionCount: encounter.options.length,
         availableOptions: [],
         ...(selectedOptionIndex >= 0 ? { optionIndex: selectedOptionIndex } : {}),
         subSelection: false,
