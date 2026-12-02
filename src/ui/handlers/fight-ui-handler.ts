@@ -723,7 +723,11 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
     this.movesContainer.removeAll(true);
     this.moodyMoveBindingText.setVisible(false);
 
-    const opponents = (globalScene.phaseManager.getCurrentPhase() as CommandPhase).getPokemon().getOpponents();
+    const currentPhase = globalScene.phaseManager.getCurrentPhase() as Partial<CommandPhase> | undefined;
+    const opponents =
+      typeof currentPhase?.getPokemon === "function"
+        ? (currentPhase.getPokemon()?.getOpponents() ?? [])
+        : globalScene.getEnemyField();
     opponents.forEach(opponent => {
       (opponent as EnemyPokemon).updateEffectiveness();
     });
