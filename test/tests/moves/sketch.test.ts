@@ -103,9 +103,12 @@ describe("Moves - Sketch", () => {
     game.move.use(MoveId.TRANSFORM);
     await game.toNextTurn();
 
-    // Turn 2: Sketch should fail while transformed.
+    // Turn 2: enemy uses Harden (a move the transformed player does NOT know)
+    // before player uses Sketch. Without the isTransformed() guard, Sketch would
+    // succeed and copy Harden; with it, Sketch must fail.
     game.move.select(MoveId.SKETCH);
-    await game.move.forceEnemyMove(MoveId.CELEBRATE);
+    await game.move.forceEnemyMove(MoveId.HARDEN);
+    await game.setTurnOrder([BattlerIndex.ENEMY, BattlerIndex.PLAYER]);
     await game.toNextTurn();
 
     expect(game.field.getPlayerPokemon()).toHaveUsedMove({ move: MoveId.SKETCH, result: MoveResult.FAIL });

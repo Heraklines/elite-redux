@@ -1,10 +1,20 @@
-import { AddSecondStrikeAbAttr } from "#abilities/ab-attrs";
+import { AddSecondStrikeAbAttr, ForceSwitchOutHelper } from "#abilities/ab-attrs";
+import { speciesEggMoves } from "#balance/egg-moves";
 import { CrosscutSecondStrikeAbAttr } from "#data/elite-redux/abilities/crosscut";
 import { HitMultiplierAbAttr } from "#data/elite-redux/archetypes/hit-multiplier";
+import { ErMultiHeadedAbAttr } from "#data/elite-redux/archetypes/multi-headed";
 import { PartyCountMultiHitAbAttr } from "#data/elite-redux/archetypes/party-count-multi-hit";
+import {
+  applyErFakemonPitchEggMoves,
+  ER_FAKEMON_PITCH_SPECIES,
+} from "#data/elite-redux/er-fakemon-pitch-species";
+import { getErTrainerForTrainer } from "#data/elite-redux/er-trainer-runtime-hook";
 import { BattleType } from "#enums/battle-type";
+import { BattlerTagType } from "#enums/battler-tag-type";
 import { Challenges } from "#enums/challenges";
+import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { SwitchType } from "#enums/switch-type";
 import { TrainerType } from "#enums/trainer-type";
 import { TrainerVariant } from "#enums/trainer-variant";
 import { Trainer } from "#field/trainer";
@@ -84,6 +94,65 @@ describe("ER - TrainerPartyTemplate isolation & AddSecondStrikeAbAttr flyouts", 
     expect(new AddSecondStrikeAbAttr().showAbility).toBe(false);
     expect(new HitMultiplierAbAttr({ extraStrikes: 1 }).showAbility).toBe(true);
     expect(new CrosscutSecondStrikeAbAttr().showAbility).toBe(true);
+    expect(new ErMultiHeadedAbAttr().showAbility).toBe(true);
     expect(new PartyCountMultiHitAbAttr().showAbility).toBe(true);
+  });
+
+  it("ForceSwitchOutHelper blocks switch-out when target is commanded", () => {
+    const helper = new ForceSwitchOutHelper(SwitchType.FORCE_SWITCH);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+
+    expect(helper.getSwitchOutCondition(player, enemy)).toBe(true);
+    vi.spyOn(player, "getTag").mockImplementation(t => (t === BattlerTagType.COMMANDED ? ({} as any) : undefined));
+    expect(helper.getSwitchOutCondition(player, enemy)).toBe(false);
+  });
+
+  it("applyErFakemonPitchEggMoves preserves explicit editor egg moves instead of overwriting them", () => {
+    const pitchWithSource = ER_FAKEMON_PITCH_SPECIES.find(d => d.eggMoveSource !== undefined);
+    expect(pitchWithSource).toBeDefined();
+    const table = speciesEggMoves as Record<number, MoveId[]>;
+    const prev = table[pitchWithSource!.id];
+    const sentinel: MoveId[] = [MoveId.TACKLE, MoveId.CELEBRATE, MoveId.HARDEN, MoveId.PROTECT];
+    table[pitchWithSource!.id] = sentinel;
+    try {
+      applyErFakemonPitchEggMoves();
+      expect(table[pitchWithSource!.id]).toBe(sentinel);
+    } finally {
+      if (prev === undefined) {
+        delete table[pitchWithSource!.id];
+      } else {
+        table[pitchWithSource!.id] = prev;
+      }
+    }
+  });
+
+  it("guest GameData.getSession returns undefined for an empty slot without contacting cloud CAS", async () => {
+    const gd = game.scene.gameData;
+    const readCasSpy = vi.spyOn(gd as any, "readCoopCas");
+    localStorage.clear();
+
+    const result = await gd.getSession(4);
+    expect(result).toBeUndefined();
+    expect(readCasSpy).not.toHaveBeenCalled();
+  });
+
+  it("getErTrainerForTrainer respects forced-double effective size (enemyLevels.length >= 2)", () => {
+    const singleType = (Object.keys(trainerConfigs) as unknown as TrainerType[]).find(
+      t => trainerConfigs[t]?.partyTemplates?.[0]?.size === 1 && !trainerConfigs[t].partyTemplateFunc,
+    );
+    expect(singleType).toBeDefined();
+    const trainer = new Trainer(singleType!, TrainerVariant.DEFAULT, 0);
+    game.scene.currentBattle.enemyLevels = [10, 10];
+
+    const picked = getErTrainerForTrainer(trainer);
+    expect(picked).not.toBeNull();
+    // Every picked roster for a forced-double battle should have at least 2 mons when available.
+    const maxRosterLen = Math.max(
+      picked!.party?.length ?? 0,
+      picked!.normalParty?.length ?? 0,
+      picked!.aceParty?.length ?? 0,
+    );
+    expect(maxRosterLen).toBeGreaterThanOrEqual(2);
   });
 });

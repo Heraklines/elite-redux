@@ -24,12 +24,12 @@ describe("Items - Grip Claw", () => {
 
     game.override
       .battleStyle("double")
-      .moveset([MoveId.TACKLE, MoveId.SPLASH, MoveId.ATTRACT])
+      .moveset([MoveId.TACKLE, MoveId.CELEBRATE, MoveId.ATTRACT])
       .startingHeldItems([{ name: "GRIP_CLAW", count: 1 }])
       .enemySpecies(SpeciesId.SNORLAX)
       .enemyAbility(AbilityId.UNNERVE)
       .ability(AbilityId.UNNERVE)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyHeldItems([
         { name: "BERRY", type: BerryType.SITRUS, count: 2 },
         { name: "BERRY", type: BerryType.LUM, count: 2 },
@@ -53,7 +53,7 @@ describe("Items - Grip Claw", () => {
     expect(enemy2HeldItemCount).toBeGreaterThan(0);
 
     game.move.select(MoveId.TACKLE, 0, BattlerIndex.ENEMY_2);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 1);
 
     await game.phaseInterceptor.to("BerryPhase", false);
 
@@ -82,7 +82,7 @@ describe("Items - Grip Claw", () => {
     expect(enemy2HeldItemCount).toBeGreaterThan(0);
 
     game.move.select(MoveId.ATTRACT, 0, BattlerIndex.ENEMY_2);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 1);
 
     await game.phaseInterceptor.to("BerryPhase", false);
 
