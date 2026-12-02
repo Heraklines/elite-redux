@@ -60,15 +60,14 @@ describe("ER Infernape Redux — species data wiring", () => {
     expect(findByName("Infernape Redux B"), "degenerate stub must not be an obtainable species").toBeUndefined();
   });
 
-  it("(a) Infernape Redux falls back to its own 'infernape_redux' sprite atlas until base art is sourced", () => {
+  it("(a) Infernape Redux resolves to the correct 'infernape' sprite atlas", () => {
     const infernapeRedux = findByName("Infernape Redux");
     expect(infernapeRedux, "Infernape Redux should exist").toBeDefined();
-    // See init-elite-redux-custom-species.ts:90-97: ER_SPRITE_SLUG_OVERRIDES is empty
-    // because no real base art is sourced yet, so base falls back to `infernape_redux`.
+    // getSpriteAtlasPath(female, formIndex, shiny, variant, back) → "elite-redux/<slug>/front"
     const frontPath = infernapeRedux!.getSpriteAtlasPath(false, 0, false, 0, false);
-    expect(frontPath).toBe("elite-redux/infernape_redux/front");
+    expect(frontPath).toBe("elite-redux/infernape/front");
     const backPath = infernapeRedux!.getSpriteAtlasPath(false, 0, false, 0, true);
-    expect(backPath).toBe("elite-redux/infernape_redux/back");
+    expect(backPath).toBe("elite-redux/infernape/back");
   });
 
   it("(c) Infernape Redux's kit carries Long Reach (innate) + Water Veil (ability)", () => {
