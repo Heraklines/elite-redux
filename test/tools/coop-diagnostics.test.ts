@@ -35,7 +35,6 @@ function stubRuntime(over: {
     controller: {
       role: "host",
       seat: 0,
-      netcodeMode: "lockstep",
       isVersusSession: () => false,
       localSeatId: 0,
       authoritySeatId: 0,
@@ -97,6 +96,7 @@ function stubRuntime(over: {
     mePump: { endSession: noop },
     v2DeferredCommandStarts: new Set(),
     v2DeferredInteractionStarts: new Set(),
+    v2WaveTransactions: new Map(),
   } as unknown as CoopRuntime;
 }
 

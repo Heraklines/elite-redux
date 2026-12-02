@@ -46,7 +46,7 @@ describe("ER - Phase 2 Consumables (Mega Stone Chunk Form Picker & Primal Orb)",
     const candidates = findMegaFormChanges(charizard);
     expect(candidates.map(c => c.formKey)).toEqual(expect.arrayContaining([SpeciesFormKey.MEGA_X, SpeciesFormKey.MEGA_Y]));
 
-    const setModeSpy = vi.spyOn(game.scene.ui, "setModeWithoutClear").mockImplementation(() => Promise.resolve(true));
+    const setModeSpy = vi.spyOn(game.scene.ui, "setModeWithoutClear").mockImplementation(() => Promise.resolve());
     let chosenKey: string | null = null;
     openFormChangePicker(
       charizard,

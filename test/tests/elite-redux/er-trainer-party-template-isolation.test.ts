@@ -16,6 +16,7 @@ import { BattleType } from "#enums/battle-type";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { Challenges } from "#enums/challenges";
 import { MoveId } from "#enums/move-id";
+import { PartyMemberStrength } from "#enums/party-member-strength";
 import { SpeciesId } from "#enums/species-id";
 import { SwitchType } from "#enums/switch-type";
 import { TrainerType } from "#enums/trainer-type";
@@ -24,6 +25,7 @@ import { Trainer } from "#field/trainer";
 import { installAuthoredTeam } from "#system/llm-director/install-authored-team";
 import { GameManager } from "#test/framework/game-manager";
 import { trainerConfigs } from "#trainers/trainer-config";
+import { TrainerPartyTemplate } from "#trainers/trainer-party-template";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -148,15 +150,14 @@ describe("ER - TrainerPartyTemplate isolation & AddSecondStrikeAbAttr flyouts", 
     const prevDiff = getErDifficulty();
     setErDifficulty("elite");
     try {
-      // Pick a TrainerType that has a size-1 base template AND has registered ER rosters.
-      const singleType = (Object.keys(trainerConfigs) as unknown as TrainerType[]).find(
-        t =>
-          trainerConfigs[t]?.partyTemplates?.[0]?.size === 1
-          && !trainerConfigs[t].partyTemplateFunc
-          && ER_TRAINER_REGISTRY.some(e => e.trainerType === Number(t)),
+      // Pick a TrainerType that has registered ER rosters with >= 2 mons, then give
+      // this trainer a size-1 template while enemyLevels.length is 2 (forced double).
+      const erEntry = ER_TRAINER_REGISTRY.find(
+        e => trainerConfigs[e.trainerType as TrainerType] != null && e.party.length >= 2,
       );
-      expect(singleType).toBeDefined();
-      const trainer = new Trainer(Number(singleType!) as TrainerType, TrainerVariant.DEFAULT, 0);
+      expect(erEntry).toBeDefined();
+      const trainer = new Trainer(erEntry!.trainerType as TrainerType, TrainerVariant.DEFAULT, 0);
+      trainer.getPartyTemplate = () => new TrainerPartyTemplate(1, PartyMemberStrength.AVERAGE);
       game.scene.currentBattle.enemyLevels = [10, 10];
 
       const picked = getErTrainerForTrainer(trainer);
