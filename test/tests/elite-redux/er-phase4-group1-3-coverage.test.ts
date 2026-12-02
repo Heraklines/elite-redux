@@ -53,7 +53,7 @@ describe("Phase 4 Groups 1-3 behavior and reproduction coverage", () => {
 
     game.move.select(MoveId.SWIFT, BattlerIndex.PLAYER);
     game.move.select(MoveId.SWIFT, BattlerIndex.PLAYER_2);
-    game.move.select(MoveId.SWIFT, BattlerIndex.PLAYER_3);
+    game.move.select(MoveId.SWIFT, 2 as BattlerIndex);
     await game.phaseInterceptor.to("BattleEndPhase");
 
     expect(game.scene.getEnemyField().every(e => e.isFainted())).toBe(true);
@@ -192,7 +192,7 @@ describe("Phase 4 Groups 1-3 behavior and reproduction coverage", () => {
     game.scene.gameMode.challenges.push(hardcore);
 
     // Invoke EndlessContinuationPhase's party heal step via enterEndless (stubbing UI fade & ghost pool)
-    vi.spyOn(game.scene.ui, "fadeOut").mockResolvedValue();
+    vi.spyOn(game.scene.ui, "fadeOut").mockResolvedValue(true);
     vi.spyOn(game.scene.ui, "fadeIn").mockResolvedValue();
     vi.spyOn(game.scene.ui, "showEndlessRiftReceived").mockResolvedValue();
 
@@ -335,14 +335,14 @@ describe("Phase 4 Groups 1-3 behavior and reproduction coverage", () => {
     // Turn 1: Jirachi uses Doom Desire on ENEMY (first enemy slot)
     game.move.select(MoveId.DOOM_DESIRE, BattlerIndex.PLAYER, targetEnemy.getBattlerIndex());
     game.move.select(MoveId.CELEBRATE, BattlerIndex.PLAYER_2);
-    game.move.select(MoveId.CELEBRATE, BattlerIndex.PLAYER_3);
+    game.move.select(MoveId.CELEBRATE, 2 as BattlerIndex);
     await game.toEndOfTurn();
 
     // Turns 2 & 3: wait for Doom Desire to land
     for (let t = 0; t < 2; t++) {
       game.move.select(MoveId.CELEBRATE, BattlerIndex.PLAYER);
       game.move.select(MoveId.CELEBRATE, BattlerIndex.PLAYER_2);
-      game.move.select(MoveId.CELEBRATE, BattlerIndex.PLAYER_3);
+      game.move.select(MoveId.CELEBRATE, 2 as BattlerIndex);
       await game.toEndOfTurn();
     }
 

@@ -76,12 +76,12 @@ describe("Phase 4 Group 4 — UI, sprites, achievements, and settings", () => {
 
     await game.classicMode.startBattle(SpeciesId.SQUIRTLE);
     const squirtle = game.field.getPlayerPokemon();
-    squirtle.customPokemonData.erShinyLabEffects = ["cosmos"];
+    squirtle.customPokemonData.erShinyLabName = "cosmos";
 
     game.move.use(MoveId.TACKLE);
     await game.toEndOfTurn();
 
-    expect(squirtle.customPokemonData.erShinyLabEffects).toEqual(["cosmos"]);
+    expect(squirtle.customPokemonData.erShinyLabName).toBe("cosmos");
   });
 
   it("Discord 5.3: Dreamcatcher ability description resolves in full for the scrollable BattleInfoOverlay", () => {
