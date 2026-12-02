@@ -20,6 +20,7 @@ import { Trainer } from "#field/trainer";
 import type { PersistentModifier, PokemonHeldItemModifier } from "#modifiers/modifier";
 import { PokemonHeldItemModifierType } from "#modifiers/modifier-type";
 import { trainerConfigs } from "#trainers/trainer-config";
+import { TrainerPartyTemplate } from "#trainers/trainer-party-template";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 
 /**
@@ -157,9 +158,17 @@ export function installErCustomTrainerForCurrentWave(): void {
     const finalLevels = fielded.map((f, i) => f.member.level ?? baseLevels[i] ?? baseLevel);
     battle.enemyLevels = finalLevels;
 
-    // Resize the party template so genPartyMember stops at the fielded size.
+    // Resize the party template so genPartyMember stops at the fielded size
+    // without mutating the shared TrainerPartyTemplate instance.
     const template = trainer.getPartyTemplate();
-    template.size = fielded.length;
+    const resizedTemplate = new TrainerPartyTemplate(
+      fielded.length,
+      template.strength,
+      template.sameSpecies,
+      template.balanced,
+      template.evoLevelThresholdKind,
+    );
+    trainer.config.partyTemplateFunc = () => resizedTemplate;
 
     // Field the authored party. The EnemyPokemon constructor applies the same
     // universal PvE BST cap used by vanilla and ghost trainers.

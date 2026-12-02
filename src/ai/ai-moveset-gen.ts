@@ -792,7 +792,7 @@ function shouldRemoveRainDance(pokemon: Pokemon): boolean {
  */
 function shouldRemoveSunnyDay(pokemon: Pokemon): boolean {
   if (getExistingDamageMoveTypes(pokemon, false).has(PokemonType.FIRE)) {
-    return true;
+    return false;
   }
   // Solar power depends on having a move that is specially boosted
   for (const sunAbility of [

@@ -27,7 +27,7 @@ import type { PersistentModifier } from "#modifiers/modifier";
 import { ErTrainerAuraFx } from "#sprites/er-trainer-aura-fx";
 import type { TrainerConfig } from "#trainers/trainer-config";
 import { trainerConfigs } from "#trainers/trainer-config";
-import { TrainerPartyCompoundTemplate, type TrainerPartyTemplate } from "#trainers/trainer-party-template";
+import { TrainerPartyCompoundTemplate, TrainerPartyTemplate } from "#trainers/trainer-party-template";
 import { randSeedInt, randSeedItem } from "#utils/common";
 import { getRandomLocaleEntry } from "#utils/i18n";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
@@ -341,7 +341,7 @@ export class Trainer extends Phaser.GameObjects.Container {
 
   getPartyLevels(waveIndex: number): number[] {
     const ret: number[] = [];
-    const partyTemplate = this.getPartyTemplate();
+    let partyTemplate = this.getPartyTemplate();
 
     const difficultyWaveIndex = globalScene.gameMode.getWaveForDifficulty(waveIndex);
     const baseLevel = 1 + difficultyWaveIndex / 2 + Math.pow(difficultyWaveIndex / 25, 2);
@@ -362,7 +362,13 @@ export class Trainer extends Phaser.GameObjects.Container {
       (globalScene.gameMode?.hasChallenge?.(Challenges.DOUBLES_ONLY) ?? false)
       || (globalScene.gameMode?.isCoop ?? false);
     if ((this.isDouble() || erForcedDouble) && partyTemplate.size < 2) {
-      partyTemplate.size = 2;
+      partyTemplate = new TrainerPartyTemplate(
+        2,
+        partyTemplate.strength,
+        partyTemplate.sameSpecies,
+        partyTemplate.balanced,
+        partyTemplate.evoLevelThresholdKind,
+      );
     }
 
     for (let i = 0; i < partyTemplate.size; i++) {
