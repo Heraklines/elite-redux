@@ -723,10 +723,11 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
     this.movesContainer.removeAll(true);
     this.moodyMoveBindingText.setVisible(false);
 
-    const opponents = (globalScene.phaseManager.getCurrentPhase() as CommandPhase).getPokemon().getOpponents();
-    opponents.forEach(opponent => {
-      (opponent as EnemyPokemon).updateEffectiveness();
-    });
+    // Clear move-effectiveness badges on all on-field enemies directly; clear()
+    // also runs when UiMode.FIGHT closes after CommandPhase has transitioned out.
+    for (const opponent of globalScene.getEnemyField()) {
+      opponent?.updateEffectiveness();
+    }
   }
 
   eraseCursor() {

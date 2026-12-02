@@ -4,15 +4,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// Elite Redux buffs candy gain across the board by ~35% (ER_CANDY_GAIN_MULTIPLIER)
-// and, during a challenge run, by the favour candy multiplier (same curve as
-// shiny, up to 3x). Both apply at the single chokepoint GameData.addStarterCandy.
-// Outside a run there are no challenges, so the favour multiplier is 1x and only
-// the flat 35% applies.
+// During a challenge run, candy gain is boosted by the favour candy multiplier
+// (same curve as shiny, up to 3x) at GameData.addStarterCandy. Outside a
+// challenge run, the reward-rate multiplier is 1x.
 
 import { globalScene } from "#app/global-scene";
 import { copyChallenge } from "#data/challenge";
-import { ER_CANDY_GAIN_MULTIPLIER, getRunCandyMultiplier } from "#data/elite-redux/er-shiny-favour";
+import { getRunCandyMultiplier } from "#data/elite-redux/er-shiny-favour";
 import { Challenges } from "#enums/challenges";
 import { SpeciesId } from "#enums/species-id";
 import { GameManager } from "#test/framework/game-manager";
@@ -30,10 +28,6 @@ describe("ER candy-gain buff", () => {
   beforeEach(() => {
     game = new GameManager(phaserGame);
     game.override.battleStyle("single");
-  });
-
-  it("flat 35% multiplier is 1.35", () => {
-    expect(ER_CANDY_GAIN_MULTIPLIER).toBeCloseTo(1.35, 5);
   });
 
   it("addStarterCandy uses the integer run reward-rate total (no challenge → 1x)", async () => {

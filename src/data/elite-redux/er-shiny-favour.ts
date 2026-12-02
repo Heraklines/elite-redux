@@ -126,14 +126,6 @@ export function getRunShinyMultiplier(): number {
 }
 
 /**
- * Flat, always-on Elite Redux buff to candy gains (applies in or out of a run,
- * on top of any favour multiplier). ~35% more candy across the board.
- * Evaluated once at module load — the tuning JSON is static per build, and the
- * consumer (game-data.ts addStarterCandy) imports this as a plain const.
- */
-export const ER_CANDY_GAIN_MULTIPLIER = erBalanceNum("er.candy.globalMult");
-
-/**
  * The current run's candy-gain multiplier from its challenge favour. Uses the
  * exact same curve as shiny ({@linkcode favourToShinyMultiplier}: +0.5× per 5
  * favour, capped at 3×), so handicapping yourself rewards candy just as much as

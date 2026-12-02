@@ -114,6 +114,10 @@ export function getErHeadCount(pokemon: Pokemon): number {
  * (only single-target moves that can be multi-strike-enhanced).
  */
 export class ErMultiHeadedAbAttr extends AddSecondStrikeAbAttr {
+  constructor() {
+    super(true);
+  }
+
   override apply(params: AddSecondStrikeAbAttrParams): void {
     params.hitCount.value += Math.max(0, getErHeadCount(params.pokemon) - 1);
   }
