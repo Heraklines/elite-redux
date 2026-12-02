@@ -35,6 +35,7 @@ function stubRuntime(over: {
     controller: {
       role: "host",
       seat: 0,
+      netcodeMode: "lockstep",
       isVersusSession: () => false,
       localSeatId: 0,
       authoritySeatId: 0,
@@ -94,6 +95,8 @@ function stubRuntime(over: {
     battleStream: { dispose: noop },
     uiMirror: { dispose: noop },
     mePump: { endSession: noop },
+    v2DeferredCommandStarts: new Set(),
+    v2DeferredInteractionStarts: new Set(),
   } as unknown as CoopRuntime;
 }
 

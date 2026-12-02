@@ -99,7 +99,6 @@ describe("Enemy Commands - Move Selection", () => {
   });
 
   it.each<{
-    playerLvl?: number;
     enemyLvl?: number;
     terrain?: TerrainType;
     aiType: AiType;
@@ -129,7 +128,6 @@ describe("Enemy Commands - Move Selection", () => {
       condition: "weather",
     },
   ])("should not select a move that will fail due to $condition", async ({
-    playerLvl = 1,
     enemyLvl = 1,
     terrain = TerrainType.NONE,
     weather = WeatherType.NONE,
@@ -138,7 +136,7 @@ describe("Enemy Commands - Move Selection", () => {
     game.override
       .enemySpecies(SpeciesId.GROWLITHE)
       .enemyMoveset([MoveId.EXTREME_SPEED, MoveId.FIRE_FANG, MoveId.FLAMETHROWER])
-      .startingLevel(playerLvl)
+      .startingLevel(1)
       .enemyLevel(enemyLvl)
       .startingTerrain(terrain)
       .weather(weather);

@@ -131,8 +131,10 @@ export class PromptHandler extends GameManagerHelper {
       && currentHandler.active
       && !(prompt.awaitingActionInput && !(currentHandler as AwaitableUiHandler)["awaitingActionInput"])
     ) {
-      prompt.callback();
+      // Remove the prompt BEFORE invoking its callback so a throwing callback
+      // never stays at index 0 and re-fires on every setInterval tick.
       this.prompts.shift();
+      prompt.callback();
     }
   }
 

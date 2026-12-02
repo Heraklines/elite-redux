@@ -1,5 +1,6 @@
 import { AddSecondStrikeAbAttr, ForceSwitchOutHelper } from "#abilities/ab-attrs";
-import { speciesEggMoves } from "#balance/egg-moves";
+import { speciesEggMoves } from "#balance/moves/egg-moves";
+import { setBypassLoginForTesting } from "#constants/app-constants";
 import { CrosscutSecondStrikeAbAttr } from "#data/elite-redux/abilities/crosscut";
 import { HitMultiplierAbAttr } from "#data/elite-redux/archetypes/hit-multiplier";
 import { ErMultiHeadedAbAttr } from "#data/elite-redux/archetypes/multi-headed";
@@ -8,7 +9,9 @@ import {
   applyErFakemonPitchEggMoves,
   ER_FAKEMON_PITCH_SPECIES,
 } from "#data/elite-redux/er-fakemon-pitch-species";
+import { getErDifficulty, setErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { getErTrainerForTrainer } from "#data/elite-redux/er-trainer-runtime-hook";
+import { ER_TRAINER_REGISTRY } from "#data/elite-redux/init-elite-redux-trainers";
 import { BattleType } from "#enums/battle-type";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { Challenges } from "#enums/challenges";
@@ -130,29 +133,42 @@ describe("ER - TrainerPartyTemplate isolation & AddSecondStrikeAbAttr flyouts", 
   it("guest GameData.getSession returns undefined for an empty slot without contacting cloud CAS", async () => {
     const gd = game.scene.gameData;
     const readCasSpy = vi.spyOn(gd as any, "readCoopCas");
+    setBypassLoginForTesting(true);
     localStorage.clear();
-
-    const result = await gd.getSession(4);
-    expect(result).toBeUndefined();
-    expect(readCasSpy).not.toHaveBeenCalled();
+    try {
+      const result = await gd.getSession(4);
+      expect(result).toBeUndefined();
+      expect(readCasSpy).not.toHaveBeenCalled();
+    } finally {
+      setBypassLoginForTesting(null);
+    }
   });
 
   it("getErTrainerForTrainer respects forced-double effective size (enemyLevels.length >= 2)", () => {
-    const singleType = (Object.keys(trainerConfigs) as unknown as TrainerType[]).find(
-      t => trainerConfigs[t]?.partyTemplates?.[0]?.size === 1 && !trainerConfigs[t].partyTemplateFunc,
-    );
-    expect(singleType).toBeDefined();
-    const trainer = new Trainer(singleType!, TrainerVariant.DEFAULT, 0);
-    game.scene.currentBattle.enemyLevels = [10, 10];
+    const prevDiff = getErDifficulty();
+    setErDifficulty("elite");
+    try {
+      // Pick a TrainerType that has a size-1 base template AND has registered ER rosters.
+      const singleType = (Object.keys(trainerConfigs) as unknown as TrainerType[]).find(
+        t =>
+          trainerConfigs[t]?.partyTemplates?.[0]?.size === 1
+          && !trainerConfigs[t].partyTemplateFunc
+          && ER_TRAINER_REGISTRY.some(e => e.trainerType === Number(t)),
+      );
+      expect(singleType).toBeDefined();
+      const trainer = new Trainer(Number(singleType!) as TrainerType, TrainerVariant.DEFAULT, 0);
+      game.scene.currentBattle.enemyLevels = [10, 10];
 
-    const picked = getErTrainerForTrainer(trainer);
-    expect(picked).not.toBeNull();
-    // Every picked roster for a forced-double battle should have at least 2 mons when available.
-    const maxRosterLen = Math.max(
-      picked!.party?.length ?? 0,
-      picked!.normalParty?.length ?? 0,
-      picked!.aceParty?.length ?? 0,
-    );
-    expect(maxRosterLen).toBeGreaterThanOrEqual(2);
+      const picked = getErTrainerForTrainer(trainer);
+      expect(picked).not.toBeNull();
+      const maxRosterLen = Math.max(
+        picked!.party.length,
+        picked!.insaneParty?.length ?? 0,
+        picked!.hellParty?.length ?? 0,
+      );
+      expect(maxRosterLen).toBeGreaterThanOrEqual(2);
+    } finally {
+      setErDifficulty(prevDiff);
+    }
   });
 });
