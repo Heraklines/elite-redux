@@ -213,7 +213,11 @@ import { ForceFoeOutOnInactivityAbAttr } from "#data/elite-redux/archetypes/forc
 import { GroundEntryHazardImmunityAbAttr } from "#data/elite-redux/archetypes/ground-entry-hazard-immunity";
 import { HitMultiplierAbAttr, HitMultiplierPowerAbAttr } from "#data/elite-redux/archetypes/hit-multiplier";
 import { HpScalingStatMultiplierAbAttr } from "#data/elite-redux/archetypes/hp-scaling-stat-multiplier";
-import { HpThresholdFormChangeAbAttr } from "#data/elite-redux/archetypes/hp-threshold-form-change";
+import {
+  HpThresholdFormChangeAbAttr,
+  HpThresholdSummonFormChangeAbAttr,
+  HpThresholdTurnEndFormChangeAbAttr,
+} from "#data/elite-redux/archetypes/hp-threshold-form-change";
 import {
   TypeAbsorbHealAbAttr,
   TypeAbsorbHighestAttackStatBoostAbAttr,
@@ -5747,6 +5751,16 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // a dedicated init module (out of scope for this dispatcher change).
       return ok([
         new HpThresholdFormChangeAbAttr({
+          hpThreshold: 0.25,
+          targetFormKey: "hivemind",
+          formAboveThreshold: true,
+        }),
+        new HpThresholdSummonFormChangeAbAttr({
+          hpThreshold: 0.25,
+          targetFormKey: "hivemind",
+          formAboveThreshold: true,
+        }),
+        new HpThresholdTurnEndFormChangeAbAttr({
           hpThreshold: 0.25,
           targetFormKey: "hivemind",
           formAboveThreshold: true,

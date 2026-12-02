@@ -25,10 +25,10 @@
 // change phase, matching how Zen Mode / Bibarel-style triggers work.
 // =============================================================================
 
-import { PostDefendAbAttr } from "#abilities/ab-attrs";
+import { PostDefendAbAttr, PostSummonAbAttr, PostTurnAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { SpeciesFormChangeManualTrigger } from "#data/pokemon-forms/form-change-triggers";
-import type { PostMoveInteractionAbAttrParams } from "#types/ability-types";
+import type { AbAttrBaseParams, PostMoveInteractionAbAttrParams } from "#types/ability-types";
 
 /** Construction options for {@linkcode HpThresholdFormChangeAbAttr}. */
 export interface HpThresholdFormChangeOptions {
@@ -161,5 +161,92 @@ export class HpThresholdFormChangeAbAttr extends PostDefendAbAttr {
     if (enteringTargetForm && this.cureStatus && pokemon.status) {
       pokemon.resetStatus(false);
     }
+  }
+}
+
+/**
+ * PostSummon counterpart to {@linkcode HpThresholdFormChangeAbAttr} so high-HP
+ * School-like forms (e.g. Locust Swarm / Hivemind) transform immediately on
+ * battle entry rather than waiting until the holder is hit.
+ */
+export class HpThresholdSummonFormChangeAbAttr extends PostSummonAbAttr {
+  private readonly hpThreshold: number;
+  private readonly targetFormKey: string;
+  private readonly formAboveThreshold: boolean;
+
+  constructor(options: HpThresholdFormChangeOptions) {
+    super(true);
+    this.hpThreshold = options.hpThreshold;
+    this.targetFormKey = options.targetFormKey;
+    this.formAboveThreshold = options.formAboveThreshold ?? false;
+  }
+
+  private isInTargetForm(pokemon: { species: { forms: { formKey: string }[] }; formIndex: number }): boolean {
+    return pokemon.species.forms[pokemon.formIndex]?.formKey === this.targetFormKey;
+  }
+
+  override canApply(params: AbAttrBaseParams): boolean {
+    const { pokemon } = params;
+    if (pokemon.isFainted()) {
+      return false;
+    }
+    const belowThreshold = pokemon.hp / pokemon.getMaxHp() <= this.hpThreshold;
+    const inTargetForm = this.isInTargetForm(pokemon);
+    const shouldBeInTargetForm = this.formAboveThreshold ? !belowThreshold : belowThreshold;
+    return shouldBeInTargetForm ? !inTargetForm : inTargetForm;
+  }
+
+  override apply(params: AbAttrBaseParams): void {
+    if (params.simulated) {
+      return;
+    }
+    const { pokemon } = params;
+    if (!pokemon.species.forms.some(f => f.formKey === this.targetFormKey)) {
+      return;
+    }
+    globalScene.triggerPokemonFormChange(pokemon, SpeciesFormChangeManualTrigger);
+  }
+}
+
+/**
+ * PostTurn counterpart to {@linkcode HpThresholdFormChangeAbAttr} so School-like
+ * forms also reconcile after end-of-turn healing or residual damage.
+ */
+export class HpThresholdTurnEndFormChangeAbAttr extends PostTurnAbAttr {
+  private readonly hpThreshold: number;
+  private readonly targetFormKey: string;
+  private readonly formAboveThreshold: boolean;
+
+  constructor(options: HpThresholdFormChangeOptions) {
+    super(true);
+    this.hpThreshold = options.hpThreshold;
+    this.targetFormKey = options.targetFormKey;
+    this.formAboveThreshold = options.formAboveThreshold ?? false;
+  }
+
+  private isInTargetForm(pokemon: { species: { forms: { formKey: string }[] }; formIndex: number }): boolean {
+    return pokemon.species.forms[pokemon.formIndex]?.formKey === this.targetFormKey;
+  }
+
+  override canApply(params: AbAttrBaseParams): boolean {
+    const { pokemon } = params;
+    if (pokemon.isFainted()) {
+      return false;
+    }
+    const belowThreshold = pokemon.hp / pokemon.getMaxHp() <= this.hpThreshold;
+    const inTargetForm = this.isInTargetForm(pokemon);
+    const shouldBeInTargetForm = this.formAboveThreshold ? !belowThreshold : belowThreshold;
+    return shouldBeInTargetForm ? !inTargetForm : inTargetForm;
+  }
+
+  override apply(params: AbAttrBaseParams): void {
+    if (params.simulated) {
+      return;
+    }
+    const { pokemon } = params;
+    if (!pokemon.species.forms.some(f => f.formKey === this.targetFormKey)) {
+      return;
+    }
+    globalScene.triggerPokemonFormChange(pokemon, SpeciesFormChangeManualTrigger);
   }
 }

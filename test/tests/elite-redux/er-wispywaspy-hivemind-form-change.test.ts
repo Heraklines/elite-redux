@@ -79,7 +79,9 @@ describe("ER - Wispywaspy Hivemind form change (Locust Swarm)", () => {
     await game.classicMode.startBattle(WISPYWASPY_ID);
 
     const wispy = game.field.getPlayerPokemon();
-    expect(wispy.getFormKey()).toBe("");
+    // Discord 2.7: Locust Swarm is Wishiwashi-style Schooling — transforms into
+    // Hivemind immediately on entry (PostSummon) while above 1/4 HP, not only after taking a hit.
+    expect(wispy.getFormKey()).toBe("hivemind");
 
     // ABOVE 1/4 HP (full, minus the enemy's tiny Water Gun): a landed hit schools it
     // into Hivemind. The holder uses a Ghost move (Lick) the Normal-type enemy is
