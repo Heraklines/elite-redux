@@ -2442,7 +2442,12 @@ export class BattleScene extends SceneBase {
       }
     }
 
-    if (props.battleType === BattleType.WILD && props.waveIndex === 1 && !this.gameMode.isCoop) {
+    if (
+      props.battleType === BattleType.WILD
+      && props.waveIndex === 1
+      && !this.gameMode.isCoop
+      && Overrides.BATTLE_STYLE_OVERRIDE == null
+    ) {
       return SINGLE_FORMAT;
     }
 
