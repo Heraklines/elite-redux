@@ -74,6 +74,7 @@ function makeStubOpponent(opts: StubOppOpts): Pokemon & { damageAndUpdate: Retur
     damageAndUpdate,
     getAbility: () => emptyAbility,
     getPassiveAbilities: () => [null, null, null],
+    getActiveAbilitySources: () => [],
     canApplyAbility: () => false,
     getNameToRender: () => "Stub",
     // Mark as non-enemy so getPokemonNameWithAffix's i18next path is skipped.

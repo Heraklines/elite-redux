@@ -47,6 +47,9 @@ function makeStubMove(flags: MoveFlags): Move {
     hasFlag(flag: MoveFlags) {
       return (flags & flag) !== MoveFlags.NONE;
     },
+    doesFlagEffectApply({ flag }: { flag: MoveFlags }) {
+      return (flags & flag) !== MoveFlags.NONE;
+    },
   } as unknown as Move;
 }
 

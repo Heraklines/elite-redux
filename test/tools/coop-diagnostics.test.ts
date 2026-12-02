@@ -35,6 +35,7 @@ function stubRuntime(over: {
     controller: {
       role: "host",
       seat: 0,
+      isVersusSession: () => false,
       localSeatId: 0,
       authoritySeatId: 0,
       sessionEpoch: 1234,
