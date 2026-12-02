@@ -1,15 +1,23 @@
-import { SingleTypeChallenge } from "#data/challenge";
+import { PassivesChallenge, SingleTypeChallenge } from "#data/challenge";
+import { allAbilities, modifierTypes } from "#data/data-lists";
 import { resetErEndlessContinuation, restoreErEndlessContinuation } from "#data/elite-redux/er-endless-continuation";
+import { restoreErEndlessBattleOverlays } from "#data/elite-redux/er-endless-rift-runtime";
+import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { trainerConfigs } from "#data/trainers/trainer-config";
+import { AbilityId } from "#enums/ability-id";
 import { BattleType } from "#enums/battle-type";
+import { BattlerTagType } from "#enums/battler-tag-type";
+import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { TrainerType } from "#enums/trainer-type";
 import type { EnemyPokemon } from "#field/pokemon";
 import { Trainer } from "#field/trainer";
+import { initModifierTypes } from "#modifiers/modifier-type";
 import { PokemonData } from "#system/pokemon-data";
 import { GameManager } from "#test/framework/game-manager";
 import { BooleanHolder } from "#utils/common";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -86,5 +94,205 @@ describe("Phase 4 Discord bugfixes", () => {
     reloaded.forEach(m => m.destroy());
     ivy.destroy();
     void prevTeras;
+  });
+
+  it("Discord 2.12: Flip Turn into Rough Skin faints the user without triggering a second switch or harming the incoming mon", async () => {
+    const game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .startingLevel(50)
+      .enemyLevel(50)
+      .moveset([MoveId.FLIP_TURN])
+      .enemySpecies(SpeciesId.GLISCOR)
+      .enemyAbility(AbilityId.ROUGH_SKIN)
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.QWILFISH, SpeciesId.LUDICOLO, SpeciesId.PIKACHU);
+
+    const qwilfish = game.field.getPlayerPokemon();
+    const ludicolo = game.scene.getPlayerParty()[1];
+    qwilfish.hp = 1;
+
+    game.move.use(MoveId.FLIP_TURN);
+    game.doSelectPartyPokemon(1);
+    await game.toEndOfTurn();
+
+    expect(qwilfish.isFainted()).toBe(true);
+    expect(ludicolo.isFainted()).toBe(false);
+    expect(ludicolo.hp).toBe(ludicolo.getMaxHp());
+    expect(game.field.getPlayerPokemon()).toBe(ludicolo);
+    // Must only run ONE SwitchPhase (the faint replacement), NOT a second stale Flip Turn switch
+    const switchPhases = game.phaseInterceptor.log.filter(name => name === "SwitchPhase");
+    expect(switchPhases.length).toBe(1);
+  });
+
+  it("Discord 2.6: Stunfisk does not duplicate Static in both regular ability and innate slots", () => {
+    const stunfisk = getPokemonSpecies(SpeciesId.STUNFISK);
+    const regularAbilities = [stunfisk.ability1, stunfisk.ability2, stunfisk.abilityHidden];
+    const innates = stunfisk.erInnates ?? [];
+    const duplicatedStatic = regularAbilities.includes(AbilityId.STATIC) && innates.includes(AbilityId.STATIC);
+    expect(duplicatedStatic).toBe(false);
+  });
+
+  it("Discord 2.9: Soothsayer resists all hits of a multi-hit move on entry", async () => {
+    const soothsayer = allAbilities.find(a => a?.name === "Soothsayer");
+    expect(soothsayer).toBeDefined();
+
+    const game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .startingWave(31)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .ability(AbilityId.SKILL_LINK)
+      .moveset([MoveId.BULLET_SEED])
+      .enemySpecies(SpeciesId.BLISSEY)
+      .enemyAbility(soothsayer!.id)
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.HERACROSS);
+
+    const enemy = game.field.getEnemyPokemon();
+    const effs: number[] = [];
+    const origGetEff = enemy.getMoveEffectiveness.bind(enemy);
+    vi.spyOn(enemy, "getMoveEffectiveness").mockImplementation((...args) => {
+      const val = origGetEff(...args);
+      effs.push(val);
+      return val;
+    });
+
+    game.move.use(MoveId.BULLET_SEED);
+    await game.toEndOfTurn();
+
+    expect(effs.length).toBeGreaterThanOrEqual(5);
+    for (const e of effs) {
+      expect(e).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it("Discord 2.15: Psychic Noise blocks Leftovers end-of-turn healing", async () => {
+    initModifierTypes();
+    const game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .startingWave(31)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .moveset([MoveId.PSYCHIC_NOISE])
+      .enemySpecies(SpeciesId.BLISSEY)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.ALAKAZAM);
+    const enemy = game.field.getEnemyPokemon();
+    game.scene.addEnemyModifier(
+      modifierTypes.LEFTOVERS().withIdFromFunc(modifierTypes.LEFTOVERS).newModifier(enemy)!,
+    );
+
+    game.move.use(MoveId.PSYCHIC_NOISE);
+    await game.toEndOfTurn();
+
+    expect(enemy.getTag(BattlerTagType.HEAL_BLOCK)).toBeDefined();
+    const hpAfterTurn1 = enemy.hp;
+    expect(hpAfterTurn1).toBeLessThan(enemy.getMaxHp());
+  });
+
+  it("Discord 2.18: Flaming Soul priority Eruption is blocked by Dazzling", async () => {
+    const flamingSoul = allAbilities.find(a => a?.name === "Flaming Soul");
+    expect(flamingSoul).toBeDefined();
+
+    const game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .startingWave(31)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .ability(flamingSoul!.id)
+      .moveset([MoveId.ERUPTION])
+      .enemySpecies(SpeciesId.BRUXISH)
+      .enemyAbility(AbilityId.DAZZLING)
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.TYPHLOSION);
+
+    const enemy = game.field.getEnemyPokemon();
+    const startHp = enemy.hp;
+
+    game.move.use(MoveId.ERUPTION);
+    await game.toEndOfTurn();
+
+    expect(enemy.hp).toBe(startHp);
+  });
+
+  it("Discord 2.22: Move Scrambler rift restores original moveset after battle ends", async () => {
+    restoreErEndlessContinuation({
+      version: 1,
+      enteredAtWave: 1,
+      seed: "move-scrambler-reset",
+      pulse: 0,
+      ghostEncounters: 0,
+      activeRifts: [{ id: "move-scrambler", pulsesRemaining: 3, acquiredAtDepth: 0 }],
+      ghostHistory: [],
+    });
+
+    const originalMoves = [MoveId.TACKLE, MoveId.WATER_GUN, MoveId.PROTECT, MoveId.SURF];
+    const game = new GameManager(phaserGame);
+    game.override.moveset(originalMoves).enemyMoveset([MoveId.CELEBRATE]);
+    await game.classicMode.startBattle(SpeciesId.SQUIRTLE);
+
+    const squirtle = game.field.getPlayerPokemon();
+    restoreErEndlessBattleOverlays();
+
+    expect(squirtle.moveset.map(m => m.moveId)).toEqual(originalMoves);
+  });
+
+  it("Discord 3.2: Active Passives All activates locked innates in battle", async () => {
+    const game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .startingWave(31)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .moveset([MoveId.CELEBRATE])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.YANMA);
+    const yanma = game.field.getPlayerPokemon();
+    // Force passive unlocked flag false, then enable Active Passives: All (PassivesChallenge value = 2)
+    yanma.passive = false;
+    const passivesAll = new PassivesChallenge();
+    passivesAll.value = 2;
+    game.scene.gameMode.challenges.push(passivesAll);
+
+    expect(yanma.hasPassive()).toBe(true);
+    expect(yanma.getPassiveAbilities().length).toBeGreaterThan(0);
+    // Clean up challenge mutation on shared gameMode
+    const idx = game.scene.gameMode.challenges.indexOf(passivesAll);
+    if (idx >= 0) {
+      game.scene.gameMode.challenges.splice(idx, 1);
+    }
+  });
+
+  it("Discord 2.7: Wispywaspy with Locust Swarm transforms into Hivemind form immediately on entry", async () => {
+    const wispywaspyId = ER_ID_MAP.species[1093] as SpeciesId;
+    expect(wispywaspyId).toBeDefined();
+    const locustSwarm = allAbilities.find(a => a?.name === "Locust Swarm");
+    expect(locustSwarm).toBeDefined();
+
+    const game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .startingWave(31)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .ability(locustSwarm!.id)
+      .moveset([MoveId.CELEBRATE])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(wispywaspyId);
+    const wispywaspy = game.field.getPlayerPokemon();
+
+    // Must already be in Hivemind form on entry (turn 1) before taking any hit
+    expect(wispywaspy.getFormKey()).toBe("hivemind");
   });
 });
