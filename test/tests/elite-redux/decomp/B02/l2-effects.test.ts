@@ -9,6 +9,7 @@
 // draws, the foe's final state) and asserts that the effect really happened for the hit that should trigger it and
 // did not happen for the hit that should not. Without this, two identical traces could both be "nothing happened".
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
+import { scaleTimeout } from "#test/constants";
 import { checkIdentity } from "#test/tests/elite-redux/decomp/harness/differential";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import { liveAbility, scenariosFor, twinRebuild } from "#test/tests/elite-redux/decomp/harness/twin";
@@ -40,31 +41,37 @@ describe("B02 chunk 1: L2 traces read by eye", () => {
   });
 
   for (const testCase of CASES) {
-    it(`${testCase.className} on ability ${testCase.abilityId}: identical traces, and the effect happens exactly when it should`, async () => {
-      const original = liveAbility(testCase.abilityId);
-      const module = declRegistry.get(testCase.className)!;
-      const site = allAttrSites().find(s => s.abilityId === testCase.abilityId && s.className === testCase.className)!;
-      expect(checkIdentity(site, module).outcome).toBe("identical");
-      const lines: string[] = [];
-      for (const scenario of scenariosFor(module)) {
-        const outcome = await twinRebuild(phaserGame, original, declRegistry, scenario);
-        const mine = outcome.original.attrEvents.filter(e => e.includes(` ${testCase.className} `));
-        const applied = mine.filter(e => e.endsWith("!")).length;
-        lines.push(
-          `${original.name} | ${scenario.label} | evaluated=${mine.length} applied=${applied} rngCalls=${outcome.original.rngCalls} `
-            + `rebuiltEvaluated=${outcome.rebuild.attrEvents.filter(e => e.includes(` ${testCase.className} `)).length} diffs=${outcome.differences.length}`,
-        );
-        expect(outcome.differences.map(d => d.message)).toEqual([]);
-        const foeMove = String(scenario.axes.foeMove ?? "");
-        const expected = testCase.applies[foeMove];
-        if (expected === true) {
-          expect(applied, `${scenario.label}: the effect must happen`).toBeGreaterThan(0);
-        } else if (expected === false) {
-          expect(applied, `${scenario.label}: the effect must not happen: ${mine.join(" | ")}`).toBe(0);
+    it(
+      `${testCase.className} on ability ${testCase.abilityId}: identical traces, and the effect happens exactly when it should`,
+      async () => {
+        const original = liveAbility(testCase.abilityId);
+        const module = declRegistry.get(testCase.className)!;
+        const site = allAttrSites().find(
+          s => s.abilityId === testCase.abilityId && s.className === testCase.className,
+        )!;
+        expect(checkIdentity(site, module).outcome).toBe("identical");
+        const lines: string[] = [];
+        for (const scenario of scenariosFor(module)) {
+          const outcome = await twinRebuild(phaserGame, original, declRegistry, scenario);
+          const mine = outcome.original.attrEvents.filter(e => e.includes(` ${testCase.className} `));
+          const applied = mine.filter(e => e.endsWith("!")).length;
+          lines.push(
+            `${original.name} | ${scenario.label} | evaluated=${mine.length} applied=${applied} rngCalls=${outcome.original.rngCalls} `
+              + `rebuiltEvaluated=${outcome.rebuild.attrEvents.filter(e => e.includes(` ${testCase.className} `)).length} diffs=${outcome.differences.length}`,
+          );
+          expect(outcome.differences.map(d => d.message)).toEqual([]);
+          const foeMove = String(scenario.axes.foeMove ?? "");
+          const expected = testCase.applies[foeMove];
+          if (expected === true) {
+            expect(applied, `${scenario.label}: the effect must happen`).toBeGreaterThan(0);
+          } else if (expected === false) {
+            expect(applied, `${scenario.label}: the effect must not happen: ${mine.join(" | ")}`).toBe(0);
+          }
+          expect(mine.length, `${scenario.label}: the attr must be looked at`).toBeGreaterThan(0);
         }
-        expect(mine.length, `${scenario.label}: the attr must be looked at`).toBeGreaterThan(0);
-      }
-      console.log(`B02_L2_EYE\n${lines.join("\n")}`);
-    }, 120000);
+        console.log(`B02_L2_EYE\n${lines.join("\n")}`);
+      },
+      scaleTimeout(120000),
+    );
   }
 });

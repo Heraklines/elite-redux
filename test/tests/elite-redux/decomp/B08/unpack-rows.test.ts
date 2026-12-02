@@ -33,6 +33,7 @@ import { AbilityId } from "#enums/ability-id";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import type { Move } from "#moves/move";
+import { scaleTimeout } from "#test/constants";
 import { type Axes, type ScenarioSpec, TEMPLATES } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import {
   expectUnpackRowMatchesClass,
@@ -42,7 +43,7 @@ import {
 import { setTypesOf } from "#test/tests/elite-redux/decomp/harness/world";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 const hit = (foeMove: string, axes: Axes = {}): UnpackScenario => ({
   axes: { foeMove, foeLevel: 100, ...axes },

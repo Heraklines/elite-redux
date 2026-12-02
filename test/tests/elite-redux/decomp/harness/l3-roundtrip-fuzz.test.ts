@@ -22,6 +22,7 @@ import { compileCompositionRule } from "#data/elite-redux/ability-studio/vocabul
 import type { CompositionRuleV2, ConditionNode } from "#data/elite-redux/ability-studio/vocabulary/index";
 import type { ParamDef, ParamValues } from "#data/elite-redux/ability-studio/vocabulary/params";
 import { AbilityId } from "#enums/ability-id";
+import { scaleTimeout } from "#test/constants";
 import { attrFingerprint } from "#test/tests/elite-redux/decomp/fingerprint";
 import { BattleTrace, seededGenerator } from "#test/tests/elite-redux/decomp/harness/battle-trace";
 import {
@@ -250,6 +251,6 @@ describe("L3 compile fuzz", () => {
       expect(ran).toBe(FUZZ_BATTLES);
       expect(AbilityId.BALL_FETCH).toBeDefined();
     },
-    30 * 60 * 1000,
+    scaleTimeout(30 * 60 * 1000),
   );
 });

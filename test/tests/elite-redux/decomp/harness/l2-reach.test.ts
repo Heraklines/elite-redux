@@ -19,6 +19,7 @@ import { allAbilities } from "#data/data-lists";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { WHEN_REGISTRY, type WhenDef } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
 import type { AbilityId } from "#enums/ability-id";
+import { scaleTimeout } from "#test/constants";
 import { BattleTrace } from "#test/tests/elite-redux/decomp/harness/battle-trace";
 import { freshGame } from "#test/tests/elite-redux/decomp/harness/game";
 import { registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
@@ -172,6 +173,6 @@ describe("L2 scenario templates reach their triggers", () => {
       const lost = (committed?.reached ?? []).filter(id => !reached.includes(id));
       expect(lost.map(id => `${id} used to be reached by its template and no longer is`)).toEqual([]);
     },
-    30 * 60 * 1000,
+    scaleTimeout(30 * 60 * 1000),
   );
 });

@@ -26,6 +26,7 @@ import { PokemonType } from "#enums/pokemon-type";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
 import { WeatherType } from "#enums/weather-type";
+import { scaleTimeout } from "#test/constants";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import { gridMoves, setTypesOf, setWeatherOf } from "#test/tests/elite-redux/decomp/harness/world";
@@ -131,108 +132,112 @@ describe("B08 chunk 4: gate classes", () => {
   // -------------------------------------------------------------------------------------------
   // A grid over 66 attrs and several weathers: 22 s before B19, 30 s after (more vocabulary to rebuild from) on a busy
   // shared server, over the default 20 s; give it 120 s.
-  it("DamageReductionAbAttr: all 66 attrs answer like the class's own filter, refactored and rebuilt, and multiply the same", async () => {
-    const world = await startWorld(phaserGame);
-    loadMoves();
-    const { game, holder, foe } = world;
-    const module = declRegistry.get("DamageReductionAbAttr")!;
-    const sites = sitesOf("DamageReductionAbAttr");
-    expect(sites).toHaveLength(66);
-    const weathers = [
-      WeatherType.NONE,
-      WeatherType.SUNNY,
-      WeatherType.RAIN,
-      WeatherType.SANDSTORM,
-      WeatherType.HEAVY_RAIN,
-      WeatherType.SNOW,
-    ];
-    const records = [[], [{ critical: false }], [{ critical: true }]];
-    let legacy = 0;
-    let rebuiltCount = 0;
-    const accepted = new Map<string, number>();
-    for (const site of sites) {
-      const attr = site.attr as Any;
-      const filter = attr.getFilter();
-      let rebuilt: Any;
-      try {
-        rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex);
-        rebuiltCount++;
-      } catch {
-        legacy++;
-      }
-      const label = `${site.abilityName} (attr ${site.attrIndex}, ${filter.kind})`;
-      for (const holderTypes of [undefined, [PokemonType.STEEL], [PokemonType.FLYING, PokemonType.WATER]]) {
-        setTypesOf(holder, holderTypes);
-        for (const weather of weathers) {
-          setWeatherOf(game, weather);
-          for (const hp of ["max", "max-1"]) {
-            holder.hp = hp === "max" ? holder.getMaxHp() : holder.getMaxHp() - 1;
-            for (const record of records) {
-              (holder as Any).turnData.attacksReceived = record;
-              for (const move of SOME_MOVES) {
-                const params = () => ({
-                  pokemon: holder,
-                  opponent: foe,
-                  move,
-                  damage: new NumberHolder(40),
-                  simulated: false,
-                });
-                // The class's own static filter is the original rule (unchanged by the split).
-                const expected = DamageReductionAbAttr.matchesFilter(filter, holder, foe, move);
-                const got = attr.canApply(params());
-                if (got !== expected) {
-                  throw new Error(
-                    `${label}: ${move.name}, hp ${hp}, ${WeatherType[weather]}: the refactored class says ${got}, the filter ${expected}`,
-                  );
-                }
-                if (rebuilt !== undefined) {
-                  const lib = rebuilt.canApply(params());
-                  if (lib !== expected) {
+  it(
+    "DamageReductionAbAttr: all 66 attrs answer like the class's own filter, refactored and rebuilt, and multiply the same",
+    async () => {
+      const world = await startWorld(phaserGame);
+      loadMoves();
+      const { game, holder, foe } = world;
+      const module = declRegistry.get("DamageReductionAbAttr")!;
+      const sites = sitesOf("DamageReductionAbAttr");
+      expect(sites).toHaveLength(66);
+      const weathers = [
+        WeatherType.NONE,
+        WeatherType.SUNNY,
+        WeatherType.RAIN,
+        WeatherType.SANDSTORM,
+        WeatherType.HEAVY_RAIN,
+        WeatherType.SNOW,
+      ];
+      const records = [[], [{ critical: false }], [{ critical: true }]];
+      let legacy = 0;
+      let rebuiltCount = 0;
+      const accepted = new Map<string, number>();
+      for (const site of sites) {
+        const attr = site.attr as Any;
+        const filter = attr.getFilter();
+        let rebuilt: Any;
+        try {
+          rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex);
+          rebuiltCount++;
+        } catch {
+          legacy++;
+        }
+        const label = `${site.abilityName} (attr ${site.attrIndex}, ${filter.kind})`;
+        for (const holderTypes of [undefined, [PokemonType.STEEL], [PokemonType.FLYING, PokemonType.WATER]]) {
+          setTypesOf(holder, holderTypes);
+          for (const weather of weathers) {
+            setWeatherOf(game, weather);
+            for (const hp of ["max", "max-1"]) {
+              holder.hp = hp === "max" ? holder.getMaxHp() : holder.getMaxHp() - 1;
+              for (const record of records) {
+                (holder as Any).turnData.attacksReceived = record;
+                for (const move of SOME_MOVES) {
+                  const params = () => ({
+                    pokemon: holder,
+                    opponent: foe,
+                    move,
+                    damage: new NumberHolder(40),
+                    simulated: false,
+                  });
+                  // The class's own static filter is the original rule (unchanged by the split).
+                  const expected = DamageReductionAbAttr.matchesFilter(filter, holder, foe, move);
+                  const got = attr.canApply(params());
+                  if (got !== expected) {
                     throw new Error(
-                      `${label}: ${move.name}, hp ${hp}, ${WeatherType[weather]}: the rebuild says ${lib}, the filter ${expected}`,
+                      `${label}: ${move.name}, hp ${hp}, ${WeatherType[weather]}: the refactored class says ${got}, the filter ${expected}`,
                     );
                   }
-                }
-                if (expected) {
-                  accepted.set(filter.kind, (accepted.get(filter.kind) ?? 0) + 1);
+                  if (rebuilt !== undefined) {
+                    const lib = rebuilt.canApply(params());
+                    if (lib !== expected) {
+                      throw new Error(
+                        `${label}: ${move.name}, hp ${hp}, ${WeatherType[weather]}: the rebuild says ${lib}, the filter ${expected}`,
+                      );
+                    }
+                  }
+                  if (expected) {
+                    accepted.set(filter.kind, (accepted.get(filter.kind) ?? 0) + 1);
+                  }
                 }
               }
             }
           }
         }
+        // apply multiplies by 1 - reduction with the parent's rounding, rebuilt or not
+        const damage = new NumberHolder(97);
+        attr.apply({ pokemon: holder, opponent: foe, move: allMoves[MoveId.TACKLE], damage });
+        expect(damage.value, label).toBe(toDmgValue(97 * (1 - attr.getReduction())));
+        if (rebuilt !== undefined) {
+          const damage2 = new NumberHolder(97);
+          rebuilt.apply({ pokemon: holder, opponent: foe, move: allMoves[MoveId.TACKLE], damage: damage2 });
+          expect(damage2.value, label).toBe(damage.value);
+          expect(rebuilt.appliesToFixedDamage(), label).toBe(attr.appliesToFixedDamage());
+        }
       }
-      // apply multiplies by 1 - reduction with the parent's rounding, rebuilt or not
-      const damage = new NumberHolder(97);
-      attr.apply({ pokemon: holder, opponent: foe, move: allMoves[MoveId.TACKLE], damage });
-      expect(damage.value, label).toBe(toDmgValue(97 * (1 - attr.getReduction())));
-      if (rebuilt !== undefined) {
-        const damage2 = new NumberHolder(97);
-        rebuilt.apply({ pokemon: holder, opponent: foe, move: allMoves[MoveId.TACKLE], damage: damage2 });
-        expect(damage2.value, label).toBe(damage.value);
-        expect(rebuilt.appliesToFixedDamage(), label).toBe(attr.appliesToFixedDamage());
+      setTypesOf(holder, undefined);
+      setWeatherOf(game, WeatherType.NONE);
+      (holder as Any).turnData.attacksReceived = [];
+      // Every kind has a library tree now (move.type-chart-effectiveness, hit.critical who holder): nothing stays legacy.
+      expect(rebuiltCount).toBe(66);
+      expect(legacy).toBe(0);
+      // Every kind of filter really accepted some move in the sweep, so the true branch of each was compared.
+      for (const kind of [
+        "all",
+        "category",
+        "contact",
+        "super-effective",
+        "resisted",
+        "full-hp",
+        "crit",
+        "category-in-weather",
+        "move-type",
+      ]) {
+        expect(accepted.get(kind) ?? 0, kind).toBeGreaterThan(0);
       }
-    }
-    setTypesOf(holder, undefined);
-    setWeatherOf(game, WeatherType.NONE);
-    (holder as Any).turnData.attacksReceived = [];
-    // Every kind has a library tree now (move.type-chart-effectiveness, hit.critical who holder): nothing stays legacy.
-    expect(rebuiltCount).toBe(66);
-    expect(legacy).toBe(0);
-    // Every kind of filter really accepted some move in the sweep, so the true branch of each was compared.
-    for (const kind of [
-      "all",
-      "category",
-      "contact",
-      "super-effective",
-      "resisted",
-      "full-hp",
-      "crit",
-      "category-in-weather",
-      "move-type",
-    ]) {
-      expect(accepted.get(kind) ?? 0, kind).toBeGreaterThan(0);
-    }
-  }, 120_000);
+    },
+    scaleTimeout(120_000),
+  );
 
   // -------------------------------------------------------------------------------------------
   it("DefenseStatSwapOnFlagAbAttr: the five users give the original power, refactored and rebuilt, over every move and several defense pairs", async () => {

@@ -39,6 +39,7 @@ import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
+import { scaleTimeout } from "#test/constants";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { type AttrSite, allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import { setStatusOf, type World } from "#test/tests/elite-redux/decomp/harness/world";
@@ -472,157 +473,169 @@ describe("B08 chunk 2 Tier B: the split is a pure move of code and every bound g
     const damageClass = className === "ConditionalDamageAbAttr";
     const kind = kindOf(className);
 
-    it(`${className}: the refactored canApply equals the frozen original for every live user`, async () => {
-      const world = await startWorld(phaserGame);
-      const sites = sitesOf(className);
-      expect(sites.length).toBeGreaterThan(0);
-      const mismatches: string[] = [];
-      const neverTrue: string[] = [];
-      let evaluations = 0;
-      let positives = 0;
-      for (const site of sites) {
-        let siteTrue = 0;
-        if (damageClass) {
-          for (const state of damageStates()) {
-            const before = observeDamage(world, state, params => legacy(site.attr as unknown as Fields, params));
-            const after = observeDamage(world, state, params => site.attr.canApply(params as never));
-            evaluations++;
-            positives += before ? 1 : 0;
-            siteTrue += before ? 1 : 0;
-            if (before !== after) {
-              mismatches.push(`${site.abilityName} (${state.label}): original ${before}, refactor ${after}`);
+    it(
+      `${className}: the refactored canApply equals the frozen original for every live user`,
+      async () => {
+        const world = await startWorld(phaserGame);
+        const sites = sitesOf(className);
+        expect(sites.length).toBeGreaterThan(0);
+        const mismatches: string[] = [];
+        const neverTrue: string[] = [];
+        let evaluations = 0;
+        let positives = 0;
+        for (const site of sites) {
+          let siteTrue = 0;
+          if (damageClass) {
+            for (const state of damageStates()) {
+              const before = observeDamage(world, state, params => legacy(site.attr as unknown as Fields, params));
+              const after = observeDamage(world, state, params => site.attr.canApply(params as never));
+              evaluations++;
+              positives += before ? 1 : 0;
+              siteTrue += before ? 1 : 0;
+              if (before !== after) {
+                mismatches.push(`${site.abilityName} (${state.label}): original ${before}, refactor ${after}`);
+              }
+            }
+          } else {
+            const states = chanceStates(SIMULATED_OK.has(className)).flatMap(state =>
+              className === "FirstDefendDamageReductionAbAttr"
+              || className === "FirstDefendAttackerAtkDropAbAttr"
+              || className === "ContactQuashAbAttr"
+                ? [state, { ...state, consumed: true }]
+                : [state],
+            );
+            for (const state of states) {
+              const before = observe(world, state, kind, params => legacy(site.attr as unknown as Fields, params));
+              const after = observe(world, state, kind, params => site.attr.canApply(params as never));
+              evaluations++;
+              positives += before.result ? 1 : 0;
+              siteTrue += before.result ? 1 : 0;
+              if (before.result !== after.result || JSON.stringify(before.draws) !== JSON.stringify(after.draws)) {
+                mismatches.push(
+                  `${site.abilityName} (${state.label}): original ${before.result} draws ${JSON.stringify(before.draws)}, refactor ${after.result} draws ${JSON.stringify(after.draws)}`,
+                );
+              }
+              if (mismatches.length > 10) {
+                break;
+              }
             }
           }
-        } else {
-          const states = chanceStates(SIMULATED_OK.has(className)).flatMap(state =>
-            className === "FirstDefendDamageReductionAbAttr"
-            || className === "FirstDefendAttackerAtkDropAbAttr"
-            || className === "ContactQuashAbAttr"
-              ? [state, { ...state, consumed: true }]
-              : [state],
-          );
-          for (const state of states) {
-            const before = observe(world, state, kind, params => legacy(site.attr as unknown as Fields, params));
-            const after = observe(world, state, kind, params => site.attr.canApply(params as never));
-            evaluations++;
-            positives += before.result ? 1 : 0;
-            siteTrue += before.result ? 1 : 0;
-            if (before.result !== after.result || JSON.stringify(before.draws) !== JSON.stringify(after.draws)) {
-              mismatches.push(
-                `${site.abilityName} (${state.label}): original ${before.result} draws ${JSON.stringify(before.draws)}, refactor ${after.result} draws ${JSON.stringify(after.draws)}`,
-              );
-            }
-            if (mismatches.length > 10) {
-              break;
-            }
+          if (siteTrue === 0) {
+            neverTrue.push(`${site.abilityName} (attr ${site.attrIndex})`);
           }
+          expect(mismatches.slice(0, 10)).toEqual([]);
         }
-        if (siteTrue === 0) {
-          neverTrue.push(`${site.abilityName} (attr ${site.attrIndex})`);
-        }
-        expect(mismatches.slice(0, 10)).toEqual([]);
-      }
-      console.log(`B08_C2_GATE_SPLIT ${className} evaluations=${evaluations} canApplyTrue=${positives}`);
-      // The grid must really reach the true branch of EVERY user, or the proof would be vacuous for that user.
-      expect(neverTrue).toEqual([]);
-      expect(positives).toBeGreaterThan(0);
-    }, 900_000);
+        console.log(`B08_C2_GATE_SPLIT ${className} evaluations=${evaluations} canApplyTrue=${positives}`);
+        // The grid must really reach the true branch of EVERY user, or the proof would be vacuous for that user.
+        expect(neverTrue).toEqual([]);
+        expect(positives).toBeGreaterThan(0);
+      },
+      scaleTimeout(900_000),
+    );
 
-    it(`${className}: every bound gate equals the class's own gate (draws included)`, async () => {
-      const world = await startWorld(phaserGame);
-      const sites = sitesOf(className);
-      const module = declRegistry.get(className);
-      expect(module).toBeDefined();
-      const mismatches: string[] = [];
-      const neverTrue: string[] = [];
-      let compared = 0;
-      let positives = 0;
-      for (const site of sites) {
-        let rebuilt: ReturnType<typeof recomposeAttr>;
-        try {
-          rebuilt = recomposeAttr(module!, site.attr, site.abilityId, site.attrIndex);
-        } catch {
-          continue; // legacy gate: nothing to compare
-        }
-        let siteTrue = 0;
-        if (damageClass) {
-          for (const state of damageStates()) {
-            const original = observeDamage(world, state, params => site.attr.canApply(params as never));
-            const library = observeDamage(world, state, params => rebuilt.canApply(params as never));
-            compared++;
-            positives += original ? 1 : 0;
-            siteTrue += original ? 1 : 0;
-            if (original !== library) {
-              mismatches.push(`${site.abilityName} (${state.label}): class ${original}, library ${library}`);
+    it(
+      `${className}: every bound gate equals the class's own gate (draws included)`,
+      async () => {
+        const world = await startWorld(phaserGame);
+        const sites = sitesOf(className);
+        const module = declRegistry.get(className);
+        expect(module).toBeDefined();
+        const mismatches: string[] = [];
+        const neverTrue: string[] = [];
+        let compared = 0;
+        let positives = 0;
+        for (const site of sites) {
+          let rebuilt: ReturnType<typeof recomposeAttr>;
+          try {
+            rebuilt = recomposeAttr(module!, site.attr, site.abilityId, site.attrIndex);
+          } catch {
+            continue; // legacy gate: nothing to compare
+          }
+          let siteTrue = 0;
+          if (damageClass) {
+            for (const state of damageStates()) {
+              const original = observeDamage(world, state, params => site.attr.canApply(params as never));
+              const library = observeDamage(world, state, params => rebuilt.canApply(params as never));
+              compared++;
+              positives += original ? 1 : 0;
+              siteTrue += original ? 1 : 0;
+              if (original !== library) {
+                mismatches.push(`${site.abilityName} (${state.label}): class ${original}, library ${library}`);
+              }
+            }
+          } else {
+            const states = chanceStates(SIMULATED_OK.has(className)).flatMap(state =>
+              className === "FirstDefendDamageReductionAbAttr"
+              || className === "FirstDefendAttackerAtkDropAbAttr"
+              || className === "ContactQuashAbAttr"
+                ? [state, { ...state, consumed: true }]
+                : [state],
+            );
+            for (const state of states) {
+              const original = observe(world, state, kind, params => site.attr.canApply(params as never));
+              const library = observe(world, state, kind, params => rebuilt.canApply(params as never));
+              compared++;
+              positives += original.result ? 1 : 0;
+              siteTrue += original.result ? 1 : 0;
+              if (
+                original.result !== library.result
+                || JSON.stringify(original.draws) !== JSON.stringify(library.draws)
+              ) {
+                mismatches.push(
+                  `${site.abilityName} (${state.label}): class ${original.result} draws ${JSON.stringify(original.draws)}, library ${library.result} draws ${JSON.stringify(library.draws)}`,
+                );
+              }
             }
           }
-        } else {
-          const states = chanceStates(SIMULATED_OK.has(className)).flatMap(state =>
-            className === "FirstDefendDamageReductionAbAttr"
-            || className === "FirstDefendAttackerAtkDropAbAttr"
-            || className === "ContactQuashAbAttr"
-              ? [state, { ...state, consumed: true }]
-              : [state],
-          );
-          for (const state of states) {
-            const original = observe(world, state, kind, params => site.attr.canApply(params as never));
-            const library = observe(world, state, kind, params => rebuilt.canApply(params as never));
-            compared++;
-            positives += original.result ? 1 : 0;
-            siteTrue += original.result ? 1 : 0;
-            if (
-              original.result !== library.result
-              || JSON.stringify(original.draws) !== JSON.stringify(library.draws)
-            ) {
-              mismatches.push(
-                `${site.abilityName} (${state.label}): class ${original.result} draws ${JSON.stringify(original.draws)}, library ${library.result} draws ${JSON.stringify(library.draws)}`,
-              );
-            }
+          if (siteTrue === 0) {
+            neverTrue.push(`${site.abilityName} (attr ${site.attrIndex})`);
           }
+          expect(mismatches.slice(0, 10)).toEqual([]);
         }
-        if (siteTrue === 0) {
-          neverTrue.push(`${site.abilityName} (attr ${site.attrIndex})`);
-        }
-        expect(mismatches.slice(0, 10)).toEqual([]);
-      }
-      console.log(`B08_C2_BOUND_GATE ${className} compared=${compared} canApplyTrue=${positives}`);
-      expect(neverTrue).toEqual([]);
-      expect(compared).toBeGreaterThan(0);
-      expect(positives).toBeGreaterThan(0);
-    }, 900_000);
+        console.log(`B08_C2_BOUND_GATE ${className} compared=${compared} canApplyTrue=${positives}`);
+        expect(neverTrue).toEqual([]);
+        expect(compared).toBeGreaterThan(0);
+        expect(positives).toBeGreaterThan(0);
+      },
+      scaleTimeout(900_000),
+    );
   }
 
-  it("ConditionalDamageAbAttr: applying the rebuilt attr multiplies the power like the original", async () => {
-    const world = await startWorld(phaserGame);
-    const module = declRegistry.get("ConditionalDamageAbAttr")!;
-    let boosted = 0;
-    let untouched = 0;
-    for (const site of sitesOf("ConditionalDamageAbAttr")) {
-      const rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex);
-      for (const state of [...damageStates(), ...applyDamageStates()]) {
-        const powerAfter = (attr: { canApply: (p: never) => boolean; apply: (p: never) => void }): number => {
-          let value = -1;
-          observeDamage(world, state, params => {
-            if (attr.canApply(params as never)) {
-              attr.apply(params as never);
-            }
-            value = params.power.value;
-            return true;
-          });
-          return value;
-        };
-        const a = powerAfter(site.attr as never);
-        const b = powerAfter(rebuilt as never);
-        expect(b, `${site.abilityName} (${state.label}): power after apply`).toBe(a);
-        if (a === 40) {
-          untouched++;
-        } else {
-          boosted++;
+  it(
+    "ConditionalDamageAbAttr: applying the rebuilt attr multiplies the power like the original",
+    async () => {
+      const world = await startWorld(phaserGame);
+      const module = declRegistry.get("ConditionalDamageAbAttr")!;
+      let boosted = 0;
+      let untouched = 0;
+      for (const site of sitesOf("ConditionalDamageAbAttr")) {
+        const rebuilt = recomposeAttr(module, site.attr, site.abilityId, site.attrIndex);
+        for (const state of [...damageStates(), ...applyDamageStates()]) {
+          const powerAfter = (attr: { canApply: (p: never) => boolean; apply: (p: never) => void }): number => {
+            let value = -1;
+            observeDamage(world, state, params => {
+              if (attr.canApply(params as never)) {
+                attr.apply(params as never);
+              }
+              value = params.power.value;
+              return true;
+            });
+            return value;
+          };
+          const a = powerAfter(site.attr as never);
+          const b = powerAfter(rebuilt as never);
+          expect(b, `${site.abilityName} (${state.label}): power after apply`).toBe(a);
+          if (a === 40) {
+            untouched++;
+          } else {
+            boosted++;
+          }
         }
       }
-    }
-    // Both outcomes (a boost and no boost) must have been seen, or the comparison would be vacuous.
-    expect(boosted).toBeGreaterThan(0);
-    expect(untouched).toBeGreaterThan(0);
-  }, 600_000);
+      // Both outcomes (a boost and no boost) must have been seen, or the comparison would be vacuous.
+      expect(boosted).toBeGreaterThan(0);
+      expect(untouched).toBeGreaterThan(0);
+    },
+    scaleTimeout(600_000),
+  );
 });

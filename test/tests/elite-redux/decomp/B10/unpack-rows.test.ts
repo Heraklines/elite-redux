@@ -14,6 +14,7 @@
 // out), next to an ally in a double battle (both enemies are adjacent), and after trapping the enemy with Mean Look
 // (permanent) and with Whirlpool (it runs out). Soul Tap's rows run in fog, where its gate is open, except the plain one.
 import { MoveId } from "#enums/move-id";
+import { scaleTimeout } from "#test/constants";
 import {
   type Axes,
   celebrate,
@@ -27,7 +28,7 @@ import {
 } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 const QUIET_DOUBLES: ScenarioSpec = {
   ...TEMPLATES["doubles-ally"],

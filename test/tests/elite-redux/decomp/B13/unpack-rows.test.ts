@@ -15,11 +15,12 @@
 // bench (the block's bench feasibility belongs to the bench counter only).
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { scaleTimeout } from "#test/constants";
 import { type ScenarioSpec, TEMPLATES, use } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 const fanFavorite = (id: string, label: string, party: readonly SpeciesId[], faintBench = false): ScenarioSpec => ({
   ...TEMPLATES["holder-hits-foe"],

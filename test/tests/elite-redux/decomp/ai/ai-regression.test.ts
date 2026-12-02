@@ -24,6 +24,7 @@ import {
   type VocabularyJson,
   validateComposition,
 } from "#data/elite-redux/ability-studio/vocabulary/index";
+import { scaleTimeout } from "#test/constants";
 import { AI_CASES, type AiCase } from "#test/tests/elite-redux/decomp/ai/ai-regression-cases";
 import { unregisterCompositionAbilities } from "#test/tests/elite-redux/decomp/harness/blueprints";
 import { GOLDEN_RECIPES, runRecipe } from "#test/tests/elite-redux/decomp/harness/recipes";
@@ -543,24 +544,28 @@ describe.skipIf(!LIVE)("AI regression set, LIVE against the container server", (
   }
 
   for (const entry of buildable) {
-    it(`${entry.id}: the model's blueprint validates and compiles${entry.audited === undefined ? "" : " and passes its battle criterion"}`, async () => {
-      const result = await generate(entry.phrase);
-      const blueprint = clone(result.blueprint);
-      const validated = validateAbilityStudioBlueprints({ probe: blueprint as never });
-      expect(validated.errors).toEqual([]);
-      compileAbilityStudioBlueprint(validated.blueprints.probe, id => allAbilities[id]);
-      if (entry.audited !== undefined) {
-        const recipe = GOLDEN_RECIPES.find(candidate => candidate.id === entry.audited);
-        expect(recipe).toBeDefined();
-        const outcome = await runRecipe(phaserGame, {
-          ...(recipe as NonNullable<typeof recipe>),
-          rules: blueprint.composition as CompositionRuleV2[],
-        });
-        expect(
-          outcome.passed,
-          `${outcome.compileErrors.join("; ")} ${outcome.checks.map(c => `${c.label}: ${c.detail}`).join(" | ")}`,
-        ).toBe(true);
-      }
-    }, 180_000);
+    it(
+      `${entry.id}: the model's blueprint validates and compiles${entry.audited === undefined ? "" : " and passes its battle criterion"}`,
+      async () => {
+        const result = await generate(entry.phrase);
+        const blueprint = clone(result.blueprint);
+        const validated = validateAbilityStudioBlueprints({ probe: blueprint as never });
+        expect(validated.errors).toEqual([]);
+        compileAbilityStudioBlueprint(validated.blueprints.probe, id => allAbilities[id]);
+        if (entry.audited !== undefined) {
+          const recipe = GOLDEN_RECIPES.find(candidate => candidate.id === entry.audited);
+          expect(recipe).toBeDefined();
+          const outcome = await runRecipe(phaserGame, {
+            ...(recipe as NonNullable<typeof recipe>),
+            rules: blueprint.composition as CompositionRuleV2[],
+          });
+          expect(
+            outcome.passed,
+            `${outcome.compileErrors.join("; ")} ${outcome.checks.map(c => `${c.label}: ${c.detail}`).join(" | ")}`,
+          ).toBe(true);
+        }
+      },
+      scaleTimeout(180_000),
+    );
   }
 });

@@ -33,6 +33,7 @@ import { PokemonType } from "#enums/pokemon-type";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
 import type { Pokemon } from "#field/pokemon";
+import { scaleTimeout } from "#test/constants";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { liveAbility } from "#test/tests/elite-redux/decomp/harness/twin";
 import { setTypesOf } from "#test/tests/elite-redux/decomp/harness/world";
@@ -146,73 +147,83 @@ describe("B03 chunk 1: Tier B splits keep the original canApply (result and rand
     }
   });
 
-  it("PostAttackApplyBattlerTagAbAttr: all 13 rebuilt users give the original answer for EVERY roll from 0 to 99 (the chance number is proven)", async () => {
-    const { game, holder, foe } = await startWorld(phaserGame);
-    const module = declRegistry.get("PostAttackApplyBattlerTagAbAttr")!;
-    // [ability id, attr index] of every user whose gate is bound (the other eleven are legacy closures, see bindings.ts).
-    const users: [number, number][] = [
-      [56, 1],
-      [5216, 2],
-      [5238, 1],
-      [5527, 1],
-      [12, 3],
-      [5631, 0],
-      [5631, 1],
-      [5053, 2],
-      [5689, 2],
-      [5955, 2],
-      [5501, 2],
-      [5714, 3],
-      [5486, 12],
-    ];
-    let roll = 0;
-    let draws = 0;
-    vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range: number, min = 0) => {
-      draws++;
-      return min + roll;
-    });
-    const typeSets: PokemonType[][] = [
-      [PokemonType.NORMAL],
-      [PokemonType.WATER],
-      [PokemonType.GHOST],
-      [PokemonType.DARK],
-    ];
-    let yes = 0;
-    let total = 0;
-    for (const [id, index] of users) {
-      const original = liveAbility(id).attrs[index] as PostAttackApplyBattlerTagAbAttr;
-      expect(original, `ability ${id} attr ${index}`).toBeInstanceOf(PostAttackApplyBattlerTagAbAttr);
-      const rebuilt = recomposeAttr(module, original, id, index);
-      expect(rebuilt).not.toBe(original);
-      for (const types of typeSets) {
-        setTypesOf(holder, types);
-        for (const hangry of [false, true]) {
-          vi.spyOn(holder, "getFormKey").mockReturnValue(hangry ? "hangry" : "");
-          for (const move of [MoveId.TACKLE, MoveId.WATER_GUN, MoveId.SHADOW_BALL, MoveId.BITE, MoveId.SWORDS_DANCE]) {
-            for (roll = 0; roll < 100; roll++) {
-              const p = params(holder, foe, move);
-              draws = 0;
-              const a = original.canApply(p);
-              const drawsA = draws;
-              draws = 0;
-              const b = rebuilt.canApply(p);
-              if (b !== a || draws !== drawsA) {
-                expect.fail(
-                  `${original.constructor.name} ${id}#${index} ${types.join("+")} hangry=${hangry} ${MoveId[move]} roll=${roll}: original ${a}/${drawsA} draws, rebuilt ${b}/${draws} draws`,
-                );
+  it(
+    "PostAttackApplyBattlerTagAbAttr: all 13 rebuilt users give the original answer for EVERY roll from 0 to 99 (the chance number is proven)",
+    async () => {
+      const { game, holder, foe } = await startWorld(phaserGame);
+      const module = declRegistry.get("PostAttackApplyBattlerTagAbAttr")!;
+      // [ability id, attr index] of every user whose gate is bound (the other eleven are legacy closures, see bindings.ts).
+      const users: [number, number][] = [
+        [56, 1],
+        [5216, 2],
+        [5238, 1],
+        [5527, 1],
+        [12, 3],
+        [5631, 0],
+        [5631, 1],
+        [5053, 2],
+        [5689, 2],
+        [5955, 2],
+        [5501, 2],
+        [5714, 3],
+        [5486, 12],
+      ];
+      let roll = 0;
+      let draws = 0;
+      vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range: number, min = 0) => {
+        draws++;
+        return min + roll;
+      });
+      const typeSets: PokemonType[][] = [
+        [PokemonType.NORMAL],
+        [PokemonType.WATER],
+        [PokemonType.GHOST],
+        [PokemonType.DARK],
+      ];
+      let yes = 0;
+      let total = 0;
+      for (const [id, index] of users) {
+        const original = liveAbility(id).attrs[index] as PostAttackApplyBattlerTagAbAttr;
+        expect(original, `ability ${id} attr ${index}`).toBeInstanceOf(PostAttackApplyBattlerTagAbAttr);
+        const rebuilt = recomposeAttr(module, original, id, index);
+        expect(rebuilt).not.toBe(original);
+        for (const types of typeSets) {
+          setTypesOf(holder, types);
+          for (const hangry of [false, true]) {
+            vi.spyOn(holder, "getFormKey").mockReturnValue(hangry ? "hangry" : "");
+            for (const move of [
+              MoveId.TACKLE,
+              MoveId.WATER_GUN,
+              MoveId.SHADOW_BALL,
+              MoveId.BITE,
+              MoveId.SWORDS_DANCE,
+            ]) {
+              for (roll = 0; roll < 100; roll++) {
+                const p = params(holder, foe, move);
+                draws = 0;
+                const a = original.canApply(p);
+                const drawsA = draws;
+                draws = 0;
+                const b = rebuilt.canApply(p);
+                if (b !== a || draws !== drawsA) {
+                  expect.fail(
+                    `${original.constructor.name} ${id}#${index} ${types.join("+")} hangry=${hangry} ${MoveId[move]} roll=${roll}: original ${a}/${drawsA} draws, rebuilt ${b}/${draws} draws`,
+                  );
+                }
+                total++;
+                yes += a ? 1 : 0;
               }
-              total++;
-              yes += a ? 1 : 0;
             }
           }
         }
       }
-    }
-    expect(total).toBe(13 * 4 * 2 * 5 * 100);
-    // Both answers occur often, so the sweep sees the threshold of every user.
-    expect(yes).toBeGreaterThan(500);
-    expect(yes).toBeLessThan(total);
-  }, 300_000);
+      expect(total).toBe(13 * 4 * 2 * 5 * 100);
+      // Both answers occur often, so the sweep sees the threshold of every user.
+      expect(yes).toBeGreaterThan(500);
+      expect(yes).toBeLessThan(total);
+    },
+    scaleTimeout(300_000),
+  );
 
   it("PostAttackAbilityGiveAbAttr: guards, gate and residual together equal the original", async () => {
     const { holder, foe } = await startWorld(phaserGame);

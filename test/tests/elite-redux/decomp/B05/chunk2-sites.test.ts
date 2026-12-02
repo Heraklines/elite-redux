@@ -25,6 +25,7 @@ import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
 import { OneHitKOAttr } from "#moves/move";
+import { scaleTimeout } from "#test/constants";
 import type { GameManager } from "#test/framework/game-manager";
 import { freshGame, startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { rebuildAbility, registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
@@ -103,55 +104,58 @@ describe("B05 chunk 2: crit, block and priority classes", () => {
     return recomposeAttr(module!, original, id, index);
   };
 
-  it("ConditionalCritAbAttr: every library form answers like its closure for foe status, bleeding, Speed stage, turn count, move and type", async () => {
-    const { holder, foe } = await startWorld(phaserGame);
-    const moves = [MoveId.TACKLE, MoveId.SPACIAL_REND, MoveId.EARTHQUAKE, MoveId.SURF, MoveId.EMBER, MoveId.SPLASH];
-    const foeTypes = [
-      [PokemonType.NORMAL],
-      [PokemonType.GRASS],
-      [PokemonType.WATER],
-      [PokemonType.GHOST],
-      [PokemonType.FIRE, PokemonType.FLYING],
-    ];
-    const trueSeen = new Map<string, number>();
-    let compared = 0;
-    for (const [id, index, name] of CRIT_USERS) {
-      const original = allAbilities[id].attrs[index] as AbAttr;
-      const rebuiltAttr = rebuilt("ConditionalCritAbAttr", id, index);
-      for (const status of ALL_STATUSES) {
-        setStatusOf(foe, status);
-        for (const bleeding of [false, true]) {
-          if (bleeding) {
-            foe.addTag(BattlerTagType.ER_BLEED, 3, MoveId.NONE, holder.id);
-          } else {
-            foe.removeTag(BattlerTagType.ER_BLEED);
-          }
-          for (const stage of [-2, -1, 0, 1]) {
-            foe.setStatStage(Stat.SPD, stage);
-            for (const turns of [0, 1, 2]) {
-              holder.tempSummonData.waveTurnCount = turns;
-              for (const types of foeTypes) {
-                setTypesOf(foe, types);
-                for (const moveId of moves) {
-                  for (const alreadyCrit of [false, true]) {
-                    const make = () => ({
-                      pokemon: holder,
-                      target: foe,
-                      move: allMoves[moveId],
-                      isCritical: new BooleanHolder(alreadyCrit),
-                    });
-                    const a = make();
-                    const b = make();
-                    const can = original.canApply(a as never);
-                    const label = `${name} status ${StatusEffect[status]} bleeding ${bleeding} stage ${stage} turn ${turns} ${types.join("/")} ${MoveId[moveId]} crit ${alreadyCrit}`;
-                    expect(rebuiltAttr.canApply(b as never), label).toBe(can);
-                    if (can) {
-                      original.apply(a as never);
-                      rebuiltAttr.apply(b as never);
-                      expect(b.isCritical.value, label).toBe(a.isCritical.value);
-                      trueSeen.set(name, (trueSeen.get(name) ?? 0) + 1);
+  it(
+    "ConditionalCritAbAttr: every library form answers like its closure for foe status, bleeding, Speed stage, turn count, move and type",
+    async () => {
+      const { holder, foe } = await startWorld(phaserGame);
+      const moves = [MoveId.TACKLE, MoveId.SPACIAL_REND, MoveId.EARTHQUAKE, MoveId.SURF, MoveId.EMBER, MoveId.SPLASH];
+      const foeTypes = [
+        [PokemonType.NORMAL],
+        [PokemonType.GRASS],
+        [PokemonType.WATER],
+        [PokemonType.GHOST],
+        [PokemonType.FIRE, PokemonType.FLYING],
+      ];
+      const trueSeen = new Map<string, number>();
+      let compared = 0;
+      for (const [id, index, name] of CRIT_USERS) {
+        const original = allAbilities[id].attrs[index] as AbAttr;
+        const rebuiltAttr = rebuilt("ConditionalCritAbAttr", id, index);
+        for (const status of ALL_STATUSES) {
+          setStatusOf(foe, status);
+          for (const bleeding of [false, true]) {
+            if (bleeding) {
+              foe.addTag(BattlerTagType.ER_BLEED, 3, MoveId.NONE, holder.id);
+            } else {
+              foe.removeTag(BattlerTagType.ER_BLEED);
+            }
+            for (const stage of [-2, -1, 0, 1]) {
+              foe.setStatStage(Stat.SPD, stage);
+              for (const turns of [0, 1, 2]) {
+                holder.tempSummonData.waveTurnCount = turns;
+                for (const types of foeTypes) {
+                  setTypesOf(foe, types);
+                  for (const moveId of moves) {
+                    for (const alreadyCrit of [false, true]) {
+                      const make = () => ({
+                        pokemon: holder,
+                        target: foe,
+                        move: allMoves[moveId],
+                        isCritical: new BooleanHolder(alreadyCrit),
+                      });
+                      const a = make();
+                      const b = make();
+                      const can = original.canApply(a as never);
+                      const label = `${name} status ${StatusEffect[status]} bleeding ${bleeding} stage ${stage} turn ${turns} ${types.join("/")} ${MoveId[moveId]} crit ${alreadyCrit}`;
+                      expect(rebuiltAttr.canApply(b as never), label).toBe(can);
+                      if (can) {
+                        original.apply(a as never);
+                        rebuiltAttr.apply(b as never);
+                        expect(b.isCritical.value, label).toBe(a.isCritical.value);
+                        trueSeen.set(name, (trueSeen.get(name) ?? 0) + 1);
+                      }
+                      compared++;
                     }
-                    compared++;
                   }
                 }
               }
@@ -159,149 +163,167 @@ describe("B05 chunk 2: crit, block and priority classes", () => {
           }
         }
       }
-    }
-    foe.removeTag(BattlerTagType.ER_BLEED);
-    foe.setStatStage(Stat.SPD, 0);
-    for (const [, , name] of CRIT_USERS) {
-      expect(trueSeen.get(name) ?? 0, `${name}: the TRUE side must occur at least once`).toBeGreaterThan(0);
-    }
-    expect(compared).toBeGreaterThan(10000);
-  }, 600000);
+      foe.removeTag(BattlerTagType.ER_BLEED);
+      foe.setStatStage(Stat.SPD, 0);
+      for (const [, , name] of CRIT_USERS) {
+        expect(trueSeen.get(name) ?? 0, `${name}: the TRUE side must occur at least once`).toBeGreaterThan(0);
+      }
+      expect(compared).toBeGreaterThan(10000);
+    },
+    scaleTimeout(600000),
+  );
 
-  it("ChangeMovePriority(InBracket): every gate answers like its closure and leaves the same priority, over moves and HP", async () => {
-    const { holder, foe } = await startWorld(phaserGame);
-    const moves = [
-      MoveId.TACKLE,
-      MoveId.EMBER,
-      MoveId.SPLASH,
-      MoveId.SWORDS_DANCE,
-      MoveId.WILL_O_WISP,
-      MoveId.ROOST,
-      MoveId.DRAIN_PUNCH,
-      MoveId.GIGA_DRAIN,
-      MoveId.FOCUS_PUNCH,
-      MoveId.WING_ATTACK,
-      MoveId.AIR_SLASH,
-      MoveId.ACROBATICS,
-      MoveId.QUICK_ATTACK,
-      MoveId.SPACIAL_REND,
-    ];
-    const trueSeen = new Map<string, number>();
-    for (const [id, index, name] of PRIORITY_USERS) {
-      const className = (allAbilities[id].attrs[index] as AbAttr).constructor.name;
-      const original = allAbilities[id].attrs[index] as AbAttr;
-      const rebuiltAttr = rebuilt(className, id, index);
-      for (const hp of [holder.getMaxHp(), holder.getMaxHp() - 1, Math.floor(holder.getMaxHp() / 2), 1]) {
-        holder.hp = hp;
-        for (const moveId of moves) {
-          const make = () => ({
-            pokemon: holder,
-            move: allMoves[moveId],
-            priority: new NumberHolder(allMoves[moveId].priority),
-            simulated: false,
-          });
-          const a = make();
-          const b = make();
-          const can = original.canApply(a as never);
-          const label = `${name} hp ${hp} ${MoveId[moveId]}`;
-          expect(rebuiltAttr.canApply(b as never), label).toBe(can);
-          if (can) {
-            original.apply(a as never);
-            rebuiltAttr.apply(b as never);
-            expect(b.priority.value, label).toBe(a.priority.value);
-            trueSeen.set(name, (trueSeen.get(name) ?? 0) + 1);
+  it(
+    "ChangeMovePriority(InBracket): every gate answers like its closure and leaves the same priority, over moves and HP",
+    async () => {
+      const { holder, foe } = await startWorld(phaserGame);
+      const moves = [
+        MoveId.TACKLE,
+        MoveId.EMBER,
+        MoveId.SPLASH,
+        MoveId.SWORDS_DANCE,
+        MoveId.WILL_O_WISP,
+        MoveId.ROOST,
+        MoveId.DRAIN_PUNCH,
+        MoveId.GIGA_DRAIN,
+        MoveId.FOCUS_PUNCH,
+        MoveId.WING_ATTACK,
+        MoveId.AIR_SLASH,
+        MoveId.ACROBATICS,
+        MoveId.QUICK_ATTACK,
+        MoveId.SPACIAL_REND,
+      ];
+      const trueSeen = new Map<string, number>();
+      for (const [id, index, name] of PRIORITY_USERS) {
+        const className = (allAbilities[id].attrs[index] as AbAttr).constructor.name;
+        const original = allAbilities[id].attrs[index] as AbAttr;
+        const rebuiltAttr = rebuilt(className, id, index);
+        for (const hp of [holder.getMaxHp(), holder.getMaxHp() - 1, Math.floor(holder.getMaxHp() / 2), 1]) {
+          holder.hp = hp;
+          for (const moveId of moves) {
+            const make = () => ({
+              pokemon: holder,
+              move: allMoves[moveId],
+              priority: new NumberHolder(allMoves[moveId].priority),
+              simulated: false,
+            });
+            const a = make();
+            const b = make();
+            const can = original.canApply(a as never);
+            const label = `${name} hp ${hp} ${MoveId[moveId]}`;
+            expect(rebuiltAttr.canApply(b as never), label).toBe(can);
+            if (can) {
+              original.apply(a as never);
+              rebuiltAttr.apply(b as never);
+              expect(b.priority.value, label).toBe(a.priority.value);
+              trueSeen.set(name, (trueSeen.get(name) ?? 0) + 1);
+            }
           }
         }
       }
-    }
-    holder.hp = holder.getMaxHp();
-    void foe;
-    for (const [, , name] of PRIORITY_USERS) {
-      expect(trueSeen.get(name) ?? 0, `${name}: the TRUE side must occur at least once`).toBeGreaterThan(0);
-    }
-  }, 300000);
+      holder.hp = holder.getMaxHp();
+      void foe;
+      for (const [, , name] of PRIORITY_USERS) {
+        expect(trueSeen.get(name) ?? 0, `${name}: the TRUE side must occur at least once`).toBeGreaterThan(0);
+      }
+    },
+    scaleTimeout(300000),
+  );
 
-  it("ChangeMovePriority: Opportunist and Penta-Punch, the rebuilt gate answers like the closure for every foe HP, Five Star Fury and other moves, and a failing opponent list", async () => {
-    const { holder, foe } = await startWorld(phaserGame);
-    expect(holder.getOpponents()).toContain(foe);
-    const fury = allMoves[ErMoveId.FIVE_STAR_FURY as unknown as MoveId];
-    expect(fury?.id).toBe(ErMoveId.FIVE_STAR_FURY);
-    const moves = [fury, allMoves[MoveId.TACKLE], allMoves[MoveId.FOCUS_PUNCH], allMoves[MoveId.SPLASH]];
-    const trueSeen = new Map<string, number>();
-    const falseSeen = new Map<string, number>();
-    let compared = 0;
-    for (const [id, index, name] of [
-      [290, 0, "Opportunist"],
-      [6015, 2, "Penta-Punch"],
-    ] as const) {
-      const original = allAbilities[id].attrs[index] as AbAttr;
-      const rebuiltAttr = rebuilt("ChangeMovePriorityAbAttr", id, index);
-      // every HP of the foe, so each two-decimal rounding step around 50% is crossed
-      for (let hp = 1; hp <= foe.getMaxHp(); hp++) {
-        foe.hp = hp;
-        for (const move of moves) {
-          const make = () => ({ pokemon: holder, move, priority: new NumberHolder(move.priority), simulated: false });
-          const a = make();
-          const b = make();
-          const can = original.canApply(a as never);
-          expect(rebuiltAttr.canApply(b as never), `${name} foe hp ${hp}/${foe.getMaxHp()} ${move.name}`).toBe(can);
-          if (can) {
-            original.apply(a as never);
-            rebuiltAttr.apply(b as never);
-            expect(b.priority.value).toBe(a.priority.value);
+  it(
+    "ChangeMovePriority: Opportunist and Penta-Punch, the rebuilt gate answers like the closure for every foe HP, Five Star Fury and other moves, and a failing opponent list",
+    async () => {
+      const { holder, foe } = await startWorld(phaserGame);
+      expect(holder.getOpponents()).toContain(foe);
+      const fury = allMoves[ErMoveId.FIVE_STAR_FURY as unknown as MoveId];
+      expect(fury?.id).toBe(ErMoveId.FIVE_STAR_FURY);
+      const moves = [fury, allMoves[MoveId.TACKLE], allMoves[MoveId.FOCUS_PUNCH], allMoves[MoveId.SPLASH]];
+      const trueSeen = new Map<string, number>();
+      const falseSeen = new Map<string, number>();
+      let compared = 0;
+      for (const [id, index, name] of [
+        [290, 0, "Opportunist"],
+        [6015, 2, "Penta-Punch"],
+      ] as const) {
+        const original = allAbilities[id].attrs[index] as AbAttr;
+        const rebuiltAttr = rebuilt("ChangeMovePriorityAbAttr", id, index);
+        // every HP of the foe, so each two-decimal rounding step around 50% is crossed
+        for (let hp = 1; hp <= foe.getMaxHp(); hp++) {
+          foe.hp = hp;
+          for (const move of moves) {
+            const make = () => ({ pokemon: holder, move, priority: new NumberHolder(move.priority), simulated: false });
+            const a = make();
+            const b = make();
+            const can = original.canApply(a as never);
+            expect(rebuiltAttr.canApply(b as never), `${name} foe hp ${hp}/${foe.getMaxHp()} ${move.name}`).toBe(can);
+            if (can) {
+              original.apply(a as never);
+              rebuiltAttr.apply(b as never);
+              expect(b.priority.value).toBe(a.priority.value);
+            }
+            (can ? trueSeen : falseSeen).set(name, ((can ? trueSeen : falseSeen).get(name) ?? 0) + 1);
+            compared++;
           }
-          (can ? trueSeen : falseSeen).set(name, ((can ? trueSeen : falseSeen).get(name) ?? 0) + 1);
-          compared++;
         }
       }
-    }
-    foe.hp = foe.getMaxHp();
-    for (const name of ["Opportunist", "Penta-Punch"]) {
-      expect(trueSeen.get(name) ?? 0, `${name}: the TRUE side must occur`).toBeGreaterThan(0);
-      expect(falseSeen.get(name) ?? 0, `${name}: the FALSE side must occur`).toBeGreaterThan(0);
-    }
-    expect(compared).toBeGreaterThan(400);
-    // Opportunist's closure catches an error of the opponent list and answers no; so does the any-foe atom.
-    const original = allAbilities[290].attrs[0] as AbAttr;
-    const rebuiltAttr = rebuilt("ChangeMovePriorityAbAttr", 290, 0);
-    foe.hp = 1;
-    const broken = vi.spyOn(holder, "getOpponents").mockImplementation(() => {
-      throw new Error("no opponents");
-    });
-    const params = { pokemon: holder, move: allMoves[MoveId.TACKLE], priority: new NumberHolder(0), simulated: false };
-    expect(original.canApply(params as never)).toBe(false);
-    expect(rebuiltAttr.canApply(params as never)).toBe(false);
-    broken.mockRestore();
-    foe.hp = foe.getMaxHp();
-  }, 300000);
-
-  it("ConditionalCritAbAttr: Ape Shift, the rebuilt condition answers like `getHpRatio() < 0.5` at every HP of the holder", async () => {
-    const { holder, foe } = await startWorld(phaserGame);
-    const original = allAbilities[5436].attrs[1] as AbAttr;
-    const rebuiltAttr = rebuilt("ConditionalCritAbAttr", 5436, 1);
-    let low = 0;
-    let high = 0;
-    for (let hp = 1; hp <= holder.getMaxHp(); hp++) {
-      holder.hp = hp;
-      const make = () => ({
-        pokemon: holder,
-        target: foe,
-        move: allMoves[MoveId.TACKLE],
-        isCritical: new BooleanHolder(false),
+      foe.hp = foe.getMaxHp();
+      for (const name of ["Opportunist", "Penta-Punch"]) {
+        expect(trueSeen.get(name) ?? 0, `${name}: the TRUE side must occur`).toBeGreaterThan(0);
+        expect(falseSeen.get(name) ?? 0, `${name}: the FALSE side must occur`).toBeGreaterThan(0);
+      }
+      expect(compared).toBeGreaterThan(400);
+      // Opportunist's closure catches an error of the opponent list and answers no; so does the any-foe atom.
+      const original = allAbilities[290].attrs[0] as AbAttr;
+      const rebuiltAttr = rebuilt("ChangeMovePriorityAbAttr", 290, 0);
+      foe.hp = 1;
+      const broken = vi.spyOn(holder, "getOpponents").mockImplementation(() => {
+        throw new Error("no opponents");
       });
-      const can = original.canApply(make() as never);
-      expect(rebuiltAttr.canApply(make() as never), `Ape Shift hp ${hp}/${holder.getMaxHp()}`).toBe(can);
-      expect(can).toBe(holder.getHpRatio() < 0.5);
-      if (can) {
-        low++;
-      } else {
-        high++;
+      const params = {
+        pokemon: holder,
+        move: allMoves[MoveId.TACKLE],
+        priority: new NumberHolder(0),
+        simulated: false,
+      };
+      expect(original.canApply(params as never)).toBe(false);
+      expect(rebuiltAttr.canApply(params as never)).toBe(false);
+      broken.mockRestore();
+      foe.hp = foe.getMaxHp();
+    },
+    scaleTimeout(300000),
+  );
+
+  it(
+    "ConditionalCritAbAttr: Ape Shift, the rebuilt condition answers like `getHpRatio() < 0.5` at every HP of the holder",
+    async () => {
+      const { holder, foe } = await startWorld(phaserGame);
+      const original = allAbilities[5436].attrs[1] as AbAttr;
+      const rebuiltAttr = rebuilt("ConditionalCritAbAttr", 5436, 1);
+      let low = 0;
+      let high = 0;
+      for (let hp = 1; hp <= holder.getMaxHp(); hp++) {
+        holder.hp = hp;
+        const make = () => ({
+          pokemon: holder,
+          target: foe,
+          move: allMoves[MoveId.TACKLE],
+          isCritical: new BooleanHolder(false),
+        });
+        const can = original.canApply(make() as never);
+        expect(rebuiltAttr.canApply(make() as never), `Ape Shift hp ${hp}/${holder.getMaxHp()}`).toBe(can);
+        expect(can).toBe(holder.getHpRatio() < 0.5);
+        if (can) {
+          low++;
+        } else {
+          high++;
+        }
       }
-    }
-    holder.hp = holder.getMaxHp();
-    expect(low).toBeGreaterThan(0);
-    expect(high).toBeGreaterThan(0);
-  }, 300000);
+      holder.hp = holder.getMaxHp();
+      expect(low).toBeGreaterThan(0);
+      expect(high).toBeGreaterThan(0);
+    },
+    scaleTimeout(300000),
+  );
 
   it("BlockStatusDamageAbAttr: every gate answers like the class for every status of the holder, blocked or not yet", async () => {
     const { holder } = await startWorld(phaserGame);

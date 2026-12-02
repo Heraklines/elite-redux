@@ -12,6 +12,7 @@
 // and the stock test reports a mismatch that is only noise (requests/B06.md, R-B06-H1). Here `Phaser.Math.RND.integerInRange` is
 // pinned to a constant, once to a value that passes the 30% roll and once to one that fails it, so both branches are compared.
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
+import { scaleTimeout } from "#test/constants";
 import {
   bindingCases,
   runAttrDifferential,
@@ -67,6 +68,6 @@ describe("B06 L1 differential with the global random stream pinned", () => {
         expect(attr.noBuilder.map(site => site.abilityName)).toEqual([]);
       }
     },
-    10 * 60 * 1000,
+    scaleTimeout(10 * 60 * 1000),
   );
 });

@@ -13,6 +13,7 @@
 import { allAbilities } from "#data/data-lists";
 import { validateAbilityStudioBlueprints } from "#data/elite-redux/ability-studio/ability-blueprint";
 import { compileAbilityStudioBlueprint } from "#data/elite-redux/ability-studio/compile-ability-blueprint";
+import { scaleTimeout } from "#test/constants";
 import { AI_CASES } from "#test/tests/elite-redux/decomp/ai/ai-regression-cases";
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
@@ -169,22 +170,26 @@ describe("container server flow (offline, OpenAI answered by a fake)", () => {
   }, 30_000);
 
   for (const entry of buildable) {
-    it(`${entry.id}: search, schema, model call, expansion and validation produce a compilable blueprint`, async () => {
-      const events = await generate(main, entry.phrase);
-      const error = events.find(event => event.type === "error");
-      expect(error?.message, "the server reported an error").toBeUndefined();
-      const result = events.find(event => event.type === "result");
-      expect(result?.blueprint).toBeDefined();
-      const blueprint = clone(result?.blueprint) as Record<string, unknown>;
-      expect(blueprint.version).toBe(2);
-      expect((blueprint.composition as { key: string }[]).map(rule => rule.key)).toEqual(
-        entry.plan.map(rule => rule.key),
-      );
-      const validated = validateAbilityStudioBlueprints({ probe: blueprint as never });
-      expect(validated.errors).toEqual([]);
-      const ability = compileAbilityStudioBlueprint(validated.blueprints.probe, id => allAbilities[id]);
-      expect(ability.attrs.length).toBe(entry.plan.length);
-    }, 30_000);
+    it(
+      `${entry.id}: search, schema, model call, expansion and validation produce a compilable blueprint`,
+      async () => {
+        const events = await generate(main, entry.phrase);
+        const error = events.find(event => event.type === "error");
+        expect(error?.message, "the server reported an error").toBeUndefined();
+        const result = events.find(event => event.type === "result");
+        expect(result?.blueprint).toBeDefined();
+        const blueprint = clone(result?.blueprint) as Record<string, unknown>;
+        expect(blueprint.version).toBe(2);
+        expect((blueprint.composition as { key: string }[]).map(rule => rule.key)).toEqual(
+          entry.plan.map(rule => rule.key),
+        );
+        const validated = validateAbilityStudioBlueprints({ probe: blueprint as never });
+        expect(validated.errors).toEqual([]);
+        const ability = compileAbilityStudioBlueprint(validated.blueprints.probe, id => allAbilities[id]);
+        expect(ability.attrs.length).toBe(entry.plan.length);
+      },
+      scaleTimeout(30_000),
+    );
   }
 
   it("sent the unchanged OpenAI request: gpt-6.1-terra, bearer key, JSON schema, medium reasoning", () => {
@@ -206,130 +211,150 @@ describe("container server flow (offline, OpenAI answered by a fake)", () => {
 });
 
 describe("container server flow: repair, rejection and fallback", () => {
-  it("returns the validator's plain-language reason to the model and accepts the corrected plan", async () => {
-    const phrase = "heal 25% of my max HP at the end of every turn";
-    const good = AI_CASES.find(entry => entry.phrase === phrase)?.plan ?? [];
-    const bad = [
-      {
-        key: "heal-each-turn",
-        if: [],
-        when: { block: "event.end-of-turn" },
-        do: [{ block: "effect.heal-everyone", params: { percent: 25 } }],
-        chance: 100,
-      },
-    ];
-    const started = await startServer("repair", { [phrase]: [draft(bad), draft(clone(good) as unknown[])] }, CONTAINER);
-    servers.push(started);
-    const events = await generate(started, phrase);
-    expect(events.find(event => event.type === "error")?.message).toBeUndefined();
-    expect(
-      events.some(event => event.type === "status" && /Correcting a rejected draft/.test(event.message ?? "")),
-    ).toBe(true);
-    const sent = calls(started);
-    expect(sent.map(call => call.attempt)).toEqual([0, 1]);
-    expect(String(sent[1].rejection)).toContain("The composition was rejected");
-    expect(String(sent[1].rejection)).toContain('there is no effect called "effect.heal-everyone"');
-    expect(String(sent[1].rejection)).not.toMatch(/AbAttr|undefined|\[object|at Object/);
-    const result = events.find(event => event.type === "result");
-    expect((result?.blueprint?.composition as { do: { block: string }[] }[])[0].do[0].block).toBe(
-      "effect.heal-percent",
-    );
-  }, 30_000);
+  it(
+    "returns the validator's plain-language reason to the model and accepts the corrected plan",
+    async () => {
+      const phrase = "heal 25% of my max HP at the end of every turn";
+      const good = AI_CASES.find(entry => entry.phrase === phrase)?.plan ?? [];
+      const bad = [
+        {
+          key: "heal-each-turn",
+          if: [],
+          when: { block: "event.end-of-turn" },
+          do: [{ block: "effect.heal-everyone", params: { percent: 25 } }],
+          chance: 100,
+        },
+      ];
+      const started = await startServer(
+        "repair",
+        { [phrase]: [draft(bad), draft(clone(good) as unknown[])] },
+        CONTAINER,
+      );
+      servers.push(started);
+      const events = await generate(started, phrase);
+      expect(events.find(event => event.type === "error")?.message).toBeUndefined();
+      expect(
+        events.some(event => event.type === "status" && /Correcting a rejected draft/.test(event.message ?? "")),
+      ).toBe(true);
+      const sent = calls(started);
+      expect(sent.map(call => call.attempt)).toEqual([0, 1]);
+      expect(String(sent[1].rejection)).toContain("The composition was rejected");
+      expect(String(sent[1].rejection)).toContain('there is no effect called "effect.heal-everyone"');
+      expect(String(sent[1].rejection)).not.toMatch(/AbAttr|undefined|\[object|at Object/);
+      const result = events.find(event => event.type === "result");
+      expect((result?.blueprint?.composition as { do: { block: string }[] }[])[0].do[0].block).toBe(
+        "effect.heal-percent",
+      );
+    },
+    scaleTimeout(30_000),
+  );
 
-  it("refuses a block that is only planned and says so in plain words", async () => {
-    const phrase = "turn my Normal moves into Flying moves";
-    const wishful = [
-      {
-        key: "retype",
-        if: [],
-        when: { block: "calc.move-power" },
-        do: [{ block: "effect.change-move-type", params: { type: "FLYING" } }],
-        chance: 100,
-      },
-    ];
-    const started = await startServer("planned", { [phrase]: [draft(wishful)] }, CONTAINER);
-    servers.push(started);
-    const events = await generate(started, phrase);
-    const error = events.find(event => event.type === "error");
-    expect(error?.message).toContain("cannot run yet");
-    expect(error?.message).not.toMatch(/AbAttr|undefined|\[object|at Object/);
-    expect(events.some(event => event.type === "result")).toBe(false);
-  }, 30_000);
+  it(
+    "refuses a block that is only planned and says so in plain words",
+    async () => {
+      const phrase = "turn my Normal moves into Flying moves";
+      const wishful = [
+        {
+          key: "retype",
+          if: [],
+          when: { block: "calc.move-power" },
+          do: [{ block: "effect.change-move-type", params: { type: "FLYING" } }],
+          chance: 100,
+        },
+      ];
+      const started = await startServer("planned", { [phrase]: [draft(wishful)] }, CONTAINER);
+      servers.push(started);
+      const events = await generate(started, phrase);
+      const error = events.find(event => event.type === "error");
+      expect(error?.message).toContain("cannot run yet");
+      expect(error?.message).not.toMatch(/AbAttr|undefined|\[object|at Object/);
+      expect(events.some(event => event.type === "result")).toBe(false);
+    },
+    scaleTimeout(30_000),
+  );
 
-  it("corrects the case of a select value and the spelling of a move before checking it", async () => {
-    const phrase = "after I use a Fire or Water move, follow up with a 50 power Steam Eruption";
-    const sloppy = [
-      {
-        key: "steam-follow-up",
-        if: [
-          {
-            any: [
-              { block: "move.type", params: { type: "fire" } },
-              { block: "move.type", params: { type: "Water" } },
-            ],
-          },
-        ],
-        when: { block: "event.after-my-hit" },
-        do: [{ block: "effect.scripted-move", params: { moveId: "Steam Eruption", power: 50 } }],
-        chance: 100,
-      },
-    ];
-    const started = await startServer("sloppy", { [phrase]: [draft(sloppy)] }, CONTAINER);
-    servers.push(started);
-    const events = await generate(started, phrase);
-    expect(events.find(event => event.type === "error")?.message).toBeUndefined();
-    const composition = events.find(event => event.type === "result")?.blueprint?.composition as {
-      do: { params: Record<string, unknown> }[];
-    }[];
-    expect(composition[0].do[0].params.moveId).toBe("STEAM_ERUPTION");
-    expect(calls(started).length).toBe(1);
-  }, 30_000);
+  it(
+    "corrects the case of a select value and the spelling of a move before checking it",
+    async () => {
+      const phrase = "after I use a Fire or Water move, follow up with a 50 power Steam Eruption";
+      const sloppy = [
+        {
+          key: "steam-follow-up",
+          if: [
+            {
+              any: [
+                { block: "move.type", params: { type: "fire" } },
+                { block: "move.type", params: { type: "Water" } },
+              ],
+            },
+          ],
+          when: { block: "event.after-my-hit" },
+          do: [{ block: "effect.scripted-move", params: { moveId: "Steam Eruption", power: 50 } }],
+          chance: 100,
+        },
+      ];
+      const started = await startServer("sloppy", { [phrase]: [draft(sloppy)] }, CONTAINER);
+      servers.push(started);
+      const events = await generate(started, phrase);
+      expect(events.find(event => event.type === "error")?.message).toBeUndefined();
+      const composition = events.find(event => event.type === "result")?.blueprint?.composition as {
+        do: { params: Record<string, unknown> }[];
+      }[];
+      expect(composition[0].do[0].params.moveId).toBe("STEAM_ERUPTION");
+      expect(calls(started).length).toBe(1);
+    },
+    scaleTimeout(30_000),
+  );
 
-  it("falls back to the component-only flow, unchanged, when the vocabulary files are missing", async () => {
-    const phrase = "raise my Attack by one stage when I enter the battle";
-    const legacy = {
-      explanation: "A primitive rule.",
-      draft: {
-        name: "Legacy Probe",
-        description: "Built without the vocabulary.",
-        generation: 9,
-        includes: [],
-        componentRules: [],
-        rules: [
-          {
-            key: "atk-entry",
-            trigger: "on-entry",
-            chance: 100,
-            conditionLogic: "all",
-            conditions: [],
-            effects: [
-              {
-                kind: "stat-stage",
-                target: "holder",
-                stat: "ATK",
-                stages: 1,
-                status: null,
-                percent: null,
-                weather: null,
-                terrain: null,
-              },
-            ],
-          },
-        ],
-        modifiers: [],
-        flags: FLAGS,
-      },
-    };
-    const empty = join(workDir, "no-assets");
-    mkdirSync(empty, { recursive: true });
-    const started = await startServer("fallback", { [phrase]: [legacy] }, empty);
-    servers.push(started);
-    const events = await generate(started, phrase);
-    expect(events.find(event => event.type === "error")?.message).toBeUndefined();
-    const blueprint = events.find(event => event.type === "result")?.blueprint as Record<string, unknown>;
-    expect(blueprint.version).toBe(1);
-    expect(blueprint).not.toHaveProperty("composition");
-    const sent = calls(started);
-    expect(sent[0]).toMatchObject({ model: "gpt-6.1-terra", hasComposition: false, promptHasRules: false });
-  }, 30_000);
+  it(
+    "falls back to the component-only flow, unchanged, when the vocabulary files are missing",
+    async () => {
+      const phrase = "raise my Attack by one stage when I enter the battle";
+      const legacy = {
+        explanation: "A primitive rule.",
+        draft: {
+          name: "Legacy Probe",
+          description: "Built without the vocabulary.",
+          generation: 9,
+          includes: [],
+          componentRules: [],
+          rules: [
+            {
+              key: "atk-entry",
+              trigger: "on-entry",
+              chance: 100,
+              conditionLogic: "all",
+              conditions: [],
+              effects: [
+                {
+                  kind: "stat-stage",
+                  target: "holder",
+                  stat: "ATK",
+                  stages: 1,
+                  status: null,
+                  percent: null,
+                  weather: null,
+                  terrain: null,
+                },
+              ],
+            },
+          ],
+          modifiers: [],
+          flags: FLAGS,
+        },
+      };
+      const empty = join(workDir, "no-assets");
+      mkdirSync(empty, { recursive: true });
+      const started = await startServer("fallback", { [phrase]: [legacy] }, empty);
+      servers.push(started);
+      const events = await generate(started, phrase);
+      expect(events.find(event => event.type === "error")?.message).toBeUndefined();
+      const blueprint = events.find(event => event.type === "result")?.blueprint as Record<string, unknown>;
+      expect(blueprint.version).toBe(1);
+      expect(blueprint).not.toHaveProperty("composition");
+      const sent = calls(started);
+      expect(sent[0]).toMatchObject({ model: "gpt-6.1-terra", hasComposition: false, promptHasRules: false });
+    },
+    scaleTimeout(30_000),
+  );
 });

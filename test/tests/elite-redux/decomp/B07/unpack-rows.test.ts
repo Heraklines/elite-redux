@@ -14,11 +14,12 @@ import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { scaleTimeout } from "#test/constants";
 import { celebrate, type ScenarioSpec, TEMPLATES } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 /** The holder switches out and back in while Tailwind blows on `side`. */
 function reentryInTailwind(holder: SpeciesId, side: ArenaTagSide): ScenarioSpec {

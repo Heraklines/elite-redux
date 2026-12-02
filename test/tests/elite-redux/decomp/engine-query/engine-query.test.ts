@@ -36,6 +36,7 @@ import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
 import { Pokemon } from "#field/pokemon";
+import { scaleTimeout } from "#test/constants";
 import type { GameManager } from "#test/framework/game-manager";
 import { BattleTrace, diffTraces, type TraceData } from "#test/tests/elite-redux/decomp/harness/battle-trace";
 import { freshGame } from "#test/tests/elite-redux/decomp/harness/game";
@@ -113,75 +114,79 @@ describe("engine queries: query level", () => {
   });
   afterEach(unregisterShadows);
 
-  it("the original answers like hasAbility did, a carrier answers for its own role only, others answer no", async () => {
-    const game = freshGame(phaserGame);
-    withoutInnates();
-    game.override
-      .battleStyle("single")
-      .moveset([MoveId.SPLASH])
-      .ability(AbilityId.BALL_FETCH)
-      .startingLevel(100)
-      .enemySpecies(SpeciesId.MAGIKARP)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
-    await game.classicMode.startBattle(SpeciesId.BLISSEY);
-    const holder = game.field.getPlayerPokemon();
-    const options = [
-      {},
-      { canApply: false },
-      { canApply: false, ignoreOverride: true },
-      { ignoreOverride: true },
-    ] as const;
-    const problems: string[] = [];
-    for (const query of QUERIES) {
-      const sourceId = ABILITY_STUDIO_ENGINE_QUERY_SOURCES[query];
-      const original = allAbilities[sourceId];
-      const carrierId = allocateShadowId();
-      registerShadow(carrierId, carrierOf(original, carrierId, [query]));
-      for (const option of options) {
-        const legacy = (id: AbilityId): boolean =>
-          holder.hasAbility(
-            id,
-            "canApply" in option ? option.canApply : true,
-            "ignoreOverride" in option ? option.ignoreOverride : false,
-          );
-        // 1. the original ability: exactly what hasAbility answered. Some abilities are only "in effect" under a
-        //    condition (Sand Force needs a sandstorm), so the answer to "in effect" may legitimately be no.
-        game.override.ability(sourceId);
-        const expected = legacy(sourceId);
-        if ("canApply" in option && option.canApply === false && expected !== true) {
-          problems.push(`${query}: ${AbilityId[sourceId]} must be present when in-effect is not asked for`);
-        }
-        if (abilityQuery(holder, query, option) !== expected) {
-          problems.push(
-            `${query}: the original ${AbilityId[sourceId]} answers differently from hasAbility (${JSON.stringify(option)})`,
-          );
-        }
-        // 2. an unrelated ability
-        game.override.ability(AbilityId.BALL_FETCH);
-        if (abilityQuery(holder, query, option) !== false) {
-          problems.push(`${query}: Ball Fetch must answer no (${JSON.stringify(option)})`);
-        }
-        // 3. the carrier answers like the original for its role (it copies the original's conditions), is not the
-        //    original (so only the block can be answering), and does not answer for the other roles.
-        game.override.ability(carrierId as AbilityId);
-        if (abilityQuery(holder, query, option) !== expected) {
-          problems.push(`${query}: the carrier must answer like the original (${JSON.stringify(option)})`);
-        }
-        if (legacy(sourceId) !== false) {
-          problems.push(`${query}: the carrier must not be the original ability (${JSON.stringify(option)})`);
-        }
-        for (const other of QUERIES.filter(candidate => candidate !== query)) {
-          if (abilityQuery(holder, other, option) !== false) {
-            problems.push(`${query}: the carrier also answered yes for ${other}`);
+  it(
+    "the original answers like hasAbility did, a carrier answers for its own role only, others answer no",
+    async () => {
+      const game = freshGame(phaserGame);
+      withoutInnates();
+      game.override
+        .battleStyle("single")
+        .moveset([MoveId.SPLASH])
+        .ability(AbilityId.BALL_FETCH)
+        .startingLevel(100)
+        .enemySpecies(SpeciesId.MAGIKARP)
+        .enemyAbility(AbilityId.BALL_FETCH)
+        .enemyMoveset(MoveId.SPLASH);
+      await game.classicMode.startBattle(SpeciesId.BLISSEY);
+      const holder = game.field.getPlayerPokemon();
+      const options = [
+        {},
+        { canApply: false },
+        { canApply: false, ignoreOverride: true },
+        { ignoreOverride: true },
+      ] as const;
+      const problems: string[] = [];
+      for (const query of QUERIES) {
+        const sourceId = ABILITY_STUDIO_ENGINE_QUERY_SOURCES[query];
+        const original = allAbilities[sourceId];
+        const carrierId = allocateShadowId();
+        registerShadow(carrierId, carrierOf(original, carrierId, [query]));
+        for (const option of options) {
+          const legacy = (id: AbilityId): boolean =>
+            holder.hasAbility(
+              id,
+              "canApply" in option ? option.canApply : true,
+              "ignoreOverride" in option ? option.ignoreOverride : false,
+            );
+          // 1. the original ability: exactly what hasAbility answered. Some abilities are only "in effect" under a
+          //    condition (Sand Force needs a sandstorm), so the answer to "in effect" may legitimately be no.
+          game.override.ability(sourceId);
+          const expected = legacy(sourceId);
+          if ("canApply" in option && option.canApply === false && expected !== true) {
+            problems.push(`${query}: ${AbilityId[sourceId]} must be present when in-effect is not asked for`);
+          }
+          if (abilityQuery(holder, query, option) !== expected) {
+            problems.push(
+              `${query}: the original ${AbilityId[sourceId]} answers differently from hasAbility (${JSON.stringify(option)})`,
+            );
+          }
+          // 2. an unrelated ability
+          game.override.ability(AbilityId.BALL_FETCH);
+          if (abilityQuery(holder, query, option) !== false) {
+            problems.push(`${query}: Ball Fetch must answer no (${JSON.stringify(option)})`);
+          }
+          // 3. the carrier answers like the original for its role (it copies the original's conditions), is not the
+          //    original (so only the block can be answering), and does not answer for the other roles.
+          game.override.ability(carrierId as AbilityId);
+          if (abilityQuery(holder, query, option) !== expected) {
+            problems.push(`${query}: the carrier must answer like the original (${JSON.stringify(option)})`);
+          }
+          if (legacy(sourceId) !== false) {
+            problems.push(`${query}: the carrier must not be the original ability (${JSON.stringify(option)})`);
+          }
+          for (const other of QUERIES.filter(candidate => candidate !== query)) {
+            if (abilityQuery(holder, other, option) !== false) {
+              problems.push(`${query}: the carrier also answered yes for ${other}`);
+            }
           }
         }
+        unregisterShadows();
       }
-      unregisterShadows();
-    }
-    game.override.ability(AbilityId.BALL_FETCH);
-    expect(problems).toEqual([]);
-  }, 600_000);
+      game.override.ability(AbilityId.BALL_FETCH);
+      expect(problems).toEqual([]);
+    },
+    scaleTimeout(600_000),
+  );
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -509,24 +514,28 @@ describe("engine queries: L2 battle traces", () => {
   });
 
   for (const entry of L2_CASES) {
-    it(`${AbilityId[entry.ability]}: the carrier behaves like the original, the control does not`, async () => {
-      const original = allAbilities[entry.ability];
-      const carrierId = allocateShadowId();
-      const controlId = allocateShadowId();
-      registerShadow(carrierId, carrierOf(original, carrierId, queriesOf(entry.ability)));
-      registerShadow(controlId, carrierOf(original, controlId, []));
-      const reference = await run(entry, entry.ability, {});
-      const carrier = await run(entry, carrierId, { [carrierId]: entry.ability });
-      const control = await run(entry, controlId, { [controlId]: entry.ability });
-      expect(diffTraces(reference.trace, carrier.trace).map(difference => difference.message)).toEqual([]);
-      expect(carrier.observed).toEqual(reference.observed);
-      const controlDiffers =
-        diffTraces(reference.trace, control.trace).length > 0
-        || JSON.stringify(control.observed) !== JSON.stringify(reference.observed);
-      expect(
-        controlDiffers,
-        "the scenario must reach an engine site: without the capability block the battle has to differ",
-      ).toBe(true);
-    }, 300_000);
+    it(
+      `${AbilityId[entry.ability]}: the carrier behaves like the original, the control does not`,
+      async () => {
+        const original = allAbilities[entry.ability];
+        const carrierId = allocateShadowId();
+        const controlId = allocateShadowId();
+        registerShadow(carrierId, carrierOf(original, carrierId, queriesOf(entry.ability)));
+        registerShadow(controlId, carrierOf(original, controlId, []));
+        const reference = await run(entry, entry.ability, {});
+        const carrier = await run(entry, carrierId, { [carrierId]: entry.ability });
+        const control = await run(entry, controlId, { [controlId]: entry.ability });
+        expect(diffTraces(reference.trace, carrier.trace).map(difference => difference.message)).toEqual([]);
+        expect(carrier.observed).toEqual(reference.observed);
+        const controlDiffers =
+          diffTraces(reference.trace, control.trace).length > 0
+          || JSON.stringify(control.observed) !== JSON.stringify(reference.observed);
+        expect(
+          controlDiffers,
+          "the scenario must reach an engine site: without the capability block the battle has to differ",
+        ).toBe(true);
+      },
+      scaleTimeout(300_000),
+    );
   }
 });

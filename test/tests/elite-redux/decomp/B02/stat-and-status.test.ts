@@ -33,6 +33,7 @@ import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
 import type { Pokemon } from "#field/pokemon";
+import { scaleTimeout } from "#test/constants";
 import { freshGame, startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { rebuildAbility, registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
@@ -198,21 +199,25 @@ describe("B02 chunk 4: Victory Star in a real double battle", () => {
     return result;
   }
 
-  it("the rebuilt ability changes the partner exactly like the original, and the original really changes it", async () => {
-    const original = liveAbility(AbilityId.VICTORY_STAR);
-    expect(original.attrs.map(attr => attr.constructor.name)).toContain("AllyStatMultiplierAbAttr");
-    const shadowId = allocateShadowId();
-    const rebuilt = rebuildAbility(original, shadowId, { registry: declRegistry });
-    expect(rebuilt.rebuilt.length).toBeGreaterThan(1);
-    const baseline = await accuracies(AbilityId.BALL_FETCH);
-    const before = await accuracies(AbilityId.VICTORY_STAR);
-    registerShadow(shadowId, rebuilt.ability);
-    const after = await accuracies(shadowId);
-    expect(after).toEqual(before);
-    // The owner's own accuracy goes up (attr 0) and the PARTNER's goes up too (attr 1, the ally class).
-    expect(before["first accuracy TACKLE"]).toBeGreaterThan(baseline["first accuracy TACKLE"]);
-    expect(before["second accuracy TACKLE"]).toBeGreaterThan(baseline["second accuracy TACKLE"]);
-  }, 120000);
+  it(
+    "the rebuilt ability changes the partner exactly like the original, and the original really changes it",
+    async () => {
+      const original = liveAbility(AbilityId.VICTORY_STAR);
+      expect(original.attrs.map(attr => attr.constructor.name)).toContain("AllyStatMultiplierAbAttr");
+      const shadowId = allocateShadowId();
+      const rebuilt = rebuildAbility(original, shadowId, { registry: declRegistry });
+      expect(rebuilt.rebuilt.length).toBeGreaterThan(1);
+      const baseline = await accuracies(AbilityId.BALL_FETCH);
+      const before = await accuracies(AbilityId.VICTORY_STAR);
+      registerShadow(shadowId, rebuilt.ability);
+      const after = await accuracies(shadowId);
+      expect(after).toEqual(before);
+      // The owner's own accuracy goes up (attr 0) and the PARTNER's goes up too (attr 1, the ally class).
+      expect(before["first accuracy TACKLE"]).toBeGreaterThan(baseline["first accuracy TACKLE"]);
+      expect(before["second accuracy TACKLE"]).toBeGreaterThan(baseline["second accuracy TACKLE"]);
+    },
+    scaleTimeout(120000),
+  );
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -277,91 +282,94 @@ describe("B02 chunk 4: attack-then-status classes keep their clause order and ra
     ],
   };
 
-  it("the split class, the reference of the old code and the rebuild agree on result and draws in every state", async () => {
-    const { game, holder, foe } = await startWorld(phaserGame);
-    const baseModule = declRegistry.get("PostAttackApplyStatusEffectAbAttr")!;
-    const contactModule = declRegistry.get("PostAttackContactApplyStatusEffectAbAttr")!;
-    const several = [StatusEffect.POISON, StatusEffect.PARALYSIS, StatusEffect.SLEEP];
-    const variants: [string, PostAttackApplyStatusEffectAbAttr, PostAttackApplyStatusEffectAbAttr][] = [
-      [
-        "base, one status",
-        new PostAttackApplyStatusEffectAbAttr(false, 30, StatusEffect.POISON),
-        buildAttr(
-          baseModule,
-          { chance: 30, statuses: "POISON" },
-          { gate: BASE_GATE },
-        ) as PostAttackApplyStatusEffectAbAttr,
-      ],
-      [
-        "base, several statuses",
-        new PostAttackApplyStatusEffectAbAttr(false, 30, ...several),
-        buildAttr(
-          baseModule,
-          { chance: 30, statuses: "POISON,PARALYSIS,SLEEP" },
-          { gate: BASE_GATE },
-        ) as PostAttackApplyStatusEffectAbAttr,
-      ],
-      [
-        "contact, one status",
-        new PostAttackContactApplyStatusEffectAbAttr(30, StatusEffect.BURN),
-        buildAttr(
-          contactModule,
-          { chance: 30, statuses: "BURN" },
-          { gate: CONTACT_GATE },
-        ) as PostAttackApplyStatusEffectAbAttr,
-      ],
-      [
-        "contact, several statuses",
-        new PostAttackContactApplyStatusEffectAbAttr(30, ...several),
-        buildAttr(
-          contactModule,
-          { chance: 30, statuses: "POISON,PARALYSIS,SLEEP" },
-          { gate: CONTACT_GATE },
-        ) as PostAttackApplyStatusEffectAbAttr,
-      ],
-    ];
-    let log: number[] = [];
-    let nextDraw = 0;
-    vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((range: number, min = 0) => {
-      log.push(range);
-      return min + (nextDraw % range);
-    });
-    const run = (fn: () => boolean): [boolean, number[]] => {
-      log = [];
-      const result = fn();
-      return [result, [...log]];
-    };
-    const shielded = vi.spyOn(foe, "hasAbilityWithAttr");
-    let sawTrue = 0;
-    let sawChanceDraw = 0;
-    let checked = 0;
-    for (const [label, original, rebuilt] of variants) {
-      for (const move of [MoveId.TACKLE, MoveId.WATER_GUN, MoveId.GROWL]) {
-        for (const foeStatus of [StatusEffect.NONE, StatusEffect.BURN]) {
-          for (const shield of [false, true]) {
-            for (const simulated of [false, true]) {
-              for (const draw of [0, 5, 29, 30, 99]) {
-                for (const self of [false, true]) {
-                  nextDraw = draw;
-                  setStatusOf(foe, foeStatus);
-                  shielded.mockImplementation((attr: string) => shield && attr === "IgnoreMoveEffectsAbAttr");
-                  const target = self ? holder : foe;
-                  const p = params(holder, target, move, simulated);
-                  const expected = run(() => referenceCanApply(original, p));
-                  const split = run(() => original.canApply(p));
-                  const rebuild = run(() => rebuilt.canApply(p));
-                  const where = `${label}, ${MoveId[move]}, foe status ${foeStatus}, shield ${shield}, simulated ${simulated}, draw ${draw}, self ${self}`;
-                  expect(split, `${where}: the split class against the old code`).toEqual(expected);
-                  // A rebuild evaluates every atom for a simulated call, the class does not (notes): compare it unsimulated only.
-                  if (!simulated) {
-                    expect(rebuild, `${where}: the rebuild against the old code`).toEqual(expected);
-                  }
-                  checked++;
-                  if (expected[0]) {
-                    sawTrue++;
-                  }
-                  if (expected[1].includes(100)) {
-                    sawChanceDraw++;
+  it(
+    "the split class, the reference of the old code and the rebuild agree on result and draws in every state",
+    async () => {
+      const { game, holder, foe } = await startWorld(phaserGame);
+      const baseModule = declRegistry.get("PostAttackApplyStatusEffectAbAttr")!;
+      const contactModule = declRegistry.get("PostAttackContactApplyStatusEffectAbAttr")!;
+      const several = [StatusEffect.POISON, StatusEffect.PARALYSIS, StatusEffect.SLEEP];
+      const variants: [string, PostAttackApplyStatusEffectAbAttr, PostAttackApplyStatusEffectAbAttr][] = [
+        [
+          "base, one status",
+          new PostAttackApplyStatusEffectAbAttr(false, 30, StatusEffect.POISON),
+          buildAttr(
+            baseModule,
+            { chance: 30, statuses: "POISON" },
+            { gate: BASE_GATE },
+          ) as PostAttackApplyStatusEffectAbAttr,
+        ],
+        [
+          "base, several statuses",
+          new PostAttackApplyStatusEffectAbAttr(false, 30, ...several),
+          buildAttr(
+            baseModule,
+            { chance: 30, statuses: "POISON,PARALYSIS,SLEEP" },
+            { gate: BASE_GATE },
+          ) as PostAttackApplyStatusEffectAbAttr,
+        ],
+        [
+          "contact, one status",
+          new PostAttackContactApplyStatusEffectAbAttr(30, StatusEffect.BURN),
+          buildAttr(
+            contactModule,
+            { chance: 30, statuses: "BURN" },
+            { gate: CONTACT_GATE },
+          ) as PostAttackApplyStatusEffectAbAttr,
+        ],
+        [
+          "contact, several statuses",
+          new PostAttackContactApplyStatusEffectAbAttr(30, ...several),
+          buildAttr(
+            contactModule,
+            { chance: 30, statuses: "POISON,PARALYSIS,SLEEP" },
+            { gate: CONTACT_GATE },
+          ) as PostAttackApplyStatusEffectAbAttr,
+        ],
+      ];
+      let log: number[] = [];
+      let nextDraw = 0;
+      vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((range: number, min = 0) => {
+        log.push(range);
+        return min + (nextDraw % range);
+      });
+      const run = (fn: () => boolean): [boolean, number[]] => {
+        log = [];
+        const result = fn();
+        return [result, [...log]];
+      };
+      const shielded = vi.spyOn(foe, "hasAbilityWithAttr");
+      let sawTrue = 0;
+      let sawChanceDraw = 0;
+      let checked = 0;
+      for (const [label, original, rebuilt] of variants) {
+        for (const move of [MoveId.TACKLE, MoveId.WATER_GUN, MoveId.GROWL]) {
+          for (const foeStatus of [StatusEffect.NONE, StatusEffect.BURN]) {
+            for (const shield of [false, true]) {
+              for (const simulated of [false, true]) {
+                for (const draw of [0, 5, 29, 30, 99]) {
+                  for (const self of [false, true]) {
+                    nextDraw = draw;
+                    setStatusOf(foe, foeStatus);
+                    shielded.mockImplementation((attr: string) => shield && attr === "IgnoreMoveEffectsAbAttr");
+                    const target = self ? holder : foe;
+                    const p = params(holder, target, move, simulated);
+                    const expected = run(() => referenceCanApply(original, p));
+                    const split = run(() => original.canApply(p));
+                    const rebuild = run(() => rebuilt.canApply(p));
+                    const where = `${label}, ${MoveId[move]}, foe status ${foeStatus}, shield ${shield}, simulated ${simulated}, draw ${draw}, self ${self}`;
+                    expect(split, `${where}: the split class against the old code`).toEqual(expected);
+                    // A rebuild evaluates every atom for a simulated call, the class does not (notes): compare it unsimulated only.
+                    if (!simulated) {
+                      expect(rebuild, `${where}: the rebuild against the old code`).toEqual(expected);
+                    }
+                    checked++;
+                    if (expected[0]) {
+                      sawTrue++;
+                    }
+                    if (expected[1].includes(100)) {
+                      sawChanceDraw++;
+                    }
                   }
                 }
               }
@@ -369,12 +377,13 @@ describe("B02 chunk 4: attack-then-status classes keep their clause order and ra
           }
         }
       }
-    }
-    setStatusOf(foe, StatusEffect.NONE);
-    expect(checked).toBe(4 * 3 * 2 * 2 * 2 * 5 * 2);
-    expect(sawTrue).toBeGreaterThan(0);
-    expect(sawChanceDraw).toBeGreaterThan(0);
-  }, 120000);
+      setStatusOf(foe, StatusEffect.NONE);
+      expect(checked).toBe(4 * 3 * 2 * 2 * 2 * 5 * 2);
+      expect(sawTrue).toBeGreaterThan(0);
+      expect(sawChanceDraw).toBeGreaterThan(0);
+    },
+    scaleTimeout(120000),
+  );
 
   it("apply draws its own pick with several statuses and none with one", async () => {
     const { game, holder, foe } = await startWorld(phaserGame);
@@ -481,21 +490,25 @@ describe("B02 chunk 4: the move locks in a real battle, original against rebuilt
     ["Gorilla Tactics", 255, "gorilla tag"],
     ["Sage Power", 5090, "sage tag"],
   ] as const) {
-    it(`${name}: the rebuilt ability locks the Pokemon exactly like the original`, async () => {
-      const original = liveAbility(id);
-      const shadowId = allocateShadowId();
-      const rebuilt = rebuildAbility(original, shadowId, { registry: declRegistry });
-      expect(rebuilt.rebuilt.length).toBeGreaterThan(0);
-      const before = await lockState(id);
-      registerShadow(shadowId, rebuilt.ability);
-      const after = await lockState(shadowId);
-      expect(after).toEqual(before);
-      // the original really locks: nothing before the first move, the tag afterwards, other moves refused
-      expect(before["before " + tagKey]).toBe(false);
-      expect(before["after the first move " + tagKey]).toBe(true);
-      expect(before["after the first move TACKLE selectable"]).toBe(true);
-      expect(before["after the first move DOUBLE_SLAP selectable"]).toBe(false);
-      expect(before["after the first move WATER_GUN selectable"]).toBe(false);
-    }, 120000);
+    it(
+      `${name}: the rebuilt ability locks the Pokemon exactly like the original`,
+      async () => {
+        const original = liveAbility(id);
+        const shadowId = allocateShadowId();
+        const rebuilt = rebuildAbility(original, shadowId, { registry: declRegistry });
+        expect(rebuilt.rebuilt.length).toBeGreaterThan(0);
+        const before = await lockState(id);
+        registerShadow(shadowId, rebuilt.ability);
+        const after = await lockState(shadowId);
+        expect(after).toEqual(before);
+        // the original really locks: nothing before the first move, the tag afterwards, other moves refused
+        expect(before["before " + tagKey]).toBe(false);
+        expect(before["after the first move " + tagKey]).toBe(true);
+        expect(before["after the first move TACKLE selectable"]).toBe(true);
+        expect(before["after the first move DOUBLE_SLAP selectable"]).toBe(false);
+        expect(before["after the first move WATER_GUN selectable"]).toBe(false);
+      },
+      scaleTimeout(120000),
+    );
   }
 });

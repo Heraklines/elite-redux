@@ -30,6 +30,7 @@ import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
 import { WeatherType } from "#enums/weather-type";
 import type { Move } from "#moves/move";
+import { scaleTimeout } from "#test/constants";
 import { type BindingCase, bindingCases } from "#test/tests/elite-redux/decomp/harness/differential";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
@@ -171,21 +172,25 @@ describe("B02 chunk 3: power and damage boosts", () => {
     phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
   });
 
-  it("every bound closure equals its library form over a wide move list and the grid plus fog, sun and grass", async () => {
-    const world = await startWorld(phaserGame);
-    const sites = allAttrSites().filter(site => (MY_CLASSES as readonly string[]).includes(site.className));
-    const { cases, problems } = bindingCases(sites, declRegistry);
-    expect(problems).toEqual([]);
-    // 86 bound MovePowerBoostAbAttr closures, 3 MoveDamageBoostAbAttr, 7 AddMoveFlagAbAttr, 5 LowHpMoveTypePowerBoostAbAttr.
-    expect(cases.length).toBe(101);
-    const moves = wideMoves();
-    expect(moves.length).toBeGreaterThan(60);
-    const { mismatches, evaluations } = compare(world, cases, moves, wideStates());
-    console.log(
-      `B02_C3 wide differential: ${cases.length} bindings, ${moves.length} moves, ${evaluations} evaluations`,
-    );
-    expect(mismatches.slice(0, 10)).toEqual([]);
-  }, 600000);
+  it(
+    "every bound closure equals its library form over a wide move list and the grid plus fog, sun and grass",
+    async () => {
+      const world = await startWorld(phaserGame);
+      const sites = allAttrSites().filter(site => (MY_CLASSES as readonly string[]).includes(site.className));
+      const { cases, problems } = bindingCases(sites, declRegistry);
+      expect(problems).toEqual([]);
+      // 86 bound MovePowerBoostAbAttr closures, 3 MoveDamageBoostAbAttr, 7 AddMoveFlagAbAttr, 5 LowHpMoveTypePowerBoostAbAttr.
+      expect(cases.length).toBe(101);
+      const moves = wideMoves();
+      expect(moves.length).toBeGreaterThan(60);
+      const { mismatches, evaluations } = compare(world, cases, moves, wideStates());
+      console.log(
+        `B02_C3 wide differential: ${cases.length} bindings, ${moves.length} moves, ${evaluations} evaluations`,
+      );
+      expect(mismatches.slice(0, 10)).toEqual([]);
+    },
+    scaleTimeout(600000),
+  );
 
   it("the comparison catches a wrong binding (a Biting closure bound to the Punching property)", async () => {
     const world = await startWorld(phaserGame);
@@ -360,47 +365,51 @@ describe("B02 chunk 3: power and damage boosts", () => {
     }
   });
 
-  it("LowHpMoveTypePowerBoostAbAttr: the low-HP rule rounds the ratio to two decimals, and a rebuild keeps it", async () => {
-    const world = await startWorld(phaserGame);
-    const module = declRegistry.get("LowHpMoveTypePowerBoostAbAttr")!;
-    const lines: string[] = [];
-    for (const site of sitesOf("LowHpMoveTypePowerBoostAbAttr")) {
-      const original = site.attr as unknown as LowHpMoveTypePowerBoostAbAttr;
-      // the rebuild compiles the bound hp.at-most (rounded-ratio) block
-      const rebuilt = recomposeAttr(
-        module,
-        site.attr,
-        site.abilityId,
-        site.attrIndex,
-      ) as unknown as LowHpMoveTypePowerBoostAbAttr;
-      expect(rebuilt).not.toBe(original);
-      let atBoundary = 0;
-      for (const maxHp of [100, 101, 297, 300, 1000]) {
-        for (let hp = 1; hp <= maxHp; hp++) {
-          world.holder.stats[0] = maxHp;
-          world.holder.hp = hp;
-          const reference = Math.round((hp / maxHp) * 100) / 100 <= 0.33;
-          const before = original.getCondition()!(world.holder);
-          const after = rebuilt.getCondition()!(world.holder);
-          expect(before, `${site.abilityName} ${hp}/${maxHp}`).toBe(reference);
-          expect(after).toBe(reference);
-          if (hp * 200 === 67 * maxHp) {
-            atBoundary++;
+  it(
+    "LowHpMoveTypePowerBoostAbAttr: the low-HP rule rounds the ratio to two decimals, and a rebuild keeps it",
+    async () => {
+      const world = await startWorld(phaserGame);
+      const module = declRegistry.get("LowHpMoveTypePowerBoostAbAttr")!;
+      const lines: string[] = [];
+      for (const site of sitesOf("LowHpMoveTypePowerBoostAbAttr")) {
+        const original = site.attr as unknown as LowHpMoveTypePowerBoostAbAttr;
+        // the rebuild compiles the bound hp.at-most (rounded-ratio) block
+        const rebuilt = recomposeAttr(
+          module,
+          site.attr,
+          site.abilityId,
+          site.attrIndex,
+        ) as unknown as LowHpMoveTypePowerBoostAbAttr;
+        expect(rebuilt).not.toBe(original);
+        let atBoundary = 0;
+        for (const maxHp of [100, 101, 297, 300, 1000]) {
+          for (let hp = 1; hp <= maxHp; hp++) {
+            world.holder.stats[0] = maxHp;
+            world.holder.hp = hp;
+            const reference = Math.round((hp / maxHp) * 100) / 100 <= 0.33;
+            const before = original.getCondition()!(world.holder);
+            const after = rebuilt.getCondition()!(world.holder);
+            expect(before, `${site.abilityName} ${hp}/${maxHp}`).toBe(reference);
+            expect(after).toBe(reference);
+            if (hp * 200 === 67 * maxHp) {
+              atBoundary++;
+            }
           }
         }
+        lines.push(`${site.abilityName}: exact ties at 33.5% seen ${atBoundary}`);
+        const params = {
+          pokemon: world.holder,
+          opponent: world.foe,
+          move: allMoves[MoveId.TACKLE],
+          power: new NumberHolder(40),
+          simulated: true,
+        };
+        expect(rebuilt.canApply(params)).toBe(original.canApply(params));
       }
-      lines.push(`${site.abilityName}: exact ties at 33.5% seen ${atBoundary}`);
-      const params = {
-        pokemon: world.holder,
-        opponent: world.foe,
-        move: allMoves[MoveId.TACKLE],
-        power: new NumberHolder(40),
-        simulated: true,
-      };
-      expect(rebuilt.canApply(params)).toBe(original.canApply(params));
-    }
-    console.log(`B02_C3 low hp: ${lines.join("; ")}`);
-  }, 120000);
+      console.log(`B02_C3 low hp: ${lines.join("; ")}`);
+    },
+    scaleTimeout(120000),
+  );
 
   it("the hit and the setting 33.4% versus 33.5%: 100 max HP, 33 HP is low and 34 HP is not", async () => {
     const world = await startWorld(phaserGame);

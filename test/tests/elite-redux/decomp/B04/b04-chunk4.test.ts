@@ -36,6 +36,7 @@ import { StatusEffect } from "#enums/status-effect";
 import { UiMode } from "#enums/ui-mode";
 import type { Pokemon } from "#field/pokemon";
 import type { CommandPhase } from "#phases/command-phase";
+import { scaleTimeout } from "#test/constants";
 import type { GameManager } from "#test/framework/game-manager";
 import { freshGame } from "#test/tests/elite-redux/decomp/harness/game";
 import { rebuildAbility, registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
@@ -371,52 +372,56 @@ describe("B04 chunk 4: presence flags and the attacker-side defensive stat pick"
     expect(outcomes.control, "without it only a male-female pairing can").toEqual([false, true, false, false, false]);
   });
 
-  it("SwitchWhileRampaging: the command menu opens mid-rampage for Discipline and its rebuild, not for the control", async () => {
-    const shadowId = shadowOf(DISCIPLINE);
-    const outcomes: Record<string, { frenzy: boolean; menuOpened: boolean; hasFlag: boolean }> = {};
-    for (const [name, id] of [
-      ["original", DISCIPLINE],
-      ["rebuilt", shadowId],
-      ["control", AbilityId.BALL_FETCH],
-    ] as const) {
-      const world = await start(
-        game =>
-          game.override
-            .ability(id as AbilityId)
-            .moveset(MoveId.OUTRAGE)
-            .startingWave(145)
-            .enemySpecies(SpeciesId.SHUCKLE)
-            .enemyLevel(100),
-        SpeciesId.SNORLAX,
-      );
-      world.game.move.select(MoveId.OUTRAGE);
-      await world.game.toEndOfTurn();
-      const frenzy = world.holder.getTag(BattlerTagType.FRENZY) !== undefined;
-      let menuOpened = false;
-      world.game.onNextPrompt("CommandPhase", UiMode.COMMAND, () => {
-        menuOpened = true;
-        const phase = world.game.scene.phaseManager.getCurrentPhase() as CommandPhase;
-        void world.game.scene.ui.setMode(UiMode.FIGHT, phase.getFieldIndex());
+  it(
+    "SwitchWhileRampaging: the command menu opens mid-rampage for Discipline and its rebuild, not for the control",
+    async () => {
+      const shadowId = shadowOf(DISCIPLINE);
+      const outcomes: Record<string, { frenzy: boolean; menuOpened: boolean; hasFlag: boolean }> = {};
+      for (const [name, id] of [
+        ["original", DISCIPLINE],
+        ["rebuilt", shadowId],
+        ["control", AbilityId.BALL_FETCH],
+      ] as const) {
+        const world = await start(
+          game =>
+            game.override
+              .ability(id as AbilityId)
+              .moveset(MoveId.OUTRAGE)
+              .startingWave(145)
+              .enemySpecies(SpeciesId.SHUCKLE)
+              .enemyLevel(100),
+          SpeciesId.SNORLAX,
+        );
+        world.game.move.select(MoveId.OUTRAGE);
+        await world.game.toEndOfTurn();
+        const frenzy = world.holder.getTag(BattlerTagType.FRENZY) !== undefined;
+        let menuOpened = false;
+        world.game.onNextPrompt("CommandPhase", UiMode.COMMAND, () => {
+          menuOpened = true;
+          const phase = world.game.scene.phaseManager.getCurrentPhase() as CommandPhase;
+          void world.game.scene.ui.setMode(UiMode.FIGHT, phase.getFieldIndex());
+        });
+        world.game.onNextPrompt("CommandPhase", UiMode.FIGHT, () => {
+          const phase = world.game.scene.phaseManager.getCurrentPhase() as CommandPhase;
+          phase.handleCommand(Command.FIGHT, 0, MoveUseMode.NORMAL);
+        });
+        await world.game.toEndOfTurn();
+        outcomes[name] = { frenzy, menuOpened, hasFlag: world.holder.hasAbilityWithAttr("SwitchWhileRampagingAbAttr") };
+      }
+      expect(outcomes.rebuilt).toEqual(outcomes.original);
+      expect(outcomes.original, "Discipline: rampaging, and the menu opens").toEqual({
+        frenzy: true,
+        menuOpened: true,
+        hasFlag: true,
       });
-      world.game.onNextPrompt("CommandPhase", UiMode.FIGHT, () => {
-        const phase = world.game.scene.phaseManager.getCurrentPhase() as CommandPhase;
-        phase.handleCommand(Command.FIGHT, 0, MoveUseMode.NORMAL);
+      expect(outcomes.control, "no flag: rampaging, and the move repeats on its own").toEqual({
+        frenzy: true,
+        menuOpened: false,
+        hasFlag: false,
       });
-      await world.game.toEndOfTurn();
-      outcomes[name] = { frenzy, menuOpened, hasFlag: world.holder.hasAbilityWithAttr("SwitchWhileRampagingAbAttr") };
-    }
-    expect(outcomes.rebuilt).toEqual(outcomes.original);
-    expect(outcomes.original, "Discipline: rampaging, and the menu opens").toEqual({
-      frenzy: true,
-      menuOpened: true,
-      hasFlag: true,
-    });
-    expect(outcomes.control, "no flag: rampaging, and the move repeats on its own").toEqual({
-      frenzy: true,
-      menuOpened: false,
-      hasFlag: false,
-    });
-  }, 120000);
+    },
+    scaleTimeout(120000),
+  );
 
   describe("PreserveBaseStatAbilities (parked until the library claims the class, requests/B04.md section 15)", () => {
     const TURBOBLAZE = 163;

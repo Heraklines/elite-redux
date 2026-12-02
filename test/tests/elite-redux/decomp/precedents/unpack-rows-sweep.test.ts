@@ -14,12 +14,13 @@
 import { Gender } from "#data/gender";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
+import { scaleTimeout } from "#test/constants";
 import { type ScenarioSpec, TEMPLATES, use } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass, type UnpackScenario } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { setTypesOf } from "#test/tests/elite-redux/decomp/harness/world";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 const HIT = TEMPLATES["foe-hits-holder"];
 const CRIT = TEMPLATES["foe-crits-holder"];

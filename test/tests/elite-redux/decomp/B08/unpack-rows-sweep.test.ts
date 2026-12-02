@@ -12,11 +12,12 @@
 // hits in a row (only the first is reduced), a critical hit, a special move, and the holder leaving and coming back (the
 // shield is spent once per battle, not per entry). No fixed-damage move: the engine never asks the class about one.
 import { SpeciesId } from "#enums/species-id";
+import { scaleTimeout } from "#test/constants";
 import { celebrate, type ScenarioSpec, TEMPLATES } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 const FIVE_HITS: ScenarioSpec = {
   ...TEMPLATES["foe-hits-holder"],

@@ -15,9 +15,10 @@ import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { AbilityId } from "#enums/ability-id";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { scaleTimeout } from "#test/constants";
 import { freshGame } from "#test/tests/elite-redux/decomp/harness/game";
-import { allocateShadowId, liveAbility } from "#test/tests/elite-redux/decomp/harness/twin";
 import { rebuildAbility, registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
+import { allocateShadowId, liveAbility } from "#test/tests/elite-redux/decomp/harness/twin";
 import Phaser from "phaser";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
@@ -89,21 +90,27 @@ describe("B02 chunk 3: ally and field power boosters in a real double battle", (
   }
 
   for (const [id, name, mustChange] of ABILITIES) {
-    it(`${name}: the rebuilt ability gives the same power as the original for every move`, async () => {
-      const original = liveAbility(id);
-      const shadowId = allocateShadowId();
-      const rebuilt = rebuildAbility(original, shadowId, { registry: declRegistry });
-      expect(rebuilt.rebuilt.length, `${name}: nothing was rebuilt`).toBeGreaterThan(0);
-      const baseline = await powers(AbilityId.BALL_FETCH);
-      const before = await powers(id);
-      registerShadow(shadowId, rebuilt.ability);
-      const after = await powers(shadowId);
-      expect(after).toEqual(before);
-      const changed = Object.keys(before).filter(key => before[key] !== baseline[key]);
-      console.log(`B02_C3 doubles ${name}: ${changed.length} of ${Object.keys(before).length} powers differ from the no-ability baseline`);
-      if (mustChange) {
-        expect(changed.length).toBeGreaterThan(0);
-      }
-    }, 120000);
+    it(
+      `${name}: the rebuilt ability gives the same power as the original for every move`,
+      async () => {
+        const original = liveAbility(id);
+        const shadowId = allocateShadowId();
+        const rebuilt = rebuildAbility(original, shadowId, { registry: declRegistry });
+        expect(rebuilt.rebuilt.length, `${name}: nothing was rebuilt`).toBeGreaterThan(0);
+        const baseline = await powers(AbilityId.BALL_FETCH);
+        const before = await powers(id);
+        registerShadow(shadowId, rebuilt.ability);
+        const after = await powers(shadowId);
+        expect(after).toEqual(before);
+        const changed = Object.keys(before).filter(key => before[key] !== baseline[key]);
+        console.log(
+          `B02_C3 doubles ${name}: ${changed.length} of ${Object.keys(before).length} powers differ from the no-ability baseline`,
+        );
+        if (mustChange) {
+          expect(changed.length).toBeGreaterThan(0);
+        }
+      },
+      scaleTimeout(120000),
+    );
   }
 });

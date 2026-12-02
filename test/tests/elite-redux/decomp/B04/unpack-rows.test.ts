@@ -16,6 +16,7 @@
 // innate slots locked the rebuild still shows an extra ability flyout in every weather.
 import { SpeciesId } from "#enums/species-id";
 import { WeatherType } from "#enums/weather-type";
+import { scaleTimeout } from "#test/constants";
 import { type ScenarioSpec, TEMPLATES } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import {
   expectUnpackRowMatchesClass,
@@ -23,7 +24,7 @@ import {
 } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 /** The holder enters a battle that starts in `weather` (undefined: no weather). */
 function entersIn(weather: WeatherType | undefined): ScenarioSpec {

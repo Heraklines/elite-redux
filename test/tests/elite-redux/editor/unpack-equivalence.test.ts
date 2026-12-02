@@ -14,6 +14,7 @@ import { compileAbilityStudioBlueprint } from "#data/elite-redux/ability-studio/
 import { AbilityId } from "#enums/ability-id";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { scaleTimeout } from "#test/constants";
 import { BattleTrace, diffTraces, type TraceData } from "#test/tests/elite-redux/decomp/harness/battle-trace";
 import { freshGame } from "#test/tests/elite-redux/decomp/harness/game";
 import { runScenario, type ScenarioSpec, TEMPLATES } from "#test/tests/elite-redux/decomp/harness/scenarios";
@@ -124,34 +125,38 @@ describe("Unpack keeps the behaviour", () => {
     return hp(0) - hp(trace.snapshots.length - 1);
   };
 
-  it("replaces the gate with blocks that compile, and the battle is identical at the HP boundary", async () => {
-    const blueprint = unpacked();
-    expect(blueprint.componentRules).toEqual([]);
-    expect(blueprint.composition).toEqual([
-      {
-        key: "multiscale",
-        when: { block: "calc.damage-taken" },
-        if: [{ block: "hp.full", params: { who: "holder" } }],
-        do: [{ block: "effect.multiply-damage-taken", params: { multiplier: 0.5, affectsFixedDamage: false } }],
-        chance: 100,
-      },
-    ]);
-    register(legacyBlueprint());
-    register(blueprint);
+  it(
+    "replaces the gate with blocks that compile, and the battle is identical at the HP boundary",
+    async () => {
+      const blueprint = unpacked();
+      expect(blueprint.componentRules).toEqual([]);
+      expect(blueprint.composition).toEqual([
+        {
+          key: "multiscale",
+          when: { block: "calc.damage-taken" },
+          if: [{ block: "hp.full", params: { who: "holder" } }],
+          do: [{ block: "effect.multiply-damage-taken", params: { multiplier: 0.5, affectsFixedDamage: false } }],
+          chance: 100,
+        },
+      ]);
+      register(legacyBlueprint());
+      register(blueprint);
 
-    for (const hp of ["max", "max-1"]) {
-      const none = await run(AbilityId.BALL_FETCH, hp);
-      const legacy = await run(LEGACY_ID, hp);
-      const rebuilt = await run(UNPACKED_ID, hp);
-      // the attr evaluation log names different carrier classes by design; everything the player can see must match
-      const differences = diffTraces(legacy, rebuilt).filter(difference => difference.part !== "attr-events");
-      expect(differences, `hp ${hp}`).toEqual([]);
-      expect(lost(rebuilt), `hp ${hp}: damage`).toBe(lost(legacy));
-      if (hp === "max") {
-        expect(lost(legacy), "the gate really halves the damage at full HP").toBeLessThan(lost(none));
-      } else {
-        expect(lost(legacy), "no reduction below full HP").toBe(lost(none));
+      for (const hp of ["max", "max-1"]) {
+        const none = await run(AbilityId.BALL_FETCH, hp);
+        const legacy = await run(LEGACY_ID, hp);
+        const rebuilt = await run(UNPACKED_ID, hp);
+        // the attr evaluation log names different carrier classes by design; everything the player can see must match
+        const differences = diffTraces(legacy, rebuilt).filter(difference => difference.part !== "attr-events");
+        expect(differences, `hp ${hp}`).toEqual([]);
+        expect(lost(rebuilt), `hp ${hp}: damage`).toBe(lost(legacy));
+        if (hp === "max") {
+          expect(lost(legacy), "the gate really halves the damage at full HP").toBeLessThan(lost(none));
+        } else {
+          expect(lost(legacy), "no reduction below full HP").toBe(lost(none));
+        }
       }
-    }
-  }, 240_000);
+    },
+    scaleTimeout(240_000),
+  );
 });

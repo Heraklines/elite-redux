@@ -11,11 +11,12 @@
 // (Normal) and Thunder Shock (not Normal). The twin runs the rebuild under the real ability id, so the sibling attr #0
 // (ElectrodynamicsTerrainPowerAbAttr), which compares the holder's ability id with its own, answers the same in both runs.
 import { MoveId } from "#enums/move-id";
+import { scaleTimeout } from "#test/constants";
 import { type ScenarioSpec, TEMPLATES, use } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 const MOVES: ScenarioSpec = {
   ...TEMPLATES["holder-hits-foe"],

@@ -12,11 +12,12 @@
 // Earthquake, Surf and Hyper Voice against Tackle in a single battle, a critical Earthquake, and Earthquake in a double
 // battle (it also hits the holder's ally).
 import { MoveId } from "#enums/move-id";
+import { scaleTimeout } from "#test/constants";
 import { type ScenarioSpec, TEMPLATES } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 const DOUBLES_EARTHQUAKE: ScenarioSpec = {
   ...TEMPLATES["doubles-ally"],

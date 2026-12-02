@@ -24,6 +24,7 @@ import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { StatusEffect } from "#enums/status-effect";
+import { scaleTimeout } from "#test/constants";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { type AttrSite, allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
 import { setStatusOf, setTypesOf, type World } from "#test/tests/elite-redux/decomp/harness/world";
@@ -293,89 +294,100 @@ describe("B08 Tier B: the split is a pure move of code and every bound gate equa
   });
 
   for (const [className, legacy] of Object.entries(LEGACY)) {
-    it(`${className}: the refactored canApply equals the frozen original for every live user`, async () => {
-      const world = await startWorld(phaserGame);
-      const sites = sitesOf(className);
-      expect(sites.length).toBeGreaterThan(0);
-      const mismatches: string[] = [];
-      const neverTrue: string[] = [];
-      let evaluations = 0;
-      let positives = 0;
-      for (const site of sites) {
-        const attr = site.attr as unknown as Fields;
-        const own = [attr.addedType, attr.newType].filter(t => t !== undefined) as PokemonType[];
-        let siteTrue = 0;
-        for (const state of statesFor(own, foeTypesFor(className))) {
-          const before = observe(world, state, params => legacy(attr, params));
-          const after = observe(world, state, params => site.attr.canApply(params as never));
-          evaluations++;
-          positives += before.result ? 1 : 0;
-          siteTrue += before.result ? 1 : 0;
-          if (before.result !== after.result || JSON.stringify(before.draws) !== JSON.stringify(after.draws)) {
-            mismatches.push(
-              `${site.abilityName} (${state.label}): original ${before.result} draws ${JSON.stringify(before.draws)}, refactor ${after.result} draws ${JSON.stringify(after.draws)}`,
-            );
-            if (mismatches.length > 10) {
-              break;
+    it(
+      `${className}: the refactored canApply equals the frozen original for every live user`,
+      async () => {
+        const world = await startWorld(phaserGame);
+        const sites = sitesOf(className);
+        expect(sites.length).toBeGreaterThan(0);
+        const mismatches: string[] = [];
+        const neverTrue: string[] = [];
+        let evaluations = 0;
+        let positives = 0;
+        for (const site of sites) {
+          const attr = site.attr as unknown as Fields;
+          const own = [attr.addedType, attr.newType].filter(t => t !== undefined) as PokemonType[];
+          let siteTrue = 0;
+          for (const state of statesFor(own, foeTypesFor(className))) {
+            const before = observe(world, state, params => legacy(attr, params));
+            const after = observe(world, state, params => site.attr.canApply(params as never));
+            evaluations++;
+            positives += before.result ? 1 : 0;
+            siteTrue += before.result ? 1 : 0;
+            if (before.result !== after.result || JSON.stringify(before.draws) !== JSON.stringify(after.draws)) {
+              mismatches.push(
+                `${site.abilityName} (${state.label}): original ${before.result} draws ${JSON.stringify(before.draws)}, refactor ${after.result} draws ${JSON.stringify(after.draws)}`,
+              );
+              if (mismatches.length > 10) {
+                break;
+              }
             }
           }
+          reset(world);
+          if (siteTrue === 0) {
+            neverTrue.push(`${site.abilityName} (attr ${site.attrIndex})`);
+          }
         }
-        reset(world);
-        if (siteTrue === 0) {
-          neverTrue.push(`${site.abilityName} (attr ${site.attrIndex})`);
-        }
-      }
-      console.log(`B08_GATE_SPLIT ${className} evaluations=${evaluations} canApplyTrue=${positives}`);
-      expect(mismatches).toEqual([]);
-      // The grid must really reach the true branch of EVERY user, or the proof would be vacuous for that user.
-      expect(neverTrue).toEqual([]);
-      expect(positives).toBeGreaterThan(0);
-    }, 600_000);
+        console.log(`B08_GATE_SPLIT ${className} evaluations=${evaluations} canApplyTrue=${positives}`);
+        expect(mismatches).toEqual([]);
+        // The grid must really reach the true branch of EVERY user, or the proof would be vacuous for that user.
+        expect(neverTrue).toEqual([]);
+        expect(positives).toBeGreaterThan(0);
+      },
+      scaleTimeout(600_000),
+    );
 
-    it(`${className}: every bound gate equals the class's own gate (draws included)`, async () => {
-      const world = await startWorld(phaserGame);
-      const sites = sitesOf(className);
-      const module = declRegistry.get(className);
-      expect(module).toBeDefined();
-      const mismatches: string[] = [];
-      const neverTrue: string[] = [];
-      let compared = 0;
-      let positives = 0;
-      for (const site of sites) {
-        let rebuilt: ReturnType<typeof recomposeAttr>;
-        try {
-          rebuilt = recomposeAttr(module!, site.attr, site.abilityId, site.attrIndex);
-        } catch {
-          continue; // legacy gate: nothing to compare
-        }
-        const attr = site.attr as unknown as Fields;
-        const own = [attr.addedType, attr.newType].filter(t => t !== undefined) as PokemonType[];
-        let siteTrue = 0;
-        for (const state of statesFor(own, foeTypesFor(className))) {
-          const original = observe(world, state, params => site.attr.canApply(params as never));
-          const library = observe(world, state, params => rebuilt.canApply(params as never));
-          compared++;
-          positives += original.result ? 1 : 0;
-          siteTrue += original.result ? 1 : 0;
-          if (original.result !== library.result || JSON.stringify(original.draws) !== JSON.stringify(library.draws)) {
-            mismatches.push(
-              `${site.abilityName} (${state.label}): class ${original.result} draws ${JSON.stringify(original.draws)}, library ${library.result} draws ${JSON.stringify(library.draws)}`,
-            );
-            if (mismatches.length > 10) {
-              break;
+    it(
+      `${className}: every bound gate equals the class's own gate (draws included)`,
+      async () => {
+        const world = await startWorld(phaserGame);
+        const sites = sitesOf(className);
+        const module = declRegistry.get(className);
+        expect(module).toBeDefined();
+        const mismatches: string[] = [];
+        const neverTrue: string[] = [];
+        let compared = 0;
+        let positives = 0;
+        for (const site of sites) {
+          let rebuilt: ReturnType<typeof recomposeAttr>;
+          try {
+            rebuilt = recomposeAttr(module!, site.attr, site.abilityId, site.attrIndex);
+          } catch {
+            continue; // legacy gate: nothing to compare
+          }
+          const attr = site.attr as unknown as Fields;
+          const own = [attr.addedType, attr.newType].filter(t => t !== undefined) as PokemonType[];
+          let siteTrue = 0;
+          for (const state of statesFor(own, foeTypesFor(className))) {
+            const original = observe(world, state, params => site.attr.canApply(params as never));
+            const library = observe(world, state, params => rebuilt.canApply(params as never));
+            compared++;
+            positives += original.result ? 1 : 0;
+            siteTrue += original.result ? 1 : 0;
+            if (
+              original.result !== library.result
+              || JSON.stringify(original.draws) !== JSON.stringify(library.draws)
+            ) {
+              mismatches.push(
+                `${site.abilityName} (${state.label}): class ${original.result} draws ${JSON.stringify(original.draws)}, library ${library.result} draws ${JSON.stringify(library.draws)}`,
+              );
+              if (mismatches.length > 10) {
+                break;
+              }
             }
           }
+          reset(world);
+          if (siteTrue === 0) {
+            neverTrue.push(`${site.abilityName} (attr ${site.attrIndex})`);
+          }
         }
-        reset(world);
-        if (siteTrue === 0) {
-          neverTrue.push(`${site.abilityName} (attr ${site.attrIndex})`);
-        }
-      }
-      console.log(`B08_BOUND_GATE ${className} compared=${compared} canApplyTrue=${positives}`);
-      expect(mismatches).toEqual([]);
-      expect(neverTrue).toEqual([]);
-      expect(compared).toBeGreaterThan(0);
-      expect(positives).toBeGreaterThan(0);
-    }, 600_000);
+        console.log(`B08_BOUND_GATE ${className} compared=${compared} canApplyTrue=${positives}`);
+        expect(mismatches).toEqual([]);
+        expect(neverTrue).toEqual([]);
+        expect(compared).toBeGreaterThan(0);
+        expect(positives).toBeGreaterThan(0);
+      },
+      scaleTimeout(600_000),
+    );
   }
 });

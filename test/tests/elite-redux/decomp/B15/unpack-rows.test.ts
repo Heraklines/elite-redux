@@ -17,11 +17,12 @@
 // moved before me this turn. A level 30 enemy is slower than the holder (no reduction), a level 100 enemy is faster
 // (reduced), Swift has +2 priority in Elite Redux (reduced even from the slow enemy), and a critical hit from the fast one.
 import { MoveId } from "#enums/move-id";
+import { scaleTimeout } from "#test/constants";
 import { type Axes, type ScenarioSpec, TEMPLATES } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 const QUIET_DOUBLES: ScenarioSpec = {
   ...TEMPLATES["doubles-ally"],

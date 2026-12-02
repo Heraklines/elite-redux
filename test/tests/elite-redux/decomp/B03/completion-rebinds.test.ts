@@ -23,6 +23,7 @@ import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
 import type { Pokemon } from "#field/pokemon";
 import { Move } from "#moves/move";
+import { scaleTimeout } from "#test/constants";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { setTypesOf, type World } from "#test/tests/elite-redux/decomp/harness/world";
 import { BooleanHolder } from "#utils/common";
@@ -62,64 +63,68 @@ describe("B03 completion: rebound sites answer like the live attrs", () => {
     vi.restoreAllMocks();
   });
 
-  it("PostAttackApplyBattlerTag gates (10 users): every move, the rolls around each chance, a Substitute or not, draws counted", () => {
-    const users: [number, number][] = [
-      [1, 0], // Stench
-      [6085, 0], // Pungency
-      [5318, 2], // Balloon Bomb
-      [5680, 0], // Hollow Ice Zone
-      [5663, 1], // Wrestle Showman
-      [5395, 0], // Frostmaw
-      [5438, 0], // Deep Cuts
-      [5942, 0], // Puncture
-      [5651, 0], // Sharp Talons
-      [5718, 1], // Icicle Fist
-    ];
-    const pairs = users.map(([id, index]) => pairOf(id, index, "PostAttackApplyBattlerTagAbAttr", "gate"));
-    const { game, holder, foe } = world;
-    let roll = 0;
-    let draws = 0;
-    vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range: number, min = 0) => {
-      draws++;
-      return min + roll;
-    });
-    // The two forms must ask hitsSubstitute about the same user and target: answer yes only for (holder, foe).
-    let substitute = false;
-    vi.spyOn(Move.prototype, "hitsSubstitute").mockImplementation(
-      (user: Pokemon, target?: Pokemon) => substitute && user === holder && target === foe,
-    );
-    const moves = allMoves.filter((move): move is Move => move !== undefined && move !== null);
-    const answers = new Set<string>();
-    for (const sub of [false, true]) {
-      substitute = sub;
-      for (const move of moves) {
-        for (roll of [0, 9, 10, 29, 30, 49, 50, 99]) {
-          for (const { name, original, rebuilt } of pairs) {
-            const params = {
-              pokemon: holder,
-              opponent: foe,
-              move,
-              damage: 5,
-              hitResult: HitResult.EFFECTIVE,
-              simulated: false,
-            };
-            draws = 0;
-            const expected = canApply(original, params);
-            const expectedDraws = draws;
-            draws = 0;
-            const actual = canApply(rebuilt, params);
-            const where = `${name} ${move.name} roll ${roll} substitute ${sub}`;
-            expect(actual, where).toBe(expected);
-            expect(draws, `${where} draws`).toBe(expectedDraws);
-            answers.add(`${name}:${expected}`);
+  it(
+    "PostAttackApplyBattlerTag gates (10 users): every move, the rolls around each chance, a Substitute or not, draws counted",
+    () => {
+      const users: [number, number][] = [
+        [1, 0], // Stench
+        [6085, 0], // Pungency
+        [5318, 2], // Balloon Bomb
+        [5680, 0], // Hollow Ice Zone
+        [5663, 1], // Wrestle Showman
+        [5395, 0], // Frostmaw
+        [5438, 0], // Deep Cuts
+        [5942, 0], // Puncture
+        [5651, 0], // Sharp Talons
+        [5718, 1], // Icicle Fist
+      ];
+      const pairs = users.map(([id, index]) => pairOf(id, index, "PostAttackApplyBattlerTagAbAttr", "gate"));
+      const { game, holder, foe } = world;
+      let roll = 0;
+      let draws = 0;
+      vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range: number, min = 0) => {
+        draws++;
+        return min + roll;
+      });
+      // The two forms must ask hitsSubstitute about the same user and target: answer yes only for (holder, foe).
+      let substitute = false;
+      vi.spyOn(Move.prototype, "hitsSubstitute").mockImplementation(
+        (user: Pokemon, target?: Pokemon) => substitute && user === holder && target === foe,
+      );
+      const moves = allMoves.filter((move): move is Move => move !== undefined && move !== null);
+      const answers = new Set<string>();
+      for (const sub of [false, true]) {
+        substitute = sub;
+        for (const move of moves) {
+          for (roll of [0, 9, 10, 29, 30, 49, 50, 99]) {
+            for (const { name, original, rebuilt } of pairs) {
+              const params = {
+                pokemon: holder,
+                opponent: foe,
+                move,
+                damage: 5,
+                hitResult: HitResult.EFFECTIVE,
+                simulated: false,
+              };
+              draws = 0;
+              const expected = canApply(original, params);
+              const expectedDraws = draws;
+              draws = 0;
+              const actual = canApply(rebuilt, params);
+              const where = `${name} ${move.name} roll ${roll} substitute ${sub}`;
+              expect(actual, where).toBe(expected);
+              expect(draws, `${where} draws`).toBe(expectedDraws);
+              answers.add(`${name}:${expected}`);
+            }
           }
         }
       }
-    }
-    for (const { name } of pairs) {
-      expect(answers.has(`${name}:true`) && answers.has(`${name}:false`), name).toBe(true);
-    }
-  }, 300_000); // about 290k canApply calls: every move x 8 rolls x 2 Substitute states x 10 users, twice
+      for (const { name } of pairs) {
+        expect(answers.has(`${name}:true`) && answers.has(`${name}:false`), name).toBe(true);
+      }
+    },
+    scaleTimeout(300_000),
+  ); // about 290k canApply calls: every move x 8 rolls x 2 Substitute states x 10 users, twice
 
   it("Grip Pincer and Venoblaze Pincers (tag.trapped): a trapped foe, a free foe and no foe, every stat", () => {
     const pairs = [
@@ -208,52 +213,56 @@ describe("B03 completion: rebound sites answer like the live attrs", () => {
     expect([...answers].sort()).toEqual([false, true]);
   });
 
-  it("PostSummonFormChange form functions (six users): every HP point, level, form number and form key", () => {
-    const pairs = [
-      pairOf(161, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Zen Mode
-      pairOf(197, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Shields Down
-      pairOf(208, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Schooling
-      pairOf(211, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Power Construct
-      pairOf(248, 2, "PostSummonFormChangeAbAttr", "ctor:0"), // Ice Face
-      pairOf(307, 0, "PostSummonFormChangeAbAttr", "ctor:0"), // Tera Shift
-    ];
-    const { holder } = world;
-    const max = holder.getMaxHp();
-    const answers = new Set<string>();
-    let key = "";
-    vi.spyOn(holder, "getFormKey").mockImplementation(() => key);
-    for (key of ["", "tera", "school"]) {
-      for (const level of [5, 19, 20, 21, 100]) {
-        holder.level = level;
-        for (const form of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14]) {
-          holder.formIndex = form;
-          for (let hp = 1; hp <= max; hp++) {
-            holder.hp = hp;
-            for (const { name, original, rebuilt } of pairs) {
-              const params = { pokemon: holder, simulated: false };
-              const expected = canApply(original, params);
-              const actual = canApply(rebuilt, params);
-              if (actual !== expected) {
-                expect(actual, `${name} hp ${hp}/${max} level ${level} form ${form} key "${key}"`).toBe(expected);
+  it(
+    "PostSummonFormChange form functions (six users): every HP point, level, form number and form key",
+    () => {
+      const pairs = [
+        pairOf(161, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Zen Mode
+        pairOf(197, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Shields Down
+        pairOf(208, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Schooling
+        pairOf(211, 1, "PostSummonFormChangeAbAttr", "ctor:0"), // Power Construct
+        pairOf(248, 2, "PostSummonFormChangeAbAttr", "ctor:0"), // Ice Face
+        pairOf(307, 0, "PostSummonFormChangeAbAttr", "ctor:0"), // Tera Shift
+      ];
+      const { holder } = world;
+      const max = holder.getMaxHp();
+      const answers = new Set<string>();
+      let key = "";
+      vi.spyOn(holder, "getFormKey").mockImplementation(() => key);
+      for (key of ["", "tera", "school"]) {
+        for (const level of [5, 19, 20, 21, 100]) {
+          holder.level = level;
+          for (const form of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14]) {
+            holder.formIndex = form;
+            for (let hp = 1; hp <= max; hp++) {
+              holder.hp = hp;
+              for (const { name, original, rebuilt } of pairs) {
+                const params = { pokemon: holder, simulated: false };
+                const expected = canApply(original, params);
+                const actual = canApply(rebuilt, params);
+                if (actual !== expected) {
+                  expect(actual, `${name} hp ${hp}/${max} level ${level} form ${form} key "${key}"`).toBe(expected);
+                }
+                answers.add(`${name}:${expected}`);
               }
-              answers.add(`${name}:${expected}`);
             }
           }
         }
       }
-    }
-    holder.level = 100;
-    holder.formIndex = 0;
-    holder.hp = max;
-    for (const { name } of pairs) {
-      // Power Construct's `formIndex + 2` never equals the form: it always answers yes (its attr-level condition decides).
-      const expected = name.startsWith("Power Construct") ? [true] : [false, true];
-      expect(
-        [false, true].filter(answer => answers.has(`${name}:${answer}`)),
-        name,
-      ).toEqual(expected);
-    }
-  }, 300_000);
+      holder.level = 100;
+      holder.formIndex = 0;
+      holder.hp = max;
+      for (const { name } of pairs) {
+        // Power Construct's `formIndex + 2` never equals the form: it always answers yes (its attr-level condition decides).
+        const expected = name.startsWith("Power Construct") ? [true] : [false, true];
+        expect(
+          [false, true].filter(answer => answers.has(`${name}:${answer}`)),
+          name,
+        ).toEqual(expected);
+      }
+    },
+    scaleTimeout(300_000),
+  );
 
   it("Battle Bond (Greninja) form function: every form number", () => {
     const { name, original, rebuilt } = pairOf(210, 0, "PostVictoryFormChangeAbAttr", "ctor:0");

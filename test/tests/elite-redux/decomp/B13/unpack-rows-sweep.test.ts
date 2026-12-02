@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { scaleTimeout } from "#test/constants";
 // B13 Unpack proof of the PorousSoundReductionAbAttr row that the honesty check alone used to open
 // (harness/unpack-twin.ts). A row is usable only with its own battle proof, so the key is listed in the declaration's
 // `unpackRows` only because the line here passes.
@@ -14,7 +15,7 @@ import { TEMPLATES } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 describe("B13 Unpack rows equal their class in battle (PorousSoundReductionAbAttr sweep)", () => {
   it(

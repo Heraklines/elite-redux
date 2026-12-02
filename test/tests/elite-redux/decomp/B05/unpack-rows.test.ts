@@ -14,11 +14,12 @@
 // 6015:2 (+1 for Five-Star Fury) has no proof yet: with Shuckle using Five-Star Fury the class never acted in any scenario.
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { scaleTimeout } from "#test/constants";
 import { type ScenarioSpec, TEMPLATES, use } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 /** Slow Shuckle uses `moves` (one per turn) against a fast Ninjask that attacks every turn. */
 const outsped = (id: string, moves: readonly MoveId[]): ScenarioSpec => ({

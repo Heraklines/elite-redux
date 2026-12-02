@@ -17,6 +17,7 @@
 // selftest-drift.test.ts, which runs the same functions on the worked example.
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import { getWhen } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
+import { scaleTimeout } from "#test/constants";
 import { checkIdentity } from "#test/tests/elite-redux/decomp/harness/differential";
 import { rebuildAbility, registerShadow, unregisterShadows } from "#test/tests/elite-redux/decomp/harness/rebuild";
 import { STATIC_WHEN_REASONS, templateForWhen } from "#test/tests/elite-redux/decomp/harness/scenarios";
@@ -184,7 +185,7 @@ describe("L2 battle twin (live registry)", () => {
       );
       expect(failures).toEqual([]);
     },
-    6 * 60 * 60 * 1000,
+    scaleTimeout(6 * 60 * 60 * 1000),
   );
 
   it("knows the whole game's attr sites (sanity for the batch filter)", () => {

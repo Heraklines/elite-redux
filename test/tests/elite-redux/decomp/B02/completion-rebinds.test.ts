@@ -26,6 +26,7 @@ import { Stat } from "#enums/stat";
 import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
 import type { Move } from "#moves/move";
+import { scaleTimeout } from "#test/constants";
 import { type BindingCase, bindingCases } from "#test/tests/elite-redux/decomp/harness/differential";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
@@ -136,150 +137,170 @@ describe("B02 completion pass: rebound closures on the states the L1 grid does n
     vi.restoreAllMocks();
   });
 
-  it("anyTypeMoveConversionCondition and Color Spectrum: Terastallized or not, Stellar or not, Terapagos or not, over Tera Blast, Tera Starstorm, fixed-type and plain moves", async () => {
-    const world = await startWorld(phaserGame);
-    const cases = casesOf(ANY_TYPE_SITES);
-    const moves = movesOf([
-      MoveId.TERA_BLAST,
-      MoveId.TERA_STARSTORM,
-      MoveId.WEATHER_BALL,
-      MoveId.JUDGMENT,
-      MoveId.HIDDEN_POWER,
-      MoveId.TACKLE,
-      MoveId.HYPER_VOICE,
-      MoveId.BOOMBURST,
-      MoveId.EMBER,
-      MoveId.WATER_GUN,
-      MoveId.MOONBLAST,
-    ]);
-    const { holder } = world;
-    const trueSeen = new Map<string, number>();
-    const mismatches: string[] = [];
-    for (const tera of [false, true]) {
-      for (const teraType of [PokemonType.STELLAR, PokemonType.FIRE, PokemonType.NORMAL]) {
-        for (const terapagos of [false, true]) {
-          holder.isTerastallized = tera;
-          const teraSpy = vi.spyOn(holder, "getTeraType").mockReturnValue(teraType);
-          const speciesSpy = vi
-            .spyOn(holder, "hasSpecies")
-            .mockImplementation(((species: SpeciesId) => terapagos && species === SpeciesId.TERAPAGOS) as never);
-          mismatches.push(
-            ...compareNow(
-              world,
-              cases,
-              moves,
-              `tera ${tera} type ${PokemonType[teraType]} terapagos ${terapagos}`,
-              trueSeen,
-            ),
-          );
-          teraSpy.mockRestore();
-          speciesSpy.mockRestore();
-        }
-      }
-    }
-    holder.isTerastallized = false;
-    expect(mismatches.slice(0, 10)).toEqual([]);
-    expectEveryCaseTrue(cases, trueSeen);
-  }, 300000);
-
-  it("the two-decimal HP ratio: every HP of 100, 101, 297, 300 and 1000 max HP (Blaze family, Vengeance family)", async () => {
-    const world = await startWorld(phaserGame);
-    const cases = casesOf(HP_SITES);
-    const moves = movesOf([MoveId.SHADOW_BALL, MoveId.EARTHQUAKE, MoveId.EMBER, MoveId.TACKLE]);
-    const { holder } = world;
-    const naturalMaxHp = holder.stats[Stat.HP];
-    const trueSeen = new Map<string, number>();
-    const mismatches: string[] = [];
-    for (const maxHp of [100, 101, 297, 300, 1000]) {
-      holder.stats[Stat.HP] = maxHp;
-      for (let hp = 1; hp <= maxHp; hp++) {
-        holder.hp = hp;
-        mismatches.push(...compareNow(world, cases, moves, `hp ${hp}/${maxHp}`, trueSeen));
-      }
-    }
-    holder.stats[Stat.HP] = naturalMaxHp;
-    holder.hp = naturalMaxHp;
-    expect(mismatches.slice(0, 10)).toEqual([]);
-    expectEveryCaseTrue(cases, trueSeen);
-  }, 300000);
-
-  it("weather and terrain: every weather, switched off or not, every terrain, Clueless or not, Reap and Sow or not (Nika, Flourish, Jungle Fever, Propeller Tail)", async () => {
-    const world = await startWorld(phaserGame);
-    const cases = casesOf(FIELD_SITES);
-    const moves = movesOf([MoveId.WATER_GUN, MoveId.VINE_WHIP, MoveId.EMBER, MoveId.TACKLE]);
-    const weathers = Object.values(WeatherType).filter((value): value is WeatherType => typeof value === "number");
-    const terrains = Object.values(TerrainType).filter((value): value is TerrainType => typeof value === "number");
-    const trueSeen = new Map<string, number>();
-    const mismatches: string[] = [];
-    for (const weather of weathers) {
-      for (const terrain of terrains) {
-        for (const suppressed of [false, true]) {
-          for (const clueless of [false, true]) {
-            setWeatherOf(world.game, weather);
-            setTerrainOf(world.game, terrain);
-            const off = vi.spyOn(Weather.prototype, "isEffectSuppressed").mockReturnValue(suppressed);
-            const hidden = vi.spyOn(world.game.scene.arena, "isFieldEffectSuppressed").mockReturnValue(clueless);
+  it(
+    "anyTypeMoveConversionCondition and Color Spectrum: Terastallized or not, Stellar or not, Terapagos or not, over Tera Blast, Tera Starstorm, fixed-type and plain moves",
+    async () => {
+      const world = await startWorld(phaserGame);
+      const cases = casesOf(ANY_TYPE_SITES);
+      const moves = movesOf([
+        MoveId.TERA_BLAST,
+        MoveId.TERA_STARSTORM,
+        MoveId.WEATHER_BALL,
+        MoveId.JUDGMENT,
+        MoveId.HIDDEN_POWER,
+        MoveId.TACKLE,
+        MoveId.HYPER_VOICE,
+        MoveId.BOOMBURST,
+        MoveId.EMBER,
+        MoveId.WATER_GUN,
+        MoveId.MOONBLAST,
+      ]);
+      const { holder } = world;
+      const trueSeen = new Map<string, number>();
+      const mismatches: string[] = [];
+      for (const tera of [false, true]) {
+        for (const teraType of [PokemonType.STELLAR, PokemonType.FIRE, PokemonType.NORMAL]) {
+          for (const terapagos of [false, true]) {
+            holder.isTerastallized = tera;
+            const teraSpy = vi.spyOn(holder, "getTeraType").mockReturnValue(teraType);
+            const speciesSpy = vi
+              .spyOn(holder, "hasSpecies")
+              .mockImplementation(((species: SpeciesId) => terapagos && species === SpeciesId.TERAPAGOS) as never);
             mismatches.push(
               ...compareNow(
                 world,
                 cases,
                 moves,
-                `weather ${WeatherType[weather]} suppressed ${suppressed}, terrain ${terrain} Clueless ${clueless}`,
+                `tera ${tera} type ${PokemonType[teraType]} terapagos ${terapagos}`,
                 trueSeen,
               ),
             );
-            off.mockRestore();
-            hidden.mockRestore();
+            teraSpy.mockRestore();
+            speciesSpy.mockRestore();
           }
         }
       }
-    }
-    setWeatherOf(world.game, WeatherType.NONE);
-    setTerrainOf(world.game, TerrainType.NONE);
-    expect(mismatches.slice(0, 10)).toEqual([]);
-    expectEveryCaseTrue(cases, trueSeen);
-  }, 300000);
+      holder.isTerastallized = false;
+      expect(mismatches.slice(0, 10)).toEqual([]);
+      expectEveryCaseTrue(cases, trueSeen);
+    },
+    scaleTimeout(300000),
+  );
 
-  it("a target that switched in this turn, one that did not, no target (Stakeout, Overwatch); Gunman's turn markers", async () => {
-    const world = await startWorld(phaserGame);
-    const moves = movesOf([MoveId.TACKLE, MoveId.EMBER, MoveId.HYPER_VOICE]);
-    const switchCases = casesOf(SWITCH_SITES);
-    const trueSeen = new Map<string, number>();
-    const mismatches: string[] = [];
-    for (const switched of [false, true]) {
-      world.foe.turnData.switchedInThisTurn = switched;
-      mismatches.push(...compareNow(world, switchCases, moves, `foe switched in ${switched}`, trueSeen));
-      mismatches.push(...compareNow(world, switchCases, moves, "no target", trueSeen, null));
-    }
-    world.foe.turnData.switchedInThisTurn = false;
-    const markerCases = casesOf(MARKER_SITES);
-    const markers = world.holder.turnData.erAbilityProvenance;
-    for (const list of [
-      [],
-      ["quick-draw:proc"],
-      ["quick-claw:proc"],
-      ["quick-draw:proc", "quick-claw:proc"],
-      ["quick-draw"],
-      ["quick-draw:proc:extra"],
-      ["other"],
-    ]) {
+  it(
+    "the two-decimal HP ratio: every HP of 100, 101, 297, 300 and 1000 max HP (Blaze family, Vengeance family)",
+    async () => {
+      const world = await startWorld(phaserGame);
+      const cases = casesOf(HP_SITES);
+      const moves = movesOf([MoveId.SHADOW_BALL, MoveId.EARTHQUAKE, MoveId.EMBER, MoveId.TACKLE]);
+      const { holder } = world;
+      const naturalMaxHp = holder.stats[Stat.HP];
+      const trueSeen = new Map<string, number>();
+      const mismatches: string[] = [];
+      for (const maxHp of [100, 101, 297, 300, 1000]) {
+        holder.stats[Stat.HP] = maxHp;
+        for (let hp = 1; hp <= maxHp; hp++) {
+          holder.hp = hp;
+          mismatches.push(...compareNow(world, cases, moves, `hp ${hp}/${maxHp}`, trueSeen));
+        }
+      }
+      holder.stats[Stat.HP] = naturalMaxHp;
+      holder.hp = naturalMaxHp;
+      expect(mismatches.slice(0, 10)).toEqual([]);
+      expectEveryCaseTrue(cases, trueSeen);
+    },
+    scaleTimeout(300000),
+  );
+
+  it(
+    "weather and terrain: every weather, switched off or not, every terrain, Clueless or not, Reap and Sow or not (Nika, Flourish, Jungle Fever, Propeller Tail)",
+    async () => {
+      const world = await startWorld(phaserGame);
+      const cases = casesOf(FIELD_SITES);
+      const moves = movesOf([MoveId.WATER_GUN, MoveId.VINE_WHIP, MoveId.EMBER, MoveId.TACKLE]);
+      const weathers = Object.values(WeatherType).filter((value): value is WeatherType => typeof value === "number");
+      const terrains = Object.values(TerrainType).filter((value): value is TerrainType => typeof value === "number");
+      const trueSeen = new Map<string, number>();
+      const mismatches: string[] = [];
+      for (const weather of weathers) {
+        for (const terrain of terrains) {
+          for (const suppressed of [false, true]) {
+            for (const clueless of [false, true]) {
+              setWeatherOf(world.game, weather);
+              setTerrainOf(world.game, terrain);
+              const off = vi.spyOn(Weather.prototype, "isEffectSuppressed").mockReturnValue(suppressed);
+              const hidden = vi.spyOn(world.game.scene.arena, "isFieldEffectSuppressed").mockReturnValue(clueless);
+              mismatches.push(
+                ...compareNow(
+                  world,
+                  cases,
+                  moves,
+                  `weather ${WeatherType[weather]} suppressed ${suppressed}, terrain ${terrain} Clueless ${clueless}`,
+                  trueSeen,
+                ),
+              );
+              off.mockRestore();
+              hidden.mockRestore();
+            }
+          }
+        }
+      }
+      setWeatherOf(world.game, WeatherType.NONE);
+      setTerrainOf(world.game, TerrainType.NONE);
+      expect(mismatches.slice(0, 10)).toEqual([]);
+      expectEveryCaseTrue(cases, trueSeen);
+    },
+    scaleTimeout(300000),
+  );
+
+  it(
+    "a target that switched in this turn, one that did not, no target (Stakeout, Overwatch); Gunman's turn markers",
+    async () => {
+      const world = await startWorld(phaserGame);
+      const moves = movesOf([MoveId.TACKLE, MoveId.EMBER, MoveId.HYPER_VOICE]);
+      const switchCases = casesOf(SWITCH_SITES);
+      const trueSeen = new Map<string, number>();
+      const mismatches: string[] = [];
+      for (const switched of [false, true]) {
+        world.foe.turnData.switchedInThisTurn = switched;
+        mismatches.push(...compareNow(world, switchCases, moves, `foe switched in ${switched}`, trueSeen));
+        mismatches.push(...compareNow(world, switchCases, moves, "no target", trueSeen, null));
+      }
+      world.foe.turnData.switchedInThisTurn = false;
+      const markerCases = casesOf(MARKER_SITES);
+      const markers = world.holder.turnData.erAbilityProvenance;
+      for (const list of [
+        [],
+        ["quick-draw:proc"],
+        ["quick-claw:proc"],
+        ["quick-draw:proc", "quick-claw:proc"],
+        ["quick-draw"],
+        ["quick-draw:proc:extra"],
+        ["other"],
+      ]) {
+        markers.length = 0;
+        markers.push(...list);
+        mismatches.push(...compareNow(world, markerCases, moves, `markers ${JSON.stringify(list)}`, trueSeen));
+      }
       markers.length = 0;
-      markers.push(...list);
-      mismatches.push(...compareNow(world, markerCases, moves, `markers ${JSON.stringify(list)}`, trueSeen));
-    }
-    markers.length = 0;
-    expect(mismatches.slice(0, 10)).toEqual([]);
-    expectEveryCaseTrue([...switchCases, ...markerCases], trueSeen);
-  }, 300000);
+      expect(mismatches.slice(0, 10)).toEqual([]);
+      expectEveryCaseTrue([...switchCases, ...markerCases], trueSeen);
+    },
+    scaleTimeout(300000),
+  );
 
-  it("the printed contact flag: every move of the game (Big Pecks family, World Serpent, First Serpent)", async () => {
-    const world = await startWorld(phaserGame);
-    const cases = casesOf(CONTACT_SITES);
-    const moves = allMoves.filter((move): move is Move => move !== undefined && move.id !== MoveId.NONE);
-    expect(moves.some(move => move.hasFlag(MoveFlags.MAKES_CONTACT))).toBe(true);
-    const trueSeen = new Map<string, number>();
-    const mismatches = compareNow(world, cases, moves, "every move", trueSeen);
-    expect(mismatches.slice(0, 10)).toEqual([]);
-    expectEveryCaseTrue(cases, trueSeen);
-  }, 300000);
+  it(
+    "the printed contact flag: every move of the game (Big Pecks family, World Serpent, First Serpent)",
+    async () => {
+      const world = await startWorld(phaserGame);
+      const cases = casesOf(CONTACT_SITES);
+      const moves = allMoves.filter((move): move is Move => move !== undefined && move.id !== MoveId.NONE);
+      expect(moves.some(move => move.hasFlag(MoveFlags.MAKES_CONTACT))).toBe(true);
+      const trueSeen = new Map<string, number>();
+      const mismatches = compareNow(world, cases, moves, "every move", trueSeen);
+      expect(mismatches.slice(0, 10)).toEqual([]);
+      expectEveryCaseTrue(cases, trueSeen);
+    },
+    scaleTimeout(300000),
+  );
 });

@@ -29,6 +29,7 @@ import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
+import { scaleTimeout } from "#test/constants";
 import {
   celebrate,
   type ScenarioContext,
@@ -41,7 +42,7 @@ import {
 } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 1_200_000;
+const TWIN_TIMEOUT = scaleTimeout(1_200_000);
 
 /** The holder switches out and back in after `setup`, so its entry effect meets the state `setup` made. */
 function reentry(id: string, label: string, setup?: (ctx: ScenarioContext) => void): ScenarioSpec {

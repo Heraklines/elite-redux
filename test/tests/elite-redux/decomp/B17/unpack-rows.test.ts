@@ -18,6 +18,7 @@ import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
 import type { PokemonHeldItemModifier } from "#modifiers/modifier";
+import { scaleTimeout } from "#test/constants";
 import { celebrate, type ScenarioSpec, TEMPLATES, use } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { expectUnpackRowMatchesClass } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { getModifierType } from "#utils/modifier-utils";
@@ -63,13 +64,21 @@ const REENTRY_VS_LOWERED_FOE: ScenarioSpec = {
 };
 
 describe("B17 Unpack rows equal their class in battle", () => {
-  it("ErMagicianStealAbAttr rows", async () => {
-    await expectUnpackRowMatchesClass("170:0", { scenarios: [{ template: FOE_WITH_ITEMS }] });
-  }, 600_000);
+  it(
+    "ErMagicianStealAbAttr rows",
+    async () => {
+      await expectUnpackRowMatchesClass("170:0", { scenarios: [{ template: FOE_WITH_ITEMS }] });
+    },
+    scaleTimeout(600_000),
+  );
 
-  it("ClearOpponentStatBuffsOnSummonAbAttr 46:2: battle-equal outside Endless Ability Echo; stays closed: echo name rule", async () => {
-    await expectUnpackRowMatchesClass("46:2", {
-      scenarios: [{ template: REENTRY_VS_STAGED_FOE }, { template: REENTRY_VS_LOWERED_FOE }],
-    });
-  }, 600_000);
+  it(
+    "ClearOpponentStatBuffsOnSummonAbAttr 46:2: battle-equal outside Endless Ability Echo; stays closed: echo name rule",
+    async () => {
+      await expectUnpackRowMatchesClass("46:2", {
+        scenarios: [{ template: REENTRY_VS_STAGED_FOE }, { template: REENTRY_VS_LOWERED_FOE }],
+      });
+    },
+    scaleTimeout(600_000),
+  );
 });

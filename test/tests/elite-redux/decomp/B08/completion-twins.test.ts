@@ -17,6 +17,7 @@ import type { CompositionRuleV2, ConditionNode } from "#data/elite-redux/ability
 import { compileCompositionRule } from "#data/elite-redux/ability-studio/vocabulary/evaluate/compile-composition";
 import { compileEffect } from "#data/elite-redux/ability-studio/vocabulary/evaluate/effects";
 import { frameFromAttrParams } from "#data/elite-redux/ability-studio/vocabulary/evaluate/frame";
+import { scaleTimeout } from "#test/constants";
 import { runAttrDifferential } from "#test/tests/elite-redux/decomp/harness/differential";
 import { startWorld } from "#test/tests/elite-redux/decomp/harness/game";
 import { type AttrSite, allAttrSites } from "#test/tests/elite-redux/decomp/harness/sites";
@@ -124,7 +125,7 @@ describe("B08 Unpack twins", () => {
       }
       expect(plain.evaluations).toBeGreaterThan(sites.length * states.length);
     },
-    10 * 60 * 1000,
+    scaleTimeout(10 * 60 * 1000),
   );
 });
 

@@ -18,6 +18,7 @@ import { modifierTypes } from "#data/data-lists";
 import { TerrainType } from "#data/terrain";
 import { SpeciesId } from "#enums/species-id";
 import { WeatherType } from "#enums/weather-type";
+import { scaleTimeout } from "#test/constants";
 import {
   celebrate,
   type ScenarioContext,
@@ -29,7 +30,7 @@ import { setTerrainOf, setWeatherOf } from "#test/tests/elite-redux/decomp/harne
 import { getModifierType } from "#utils/modifier-utils";
 import { describe, it } from "vitest";
 
-const TWIN_TIMEOUT = 600_000;
+const TWIN_TIMEOUT = scaleTimeout(600_000);
 const QUIET_TURNS = Array.from({ length: 11 }, () => celebrate());
 
 /** The holder enters and the battle goes on long enough for any weather or terrain it set to run out. */
