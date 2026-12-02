@@ -22,8 +22,8 @@ function formBit(formIndex: number): bigint {
 }
 
 function isReduxForm(form: PokemonSpeciesForm): boolean {
-  const key = (form.formKey ?? "").toLowerCase();
-  const name = (form.formName ?? "").toLowerCase();
+  const key = ("formKey" in form ? String((form as { formKey?: string }).formKey ?? "") : "").toLowerCase();
+  const name = ("formName" in form ? String((form as { formName?: string }).formName ?? "") : "").toLowerCase();
   return key.includes("redux") || name.includes("redux");
 }
 

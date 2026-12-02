@@ -25,7 +25,7 @@ import type { AbAttrBaseParams } from "#types/ability-types";
 import { globalScene } from "#app/global-scene";
 import type { EffectiveStat } from "#enums/stat";
 import type { WeatherType } from "#enums/weather-type";
-import type { TerrainType } from "#enums/terrain-type";
+import type { TerrainType } from "#data/terrain";
 
 export interface SelfHighestStatBoostOnSummonOptions {
   /** Candidate stats — whichever has the highest current value gets the boost. */
@@ -41,8 +41,8 @@ export interface SelfHighestStatBoostOnSummonOptions {
 export class SelfHighestStatBoostOnSummonAbAttr extends PostSummonAbAttr {
   private readonly candidates: readonly EffectiveStat[];
   private readonly stages: number;
-  private readonly weathers?: readonly WeatherType[];
-  private readonly terrains?: readonly TerrainType[];
+  private readonly weathers?: readonly WeatherType[] | undefined;
+  private readonly terrains?: readonly TerrainType[] | undefined;
 
   constructor(opts: SelfHighestStatBoostOnSummonOptions) {
     super(true);

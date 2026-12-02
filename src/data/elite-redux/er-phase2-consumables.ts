@@ -1,11 +1,13 @@
 import { globalScene } from "#app/global-scene";
 import { pokemonEvolutions, pokemonPrevolutions } from "#data/balance/pokemon-evolutions";
+import type { SpeciesFormChangeTrigger } from "#data/form-change-triggers";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { AbilityId } from "#enums/ability-id";
 import { SpeciesFormKey } from "#enums/species-form-key";
 import type { PlayerPokemon } from "#field/pokemon";
 import { ConsumablePokemonModifier } from "#modifiers/modifier";
+import type { Constructor } from "#types/common";
 
 /** Curated pool of top-tier abilities offered by the Ultimate Ability Capsule. */
 export const ER_ULTIMATE_CAPSULE_ABILITIES: readonly AbilityId[] = [
@@ -123,7 +125,11 @@ export class ErMegaStoneChunkModifier extends ConsumablePokemonModifier {
     if (!fc) {
       return false;
     }
-    globalScene.triggerPokemonFormChange(playerPokemon, fc.trigger, true);
+    globalScene.triggerPokemonFormChange(
+      playerPokemon,
+      fc.trigger.constructor as Constructor<SpeciesFormChangeTrigger>,
+      true,
+    );
     return true;
   }
 }
@@ -134,7 +140,11 @@ export class ErPrimalOrbModifier extends ConsumablePokemonModifier {
     if (!fc) {
       return false;
     }
-    globalScene.triggerPokemonFormChange(playerPokemon, fc.trigger, true);
+    globalScene.triggerPokemonFormChange(
+      playerPokemon,
+      fc.trigger.constructor as Constructor<SpeciesFormChangeTrigger>,
+      true,
+    );
     return true;
   }
 }

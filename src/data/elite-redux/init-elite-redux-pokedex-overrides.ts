@@ -92,7 +92,7 @@ function resolveSpeciesId(speciesConst: string, draftIdByConst: ReadonlyMap<stri
  */
 export function applyErPokedexOverrides(
   data: ErPokedexOverridesData = {
-    learnsets: learnsetsJson as ErLearnsets,
+    learnsets: learnsetsJson as unknown as ErLearnsets,
     tmLearnsets: tmLearnsetsJson as ErTmLearnsets,
     abilities: speciesAbilitiesJson as ErSpeciesAbilities,
   },

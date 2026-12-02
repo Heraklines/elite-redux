@@ -1261,7 +1261,8 @@ export class PokemonSpecies extends PokemonSpeciesForm implements Localizable {
       const form = this.forms[formIndex];
       if (
         form.formKey === SpeciesFormKey.PRIMAL
-        && (this.speciesId === ErSpeciesId.NECROZMA_DUSK_MANE || this.speciesId === ErSpeciesId.NECROZMA_DAWN_WINGS)
+        && ((this.speciesId as number) === ErSpeciesId.NECROZMA_DUSK_MANE
+          || (this.speciesId as number) === ErSpeciesId.NECROZMA_DAWN_WINGS)
       ) {
         return getPokemonSpecies(ErSpeciesId.NECROZMA_ULTRA as SpeciesId).name;
       }
@@ -1338,7 +1339,8 @@ export class PokemonSpecies extends PokemonSpeciesForm implements Localizable {
     }
     if (
       formKey === SpeciesFormKey.PRIMAL
-      && (this.speciesId === ErSpeciesId.NECROZMA_DUSK_MANE || this.speciesId === ErSpeciesId.NECROZMA_DAWN_WINGS)
+      && ((this.speciesId as number) === ErSpeciesId.NECROZMA_DUSK_MANE
+        || (this.speciesId as number) === ErSpeciesId.NECROZMA_DAWN_WINGS)
     ) {
       return append ? getPokemonSpecies(ErSpeciesId.NECROZMA_ULTRA as SpeciesId).name : "Ultra";
     }

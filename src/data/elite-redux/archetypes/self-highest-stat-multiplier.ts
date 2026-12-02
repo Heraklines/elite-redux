@@ -46,7 +46,7 @@ export interface SelfHighestStatMultiplierOptions {
 export class SelfHighestStatMultiplierAbAttr extends StatMultiplierAbAttr {
   private readonly candidates: readonly EffectiveStat[];
   private readonly mult: number;
-  private readonly weathers?: readonly WeatherType[];
+  private readonly weathers?: readonly WeatherType[] | undefined;
 
   constructor(opts: SelfHighestStatMultiplierOptions) {
     if (opts.candidates.length === 0) {

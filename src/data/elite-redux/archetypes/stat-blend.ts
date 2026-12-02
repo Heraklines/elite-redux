@@ -19,7 +19,7 @@
 // =============================================================================
 
 import { StatMultiplierAbAttr, type StatMultiplierAbAttrParams } from "#abilities/ab-attrs";
-import type { BattleStat } from "#enums/stat";
+import type { BattleStat, PermanentStat } from "#enums/stat";
 import { type Stat, Stat as StatEnum } from "#enums/stat";
 
 export interface StatBlendOptions {
@@ -54,6 +54,6 @@ export class StatBlendAbAttr extends StatMultiplierAbAttr {
   override apply({ pokemon, statVal }: StatMultiplierAbAttrParams): void {
     // Sample the raw source stat (no battle-stage / ability re-application to
     // avoid recursion) and add the configured fraction.
-    statVal.value += Math.floor(this.fraction * pokemon.getStat(this.sourceStat, false));
+    statVal.value += Math.floor(this.fraction * pokemon.getStat(this.sourceStat as PermanentStat, false));
   }
 }

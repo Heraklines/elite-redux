@@ -4412,7 +4412,7 @@ export class ErItemDisabledTag extends SerializableBattlerTag {
  * `ER_ITEM_DISABLED` tag (Frisk / Supersweet Syrup). Consulted by the held-item
  * apply gate and the power-herb consumer, so ONLY the locked item is suppressed.
  */
-export function erIsHeldItemDisabled(pokemon: Pokemon, itemTypeId: string | undefined): boolean {
+export function erIsHeldItemDisabled(pokemon: Pokemon, itemTypeId?: string): boolean {
   const tag = pokemon.getTag(BattlerTagType.ER_ITEM_DISABLED);
   return tag instanceof ErItemDisabledTag && tag.suppresses(itemTypeId);
 }
