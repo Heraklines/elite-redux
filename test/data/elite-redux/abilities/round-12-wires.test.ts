@@ -100,16 +100,16 @@ describe("dispatchArchetype('bespoke', null, erAbilityId): round 12 wires", () =
     expect(attr.multiplier).toBeCloseTo(1.5);
   });
 
-  it("er id 352 (Sage Power) wires StatMultiplier(SPATK, 1.5x) + GorillaTactics (move-lock)", () => {
-    // R52 audit-fix: previously SpAtk-only; now also includes the
-    // vanilla GorillaTacticsAbAttr move-lock piece.
+  it("er id 352 (Sage Power) wires StatMultiplier(SPATK, 1.5x) + SagePowerMoveLock (move-lock without Attack boost)", () => {
+    // Updated per archetype-dispatcher.ts:4895: GorillaTacticsAbAttr added a spurious 1.5x Attack boost;
+    // Sage Power now uses SagePowerMoveLockAbAttr.
     const res = dispatchArchetype("bespoke", null, 352);
     expect(res.skipReason).toBeNull();
     expect(res.attrs).toHaveLength(2);
     const attr = res.attrs[0] as StatMultiplierAbAttr;
     expect(attr.stat).toBe(Stat.SPATK);
     expect(attr.multiplier).toBeCloseTo(1.5);
-    expect(res.attrs[1].constructor.name).toBe("GorillaTacticsAbAttr");
+    expect(res.attrs[1].constructor.name).toBe("SagePowerMoveLockAbAttr");
   });
 
   // ---------- compositions ----------
@@ -127,12 +127,13 @@ describe("dispatchArchetype('bespoke', null, erAbilityId): round 12 wires", () =
     expect(res.attrs[1]).toBeInstanceOf(ChanceBattlerTagOnAttackAbAttr);
   });
 
-  it("er id 892 (Crispy Cream) wires 30%-burn + 30%-frostbite chance-on-contact", () => {
+  it("er id 892 (Crispy Cream) wires pooled 30% burn-or-frostbite on contact (defend + attack)", () => {
+    // Updated per archetype-dispatcher.ts:7329 (dispatchBespokeR48): pooled 30% roll picking burn OR frostbite.
     const res = dispatchArchetype("bespoke", null, 892);
     expect(res.skipReason).toBeNull();
     expect(res.attrs).toHaveLength(2);
     expect(res.attrs[0]).toBeInstanceOf(ChanceStatusOnHitAbAttr);
-    expect(res.attrs[1]).toBeInstanceOf(ChanceBattlerTagOnHitAbAttr);
+    expect(res.attrs[1].constructor.name).toBe("ChanceStatusOnAttackAbAttr");
   });
 
   it("er id 1027 (Jungle Fever) wires StatMultiplier(SPD, 1.5x) with a terrain-gating closure", () => {
