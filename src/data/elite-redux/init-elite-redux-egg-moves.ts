@@ -21,6 +21,7 @@
 
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { ER_EGG_MOVES } from "#data/elite-redux/er-egg-moves";
+import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import type { MoveId } from "#enums/move-id";
@@ -43,18 +44,24 @@ export function initEliteReduxEggMoves(): InitEliteReduxEggMovesResult {
   for (const draft of ER_SPECIES) {
     draftIdByConst.set(draft.speciesConst, draft.id);
   }
+  const pitchIdByConst = new Map<string, number>();
+  for (const def of ER_FAKEMON_PITCH_SPECIES) {
+    pitchIdByConst.set(def.editorConst ?? `SPECIES_${def.slug.toUpperCase()}`, def.id);
+  }
 
   const speciesIdByName = SpeciesId as unknown as Record<string, number | undefined>;
   const table = speciesEggMoves as Record<number, readonly MoveId[]>;
 
   for (const [speciesConst, moves] of Object.entries(ER_EGG_MOVES)) {
-    // Prefer the ER id-map for known ER customs (collision-safe), else vanilla SpeciesId.
+    // Prefer the ER id-map for known ER customs (collision-safe), then pitch species, else vanilla SpeciesId.
     const draftId = draftIdByConst.get(speciesConst);
     let pkrgId: number | undefined;
-    if (draftId === undefined) {
-      pkrgId = speciesIdByName[speciesConst.replace(/^SPECIES_/, "")];
-    } else {
+    if (draftId !== undefined) {
       pkrgId = ER_ID_MAP.species[draftId];
+    } else if (pitchIdByConst.has(speciesConst)) {
+      pkrgId = pitchIdByConst.get(speciesConst);
+    } else {
+      pkrgId = speciesIdByName[speciesConst.replace(/^SPECIES_/, "")];
     }
     if (typeof pkrgId !== "number") {
       result.skippedUnmapped++;
