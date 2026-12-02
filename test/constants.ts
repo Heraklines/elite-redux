@@ -18,3 +18,8 @@ const TIMEOUT_SCALE = Math.max(1, Number(process.env.ER_TEST_TIMEOUT_SCALE) || 1
  * to avoid prematurely ending debug sessions.
  */
 export const TEST_TIMEOUT = IS_DEBUG ? Math.pow(2, 31) - 1 : 20_000 * TIMEOUT_SCALE;
+
+/** A hand-written per-test limit, scaled like {@linkcode TEST_TIMEOUT} (`ER_TEST_TIMEOUT_SCALE`). */
+export function scaleTimeout(ms: number): number {
+  return IS_DEBUG ? Math.pow(2, 31) - 1 : ms * TIMEOUT_SCALE;
+}

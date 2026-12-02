@@ -9,6 +9,7 @@
 // An empty registry is fine (nothing is declared yet); the machinery itself is proven by
 // selftest-drift.test.ts and l1-faithful below.
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
+import { scaleTimeout } from "#test/constants";
 import {
   abilityIdentityProblems,
   bindingCases,
@@ -96,7 +97,7 @@ describe("L1 predicate and attr differential over the state grid (live registry)
         ),
       ).toEqual([]);
     },
-    10 * 60 * 1000,
+    scaleTimeout(10 * 60 * 1000),
   );
 });
 

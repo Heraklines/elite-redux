@@ -11,6 +11,7 @@
 import { compileCompositionRule } from "#data/elite-redux/ability-studio/vocabulary/evaluate/compile-composition";
 import type { CompositionRuleV2 } from "#data/elite-redux/ability-studio/vocabulary/index";
 import { validateComposition } from "#data/elite-redux/ability-studio/vocabulary/validate-composition";
+import { scaleTimeout } from "#test/constants";
 import {
   ALL_CONDITIONS,
   ALL_EFFECTS,
@@ -59,50 +60,54 @@ describe("L3 compile matrix", () => {
   });
 
   // ~1.7 million triples since the B19 library additions (about 1 min on the test machine), so the default 20 s is too short.
-  it("WHEN x IF x DO: the oracle's verdict equals whether compile throws, and failures name the block (and the slot)", () => {
-    const started = Date.now();
-    let triples = 0;
-    let compiled = 0;
-    const wrong: string[] = [];
-    const unreadable: string[] = [];
-    for (const when of ALL_WHENS) {
-      for (const effect of ALL_EFFECTS) {
-        const effectParams = defaultsOf(effect.params);
-        for (const cond of ALL_CONDITIONS) {
-          for (const condParams of conditionVariants(cond)) {
-            triples++;
-            const verdict = verdictFor(when, cond, condParams, effect);
-            const rule = ruleFor(when.id, [{ block: cond.id, params: condParams }], effect.id, effectParams);
-            const message = compileMessage(rule);
-            const threw = message !== undefined;
-            if (verdict.ok === threw) {
-              if (wrong.length < 15) {
-                wrong.push(
-                  `${when.id} + ${cond.id}${JSON.stringify(condParams)} + ${effect.id}: expected ${verdict.ok ? "to compile" : `to fail (${verdict.why})`}, `
-                    + `${threw ? `but it threw: ${message}` : "but it compiled"}`,
-                );
+  it(
+    "WHEN x IF x DO: the oracle's verdict equals whether compile throws, and failures name the block (and the slot)",
+    () => {
+      const started = Date.now();
+      let triples = 0;
+      let compiled = 0;
+      const wrong: string[] = [];
+      const unreadable: string[] = [];
+      for (const when of ALL_WHENS) {
+        for (const effect of ALL_EFFECTS) {
+          const effectParams = defaultsOf(effect.params);
+          for (const cond of ALL_CONDITIONS) {
+            for (const condParams of conditionVariants(cond)) {
+              triples++;
+              const verdict = verdictFor(when, cond, condParams, effect);
+              const rule = ruleFor(when.id, [{ block: cond.id, params: condParams }], effect.id, effectParams);
+              const message = compileMessage(rule);
+              const threw = message !== undefined;
+              if (verdict.ok === threw) {
+                if (wrong.length < 15) {
+                  wrong.push(
+                    `${when.id} + ${cond.id}${JSON.stringify(condParams)} + ${effect.id}: expected ${verdict.ok ? "to compile" : `to fail (${verdict.why})`}, `
+                      + `${threw ? `but it threw: ${message}` : "but it compiled"}`,
+                  );
+                }
+                continue;
               }
-              continue;
-            }
-            if (!verdict.ok && message !== undefined) {
-              const named = verdict.mentions.length === 0 || verdict.mentions.some(text => message.includes(text));
-              if ((!named || INTERNAL_WORDS.test(message)) && unreadable.length < 15) {
-                unreadable.push(
-                  `${when.id} + ${cond.id} + ${effect.id} (${verdict.why}): "${message}" should mention ${verdict.mentions.join(" / ")}`,
-                );
+              if (!verdict.ok && message !== undefined) {
+                const named = verdict.mentions.length === 0 || verdict.mentions.some(text => message.includes(text));
+                if ((!named || INTERNAL_WORDS.test(message)) && unreadable.length < 15) {
+                  unreadable.push(
+                    `${when.id} + ${cond.id} + ${effect.id} (${verdict.why}): "${message}" should mention ${verdict.mentions.join(" / ")}`,
+                  );
+                }
+              } else {
+                compiled++;
               }
-            } else {
-              compiled++;
             }
           }
         }
       }
-    }
-    console.log(`DECOMP_L3 matrix triples=${triples} compiled=${compiled} ${Date.now() - started}ms`);
-    expect(wrong).toEqual([]);
-    expect(unreadable).toEqual([]);
-    expect(compiled).toBeGreaterThan(100);
-  }, 180_000);
+      console.log(`DECOMP_L3 matrix triples=${triples} compiled=${compiled} ${Date.now() - started}ms`);
+      expect(wrong).toEqual([]);
+      expect(unreadable).toEqual([]);
+      expect(compiled).toBeGreaterThan(100);
+    },
+    scaleTimeout(180_000),
+  );
 
   it("the staff validator and compile agree on every WHEN x DO pair with no IF", () => {
     const disagreements: string[] = [];

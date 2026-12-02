@@ -19,6 +19,7 @@ import { compileCondition } from "#data/elite-redux/ability-studio/vocabulary/ev
 import type { Frame } from "#data/elite-redux/ability-studio/vocabulary/evaluate/frame";
 import { missingSlots } from "#data/elite-redux/ability-studio/vocabulary/slots";
 import { Stat } from "#enums/stat";
+import { scaleTimeout } from "#test/constants";
 import { seededGenerator } from "#test/tests/elite-redux/decomp/harness/battle-trace";
 import { conditionVariants, STATEFUL_ATOMS } from "#test/tests/elite-redux/decomp/harness/compile-oracle";
 import { RngProbe } from "#test/tests/elite-redux/decomp/harness/differential";
@@ -126,39 +127,43 @@ describe("L3 metamorphic properties", () => {
   });
 
   // Every pure atom over the whole state grid: about 22 s after the library completion (more atoms), over the 20 s default.
-  it("AND with an always-true condition and OR with an always-false condition equal the original, for every pure atom", () => {
-    const atoms = usableAtoms();
-    const problems: string[] = [];
-    let evaluations = 0;
-    // Evaluating an atom can throw when the grid frame lacks something it needs; such atoms are skipped and counted.
-    const skipped = new Set<string>();
-    for (const { def, node } of atoms) {
-      const plain = compileCondition(node);
-      const anded = compileCondition({ all: [node, alwaysTrue()] });
-      const ored = compileCondition({ any: [node, alwaysFalse()] });
-      const negated = compileCondition({ not: { not: node } });
-      try {
-        forEachFrame(world, states, (frame, label) => {
-          evaluations++;
-          const base = plain(frame);
-          if (anded(frame) !== base) {
-            problems.push(`${def.id} AND true differs at ${label}`);
-          }
-          if (ored(frame) !== base) {
-            problems.push(`${def.id} OR false differs at ${label}`);
-          }
-          if (negated(frame) !== base) {
-            problems.push(`${def.id} NOT NOT differs at ${label}`);
-          }
-        });
-      } catch {
-        skipped.add(def.id);
+  it(
+    "AND with an always-true condition and OR with an always-false condition equal the original, for every pure atom",
+    () => {
+      const atoms = usableAtoms();
+      const problems: string[] = [];
+      let evaluations = 0;
+      // Evaluating an atom can throw when the grid frame lacks something it needs; such atoms are skipped and counted.
+      const skipped = new Set<string>();
+      for (const { def, node } of atoms) {
+        const plain = compileCondition(node);
+        const anded = compileCondition({ all: [node, alwaysTrue()] });
+        const ored = compileCondition({ any: [node, alwaysFalse()] });
+        const negated = compileCondition({ not: { not: node } });
+        try {
+          forEachFrame(world, states, (frame, label) => {
+            evaluations++;
+            const base = plain(frame);
+            if (anded(frame) !== base) {
+              problems.push(`${def.id} AND true differs at ${label}`);
+            }
+            if (ored(frame) !== base) {
+              problems.push(`${def.id} OR false differs at ${label}`);
+            }
+            if (negated(frame) !== base) {
+              problems.push(`${def.id} NOT NOT differs at ${label}`);
+            }
+          });
+        } catch {
+          skipped.add(def.id);
+        }
       }
-    }
-    console.log(`DECOMP_L3 metamorphic atoms=${atoms.length} skipped=${skipped.size} evaluations=${evaluations}`);
-    expect(problems.slice(0, 10)).toEqual([]);
-    expect(atoms.length - skipped.size).toBeGreaterThan(30);
-  }, 120_000);
+      console.log(`DECOMP_L3 metamorphic atoms=${atoms.length} skipped=${skipped.size} evaluations=${evaluations}`);
+      expect(problems.slice(0, 10)).toEqual([]);
+      expect(atoms.length - skipped.size).toBeGreaterThan(30);
+    },
+    scaleTimeout(120_000),
+  );
 
   it("adding an IF never increases the number of states in which a rule fires", () => {
     const atoms = usableAtoms();

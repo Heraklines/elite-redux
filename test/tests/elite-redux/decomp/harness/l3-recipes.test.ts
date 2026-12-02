@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { scaleTimeout } from "#test/constants";
 // L3 golden recipes: the four audited failures plus the half-damage worked example, each with a
 // behavioural pass criterion checked in a real battle. See recipes.ts for the expected-fail contract.
 import { unregisterCompositionAbilities } from "#test/tests/elite-redux/decomp/harness/blueprints";
@@ -29,33 +30,41 @@ describe("L3 golden recipes", () => {
 
   for (const recipe of GOLDEN_RECIPES) {
     if (recipe.standIn !== undefined) {
-      it(`${recipe.id}: the behavioural checks pass for the known-good original (${recipe.standIn.note})`, async () => {
-        const result = await runRecipe(phaserGame, recipe, { standIn: true });
-        expect(result.checks.length).toBeGreaterThan(0);
-        expect(result.passed, describeRecipe(result)).toBe(true);
-      }, 120_000);
+      it(
+        `${recipe.id}: the behavioural checks pass for the known-good original (${recipe.standIn.note})`,
+        async () => {
+          const result = await runRecipe(phaserGame, recipe, { standIn: true });
+          expect(result.checks.length).toBeGreaterThan(0);
+          expect(result.passed, describeRecipe(result)).toBe(true);
+        },
+        scaleTimeout(120_000),
+      );
     }
 
-    it(recipe.expectedFail === undefined
-      ? `${recipe.id}: the staff-built composition passes its behavioural criterion`
-      : `${recipe.id}: still fails for the stated reason (expected failure until the precedent lands)`, async () => {
-      const result = await runRecipe(phaserGame, recipe);
-      console.log(`DECOMP_L3_RECIPE ${recipe.id} passed=${result.passed} ${result.millis}ms`);
-      if (recipe.expectedFail === undefined) {
-        expect(result.passed, describeRecipe(result)).toBe(true);
-        return;
-      }
-      expect(
-        result.passed,
-        `${recipe.title} now passes. The precedent (${recipe.expectedFail.landsWith}) has landed: remove "expectedFail" from the recipe.\n${describeRecipe(result)}`,
-      ).toBe(false);
-      // The build error must name what is missing, in words a builder can read.
-      const message = result.compileErrors.join(" ");
-      expect(
-        recipe.expectedFail.mentions.some(text => message.includes(text)),
-        `the build error does not mention any of ${recipe.expectedFail.mentions.join(" / ")}:
+    it(
+      recipe.expectedFail === undefined
+        ? `${recipe.id}: the staff-built composition passes its behavioural criterion`
+        : `${recipe.id}: still fails for the stated reason (expected failure until the precedent lands)`,
+      async () => {
+        const result = await runRecipe(phaserGame, recipe);
+        console.log(`DECOMP_L3_RECIPE ${recipe.id} passed=${result.passed} ${result.millis}ms`);
+        if (recipe.expectedFail === undefined) {
+          expect(result.passed, describeRecipe(result)).toBe(true);
+          return;
+        }
+        expect(
+          result.passed,
+          `${recipe.title} now passes. The precedent (${recipe.expectedFail.landsWith}) has landed: remove "expectedFail" from the recipe.\n${describeRecipe(result)}`,
+        ).toBe(false);
+        // The build error must name what is missing, in words a builder can read.
+        const message = result.compileErrors.join(" ");
+        expect(
+          recipe.expectedFail.mentions.some(text => message.includes(text)),
+          `the build error does not mention any of ${recipe.expectedFail.mentions.join(" / ")}:
 ${describeRecipe(result)}`,
-      ).toBe(true);
-    }, 120_000);
+        ).toBe(true);
+      },
+      scaleTimeout(120_000),
+    );
   }
 });

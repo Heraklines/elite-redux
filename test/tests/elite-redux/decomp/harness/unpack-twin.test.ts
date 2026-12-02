@@ -10,11 +10,12 @@
 // `unpackRowTwin`, never the proving helper L0 looks for.
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { scaleTimeout } from "#test/constants";
 import { type ScenarioSpec, TEMPLATES, use } from "#test/tests/elite-redux/decomp/harness/scenarios";
 import { type UnpackRowTwin, unpackRowTwin } from "#test/tests/elite-redux/decomp/harness/unpack-twin";
 import { describe, expect, it } from "vitest";
 
-const TIMEOUT = 300_000;
+const TIMEOUT = scaleTimeout(300_000);
 
 /** Raging Boxer's first attr makes a punch strike twice; the class weakens only the second strike. */
 const PUNCHES = {
