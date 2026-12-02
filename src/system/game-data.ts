@@ -5407,7 +5407,6 @@ export class GameData {
     globalScene.arena.init();
 
     stagedEnemies.forEach((enemyPokemon, e) => {
-      enemyPokemon.initialTeamIndex = e;
       battle.enemyParty[e] = enemyPokemon;
       if (battleType === BattleType.WILD) {
         battle.seenEnemyPartyMemberIds.add(enemyPokemon.id);

@@ -73,6 +73,7 @@ export class TrainerAI {
    * Each entry is either a number (the slot index) or a tuple of the slot index and a condition function.
    */
   private readonly teraLogic: (number | [slot: number, condition: () => boolean])[] = [];
+  private readonly randomTeraLogic: number[] = [];
 
   /**
    * Determine the indices of the Pokémon that will instantly Tera
@@ -87,6 +88,11 @@ export class TrainerAI {
         instantTeras.push(index);
       } else if (index[1]?.()) {
         instantTeras.push(index[0]);
+      }
+    }
+    for (const index of this.randomTeraLogic) {
+      if (!instantTeras.includes(index)) {
+        instantTeras.push(index);
       }
     }
 
@@ -123,11 +129,20 @@ export class TrainerAI {
   }
 
   /**
-   * Clears previously generated instant-Tera slots so shared TrainerConfig singletons
-   * do not accumulate extra Teras across repeated battles.
+   * Adds a battle-local random instant-Tera slot (tracked separately from fixed
+   * `setInstantTera` entries so clearing it between battles never wipes fixed slots).
    */
-  public clearInstantTeras() {
-    this.teraLogic.length = 0;
+  public addRandomInstantTera(index: number) {
+    this.teraMode = TeraAIMode.INSTANT_TERA;
+    this.randomTeraLogic.push(index);
+  }
+
+  /**
+   * Clears previously generated random instant-Tera slots so shared TrainerConfig
+   * singletons do not accumulate extra Teras across repeated battles.
+   */
+  public clearRandomInstantTeras() {
+    this.randomTeraLogic.length = 0;
   }
 }
 
@@ -542,7 +557,7 @@ export class TrainerConfig {
    */
   setRandomTeraModifiers(count: () => number, slot?: number): TrainerConfig {
     this.genAIFuncs.push((party: readonly EnemyPokemon[]) => {
-      this.trainerAI.clearInstantTeras();
+      this.trainerAI.clearRandomInstantTeras();
       const shedinjaCanTera = !this.hasSpecialtyType() || this.specialtyType === PokemonType.BUG; // Better to check one time than 6
       const partyMemberIndexes = new Array(party.length)
         .fill(null)
@@ -556,7 +571,7 @@ export class TrainerConfig {
         if (this.hasSpecialtyType()) {
           party[randomIndex].teraType = this.specialtyType;
         }
-        this.trainerAI.setInstantTera(randomIndex);
+        this.trainerAI.addRandomInstantTera(randomIndex);
       }
     });
     return this;
