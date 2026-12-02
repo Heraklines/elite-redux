@@ -37,7 +37,7 @@
 
 import { tmSpecies } from "#balance/tm-species-map";
 import { speciesTmMoves, tmPoolTiers } from "#balance/tms";
-import { allMoves } from "#data/data-lists";
+import { allMoves, allSpecies } from "#data/data-lists";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { ModifierTier } from "#enums/modifier-tier";
@@ -79,10 +79,13 @@ export function initEliteReduxTmMoves(): InitEliteReduxTmMovesResult {
   // Collect reverse-map removals across all species first so each move's
   // species array is filtered at most ONCE instead of O(species * removedTms).
   const removalsByMove = new Map<number, Set<number>>();
+  // Skip unregistered orphan/degenerate stubs (e.g. SPECIES_INFERNAPE_REDUX_B)
+  // that initEliteReduxCustomSpecies deliberately excluded from allSpecies.
+  const registeredSpeciesIds = new Set<number>(allSpecies.map(s => s.speciesId));
 
   for (const draft of ER_SPECIES) {
     const pokerogueSpeciesId = ER_ID_MAP.species[draft.id];
-    if (pokerogueSpeciesId === undefined) {
+    if (pokerogueSpeciesId === undefined || !registeredSpeciesIds.has(pokerogueSpeciesId)) {
       result.pairsSkippedUnmapped += draft.tutorMoves.length;
       continue;
     }
