@@ -6557,7 +6557,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // EVERY holder, so 2-headed mons (Doduo, Mawile, …) wrongly hit 3×. The
       // species-aware attr adds `headCount - 1` strikes; the reduced damage on
       // later heads is applied in Pokemon.getBaseDamage.
-      return ok([new ErMultiHeadedAbAttr(false)]);
+      return ok([new ErMultiHeadedAbAttr()]);
     case 273273:
       // Sentinel — not a real ER id, just keeps switch formatting consistent.
       return SKIP_BESPOKE;
