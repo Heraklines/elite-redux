@@ -362,13 +362,17 @@ export class Trainer extends Phaser.GameObjects.Container {
       (globalScene.gameMode?.hasChallenge?.(Challenges.DOUBLES_ONLY) ?? false)
       || (globalScene.gameMode?.isCoop ?? false);
     if ((this.isDouble() || erForcedDouble) && partyTemplate.size < 2) {
-      partyTemplate = new TrainerPartyTemplate(
+      const bumpedTemplate = new TrainerPartyTemplate(
         2,
         partyTemplate.strength,
         partyTemplate.sameSpecies,
         partyTemplate.balanced,
         partyTemplate.evoLevelThresholdKind,
       );
+      partyTemplate = bumpedTemplate;
+      // Cache on this Trainer instance only (shared TrainerConfig / template stay untouched)
+      // so later callers (e.g. ER roster selection) see the effective forced-double size.
+      this.getPartyTemplate = () => bumpedTemplate;
     }
 
     for (let i = 0; i < partyTemplate.size; i++) {

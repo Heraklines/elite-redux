@@ -343,7 +343,9 @@ export function getErTrainerForTrainer(trainer: Trainer): ErTrainerRegistryEntry
       // Optional-chained: getErTrainerForTrainer is also reachable from lighter
       // contexts (e.g. hasErRosterOverride checks, tests) where the Trainer has
       // no party template yet — skip the size preference there.
-      const partySize = trainer.getPartyTemplate?.()?.size ?? 0;
+      const templateSize = trainer.getPartyTemplate?.()?.size ?? 0;
+      const levelsSize = globalScene.currentBattle?.enemyLevels?.length ?? 0;
+      const partySize = Math.max(templateSize, levelsSize);
       const bigEnough = partySize > 0 ? pool.filter(t => selectErRoster(t, tier).length >= partySize) : [];
       const usablePool = bigEnough.length > 0 ? bigEnough : pool;
       // Wave-appropriate, story-ordered pick (#225): sort the *unused* pool by

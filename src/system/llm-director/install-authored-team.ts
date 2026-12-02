@@ -48,8 +48,8 @@ export function installAuthoredTeam(battle: Battle, team: AuthoredPokemon[]): st
   // Per-index level: prefer authored level, fall back to baseline curve.
   const finalLevels = configs.map((cfg, i) => cfg.level ?? baseLevels[i] ?? baseLevels[0] ?? 5);
 
-  // Resize the trainer's party template so genPartyMember stops at our team length
-  // without mutating the shared TrainerPartyTemplate instance.
+  // Shadow getPartyTemplate on this Trainer instance so genPartyMember stops
+  // at our team length without mutating the shared TrainerConfig or template.
   const template = trainer.getPartyTemplate();
   const resizedTemplate = new TrainerPartyTemplate(
     configs.length,
@@ -58,7 +58,7 @@ export function installAuthoredTeam(battle: Battle, team: AuthoredPokemon[]): st
     template.balanced,
     template.evoLevelThresholdKind,
   );
-  trainer.config.partyTemplateFunc = () => resizedTemplate;
+  trainer.getPartyTemplate = () => resizedTemplate;
 
   battle.enemyLevels = finalLevels;
 
