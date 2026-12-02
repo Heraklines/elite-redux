@@ -869,7 +869,7 @@ export class SingleTypeChallenge extends Challenge {
   applyPokemonInBattle(pokemon: Pokemon, valid: BooleanHolder): boolean {
     if (
       pokemon.isPlayer()
-      && !pokemon.isOfType(this.value - 1, false, false, true)
+      && !pokemon.isOfType(this.value - 1, false, false, true, true)
       && !SingleTypeChallenge.TYPE_OVERRIDES.some(
         o =>
           o.type === this.value - 1
@@ -886,7 +886,7 @@ export class SingleTypeChallenge extends Challenge {
   // in-battle check on the wild EnemyPokemon, without the isPlayer gate.
   override applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder): boolean {
     if (
-      !pokemon.isOfType(this.value - 1, false, false, true)
+      !pokemon.isOfType(this.value - 1, false, false, true, true)
       && !SingleTypeChallenge.TYPE_OVERRIDES.some(
         o =>
           o.type === this.value - 1

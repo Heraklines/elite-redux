@@ -2781,6 +2781,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     returnOriginalTypesIfStellar = false,
     ignoreOverride = false,
     useIllusion = false,
+    ignoreEndlessTypeFlux = false,
   ): Mutable<NonEmptyTuple<PokemonType>> {
     const teraType = this.getTeraType();
     // Stellar tera does nothing defensively (uses original types)
@@ -2809,7 +2810,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
 
-    if (!ignoreOverride && isErEndlessContinuationActive()) {
+    if (!ignoreEndlessTypeFlux && isErEndlessContinuationActive()) {
       types = new Set(getErEndlessEffectiveTypes(this, [...types]));
     }
 
@@ -2932,8 +2933,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     includeTeraType = true,
     returnOriginalTypesIfStellar = false,
     ignoreOverride = false,
+    ignoreEndlessTypeFlux = false,
   ): boolean {
-    return this.getTypes(includeTeraType, returnOriginalTypesIfStellar, ignoreOverride).includes(type);
+    return this.getTypes(includeTeraType, returnOriginalTypesIfStellar, ignoreOverride, false, ignoreEndlessTypeFlux).includes(type);
   }
 
   /**
