@@ -377,7 +377,7 @@ export function applyErEndlessBattleStart(): void {
 }
 
 export function prepareErEndlessBattleRuntime(): ErEndlessBattleRuntimeSaveData | undefined {
-  if (!isErEndlessContinuationActive()) {
+  if (!isErEndlessContinuationActive() || !globalScene.currentBattle) {
     return undefined;
   }
   const wave = globalScene.currentBattle.waveIndex;

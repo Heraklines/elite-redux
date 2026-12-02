@@ -2809,7 +2809,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
 
-    if (isErEndlessContinuationActive()) {
+    if (!ignoreOverride && isErEndlessContinuationActive()) {
       types = new Set(getErEndlessEffectiveTypes(this, [...types]));
     }
 
