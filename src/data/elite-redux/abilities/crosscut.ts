@@ -65,6 +65,10 @@ function isCrosscutActive(move: Move, pokemon: Pokemon, opponent: Pokemon | unde
 }
 
 export class CrosscutSecondStrikeAbAttr extends AddSecondStrikeAbAttr {
+  constructor() {
+    super(true);
+  }
+
   override canApply(params: AddSecondStrikeAbAttrParams): boolean {
     const { pokemon, opponent, move, hitCount } = params;
     return hitCount.value === 1 && isCrosscutActive(move, pokemon, opponent);

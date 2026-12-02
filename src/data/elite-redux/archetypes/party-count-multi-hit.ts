@@ -24,7 +24,7 @@ export class PartyCountMultiHitAbAttr extends AddSecondStrikeAbAttr {
   private readonly maxHits: number;
 
   constructor(maxHits = 6) {
-    super();
+    super(true);
     this.maxHits = maxHits;
   }
 

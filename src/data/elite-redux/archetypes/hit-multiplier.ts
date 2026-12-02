@@ -140,7 +140,7 @@ export class HitMultiplierAbAttr extends AddSecondStrikeAbAttr {
     if (opts.filter?.flagsAny?.some(flag => flag === MoveFlags.NONE)) {
       throw new Error("[HitMultiplierAbAttr] filter.flagsAny cannot contain NONE");
     }
-    super();
+    super(true);
     this.extraStrikes = opts.extraStrikes;
     this.filter = opts.filter ?? {};
   }

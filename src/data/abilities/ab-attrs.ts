@@ -1708,8 +1708,8 @@ export interface AddSecondStrikeAbAttrParams extends Omit<AugmentMoveInteraction
  * @see {@linkcode MoveId.PARENTAL_BOND | Parental Bond}
  */
 export class AddSecondStrikeAbAttr extends PreAttackAbAttr {
-  constructor() {
-    super(false);
+  constructor(showAbility = false) {
+    super(showAbility);
   }
 
   override canApply({ pokemon, opponent, move }: AddSecondStrikeAbAttrParams): boolean {
@@ -7215,6 +7215,9 @@ export class ForceSwitchOutHelper {
    */
   public getSwitchOutCondition(pokemon: Pokemon, opponent: Pokemon): boolean {
     const switchOutTarget = pokemon;
+    if (switchOutTarget.getTag(BattlerTagType.COMMANDED)) {
+      return false;
+    }
     const player = switchOutTarget.isPlayer();
 
     if (player) {
