@@ -139,7 +139,7 @@ function queueDirectFormChange(playerPokemon: PlayerPokemon, fc: SpeciesFormChan
 }
 
 export class ErMegaStoneChunkModifier extends ConsumablePokemonModifier {
-  private readonly targetFormKey?: string;
+  private readonly targetFormKey: string | undefined;
 
   constructor(type: ModifierType, pokemonId: number, targetFormKey?: string) {
     super(type, pokemonId);
