@@ -29,7 +29,7 @@ describe("Discord 4.1 wipe guard & 4.2 achievement catch-up grant (A7)", () => {
     setBypassLoginForTesting(false);
   });
 
-  it("4.2: loading a save with BREEDERS_IN_SPACE unlocked grants missing Solrock System idempotently", () => {
+  it("4.2: loading a save with BREEDERS_IN_SPACE unlocked grants missing Solrock System idempotently", async () => {
     const base = new GameData(true);
     const solrockSystemId = ErSpeciesId.SOLROCK_SYSTEM as unknown as SpeciesId;
     base.achvUnlocks.BREEDERS_IN_SPACE = 1711411200000;
@@ -37,13 +37,15 @@ describe("Discord 4.1 wipe guard & 4.2 achievement catch-up grant (A7)", () => {
     base.dexData[solrockSystemId].seenAttr = 0n;
 
     const raw = JSON.stringify(base.getSystemSaveData(), (_, v) => (typeof v === "bigint" ? v.toString() : v));
-    const loaded = GameData.loadFromString(raw);
-    expect(loaded.dexData[solrockSystemId].caughtAttr).not.toBe(0n);
+    const target = game.scene.gameData;
+    expect(await target.initSystem(raw)).toBe(true);
+    const firstAttr = target.dexData[solrockSystemId].caughtAttr;
+    expect(firstAttr).not.toBe(0n);
 
     // Reloading again is idempotent (keeps the unlock, does not corrupt anything)
-    const raw2 = JSON.stringify(loaded.getSystemSaveData(), (_, v) => (typeof v === "bigint" ? v.toString() : v));
-    const reloaded = GameData.loadFromString(raw2);
-    expect(reloaded.dexData[solrockSystemId].caughtAttr).toBe(loaded.dexData[solrockSystemId].caughtAttr);
+    const raw2 = JSON.stringify(target.getSystemSaveData(), (_, v) => (typeof v === "bigint" ? v.toString() : v));
+    expect(await target.initSystem(raw2)).toBe(true);
+    expect(target.dexData[solrockSystemId].caughtAttr).toBe(firstAttr);
   });
 
   it("4.1: initSystem preserves cached progress over a blank incoming save even with a newer timestamp", async () => {
