@@ -19,12 +19,12 @@ import { TrainerType } from "#enums/trainer-type";
 import { UiMode } from "#enums/ui-mode";
 import { GameOverPhase } from "#phases/game-over-phase";
 import { PokemonFormChangeItemModifier } from "#app/modifier/modifier";
+import type { FormChangeItemModifierType } from "#app/modifier/modifier-type";
 import * as RibbonMethods from "#system/ribbons/ribbon-methods";
 import { SettingGamepad, setSettingGamepad, settingGamepadOptions } from "#system/settings/settings-gamepad";
-import type { GameChallengesUiHandler } from "#ui/handlers/challenges-select-ui-handler";
 import type { ModifierSelectUiHandler } from "#ui/handlers/modifier-select-ui-handler";
 import type { StarterSelectUiHandler } from "#ui/handlers/starter-select-ui-handler";
-import { Page, SummaryUiMode, type SummaryUiHandler } from "#ui/handlers/summary-ui-handler";
+import { Page, SummaryUiMode } from "#ui/handlers/summary-ui-handler";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
@@ -167,14 +167,14 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
     const arceus = game.field.getPlayerPokemon();
     arceus.abilityIndex = 0;
     const plate = new PokemonFormChangeItemModifier(
-      modifierTypes.FORM_CHANGE_ITEM(),
+      modifierTypes.FORM_CHANGE_ITEM() as unknown as FormChangeItemModifierType,
       arceus.id,
       FormChangeItem.FLAME_PLATE,
       true,
     );
     game.scene.addModifier(plate, true, false, false, true);
 
-    const overrideSpy = vi.spyOn(game.scene.phaseManager, "overridePhase").mockImplementation(() => {});
+    const overrideSpy = vi.spyOn(game.scene.phaseManager, "overridePhase").mockImplementation(() => true);
     game.scene.triggerPokemonFormChange(arceus, SpeciesFormChangeItemTrigger, false, true);
 
     expect(arceus.hasAbility(AbilityId.MULTITYPE)).toBe(true);
@@ -188,7 +188,8 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
     const leftoversMod = modifierTypes.LEFTOVERS().withIdFromFunc(modifierTypes.LEFTOVERS).newModifier(mon);
     game.scene.addModifier(leftoversMod, true, false, false, true);
 
-    const summaryUi = game.scene.ui.handlers[UiMode.SUMMARY] as unknown as SummaryUiHandler & {
+    const summaryUi = game.scene.ui.handlers[UiMode.SUMMARY] as unknown as {
+      show: (args: unknown[]) => boolean;
       statsContainer: Phaser.GameObjects.Container;
       permStatsContainer: Phaser.GameObjects.Container;
     };
@@ -203,10 +204,12 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
 
   it("guards empty challenge menu scrolling and removes 1px container offset (cee0f65cd, 1136dc8a0)", async () => {
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
-    const challengeUi = game.scene.ui.handlers[UiMode.CHALLENGE_SELECT] as unknown as GameChallengesUiHandler & {
+    const challengeUi = game.scene.ui.handlers[UiMode.CHALLENGE_SELECT] as unknown as {
       challengesContainer: Phaser.GameObjects.Container;
       cursorObj: Phaser.GameObjects.NineSlice;
       startCursor: Phaser.GameObjects.NineSlice;
+      setCursor: (cursor: number) => boolean;
+      processInput: (button: Button) => boolean;
     };
     expect(challengeUi.challengesContainer.x).toBe(0);
 
