@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { getGameMode } from "#app/game-mode";
 import { allMoves } from "#data/data-lists";
 import { getFunModeConfig, resetFunModeConfig, setFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import {
@@ -56,7 +57,7 @@ describe("B3 — Magic Run cards live battle audit", () => {
 
     await game.classicMode.startBattle(SpeciesId.PIKACHU);
     // Activate Fun Mode on the running scene
-    Object.defineProperty(game.scene.gameMode, "modeId", { value: GameModes.FUN, configurable: true });
+    game.scene.gameMode = getGameMode(GameModes.FUN);
     expect(game.scene.gameMode.isFun).toBe(true);
 
     const player = game.field.getPlayerPokemon();
