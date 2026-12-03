@@ -1,5 +1,6 @@
 import { globalScene } from "#app/global-scene";
 import { pokemonEvolutions, pokemonPrevolutions } from "#data/balance/pokemon-evolutions";
+import { allAbilities } from "#data/data-lists";
 import { pokemonFormChanges, type SpeciesFormChange } from "#data/pokemon-forms";
 import { AbilityId } from "#enums/ability-id";
 import { SpeciesFormKey } from "#enums/species-form-key";
@@ -8,6 +9,7 @@ import type { PlayerPokemon } from "#field/pokemon";
 import { ConsumablePokemonModifier } from "#modifiers/modifier";
 import type { ModifierType } from "#modifiers/modifier-type";
 import type { OptionSelectItem } from "#ui/abstract-option-select-ui-handler";
+import { randSeedInt } from "#utils/common";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import i18next from "i18next";
 
@@ -281,8 +283,9 @@ export class ErProdigalAbilityCapsuleModifier extends ConsumablePokemonModifier 
     }
     const chosen = candidates[0];
     playerPokemon.customPokemonData.ability = chosen;
+    const abilityName = allAbilities[chosen]?.name ?? "an ability";
     globalScene.phaseManager.queueMessage(
-      `${playerPokemon.getNameToRender()} recalled an ability from its earlier form!`,
+      `${playerPokemon.getNameToRender()} recalled ${abilityName} from its earlier form!`,
     );
     return true;
   }
@@ -299,11 +302,12 @@ export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier 
     }
     const current = playerPokemon.getAbility().id;
     const pool = ER_ULTIMATE_CAPSULE_ABILITIES.filter(a => a !== current);
-    const chosen = pool[Math.floor(Math.random() * pool.length)] ?? ER_ULTIMATE_CAPSULE_ABILITIES[0];
+    const chosen = pool.length > 0 ? pool[randSeedInt(pool.length)] : ER_ULTIMATE_CAPSULE_ABILITIES[0];
     custom.ability = chosen;
     custom.erUltimateCapsuleUsed = true;
+    const abilityName = allAbilities[chosen]?.name ?? "a new ability";
     globalScene.phaseManager.queueMessage(
-      `${playerPokemon.getNameToRender()}'s ability was transformed by the Ultimate Ability Capsule!`,
+      `${playerPokemon.getNameToRender()}'s ability became ${abilityName}!`,
     );
     return true;
   }
