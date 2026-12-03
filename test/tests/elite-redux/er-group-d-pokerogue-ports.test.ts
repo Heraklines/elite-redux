@@ -5,12 +5,12 @@
  */
 
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
-import { modifierTypes } from "#data/data-lists";
 import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { BerryModifier, PokemonHeldItemModifier } from "#modifiers/modifier";
+import { BerryModifierType } from "#modifiers/modifier-type";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -65,12 +65,12 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
     const enemy = game.field.getEnemyPokemon();
 
     // Give enemy an Oran Berry and a Sitrus Berry; give player a maxed stack of Oran Berries
-    const enemyOran = modifierTypes.BERRY(BerryType.ORAN).newModifier(enemy) as BerryModifier;
-    const enemySitrus = modifierTypes.BERRY(BerryType.SITRUS).newModifier(enemy) as BerryModifier;
+    const enemyOran = new BerryModifier(new BerryModifierType(BerryType.ORAN), enemy.id, BerryType.ORAN);
+    const enemySitrus = new BerryModifier(new BerryModifierType(BerryType.SITRUS), enemy.id, BerryType.SITRUS);
     game.scene.addEnemyModifier(enemyOran, true, true);
     game.scene.addEnemyModifier(enemySitrus, true, true);
 
-    const playerOran = modifierTypes.BERRY(BerryType.ORAN).newModifier(player) as BerryModifier;
+    const playerOran = new BerryModifier(new BerryModifierType(BerryType.ORAN), player.id, BerryType.ORAN);
     playerOran.stackCount = playerOran.getMaxStackCount();
     game.scene.addModifier(playerOran, true, false, false, true);
 
