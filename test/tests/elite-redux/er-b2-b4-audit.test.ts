@@ -119,12 +119,13 @@ describe("B2 Battle changes & B4 Moves/Meta audit", () => {
     // Vitamin rework: +15% per stack, min cap 10 even with 0 IV
     const snorlax = game.field.getPlayerPokemon();
     snorlax.ivs[Stat.ATK] = 0;
-    const vitEntry = modifierPool[ModifierTier.ULTRA].find(w => w.modifierType?.id === "BASE_STAT_BOOSTER");
-    expect(vitEntry).toBeDefined();
-    const vitType = (vitEntry!.modifierType as unknown as { generateType: (p: unknown[], args: unknown[]) => unknown }).generateType(
-      game.scene.getPlayerParty(),
-      [Stat.ATK],
-    ) as typeof vitEntry extends undefined ? never : NonNullable<typeof vitEntry>["modifierType"];
+    const vitGen = modifierTypes.BASE_STAT_BOOSTER() as unknown as {
+      generateType: (p: unknown[], args: unknown[]) => unknown;
+    };
+    const vitType = vitGen.generateType(game.scene.getPlayerParty(), [Stat.ATK]) as Parameters<
+      typeof BaseStatModifier.prototype.constructor
+    >[0];
+    expect(vitType).toBeDefined();
     const vit = new BaseStatModifier(vitType, snorlax.id, Stat.ATK, 2);
     expect(vit.getMaxHeldItemCount(snorlax)).toBe(10);
     const stats = [100, 100, 100, 100, 100, 100];
