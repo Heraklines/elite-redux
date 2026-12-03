@@ -476,7 +476,7 @@ export class SwitchSummonPhase extends SummonPhase {
   }
 
   queuePostSummon(): void {
-    globalScene.phaseManager.unshiftNew("PostSummonPhase", this.getPokemon().getBattlerIndex());
+    globalScene.phaseManager.unshiftNew("PostSummonPhase", this.getPokemon().getBattlerIndex(), true);
     if (this.coopReplacementBinding != null && this.coopReplacementMaterialized) {
       // The checkpoint is a child of THIS exact player summon. Enemy/trainer summons already queued at
       // the same faint boundary cannot consume it, and PostSummon's complete ability/hazard subtree drains

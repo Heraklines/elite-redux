@@ -11,6 +11,7 @@ import { erTacticalOnSummon } from "#data/elite-redux/er-tactical-items";
 import { erApplyTerrainSeeds } from "#data/elite-redux/er-terrain-seeds";
 import { AbilityId } from "#enums/ability-id";
 import { ArenaTagType } from "#enums/arena-tag-type";
+import type { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { PokemonType } from "#enums/pokemon-type";
 import { Stat } from "#enums/stat";
@@ -21,6 +22,12 @@ import { PokemonPhase } from "#phases/pokemon-phase";
 
 export class PostSummonPhase extends PokemonPhase {
   public readonly phaseName = "PostSummonPhase";
+  private readonly isSwitchIn: boolean;
+
+  constructor(battlerIndex?: BattlerIndex | number, isSwitchIn = false) {
+    super(battlerIndex);
+    this.isSwitchIn = isSwitchIn;
+  }
 
   start() {
     super.start();
@@ -68,7 +75,9 @@ export class PostSummonPhase extends PokemonPhase {
     // ER tactical on-entry items (Air Balloon float message, Covert Cloak/Cacjack
     // Eerie Fog, Booster Energy Proto/Quark charge).
     erTacticalOnSummon(pokemon);
-    erApplyCursedIdol(pokemon);
+    if (this.isSwitchIn) {
+      erApplyCursedIdol(pokemon);
+    }
     // ER Bad Splice (5932): if an opposing active holder carries Bad Splice,
     // splice this just-summoned foe from its own party.
     erBadSpliceOnOpponentSummon(pokemon);
