@@ -4770,7 +4770,7 @@ export class SuppressWeatherEffectAbAttr extends PreWeatherEffectAbAttr {
     if (!weather || cancelled.value) {
       return false;
     }
-    return this.affectsImmutable || weather.isImmutable();
+    return this.affectsImmutable || !weather.isImmutable();
   }
 
   override apply({ cancelled }: PreWeatherEffectAbAttrParams): void {

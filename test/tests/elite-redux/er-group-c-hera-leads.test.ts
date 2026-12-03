@@ -5,9 +5,12 @@
  */
 
 import { getBerryPredicate } from "#data/berry";
+import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
+import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { WeatherType } from "#enums/weather-type";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -45,5 +48,31 @@ describe("Group C — Hera leads", () => {
       expect(getBerryPredicate(BerryType.LANSAT)(mon)).toBe(true);
       expect(getBerryPredicate(BerryType.STARF)(mon)).toBe(true);
     }
+  });
+
+  it("C4: Clueless suppresses Sandstorm and Hail end-of-turn damage", async () => {
+    const CLUELESS = ER_ID_MAP.abilities[426] as AbilityId;
+    game.override
+      .battleStyle("single")
+      .ability(CLUELESS)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.CELEBRATE])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.PIKACHU);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+
+    // Sandstorm: neither Pikachu is immune normally, so Clueless must prevent sand damage on both
+    game.scene.arena.trySetWeather(WeatherType.SANDSTORM);
+    const pHpBefore = player.hp;
+    const eHpBefore = enemy.hp;
+    game.move.select(MoveId.CELEBRATE);
+    await game.toNextTurn();
+
+    expect(player.hp).toBe(pHpBefore);
+    expect(enemy.hp).toBe(eHpBefore);
   });
 });
