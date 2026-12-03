@@ -3352,6 +3352,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                   // `baseCost × [1,2,4]` scheme and showed stale, higher costs).
                   const slotCost = getErPassiveSlotCandyCost(baseCost, slot);
                   const abilityName = allAbilities[passiveAbilityIds[slot]].name;
+                  const canAffordSlot = Overrides.FREE_CANDY_UPGRADE_OVERRIDE || candyCount >= slotCost;
                   options.push({
                     label: `×${slotCost} ${slot + 1}. ${abilityName}: ${i18next.t(
                       "starterSelectUiHandler:unlockPassive",
@@ -3383,8 +3384,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                       }
                       return false;
                     },
+                    style: canAffordSlot ? TextStyle.WINDOW : TextStyle.SHADOW_TEXT,
                     item: "candy",
-                    itemArgs: starterColors[this.lastSpecies.speciesId],
+                    itemArgs: canAffordSlot ? starterColors[this.lastSpecies.speciesId] : ["808080", "808080"],
                   });
                 }
               } else if (!(passiveAttr & PassiveAttr.UNLOCKED)) {
@@ -3422,8 +3424,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                     }
                     return false;
                   },
+                  style: this.isPassiveAvailable(this.lastSpecies.speciesId) ? TextStyle.WINDOW : TextStyle.SHADOW_TEXT,
                   item: "candy",
-                  itemArgs: starterColors[this.lastSpecies.speciesId],
+                  itemArgs: this.isPassiveAvailable(this.lastSpecies.speciesId)
+                    ? starterColors[this.lastSpecies.speciesId]
+                    : ["808080", "808080"],
                 });
               }
             }
@@ -3464,8 +3469,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                   }
                   return false;
                 },
+                style: this.isValueReductionAvailable(this.lastSpecies.speciesId)
+                  ? TextStyle.WINDOW
+                  : TextStyle.SHADOW_TEXT,
                 item: "candy",
-                itemArgs: starterColors[this.lastSpecies.speciesId],
+                itemArgs: this.isValueReductionAvailable(this.lastSpecies.speciesId)
+                  ? starterColors[this.lastSpecies.speciesId]
+                  : ["808080", "808080"],
               });
             }
 
@@ -3520,8 +3530,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                 }
                 return false;
               },
+              style: this.isSameSpeciesEggAvailable(this.lastSpecies.speciesId)
+                ? TextStyle.WINDOW
+                : TextStyle.SHADOW_TEXT,
               item: "candy",
-              itemArgs: starterColors[this.lastSpecies.speciesId],
+              itemArgs: this.isSameSpeciesEggAvailable(this.lastSpecies.speciesId)
+                ? starterColors[this.lastSpecies.speciesId]
+                : ["808080", "808080"],
             });
 
             // Bulk "buy max eggs" — purchase as many same-species eggs as candies
@@ -7357,7 +7372,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
         this.setTypeIcons(speciesFormTypes(speciesForm));
 
-        this.teraIcon.setFrame(PokemonType[this.teraCursor].toLowerCase());
+        const displayTeraType =
+          displaySpecies.speciesId === SpeciesId.TERAPAGOS ? PokemonType.STELLAR : this.teraCursor;
+        this.teraIcon.setFrame(PokemonType[displayTeraType].toLowerCase());
         this.teraIcon.setVisible(!this.statsMode && this.allowTera);
       } else {
         this.pokemonAbilityText.setText("");
