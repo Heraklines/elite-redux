@@ -263,7 +263,8 @@ describe.skipIf(!RUN)("ER Black Shinies (#349)", () => {
 
     it("forces the enemy black at GENERATION - black atlas resolves before the first frame", async () => {
       O.ER_BLACK_SHINY_ENEMY_OVERRIDE = SpeciesId.GARDEVOIR;
-      game.override.enemySpecies(SpeciesId.GARDEVOIR);
+      // Starting wave 150 avoids ER #419 wave-1 BST devolution (Gardevoir -> Ralts).
+      game.override.startingWave(150).enemySpecies(SpeciesId.GARDEVOIR);
       await game.classicMode.startBattle(SpeciesId.SNORLAX);
 
       const enemy = game.scene.getEnemyPokemon()!;

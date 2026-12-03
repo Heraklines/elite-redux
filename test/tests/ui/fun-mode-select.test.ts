@@ -83,7 +83,8 @@ describe("UI - Fun Mode select", () => {
 
     expect(handler.processInput(Button.ACTION)).toBe(true);
     expect(handler.getCursor()).toBe(0);
-    expect(state.config.difficulty).toBe("hell");
+    // Option 0 in FunModeSelectUiHandler is now debugMode (fun-mode-select-ui-handler.ts:35).
+    expect(state.config.debugMode).toBe(true);
     expect(handler.processInput(Button.SUBMIT)).toBe(true);
     expect(handler.getCursor()).toBe(FUN_MODE_OPTION_COUNT);
   });

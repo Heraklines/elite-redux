@@ -52,12 +52,11 @@ describe.skipIf(!RUN)("ER Assassin's Tools is a single pooled 30% proc (poison/p
       .enemyLevel(50)
       .ability(ASSASSINS_TOOLS)
       .enemyAbility(AbilityId.BALL_FETCH)
-      // Chansey is Normal (poison-eligible, not Poison/Steel; bleed-eligible,
-      // not Rock/Ghost), has enormous HP so Tackle can't faint it, and its
-      // feeble attack can't faint the player Snorlax — so the turn completes.
-      .enemySpecies(SpeciesId.CHANSEY)
-      .moveset([MoveId.TACKLE, MoveId.SPLASH])
-      .enemyMoveset(MoveId.SPLASH);
+      // Munchlax is Normal (poison-eligible, bleed-eligible) and avoids Happiny's
+      // ER Healer innate curing ER_BLEED at TurnEndPhase when Chansey devolves at w1.
+      .enemySpecies(SpeciesId.MUNCHLAX)
+      .moveset([MoveId.TACKLE, MoveId.CELEBRATE])
+      .enemyMoveset(MoveId.CELEBRATE);
   });
 
   test("MIN roll picks a single status and does NOT also bleed (old two-roll regression)", async () => {

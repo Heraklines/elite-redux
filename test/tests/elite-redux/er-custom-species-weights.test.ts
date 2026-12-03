@@ -106,6 +106,7 @@ describe.skipIf(!RUN)("ER-custom species weights — ROM-extracted + estimated",
         .enemyAbility(AbilityId.BALL_FETCH)
         .enemyPassiveAbility(AbilityId.BALL_FETCH)
         .enemyMoveset(MoveId.SPLASH)
+        .startingWave(31) // past ER early-wave power scaling (0.4x on wave 1)
         .enemyLevel(100)
         .startingLevel(100);
     });

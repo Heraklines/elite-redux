@@ -79,8 +79,8 @@ describe("ER Rogue consumables — Ability Randomizer / Move Slot Expander", () 
     const pokemon = game.field.getPlayerPokemon();
 
     // Simulate being in a mega / G-max form (abilities derived from the form's
-    // species data — see Pokemon.usesFormDerivedAbilities).
-    vi.spyOn(pokemon, "usesFormDerivedAbilities").mockReturnValue(true);
+    // species data — see Pokemon.baseUsesFormDerivedAbilities / customAbilityOverridesApply).
+    vi.spyOn(pokemon, "baseUsesFormDerivedAbilities").mockReturnValue(true);
     const formAbility = pokemon.getAbility().id;
 
     // A pre-existing BASE-form override is correctly shadowed while form-derived

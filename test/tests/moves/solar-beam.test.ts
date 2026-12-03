@@ -31,7 +31,8 @@ describe("Moves - Solar Beam", () => {
       .enemySpecies(SpeciesId.SNORLAX)
       .enemyLevel(100)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      // ER Splash is a damaging move that KOs Magikarp on turn 1 while charging.
+      .enemyMoveset(MoveId.CELEBRATE);
   });
 
   it("should deal damage in two turns if no weather is active", async () => {
@@ -93,7 +94,8 @@ describe("Moves - Solar Beam", () => {
     { weatherType: WeatherType.RAIN, name: "Rain" },
     { weatherType: WeatherType.HEAVY_RAIN, name: "Heavy Rain" },
   ])("should have its power halved in $name", async ({ weatherType }) => {
-    game.override.weather(weatherType);
+    // Wave 31 avoids ER's wave-1 0.4x early-wave power scaling; level 100 ensures Magikarp survives charge turn.
+    game.override.startingWave(31).startingLevel(100).enemyLevel(100).weather(weatherType);
 
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
 

@@ -79,8 +79,9 @@ describe.skipIf(!RUN)("ER rare-move dex-parity fixes", () => {
       .enemyLevel(50)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyMoveset(tackleId) // a CONTACT move so the protect's paralyze can trigger
-      .ability(AbilityId.BALL_FETCH)
-      .enemyAbility(AbilityId.BALL_FETCH)
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Party Favors).
+      .ability(AbilityId.RUN_AWAY)
+      .enemyAbility(AbilityId.RUN_AWAY)
       .criticalHits(false);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
     const player = game.scene.getPlayerPokemon()!;
@@ -113,8 +114,9 @@ describe.skipIf(!RUN)("ER rare-move dex-parity fixes", () => {
       .enemySpecies(SpeciesId.SNORLAX)
       .enemyStatusEffect(StatusEffect.SLEEP)
       .enemyMoveset(byName("Tackle").id) // unused while asleep
-      .ability(AbilityId.BALL_FETCH)
-      .enemyAbility(AbilityId.BALL_FETCH)
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Party Favors).
+      .ability(AbilityId.RUN_AWAY)
+      .enemyAbility(AbilityId.RUN_AWAY)
       .criticalHits(false);
     await game.classicMode.startBattle(SpeciesId.BLISSEY, SpeciesId.CHANSEY);
     const [user, ally] = game.scene.getPlayerField();

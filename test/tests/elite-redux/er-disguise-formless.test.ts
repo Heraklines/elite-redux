@@ -85,7 +85,8 @@ describe.skipIf(!RUN)("Disguise only blocks when the holder can break form", () 
   it("a genuinely formless Disguise holder still takes full damage (guard intact)", async () => {
     // Snorlax has no busted form change, so the canBreakForm guard must keep
     // Disguise from infinitely blocking - it takes a normal Tackle.
-    game.override.enemySpecies(SpeciesId.SNORLAX);
+    // Wave 150 avoids ER #419 wave-1 BST devolution and 0.4x power scaling.
+    game.override.startingWave(150).enemySpecies(SpeciesId.SNORLAX);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
     const enemy = game.field.getEnemyPokemon();
     const maxHp = enemy.getMaxHp();

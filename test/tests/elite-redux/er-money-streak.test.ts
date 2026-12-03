@@ -57,8 +57,9 @@ describe.skipIf(!RUN)("ER money streak (#348)", () => {
     for (let i = 0; i < 60; i++) {
       advanceErMoneyStreaks();
     }
-    expect(erStreakBonusPercent(a.id)).toBe(10); // capped
-    expect(erTeamMoneyBonusPercent()).toBe(20);
+    // Cap tuned via erBalanceNum("er.money.streakCapPct") = 12% per mon (er-money-streak.ts:30).
+    expect(erStreakBonusPercent(a.id)).toBe(12); // capped
+    expect(erTeamMoneyBonusPercent()).toBe(24);
   });
 
   it("a faint resets that mon's streak (the wave it fainted in stays broken)", () => {
@@ -81,10 +82,10 @@ describe.skipIf(!RUN)("ER money streak (#348)", () => {
       advanceErMoneyStreaks();
     }
     const boosted = globalScene.getWaveMoneyAmount(1);
-    expect(erTeamMoneyBonusPercent()).toBe(20);
+    expect(erTeamMoneyBonusPercent()).toBe(24);
     expect(boosted).toBeGreaterThan(base);
-    // ~+20%, allowing for the floor-to-10 rounding.
-    expect(boosted).toBeGreaterThanOrEqual(Math.floor((base * 1.2) / 10) * 10 - 10);
+    // ~+24%, allowing for the floor-to-10 rounding.
+    expect(boosted).toBeGreaterThanOrEqual(Math.floor((base * 1.24) / 10) * 10 - 10);
   });
 
   it("streak entries round-trip through the session-save channel", () => {
