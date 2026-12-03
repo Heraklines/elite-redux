@@ -1465,7 +1465,7 @@ export class UsageTierChallenge extends Challenge {
     return this.startingRoots.includes(root) || isErLineLegalForUsageTier(root, this.value);
   }
 
-  /** Snapshot the opening party's line roots once, at the first battle (grandfather). */
+  /** Snapshot the opening party's legal line roots once, at the first battle (grandfather). */
   private captureStartingRoots(): void {
     if (this.startingRootsCaptured) {
       return;
@@ -1474,12 +1474,12 @@ export class UsageTierChallenge extends Challenge {
     const roots = new Set<number>();
     for (const mon of globalScene.getPlayerParty()) {
       const root = this.resolveRoot(mon.species);
-      if (root !== undefined) {
+      if (root !== undefined && isErLineLegalForUsageTier(root, this.value)) {
         roots.add(root);
       }
       if (mon.isFusion() && mon.fusionSpecies != null) {
         const fusionRoot = this.resolveRoot(mon.fusionSpecies);
-        if (fusionRoot !== undefined) {
+        if (fusionRoot !== undefined && isErLineLegalForUsageTier(fusionRoot, this.value)) {
           roots.add(fusionRoot);
         }
       }
