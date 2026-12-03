@@ -6,9 +6,11 @@
 
 import { getBerryPredicate } from "#data/berry";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { TerrainType } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
 import { MoveId } from "#enums/move-id";
+import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { WeatherType } from "#enums/weather-type";
 import { GameManager } from "#test/framework/game-manager";
@@ -74,5 +76,25 @@ describe("Group C — Hera leads", () => {
 
     expect(player.hp).toBe(pHpBefore);
     expect(enemy.hp).toBe(eHpBefore);
+  });
+
+  it("C7: Mimicry changes holder type to Poison on Toxic terrain", async () => {
+    game.override
+      .battleStyle("single")
+      .ability(AbilityId.MIMICRY)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.CELEBRATE])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.STUNFISK);
+    const player = game.field.getPlayerPokemon();
+
+    game.scene.arena.trySetTerrain(TerrainType.TOXIC);
+    game.move.select(MoveId.CELEBRATE);
+    await game.toNextTurn();
+
+    expect(player.getTypes()).toEqual([PokemonType.POISON]);
   });
 });

@@ -7086,6 +7086,9 @@ export class TerrainEventTypeChangeAbAttr extends PostSummonAbAttr {
       case TerrainType.PSYCHIC:
         typeChange.push(PokemonType.PSYCHIC);
         break;
+      case TerrainType.TOXIC:
+        typeChange.push(PokemonType.POISON);
+        break;
       default:
         pokemon.getTypes(false, false, true).forEach(t => {
           typeChange.push(t);
