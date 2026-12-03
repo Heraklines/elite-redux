@@ -1267,7 +1267,7 @@ export function notifyMoodyCoordinatorTurnStart(): void {
 }
 
 export function getMoodyCoordinatorExtraAbilityIds(pokemonId: number): readonly number[] {
-  const battle = globalScene.currentBattle;
+  const battle = globalScene?.currentBattle;
   const values = getMoodyCoordinatorEffectState("ability-carousel")?.values;
   if (
     battle == null
