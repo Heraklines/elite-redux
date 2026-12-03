@@ -35,19 +35,19 @@ describe("B1 Phase 2 items audit (shop pools, usability gates, and battle effect
     const snorlax = party[0];
 
     const findEntry = (tier: ModifierTier, id: string) =>
-      modifierPool[tier].find(w => {
-        const t = w.type;
-        return t?.id === id;
-      });
+      modifierPool[tier].find(w => w.modifierType?.id === id);
+    const weightOf = (tier: ModifierTier, id: string) => {
+      const entry = findEntry(tier, id);
+      expect(entry).toBeDefined();
+      return typeof entry!.weight === "function" ? entry!.weight(party, 0) : entry!.weight;
+    };
 
     // ULTRA tier items
     expect(findEntry(ModifierTier.ULTRA, "ER_LUCKY_HEART")).toBeDefined();
     expect(findEntry(ModifierTier.ULTRA, "ER_POWER_HERB")).toBeDefined();
     expect(findEntry(ModifierTier.ULTRA, "ER_CHECK_IN_KEY")).toBeDefined();
-    const stoneEntry = findEntry(ModifierTier.ULTRA, "ER_STONE_OF_EVOLUTION");
-    expect(stoneEntry).toBeDefined();
     // Snorlax has no further evolution -> weight MUST be 0 (never offered wasted)
-    expect(stoneEntry!.getWeight(party)).toBe(0);
+    expect(weightOf(ModifierTier.ULTRA, "ER_STONE_OF_EVOLUTION")).toBe(0);
 
     // ROGUE tier items
     expect(findEntry(ModifierTier.ROGUE, "ER_LIFE_ORB")).toBeDefined();
@@ -57,23 +57,15 @@ describe("B1 Phase 2 items audit (shop pools, usability gates, and battle effect
 
     // MASTER tier items
     expect(findEntry(ModifierTier.MASTER, "ER_LUCKY_CLOVER")).toBeDefined();
-    const evoSplicerEntry = findEntry(ModifierTier.MASTER, "ER_EVO_SPLICER");
-    const primalEntry = findEntry(ModifierTier.MASTER, "ER_PRIMAL_ORB");
-    const prodigalEntry = findEntry(ModifierTier.MASTER, "ER_PRODIGAL_ABILITY_CAPSULE");
-    const ultEntry = findEntry(ModifierTier.MASTER, "ER_ULTIMATE_ABILITY_CAPSULE");
-    expect(evoSplicerEntry).toBeDefined();
-    expect(primalEntry).toBeDefined();
-    expect(prodigalEntry).toBeDefined();
-    expect(ultEntry).toBeDefined();
-
+    expect(findEntry(ModifierTier.MASTER, "ER_PRODIGAL_ABILITY_CAPSULE")).toBeDefined();
     // Snorlax has no cross-evolution -> Evo Splicer weight MUST be 0
-    expect(evoSplicerEntry!.getWeight(party)).toBe(0);
+    expect(weightOf(ModifierTier.MASTER, "ER_EVO_SPLICER")).toBe(0);
     // Snorlax IS Primal-compatible -> Primal Orb weight > 0
-    expect(primalEntry!.getWeight(party)).toBeGreaterThan(0);
+    expect(weightOf(ModifierTier.MASTER, "ER_PRIMAL_ORB")).toBeGreaterThan(0);
     // Snorlax hasn't used Ultimate Capsule yet -> weight > 0
-    expect(ultEntry!.getWeight(party)).toBeGreaterThan(0);
+    expect(weightOf(ModifierTier.MASTER, "ER_ULTIMATE_ABILITY_CAPSULE")).toBeGreaterThan(0);
     (snorlax.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean }).erUltimateCapsuleUsed = true;
-    expect(ultEntry!.getWeight(party)).toBe(0);
+    expect(weightOf(ModifierTier.MASTER, "ER_ULTIMATE_ABILITY_CAPSULE")).toBe(0);
   });
 
   it("Dusk Mask blocks ER Fog stat-boost decay and lets Normal moves hit Ghost types", async () => {
