@@ -23,8 +23,9 @@ import {
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { isErSprintRun } from "#data/elite-redux/er-run-pacing";
 import { setErDifficulty } from "#data/elite-redux/er-run-difficulty";
-import { GameModes, getGameMode } from "#app/game-mode";
+import { getGameMode } from "#app/game-mode";
 import { AbilityId } from "#enums/ability-id";
+import { GameModes } from "#enums/game-modes";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
