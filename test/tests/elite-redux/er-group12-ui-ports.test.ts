@@ -9,6 +9,7 @@ import { preventDoubleTapZoom } from "#app/touch-controls";
 import { getDailyRunStarter } from "#data/daily-seed/daily-seed-utils";
 import { allMoves, modifierTypes } from "#data/data-lists";
 import { SpeciesFormChangeItemTrigger } from "#data/form-change-triggers";
+import { BugTypeSuperfanEncounter } from "#data/mystery-encounters/encounters/bug-type-superfan-encounter";
 import { AbilityId } from "#enums/ability-id";
 import { BattleType } from "#enums/battle-type";
 import { BattlerIndex } from "#enums/battler-index";
@@ -321,5 +322,19 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
         moveName: allMoves[MoveId.POLLEN_PUFF].name,
       }),
     );
+  });
+
+  it("excludes fainted or disallowed mons by default in ME party size requirements (b551ababf)", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP, SpeciesId.PIDGEY);
+    const party = game.scene.getPlayerParty();
+    const extra = game.scene.addPlayerPokemon(getPokemonSpecies(SpeciesId.BULBASAUR), 5);
+    party.push(extra);
+    extra.hp = 0;
+
+    const sizeReq = BugTypeSuperfanEncounter.requirements.find(
+      req => req.constructor.name === "PartySizeRequirement",
+    );
+    expect(sizeReq).toBeDefined();
+    expect(sizeReq!.meetsRequirement()).toBe(false);
   });
 });
