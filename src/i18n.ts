@@ -98,7 +98,9 @@ const fonts: LoadingFontFaceProperty[] = [
     }),
   },
   {
-    face: new FontFace("pkmnems", "url(./fonts/terrible-thaifix.ttf)", { unicodeRange: unicodeRanges.thai }),
+    face: new FontFace("pkmnems", `url(${getCachedUrl("./fonts/terrible-thaifix.ttf")})`, {
+      unicodeRange: unicodeRanges.thai,
+    }),
     extraOptions: { sizeAdjust: "133%" },
   },
 ];

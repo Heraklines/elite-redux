@@ -3307,6 +3307,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                         this.pokemonNameText,
                         getErShinyLabSpriteFxLookForSpecies(this.lastSpecies.speciesId, renameDisplayShiny),
                       );
+                      if (isDupe && this.starters[removeIndex]) {
+                        this.starters[removeIndex].nickname = starterAttributes.nickname;
+                      }
                       ui.setMode(UiMode.STARTER_SELECT);
                     },
                     () => {
@@ -7865,9 +7868,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     }
 
     const canStart = this.isPartyValid();
+    this.blockInput = true;
 
     if (canStart) {
       ui.showText(i18next.t("starterSelectUiHandler:confirmStartTeam"), null, () => {
+        this.blockInput = false;
         ui.setModeWithoutClear(
           UiMode.CONFIRM,
           () => {
@@ -8089,6 +8094,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         );
       });
     } else {
+      this.blockInput = false;
       this.tutorialActive = true;
       this.showText(
         i18next.t("starterSelectUiHandler:invalidParty"),

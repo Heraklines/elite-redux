@@ -78,7 +78,7 @@ export class GameChallengesUiHandler extends UiHandler {
     const { width: canvasWidth, height: canvasHeight } = globalScene.scaledCanvas;
 
     this.challengesContainer = globalScene.add //
-      .container(1, -canvasHeight + 1)
+      .container(0, -canvasHeight)
       .setName("challenges");
 
     this.challengesContainer.setInteractive(
@@ -87,7 +87,7 @@ export class GameChallengesUiHandler extends UiHandler {
     );
 
     const bgOverlay = globalScene.add
-      .rectangle(-1, -1, canvasWidth, canvasHeight, 0x181c28, 0.58)
+      .rectangle(0, 0, canvasWidth, canvasHeight, 0x181c28, 0.58)
       .setName("rect-challenge-overlay")
       .setOrigin(0);
     this.challengesContainer.add(bgOverlay);
@@ -697,7 +697,7 @@ export class GameChallengesUiHandler extends UiHandler {
                 // Then, adjust the scroll to display the bottommost elements of the menu.
                 const successB = this.setScrollCursor(challenges.length - MAX_ROWS_TO_DISPLAY);
                 success = successA && successB; // success is just there to play the little validation sound effect
-              } else {
+              } else if (challenges.length > 0) {
                 // If there are `MAX_ROWS_TO_DISPLAY` or less challenges, just move to the bottom one
                 success = this.setCursor(challenges.length - 1);
               }
@@ -724,7 +724,7 @@ export class GameChallengesUiHandler extends UiHandler {
               const successB = this.setScrollCursor(0);
               success = successA && successB; // success is just there to play the little validation sound effect
             }
-          } else if (challenges.length < MAX_ROWS_TO_DISPLAY && this.cursor === challenges.length - 1) {
+          } else if (challenges.length < MAX_ROWS_TO_DISPLAY && this.cursor >= challenges.length - 1) {
             // When at the bottom of a non-scrolling menu and pressing DOWN, move to the topmost item.
             success = this.setCursor(0);
           } else {

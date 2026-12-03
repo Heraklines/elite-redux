@@ -5,17 +5,26 @@
  */
 
 import { getDailyRunStarter } from "#data/daily-seed/daily-seed-utils";
+import { modifierTypes } from "#data/data-lists";
+import { SpeciesFormChangeItemTrigger } from "#data/form-change-triggers";
+import { AbilityId } from "#enums/ability-id";
 import { BattleType } from "#enums/battle-type";
+import { Button } from "#enums/buttons";
 import { Challenges } from "#enums/challenges";
 import { DexAttr } from "#enums/dex-attr";
+import { FormChangeItem } from "#enums/form-change-item";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { TrainerType } from "#enums/trainer-type";
 import { UiMode } from "#enums/ui-mode";
 import { GameOverPhase } from "#phases/game-over-phase";
+import { PokemonFormChangeItemModifier } from "#app/modifier/modifier";
 import * as RibbonMethods from "#system/ribbons/ribbon-methods";
+import { SettingGamepad, setSettingGamepad, settingGamepadOptions } from "#system/settings/settings-gamepad";
+import type { GameChallengesUiHandler } from "#ui/handlers/challenges-select-ui-handler";
 import type { ModifierSelectUiHandler } from "#ui/handlers/modifier-select-ui-handler";
 import type { StarterSelectUiHandler } from "#ui/handlers/starter-select-ui-handler";
+import { Page, SummaryUiMode, type SummaryUiHandler } from "#ui/handlers/summary-ui-handler";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
@@ -126,5 +135,91 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
     phase.awardRibbons();
 
     expect(ribbonSpy).toHaveBeenCalledWith(SpeciesId.MAGIKARP, expect.any(BigInt));
+  });
+
+  it("reloads assets in resetSummonData when reverting a transformed Pokemon (b0de57b08)", async () => {
+    await game.classicMode.startBattle(SpeciesId.DITTO);
+    const ditto = game.field.getPlayerPokemon();
+    ditto.summonData.speciesForm = getPokemonSpecies(SpeciesId.PIKACHU);
+    const loadAssetsSpy = vi.spyOn(ditto, "loadAssets");
+
+    ditto.resetSummonData();
+
+    expect(loadAssetsSpy).toHaveBeenCalledWith(false);
+  });
+
+  it("disables gamepad support by index even when UI options are localized (8555c08c8)", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const origDisabled = settingGamepadOptions[SettingGamepad.GAMEPAD_SUPPORT][1];
+    settingGamepadOptions[SettingGamepad.GAMEPAD_SUPPORT][1] = "비활성화";
+    const setSupportSpy = vi.spyOn(game.scene.inputController, "setGamepadSupport");
+
+    try {
+      setSettingGamepad(SettingGamepad.GAMEPAD_SUPPORT, 1);
+      expect(setSupportSpy).toHaveBeenCalledWith(false);
+    } finally {
+      settingGamepadOptions[SettingGamepad.GAMEPAD_SUPPORT][1] = origDisabled;
+    }
+  });
+
+  it("triggers modal FormChangePhase for Arceus Plates and Silvally Memories (a3937cece)", async () => {
+    await game.classicMode.startBattle(SpeciesId.ARCEUS);
+    const arceus = game.field.getPlayerPokemon();
+    arceus.abilityIndex = 0;
+    const plate = new PokemonFormChangeItemModifier(
+      modifierTypes.FORM_CHANGE_ITEM(),
+      arceus.id,
+      FormChangeItem.FLAME_PLATE,
+      true,
+    );
+    game.scene.addModifier(plate, true, false, false, true);
+
+    const overrideSpy = vi.spyOn(game.scene.phaseManager, "overridePhase").mockImplementation(() => {});
+    game.scene.triggerPokemonFormChange(arceus, SpeciesFormChangeItemTrigger, false, true);
+
+    expect(arceus.hasAbility(AbilityId.MULTITYPE)).toBe(true);
+    expect(overrideSpy).toHaveBeenCalledTimes(1);
+    expect(overrideSpy.mock.calls[0][0].phaseName).toBe("FormChangePhase");
+  });
+
+  it("places held item icons beneath titles and stats on Summary STATS page (296beb249)", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const mon = game.field.getPlayerPokemon();
+    const leftoversMod = modifierTypes.LEFTOVERS().withIdFromFunc(modifierTypes.LEFTOVERS).newModifier(mon);
+    game.scene.addModifier(leftoversMod, true, false, false, true);
+
+    const summaryUi = game.scene.ui.handlers[UiMode.SUMMARY] as unknown as SummaryUiHandler & {
+      statsContainer: Phaser.GameObjects.Container;
+      permStatsContainer: Phaser.GameObjects.Container;
+    };
+    summaryUi.show([mon, SummaryUiMode.DEFAULT, Page.STATS]);
+
+    const children = summaryUi.statsContainer.list;
+    const permIdx = children.indexOf(summaryUi.permStatsContainer);
+    expect(permIdx).toBeGreaterThan(0);
+    const itemIconsContainer = children[0] as Phaser.GameObjects.Container;
+    expect(itemIconsContainer.list.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("guards empty challenge menu scrolling and removes 1px container offset (cee0f65cd, 1136dc8a0)", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const challengeUi = game.scene.ui.handlers[UiMode.CHALLENGE_SELECT] as unknown as GameChallengesUiHandler & {
+      challengesContainer: Phaser.GameObjects.Container;
+      cursorObj: Phaser.GameObjects.NineSlice;
+      startCursor: Phaser.GameObjects.NineSlice;
+    };
+    expect(challengeUi.challengesContainer.x).toBe(0);
+
+    const origChallenges = game.scene.gameMode.challenges;
+    game.scene.gameMode.challenges = [];
+    challengeUi.cursorObj.setVisible(true);
+    challengeUi.startCursor.setVisible(false);
+    const setCursorSpy = vi.spyOn(challengeUi, "setCursor");
+    try {
+      challengeUi.processInput(Button.UP);
+      expect(setCursorSpy).not.toHaveBeenCalledWith(-1);
+    } finally {
+      game.scene.gameMode.challenges = origChallenges;
+    }
   });
 });
