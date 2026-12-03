@@ -4,20 +4,26 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { timedEventManager } from "#app/global-event-manager";
+import { preventDoubleTapZoom } from "#app/touch-controls";
 import { getDailyRunStarter } from "#data/daily-seed/daily-seed-utils";
-import { modifierTypes } from "#data/data-lists";
+import { allMoves, modifierTypes } from "#data/data-lists";
 import { SpeciesFormChangeItemTrigger } from "#data/form-change-triggers";
 import { AbilityId } from "#enums/ability-id";
 import { BattleType } from "#enums/battle-type";
+import { BattlerIndex } from "#enums/battler-index";
+import { BattlerTagType } from "#enums/battler-tag-type";
 import { Button } from "#enums/buttons";
 import { Challenges } from "#enums/challenges";
 import { DexAttr } from "#enums/dex-attr";
 import { FormChangeItem } from "#enums/form-change-item";
+import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { TrainerType } from "#enums/trainer-type";
 import { UiMode } from "#enums/ui-mode";
 import { GameOverPhase } from "#phases/game-over-phase";
+import { VictoryPhase } from "#phases/victory-phase";
 import { PokemonFormChangeItemModifier } from "#app/modifier/modifier";
 import type { FormChangeItemModifierType } from "#app/modifier/modifier-type";
 import * as RibbonMethods from "#system/ribbons/ribbon-methods";
@@ -26,7 +32,9 @@ import type { ModifierSelectUiHandler } from "#ui/handlers/modifier-select-ui-ha
 import type { StarterSelectUiHandler } from "#ui/handlers/starter-select-ui-handler";
 import { Page, SummaryUiMode } from "#ui/handlers/summary-ui-handler";
 import { GameManager } from "#test/framework/game-manager";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
+import i18next from "i18next";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -224,5 +232,94 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
     } finally {
       game.scene.gameMode.challenges = origChallenges;
     }
+  });
+
+  it("installs document-level double-tap zoom suppression (79b91dbcf)", () => {
+    const addListenerSpy = vi.spyOn(document, "addEventListener");
+    preventDoubleTapZoom();
+
+    const call = addListenerSpy.mock.calls.find(([type]) => type === "touchstart");
+    expect(call).toBeDefined();
+    const handler = call![1] as (event: TouchEvent) => void;
+    const preventFirst = vi.fn();
+    const preventSecond = vi.fn();
+
+    handler({ timeStamp: 1000, touches: { length: 1 }, preventDefault: preventFirst, target: null } as unknown as TouchEvent);
+    handler({ timeStamp: 1200, touches: { length: 1 }, preventDefault: preventSecond, target: null } as unknown as TouchEvent);
+
+    expect(preventFirst).not.toHaveBeenCalled();
+    expect(preventSecond).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows Stellar tera icon for Terapagos in starter select (ec6b82d71)", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const starterUi = game.scene.ui.handlers[UiMode.STARTER_SELECT] as unknown as {
+      lastSpecies: ReturnType<typeof getPokemonSpecies> | undefined;
+      teraCursor: PokemonType;
+      teraIcon: Phaser.GameObjects.Sprite;
+      setSpeciesDetails: (species: ReturnType<typeof getPokemonSpecies>) => void;
+    };
+    const terapagos = getPokemonSpecies(SpeciesId.TERAPAGOS);
+    const dex = game.scene.gameData.dexData[SpeciesId.TERAPAGOS];
+    const origCaught = dex.caughtAttr;
+    const origLast = starterUi.lastSpecies;
+    dex.caughtAttr = DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_FORM;
+    starterUi.lastSpecies = terapagos;
+    const setFrameSpy = vi.spyOn(starterUi.teraIcon, "setFrame");
+    starterUi.teraCursor = PokemonType.NORMAL;
+    try {
+      starterUi.setSpeciesDetails(terapagos);
+      expect(setFrameSpy).toHaveBeenCalledWith("stellar");
+    } finally {
+      dex.caughtAttr = origCaught;
+      starterUi.lastSpecies = origLast;
+    }
+  });
+
+  it("checks fixed battle event rewards on non-rival Classic waves (ed8e7deda)", async () => {
+    game.override.startingWave(15);
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const enemy = game.field.getEnemyPokemon();
+    vi.spyOn(enemy, "isOnField").mockReturnValue(false);
+    const rewardSpy = vi
+      .spyOn(timedEventManager, "getFixedBattleEventRewards")
+      .mockReturnValue(["EXP_CHARM"]);
+    const pushSpy = vi.spyOn(game.scene.phaseManager, "pushNew");
+
+    const phase = new VictoryPhase(2);
+    phase.start();
+
+    expect(rewardSpy).toHaveBeenCalledWith(15);
+    const queuedExpCharm = pushSpy.mock.calls.some(
+      ([name, modType]) => name === "ModifierRewardPhase" && modType === modifierTypes.EXP_CHARM,
+    );
+    expect(queuedExpCharm).toBe(true);
+  });
+
+  it("shows moveDisabledHealBlock message when Pollen Puff fails on Heal Blocked ally (d93d5fa2f)", async () => {
+    game.override
+      .battleStyle("double")
+      .startingLevel(100)
+      .enemyLevel(100)
+      .enemySpecies(SpeciesId.MUNCHLAX)
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE)
+      .moveset([MoveId.POLLEN_PUFF]);
+    await game.classicMode.startBattle(SpeciesId.BLISSEY, SpeciesId.SNORLAX);
+    const [blissey, snorlax] = game.scene.getPlayerField();
+    snorlax.hp = 1;
+
+    game.move.use(MoveId.POLLEN_PUFF, BattlerIndex.PLAYER, BattlerIndex.PLAYER_2);
+    game.move.use(MoveId.POLLEN_PUFF, BattlerIndex.PLAYER_2, BattlerIndex.ENEMY);
+    await game.phaseInterceptor.to("EnemyCommandPhase", false);
+    snorlax.addTag(BattlerTagType.HEAL_BLOCK);
+    await game.toEndOfTurn();
+
+    expect(game).toHaveShownMessage(
+      i18next.t("battle:moveDisabledHealBlock", {
+        pokemonNameWithAffix: getPokemonNameWithAffix(blissey),
+        moveName: allMoves[MoveId.POLLEN_PUFF].name,
+      }),
+    );
   });
 });
