@@ -345,15 +345,19 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
       scene: unknown;
       hide: () => Promise<void>;
     };
+    const sceneTweens = game.scene as unknown as { tweens: unknown };
     const origScene = candyBar.scene;
+    const origTweens = sceneTweens.tweens;
     const origShown = candyBar.shown;
     candyBar.shown = true;
     candyBar.scene = undefined;
+    sceneTweens.tweens = undefined;
     try {
       await expect(candyBar.hide()).resolves.toBeUndefined();
       expect(candyBar.shown).toBe(false);
     } finally {
       candyBar.scene = origScene;
+      sceneTweens.tweens = origTweens;
       candyBar.shown = origShown;
     }
   });
