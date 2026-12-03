@@ -6094,8 +6094,13 @@ export class PostBattleLootAbAttr extends PostBattleAbAttr {
   override canApply({ simulated, victory, pokemon }: PostBattleAbAttrParams): boolean {
     const postBattleLoot = globalScene.currentBattle.postBattleLoot;
     if (!simulated && postBattleLoot.length > 0 && victory) {
-      this.randItem = randSeedItem(postBattleLoot);
-      return globalScene.canTransferHeldItemModifier(this.randItem, pokemon, 1);
+      const transferable = postBattleLoot.filter(item => globalScene.canTransferHeldItemModifier(item, pokemon, 1));
+      if (transferable.length === 0) {
+        this.randItem = undefined;
+        return false;
+      }
+      this.randItem = randSeedItem(transferable);
+      return true;
     }
     return false;
   }
@@ -6103,11 +6108,20 @@ export class PostBattleLootAbAttr extends PostBattleAbAttr {
   override apply({ pokemon }: PostBattleAbAttrParams): void {
     const postBattleLoot = globalScene.currentBattle.postBattleLoot;
     if (!this.randItem) {
-      this.randItem = randSeedItem(postBattleLoot);
+      const transferable = postBattleLoot.filter(item => globalScene.canTransferHeldItemModifier(item, pokemon, 1));
+      if (transferable.length === 0) {
+        return;
+      }
+      this.randItem = randSeedItem(transferable);
     }
 
     if (globalScene.tryTransferHeldItemModifier(this.randItem, pokemon, true, 1, true, undefined, false)) {
-      postBattleLoot.splice(postBattleLoot.indexOf(this.randItem), 1);
+      if (this.randItem.stackCount <= 0) {
+        const idx = postBattleLoot.indexOf(this.randItem);
+        if (idx >= 0) {
+          postBattleLoot.splice(idx, 1);
+        }
+      }
       globalScene.phaseManager.queueMessage(
         i18next.t("abilityTriggers:postBattleLoot", {
           pokemonNameWithAffix: getPokemonNameWithAffix(pokemon),

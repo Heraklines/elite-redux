@@ -89,6 +89,7 @@ export class Battle {
   public playerParticipantIds: Set<number> = new Set<number>();
   public battleScore = 0;
   public postBattleLoot: PokemonHeldItemModifier[] = [];
+  private lootedEnemyIds = new Set<number>();
   public escapeAttempts = 0;
   /**
    * A tracker of the last {@linkcode MoveId} successfully used this battle.
@@ -322,6 +323,10 @@ export class Battle {
   }
 
   addPostBattleLoot(enemyPokemon: EnemyPokemon): void {
+    if (this.lootedEnemyIds.has(enemyPokemon.id)) {
+      return;
+    }
+    this.lootedEnemyIds.add(enemyPokemon.id);
     this.postBattleLoot.push(
       ...globalScene
         .findModifiers(
@@ -329,9 +334,8 @@ export class Battle {
           false,
         )
         .map(i => {
-          const ret = i as PokemonHeldItemModifier;
-          //@ts-expect-error - this is awful to fix/change
-          ret.pokemonId = null;
+          const ret = i.clone() as PokemonHeldItemModifier;
+          ret.pokemonId = 0;
           return ret;
         }),
     );

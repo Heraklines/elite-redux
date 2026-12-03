@@ -4,8 +4,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { applyAbAttrs } from "#abilities/apply-ab-attrs";
+import { AbilityId } from "#enums/ability-id";
+import { BerryType } from "#enums/berry-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { BerryModifier, PokemonHeldItemModifier } from "#modifiers/modifier";
+import { modifierTypes } from "#modifiers/modifier-type";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -43,5 +48,44 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
     expect(alteredWeight).toBe(750);
     expect(originWeight).toBe(650);
     expect(originWeight).not.toBe(alteredWeight);
+  });
+
+  it("D2-D3: addPostBattleLoot preserves enemy held item pokemonId and Pickup filters transferable loot", async () => {
+    game.override
+      .battleStyle("single")
+      .ability(AbilityId.PICKUP)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.CELEBRATE])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.MEOWTH);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+
+    // Give enemy an Oran Berry and a Sitrus Berry; give player a maxed stack of Oran Berries
+    const enemyOran = modifierTypes.BERRY(BerryType.ORAN).newModifier(enemy) as BerryModifier;
+    const enemySitrus = modifierTypes.BERRY(BerryType.SITRUS).newModifier(enemy) as BerryModifier;
+    game.scene.addEnemyModifier(enemyOran, true, true);
+    game.scene.addEnemyModifier(enemySitrus, true, true);
+
+    const playerOran = modifierTypes.BERRY(BerryType.ORAN).newModifier(player) as BerryModifier;
+    playerOran.stackCount = playerOran.getMaxStackCount();
+    game.scene.addModifier(playerOran, true, false, false, true);
+
+    // D2: addPostBattleLoot must clone items instead of nulling enemyOran.pokemonId
+    game.scene.currentBattle.addPostBattleLoot(enemy);
+    expect(enemyOran.pokemonId).toBe(enemy.id);
+    expect(enemySitrus.pokemonId).toBe(enemy.id);
+    expect(game.scene.currentBattle.postBattleLoot.length).toBe(2);
+
+    // D3: Pickup must reliably pick Sitrus Berry (skipping full Oran Berry)
+    applyAbAttrs("PostBattleAbAttr", { pokemon: player, victory: true });
+    const playerItems = game.scene.findModifiers(
+      m => m instanceof PokemonHeldItemModifier && m.pokemonId === player.id,
+      true,
+    ) as BerryModifier[];
+    expect(playerItems.some(m => m instanceof BerryModifier && m.berryType === BerryType.SITRUS)).toBe(true);
   });
 });
