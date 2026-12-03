@@ -209,6 +209,7 @@ export function applyChallenges(
   challengeType: ChallengeType.POKEMON_ADD_TO_PARTY,
   pokemon: EnemyPokemon,
   status: BooleanHolder,
+  isGift?: boolean,
 ): boolean;
 
 /**
@@ -362,7 +363,7 @@ export function applyChallenges(challengeType: ChallengeType, ...args: any[]): b
           break;
         }
         case ChallengeType.POKEMON_ADD_TO_PARTY: {
-          const r = c.applyPokemonAddToParty(args[0], args[1]);
+          const r = c.applyPokemonAddToParty(args[0], args[1], args[2]);
           ret ||= r;
           break;
         }

@@ -680,7 +680,7 @@ export async function catchPokemon(
 
   return new Promise(resolve => {
     const addStatus = new BooleanHolder(true);
-    applyChallenges(ChallengeType.POKEMON_ADD_TO_PARTY, pokemon, addStatus);
+    applyChallenges(ChallengeType.POKEMON_ADD_TO_PARTY, pokemon, addStatus, isObtain);
     // ER community challenge: an allowedSpecies whitelist also gates ME catches (caught +
     // dex-registered, but not added to the team), mirroring the wild-catch gate and the
     // usage-tier roster gate. The whitelist is per-run state, not a Challenge object.

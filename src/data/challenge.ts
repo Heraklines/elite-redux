@@ -391,9 +391,10 @@ export abstract class Challenge {
    * Modifies whether a Pokemon can be added to the party.
    * @param pokemon - The Pokémon being caught
    * @param isValid - Whether the Pokémon can be added to the party or not
+   * @param _isGift - Whether the Pokémon was gifted/purchased rather than caught in battle
    * @returns Whether this function did anything
    */
-  applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder): boolean {
+  applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder, _isGift = false): boolean {
     return false;
   }
 
@@ -1215,7 +1216,10 @@ export class LimitedCatchChallenge extends Challenge {
     super(Challenges.LIMITED_CATCH, 1);
   }
 
-  override applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder): boolean {
+  override applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder, isGift = false): boolean {
+    if (isGift) {
+      return false;
+    }
     if (isValid.value) {
       const isTeleporter =
         globalScene.currentBattle.mysteryEncounter?.encounterType === MysteryEncounterType.TELEPORTING_HIJINKS
