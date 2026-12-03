@@ -980,8 +980,8 @@ export class PokedexPageUiHandler extends MessageUiHandler {
           && (((e.evoFormKey === "" || e.evoFormKey === null) // This takes care of Cosplay Pikachu (Pichu is not shown)
             && (preSpecies.forms.some(form => form.formKey === species.forms[formIndex]?.formKey) // This takes care of Gholdengo
               || (preSpecies.forms.length > 0 && species.forms.length === 0) // This takes care of everything else
-              || (preSpecies.forms.length === 0
-                && (species.forms.length === 0 || species.forms[formIndex]?.formKey === "")))) // This takes care of Burmy, Shellos etc
+              || ((preSpecies.forms.length === 0 || preSpecies.forms[0]?.formKey === "")
+                && (species.forms.length === 0 || formIndex === 0 || species.forms[formIndex]?.formKey === "")))) // This takes care of Burmy, Shellos, Silvally, Cherrim, Aegislash, Palafin
             || e.evoFormKey === species.forms[formIndex]?.formKey),
       );
     }
@@ -1674,7 +1674,7 @@ export class PokedexPageUiHandler extends MessageUiHandler {
                 for (const bttod of this.biomes) {
                   options.push({
                     label: getBiomeLabel(bttod),
-                    skip: true,
+                    skip: false,
                     handler: () => false,
                   });
                 }
