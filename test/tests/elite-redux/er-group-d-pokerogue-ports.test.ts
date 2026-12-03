@@ -66,23 +66,23 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
     const player = game.field.getPlayerPokemon();
     const enemy = game.field.getEnemyPokemon();
 
-    // Give enemy an Oran Berry and a Sitrus Berry; give player a maxed stack of Oran Berries
-    const enemyOran = modifierTypes.BERRY().generateType([], [BerryType.ORAN])!.newModifier(enemy) as BerryModifier;
+    // Give enemy a Lum Berry and a Sitrus Berry; give player a maxed stack of Lum Berries
+    const enemyLum = modifierTypes.BERRY().generateType([], [BerryType.LUM])!.newModifier(enemy) as BerryModifier;
     const enemySitrus = modifierTypes.BERRY().generateType([], [BerryType.SITRUS])!.newModifier(enemy) as BerryModifier;
-    game.scene.addEnemyModifier(enemyOran, true, true);
+    game.scene.addEnemyModifier(enemyLum, true, true);
     game.scene.addEnemyModifier(enemySitrus, true, true);
 
-    const playerOran = modifierTypes.BERRY().generateType([], [BerryType.ORAN])!.newModifier(player) as BerryModifier;
-    playerOran.stackCount = playerOran.getMaxStackCount();
-    game.scene.addModifier(playerOran, true, false, false, true);
+    const playerLum = modifierTypes.BERRY().generateType([], [BerryType.LUM])!.newModifier(player) as BerryModifier;
+    playerLum.stackCount = playerLum.getMaxStackCount();
+    game.scene.addModifier(playerLum, true, false, false, true);
 
-    // D2: addPostBattleLoot must clone items instead of nulling enemyOran.pokemonId
+    // D2: addPostBattleLoot must clone items instead of nulling enemyLum.pokemonId
     game.scene.currentBattle.addPostBattleLoot(enemy);
-    expect(enemyOran.pokemonId).toBe(enemy.id);
+    expect(enemyLum.pokemonId).toBe(enemy.id);
     expect(enemySitrus.pokemonId).toBe(enemy.id);
     expect(game.scene.currentBattle.postBattleLoot.length).toBe(2);
 
-    // D3: Pickup must reliably pick Sitrus Berry (skipping full Oran Berry)
+    // D3: Pickup must reliably pick Sitrus Berry (skipping full Lum Berry)
     applyAbAttrs("PostBattleAbAttr", { pokemon: player, victory: true });
     const playerItems = game.scene.findModifiers(
       m => m instanceof PokemonHeldItemModifier && m.pokemonId === player.id,

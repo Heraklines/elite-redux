@@ -3073,7 +3073,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
 
     let derivedIds = this.resolveDerivedPassiveIds();
-    if (globalScene.gameMode.isFun && getFunModeConfig().randomizeAbilities) {
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().randomizeAbilities) {
       derivedIds = derivedIds.map((abilityId, slot) => {
         if (abilityId === AbilityId.NONE) {
           return AbilityId.NONE;
