@@ -116,4 +116,25 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
     expect(player.getStatStage(Stat.SPATK)).toBe(1);
     expect(player.getStatStage(Stat.SPD)).toBe(1);
   });
+
+  it("D5: Parting Shot lowers target Atk and SpAtk even when user has no bench teammates", async () => {
+    game.override
+      .battleStyle("single")
+      .ability(AbilityId.LIMBER)
+      .enemyAbility(AbilityId.LIMBER)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.PARTING_SHOT])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.INCINEROAR);
+    const enemy = game.field.getEnemyPokemon();
+
+    game.move.select(MoveId.PARTING_SHOT);
+    await game.toNextTurn();
+
+    expect(enemy.getStatStage(Stat.ATK)).toBe(-1);
+    expect(enemy.getStatStage(Stat.SPATK)).toBe(-1);
+  });
 });

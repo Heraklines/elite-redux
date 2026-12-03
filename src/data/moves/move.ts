@@ -9062,7 +9062,9 @@ export class ForceSwitchOutAttr extends MoveEffectAttr {
 
   getCondition(): MoveConditionFunc {
     return (user, target, move) =>
-      move.category !== MoveCategory.STATUS || this.getSwitchOutCondition()(user, target, move);
+      move.category !== MoveCategory.STATUS
+      || move.id === MoveId.PARTING_SHOT
+      || this.getSwitchOutCondition()(user, target, move);
   }
 
   getFailedText(_user: Pokemon, target: Pokemon, _move: Move): string | undefined {
@@ -13262,6 +13264,7 @@ export function initMoves() {
     new StatusMove(MoveId.PARTING_SHOT, PokemonType.DARK, 100, 20, -1, 0, 6)
       .attr(StatStageChangeAttr, [Stat.ATK, Stat.SPATK], -1, false, { trigger: MoveEffectTrigger.PRE_APPLY })
       .attr(ForceSwitchOutAttr, true)
+      .condition((_user, target) => target.getStatStage(Stat.ATK) > -6 || target.getStatStage(Stat.SPATK) > -6)
       .soundBased()
       .reflectable(),
     new StatusMove(MoveId.TOPSY_TURVY, PokemonType.DARK, -1, 20, -1, 0, 6) //
