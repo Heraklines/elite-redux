@@ -100,7 +100,7 @@ describe("B2 Battle changes & B4 Moves/Meta audit", () => {
       if (line.includes("Move: HAPPY_HOUR") || line.includes("Move: QUICK_ATTACK")) {
         moveOrder.push(line);
       }
-      origLog(...args);
+      origLog.call(console, ...args);
     };
     try {
       game.move.select(MoveId.HAPPY_HOUR);
