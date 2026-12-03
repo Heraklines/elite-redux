@@ -13,7 +13,6 @@ import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
 import { BerryModifier, PokemonHeldItemModifier } from "#modifiers/modifier";
 import { GameManager } from "#test/framework/game-manager";
-import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -99,17 +98,16 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
       .enemyLevel(5)
       .enemySpecies(SpeciesId.MAGIKARP)
       .moveset([MoveId.WATER_GUN])
-      .enemyMoveset([MoveId.CELEBRATE]);
+      .enemyMoveset([MoveId.CELEBRATE])
+      .starterFusionSpecies(SpeciesId.PIKACHU)
+      .enableStarterFusion();
 
     await game.classicMode.startBattle(SpeciesId.GRENINJA);
     const player = game.field.getPlayerPokemon();
-    // Mark as fused with Pikachu (fusionSpecies non-null -> isFusion() === true)
-    const pikachu = game.scene.addPlayerPokemon(getPokemonSpecies(SpeciesId.PIKACHU), 50);
-    await player.fuse(pikachu);
-    player.customPokemonData.ability = AbilityId.BATTLE_BOND;
+    expect(player.isFusion()).toBe(true);
 
     game.move.select(MoveId.WATER_GUN);
-    await game.phaseInterceptor.to("BattleEndPhase", false);
+    await game.toEndOfTurn();
 
     expect(player.getStatStage(Stat.ATK)).toBe(1);
     expect(player.getStatStage(Stat.SPATK)).toBe(1);
