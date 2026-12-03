@@ -337,4 +337,24 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
     expect(sizeReq).toBeDefined();
     expect(sizeReq!.meetsRequirement()).toBe(false);
   });
+
+  it("CandyBar.hide resolves cleanly instead of throwing when scene/tweens are torn down", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const candyBar = game.scene.candyBar as unknown as {
+      shown: boolean;
+      scene: unknown;
+      hide: () => Promise<void>;
+    };
+    const origScene = candyBar.scene;
+    const origShown = candyBar.shown;
+    candyBar.shown = true;
+    candyBar.scene = undefined;
+    try {
+      await expect(candyBar.hide()).resolves.toBeUndefined();
+      expect(candyBar.shown).toBe(false);
+    } finally {
+      candyBar.scene = origScene;
+      candyBar.shown = origShown;
+    }
+  });
 });

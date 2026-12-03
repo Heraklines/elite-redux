@@ -105,11 +105,18 @@ export class CandyBar extends Phaser.GameObjects.Container {
       }
 
       if (this.autoHideTimer) {
-        clearInterval(this.autoHideTimer);
+        clearTimeout(this.autoHideTimer);
+        this.autoHideTimer = null;
       }
 
       if (this.tween) {
         this.tween.stop();
+        this.tween = null;
+      }
+
+      if (!this.scene || !globalScene?.tweens) {
+        this.shown = false;
+        return resolve();
       }
 
       this.tween = globalScene.tweens.add({
@@ -129,11 +136,23 @@ export class CandyBar extends Phaser.GameObjects.Container {
 
   resetAutoHideTimer(): void {
     if (this.autoHideTimer) {
-      clearInterval(this.autoHideTimer);
+      clearTimeout(this.autoHideTimer);
     }
     this.autoHideTimer = setTimeout(() => {
-      this.hide();
       this.autoHideTimer = null;
+      void this.hide();
     }, 2500);
+  }
+
+  override destroy(fromScene?: boolean): void {
+    if (this.autoHideTimer) {
+      clearTimeout(this.autoHideTimer);
+      this.autoHideTimer = null;
+    }
+    if (this.tween) {
+      this.tween.stop();
+      this.tween = null;
+    }
+    super.destroy(fromScene);
   }
 }
