@@ -6,10 +6,14 @@
 
 import { getDailyRunStarter } from "#data/daily-seed/daily-seed-utils";
 import { BattleType } from "#enums/battle-type";
+import { Challenges } from "#enums/challenges";
 import { DexAttr } from "#enums/dex-attr";
+import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { TrainerType } from "#enums/trainer-type";
 import { UiMode } from "#enums/ui-mode";
+import { GameOverPhase } from "#phases/game-over-phase";
+import * as RibbonMethods from "#system/ribbons/ribbon-methods";
 import type { ModifierSelectUiHandler } from "#ui/handlers/modifier-select-ui-handler";
 import type { StarterSelectUiHandler } from "#ui/handlers/starter-select-ui-handler";
 import { GameManager } from "#test/framework/game-manager";
@@ -106,5 +110,21 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
     // 6th arg (index 5) is `shiny` — must be `undefined` (roll naturally), NOT forced `false`.
     expect(addSpy).toHaveBeenCalled();
     expect(addSpy.mock.calls[0][5]).toBeUndefined();
+  });
+
+  it("awards challenge ribbons using battle validity (POKEMON_IN_BATTLE) instead of base species check (42d0afb8b)", async () => {
+    // Mono-Fire challenge: add a Magikarp fused with Charmander (Water/Fire -> valid in battle, invalid by base species!).
+    game.challengeMode.addChallenge(Challenges.SINGLE_TYPE, PokemonType.FIRE + 1, 1);
+    await game.challengeMode.startBattle(SpeciesId.CHARMANDER);
+    const fused = game.scene.addPlayerPokemon(getPokemonSpecies(SpeciesId.MAGIKARP), 10);
+    fused.fusionSpecies = getPokemonSpecies(SpeciesId.CHARMANDER);
+    fused.fusionFormIndex = 0;
+    game.scene.getPlayerParty().push(fused);
+
+    const ribbonSpy = vi.spyOn(RibbonMethods, "awardRibbonsToSpeciesLine").mockImplementation(() => {});
+    const phase = new GameOverPhase(true) as unknown as { awardRibbons: () => void };
+    phase.awardRibbons();
+
+    expect(ribbonSpy).toHaveBeenCalledWith(SpeciesId.MAGIKARP, expect.any(BigInt));
   });
 });
