@@ -11,7 +11,6 @@ import { SpeciesId } from "#enums/species-id";
 import { TrainerType } from "#enums/trainer-type";
 import { UiMode } from "#enums/ui-mode";
 import type { ModifierSelectUiHandler } from "#ui/handlers/modifier-select-ui-handler";
-import type { PokedexPageUiHandler } from "#ui/handlers/pokedex-page-ui-handler";
 import type { StarterSelectUiHandler } from "#ui/handlers/starter-select-ui-handler";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
@@ -36,7 +35,7 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
 
   it("shows prevolutions on default formIndex 0 for Silvally, Cherrim, Aegislash, and Palafin (2bdee9cb6)", async () => {
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
-    const handler = game.scene.ui.handlers[UiMode.POKEDEX_PAGE] as unknown as PokedexPageUiHandler & {
+    const handler = game.scene.ui.handlers[UiMode.POKEDEX_PAGE] as unknown as {
       species: ReturnType<typeof getPokemonSpecies>;
       formIndex: number;
       starterId: SpeciesId;
