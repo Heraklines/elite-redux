@@ -5,12 +5,12 @@
  */
 
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
+import { modifierTypes } from "#data/data-lists";
 import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { BerryModifier, PokemonHeldItemModifier } from "#modifiers/modifier";
-import { modifierTypes } from "#modifiers/modifier-type";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
