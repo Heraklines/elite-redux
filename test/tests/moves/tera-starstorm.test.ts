@@ -20,10 +20,10 @@ describe("Moves - Tera Starstorm", () => {
   beforeEach(() => {
     game = new GameManager(phaserGame);
     game.override
-      .moveset([MoveId.TERA_STARSTORM, MoveId.SPLASH])
+      .moveset([MoveId.TERA_STARSTORM, MoveId.CELEBRATE])
       .battleStyle("double")
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyLevel(30)
       .enemySpecies(SpeciesId.MAGIKARP);
   });
@@ -49,18 +49,20 @@ describe("Moves - Tera Starstorm", () => {
     const terapagos = game.scene.getPlayerParty()[1];
     terapagos.isTerastallized = true;
 
-    game.move.select(MoveId.TERA_STARSTORM, 0, BattlerIndex.ENEMY);
+    // ER 2.65 dex #961 makes Tera Starstorm always target ALL_NEAR_ENEMIES
+    // (init-elite-redux-vanilla-move-patches.ts:1210-1220), so no targetIndex is passed.
+    game.move.select(MoveId.TERA_STARSTORM, 0);
     game.move.select(MoveId.TERA_STARSTORM, 1);
 
     await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.PLAYER_2, BattlerIndex.ENEMY, BattlerIndex.ENEMY_2]);
 
     const enemyField = game.scene.getEnemyField();
 
-    // Pokemon other than Terapagos should not be affected - only hits one target
+    // In ER 2.65, Tera Starstorm hits both opponents even for non-Terapagos users
     await game.phaseInterceptor.to("MoveEndPhase");
-    expect(enemyField.some(pokemon => pokemon.isFullHp())).toBe(true);
+    expect(enemyField.every(pokemon => !pokemon.isFullHp())).toBe(true);
 
-    // Terapagos in Stellar Form should hit both targets
+    // Terapagos in Stellar Form also hits both targets
     await game.phaseInterceptor.to("MoveEndPhase");
     expect(enemyField.every(pokemon => pokemon.isFullHp())).toBe(false);
   });
@@ -82,21 +84,21 @@ describe("Moves - Tera Starstorm", () => {
     expect(enemyField.some(pokemon => pokemon.isFullHp())).toBe(false);
   });
 
-  it("targets only one opponent in a double battle when used by Terapagos without terastallizing", async () => {
+  it("targets both opponents in a double battle in ER 2.65 even without terastallizing", async () => {
     await game.classicMode.startBattle(SpeciesId.TERAPAGOS);
 
     const terapagos = game.field.getPlayerPokemon();
     terapagos.isTerastallized = false;
 
-    game.move.select(MoveId.TERA_STARSTORM, 0, BattlerIndex.ENEMY);
+    // ER 2.65 dex #961: Tera Starstorm always targets ALL_NEAR_ENEMIES
+    game.move.select(MoveId.TERA_STARSTORM, 0);
 
     await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.ENEMY, BattlerIndex.ENEMY_2]);
 
     const enemyField = game.scene.getEnemyField();
 
-    // Terapagos in Stellar Form should hit both targets
     await game.phaseInterceptor.to("MoveEndPhase");
-    expect(enemyField.some(pokemon => pokemon.isFullHp())).toBe(true);
+    expect(enemyField.every(pokemon => !pokemon.isFullHp())).toBe(true);
   });
 
   it("applies the effects when Terapagos in Stellar Form is fused with another Pokemon", async () => {
@@ -118,7 +120,7 @@ describe("Moves - Tera Starstorm", () => {
     vi.spyOn(fusionedMon, "getMoveType");
 
     game.move.select(MoveId.TERA_STARSTORM, 0);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 1);
     await game.phaseInterceptor.to("TurnEndPhase");
 
     // Fusion and terastallized
