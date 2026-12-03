@@ -1953,8 +1953,14 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       starterAttributes.female !== undefined
       && !(starterAttributes.female ? caughtAttr & DexAttr.FEMALE : caughtAttr & DexAttr.MALE)
     ) {
-      // requested gender wasn't unlocked, purging setting
-      starterAttributes.female = undefined;
+      // Fall back to the unlocked gender when the saved preference is restricted (e.g. Snorunt in Mono-Gen IV)
+      if (starterAttributes.female && caughtAttr & DexAttr.MALE) {
+        starterAttributes.female = false;
+      } else if (!starterAttributes.female && caughtAttr & DexAttr.FEMALE) {
+        starterAttributes.female = true;
+      } else {
+        starterAttributes.female = undefined;
+      }
     }
 
     if (starterAttributes.ability !== undefined) {
