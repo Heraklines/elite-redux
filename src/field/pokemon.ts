@@ -2672,11 +2672,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return ms.filter(m => allMoves[m.moveId] !== undefined);
     }
 
-    if (!this.isPlayer()) {
-      this.moveset = [];
+    if (!this.isPlayer() && this.moveset.length > overrideArray.length) {
+      this.moveset.length = overrideArray.length;
     }
-    // TODO: Preserve PP used while the moveset override is active
+    // Preserve existing PokemonMove instances when the moveId matches so in-flight
+    // MovePhase references stay identical and PP deductions aren't lost on later reads.
     overrideArray.forEach((move: MoveId, index: number) => {
+      if (this.moveset[index]?.moveId === move) {
+        return;
+      }
       const ppUsed = this.moveset[index]?.ppUsed ?? 0;
       this.moveset[index] = new PokemonMove(move, Math.min(ppUsed, allMoves[move].pp));
     });
