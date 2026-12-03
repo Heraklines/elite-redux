@@ -33,14 +33,14 @@ describe("B2 Battle changes & B4 Moves/Meta audit", () => {
     await game.classicMode.startBattle(SpeciesId.PIKACHU);
     expect(TRIPLE_BATTLE_RARITY).toBe(100);
 
-    const lure = modifierTypes.TRIPLE_LURE().newModifier() as TripleBattleChanceBoosterModifier;
-    expect(lure.getBattlesLeft()).toBe(5);
-
     const party = game.scene.getPlayerParty();
     const lureEntry = modifierPool[ModifierTier.ULTRA].find(w => w.modifierType?.id === "TRIPLE_LURE");
     const charmEntry = modifierPool[ModifierTier.ULTRA].find(w => w.modifierType?.id === "TRIPLE_CHARM");
     expect(lureEntry).toBeDefined();
     expect(charmEntry).toBeDefined();
+
+    const lure = lureEntry!.modifierType.newModifier() as TripleBattleChanceBoosterModifier;
+    expect(lure.getBattlesLeft()).toBe(5);
 
     const getW = (entry: NonNullable<typeof lureEntry>) =>
       typeof entry.weight === "function" ? entry.weight(party, 0) : entry.weight;
@@ -49,7 +49,7 @@ describe("B2 Battle changes & B4 Moves/Meta audit", () => {
     expect(getW(charmEntry!)).toBe(1);
 
     // Once player owns permanent Triple Charm, neither Triple Lure nor another Triple Charm should be offered
-    game.scene.addModifier(modifierTypes.TRIPLE_CHARM().newModifier()!, true, false, false, true);
+    game.scene.addModifier(charmEntry!.modifierType.newModifier()!, true, false, false, true);
     expect(getW(lureEntry!)).toBe(0);
     expect(getW(charmEntry!)).toBe(0);
   });
