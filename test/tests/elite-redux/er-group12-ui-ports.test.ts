@@ -4,17 +4,21 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { getDailyRunStarter } from "#data/daily-seed/daily-seed-utils";
+import { BattleType } from "#enums/battle-type";
 import { DexAttr } from "#enums/dex-attr";
 import { SpeciesId } from "#enums/species-id";
+import { TrainerType } from "#enums/trainer-type";
 import { UiMode } from "#enums/ui-mode";
+import type { ModifierSelectUiHandler } from "#ui/handlers/modifier-select-ui-handler";
 import type { PokedexPageUiHandler } from "#ui/handlers/pokedex-page-ui-handler";
 import type { StarterSelectUiHandler } from "#ui/handlers/starter-select-ui-handler";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("PokeRogue Group 12 UI ports (Pokedex prevolutions + Starter Select gender fallback)", () => {
+describe("PokeRogue Group 12 UI & cleanup ports", () => {
   let phaserGame: Phaser.Game;
   let game: GameManager;
 
@@ -24,6 +28,10 @@ describe("PokeRogue Group 12 UI ports (Pokedex prevolutions + Starter Select gen
 
   beforeEach(() => {
     game = new GameManager(phaserGame);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("shows prevolutions on default formIndex 0 for Silvally, Cherrim, Aegislash, and Palafin (2bdee9cb6)", async () => {
@@ -54,7 +62,6 @@ describe("PokeRogue Group 12 UI ports (Pokedex prevolutions + Starter Select gen
     const ssui = game.scene.ui.handlers[UiMode.STARTER_SELECT] as StarterSelectUiHandler;
     const snorunt = getPokemonSpecies(SpeciesId.SNORUNT);
     const dexEntry = game.scene.gameData.dexData[SpeciesId.SNORUNT];
-    // Simulate Mono-Gen IV where only FEMALE Snorunt (Froslass) is allowed while saved preference is male (female=false).
     const origCaught = dexEntry.caughtAttr;
     dexEntry.caughtAttr = BigInt(DexAttr.NON_SHINY | DexAttr.FEMALE | DexAttr.DEFAULT_VARIANT);
 
@@ -65,5 +72,40 @@ describe("PokeRogue Group 12 UI ports (Pokedex prevolutions + Starter Select gen
     } finally {
       dexEntry.caughtAttr = origCaught;
     }
+  });
+
+  it("destroys current and previous trainers in BattleScene.reset() (b47a4b8b7)", async () => {
+    game.override.battleType(BattleType.TRAINER).randomTrainer({ trainerType: TrainerType.ACE_TRAINER });
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+
+    const trainer = game.scene.currentBattle.trainer!;
+    game.scene.lastEnemyTrainer = trainer;
+    const destroySpy = vi.spyOn(trainer, "destroy");
+
+    game.scene.reset();
+
+    expect(destroySpy).toHaveBeenCalled();
+    expect(game.scene.lastEnemyTrainer).toBeNull();
+  });
+
+  it("clears message name text when ModifierSelectUiHandler clears after reward selection (918bc3140)", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const modUi = game.scene.ui.handlers[UiMode.MODIFIER_SELECT] as ModifierSelectUiHandler;
+    const hideSpy = vi.spyOn(game.scene.ui.getMessageHandler(), "hideNameText");
+
+    modUi.clear();
+
+    expect(hideSpy).toHaveBeenCalled();
+  });
+
+  it("allows Daily Run starters without fixed variant to roll shiny (3bf045960)", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const addSpy = vi.spyOn(game.scene, "addPlayerPokemon");
+
+    getDailyRunStarter(getPokemonSpecies(SpeciesId.PIKACHU));
+
+    // 7th arg (index 6) is `shiny` — must be `undefined` (roll naturally), NOT forced `false`.
+    expect(addSpy).toHaveBeenCalled();
+    expect(addSpy.mock.calls[0][6]).toBeUndefined();
   });
 });
