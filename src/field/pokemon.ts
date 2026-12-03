@@ -7463,7 +7463,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.species.forms.findIndex(f => f.formKey === formChange.formKey),
       0,
     );
-    if (this.isTerastallized && this.isMega()) {
+    if (this.isTerastallized && this.isMega() && this.species.speciesId !== SpeciesId.TERAPAGOS) {
       this.resetTera();
     }
     this.generateName();
@@ -9711,6 +9711,9 @@ export class PlayerPokemon extends Pokemon {
         this.species.forms.findIndex(f => f.formKey === formChange.formKey),
         0,
       );
+      if (this.isTerastallized && this.isMega() && this.species.speciesId !== SpeciesId.TERAPAGOS) {
+        this.resetTera();
+      }
       this.generateName();
       const abilityCount = this.getSpeciesForm().getAbilityCount();
       if (this.abilityIndex >= abilityCount) {
