@@ -724,11 +724,20 @@ export async function runScenario(
         } else if (action.until === "TurnEndPhase") {
           await game.toEndOfTurn();
         } else {
+          // A counter-attack ability (Deflect, Parry ...) or a drain can knock the enemy out; the battle is then over and
+          // the reward screen replaces the next turn. Both builds of an evaluation end the same way (merge captain).
+          // Stop at whichever comes first instead of waiting a full phase limit for a turn that never comes: the reward
+          // phase still starts (it draws the reward options and opens its prompt), exactly as during that wait.
           try {
+            const next = await game.phaseInterceptor.toFirst(["TurnInitPhase", "SelectModifierPhase"]);
+            if (next === "SelectModifierPhase" && foe.isFainted()) {
+              await game.phaseInterceptor.to("SelectModifierPhase");
+              trace.snapshot(`turn ${turn}`);
+              return trace.data();
+            }
             await game.toNextTurn();
           } catch (error) {
-            // A counter-attack ability (Deflect, Parry ...) can knock the enemy out; the battle is then over and the
-            // reward screen replaces the next turn. Both builds of an evaluation end the same way (merge captain).
+            // Another prompt can come first (the battle still ended on the knock-out): the old wait, unchanged.
             if (!foe.isFainted()) {
               throw error;
             }
