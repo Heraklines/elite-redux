@@ -28,13 +28,16 @@ describe("Moves - Tera Blast", () => {
   beforeEach(() => {
     game = new GameManager(phaserGame);
 
+    // ER scales wave 1..29 move power from 40% to 100% (er-run-pacing.ts:106);
+    // start at wave 31 for full 100% power and use Celebrate as no-op (ER Splash deals damage).
     game.override
       .battleStyle("single")
+      .startingWave(31)
       .criticalHits(false)
       .moveset([MoveId.TERA_BLAST])
       .ability(AbilityId.BALL_FETCH)
       .enemySpecies(SpeciesId.MAGIKARP)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyAbility(AbilityId.STURDY)
       .enemyLevel(50);
 
@@ -169,8 +172,8 @@ describe("Moves - Tera Blast", () => {
     expect(teraBlastAttr.apply).toHaveLastReturnedWith(false);
   });
 
-  it("causes stat drops if user is Stellar tera type", async () => {
-    await game.classicMode.startBattle(SpeciesId.FEEBAS);
+  it("does not cause Stellar stat drops in PRR Phase 2 (commit 25bdc6c5)", async () => {
+    await game.classicMode.startBattle(SpeciesId.PIKACHU);
 
     const playerPokemon = game.field.getPlayerPokemon();
     playerPokemon.teraType = PokemonType.STELLAR;
@@ -180,8 +183,9 @@ describe("Moves - Tera Blast", () => {
     await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.ENEMY]);
     await game.phaseInterceptor.to("MoveEndPhase");
 
-    expect(playerPokemon.getStatStage(Stat.SPATK)).toBe(-1);
-    expect(playerPokemon.getStatStage(Stat.ATK)).toBe(-1);
+    // PRR Phase 2 (25bdc6c5) buffed Tera Blast to 90 BP and removed the Stellar Atk/SpAtk self-drop.
+    expect(playerPokemon.getStatStage(Stat.SPATK)).toBe(0);
+    expect(playerPokemon.getStatStage(Stat.ATK)).toBe(0);
   });
 
   it.each([
@@ -209,6 +213,8 @@ describe("Moves - Tera Blast", () => {
 
     game.move.select(MoveId.TERA_BLAST);
     await game.phaseInterceptor.to("BerryPhase");
-    expect(powerSpy).toHaveLastReturnedWith(move.power);
+    // ER 2.65 Normalize (init-elite-redux-vanilla-rebalance.ts:1392-1398) grants 1.1x
+    // to moves whose base type is Normal (Tera Blast is 90 BP Normal -> 99 BP).
+    expect(powerSpy).toHaveLastReturnedWith(move.power * 1.1);
   });
 });
