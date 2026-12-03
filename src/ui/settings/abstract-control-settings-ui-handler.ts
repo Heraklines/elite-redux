@@ -332,8 +332,8 @@ export abstract class AbstractControlSettingsUiHandler extends UiHandler {
     // Fetch the active gamepad configuration from the input controller.
     const activeConfig = this.getActiveConfig();
 
-    // Set the UI layout for the active configuration. If unsuccessful, exit the function early.
-    if (activeConfig == null || !this.setLayout(activeConfig)) {
+    // Set the UI layout for the active configuration. If unsuccessful (e.g. no gamepad connected), exit early.
+    if (!this.setLayout(activeConfig)) {
       return;
     }
 
@@ -430,13 +430,14 @@ export abstract class AbstractControlSettingsUiHandler extends UiHandler {
    * @param activeConfig - The active device configuration.
    * @returns `true` if the layout was successfully applied, otherwise `false`.
    */
-  setLayout(activeConfig: InterfaceConfig): boolean {
+  setLayout(activeConfig: InterfaceConfig | null): boolean {
     // Check if there is no active configuration (e.g., no gamepad connected).
     if (!activeConfig) {
       // Retrieve the layout for when no gamepads are connected.
       const layout = this.layout["noGamepads"];
       // Make the options container visible to show message.
-      layout.optionsContainer.setVisible(true);
+      layout?.optionsContainer?.setVisible(true);
+      this.scrollBar?.setTotalRows(0);
       // Return false indicating the layout application was not successful due to lack of gamepad.
       return false;
     }
