@@ -15,12 +15,12 @@
 //     neighbours' signature attrs), and
 //   - BEHAVIOR tests driving the real battle engine for each ability's effect.
 //
-// Dex (ER 2.65):
-//   869 Blistering Sun — Fire immunity + heal 25% on Fire hit + always burn on attack
-//   870 Molten Core    — SpAtk x1.5 + Aurora Veil on entry + Hail immunity
-//   871 Fire Aspect    — Desolate Land + 3-turn Tailwind on entry + double allies' Speed
-//   872 Aurora's Gale  — halves all incoming Special-attack damage (x0.5)
-//   873 Ice Plumes     — +2 Speed on Rock hit / SR-present entry + absorb Rock/SR (heal 25%)
+// Dex (src/data/elite-redux/er-abilities.ts:5230-5258):
+//   869 Blistering Sun — "Desolate Land + Air Blower."
+//   870 Molten Core    — "Furnace + Absorbs Rock-moves/Stealth Rocks."
+//   871 Fire Aspect    — "Absorbs fire moves and always burns with fire."
+//   872 Aurora's Gale  — "Majestic Bird + North Wind."
+//   873 Ice Plumes     — "Halves damage taken by Special moves. Does NOT double SpDef."
 //
 // Gated behind ER_SCENARIO=1.
 // =============================================================================
@@ -78,42 +78,16 @@ describe.skipIf(!RUN)("ER 869-873 cluster — cross-wiring fix", () => {
     const gale = attrNames(AURORAS_GALE);
     const ice = attrNames(ICE_PLUMES);
 
-    // 869 Blistering Sun — Fire-absorb heal + always-burn-on-attack.
-    expect(blistering).toEqual(expect.arrayContaining(["TypeAbsorbHealAbAttr", "ChanceStatusOnAttackAbAttr"]));
-    expect(blistering).not.toContain("StealthRockImmunityAbAttr"); // that's Ice Plumes
-    expect(blistering).not.toContain("PostSummonScriptedMoveAbAttr"); // Fire Aspect
-    expect(blistering).not.toContain("PersistentFieldAuraAbAttr"); // Fire Aspect
-    expect(blistering).not.toContain("DamageReductionAbAttr"); // Aurora's Gale
-    expect(blistering).not.toContain("StatMultiplierAbAttr"); // Molten Core
+    // 869 Blistering Sun — Desolate Land + Air Blower (er-abilities.ts:5242).
+    expect(blistering).toContain("PostSummonScriptedMoveAbAttr");
+    expect(blistering).not.toContain("TypeAbsorbHealAbAttr"); // Fire Aspect / Molten Core
+    expect(blistering).not.toContain("ChanceStatusOnAttackAbAttr"); // Fire Aspect
+    expect(blistering).not.toContain("StealthRockImmunityAbAttr"); // Molten Core
+    expect(blistering).not.toContain("DamageReductionAbAttr"); // Ice Plumes
+    expect(blistering).not.toContain("StatMultiplierAbAttr"); // Aurora's Gale
 
-    // 870 Molten Core — SpAtk x1.5 + Aurora Veil entry + Hail immunity.
+    // 870 Molten Core — Furnace + Absorbs Rock-moves/Stealth Rocks (er-abilities.ts:5248).
     expect(molten).toEqual(
-      expect.arrayContaining(["StatMultiplierAbAttr", "EntryEffectAbAttr", "BlockWeatherDamageAttr"]),
-    );
-    expect(molten).not.toContain("TypeAbsorbHealAbAttr"); // Blistering Sun / Ice Plumes
-    expect(molten).not.toContain("ChanceStatusOnAttackAbAttr"); // Blistering Sun
-    expect(molten).not.toContain("StealthRockImmunityAbAttr"); // Ice Plumes
-    expect(molten).not.toContain("DamageReductionAbAttr"); // Aurora's Gale
-    expect(molten).not.toContain("PostSummonScriptedMoveAbAttr"); // Fire Aspect
-
-    // 871 Fire Aspect — Desolate Land + Tailwind + double allies' Speed aura.
-    expect(aspect).toEqual(expect.arrayContaining(["PostSummonScriptedMoveAbAttr", "PersistentFieldAuraAbAttr"]));
-    expect(aspect).not.toContain("TypeAbsorbHealAbAttr"); // Blistering Sun / Ice Plumes
-    expect(aspect).not.toContain("ChanceStatusOnAttackAbAttr"); // Blistering Sun
-    expect(aspect).not.toContain("StealthRockImmunityAbAttr"); // Ice Plumes
-    expect(aspect).not.toContain("DamageReductionAbAttr"); // Aurora's Gale
-    expect(aspect).not.toContain("StatMultiplierAbAttr"); // Molten Core
-
-    // 872 Aurora's Gale — halves incoming Special damage.
-    expect(gale).toContain("DamageReductionAbAttr");
-    expect(gale).not.toContain("StatMultiplierAbAttr"); // Molten Core
-    expect(gale).not.toContain("EntryEffectAbAttr"); // Molten Core
-    expect(gale).not.toContain("TypeAbsorbHealAbAttr"); // Blistering Sun / Ice Plumes
-    expect(gale).not.toContain("PostSummonScriptedMoveAbAttr"); // Fire Aspect
-    expect(gale).not.toContain("StealthRockImmunityAbAttr"); // Ice Plumes
-
-    // 873 Ice Plumes — Furnace Speed (both triggers) + Rock/SR absorb.
-    expect(ice).toEqual(
       expect.arrayContaining([
         "StatTriggerOnHitAbAttr",
         "PostSummonStatStageChangeAbAttr",
@@ -121,20 +95,44 @@ describe.skipIf(!RUN)("ER 869-873 cluster — cross-wiring fix", () => {
         "StealthRockImmunityAbAttr",
       ]),
     );
-    expect(ice).not.toContain("ChanceStatusOnAttackAbAttr"); // Blistering Sun
-    expect(ice).not.toContain("PersistentFieldAuraAbAttr"); // Fire Aspect
-    expect(ice).not.toContain("PostSummonScriptedMoveAbAttr"); // Fire Aspect
-    expect(ice).not.toContain("DamageReductionAbAttr"); // Aurora's Gale
+    expect(molten).not.toContain("ChanceStatusOnAttackAbAttr"); // Fire Aspect
+    expect(molten).not.toContain("PostSummonScriptedMoveAbAttr"); // Blistering Sun
+    expect(molten).not.toContain("DamageReductionAbAttr"); // Ice Plumes
+
+    // 871 Fire Aspect — Absorbs fire moves and always burns with fire (er-abilities.ts:5230).
+    expect(aspect).toEqual(expect.arrayContaining(["TypeAbsorbHealAbAttr", "ChanceStatusOnAttackAbAttr"]));
+    expect(aspect).not.toContain("StealthRockImmunityAbAttr"); // Molten Core
+    expect(aspect).not.toContain("PostSummonScriptedMoveAbAttr"); // Blistering Sun
+    expect(aspect).not.toContain("DamageReductionAbAttr"); // Ice Plumes
+    expect(aspect).not.toContain("StatMultiplierAbAttr"); // Aurora's Gale
+
+    // 872 Aurora's Gale — Majestic Bird + North Wind (er-abilities.ts:5254).
+    expect(gale).toEqual(
+      expect.arrayContaining(["StatMultiplierAbAttr", "EntryEffectAbAttr", "BlockWeatherDamageAttr"]),
+    );
+    expect(gale).not.toContain("TypeAbsorbHealAbAttr"); // Fire Aspect / Molten Core
+    expect(gale).not.toContain("ChanceStatusOnAttackAbAttr"); // Fire Aspect
+    expect(gale).not.toContain("StealthRockImmunityAbAttr"); // Molten Core
+    expect(gale).not.toContain("DamageReductionAbAttr"); // Ice Plumes
+    expect(gale).not.toContain("PostSummonScriptedMoveAbAttr"); // Blistering Sun
+
+    // 873 Ice Plumes — Halves damage taken by Special moves (er-abilities.ts:5236).
+    expect(ice).toContain("DamageReductionAbAttr");
+    expect(ice).not.toContain("StatMultiplierAbAttr"); // Aurora's Gale
+    expect(ice).not.toContain("EntryEffectAbAttr"); // Aurora's Gale
+    expect(ice).not.toContain("TypeAbsorbHealAbAttr"); // Fire Aspect / Molten Core
+    expect(ice).not.toContain("PostSummonScriptedMoveAbAttr"); // Blistering Sun
+    expect(ice).not.toContain("StealthRockImmunityAbAttr"); // Molten Core
   });
 
   // ---------------------------------------------------------------------------
   // BEHAVIOR — real engine proofs that each shows ITS OWN dex effect.
   // ---------------------------------------------------------------------------
 
-  it("869 Blistering Sun: absorbs a Fire move (no damage, heals) and burns the target on attack", async () => {
+  it("871 Fire Aspect: absorbs a Fire move (no damage, heals) and always burns with Fire moves", async () => {
     game.override
-      .ability(BLISTERING_SUN)
-      .moveset(MoveId.TACKLE)
+      .ability(FIRE_ASPECT)
+      .moveset(MoveId.EMBER)
       .enemySpecies(SpeciesId.SNORLAX)
       .enemyAbility(AbilityId.BALL_FETCH)
       .enemyMoveset(MoveId.EMBER);
@@ -146,15 +144,15 @@ describe.skipIf(!RUN)("ER 869-873 cluster — cross-wiring fix", () => {
     player.hp = Math.floor(player.getMaxHp() * 0.5);
     const hpBefore = player.hp;
 
-    game.move.use(MoveId.TACKLE); // holder attacks → 100% BURN; enemy Embers back → absorbed + heal
+    game.move.use(MoveId.EMBER); // holder attacks with Fire → 100% BURN; enemy Embers back → absorbed + heal
     await game.toEndOfTurn();
 
     expect(player.hp).toBeGreaterThan(hpBefore); // Fire absorbed (no damage) + healed 25%
-    expect(enemy.status?.effect).toBe(StatusEffect.BURN); // always-burn-on-attack
+    expect(enemy.status?.effect).toBe(StatusEffect.BURN); // always-burn with Fire
   });
 
-  it("870 Molten Core: sets Aurora Veil on its own side on entry and boosts SpAtk x1.5", async () => {
-    game.override.ability(MOLTEN_CORE).enemySpecies(SpeciesId.SNORLAX).enemyAbility(AbilityId.BALL_FETCH);
+  it("872 Aurora's Gale: sets Aurora Veil on its own side on entry and boosts SpAtk x1.5", async () => {
+    game.override.ability(AURORAS_GALE).enemySpecies(SpeciesId.SNORLAX).enemyAbility(AbilityId.BALL_FETCH);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
     const player = game.field.getPlayerPokemon();
 
@@ -165,20 +163,17 @@ describe.skipIf(!RUN)("ER 869-873 cluster — cross-wiring fix", () => {
     expect(player.getEffectiveStat(Stat.SPATK)).toBe(Math.floor(raw * 1.5));
   });
 
-  it("871 Fire Aspect: sets Desolate Land weather and Tailwind on its own side on entry", async () => {
-    game.override.ability(FIRE_ASPECT).enemySpecies(SpeciesId.SNORLAX).enemyAbility(AbilityId.BALL_FETCH);
+  it("869 Blistering Sun: sets Desolate Land weather and Tailwind on its own side on entry", async () => {
+    game.override.ability(BLISTERING_SUN).enemySpecies(SpeciesId.SNORLAX).enemyAbility(AbilityId.BALL_FETCH);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
 
     expect(game.scene.arena.weather?.weatherType).toBe(WeatherType.HARSH_SUN);
     expect(game.scene.arena.getTagOnSide(ArenaTagType.TAILWIND, ArenaTagSide.PLAYER)).toBeDefined();
-    expect(allAbilities[FIRE_ASPECT].bypassFaint).toBe(true);
+    expect(allAbilities[BLISTERING_SUN].bypassFaint).toBe(true);
   });
 
-  // 872 Aurora's Gale halves incoming Special damage. Deterministic test-RNG
-  // clamps damage to max, so the control (no ability) and the with-ability HP
-  // loss are exactly comparable. Measured across two its (fresh GameManager each
-  // — two GameManagers in one test trip the shared prompt-handler interval).
-  let auroraControlSpecialDamage = 0;
+  // 873 Ice Plumes halves incoming Special damage.
+  let icePlumesControlSpecialDamage = 0;
 
   async function measureIncomingSpecialDamage(ability: AbilityId): Promise<number> {
     game.override
@@ -189,28 +184,28 @@ describe.skipIf(!RUN)("ER 869-873 cluster — cross-wiring fix", () => {
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
     const player = game.field.getPlayerPokemon();
     const before = player.hp;
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     await game.toEndOfTurn();
     return before - player.hp;
   }
 
-  it("872 control: records unreduced Special damage (Ball Fetch holder)", async () => {
-    auroraControlSpecialDamage = await measureIncomingSpecialDamage(AbilityId.BALL_FETCH);
-    expect(auroraControlSpecialDamage).toBeGreaterThan(0);
+  it("873 control: records unreduced Special damage (Ball Fetch holder)", async () => {
+    icePlumesControlSpecialDamage = await measureIncomingSpecialDamage(AbilityId.BALL_FETCH);
+    expect(icePlumesControlSpecialDamage).toBeGreaterThan(0);
   });
 
-  it("872 Aurora's Gale: halves incoming Special damage (x0.5)", async () => {
-    const withGale = await measureIncomingSpecialDamage(AURORAS_GALE);
-    expect(withGale).toBeGreaterThan(0);
-    expect(withGale).toBeLessThan(auroraControlSpecialDamage);
-    const ratio = withGale / auroraControlSpecialDamage;
+  it("873 Ice Plumes: halves incoming Special damage (x0.5)", async () => {
+    const withPlumes = await measureIncomingSpecialDamage(ICE_PLUMES);
+    expect(withPlumes).toBeGreaterThan(0);
+    expect(withPlumes).toBeLessThan(icePlumesControlSpecialDamage);
+    const ratio = withPlumes / icePlumesControlSpecialDamage;
     expect(ratio).toBeGreaterThan(0.45);
     expect(ratio).toBeLessThan(0.55);
   });
 
-  it("873 Ice Plumes: absorbs a Rock move (no damage, heals 25%)", async () => {
+  it("870 Molten Core: absorbs a Rock move (no damage, heals 25%)", async () => {
     game.override
-      .ability(ICE_PLUMES)
+      .ability(MOLTEN_CORE)
       .enemySpecies(SpeciesId.SNORLAX)
       .enemyAbility(AbilityId.BALL_FETCH)
       .enemyMoveset(MoveId.ROCK_THROW);
@@ -220,25 +215,22 @@ describe.skipIf(!RUN)("ER 869-873 cluster — cross-wiring fix", () => {
     player.hp = Math.floor(player.getMaxHp() * 0.5);
     const hpBefore = player.hp;
 
-    game.move.use(MoveId.SPLASH); // enemy Rock Throws → absorbed + heal
+    game.move.use(MoveId.CELEBRATE); // enemy Rock Throws → absorbed + heal
     await game.toEndOfTurn();
 
     expect(player.hp).toBeGreaterThan(hpBefore); // Rock absorbed (no damage) + healed 25%
   });
 
-  it("873 Ice Plumes: rises +2 Speed when switching in with Stealth Rock on its own side", async () => {
-    // The er447 Furnace entry trigger. (The on-hit-Rock Speed half is pre-empted
-    // by Ice Plumes' own Rock ABSORB — an absorbed move deals no hit, so the
-    // Stealth-Rock switch-in path is the observable Speed trigger here.)
+  it("870 Molten Core: rises +2 Speed when switching in with Stealth Rock on its own side", async () => {
     game.override
-      .ability(ICE_PLUMES)
+      .ability(MOLTEN_CORE)
       .enemySpecies(SpeciesId.SNORLAX)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      .enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.MAGCARGO);
     const arena = game.scene.arena;
     const enemyId = game.scene.getEnemyPokemon()!.id;
-    // Lay Stealth Rock on the PLAYER side, then switch the benched Ice Plumes mon in.
+    // Lay Stealth Rock on the PLAYER side, then switch the benched Molten Core mon in.
     arena.addTag(ArenaTagType.STEALTH_ROCK, 0, undefined, enemyId, ArenaTagSide.PLAYER);
     const bench = game.scene.getPlayerParty()[1];
     expect(bench.getStatStage(Stat.SPD)).toBe(0);

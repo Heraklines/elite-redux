@@ -1815,18 +1815,11 @@ function compositeRiderAttrs(erAbilityId: number): AbAttr[] {
           return user?.getMoveType(move) === PokemonType.WATER;
         }, 2.0),
       ];
-    case 873: // Ice Plumes: "Absorbs Rock-moves/Stealth Rocks" — Rock-move
-      // absorb (immune + heal 1/4, like Water Absorb) PLUS Stealth Rock immunity
-      // (no switch-in damage, heal 1/4 instead) via the hazard-immunity marker.
-      // The +2-Speed-on-Rock-hit and +2-Speed-on-SR-present-switch-in halves come
-      // from the er447 Furnace composite part (both triggers already wired there).
+    case 870: // Molten Core: "Furnace + Absorbs Rock-moves/Stealth Rocks."
+      // Rock-move absorb (immune + heal 1/4) PLUS Stealth Rock immunity
+      // (no switch-in damage, heal 1/4 instead). The Furnace (+2 Speed on Rock
+      // hit / SR-present entry) half comes from the er447 composite part.
       return [new TypeAbsorbHealAbAttr({ type: PokemonType.ROCK }), new StealthRockImmunityAbAttr()];
-    case 871: // Fire Aspect: "Doubles all allies' Speed" — persistent same-side
-      // Speed aura (x2) over the holder's teammates (the Desolate Land weather +
-      // 3-turn Tailwind halves come from the pokerogue-190 + er320 composite parts).
-      // Same-side only (PersistentFieldAura skips cross-side); inert in singles,
-      // as an ally aura should be.
-      return [new PersistentFieldAuraAbAttr({ stats: [Stat.SPD], multiplier: 2 })];
     case 848: // Superheavy: "blocks phasing moves" — immune to forced switch-out
       // (Roar/Whirlwind/Dragon Tail), exactly Suction Cups' effect.
       return [new ForceSwitchOutImmunityAbAttr()];
@@ -6885,14 +6878,18 @@ function dispatchBespokeR48(erAbilityId: number): DispatchResult | null {
       // Logical id 392 is Arctic Fur — "Weakens incoming physical and
       // special moves by 35%." Simple damage reduction (all moves, 0.35).
       return ok([new DamageReductionAbAttr({ reduction: 0.35, filter: { kind: "all" } })]);
-    case 869:
-      // Blistering Sun (er 869) — "Absorbs Fire moves (heal 25%) and always burns
-      // with Fire." Fire immunity (heal 1/4) + the holder's damaging attacks always
-      // inflict BURN (100%, any damaging move — not just contact). (Formerly
-      // mis-keyed to 871/Fire Aspect during the cross-wired era; corrected here.)
+    case 871:
+      // Fire Aspect (er 871) — "Absorbs fire moves and always burns with fire."
+      // Fire immunity (heal 1/4) + the holder's Fire-type damaging attacks always
+      // inflict BURN (100%). Source: er-abilities.ts:5230-5234.
       return ok([
         new TypeAbsorbHealAbAttr({ type: PokemonType.FIRE, healFraction: 0.25 }),
-        new ChanceStatusOnAttackAbAttr({ chance: 100, effects: [StatusEffect.BURN], contactRequired: false }),
+        new ChanceStatusOnAttackAbAttr({
+          chance: 100,
+          effects: [StatusEffect.BURN],
+          contactRequired: false,
+          filter: { type: PokemonType.FIRE },
+        }),
       ]);
     case 912:
       // Musical Notes — "Status moves become sound-based." Injects SOUND_BASED
