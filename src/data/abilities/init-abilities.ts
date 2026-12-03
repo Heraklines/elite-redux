@@ -1553,8 +1553,8 @@ export function initAbilities() {
       // NOT have a form change to perform (vanilla non-Greninja behavior).
       .conditionalAttr(
         p =>
-          !p.hasSpecies(SpeciesId.GRENINJA)
-          && !hasBattleBondFormChange(p)
+          !(p.species.speciesId === SpeciesId.GRENINJA && !p.isFusion())
+          && !(!p.isFusion() && hasBattleBondFormChange(p))
           && !p.summonData.abilitiesApplied.has(AbilityId.BATTLE_BOND),
         PostVictoryStatStageChangeAbAttr,
         [Stat.ATK, Stat.SPATK, Stat.SPD],

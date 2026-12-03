@@ -10,8 +10,10 @@ import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { Stat } from "#enums/stat";
 import { BerryModifier, PokemonHeldItemModifier } from "#modifiers/modifier";
 import { GameManager } from "#test/framework/game-manager";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -87,5 +89,30 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
       true,
     ) as BerryModifier[];
     expect(playerItems.some(m => m instanceof BerryModifier && m.berryType === BerryType.SITRUS)).toBe(true);
+  });
+
+  it("D4: fused Battle Bond Greninja receives Atk/SpAtk/Spd boost on KO", async () => {
+    game.override
+      .battleStyle("single")
+      .ability(AbilityId.BATTLE_BOND)
+      .startingLevel(100)
+      .enemyLevel(5)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .moveset([MoveId.WATER_GUN])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.GRENINJA);
+    const player = game.field.getPlayerPokemon();
+    // Mark as fused with Pikachu (fusionSpecies non-null -> isFusion() === true)
+    const pikachu = game.scene.addPlayerPokemon(getPokemonSpecies(SpeciesId.PIKACHU), 50);
+    await player.fuse(pikachu);
+    player.customPokemonData.ability = AbilityId.BATTLE_BOND;
+
+    game.move.select(MoveId.WATER_GUN);
+    await game.phaseInterceptor.to("BattleEndPhase", false);
+
+    expect(player.getStatStage(Stat.ATK)).toBe(1);
+    expect(player.getStatStage(Stat.SPATK)).toBe(1);
+    expect(player.getStatStage(Stat.SPD)).toBe(1);
   });
 });
