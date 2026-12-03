@@ -2342,8 +2342,15 @@ export class BattleScene extends SceneBase {
     }
 
     // In production (no override), the opening wild encounter is always a single battle
-    // so a fresh solo run never begins by requiring multiple leads. Co-op still needs both seats.
-    if (battleType === BattleType.WILD && waveIndex === 1 && !this.gameMode.isCoop) {
+    // so a fresh solo run never begins by requiring multiple leads. Co-op and explicit
+    // Doubles/Triples Only challenges still honor their format on wave 1.
+    if (
+      battleType === BattleType.WILD
+      && waveIndex === 1
+      && !this.gameMode.isCoop
+      && !this.gameMode.hasChallenge(Challenges.DOUBLES_ONLY)
+      && !this.gameMode.hasChallenge(Challenges.TRIPLES_ONLY)
+    ) {
       return false;
     }
 
@@ -2446,7 +2453,10 @@ export class BattleScene extends SceneBase {
       props.battleType === BattleType.WILD
       && props.waveIndex === 1
       && !this.gameMode.isCoop
+      && props.format == null
       && Overrides.BATTLE_STYLE_OVERRIDE == null
+      && !this.gameMode.hasChallenge(Challenges.DOUBLES_ONLY)
+      && !this.gameMode.hasChallenge(Challenges.TRIPLES_ONLY)
     ) {
       return SINGLE_FORMAT;
     }
