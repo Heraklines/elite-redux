@@ -332,8 +332,9 @@ export abstract class AbstractControlSettingsUiHandler extends UiHandler {
     // Fetch the active gamepad configuration from the input controller.
     const activeConfig = this.getActiveConfig();
 
-    // Set the UI layout for the active configuration. If unsuccessful (e.g. no gamepad connected), exit early.
-    if (!this.setLayout(activeConfig)) {
+    // Set the UI layout for the active configuration. Call setLayout first so a null
+    // activeConfig activates the noGamepads prompt, then narrow activeConfig for TS.
+    if (!this.setLayout(activeConfig) || activeConfig == null) {
       return;
     }
 
