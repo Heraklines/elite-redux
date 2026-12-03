@@ -178,4 +178,59 @@ describe("applyErPokedexOverrides (editor Pokedex overrides)", () => {
     expect(res.learnsetsApplied + res.tmSetsApplied + res.abilitiesApplied).toBe(0);
     expect(res.errors).toEqual([]);
   });
+
+  it("routes _REDUX ability overrides to baseSpecies.forms[redux] and never lets base overrides clobber redux forms", () => {
+    const machop = getPokemonSpecies(SpeciesId.MACHOP);
+    const reduxForm = machop.forms.find(f => f.formKey === "redux");
+    expect(reduxForm).toBeDefined();
+    const baseMutable = machop as unknown as { ability1: number; ability2: number; abilityHidden: number };
+    const reduxMutable = reduxForm as unknown as { ability1: number; ability2: number; abilityHidden: number };
+    const baseForms = machop.forms.filter(f => f.formKey !== "redux");
+    const savedBase = {
+      ability1: baseMutable.ability1,
+      ability2: baseMutable.ability2,
+      abilityHidden: baseMutable.abilityHidden,
+      forms: baseForms.map(f => ({
+        form: f as unknown as { ability1: number; ability2: number; abilityHidden: number },
+        ability1: f.ability1,
+        ability2: f.ability2,
+        abilityHidden: f.abilityHidden,
+      })),
+    };
+    const savedRedux = {
+      ability1: reduxMutable.ability1,
+      ability2: reduxMutable.ability2,
+      abilityHidden: reduxMutable.abilityHidden,
+    };
+    restores.push(() => {
+      baseMutable.ability1 = savedBase.ability1;
+      baseMutable.ability2 = savedBase.ability2;
+      baseMutable.abilityHidden = savedBase.abilityHidden;
+      for (const s of savedBase.forms) {
+        s.form.ability1 = s.ability1;
+        s.form.ability2 = s.ability2;
+        s.form.abilityHidden = s.abilityHidden;
+      }
+      reduxMutable.ability1 = savedRedux.ability1;
+      reduxMutable.ability2 = savedRedux.ability2;
+      reduxMutable.abilityHidden = savedRedux.abilityHidden;
+    });
+
+    // Base SPECIES_MACHOP edit must not overwrite Machop[redux]
+    applyErPokedexOverrides({
+      abilities: {
+        SPECIES_MACHOP: { ability1: AbilityId.SHEER_FORCE, ability2: AbilityId.IRON_FIST, hidden: AbilityId.GUTS },
+      },
+    });
+    expect(reduxForm!.ability1).toBe(savedRedux.ability1);
+    expect(reduxForm!.ability2).toBe(savedRedux.ability2);
+
+    // Explicit SPECIES_MACHOP_REDUX edit must reach Machop[redux]
+    applyErPokedexOverrides({
+      abilities: {
+        SPECIES_MACHOP_REDUX: { hidden: AbilityId.STAMINA },
+      },
+    });
+    expect(reduxForm!.abilityHidden).toBe(AbilityId.STAMINA);
+  });
 });
