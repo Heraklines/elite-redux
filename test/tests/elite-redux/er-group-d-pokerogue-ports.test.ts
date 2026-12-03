@@ -94,9 +94,10 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
     game.override
       .battleStyle("single")
       .ability(AbilityId.BATTLE_BOND)
+      .enemyAbility(AbilityId.LIMBER)
       .startingLevel(100)
       .enemyLevel(5)
-      .enemySpecies(SpeciesId.MAGIKARP)
+      .enemySpecies(SpeciesId.CATERPIE)
       .moveset([MoveId.WATER_GUN])
       .enemyMoveset([MoveId.CELEBRATE])
       .starterFusionSpecies(SpeciesId.PIKACHU)
@@ -105,6 +106,8 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
     await game.classicMode.startBattle(SpeciesId.GRENINJA);
     const player = game.field.getPlayerPokemon();
     expect(player.isFusion()).toBe(true);
+    // Zero any entry stat changes before KO
+    player.resetSummonData();
 
     game.move.select(MoveId.WATER_GUN);
     await game.toEndOfTurn();
