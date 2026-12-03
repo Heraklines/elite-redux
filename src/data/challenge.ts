@@ -6,7 +6,8 @@ import { defaultStarterSpeciesAndEvolutions } from "#balance/pokemon-evolutions"
 import { type StarterSpeciesId, speciesStarterCosts } from "#balance/starters";
 import { erMegaTargetToBaseSpeciesId } from "#data/elite-redux/er-generic-pool-bans";
 import { ER_COLOR_HEX, erSpeciesMatchesColor } from "#data/elite-redux/er-monocolor";
-import { isErChapterStartWave } from "#data/elite-redux/er-run-pacing";
+import { getErBiomeLength, getErBiomeStartWave } from "#data/elite-redux/er-biome-structure";
+import { isErChapterStartWave, isErSprintRun } from "#data/elite-redux/er-run-pacing";
 import { ER_COLOR_NAMES } from "#data/elite-redux/er-species-colors";
 import { isErLineLegalForUsageTier, preloadErUsageTiers } from "#data/elite-redux/er-usage-tiers";
 import type { PokemonSpecies } from "#data/pokemon-species";
@@ -1220,7 +1221,16 @@ export class LimitedCatchChallenge extends Challenge {
         globalScene.currentBattle.mysteryEncounter?.encounterType === MysteryEncounterType.TELEPORTING_HIJINKS
         && globalScene.currentBattle.mysteryEncounter.selectedOption
           !== globalScene.currentBattle.mysteryEncounter.options[2]; // don't allow catch when not choosing biome change option
-      const isFirstWave = isErChapterStartWave(pokemon.metWave);
+      const biomeLength = getErBiomeLength();
+      const biomeStartWave = getErBiomeStartWave();
+      const withinTrackedBiome =
+        !isErSprintRun()
+        && biomeLength !== null
+        && pokemon.metWave >= biomeStartWave
+        && pokemon.metWave < biomeStartWave + biomeLength;
+      const isFirstWave = withinTrackedBiome
+        ? pokemon.metWave === biomeStartWave
+        : isErChapterStartWave(pokemon.metWave);
       isValid.value = isTeleporter || isFirstWave;
       return true;
     }
