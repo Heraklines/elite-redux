@@ -6,6 +6,7 @@
 
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { modifierTypes } from "#data/data-lists";
+import { pokemonFormChanges } from "#data/pokemon-forms";
 import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
 import { MoveId } from "#enums/move-id";
@@ -136,5 +137,26 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
 
     expect(enemy.getStatStage(Stat.ATK)).toBe(-1);
     expect(enemy.getStatStage(Stat.SPATK)).toBe(-1);
+  });
+
+  it("D6: Mega Evolution resets active Terastallization", async () => {
+    game.override
+      .battleStyle("single")
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.CELEBRATE])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.CHARIZARD);
+    const player = game.field.getPlayerPokemon();
+    player.isTerastallized = true;
+
+    const megaChange = pokemonFormChanges[SpeciesId.CHARIZARD]?.find(fc => fc.formKey.includes("mega"));
+    expect(megaChange).toBeDefined();
+    await player.changeForm(megaChange!);
+
+    expect(player.isMega()).toBe(true);
+    expect(player.isTerastallized).toBe(false);
   });
 });
