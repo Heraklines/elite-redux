@@ -4062,7 +4062,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       weightRemoved = 100 * autotomizedTag.autotomizeCount;
     }
     const minWeight = 0.1;
-    const weight = new NumberHolder(this.species.weight - weightRemoved);
+    const formWeight = this.getSpeciesForm().weight;
+    const baseWeight = formWeight > 0 ? formWeight : this.species.weight;
+    const weight = new NumberHolder(baseWeight - weightRemoved);
 
     // This will trigger the ability overlay so only call this function when necessary
     applyAbAttrs("WeightMultiplierAbAttr", { pokemon: this, weight });
