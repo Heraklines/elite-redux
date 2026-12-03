@@ -349,23 +349,48 @@ async function openScene(page, sceneName) {
     return await page.evaluate(async () => {
       const s = globalThis.dev.scene;
       const { SpeciesId } = await import("/src/enums/species-id.ts");
-      const { BattleInfoOverlay } = await import("/src/ui/battle-info-overlay.ts");
+      const { UiMode } = await import("/src/enums/ui-mode.ts");
+      const { GameModes } = await import("/src/enums/game-modes.ts");
+      const { setPendingDevStarters } = await import("/src/dev-tools/registry.ts");
       const { getPokemonSpecies } = await import("/src/utils/pokemon-utils.ts");
+      const { PassivesChallenge } = await import("/src/data/challenge.ts");
       const { Button } = await import("/src/enums/buttons.ts");
+
+      s.enableTutorials = false;
       const sp = getPokemonSpecies(SpeciesId.JIRACHI);
-      const megaIdx = sp.forms.findIndex(f => f.formKey.includes("mega"));
-      const mon = s.addPlayerPokemon(sp, 100, 0, megaIdx >= 0 ? megaIdx : 0);
-      if (s.currentBattle) {
-        s.getPlayerParty()[0] = mon;
-      } else {
-        s.party = [mon];
+      const megaIdx = Math.max(0, sp.forms.findIndex(f => f.formKey.includes("mega")));
+      setPendingDevStarters([
+        { speciesId: SpeciesId.JIRACHI, shiny: false, variant: 0, formIndex: megaIdx, abilityIndex: 0, passive: true, nature: 0, pokerus: false, ivs: [31, 31, 31, 31, 31, 31] },
+      ]);
+      const tp = s.phaseManager.getCurrentPhase();
+      tp.gameMode = GameModes.CLASSIC;
+      s.ui.setMode(UiMode.MESSAGE);
+      s.ui.clearText();
+      tp.end();
+
+      const deadline = Date.now() + 15000;
+      while (Date.now() < deadline && s.ui.getMode() !== UiMode.COMMAND) {
+        await new Promise(r => setTimeout(r, 150));
       }
-      const overlay = new BattleInfoOverlay();
-      overlay.open();
-      await new Promise(r => setTimeout(r, 250));
-      overlay.handleInput(Button.ACTION);
-      overlay.handleInput(Button.DOWN);
-      overlay.handleInput(Button.DOWN);
+      const mon = s.getPlayerPokemon?.();
+      if (mon) {
+        mon.formIndex = megaIdx;
+        mon.passive = true;
+        mon.calculateStats();
+        const pc = new PassivesChallenge();
+        pc.value = 2;
+        s.gameMode.challenges.push(pc);
+      }
+      s.ui.getHandler()?.processInput?.(Button.STATS);
+      await new Promise(r => setTimeout(r, 300));
+      s.ui.getHandler()?.processInput?.(Button.RIGHT);
+      await new Promise(r => setTimeout(r, 150));
+      s.ui.getHandler()?.processInput?.(Button.ACTION);
+      await new Promise(r => setTimeout(r, 150));
+      s.ui.getHandler()?.processInput?.(Button.DOWN);
+      s.ui.getHandler()?.processInput?.(Button.DOWN);
+      await new Promise(r => setTimeout(r, 200));
+      console.log(`[battle-info-dreamcatcher] mode=${s.ui.getMode()} hasMon=${!!mon} form=${mon?.getFormKey?.()}`);
       return true;
     });
   }
@@ -373,12 +398,67 @@ async function openScene(page, sceneName) {
     return await page.evaluate(async () => {
       const s = globalThis.dev.scene;
       const { SpeciesId } = await import("/src/enums/species-id.ts");
+      const { UiMode } = await import("/src/enums/ui-mode.ts");
+      const { GameModes } = await import("/src/enums/game-modes.ts");
+      const { setPendingDevStarters } = await import("/src/dev-tools/registry.ts");
+      const { Button } = await import("/src/enums/buttons.ts");
+
+      s.enableTutorials = false;
+      setPendingDevStarters([
+        { speciesId: SpeciesId.CHARMANDER, shiny: true, variant: 0, formIndex: 0, abilityIndex: 0, passive: false, nature: 0, pokerus: false, ivs: [31, 31, 31, 31, 31, 31] },
+      ]);
+      const tp = s.phaseManager.getCurrentPhase();
+      tp.gameMode = GameModes.CLASSIC;
+      s.ui.setMode(UiMode.MESSAGE);
+      s.ui.clearText();
+      tp.end();
+
+      const deadline = Date.now() + 15000;
+      while (Date.now() < deadline && s.ui.getMode() !== UiMode.COMMAND) {
+        await new Promise(r => setTimeout(r, 150));
+      }
+      const mon = s.getPlayerPokemon?.();
+      if (mon) {
+        mon.customPokemonData.erShinyLabName = "cosmos";
+        mon.shiny = true;
+        mon.updateInfo?.(true);
+      }
+      s.ui.getHandler()?.processInput?.(Button.ACTION);
+      await new Promise(r => setTimeout(r, 120));
+      s.ui.getHandler()?.processInput?.(Button.ACTION);
+      await new Promise(r => setTimeout(r, 250));
+      console.log(`[attack-shiny-lab] mode=${s.ui.getMode()} hasMon=${!!mon} fx=${mon?.customPokemonData?.erShinyLabName}`);
+      return true;
+    });
+  }
+  if (sceneName === "mega-heatran-battle") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { SpeciesId } = await import("/src/enums/species-id.ts");
+      const { UiMode } = await import("/src/enums/ui-mode.ts");
+      const { GameModes } = await import("/src/enums/game-modes.ts");
+      const { setPendingDevStarters } = await import("/src/dev-tools/registry.ts");
       const { getPokemonSpecies } = await import("/src/utils/pokemon-utils.ts");
-      const sp = getPokemonSpecies(SpeciesId.SQUIRTLE);
-      const mon = s.addPlayerPokemon(sp, 50, 0, 0);
-      mon.customPokemonData.erShinyLabName = "cosmos";
-      mon.setVisible(true);
-      mon.setPosition(106, 148);
+
+      s.enableTutorials = false;
+      const sp = getPokemonSpecies(SpeciesId.HEATRAN);
+      const megaIdx = Math.max(0, sp.forms.findIndex(f => f.formKey === "mega"));
+      setPendingDevStarters([
+        { speciesId: SpeciesId.HEATRAN, shiny: false, variant: 0, formIndex: megaIdx, abilityIndex: 0, passive: false, nature: 0, pokerus: false, ivs: [31, 31, 31, 31, 31, 31] },
+      ]);
+      const tp = s.phaseManager.getCurrentPhase();
+      tp.gameMode = GameModes.CLASSIC;
+      s.ui.setMode(UiMode.MESSAGE);
+      s.ui.clearText();
+      tp.end();
+
+      const deadline = Date.now() + 15000;
+      while (Date.now() < deadline && s.ui.getMode() !== UiMode.COMMAND) {
+        await new Promise(r => setTimeout(r, 150));
+      }
+      const mon = s.getPlayerPokemon?.();
+      await new Promise(r => setTimeout(r, 300));
+      console.log(`[mega-heatran-battle] mode=${s.ui.getMode()} form=${mon?.getFormKey?.()} tex=${mon?.getSprite?.()?.texture?.key} frame=${mon?.getSprite?.()?.frame?.name}`);
       return true;
     });
   }
