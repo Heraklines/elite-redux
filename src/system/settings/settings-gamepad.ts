@@ -89,7 +89,7 @@ export function setSettingGamepad(setting: SettingGamepad, value: number): boole
     case SettingGamepad.GAMEPAD_SUPPORT:
       // if we change the value of the gamepad support, we call a method in the inputController to
       // activate or deactivate the controller listener
-      globalScene.inputController.setGamepadSupport(settingGamepadOptions[setting][value] !== "Disabled");
+      globalScene.inputController.setGamepadSupport(value === 0);
       break;
     case SettingGamepad.BUTTON_ACTION:
     case SettingGamepad.BUTTON_CANCEL:
