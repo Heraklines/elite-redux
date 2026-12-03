@@ -26,7 +26,7 @@ describe("Moves - Rollout", () => {
       .enemyAbility(AbilityId.BALL_FETCH)
       .startingLevel(100)
       .enemyLevel(100)
-      .enemyMoveset(MoveId.SPLASH);
+      .enemyMoveset(MoveId.CELEBRATE);
   });
 
   it("should double its dmg on sequential uses but reset after 5", async () => {
