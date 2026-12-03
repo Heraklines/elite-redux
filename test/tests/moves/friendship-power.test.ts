@@ -27,13 +27,16 @@ describe.each([
 
   beforeEach(() => {
     game = new GameManager(phaserGame);
+    // ER scales wave 1..29 move power from 40% to 100% (er-run-pacing.ts:106);
+    // start at wave 31 for full 100% power and use Celebrate as no-op (ER Splash deals damage).
     game.override
       .ability(AbilityId.BALL_FETCH)
       .battleStyle("single")
+      .startingWave(31)
       .criticalHits(false)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .startingLevel(100)
       .enemyLevel(100);
   });
@@ -72,7 +75,7 @@ describe.each([
 
     const powerSpy = vi.spyOn(allMoves[move], "calculateBattlePower");
 
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(move);
     await game.toEndOfTurn();
 
@@ -90,7 +93,7 @@ describe.each([
 
     const powerSpy = vi.spyOn(allMoves[move], "calculateBattlePower");
 
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(move);
     await game.toEndOfTurn();
 
