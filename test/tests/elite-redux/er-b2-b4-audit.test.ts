@@ -119,8 +119,9 @@ describe("B2 Battle changes & B4 Moves/Meta audit", () => {
     // Vitamin rework: +15% per stack, min cap 10 even with 0 IV
     const snorlax = game.field.getPlayerPokemon();
     snorlax.ivs[Stat.ATK] = 0;
-    const vitType = modifierTypes.BASE_STAT_BOOSTER().newModifier(snorlax) as BaseStatModifier;
-    const vit = new BaseStatModifier(vitType.type, snorlax.id, Stat.ATK, 2);
+    const vitEntry = modifierPool[ModifierTier.ULTRA].find(w => w.modifierType?.id === "BASE_STAT_BOOSTER");
+    expect(vitEntry).toBeDefined();
+    const vit = new BaseStatModifier(vitEntry!.modifierType, snorlax.id, Stat.ATK, 2);
     expect(vit.getMaxHeldItemCount(snorlax)).toBe(10);
     const stats = [100, 100, 100, 100, 100, 100];
     vit.apply(snorlax, stats);
