@@ -51,10 +51,12 @@ import { isShowdownSyncSession } from "#data/elite-redux/coop/coop-runtime";
 import { notifyCoopWaveResolved } from "#data/elite-redux/coop/coop-wave-resolution-bridge";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import {
+  erCheckInKeyExtraRoomTurns,
+  erHasDuskMask,
+  erHasShiningGlasses,
   erHasUsablePowerHerb,
   erLoadedDiceMinHitBonus,
   erLuckyHeartChanceBonus,
-  erCheckInKeyExtraRoomTurns,
 } from "#data/elite-redux/er-community-items";
 import { erGemItemType } from "#data/elite-redux/er-elemental-gems";
 import { getErEndlessHeldItemCandidateIndex } from "#data/elite-redux/er-endless-continuation";
@@ -1275,7 +1277,11 @@ export abstract class Move implements Localizable {
         if (biomeRule.accuracyMult != null) {
           biomeAcc *= biomeRule.accuracyMult;
         }
-        if (biomeRule.darkness && !globalScene.getField(true).some(p => p?.hasAbility(AbilityId.ILLUMINATE))) {
+        if (
+          biomeRule.darkness
+          && !erHasDuskMask(user)
+          && !globalScene.getField(true).some(p => p?.hasAbility(AbilityId.ILLUMINATE) || (p && erHasShiningGlasses(p)))
+        ) {
           biomeAcc *= 0.9;
         }
         if (biomeRule.groundedAccuracyMult != null && user.isGrounded()) {

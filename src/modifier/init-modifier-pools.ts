@@ -3,6 +3,13 @@ import { globalScene } from "#app/global-scene";
 import { pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { modifierTypes } from "#data/data-lists";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import {
+  findCrossEvolution,
+  findMegaFormChange,
+  findPrimalFormChange,
+  findUnconditionalEvolution,
+  getProdigalPreEvoAbilities,
+} from "#data/elite-redux/er-phase2-consumables";
 import { MAX_PER_TYPE_POKEBALLS } from "#data/pokeball";
 import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
@@ -647,7 +654,9 @@ function initUltraModifierPool() {
     new WeightedModifierType(modifierTypes.ER_DEX_NAV, 6),
     new WeightedModifierType(modifierTypes.ER_POWER_HERB, 4),
     new WeightedModifierType(modifierTypes.ER_CHECK_IN_KEY, 3),
-    new WeightedModifierType(modifierTypes.ER_STONE_OF_EVOLUTION, 3),
+    new WeightedModifierType(modifierTypes.ER_STONE_OF_EVOLUTION, party =>
+      party.some(p => findUnconditionalEvolution(p) != null) ? 3 : 0,
+    ),
     // ER Learner's Shroom (#404): ULTRA per maintainer (2026-06-12).
     new WeightedModifierType(modifierTypes.ER_LEARNERS_SHROOM, 4),
     // ER Greater Ability Capsule: ULTRA - the rarer, stronger Ability Capsule
@@ -824,11 +833,25 @@ function initMasterModifierPool() {
     // appear far too often in the Master Ball tier).
     new WeightedModifierType(modifierTypes.ER_GREATER_ABILITY_RANDOMIZER, 2),
     new WeightedModifierType(modifierTypes.ER_LUCKY_CLOVER, 2),
-    new WeightedModifierType(modifierTypes.ER_MEGA_STONE_CHUNK, 2),
-    new WeightedModifierType(modifierTypes.ER_PRIMAL_ORB, 2),
-    new WeightedModifierType(modifierTypes.ER_PRODIGAL_ABILITY_CAPSULE, 2),
-    new WeightedModifierType(modifierTypes.ER_ULTIMATE_ABILITY_CAPSULE, 2),
-    new WeightedModifierType(modifierTypes.ER_EVO_SPLICER, 2),
+    new WeightedModifierType(modifierTypes.ER_MEGA_STONE_CHUNK, party =>
+      party.some(p => findMegaFormChange(p) != null) ? 2 : 0,
+    ),
+    new WeightedModifierType(modifierTypes.ER_PRIMAL_ORB, party =>
+      party.some(p => findPrimalFormChange(p) != null) ? 2 : 0,
+    ),
+    new WeightedModifierType(modifierTypes.ER_PRODIGAL_ABILITY_CAPSULE, party =>
+      party.some(p => getProdigalPreEvoAbilities(p).length > 0) ? 2 : 0,
+    ),
+    new WeightedModifierType(modifierTypes.ER_ULTIMATE_ABILITY_CAPSULE, party =>
+      party.some(
+        p => !(p.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean })?.erUltimateCapsuleUsed,
+      )
+        ? 2
+        : 0,
+    ),
+    new WeightedModifierType(modifierTypes.ER_EVO_SPLICER, party =>
+      party.some(p => findCrossEvolution(p) != null) ? 2 : 0,
+    ),
   ].map(m => {
     m.setTier(ModifierTier.MASTER);
     return m;

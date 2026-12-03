@@ -141,7 +141,7 @@ export const ER_COMMUNITY_ITEM_CONFIG: Readonly<Record<ErCommunityItemKind, ErCo
   duskMask: {
     name: "Dusk Mask",
     description:
-      "Grants Fog accuracy immunity, boosts Dark and Ghost moves by 10%, and allows Normal and Fighting moves to hit Ghost types.",
+      "Grants Fog immunity, boosts Dark and Ghost moves by 10%, and allows Normal and Fighting moves to hit Ghost types.",
     icon: "black_glasses",
     tint: 0x6a1b9a,
     maxStack: 1,
