@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { setBypassLoginForTesting } from "#app/global-vars/bypass-login";
+import { setBypassLoginForTesting } from "#constants/app-constants";
 import { ErSpeciesId } from "#enums/er-species-id";
 import { SpeciesId } from "#enums/species-id";
 import { GameData } from "#system/game-data";
