@@ -5,14 +5,16 @@
  */
 
 import { getBerryPredicate } from "#data/berry";
-import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { allMoves } from "#data/data-lists";
+import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { OneHitKOAttr } from "#data/moves/move";
 import { TerrainType } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
+import { Stat } from "#enums/stat";
 import { WeatherType } from "#enums/weather-type";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
@@ -143,5 +145,61 @@ describe("Group C — Hera leads", () => {
     } finally {
       rngSpy.mockRestore();
     }
+  });
+
+  it("C1: Change of Heart swaps stat stages with opponent on switch-in", async () => {
+    const CHANGE_OF_HEART = ER_ID_MAP.abilities[504] as AbilityId;
+    game.override
+      .battleStyle("single")
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.CELEBRATE])
+      .enemyMoveset([MoveId.SWORDS_DANCE]);
+
+    await game.classicMode.startBattle(SpeciesId.PIKACHU, SpeciesId.RAICHU);
+    const party = game.scene.getPlayerParty();
+    party[1].customPokemonData.ability = CHANGE_OF_HEART;
+
+    // Turn 1: enemy boosts Attack to +2
+    game.move.select(MoveId.CELEBRATE);
+    await game.toNextTurn();
+    const enemy = game.field.getEnemyPokemon();
+    expect(enemy.getStatStage(Stat.ATK)).toBe(2);
+
+    // Turn 2: switch in Change of Heart Raichu -> casts Heart Swap on entry
+    game.doSwitchPokemon(1);
+    await game.toNextTurn();
+
+    const switchedIn = game.field.getPlayerPokemon();
+    expect(switchedIn.getStatStage(Stat.ATK)).toBeGreaterThanOrEqual(2);
+    expect(enemy.getStatStage(Stat.ATK)).toBeLessThanOrEqual(2);
+    // Specifically, enemy used Swords Dance again on Turn 2 (+2) after Heart Swap reset it to 0,
+    // so switchedIn stole the Turn 1 +2 and enemy only has Turn 2's +2 (not +4)
+    expect(enemy.getStatStage(Stat.ATK)).toBe(2);
+  });
+
+  it("C6: BlockOneHitKOAbAttr blocks OneHitKOAttr condition while ER converts the 4 OHKO moves", async () => {
+    game.override
+      .battleStyle("single")
+      .ability(AbilityId.STURDY)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.CELEBRATE])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.ARON);
+    const sturdyTarget = game.field.getPlayerPokemon();
+    const attacker = game.field.getEnemyPokemon();
+
+    // ER 2.65 converts Guillotine/Horn Drill/Fissure/Sheer Cold to regular damaging moves (no OneHitKOAttr)
+    for (const id of [MoveId.GUILLOTINE, MoveId.HORN_DRILL, MoveId.FISSURE, MoveId.SHEER_COLD]) {
+      expect(allMoves[id].hasAttr("OneHitKOAttr")).toBe(false);
+    }
+
+    // If a move does carry OneHitKOAttr, BlockOneHitKOAbAttr on Sturdy cancels its condition
+    const cond = new OneHitKOAttr().getCondition();
+    expect(cond(attacker, sturdyTarget, allMoves[MoveId.TACKLE])).toBe(false);
   });
 });
