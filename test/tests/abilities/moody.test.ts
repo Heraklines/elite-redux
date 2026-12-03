@@ -24,15 +24,15 @@ describe("Abilities - Moody", () => {
       .enemySpecies(SpeciesId.RATTATA)
       .enemyAbility(AbilityId.BALL_FETCH)
       .ability(AbilityId.MOODY)
-      .enemyMoveset(MoveId.SPLASH)
-      .moveset(MoveId.SPLASH);
+      .enemyMoveset(MoveId.CELEBRATE)
+      .moveset(MoveId.CELEBRATE);
   });
 
   it("should increase one stat stage by 2 and decrease a different stat stage by 1", async () => {
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
 
     const playerPokemon = game.field.getPlayerPokemon();
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     // Find the increased and decreased stats, make sure they are different.
@@ -53,7 +53,7 @@ describe("Abilities - Moody", () => {
     // Set all stat stages to -6
     vi.spyOn(playerPokemon.summonData, "statStages", "get").mockReturnValue(new Array(BATTLE_STATS.length).fill(-6));
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     // Should increase one stat stage by 2 (from -6, meaning it will be -4)
@@ -71,7 +71,7 @@ describe("Abilities - Moody", () => {
     // Set all stat stages to 6
     vi.spyOn(playerPokemon.summonData, "statStages", "get").mockReturnValue(new Array(BATTLE_STATS.length).fill(6));
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     // Should decrease one stat stage by 1 (from 6, meaning it will be 5)
@@ -93,7 +93,7 @@ describe("Abilities - Moody", () => {
     const raisedStat = EFFECTIVE_STATS[playerPokemon.randBattleSeedInt(EFFECTIVE_STATS.length)];
     playerPokemon.setStatStage(raisedStat, -6);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     expect(playerPokemon.getStatStage(raisedStat), "should increase only the stat that is not at stage 6").toBe(-4);
@@ -111,7 +111,7 @@ describe("Abilities - Moody", () => {
     const raisedStat = EFFECTIVE_STATS[playerPokemon.randBattleSeedInt(EFFECTIVE_STATS.length)];
     playerPokemon.setStatStage(raisedStat, 6);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     expect(playerPokemon.getStatStage(raisedStat), "should decrease only the stat that is not at stage -6").toBe(5);
