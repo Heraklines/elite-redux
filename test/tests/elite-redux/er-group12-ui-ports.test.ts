@@ -104,8 +104,8 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
 
     getDailyRunStarter(getPokemonSpecies(SpeciesId.PIKACHU));
 
-    // 7th arg (index 6) is `shiny` — must be `undefined` (roll naturally), NOT forced `false`.
+    // 6th arg (index 5) is `shiny` — must be `undefined` (roll naturally), NOT forced `false`.
     expect(addSpy).toHaveBeenCalled();
-    expect(addSpy.mock.calls[0][6]).toBeUndefined();
+    expect(addSpy.mock.calls[0][5]).toBeUndefined();
   });
 });
