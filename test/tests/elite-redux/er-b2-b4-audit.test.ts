@@ -40,7 +40,7 @@ describe("B2 Battle changes & B4 Moves/Meta audit", () => {
     expect(charmEntry).toBeDefined();
 
     const lure = lureEntry!.modifierType.newModifier() as TripleBattleChanceBoosterModifier;
-    expect(lure.getBattlesLeft()).toBe(5);
+    expect(lure.battlesLeft).toBe(5);
 
     const getW = (entry: NonNullable<typeof lureEntry>) =>
       typeof entry.weight === "function" ? entry.weight(party, 0) : entry.weight;
