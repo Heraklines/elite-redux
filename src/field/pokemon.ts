@@ -3132,7 +3132,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     for (const abilityId of getMoodyCoordinatorExtraAbilityIds(this.id)) {
       appendUniqueAbility(allAbilities[abilityId]);
     }
-    if (globalScene.gameMode.isFun && getFunModeConfig().allInOne) {
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().allInOne) {
       const activeId = this.getAbility().id;
       const speciesForm = this.getSpeciesForm();
       const choiceIds = [speciesForm.ability1, speciesForm.ability2, speciesForm.abilityHidden];
@@ -3154,7 +3154,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       const overrideId = this.customPokemonData.erAvalancheAbilityOverrides[key];
       return (overrideId == null ? undefined : allAbilities[overrideId]) ?? allAbilities[fallbackId];
     };
-    if (globalScene.gameMode.isFun && getFunModeConfig().abilityAvalanche) {
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().abilityAvalanche) {
       const excludedIds = [this.getAbility().id, ...presentIds];
       const avalancheIds = new Set<AbilityId>();
       for (const [index, generatedId] of getFunAbilityAvalancheIds(
