@@ -2128,7 +2128,10 @@ function dispatchComposite(erAbilityId: number, visited: Set<number>): DispatchR
   if (erAbilityId === 374) {
     for (let i = out.length - 1; i >= 0; i--) {
       const a = out[i];
-      if (a.constructor.name === "StatMultiplierAbAttr" && (a as unknown as { stat: number }).stat === Stat.SPATK) {
+      if (
+        a instanceof SelfHighestStatMultiplierAbAttr
+        || (a.constructor.name === "StatMultiplierAbAttr" && (a as unknown as { stat: number }).stat === Stat.SPATK)
+      ) {
         out.splice(i, 1);
       }
     }
