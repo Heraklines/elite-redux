@@ -361,4 +361,20 @@ describe("PokeRogue Group 12 UI & cleanup ports", () => {
       candyBar.shown = origShown;
     }
   });
+
+  it("DamageAnimPhase.end does not throw when currentBattle is null after teardown", async () => {
+    const { DamageAnimPhase } = await import("#phases/damage-anim-phase");
+    const { HitResult } = await import("#enums/hit-result");
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    const phase = new DamageAnimPhase(game.field.getPlayerPokemon().getBattlerIndex(), 10, HitResult.EFFECTIVE);
+    const origBattle = game.scene.currentBattle;
+    const shiftSpy = vi.spyOn(game.scene.phaseManager, "shiftPhase").mockImplementation(() => {});
+    (game.scene as unknown as { currentBattle: unknown }).currentBattle = null;
+    try {
+      expect(() => phase.end()).not.toThrow();
+      expect(shiftSpy).toHaveBeenCalledWith(phase);
+    } finally {
+      (game.scene as unknown as { currentBattle: unknown }).currentBattle = origBattle;
+    }
+  });
 });
