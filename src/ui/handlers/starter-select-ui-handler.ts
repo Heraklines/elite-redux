@@ -6174,17 +6174,19 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
         // Pause the animation when the species is selected
         const speciesIndex = this.allSpecies.indexOf(species);
-        const icon = this.starterContainers[speciesIndex].icon;
+        const icon = this.starterContainers[speciesIndex]?.icon;
 
-        if (this.isUpgradeAnimationEnabled()) {
-          globalScene.tweens.getTweensOf(icon).forEach(tween => tween.pause());
-          // Reset the position of the icon
-          icon.x = -2;
-          icon.y = 2;
+        if (icon) {
+          if (this.isUpgradeAnimationEnabled()) {
+            globalScene.tweens.getTweensOf(icon).forEach(tween => tween.pause());
+            // Reset the position of the icon
+            icon.x = -2;
+            icon.y = 2;
+          }
+
+          // Initiates the small up and down idle animation
+          this.iconAnimHandler.addOrUpdate(icon, PokemonIconAnimMode.PASSIVE);
         }
-
-        // Initiates the small up and down idle animation
-        this.iconAnimHandler.addOrUpdate(icon, PokemonIconAnimMode.PASSIVE);
 
         const starterIndex = this.starterSpecies.findIndex(selected => selected.speciesId === species.speciesId);
 
