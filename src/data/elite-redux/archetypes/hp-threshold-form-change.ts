@@ -179,7 +179,7 @@ function triggerHpThresholdFormChange(
 }
 
 /**
- * PostSummon / PostTurn / PostFaint / PostVictory lifecycle attrs for School-like
+ * PostBattleInit / PostSummon / PostTurn / PostFaint lifecycle attrs for School-like
  * HP-threshold forms (e.g. Locust Swarm / Hivemind), sharing one threshold/trigger helper.
  */
 export class HpThresholdSummonFormChangeAbAttr extends PostSummonAbAttr {

@@ -268,6 +268,88 @@ async function openScene(page, sceneName) {
       return true;
     });
   }
+  if (sceneName === "settings-gamepad") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { UiMode } = await import("/src/enums/ui-mode.ts");
+      await s.ui.setMode(UiMode.SETTINGS_GAMEPAD);
+      return true;
+    });
+  }
+  if (sceneName === "desktop-no-touch") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const tc = document.getElementById("touchControls");
+      const visible = tc ? tc.classList.contains("visible") : false;
+      console.log(`[desktop-no-touch] enableTouchControls=${s.enableTouchControls} domVisible=${visible}`);
+      return true;
+    });
+  }
+  if (sceneName === "starter-pidgey-shiny") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { Button } = await import("/src/enums/buttons.ts");
+      const { SpeciesId } = await import("/src/enums/species-id.ts");
+      const { DexAttr } = await import("/src/system/game-data.ts");
+      s.enableTutorials = false;
+      // Ensure Pidgey + Oshawott have all shiny variants unlocked in local guest dexData for inspection
+      for (const sp of [SpeciesId.PIDGEY, SpeciesId.OSHAWOTT]) {
+        if (s.gameData?.dexData?.[sp]) {
+          s.gameData.dexData[sp].caughtAttr |=
+            DexAttr.NON_SHINY | DexAttr.SHINY | DexAttr.DEFAULT_VARIANT | DexAttr.VARIANT_2 | DexAttr.VARIANT_3;
+        }
+      }
+      globalThis.dev.starterSelect();
+      await new Promise(r => setTimeout(r, 400));
+      const h = s.ui.getHandler();
+      if (h?.processInput) {
+        // Move cursor to Pidgey and cycle shiny variant
+        h.processInput(Button.CYCLE_SHINY);
+        await new Promise(r => setTimeout(r, 200));
+        h.processInput(Button.CYCLE_SHINY);
+      }
+      return true;
+    });
+  }
+  if (sceneName === "battle-info-dreamcatcher") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { SpeciesId } = await import("/src/enums/species-id.ts");
+      const { BattleInfoOverlay } = await import("/src/ui/battle-info-overlay.ts");
+      const { getPokemonSpecies } = await import("/src/utils/pokemon-utils.ts");
+      const { Button } = await import("/src/enums/buttons.ts");
+      // Build a Mega Jirachi (formIndex 1 if present, else base Jirachi) on the player side and open BattleInfoOverlay
+      const sp = getPokemonSpecies(SpeciesId.JIRACHI);
+      const megaIdx = sp.forms.findIndex(f => f.formKey.includes("mega"));
+      const mon = s.addPlayerPokemon(sp, 100, 0, megaIdx >= 0 ? megaIdx : 0);
+      if (s.currentBattle) {
+        s.getPlayerParty()[0] = mon;
+      } else {
+        s.party = [mon];
+      }
+      const overlay = new BattleInfoOverlay();
+      s.ui.add(overlay);
+      overlay.show([mon]);
+      await new Promise(r => setTimeout(r, 200));
+      overlay.processInput(Button.ACTION);
+      overlay.processInput(Button.DOWN);
+      overlay.processInput(Button.DOWN);
+      return true;
+    });
+  }
+  if (sceneName === "attack-shiny-lab") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { SpeciesId } = await import("/src/enums/species-id.ts");
+      const { getPokemonSpecies } = await import("/src/utils/pokemon-utils.ts");
+      const sp = getPokemonSpecies(SpeciesId.SQUIRTLE);
+      const mon = s.addPlayerPokemon(sp, 50, 0, 0);
+      mon.customPokemonData.erShinyLabName = "cosmos";
+      mon.setVisible(true);
+      mon.setPosition(106, 148);
+      return true;
+    });
+  }
   throw new Error(`Unknown scene: ${sceneName}`);
 }
 

@@ -105,6 +105,17 @@ describe("Phase 4 Discord bugfixes", () => {
     e4Config.genAIFuncs.forEach(fn => fn(reloaded));
     expect(e4Config.trainerAI.instantTeras.length).toBe(1);
 
+    // Verify a TrainerConfig with BOTH fixed setInstantTera(0) and setRandomTeraModifiers(() => 1)
+    // preserves slot 0 across repeated genAIFuncs runs (fails if clearInstantTeras wipes fixed slots)
+    const { TrainerConfig } = await import("#data/trainers/trainer-config");
+    const mixedConfig = new TrainerConfig(TrainerType.RIVAL_4)
+      .setInstantTera(0)
+      .setRandomTeraModifiers(() => 1);
+    mixedConfig.genAIFuncs.forEach(fn => fn(reloaded));
+    mixedConfig.genAIFuncs.forEach(fn => fn(reloaded));
+    expect(mixedConfig.trainerAI.instantTeras).toContain(0);
+    expect(mixedConfig.trainerAI.instantTeras.length).toBeLessThanOrEqual(2);
+
     // Clean up any test-created sprites
     reloaded.forEach(m => m.destroy());
     ivy.destroy();

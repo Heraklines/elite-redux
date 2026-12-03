@@ -75,7 +75,7 @@ describe("ER - Wispywaspy Hivemind form change (Locust Swarm)", () => {
     expect(out, "Wispywaspy should have a hivemind -> base revert edge").toBeDefined();
   });
 
-  it("schools into Hivemind on entry while ABOVE 1/4 HP, reverts at/below 1/4, re-schools on hit after healing, and reverts on faint/victory", async () => {
+  it("schools into Hivemind on entry while ABOVE 1/4 HP, reverts at/below 1/4, re-schools on hit after healing, and reverts on faint", async () => {
     await game.classicMode.startBattle(WISPYWASPY_ID);
 
     const wispy = game.field.getPlayerPokemon();
@@ -114,5 +114,25 @@ describe("ER - Wispywaspy Hivemind form change (Locust Swarm)", () => {
     game.move.use(MoveId.LICK);
     await game.phaseInterceptor.to("QuietFormChangePhase");
     expect(wispy.getFormKey()).toBe("");
+  });
+
+  it("re-schools into Hivemind at turn end after healing above 1/4 HP without being hit", async () => {
+    game.override.enemyMoveset([MoveId.CELEBRATE]);
+    await game.classicMode.startBattle(WISPYWASPY_ID);
+
+    const wispy = game.field.getPlayerPokemon();
+    expect(wispy.getFormKey()).toBe("hivemind");
+
+    // Drop below 1/4 HP and end turn (no enemy damage) -> TurnEnd reverts to base before next turn
+    wispy.hp = Math.max(1, Math.floor(wispy.getMaxHp() * 0.25) - 1);
+    game.move.use(MoveId.LICK);
+    await game.toNextTurn();
+    expect(wispy.getFormKey()).toBe("");
+
+    // Heal back above 1/4 HP without taking a hit -> TurnEnd re-schools into Hivemind before next turn
+    wispy.hp = wispy.getMaxHp();
+    game.move.use(MoveId.LICK);
+    await game.toNextTurn();
+    expect(wispy.getFormKey()).toBe("hivemind");
   });
 });
