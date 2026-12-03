@@ -122,8 +122,8 @@ describe("B2 Battle changes & B4 Moves/Meta audit", () => {
     const vitGen = modifierTypes.BASE_STAT_BOOSTER() as unknown as {
       generateType: (p: unknown[], args: unknown[]) => unknown;
     };
-    const vitType = vitGen.generateType(game.scene.getPlayerParty(), [Stat.ATK]) as Parameters<
-      typeof BaseStatModifier.prototype.constructor
+    const vitType = vitGen.generateType(game.scene.getPlayerParty(), [Stat.ATK]) as ConstructorParameters<
+      typeof BaseStatModifier
     >[0];
     expect(vitType).toBeDefined();
     const vit = new BaseStatModifier(vitType, snorlax.id, Stat.ATK, 2);
