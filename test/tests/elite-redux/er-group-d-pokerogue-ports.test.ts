@@ -15,7 +15,7 @@ import { Stat } from "#enums/stat";
 import { BerryModifier, PokemonHeldItemModifier } from "#modifiers/modifier";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("Group D — PokeRogue Group 11 hand-ports", () => {
   let phaserGame: Phaser.Game;
@@ -158,5 +158,37 @@ describe("Group D — PokeRogue Group 11 hand-ports", () => {
 
     expect(player.isMega()).toBe(true);
     expect(player.isTerastallized).toBe(false);
+  });
+
+  it("D7: Belly Drum does not queue duplicate Attack rose message alongside custom Belly Drum message", async () => {
+    game.override
+      .battleStyle("single")
+      .ability(AbilityId.LIMBER)
+      .enemyAbility(AbilityId.LIMBER)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.BELLY_DRUM])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const messages: string[] = [];
+    const origQueue = game.scene.phaseManager.queueMessage.bind(game.scene.phaseManager);
+    const spy = vi.spyOn(game.scene.phaseManager, "queueMessage").mockImplementation((text, ...rest) => {
+      messages.push(String(text));
+      return origQueue(text, ...rest);
+    });
+
+    try {
+      game.move.select(MoveId.BELLY_DRUM);
+      await game.toNextTurn();
+
+      const player = game.field.getPlayerPokemon();
+      expect(player.getStatStage(Stat.ATK)).toBe(6);
+      expect(messages.some(m => /cut its own HP|maximized/i.test(m))).toBe(true);
+      expect(messages.some(m => /Attack rose/i.test(m))).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

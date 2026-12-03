@@ -5366,7 +5366,7 @@ export class CutHpStatStageBoostAttr extends StatStageChangeAttr {
     cutRatio: number,
     messageCallback?: ((user: Pokemon) => void) | undefined,
   ) {
-    super(stat, levels, true);
+    super(stat, levels, true, { showMessage: !messageCallback });
 
     this.cutRatio = cutRatio;
     this.messageCallback = messageCallback;
