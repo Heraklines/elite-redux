@@ -5,7 +5,7 @@
  */
 
 import { allMoves, modifierTypes } from "#data/data-lists";
-import { ErCommunityItemModifier, erDuskMaskDamageMultiplier } from "#data/elite-redux/er-community-items";
+import { erDuskMaskDamageMultiplier } from "#data/elite-redux/er-community-items";
 import {
   findCrossEvolution,
   findPrimalFormChange,
