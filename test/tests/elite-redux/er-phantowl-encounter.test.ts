@@ -85,7 +85,7 @@ describe.skipIf(!RUN)("Phantowl encounter does not freeze", () => {
       .enemyLevel(100)
       .startingLevel(100)
       .moveset([MoveId.CELEBRATE]);
-    await game.classicMode.startBattle([SpeciesId.SNORLAX]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
     game.move.use(MoveId.CELEBRATE);
     await game.toEndOfTurn();
     expect(game.field.getEnemyPokemon().species.speciesId).toBe(mon.speciesId);
@@ -104,7 +104,7 @@ describe.skipIf(!RUN)("Phantowl encounter does not freeze", () => {
       .enemyLevel(100)
       .startingLevel(100)
       .moveset([MoveId.SPLASH]);
-    await game.classicMode.startBattle([SpeciesId.SNORLAX]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
     game.move.use(MoveId.SPLASH);
     await game.toEndOfTurn();
     expect(game.field.getEnemyPokemon()).toBeDefined();

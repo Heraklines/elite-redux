@@ -17,14 +17,14 @@ import { ErAbilityId } from "#enums/er-ability-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { StatusEffect } from "#enums/status-effect";
-import { TerrainType } from "#enums/terrain-type";
+import { TerrainType } from "#data/terrain";
 import { WeatherType } from "#enums/weather-type";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const RUN = process.env.ER_SCENARIO === "1";
-const erAb = (id: ErAbilityId): AbilityId => id as unknown as AbilityId;
+const erAb = (id: number): AbilityId => id as unknown as AbilityId;
 const moveId = (name: string): number => allMoves.find(m => m?.name === name)!.id;
 
 describe.skipIf(!RUN)("ER tier-2 audit primitives", () => {
