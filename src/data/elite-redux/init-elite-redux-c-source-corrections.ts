@@ -182,7 +182,11 @@ const C_SOURCE_OVERRIDES: ReadonlyMap<
   ["MOVE_MEGAHORN", { chance: 0 }],
   // ER 2.65 dex authority: 20 BP, guaranteed burn.
   ["MOVE_DRAGON_BREATH", { power: 20, pp: 20, chance: 100 }],
-  ["MOVE_RAPID_SPIN", { chance: 0 }],
+  // ER 2.65 dex (er-moves.ts id 229): "Frees the user from Bind, Leech Seed,
+  // Spikes etc. Ups Speed by +1." GBA pokeemerald applies the +1 Speed in the
+  // effect script with effectChance=0, whereas PokeRogue's StatStageChangeAttr
+  // requires move.chance=100 (matching vanilla-move-patches.ts).
+  ["MOVE_RAPID_SPIN", { chance: 100 }],
   ["MOVE_IRON_TAIL", { chance: 30 }],
   ["MOVE_VITAL_THROW", { power: 70 }],
   ["MOVE_HIDDEN_POWER", { power: 80 }], // ER dump: 80BP (the old 70 was stale)
@@ -332,7 +336,10 @@ const C_SOURCE_OVERRIDES: ReadonlyMap<
   ["MOVE_CORROSIVE_GAS", { chance: 0 }],
   ["MOVE_WICKED_BLOW", { power: 70 }],
   ["MOVE_GLACIAL_LANCE", { power: 130 }],
-  ["MOVE_EERIE_SPELL", { chance: 0 }],
+  // ER 2.65 dex (er-moves.ts id 754): "Foe's last move has 3 PP cut." GBA
+  // pokeemerald applies the PP cut in the effect script with effectChance=0,
+  // whereas PokeRogue's AttackReducePpMoveAttr requires move.chance=100.
+  ["MOVE_EERIE_SPELL", { chance: 100 }],
   ["MOVE_DEATHROLL", { accuracy: 95 }],
   ["MOVE_EXCALIBUR", { chance: 0 }],
   ["MOVE_AQUA_FANG", { power: 80, chance: 10 }],
