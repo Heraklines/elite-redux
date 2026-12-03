@@ -2970,7 +2970,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         return allAbilities[eventBoss.ability];
       }
     }
-    if (globalScene.gameMode.isFun) {
+    if (globalScene?.gameMode?.isFun) {
       const randomized = getFunRandomAbilityId(this.id, this.abilityIndex);
       if (randomized != null) {
         return allAbilities[randomized];
@@ -3020,7 +3020,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
 
-    if (globalScene.gameMode.isFun) {
+    if (globalScene?.gameMode?.isFun) {
       const randomized = getFunRandomAbilityId(this.id, 3);
       if (randomized != null) {
         return allAbilities[randomized];
@@ -3096,7 +3096,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     let slot2Id = customSlot2 ?? transformOverride?.[2] ?? derivedIds[2];
     const funMegaStone = this.customPokemonData.erFunMegaStone;
     const mixEffects =
-      globalScene.gameMode.isFun && getFunModeConfig().megaMixMode && funMegaStone != null && this.isFunPseudoMega()
+      globalScene?.gameMode?.isFun && getFunModeConfig().megaMixMode && funMegaStone != null && this.isFunPseudoMega()
         ? getFunMegaMixEffects(funMegaStone)
         : null;
     if (mixEffects != null) {
