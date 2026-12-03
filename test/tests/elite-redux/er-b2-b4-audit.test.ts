@@ -121,7 +121,11 @@ describe("B2 Battle changes & B4 Moves/Meta audit", () => {
     snorlax.ivs[Stat.ATK] = 0;
     const vitEntry = modifierPool[ModifierTier.ULTRA].find(w => w.modifierType?.id === "BASE_STAT_BOOSTER");
     expect(vitEntry).toBeDefined();
-    const vit = new BaseStatModifier(vitEntry!.modifierType, snorlax.id, Stat.ATK, 2);
+    const vitType = (vitEntry!.modifierType as unknown as { generateType: (p: unknown[], args: unknown[]) => unknown }).generateType(
+      game.scene.getPlayerParty(),
+      [Stat.ATK],
+    ) as typeof vitEntry extends undefined ? never : NonNullable<typeof vitEntry>["modifierType"];
+    const vit = new BaseStatModifier(vitType, snorlax.id, Stat.ATK, 2);
     expect(vit.getMaxHeldItemCount(snorlax)).toBe(10);
     const stats = [100, 100, 100, 100, 100, 100];
     vit.apply(snorlax, stats);
