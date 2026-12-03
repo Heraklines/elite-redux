@@ -15,6 +15,7 @@ import { EntryHazardTag } from "#data/arena-tag";
 import { getSerializedDailyRunConfig, parseDailySeed } from "#data/daily-seed/daily-seed-utils";
 import { allMoves, allSpecies } from "#data/data-lists";
 import { Egg } from "#data/egg";
+import { reconcileErAchievementRewards } from "#data/elite-redux/er-achievement-rewards";
 import { coopGateAccountWrite } from "#data/elite-redux/coop/coop-account-gate";
 import { isShowdownGuestFlipGated } from "#data/elite-redux/coop/coop-authoritative-gate";
 import { classifySessionProtection, enqueueSessionCloudMutation } from "#data/elite-redux/coop/coop-cloud-save-tail";
@@ -1530,6 +1531,10 @@ export class GameData {
     // vanilla; shiny/candies land on the RDX entry). Additive + idempotent.
     migrateErReduxDexHijack(this);
 
+    // Discord 4.2: idempotent catch-up for permanent achievement rewards (e.g.
+    // BREEDERS_IN_SPACE -> Solrock System) earned before the reward existed.
+    reconcileErAchievementRewards(this);
+
     // Existing accounts receive the Discord 1k gift only after their full dex
     // has loaded and migrations have consolidated ownership to line roots.
     this.grantDiscord1kT2ShinyOnce();
@@ -1544,8 +1549,18 @@ export class GameData {
 
       if (cachedSystemDataStr) {
         const cachedSystemData = GameData.parseSystemData(cachedSystemDataStr);
-        if (cachedSystemData.timestamp > systemData.timestamp) {
-          console.debug("Using cached system data");
+        const hasProgress = (d: SystemSaveData): boolean =>
+          (d.gameStats?.playTime ?? 0) > 0
+          || (d.gameStats?.battles ?? 0) > 0
+          || Object.keys(d.achvUnlocks ?? {}).length > 0
+          || (d.eggs?.length ?? 0) > 0;
+        const incomingBlankOverProgress = !hasProgress(systemData) && hasProgress(cachedSystemData);
+        if (cachedSystemData.timestamp > systemData.timestamp || incomingBlankOverProgress) {
+          console.debug(
+            incomingBlankOverProgress
+              ? "Preserving cached system data over blank incoming save (wipe guard)"
+              : "Using cached system data",
+          );
           systemData = cachedSystemData;
           systemDataStr = cachedSystemDataStr;
         }
