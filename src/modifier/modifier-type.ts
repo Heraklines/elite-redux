@@ -3449,6 +3449,7 @@ export function getPlayerModifierTypeOptions(
 ): ModifierTypeOption[] {
   const options: ModifierTypeOption[] = [];
   const retryCount = Math.min(count * 5, 50);
+  let guaranteedCount = 0;
   if (customModifierSettings) {
     // Guaranteed mod options first
     if (
@@ -3493,6 +3494,8 @@ export function getPlayerModifierTypeOptions(
       });
     }
 
+    guaranteedCount = options.length;
+
     // Guaranteed tiers third
     if (customModifierSettings.guaranteedModifierTiers && customModifierSettings.guaranteedModifierTiers.length > 0) {
       const allowLuckUpgrades = customModifierSettings.allowLuckUpgrades ?? true;
@@ -3522,7 +3525,22 @@ export function getPlayerModifierTypeOptions(
 
   overridePlayerModifierTypeOptions(options, party);
 
-  return getUniqueModifierTypeOptions(options);
+  if (guaranteedCount <= 0) {
+    return getUniqueModifierTypeOptions(options);
+  }
+
+  // Explicit guaranteed rewards (e.g. Department Store Sale's 5 TMs / 4 Pokeballs,
+  // Berries Abound's 5 berries, Weird Dream's 3 mints) intentionally share item
+  // groups and must not be stripped by roll deduplication; only dedup rolled tail
+  // options added after them.
+  const preserved = options.slice(0, guaranteedCount);
+  const rolledTail = options.slice(guaranteedCount);
+  for (const option of rolledTail) {
+    if (!preserved.some(existing => modifierTypeOptionsConflict(existing, option))) {
+      preserved.push(option);
+    }
+  }
+  return preserved;
 }
 
 /** Reward options conflict when they render as the same item or share an explicit exclusion group. */
