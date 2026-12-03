@@ -274,7 +274,11 @@ export class UiInputs {
 
   buttonCycleOption(button: Button): void {
     const uiHandler = globalScene.ui?.getHandler();
-    if (button === Button.CYCLE_SHINY && globalScene.ui?.getMode() === UiMode.COMMAND) {
+    if (
+      button === Button.CYCLE_SHINY
+      && globalScene.ui?.getMode() === UiMode.COMMAND
+      && uiHandler === globalScene.ui.handlers[UiMode.COMMAND]
+    ) {
       openErMapOverlay();
       return;
     }
