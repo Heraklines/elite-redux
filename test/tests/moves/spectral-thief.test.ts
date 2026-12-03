@@ -21,9 +21,9 @@ describe("Moves - Spectral Thief", () => {
     game.override
       .enemySpecies(SpeciesId.SHUCKLE)
       .enemyLevel(100)
-      .enemyMoveset(MoveId.CELEBRATE)
+      .enemyMoveset(MoveId.SPLASH)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .moveset([MoveId.SPECTRAL_THIEF, MoveId.CELEBRATE])
+      .moveset([MoveId.SPECTRAL_THIEF, MoveId.SPLASH])
       .ability(AbilityId.BALL_FETCH)
       .criticalHits(false);
   });

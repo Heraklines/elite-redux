@@ -23,9 +23,9 @@ describe("Moves - Friend Guard", () => {
     game.override
       .battleStyle("double")
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset([MoveId.TACKLE, MoveId.CELEBRATE, MoveId.DRAGON_RAGE])
+      .enemyMoveset([MoveId.TACKLE, MoveId.SPLASH, MoveId.DRAGON_RAGE])
       .enemySpecies(SpeciesId.SHUCKLE)
-      .moveset([MoveId.CELEBRATE])
+      .moveset([MoveId.SPLASH])
       .startingLevel(100);
   });
 
@@ -41,10 +41,10 @@ describe("Moves - Friend Guard", () => {
       moveCategory: MoveCategory.PHYSICAL,
     });
 
-    game.move.select(MoveId.CELEBRATE);
-    game.move.select(MoveId.CELEBRATE, 1);
+    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.SPLASH, 1);
     await game.move.selectEnemyMove(MoveId.TACKLE, BattlerIndex.PLAYER);
-    await game.move.selectEnemyMove(MoveId.CELEBRATE);
+    await game.move.selectEnemyMove(MoveId.SPLASH);
     await game.toNextTurn();
 
     // Get the last return value from `getAttackDamage`
@@ -57,10 +57,10 @@ describe("Moves - Friend Guard", () => {
 
     vi.spyOn(player2, "getAbility").mockReturnValue(allAbilities[AbilityId.FRIEND_GUARD]);
 
-    game.move.select(MoveId.CELEBRATE);
-    game.move.select(MoveId.CELEBRATE, 1);
+    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.SPLASH, 1);
     await game.move.selectEnemyMove(MoveId.TACKLE, BattlerIndex.PLAYER);
-    await game.move.selectEnemyMove(MoveId.CELEBRATE);
+    await game.move.selectEnemyMove(MoveId.SPLASH);
     await game.toNextTurn();
 
     // Get the last return value from `getAttackDamage`
@@ -74,20 +74,20 @@ describe("Moves - Friend Guard", () => {
     const player2 = game.scene.getPlayerField()[1];
     const spy = vi.spyOn(player2, "getAttackDamage");
 
-    game.move.select(MoveId.CELEBRATE);
-    game.move.select(MoveId.CELEBRATE, 1);
+    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.SPLASH, 1);
     await game.move.selectEnemyMove(MoveId.TACKLE, BattlerIndex.PLAYER_2);
-    await game.move.selectEnemyMove(MoveId.CELEBRATE);
+    await game.move.selectEnemyMove(MoveId.SPLASH);
     await game.toNextTurn();
 
     const turn1Damage = spy.mock.results.at(-1)!.value.damage;
 
     vi.spyOn(player2, "getAbility").mockReturnValue(allAbilities[AbilityId.FRIEND_GUARD]);
 
-    game.move.select(MoveId.CELEBRATE);
-    game.move.select(MoveId.CELEBRATE, 1);
+    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.SPLASH, 1);
     await game.move.selectEnemyMove(MoveId.TACKLE, BattlerIndex.PLAYER_2);
-    await game.move.selectEnemyMove(MoveId.CELEBRATE);
+    await game.move.selectEnemyMove(MoveId.SPLASH);
     await game.toNextTurn();
 
     const turn2Damage = spy.mock.results.at(-1)!.value.damage;
@@ -100,10 +100,10 @@ describe("Moves - Friend Guard", () => {
     const [player1, player2] = game.scene.getPlayerField();
     const spy = vi.spyOn(player1, "getAttackDamage");
 
-    game.move.select(MoveId.CELEBRATE);
-    game.move.select(MoveId.CELEBRATE, 1);
+    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.SPLASH, 1);
     await game.move.selectEnemyMove(MoveId.DRAGON_RAGE, BattlerIndex.PLAYER);
-    await game.move.selectEnemyMove(MoveId.CELEBRATE);
+    await game.move.selectEnemyMove(MoveId.SPLASH);
     await game.toNextTurn();
 
     const turn1Damage = spy.mock.results.at(-1)!.value.damage;
@@ -111,10 +111,10 @@ describe("Moves - Friend Guard", () => {
 
     vi.spyOn(player2, "getAbility").mockReturnValue(allAbilities[AbilityId.FRIEND_GUARD]);
 
-    game.move.select(MoveId.CELEBRATE);
-    game.move.select(MoveId.CELEBRATE, 1);
+    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.SPLASH, 1);
     await game.move.selectEnemyMove(MoveId.DRAGON_RAGE, BattlerIndex.PLAYER);
-    await game.move.selectEnemyMove(MoveId.CELEBRATE);
+    await game.move.selectEnemyMove(MoveId.SPLASH);
     await game.toNextTurn();
 
     const turn2Damage = spy.mock.results.at(-1)!.value.damage;

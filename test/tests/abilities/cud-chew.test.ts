@@ -23,14 +23,14 @@ describe("Abilities - Cud Chew", () => {
   beforeEach(() => {
     game = new GameManager(phaserGame);
     game.override
-      .moveset([MoveId.BUG_BITE, MoveId.CELEBRATE, MoveId.HYPER_VOICE, MoveId.STUFF_CHEEKS])
+      .moveset([MoveId.BUG_BITE, MoveId.SPLASH, MoveId.HYPER_VOICE, MoveId.STUFF_CHEEKS])
       .startingHeldItems([{ name: "BERRY", type: BerryType.SITRUS, count: 1 }])
       .ability(AbilityId.CUD_CHEW)
       .battleStyle("single")
       .criticalHits(false)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.CELEBRATE);
+      .enemyMoveset(MoveId.SPLASH);
   });
 
   describe("tracks berries eaten", () => {
@@ -40,7 +40,7 @@ describe("Abilities - Cud Chew", () => {
       const farigiraf = game.field.getPlayerPokemon();
       farigiraf.hp = 1; // needed to allow sitrus procs
 
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.phaseInterceptor.to("BerryPhase");
 
       // berries tracked in turnData; not moved to battleData yet
@@ -62,15 +62,15 @@ describe("Abilities - Cud Chew", () => {
 
     it("shows ability popup for eating berry, even if berry is useless", async () => {
       const abDisplaySpy = vi.spyOn(globalScene.phaseManager, "queueAbilityDisplay");
-      game.override.enemyMoveset([MoveId.CELEBRATE, MoveId.HEAL_PULSE]);
+      game.override.enemyMoveset([MoveId.SPLASH, MoveId.HEAL_PULSE]);
       await game.classicMode.startBattle(SpeciesId.FARIGIRAF);
 
       const farigiraf = game.field.getPlayerPokemon();
       // Dip below half to eat berry
       farigiraf.hp = farigiraf.getMaxHp() / 2 - 1;
 
-      game.move.select(MoveId.CELEBRATE);
-      await game.move.selectEnemyMove(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
+      await game.move.selectEnemyMove(MoveId.SPLASH);
       await game.phaseInterceptor.to("TurnEndPhase");
 
       // doesn't trigger since cud chew hasn't eaten berry yet
@@ -79,7 +79,7 @@ describe("Abilities - Cud Chew", () => {
       await game.toNextTurn();
 
       // get heal pulsed back to full before the cud chew proc
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.move.selectEnemyMove(MoveId.HEAL_PULSE);
       await game.phaseInterceptor.to("TurnEndPhase");
 
@@ -131,7 +131,7 @@ describe("Abilities - Cud Chew", () => {
       ]);
       expect(farigiraf.turnData.berriesEaten).toEqual([]);
 
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.toNextTurn();
 
       // previous berries eaten and deleted from summon data as remaining eaten berries move to replace them
@@ -148,7 +148,7 @@ describe("Abilities - Cud Chew", () => {
       farigiraf.hp = 1;
 
       // eat berry turn 1, switch out turn 2
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.toNextTurn();
 
       const turn1Hp = farigiraf.hp;
@@ -176,7 +176,7 @@ describe("Abilities - Cud Chew", () => {
       const farigiraf = game.field.getPlayerPokemon();
       farigiraf.hp = 1;
 
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.phaseInterceptor.to("BerryPhase");
 
       expect(farigiraf.summonData.berriesEatenLast).toEqual([]);
@@ -198,7 +198,7 @@ describe("Abilities - Cud Chew", () => {
       const apply = vi.spyOn(farigiraf.getAbilityAttrs("CudChewConsumeBerryAbAttr")[0], "apply");
       farigiraf.hp = 1;
 
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.toNextTurn();
 
       // ate 1 sitrus the turn prior, spitball pending
@@ -208,7 +208,7 @@ describe("Abilities - Cud Chew", () => {
 
       const turn1Hp = farigiraf.hp;
 
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.phaseInterceptor.to("TurnEndPhase");
 
       // healed back up to half without adding any more to array
@@ -224,9 +224,9 @@ describe("Abilities - Cud Chew", () => {
       const farigiraf = game.field.getPlayerPokemon();
       farigiraf.hp = 1;
 
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.toNextTurn();
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.phaseInterceptor.to("TurnEndPhase");
 
       // Turn end proc set the berriesEatenLast array back to being empty
@@ -242,7 +242,7 @@ describe("Abilities - Cud Chew", () => {
       const farigiraf = game.field.getPlayerPokemon();
       farigiraf.hp = farigiraf.getMaxHp() / 4;
 
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.toNextTurn();
 
       // no berries eaten due to getting cooked
@@ -263,7 +263,7 @@ describe("Abilities - Cud Chew", () => {
       game.move.select(MoveId.BUG_BITE);
       await game.toNextTurn();
 
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.toNextTurn();
 
       // berry effect triggered twice - once for bug bite, once for cud chew
@@ -277,9 +277,9 @@ describe("Abilities - Cud Chew", () => {
       const farigiraf = game.field.getPlayerPokemon();
       farigiraf.hp = 1;
 
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.toNextTurn();
-      game.move.select(MoveId.CELEBRATE);
+      game.move.select(MoveId.SPLASH);
       await game.toNextTurn();
 
       // Rounding errors only ever cost a maximum of 4 hp
