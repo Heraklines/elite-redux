@@ -4760,7 +4760,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // edges are NOT form-gated (preFormKey null), so they fired for the mega form too
     // (reported: Mega Scrafty -> Scrafster; same class for Mega Scyther, Primal Cascoon).
     // The BASE (non-mega) form still evolves normally.
-    if (this.isMega() || this.isMax()) {
+    // A Fun Mode pseudo-Mega (base mon holding a Mega Mix stone) is NOT a terminal
+    // Mega form and must still be able to evolve (Discord 2.5: Lv 54 Deino).
+    if ((this.isMega() && !this.isFunPseudoMega()) || this.isMax()) {
       return valid;
     }
 
