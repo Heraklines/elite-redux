@@ -66,8 +66,8 @@ describe.skipIf(!RUN)("ER residual sub-clauses", () => {
       .criticalHits(false)
       .startingLevel(100)
       .enemyLevel(100)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .ability(AbilityId.BALL_FETCH);
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .ability(AbilityId.RUN_AWAY);
   });
 
   // ---------------------------------------------------------------------------
@@ -75,7 +75,7 @@ describe.skipIf(!RUN)("ER residual sub-clauses", () => {
   // ---------------------------------------------------------------------------
   describe("Sky Drop (507)", () => {
     beforeEach(() => {
-      game.override.moveset([MoveId.SKY_DROP]).enemyMoveset(MoveId.SPLASH);
+      game.override.moveset([MoveId.SKY_DROP]).enemyMoveset(MoveId.CELEBRATE);
       vi.spyOn(allMoves[MoveId.SKY_DROP], "accuracy", "get").mockReturnValue(100);
     });
 
@@ -115,7 +115,8 @@ describe.skipIf(!RUN)("ER residual sub-clauses", () => {
 
     it("drops a light, non-Flying target normally (2-turn charge + damage)", async () => {
       // Shuckle: 20.5 kg, Bug/Rock — under the weight cap and not Flying.
-      game.override.enemySpecies(SpeciesId.SHUCKLE);
+      // Start past the #419 BST-cap ladder (wave 150) so Shuckle is not devolved.
+      game.override.enemySpecies(SpeciesId.SHUCKLE).startingWave(150);
       await game.classicMode.startBattle(SpeciesId.MAGIKARP); // faster than Shuckle
       const player = game.field.getPlayerPokemon();
       const enemy = game.field.getEnemyPokemon();

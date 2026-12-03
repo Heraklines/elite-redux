@@ -38,9 +38,9 @@ describe.skipIf(!RUN)("ER Discupid trio — LINK primitive (5918-5920)", () => {
       .startingLevel(100)
       .enemyLevel(100)
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH)
-      .moveset(MoveId.SPLASH)
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE)
+      .moveset(MoveId.CELEBRATE)
       .battleStyle("double");
   });
 

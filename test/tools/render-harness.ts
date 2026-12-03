@@ -36,7 +36,9 @@ import { dirname, extname, join } from "node:path";
 import { createCanvas, GlobalFonts, loadImage, Image as NapiImage } from "@napi-rs/canvas";
 import Phaser from "phaser";
 
-const ASSET_ROOTS = [process.env.ER_ASSET_ROOT, "../er-assets", "public"].filter((root): root is string => !!root);
+const ASSET_ROOTS = [process.env.ER_ASSET_ROOT, "../er-assets", "assets", "public"].filter(
+  (root): root is string => !!root,
+);
 
 // Loads whose texture KEY differs from the file BASENAME (loadImage(key, folder, filename)).
 // Pure key==basename loads resolve automatically via the index; these few are renamed.

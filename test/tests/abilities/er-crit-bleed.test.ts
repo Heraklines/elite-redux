@@ -38,9 +38,9 @@ describe("ER abilities — Razor Sharp / To The Bone (crit-bleed)", () => {
       .criticalHits(false)
       .startingLevel(100)
       .enemyLevel(100)
-      .enemySpecies(SpeciesId.CHANSEY)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemySpecies(SpeciesId.MUNCHLAX)
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE)
       .moveset([MoveId.TACKLE]);
   });
 

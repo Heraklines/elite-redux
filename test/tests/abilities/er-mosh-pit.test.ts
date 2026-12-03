@@ -37,9 +37,12 @@ describe("ER Abilities - Mosh Pit", () => {
     game = new GameManager(phaserGame);
     game.override
       .battleStyle("double")
+      .startingWave(31) // bypass ER wave 1-30 early-wave power scaling
+      .startingLevel(50)
+      .enemyLevel(50)
       .ability(ErAbilityId.MOSH_PIT as unknown as AbilityId)
-      .moveset([MoveId.TACKLE, MoveId.DOUBLE_EDGE, MoveId.SPLASH])
-      .enemyMoveset(MoveId.SPLASH)
+      .moveset([MoveId.TACKLE, MoveId.DOUBLE_EDGE, MoveId.CELEBRATE])
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemySpecies(SpeciesId.SHUCKLE)
       .enemyAbility(AbilityId.BALL_FETCH);
   });
@@ -51,8 +54,8 @@ describe("ER Abilities - Mosh Pit", () => {
 
     await game.classicMode.startBattle(SpeciesId.MAGIKARP, SpeciesId.FEEBAS);
     game.move.select(MoveId.TACKLE, 0);
-    game.move.select(MoveId.SPLASH, 1);
-    await game.phaseInterceptor.to("MoveEffectPhase");
+    game.move.select(MoveId.CELEBRATE, 1);
+    await game.toEndOfTurn();
 
     expect(moveToCheck.calculateBattlePower).toHaveReturnedWith(basePower * 1.25);
   });
@@ -64,8 +67,8 @@ describe("ER Abilities - Mosh Pit", () => {
 
     await game.classicMode.startBattle(SpeciesId.MAGIKARP, SpeciesId.FEEBAS);
     game.move.select(MoveId.DOUBLE_EDGE, 0);
-    game.move.select(MoveId.SPLASH, 1);
-    await game.phaseInterceptor.to("MoveEffectPhase");
+    game.move.select(MoveId.CELEBRATE, 1);
+    await game.toEndOfTurn();
 
     expect(moveToCheck.calculateBattlePower).toHaveReturnedWith(basePower * 1.5);
   });
