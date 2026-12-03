@@ -371,7 +371,7 @@ describe("Phase 4 Groups 1-3 behavior and reproduction coverage", () => {
     const { PokemonFormChangeItemModifier } = await import("#modifiers/modifier");
     initModifierTypes();
     const stoneMod = new PokemonFormChangeItemModifier(
-      modifierTypes.FORM_CHANGE_ITEM().withIdFromFunc(modifierTypes.FORM_CHANGE_ITEM),
+      modifierTypes.FORM_CHANGE_ITEM().withIdFromFunc(modifierTypes.FORM_CHANGE_ITEM) as never,
       deino.id,
       FormChangeItem.CHARIZARDITE_X,
       true,
