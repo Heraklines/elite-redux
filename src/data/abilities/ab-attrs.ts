@@ -4565,6 +4565,8 @@ export class SetMoveAccuracyAbAttr extends AbAttr {
 export interface BonusCritAbAttrParams extends AbAttrBaseParams {
   /** Holds the crit stage that may be modified by ability application */
   critStage: NumberHolder;
+  /** The outgoing move being checked for critical-hit stage bonuses */
+  move?: Move;
 }
 
 export class BonusCritAbAttr extends AbAttr {

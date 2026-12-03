@@ -6,6 +6,7 @@
 
 import { getBerryPredicate } from "#data/berry";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { allMoves } from "#data/data-lists";
 import { TerrainType } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
@@ -96,5 +97,25 @@ describe("Group C — Hera leads", () => {
     await game.toNextTurn();
 
     expect(player.getTypes()).toEqual([PokemonType.POISON]);
+  });
+
+  it("C3: CritStageBonusAbAttr filters by outgoing move", async () => {
+    const PRECISE_FIST = ER_ID_MAP.abilities[375] as AbilityId;
+    game.override
+      .battleStyle("single")
+      .ability(PRECISE_FIST)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.MACH_PUNCH, MoveId.TACKLE])
+      .enemyMoveset([MoveId.CELEBRATE]);
+
+    await game.classicMode.startBattle(SpeciesId.HITMONCHAN);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+
+    // Precise Fist boosts crit stage only for punching moves, not non-punching moves like Tackle
+    expect(enemy.getCritStage(player, allMoves[MoveId.MACH_PUNCH])).toBeGreaterThanOrEqual(1);
+    expect(enemy.getCritStage(player, allMoves[MoveId.TACKLE])).toBe(0);
   });
 });
