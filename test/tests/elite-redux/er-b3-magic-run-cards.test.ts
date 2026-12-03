@@ -56,8 +56,9 @@ describe("B3 — Magic Run cards live battle audit", () => {
       .enemyMoveset([MoveId.CELEBRATE]);
 
     await game.classicMode.startBattle(SpeciesId.PIKACHU);
-    // Activate Fun Mode on the running scene
+    // Activate Fun Mode + Magic Run on the running scene
     game.scene.gameMode = getGameMode(GameModes.FUN);
+    setFunModeConfig({ ...getFunModeConfig(), magicRun: true });
     expect(game.scene.gameMode.isFun).toBe(true);
 
     const player = game.field.getPlayerPokemon();
