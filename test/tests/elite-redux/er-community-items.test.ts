@@ -61,6 +61,11 @@ const KIND_TO_TYPE_ID: Record<ErCommunityItemKind, string> = {
   luckyHeart: "ER_LUCKY_HEART",
   omniGem: "ER_OMNI_GEM",
   powerHerb: "ER_POWER_HERB",
+  antiTheftLock: "ER_ANTI_THEFT_LOCK",
+  duskMask: "ER_DUSK_MASK",
+  checkInKey: "ER_CHECK_IN_KEY",
+  luckyClover: "ER_LUCKY_CLOVER",
+  shiningGlasses: "ER_SHINING_GLASSES",
 };
 
 function giveItem(holder: Pokemon, kind: ErCommunityItemKind, stacks = 1): ErCommunityItemModifier {

@@ -79,7 +79,8 @@ describe.skipIf(!RUN)("ER 869-873 cluster — cross-wiring fix", () => {
     const ice = attrNames(ICE_PLUMES);
 
     // 869 Blistering Sun — Desolate Land + Air Blower (er-abilities.ts:5242).
-    expect(blistering).toContain("PostSummonScriptedMoveAbAttr");
+    expect(blistering).toContain("EntryEffectAbAttr");
+    expect(blistering).toContain("PostSummonWeatherChangeAbAttr");
     expect(blistering).not.toContain("TypeAbsorbHealAbAttr"); // Fire Aspect / Molten Core
     expect(blistering).not.toContain("ChanceStatusOnAttackAbAttr"); // Fire Aspect
     expect(blistering).not.toContain("StealthRockImmunityAbAttr"); // Molten Core
@@ -189,8 +190,8 @@ describe.skipIf(!RUN)("ER 869-873 cluster — cross-wiring fix", () => {
     return before - player.hp;
   }
 
-  it("873 control: records unreduced Special damage (Ball Fetch holder)", async () => {
-    icePlumesControlSpecialDamage = await measureIncomingSpecialDamage(AbilityId.BALL_FETCH);
+  it("873 control: records unreduced Special damage (Limber holder)", async () => {
+    icePlumesControlSpecialDamage = await measureIncomingSpecialDamage(AbilityId.LIMBER);
     expect(icePlumesControlSpecialDamage).toBeGreaterThan(0);
   });
 

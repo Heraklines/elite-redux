@@ -89,8 +89,9 @@ describe.skipIf(!RUN)("ER Ripen — resist berry 75% + Leppa 20 PP", () => {
     // Use a live moveset instance. getMoveset() reads summonData.moveset during
     // battle, so set it there (and avoid the MOVESET_OVERRIDE path, which
     // returns throwaway copies each call).
-    player.summonData.moveset = [new PokemonMove(MoveId.SPLASH)];
-    enemy.summonData.moveset = [new PokemonMove(MoveId.SPLASH)];
+    // Use a 40-PP move (CELEBRATE) because ER Splash has 10 PP (clamping Leppa's 20-PP Ripen heal).
+    player.summonData.moveset = [new PokemonMove(MoveId.CELEBRATE)];
+    enemy.summonData.moveset = [new PokemonMove(MoveId.CELEBRATE)];
     const pMove = player.getMoveset()[0];
     const eMove = enemy.getMoveset()[0];
     const maxPp = pMove.getMovePp();
