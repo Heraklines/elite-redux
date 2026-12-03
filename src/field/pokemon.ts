@@ -148,8 +148,11 @@ import {
   erTryApplyOmniGem,
 } from "#data/elite-redux/er-community-items";
 import {
+  getMagicRunAccuracyMultiplier,
+  getMagicRunCritBonus,
   getMagicRunIncomingDamageMultiplier,
   getMagicRunOutgoingDamageMultiplier,
+  getMagicRunStatMultiplier,
 } from "#data/elite-redux/er-magic-run";
 import { getErEffectiveLineTier } from "#data/elite-redux/er-usage-tiers";
 import { erTryApplyGem } from "#data/elite-redux/er-elemental-gems";
@@ -2113,6 +2116,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       critStage.value += 1;
     }
 
+    // Magic Run Hyper Focus: +1 critical-hit stage per tier for player mons.
+    if (source.isPlayer() && globalScene?.gameMode?.isFun && getFunModeConfig().magicRun) {
+      critStage.value += getMagicRunCritBonus();
+    }
+
     return critStage.value;
   }
 
@@ -2296,6 +2304,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     ) as HighestStatBoostTag;
     if (highestStatBoost) {
       ret *= highestStatBoost.multiplier;
+    }
+
+    if (this.isPlayer() && globalScene?.gameMode?.isFun && getFunModeConfig().magicRun) {
+      ret *= getMagicRunStatMultiplier(stat);
     }
 
     return Math.max(Math.floor(ret), 1);
@@ -5688,11 +5700,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
     // ER Zoom Lens (held by the attacker): +20% accuracy when the target has
     // already acted this turn. Shining Glasses: +20% accuracy.
+    const magicAccMult =
+      this.isPlayer() && globalScene?.gameMode?.isFun && getFunModeConfig().magicRun
+        ? getMagicRunAccuracyMultiplier()
+        : 1;
     return (
       (accuracyMultiplier.value / evasionMultiplier.value)
       * erTacticalZoomLensMultiplier(this, target)
       * (hasShiningGlasses ? 1.2 : 1)
       * getMoodyAccuracyMultiplier(this, target, sourceMove)
+      * magicAccMult
     );
   }
 

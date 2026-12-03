@@ -6,6 +6,8 @@ import { ConditionalProtectTag } from "#data/arena-tag";
 import { MoveAnim } from "#data/battle-anims";
 import { ProtectedTag, SemiInvulnerableTag, SubstituteTag, TypeBoostTag } from "#data/battler-tags";
 import { erBatch3OnTargetHit } from "#data/elite-redux/abilities/batch3-on-hit";
+import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import { getMagicRunLifestealRatio } from "#data/elite-redux/er-magic-run";
 import { erBatch4OnTargetHit } from "#data/elite-redux/abilities/batch4-on-hit";
 import { consumeDualTypePrimeOnUse, dualTypePrimeApplies } from "#data/elite-redux/abilities/dual-type-move";
 import { erCapacitorBankConsumeOnElectricUse } from "#data/elite-redux/abilities/electivire";
@@ -1273,6 +1275,25 @@ export class MoveEffectPhase extends PokemonPhase {
     // even if the user is still on the field
     if (this.useMode !== MoveUseMode.DELAYED_ATTACK) {
       globalScene.applyModifiers(HitHealModifier, this.player, user);
+      if (
+        user.isPlayer()
+        && globalScene?.gameMode?.isFun
+        && getFunModeConfig().magicRun
+        && user.turnData.totalDamageDealt
+        && !user.isFainted()
+        && !user.isFullHp()
+      ) {
+        const ratio = getMagicRunLifestealRatio();
+        if (ratio > 0) {
+          globalScene.phaseManager.unshiftNew(
+            "PokemonHealPhase",
+            user.getBattlerIndex(),
+            Math.max(1, Math.floor(user.turnData.totalDamageDealt * ratio)),
+            `${getPokemonNameWithAffix(user)} drained HP with Vampiric Edge!`,
+            true,
+          );
+        }
+      }
     }
     this.getTargets().forEach(target => {
       target.turnData.moveEffectiveness = null;

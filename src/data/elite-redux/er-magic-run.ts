@@ -1,3 +1,5 @@
+import { Stat } from "#enums/stat";
+
 /**
  * Magic Run Mode (Phase 2A):
  * Every 5 waves, the player is offered 1 of 3 buff/debuff cards.
@@ -185,4 +187,45 @@ export function getMagicRunIncomingDamageMultiplier(): number {
 /** Aggregate money multiplier from Golden Greed. */
 export function getMagicRunMoneyMultiplier(): number {
   return 1 + getMagicCardLevel("golden_greed") * 0.3;
+}
+
+/** Critical-hit stage bonus from Hyper Focus (+1 per tier). */
+export function getMagicRunCritBonus(): number {
+  return getMagicCardLevel("hyper_focus");
+}
+
+/** Accuracy multiplier from Hyper Focus (+10% per tier). */
+export function getMagicRunAccuracyMultiplier(): number {
+  return 1 + getMagicCardLevel("hyper_focus") * 0.1;
+}
+
+/** Effective battle stat multiplier from Swift Tailwind, Iron Bastion, Hyper Focus, and Arcane Surge. */
+export function getMagicRunStatMultiplier(stat: Stat): number {
+  switch (stat) {
+    case Stat.SPD:
+      return Math.max(0.5, 1 + getMagicCardLevel("swift_tailwind") * 0.15 - getMagicCardLevel("iron_bastion") * 0.06);
+    case Stat.DEF:
+      return Math.max(0.5, 1 - getMagicCardLevel("hyper_focus") * 0.05);
+    case Stat.SPDEF:
+      return Math.max(0.5, 1 - getMagicCardLevel("swift_tailwind") * 0.05);
+    case Stat.ATK:
+      return Math.max(0.5, 1 - getMagicCardLevel("arcane_surge") * 0.05);
+    default:
+      return 1;
+  }
+}
+
+/** Lifesteal heal fraction of damage dealt from Vampiric Edge (8% per tier). */
+export function getMagicRunLifestealRatio(): number {
+  return getMagicCardLevel("vampiric_edge") * 0.08;
+}
+
+/** End-of-turn max-HP heal fraction from Resilient Spirit (6% per tier). */
+export function getMagicRunEndTurnHealRatio(): number {
+  return getMagicCardLevel("resilient_spirit") * 0.06;
+}
+
+/** Flat secondary effect chance bonus from Arcane Surge (+20% per tier). */
+export function getMagicRunSecondaryEffectBonus(): number {
+  return getMagicCardLevel("arcane_surge") * 20;
 }

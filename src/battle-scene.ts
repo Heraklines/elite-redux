@@ -44,6 +44,7 @@ import { allMoves, allSpecies, biomeDepths, modifierTypes } from "#data/data-lis
 import { classicFinalBossDialogue } from "#data/dialogue";
 import { ER_SILKEN_DECREE_ABILITY_ID } from "#data/elite-redux/abilities/silken-decree";
 import { erHasAntiTheftLock } from "#data/elite-redux/er-community-items";
+import { getMagicRunMoneyMultiplier } from "#data/elite-redux/er-magic-run";
 import { COOP_WAVE_NO_ME } from "#data/elite-redux/coop/coop-battle-stream";
 import { getCoopBiomeTransitionTailPermit } from "#data/elite-redux/coop/coop-renderer-gate";
 import {
@@ -4080,6 +4081,12 @@ export class BattleScene extends SceneBase {
       const purse = erCoinPurseBonusPercent();
       if (purse > 0) {
         amount = Math.floor(amount * (1 + purse / 100));
+      }
+      if (this.gameMode?.isFun && getFunModeConfig().magicRun) {
+        const magicMult = getMagicRunMoneyMultiplier();
+        if (magicMult !== 1) {
+          amount = Math.floor(amount * magicMult);
+        }
       }
     }
     this.money = Math.min(this.money + amount, Number.MAX_SAFE_INTEGER);
