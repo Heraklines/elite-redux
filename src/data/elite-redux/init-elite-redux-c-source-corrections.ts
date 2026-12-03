@@ -286,7 +286,8 @@ const C_SOURCE_OVERRIDES: ReadonlyMap<
   ["MOVE_STEAM_ERUPTION", { accuracy: 95 }],
   ["MOVE_WATER_SHURIKEN", { power: 15 }],
   ["MOVE_AROMATIC_MIST", { pp: 20 }],
-  ["MOVE_HAPPY_HOUR", { pp: 30 }],
+  // Phase 2 fork spec (FORK_PLAN.md 2A): Happy Hour has +4 priority (er-b3 otherwise resets it to 0).
+  ["MOVE_HAPPY_HOUR", { pp: 30, priority: 4 }],
   ["MOVE_CELEBRATE", { pp: 40 }],
   ["MOVE_HOLD_HANDS", { pp: 40 }],
   ["MOVE_BABY_DOLL_EYES", { pp: 30 }],

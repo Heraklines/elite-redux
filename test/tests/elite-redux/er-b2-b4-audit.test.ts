@@ -73,7 +73,7 @@ describe("B2 Battle changes & B4 Moves/Meta audit", () => {
     // Both allies target ENEMY (foe0); Charizard KOs foe0, Snorlax must auto-retarget foe1
     game.move.select(MoveId.TACKLE, BattlerIndex.PLAYER, BattlerIndex.ENEMY);
     game.move.select(MoveId.TACKLE, BattlerIndex.PLAYER_2, BattlerIndex.ENEMY);
-    await game.toNextTurn();
+    await game.toEndOfTurn();
 
     expect(foe0.isFainted()).toBe(true);
     expect(foe1.hp).toBeLessThan(foe1HpBefore);
