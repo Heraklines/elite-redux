@@ -22,14 +22,14 @@ describe("Moves - Sleep Talk", () => {
   beforeEach(() => {
     game = new GameManager(phaserGame);
     game.override
-      .moveset([MoveId.SPLASH, MoveId.SLEEP_TALK])
+      .moveset([MoveId.CELEBRATE, MoveId.SLEEP_TALK])
       .statusEffect(StatusEffect.SLEEP)
       .ability(AbilityId.BALL_FETCH)
       .battleStyle("single")
       .criticalHits(false)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(AbilityId.NO_GUARD)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyLevel(100);
   });
 

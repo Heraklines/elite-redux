@@ -28,7 +28,7 @@ describe("Moves - Power Split", () => {
   });
 
   it("should average the user's ATK and SPATK stats with those of the target", async () => {
-    game.override.enemyMoveset(MoveId.SPLASH);
+    game.override.enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.INDEEDEE);
 
     const player = game.field.getPlayerPokemon();

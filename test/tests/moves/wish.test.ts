@@ -30,7 +30,7 @@ describe("Move - Wish", () => {
       .criticalHits(false)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .startingLevel(100)
       .enemyLevel(100);
   });
@@ -124,8 +124,8 @@ describe("Move - Wish", () => {
     const newOrder = game.field.getSpeedOrder();
     expect(newOrder).not.toEqual(oldOrder);
 
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER);
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER_2);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER_2);
     await game.phaseInterceptor.to("PositionalTagPhase");
 
     // all wishes have activated and added healing phases
@@ -149,13 +149,13 @@ describe("Move - Wish", () => {
     alomomola.hp = 1;
     blissey.hp = 1;
 
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER);
     game.move.use(MoveId.WISH, BattlerIndex.PLAYER_2);
     await game.toNextTurn();
 
     expect(game).toHavePositionalTag(PositionalTagType.WISH);
 
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER);
     game.move.use(MoveId.MEMENTO, BattlerIndex.PLAYER_2, BattlerIndex.ENEMY_2);
     await game.toEndOfTurn();
 

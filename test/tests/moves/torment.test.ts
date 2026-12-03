@@ -21,7 +21,7 @@ describe("Moves - Torment", () => {
     game.override
       .battleStyle("single")
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset([MoveId.TORMENT, MoveId.SPLASH])
+      .enemyMoveset([MoveId.TORMENT, MoveId.CELEBRATE])
       .enemySpecies(SpeciesId.SHUCKLE)
       .enemyLevel(30)
       .moveset([MoveId.TACKLE])
@@ -44,14 +44,14 @@ describe("Moves - Torment", () => {
 
     // Second turn, Torment forces Struggle to occur
     game.move.select(MoveId.TACKLE);
-    await game.move.selectEnemyMove(MoveId.SPLASH);
+    await game.move.selectEnemyMove(MoveId.CELEBRATE);
     await game.toNextTurn();
     const move2 = playerPokemon.getLastXMoves(1)[0]!;
     expect(move2.move).toBe(MoveId.STRUGGLE);
 
     // Third turn, Tackle can be used.
     game.move.select(MoveId.TACKLE);
-    await game.move.selectEnemyMove(MoveId.SPLASH);
+    await game.move.selectEnemyMove(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("TurnEndPhase");
     const move3 = playerPokemon.getLastXMoves(1)[0]!;
     expect(move3.move).toBe(MoveId.TACKLE);

@@ -20,7 +20,7 @@ describe("Moves - Guard Swap", () => {
     game.override
       .battleStyle("single")
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemySpecies(SpeciesId.INDEEDEE)
       .enemyLevel(200)
       .moveset([MoveId.GUARD_SWAP])
