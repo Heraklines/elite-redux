@@ -2367,11 +2367,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (this.isFunPseudoMega() && funMegaStone != null) {
       baseStats = applyFunMegaStatDelta(baseStats, funMegaStone);
     }
-    if (getFunModeConfig().tierShift) {
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().tierShift) {
       const tierIndex = getErEffectiveLineTier(this.species.getRootSpeciesId());
       baseStats = applyFunTierShift(baseStats, tierIndex);
     }
-    if (getFunModeConfig().shuffleStats) {
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().shuffleStats) {
       baseStats = shuffleFunStats(baseStats, this.id, this.isMega() ? funMegaStone : undefined);
     }
     applyChallenges(ChallengeType.FLIP_STAT, this, baseStats);
