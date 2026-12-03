@@ -27,7 +27,7 @@ describe("Abilities - Poison Puppeteer", () => {
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(AbilityId.BALL_FETCH)
       .enemyLevel(100)
-      .enemyMoveset(MoveId.SPLASH);
+      .enemyMoveset(MoveId.CELEBRATE);
   });
 
   it("should confuse the target if the user poisons the target directly", async () => {
@@ -59,7 +59,7 @@ describe("Abilities - Poison Puppeteer", () => {
     game.move.use(MoveId.TOXIC_SPIKES);
     await game.toNextTurn();
 
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     game.forceEnemyToSwitch();
     await game.toEndOfTurn();
 
@@ -83,7 +83,7 @@ describe("Abilities - Poison Puppeteer", () => {
     game.override.passiveAbility(AbilityId.SYNCHRONIZE).enemyAbility(AbilityId.NO_GUARD);
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
 
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(MoveId.POISON_POWDER);
     await game.toEndOfTurn();
 

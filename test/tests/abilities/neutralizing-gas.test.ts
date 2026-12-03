@@ -25,20 +25,20 @@ describe("Abilities - Neutralizing Gas", () => {
   beforeEach(() => {
     game = new GameManager(phaserGame);
     game.override
-      .moveset([MoveId.SPLASH])
+      .moveset([MoveId.CELEBRATE])
       .ability(AbilityId.NEUTRALIZING_GAS)
       .battleStyle("single")
       .criticalHits(false)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      .enemyMoveset(MoveId.CELEBRATE);
   });
 
   it("should prevent other abilities from activating", async () => {
     game.override.enemyAbility(AbilityId.INTIMIDATE);
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("TurnEndPhase");
 
     // Intimidate is suppressed, so the attack stat should not be lowered
@@ -49,7 +49,7 @@ describe("Abilities - Neutralizing Gas", () => {
     game.override.passiveAbility(AbilityId.INTREPID_SWORD);
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("TurnEndPhase");
 
     expect(game.field.getPlayerPokemon().getStatStage(Stat.ATK)).toBe(1);
@@ -60,7 +60,7 @@ describe("Abilities - Neutralizing Gas", () => {
 
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("TurnEndPhase");
 
     // Intimidate is suppressed even when the user's speed is lower
@@ -79,7 +79,7 @@ describe("Abilities - Neutralizing Gas", () => {
     expect(enemyPokemon.getStatStage(Stat.ATK)).toBe(0);
     expect(enemyPokemon.getStatStage(Stat.DEF)).toBe(0);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("BerryPhase");
     // Enemy removes user's ability, so both abilities are activated
     expect(enemyPokemon.getStatStage(Stat.ATK)).toBe(1);
@@ -94,28 +94,28 @@ describe("Abilities - Neutralizing Gas", () => {
     const enemyPokemon = game.field.getEnemyPokemon();
     expect(enemyPokemon.getStatStage(Stat.ATK)).toBe(-1);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("BerryPhase");
     // Intimidate did not reactivate after neutralizing gas was removed
     expect(enemyPokemon.getStatStage(Stat.ATK)).toBe(-1);
   });
 
   it("should only deactivate when all setters are off the field", async () => {
-    game.override.enemyMoveset([MoveId.ENTRAINMENT, MoveId.SPLASH]).battleStyle("double");
+    game.override.enemyMoveset([MoveId.ENTRAINMENT, MoveId.CELEBRATE]).battleStyle("double");
 
     await game.classicMode.startBattle(SpeciesId.ACCELGOR, SpeciesId.ACCELGOR);
-    game.move.select(MoveId.SPLASH, 0);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 0);
+    game.move.select(MoveId.CELEBRATE, 1);
     await game.move.selectEnemyMove(MoveId.ENTRAINMENT, BattlerIndex.PLAYER);
-    await game.move.selectEnemyMove(MoveId.SPLASH);
+    await game.move.selectEnemyMove(MoveId.CELEBRATE);
     await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.PLAYER_2, BattlerIndex.ENEMY, BattlerIndex.ENEMY_2]);
     await game.phaseInterceptor.to("BerryPhase");
     expect(game.scene.arena.getTag(ArenaTagType.NEUTRALIZING_GAS)).toBeDefined(); // Now one neut gas user is left
 
-    game.move.select(MoveId.SPLASH, 0);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 0);
+    game.move.select(MoveId.CELEBRATE, 1);
     await game.move.selectEnemyMove(MoveId.ENTRAINMENT, BattlerIndex.PLAYER_2);
-    await game.move.selectEnemyMove(MoveId.SPLASH);
+    await game.move.selectEnemyMove(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("BerryPhase");
     expect(game.scene.arena.getTag(ArenaTagType.NEUTRALIZING_GAS)).toBeUndefined(); // No neut gas users are left
   });
@@ -125,7 +125,7 @@ describe("Abilities - Neutralizing Gas", () => {
 
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("BerryPhase");
 
     expect(game.scene.arena.getTag(ArenaTagType.NEUTRALIZING_GAS)).toBeUndefined();
@@ -135,7 +135,7 @@ describe("Abilities - Neutralizing Gas", () => {
     game.override.ability(AbilityId.BALL_FETCH).enemyAbility(AbilityId.NEUTRALIZING_GAS);
 
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     expect(game.scene.arena.getTag(ArenaTagType.NEUTRALIZING_GAS)).toBeDefined();
     await game.doKillOpponents();
 
@@ -179,7 +179,7 @@ describe("Abilities - Neutralizing Gas", () => {
 
     expect(game.scene.arena.getTag(ArenaTagType.NEUTRALIZING_GAS)).toBeDefined();
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.killPokemon(enemy);
     await game.killPokemon(game.field.getPlayerPokemon());
 

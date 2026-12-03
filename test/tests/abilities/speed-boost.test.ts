@@ -28,15 +28,15 @@ describe("Abilities - Speed Boost", () => {
       .enemyAbility(AbilityId.BALL_FETCH)
       .enemyLevel(100)
       .ability(AbilityId.SPEED_BOOST)
-      .enemyMoveset(MoveId.SPLASH)
-      .moveset([MoveId.SPLASH, MoveId.U_TURN]);
+      .enemyMoveset(MoveId.CELEBRATE)
+      .moveset([MoveId.CELEBRATE, MoveId.U_TURN]);
   });
 
   it("should increase speed by 1 stage at end of turn", async () => {
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
 
     const playerPokemon = game.field.getPlayerPokemon();
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     expect(playerPokemon.getStatStage(Stat.SPD)).toBe(1);
@@ -51,7 +51,7 @@ describe("Abilities - Speed Boost", () => {
     const playerPokemon = game.field.getPlayerPokemon();
     expect(playerPokemon.getStatStage(Stat.SPD)).toBe(0);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
     expect(playerPokemon.getStatStage(Stat.SPD)).toBe(1);
   });
@@ -73,7 +73,7 @@ describe("Abilities - Speed Boost", () => {
     expect(game.field.getPlayerPokemon()).toBe(shuckle);
     expect(shuckle.getStatStage(Stat.SPD)).toBe(0);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
     expect(shuckle.getStatStage(Stat.SPD)).toBe(1);
   });
@@ -86,7 +86,7 @@ describe("Abilities - Speed Boost", () => {
     const playerPokemon = game.field.getPlayerPokemon();
     expect(playerPokemon.getStatStage(Stat.SPD)).toBe(0);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
     expect(playerPokemon.getStatStage(Stat.SPD)).toBe(1);
   });
@@ -107,7 +107,7 @@ describe("Abilities - Speed Boost", () => {
     const playerPokemon = game.field.getPlayerPokemon();
     expect(playerPokemon.getStatStage(Stat.SPD)).toBe(0);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
     expect(playerPokemon.getStatStage(Stat.SPD)).toBe(1);
   });

@@ -80,7 +80,7 @@ describe("Moves - Grudge", () => {
     const feebas = game.field.getPlayerPokemon();
     const ratatta = game.field.getEnemyPokemon();
 
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(MoveId.GRUDGE);
     await game.setTurnOrder([BattlerIndex.ENEMY, BattlerIndex.PLAYER]);
     await game.toNextTurn();
@@ -88,7 +88,7 @@ describe("Moves - Grudge", () => {
     expect(ratatta).toHaveBattlerTag(BattlerTagType.GRUDGE);
 
     game.move.use(MoveId.GUILLOTINE);
-    await game.move.forceEnemyMove(MoveId.SPLASH);
+    await game.move.forceEnemyMove(MoveId.CELEBRATE);
     await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.ENEMY]);
     await game.toEndOfTurn();
 
