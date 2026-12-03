@@ -113,7 +113,52 @@ describe("Fun Mode Full Mix pseudo-Megas", () => {
     ).toEqual([second]);
   });
 
-  test("a deactivated pseudo-Mega can evolve while still holding its stone", async () => {
+  test("an active pseudo-Mega evolves and keeps its stone with updated species stats, types and innates", async () => {
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    game.scene.gameMode = getGameMode(GameModes.FUN);
+    setFunModeConfig({
+      ...DEFAULT_FUN_MODE_CONFIG,
+      randomizePokemon: false,
+      randomizeTypes: false,
+      randomizeAbilities: false,
+      randomizeLevelUpMoves: false,
+      megaMode: true,
+      megaMixMode: true,
+    });
+
+    const pokemon = game.scene.getPlayerPokemon()!;
+    pokemon.level = 16;
+    const type = new FormChangeItemModifierType(FormChangeItem.SWAMPERTITE);
+    type.id = "FORM_CHANGE_ITEM";
+    const stone = new PokemonFormChangeItemModifier(type, pokemon.id, FormChangeItem.SWAMPERTITE, true);
+    expect(game.scene.addModifier(stone, true, false, false, true)).toBe(true);
+    expect(pokemon.isFunPseudoMega()).toBe(true);
+
+    const validEvos = pokemon.getValidEvolutions();
+    const ivysaurEvo = validEvos.find(evolution => evolution.speciesId === SpeciesId.IVYSAUR);
+    expect(ivysaurEvo).toBeDefined();
+
+    const preStats = pokemon.stats.slice();
+    const preForm = pokemon.getSpeciesForm();
+    await pokemon.evolve(ivysaurEvo!, preForm);
+
+    expect(pokemon.species.speciesId).toBe(SpeciesId.IVYSAUR);
+    expect(stone.active).toBe(true);
+    expect(pokemon.getFunMegaStone()).toBe(FormChangeItem.SWAMPERTITE);
+    expect(pokemon.isFunPseudoMega()).toBe(true);
+    expect(pokemon.stats[0]).toBeGreaterThan(preStats[0]);
+
+    const evolvedForm = pokemon.getSpeciesForm(true);
+    const evolvedBaseTypes = [evolvedForm.type1, ...(evolvedForm.type2 != null ? [evolvedForm.type2] : [])];
+    const expectedMix = getFunMegaMixEffects(FormChangeItem.SWAMPERTITE, evolvedBaseTypes)!;
+    if (expectedMix.addedType != null) {
+      expect(pokemon.getTypes()).toContain(expectedMix.addedType);
+    }
+    expect(pokemon.getPassiveAbilities()[0]?.id ?? null).toBe(expectedMix.innate1);
+    expect(pokemon.getPassiveAbilities()[2]?.id ?? null).toBe(expectedMix.innate3);
+  });
+
+  test("a deactivated pseudo-Mega can still evolve while holding its stone", async () => {
     await game.classicMode.startBattle(SpeciesId.BULBASAUR);
     game.scene.gameMode = getGameMode(GameModes.FUN);
     setFunModeConfig({
@@ -131,13 +176,36 @@ describe("Fun Mode Full Mix pseudo-Megas", () => {
     type.id = "FORM_CHANGE_ITEM";
     const stone = new PokemonFormChangeItemModifier(type, pokemon.id, FormChangeItem.SWAMPERTITE, true);
     expect(game.scene.addModifier(stone, true, false, false, true)).toBe(true);
-    expect(pokemon.isFunPseudoMega()).toBe(true);
-    expect(pokemon.getValidEvolutions()).toHaveLength(0);
-
     stone.active = false;
     expect(stone.apply(pokemon, false)).toBe(true);
     expect(pokemon.isFunPseudoMega()).toBe(false);
     expect(pokemon.getValidEvolutions().map(evolution => evolution.speciesId)).toContain(SpeciesId.IVYSAUR);
+  });
+
+  test("a real Mega outside Fun Mode still cannot evolve", async () => {
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    const pokemon = game.scene.getPlayerPokemon()!;
+    pokemon.level = 16;
+    expect(pokemon.getValidEvolutions().map(evolution => evolution.speciesId)).toContain(SpeciesId.IVYSAUR);
+
+    // Fuse with Mega Venusaur so isMega() is true via real Mega form outside Fun Mode
+    const venusaur = game.scene.addPlayerPokemon(
+      game.scene.getPlayerParty()[0].species,
+      16,
+    );
+    const megaVenusaurFormIdx = game.scene
+      .addPlayerPokemon(
+        (await import("#utils/pokemon-utils")).getPokemonSpecies(SpeciesId.VENUSAUR),
+        16,
+      )
+      .species.forms.findIndex(f => f.formKey === "mega");
+    expect(megaVenusaurFormIdx).toBeGreaterThanOrEqual(0);
+    pokemon.fusionSpecies = (await import("#utils/pokemon-utils")).getPokemonSpecies(SpeciesId.VENUSAUR);
+    pokemon.fusionFormIndex = megaVenusaurFormIdx;
+    expect(venusaur).toBeDefined();
+    expect(pokemon.isFunPseudoMega()).toBe(false);
+    expect(pokemon.isMega()).toBe(true);
+    expect(pokemon.getValidEvolutions()).toHaveLength(0);
   });
 
   test("moves a Mega Stone as inactive inventory and clears the source pseudo-Mega", async () => {
