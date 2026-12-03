@@ -2542,7 +2542,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     } else if (this.randomCursorObj.visible) {
       switch (button) {
         case Button.ACTION: {
+          // Prevent rapid presses from adding duplicate starters while assets load (PokeRogue f49369138)
+          this.blockInput = true;
           if (this.starterSpecies.length >= this.getPartySizeLimit()) {
+            this.blockInput = false;
             error = true;
             break;
           }
@@ -2569,6 +2572,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             );
           });
           if (validStarters.length === 0) {
+            this.blockInput = false;
             error = true; // No valid starters available
             break;
           }
@@ -2586,12 +2590,17 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           const starterCost = globalScene.gameData.getSpeciesStarterValue(randomSpecies.speciesId);
           const speciesForm = getPokemonSpeciesForm(randomSpecies.speciesId, props.formIndex);
           // Load assets and add to party
-          speciesForm.loadAssets(props.female, props.formIndex, props.shiny, props.variant, true).then(() => {
-            if (this.tryUpdateValue(starterCost, true)) {
-              this.addToParty(randomSpecies, dexAttr, abilityIndex, nature, moveset, teraType, true);
-              ui.playSelect();
-            }
-          });
+          speciesForm
+            .loadAssets(props.female, props.formIndex, props.shiny, props.variant, true)
+            .then(() => {
+              if (this.tryUpdateValue(starterCost, true)) {
+                this.addToParty(randomSpecies, dexAttr, abilityIndex, nature, moveset, teraType, true);
+                ui.playSelect();
+              }
+            })
+            .finally(() => {
+              this.blockInput = false;
+            });
           break;
         }
         case Button.UP:
