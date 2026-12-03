@@ -12,6 +12,7 @@ import {
   getCoopBrowserRegisteredInteractionFixtureStarters,
 } from "#app/dev-tools/registry";
 import { globalScene } from "#app/global-scene";
+import { applyPokemonIconTexture } from "#ui/pokemon-icon-fallback";
 import { starterColors } from "#app/global-vars/starter-colors";
 import Overrides from "#app/overrides";
 import { handleTutorial, Tutorial } from "#app/tutorial";
@@ -3801,13 +3802,16 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                     nextSp,
                     globalScene.gameData.getSpeciesDefaultDexAttr(nextSp, false, true),
                   );
-                  container.icon
-                    .setTexture(nextSp.getIconAtlasKey(nextEntry.formIndex, nextProps.shiny, nextProps.variant))
-                    .setFrame(
-                      nextSp.getIconId(nextProps.female, nextEntry.formIndex, nextProps.shiny, nextProps.variant),
-                    )
-                    .setScale(0.5 * nextSp.getIconScale(nextEntry.formIndex));
-                  container.checkIconId(nextProps.female, nextEntry.formIndex, nextProps.shiny, nextProps.variant);
+                  applyPokemonIconTexture(
+                    container.icon,
+                    globalScene.textures,
+                    nextSp,
+                    nextProps.female,
+                    nextEntry.formIndex,
+                    nextProps.shiny,
+                    nextProps.variant,
+                  );
+                  container.icon.setScale(0.5 * nextSp.getIconScale(nextEntry.formIndex));
                   this.setSpecies(nextSp);
                   this.updateScroll();
                 }
@@ -4937,26 +4941,17 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     const renderStage = this.starterRenderStage(species.speciesId);
     const iconSpecies = renderStage?.species ?? species;
     const iconFormIndex = renderStage?.formIndex ?? props.formIndex;
-    const wantId = iconSpecies.getIconId(props.female, iconFormIndex, props.shiny, props.variant);
-    icon.setTexture(iconSpecies.getIconAtlasKey(iconFormIndex, props.shiny, props.variant)).setFrame(wantId);
-    if (icon.frame.name === wantId) {
-      return; // fielded frame resolved cleanly
-    }
-    // Missing frame (e.g. a variant/shiny form icon, or an un-loaded ER-custom form sheet): fall
-    // back to the fielded species' NON-SHINY base frame first (mirrors BattleScene.addPokemonIcon).
-    const baseId = iconSpecies.getIconId(false, iconFormIndex, false, 0);
-    if (icon.texture.has(baseId)) {
-      icon.setFrame(baseId);
-      return;
-    }
-    // Whole fielded sheet absent: fall back to the ROOT line's boot-loaded base icon, then - as a
-    // last resort - the neutral placeholder, so a slot is never left showing a broken box.
-    const rootFrame = species.getIconId(false, 0, false, 0);
-    icon.setTexture(species.getIconAtlasKey(0, false, 0));
-    if (icon.texture.has(rootFrame)) {
-      icon.setFrame(rootFrame);
-    } else {
-      icon.setTexture("pokemon_icons_0").setFrame("unknown");
+    const resolved = applyPokemonIconTexture(
+      icon,
+      globalScene.textures,
+      iconSpecies,
+      props.female,
+      iconFormIndex,
+      props.shiny,
+      props.variant,
+    );
+    if (resolved.frameId === "unknown" && iconSpecies !== species) {
+      applyPokemonIconTexture(icon, globalScene.textures, species, false, 0, false, 0);
     }
   }
 
@@ -5427,11 +5422,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       const currentDexAttr = this.getCurrentDexProps(currentFilteredContainer.species.speciesId);
       const props = globalScene.gameData.getSpeciesDexAttrProps(currentFilteredContainer.species, currentDexAttr);
 
-      starterSprite.setTexture(
-        currentFilteredContainer.species.getIconAtlasKey(props.formIndex, props.shiny, props.variant),
-        currentFilteredContainer.species.getIconId(props.female!, props.formIndex, props.shiny, props.variant),
+      applyPokemonIconTexture(
+        starterSprite,
+        globalScene.textures,
+        currentFilteredContainer.species,
+        props.female!,
+        props.formIndex,
+        props.shiny,
+        props.variant,
       );
-      currentFilteredContainer.checkIconId(props.female, props.formIndex, props.shiny, props.variant);
       this.refreshShinyLabIconFx(
         starterSprite,
         currentFilteredContainer.species,
@@ -7099,11 +7098,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         );
         if (currentFilteredContainer) {
           const starterSprite = currentFilteredContainer.icon as Phaser.GameObjects.Sprite;
-          starterSprite.setTexture(
-            species.getIconAtlasKey(formIndex, shiny, variant),
-            species.getIconId(female, formIndex, shiny, variant),
+          applyPokemonIconTexture(
+            starterSprite,
+            globalScene.textures,
+            species,
+            female,
+            formIndex ?? 0,
+            shiny ?? false,
+            variant ?? 0,
           );
-          currentFilteredContainer.checkIconId(female, formIndex, shiny, variant);
           this.refreshShinyLabIconFx(
             starterSprite,
             currentFilteredContainer.species,
@@ -8294,14 +8297,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     shiny: boolean,
     variant: number,
   ) {
-    if (icon.frame.name !== species.getIconId(female, formIndex, shiny, variant)) {
-      console.log(
-        `${species.name}'s icon ${icon.frame.name} does not match getIconId with female: ${female}, formIndex: ${formIndex}, shiny: ${shiny}, variant: ${variant}`,
-      );
-      icon
-        .setTexture(species.getIconAtlasKey(formIndex, false, variant))
-        .setFrame(species.getIconId(female, formIndex, false, variant));
-    }
+    applyPokemonIconTexture(icon, globalScene.textures, species, female, formIndex, shiny, variant);
   }
 
   /**

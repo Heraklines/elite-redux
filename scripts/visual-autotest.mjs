@@ -292,20 +292,56 @@ async function openScene(page, sceneName) {
       const { SpeciesId } = await import("/src/enums/species-id.ts");
       const { DexAttr } = await import("/src/enums/dex-attr.ts");
       s.enableTutorials = false;
-      for (const sp of [SpeciesId.PIDGEY, SpeciesId.OSHAWOTT]) {
+      if (s.gameData?.dexData?.[SpeciesId.PIDGEY]) {
+        s.gameData.dexData[SpeciesId.PIDGEY].caughtAttr |=
+          DexAttr.NON_SHINY | DexAttr.SHINY | DexAttr.DEFAULT_VARIANT | DexAttr.VARIANT_2 | DexAttr.VARIANT_3;
+      }
+      globalThis.dev.starterSelect();
+      await new Promise(r => setTimeout(r, 500));
+      const h = s.ui.getHandler();
+      const idx = h?.filteredStarterContainers?.findIndex(c => c.species.speciesId === SpeciesId.PIDGEY) ?? -1;
+      if (idx >= 0) {
+        h.setScrollCursor?.(Math.floor(idx / 9));
+        h.setCursor?.(idx % 9);
+      }
+      if (h?.processInput) {
+        for (let i = 0; i < 4; i++) {
+          h.processInput(Button.CYCLE_SHINY);
+          await new Promise(r => setTimeout(r, 150));
+        }
+      }
+      const c = idx >= 0 ? h.filteredStarterContainers[idx] : null;
+      console.log(`[starter-pidgey-shiny] idx=${idx} tex=${c?.icon?.texture?.key} frame=${c?.icon?.frame?.name}`);
+      return true;
+    });
+  }
+  if (sceneName === "starter-oshawott-solrock") {
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { Button } = await import("/src/enums/buttons.ts");
+      const { SpeciesId } = await import("/src/enums/species-id.ts");
+      const { DexAttr } = await import("/src/enums/dex-attr.ts");
+      const { ER_ID_MAP } = await import("/src/data/elite-redux/er-id-map.ts");
+      const solrockSystemId = ER_ID_MAP?.species?.["2670"] ?? SpeciesId.SOLROCK;
+      s.enableTutorials = false;
+      for (const sp of [SpeciesId.OSHAWOTT, solrockSystemId]) {
         if (s.gameData?.dexData?.[sp]) {
           s.gameData.dexData[sp].caughtAttr |=
             DexAttr.NON_SHINY | DexAttr.SHINY | DexAttr.DEFAULT_VARIANT | DexAttr.VARIANT_2 | DexAttr.VARIANT_3;
         }
       }
       globalThis.dev.starterSelect();
-      await new Promise(r => setTimeout(r, 400));
+      await new Promise(r => setTimeout(r, 500));
       const h = s.ui.getHandler();
-      if (h?.processInput) {
-        h.processInput(Button.CYCLE_SHINY);
+      const idx = h?.filteredStarterContainers?.findIndex(c => c.species.speciesId === SpeciesId.OSHAWOTT) ?? -1;
+      if (idx >= 0) {
+        h.setScrollCursor?.(Math.floor(idx / 9));
+        h.setCursor?.(idx % 9);
+        h.processInput?.(Button.CYCLE_SHINY);
         await new Promise(r => setTimeout(r, 200));
-        h.processInput(Button.CYCLE_SHINY);
       }
+      const c = idx >= 0 ? h.filteredStarterContainers[idx] : null;
+      console.log(`[starter-oshawott-solrock] oshawottIdx=${idx} tex=${c?.icon?.texture?.key} frame=${c?.icon?.frame?.name}`);
       return true;
     });
   }
