@@ -8319,6 +8319,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (this.summonData.speciesForm) {
       this.summonData.speciesForm = null;
       this.updateFusionPalette();
+      this.loadAssets(false);
     }
     // ER BLEED behaves like a non-volatile status: it must SURVIVE a switch-out.
     // resetSummonData() rebuilds summonData from scratch (clearing all volatile
