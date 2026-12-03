@@ -4362,6 +4362,25 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           cancelledHolder.value = true;
         }
       }
+
+      // ER Olé! (597): ChanceDodgeAbAttr rolls a per-hit chance to evade
+      // incoming single-target attacks. Skip when simulated so AI scoring
+      // does not consume battle RNG or treat random dodges as hard immunity.
+      if (!simulated && !cancelledHolder.value) {
+        for (const attr of this.getAllActiveAbilityAttrs()) {
+          if (attr?.constructor?.name !== "ChanceDodgeAbAttr") {
+            continue;
+          }
+          const cd = attr as unknown as {
+            canApply: (params: TypeMultiplierAbAttrParams) => boolean;
+            apply: (params: TypeMultiplierAbAttrParams) => void;
+          };
+          if (cd.canApply(commonAbAttrParams)) {
+            cd.apply(commonAbAttrParams);
+            break;
+          }
+        }
+      }
     }
 
     const immuneTags = this.findTags(tag => tag instanceof TypeImmuneTag && tag.immuneType === moveType);

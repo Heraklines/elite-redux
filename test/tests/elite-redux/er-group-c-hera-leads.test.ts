@@ -16,7 +16,7 @@ import { SpeciesId } from "#enums/species-id";
 import { WeatherType } from "#enums/weather-type";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("Group C — Hera leads", () => {
   let phaserGame: Phaser.Game;
@@ -117,5 +117,31 @@ describe("Group C — Hera leads", () => {
     // Precise Fist boosts crit stage only for punching moves, not non-punching moves like Tackle
     expect(enemy.getCritStage(player, allMoves[MoveId.MACH_PUNCH])).toBeGreaterThanOrEqual(1);
     expect(enemy.getCritStage(player, allMoves[MoveId.TACKLE])).toBe(0);
+  });
+
+  it("C2: ChanceDodgeAbAttr (Ole!) evades single-target attacks when roll succeeds", async () => {
+    const OLE = ER_ID_MAP.abilities[597] as AbilityId;
+    game.override
+      .battleStyle("single")
+      .ability(OLE)
+      .startingLevel(50)
+      .enemyLevel(50)
+      .enemySpecies(SpeciesId.PIKACHU)
+      .moveset([MoveId.CELEBRATE])
+      .enemyMoveset([MoveId.TACKLE]);
+
+    await game.classicMode.startBattle(SpeciesId.PIKACHU);
+    const player = game.field.getPlayerPokemon();
+    const hpBefore = player.hp;
+
+    // Force the 20% evade roll to succeed (5 < 20)
+    const rngSpy = vi.spyOn(player, "randBattleSeedInt").mockReturnValue(5);
+    try {
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      expect(player.hp).toBe(hpBefore);
+    } finally {
+      rngSpy.mockRestore();
+    }
   });
 });
