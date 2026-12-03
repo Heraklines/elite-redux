@@ -4,6 +4,7 @@ import "#init/init-manifest"; // initializes the manifest, must be done *before*
 import "#app/i18n"; // Initializes i18n on import
 
 import { InvertPostFX } from "#app/pipelines/invert";
+import { preventDoubleTapZoom } from "#app/touch-controls";
 import { isBeta, isDev } from "#constants/app-constants";
 import { initBootDiagnostics } from "#data/elite-redux/er-boot-diagnostics";
 import { isIOSDevice } from "#data/elite-redux/er-ios";
@@ -21,6 +22,8 @@ initBootDiagnostics();
 if (isBeta || isDev) {
   document.title += " (Beta)";
 }
+
+preventDoubleTapZoom();
 
 async function startGame(): Promise<void> {
   const LoadingScene = (await import("./loading-scene")).LoadingScene;
