@@ -28,6 +28,7 @@ import {
   DamageCalculatorModifier,
   DoubleBattleChanceBoosterModifier,
   MysteryEventRateBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   SpeciesCritBoosterModifier,
   TurnStatusEffectModifier,
 } from "#modifiers/modifier";
@@ -383,8 +384,26 @@ function initUltraModifierPool() {
   modifierPool[ModifierTier.ULTRA] = [
     new WeightedModifierType(modifierTypes.ULTRA_BALL, () => (hasMaximumBalls(PokeballType.ULTRA_BALL) ? 0 : 15), 15),
     new WeightedModifierType(modifierTypes.MAX_LURE, lureWeightFunc(30, 4)),
-    new WeightedModifierType(modifierTypes.TRIPLE_LURE, () => (globalScene.gameMode.hasChallenge(Challenges.DOUBLES_ONLY) || globalScene.gameMode.hasChallenge(Challenges.TRIPLES_ONLY) ? 0 : 2), 2),
-    new WeightedModifierType(modifierTypes.TRIPLE_CHARM, () => (globalScene.gameMode.hasChallenge(Challenges.DOUBLES_ONLY) || globalScene.gameMode.hasChallenge(Challenges.TRIPLES_ONLY) ? 0 : 1), 1),
+    new WeightedModifierType(
+      modifierTypes.TRIPLE_LURE,
+      () =>
+        globalScene.gameMode.hasChallenge(Challenges.DOUBLES_ONLY)
+        || globalScene.gameMode.hasChallenge(Challenges.TRIPLES_ONLY)
+        || globalScene.getModifiers(PermanentTripleBattleBoosterModifier).length > 0
+          ? 0
+          : 2,
+      2,
+    ),
+    new WeightedModifierType(
+      modifierTypes.TRIPLE_CHARM,
+      () =>
+        globalScene.gameMode.hasChallenge(Challenges.DOUBLES_ONLY)
+        || globalScene.gameMode.hasChallenge(Challenges.TRIPLES_ONLY)
+        || globalScene.getModifiers(PermanentTripleBattleBoosterModifier).length > 0
+          ? 0
+          : 1,
+      1,
+    ),
     new WeightedModifierType(modifierTypes.BIG_NUGGET, skipInLastClassicWaveOrDefault(12)),
     new WeightedModifierType(modifierTypes.PP_MAX, 3),
     new WeightedModifierType(modifierTypes.MINT, 4),
