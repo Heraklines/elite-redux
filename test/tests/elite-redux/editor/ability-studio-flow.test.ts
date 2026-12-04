@@ -23,130 +23,17 @@ import {
 } from "#data/elite-redux/ability-studio/ability-blueprint";
 import { compileAbilityStudioBlueprint } from "#data/elite-redux/ability-studio/compile-ability-blueprint";
 import { AbilityId } from "#enums/ability-id";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { JSDOM } from "jsdom";
+import {
+  data,
+  type EditorPage,
+  FLOW_SCRIPTS,
+  type FlowAbility,
+  type FlowRule,
+  type FlowStudio,
+  type Json,
+  openEditor,
+} from "#test/tests/elite-redux/editor/ability-studio-page";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-
-type Json = Record<string, unknown>;
-interface FlowRule {
-  uid: string;
-  b: number;
-  chance: number | null;
-  when: string | null;
-  conds: unknown[];
-  unpack: 1 | string | null;
-  unpacked?: unknown;
-  from?: string;
-  params: { path: string; label: string; value: string }[];
-}
-interface FlowAbility {
-  id: number;
-  name: string;
-  desc: string;
-  rules: FlowRule[];
-}
-interface Placement {
-  ok: boolean;
-  when?: string;
-  home?: boolean;
-  why: string;
-}
-interface FlowStudio {
-  D: {
-    abilities: { id: number; n: string; r: { b: number; w?: string }[] }[];
-    whens: { id: string; label: string; kind: string; composable?: boolean; station?: string }[];
-    blocks: { l: string; w?: string; n: number }[];
-  };
-  state: { open: number[]; sel: string | null; view: string; homeState: string; dir: string; draft: unknown };
-  get(id: number): FlowAbility;
-  realAb(): FlowAbility & { extra: { count: number } | null };
-  openAbility(id: number): void;
-  newAbility(): FlowAbility;
-  select(uid: string): void;
-  emit(): void;
-  place(rule: FlowRule): { station: string };
-  placements(src: Json): Record<string, Placement>;
-  changedIds(): number[];
-  checks(ability: FlowAbility): { level: string; text: string }[];
-  startDraft(q: string): void;
-  ops: {
-    setChance(uid: string, value: number): void;
-    setParam(uid: string, path: string, value: string): void;
-    setWhen(uid: string, id: string): void;
-    setDesc(text: string): void;
-    setName(text: string): void;
-    dupRule(uid: string): void;
-    copyAll(abilityId: number): void;
-    placeRule(src: Json, when?: string): string;
-  };
-}
-interface Studio {
-  init(options: Json): void;
-  setMode(mode: string): void;
-  renderContent(root: Element): void;
-  handleClick(event: { target: Element }): boolean;
-  buildDelta(): { delta: Record<string, Json>; errors: string[] };
-  flowStudio(): FlowStudio | null;
-  studioView(): string;
-}
-
-const read = (path: string): string => readFileSync(resolve(process.cwd(), path), "utf8");
-const data = (file: string): unknown => JSON.parse(read(`editor/data/${file}`));
-/** Loaded in the order of editor/index.html. */
-const FLOW_SCRIPTS = [
-  "composition-builder",
-  "ability-studio-model",
-  "ability-studio-core",
-  "ability-studio-blueprint",
-  "ability-studio-shell",
-  "ability-studio-board",
-  "ability-studio",
-];
-const STYLES = ["editor/ability-studio-flow.css", "editor/ability-studio-board.css"];
-
-/** The editor page in a jsdom window, with the studio started on the Abilities tab's Ability Studio mode. */
-interface EditorPage {
-  window: JSDOM["window"];
-  studio: Studio;
-  root: HTMLElement;
-  errors: string[];
-}
-
-function openEditor(scripts: string[], extra: Json = {}, before?: (window: JSDOM["window"]) => void): EditorPage {
-  const dom = new JSDOM(
-    `<!doctype html><html><head><style>${STYLES.map(read).join("\n")}</style></head><body><header>Editor</header><main id="content"><div id="root"></div></main><button id="save"></button><button id="deploy"></button></body></html>`,
-    { runScripts: "outside-only", pretendToBeVisual: true },
-  );
-  const window = dom.window;
-  const errors: string[] = [];
-  window.addEventListener("error", event => errors.push(String(event.error?.stack ?? event.message)));
-  before?.(window);
-  for (const name of scripts) {
-    window.eval(read(`editor/${name}.js`));
-  }
-  const studio = window.erAbilityStudio as Studio;
-  const root = window.document.querySelector("#root") as HTMLElement;
-  studio.init({
-    catalog: data("ability-primitives.json"),
-    abilities: data("abilities-rich.json"),
-    moves: data("moves-rich.json"),
-    mechanics: [],
-    components: data("ability-components.json"),
-    vocabulary: data("vocabulary.json"),
-    blocks: data("blocks.json"),
-    gates: data("gates.json"),
-    instances: data("instances.json"),
-    speciesAbilities: data("species-abilities.json"),
-    species: data("all-species.json"),
-    stats: null,
-    blueprints: {},
-    callbacks: { render: () => studio.renderContent(root) },
-    ...extra,
-  });
-  studio.setMode("studio");
-  return { window, studio, root, errors };
-}
 
 /** The game's validator and compiler, run on the blueprints the editor would save. */
 function validateAndCompile(delta: Record<string, Json>) {
@@ -283,7 +170,8 @@ describe("Ability Studio turn board", () => {
     expect(errors.some(error => /Flame Body \(edited\): Rule 1: changing when it runs/.test(error))).toBe(true);
     // The card carries the message; the header says it can't save; no warning box above the board.
     expect(text(`${card(flameBody.rules[0])} .cd-warn`)).toMatch(/changing when it runs/);
-    expect(text(".ers .sh .pill.st.warn")).toMatch(/^Can’t save:/);
+    expect(text(".ers .sh .pill.st.warn")).toBe("Can’t save yet 1");
+    expect($(".ers .sh .pill.st.warn")?.getAttribute("title")).toMatch(/changing when it runs/);
     expect($(".ers .sh .save")?.classList.contains("warn")).toBe(true);
     expect($(".ers .attn")).toBeNull();
     S.ops.setWhen(flameBody.rules[0].uid, "event.after-hit");
@@ -597,6 +485,13 @@ describe("Ability Studio turn board", () => {
     expect(threeToOne && fullyRebuilt(threeToOne)).toBe(false);
     expect(shown.get(threeToOne?.id ?? -1)).toBeLessThan(100);
     expect(shown.get(AbilityId.MULTISCALE)).toBe(100);
+    // One vocabulary: the home badge says what the rule cards say, and the column explains the words.
+    expect(text(`.ers tr[data-id="${AbilityId.INTIMIDATE}"] td:last-child`)).toBe("Partly");
+    expect(header?.getAttribute("title")).toMatch(/Built from blocks: .* Partly: .* One piece: .* Not yet: /);
+    S.openAbility(AbilityId.INTIMIDATE);
+    expect(text(".ers .card .bfb")).toBe("Partly");
+    S.state.view = "home";
+    S.emit();
     expect(editor.errors).toEqual([]);
   });
 });

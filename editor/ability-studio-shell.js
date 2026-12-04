@@ -1535,22 +1535,30 @@
       }
       return usersCache.get(b);
     };
+    /*
+     * How much is built from blocks: one vocabulary for a rule (card, inspector) and an ability (home list), from the
+     * coverage buckets of the generated data (an ability's bucket is its rules', model.abilityBucket).
+     */
     const BUCKET = {
-      full: ["full", "Built from blocks", "This rule is a block the studio understands end to end."],
+      full: ["full", "Built from blocks", "Every part is a block the studio understands end to end."],
       partly: [
         "part",
         "Partly",
-        "A safety rule, a fine-print note or a built-in condition still lives in the game’s code.",
+        "Some of it is blocks; a safety rule, a fine-print note, a follow-up or a built-in condition still lives in the game’s code.",
       ],
-      packageOnly: ["one", "One piece", "Kept whole on purpose: it works as one piece."],
-      engineQuery: ["one", "Engine", "Answered by the game engine when it asks; nothing to rebuild."],
+      packageOnly: ["one", "One piece", "Kept whole on purpose: it works as one piece inside the game engine."],
+      engineQuery: ["one", "One piece", "Answered by the game engine when it asks: kept whole, nothing to rebuild."],
       notStarted: ["none", "Not yet", "Not described as blocks yet."],
     };
+    const BUILT_TIP = `How much is rebuilt from the game’s blocks. ${["full", "partly", "packageOnly", "notStarted"]
+      .map(k => `${BUCKET[k][1]}: ${BUCKET[k][2]}`)
+      .join(
+        " ",
+      )} An ability is Built from blocks when every rule is, Not yet when none of its rules is started, One piece when all are kept whole, Partly otherwise. The same words are on each rule card.`;
     S.h.bucketBadge = rule => {
-      const b = rule.unpacked
-        ? ["full", "Editable blocks", "Saved as plain WHEN / IF / DO blocks."]
-        : BUCKET[rule.bucket];
-      return b ? `<span class="bfb ${b[0]}" title="${esc(b[2])}">${b[1]}</span>` : "";
+      const b = BUCKET[rule.bucket];
+      const tip = b ? `${b[2]}${rule.unpacked ? " Saved as plain When / If / Do blocks." : ""}` : "";
+      return b ? `<span class="bfb ${b[0]}" title="${esc(tip)}">${b[1]}</span>` : "";
     };
     /** "Turn into editable blocks" (compositionModel.unpackInfo decides, exactly as the blueprint editor's Unpack). */
     S.h.unpack = rule => {
@@ -1580,16 +1588,13 @@
       }
       return meta.get(a.id);
     }
-    /** "Built from blocks" as a small badge; the cell carries the share of fully built rules (0 to 100). */
-    const readyCell = ready => {
+    /** An ability's badge, in the same words as its rule cards; the cell carries the share of fully built rules (0 to
+     * 100) for sorting. */
+    const readyCell = (a, ready) => {
       const pct = Math.round(ready * 100);
-      const badge =
-        pct === 100
-          ? `<span class="bfb full">Built from blocks</span>`
-          : pct > 0
-            ? `<span class="bfb part" title="${pct}% of its rules are built from blocks">Partly <span class="num">${pct}%</span></span>`
-            : `<span class="bfb none">Not yet</span>`;
-      return `<td class="r hide-s" data-ready="${pct}">${badge}</td>`;
+      const b = BUCKET[a.bk] || BUCKET.notStarted;
+      const full = Math.round(ready * a.r.length);
+      return `<td class="r hide-s" data-ready="${pct}"><span class="bfb ${b[0]}" title="${esc(`${b[2]} ${full} of ${a.r.length} rule${a.r.length === 1 ? "" : "s"} fully built from blocks.`)}">${b[1]}</span></td>`;
     };
     const GROUP_WORD = { "Cancel checks": "Prevents things", Other: "Engine" };
     function renderHome(el) {
@@ -1629,13 +1634,13 @@
         `<th class="${cls}"${key === k2 ? ` aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-act="sort" data-k="${k2}"${title ? ` title="${title}"` : ""}>${label}${key === k2 ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
       el.className = "ers-view home";
       el.innerHTML = `${homeFilters(list.length, D.abilities.length)}
-  <table class="tbl idx"><thead><tr>${th("n", "Ability")}<th class="hide-s">What players read</th>${th("r", "Rules", "r")}${th("hn", "Pokémon", "r")}${th("ready", "Built from blocks", "r hide-s", "Sort by the share of rules built from blocks")}</tr></thead><tbody>
+  <table class="tbl idx"><thead><tr>${th("n", "Ability")}<th class="hide-s">What players read</th>${th("r", "Rules", "r")}${th("hn", "Pokémon", "r")}${th("ready", "Built from blocks", "r hide-s", esc(BUILT_TIP))}</tr></thead><tbody>
   ${list
     .slice(0, state.homeLimit)
     .map(a => {
       const m = rawMeta(a);
       return `<tr data-act="open" data-id="${a.id}" tabindex="0"><td><div class="nm">${esc(a.n)}${changed.has(a.id) ? `<i class="chg" title="Changed, not saved yet"></i>` : ""}</div><div class="gb">${m.groups.map(g => `<i style="background:${GROUPS[g][1]}" title="${esc(GROUP_WORD[g] || g)}"></i>`).join("")}<small class="num">#${a.id}</small></div></td><td class="hide-s"><div class="ds">${esc(a.d)}</div></td>
-    <td class="r num">${a.r.length}</td><td class="r num">${a.hn}</td>${readyCell(m.ready)}</tr>`;
+    <td class="r num">${a.r.length}</td><td class="r num">${a.hn}</td>${readyCell(a, m.ready)}</tr>`;
     })
     .join(
       "",
@@ -1854,7 +1859,8 @@
     function drawSave(n, blocked) {
       const btn = $(".sh .save");
       const kind = n === 0 ? "off" : blocked > 0 ? "warn" : "ready";
-      const text = blocked > 0 ? "Can’t save yet" : n > 1 ? "Save as new abilities" : "Save as new ability";
+      // The status pill says "Can't save yet"; the button keeps its name and turns amber (it opens the checks then).
+      const text = n > 1 ? "Save as new abilities" : "Save as new ability";
       btn.disabled = n === 0;
       btn.classList.toggle("warn", kind === "warn");
       btn.classList.toggle("ready", kind === "ready");
@@ -1931,7 +1937,7 @@
           : 0;
         pills = `<button type="button" class="pill ${warn > 0 ? "warn" : "ok"}${ui.tab === "checks" ? " on" : ""}" data-act="tab" data-tab="checks" title="Checks: what to fix before saving, and what is good to know">${warn > 0 ? `<i>!</i><b class="num">${warn}</b> to fix` : "<i>✓</i>Checks"}</button>${
           problems.length > 0
-            ? `<button type="button" class="pill st warn" data-act="tab" data-tab="checks" role="status" title="${esc(problems[0])}">Can’t save: ${esc(problems[0].replace(/^Rule (\d+): /, "rule $1: ").slice(0, 44))}${problems[0].length > 44 ? "…" : ""}</button>`
+            ? `<button type="button" class="pill st warn" data-act="tab" data-tab="checks" role="status" title="${esc(`${problems.join(" ")} Click to see the checks.`)}">Can’t save yet <b class="num">${problems.length}</b></button>`
             : changed
               ? `<button type="button" class="pill st chg" data-act="changes" role="status" title="Every change, line by line"><b class="num" data-tick="chg">${nChg}</b> change${nChg === 1 ? "" : "s"}</button>`
               : `<span class="pill st" role="status">No changes</span>`
