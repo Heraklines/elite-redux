@@ -17,7 +17,8 @@
  *   r[j] follows components[i].rules[j] (same order): { b (index into blocks), p (settings), bk (rule bucket),
  *     w (WHEN id) or h/hm (own moment label and mode), i (conditions per slot), lg (built-in leftovers),
  *     su (sentence), sc (scope), u (1 = Unpack usable, with uf { if, do, guards }; else the plain reason, ud detail),
- *     l (per-ability label of an undeclared block) }
+ *     l (per-ability label of an undeclared block), x (follow-ups the game fixes: [[param id, label, value]], from the
+ *     block's settings that ability-components.json does not carry, e.g. Intimidate's Fear after a real drop) }
  *   p[k] = [path, label, value, control, editable 0/1, options (index into opts) or null, min, max, step, optional 0/1]
  *   blocks[k] = { c (class), old, n (abilities using it), l, w or wl, k (kind), t (tier), s (status), cat, sum, tpl
  *                 (summary with ⟦param⟧ holes or null), syn, ex, feas, guards, eff, ps [{ id, path, control, label,
@@ -297,6 +298,19 @@
         }
         if (leftovers.length > 0) {
           row.lg = trim(leftovers.join(" · "));
+        }
+        // A follow-up callback (the block's `onChange` setting) is part of the rule but not one of its editable
+        // settings: the game takes it as one ready choice, so the studio shows it as fixed.
+        const shown = new Set(settings.map(setting => setting[0]));
+        const fixed =
+          block && instance
+            ? (block.params || [])
+                .filter(param => param.path === "onChange" && !shown.has(param.path))
+                .map(param => [param.id, param.label, instance.params[param.id]])
+                .filter(([, , value]) => typeof value === "string" && value !== "NONE")
+            : [];
+        if (fixed.length > 0) {
+          row.x = fixed;
         }
         if (instance && instance.summary) {
           row.su = instance.summary;

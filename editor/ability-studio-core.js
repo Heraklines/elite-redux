@@ -297,6 +297,7 @@
         unpackDetail: r.ud || null,
         summary: r.su || null,
         src: [aid, idx],
+        fixed: (r.x || []).map(x => ({ id: x[0], label: x[1], value: x[2] })),
         params: r.p.map(p => ({
           path: p[0],
           label: p[1],
@@ -421,8 +422,9 @@
     let rev = 0;
     const changedMemo = new WeakMap();
     S.isChanged = a => {
+      // A new ability counts as a change once it has something to save (a rule or its text), not as soon as it opens.
       if (a.isNew) {
-        return true;
+        return a.rules.length > 0 || a.desc.trim() !== "" || !!a.extra?.count;
       }
       const m = changedMemo.get(a);
       if (m && m.rev === rev && m.orig === a._orig) {
@@ -792,6 +794,29 @@
       r.from = src.n;
       return r;
     };
+    /** Puts the rule of placement `src` (see S.placements) at moment `when`; returns its uid. */
+    S.ops.placeRule = (src, when) => {
+      let uid = null;
+      if (src.uid) {
+        const rule = S.findRule(src.uid);
+        if (rule && when && rule.when !== when) {
+          S.ops.setWhen(src.uid, when);
+        }
+        return src.uid;
+      }
+      S.edit(a => {
+        const from = src.from ? S.get(src.from[0]) : null;
+        const base = from ? from.rules.find(r => r.uid === src.from[1]) : null;
+        const r = base ? fresh(clone(base), from.name) : S.newRule(src.b);
+        if (when && r.when !== when) {
+          r.when = when;
+        }
+        uid = r.uid;
+        flashFor([uid]);
+        a.rules.push(r);
+      });
+      return uid;
+    };
     S.newAbility = () => {
       const id = opts.newId();
       return remember({
@@ -918,6 +943,101 @@
       const w = rule.when && whenDef(rule.when);
       const bad = condWhy(node, w);
       return bad ? `This condition ${bad}.` : "";
+    };
+
+    /* ---------- where a rule can go on the turn board ---------- */
+    /** The rule a placement is about: `{ b }` a new rule of block b, `{ from: [abilityId, uid] }` a copy of another
+     * ability's rule, `{ uid }` a rule of the open ability (moved to another moment). */
+    const sourceRule = src =>
+      src.uid
+        ? S.findRule(src.uid)
+        : src.from
+          ? S.get(src.from[0])?.rules.find(r => r.uid === src.from[1]) || null
+          : src.b != null && S.sampleOf(src.b)
+            ? S.newRule(src.b)
+            : null;
+    S.sourceRule = sourceRule;
+    /** Would the rule save with its moment moved to `when`? (the save path's own answer, when it is installed) */
+    const savesAt = (rule, when) => {
+      if (!S.toBlueprint) {
+        return "";
+      }
+      const { loaded: _saved, ...copy } = clone(rule);
+      const trial = { ...copy, when, added: true, inc: null };
+      const { problems } = S.toBlueprint(
+        { id: 29999, name: "Trial", desc: "Trial text", isNew: true, flags: {}, rules: [trial], extra: null },
+        29999,
+      );
+      return (problems[0] || "").replace(/^Rule \d+:\s*/, "");
+    };
+    /**
+     * Why rule `rule` can't move to moment `id` (empty when it can): a moment of its own, a moment the block builder
+     * can't run (composition-builder's whenFit), a built-in trigger that can't be taken apart, the moment's own rules
+     * (S.whyWhen), and finally the save itself.
+     */
+    S.whyMove = (rule, id) => {
+      if (rule.when === id) {
+        return "";
+      }
+      const label = whenLabel(rule);
+      if (!rule.when || !WHEN[rule.when]) {
+        return `It has a moment of its own (“${label}”), so it stays there.`;
+      }
+      const w = whenDef(id);
+      const fit = w && model ? model.whenFit(w) : { ok: !!w?.composable, reason: "" };
+      if (!fit.ok) {
+        return `Only effects made for “${w ? w.label : id}” run there: a rule can’t be moved onto it yet${fit.reason ? ` (${fit.reason})` : ""}.`;
+      }
+      if (!rule.unpacked && rule.unpack !== 1) {
+        return `Its trigger is built into the game${typeof rule.unpack === "string" ? ` (${rule.unpack})` : ""}, so it only runs at “${label}”.`;
+      }
+      return S.whyWhen(rule, id) || savesAt(rule, id);
+    };
+    /**
+     * For every moment of the turn (STATIONS): can the rule go there? { ok, when, home, why }. A rule always fits its
+     * own moment; another moment needs one of the moments the block builder can run (composition-builder's whenFit),
+     * a rule whose built-in trigger can be taken apart (Unpack), and a save that works.
+     */
+    S.placements = src => {
+      const rule = sourceRule(src);
+      const out = {};
+      if (!rule) {
+        return out;
+      }
+      const home = placeOf(rule.when).station;
+      for (const st of STATIONS) {
+        if (st.id === home) {
+          out[st.id] = { ok: true, when: rule.when, home: true, why: "" };
+          continue;
+        }
+        const free = D.whens.filter(
+          w => placeOf(w.id).station === st.id && (model ? model.whenFit(w).ok : w.composable),
+        );
+        if (free.length === 0 || !rule.when || !WHEN[rule.when] || (!rule.unpacked && rule.unpack !== 1)) {
+          out[st.id] = {
+            ok: false,
+            why:
+              free.length === 0 && rule.when && WHEN[rule.when] && (rule.unpacked || rule.unpack === 1)
+                ? "Only effects made for this moment go here: none of its moments can take a moved rule yet."
+                : S.whyMove(rule, free[0]?.id || "") || "It can’t go here.",
+          };
+          continue;
+        }
+        let why = "";
+        let when = null;
+        for (const w of free) {
+          const bad = S.whyMove(rule, w.id);
+          if (!bad) {
+            when = w.id;
+            break;
+          }
+          why = why || bad;
+        }
+        out[st.id] = when
+          ? { ok: true, when, home: false, why: "" }
+          : { ok: false, why: why || "No moment here can run it." };
+      }
+      return out;
     };
 
     /* ---------- value tokens ---------- */
@@ -1217,6 +1337,28 @@
         );
       return ok ? text.replace(/\(\s*\)/g, "").trim() : shipped();
     };
+    /**
+     * Follow-ups the game fixes on a rule ("FEAR_10_PERCENT_2_TURNS" after a real stat drop): { pct, what, turns,
+     * text, label }. Read-only: the game takes each as one ready choice, not as numbers.
+     */
+    S.followUps = rule =>
+      (rule.fixed || [])
+        .map(f => {
+          const m = /^([A-Z_]+?)_(\d+(?:\.\d+)?)_PERCENT(?:_(\d+)_TURNS?)?$/.exec(String(f.value));
+          if (!m) {
+            return null;
+          }
+          const what = nice(m[1]);
+          const turns = m[3] == null ? null : +m[3];
+          return {
+            pct: +m[2],
+            what,
+            turns,
+            label: f.label,
+            text: `${m[2]}% chance: ${what}${turns == null ? "" : ` for ${turns} turn${turns === 1 ? "" : "s"}`}`,
+          };
+        })
+        .filter(Boolean);
     /** One-line plain text of a rule; used for diffs, search and tooltips. */
     S.ruleText = rule => {
       const c = S.h.condsText(rule);
@@ -1230,6 +1372,9 @@
         + (rule.chance != null && rule.chance < 100 ? ` — ${rule.chance}% chance` : "")
         + ` → ${S.block(rule).l}`
         + (ps ? ` (${ps})` : "")
+        + S.followUps(rule)
+          .map(f => `, then ${f.text}`)
+          .join("")
       );
     };
     /** A short sentence assembled from the rule's parts, for when the block's own sentence can't be filled. */
@@ -1383,6 +1528,7 @@
             used.add(Number.parseFloat(c[1]));
           }
         });
+        S.followUps(r).forEach(f => used.add(f.pct));
       });
       if (!a.desc.trim()) {
         out.push({ level: "warn", text: "Players will see an empty description." });
@@ -1471,12 +1617,17 @@
     /** Finds blocks by their plain label, synonyms and examples. Declared blocks first. */
     S.searchBlocks = (q, limit = 30, filter) => {
       if (!blockIndex) {
+        // Besides its words, a block is found by the stats it can change and by the moment it runs at ("speed enter").
+        const STAT_WORDS = norm(Object.values(STATN).join(" "));
         blockIndex = D.blocks.map((b, i) => ({
           i,
           b,
           k: norm(b.l),
           syn: norm((b.syn || []).join(" | ")),
           ex: norm((b.ex || []).join(" | ")),
+          more: norm(
+            `${(b.ps || []).some(p => /stat/i.test(`${p.id} ${p.label}`)) ? STAT_WORDS : ""} ${b.w && WHEN[b.w] ? `${WHEN[b.w].label} ${(WHEN[b.w].synonyms || []).join(" ")}` : ""}`,
+          ),
         }));
       }
       const words = norm(q)
@@ -1498,6 +1649,8 @@
               sc += 7;
             } else if (x.ex.includes(w)) {
               sc += 3;
+            } else if (x.more.includes(w)) {
+              sc += 4;
             }
           }
         }

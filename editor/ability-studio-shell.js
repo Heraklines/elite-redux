@@ -496,28 +496,41 @@
         },
       );
     }
+    S.listPop = listPop;
     const gdot = g =>
       `<i class="g" style="width:8px;height:8px;border-radius:2px;flex:none;background:${(GROUPS[g] || GROUPS.Other)[1]}"></i>`;
     function pickWhen(anchor, rule, group) {
       const members = group && group.length > 1 ? group.map(S.findRule).filter(Boolean) : [rule];
       listPop(anchor, {
         title: "When does this rule run?",
-        placeholder: "Search moments — entry, hit, end of turn…",
-        hint: "Dimmed moments can’t run this rule; each says why.",
+        placeholder: "Search moments: entry, hit, end of turn…",
+        hint: "Only the moments at the top can run this rule; the others say why not.",
         items: q => {
           const k = S.norm(q);
+          const list = D.whens.filter(
+            w => !k || S.norm(`${w.label} ${w.group} ${(w.synonyms || []).join(" ")}`).includes(k),
+          );
+          const why = new Map(list.map(w => [w.id, members.map(r => S.whyMove(r, w.id)).find(Boolean) || ""]));
+          const ok = list.filter(w => !why.get(w.id));
+          const off = list.filter(w => why.get(w.id));
           let h = "";
           let g = null;
-          for (const w of D.whens) {
-            if (k && !S.norm(`${w.label} ${w.group} ${(w.synonyms || []).join(" ")}`).includes(k)) {
-              continue;
-            }
-            const bad = w.id === rule.when ? "" : members.map(r => S.whyWhen(r, w.id)).find(Boolean) || "";
+          for (const w of ok) {
             if (w.group !== g) {
               g = w.group;
               h += `<div class="grp">${esc(g)}</div>`;
             }
-            h += `<button type="button" class="opt${w.id === rule.when ? " on" : ""}${bad ? " off" : ""}" data-v="${w.id}" ${bad ? "disabled" : ""}>${gdot(w.group)}<span>${esc(w.label)}${bad ? `<small>${esc(bad)}</small>` : ""}</span>${w.id === rule.when ? `<span class="tick">✓</span>` : ""}</button>`;
+            h += `<button type="button" class="opt${w.id === rule.when ? " on" : ""}" data-v="${w.id}">${gdot(w.group)}<span>${esc(w.label)}</span>${w.id === rule.when ? `<span class="tick">✓</span>` : ""}</button>`;
+          }
+          if (off.length > 0) {
+            const reasons = new Set(off.map(w => why.get(w.id)));
+            const one = reasons.size === 1 ? [...reasons][0] : "";
+            h += `<div class="grp">Can’t run this rule (${off.length})</div>${one ? `<p class="why">${esc(one)}</p>` : ""}${off
+              .map(
+                w =>
+                  `<button type="button" class="opt off" data-v="${w.id}" disabled>${gdot(w.group)}<span>${esc(w.label)}${one ? "" : `<small>${esc(why.get(w.id))}</small>`}</span></button>`,
+              )
+              .join("")}`;
           }
           return h || `<div class="empty">No moment matches.</div>`;
         },
@@ -573,12 +586,8 @@
         onPick: id => S.ops.addCond(rule.uid, id),
       });
     }
-    /* ================= rule tokens (shared by the sentences and the diagram) ================= */
+    /* ================= rule tokens (the effect phrase on the cards and in the inspector) ================= */
     const SIGNED = /^[+-]\d+$/;
-    const isStatList = v =>
-      String(v)
-        .split(/,\s*/)
-        .every(x => S.STAT[x]);
     /** A setting's value in words: "+1" / "−1", "Attack, Speed", type and status badges, "×1.5". */
     const fmtVal = v => {
       const s = String(v);
@@ -608,54 +617,15 @@
         ? `<button type="button" class="tk${dir}${markCls(rule, p.path)}" data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" title="${title}">${words == null ? fmtVal(p.value) : esc(words)}</button>`
         : `<span class="tk ro${dir}" title="${title} (fixed by this block)">${words == null ? fmtVal(p.value) : esc(words)}</span>`;
     };
-    /** On/off settings of a rule that players can switch. */
-    const switches = rule =>
-      rule.params.filter(
-        p =>
-          p.control === "boolean" && p.path !== rule.chanceParam && p.editable && !p.locked && !S.condShaped(rule, p),
-      );
-    /** What a rule does, as words: "Attack −1", "×0.5", "Burn"; options that are on are counted, not listed. */
-    S.h.settings = (rule, skip) => {
-      const ps = rule.params.filter(
-        p => p.path !== rule.chanceParam && S.isSet(p) && !p.locked && !S.condShaped(rule, p) && !skip?.has(p.path),
-      );
-      const vals = ps.filter(p => p.value !== "Yes");
-      const ons = ps.filter(p => p.value === "Yes");
-      const out = [];
-      for (let i = 0; i < vals.length; i++) {
-        const p = vals[i];
-        const q = vals[i + 1];
-        if (isStatList(p.value) && q && SIGNED.test(q.value)) {
-          out.push(`<span class="pair">${S.h.setTok(rule, p)} ${S.h.setTok(rule, q)}</span>`);
-          i++;
-        } else if (/^-?\d+(\.\d+)?$/.test(p.value)) {
-          out.push(`<span class="kv"><span class="k">${esc(p.label)}</span> ${S.h.setTok(rule, p)}</span>`);
-        } else {
-          out.push(S.h.setTok(rule, p));
-        }
-      }
-      if (ons.length > 0) {
-        out.push(
-          `<button type="button" class="tk-more" data-act="opts" data-rule="${rule.uid}" title="${esc(ons.map(p => p.dlabel || p.label).join(" · "))}">+${ons.length} option${ons.length > 1 ? "s" : ""}</button>`,
-        );
-      }
-      return out.join(" ");
-    };
     /** Whether a rule rolls a chance worth saying ("30% chance"); 100% and no roll read as nothing. */
     S.rolls = rule => rule.chance != null && rule.chance < 100;
-    /** The effect's name as shown: "Sometimes …" / "Chance to …" drop that word when the chance token says it. */
-    const doLabel = rule => {
-      const l = S.block(rule).l;
-      const m = S.rolls(rule) ? /^(?:Sometimes|Chance to)\s+(.)(.*)$/s.exec(l) : null;
-      return m ? m[1].toUpperCase() + m[2] : l;
-    };
     /**
      * What the rule does as a phrase, from the block's summary template filled with this rule's settings as clickable
      * words: "give a contact attacker Burn", "damage I take is multiplied by ×0.5". The template's opening "When …,"
      * (the moment shows that), its chance ("30% chance", the chance word shows that), its example and its fine print
      * are left out. Null when a setting the phrase needs is not set (the block's title is shown then).
      */
-    const effectPhrase = (S.effectPhrase = (rule, cap) => {
+    S.effectPhrase = (rule, cap) => {
       const tpl = S.block(rule).tpl;
       if (!tpl || /NaN|undefined|\[object/.test(tpl)) {
         return { missing: ["(no template)"] };
@@ -750,82 +720,7 @@
       if (missing.length > 0) {
         return { missing };
       }
-      // A follow-up after a real stat drop ("FEAR_10_PERCENT_2_TURNS") reads as its own clause, never as the drop's chance.
-      const after = rule.params.find(
-        p => !used.has(p.path) && /fear\D*?(\d+)[_\s]*percent\D*?(\d+)[_\s]*turn/i.test(String(p.value)),
-      );
-      if (after) {
-        const [, pc, turns] = /(\d+)[_\s]*percent\D*?(\d+)/i.exec(String(after.value));
-        used.add(after.path);
-        return {
-          html: `${html}, then ${S.h.setTok(rule, after, `${pc}% chance: Fear for ${turns} turn${turns === "1" ? "" : "s"}`)}`,
-          used,
-        };
-      }
       return { html, used };
-    });
-    /** DO: what the rule does, as a phrase with its settings as clickable words (or the block's title and settings).
-     * `cap`: the phrase starts the line. */
-    S.h.doPart = (rule, cap = true) => {
-      if (rule.building) {
-        return `<span class="do"><span class="do-l">${esc(S.block(rule).l)}</span> <span class="sk" style="width:80px"></span></span>`;
-      }
-      const ph = effectPhrase(rule, cap);
-      const rest = S.h.settings(rule, ph.used);
-      return ph.html
-        ? `<span class="do" title="${esc(S.block(rule).l)}"><span class="do-p">${ph.html}</span>${rest ? ` <span class="sets">${rest}</span>` : ""}</span>`
-        : `<span class="do"><button type="button" class="do-l" data-act="sel" data-rule="${rule.uid}" title="${esc(S.block(rule).l)}: everything about this rule">${esc(doLabel(rule))}</button> <span class="sets">${rest}</span></span>`;
-    };
-    /** Faint "+ condition" / "+ chance" for a sentence row that has neither, shown on hover and focus. */
-    S.h.quietAdds = rule =>
-      rule.building
-        ? ""
-        : `${rule.conds.length === 0 && !rule.legacy ? `<button type="button" class="tk-add" data-act="conds" data-rule="${rule.uid}" title="No condition: it happens every time. Click to add one.">+ condition</button>` : ""}${rule.chance != null && rule.chance >= 100 ? `<button type="button" class="tk-add" data-act="chance" data-rule="${rule.uid}" title="It happens every time. Click to give it a chance.">+ chance</button>` : ""}`;
-    /** IF: "always" when there is no condition, else "if" and the conditions with their clickable words. */
-    S.h.ifPart = (rule, ev) => {
-      if (rule.building && rule.building < 3) {
-        return `<span class="sk" style="width:90px"></span>`;
-      }
-      if (rule.conds.length === 0 && !rule.legacy) {
-        return `<button type="button" class="tk tk-if none" data-act="conds" data-rule="${rule.uid}" title="No condition: it happens every time. Click to add one.">always</button>`;
-      }
-      // Mid-sentence, "The move…" / "My HP…" read as "the move…" / "my HP…" ("I am…" stays).
-      const conds = S.h
-        .conds(rule, { noAdd: true, noDel: true, ev })
-        .replace(
-          /(<span class="cd[^>]*>(?:<button[^>]*>NOT<\/button>)?(?:<button[^>]*>)?)(The|A|An|My) /g,
-          (_m, pre, w) => `${pre}${w.toLowerCase()} `,
-        );
-      return `<span class="ifs"><button type="button" class="tk-kw" data-act="conds" data-rule="${rule.uid}" title="Add or remove conditions">if</button> ${conds}</span>`;
-    };
-    /** CHANCE: "30% chance" (click to change), or "every time" when the rule rolls nothing. */
-    S.h.chanceTok = (rule, short) => {
-      if (rule.building && rule.building < 4) {
-        return `<span class="sk" style="width:40px"></span>`;
-      }
-      if (rule.chance == null || (short && rule.chance >= 100)) {
-        // In the diagram a rule that always happens shows a plain connector; "every time" appears on hover.
-        const tip =
-          rule.chance == null ? "No chance roll: it happens every time" : "Every time: click to give it a chance";
-        return short
-          ? rule.chance == null
-            ? `<span class="tk-ch quiet" title="${tip}">every time</span>`
-            : `<button type="button" class="tk tk-ch quiet${markCls(rule, "chance")}" data-act="chance" data-rule="${rule.uid}" title="${tip}">every time</button>`
-          : `<span class="tk-ch none" title="${tip}">every time</span>`;
-      }
-      const txt = rule.chance >= 100 ? "every time" : short ? `${rule.chance}%` : `${rule.chance}% chance`;
-      return `<button type="button" class="tk tk-ch${markCls(rule, "chance")}" data-act="chance" data-rule="${rule.uid}" title="Chance each time it triggers: click to change">${txt}</button>`;
-    };
-    /** WHEN of a group of rules that share a moment. */
-    S.h.whenTok = rules => {
-      const r0 = rules[0];
-      const uids = rules.map(r => r.uid);
-      const fl =
-        (uids.some(u => S.isMark(u, "when")) ? " new" : "")
-        + (uids.some(u => state.flash.has(`${u}:when`)) ? " flash" : "");
-      return r0.building === 1
-        ? `<span class="sk" style="width:130px"></span>`
-        : `<button type="button" class="tk tk-when${fl}" data-act="when" data-rule="${r0.uid}" data-group="${uids.join(",")}" title="Change when ${uids.length > 1 ? `these ${uids.length} rules run` : "this rule runs"}">${esc(S.whenLabel(r0))}</button>`;
     };
     /** Plain-word problems of the open ability by rule number (from the save check), e.g. { 1: "changing when…" }. */
     S.ruleProblems = a => {
@@ -839,459 +734,10 @@
       return out;
     };
 
-    /* ---- small popovers on a rule ---- */
-    const condsPop = rule => {
-      const r = S.findRule(rule.uid) || rule;
-      return `<h4>Only if…</h4><p class="hint">${r.conds.length > 0 || r.legacy ? "All of these must be true, or the rule does nothing." : "No condition yet: the rule runs every time."}</p><div class="cl">${S.h.conds(r, { noAdd: true })}</div><div class="pop-f"><button type="button" class="btn sm" data-act="cadd" data-rule="${r.uid}">+ Add a condition</button></div>`;
-    };
-    const optsPop = rule => {
-      const r = S.findRule(rule.uid) || rule;
-      return `<h4>Options</h4><div class="swl">${switches(r)
-        .map(
-          p =>
-            `<button type="button" class="sw-row" role="switch" aria-checked="${p.value === "Yes"}" data-act="param" data-rule="${r.uid}" data-path="${esc(p.path)}"><span>${esc(p.dlabel || p.label)}</span><i class="sw" aria-hidden="true"></i></button>`,
-        )
-        .join("")}</div>`;
-    };
     const menuPop = rule => {
       const n = S.ab().rules.indexOf(rule) + 1;
       return `<h4>Rule ${n}</h4><div class="menu"><button type="button" class="mi" data-act="sel" data-rule="${rule.uid}">Details</button><button type="button" class="mi" data-act="when" data-rule="${rule.uid}">Change when it runs</button><button type="button" class="mi" data-act="rdup" data-rule="${rule.uid}">Duplicate</button><button type="button" class="mi bad" data-act="rdel" data-rule="${rule.uid}">Remove</button></div>`;
     };
-
-    /* ================= "Add a rule": a guided picker ================= */
-    /** Plain groups of moments, from the vocabulary's `station` / `group` (a moment can sit in two). */
-    const PICK_GROUPS = [
-      ["enter", "When I enter", "Switching in, the start of a battle", w => w.station === "enter"],
-      ["attack", "When I attack", "My moves, as they start or land", w => w.group === "Attacking"],
-      ["hit", "When I’m hit", "A foe’s move reaches me", w => w.group === "Being hit"],
-      ["turn", "Each turn", "The start or the end of every turn", w => w.group === "Turn"],
-      ["faint", "When a Pokémon faints", "Knock-outs, mine or a foe’s", w => w.station === "ko"],
-      [
-        "damage",
-        "While calculating damage",
-        "Power, damage dealt and taken, type matchups",
-        w => w.kind === "calc" && (w.group === "Damage and power" || w.group === "Type"),
-      ],
-      ["field", "Weather and terrain", "When the field changes", w => w.group === "Field"],
-      ["status", "Status", "Burns, sleep, poison and the like", w => /status/i.test(`${w.id} ${w.label}`)],
-      ["always", "Always on", "No moment: always active", w => w.group === "Always on"],
-    ];
-    const groupWhens = g => {
-      if (g === "more") {
-        return D.whens.filter(w => !PICK_GROUPS.some(x => x[3](w)));
-      }
-      const def = PICK_GROUPS.find(x => x[0] === g);
-      return def ? D.whens.filter(def[3]) : [];
-    };
-    const whenFit = w => (env.model ? env.model.whenFit(w) : { ok: true, reason: "" });
-    const groupOf = id => {
-      const w = WHEN[id];
-      const hit = w && PICK_GROUPS.find(x => x[3](w));
-      return hit ? hit[0] : "more";
-    };
-    /** The block's own description without its trailing example (shown on its own line). */
-    const sumParts = b => {
-      const m = /^(.*?)\s*Example:\s*(.*)$/s.exec(b.sum || "");
-      return m ? [m[1], m[2]] : [b.sum || "", ""];
-    };
-    let ruleIndex = null;
-    /** Every rule of every ability as searchable words (stats spelled out), for "rules other abilities already have". */
-    const ruleWords = () => {
-      if (!ruleIndex) {
-        ruleIndex = [];
-        D.abilities.forEach(x =>
-          x.r.forEach((r, i) => {
-            const vals = r.p
-              .map(p =>
-                String(p[2])
-                  .split(/,\s*/)
-                  .map(v => S.STATN[v] || v)
-                  .join(" "),
-              )
-              .join(" ");
-            ruleIndex.push({ id: x.id, i, w: r.w, k: S.norm(`${x.n} ${D.blocks[r.b].l} ${vals} ${r.su || ""}`) });
-          }),
-        );
-      }
-      return ruleIndex;
-    };
-    /** A rule in plain words, without the block's example or the "(as shipped)" note (for picker lists). */
-    const plainText = r =>
-      (S.h.plain(r) || S.ruleSentence(r))
-        .replace(/<[^>]+>/g, "")
-        .replace(/\s*Example:.*$/s, "")
-        .replace(/\s*\(as shipped\)/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-    let pk = null;
-    let pkEl = null;
-    S.openPicker = (o = {}) => {
-      const a = S.realAb();
-      if (!a) {
-        return;
-      }
-      closePop();
-      const w = o.when && WHEN[o.when];
-      pk = {
-        step: 1,
-        group: "enter",
-        when: null,
-        q: "",
-        at: o.at ?? null,
-        uid: null,
-        base: 0,
-        b: null,
-        donor: null,
-        dq: "",
-      };
-      if (w) {
-        pk.group = groupOf(w.id);
-        if (whenFit(w).ok) {
-          pk.when = w.id;
-          pk.step = 2;
-        }
-      }
-      pkEl = document.createElement("div");
-      pkEl.className = "pk-wrap";
-      root.appendChild(pkEl);
-      drawPicker(true);
-    };
-    /** Takes the provisional rule out again (every edit made to it in the picker goes with it). */
-    const dropProvisional = () => {
-      const a = S.realAb();
-      if (pk?.uid && a) {
-        while (a._undo.length > pk.base && S.undo()) {
-          /* undo the provisional rule and its edits */
-        }
-      }
-      if (pk) {
-        pk.uid = null;
-        pk.b = null;
-      }
-    };
-    const closePicker = keep => {
-      if (!pk) {
-        return;
-      }
-      closePop();
-      if (!keep) {
-        dropProvisional();
-      }
-      const uid = keep ? pk.uid : null;
-      pk = null;
-      pkEl?.remove();
-      pkEl = null;
-      if (uid) {
-        const a = S.realAb();
-        const n = a.rules.findIndex(r => r.uid === uid) + 1;
-        state.sel = uid;
-        S.emit();
-        S.toast(`Added rule ${n}.`, "Undo", () => S.undo());
-      } else {
-        S.emit();
-      }
-      $(".lt .ers-addrule")?.focus({ preventScroll: true });
-    };
-    S.closePicker = closePicker;
-    /** Adds the rule `fn` makes as a provisional one (Cancel takes it out again); `b` is its block, if any. */
-    const addProvisional = (fn, b = null, focus = true) => {
-      dropProvisional();
-      const a = S.realAb();
-      pk.base = a._undo.length;
-      const before = new Set(a.rules.map(r => r.uid));
-      fn();
-      const added = S.realAb().rules.find(r => !before.has(r.uid));
-      pk.uid = added ? added.uid : null;
-      pk.b = b;
-      pk.step = 3;
-      drawPicker(focus);
-    };
-    const STEPS = [
-      [1, "When"],
-      [2, "What"],
-      [3, "Fine-tune"],
-    ];
-    function pickerStep1() {
-      const g = pk.group;
-      const list = groupWhens(g);
-      const groups = [...PICK_GROUPS.map(x => [x[0], x[1], x[2]]), ["more", "More…", "Everything else"]];
-      const ok = list.filter(w => whenFit(w).ok);
-      // Moments that can't take new rules are listed under their reason (composition-builder's whenFit).
-      const refused = new Map();
-      for (const w of list) {
-        const fit = whenFit(w);
-        if (!fit.ok) {
-          refused.set(fit.reason, [...(refused.get(fit.reason) || []), w]);
-        }
-      }
-      return `<div class="pk-s1"><div class="pk-groups" role="group" aria-label="Kinds of moments">${groups
-        .map(([id, label, sub]) => {
-          const n = groupWhens(id).filter(w => whenFit(w).ok).length;
-          return `<button type="button" class="pk-g${id === g ? " on" : ""}" data-pk="group" data-g="${id}" aria-pressed="${id === g}" title="${esc(sub)}"><b>${esc(label)}</b><em class="num" title="${n} moment${n === 1 ? "" : "s"} can take new rules">${n || "–"}</em></button>`;
-        })
-        .join(
-          "",
-        )}<button type="button" class="pk-g pk-copy" data-pk="copy"><b>Copy a rule from another ability</b><small>Take a rule another ability already has</small></button></div>
-      <div class="pk-moments"><h4>${esc((groups.find(x => x[0] === g) || groups[0])[1])}<span class="dim"> · ${ok.length} of ${list.length} can take new rules</span></h4>${ok
-        .map(
-          w =>
-            `<button type="button" class="pk-m" data-pk="when" data-w="${w.id}"><b>${esc(w.label)}</b><small>${esc(sumParts({ sum: w.summary })[0])}</small></button>`,
-        )
-        .join("")}${ok.length === 0 ? `<p class="muted">None of these moments can take new rules yet.</p>` : ""}${[
-        ...refused,
-      ]
-        .map(
-          ([reason, ws]) =>
-            `<div class="pk-off"><p class="why">Not available for new rules yet: ${esc(reason)}.</p><ul>${ws.map(w => `<li class="pk-m off" aria-disabled="true" data-w="${w.id}" title="${esc(sumParts({ sum: w.summary })[0])}">${esc(w.label)}</li>`).join("")}</ul></div>`,
-        )
-        .join("")}</div></div>`;
-    }
-    function pickerStep2() {
-      const w = WHEN[pk.when];
-      const q = pk.q.trim();
-      const blocks = S.searchBlocks(q, 400, b => b.w === pk.when).sort((x, y) => (q ? 0 : y.b.n - x.b.n));
-      const words = S.norm(q)
-        .split(/\s+/)
-        .filter(x => x.length > 1);
-      const ready =
-        words.length > 0
-          ? ruleWords()
-              .filter(x => x.w === pk.when && x.id !== state.cur && words.every(k => x.k.includes(k)))
-              .slice(0, 8)
-          : [];
-      const item = x => {
-        const [sum, ex] = sumParts(x.b);
-        const users = S.usersOf(x.i).slice(0, 3);
-        return `<button type="button" class="pk-item" data-pk="block" data-b="${x.i}"><b>${esc(x.b.l)}</b><span class="pk-d">${esc(sum)}</span>${ex ? `<span class="pk-ex">Example: ${esc(ex)}</span>` : ""}<small>Used by ${x.b.n} abilit${x.b.n === 1 ? "y" : "ies"}${users.length > 0 ? `: ${users.map(u => esc(u[1])).join(", ")}${x.b.n > 3 ? "…" : ""}` : ""}</small></button>`;
-      };
-      return `<div class="pk-s2"><div class="pk-when"><span class="dim">When:</span> <button type="button" class="tk tk-when" data-pk="back1" title="Pick another moment">${esc(w.label)}</button></div>
-      <label class="pk-q"><span class="sr">Search what it should do</span><input type="search" data-pkq data-focus value="${esc(pk.q)}" placeholder="Search what it should do — “speed”, “burn”, “heal”…" autocomplete="off"></label>
-      ${
-        ready.length > 0
-          ? `<h4>Rules other abilities already have</h4><div class="pk-list">${ready
-              .map(x => {
-                const r = S.get(x.id).rules[x.i];
-                return `<button type="button" class="pk-item rd-made" data-pk="copyrule" data-id="${x.id}" data-i="${x.i}"><b>${esc(S.raw(x.id).n)}</b><span class="pk-d">${esc(plainText(r))}</span></button>`;
-              })
-              .join("")}</div>`
-          : ""
-      }
-      <h4>${blocks.length} effect${blocks.length === 1 ? "" : "s"} at this moment${q ? " matching" : ", most used first"}</h4><div class="pk-list">${blocks.map(item).join("") || `<p class="muted">Nothing matches. Try other words, or describe the rule to the AI.</p>`}</div></div>`;
-    }
-    function pickerStep3() {
-      const rule = S.findRule(pk.uid);
-      if (!rule) {
-        return `<p class="muted">The new rule is gone. Go back and pick again.</p>`;
-      }
-      const sets = rule.params.filter(p => p.path !== rule.chanceParam && !S.condShaped(rule, p));
-      const users =
-        pk.b == null
-          ? []
-          : S.usersOf(pk.b)
-              .filter(u => u[0] !== state.cur)
-              .slice(0, 9);
-      const userChip = u => {
-        const raw = S.raw(u[0]);
-        const idx = raw.r.findIndex(r => r.b === pk.b);
-        const r = S.get(u[0]).rules[idx];
-        const on = rule.from === raw.n;
-        return `<button type="button" class="pk-from${on ? " on" : ""}" data-pk="from" data-id="${u[0]}" data-i="${idx}" aria-pressed="${on}"><b>${esc(raw.n)}</b><small>${esc(plainText(r))}</small></button>`;
-      };
-      return `<div class="pk-s3"><div class="pk-prev"><span class="dim">${esc(S.whenLabel(rule))}</span> · ${S.h.ifPart(rule)} · ${S.h.chanceTok(rule)} → ${S.h.doPart(rule)}</div>
-      ${users.length > 1 ? `<h4>Start from the settings of</h4><div class="pk-froms">${users.map(userChip).join("")}</div>` : ""}
-      <h4>Settings</h4><div class="setg">${
-        sets
-          .map(p =>
-            p.control === "boolean" && p.editable && !p.locked
-              ? `<button type="button" class="sw-row" role="switch" aria-checked="${p.value === "Yes"}" data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}"><span>${esc(p.dlabel || p.label)}</span><i class="sw" aria-hidden="true"></i></button>`
-              : `<div class="set"><span>${esc(p.dlabel || p.label)}</span>${S.h.setTok(rule, p)}</div>`,
-          )
-          .join("") || `<p class="muted">This effect has no settings.</p>`
-      }</div>
-      <h4>Only if… <span class="dim">(optional)</span></h4><div class="cl">${S.h.conds(rule)}</div>
-      ${rule.chance == null ? "" : `<h4>Chance</h4><div>${S.h.chanceTok(rule)}</div>`}</div>`;
-    }
-    function pickerCopy() {
-      const q = pk.dq.trim();
-      const found = q ? S.searchAbilities(q, 8).filter(x => x.id !== state.cur && x.r > 0) : [];
-      const recent = state.open.filter(id => id !== state.cur && S.get(id)?.rules.length > 0).slice(-4);
-      const don = pk.donor == null ? null : S.get(pk.donor);
-      return `<div class="pk-sc"><label class="pk-q"><span class="sr">Which ability?</span><input type="search" data-pkdq data-focus value="${esc(pk.dq)}" placeholder="Which ability? — “Static”, “Rough Skin”…" autocomplete="off"></label>
-      <div class="pk-abs">${(found.length > 0
-        ? found.map(x => [x.id, x.n, x.r])
-        : recent.map(id => [id, S.get(id).name, S.get(id).rules.length])
-      )
-        .map(
-          ([id, n, r]) =>
-            `<button type="button" class="chip${id === pk.donor ? " on" : ""}" data-pk="donor" data-id="${id}">${esc(n)} <span class="dim num">${r}</span></button>`,
-        )
-        .join("")}${q && found.length === 0 ? `<p class="muted">No ability with that name.</p>` : ""}</div>
-      ${
-        don
-          ? `<div class="pk-donor"><div class="pk-dh"><b>${esc(don.name)}</b><span class="dim">${esc(don.desc)}</span><button type="button" class="btn sm" data-pk="copyall">Copy all ${don.rules.length} rule${don.rules.length === 1 ? "" : "s"}</button></div>${don.rules
-              .map(
-                (r, i) =>
-                  `<div class="pk-dr"><span class="num dim">${i + 1}</span><span class="pk-d">${esc(plainText(r))}</span><button type="button" class="btn sm" data-pk="copyone" data-i="${i}">Copy</button></div>`,
-              )
-              .join("")}</div>`
-          : `<p class="muted">Search for an ability, then copy one of its rules or all of them. Copies get their own names when saved.</p>`
-      }</div>`;
-    }
-    function drawPicker(focus) {
-      if (!pk || !pkEl) {
-        return;
-      }
-      const ae = document.activeElement;
-      const keep = !focus && ae && pkEl.contains(ae) ? ae : null;
-      const keepSel = keep && keep.matches("input") ? [keep.selectionStart, keep.selectionEnd] : null;
-      const sc = pkEl.querySelector(".pk-b")?.scrollTop || 0;
-      const step = pk.step === "copy" ? 1 : pk.step;
-      const title =
-        pk.step === "copy"
-          ? "Copy a rule from another ability"
-          : ["", "When should it happen?", "What should it do?", "Fine-tune it (optional)"][pk.step];
-      const body =
-        pk.step === "copy"
-          ? pickerCopy()
-          : pk.step === 1
-            ? pickerStep1()
-            : pk.step === 2
-              ? pickerStep2()
-              : pickerStep3();
-      pkEl.innerHTML = `<div class="pk-scrim" data-pk="cancel"></div><div class="pk-sheet" role="dialog" aria-modal="true" aria-labelledby="ers-pk-t">
-      <div class="pk-h"><div><span class="pk-k">Add a rule to ${esc(S.realAb().name)}</span><h3 id="ers-pk-t">${esc(title)}</h3></div><ol class="pk-steps">${STEPS.map(([n, l]) => `<li class="${n === step && pk.step !== "copy" ? "on" : n < step ? "done" : ""}"><span class="num">${n}</span>${l}</li>`).join("")}</ol><button type="button" class="btn sm ghost" data-pk="cancel" aria-label="Close the picker" title="Close (Esc)">✕</button></div>
-      <div class="pk-b" data-pkbody>${body}</div>
-      <div class="pk-f">${pk.step === 1 ? "" : `<button type="button" class="btn" data-pk="back">← Back</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-pk="cancel">Cancel</button>${pk.step === 3 ? `<button type="button" class="btn pri" data-pk="done">Add rule</button>` : ""}</div></div>`;
-      const b = pkEl.querySelector(".pk-b");
-      if (!focus) {
-        b.scrollTop = sc;
-      }
-      const qi = pkEl.querySelector("[data-pkq], [data-pkdq]");
-      if (qi) {
-        qi.oninput = () => {
-          if (qi.hasAttribute("data-pkq")) {
-            pk.q = qi.value;
-          } else {
-            pk.dq = qi.value;
-          }
-          drawPicker();
-        };
-        qi.onkeydown = e => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            pkEl.querySelector(".pk-list [data-pk], .pk-abs [data-pk]")?.click();
-          }
-        };
-      }
-      if (keep) {
-        const again = keep.matches("[data-pkq]")
-          ? pkEl.querySelector("[data-pkq]")
-          : keep.matches("[data-pkdq]")
-            ? pkEl.querySelector("[data-pkdq]")
-            : sameControl(keep) || null;
-        if (again && pkEl.contains(again)) {
-          again.focus({ preventScroll: true });
-          if (keepSel && again.setSelectionRange) {
-            again.setSelectionRange(keepSel[0], keepSel[1]);
-          }
-        }
-      } else if (focus) {
-        const f =
-          pkEl.querySelector("[data-focus]")
-          || pkEl.querySelector(".pk-g.on, .pk-m:not(.off), .pk-sheet button:not([disabled])");
-        f?.focus({ preventScroll: true });
-      }
-    }
-    function pickerClick(e) {
-      const t = e.target.closest?.("[data-pk]");
-      if (!t || !pk) {
-        return;
-      }
-      const a = S.realAb();
-      switch (t.dataset.pk) {
-        case "cancel":
-          closePicker(false);
-          return;
-        case "done":
-          closePicker(true);
-          return;
-        case "back":
-          if (pk.step === 3) {
-            dropProvisional();
-            pk.step = 2;
-          } else {
-            pk.step = 1;
-          }
-          drawPicker(true);
-          return;
-        case "back1":
-          pk.step = 1;
-          drawPicker(true);
-          return;
-        case "group":
-          pk.group = t.dataset.g;
-          drawPicker();
-          pkEl.querySelector(`.pk-g[data-g="${pk.group}"]`)?.focus({ preventScroll: true });
-          return;
-        case "when":
-          pk.when = t.dataset.w;
-          pk.q = "";
-          pk.step = 2;
-          drawPicker(true);
-          return;
-        case "copy":
-          pk.step = "copy";
-          drawPicker(true);
-          return;
-        case "block": {
-          const b = +t.dataset.b;
-          addProvisional(() => S.ops.addRule(b, pk.at), b);
-          return;
-        }
-        case "copyrule": {
-          const src = S.get(+t.dataset.id);
-          addProvisional(() => S.ops.copyRule(src.id, src.rules[+t.dataset.i].uid, pk.at));
-          return;
-        }
-        case "from": {
-          const b = pk.b;
-          addProvisional(() => S.ops.addRule(b, pk.at, [+t.dataset.id, +t.dataset.i]), b, false);
-          pkEl.querySelector(`[data-pk="from"][data-id="${t.dataset.id}"]`)?.focus({ preventScroll: true });
-          return;
-        }
-        case "donor":
-          pk.donor = +t.dataset.id;
-          drawPicker();
-          return;
-        case "copyone": {
-          const don = S.get(pk.donor);
-          S.ops.copyRule(don.id, don.rules[+t.dataset.i].uid, pk.at);
-          const uid = S.realAb().rules.at(pk.at == null ? -1 : pk.at)?.uid;
-          pk.uid = null;
-          closePicker(false);
-          state.sel = uid || null;
-          S.emit();
-          S.toast(`Copied a rule of ${esc(don.name)}.`, "Undo", () => S.undo());
-          return;
-        }
-        case "copyall": {
-          const don = S.get(pk.donor);
-          S.ops.copyAll(don.id);
-          pk.uid = null;
-          closePicker(false);
-          S.toast(
-            `Copied ${don.rules.length === 1 ? "the rule" : `all ${don.rules.length} rules`} of ${esc(don.name)}.`,
-            "Undo",
-            () => S.undo(),
-          );
-          return;
-        }
-      }
-      if (a) {
-        drawPicker();
-      }
-    }
-    root.addEventListener("click", pickerClick);
 
     /* ================= toast ================= */
     let toastT = 0;
@@ -1519,12 +965,26 @@
       return { steps, ok: real, build };
     }
     let aiAbort = null;
+    /** The last request's failure, in plain words (shown under the AI bar until the next request). */
+    let aiError = "";
+    /** The AI endpoint answers only the live editor's origin; any other page gets a refused (network) request. */
+    const plainAiError = e => {
+      const s = String(e || "");
+      if (/failed to fetch|networkerror|load failed|network request failed|cors/i.test(s)) {
+        return /(^|\.)er-editor\.pages\.dev$/.test(location.hostname)
+          ? "Couldn’t reach the AI helper (network error). Check your connection and try again."
+          : "The AI helper only works in the live editor (er-editor.pages.dev): this page can’t reach it.";
+      }
+      return s;
+    };
+    S.aiError = () => aiError;
     function startDraft(q) {
       const a = S.realAb();
       if (!a || !q.trim() || state.draft) {
         return;
       }
       closePop();
+      aiError = "";
       const d = (state.draft = {
         id: a.id,
         q,
@@ -1568,18 +1028,16 @@
       if (state.draft !== d) {
         return;
       }
-      const a = S.realAb();
-      let plan;
+      // A failed request ends the draft: the bar is ready again ("Build") and says, in plain words, what went wrong.
       if (!result || error) {
-        plan = {
-          steps: [{ t: "Couldn’t build it", d: esc(error || "No answer came back."), fn: () => {}, marks: {} }],
-          ok: false,
-          build: () => d.view,
-        };
-      } else {
-        const res = S.fromBlueprint(result.blueprint);
-        plan = draftSteps(a, res, result.explanation || "");
+        state.draft = null;
+        aiError = plainAiError(error || "No answer came back.");
+        composerKey = "";
+        S.emit();
+        return;
       }
+      const a = S.realAb();
+      const plan = draftSteps(a, S.fromBlueprint(result.blueprint), result.explanation || "");
       Object.assign(d, plan, { waiting: false, done: 0, marks: {}, textNew: false });
       d.view = d.build(0);
       const tick = () => {
@@ -1665,37 +1123,13 @@
 
     /* ================= delegated actions ================= */
     const BUSY = "Apply or discard the AI draft first.";
-    const store = {
-      get: k => {
-        try {
-          return localStorage.getItem(k);
-        } catch {
-          return null;
-        }
-      },
-      set: (k, v) => {
-        try {
-          localStorage.setItem(k, v);
-        } catch {
-          /* private window */
-        }
-      },
-    };
-    /** Side panel: closed (null) or one of its tabs; remembered between visits. Selecting a rule opens "Rule". */
-    const TABS = [
-      ["rule", "Rule"],
-      ["mons", "Pokémon"],
-      ["test", "Test"],
-      ["checks", "Checks"],
-    ];
-    const ui = { tab: TABS.some(x => x[0] === store.get("ers.panel")) ? store.get("ers.panel") : null, auto: false };
-    state.dir = store.get("ers.view") === "A" ? "A" : "S";
+    /** Side panel: closed (null), "rule" (the inspector, opened by selecting a rule), "mons" or "checks" (opened by the
+     * header's Pokémon icons and Checks pill). */
+    const ui = { tab: null, auto: false };
+    state.dir = "B";
     const setTab = (tab, auto = false) => {
       ui.tab = tab;
       ui.auto = auto && !!tab;
-      if (!auto) {
-        store.set("ers.panel", tab || "");
-      }
     };
     S.openTab = tab => {
       setTab(tab);
@@ -1711,7 +1145,7 @@
       const rule = t.dataset.rule ? S.findRule(t.dataset.rule) : null;
       if (
         state.draft
-        && !/^(draft-|home|open|changes|close-drawer|tab|sit|sel|save|deploy|classic|assign|view|more)/.test(act)
+        && !/^(draft-|home|open|changes|close-drawer|tab|sel|save|deploy|classic|assign|more|bd-tab|bd-cat)/.test(act)
       ) {
         S.toast(BUSY);
         return;
@@ -1738,12 +1172,6 @@
             t.dataset.group ? t.dataset.group.split(",") : null,
           );
           break;
-        case "conds":
-          pop(t, condsPop(rule), null, () => condsPop(rule));
-          break;
-        case "opts":
-          pop(t, optsPop(rule), null, () => optsPop(rule));
-          break;
         case "rmenu":
           pop(t, menuPop(rule));
           break;
@@ -1762,11 +1190,6 @@
         case "tab-close":
           setTab(null);
           state.sel = null;
-          S.emit();
-          break;
-        case "view":
-          state.dir = t.dataset.view;
-          store.set("ers.view", state.dir);
           S.emit();
           break;
         case "write-text": {
@@ -1804,7 +1227,12 @@
           S.ops.toggleNot(rule.uid, t.dataset.cpath);
           break;
         case "radd":
-          S.openPicker({ when: t.dataset.when || null });
+          // The palette is the way to add a rule: its search takes the words.
+          S.drawDock?.();
+          $(".dock input[data-dk]")?.focus({ preventScroll: true });
+          $(".dock")?.classList.remove("nudge");
+          void $(".dock")?.offsetWidth;
+          $(".dock")?.classList.add("nudge");
           break;
         case "rdel": {
           const txt = S.block(rule).l;
@@ -1835,17 +1263,20 @@
           state.view = "home";
           state.draft = null;
           state.sel = null;
+          state.sc = { ...state.sc, on: false, sit: null };
           S.emit();
           $(".ers-ask")?.focus({ preventScroll: true });
           break;
         case "new":
           S.openAbility(S.newAbility().id);
-          $(".ers-ai").focus();
+          // A new ability starts with its name: typing replaces "New ability".
+          $(".ers-nm")?.focus();
+          $(".ers-nm")?.select();
           break;
         case "more":
           pop(
             t,
-            `<h4>More</h4><div class="menu"><button type="button" class="mi" data-act="changes">Review all changes</button><button type="button" class="mi fl-lib">Show the library (every block, condition and moment)</button><button type="button" class="mi" data-act="classic" title="The older editor: older-style rules, included abilities and always-on modifiers">Open the blueprint editor</button><button type="button" class="mi" data-act="new">Start a new, empty ability</button></div>`,
+            `<h4>More</h4><div class="menu"><button type="button" class="mi" data-act="changes">Review all changes</button><button type="button" class="mi" data-act="classic" title="The older editor: older-style rules, included abilities and always-on modifiers">Open the blueprint editor</button><button type="button" class="mi" data-act="new">Start a new, empty ability</button></div>`,
           );
           break;
         case "changes":
@@ -1905,12 +1336,11 @@
         case "draft-discard":
           S.discardDraft();
           break;
-        case "sit": {
-          const t2 = S.SITS.find(x => x.id === t.dataset.sit);
-          state.sc = state.sc.on && state.sc.sit === t2.id ? { ...state.sc, on: false, sit: null } : S.sitScenario(t2);
+        case "ai-x":
+          aiError = "";
+          composerKey = "";
           S.emit();
           break;
-        }
         case "try":
           state.hint = null;
           $(".ers-ai").value = t.dataset.q;
@@ -1967,15 +1397,7 @@
     });
     root.addEventListener("change", e => {
       const t = e.target;
-      if (t.dataset.wi) {
-        const k = t.dataset.wi;
-        const v = t.value;
-        state.sc[k] = k === "contact" ? v === "true" : v === "" ? null : v;
-        if (k === "moment" || k === "cat" || k === "contact") {
-          state.sc.sit = null;
-        }
-        S.emit();
-      } else if (t.classList.contains("ers-nm")) {
+      if (t.classList.contains("ers-nm")) {
         const v = t.value.trim();
         if (v) {
           S.ops.setName(v.slice(0, 40));
@@ -1986,13 +1408,22 @@
         S.endEditRun();
       }
     });
-    /** The text box grows with its text (one to four lines) and counts what is left. */
+    /** The phrases of the selected rule in the in-game text, marked (a mirror under the text box). */
+    const mirror = text => {
+      const rule = state.sel ? S.findRule(state.sel) : null;
+      return S.h.markText ? S.h.markText(text, rule) : esc(text);
+    };
+    /** The text box grows with its text (one to four lines), counts what is left and keeps its mirror in step. */
     const fitText = t => {
       t.style.height = "auto";
       t.style.height = `${Math.min(t.scrollHeight + 2, 120)}px`;
       const c = $(".idt .cnt");
       if (c) {
         c.textContent = `${t.value.length}/500`;
+      }
+      const m = t.previousElementSibling;
+      if (m?.classList.contains("idt-mir")) {
+        m.innerHTML = `${mirror(t.value)}\n`;
       }
     };
     root.addEventListener("input", e => {
@@ -2005,7 +1436,7 @@
     S.h.head = a =>
       `<label class="sr" for="ers-nm">Ability name</label><input id="ers-nm" class="nm ers-nm" maxlength="40" value="${esc(a.name)}" ${state.draft ? "readonly" : ""} spellcheck="false" title="Rename it: the new ability is saved under this name">`;
     S.h.textPanel = a =>
-      `<textarea id="ers-desc" rows="1" maxlength="500" class="ers-desc${state.draft?.textNew ? " new" : ""}" placeholder="What players read on the summary screen" ${state.draft ? "readonly" : ""} spellcheck="true">${esc(a.desc)}</textarea>`;
+      `<div class="idt-box"><div class="idt-mir" aria-hidden="true">${mirror(a.desc)}\n</div><textarea id="ers-desc" rows="1" maxlength="500" class="ers-desc${state.draft?.textNew ? " new" : ""}" placeholder="What players read on the summary screen" ${state.draft ? "readonly" : ""} spellcheck="true">${esc(a.desc)}</textarea></div>`;
     /** The rules read back as plain sentences (the decomposition's own wording), to compare with the in-game text. */
     S.h.plainPanel = a =>
       a.rules.length > 0 || a.extra?.count
@@ -2091,46 +1522,19 @@
       return b ? `<span class="bfb ${b[0]}" title="${esc(b[2])}">${b[1]}</span>` : "";
     };
     /** "Turn into editable blocks" (compositionModel.unpackInfo decides, exactly as the blueprint editor's Unpack). */
-    function unpackHtml(rule) {
-      const why =
-        "Its built-in trigger is replaced by plain When / If / Do blocks, so its moment and conditions can change. What it does stays the same.";
+    S.h.unpack = rule => {
       if (rule.unpacked) {
-        return `<section class="rd-s"><h4>Editable blocks</h4><p class="muted">Done: this rule is saved as plain When / If / Do blocks, so its moment and conditions can change.</p></section>`;
+        return `<section class="in-sec"><h4>Editable blocks</h4><p class="muted">Done: this rule is saved as plain When / If / Do blocks, so its moment and conditions can change.</p></section>`;
       }
       if (rule.unpack == null || state.draft) {
         return "";
       }
       const info = S.unpackInfoFor(rule);
-      return `<section class="rd-s"><h4>Turn into editable blocks</h4><p class="muted">${why}</p>${
+      return `<section class="in-sec"><h4>Turn into editable blocks</h4><p class="muted">Its built-in trigger becomes plain When / If / Do blocks, so its moment and conditions can change. What it does stays the same.</p>${
         info.available
           ? `<button type="button" class="btn pri sm" data-act="unpack" data-rule="${rule.uid}">Turn into editable blocks</button>`
           : `<p class="why"${info.detail || rule.unpackDetail ? ` title="${esc(info.detail || rule.unpackDetail)}"` : ""}>Can’t be turned into blocks yet: ${esc(info.reason)}.</p><button type="button" class="btn sm" data-act="unpack" data-rule="${rule.uid}" disabled aria-disabled="true">Turn into editable blocks</button>`
       }</section>`;
-    }
-    /** Everything about one rule, for the Rule tab: plain words, its parts, all settings, fine print, who else uses it. */
-    S.h.ruleDetail = rule => {
-      const a = S.ab();
-      const n = a.rules.indexOf(rule) + 1;
-      const b = S.block(rule);
-      const plain = S.h.plain(rule);
-      const users = S.usersOf(rule.b).filter(u => u[0] !== state.cur);
-      const guards = (b.guards || []).map(g => (D.guards.find(x => x.id === g) || { label: g }).label);
-      const settings = rule.params.filter(p => p.path !== rule.chanceParam && !S.condShaped(rule, p));
-      const problem = S.ruleProblems(S.realAb())[n];
-      return `<div class="rd"><div class="rd-head"><span class="row-n num">${n}</span><b>${esc(b.l)}</b>${S.h.bucketBadge(rule)}</div>
-  ${problem ? `<div class="chk warn"><i aria-hidden="true">!</i><span>Can’t be saved yet: ${esc(problem)}</span></div>` : ""}
-  ${plain ? `<p class="plain">${plain}</p>` : ""}
-  <dl class="rd-parts"><dt>When</dt><dd>${S.h.when(rule)}</dd><dt>Only if</dt><dd class="cl">${S.h.conds(rule)}</dd><dt>Chance</dt><dd>${S.h.chanceTok(rule)}</dd></dl>
-  ${settings.length > 0 ? `<section class="rd-s"><h4>Settings</h4><div class="setg">${settings.map(p => (p.control === "boolean" && p.editable && !p.locked ? `<button type="button" class="sw-row" role="switch" aria-checked="${p.value === "Yes"}" data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}"><span>${esc(p.dlabel || p.label)}</span><i class="sw" aria-hidden="true"></i></button>` : `<div class="set"><span>${esc(p.dlabel || p.label)}</span>${S.h.setTok(rule, p)}</div>`)).join("")}</div></section>` : ""}
-  ${unpackHtml(rule)}
-  ${(b.feas || []).length > 0 || guards.length > 0 || rule.legacy ? `<section class="rd-s"><h4>Fine print</h4><ul class="fp">${guards.map(g => `<li class="lock" title="Safety rule: always on">${esc(g)}</li>`).join("")}${(b.feas || []).map(f => `<li>${esc(f)}</li>`).join("")}${rule.legacy ? `<li>Built-in condition: ${esc(rule.legacy)}</li>` : ""}</ul></section>` : ""}
-  <section class="rd-s"><h4>Also used by ${users.length} other abilit${users.length === 1 ? "y" : "ies"}</h4><div class="hold">${users
-    .slice(0, 10)
-    .map(u => `<button type="button" class="chip" data-act="open" data-id="${u[0]}">${esc(u[1])}</button>`)
-    .join(
-      "",
-    )}${users.length > 10 ? `<span class="chip">+${users.length - 10}</span>` : ""}${users.length > 0 ? "" : `<span class="muted">Only this ability uses it.</span>`}</div>${rule.from ? `<p class="muted">Settings copied from ${esc(rule.from)}.</p>` : ""}</section>
-  <div class="rd-acts"><button type="button" class="btn sm" data-act="rdup" data-rule="${rule.uid}">Duplicate</button><button type="button" class="btn sm bad" data-act="rdel" data-rule="${rule.uid}">Remove rule</button></div></div>`;
     };
 
     /* ================= home: ability index ================= */
@@ -2413,6 +1817,55 @@
     };
 
     /* ================= studio header ================= */
+    /** The one primary action, updated in place so its states morph (CSS transitions) instead of being redrawn. */
+    let saveWas = "";
+    function drawSave(n, blocked) {
+      const btn = $(".sh .save");
+      const kind = n === 0 ? "off" : blocked > 0 ? "warn" : "ready";
+      const text = blocked > 0 ? "Can’t save yet" : n > 1 ? "Save as new abilities" : "Save as new ability";
+      btn.disabled = n === 0;
+      btn.classList.toggle("warn", kind === "warn");
+      btn.classList.toggle("ready", kind === "ready");
+      btn.title =
+        n === 0
+          ? "Change something first: every change is saved as a new ability"
+          : blocked > 0
+            ? "Something can’t be saved yet: click to see why"
+            : `Save ${n === 1 ? "the changed ability" : `all ${n} changed abilities`} as new abilities. This is the editor’s Save (the same as “Save … changes” at the top), so your name and the editor password go there.`;
+      const label = $(".sv-t", btn);
+      const cnt = $(".cnt", btn);
+      if (label.textContent !== text) {
+        label.textContent = text;
+        if (saveWas && label.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          label.animate(
+            [
+              { opacity: 0, transform: "translateY(40%)" },
+              { opacity: 1, transform: "none" },
+            ],
+            {
+              duration: 200,
+              easing: "cubic-bezier(.2,.8,.2,1)",
+            },
+          );
+        }
+      }
+      cnt.textContent = String(n);
+      cnt.setAttribute("aria-label", `${n} changed`);
+      if (saveWas && saveWas !== kind && kind !== "off") {
+        btn.classList.remove("morph");
+        void btn.offsetWidth;
+        btn.classList.add("morph");
+      }
+      saveWas = kind;
+    }
+    S.savedFlash = () => {
+      const btn = $(".sh .save");
+      if (btn) {
+        btn.classList.remove("morph", "saved");
+        void btn.offsetWidth;
+        btn.classList.add("saved");
+      }
+    };
     function drawHeader(home, a) {
       const ids = S.changedIds();
       const blocked = ids.filter(id => S.saveProblems(S.get(id)).length > 0);
@@ -2421,65 +1874,50 @@
       ask.placeholder = home
         ? `Search ${D.abilities.length.toLocaleString("en-US")} abilities by name or by what players read…`
         : "Find an ability…";
+      const n = ids.length;
+      let pills = "";
       if (home) {
         $(".sh-l").innerHTML = `<span class="brand">Ability Studio</span>`;
       } else {
         const real = S.realAb();
         const bp = env.blueprintOf(real);
         const changed = S.isChanged(real);
+        const problems = state.draft ? [] : S.saveProblems(real);
+        const warn = S.checks(a).filter(c => c.level === "warn").length;
+        const icons = a.holders
+          .slice(0, 6)
+          .map(h => S.h.mon(h[0], "sm"))
+          .join("");
         $(".sh-l").innerHTML =
-          `<button type="button" class="btn ghost icon" data-act="home" aria-label="Back to all abilities" title="All abilities">${ICON.back}</button><div class="idn">${S.h.head(a)}<div class="meta"><span class="num">#${a.id}</span><span>${a.rules.length} rule${a.rules.length === 1 ? "" : "s"}</span><button type="button" class="lk" data-act="tab" data-tab="mons" title="Who has it">${a.holderCount} Pokémon</button>${
-            changed
-              ? `<span class="becomes" title="Edits never change the game’s own abilities: they are saved as a new one">Saves as a new ability${bp ? `: <b>${esc(bp.name)}</b> <span class="num">#${bp.id}</span>` : ""}</span>`
-              : `<span class="dim">No changes</span>`
-          }</div></div><div class="sh-turn" title="Where in a battle turn this ability acts">${S.h.turnStrip(a)}</div>`;
+          `<button type="button" class="btn ghost icon" data-act="home" aria-label="Back to all abilities" title="All abilities">${ICON.back}</button><div class="idn">${S.h.head(a)}<div class="meta"><span class="num">#${a.id}</span><span>${a.rules.length} rule${a.rules.length === 1 ? "" : "s"}</span><button type="button" class="mons-lk" data-act="tab" data-tab="mons" title="Who has it: click for the list">${icons ? `<span class="mons">${icons}</span>` : ""}<b class="num">${a.holderCount}</b> Pokémon</button>${
+            changed && bp
+              ? `<span class="becomes" title="Edits never change the game’s own abilities: they are saved as a new one">Saves as <b>${esc(bp.name)}</b> <span class="num">#${bp.id}</span></span>`
+              : ""
+          }</div></div>`;
+        const nChg = changed
+          ? Math.max(1, diffLines(real._origObj, real, real.isNew).filter(l => l[0] === "add").length)
+          : 0;
+        pills = `<button type="button" class="pill ${warn > 0 ? "warn" : "ok"}${ui.tab === "checks" ? " on" : ""}" data-act="tab" data-tab="checks" title="Checks: what to fix before saving, and what is good to know">${warn > 0 ? `<i>!</i><b class="num">${warn}</b> to fix` : "<i>✓</i>Checks"}</button>${
+          problems.length > 0
+            ? `<button type="button" class="pill st warn" data-act="tab" data-tab="checks" role="status" title="${esc(problems[0])}">Can’t save: ${esc(problems[0].replace(/^Rule (\d+): /, "rule $1: ").slice(0, 44))}${problems[0].length > 44 ? "…" : ""}</button>`
+            : changed
+              ? `<button type="button" class="pill st chg" data-act="changes" role="status" title="Every change, line by line"><b class="num" data-tick="chg">${nChg}</b> change${nChg === 1 ? "" : "s"}</button>`
+              : `<span class="pill st" role="status">No changes</span>`
+        }`;
       }
-      const n = ids.length;
-      const saveTitle =
-        n === 0
-          ? "Change something first: every change is saved as a new ability"
-          : blocked.length > 0
-            ? "Something can’t be saved yet: click to see why"
-            : `Save ${n === 1 ? "the changed ability" : `all ${n} changed abilities`} as new abilities. This is the editor’s Save (the same as “Save … changes” at the top, which also counts these), so your name and the editor password go there.`;
-      $(".sh-r").innerHTML = `${
+      const canUndo = !home && S.realAb()?._undo.length > 0;
+      $(".sh-acts").innerHTML = `${pills}${
         home
           ? `<button type="button" class="btn ghost" data-act="new">+ New ability</button>`
-          : `<button type="button" class="btn ghost" data-act="undo" title="Undo (Ctrl+Z)">${ICON.undo}<span>Undo</span></button>`
-      }<button type="button" class="btn ghost" data-act="assign" title="Give abilities to Pokémon (the editor’s Assignments)">Assignments</button><button type="button" class="btn ghost icon" data-act="more" aria-label="More" title="More: review changes, library, blueprint editor">⋯</button>${
-        n > 0
+          : `<button type="button" class="btn ghost" data-act="undo" title="Undo (Ctrl+Z)"${canUndo ? "" : " disabled"}>${ICON.undo}<span>Undo</span></button>`
+      }<button type="button" class="btn ghost" data-act="assign" title="Give abilities to Pokémon (the editor’s Assignments)">Assignments</button><button type="button" class="btn ghost icon" data-act="more" aria-label="More" title="More: review changes, blueprint editor">⋯</button>${
+        n > 0 && home
           ? `<button type="button" class="btn ghost" data-act="changes" title="Every change, line by line">Review</button>`
           : ""
-      }<button type="button" class="btn pri save${blocked.length > 0 ? " warn" : ""}" data-act="save"${n === 0 ? " disabled" : ""} title="${saveTitle}">${blocked.length > 0 ? "Can’t save yet" : n > 1 ? "Save as new abilities" : "Save as new ability"}<span class="cnt num" aria-label="${n} changed">${n}</span></button>`;
+      }`;
+      drawSave(n, blocked.length);
     }
 
-    /* ================= turn strip ================= */
-    const TS = {
-      enter: "Enter",
-      start: "Start",
-      use: "Move",
-      calc: "Calc",
-      land: "Hit",
-      ko: "KO",
-      end: "End",
-      leave: "Exit",
-      any: "Any",
-    };
-    /** Where in a battle turn the ability acts: one node per moment (the vocabulary's `station`), lit where it has rules. */
-    S.h.turnStrip = a => {
-      const by = {};
-      a.rules.forEach(r => {
-        const st = S.place(r).station;
-        by[st] = by[st] || [];
-        by[st].push(r.uid);
-      });
-      const path = state.sc.on ? S.MOMENTS[state.sc.moment][1] : [];
-      return `<div class="tstrip" role="img" aria-label="Moments of the turn where this ability acts">${S.STATIONS.map(
-        st => {
-          const u = by[st.id] || [];
-          return `<span class="ts${u.length > 0 ? " on" : ""}${path.includes(st.id) ? " path" : ""}${st.id === "any" ? " any" : ""}" data-uids="${u.join(" ")}" title="${esc(st.label)}${u.length > 0 ? `: ${u.length} rule${u.length > 1 ? "s" : ""}` : ": nothing here"}"><i></i><b>${TS[st.id]}</b></span>`;
-        },
-      ).join("")}</div>`;
-    };
     /** A first draft of the in-game text, written from what the rules really do. */
     S.textFromRules = a =>
       a.rules
@@ -2497,153 +1935,42 @@
         .trim()
         .slice(0, 500);
 
-    /* ================= workspace: text, toolbar, the rules, the side panel ================= */
+    /* ================= workspace: text, AI + Try it, the turn board, the palette, the side panel ================= */
     function workspaceHtml(a) {
-      const problems = state.draft ? [] : S.saveProblems(S.realAb());
       return `<div class="col">
   <section class="idt"><div class="idt-h"><label for="ers-desc">What players read</label><span class="cnt num">${a.desc.length}/500</span>${a.rules.length > 0 && !state.draft ? `<button type="button" class="lk" data-act="write-text" title="Replace the text with a draft written from the rules">Write it from the rules</button>` : ""}</div>${S.h.textPanel(a)}</section>
-  <div class="lt"><div class="ai-slot"></div><button type="button" class="btn ers-addrule" data-act="radd" title="Pick when it happens, then what it does">+ Add a rule</button><div class="seg" role="group" aria-label="Show the rules as">${[
-    ["S", "Sentences"],
-    ["A", "Diagram"],
-  ]
-    .map(
-      ([k, l]) =>
-        `<button type="button" data-act="view" data-view="${k}" aria-pressed="${state.dir === k}" class="${state.dir === k ? "on" : ""}">${l}</button>`,
-    )
-    .join(
-      "",
-    )}</div><button type="button" class="btn ghost fl-lib" title="Every block, condition and moment, to drag onto the rules (advanced)">Library</button></div>
+  <div class="lt"><div class="ai-slot"></div>${S.h.tryBar(a)}</div>
   <div class="tray-slot"></div>
-  ${
-    problems.length > 0
-      ? `<div class="attn" role="alert"><div><b>Can’t be saved yet</b>${problems
-          .map(t => {
-            const m = /^Rule (\d+): /.exec(t);
-            return `<p>${m ? `Rule ${m[1]}: see the note under it.` : esc(t)}</p>`;
-          })
-          .join("")}</div><button type="button" class="btn sm" data-act="undo">Undo the last change</button></div>`
-      : ""
-  }
-  <div class="stage dir-${state.dir}"></div></div>${sideHtml(a)}`;
+  <div class="stage dir-B" data-scroll="stage"></div>
+  <div class="dock-slot"></div></div>${sideHtml(a)}`;
     }
     const sideTitle = (tab, a) =>
       tab === "rule"
         ? state.sel
           ? `Rule ${a.rules.findIndex(r => r.uid === state.sel) + 1}`
-          : "Rule"
+          : "Rules"
         : tab === "mons"
           ? `Pokémon with ${a.name}`
-          : tab === "test"
-            ? "Test it"
-            : "Checks";
+          : "Checks";
+    /** The side panel: the inspector of the selected rule, who has the ability, or the checks. Closed: nothing. */
+    let panelWas = null;
     function sideHtml(a) {
-      const warn = S.checks(a).filter(c => c.level === "warn").length;
-      const sel = state.sel ? S.findRule(state.sel) : null;
-      const badge = {
-        rule: sel ? a.rules.indexOf(sel) + 1 : "",
-        mons: a.holderCount || "",
-        test: state.sc.on ? "on" : "",
-        checks: warn || "",
-      };
-      const tabs = `<div class="side-tabs" role="tablist" aria-label="Details" aria-orientation="vertical">${TABS.map(
-        ([k, l]) =>
-          `<button type="button" role="tab" id="ers-tab-${k}" class="st${ui.tab === k ? " on" : ""}${k === "checks" && warn ? " warn" : ""}" data-act="tab" data-tab="${k}" aria-selected="${ui.tab === k}"${ui.tab === k ? ' aria-controls="ers-sp"' : ""} title="${l}${ui.tab === k ? " (click to close)" : ""}">${ICON[k]}<span>${l}</span>${badge[k] === "" ? "" : `<em class="num">${badge[k]}</em>`}</button>`,
-      ).join("")}</div>`;
+      const opened = !!ui.tab && !panelWas;
+      panelWas = ui.tab;
       if (!ui.tab) {
-        return `<aside class="side" aria-label="Details">${tabs}</aside>`;
+        return `<aside class="side" aria-label="Details"></aside>`;
       }
+      const sel = state.sel ? S.findRule(state.sel) : null;
       const body =
         ui.tab === "rule"
           ? sel
-            ? S.h.ruleDetail(sel)
-            : `<p class="muted">Click a rule to see everything about it: its settings in plain words, the fine print, and whether it can be turned into editable blocks.</p><ol class="pickl">${a.rules.map((r, i) => `<li><button type="button" class="lk" data-act="sel" data-rule="${r.uid}"><span class="num">${i + 1}</span> ${esc(S.block(r).l)}</button></li>`).join("")}</ol>`
+            ? S.h.inspector(sel)
+            : `<p class="muted">Click a rule card to see and change everything about it.</p>`
           : ui.tab === "mons"
             ? S.h.whoPanel(a)
-            : ui.tab === "test"
-              ? S.h.testPanel(a)
-              : `${S.h.checksPanel(a)}<h4>What the rules really do</h4>${S.h.plainPanel(a)}<h4>How other abilities and moves treat it</h4>${S.h.flagsPanel(a)}`;
-      return `<aside class="side open" aria-label="Details">${tabs}<section class="side-p" id="ers-sp" role="tabpanel" aria-labelledby="ers-tab-${ui.tab}"><header class="side-h"><h3>${esc(sideTitle(ui.tab, a))}</h3><button type="button" class="btn ghost icon sm" data-act="tab-close" aria-label="Close the panel" title="Close (Esc)">✕</button></header><div class="side-b" data-scroll="side">${body}</div></section></aside>`;
+            : `${S.h.checksPanel(a)}<h4>What the rules really do</h4>${S.h.plainPanel(a)}<h4>How other abilities and moves treat it</h4>${S.h.flagsPanel(a)}`;
+      return `<aside class="side open${opened ? " enter" : ""}" aria-label="Details"><section class="side-p" id="ers-sp" role="region" aria-label="${esc(sideTitle(ui.tab, a))}"><header class="side-h"><h3>${esc(sideTitle(ui.tab, a))}</h3><button type="button" class="btn ghost icon sm" data-act="tab-close" aria-label="Close the panel" title="Close (Esc)">✕</button></header><div class="side-b" data-scroll="side">${body}</div></section></aside>`;
     }
-    /** "Test it": pick a situation, see which rules fire (the rows light up too). */
-    S.h.testPanel = a => {
-      const sits = S.SITS.filter(
-        t =>
-          !t.rare
-          || a.rules.some(r => {
-            const st = S.place(r).station;
-            return st === t.rare && (t.id !== "faint" || r.when === "event.faint");
-          }),
-      );
-      const sc = state.sc;
-      const act = sc.on ? sc.sit : null;
-      const SIT_WORD = {
-        "hit-c": "A foe hits me with contact",
-        "hit-r": "A foe hits me from range",
-        "atk-c": "I hit with contact",
-        "atk-r": "I hit from range",
-        entry: "I enter the battle",
-        end: "The turn ends",
-        ko: "I knock out a foe",
-        faint: "I faint",
-        leave: "I switch out",
-      };
-      const mv = sc.on && (sc.moment === "hit" || sc.moment === "attack");
-      const sel = (k, label, opts) =>
-        `<label class="wi"><span>${label}</span><select data-wi="${k}">${opts.map(o => `<option value="${o[0]}"${String(sc[k] == null ? "" : sc[k]) === String(o[0]) ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select></label>`;
-      const weathers = (D.opts[1] || []).slice(0, 7);
-      const why = (r, ev) =>
-        ev.fire === "idle"
-          ? "Not part of this situation"
-          : ev.fire === "yes"
-            ? "Fires"
-            : ev.fire === "roll"
-              ? `Fires ${r.chance}% of the time`
-              : ev.fire === "no"
-                ? `Skipped: ${r.conds
-                    .filter((_n, k) => ev.conds[k] === false)
-                    .map(n => S.h.nodeText(r, n))
-                    .join("; ")}`
-                : `Depends on: ${
-                    r.conds
-                      .filter((_n, k) => ev.conds[k] == null)
-                      .map(n => S.h.nodeText(r, n))
-                      .join("; ") || "a built-in condition"
-                  }`;
-      return `<p class="muted">Pick a situation: the rules that would fire light up in the list.</p><div class="sits">${sits
-        .map(
-          t =>
-            `<button type="button" class="chip${act === t.id ? " on" : ""}" data-act="sit" data-sit="${t.id}" aria-pressed="${act === t.id}">${SIT_WORD[t.id] || `${t.label} ${t.sub}`}</button>`,
-        )
-        .join("")}</div>${
-        sc.on
-          ? `<div class="wis">${
-              mv
-                ? sel(
-                    "type",
-                    "Move type",
-                    [["", "any type"]].concat(
-                      Object.keys(TYPES)
-                        .filter(t => t !== "STELLAR")
-                        .map(t => [t, nice(t)]),
-                    ),
-                  )
-                : ""
-            }${sel("hp", "My HP", [
-              ["", "any"],
-              ["full", "full"],
-              ["half", "half"],
-              ["low", "low"],
-            ])}${sel("weather", "Weather", [["", "any"]].concat(weathers.map(w => [w.replace(/ /g, "_"), w === "NONE" ? "none" : nice(w)])))}</div>
-        <div class="tturn">${S.h.turnStrip(a)}</div>
-        <ol class="tres">${a.rules
-          .map((r, i) => {
-            const ev = S.evalRule(r, sc);
-            return `<li class="f-${ev.fire}" data-rule="${r.uid}">${S.h.fire(ev)}<span><b><span class="num">${i + 1}</span> ${esc(S.block(r).l)}</b><small>${esc(why(r, ev))}</small></span></li>`;
-          })
-          .join("")}</ol>`
-          : ""
-      }`;
-    };
     /** "Pokémon": who has it, by slot, and the lines that pick it in real runs (when run statistics are loaded). */
     S.h.whoPanel = a => {
       const use = S.usageOf(a);
@@ -2753,15 +2080,18 @@
       const go = $(".ers-aigo");
       const key = d
         ? `d${d.done}:${d.steps.length}:${d.waiting ? d.steps[0].d : ""}`
-        : `idle:${a.id}:${a.rules.length}`;
+        : `idle:${a.id}:${a.rules.length}:${aiError}`;
       if (key === composerKey) {
         return;
       }
       composerKey = key;
       el.classList.toggle("busy", !!d);
       if (!d) {
-        tray.hidden = true;
-        tray.innerHTML = "";
+        tray.hidden = !aiError;
+        tray.classList.toggle("err", !!aiError);
+        tray.innerHTML = aiError
+          ? `<div class="c-err" role="alert"><i aria-hidden="true">!</i><span>${esc(aiError)}</span><button type="button" class="btn sm ghost" data-act="ai-x">Dismiss</button></div>`
+          : "";
         ai.disabled = !env.ai;
         go.disabled = !env.ai;
         go.textContent = "Build";
@@ -2772,6 +2102,7 @@
           : `<span class="c-try">The AI is not set up in this editor.</span>`;
         return;
       }
+      tray.classList.remove("err");
       const fin = !d.waiting && d.done >= d.steps.length;
       ai.value = d.q;
       ai.disabled = true;
@@ -2879,6 +2210,11 @@
       if (sh) {
         root.style.setProperty("--stick", `${h + sh.offsetHeight}px`);
       }
+      // The workspace fills the window below everything above it, so the page itself never scrolls.
+      const view = $(".ers-view");
+      if (view) {
+        root.style.setProperty("--ws-y", `${Math.round(view.getBoundingClientRect().top + scrollY)}px`);
+      }
     }
     addEventListener("scroll", () => live() && requestAnimationFrame(fitTop), { passive: true });
     let lastKey = "";
@@ -2905,18 +2241,18 @@
       const first = key !== lastKey;
       lastKey = key;
       const ae = document.activeElement;
-      const keep =
-        ae && root.contains(ae) && ae.id && !pkEl?.contains(ae)
-          ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd }
-          : null;
+      const keep = ae && root.contains(ae) && ae.id ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null;
       const prev = first ? null : flipBefore();
       const scr = first ? [] : $$("[data-scroll]", view).map(e => [e.dataset.scroll, e.scrollTop, e.scrollLeft]);
       drawHeader(home, a);
       fitTop();
-      // The AI input and its tray keep their state (typing, the draft review): they move into the new layout.
+      // The AI input, its tray and the palette keep their state (typing, the draft review, the search): they move into
+      // the new layout.
       const comp = $(".composer");
       const tray = $(".c-tray");
-      root.append(comp, tray);
+      const dock = S.dockEl();
+      root.append(comp, tray, dock);
+      dock.hidden = home;
       if (home) {
         renderHome(view);
       } else {
@@ -2924,8 +2260,8 @@
         view.innerHTML = workspaceHtml(a);
         $(".ai-slot", view).replaceWith(comp);
         $(".tray-slot", view).replaceWith(tray);
-        const dir = innerWidth < 760 ? S.dirs.S : S.dirs[state.dir] || S.dirs.S;
-        dir.render($(".stage", view), a);
+        $(".dock-slot", view).replaceWith(dock);
+        S.dirs.B.render($(".stage", view), a);
         fitText($(".ers-desc", view));
       }
       scr.forEach(([k, t, l]) => {
@@ -2945,7 +2281,7 @@
             /* not a text field */
           }
         }
-      } else if (home && lastView !== "home" && !pkEl && (!ae || ae === document.body || !root.contains(ae))) {
+      } else if (home && lastView !== "home" && (!ae || ae === document.body || !root.contains(ae))) {
         // Home starts with the search: type to find an ability, Enter opens the first one.
         $(".ers-ask").focus({ preventScroll: true });
       }
@@ -2975,13 +2311,11 @@
       if (drawerKind) {
         drawDrawer();
       }
-      if (pk && pk.step === 3 && pk.uid) {
-        drawPicker();
-      }
+      S.afterRender?.();
     }
     S.render = render;
     S.mount = () => {
-      root.innerHTML = `<header class="sh"><div class="sh-l"></div><label class="ask">${ICON.search}<span class="sr">Search abilities</span><input id="ers-ask" class="ers-ask" type="search" autocomplete="off" spellcheck="false"></label><div class="sh-r"></div></header>
+      root.innerHTML = `<header class="sh"><div class="sh-l"></div><label class="ask">${ICON.search}<span class="sr">Search abilities</span><input id="ers-ask" class="ers-ask" type="search" autocomplete="off" spellcheck="false"></label><div class="sh-r"><div class="sh-acts"></div><button type="button" class="btn pri save" data-act="save" disabled><span class="sv-t">Save as new ability</span><span class="cnt num">0</span></button></div></header>
     <main class="ers-view"></main>
     <div class="composer" hidden><form class="c-bar"><span class="c-ai" aria-hidden="true">${ICON.spark}</span><label class="sr" for="ers-ai">Describe a change for the AI</label><input id="ers-ai" class="ers-ai" autocomplete="off" spellcheck="false" maxlength="4000" placeholder="Describe a change… e.g. “make the burn chance 50%”"><button type="submit" class="btn ers-aigo">Build</button></form><div class="c-sug"></div></div>
     <div class="c-tray" hidden></div>
@@ -3061,16 +2395,12 @@
         if (e.key === "Tab") {
           if (popEl && (popEl.contains(t) || t === document.body)) {
             trap(popEl, e);
-          } else if (pkEl) {
-            trap(pkEl.querySelector(".pk-sheet"), e);
           }
           return;
         }
         if (e.key === "Escape") {
           if (popEl) {
             closePop(true);
-          } else if (pk) {
-            closePicker(false);
           } else if (drawerKind) {
             closeDrawer();
           } else if (state.draft && !typing) {

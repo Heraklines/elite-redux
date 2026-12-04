@@ -2247,8 +2247,7 @@
       window.erAbilityStudioCore,
       window.erAbilityStudioBlueprint,
       window.erAbilityStudioShell,
-      window.erAbilityStudioFlow,
-      window.erAbilityStudioLibrary,
+      window.erAbilityStudioBoard,
     ];
     if (!compositionModel || parts.some(part => !part)) {
       return "The Flow view's files or the block library did not load.";
@@ -2318,8 +2317,7 @@
       openSaved: openSavedInFlow,
       icons: () => flow.icons,
     });
-    window.erAbilityStudioFlow.install(S);
-    window.erAbilityStudioLibrary.install(S);
+    window.erAbilityStudioBoard.install(S, { moves: () => moveCatalog.map(move => move.name) });
     // Before the shell's render, so the header can say which new ability the changes save as.
     S.on(syncFlow);
     S.mount();
@@ -3563,6 +3561,10 @@
           ability._origObj = clone(ability);
           ability.isNew = false;
         }
+      }
+      if (flow) {
+        flow.S.emit();
+        flow.S.savedFlash?.();
       }
     },
     /** The Flow view's studio object (tests and debugging). */

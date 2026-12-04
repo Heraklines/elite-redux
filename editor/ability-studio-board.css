@@ -1,0 +1,1632 @@
+/*
+ * Ability Studio: the turn board, rule cards, the effect palette, the inspector, Try it, the header pills and the
+ * motion that explains them (ability-studio-board.js). Builds on ability-studio-flow.css (base, buttons, popovers,
+ * home list). Colour means something: each moment of the turn has one (--k), each kind of effect one (--c / --cc).
+ * Every animation is short (120 to 300 ms) and off under prefers-reduced-motion.
+ */
+
+/* ================= layout: one screen, no page scroll ================= */
+.ers {
+  --side-w: 372px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ers .ws {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  height: calc(100vh - var(--ws-y, var(--stick)));
+  min-height: 560px;
+}
+.ers .col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 20px 0;
+  overflow: hidden;
+}
+.ers:not(.is-home) .ask {
+  display: none;
+}
+.ers .ws .idt,
+.ers .ws .lt,
+.ers .ws .c-tray {
+  flex: none;
+  margin: 0;
+}
+.ers .stage {
+  flex: 1 1 auto;
+  min-height: 140px;
+  overflow: auto;
+}
+
+/* ================= what players read, with the selected rule's phrases marked ================= */
+.ers .idt-h {
+  margin-bottom: 2px;
+}
+.ers .idt-box {
+  position: relative;
+  border-radius: var(--r1);
+  background: linear-gradient(#2a3456, #222a45);
+}
+.ers .idt-box .ers-desc {
+  position: relative;
+  background: transparent;
+}
+.ers .idt-mir {
+  position: absolute;
+  inset: 0;
+  padding: 6px 12px;
+  border: 2px solid transparent;
+  font: 400 14px / 20px var(--pix);
+  color: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ers .idt-mir mark {
+  color: transparent;
+  background: rgba(245, 185, 66, 0.38);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(245, 185, 66, 0.5);
+  animation: ers-mark 0.3s var(--ease);
+}
+@keyframes ers-mark {
+  from {
+    background: rgba(245, 185, 66, 0);
+    box-shadow: 0 0 0 1px rgba(245, 185, 66, 0);
+  }
+}
+
+/* ================= toolbar: AI + Try it ================= */
+.ers .lt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ers .lt .c-bar {
+  height: 34px;
+}
+.ers .try {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 2px 2px 2px 4px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.ers .try.on {
+  border-color: rgba(245, 185, 66, 0.6);
+  box-shadow: 0 0 0 3px var(--amberS);
+}
+.ers .try select {
+  height: 28px;
+  max-width: 210px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r1);
+  background: transparent;
+  font-size: 12px;
+}
+.ers .try .btn {
+  gap: 6px;
+}
+.ers .try-go {
+  background: linear-gradient(135deg, #f5b942, #f08a4b);
+  border-color: transparent;
+  color: #1a1305;
+  font-weight: 700;
+}
+.ers .try-go:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ffc960, #ff9c5c);
+  border-color: transparent;
+}
+.ers .c-tray.err {
+  padding: 8px 12px;
+  border-color: rgba(239, 106, 106, 0.5);
+  background: var(--badS);
+}
+.ers .c-err {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ers .c-err i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--bad);
+  color: #1b0808;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 12px;
+}
+.ers .c-err span {
+  flex: 1;
+}
+
+/* ================= the turn board ================= */
+.ers .bd {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.ers .bd-cols {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-height: 220px;
+  align-items: stretch;
+}
+.ers .bc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 44px;
+  min-width: 44px;
+  container-type: inline-size;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--k) 9%, transparent), transparent 140px);
+  transition:
+    flex-grow 0.28s var(--ease),
+    min-width 0.28s var(--ease),
+    opacity 0.2s,
+    filter 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+.ers .bc.has {
+  flex: 1 1 0;
+  min-width: 150px;
+}
+.ers .bc-h {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 8px 10px !important;
+  color: var(--k);
+  white-space: nowrap;
+}
+.ers .bc-h b {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ers .bc-h em {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--k) 22%, transparent);
+  color: var(--text);
+  font-style: normal;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+/* An empty moment is a quiet slot: icon on top, its name running down (or across, when the slot has room). */
+.ers .bc:not(.has) .bc-h {
+  flex-direction: column;
+  padding: 10px 0 !important;
+  opacity: 0.7;
+}
+.ers .bc:not(.has) .bc-h b {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-weight: 600;
+  color: var(--muted);
+}
+@container (min-width: 120px) {
+  .ers .bc:not(.has) .bc-h {
+    flex-direction: row;
+    padding: 8px 10px !important;
+  }
+  .ers .bc:not(.has) .bc-h b {
+    writing-mode: horizontal-tb;
+    transform: none;
+    white-space: normal;
+  }
+}
+/* An ability with no rule yet: every moment is an equal, open slot. */
+.ers .bd.none .bc {
+  flex: 1 1 0;
+}
+.ers .bc-b {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  padding: 0 6px 8px;
+}
+.ers .bd-empty {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border: 1px dashed var(--line2);
+  border-radius: var(--r2);
+  color: var(--muted);
+}
+.ers .bd-empty b {
+  color: var(--text);
+}
+
+/* ---- rule cards ---- */
+.ers .card {
+  position: relative;
+  display: block;
+  overflow: visible;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line2);
+  border-left: 3px solid var(--cc);
+  border-radius: var(--r2);
+  background: var(--surface);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 0.15s var(--ease),
+    box-shadow 0.2s,
+    border-color 0.2s,
+    opacity 0.2s;
+}
+.ers .card:hover {
+  border-color: #4b546b;
+  border-left-color: var(--cc);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.ers .card.sel {
+  border-color: var(--accent);
+  border-left-color: var(--cc);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 10px 26px rgba(0, 0, 0, 0.45);
+}
+.ers .card.warn {
+  border-color: rgba(245, 185, 66, 0.7);
+  border-left-color: var(--amber);
+}
+.ers .card.isnew {
+  border-color: var(--amber);
+  background: linear-gradient(var(--amberS), var(--amberS)), var(--surface);
+}
+.ers .card.lifted {
+  opacity: 0.35;
+}
+.ers .card:focus-visible {
+  outline-offset: 1px;
+}
+.ers .cd-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ers .cd-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface3);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.ers .cd-cat {
+  display: flex;
+  color: var(--cc);
+}
+.ers .cd-w {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ers .cd-top .bfb {
+  flex: none;
+}
+.ers .cd-m {
+  width: 22px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1;
+  text-align: center !important;
+}
+.ers .cd-m:hover {
+  color: var(--text);
+  background: var(--surface3);
+}
+.ers .cd-if {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.ers .cd-if .kw {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--violet);
+}
+.ers .cd-if .cd {
+  margin: 0;
+}
+.ers .cd-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ers .cd-ch {
+  display: flex;
+  flex: none;
+  border-radius: 50%;
+}
+.ers .cd-ch:hover .ring {
+  filter: brightness(1.25);
+}
+.ers .tls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.ers .tl {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 54px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--tc, #8b93a5) 45%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tc, #8b93a5) 14%, var(--surface2));
+  line-height: 1.2;
+  text-align: left !important;
+  transition:
+    transform 0.12s var(--ease),
+    border-color 0.15s;
+}
+.ers button.tl:hover {
+  border-color: var(--tc, var(--accent));
+  transform: translateY(-1px);
+}
+.ers .tl b {
+  font-size: 14px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--tc, #e6e8ee) 65%, #fff);
+  overflow-wrap: anywhere;
+}
+.ers .tl.down b::first-letter,
+.ers .tl.up b::first-letter {
+  color: inherit;
+}
+.ers .tl small {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ers .tl.down {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--bad) 70%, transparent);
+}
+.ers .tl.up {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ok) 70%, transparent);
+}
+.ers .tl-b {
+  display: inline-block;
+  margin-bottom: 2px;
+  padding: 0 5px;
+  border-radius: 4px;
+  color: #10131a;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 15px;
+}
+.ers .tl.wx .tl-b {
+  color: #10131a;
+  font-size: 12px;
+}
+.ers .cd-ph {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ers .cd-ph .tk {
+  font-size: 12px;
+}
+.ers .cd-fl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.ers .fl-on {
+  padding: 1px 6px;
+  border: 1px solid rgba(95, 208, 122, 0.35);
+  border-radius: 10px;
+  background: var(--okS);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 600;
+}
+.ers .fl-on:hover {
+  border-color: var(--ok);
+}
+.ers .cd-fu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 3px 8px 3px 4px;
+  border: 1px dashed rgba(167, 139, 250, 0.5);
+  border-radius: 8px;
+  background: rgba(167, 139, 250, 0.08);
+  font-size: 12px;
+  color: var(--muted);
+}
+.ers .cd-fu b {
+  color: var(--text);
+}
+.ers .cd-fu > span:not(.ring) {
+  flex: 1;
+}
+.ers .cd-fu .ic {
+  color: var(--dim);
+}
+.ers .cd-fu .rg-fg {
+  stroke: var(--violet);
+}
+.ers .cd-warn {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: var(--r1);
+  background: var(--amberS);
+  color: var(--amber);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ers .cd-from {
+  margin-top: 6px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.ers .cd-try {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---- chance ring ---- */
+.ers .ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--rs);
+  height: var(--rs);
+}
+.ers .ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.ers .rg-bg {
+  fill: none;
+  stroke: var(--surface3);
+  stroke-width: 3;
+}
+.ers .rg-fg {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s var(--ease);
+}
+.ers .ring b {
+  position: relative;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.ers .ring b small {
+  font-size: 8px;
+}
+.ers .ring.bump {
+  animation: ers-pop 0.3s var(--ease);
+}
+
+/* ---- placing a piece: the columns that take it glow, the others dim and say why ---- */
+.ers .bc-drop {
+  display: none;
+}
+.ers.placing .bc.ok {
+  flex-grow: 1;
+  min-width: 132px;
+  border-color: var(--k);
+  background-color: color-mix(in srgb, var(--k) 7%, transparent);
+  box-shadow:
+    0 0 0 1px var(--k),
+    0 0 22px color-mix(in srgb, var(--k) 30%, transparent);
+  animation: ers-glow 1.3s ease-in-out infinite;
+  cursor: copy;
+}
+.ers.placing .bc.ok .bc-h {
+  opacity: 1;
+}
+.ers.placing .bc.ok .bc-h b {
+  writing-mode: horizontal-tb;
+  transform: none;
+  color: var(--k);
+}
+.ers.placing .bc.ok:not(.has) .bc-h {
+  flex-direction: row;
+  padding: 8px 10px !important;
+}
+.ers.placing .bc.ok .bc-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px;
+  border: 2px dashed color-mix(in srgb, var(--k) 70%, transparent);
+  border-radius: var(--r2);
+  color: var(--k);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.ers.placing .bc.over {
+  background-color: color-mix(in srgb, var(--k) 20%, transparent);
+  transform: scale(1.01);
+}
+.ers.placing .bc.over .bc-drop {
+  border-style: solid;
+  background: color-mix(in srgb, var(--k) 14%, transparent);
+}
+.ers.placing .bc.no {
+  opacity: 0.42;
+  filter: saturate(0.25);
+  cursor: not-allowed;
+}
+.ers.placing .bc.no:hover {
+  opacity: 0.8;
+}
+/* The reason a moment can't take it, on hover */
+.ers.placing .bc.no:hover .bc-drop {
+  display: block;
+  position: absolute;
+  z-index: 8;
+  top: 40px;
+  left: 50%;
+  width: 220px;
+  transform: translateX(-50%);
+  padding: 8px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--surface3);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+.ers.placing .bc.no:hover .bc-plus {
+  display: none;
+}
+.ers.placing .bc.no:first-child:hover .bc-drop {
+  left: 0;
+  transform: none;
+}
+.ers.placing .bc.no:last-child:hover .bc-drop {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.ers.placing .card {
+  pointer-events: none;
+}
+.ers.dragging,
+.ers.dragging * {
+  cursor: grabbing !important;
+}
+.ers .bd-hint {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r2);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  animation: ers-drop-in 0.2s var(--ease);
+}
+.ers .bd-hint span {
+  flex: 1;
+  color: var(--muted);
+}
+.ers .dghost {
+  position: fixed;
+  z-index: 100;
+  left: 0;
+  top: 0;
+  margin: 0;
+  pointer-events: none;
+  transform: translate(calc(-1 * var(--gx)), calc(-1 * var(--gy))) rotate(-2deg) scale(1.04);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  opacity: 0.96;
+  animation: ers-lift 0.15s var(--ease);
+}
+
+/* ---- try it: the playhead sweeps, the rules that fire light up ---- */
+.ers .bd.tried .bc.lit {
+  border-color: color-mix(in srgb, var(--k) 70%, transparent);
+  background-color: color-mix(in srgb, var(--k) 6%, transparent);
+}
+.ers .bd.tried .card.f-idle {
+  opacity: 0.4;
+}
+.ers .bd.tried .card.f-no {
+  opacity: 0.65;
+  border-color: rgba(239, 106, 106, 0.55);
+}
+.ers .bd.tried .card.f-yes {
+  border-color: var(--ok);
+  box-shadow:
+    0 0 0 1px var(--ok),
+    0 0 18px rgba(95, 208, 122, 0.25);
+}
+.ers .bd.tried .card.f-roll {
+  border-color: var(--amber);
+  box-shadow:
+    0 0 0 1px var(--amber),
+    0 0 18px rgba(245, 185, 66, 0.22);
+}
+.ers .bd.tried .card.f-maybe {
+  border-color: var(--violet);
+}
+.ers .bd-ph {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(transparent, var(--amber) 15%, var(--amber) 85%, transparent);
+  box-shadow: 0 0 18px 3px rgba(245, 185, 66, 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+.ers .bd.sweep .bd-ph {
+  animation: ers-sweep calc(var(--n) * 170ms + 200ms) linear forwards;
+}
+.ers .bd.sweep .bc {
+  --d: calc(var(--i) * 170ms + 120ms);
+}
+.ers .bd.sweep .bc.lit {
+  animation: ers-col-hit 0.5s var(--d) both;
+}
+.ers .bd.sweep .card.f-yes,
+.ers .bd.sweep .card.f-roll {
+  animation: ers-ripple 0.7s var(--d) both;
+}
+.ers .bd.sweep .card.f-yes .tl,
+.ers .bd.sweep .card.f-roll .tl {
+  animation: ers-pop 0.35s calc(var(--d) + 120ms) both;
+}
+.ers .bd.sweep .card.f-no,
+.ers .bd.sweep .card.f-idle,
+.ers .bd.sweep .card.f-maybe {
+  animation: ers-dim 0.3s var(--d) both;
+}
+.ers .bd.sweep .cd-try {
+  animation: ers-in 0.25s calc(var(--d) + 80ms) both;
+}
+.ers .bd.sweep .cd.pass,
+.ers .bd.sweep .cd.fail {
+  animation: ers-pop 0.3s var(--d) both;
+}
+
+/* ================= effect palette ================= */
+.ers .dock {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: 206px;
+  margin: 0 -20px;
+  padding: 8px 20px 10px;
+  border-top: 1px solid var(--line2);
+  background: linear-gradient(var(--surface), #11141b);
+}
+.ers .dock.nudge {
+  animation: ers-nudge 0.5s var(--ease);
+}
+.ers .dk-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ers .dk-tabs {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--bg);
+}
+.ers .dk-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.ers .dk-tabs button.on {
+  background: var(--surface3);
+  color: var(--text);
+}
+.ers .dk-q {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 360px;
+}
+.ers .dk-q .ic {
+  position: absolute;
+  left: 9px;
+  color: var(--dim);
+  pointer-events: none;
+}
+.ers .dk-q input {
+  width: 100%;
+  height: 30px;
+  padding: 0 10px 0 30px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--bg);
+}
+.ers .dk-q input:focus {
+  outline: 0;
+  border-color: var(--accent);
+}
+.ers .dk-tip {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ers .dk-cats {
+  display: flex;
+  gap: 6px;
+  padding: 6px 0;
+  overflow-x: auto;
+  flex: none;
+}
+.ers .dk-cats:empty {
+  display: none;
+}
+.ers .dk-c {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.ers .dk-c .ic {
+  color: var(--c, var(--accent));
+}
+.ers .dk-c em {
+  font-style: normal;
+  color: var(--dim);
+  font-size: 11px;
+}
+.ers .dk-c:hover {
+  color: var(--text);
+  border-color: var(--line2);
+}
+.ers .dk-c.on {
+  border-color: var(--c, var(--accent));
+  background: color-mix(in srgb, var(--c, var(--accent)) 16%, transparent);
+  color: var(--text);
+}
+.ers .dk-grid,
+.ers .dk-copy {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.ers .dk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
+  gap: 6px;
+  align-content: start;
+  padding: 2px;
+}
+.ers .dk-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+}
+.ers .dk-copy .dk-grid {
+  overflow: visible;
+}
+.ers .dk-abs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ers .ef {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface2);
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 0.12s var(--ease),
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background-color 0.15s;
+}
+.ers .ef:hover {
+  border-color: var(--c);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+}
+.ers .ef.on {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, var(--surface2));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.ers .ef.lifted {
+  opacity: 0.4;
+}
+.ers .ef-i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c, var(--accent)) 18%, transparent);
+  color: var(--c, var(--accent));
+}
+.ers .ef-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ers .ef-t b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ers .ef-t small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ers .ef-t small .ic {
+  flex: none;
+}
+.ers .ef.all {
+  border-style: dashed;
+  --c: var(--accent);
+}
+.ers .dghost.ef {
+  width: 240px;
+}
+
+/* ================= side panel and inspector ================= */
+.ers .ws .side {
+  position: relative;
+  top: auto;
+  display: flex;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  border-left: 0;
+  transition: width 0.26s var(--ease);
+}
+.ers .ws .side.open {
+  width: var(--side-w);
+  border-left: 1px solid var(--line);
+}
+.ers .ws .side-p {
+  width: var(--side-w);
+  flex: none;
+  border-right: 0;
+}
+.ers .side.enter .side-p {
+  animation: ers-slide 0.26s var(--ease);
+}
+.ers .side-b {
+  padding: 12px 16px 24px;
+}
+.ers .ins {
+  display: flex;
+  flex-direction: column;
+}
+.ers .in-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ers .in-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cc);
+  font-weight: 600;
+}
+.ers .in-head .bfb {
+  margin-left: auto;
+}
+.ers .in-t {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.ers .in-s {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--cc);
+  border-radius: var(--r1);
+  background: var(--surface2);
+  line-height: 1.45;
+}
+.ers .in-sec {
+  margin-top: 14px;
+}
+.ers .in-sec h4 {
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ers .in-sec h4 .dim {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.ers .in-sec > .muted {
+  margin-bottom: 8px;
+}
+.ers .in-sec .why {
+  margin-bottom: 8px;
+  color: var(--amber);
+}
+.ers .in-when {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--surface2);
+}
+.ers .in-when:hover {
+  border-color: var(--accent);
+}
+.ers .in-when > span:first-of-type {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.ers .in-when small {
+  color: var(--dim);
+  font-size: 11px;
+}
+.ers .in-when .dim {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+}
+.ers .in-conds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ers .in-conds .cdadd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ers .in-ch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ers .in-ch .rng {
+  flex: 1;
+}
+.ers .in-ch .pre {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+.ers .rng {
+  min-width: 80px;
+  accent-color: var(--accent);
+}
+.ers .ctls {
+  display: flex;
+  flex-direction: column;
+}
+.ers .ctl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ers .ctl:last-child {
+  border-bottom: 0;
+}
+.ers .ctl-l {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ers .ctl-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ers .ctl.ro .ctl-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+}
+.ers .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ers .ch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.1s;
+}
+.ers .ch:hover {
+  color: var(--text);
+  border-color: #4b546b;
+}
+.ers .ch:active {
+  transform: scale(0.95);
+}
+.ers .ch.on {
+  border-color: var(--accent);
+  background: var(--accentS);
+  color: var(--text);
+}
+.ers .ch i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.ers .ch .sb {
+  width: auto;
+  height: auto;
+  padding: 0 4px;
+  border-radius: 3px;
+  color: #10131a;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+}
+.ers .ch .wxi {
+  width: auto;
+  height: auto;
+  font-style: normal;
+  font-size: 13px;
+}
+.ers .chips.types .ch {
+  padding: 0 2px;
+  border-color: transparent;
+  background: none;
+  opacity: 0.5;
+}
+.ers .chips.types .ch.on {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--text);
+}
+.ers .chips.types .ch:hover {
+  opacity: 1;
+}
+.ers .stepr {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  overflow: hidden;
+}
+.ers .stepr-b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center !important;
+}
+.ers .stepr-b:hover:not(:disabled) {
+  background: var(--surface3);
+  color: var(--text);
+}
+.ers .stepr-b:active:not(:disabled) {
+  background: var(--accentS);
+}
+.ers .stepr-b:disabled {
+  opacity: 0.35;
+}
+.ers .stepr-v {
+  display: grid;
+  place-items: center;
+  min-width: 58px;
+  padding: 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ers .stepr-v.up {
+  color: var(--ok);
+}
+.ers .stepr-v.down {
+  color: var(--bad);
+}
+.ers .slt,
+.ers .txt {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--surface2);
+}
+.ers .txt:focus,
+.ers .slt:focus {
+  outline: 0;
+  border-color: var(--accent);
+}
+.ers .pick {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--surface2);
+}
+.ers .pick:hover {
+  border-color: var(--accent);
+}
+.ers .in-fu {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px dashed rgba(167, 139, 250, 0.5);
+  border-radius: var(--r1);
+  background: rgba(167, 139, 250, 0.08);
+}
+.ers .in-fu .rg-fg {
+  stroke: var(--violet);
+}
+.ers .in-fu div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ers .in-fu small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ers .in-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ers .in-more .ic {
+  transition: transform 0.2s var(--ease);
+}
+.ers .in-more[aria-expanded="true"] .ic {
+  transform: rotate(90deg);
+}
+.ers .in-more em {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--surface3);
+  color: var(--text);
+  font-style: normal;
+  letter-spacing: 0;
+}
+.ers .adv .ctls {
+  margin-top: 4px;
+  animation: ers-in 0.2s var(--ease);
+}
+.ers .rd-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 20px;
+}
+.ers .ln + .ln {
+  margin-top: 2px;
+}
+
+/* ================= header: who has it, checks, status, the one primary action ================= */
+.ers .sh-acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ers .mons-lk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.ers .mons-lk:hover {
+  text-decoration: underline;
+}
+.ers .mons {
+  display: inline-flex;
+  margin-right: 4px;
+}
+.ers .mons .pki.sm {
+  margin: -6px -7px -6px -3px;
+}
+.ers .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-right: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.ers button.pill:hover {
+  color: var(--text);
+  border-color: #4b546b;
+}
+.ers .pill i {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+}
+.ers .pill.ok i {
+  background: var(--okS);
+  color: var(--ok);
+}
+.ers .pill.warn {
+  border-color: rgba(245, 185, 66, 0.55);
+  background: var(--amberS);
+  color: var(--amber);
+}
+.ers .pill.warn i {
+  background: var(--amber);
+  color: #1a1305;
+}
+.ers .pill.on {
+  box-shadow: 0 0 0 2px var(--accentS);
+}
+.ers .pill.st.chg {
+  border-color: rgba(91, 140, 255, 0.55);
+  background: var(--accentS);
+  color: var(--text);
+}
+.ers .pill.st.warn {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ers .sh .save {
+  gap: 8px;
+  transition:
+    background-color 0.25s var(--ease),
+    border-color 0.25s var(--ease),
+    color 0.25s,
+    box-shadow 0.25s,
+    padding 0.25s var(--ease);
+}
+.ers .sh .save:disabled {
+  background: var(--surface2);
+  border-color: var(--line2);
+  color: var(--dim);
+  opacity: 1;
+}
+.ers .sh .save.ready {
+  box-shadow: 0 0 0 3px var(--accentS);
+}
+.ers .sh .save .sv-t {
+  display: inline-block;
+}
+.ers .sh .save.morph {
+  animation: ers-pop 0.35s var(--ease);
+}
+.ers .sh .save.saved {
+  animation: ers-saved 1.2s var(--ease);
+}
+
+/* ================= motion ================= */
+.ers .card.flip-in {
+  animation: ers-card-in 0.26s var(--ease);
+}
+.ers .card.added {
+  animation:
+    ers-card-in 0.26s var(--ease),
+    ers-flash 0.9s ease-out;
+}
+@keyframes ers-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(6px);
+  }
+}
+@keyframes ers-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--k),
+      0 0 14px color-mix(in srgb, var(--k) 22%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--k),
+      0 0 28px color-mix(in srgb, var(--k) 45%, transparent);
+  }
+}
+@keyframes ers-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes ers-lift {
+  from {
+    transform: translate(calc(-1 * var(--gx)), calc(-1 * var(--gy))) scale(1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  }
+}
+@keyframes ers-slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes ers-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes ers-saved {
+  0% {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #0d1a10;
+  }
+  70% {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #0d1a10;
+  }
+}
+@keyframes ers-sweep {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 3px);
+    opacity: 0;
+  }
+}
+@keyframes ers-col-hit {
+  0% {
+    background-color: transparent;
+  }
+  30% {
+    background-color: color-mix(in srgb, var(--k) 24%, transparent);
+  }
+}
+@keyframes ers-ripple {
+  0% {
+    box-shadow: 0 0 0 0 rgba(95, 208, 122, 0.7);
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.03);
+  }
+  100% {
+    box-shadow: 0 0 0 16px rgba(95, 208, 122, 0);
+    transform: scale(1);
+  }
+}
+@keyframes ers-dim {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes ers-nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-6px);
+  }
+  60% {
+    transform: translateY(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ers *,
+  .ers *::before,
+  .ers *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ers .bd-ph {
+    display: none;
+  }
+}
+
+/* ================= smaller screens ================= */
+@media (max-width: 1360px) {
+  .ers {
+    --side-w: 340px;
+  }
+  .ers .dk-tip {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .ers .lt {
+    flex-wrap: wrap;
+  }
+  .ers .composer {
+    flex-basis: 100%;
+  }
+  .ers .pill.st {
+    display: none;
+  }
+}
+/* Too narrow for the panel beside the board: it slides over it instead. */
+@media (max-width: 1000px) {
+  .ers .ws .side.open {
+    position: fixed;
+    right: 0;
+    top: var(--stick);
+    bottom: 0;
+    height: auto;
+    z-index: 40;
+    box-shadow: -16px 0 32px rgba(0, 0, 0, 0.5);
+  }
+  .ers .sh {
+    flex-wrap: wrap;
+    padding: 8px 16px;
+  }
+}
+@media (max-width: 640px) {
+  .ers .hide-s {
+    display: none;
+  }
+  .ers .ws .side.open {
+    width: 100vw;
+  }
+}
