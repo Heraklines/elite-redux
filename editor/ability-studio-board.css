@@ -1454,14 +1454,19 @@
   background: var(--okS);
   color: var(--ok);
 }
-.ers .pill.warn {
-  border-color: rgba(245, 185, 66, 0.55);
-  background: var(--amberS);
-  color: var(--amber);
+/* The one Checks pill: something blocks saving (amber-red), something worth a look (neutral), all good (green). */
+.ers .pill.bad {
+  border-color: rgba(239, 106, 106, 0.6);
+  background: linear-gradient(90deg, var(--badS), var(--amberS));
+  color: #ffb08a;
 }
-.ers .pill.warn i {
-  background: var(--amber);
-  color: #1a1305;
+.ers .pill.bad i {
+  background: var(--bad);
+  color: #1b0808;
+}
+.ers .pill.note i {
+  background: var(--surface3);
+  color: var(--text);
 }
 .ers .pill.on {
   box-shadow: 0 0 0 2px var(--accentS);
@@ -1470,11 +1475,6 @@
   border-color: rgba(91, 140, 255, 0.55);
   background: var(--accentS);
   color: var(--text);
-}
-.ers .pill.st.warn {
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .ers .sh .save {
   gap: 8px;

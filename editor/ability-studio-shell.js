@@ -1921,7 +1921,7 @@
         const bp = env.blueprintOf(real);
         const changed = S.isChanged(real);
         const problems = state.draft ? [] : S.saveProblems(real);
-        const warn = S.checks(a).filter(c => c.level === "warn").length;
+        const warns = S.checks(a).filter(c => c.level === "warn");
         const icons = a.holders
           .slice(0, 6)
           .map(h => S.h.mon(h[0], "sm"))
@@ -1935,12 +1935,19 @@
         const nChg = changed
           ? Math.max(1, diffLines(real._origObj, real, real.isNew).filter(l => l[0] === "add").length)
           : 0;
-        pills = `<button type="button" class="pill ${warn > 0 ? "warn" : "ok"}${ui.tab === "checks" ? " on" : ""}" data-act="tab" data-tab="checks" title="Checks: what to fix before saving, and what is good to know">${warn > 0 ? `<i>!</i><b class="num">${warn}</b> to fix` : "<i>✓</i>Checks"}</button>${
+        // One pill for the checks: what blocks saving, else what is worth a look, else all good. Hover lists the
+        // reasons, a click opens Checks. A savable change also shows its count (a click opens the review).
+        const reasons = warns.map(c => c.text).join(" · ");
+        const [kind, label, mark] =
           problems.length > 0
-            ? `<button type="button" class="pill st warn" data-act="tab" data-tab="checks" role="status" title="${esc(`${problems.join(" ")} Click to see the checks.`)}">Can’t save yet <b class="num">${problems.length}</b></button>`
-            : changed
-              ? `<button type="button" class="pill st chg" data-act="changes" role="status" title="Every change, line by line"><b class="num" data-tick="chg">${nChg}</b> change${nChg === 1 ? "" : "s"}</button>`
-              : `<span class="pill st" role="status">No changes</span>`
+            ? ["bad", `Can’t save yet · ${warns.length}`, "!"]
+            : warns.length > 0
+              ? ["note", `${warns.length} to check`, "i"]
+              : ["ok", "All good", "✓"];
+        pills = `<button type="button" class="pill chk-p ${kind}${ui.tab === "checks" ? " on" : ""}" data-act="tab" data-tab="checks" role="status" title="${esc(reasons ? `${reasons} (click to see the checks)` : "Text and rules agree; nothing blocks saving. Click to see the checks.")}"><i>${mark}</i>${esc(label)}</button>${
+          changed && problems.length === 0
+            ? `<button type="button" class="pill st chg" data-act="changes" title="Every change, line by line"><b class="num" data-tick="chg">${nChg}</b> change${nChg === 1 ? "" : "s"}</button>`
+            : ""
         }`;
       }
       const canUndo = !home && S.realAb()?._undo.length > 0;

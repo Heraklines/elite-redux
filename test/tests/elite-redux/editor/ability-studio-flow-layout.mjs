@@ -256,12 +256,16 @@ async function interactions(page, shot) {
     check((await count()) === 1, "removing the dragged rule did not work");
   }
 
-  // Checks pill: the count of what to fix, and it opens the checks.
+  // The one Checks pill: blocked (no text yet) with the count of what to look at, and it opens the checks.
   const warn = await S(() => {
     const st = window.erAbilityStudio.flowStudio();
     return st.checks(st.realAb()).filter(c => c.level === "warn").length;
   });
-  check((await page.textContent(".ers .sh .pill[data-tab='checks']")).includes(String(warn)), "the Checks pill count");
+  check(
+    (await page.locator(".ers .sh .pill[data-tab='checks']").count()) === 1
+      && (await page.textContent(".ers .sh .pill[data-tab='checks']")).endsWith(`Can’t save yet · ${warn}`),
+    "the Checks pill",
+  );
   await page.click(".ers [data-act='write-text']");
   await page.click(".ers .sh .pill[data-tab='checks']");
   check((await page.textContent(".ers .side-h h3")) === "Checks", "the Checks pill did not open the checks");

@@ -170,8 +170,10 @@ describe("Ability Studio turn board", () => {
     expect(errors.some(error => /Flame Body \(edited\): Rule 1: changing when it runs/.test(error))).toBe(true);
     // The card carries the message; the header says it can't save; no warning box above the board.
     expect(text(`${card(flameBody.rules[0])} .cd-warn`)).toMatch(/changing when it runs/);
-    expect(text(".ers .sh .pill.st.warn")).toBe("Can’t save yet 1");
-    expect($(".ers .sh .pill.st.warn")?.getAttribute("title")).toMatch(/changing when it runs/);
+    const pill = $(".ers .sh .pill[data-tab='checks']");
+    expect(pill?.classList.contains("bad")).toBe(true);
+    expect(pill?.textContent).toMatch(/^!Can’t save yet · \d+$/);
+    expect(pill?.getAttribute("title")).toMatch(/changing when it runs/);
     expect($(".ers .sh .save")?.classList.contains("warn")).toBe(true);
     expect($(".ers .attn")).toBeNull();
     S.ops.setWhen(flameBody.rules[0].uid, "event.after-hit");
@@ -442,15 +444,33 @@ describe("Ability Studio turn board", () => {
     expect(text(`${card(flameBody.rules[0])} .cd-ch`)).toBe("20%");
   });
 
-  it("counts what to fix in the header's Checks pill and opens the checks from it", () => {
+  it("says in one Checks pill what blocks saving, what is worth a look, or that all is good", () => {
     const created = S.newAbility();
     S.openAbility(created.id);
-    const warn = S.checks(S.get(created.id)).filter(c => c.level === "warn").length;
-    expect(warn).toBeGreaterThan(0);
-    expect(text(".ers .sh .pill.warn")).toBe(`!${warn} to fix`);
-    click($(".ers .sh .pill[data-tab='checks']"));
+    const pills = () => editor.root.querySelectorAll(".ers .sh .pill[data-tab='checks']");
+    const pill = () => pills()[0] as HTMLElement;
+    const warns = () => S.checks(S.get(created.id)).filter(c => c.level === "warn");
+    // Empty and new: nothing to save yet, two things to look at.
+    expect(pills()).toHaveLength(1);
+    expect(pill().classList.contains("note")).toBe(true);
+    expect(pill().textContent).toBe(`i${warns().length} to check`);
+    // A rule but no text: saving is blocked, and the reason is in the hover.
+    S.ops.placeRule({ b: blockOf(AbilityId.INTREPID_SWORD) });
+    expect(pills()).toHaveLength(1);
+    expect(pill().classList.contains("bad")).toBe(true);
+    expect(pill().textContent).toBe(`!Can’t save yet · ${warns().length}`);
+    expect(pill().getAttribute("title")).toMatch(/Write the text players read/);
+    // Text written: all good, and the change count is there.
+    S.ops.setDesc("Raises my Defense when I enter.");
+    expect(pill().classList.contains("ok")).toBe(true);
+    expect(pill().textContent).toBe("✓All good");
+    expect(text(".ers .sh .pill.st.chg")).toMatch(/^\d+ changes?$/);
+    click(pill());
     expect(text(".ers .side-h h3")).toBe("Checks");
-    // An empty new ability offers no undo.
+  });
+
+  it("offers no undo on an empty new ability", () => {
+    S.openAbility(S.newAbility().id);
     expect(($(".ers .sh [data-act='undo']") as HTMLButtonElement).disabled).toBe(true);
   });
 
