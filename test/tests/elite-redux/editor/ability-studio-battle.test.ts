@@ -9,6 +9,8 @@
 // compiled and registered the way the game registers an authored ability, and run in a real battle:
 //  - "Quick Start": "Raise or lower stats when I enter", started from Embody Aspect's settings (Speed ▲1 on me):
 //    the holder's Speed is +1 after it enters;
+//  - "Swift Entry": the same block as placed (Defense ▲1 on me), its stat swapped to Speed with the stat chips: saved
+//    rebuilt from blocks, the holder's Speed is +1 and its Defense untouched after it enters;
 //  - "Copied Flame Body": Flame Body's burn-on-contact rule copied through "From an ability": a contact hit, with the
 //    chance roll forced, burns the attacker.
 import { allAbilities } from "#data/data-lists";
@@ -111,6 +113,38 @@ describe("Abilities built on the Ability Studio board, in battle", () => {
     const player = game.field.getPlayerPokemon();
     expect(player.getAbility().name).toBe("Quick Start");
     expect(player.getStatStage(Stat.SPD)).toBe(1);
+    expect(game.field.getEnemyPokemon().getStatStage(Stat.SPD)).toBe(0);
+  });
+
+  it("Swift Entry (the stat swapped from Defense to Speed with the chips) raises Speed, not Defense", async () => {
+    const statBlock = S.get(AbilityId.INTREPID_SWORD).rules[0].b;
+    const entry = buildAndSave("Swift Entry", () => {
+      click($(`.ers .dock .ef[data-ef="b:${statBlock}"]`));
+      click($(".ers .bc[data-station='enter']"));
+      click($(".ers .ins .chips .ch[data-v='SPD']"));
+      click($(".ers .ins .chips .ch[data-v='DEF']"));
+    });
+    const [rule] = entry.composition as { do: { block: string; params: Json }[] }[];
+    expect(rule.do[0]).toMatchObject({
+      block: "effect.stat-stages",
+      params: { stats: "SPD", stages: 1, target: "me" },
+    });
+    const id = register(entry);
+
+    const game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .ability(id)
+      .moveset(MoveId.SPLASH)
+      .enemySpecies(SpeciesId.SHUCKLE)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemyMoveset(MoveId.SPLASH);
+    await game.classicMode.startBattle(SpeciesId.FEEBAS);
+
+    const player = game.field.getPlayerPokemon();
+    expect(player.getAbility().name).toBe("Swift Entry");
+    expect(player.getStatStage(Stat.SPD)).toBe(1);
+    expect(player.getStatStage(Stat.DEF)).toBe(0);
     expect(game.field.getEnemyPokemon().getStatStage(Stat.SPD)).toBe(0);
   });
 

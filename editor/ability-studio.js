@@ -2289,6 +2289,7 @@
       model: compositionModel,
       components: componentCatalog,
       gates: studioData.gates,
+      blocks: studioData.blocks,
       moves: moveCatalog,
     });
     const root = document.createElement("div");

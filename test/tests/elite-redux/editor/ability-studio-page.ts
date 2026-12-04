@@ -52,6 +52,12 @@ export interface FlowStudio {
   changedIds(): number[];
   checks(ability: FlowAbility): { level: string; text: string }[];
   startDraft(q: string): void;
+  /** Why an ability can't be saved as it is (empty when it can). */
+  saveProblems(ability: FlowAbility): string[];
+  /** The blueprint an ability saves as, with id `id`, and why it can't be saved (empty when it can). */
+  toBlueprint(ability: FlowAbility, id: number): { entry: Json; problems: string[] };
+  /** A saved blueprint read back into a working ability. */
+  fromBlueprint(entry: Json): FlowAbility;
   ops: {
     setChance(uid: string, value: number): void;
     setParam(uid: string, path: string, value: string): void;
@@ -61,6 +67,7 @@ export interface FlowStudio {
     dupRule(uid: string): void;
     copyAll(abilityId: number): void;
     placeRule(src: Json, when?: string): string;
+    addCond(uid: string, id: string): void;
   };
 }
 export interface Studio {

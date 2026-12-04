@@ -164,7 +164,8 @@
   /**
    * Adds saving to the studio core `S`.
    * ctx.model: compositionModel (createModel with `sourceAbilities`), ctx.components: ability-components.json,
-   * ctx.gates: gates.json, ctx.moves: [{ id, name }] for move settings.
+   * ctx.gates: gates.json, ctx.blocks: blocks.json (each block's settings and how they reach its Unpack effect),
+   * ctx.moves: [{ id, name }] for move settings.
    */
   function install(S, ctx) {
     const model = ctx.model;
@@ -182,6 +183,187 @@
     const componentRule = src => comps.get(src[0])?.rules?.[src[1]];
     const ruleBase = rule => JSON.parse(rule.base);
     const sameConds = (rule, base) => same(rule.conds, base.c);
+    const blockByClass = new Map((ctx.blocks?.blocks || []).map(block => [block.className, block]));
+
+    /*
+     * A setting of a rule lives in three shapes: the game value of the component setting (ability-components.json,
+     * e.g. stats [5], selfTarget true), the block setting of its declaration (gates.json `params`, e.g. "SPD", "ME"),
+     * and the setting of the Unpack effect the block's `effect.settings` fill (e.g. "SPD", "me"). The game turns a
+     * game value into a block setting with the declaration's codec; the rows of gates.json show which game value each
+     * shipped block setting came from, and the option names cover the values no ability ships.
+     */
+    const pairCache = new Map();
+    /** [game value, block setting] of block setting `pid` of class `className`, for every shipped row. */
+    function shippedPairs(className, pid) {
+      const key = `${className}:${pid}`;
+      if (!pairCache.has(key)) {
+        const pairs = [];
+        for (const gate of Object.values(gates)) {
+          const path = gate.paramPaths?.[pid];
+          if (gate.className !== className || !path || !gate.params || !(pid in gate.params)) {
+            continue;
+          }
+          const source = comps
+            .get(gate.abilityId)
+            ?.rules?.find(rule => rule.source.attrIndex === gate.attrIndex && rule.source.attrType === className);
+          const def = (source?.parameters || []).find(item => (item.path || item.key) === path);
+          if (def) {
+            pairs.push([def.rawValue, gate.params[pid]]);
+          }
+        }
+        pairCache.set(key, pairs);
+      }
+      return pairCache.get(key);
+    }
+    /** The other side of `value` in `pairs` (side `from` is 0 for a game value), when exactly one value pairs with it. */
+    const paired = (pairs, value, from) => {
+      const hits = new Set(pairs.filter(pair => same(pair[from], value)).map(pair => JSON.stringify(pair[1 - from])));
+      return hits.size === 1 ? { ok: true, value: JSON.parse([...hits][0]) } : { ok: false };
+    };
+    /** Whether `value` is a value of block setting `bp` (composition-builder's validateParamValues takes it). */
+    const fitsBlockParam = (bp, value) => {
+      switch (bp.control) {
+        case "number":
+        case "slider":
+          return typeof value === "number" && Number.isFinite(value);
+        case "boolean":
+          return typeof value === "boolean";
+        case "select":
+          return (bp.options || []).includes(value);
+        case "text":
+          return typeof value === "string" && value.length <= 120;
+        default:
+          return false;
+      }
+    };
+
+    /** Block setting `bp` (of class `className`) for game value `raw` of component setting `def`. */
+    function blockFromRaw(className, bp, def, raw) {
+      const shipped = paired(shippedPairs(className, bp.id), raw, 0);
+      if (shipped.ok) {
+        return shipped;
+      }
+      if (fitsBlockParam(bp, raw)) {
+        return { ok: true, value: raw };
+      }
+      // Option names: a list of choices is the block's comma separated names ("ATK,SPD"), one choice its name.
+      const names = (Array.isArray(raw) ? raw : [raw]).map(item =>
+        typeof item === "string" ? item : optionLabel(def, item),
+      );
+      const value = bp.control === "text" ? names.join(",") : names.length === 1 ? names[0] : undefined;
+      return names.length > 0
+        && bp.options
+        && names.every(name => bp.options.includes(name))
+        && fitsBlockParam(bp, value)
+        ? { ok: true, value }
+        : { ok: false };
+    }
+
+    /** Game value of component setting `def` for block setting `bp` (of class `className`) = `value`. */
+    function rawFromBlock(className, bp, def, value) {
+      const shipped = paired(shippedPairs(className, bp.id), value, 1);
+      if (shipped.ok) {
+        return shipped;
+      }
+      const names = typeof value === "string" ? value.split(",").map(name => name.trim()) : [];
+      const fromName = name => {
+        const option = optionValue(def, name);
+        return option.ok ? option.value : name;
+      };
+      const candidates = [value, def.control === "multi-select" ? names.map(fromName) : fromName(value)];
+      // A candidate counts when the Flow view shows it and reads it back as the same game value.
+      const raw = candidates.find(candidate => {
+        const back = rawFromDisplay(def, displayFromRaw(def, candidate, lookup), lookup);
+        return back.ok && same(back.value, candidate);
+      });
+      return raw === undefined ? { ok: false } : { ok: true, value: raw };
+    }
+
+    /** The `effect.settings` entries block setting `pid` of `block` fills (one per setting, the same name without). */
+    const settingEntries = (block, pid) =>
+      block.effect.settings
+        ? block.effect.settings.filter(entry => entry.param === pid || (entry.params || []).includes(pid))
+        : block.effect.params.includes(pid)
+          ? [{ setting: pid, param: pid }]
+          : [];
+
+    /**
+     * Writes game value `raw` of component setting `def` into the Unpack effects of the block of `gate` in `doList`
+     * (a composed rule's `do`), the way the game fills them from the block setting (define-decl effectSettingValues).
+     * False when it can't be written.
+     */
+    function writeSetting(gate, pid, def, raw, doList) {
+      const block = blockByClass.get(gate.className);
+      const bp = block?.params?.find(item => item.id === pid);
+      const entries = block?.effect ? settingEntries(block, pid) : [];
+      const refs = block?.effect ? doList.filter(ref => ref.block === block.effect.id) : [];
+      const value = bp ? blockFromRaw(gate.className, bp, def, raw) : { ok: false };
+      if (!value.ok || entries.length === 0 || entries.some(entry => entry.params) || refs.length === 0) {
+        return false;
+      }
+      const writes = [];
+      for (const entry of entries) {
+        const key = String(value.value);
+        if (entry.accept && !entry.accept.map(String).includes(key)) {
+          return false;
+        }
+        if (entry.setting === undefined) {
+          continue;
+        }
+        let out = value.value;
+        if (entry.values) {
+          if (!Object.hasOwn(entry.values, key)) {
+            return false;
+          }
+          out = entry.values[key];
+        }
+        if (typeof out === "number" && (entry.scale !== undefined || entry.offset !== undefined)) {
+          out = Number((out * (entry.scale ?? 1) + (entry.offset ?? 0)).toPrecision(12));
+        }
+        writes.push([entry.setting, out]);
+      }
+      for (const ref of refs) {
+        ref.params = { ...(ref.params || {}) };
+        for (const [setting, out] of writes) {
+          ref.params[setting] = out;
+        }
+      }
+      return true;
+    }
+
+    /**
+     * The game value of component setting `def` that the Unpack effects of the block of `gate` in `doList` hold for
+     * block setting `pid`: { ok, value }, or { skip: true } when no effect setting carries it.
+     */
+    function readSetting(gate, pid, def, doList) {
+      const block = blockByClass.get(gate.className);
+      const bp = block?.params?.find(item => item.id === pid);
+      const entry = block?.effect
+        ? settingEntries(block, pid).find(item => item.setting !== undefined && !item.params)
+        : undefined;
+      const ref =
+        entry && doList.find(item => item.block === block.effect.id && item.params && entry.setting in item.params);
+      if (!bp || !ref) {
+        return { skip: true };
+      }
+      let value = ref.params[entry.setting];
+      if (entry.values) {
+        const keys = Object.keys(entry.values).filter(key => same(entry.values[key], value));
+        if (keys.length !== 1) {
+          return { ok: false };
+        }
+        value =
+          bp.control === "boolean"
+            ? keys[0] === "true"
+            : bp.control === "number" || bp.control === "slider"
+              ? Number(keys[0])
+              : keys[0];
+      }
+      if (typeof value === "number" && (entry.scale !== undefined || entry.offset !== undefined)) {
+        value = Number(((value - (entry.offset ?? 0)) / (entry.scale ?? 1)).toPrecision(12));
+      }
+      return rawFromBlock(gate.className, bp, def, value);
+    }
 
     /** Which parts of a rule differ from how it shipped: { when, conds, chance, params: [param] }. */
     function changesOf(rule) {
@@ -265,16 +447,11 @@
         const pid = Object.keys(gate.paramPaths || {}).find(id => gate.paramPaths[id] === p.path);
         const def = (source.parameters || []).find(item => (item.path || item.key) === p.path);
         const raw = def ? rawFromDisplay(def, p.value, lookup) : { ok: false };
-        const refs = (out.do || []).filter(ref => ref.params && pid in ref.params);
-        if (!pid || !raw.ok || refs.length === 0) {
+        if (!pid || !raw.ok || !writeSetting(gate, pid, def, raw.value, out.do || [])) {
           problems.push(
             `Rule ${number}: “${p.dlabel || p.label}” can’t be changed on a rule rebuilt from blocks yet. Set it back, or undo the unpack.`,
           );
-          continue;
         }
-        refs.forEach(ref => {
-          ref.params[pid] = raw.value;
-        });
       }
       const errors = model.validate([out]);
       if (errors.length > 0) {
@@ -639,12 +816,16 @@
         rule.chance = comp.chance >= 100 && rule.chance == null ? null : comp.chance;
       }
       for (const [pid, path] of Object.entries(gate.paramPaths || {})) {
-        const ref = (comp.do || []).find(item => item.params && pid in item.params);
         const p = rule.params.find(item => item.path === path);
         const def = (source.parameters || []).find(item => (item.path || item.key) === path);
-        if (ref && p && def) {
-          p.value = displayFromRaw(def, ref.params[pid], lookup);
+        const read = p && def ? readSetting(gate, pid, def, comp.do || []) : { skip: true };
+        if (read.skip) {
+          continue;
         }
+        if (!read.ok) {
+          return null;
+        }
+        p.value = displayFromRaw(def, read.value, lookup);
       }
       rule.unpacked = { rule: clone(comp), keepFlags: null, fromSave: true };
       rule.base = S.ruleSnap(rule);

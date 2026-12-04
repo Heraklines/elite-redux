@@ -430,6 +430,47 @@ describe("Ability Studio turn board", () => {
     expect(editor.errors).toEqual([]);
   });
 
+  it("saves a new stat-change rule rebuilt from blocks after its stat or whose stats change is changed", () => {
+    const created = S.newAbility();
+    S.openAbility(created.id);
+    S.ops.setName("Stat Swap");
+    S.ops.setDesc("Raises a stat when I enter.");
+    const uid = S.ops.placeRule({ b: blockOf(AbilityId.INTREPID_SWORD) });
+    const value = (label: RegExp) => S.get(created.id).rules[0].params.find(p => label.test(p.label))?.value;
+    // "Raise or lower stats when I enter" starts as Defense +1 on me.
+    expect([value(/^Stats$/), value(/^Stages$/), value(/^Self Target$/)]).toEqual(["DEF", "+1", "Yes"]);
+    /** The saved blueprint: no save problems, rebuilt from blocks, valid and compiling; its one stat-stages effect. */
+    const save = () => {
+      const ability = S.get(created.id);
+      expect(S.saveProblems(ability)).toEqual([]);
+      const { entry, problems } = S.toBlueprint(ability, 20990);
+      expect(problems).toEqual([]);
+      expect(entry.componentRules).toEqual([]);
+      validateAndCompile({ "stat-swap": entry });
+      const [rule] = entry.composition as { do: { block: string; params: Json }[]; if?: unknown[] }[];
+      return { entry, rule, effect: rule.do.find(ref => ref.block === "effect.stat-stages") as { params: Json } };
+    };
+
+    // 1. Defense -> Speed in its stats setting: the block's comma separated names, not the game's stat list.
+    S.ops.setParam(uid, "stats", "SPD");
+    let saved = save();
+    expect(saved.effect.params).toMatchObject({ stats: "SPD", stages: 1, target: "me" });
+    // Read back from the saved blueprint, the rule shows the same settings.
+    let reopened = S.fromBlueprint(saved.entry).rules[0];
+    expect(reopened.params.find(p => p.path === "stats")?.value).toBe("SPD");
+    expect(reopened.params.find(p => p.path === "selfTarget")?.value).toBe("Yes");
+
+    // 2. With a condition, whose stats change -> each foe's: the effect's own word for the foes, not a yes/no.
+    S.ops.addCond(uid, "hp.full");
+    S.ops.setParam(uid, "selfTarget", "No");
+    saved = save();
+    expect(saved.rule.if).toHaveLength(1);
+    expect(saved.effect.params).toMatchObject({ stats: "SPD", stages: 1, target: "every adjacent foe" });
+    reopened = S.fromBlueprint(saved.entry).rules[0];
+    expect(reopened.params.find(p => p.path === "selfTarget")?.value).toBe("No");
+    expect(editor.errors).toEqual([]);
+  });
+
   it("moves the chance with the inspector's slider and presets", () => {
     const flameBody = S.get(AbilityId.FLAME_BODY);
     S.openAbility(flameBody.id);
