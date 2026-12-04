@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "vocabularyHash": "1f36ca450e1c6a",
-  "hash": "1d53411bdee7ad",
+  "hash": "11d139cf98a7c2",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -12642,7 +12642,7 @@
       ],
       "label": "Take less damage from a kind of move",
       "summary": "Damage from every damaging move is cut by 50%. Example: 0.5 means half damage, 0.35 means 35% less.",
-      "summaryTemplate": "Damage from ⟦situation⟧ is cut by NaN%. Example: 0.5 means half damage, 0.35 means 35% less.",
+      "summaryTemplate": "Damage from ⟦situation⟧ is cut by ⟦reduction⟧ (as a fraction). Example: 0.5 means half damage, 0.35 means 35% less.",
       "tier": "B",
       "kind": "calc-modifier",
       "status": "decomposed",
