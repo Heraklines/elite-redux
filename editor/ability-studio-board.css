@@ -169,8 +169,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  flex: 0 0 44px;
-  min-width: 44px;
+  flex: 0 0 64px;
+  min-width: 64px;
   container-type: inline-size;
   border: 1px solid var(--line);
   border-radius: var(--r2);
@@ -216,16 +216,26 @@
   line-height: 18px;
   text-align: center;
 }
-/* An empty moment is a quiet slot: icon on top, its name running down (or across, when the slot has room). */
+/* An empty moment is a quiet, narrow slot: its icon over a short name (the full name when the slot has room). */
+.ers .bc-s {
+  display: none;
+}
 .ers .bc:not(.has) .bc-h {
   flex-direction: column;
-  padding: 10px 0 !important;
-  opacity: 0.7;
+  gap: 4px;
+  padding: 10px 4px !important;
+  opacity: 0.75;
 }
-.ers .bc:not(.has) .bc-h b {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+.ers .bc:not(.has) .bc-n {
+  display: none;
+}
+.ers .bc:not(.has) .bc-s {
+  display: block;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+  text-align: center;
   color: var(--muted);
 }
 @container (min-width: 120px) {
@@ -233,10 +243,13 @@
     flex-direction: row;
     padding: 8px 10px !important;
   }
-  .ers .bc:not(.has) .bc-h b {
-    writing-mode: horizontal-tb;
-    transform: none;
+  .ers .bc:not(.has) .bc-n {
+    display: block;
     white-space: normal;
+    color: var(--muted);
+  }
+  .ers .bc:not(.has) .bc-s {
+    display: none;
   }
 }
 /* An ability with no rule yet: every moment is an equal, open slot. */
@@ -309,10 +322,14 @@
 }
 .ers .cd-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
   font-size: 11px;
   color: var(--muted);
+}
+.ers .cd-top .cd-m {
+  margin-left: auto;
 }
 .ers .cd-n {
   display: grid;
@@ -455,7 +472,16 @@
   font-size: 12px;
   line-height: 1.45;
 }
+/* In a narrow card long values wrap instead of running out of it. */
+.ers .card .tk,
+.ers .card .cd,
+.ers .card .fl-on {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .ers .cd-ph .tk {
+  display: inline;
   font-size: 12px;
 }
 .ers .cd-fl {
@@ -580,10 +606,12 @@
 .ers.placing .bc.ok .bc-h {
   opacity: 1;
 }
-.ers.placing .bc.ok .bc-h b {
-  writing-mode: horizontal-tb;
-  transform: none;
+.ers.placing .bc.ok .bc-n {
+  display: block;
   color: var(--k);
+}
+.ers.placing .bc.ok .bc-s {
+  display: none;
 }
 .ers.placing .bc.ok:not(.has) .bc-h {
   flex-direction: row;
@@ -764,7 +792,7 @@
   display: flex;
   flex-direction: column;
   flex: none;
-  height: 206px;
+  height: clamp(220px, 31vh, 300px);
   margin: 0 -20px;
   padding: 8px 20px 10px;
   border-top: 1px solid var(--line2);
@@ -772,6 +800,28 @@
 }
 .ers .dock.nudge {
   animation: ers-nudge 0.5s var(--ease);
+}
+.ers .dock.min {
+  height: auto;
+}
+.ers .dk-min {
+  gap: 4px;
+}
+.ers .from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ers .from .chip {
+  flex-direction: column;
+  align-items: flex-start;
+  height: auto;
+  padding: 4px 8px;
+  line-height: 1.25;
+}
+.ers .from .chip small {
+  color: var(--dim);
+  font-size: 10px;
 }
 .ers .dk-h {
   display: flex;

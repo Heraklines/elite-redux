@@ -2316,6 +2316,27 @@
       savedBlueprints: () => visibleEntries(),
       openSaved: openSavedInFlow,
       icons: () => flow.icons,
+      /** The key of the saved blueprint the open ability is (a new ability saved before), or null. */
+      savedKey: ability => {
+        const key = flow.keys.get(ability.id);
+        return key && Object.hasOwn(baseline, key) && state[key] ? key : null;
+      },
+      /** Deletes a saved new ability, as the blueprint editor's Delete does; the next Save sends it. */
+      deleteSaved: ability => {
+        const key = flow.keys.get(ability.id);
+        if (!key || !state[key] || !window.confirm(`Delete ${state[key].name}? The next Save removes it.`)) {
+          return false;
+        }
+        if (Object.hasOwn(baseline, key)) {
+          state[key] = null;
+        } else {
+          Reflect.deleteProperty(state, key);
+        }
+        flow.keys.delete(ability.id);
+        flowProblems.delete(key);
+        flow.S.closeAbility(ability.id);
+        return true;
+      },
     });
     window.erAbilityStudioBoard.install(S, { moves: () => moveCatalog.map(move => move.name) });
     // Before the shell's render, so the header can say which new ability the changes save as.

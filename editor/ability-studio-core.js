@@ -772,18 +772,44 @@
         ),
     };
     const sample = new Map();
-    /** First real usage of a block: [abilityId, ruleIndex]. Used as the starting settings of a new rule. */
+    /**
+     * The plainest real usage of a block, [abilityId, ruleIndex]: the starting settings of a new rule. Plain means it
+     * can be moved and given conditions (Unpack works), has no conditions or built-in leftovers, no follow-up, as few
+     * switches on as possible and raises rather than lowers (Intrepid Sword's "my Attack +1" before Intimidate's).
+     */
+    const plainness = r =>
+      (r.u === 1 ? 0 : 4)
+      + (r.i ? r.i.length * 2 : 0)
+      + (r.lg ? 3 : 0)
+      + (r.x ? 3 : 0)
+      + r.p.filter(p => p[3] === "boolean" && p[2] === "Yes").length
+      + r.p.filter(p => /^-\d/.test(String(p[2]))).length;
     S.sampleOf = b => {
       if (sample.size === 0) {
+        const best = new Map();
         D.abilities.forEach(a =>
           a.r.forEach((r, i) => {
-            if (!sample.has(r.b)) {
-              sample.set(r.b, [a.id, i]);
+            const score = plainness(r);
+            const was = best.get(r.b);
+            if (!was || score < was[0]) {
+              best.set(r.b, [score, a.id, i]);
             }
           }),
         );
+        best.forEach(([, id, i], k) => sample.set(k, [id, i]));
       }
       return sample.get(b);
+    };
+    /** The abilities that use block `b`, one usage each: [abilityId, ruleIndex], plainest first (for "Start from"). */
+    S.usagesOf = b => {
+      const out = [];
+      D.abilities.forEach(a => {
+        const i = a.r.findIndex(r => r.b === b);
+        if (i >= 0) {
+          out.push([plainness(a.r[i]), a.id, i]);
+        }
+      });
+      return out.sort((x, y) => x[0] - y[0]).map(([, id, i]) => [id, i]);
     };
     S.newRule = (b, from) => {
       const sm = from || S.sampleOf(b);
@@ -794,6 +820,22 @@
       r.from = src.n;
       return r;
     };
+    /** Restarts a rule from the settings of another usage of its block (`from` = [abilityId, ruleIndex]). */
+    S.ops.reseed = (uid, from) =>
+      S.edit(
+        a => {
+          const i = a.rules.findIndex(r => r.uid === uid);
+          const old = a.rules[i];
+          if (!old) {
+            return;
+          }
+          const r = S.newRule(old.b, from);
+          r.uid = old.uid;
+          r.when = old.when;
+          a.rules[i] = r;
+        },
+        { flash: [uid] },
+      );
     /** Puts the rule of placement `src` (see S.placements) at moment `when`; returns its uid. */
     S.ops.placeRule = (src, when) => {
       let uid = null;
@@ -932,6 +974,9 @@
     S.whyCond = (rule, node) => {
       if (rule.building) {
         return "This rule is still being assembled.";
+      }
+      if (!rule.unpacked && rule.unpack !== 1) {
+        return "Its trigger is built into the game, so it can’t take a new condition yet.";
       }
       const def = node.block && model ? model.condition(node.block) : null;
       if (def && model) {
@@ -1198,7 +1243,7 @@
         .map(pd => tok(pd.id, condVal(pd.id, P[pd.id])));
       return out + esc(rest) + (extra.length > 0 ? ` <span class="dim">·</span> ${extra.join(" ")}` : "");
     }
-    function groupHtml(rule, node, path) {
+    function groupHtml(rule, node, path, ro) {
       const list = node.any || node.all;
       const word = node.any ? "or" : "and";
       return (
@@ -1206,37 +1251,43 @@
         + list
           .map((n, i) =>
             n.block
-              ? atomHtml(rule, n, `${path}.${i}`)
+              ? atomHtml(rule, n, `${path}.${i}`, ro)
               : n.not?.block
-                ? `<span class="not">NOT</span> ${atomHtml(rule, n.not, `${path}.${i}.n`)}`
+                ? `<span class="not">NOT</span> ${atomHtml(rule, n.not, `${path}.${i}.n`, ro)}`
                 : "(…)",
           )
           .join(` <span class="dim">${word}</span> `)
       );
     }
-    function condNode(rule, node, path, ev, noDel) {
+    function condNode(rule, node, path, ev, noDel, ro) {
       const res = ev?.conds[String(path).split(".")[0]];
       const st = res == null ? "" : res === true ? " pass" : res === false ? " fail" : " unk";
       const fl =
         (state.flash.has(`${rule.uid}:c${path}`) ? " flash" : "") + (S.isMark(rule.uid, `c${path}`) ? " new" : "");
-      const del = noDel
-        ? ""
-        : `<button type="button" class="x" data-act="cdel" data-rule="${rule.uid}" data-cpath="${path}" aria-label="Remove condition" title="Remove this condition">✕</button>`;
+      const del =
+        noDel || ro
+          ? ""
+          : `<button type="button" class="x" data-act="cdel" data-rule="${rule.uid}" data-cpath="${path}" aria-label="Remove condition" title="Remove this condition">✕</button>`;
       const top = String(path).indexOf(".") < 0 ? ` data-drag="cmove" data-uid="${rule.uid}" data-idx="${path}"` : "";
       if (node.not) {
-        return `<span class="cd neg${st}${fl}"${top}><button type="button" class="not" data-act="cnot" data-rule="${rule.uid}" data-cpath="${path}" title="Click to remove NOT">NOT</button>${node.not.block ? atomHtml(rule, node.not, `${path}.n`) : groupHtml(rule, node.not, `${path}.n`)}${del}</span>`;
+        const not = ro
+          ? `<span class="not">NOT</span>`
+          : `<button type="button" class="not" data-act="cnot" data-rule="${rule.uid}" data-cpath="${path}" title="Click to remove NOT">NOT</button>`;
+        return `<span class="cd neg${st}${fl}"${top}>${not}${node.not.block ? atomHtml(rule, node.not, `${path}.n`, ro) : groupHtml(rule, node.not, `${path}.n`, ro)}${del}</span>`;
       }
       if (node.any || node.all) {
-        return `<span class="cd${st}${fl}"${top}>${groupHtml(rule, node, path)}${del}</span>`;
+        return `<span class="cd${st}${fl}"${top}>${groupHtml(rule, node, path, ro)}${del}</span>`;
       }
       const quiet = QUIET.has(node.block) || (node.block === "status.has" && node.params.status === "NONE");
-      return `<span class="cd${quiet ? " q" : ""}${st}${fl}"${top}>${atomHtml(rule, node, path)}${del}</span>`;
+      return `<span class="cd${quiet ? " q" : ""}${st}${fl}"${top}>${atomHtml(rule, node, path, ro)}${del}</span>`;
     }
     /** The IF part: every real condition, the built-in marker if one remains, and an add button (opt.noAdd: none;
-     * opt.noDel: no remove buttons, for sentences that only read the conditions). */
+     * opt.noDel: no remove buttons, for sentences that only read the conditions). A rule whose built-in trigger
+     * can't be taken apart can't save a changed condition, so its conditions are read-only. */
     S.h.conds = (rule, opt = {}) => {
       const ev = opt.ev;
-      let h = rule.conds.map((n, i) => condNode(rule, n, String(i), ev, opt.noDel)).join("");
+      const ro = !rule.unpacked && rule.unpack !== 1;
+      let h = rule.conds.map((n, i) => condNode(rule, n, String(i), ev, opt.noDel, ro)).join("");
       if (rule.legacy) {
         h += `<span class="cd lg" title="${esc(rule.legacy)}">a built-in condition</span>`;
       }

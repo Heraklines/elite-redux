@@ -13,8 +13,9 @@
 //
 // The editor folder is served by a tiny static server on a free port; every request to the outside world (the
 // raw GitHub data, sprites, the workers) is answered locally so the run is deterministic and offline.
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { homedir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
 import { chromium } from "playwright";
 
@@ -49,12 +50,29 @@ function serve() {
   });
 }
 
+/** Google Chrome when installed, else Playwright's browser, else the newest headless shell in Playwright's cache. */
 async function launch() {
-  try {
-    return await chromium.launch({ channel: "chrome" });
-  } catch {
-    return await chromium.launch();
+  for (const options of [{ channel: "chrome" }, {}]) {
+    try {
+      return await chromium.launch(options);
+    } catch {
+      // try the next one
+    }
   }
+  const cache = join(homedir(), ".cache/ms-playwright");
+  const shell = existsSync(cache)
+    ? readdirSync(cache)
+        .filter(name => name.startsWith("chromium_headless_shell-"))
+        .sort()
+        .pop()
+    : undefined;
+  if (!shell) {
+    throw new Error("no Chrome or Playwright browser is installed");
+  }
+  return chromium.launch({
+    executablePath: join(cache, shell, "chrome-headless-shell-linux64/chrome-headless-shell"),
+    args: ["--disable-gpu", "--disable-dev-shm-usage"],
+  });
 }
 
 const pick = (page, text) => page.locator(".cb-pick:not([disabled])", { hasText: text }).first().click();
@@ -134,6 +152,10 @@ async function main() {
     await page.waitForFunction(() => window.erAbilityStudio?.compositionAvailable?.());
     await page.click("[data-tab='abilities']");
     await page.click("[data-ability-mode='studio']");
+    // The Studio opens on the turn board; the recipes are authored in the blueprint editor (More → Open the
+    // blueprint editor).
+    await page.click(".ers [data-act='more']");
+    await page.click(".ers .pop [data-act='classic']");
     const shot = async name => {
       if (shots) {
         await page.screenshot({ path: join(shots, `${name}.png`), fullPage: false });

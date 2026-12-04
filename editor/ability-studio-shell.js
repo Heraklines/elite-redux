@@ -720,7 +720,8 @@
       if (missing.length > 0) {
         return { missing };
       }
-      return { html, used };
+      // A phrase that opens a line starts with a capital, also when its first word comes from a setting ("lower").
+      return { html: cap ? html.replace(/^[a-z]/, c => c.toUpperCase()) : html, used };
     };
     /** Plain-word problems of the open ability by rule number (from the save check), e.g. { 1: "changing when…" }. */
     S.ruleProblems = a => {
@@ -1273,11 +1274,41 @@
           $(".ers-nm")?.focus();
           $(".ers-nm")?.select();
           break;
-        case "more":
+        case "more": {
+          const open = state.view === "ability" ? S.realAb() : null;
+          const savedKey = open && env.savedKey ? env.savedKey(open) : null;
           pop(
             t,
-            `<h4>More</h4><div class="menu"><button type="button" class="mi" data-act="changes">Review all changes</button><button type="button" class="mi" data-act="classic" title="The older editor: older-style rules, included abilities and always-on modifiers">Open the blueprint editor</button><button type="button" class="mi" data-act="new">Start a new, empty ability</button></div>`,
+            `<h4>More</h4><div class="menu"><button type="button" class="mi" data-act="changes">Review all changes</button><button type="button" class="mi" data-act="new">Start a new, empty ability</button>${
+              open
+                ? `<button type="button" class="mi" data-act="dup-ab">Start a new ability from ${esc(open.name)}</button>`
+                : ""
+            }${
+              savedKey
+                ? `<button type="button" class="mi bad" data-act="del-saved">Delete the saved ability ${esc(open.name)}</button>`
+                : ""
+            }<button type="button" class="mi" data-act="classic" title="For what the board can't build yet: older-style rules and modifiers, mechanics, a trigger of one ability with the effect of another, 'any' conditions">Open the blueprint editor</button></div>`,
           );
+          break;
+        }
+        case "dup-ab": {
+          // A copy of the open ability as a new one: same rules (each at its moment), text and switches.
+          const src = S.realAb();
+          const copy = S.newAbility();
+          S.openAbility(copy.id);
+          S.edit(a => {
+            a.name = `${src.name.slice(0, 35)} copy`;
+            a.desc = src.desc;
+            a.flags = { ...src.flags };
+          });
+          S.ops.copyAll(src.id);
+          S.toast(`New ability from ${esc(src.name)}: every rule copied.`, "Undo", () => S.undo());
+          break;
+        }
+        case "del-saved":
+          if (env.deleteSaved?.(S.realAb())) {
+            S.toast("Deleted. Save to send the deletion.");
+          }
           break;
         case "changes":
           openDrawer("changes");
@@ -1526,7 +1557,8 @@
       if (rule.unpacked) {
         return `<section class="in-sec"><h4>Editable blocks</h4><p class="muted">Done: this rule is saved as plain When / If / Do blocks, so its moment and conditions can change.</p></section>`;
       }
-      if (rule.unpack == null || state.draft) {
+      // A new rule is saved as plain blocks whenever it can be; there is nothing to turn into blocks by hand.
+      if (rule.unpack == null || state.draft || rule.added) {
         return "";
       }
       const info = S.unpackInfoFor(rule);

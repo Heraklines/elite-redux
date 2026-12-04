@@ -69,15 +69,15 @@
 
     /* ================= the moments of a turn ================= */
     const COLS = [
-      ["enter", "Enter battle", "#2aa79b"],
-      ["start", "Turn starts", "#7c8db5"],
-      ["use", "I use a move", "#e8743b"],
-      ["calc", "Damage is worked out", "#ef5b5b"],
-      ["land", "A hit lands", "#5b8cff"],
-      ["ko", "Someone faints", "#a78bfa"],
-      ["end", "Turn ends", "#6f7fd6"],
-      ["leave", "I leave", "#3fa1a8"],
-      ["any", "Always on", "#8b93a5"],
+      ["enter", "Enter battle", "#2aa79b", "Enter"],
+      ["start", "Turn starts", "#7c8db5", "Turn start"],
+      ["use", "I use a move", "#e8743b", "Move"],
+      ["calc", "Damage is worked out", "#ef5b5b", "Damage"],
+      ["land", "A hit lands", "#5b8cff", "Hit"],
+      ["ko", "Someone faints", "#a78bfa", "Faint"],
+      ["end", "Turn ends", "#6f7fd6", "Turn end"],
+      ["leave", "I leave", "#3fa1a8", "Leave"],
+      ["any", "Always on", "#8b93a5", "Always"],
     ];
     const COL = Object.fromEntries(COLS.map(c => [c[0], c]));
     S.COLS = COLS;
@@ -237,7 +237,7 @@
     const canEdit = p => p.editable && !p.locked && p.control !== "fixed";
     const tileHtml = (rule, t) => {
       const p = rule.params.find(x => x.path === t.path);
-      const inner = `${t.badge ? `<i class="tl-b" style="background:${t.color}">${esc(t.badge)}</i>` : ""}<b${t.tick ? ` data-tick="${esc(t.tick)}"` : ""}>${esc(t.main)}</b><small>${esc(t.sub)}</small>`;
+      const inner = `${t.badge ? `<i class="tl-b" style="background:${t.color}">${esc(t.badge)}</i>` : ""}<b${t.tick ? ` data-tick="${esc(t.tick)}"` : ""}>${esc(t.main)}</b> <small>${esc(t.sub)}</small>`;
       const style = t.color ? ` style="--tc:${t.color}"` : "";
       return p && canEdit(p)
         ? `<button type="button" class="tl ${t.cls}"${style} data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" title="${esc(p.dlabel || p.label)}: click to change">${inner}</button>`
@@ -256,7 +256,7 @@
       ev.fire === "idle"
         ? "Not part of this situation"
         : ev.fire === "yes"
-          ? "Fires"
+          ? "every time this happens"
           : ev.fire === "roll"
             ? `Fires ${r.chance}% of the time`
             : ev.fire === "no"
@@ -477,6 +477,8 @@
         return;
       }
       press = { el: tile || cardEl, x: e.clientX, y: e.clientY, card: !!cardEl, id: e.pointerId };
+      // Holding a tile or a card picks it up; it never starts a text selection.
+      e.preventDefault();
     });
     addEventListener("pointermove", e => {
       if (!press || !root.isConnected) {
@@ -577,12 +579,12 @@
         lastPlay = state.play.id;
       }
       let k = 0;
-      const cols = COLS.map(([id, label, color]) => {
+      const cols = COLS.map(([id, label, color, short]) => {
         const list = by[id];
         const lit = path.includes(id) || (sc && id === "any");
         const order = k++;
         return `<section class="bc${list.length > 0 ? " has" : ""}${lit ? " lit" : ""}" data-station="${id}" style="--k:${color};--i:${order}" aria-label="${esc(label)}: ${list.length} rule${list.length === 1 ? "" : "s"}">
-  <header class="bc-h" title="${esc(S.STATIONS.find(s => s.id === id)?.label || label)}">${ic(id, 15)}<b>${esc(label)}</b>${list.length > 0 ? `<em class="num">${list.length}</em>` : ""}</header>
+  <header class="bc-h" title="${esc(S.STATIONS.find(s => s.id === id)?.label || label)}">${ic(id, 15)}<b class="bc-n">${esc(label)}</b><b class="bc-s" aria-hidden="true">${esc(short)}</b>${list.length > 0 ? `<em class="num">${list.length}</em>` : ""}</header>
   <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 18)}</span><span class="bc-why"></span></div></div>
 </section>`;
       }).join("");
@@ -651,7 +653,7 @@
     S.play = play;
 
     /* ================= palette dock ================= */
-    const pal = { cat: null, q: "", tab: "fx", donor: null, dq: "", key: "" };
+    const pal = { cat: null, q: "", tab: "fx", donor: null, dq: "", key: "", min: false };
     const dock = document.createElement("section");
     dock.className = "dock";
     dock.setAttribute("aria-label", "Effects to add");
@@ -721,7 +723,8 @@
       const ae = document.activeElement;
       const keep = ae && dock.contains(ae) && ae.matches("input") ? [ae.dataset.dk, ae.selectionStart] : null;
       const scroll = $(".dk-grid", dock)?.scrollTop || 0;
-      dock.innerHTML = `<div class="dk-h"><div class="dk-tabs" role="tablist"><button type="button" role="tab" class="${pal.tab === "fx" ? "on" : ""}" aria-selected="${pal.tab === "fx"}" data-act="bd-tab" data-tab="fx">Effects</button><button type="button" role="tab" class="${pal.tab === "copy" ? "on" : ""}" aria-selected="${pal.tab === "copy"}" data-act="bd-tab" data-tab="copy">${ic("copy", 12)} From an ability</button></div><label class="dk-q">${ic("search", 14)}<span class="sr">${pal.tab === "copy" ? "Which ability?" : "Find an effect"}</span><input type="search" data-dk="${pal.tab}" value="${esc(pal.tab === "copy" ? pal.dq : pal.q)}" placeholder="${pal.tab === "copy" ? "Which ability? Flame Body, Static…" : "Find an effect: speed, burn, heal, rain…"}" autocomplete="off" spellcheck="false"></label><span class="dk-tip">Drag onto a moment, or click then pick one</span></div>${tabs}${body}`;
+      dock.classList.toggle("min", pal.min);
+      dock.innerHTML = `<div class="dk-h"><div class="dk-tabs" role="tablist"><button type="button" role="tab" class="${pal.tab === "fx" ? "on" : ""}" aria-selected="${pal.tab === "fx"}" data-act="bd-tab" data-tab="fx">Effects</button><button type="button" role="tab" class="${pal.tab === "copy" ? "on" : ""}" aria-selected="${pal.tab === "copy"}" data-act="bd-tab" data-tab="copy">${ic("copy", 12)} From an ability</button></div><label class="dk-q">${ic("search", 14)}<span class="sr">${pal.tab === "copy" ? "Which ability?" : "Find an effect"}</span><input type="search" id="ers-dkq" data-dk="${pal.tab}" value="${esc(pal.tab === "copy" ? pal.dq : pal.q)}" placeholder="${pal.tab === "copy" ? "Which ability? Flame Body, Static…" : "Find an effect: speed, burn, heal, rain…"}" autocomplete="off" spellcheck="false"></label><span class="dk-tip">Drag onto a moment, or click then pick one</span><button type="button" class="btn sm ghost dk-min" data-act="bd-min" aria-expanded="${!pal.min}" title="${pal.min ? "Show the palette" : "Hide the palette to give the board more room"}">${ic(pal.min ? "up" : "down", 12)}<span>${pal.min ? "Show" : "Hide"}</span></button></div>${pal.min ? "" : `${tabs}${body}`}`;
       if (keep) {
         const i = $(`input[data-dk="${keep[0]}"]`, dock);
         if (i) {
@@ -937,7 +940,9 @@
       const ph = S.effectPhrase(rule, false);
       const conds =
         rule.conds.length > 0
-          ? `, if ${S.h.condsText(rule).replace(/^(The|My|A|An) /, m => m.toLowerCase())}`
+          ? `, if ${rule.conds
+              .map(n => S.h.nodeText(rule, n).replace(/^(The|My|A|An) /, m => m.toLowerCase()))
+              .join(" and ")}`
           : rule.legacy
             ? ", if its built-in condition holds"
             : "";
@@ -968,18 +973,45 @@
       const guards = (b.guards || []).map(g => (D.guards.find(x => x.id === g) || { label: g }).label);
       const fu = S.followUps(rule);
       const st = stationOf(rule);
+      // A rule just added (from the palette or copied) can start from the settings of any ability that uses its block.
+      const starts =
+        rule.added && rule.b != null
+          ? S.usagesOf(rule.b)
+              .filter(u => u[0] !== state.cur)
+              .slice(0, 8)
+          : [];
+      const startHtml =
+        starts.length > 1
+          ? `<section class="in-sec"><h4>Start from <span class="dim">the settings of</span></h4><div class="from">${starts
+              .map(([id, i]) => {
+                const raw = S.raw(id);
+                const r = S.get(id).rules[i];
+                const on = rule.from === raw.n;
+                return `<button type="button" class="chip${on ? " on" : ""}" data-act="bd-from" data-rule="${rule.uid}" data-id="${id}" data-i="${i}" aria-pressed="${on}" title="${esc(sentence(r))}">${esc(S.fixName(raw.n))}<small>${esc(
+                  tilesOf(r)
+                    .map(t => `${t.main}${t.sub && t.cls !== "num" ? ` ${t.sub}` : ""}`)
+                    .join(", ")
+                    .slice(0, 34),
+                )}</small></button>`;
+              })
+              .join("")}</div></section>`
+          : "";
       return `<div class="ins" style="--cc:${cat[1]}">
   <div class="in-head"><span class="cd-n num">${n}</span><span class="in-cat">${svg(cat[2], 14)}${esc(b.cat || "Other")}</span>${S.h.bucketBadge(rule)}</div>
   <h3 class="in-t">${esc(b.l)}</h3>
   <p class="in-s">${esc(sentence(rule))}</p>
   <section class="in-sec"><h4>When</h4><button type="button" class="in-when" data-act="when" data-rule="${rule.uid}" title="Change when it runs">${ic(st, 15)}<span><b>${esc(S.whenLabel(rule))}</b><small>${esc(COL[st][1])}</small></span><span class="dim">Change ${ic("chev", 12)}</span></button></section>
-  <section class="in-sec"><h4>Only if <span class="dim">${rule.conds.length === 0 && !rule.legacy ? "· every time" : ""}</span></h4><div class="in-conds cl">${S.h.conds(rule, { noAdd: true })}<button type="button" class="cdadd" data-act="cadd" data-rule="${rule.uid}">${ic("plus", 12)} condition</button></div></section>
+  <section class="in-sec"><h4>Only if <span class="dim">${rule.conds.length === 0 && !rule.legacy ? "· every time" : ""}</span></h4><div class="in-conds cl">${S.h.conds(rule, { noAdd: true, noDel: !(rule.unpacked || rule.unpack === 1) })}${
+    rule.unpacked || rule.unpack === 1
+      ? `<button type="button" class="cdadd" data-act="cadd" data-rule="${rule.uid}">${ic("plus", 12)} condition</button>`
+      : `<span class="muted cd-no">${ic("lock", 11)} Its trigger is built into the game, so its conditions can’t change yet.</span>`
+  }</div></section>
   ${
     rule.chance == null
       ? ""
       : `<section class="in-sec"><h4>Chance <span class="dim">each time it triggers</span></h4><div class="in-ch">${ring(rule.chance, 46, `data-tick-ring="${rule.uid}"`)}<input type="range" class="rng" data-bd-chance data-rule="${rule.uid}" min="1" max="100" step="1" value="${rule.chance}" aria-label="Chance"><div class="pre">${[10, 20, 30, 50, 100].map(v => `<button type="button" class="chip${rule.chance === v ? " on" : ""}" data-act="bd-chance" data-rule="${rule.uid}" data-v="${v}">${v === 100 ? "Always" : `${v}%`}</button>`).join("")}</div></div></section>`
   }
-  ${core.length > 0 ? `<section class="in-sec"><h4>What it does</h4><div class="ctls">${core.map(p => control(rule, p)).join("")}</div></section>` : ""}
+  ${startHtml}${core.length > 0 ? `<section class="in-sec"><h4>What it does</h4><div class="ctls">${core.map(p => control(rule, p)).join("")}</div></section>` : ""}
   ${
     fu.length > 0
       ? `<section class="in-sec"><h4>Then</h4>${fu.map(f => `<div class="in-fu">${ring(f.pct, 30)}<div><b>${esc(f.text)}</b><small>${ic("lock", 11)} Fixed by the game: it takes this follow-up as one ready choice (${esc(f.what)}, ${f.pct}%${f.turns == null ? "" : `, ${f.turns} turns`}) or none, so its chance and turns can’t be changed yet.</small></div></div>`).join("")}</section>`
@@ -1067,6 +1099,9 @@
           S.ops.setChance(t.dataset.rule, +t.dataset.v);
           S.endEditRun();
           break;
+        case "bd-from":
+          S.ops.reseed(t.dataset.rule, [+t.dataset.id, +t.dataset.i]);
+          break;
         case "bd-adv": {
           const k = `adv:${t.dataset.rule}`;
           if (state.expanded.has(k)) {
@@ -1113,6 +1148,10 @@
           state.sc = { ...state.sc, on: false, sit: null };
           state.play = null;
           S.emit();
+          break;
+        case "bd-min":
+          pal.min = !pal.min;
+          drawDock();
           break;
         case "bd-tab":
           pal.tab = t.dataset.tab;
