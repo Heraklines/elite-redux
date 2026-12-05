@@ -464,32 +464,482 @@ function sortedSpecies() {
   return f ? list.filter(s => s.name.toLowerCase().includes(f) || s.const.toLowerCase().includes(f)) : list;
 }
 
-// ---- Egg Moves tab -----------------------------------------------------------
-function slotsHtml(speciesConst) {
-  const moves = egg.current[speciesConst] || [];
-  let html = "";
-  for (let i = 0; i < 4; i++) {
-    const val = moves[i] || "";
-    html += `<input class="slot" list="moves-list" data-const="${speciesConst}" data-slot="${i}" value="${esc(val)}" placeholder="—" spellcheck="false" />`;
+// ---- Pokédex bulk modes (Bulk Egg Moves / Bulk Tier & Cost) -------------------
+// Both share one sticky toolbar (search mirrored into the header #search, usage-band
+// chips, status chips, live counts) and dense ledger rows. Rows keep `.card` +
+// `data-card` so the shared input handlers and suggestion badges keep working;
+// filtering hides rows in place so edits and focus survive.
+const pbkFilter = { band: "all", status: "all" };
+const PBK_CAT = { PHYSICAL: "Phys", SPECIAL: "Spec", STATUS: "Status" };
+
+function pbkDex(s) {
+  return s.dex === null || s.dex === undefined ? "—" : `#${String(s.dex).padStart(3, "0")}`;
+}
+
+function pbkSetInvalid(el, bad) {
+  if (bad) {
+    el?.setAttribute("aria-invalid", "true");
+  } else {
+    el?.removeAttribute("aria-invalid");
   }
-  return html;
+}
+
+function pbkBandHtml(s) {
+  const band = usageTierOf(s);
+  return band === null
+    ? '<span class="pbk-band" data-band="none" data-tip="Usage tiers load from the nightly usage file; none is available right now.">—</span>'
+    : `<span class="pbk-band" data-band="${band}" data-tip="${esc(`Usage tier ${band}: ${usagePctOf(s).toFixed(2)}% of recent runs (the egg tier sets the floor).`)}">${band}</span>`;
+}
+
+function pbkSpriteHtml(s) {
+  return `<span class="pbk-spr">${
+    s.slug
+      ? `<img src="${SPRITE_BASE}/${s.slug}/front.png" alt="" loading="lazy" width="40" height="40" onerror="this.remove()" />`
+      : ""
+  }</span>`;
+}
+
+function pbkIdHtml(s) {
+  return `<div class="pbk-id"><div class="name">${esc(s.name)}</div><div class="pbk-meta"><span class="pbk-dex">${pbkDex(s)}</span>${pbkBandHtml(s)}</div></div>`;
+}
+
+function pbkRevertHtml(s) {
+  return `<button type="button" class="pbk-revert" data-pbk-revert="${s.const}" tabindex="-1" aria-label="Revert ${esc(s.name)}" data-tip="Revert this row to the last saved value">↺</button>`;
+}
+
+/** Face shown over an egg-move input when it is not focused: pretty name, type, category, power. */
+function pbkMoveFaceHtml(val) {
+  if (!val) {
+    return '<span class="pbk-mv-name">Empty slot</span>';
+  }
+  if (!MOVE_SET.has(val)) {
+    return `<span class="pbk-mv-name">${esc(val)}</span><span class="pbk-mv-meta">Unknown</span>`;
+  }
+  const info = moveInfoByConst(val);
+  const cat = PBK_CAT[info?.category] || "";
+  const power = info?.power > 0 ? String(info.power) : "—";
+  return `<span class="pbk-mv-name">${esc(info?.name || prettify(val))}</span><span class="pbk-mv-meta"><span class="pbk-mv-cat" data-cat="${esc(cat)}">${esc(cat)}</span><span class="pbk-mv-bp">${esc(power)}</span></span>`;
+}
+
+function pbkMoveState(val) {
+  if (!val) {
+    return { state: "empty", type: "", tipTitle: "", tip: "" };
+  }
+  if (!MOVE_SET.has(val)) {
+    return {
+      state: "bad",
+      type: "",
+      tipTitle: "Unknown move",
+      tip: `${val} is not a move in this build. Pick one from the list or clear the slot.`,
+    };
+  }
+  const info = moveInfoByConst(val);
+  const type = (info?.type || "NORMAL").toLowerCase();
+  const bits = [
+    prettify(info?.type || "NORMAL"),
+    prettify(info?.category || "STATUS"),
+    info?.power > 0 ? `${info.power} BP` : null,
+    info?.accuracy > 0 ? `${info.accuracy}% acc` : "never misses",
+    info?.pp ? `${info.pp} PP` : null,
+  ].filter(Boolean);
+  const desc = moveDescFor(val, info?.name);
+  return {
+    state: "ok",
+    type,
+    tipTitle: info?.name || prettify(val),
+    tip: `${bits.join(" · ")}${desc ? ` — ${desc}` : ""}`,
+  };
+}
+
+function pbkSlotHtml(s, i) {
+  const val = (egg.current[s.const] || [])[i] || "";
+  const base = (egg.baseline[s.const] || [])[i] || "";
+  const st = pbkMoveState(val);
+  return `<label class="pbk-slot" data-state="${st.state}"${val === base ? "" : " data-dirty"}${st.type ? ` style="--pbk-t: var(--bf-t-${st.type})"` : ""}${st.tip ? ` data-tip-title="${esc(st.tipTitle)}" data-tip="${esc(st.tip)}"` : ""}>
+    <input class="slot" list="moves-list" data-const="${s.const}" data-slot="${i}" value="${esc(val)}" placeholder="Add egg move" spellcheck="false" autocomplete="off" aria-label="${esc(s.name)} egg move ${i + 1}"${st.state === "bad" ? ' aria-invalid="true"' : ""} />
+    <span class="pbk-face" aria-hidden="true">${pbkMoveFaceHtml(val)}</span>
+  </label>`;
+}
+
+/** Refresh one egg-move slot (face, type colour, tooltip, invalid + dirty markers) from its input. */
+function pbkSyncSlot(input) {
+  const slot = input.closest(".pbk-slot");
+  if (!slot) {
+    return;
+  }
+  const val = input.value.trim().toUpperCase();
+  const base = (egg.baseline[input.dataset.const] || [])[Number(input.dataset.slot)] || "";
+  const st = pbkMoveState(val);
+  slot.dataset.state = st.state;
+  slot.toggleAttribute("data-dirty", val !== base);
+  if (st.type) {
+    slot.style.setProperty("--pbk-t", `var(--bf-t-${st.type})`);
+  } else {
+    slot.style.removeProperty("--pbk-t");
+  }
+  if (st.tip) {
+    slot.dataset.tipTitle = st.tipTitle;
+    slot.dataset.tip = st.tip;
+  } else {
+    delete slot.dataset.tipTitle;
+    delete slot.dataset.tip;
+  }
+  pbkSetInvalid(input, st.state === "bad");
+  input.style.borderColor = "";
+  slot.querySelector(".pbk-face").innerHTML = pbkMoveFaceHtml(val);
+}
+
+function pbkEggStatus(s) {
+  const moves = egg.current[s.const] || [];
+  const dirty = !jsonEq(moves, egg.baseline[s.const] || []);
+  const filled = moves.filter(Boolean);
+  const bad = filled.some(m => !MOVE_SET.has(m));
+  return { dirty, issue: bad || filled.length < 4 };
+}
+
+function pbkTierStatus(s) {
+  const cur = sp.current[s.const];
+  const dirty = !jsonEq(cur, sp.baseline[s.const]);
+  const cost = cur?.cost;
+  return { dirty, issue: cost === "" || !(Number(cost) >= 1 && Number(cost) <= 50) };
+}
+
+function pbkToolbarHtml(mode, list) {
+  const statusOf = mode === "eggmoves" ? pbkEggStatus : pbkTierStatus;
+  const bands = { all: list.length, none: 0 };
+  let edited = 0;
+  let issues = 0;
+  for (const s of list) {
+    const b = usageTierOf(s) || "none";
+    bands[b] = (bands[b] || 0) + 1;
+    const st = statusOf(s);
+    edited += st.dirty ? 1 : 0;
+    issues += st.issue ? 1 : 0;
+  }
+  const chip = (group, key, label, n, tip) =>
+    `<button type="button" class="bf-chip pbk-chip" data-pbk-${group}="${key}" aria-pressed="${pbkFilter[group] === key}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${label}<span class="bf-chip-n" data-pbk-n="${group}-${key}">${n}</span></button>`;
+  const bandTips = {
+    OU: "Overused: 2.25%+ of recent runs, or a Legendary egg",
+    UU: "Underused: 1–2.25% of runs, or an Epic egg",
+    RU: "Rarely used: 0.5–1% of runs, or a Rare egg",
+    PU: "0.25–0.5% of recent runs",
+    NU: "Under 0.25% of recent runs",
+  };
+  const issueLabel = mode === "eggmoves" ? "Needs attention" : "Invalid cost";
+  const issueTip =
+    mode === "eggmoves"
+      ? "Species with an unknown move or fewer than 4 egg moves."
+      : "Species whose starter cost is empty or outside 1–50.";
+  const keys =
+    mode === "eggmoves"
+      ? "Click a slot and type to search moves. Enter: next slot · Shift+Enter: previous · Esc: restore the slot. Hover a move for its effect."
+      : "Tab moves between controls. ←/→: egg tier · ↑/↓: cost · Enter: same field in the next row · Shift+Enter: previous row.";
+  return `<div class="pbk-bar" role="group" aria-label="${mode === "eggmoves" ? "Egg move" : "Tier and cost"} filters">
+    <label class="pbk-search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+      <input type="search" id="pbk-q" value="${esc($("#search").value || "")}" placeholder="Filter by name" aria-label="Filter species by name" autocomplete="off" spellcheck="false" />
+    </label>
+    <div class="pbk-chips" role="group" aria-label="Usage tier">
+      ${chip("band", "all", "All", bands.all)}
+      ${BANDS.map(b => chip("band", b, `<span class="pbk-band-dot" data-band="${b}"></span>${b}`, bands[b] || 0, bandTips[b])).join("")}
+    </div>
+    <div class="pbk-chips" role="group" aria-label="Status">
+      ${chip("status", "edited", '<span class="bf-dirty-dot"></span>Edited', edited, "Rows changed since the last save")}
+      ${chip("status", "issues", `<span class="pbk-warn-dot"></span>${issueLabel}`, issues, issueTip)}
+    </div>
+    <div class="pbk-bar-meta"><span class="pbk-shown" aria-live="polite"></span><span class="pbk-keys" tabindex="0" role="note" aria-label="${esc(keys)}" data-tip-title="Keyboard" data-tip="${esc(keys)}">?</span></div>
+  </div>`;
+}
+
+function pbkEmptyHtml() {
+  return `<div class="pbk-empty" hidden>
+    <img src="./assets/ui/nav-pokedex.webp" alt="" width="48" height="48" />
+    <strong>No species match these filters</strong>
+    <span class="pbk-empty-why"></span>
+    <button type="button" class="bf-btn is-sm" data-pbk-clear>Clear filters</button>
+  </div>`;
+}
+
+/** Hide rows that fail the chip filters; update counts + empty state. */
+function pbkApplyFilter(root) {
+  const wrap = root.querySelector(".pbk");
+  if (!wrap) {
+    return;
+  }
+  const mode = wrap.dataset.pbkMode;
+  const statusOf = mode === "eggmoves" ? pbkEggStatus : pbkTierStatus;
+  let shown = 0;
+  let edited = 0;
+  let issues = 0;
+  const rows = wrap.querySelectorAll(".pbk-row");
+  for (const row of rows) {
+    const s = spByConst.get(row.dataset.card) || SPECIES.find(x => x.const === row.dataset.card);
+    if (!s) {
+      continue;
+    }
+    const st = statusOf(s);
+    edited += st.dirty ? 1 : 0;
+    issues += st.issue ? 1 : 0;
+    row.classList.toggle("is-issue", st.issue);
+    const band = usageTierOf(s) || "none";
+    const ok =
+      (pbkFilter.band === "all" || pbkFilter.band === band)
+      && (pbkFilter.status === "all"
+        || (pbkFilter.status === "edited" && st.dirty)
+        || (pbkFilter.status === "issues" && st.issue));
+    row.hidden = !ok;
+    shown += ok ? 1 : 0;
+  }
+  const setN = (key, n) => {
+    const el = wrap.querySelector(`[data-pbk-n="${key}"]`);
+    if (el) {
+      el.textContent = n;
+    }
+  };
+  setN("status-edited", edited);
+  setN("status-issues", issues);
+  for (const el of wrap.querySelectorAll("[data-pbk-band]")) {
+    el.setAttribute("aria-pressed", String(pbkFilter.band === el.dataset.pbkBand));
+  }
+  for (const el of wrap.querySelectorAll("[data-pbk-status]")) {
+    el.setAttribute("aria-pressed", String(pbkFilter.status === el.dataset.pbkStatus));
+  }
+  const q = ($("#search").value || "").trim();
+  const shownEl = wrap.querySelector(".pbk-shown");
+  if (shownEl) {
+    shownEl.innerHTML = `<b>${shown.toLocaleString()}</b> of ${SPECIES.length.toLocaleString()} species`;
+  }
+  const empty = wrap.querySelector(".pbk-empty");
+  if (empty) {
+    empty.hidden = shown > 0;
+    const why = [];
+    if (q) {
+      why.push(`name contains “${q}”`);
+    }
+    if (pbkFilter.band !== "all") {
+      why.push(`usage tier ${pbkFilter.band}`);
+    }
+    if (pbkFilter.status !== "all") {
+      why.push(pbkFilter.status === "edited" ? "edited rows only" : "rows that need attention");
+    }
+    empty.querySelector(".pbk-empty-why").textContent = why.length > 0 ? `Filtering by ${why.join(" · ")}.` : "";
+  }
+}
+
+function pbkRowsHtml(mode, list) {
+  return list.map(mode === "eggmoves" ? pbkEggRowHtml : pbkTierRowHtml).join("");
+}
+
+function pbkEggRowHtml(s) {
+  const st = pbkEggStatus(s);
+  return `<div class="card pbk-row${st.dirty ? " dirty" : ""}" data-card="${s.const}">
+    ${pbkSpriteHtml(s)}${pbkIdHtml(s)}
+    <div class="pbk-slots">${[0, 1, 2, 3].map(i => pbkSlotHtml(s, i)).join("")}</div>
+    ${pbkRevertHtml(s)}
+  </div>`;
+}
+
+function pbkTierRowHtml(s) {
+  const cur = sp.current[s.const];
+  const base = sp.baseline[s.const];
+  const dirty = !jsonEq(cur, base);
+  const tier = Number(cur.eggTier);
+  const tiers =
+    s.eggTier === null
+      ? '<span class="pbk-nopool" data-tip="Battle-only or banned species: it never hatches from eggs, so it has no egg tier.">Not in egg pool</span>'
+      : `<div class="pbk-tiers" role="radiogroup" aria-label="${esc(s.name)} egg tier">${EGG_TIER_NAMES.map(
+          (n, i) =>
+            `<label class="pbk-tier" data-tier="${i}"${Number(base.eggTier) === i && tier !== i ? " data-was" : ""} data-tip="${n} egg${Number(base.eggTier) === i && tier !== i ? " · last saved tier" : ""}"><input type="radio" class="sp-tier" name="pbk-tier-${s.const}" data-const="${s.const}" value="${i}"${tier === i ? " checked" : ""} /><img src="./assets/ui/egg-${n.toLowerCase()}.webp" alt="" width="16" height="16" /><span>${n}</span></label>`,
+        ).join("")}</div>`;
+  const costBad = cur.cost === "" || !(Number(cur.cost) >= 1 && Number(cur.cost) <= 50);
+  const bst = spByConst.get(s.const)?.bst;
+  const pct = usage.loaded ? usagePctOf(s) : null;
+  return `<div class="card pbk-row${dirty ? " dirty" : ""}" data-card="${s.const}">
+    ${pbkSpriteHtml(s)}${pbkIdHtml(s)}
+    <span class="pbk-bst-cell">${bst ? `<b>${bst}</b><i style="--w: ${Math.min(100, Math.round((bst / 720) * 100))}%"></i>` : "<b>—</b>"}</span>
+    <span class="pbk-use-cell">${pct === null ? "—" : `${pct.toFixed(2)}%`}</span>
+    ${tiers}
+    <div class="pbk-cost${String(cur.cost) === String(base.cost) ? "" : " is-dirty"}" data-tip="Starter cost (1–50 points). Saved: ${esc(base.cost)}">
+      <button type="button" class="pbk-step" data-pbk-step="-1" tabindex="-1" aria-label="Lower cost">−</button>
+      <input type="number" class="sp-cost" data-const="${s.const}" min="1" max="50" step="1" value="${esc(cur.cost)}" aria-label="${esc(s.name)} starter cost"${costBad ? ' aria-invalid="true"' : ""} />
+      <button type="button" class="pbk-step" data-pbk-step="1" tabindex="-1" aria-label="Raise cost">+</button>
+    </div>
+    ${pbkRevertHtml(s)}
+  </div>`;
+}
+
+function renderPokedexBulk(root, mode) {
+  const list = sortedSpecies();
+  const cols =
+    mode === "eggmoves"
+      ? "<span></span><span>Species</span><span>Egg moves · slot 1–4</span>"
+      : '<span></span><span>Species</span><span data-tip="Base stat total">BST</span><span data-tip="Share of recent runs that picked this line">Usage</span><span>Egg tier</span><span>Cost</span>';
+  root.innerHTML = `${pillarSubbarHtml("pokedex")}<section class="pbk pbk-${mode === "eggmoves" ? "em" : "tc"}" data-pbk-mode="${mode}">
+    ${pbkToolbarHtml(mode, list)}
+    <div class="pbk-scroll"><div class="pbk-cols">${cols}</div><div id="grid" class="pbk-grid">${pbkRowsHtml(mode, list)}</div>${pbkEmptyHtml()}</div>
+  </section>`;
+  pbkApplyFilter(root);
+  pbkWire(root.querySelector(".pbk"), mode);
 }
 
 function renderEggMoves(root) {
-  const visible = sortedSpecies();
-  root.innerHTML = `${pillarSubbarHtml("pokedex")}<div id="grid">${visible
-    .map(s => {
-      const sprite = s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
-      const dirty = !jsonEq(egg.current[s.const] || [], egg.baseline[s.const] || []);
-      return `<div class="card${dirty ? " dirty" : ""}" data-card="${s.const}">
-        <img src="${sprite}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
-        <div class="body">
-          <div class="name">${esc(s.name)} <small>#${s.dex ?? "—"}</small><span class="badges">${tierBadge(s)}</span></div>
-          <div class="slots">${slotsHtml(s.const)}</div>
-        </div>
-      </div>`;
-    })
-    .join("")}</div>${visible.length === 0 ? '<div class="empty">No species match your search.</div>' : ""}`;
+  renderPokedexBulk(root, "eggmoves");
+}
+
+function renderSpecies(root) {
+  renderPokedexBulk(root, "species");
+}
+
+/** Per-render listeners for the bulk modes (die with the markup on the next render). */
+function pbkWire(wrap, mode) {
+  if (!wrap) {
+    return;
+  }
+  const root = wrap.parentElement;
+  const grid = wrap.querySelector(".pbk-grid");
+  let qFrame = 0;
+  const runQuery = () => {
+    qFrame = 0;
+    grid.innerHTML = pbkRowsHtml(mode, sortedSpecies());
+    pbkApplyFilter(root);
+    window.communitySuggestions?.decorate?.(activeTab, root);
+  };
+  wrap.querySelector("#pbk-q")?.addEventListener("input", e => {
+    $("#search").value = e.target.value;
+    cancelAnimationFrame(qFrame);
+    qFrame = requestAnimationFrame(runQuery);
+  });
+  wrap.addEventListener("click", e => {
+    const band = e.target.closest("[data-pbk-band]");
+    const status = e.target.closest("[data-pbk-status]");
+    if (band) {
+      pbkFilter.band = band.dataset.pbkBand;
+      pbkApplyFilter(root);
+    } else if (status) {
+      pbkFilter.status = pbkFilter.status === status.dataset.pbkStatus ? "all" : status.dataset.pbkStatus;
+      pbkApplyFilter(root);
+    } else if (e.target.closest("[data-pbk-clear]")) {
+      pbkFilter.band = "all";
+      pbkFilter.status = "all";
+      if ($("#search").value) {
+        $("#search").value = "";
+        render();
+        return;
+      }
+      pbkApplyFilter(root);
+    } else if (e.target.closest("[data-pbk-revert]")) {
+      pbkRevertRow(root, e.target.closest("[data-pbk-revert]").dataset.pbkRevert, mode);
+    } else if (e.target.closest("[data-pbk-step]")) {
+      const btn = e.target.closest("[data-pbk-step]");
+      const input = btn.parentElement.querySelector(".sp-cost");
+      const next = Math.min(50, Math.max(1, (Number(input.value) || 0) + Number(btn.dataset.pbkStep)));
+      input.value = String(next);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  // Fires before the shared #content handler mutates state, so sync on the next frame.
+  wrap.addEventListener("input", e => {
+    const el = e.target;
+    if (el.classList.contains("slot")) {
+      requestAnimationFrame(() => {
+        pbkSyncSlot(el);
+        pbkApplyFilter(root);
+      });
+    } else if (el.classList.contains("sp-tier") || el.classList.contains("sp-cost")) {
+      requestAnimationFrame(() => pbkSyncTierRow(el.closest(".pbk-row"), root));
+    }
+  });
+  wrap.addEventListener("focusin", e => {
+    if (e.target.classList.contains("slot")) {
+      e.target.dataset.pbkWas = e.target.value;
+    }
+  });
+  wrap.addEventListener("keydown", e => {
+    const el = e.target;
+    if (el.id === "pbk-q" && e.key === "Enter") {
+      e.preventDefault();
+      if (qFrame) {
+        cancelAnimationFrame(qFrame);
+        runQuery();
+      }
+      grid.querySelector(".pbk-row:not([hidden]) :is(.slot, .sp-tier:checked, .sp-cost)")?.focus();
+      return;
+    }
+    if (el.classList.contains("slot")) {
+      if (e.key === "Escape") {
+        el.value = el.dataset.pbkWas ?? el.value;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.blur();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        pbkFocusNext(grid, el, ".slot", e.shiftKey ? -1 : 1);
+      }
+    } else if (el.classList.contains("sp-cost") && e.key === "Enter") {
+      e.preventDefault();
+      pbkFocusNext(grid, el, ".sp-cost", e.shiftKey ? -1 : 1);
+    }
+  });
+}
+
+function pbkFocusNext(grid, el, selector, dir) {
+  const all = [...grid.querySelectorAll(`.pbk-row:not([hidden]) ${selector}`)];
+  const next = all[all.indexOf(el) + dir];
+  if (next) {
+    next.focus();
+    next.select?.();
+    next.scrollIntoView({ block: "nearest" });
+  }
+}
+
+function pbkSyncTierRow(row, root) {
+  if (!row) {
+    return;
+  }
+  const c = row.dataset.card;
+  const cur = sp.current[c];
+  const base = sp.baseline[c];
+  const costWrap = row.querySelector(".pbk-cost");
+  const costInput = row.querySelector(".sp-cost");
+  costInput.style.borderColor = "";
+  pbkSetInvalid(costInput, cur.cost === "" || !(Number(cur.cost) >= 1 && Number(cur.cost) <= 50));
+  costWrap.classList.toggle("is-dirty", String(cur.cost) !== String(base.cost));
+  for (const lab of row.querySelectorAll(".pbk-tier")) {
+    const i = Number(lab.dataset.tier);
+    const was = Number(base.eggTier) === i && Number(cur.eggTier) !== i;
+    lab.toggleAttribute("data-was", was);
+    lab.dataset.tip = `${EGG_TIER_NAMES[i]} egg${was ? " · last saved tier" : ""}`;
+  }
+  const s = spByConst.get(c);
+  const band = s ? usageTierOf(s) : null;
+  const bandEl = row.querySelector(".pbk-band");
+  if (s && band && bandEl && bandEl.dataset.band !== band) {
+    bandEl.outerHTML = pbkBandHtml(s);
+  }
+  pbkApplyFilter(root);
+}
+
+function pbkRevertRow(root, speciesConst, mode) {
+  const row = root.querySelector(`.pbk-row[data-card="${CSS.escape(speciesConst)}"]`);
+  if (mode === "eggmoves") {
+    egg.current[speciesConst] = (egg.baseline[speciesConst] || []).slice();
+    pushUndoIfChanged(speciesConst);
+    refreshEggCard(speciesConst);
+  } else {
+    sp.current[speciesConst] = { ...sp.baseline[speciesConst] };
+    if (row) {
+      const cur = sp.current[speciesConst];
+      for (const r of row.querySelectorAll(".sp-tier")) {
+        r.checked = Number(r.value) === Number(cur.eggTier);
+      }
+      row.querySelector(".sp-cost").value = cur.cost;
+      row.classList.remove("dirty");
+      pbkSyncTierRow(row, root);
+    }
+    refreshChrome();
+  }
+  const s = spByConst.get(speciesConst);
+  setStatus(`Reverted ${s?.name || speciesConst} to the last saved value.`);
+  pbkApplyFilter(root);
 }
 
 function refreshEggCard(speciesConst) {
@@ -500,9 +950,10 @@ function refreshEggCard(speciesConst) {
   const moves = egg.current[speciesConst] || [];
   card.querySelectorAll(".slot").forEach((inp, i) => {
     inp.value = moves[i] || "";
-    inp.style.borderColor = inp.value === "" || MOVE_SET.has(inp.value) ? "" : ERR;
+    pbkSyncSlot(inp);
   });
   card.classList.toggle("dirty", !jsonEq(egg.current[speciesConst] || [], egg.baseline[speciesConst] || []));
+  pbkApplyFilter($("#content"));
 }
 
 function pushUndoIfChanged(speciesConst) {
@@ -528,34 +979,6 @@ function undo() {
   }
   refreshChrome();
   setStatus(`Reverted ${last.const.replace(/^SPECIES_/, "")} (one step back).`);
-}
-
-// ---- Species tab (egg tier + starter cost) ------------------------------------
-function renderSpecies(root) {
-  const visible = sortedSpecies();
-  root.innerHTML = `${pillarSubbarHtml("pokedex")}<div id="grid">${visible
-    .map(s => {
-      const cur = sp.current[s.const];
-      const sprite = s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
-      const dirty = !jsonEq(cur, sp.baseline[s.const]);
-      const tierSelect =
-        s.eggTier === null
-          ? '<span class="dyn" title="This species is not in the egg pool (battle-only or banned), so it has no egg rarity.">not in egg pool</span>'
-          : `<select class="sp-tier" data-const="${s.const}">${EGG_TIER_NAMES.map(
-              (n, i) => `<option value="${i}"${Number(cur.eggTier) === i ? " selected" : ""}>${n}</option>`,
-            ).join("")}</select>`;
-      return `<div class="card${dirty ? " dirty" : ""}" data-card="${s.const}">
-        <img src="${sprite}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
-        <div class="body">
-          <div class="name">${esc(s.name)} <small>#${s.dex ?? "—"}</small><span class="badges">${tierBadge(s)}</span></div>
-          <div class="fields">
-            <label>Egg tier ${tierSelect}</label>
-            <label>Cost <input type="number" class="sp-cost" data-const="${s.const}" min="1" max="50" step="1" value="${esc(cur.cost)}" /></label>
-          </div>
-        </div>
-      </div>`;
-    })
-    .join("")}</div>${visible.length === 0 ? '<div class="empty">No species match your search.</div>' : ""}`;
 }
 
 // ---- Items tab -----------------------------------------------------------------
@@ -1988,76 +2411,762 @@ const constify = name =>
     .replace(/[^A-Z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "")}`;
 
+// Add-a-Mon form state: snapshot of the last loaded/saved form (dirty = differs),
+// fields the user has left (inline errors show only after a touch or a save try).
+const pbkAm = { baseline: "", touched: new Set(), showAll: false, base: null };
+const PBK_AM_STAT_ICONS = ["vit-hp", "vit-atk", "vit-def", "vit-spatk", "vit-spdef", "vit-spd"];
+const PBK_AM_STAT_NAMES = ["HP", "Attack", "Defense", "Sp. Atk", "Sp. Def", "Speed"];
+
+function pbkAmAbility(name) {
+  const key = String(name || "")
+    .trim()
+    .toLowerCase();
+  return key ? fullAbilityCatalog().find(a => a.name.toLowerCase() === key) || null : null;
+}
+
+function pbkAmTypeChip(t, label) {
+  return `<span class="pbk-type" style="--pbk-t: var(--bf-t-${t.toLowerCase()})">${esc(label ?? prettify(t))}</span>`;
+}
+
+function pbkAmLevelRowHtml(level, move) {
+  const st = pbkMoveState(move);
+  return `<div class="pbk-lv">
+    <input type="number" class="pbk-lv-lvl" min="1" max="100" value="${esc(level)}" aria-label="Level" />
+    <label class="pbk-slot" data-state="${st.state}"${st.type ? ` style="--pbk-t: var(--bf-t-${st.type})"` : ""}${st.tip ? ` data-tip-title="${esc(st.tipTitle)}" data-tip="${esc(st.tip)}"` : ""}>
+      <input class="pbk-lv-mv" list="moves-list" value="${esc(move)}" placeholder="Move" spellcheck="false" autocomplete="off" aria-label="Level-up move"${st.state === "bad" ? ' aria-invalid="true"' : ""} />
+      <span class="pbk-face" aria-hidden="true">${pbkMoveFaceHtml(move)}</span>
+    </label>
+    <button type="button" class="pbk-lv-del" data-pbk-lv-del tabindex="-1" aria-label="Remove move" data-tip="Remove this move (or Backspace in an empty move)">×</button>
+  </div>`;
+}
+
+function pbkAmEggSlotHtml(i, move) {
+  const st = pbkMoveState(move);
+  return `<label class="pbk-slot" data-state="${st.state}"${st.type ? ` style="--pbk-t: var(--bf-t-${st.type})"` : ""}${st.tip ? ` data-tip-title="${esc(st.tipTitle)}" data-tip="${esc(st.tip)}"` : ""}>
+    <input class="mon-egg" list="moves-list" value="${esc(move)}" placeholder="Egg move ${i + 1}" spellcheck="false" autocomplete="off" aria-label="Egg move ${i + 1}"${st.state === "bad" ? ' aria-invalid="true"' : ""} />
+    <span class="pbk-face" aria-hidden="true">${pbkMoveFaceHtml(move)}</span>
+  </label>`;
+}
+
+function pbkAmUploadHtml(id, key, title, note) {
+  return `<label class="pbk-up" data-sprite-key="${key}" data-tip="${esc(note)}">
+    <input type="file" id="${id}" accept="image/png" />
+    <span class="pbk-up-well"><canvas data-upload="${key}" width="1" height="1"></canvas><span class="pbk-up-plus" aria-hidden="true">+</span></span>
+    <span class="pbk-up-txt"><b>${title}</b><span class="pbk-up-state"></span></span>
+  </label>`;
+}
+
 function renderAddMon(root) {
-  const monCards = Object.entries(MONS_LIVE)
+  const mons = Object.entries(MONS_LIVE);
+  const monCards = mons
     .map(
-      ([c, m]) => `<button type="button" class="mon-edit" data-monconst="${c}">
-        <img src="${SPRITE_BASE}/${esc(m.slug)}/front.png" style="width:40px;height:40px;image-rendering:pixelated" onerror="this.style.visibility='hidden'" />
-        ${esc(m.name)} <small style="color:var(--muted)">#${m.id}</small>
+      ([c, m]) => `<button type="button" class="mon-edit pbk-am-mon" data-monconst="${c}">
+        <span class="pbk-spr"><img src="${SPRITE_BASE}/${esc(m.slug)}/front.png" alt="" width="40" height="40" onerror="this.remove()" /></span>
+        <span class="pbk-am-mon-txt"><b>${esc(m.name)}</b><span>#${m.id}</span></span>
       </button>`,
     )
     .join("");
-  const typeOptions = sel =>
-    `<option value=""${sel === "" ? " selected" : ""}>—</option>${MON_TYPES.map(t => `<option value="${t}"${sel === t ? " selected" : ""}>${t[0] + t.slice(1).toLowerCase()}</option>`).join("")}`;
-  root.innerHTML = `${pillarSubbarHtml("pokedex")}
-    <div class="section" style="margin:16px 20px">
-      <h2>Existing custom mons</h2>
-      <p class="hint">Click one to load it into the form below (saving updates it). New mons get the next free id automatically.</p>
-      <div class="mon-list">${monCards || '<span class="dyn">none yet</span>'}</div>
-    </div>
-    <div class="section">
-      <h2>Mon editor</h2>
-      <div class="mon-form">
-        <fieldset><legend>Identity</legend>
-          <label>Name <input type="text" id="mon-name" maxlength="30" style="width:160px" /></label>
-          <label>Id <input type="number" id="mon-id" readonly style="width:80px;opacity:.6" value="${monNextId()}" /></label>
-          <label>Sprite folder <input type="text" id="mon-slug" style="width:170px" spellcheck="false" /></label>
-          <br /><label>Type 1 <select id="mon-type1">${typeOptions("NORMAL")}</select></label>
-          <label>Type 2 <select id="mon-type2">${typeOptions("")}</select></label>
-          <label>Catch rate <input type="number" id="mon-catch" min="1" max="255" value="45" /></label>
-        </fieldset>
-        <fieldset><legend>Base stats</legend>
-          ${STAT_LABELS.map((s, i) => `<label>${s} <input type="number" class="mon-stat" data-stat="${i}" min="1" max="255" value="50" /></label>`).join("")}
-          <span class="dyn" id="mon-bst"></span>
-        </fieldset>
-        <fieldset><legend>Abilities (up to 3 active + 3 innate, by name)</legend>
-          ${[1, 2, 3].map(i => `<label>Active ${i} <input type="text" class="mon-ab" id="mon-ab${i}" list="abilities-list" style="width:150px" /></label>`).join("")}
-          <br />${[1, 2, 3].map(i => `<label>Innate ${i} <input type="text" class="mon-ab" id="mon-in${i}" list="abilities-list" style="width:150px" /></label>`).join("")}
-        </fieldset>
-        <fieldset><legend>Starter & eggs</legend>
-          <label>Egg tier <select id="mon-eggtier">${EGG_TIER_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join("")}</select></label>
-          <label>Cost <input type="number" id="mon-cost" min="1" max="50" value="3" /></label>
-          <br />${[1, 2, 3, 4].map(i => `<label>Egg move ${i} <input type="text" class="mon-egg" list="moves-list" style="width:150px" spellcheck="false" /></label>`).join("")}
-        </fieldset>
-        <fieldset class="full"><legend>Level-up moves (one per line: "level: MOVE_NAME")</legend>
-          <textarea id="mon-levelmoves" rows="5" style="width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;font-family:ui-monospace,monospace;font-size:13px" spellcheck="false">1: TACKLE</textarea>
-        </fieldset>
-        <fieldset class="full"><legend>Sprites & shiny studio</legend>
-          <p class="hint">Upload the normal front + back (64×64 ish PNG with transparency). Optionally upload a tier-1 shiny; otherwise it is generated with the hue slider. Tier 2/3 shinies are always generated (tier 1 hue +120° / +240°). The icon uses the front sprite.</p>
-          <label>Front <input type="file" id="mon-file-front" accept="image/png" /></label>
-          <label>Back <input type="file" id="mon-file-back" accept="image/png" /></label>
-          <label>Shiny front (optional) <input type="file" id="mon-file-shinyf" accept="image/png" /></label>
-          <label>Shiny back (optional) <input type="file" id="mon-file-shinyb" accept="image/png" /></label>
-          <label>Shiny hue <input type="range" id="mon-hue" min="0" max="359" value="120" style="width:130px" /><span id="mon-hue-val">120°</span></label>
-          <div class="sprite-slots" id="mon-previews"></div>
-        </fieldset>
-        <div class="full" style="display:flex;gap:10px;align-items:center">
-          <button type="button" id="mon-save" class="primary">💾 Save mon (commits sprites + data)</button>
-          <button type="button" id="mon-clear">New blank mon</button>
-          <span class="dyn" id="mon-status"></span>
-        </div>
-      </div>
+  const nextId = monNextId();
+  const typeChips = MON_TYPES.map(
+    t =>
+      `<button type="button" class="pbk-type-btn" data-pbk-type="${t}" aria-pressed="false" style="--pbk-t: var(--bf-t-${t.toLowerCase()})"><span class="pbk-type-slot"></span>${prettify(t)}</button>`,
+  ).join("");
+  const statRows = STAT_LABELS.map(
+    (s, i) => `<div class="pbk-stat">
+      <img src="./assets/ui/${PBK_AM_STAT_ICONS[i]}.webp" alt="" width="20" height="20" />
+      <label for="pbk-stat-${i}">${s}</label>
+      <input type="number" id="pbk-stat-${i}" class="mon-stat" data-stat="${i}" min="1" max="255" value="50" aria-label="${PBK_AM_STAT_NAMES[i]}" />
+      <span class="pbk-stat-bar"><i style="--v: 50"></i></span>
+    </div>`,
+  ).join("");
+  const abilField = (id, label) => `<div class="pbk-ab">
+      <label for="${id}">${label}</label>
+      <input type="text" class="mon-ab" id="${id}" list="abilities-list" placeholder="Search abilities" spellcheck="false" autocomplete="off" />
+      <span class="pbk-ab-desc" data-ab-desc="${id}">No ability</span>
     </div>`;
+  const tiers = EGG_TIER_NAMES.map(
+    (n, i) =>
+      `<label class="pbk-tier" data-tier="${i}"><input type="radio" name="pbk-am-tier" class="pbk-am-tier" value="${i}"${i === 0 ? " checked" : ""} /><img src="./assets/ui/egg-${n.toLowerCase()}.webp" alt="" width="16" height="16" /><span>${n}</span></label>`,
+  ).join("");
+  root.innerHTML = `${pillarSubbarHtml("pokedex")}
+  <section class="pbk-am">
+    <aside class="pbk-am-start">
+      <div class="pbk-am-block pbk-am-base">
+        <span class="bf-kicker">Start from a species</span>
+        <div class="pbk-combo">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+          <input type="text" id="pbk-base-q" role="combobox" aria-expanded="false" aria-controls="pbk-base-list" aria-autocomplete="list" placeholder="Search ${POKEDEX_SPECIES.length.toLocaleString()} species" autocomplete="off" spellcheck="false" />
+          <ul id="pbk-base-list" role="listbox" aria-label="Species" hidden></ul>
+        </div>
+        <p class="pbk-am-note" id="pbk-base-note">Copies abilities, innates, level-up moves, egg moves, egg tier, cost and both sprites. Base stats and typing stay yours to set.</p>
+      </div>
+      <div class="pbk-am-block pbk-am-existing">
+        <span class="bf-kicker">Custom mons <span class="bf-count">${mons.length}</span></span>
+        ${monCards ? `<div class="pbk-am-mons">${monCards}</div>` : `<p class="pbk-am-note">None yet. The first one gets id <b>${nextId}</b>; later ones count up from there.</p>`}
+        <button type="button" id="mon-clear" class="bf-btn is-sm">Start a blank mon</button>
+      </div>
+      <div class="pbk-am-block pbk-am-check" id="pbk-am-check"></div>
+    </aside>
+
+    <div class="pbk-am-main">
+      <section class="pbk-am-card pbk-am-identity">
+        <div class="pbk-am-head"><h3 class="bf-title">Identity</h3><span class="pbk-am-badge" id="pbk-am-mode">New mon</span></div>
+        <div class="pbk-am-hero">
+          <span class="pbk-am-portrait"><canvas data-upload="hero" width="1" height="1"></canvas><span class="pbk-am-portrait-ph" aria-hidden="true">?</span></span>
+          <div class="pbk-am-fields">
+            <div class="pbk-f pbk-f-name"><label for="mon-name">Name <i aria-hidden="true">*</i></label><input type="text" id="mon-name" maxlength="30" required placeholder="Aetherion" autocomplete="off" spellcheck="false" /><span class="pbk-f-sub">Up to 30 characters</span><span class="pbk-err" data-err="mon-name"></span></div>
+            <div class="pbk-f pbk-f-id"><label for="mon-id">Id</label><input type="number" id="mon-id" readonly value="${nextId}" tabindex="-1" /><span class="pbk-f-sub">assigned</span></div>
+            <div class="pbk-f pbk-f-catch" data-tip="Higher catches more easily: 255 is the easiest, legendaries use 3."><label for="mon-catch">Catch rate</label><input type="number" id="mon-catch" min="1" max="255" value="45" /><span class="pbk-f-sub">1–255</span><span class="pbk-err" data-err="mon-catch"></span></div>
+            <div class="pbk-f pbk-f-slug"><label for="mon-slug">Sprite folder <i aria-hidden="true">*</i></label><input type="text" id="mon-slug" required placeholder="editor-aetherion" spellcheck="false" autocomplete="off" /><span class="pbk-f-sub">images/pokemon/elite-redux/<b id="pbk-am-slug-echo">…</b></span><span class="pbk-err" data-err="mon-slug"></span></div>
+            <div class="pbk-f pbk-f-const"><span class="pbk-f-lbl">Species constant</span><span class="pbk-f-ro" id="pbk-am-const">SPECIES_EDITOR_…</span><span class="pbk-f-sub">Key in er-custom-mons.json · from the name</span></div>
+          </div>
+        </div>
+        <div class="pbk-am-typing">
+          <div class="pbk-am-sub"><span class="bf-kicker" id="pbk-types-l">Typing <i aria-hidden="true">*</i></span><span class="pbk-am-hint">First pick is the primary type, second the secondary</span><span class="pbk-am-types-now" id="pbk-am-types-now"></span></div>
+          <input type="hidden" id="mon-type1" value="" /><input type="hidden" id="mon-type2" value="" />
+          <div class="pbk-type-grid" id="pbk-types" role="group" aria-labelledby="pbk-types-l">${typeChips}</div>
+          <span class="pbk-err" data-err="pbk-types"></span>
+        </div>
+      </section>
+
+      <section class="pbk-am-card pbk-am-stats">
+        <div class="pbk-am-head"><h3 class="bf-title">Base stats</h3><span class="pbk-am-hint" id="pbk-am-bst-ref">Each 1–255</span></div>
+        <div class="pbk-stats">
+          <div class="pbk-stat-rows">${statRows}</div>
+          <div class="pbk-bst" data-tip="Base stat total: the sum of the six base stats."><span>BST</span><b id="mon-bst">300</b></div>
+        </div>
+      </section>
+
+      <section class="pbk-am-card pbk-am-eggs-card">
+        <div class="pbk-am-head"><h3 class="bf-title">Starter &amp; eggs</h3><span class="pbk-am-hint">Hover a move for its effect</span></div>
+        <div class="pbk-am-tiercost">
+          <div class="pbk-f"><span class="pbk-f-lbl" id="pbk-am-tier-l">Egg tier</span><div class="pbk-tiers" role="radiogroup" aria-labelledby="pbk-am-tier-l">${tiers}</div></div>
+          <div class="pbk-f"><label for="mon-cost">Cost</label><div class="pbk-cost"><button type="button" class="pbk-step" data-pbk-step="-1" tabindex="-1" aria-label="Lower cost">−</button><input type="number" id="mon-cost" min="1" max="50" value="3" /><button type="button" class="pbk-step" data-pbk-step="1" tabindex="-1" aria-label="Raise cost">+</button></div></div>
+        </div>
+        <span class="pbk-err" data-err="mon-cost"></span>
+        <div class="pbk-f"><span class="pbk-f-lbl">Egg moves</span><div class="pbk-slots pbk-am-eggs">${[0, 1, 2, 3].map(i => pbkAmEggSlotHtml(i, "")).join("")}</div></div>
+        <span class="pbk-err" data-err="pbk-eggs"></span>
+      </section>
+
+      <section class="pbk-am-card pbk-am-abils">
+        <div class="pbk-am-head"><h3 class="bf-title">Abilities</h3><span class="pbk-am-hint">Up to 3 active and 3 innate · hover a description for all of it</span></div>
+        <div class="pbk-abs">
+          ${[1, 2, 3].map(i => abilField(`mon-ab${i}`, `Active ${i}`)).join("")}
+          ${[1, 2, 3].map(i => abilField(`mon-in${i}`, `Innate ${i}`)).join("")}
+        </div>
+      </section>
+
+      <section class="pbk-am-card pbk-am-moves">
+        <div class="pbk-am-head"><h3 class="bf-title">Level-up learnset</h3><span class="bf-count" id="pbk-lv-n">1</span>
+          <span class="pbk-am-sub-act"><span class="pbk-am-hint">Enter adds a row · Backspace on an empty move removes it</span><button type="button" class="bf-btn is-sm is-ghost" data-pbk-lv-sort>Sort by level</button><button type="button" class="bf-btn is-sm" data-pbk-lv-add>+ Add move</button></span></div>
+        <div class="pbk-lvs" id="pbk-lvs">${pbkAmLevelRowHtml(1, "TACKLE")}</div>
+        <span class="pbk-err" data-err="pbk-lvs"></span>
+      </section>
+
+      <section class="pbk-am-card pbk-am-sprites">
+        <div class="pbk-am-head"><h3 class="bf-title">Sprites &amp; shiny studio</h3><span class="pbk-am-hint">PNG with transparency, about 64×64</span></div>
+        <div class="pbk-ups">
+          ${pbkAmUploadHtml("mon-file-front", "front", "Front", "Required. Also used for the party icon.")}
+          ${pbkAmUploadHtml("mon-file-back", "back", "Back", "Required. Shown when the mon is on your side.")}
+          ${pbkAmUploadHtml("mon-file-shinyf", "shinyFront", "Shiny front", "Optional tier-1 shiny. Without it, tier 1 is the front sprite hue-shifted by the slider.")}
+          ${pbkAmUploadHtml("mon-file-shinyb", "shinyBack", "Shiny back", "Optional tier-1 shiny back. Without it, the back sprite is hue-shifted.")}
+        </div>
+        <span class="pbk-err" data-err="pbk-sprites"></span>
+        <div class="pbk-hue">
+          <label for="mon-hue">Tier-1 shiny hue</label>
+          <input type="range" id="mon-hue" min="0" max="359" value="120" />
+          <output id="mon-hue-val" for="mon-hue">120°</output>
+          <span class="pbk-am-hint">Tier 2 adds 120°, tier 3 adds 240°</span>
+        </div>
+        <div class="pbk-previews" id="mon-previews"></div>
+      </section>
+    </div>
+
+    <footer class="pbk-am-bar">
+      <span class="pbk-am-dirty" id="pbk-am-dirty"></span>
+      <span class="pbk-am-status" id="mon-status" role="status"></span>
+      <button type="button" class="pbk-am-issues" id="pbk-am-issues"></button>
+      <button type="button" id="mon-save" class="bf-btn is-gold is-lg" data-tip="Uploads the sprites and commits the mon (Ctrl+S)">Save custom mon</button>
+    </footer>
+  </section>`;
   drawMonPreviews();
   refreshMonBst();
+  pbkAmSyncTypes();
+  pbkAm.touched.clear();
+  pbkAm.showAll = false;
+  pbkAm.base = null;
+  pbkAm.baseline = pbkAmSnapshot();
+  pbkAmWire(root.querySelector(".pbk-am"));
+  pbkAmRefresh();
 }
 
 function refreshMonBst() {
   const el = $("#mon-bst");
   if (el) {
     const total = [...document.querySelectorAll(".mon-stat")].reduce((sum, i) => sum + (Number(i.value) || 0), 0);
-    el.textContent = `BST ${total}`;
+    el.textContent = String(total);
   }
+  for (const inp of document.querySelectorAll(".pbk-stat .mon-stat")) {
+    const v = Math.max(0, Math.min(255, Number(inp.value) || 0));
+    inp.closest(".pbk-stat").querySelector(".pbk-stat-bar i")?.style.setProperty("--v", String(v));
+  }
+}
+
+/** Current form values (also the dirty-check snapshot and the save payload source). */
+function pbkAmValues() {
+  const val = id => ($(`#${id}`)?.value || "").trim();
+  return {
+    name: val("mon-name"),
+    slug: val("mon-slug"),
+    catchRate: val("mon-catch"),
+    eggTier: document.querySelector(".pbk-am-tier:checked")?.value ?? "0",
+    cost: val("mon-cost"),
+    types: [val("mon-type1"), val("mon-type2")],
+    stats: [...document.querySelectorAll(".mon-stat")].map(i => i.value),
+    abilities: [1, 2, 3].map(i => val(`mon-ab${i}`)),
+    innates: [1, 2, 3].map(i => val(`mon-in${i}`)),
+    eggMoves: [...document.querySelectorAll(".mon-egg")].map(i => i.value.trim().toUpperCase()),
+    levelMoves: [...document.querySelectorAll(".pbk-lv")].map(r => [
+      r.querySelector(".pbk-lv-lvl").value,
+      r.querySelector(".pbk-lv-mv").value.trim().toUpperCase(),
+    ]),
+  };
+}
+
+function pbkAmSnapshot() {
+  return JSON.stringify(pbkAmValues());
+}
+
+/** Every blocking problem with the form, in on-screen order. */
+function pbkAmIssues() {
+  const v = pbkAmValues();
+  const out = [];
+  const isUpdate = v.name !== "" && MONS_LIVE[constify(v.name)] !== undefined;
+  if (!v.name) {
+    out.push({ id: "mon-name", msg: "Give the mon a name." });
+  }
+  const slug = v.slug || (v.name ? slugify(v.name) : "");
+  if (slug && !/^[a-z0-9-]{2,40}$/.test(slug)) {
+    out.push({ id: "mon-slug", msg: "Lowercase letters, digits and hyphens only (2–40)." });
+  } else if (!slug) {
+    out.push({ id: "mon-slug", msg: "Needs a sprite folder (filled from the name)." });
+  }
+  const catchRate = Number(v.catchRate);
+  if (!Number.isInteger(catchRate) || catchRate < 1 || catchRate > 255) {
+    out.push({ id: "mon-catch", msg: "Catch rate must be a whole number 1–255." });
+  }
+  const cost = Number(v.cost);
+  if (!Number.isInteger(cost) || cost < 1 || cost > 50) {
+    out.push({ id: "mon-cost", msg: "Cost must be a whole number 1–50." });
+  }
+  if (!v.types[0]) {
+    out.push({ id: "pbk-types", msg: "Pick at least one type." });
+  }
+  v.stats.forEach((s, i) => {
+    const n = Number(s);
+    if (s === "" || !Number.isInteger(n) || n < 1 || n > 255) {
+      out.push({ id: `pbk-stat-${i}`, msg: `${PBK_AM_STAT_NAMES[i]} must be a whole number 1–255.` });
+    }
+  });
+  [...v.abilities.map((a, i) => [`mon-ab${i + 1}`, a]), ...v.innates.map((a, i) => [`mon-in${i + 1}`, a])].forEach(
+    ([id, a]) => {
+      if (a && !pbkAmAbility(a)) {
+        out.push({ id, msg: `“${a}” is not an ability in this build.` });
+      }
+    },
+  );
+  const badEgg = v.eggMoves.filter(m => m && !MOVE_SET.has(m));
+  if (badEgg.length > 0) {
+    out.push({ id: "pbk-eggs", msg: `Unknown egg move${badEgg.length > 1 ? "s" : ""}: ${badEgg.join(", ")}.` });
+  }
+  v.levelMoves.forEach(([lvl, mv], i) => {
+    const n = Number(lvl);
+    if (!mv && lvl === "") {
+      return;
+    }
+    if (!Number.isInteger(n) || n < 1 || n > 100) {
+      out.push({ id: "pbk-lvs", row: i, msg: `Learnset row ${i + 1}: level must be 1–100.` });
+    } else if (!MOVE_SET.has(mv)) {
+      out.push({ id: "pbk-lvs", row: i, msg: `Learnset row ${i + 1}: ${mv ? `unknown move ${mv}` : "pick a move"}.` });
+    }
+  });
+  if (!isUpdate && (!monSprites.front || !monSprites.back)) {
+    out.push({ id: "pbk-sprites", msg: "Upload a front and a back sprite." });
+  }
+  return out;
+}
+
+/** Re-derive every live indicator: inline errors, checklist, dirty state, save bar. */
+function pbkAmRefresh() {
+  const wrap = document.querySelector(".pbk-am");
+  if (!wrap) {
+    return;
+  }
+  const issues = pbkAmIssues();
+  const v = pbkAmValues();
+  const show = id => pbkAm.showAll || pbkAm.touched.has(id);
+  for (const el of wrap.querySelectorAll("[data-err]")) {
+    const id = el.dataset.err;
+    const hit = issues.filter(x => x.id === id);
+    el.textContent = show(id) && hit.length > 0 ? hit[0].msg : "";
+    pbkSetInvalid($(`#${id}`), show(id) && hit.length > 0);
+  }
+  for (const [i, inp] of [...wrap.querySelectorAll(".mon-stat")].entries()) {
+    pbkSetInvalid(inp, show(inp.id) && issues.some(x => x.id === `pbk-stat-${i}`));
+  }
+  for (const id of ["mon-ab1", "mon-ab2", "mon-ab3", "mon-in1", "mon-in2", "mon-in3"]) {
+    const inp = $(`#${id}`);
+    const ab = pbkAmAbility(inp.value);
+    const desc = wrap.querySelector(`[data-ab-desc="${id}"]`);
+    const bad = inp.value.trim() !== "" && !ab;
+    pbkSetInvalid(inp, bad && show(id));
+    desc.textContent = ab ? ab.description || "No description." : bad ? "Not an ability in this build" : "No ability";
+    desc.dataset.state = ab ? "ok" : bad ? "bad" : "empty";
+    if (ab?.description) {
+      desc.dataset.tip = ab.description;
+      desc.dataset.tipTitle = ab.name;
+    } else {
+      delete desc.dataset.tip;
+      delete desc.dataset.tipTitle;
+    }
+  }
+  const lvRows = [...wrap.querySelectorAll(".pbk-lv")];
+  lvRows.forEach((r, i) => {
+    r.toggleAttribute(
+      "data-bad",
+      (pbkAm.showAll || pbkAm.touched.has("pbk-lvs")) && issues.some(x => x.id === "pbk-lvs" && x.row === i),
+    );
+  });
+  const n = wrap.querySelector("#pbk-lv-n");
+  if (n) {
+    n.textContent = String(lvRows.length);
+  }
+  const constEl = $("#pbk-am-const");
+  if (constEl) {
+    constEl.textContent = v.name ? constify(v.name) : "SPECIES_EDITOR_…";
+  }
+  const echo = $("#pbk-am-slug-echo");
+  if (echo) {
+    echo.textContent = v.slug || (v.name ? slugify(v.name) : "…");
+  }
+  const isUpdate = v.name !== "" && MONS_LIVE[constify(v.name)] !== undefined;
+  const mode = $("#pbk-am-mode");
+  if (mode) {
+    mode.textContent = isUpdate
+      ? `Updates #${MONS_LIVE[constify(v.name)].id}`
+      : pbkAm.base
+        ? `Based on ${pbkAm.base.name}`
+        : "New mon";
+    mode.dataset.mode = isUpdate ? "update" : pbkAm.base ? "base" : "new";
+  }
+  const dirty = pbkAmSnapshot() !== pbkAm.baseline || monSpritesDirty;
+  wrap.classList.toggle("is-dirty", dirty);
+  const dirtyEl = $("#pbk-am-dirty");
+  if (dirtyEl) {
+    dirtyEl.innerHTML = dirty
+      ? '<span class="bf-dirty-dot"></span>Unsaved changes'
+      : `<span class="pbk-am-clean"></span>${isUpdate ? "Matches the saved mon" : "Blank form"}`;
+  }
+  const auth = Boolean(($("#password")?.value || "").trim());
+  const issuesBtn = $("#pbk-am-issues");
+  if (issuesBtn) {
+    issuesBtn.dataset.state = issues.length > 0 ? "bad" : auth ? "ok" : "auth";
+    issuesBtn.innerHTML =
+      issues.length > 0
+        ? `<span class="pbk-warn-dot"></span>${issues.length} to fix before saving`
+        : auth
+          ? '<span class="pbk-ok-dot"></span>Ready to save'
+          : '<span class="pbk-auth-dot"></span>Sign in with Staff Auth to save';
+    issuesBtn.dataset.tip =
+      issues.length > 0
+        ? issues.map(x => x.msg).join(" ")
+        : auth
+          ? "Every check passes."
+          : "Saving commits files, so it needs the editor password from Staff Auth in the top bar.";
+  }
+  const check = $("#pbk-am-check");
+  if (check) {
+    const groups = [
+      ["Identity", ["mon-name", "mon-slug", "mon-catch", "mon-cost"]],
+      ["Typing & stats", ["pbk-types", ...STAT_LABELS.map((_, i) => `pbk-stat-${i}`)]],
+      ["Abilities", ["mon-ab1", "mon-ab2", "mon-ab3", "mon-in1", "mon-in2", "mon-in3"]],
+      ["Moves", ["pbk-eggs", "pbk-lvs"]],
+      ["Sprites", ["pbk-sprites"]],
+    ];
+    check.innerHTML = `<span class="bf-kicker">Checklist</span><ul>${groups
+      .map(([label, ids]) => {
+        const hit = issues.filter(x => ids.includes(x.id));
+        return `<li data-state="${hit.length > 0 ? "bad" : "ok"}"><button type="button" data-pbk-goto="${hit[0]?.id || ids[0]}"${hit.length > 0 ? ` data-tip="${esc(hit.map(x => x.msg).join(" "))}"` : ""}><span class="pbk-check-ic" aria-hidden="true"></span>${label}<span class="pbk-check-n">${hit.length > 0 ? `${hit.length} to fix` : "Ready"}</span></button></li>`;
+      })
+      .join("")}</ul>`;
+  }
+}
+
+function pbkAmSyncTypes() {
+  const t1 = $("#mon-type1")?.value || "";
+  const t2 = $("#mon-type2")?.value || "";
+  const buttons = [...document.querySelectorAll("[data-pbk-type]")];
+  for (const b of buttons) {
+    const t = b.dataset.pbkType;
+    const slot = t === t1 ? "1" : t === t2 ? "2" : "";
+    b.setAttribute("aria-pressed", String(slot !== ""));
+    b.querySelector(".pbk-type-slot").textContent = slot;
+  }
+  // Roving tab stop: one Tab into the grid, arrows move inside it.
+  if (!buttons.some(b => b.tabIndex === 0 && b === document.activeElement)) {
+    const anchor = buttons.find(b => b.dataset.pbkType === t1) || buttons[0];
+    buttons.forEach(b => {
+      b.tabIndex = b === anchor ? 0 : -1;
+    });
+  }
+  const now = $("#pbk-am-types-now");
+  if (now) {
+    now.innerHTML = [t1, t2]
+      .filter(Boolean)
+      .map(t => pbkAmTypeChip(t))
+      .join("");
+  }
+}
+
+function pbkAmPickType(t) {
+  const a = $("#mon-type1");
+  const b = $("#mon-type2");
+  if (a.value === t) {
+    if (b.value) {
+      a.value = b.value;
+      b.value = "";
+    }
+  } else if (b.value === t) {
+    b.value = "";
+  } else if (a.value) {
+    b.value = t;
+  } else {
+    a.value = t;
+  }
+  pbkAmSyncTypes();
+}
+
+function pbkAmSyncMoveSlot(input) {
+  const slot = input.closest(".pbk-slot");
+  const val = input.value.trim().toUpperCase();
+  const st = pbkMoveState(val);
+  slot.dataset.state = st.state;
+  if (st.type) {
+    slot.style.setProperty("--pbk-t", `var(--bf-t-${st.type})`);
+  } else {
+    slot.style.removeProperty("--pbk-t");
+  }
+  if (st.tip) {
+    slot.dataset.tipTitle = st.tipTitle;
+    slot.dataset.tip = st.tip;
+  } else {
+    delete slot.dataset.tipTitle;
+    delete slot.dataset.tip;
+  }
+  pbkSetInvalid(input, st.state === "bad");
+  slot.querySelector(".pbk-face").innerHTML = pbkMoveFaceHtml(val);
+}
+
+function pbkAmSetLevelMoves(rows) {
+  const list = $("#pbk-lvs");
+  if (list) {
+    list.innerHTML = (rows.length > 0 ? rows : [[1, ""]]).map(([lvl, mv]) => pbkAmLevelRowHtml(lvl, mv)).join("");
+  }
+}
+
+function pbkAmBaseResults(q) {
+  const list = $("#pbk-base-list");
+  const input = $("#pbk-base-q");
+  const hits = q.trim() ? matchingSpeciesEntries(q, 8) : [];
+  list.innerHTML = hits
+    .map(
+      (s, i) => `<li role="option" id="pbk-base-opt-${i}" data-pbk-base="${s.const}" aria-selected="${i === 0}">
+        <span class="pbk-spr"><img src="${SPRITE_BASE}/${esc(s.slug)}/front.png" alt="" width="40" height="40" onerror="this.remove()" /></span>
+        <span class="pbk-base-txt"><b>${esc(s.name)}</b><span>${pbkDex(s)} · BST ${s.bst ?? "—"}</span></span>
+      </li>`,
+    )
+    .join("");
+  if (q.trim() && hits.length === 0) {
+    list.innerHTML = `<li class="pbk-base-none" role="presentation">No species named “${esc(q.trim())}”</li>`;
+  }
+  list.hidden = !q.trim();
+  input.setAttribute("aria-expanded", String(!list.hidden));
+  input.setAttribute("aria-activedescendant", hits.length > 0 ? "pbk-base-opt-0" : "");
+}
+
+/** Fill the form from a base species: everything the editor knows about it. */
+function pbkAmApplyBase(speciesConst) {
+  const s = spByConst.get(speciesConst);
+  if (!s) {
+    return;
+  }
+  pbkAm.base = s;
+  const copied = [];
+  const ab = abil.current[speciesConst];
+  const abName = id => (id ? abilById.get(id)?.name || "" : "");
+  $("#mon-ab1").value = abName(ab?.ability1);
+  $("#mon-ab2").value = abName(ab?.ability2);
+  $("#mon-ab3").value = abName(ab?.hidden);
+  [0, 1, 2].forEach(i => {
+    $(`#mon-in${i + 1}`).value = abName(ab?.innates?.[i]);
+  });
+  if (ab) {
+    copied.push("abilities");
+  }
+  const toConst = id => {
+    const m = moveById.get(id);
+    return m
+      ? m.name
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, "_")
+          .replace(/^_|_$/g, "")
+      : "";
+  };
+  const levelMoves = (learn.current[speciesConst] || []).map(([lvl, id]) => [lvl, toConst(id)]).filter(([, m]) => m);
+  pbkAmSetLevelMoves(levelMoves);
+  if (levelMoves.length > 0) {
+    copied.push(`${levelMoves.length} level-up moves`);
+  }
+  const eggs = egg.current[speciesConst] || [];
+  document.querySelectorAll(".mon-egg").forEach((inp, i) => {
+    inp.value = eggs[i] || "";
+    pbkAmSyncMoveSlot(inp);
+  });
+  if (eggs.length > 0) {
+    copied.push("egg moves");
+  }
+  const tune = sp.current[speciesConst];
+  const tier = document.querySelector(`.pbk-am-tier[value="${Number(tune?.eggTier) || 0}"]`);
+  if (tier) {
+    tier.checked = true;
+  }
+  $("#mon-cost").value = tune?.cost ?? 3;
+  if (tune) {
+    copied.push("egg tier and cost");
+  }
+  const note = $("#pbk-base-note");
+  const writeNote = () => {
+    if (!note || pbkAm.base !== s) {
+      return;
+    }
+    const sprites = ["front", "back"].filter(k => monSprites[k]).map(k => `${k} sprite`);
+    const parts = [...copied, ...sprites];
+    const missing = [eggs.length === 0 && "egg moves", !tune && "egg tier/cost"].filter(Boolean);
+    note.innerHTML = `Loaded <b>${esc(s.name)}</b>: ${esc(parts.join(", ") || "nothing the editor stores")}.${missing.length > 0 ? ` This form has no ${esc(missing.join(" or "))} of its own.` : ""} Set the name, typing and base stats.`;
+  };
+  monSprites.front = null;
+  monSprites.back = null;
+  monSprites.shinyFront = null;
+  monSprites.shinyBack = null;
+  drawMonPreviews();
+  for (const key of ["front", "back"]) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (pbkAm.base !== s) {
+        return;
+      }
+      monSprites[key] = img;
+      monSpritesDirty = true;
+      drawMonPreviews();
+      writeNote();
+      pbkAmRefresh();
+    };
+    img.src = `${SPRITE_BASE}/${s.slug}/${key}.png`;
+  }
+  const ref = $("#pbk-am-bst-ref");
+  if (ref) {
+    ref.textContent = s.bst ? `${s.name} has BST ${s.bst}` : "Each 1–255";
+  }
+  $("#pbk-base-q").value = "";
+  pbkAmBaseResults("");
+  writeNote();
+  pbkAmRefresh();
+  $("#mon-name").focus();
+}
+
+/** Per-render listeners for Add a Mon (die with the markup on the next render). */
+function pbkAmWire(wrap) {
+  if (!wrap) {
+    return;
+  }
+  const baseQ = wrap.querySelector("#pbk-base-q");
+  const baseList = wrap.querySelector("#pbk-base-list");
+  baseQ.addEventListener("input", () => pbkAmBaseResults(baseQ.value));
+  baseQ.addEventListener("keydown", e => {
+    const opts = [...baseList.querySelectorAll("[data-pbk-base]")];
+    let i = opts.findIndex(o => o.getAttribute("aria-selected") === "true");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (opts.length === 0) {
+        return;
+      }
+      i = (i + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
+      opts.forEach((o, j) => o.setAttribute("aria-selected", String(i === j)));
+      baseQ.setAttribute("aria-activedescendant", opts[i].id);
+      opts[i].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && opts[i]) {
+      e.preventDefault();
+      pbkAmApplyBase(opts[i].dataset.pbkBase);
+    } else if (e.key === "Escape") {
+      baseQ.value = "";
+      pbkAmBaseResults("");
+    }
+  });
+  baseQ.addEventListener("blur", () => setTimeout(() => pbkAmBaseResults(""), 150));
+  wrap.addEventListener("mousedown", e => {
+    const opt = e.target.closest("[data-pbk-base]");
+    if (opt) {
+      e.preventDefault();
+      pbkAmApplyBase(opt.dataset.pbkBase);
+    }
+  });
+  wrap.addEventListener("click", e => {
+    const typeBtn = e.target.closest("[data-pbk-type]");
+    if (typeBtn) {
+      pbkAmPickType(typeBtn.dataset.pbkType);
+      pbkAmRefresh();
+      return;
+    }
+    const step = e.target.closest("[data-pbk-step]");
+    if (step) {
+      const inp = step.parentElement.querySelector("input");
+      inp.value = String(Math.min(50, Math.max(1, (Number(inp.value) || 0) + Number(step.dataset.pbkStep))));
+      pbkAmRefresh();
+      return;
+    }
+    if (e.target.closest("[data-pbk-lv-add]")) {
+      const list = $("#pbk-lvs");
+      const last = [...list.querySelectorAll(".pbk-lv-lvl")].pop();
+      list.insertAdjacentHTML("beforeend", pbkAmLevelRowHtml(last ? last.value : 1, ""));
+      list.lastElementChild.querySelector(".pbk-lv-mv").focus();
+      pbkAmRefresh();
+      return;
+    }
+    if (e.target.closest("[data-pbk-lv-sort]")) {
+      const rows = pbkAmValues().levelMoves.map(([l, m], i) => [Number(l) || 0, m, i]);
+      rows.sort((a, b) => a[0] - b[0] || a[2] - b[2]);
+      pbkAmSetLevelMoves(rows.map(([l, m]) => [l, m]));
+      pbkAmRefresh();
+      return;
+    }
+    const del = e.target.closest("[data-pbk-lv-del]");
+    if (del) {
+      const row = del.closest(".pbk-lv");
+      const next = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      if ($("#pbk-lvs").children.length === 0) {
+        pbkAmSetLevelMoves([]);
+      }
+      (next || $("#pbk-lvs").lastElementChild)?.querySelector(".pbk-lv-mv")?.focus();
+      pbkAmRefresh();
+      return;
+    }
+    const go = e.target.closest("[data-pbk-goto], #pbk-am-issues");
+    if (go) {
+      const issues = pbkAmIssues();
+      const id = go.dataset.pbkGoto || issues[0]?.id;
+      pbkAm.showAll = pbkAm.showAll || go.id === "pbk-am-issues";
+      if (go.dataset.pbkGoto) {
+        pbkAm.touched.add(id);
+      }
+      pbkAmRefresh();
+      pbkAmFocus(
+        id,
+        issues.find(x => x.id === id),
+      );
+    }
+  });
+  wrap.addEventListener("change", () => pbkAmRefresh());
+  wrap.addEventListener("input", e => {
+    const el = e.target;
+    if (el.classList.contains("mon-egg") || el.classList.contains("pbk-lv-mv")) {
+      el.value = el.value.toUpperCase();
+      pbkAmSyncMoveSlot(el);
+    }
+    requestAnimationFrame(pbkAmRefresh);
+  });
+  wrap.addEventListener("focusout", e => {
+    const el = e.target;
+    const id = el.closest(".pbk-lvs") ? "pbk-lvs" : el.closest(".pbk-am-eggs") ? "pbk-eggs" : el.id;
+    if (id && el.value !== undefined && (el.value !== "" || pbkAm.touched.size > 0)) {
+      pbkAm.touched.add(id);
+      pbkAmRefresh();
+    }
+  });
+  wrap.addEventListener("keydown", e => {
+    const el = e.target;
+    if (
+      el.matches("[data-pbk-type]")
+      && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)
+    ) {
+      e.preventDefault();
+      const all = [...wrap.querySelectorAll("[data-pbk-type]")];
+      const cols = getComputedStyle(el.parentElement).gridTemplateColumns.split(" ").length;
+      const i = all.indexOf(el);
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+      const next = e.key === "Home" ? all[0] : e.key === "End" ? all.at(-1) : all[i + step];
+      if (next) {
+        all.forEach(b => {
+          b.tabIndex = b === next ? 0 : -1;
+        });
+        next.focus();
+      }
+    } else if (
+      el.classList.contains("pbk-lv-mv")
+      && e.key === "Backspace"
+      && el.value === ""
+      && wrap.querySelectorAll(".pbk-lv").length > 1
+    ) {
+      e.preventDefault();
+      const row = el.closest(".pbk-lv");
+      const prev = row.previousElementSibling;
+      row.querySelector("[data-pbk-lv-del]").click();
+      prev?.querySelector(".pbk-lv-mv")?.focus();
+    } else if (el.classList.contains("pbk-lv-mv") && e.key === "Enter") {
+      e.preventDefault();
+      const row = el.closest(".pbk-lv");
+      if (row.nextElementSibling) {
+        row.nextElementSibling.querySelector(".pbk-lv-lvl").focus();
+      } else {
+        wrap.querySelector("[data-pbk-lv-add]").click();
+      }
+    } else if (el.classList.contains("pbk-lv-lvl") && e.key === "Enter") {
+      e.preventDefault();
+      el.closest(".pbk-lv").querySelector(".pbk-lv-mv").focus();
+    } else if (el.classList.contains("mon-egg") && e.key === "Enter") {
+      e.preventDefault();
+      const all = [...wrap.querySelectorAll(".mon-egg")];
+      all[all.indexOf(el) + 1]?.focus();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+      e.preventDefault();
+      saveMon();
+    }
+  });
+}
+
+function pbkAmFocus(id, issue) {
+  let el = null;
+  if (id === "pbk-lvs") {
+    el = document
+      .querySelectorAll(".pbk-lv")
+      [issue?.row ?? 0]?.querySelector(issue?.msg.includes("level") ? ".pbk-lv-lvl" : ".pbk-lv-mv");
+  } else if (id === "pbk-eggs") {
+    el =
+      [...document.querySelectorAll(".mon-egg")].find(i => i.value && !MOVE_SET.has(i.value.trim().toUpperCase()))
+      || document.querySelector(".mon-egg");
+  } else if (id === "pbk-sprites") {
+    el = monSprites.front ? $("#mon-file-back") : $("#mon-file-front");
+  } else if (id === "pbk-types") {
+    el = document.querySelector("[data-pbk-type]");
+  } else {
+    el = $(`#${id}`);
+  }
+  el?.scrollIntoView({
+    block: "center",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+  el?.focus({ preventScroll: true });
 }
 
 /** The 8 battle sprites this mon ships, as {name, draw(ctx, img source)} rules. */
@@ -2088,18 +3197,50 @@ function drawSprite(canvas, img, hue) {
 }
 
 function drawMonPreviews() {
+  const hue = Number($("#mon-hue")?.value ?? 120);
+  const draw = (canvas, img, h) => {
+    const cell = canvas.closest(".pbk-pv-cell, .pbk-up-well, .pbk-am-portrait");
+    cell?.classList.toggle("is-empty", !img);
+    if (img) {
+      drawSprite(canvas, img, h);
+    }
+  };
   const wrap = $("#mon-previews");
-  if (!wrap) {
-    return;
+  if (wrap) {
+    const files = new Map(monSpriteFiles().map(f => [f.name, f]));
+    const groups = [
+      ["Normal", "", "", ["front", "back"]],
+      ["Tier 1", "★", monSprites.shinyFront ? "uploaded" : `${hue}°`, ["shiny", "shiny-back"]],
+      ["Tier 2", "★★", "+120°", ["shiny-2", "shiny-back-2"]],
+      ["Tier 3", "★★★", "+240°", ["shiny-3", "shiny-back-3"]],
+    ];
+    wrap.innerHTML = groups
+      .map(
+        ([label, stars, note, names]) => `<figure class="pbk-pv">
+          <figcaption>${stars ? `<span class="pbk-pv-stars">${stars}</span>` : ""}${label}${note ? `<span class="pbk-pv-note">${note}</span>` : ""}</figcaption>
+          <div class="pbk-pv-pair">${names.map(n => `<span class="pbk-pv-cell" data-tip="${n}.png"><canvas data-spritefile="${n}" width="1" height="1"></canvas></span>`).join("")}</div>
+        </figure>`,
+      )
+      .join("");
+    for (const canvas of wrap.querySelectorAll("canvas[data-spritefile]")) {
+      const f = files.get(canvas.dataset.spritefile);
+      draw(canvas, f ? monSprites[f.src] : null, f?.hue ?? 0);
+    }
   }
-  wrap.innerHTML = monSpriteFiles()
-    .map(f => `<span class="sprite-slot"><canvas data-spritefile="${f.name}"></canvas>${f.name}.png</span>`)
-    .join("");
-  for (const f of monSpriteFiles()) {
-    const img = monSprites[f.src];
-    const canvas = wrap.querySelector(`canvas[data-spritefile="${f.name}"]`);
-    if (img && canvas) {
-      drawSprite(canvas, img, f.hue);
+  for (const canvas of document.querySelectorAll(".pbk-am canvas[data-upload]")) {
+    const key = canvas.dataset.upload === "hero" ? "front" : canvas.dataset.upload;
+    const img = monSprites[key];
+    draw(canvas, img, 0);
+    const tile = canvas.closest(".pbk-up");
+    const state = tile?.querySelector(".pbk-up-state");
+    if (state) {
+      const optional = key === "shinyFront" || key === "shinyBack";
+      tile.dataset.state = img ? "ok" : optional ? "optional" : "required";
+      state.textContent = img
+        ? `${img.naturalWidth}×${img.naturalHeight} · replace`
+        : optional
+          ? "Optional · hue-shifted"
+          : "Required · upload PNG";
     }
   }
 }
@@ -2146,12 +3287,16 @@ function loadMonIntoForm(speciesConst) {
     $(`#mon-ab${i}`).value = m.abilities?.[i - 1] ?? "";
     $(`#mon-in${i}`).value = m.innates?.[i - 1] ?? "";
   });
-  $("#mon-eggtier").value = m.eggTier ?? 0;
+  const tier = document.querySelector(`.pbk-am-tier[value="${Number(m.eggTier) || 0}"]`);
+  if (tier) {
+    tier.checked = true;
+  }
   $("#mon-cost").value = m.cost ?? 3;
   document.querySelectorAll(".mon-egg").forEach((inp, i) => {
     inp.value = m.eggMoves?.[i] ?? "";
+    pbkAmSyncMoveSlot(inp);
   });
-  $("#mon-levelmoves").value = (m.levelUpMoves ?? []).map(lm => `${lm.level}: ${lm.move}`).join("\n") || "1: TACKLE";
+  pbkAmSetLevelMoves((m.levelUpMoves ?? []).map(lm => [lm.level, lm.move]));
   // Pull the existing sprites into the studio so previews show (jsDelivr sends CORS).
   monSpritesDirty = false;
   for (const [key, file] of [
@@ -2169,82 +3314,60 @@ function loadMonIntoForm(speciesConst) {
     img.src = `${SPRITE_BASE}/${m.slug}/${file}.png`;
   }
   refreshMonBst();
-  $("#mon-status").textContent = `Editing ${m.name} - saving updates it in place.`;
+  pbkAmSyncTypes();
+  pbkAm.base = null;
+  pbkAm.touched.clear();
+  pbkAm.showAll = false;
+  pbkAm.baseline = pbkAmSnapshot();
+  pbkAmRefresh();
+  monSetStatus(`Editing ${m.name}: saving updates it in place.`);
 }
 
 function monSetStatus(msg, color) {
   const el = $("#mon-status");
   if (el) {
     el.textContent = msg;
-    el.style.color = color || "var(--muted)";
+    el.dataset.tone = color === ERR ? "bad" : color ? "ok" : "";
   }
 }
 
 async function saveMon() {
+  const issues = pbkAmIssues();
+  if (issues.length > 0) {
+    pbkAm.showAll = true;
+    pbkAmRefresh();
+    pbkAmFocus(issues[0].id, issues[0]);
+    monSetStatus(`Fix ${issues.length === 1 ? "1 thing" : `${issues.length} things`} first: ${issues[0].msg}`, ERR);
+    return;
+  }
   const password = ($("#password")?.value || "").trim();
   if (!password) {
-    monSetStatus("Enter the editor password (top right) first.", ERR);
+    monSetStatus("Enter the editor password in Staff Auth (top bar) first.", ERR);
     return;
   }
-  const name = ($("#mon-name").value || "").trim();
-  if (!name) {
-    monSetStatus("Give the mon a name.", ERR);
-    return;
-  }
+  const v = pbkAmValues();
+  const name = v.name;
   const speciesConst = constify(name);
   const isUpdate = MONS_LIVE[speciesConst] !== undefined;
-  const slug = ($("#mon-slug").value || "").trim() || slugify(name);
-  if (!/^[a-z0-9-]{2,40}$/.test(slug)) {
-    monSetStatus("Sprite folder must be lowercase letters, digits and hyphens.", ERR);
-    return;
-  }
-  if (!isUpdate && (!monSprites.front || !monSprites.back)) {
-    monSetStatus("Upload a front AND a back sprite first.", ERR);
-    return;
-  }
-  const stats = [...document.querySelectorAll(".mon-stat")].map(i => Number(i.value));
-  if (stats.some(v => !Number.isInteger(v) || v < 1 || v > 255)) {
-    monSetStatus("Every base stat must be a whole number 1-255.", ERR);
-    return;
-  }
-  const levelMoves = [];
-  for (const line of $("#mon-levelmoves").value.split("\n")) {
-    const m = line.trim().match(/^(\d+)\s*[:-]\s*([A-Za-z0-9_ ]+)$/);
-    if (!m) {
-      if (line.trim() !== "") {
-        monSetStatus(`Could not read level-up move line: "${line.trim()}" (use "7: EMBER")`, ERR);
-        return;
-      }
-      continue;
-    }
-    const move = m[2].trim().toUpperCase().replace(/\s+/g, "_");
-    if (!MOVE_SET.has(move)) {
-      monSetStatus(`Unknown move "${move}" in level-up moves.`, ERR);
-      return;
-    }
-    levelMoves.push({ level: Number(m[1]), move });
-  }
-  const eggMoves = [...document.querySelectorAll(".mon-egg")].map(i => i.value.trim().toUpperCase()).filter(Boolean);
-  for (const m of eggMoves) {
-    if (!MOVE_SET.has(m)) {
-      monSetStatus(`Unknown egg move "${m}".`, ERR);
-      return;
-    }
-  }
+  const slug = v.slug || slugify(name);
+  const levelMoves = v.levelMoves
+    .filter(([lvl, mv]) => mv || lvl !== "")
+    .map(([lvl, mv]) => ({ level: Number(lvl), move: mv }));
+  const canonicalAbility = a => pbkAmAbility(a)?.name || a;
 
   const entry = {
     id: isUpdate ? MONS_LIVE[speciesConst].id : Number($("#mon-id").value) || monNextId(),
     name,
     slug,
-    types: [$("#mon-type1").value || "NORMAL", $("#mon-type2").value || null],
-    baseStats: stats,
-    abilities: [1, 2, 3].map(i => $(`#mon-ab${i}`).value.trim()),
-    innates: [1, 2, 3].map(i => $(`#mon-in${i}`).value.trim()),
-    catchRate: Number($("#mon-catch").value) || 45,
-    eggTier: Number($("#mon-eggtier").value) || 0,
-    cost: Number($("#mon-cost").value) || 3,
+    types: [v.types[0] || "NORMAL", v.types[1] || null],
+    baseStats: v.stats.map(Number),
+    abilities: v.abilities.map(canonicalAbility),
+    innates: v.innates.map(canonicalAbility),
+    catchRate: Number(v.catchRate) || 45,
+    eggTier: Number(v.eggTier) || 0,
+    cost: Number(v.cost) || 3,
     levelUpMoves: levelMoves,
-    eggMoves,
+    eggMoves: v.eggMoves.filter(Boolean),
   };
 
   try {
@@ -2295,6 +3418,8 @@ async function saveMon() {
     }
     MONS_LIVE[speciesConst] = entry;
     monSpritesDirty = false;
+    pbkAm.baseline = pbkAmSnapshot();
+    pbkAmRefresh();
     monSetStatus(`Saved ✓ ${name} (#${entry.id}). It joins the game on the next deploy.`, "var(--ok)");
     setStatus(`Custom mon ${name} saved ✓ - use "Commit & Deploy" when you want it live on staging.`, "var(--ok)");
   } catch (err) {
@@ -6480,6 +7605,8 @@ function readMonSpriteFile(input, key) {
     monSprites[key] = img;
     monSpritesDirty = true;
     drawMonPreviews();
+    pbkAm.touched.add("pbk-sprites");
+    pbkAmRefresh();
   };
   img.src = URL.createObjectURL(file);
 }
