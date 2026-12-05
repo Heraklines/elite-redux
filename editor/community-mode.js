@@ -392,7 +392,12 @@
       heading.textContent = "PKRM Community Editor";
     }
     const suggestionTab = document.querySelector('nav.tabs [data-tab="suggestions"]');
-    if (suggestionTab) {
+    const suggestionLabel = suggestionTab?.querySelector(".nav-lbl");
+    if (suggestionLabel) {
+      suggestionLabel.textContent = "My Suggestions";
+      suggestionTab.dataset.tipTitle = "My Suggestions";
+      suggestionTab.dataset.tip = "Suggestions you sent and their review status.";
+    } else if (suggestionTab) {
       suggestionTab.innerHTML = `My Suggestions <span id="suggestion-nav-count"></span>`;
     }
     updateAccount();

@@ -226,9 +226,18 @@ const prettify = name =>
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
+// The status line is a toast (#status, bottom-right): progress ("…") and errors
+// stay until replaced or clicked; plain notices fade after a few seconds.
+let statusTimer = 0;
 function setStatus(msg, color) {
+  const tone = color === ERR ? "error" : color === "var(--ok)" ? "ok" : /(…|\.\.\.)$/.test(msg) ? "busy" : "info";
   statusEl.textContent = msg;
-  statusEl.style.color = color || "var(--muted)";
+  statusEl.dataset.tone = tone;
+  statusEl.classList.add("is-on");
+  clearTimeout(statusTimer);
+  if (tone === "info" || tone === "ok") {
+    statusTimer = setTimeout(() => statusEl.classList.remove("is-on"), tone === "ok" ? 6000 : 4000);
+  }
 }
 
 // ---- Usage tiers -------------------------------------------------------------
@@ -410,7 +419,8 @@ function refreshChrome() {
         if (!dotEl) {
           dotEl = document.createElement("span");
           dotEl.className = "pillar-dirty-dot";
-          dotEl.textContent = "●";
+          dotEl.setAttribute("role", "img");
+          dotEl.setAttribute("aria-label", "Unsaved changes");
           b.appendChild(dotEl);
         }
       } else if (dotEl) {
@@ -429,7 +439,7 @@ function refreshChrome() {
     }
   });
   syncPillarChrome();
-  undoBtn.textContent = undoStack.length > 0 ? `↶ Undo (${undoStack.length})` : "↶ Undo";
+  undoBtn.textContent = undoStack.length > 0 ? `Undo (${undoStack.length})` : "Undo";
   undoBtn.disabled = undoStack.length === 0 || (activeTab !== "eggmoves" && activeTab !== "pokedex");
 }
 
@@ -8033,22 +8043,23 @@ const TAB_TO_PILLAR = {
   suggestions: "suggestions",
 };
 
+// Pillar name under the header wordmark (the sub-view is shown by the pillar sub-bar).
 const TAB_CRUMB_LABELS = {
   pokedex: "Unified Pok\u00e9dex Hub",
-  eggmoves: "Pok\u00e9dex \u00b7 Bulk Egg Moves",
-  species: "Pok\u00e9dex \u00b7 Bulk Tier & Cost",
-  learnsets: "Pok\u00e9dex \u00b7 Learnsets",
-  tms: "Pok\u00e9dex \u00b7 TMs",
-  addmon: "Pok\u00e9dex \u00b7 Add a Mon",
+  eggmoves: "Unified Pok\u00e9dex Hub",
+  species: "Unified Pok\u00e9dex Hub",
+  learnsets: "Unified Pok\u00e9dex Hub",
+  tms: "Unified Pok\u00e9dex Hub",
+  addmon: "Unified Pok\u00e9dex Hub",
   abilities: "Ability Studio",
   items: "Items & Drop Tables",
-  trainers: "Trainers \u00b7 Battle Factory",
-  customtrainers: "Trainers \u00b7 Custom Bosses",
-  game: "Game & Balance \u00b7 85 Knobs",
-  tournaments: "Game & Balance \u00b7 Tournaments",
-  stats: "Game & Balance \u00b7 Stats & Formulas",
-  assets: "Assets \u00b7 Audio & Sprites",
-  suggestions: "Community Suggestions",
+  trainers: "Trainer Workbench",
+  customtrainers: "Trainer Workbench",
+  game: "Game & Balance",
+  tournaments: "Game & Balance",
+  stats: "Game & Balance",
+  assets: "Music & Sprite Assets",
+  suggestions: "Suggestions Inbox",
 };
 
 function switchEditorTab(tab) {
@@ -8070,9 +8081,28 @@ function syncBodyModes() {
   const isStudio = activeTab === "abilities" && window.erAbilityStudio?.mode?.() === "studio";
   document.body.classList.toggle("studio-active", Boolean(isStudio));
   const autoCompact = isStudio || activeTab === "customtrainers";
-  const compact = userRailPref === null ? autoCompact : userRailPref;
-  document.body.classList.toggle("rail-compact", Boolean(compact));
+  const compact = Boolean(userRailPref === null ? autoCompact : userRailPref);
+  document.body.classList.toggle("rail-compact", compact);
+  const railToggle = document.getElementById("rail-toggle");
+  if (railToggle) {
+    railToggle.setAttribute("aria-pressed", String(compact));
+    railToggle.dataset.tip = compact ? "Expand the rail" : "Collapse the rail to icons";
+  }
 }
+
+// What the global header search filters on each tab; tabs without an entry ignore it.
+const SHELL_SEARCH_SCOPES = {
+  pokedex: "Search species…",
+  eggmoves: "Search species…",
+  species: "Search species…",
+  learnsets: "Search species…",
+  tms: "Search species…",
+  items: "Search items…",
+  trainers: "Search factory species…",
+  game: "Search knobs…",
+  stats: "Search formulas…",
+};
+const SHELL_SORT_TABS = new Set(["pokedex", "eggmoves", "species", "learnsets", "tms"]);
 
 function syncPillarChrome() {
   const activePillar = TAB_TO_PILLAR[activeTab] || activeTab;
@@ -8084,6 +8114,18 @@ function syncPillarChrome() {
   const crumbEl = document.getElementById("pillar-crumb-text");
   if (crumbEl) {
     crumbEl.textContent = TAB_CRUMB_LABELS[activeTab] || "Battle Frontier";
+  }
+  const searchEl = $("#search");
+  if (searchEl) {
+    const scope = SHELL_SEARCH_SCOPES[activeTab];
+    searchEl.disabled = !scope;
+    if (scope) {
+      searchEl.placeholder = scope;
+    }
+  }
+  const sortEl = $("#sort");
+  if (sortEl) {
+    sortEl.disabled = !SHELL_SORT_TABS.has(activeTab);
   }
   const pillarChildren = {
     pokedex: ["eggmoves", "species", "learnsets", "tms", "addmon"],
@@ -8225,8 +8267,21 @@ function initBattleFrontierChrome() {
   });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && authPop?.classList.contains("open")) {
+      const hadFocus = authPop.contains(document.activeElement);
       authPop.classList.remove("open");
       authBtn?.setAttribute("aria-expanded", "false");
+      if (hadFocus) {
+        authBtn?.focus();
+      }
+      return;
+    }
+    // "/" jumps to the header search (the hint chip inside the field shows the key).
+    const typing = e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]");
+    const search = $("#search");
+    if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && search && !search.disabled) {
+      e.preventDefault();
+      search.focus();
+      search.select();
     }
   });
   const railToggle = document.getElementById("rail-toggle");
@@ -8235,6 +8290,7 @@ function initBattleFrontierChrome() {
     userRailPref = !nowCompact;
     syncBodyModes();
   });
+  statusEl?.addEventListener("click", () => statusEl.classList.remove("is-on"));
   syncPillarChrome();
 }
 

@@ -21,41 +21,6 @@
     <link rel="stylesheet" href="./ability-studio-flow.css?v=20261205-bf4" />
     <link rel="stylesheet" href="./ability-studio-board.css?v=20261205-bf4" />
     <style>
-      :root {
-        --bg: #16161e; --panel: #1e1e2a; --panel2: #262633; --line: #353548;
-        --text: #e6e6f0; --muted: #9a9ab0; --accent: #b3245c; --ok: #2fae66;
-        --warn: #d8aa3a;
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0; background: var(--bg); color: var(--text);
-        font: 14px/1.45 system-ui, sans-serif;
-      }
-      header {
-        position: sticky; top: 0; z-index: 10; background: var(--panel);
-        border-bottom: 1px solid var(--line); padding: 10px 16px;
-        display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
-      }
-      header h1 { font-size: 16px; margin: 0 12px 0 0; }
-      input, select, button {
-        background: var(--panel2); color: var(--text); border: 1px solid var(--line);
-        border-radius: 6px; padding: 6px 8px; font: inherit;
-      }
-      #search { flex: 1; min-width: 160px; }
-      button { cursor: pointer; }
-      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-      button:disabled { opacity: 0.5; cursor: default; }
-      #status { margin-left: auto; color: var(--muted); }
-      nav.tabs {
-        display: flex; gap: 4px; padding: 8px 16px 0; background: var(--panel);
-        border-bottom: 1px solid var(--line); overflow-x: auto;
-      }
-      nav.tabs button {
-        border-radius: 8px 8px 0 0; border-bottom: none; padding: 7px 14px;
-        background: var(--panel2); color: var(--muted); flex: none;
-      }
-      nav.tabs button.active { background: var(--bg); color: var(--text); font-weight: 600; }
-      nav.tabs button .dot { color: var(--accent); margin-left: 4px; }
       #grid {
         display: grid; gap: 10px; padding: 16px;
         grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -88,12 +53,6 @@
       .fields { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
       .fields label { color: var(--muted); font-size: 12px; display: flex; gap: 5px; align-items: center; }
       .fields input[type="number"] { width: 74px; }
-      .empty { color: var(--muted); padding: 40px; text-align: center; }
-      .section {
-        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-        padding: 14px; margin: 16px; max-width: 980px;
-      }
-      .section h2 { font-size: 15px; margin: 0 0 10px; }
       .section p.hint { color: var(--muted); font-size: 12px; margin: 4px 0 10px; }
       .knob-table { border-collapse: collapse; }
       .knob-table th { text-align: left; font-size: 13px; color: var(--muted); padding: 8px 22px 8px 0; }
@@ -541,16 +500,15 @@
       }
       /* ---- Contextual community suggestion review (staff) ---- */
       /* Circular magenta counters, fixed size so labels never shift. */
-      [data-sug-badge], .sug-ent, .suggestion-count {
+      .sug-ent {
         display: inline-flex; align-items: center; justify-content: center; flex: none;
         min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
         background: var(--accent); color: #fff; border: 1px solid #e0437f;
         font-size: 11px; font-weight: 700; line-height: 1; cursor: pointer;
         font-family: inherit; vertical-align: 1px;
       }
-      [data-sug-badge]:hover, .sug-ent:hover { filter: brightness(1.18); }
-      [data-sug-badge]:focus-visible, .sug-ent:focus-visible { outline: 2px solid #ff8ab8; outline-offset: 1px; }
-      [data-sug-badge] { margin-left: 6px; }
+      .sug-ent:hover { filter: brightness(1.18); }
+      .sug-ent:focus-visible { outline: 2px solid #ff8ab8; outline-offset: 1px; }
       .sug-ent { font-size: 10px; min-width: 17px; height: 17px; margin-left: 6px; }
       .pd-sp .sug-ent { margin-left: auto; }
       /* Inline/contextual review panel: bounded, never a giant card. */
@@ -656,35 +614,6 @@
         .sug-rowitem { grid-template-columns: 18px minmax(0, 1fr) auto; }
         .sug-rowitem .sug-excerpt, .sug-rowitem .sug-goto { display: none; }
       }
-      .community-only { display: none; }
-      body.community-mode .community-only { display: inline-flex; }
-      body.community-mode #author,
-      body.community-mode #password,
-      body.community-mode #deploy,
-      body.community-mode nav.tabs [data-tab="trainers"],
-      body.community-mode nav.tabs [data-tab="assets"],
-      body.community-mode nav.tabs [data-tab="addmon"],
-      body.community-mode nav.tabs [data-tab="tournaments"],
-      body.community-mode nav.tabs [data-tab="stats"] { display: none; }
-      #community-access { color: var(--muted); font-size: 12px; white-space: nowrap; }
-      #community-access[data-state="eligible"] { color: var(--ok); }
-      #community-access[data-state="locked"], #community-access[data-state="error"] { color: var(--warn); }
-      dialog.community-dialog {
-        width: min(440px, calc(100vw - 28px)); border: 1px solid var(--line); border-radius: 10px;
-        background: var(--panel); color: var(--text); padding: 0; box-shadow: 0 18px 60px rgba(0,0,0,.5);
-      }
-      dialog.community-dialog::backdrop { background: rgba(7, 7, 12, .72); }
-      .community-dialog form { padding: 18px; display: grid; gap: 12px; }
-      .community-dialog h2 { margin: 0; font-size: 17px; }
-      .community-dialog p { margin: 0; color: var(--muted); font-size: 12px; }
-      .community-dialog label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
-      .community-dialog input, .community-dialog textarea { width: 100%; }
-      .community-dialog textarea {
-        min-height: 96px; resize: vertical; background: var(--panel2); color: var(--text);
-        border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: inherit;
-      }
-      .community-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
-      #community-login-status { min-height: 18px; color: var(--warn); font-size: 12px; }
       .mine-suggestions { max-width: 1180px; margin: 0 auto; padding: 18px; }
       .mine-suggestions-head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
       .mine-suggestions-head h2, .mine-suggestions-empty h2 { margin: 0 0 4px; font-size: 20px; }
@@ -723,9 +652,6 @@
       .mine-error { color: var(--warn); }
       .mine-suggestion-empty-diff { color: var(--muted); font-size: 11px; }
       @media (max-width: 760px) {
-        body.community-mode header { align-items: stretch; }
-        body.community-mode #search { order: 5; flex-basis: 100%; }
-        #community-access { order: 4; flex: 1; }
         .mine-suggestions { padding: 12px; }
         .mine-suggestions-head { align-items: flex-start; }
         .mine-diff-row { grid-template-columns: 1fr 1fr; }
@@ -741,458 +667,12 @@
          Brushed Antique Gold Filigree · Luminous Emerald Jade Ribbon ·
          Warm Ivory Parchment Plaques · Illustrated Hoenn PokéNav Craft
          ===================================================================== */
-      :root {
-        --bg: #081211;
-        --bg-2: #0c1a18;
-        --panel: #102420;
-        --panel2: #16302a;
-        --panel3: #1e4239;
-        --line: #294e45;
-        --gold: #d9b15c;
-        --gold-bright: #f5d683;
-        --gold-deep: #9c7a35;
-        --gold-border: rgba(217, 177, 92, 0.62);
-        --gold-border-soft: rgba(217, 177, 92, 0.34);
-        --emerald: #10b981;
-        --emerald-bright: #34d399;
-        --emerald-glow: rgba(16, 185, 129, 0.36);
-        --text: #f0f6f2;
-        --muted: #98bab0;
-        --accent: #10b981;
-        --ok: #22c55e;
-        --warn: #f5b942;
-        --danger: #f43f5e;
-        --ivory: #f6eedc;
-        --ivory-2: #eadbb9;
-        --ivory-ink: #1a2824;
-        --ivory-line: #ccb98d;
-        --rail-w: 242px;
-        --header-h: 58px;
-        --ease: cubic-bezier(0.22, 1, 0.36, 1);
-        --font-display: "Cinzel", Georgia, serif;
-        --font-ui: "Space Grotesk", "Inter", system-ui, sans-serif;
-        --font-body: "Inter", system-ui, sans-serif;
-        --font-mono: "JetBrains Mono", ui-monospace, monospace;
-        --font-pixel: "Pixelify Sans", "Space Grotesk", monospace;
-        /* Ornate brass corner brackets SVG data URI */
-        --corner-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M1 13V3a2 2 0 0 1 2-2h10' fill='none' stroke='%23f5d683' stroke-width='2'/%3E%3Ccircle cx='3.5' cy='3.5' r='1.3' fill='%23f5d683'/%3E%3C/svg%3E");
-      }
-
-      html, body { height: 100%; }
-      body {
-        margin: 0;
-        background:
-          radial-gradient(1100px 600px at 54% -80px, rgba(24, 122, 92, 0.22), transparent 64%),
-          radial-gradient(640px 420px at 90% 10%, rgba(217, 177, 92, 0.08), transparent 62%),
-          linear-gradient(180deg, #0b1816 0%, #07100f 100%);
-        color: var(--text);
-        font: 13.5px/1.46 var(--font-body);
-        display: grid;
-        grid-template-columns: var(--rail-w) minmax(0, 1fr);
-        grid-template-rows: var(--header-h) minmax(0, 1fr);
-        grid-template-areas:
-          "header header"
-          "nav main";
-        overflow: hidden;
-        transition: grid-template-columns 220ms var(--ease);
-      }
-      body.rail-compact { --rail-w: 68px; }
-
-      ::-webkit-scrollbar { width: 9px; height: 9px; }
-      ::-webkit-scrollbar-track { background: #07100f; }
-      ::-webkit-scrollbar-thumb {
-        background: linear-gradient(180deg, #2d594e, #1f4038);
-        border-radius: 999px;
-        border: 2px solid #07100f;
-      }
-      ::-webkit-scrollbar-thumb:hover { background: #b89447; }
-
-      /* Base Inputs / Controls */
-      input, select, textarea, button {
-        background: #0c1d1a;
-        color: var(--text);
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 6px 10px;
-        font: inherit;
-        transition: border-color 140ms ease, background-color 140ms ease, box-shadow 150ms ease, transform 120ms var(--ease);
-      }
-      input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
-        outline: none;
-        border-color: var(--gold-bright);
-        box-shadow: 0 0 0 3px rgba(217, 177, 92, 0.22);
-      }
-      select option { background: #0e201d; color: var(--text); }
-      button:not(:disabled):hover {
-        border-color: var(--gold);
-        background: #17332d;
-      }
-      button:not(:disabled):active { transform: translateY(1px); }
-      button:disabled { opacity: 0.48; cursor: not-allowed; }
-
-      input[type="file"] {
-        background: rgba(8, 18, 17, 0.82);
-        border: 1.5px dashed var(--gold-border);
-        padding: 8px 10px;
-        color: var(--muted);
-      }
-      input[type="file"]::file-selector-button {
-        background: linear-gradient(180deg, #f3e2bc 0%, #d4b064 100%);
-        color: #181104;
-        border: 1px solid #f7e6bf;
-        border-radius: 6px;
-        padding: 5px 12px;
-        margin-right: 10px;
-        font: 700 12px var(--font-ui);
-        cursor: pointer;
-      }
-
-      /* =====================================================================
-         TOP FULL-WIDTH LUMINOUS EMERALD-JADE METALLIC RIBBON HEADER (Screen 06!)
-         ===================================================================== */
-      body > header {
-        grid-area: header;
-        position: relative;
-        z-index: 50;
-        background:
-          linear-gradient(90deg,
-            #0b211c 0%,
-            #133f33 22%,
-            #1f6c54 46%,
-            #268567 54%,
-            #154638 76%,
-            #0b211c 100%);
-        border-bottom: 2px solid var(--gold);
-        box-shadow:
-          inset 0 1px 0 rgba(245, 214, 131, 0.45),
-          inset 0 -1px 0 rgba(7, 18, 16, 0.7),
-          0 6px 24px rgba(0, 0, 0, 0.58);
-        padding: 0 16px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: nowrap;
-        min-height: var(--header-h);
-      }
-      header h1 { display: none; }
-      .hdr-brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        padding-right: 14px;
-        border-right: 1px solid rgba(245, 214, 131, 0.34);
-        margin-right: 2px;
-        flex: none;
-      }
-      .hdr-crest {
-        width: 38px;
-        height: 38px;
-        border-radius: 9px;
-        border: 1.5px solid var(--gold-bright);
-        box-shadow: 0 0 14px rgba(245, 214, 131, 0.35), 0 2px 8px rgba(0, 0, 0, 0.5);
-        object-fit: cover;
-        background: #081211;
-      }
-      .hdr-title-stack {
-        display: flex;
-        flex-direction: column;
-        line-height: 1.1;
-      }
-      .hdr-title-main {
-        font: 700 16px/1.1 var(--font-display);
-        color: #f9ebc4;
-        letter-spacing: 0.03em;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
-        white-space: nowrap;
-      }
-      #pillar-crumb {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font: 600 10.5px/1.2 var(--font-ui);
-        color: #a7f3d0;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        white-space: nowrap;
-      }
-      #pillar-crumb .crumb-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #fcd34d;
-        box-shadow: 0 0 8px #fcd34d;
-      }
-
-      .hdr-search-wrap {
-        position: relative;
-        flex: 1;
-        min-width: 170px;
-        max-width: 380px;
-        display: flex;
-        align-items: center;
-      }
-      .hdr-search-wrap svg {
-        position: absolute;
-        left: 10px;
-        width: 15px;
-        height: 15px;
-        color: #9ed4c1;
-        pointer-events: none;
-      }
-      #search {
-        width: 100%;
-        padding: 7px 12px 7px 32px;
-        border-radius: 9px;
-        background: rgba(7, 17, 15, 0.78);
-        border: 1px solid rgba(217, 177, 92, 0.45);
-        color: #fff;
-        font-size: 13px;
-      }
-      #sort {
-        padding: 7px 10px;
-        border-radius: 9px;
-        background: rgba(7, 17, 15, 0.78);
-        border: 1px solid rgba(217, 177, 92, 0.42);
-        font-size: 12.5px;
-        white-space: nowrap;
-      }
-      header button {
-        white-space: nowrap;
-        font: 700 12.5px/1.2 var(--font-ui);
-        padding: 8px 13px;
-        border-radius: 9px;
-      }
-      #undo {
-        background: rgba(9, 22, 19, 0.78);
-        border: 1px solid rgba(217, 177, 92, 0.45);
-        color: #f4dfaa;
-      }
-      /* Glowing Emerald Gem Save Button (Screen 06!) */
-      #save.primary,
-      button.primary {
-        background: linear-gradient(180deg, #1ec990 0%, #0d825b 100%);
-        border: 1.5px solid #6ee7b7;
-        color: #ffffff;
-        font-weight: 700;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-        box-shadow: 0 0 16px rgba(16, 185, 129, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      }
-      #save.primary:not(:disabled):hover,
-      button.primary:not(:disabled):hover {
-        background: linear-gradient(180deg, #34d399 0%, #109e6f 100%);
-        border-color: var(--gold-bright);
-        box-shadow: 0 0 22px rgba(52, 211, 153, 0.58);
-      }
-      /* Warm Parchment-Gold Commit & Deploy Button (Screen 06 & 14!) */
-      #deploy {
-        background: linear-gradient(180deg, #f7e9c7 0%, #d8b56c 100%);
-        border: 1.5px solid #fdf2d6;
-        color: #191205;
-        font-weight: 800;
-        box-shadow: 0 3px 14px rgba(0, 0, 0, 0.42), inset 0 1px 0 #ffffff;
-      }
-      #deploy:not(:disabled):hover {
-        background: linear-gradient(180deg, #fff4d9 0%, #e5c47c 100%);
-        border-color: #ffffff;
-        color: #0e0902;
-      }
-      #status {
-        margin-left: auto;
-        font: 600 11.5px/1.2 var(--font-mono);
-        color: #d6efe5;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 210px;
-        padding: 5px 10px;
-        border-radius: 999px;
-        background: rgba(7, 17, 15, 0.72);
-        border: 1px solid rgba(217, 177, 92, 0.36);
-      }
-
-      /* Staff Auth Popover */
-      .staff-auth-wrap { position: relative; display: inline-flex; align-items: center; }
-      body.community-mode .staff-auth-wrap { display: none; }
-      #staff-auth-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(8, 21, 18, 0.82);
-        border: 1.5px solid rgba(217, 177, 92, 0.5);
-        color: #f3e4bc;
-      }
-      #staff-auth-btn .auth-led { width: 7px; height: 7px; border-radius: 50%; background: #5a8275; }
-      #staff-auth-btn.authed { border-color: #34d399; color: #a7f3d0; }
-      #staff-auth-btn.authed .auth-led { background: #34d399; box-shadow: 0 0 8px #34d399; }
-      #staff-auth-pop {
-        position: absolute;
-        top: calc(100% + 10px);
-        right: 0;
-        width: 300px;
-        padding: 16px;
-        border-radius: 14px;
-        background: linear-gradient(180deg, #142c27 0%, #0d1d1a 100%);
-        border: 1.5px solid var(--gold);
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(245, 214, 131, 0.16);
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        opacity: 0;
-        transform: translateY(-6px) scale(0.98);
-        pointer-events: none;
-        visibility: hidden;
-        transition: opacity 170ms var(--ease), transform 170ms var(--ease), visibility 170ms;
-        z-index: 140;
-      }
-      #staff-auth-pop.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; visibility: visible; }
-      .staff-auth-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--gold-border-soft); }
-      .staff-auth-head strong { font: 700 13.5px var(--font-display); color: var(--gold-bright); }
-      .staff-auth-head small { margin-left: auto; font-size: 11px; color: var(--muted); }
-      #staff-auth-pop label { display: flex; flex-direction: column; gap: 4px; font: 600 11.5px var(--font-ui); color: var(--muted); }
-      #staff-auth-pop input { width: 100% !important; background: #091513; border-color: var(--gold-border-soft); }
-      .staff-auth-hint { font-size: 11px; color: #83a89c; line-height: 1.4; }
-
-      /* =====================================================================
-         LEFT SIDEBAR — Gold-Bordered Frontier Rail + Colorful RPG Game Icons
-         ===================================================================== */
-      nav.tabs {
-        grid-area: nav;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        padding: 14px 10px 10px;
-        background: linear-gradient(180deg, #0d201c 0%, #091614 60%, #07100f 100%);
-        border-right: 2px solid rgba(217, 177, 92, 0.55);
-        border-bottom: none;
-        box-shadow: inset -1px 0 0 rgba(245, 214, 131, 0.14);
-        overflow-y: auto;
-        overflow-x: hidden;
-        position: relative;
-        z-index: 30;
-      }
-      .rail-section-lbl {
-        font: 700 10px/1 var(--font-ui);
-        letter-spacing: 0.15em;
-        text-transform: uppercase;
-        color: #b79c63;
-        padding: 6px 10px 3px;
-        white-space: nowrap;
-      }
-      body.rail-compact .rail-section-lbl { opacity: 0; height: 6px; padding: 0; overflow: hidden; }
-
-      nav.tabs button.pillar-btn {
-        display: flex;
-        align-items: center;
-        gap: 11px;
-        width: 100%;
-        padding: 10px 11px;
-        border-radius: 10px;
-        border: 1.5px solid transparent;
-        background: transparent;
-        color: #c5ded5;
-        font: 600 13.5px/1.2 var(--font-ui);
-        text-align: left;
-        white-space: nowrap;
-        position: relative;
-        cursor: pointer;
-      }
-      nav.tabs button.pillar-btn .nav-ico {
-        width: 26px;
-        height: 26px;
-        flex: none;
-        display: grid;
-        place-items: center;
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-        transition: transform 160ms var(--ease);
-      }
-      nav.tabs button.pillar-btn .nav-lbl {
-        flex: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      nav.tabs button.pillar-btn:hover {
-        background: rgba(24, 58, 49, 0.72);
-        border-color: rgba(217, 177, 92, 0.45);
-        color: #ffffff;
-      }
-      nav.tabs button.pillar-btn:hover .nav-ico { transform: scale(1.1); }
-      nav.tabs button.pillar-btn.active,
-      nav.tabs button.pillar-btn.pillar-active {
-        background: linear-gradient(90deg, #1b654e 0%, #124234 65%, #0e3228 100%);
-        color: #fef6df;
-        border: 1.5px solid var(--gold-bright);
-        box-shadow:
-          0 0 18px rgba(16, 185, 129, 0.36),
-          inset 0 1px 0 rgba(255, 245, 200, 0.38);
-      }
-      nav.tabs button.pillar-btn .pillar-dirty-dot {
-        color: #fcd34d;
-        font-size: 10px;
-        margin-left: auto;
-        filter: drop-shadow(0 0 6px #fcd34d);
-      }
-      nav.tabs button.pillar-btn .pillar-sug-badge,
-      nav.tabs button.pillar-btn [data-sug-badge],
-      #suggestion-nav-count:not(:empty) {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 22px;
-        height: 21px;
-        padding: 0 6px;
-        border-radius: 999px;
-        background: linear-gradient(180deg, #f8d878 0%, #d99b26 100%);
-        border: 1px solid #fff0b8;
-        color: #191103;
-        font: 800 11px/1 var(--font-mono);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-        margin-left: 4px;
-        flex: none;
-      }
-      nav.tabs button.nav-sub-hidden { display: none !important; }
-
-      body.rail-compact nav.tabs button.pillar-btn { justify-content: center; padding: 10px 0; gap: 0; }
-      body.rail-compact nav.tabs button.pillar-btn .nav-lbl { display: none; }
-      body.rail-compact nav.tabs button.pillar-btn .pillar-sug-badge,
-      body.rail-compact nav.tabs button.pillar-btn [data-sug-badge],
-      body.rail-compact #suggestion-nav-count:not(:empty) {
-        position: absolute; top: 3px; right: 3px; min-width: 17px; height: 17px; padding: 0 4px; font-size: 9.5px; margin-left: 0;
-      }
-      body.rail-compact nav.tabs button.pillar-btn .pillar-dirty-dot {
-        position: absolute; bottom: 4px; right: 5px; font-size: 8px;
-      }
-
-      .rail-footer {
-        margin-top: auto;
-        padding-top: 10px;
-        border-top: 1px solid rgba(217, 177, 92, 0.25);
-      }
-      #rail-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        width: 100%;
-        padding: 8px 10px;
-        border-radius: 8px;
-        background: rgba(15, 36, 31, 0.85);
-        border: 1px solid var(--gold-border-soft);
-        color: #d8c79b;
-        font: 600 12px var(--font-ui);
-        white-space: nowrap;
-      }
-      #rail-toggle:hover { border-color: var(--gold-bright); color: #fff; }
-      body.rail-compact #rail-toggle span { display: none; }
-      body.rail-compact #rail-toggle svg { transform: rotate(180deg); }
 
       /* =====================================================================
          ORNATE GOLD-FILIGREE PANEL MIXIN CLASS (.bf-panel)
          ===================================================================== */
-      .bf-panel,
       .hub-hero,
       .hub-card,
-      .section,
       .ctr-sec {
         position: relative;
         background: linear-gradient(180deg, #122924 0%, #0d1f1b 100%) !important;
@@ -1204,117 +684,7 @@
           0 10px 28px rgba(2, 8, 7, 0.5) !important;
       }
 
-      /* =====================================================================
-         MAIN WORKSPACE & PILLAR SUB-BAR
-         ===================================================================== */
-      main#content {
-        grid-area: main;
-        overflow-y: auto;
-        overflow-x: hidden;
-        min-height: 0;
-        position: relative;
-        animation: bf-enter 200ms var(--ease);
-      }
-      body.studio-active main#content { overflow: hidden; display: flex; flex-direction: column; }
       body.studio-active #ability-mode-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-      main#content > .section { margin: 16px 20px !important; max-width: none !important; }
-
-      .pillar-subbar {
-        position: sticky;
-        top: 0;
-        z-index: 22;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-        padding: 10px 18px;
-        background: linear-gradient(180deg, rgba(13, 30, 26, 0.96), rgba(9, 21, 18, 0.96));
-        backdrop-filter: blur(10px);
-        border-bottom: 1.5px solid rgba(217, 177, 92, 0.34);
-      }
-      .pillar-seg {
-        display: inline-flex;
-        gap: 5px;
-        padding: 3px;
-        border-radius: 10px;
-        background: rgba(7, 16, 15, 0.85);
-        border: 1px solid rgba(217, 177, 92, 0.36);
-      }
-      .pillar-seg button {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 14px;
-        border-radius: 7px;
-        border: 1.5px solid transparent;
-        background: transparent;
-        color: #b4d1c7;
-        font: 600 12.5px/1.2 var(--font-ui);
-        white-space: nowrap;
-      }
-      .pillar-seg button:hover { color: #fff; background: rgba(24, 56, 48, 0.72); border-color: transparent; }
-      .pillar-seg button.active {
-        background: linear-gradient(180deg, #1e5f4b 0%, #133f32 100%);
-        border-color: var(--gold-bright);
-        color: #fff6dc;
-        box-shadow: 0 0 12px rgba(16, 185, 129, 0.32), inset 0 1px 0 rgba(255, 240, 195, 0.3);
-      }
-      .pillar-seg .sub-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 6px var(--gold-bright); }
-      .pillar-seg .sub-sug {
-        display: inline-flex; align-items: center; justify-content: center;
-        min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
-        background: linear-gradient(180deg, #f8d878, #d99b26); color: #191103; font: 800 10px/1 var(--font-mono);
-      }
-      .pillar-sub-meta { margin-left: auto; font: 600 12px var(--font-mono); color: #9fc0b5; }
-
-      /* =====================================================================
-         18 POKÉMON TYPE BADGES & USAGE TIER LAUREL CRESTS
-         ===================================================================== */
-      .pk-type {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 2px 8px;
-        border-radius: 5px;
-        font: 800 10px/1.2 var(--font-ui);
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: #ffffff;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.32);
-      }
-      .pt-NORMAL   { background: linear-gradient(180deg, #a8a77a, #7d7c54); }
-      .pt-FIRE     { background: linear-gradient(180deg, #ee8130, #c25515); }
-      .pt-WATER    { background: linear-gradient(180deg, #6390f0, #3460c2); }
-      .pt-ELECTRIC { background: linear-gradient(180deg, #f7d02c, #c59b0c); color: #1d1503; text-shadow: none; }
-      .pt-GRASS    { background: linear-gradient(180deg, #4db86b, #2c8244); }
-      .pt-ICE      { background: linear-gradient(180deg, #67d4d4, #349d9d); color: #062222; text-shadow: none; }
-      .pt-FIGHTING { background: linear-gradient(180deg, #c22e28, #8c1a16); }
-      .pt-POISON   { background: linear-gradient(180deg, #a33ea1, #722170); }
-      .pt-GROUND   { background: linear-gradient(180deg, #d8b256, #a37e2a); }
-      .pt-FLYING   { background: linear-gradient(180deg, #8e86f3, #5c54c4); }
-      .pt-PSYCHIC  { background: linear-gradient(180deg, #f04d84, #be255a); }
-      .pt-BUG      { background: linear-gradient(180deg, #9db820, #6f860c); }
-      .pt-ROCK     { background: linear-gradient(180deg, #b6a136, #84721a); }
-      .pt-GHOST    { background: linear-gradient(180deg, #735797, #4c3668); }
-      .pt-DRAGON   { background: linear-gradient(180deg, #6f35fc, #4719bd); }
-      .pt-DARK     { background: linear-gradient(180deg, #695343, #423328); }
-      .pt-STEEL    { background: linear-gradient(180deg, #8da0b8, #5c6e85); }
-      .pt-FAIRY    { background: linear-gradient(180deg, #e07db5, #b44b86); }
-
-      .badge {
-        display: inline-flex; align-items: center; gap: 4px;
-        padding: 2px 8px; border-radius: 999px;
-        font: 700 10.5px/1.3 var(--font-ui);
-        border: 1px solid var(--gold-border-soft);
-        background: rgba(8, 18, 17, 0.78); color: var(--muted);
-      }
-      .badge.override { background: rgba(245, 185, 66, 0.2); border-color: var(--gold-bright); color: var(--gold-bright); }
-      .badge.tier-OU { background: linear-gradient(180deg, #6e2432, #46131d); color: #ffd4dc; border-color: #f43f5e; }
-      .badge.tier-UU { background: linear-gradient(180deg, #6b4816, #432b0a); color: #fde68a; border-color: #f59e0b; }
-      .badge.tier-RU { background: linear-gradient(180deg, #4b3175, #2e1b4d); color: #e9d5ff; border-color: #a78bfa; }
-      .badge.tier-PU { background: linear-gradient(180deg, #175c44, #0d3a2a); color: #a7f3d0; border-color: #34d399; }
-      .badge.tier-NU { background: linear-gradient(180deg, #184e6e, #0e3147); color: #bae6fd; border-color: #38bdf8; }
 
       /* =====================================================================
          POKÉDEX HUB (EXACT SCREEN 06 COMPOSITION!)
@@ -1817,17 +1187,6 @@
       .bal-jump-mod { width: 8px; height: 8px; border-radius: 50%; background: #f8d878; box-shadow: 0 0 8px #f8d878; }
       .bal-deck { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-      .section h2 {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin: 0 0 12px;
-        padding-bottom: 10px;
-        border-bottom: 1.5px solid rgba(217, 177, 92, 0.32);
-        font: 700 16px/1.2 var(--font-display);
-        color: var(--gold-bright);
-        letter-spacing: 0.03em;
-      }
       .bal-sec-ico { width: 30px; height: 30px; display: grid; place-items: center; flex: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
       .bal-sec-badge {
         margin-left: auto;
@@ -2073,17 +1432,6 @@
         color: #fff;
         font-weight: 700;
       }
-      .community-dialog {
-        background: linear-gradient(180deg, #142c27, #0c1c19);
-        color: var(--text);
-        border: 2px solid var(--gold);
-        border-radius: 16px;
-      }
-
-      @keyframes bf-enter {
-        from { opacity: 0; transform: translateY(5px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
           animation-duration: 0.01ms !important;
@@ -2143,33 +1491,10 @@
       /* =====================================================================
          V5 HAND-PAINTED BATTLE FRONTIER EMERALD ASSETS (9-Slice & Icons)
          ===================================================================== */
-      .bf-ui-ico {
-        display: block;
-        object-fit: contain;
-        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65));
-        pointer-events: none;
-      }
-      nav.tabs button.pillar-btn .nav-ico {
-        width: 30px;
-        height: 30px;
-      }
-      nav.tabs button.pillar-btn .nav-ico img {
-        width: 28px;
-        height: 28px;
-      }
-
-      /* Real Hand-Painted Metallic Emerald Header Ribbon */
-      body > header {
-        background:
-          linear-gradient(90deg, rgba(7, 20, 17, 0.44) 0%, rgba(12, 42, 33, 0.16) 50%, rgba(7, 20, 17, 0.44) 100%),
-          url("./assets/ui/header-ribbon.webp") center / 100% 100% no-repeat !important;
-        border-bottom: 2px solid #e6c16c !important;
-      }
 
       /* Real 9-Slice Hand-Painted Antique-Gold Filigree & Emerald Studs Frame! */
       .hub-hero,
       .hub-card,
-      .section,
       .ctr-sec {
         border: 14px solid transparent !important;
         border-image-source: url("./assets/ui/frame-dark.webp") !important;
@@ -2192,7 +1517,6 @@
         border-image-slice: 118 !important;
       }
       .hub-card,
-      .section,
       .ctr-sec {
         padding: 10px 14px !important;
       }
@@ -2348,15 +1672,9 @@
          V6 PIXEL-PERFECTION & ALIGNMENT OVERHAUL
          ===================================================================== */
 
-      /* 1. Top Header — zero clipping on Search or Status */
-      body > header { gap: 8px !important; padding: 0 14px !important; }
-      .hdr-search-wrap { min-width: 140px !important; max-width: 290px !important; }
-      #status { max-width: none !important; font-size: 11.5px !important; padding: 5px 11px !important; flex: none; }
-
       /* 2. Razor-Sharp 9-Slice Gold Filigree & Warm Ivory Borders (no thick blurry seam!) */
       .hub-hero,
       .hub-card,
-      .section,
       .ctr-sec,
       .asset-panel {
         border: 10px solid transparent !important;
@@ -2374,7 +1692,7 @@
         background-clip: border-box !important;
         padding: 12px 18px !important;
       }
-      .hub-card, .section, .ctr-sec, .asset-panel {
+      .hub-card, .ctr-sec, .asset-panel {
         padding: 12px 15px !important;
       }
       .asset-panel h2 {
@@ -3061,36 +2379,6 @@
         color: var(--gold-soft) !important;
         margin-bottom: 2px !important;
       }
-
-      /* Guarantee zero horizontal overflow in top header at 1280px (passes 1280x800 layout sweep!) */
-      body > header {
-        max-width: 100vw !important;
-        box-sizing: border-box !important;
-        overflow: hidden !important;
-      }
-      body > header .hdr-search { flex: 0 1 200px !important; min-width: 120px !important; }
-      body > header #search { min-width: 90px !important; width: 100% !important; }
-      body > header #sort { flex: 0 1 130px !important; min-width: 96px !important; }
-      body > header #status {
-        flex: 0 1 auto !important;
-        min-width: 0 !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        white-space: nowrap !important;
-      }
-      @media (max-width: 1380px) {
-        body > header {
-          gap: 7px !important;
-          padding: 0 12px !important;
-        }
-        body > header .hdr-title { font-size: 13px !important; letter-spacing: 0.05em !important; }
-        body > header .hdr-sub { font-size: 9.5px !important; }
-        body > header .hdr-search { flex: 0 1 148px !important; min-width: 108px !important; }
-        body > header #sort { max-width: 112px !important; padding: 5px 8px !important; font-size: 12px !important; }
-        body > header button,
-        body > header .auth-trigger { padding: 6px 10px !important; font-size: 12px !important; }
-        body > header #status { font-size: 11px !important; padding: 4px 9px !important; max-width: 175px !important; }
-      }
     </style>
     <link rel="stylesheet" href="./ui/shell.css?v=20261205-lab" />
     <link rel="stylesheet" href="./ui/pokedex.css?v=20261205-lab" />
@@ -3107,78 +2395,83 @@
     <header>
       <h1>PKR ER Editor</h1>
       <div class="hdr-brand">
-        <img class="hdr-crest" src="./assets/frontier-crest.webp" alt="Battle Frontier Crest" width="38" height="38" />
+        <img class="hdr-crest" src="./assets/frontier-crest.webp" alt="" width="36" height="36" />
         <div class="hdr-title-stack">
-          <span class="hdr-title-main">Elite Redux — Battle Frontier</span>
-          <span id="pillar-crumb"><span class="crumb-dot"></span><span id="pillar-crumb-text">Unified Pokédex Hub</span></span>
+          <span class="hdr-title-main">Elite Redux</span>
+          <span id="pillar-crumb"><span class="crumb-dot" aria-hidden="true"></span><span id="pillar-crumb-text">Unified Pokédex Hub</span></span>
         </div>
       </div>
-      <div class="hdr-search-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="search" type="search" placeholder="Search…" autocomplete="off" />
+      <div class="hdr-tools">
+        <div class="hdr-search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+          <input id="search" type="search" placeholder="Search species…" aria-label="Search" autocomplete="off" />
+          <kbd class="hdr-kbd" aria-hidden="true">/</kbd>
+        </div>
+        <label class="hdr-sort" data-tip="Order of the species lists in the Pokédex pillar.">
+          <span>Sort</span>
+          <select id="sort">
+            <option value="name">Name</option>
+            <option value="dex">Dex No.</option>
+            <option value="usage">Usage Tier</option>
+          </select>
+        </label>
       </div>
-      <select id="sort" title="Sort the species list">
-        <option value="name">Sort: Name</option>
-        <option value="dex">Sort: Dex No.</option>
-        <option value="usage">Sort: Usage Tier</option>
-      </select>
-      <div class="staff-auth-wrap">
-        <button id="staff-auth-btn" type="button" aria-expanded="false" aria-controls="staff-auth-pop" title="Staff author name &amp; editor password">
-          <span class="auth-led" aria-hidden="true"></span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 4 5v6c0 5.2 3.4 9.7 8 11 4.6-1.3 8-5.8 8-11V5l-8-3Z" fill="#175c45" stroke="#f5d683" stroke-width="1.8"/><path d="m9 12 2 2 4-4" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span id="staff-auth-lbl">Staff Auth</span>
-        </button>
-        <div id="staff-auth-pop" role="region" aria-label="Staff credentials">
-          <div class="staff-auth-head">
-            <strong>Frontier Staff Seal</strong>
-            <small>Commit Auth</small>
+      <div class="hdr-actions">
+        <div class="staff-auth-wrap">
+          <button id="staff-auth-btn" type="button" aria-expanded="false" aria-controls="staff-auth-pop" data-tip="Commit author name and editor password. Needed to save or deploy.">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5 4.5 5.3v5.9c0 4.9 3.2 9.1 7.5 10.3 4.3-1.2 7.5-5.4 7.5-10.3V5.3L12 2.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="auth-check" d="m8.8 12 2.2 2.2 4.2-4.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="staff-auth-lbl">Staff Auth</span>
+            <span class="auth-led" aria-hidden="true"></span>
+          </button>
+          <div id="staff-auth-pop" role="region" aria-label="Staff credentials">
+            <div class="staff-auth-head">
+              <strong>Frontier Staff Seal</strong>
+              <small>Commit auth</small>
+            </div>
+            <label>Commit author
+              <input id="author" type="text" placeholder="Your name (for the commit)" />
+            </label>
+            <label>Editor password
+              <input id="password" type="password" placeholder="Editor password" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            </label>
+            <div class="staff-auth-hint">Stored in this browser session only. Sent only when you save or deploy.</div>
           </div>
-          <label>Commit Author
-            <input id="author" type="text" placeholder="Your name (for the commit)" />
-          </label>
-          <label>Editor Password
-            <input id="password" type="password" placeholder="Editor password" autocomplete="off" autocapitalize="off" spellcheck="false" />
-          </label>
-          <div class="staff-auth-hint">Stored in your browser session only. Sent exclusively when saving or deploying.</div>
         </div>
+        <button id="community-login" type="button" class="community-only">Log in</button>
+        <span id="community-access" class="community-only">Log in to make suggestions</span>
+        <button id="undo" type="button" data-tip="Undo the last Pokédex change (one step back)." disabled>Undo</button>
+        <button id="save" type="button" class="primary" disabled>Save 0 changes</button>
+        <button id="deploy" type="button" data-tip="Commits any saved changes, then rebuilds and deploys the staging site.">Commit &amp; Deploy</button>
       </div>
-      <button id="community-login" type="button" class="community-only">Log in</button>
-      <span id="community-access" class="community-only">Log in to make suggestions</span>
-      <button id="undo" type="button" title="Undo the last egg-move change (one step back)" disabled>↶ Undo</button>
-      <button id="save" type="button" class="primary" disabled>Save 0 changes</button>
-      <button id="deploy" type="button" title="Commit changes (if any) and rebuild + deploy the staging site">
-        Commit &amp; Deploy
-      </button>
-      <span id="status">Loading…</span>
     </header>
     <nav class="tabs" aria-label="Editor navigation">
       <span class="rail-section-lbl">Frontier Console</span>
-      <button type="button" class="pillar-btn active" data-tab="pokedex" data-pillar="pokedex" title="Unified Pokédex Hub — Species, Egg Moves, Learnsets, TMs &amp; Add a Mon">
+      <button type="button" class="pillar-btn active" data-tab="pokedex" data-pillar="pokedex" data-tip-pos="right" data-tip-title="Pokédex" data-tip="Species, egg moves, learnsets, TMs and Add a Mon.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-pokedex.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Pokédex</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="abilities" data-pillar="abilities" title="Ability Studio — Visual rules, Try-It simulator &amp; Assignments">
+      <button type="button" class="pillar-btn" data-tab="abilities" data-pillar="abilities" data-tip-pos="right" data-tip-title="Ability Studio" data-tip="Visual ability rules, Try it simulator and Pokémon assignments.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-studio.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Ability Studio</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="items" data-pillar="items" title="Items — Reward tiers, drop weights &amp; stack caps">
+      <button type="button" class="pillar-btn" data-tab="items" data-pillar="items" data-tip-pos="right" data-tip-title="Items" data-tip="Reward tiers, drop weights and stack caps.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-items.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Items</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="trainers" data-pillar="trainers" title="Trainers — Battle Factory sets &amp; Custom Boss Trainers">
+      <button type="button" class="pillar-btn" data-tab="trainers" data-pillar="trainers" data-tip-pos="right" data-tip-title="Trainers" data-tip="Battle Factory sets, encounter pacing and custom boss trainers.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-trainers.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Trainers</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="game" data-pillar="game" title="Game &amp; Balance — 85 Balance Knobs, Tournaments &amp; Telemetry">
+      <button type="button" class="pillar-btn" data-tab="game" data-pillar="game" data-tip-pos="right" data-tip-title="Game &amp; Balance" data-tip="85 balance knobs, tournaments and stats &amp; formulas.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-balance.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Game &amp; Balance</span>
       </button>
       <span class="rail-section-lbl">Operations</span>
-      <button type="button" class="pillar-btn" data-tab="assets" data-pillar="assets" title="Assets — Custom BGM tracks &amp; Trainer sprites">
+      <button type="button" class="pillar-btn" data-tab="assets" data-pillar="assets" data-tip-pos="right" data-tip-title="Assets" data-tip="Custom battle music and trainer sprites.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-assets.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Assets</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="suggestions" data-pillar="suggestions" title="Community Suggestions Review Inbox">
+      <button type="button" class="pillar-btn" data-tab="suggestions" data-pillar="suggestions" data-tip-pos="right" data-tip-title="Suggestions" data-tip="Community suggestions waiting for staff review.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-suggestions.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Suggestions</span>
         <span id="suggestion-nav-count"></span>
@@ -3195,13 +2488,14 @@
       <button type="button" class="nav-sub-hidden" data-tab="stats" data-parent-pillar="game" tabindex="-1" aria-hidden="true">Stats</button>
 
       <div class="rail-footer">
-        <button id="rail-toggle" type="button" title="Toggle compact icon rail">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-          <span>Compact Rail</span>
+        <button id="rail-toggle" type="button" aria-pressed="false" data-tip-pos="right" data-tip="Collapse the rail to icons">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14"/><path d="m15 7-5 5 5 5"/><path d="M10 12h10"/></svg>
+          <span>Collapse rail</span>
         </button>
       </div>
     </nav>
     <main id="content"></main>
+    <div id="status" class="is-on" data-tone="busy" role="status" aria-live="polite">Loading…</div>
     <dialog id="community-login-dialog" class="community-dialog">
       <form id="community-login-form">
         <h2>Log in with your game account</h2>
@@ -3236,5 +2530,6 @@
     <script src="./ability-studio.js?v=20261205-bf4"></script>
     <script src="./app.js?v=20261205-bf4"></script>
     <script src="./suggestions.js?v=20261205-bf4"></script>
+    <script src="./ui/kit.js?v=20261205-lab"></script>
   </body>
 </html>
