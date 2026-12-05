@@ -40,74 +40,29 @@
   font: 500 var(--bf-fs-sm) / 1.4 var(--bf-font-ui);
 }
 
-/* ---- Page header ---- */
-.items-v8 .items-head {
+/* ---- Legend (rendered into the shell's pillar sub-bar via pillarSubbarHtml extra) ---- */
+.items-legend {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--bf-3);
-  min-height: var(--bf-h-lg);
-}
-.items-v8 .items-head-ico {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-}
-.items-v8 .items-head-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bf-1);
-  min-width: 0;
-}
-.items-v8 .items-head-text .bf-title {
-  font-size: var(--bf-fs-xl);
-  line-height: 1.1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.items-v8 .items-head-text p {
-  margin: 0;
   color: var(--bf-text-3);
-  font-size: var(--bf-fs-xs);
-}
-.items-v8 .items-legend {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--bf-2) var(--bf-4);
-  margin-left: auto;
-  color: var(--bf-text-3);
-  font-size: var(--bf-fs-xs);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
   white-space: nowrap;
 }
-.items-v8 .items-legend-i {
+.items-legend .items-legend-i {
   display: inline-flex;
   align-items: center;
   gap: var(--bf-2);
   cursor: help;
 }
-.items-v8 .items-legend-i .items-bar {
-  width: 32px;
+.items-legend .items-help {
+  width: var(--bf-h-sm);
+  border-radius: 50%;
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  cursor: help;
 }
-.items-v8 .items-legend kbd {
-  display: inline-grid;
-  place-items: center;
-  height: 18px;
-  padding: 0 5px;
-  border: 1px solid var(--bf-line-2);
-  border-bottom-width: 2px;
-  border-radius: var(--bf-r-xs);
-  background: var(--bf-s2);
-  color: var(--bf-text-2);
-  font: 600 10px / 1 var(--bf-font-num);
-}
-.items-v8 .items-legend kbd + kbd,
-.items-v8 .items-legend-i kbd:not(:first-child) {
-  margin-left: var(--bf-1);
-}
-.items-v8 .items-swatch-auto {
+.items-legend .items-swatch-auto {
   display: inline-grid;
   place-items: center;
   height: 20px;
@@ -119,10 +74,10 @@
   font: italic 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
 }
 
-/* ---- Sticky toolbar band ---- */
+/* ---- Sticky toolbar band (under the shell's sticky sub-bar) ---- */
 .items-v8 .items-sticky {
   position: sticky;
-  top: 0;
+  top: var(--bf-subbar-h);
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -132,10 +87,17 @@
   background: rgba(9, 19, 17, 0.86);
   backdrop-filter: blur(8px);
 }
+/* Tier heads stick right under the toolbar band (66px; 102px with the result line). */
+.items-v8 {
+  --items-sticky-h: 66px;
+}
+.items-v8:has(.items-result) {
+  --items-sticky-h: 102px;
+}
 .items-v8 .items-filter-bar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--bf-2);
   padding: var(--bf-2);
   border: 1px solid var(--bf-line-gold-soft);
@@ -259,21 +221,24 @@
   gap: var(--bf-3);
   padding: 0;
 }
+/* Each tier is a dark 9-slice gold frame; the tier colour lives on the head's 2px underline. */
 .items-v8 .items-group {
-  border: 1px solid var(--bf-line);
-  border-top: 2px solid var(--it-c);
-  border-radius: var(--bf-r-lg);
-  background: var(--bf-s1);
-  box-shadow: var(--bf-sh-1);
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
 }
 .items-v8 .items-group-head {
+  position: sticky;
+  top: calc(var(--bf-subbar-h) + var(--items-sticky-h));
+  z-index: 3;
   display: grid;
   grid-template-columns: 20px auto auto auto minmax(120px, 1fr);
   align-items: center;
   gap: var(--bf-2);
   min-height: 44px;
-  padding: 0 var(--bf-4) 0 var(--bf-3);
-  border-bottom: 1px solid var(--bf-line);
+  padding: 0 var(--bf-3);
+  border-bottom: 2px solid var(--it-c);
+  background: var(--bf-s1);
 }
 .items-v8 .items-group-ball {
   width: 20px;
@@ -345,23 +310,17 @@
 }
 
 /* ---- Ledger rows ---- */
+/* Column-major flow: Game order / sorts read top-to-bottom and Enter moves to the row below.
+   Columns stay ≥ 440px so names never wrap (2 columns at 1280-1440, 3 on wide screens). */
 .items-v8 .items-rows {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* dense: the item after an open detail strip fills the cell beside its row (reading order kept) */
-  grid-auto-flow: row dense;
+  display: block;
+  columns: 3 440px;
   column-gap: var(--bf-5);
   padding: var(--bf-1) var(--bf-3) var(--bf-2);
 }
-@container items (min-width: 1100px) {
-  .items-v8 .items-rows {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--bf-4);
-  }
-}
 .items-v8 .items-row.card {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 32px 72px 72px 22px;
+  grid-template-columns: 28px minmax(0, 1fr) 64px 28px 56px 44px 22px;
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
@@ -374,13 +333,8 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  break-inside: avoid;
   transition: background-color var(--bf-dur-1) var(--bf-ease);
-}
-/* Three ledger columns: tighter weight / share cells give the name room. */
-@container items (min-width: 1100px) {
-  .items-v8 .items-row.card {
-    grid-template-columns: 28px minmax(0, 1fr) 28px 64px 44px 22px;
-  }
 }
 .items-v8 .items-row.card:hover,
 .items-v8 .items-row.card:focus-within {
@@ -396,6 +350,7 @@
   background: none;
 }
 .items-v8 .items-spr {
+  position: relative;
   display: grid;
   place-items: center;
   width: 28px;
@@ -437,18 +392,26 @@
 /* Name cell */
 .items-v8 .items-row .name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0 6px;
   min-width: 0;
   margin: 0;
   overflow: visible;
-  white-space: normal;
 }
 .items-v8 .items-row .name b {
-  min-width: min-content;
   color: var(--bf-text);
   font: 600 var(--bf-fs-sm) / 14px var(--bf-font-ui);
+  white-space: nowrap;
   cursor: default;
+}
+.items-v8 .items-row .name b[data-tip] {
+  cursor: help;
+}
+.items-v8 .items-row .name mark {
+  border-radius: var(--bf-r-xs);
+  background: rgba(245, 214, 131, 0.25);
+  color: var(--bf-gold-hi);
 }
 .items-v8 .items-er {
   display: inline-grid;
@@ -463,21 +426,18 @@
   letter-spacing: 0.06em;
   cursor: help;
 }
-/* Suggestion badge (appended by suggestions.js) sits right after the name; the cap stays last. */
+/* Suggestion badge (appended by suggestions.js) sits right after the name. */
 .items-v8 .items-row .sug-ent {
   flex: none;
-  order: 1;
   margin-left: 0;
 }
-.items-v8 .items-cap {
+/* Stack cap: its own track, "CAP" label + 32px field; empty for non-stackable items */
+.items-v8 .items-cap label {
   display: inline-flex;
-  flex: none;
-  order: 2;
   align-items: center;
   gap: var(--bf-1);
-  margin-left: auto;
   color: var(--bf-text-3);
-  font: 700 9.5px / 1 var(--bf-font-ui);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: help;
@@ -488,36 +448,30 @@
   padding: 0 var(--bf-1);
   text-align: center;
 }
-/* Three-column ledger: the cap label shrinks to a stack sign. */
-@container items (min-width: 1100px) {
-  .items-v8 .items-cap > span {
-    display: none;
-  }
-  .items-v8 .items-cap::before {
-    content: "×";
-    font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
-  }
-}
-.items-v8 .items-row.card.sug-open .items-cap {
-  margin-left: var(--bf-2);
-}
 
-/* Revert: champagne dot before the name, only on modified rows */
+/* Revert: champagne badge on the sprite's top-left corner, only on modified rows */
 .items-v8 .items-revert {
-  display: inline-grid;
-  flex: none;
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  z-index: 1;
+  display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   padding: 0;
   border: 1px solid rgba(245, 185, 66, 0.55);
   border-radius: 50%;
-  background: rgba(245, 185, 66, 0.16);
+  background: var(--bf-s1);
   color: var(--bf-champagne);
   cursor: pointer;
   transition:
     background-color var(--bf-dur-1) var(--bf-ease),
     color var(--bf-dur-1) var(--bf-ease);
+}
+.items-v8 .items-revert svg {
+  width: 10px;
+  height: 10px;
 }
 .items-v8 .items-revert[hidden] {
   display: none;
@@ -583,7 +537,7 @@
 .items-v8 .items-row .it-weight {
   width: 100%;
   height: var(--bf-h-sm);
-  padding: 0 var(--bf-2);
+  padding: 0 var(--bf-1) 0 var(--bf-2);
 }
 .items-v8 .items-row .bf-input.is-num::-webkit-inner-spin-button {
   display: none;
@@ -617,12 +571,19 @@
   border-style: solid;
 }
 
-/* Share of tier: % over a bar scaled to the tier's most likely item */
+/* Share of tier: % on the input's baseline over a 4px bar (same geometry for off / varies rows) */
 .items-v8 .items-share {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 3px;
+  display: grid;
+  grid-template-rows: 1fr 4px;
+  align-items: end;
+  row-gap: 3px;
+  height: var(--bf-h-sm);
+}
+.items-v8 .items-share .items-pct {
+  grid-row: 1;
+}
+.items-v8 .items-share .items-bar {
+  grid-row: 2;
 }
 .items-v8 .items-bar {
   position: relative;
@@ -643,12 +604,9 @@
 .items-v8 .items-legend .items-bar i {
   background: var(--bf-gold);
 }
-.items-v8 .items-share .items-bar {
-  order: 2;
-}
 .items-v8 .items-pct {
   color: var(--bf-text);
-  font: 600 var(--bf-fs-xs) / 12px var(--bf-font-num);
+  font: 600 var(--bf-fs-xs) / 16px var(--bf-font-num);
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -660,7 +618,7 @@
 .items-v8 .items-pct.is-muted,
 .items-v8 .items-pct.is-off {
   color: var(--bf-text-3);
-  font: 700 9.5px / 12px var(--bf-font-ui);
+  font: 700 var(--bf-fs-micro) / 16px var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -700,7 +658,7 @@
   transform: rotate(180deg);
 }
 
-/* Modified rows */
+/* Modified rows: champagne edge + revert badge on the sprite (no layout shift) */
 .items-v8 .items-row.card.dirty {
   box-shadow: inset 2px 0 0 var(--bf-champagne);
   background: rgba(245, 185, 66, 0.06);
@@ -708,6 +666,27 @@
 .items-v8 .items-row.card.dirty:hover,
 .items-v8 .items-row.card.dirty:focus-within {
   background: rgba(245, 185, 66, 0.1);
+}
+/* Invalid rows: ruby edge + ruby field; error beats dirty */
+.items-v8 .items-row.card.is-invalid {
+  box-shadow: inset 2px 0 0 var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.06);
+}
+.items-v8 .items-row .bf-input[aria-invalid="true"],
+.items-v8 .items-wt[data-dyn] .it-weight[aria-invalid="true"] {
+  border-style: solid;
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.1);
+  color: #ffd2da;
+}
+/* "was …" summary under the name in the Modified filter */
+.items-v8 .items-was {
+  flex-basis: 100%;
+  overflow: hidden;
+  color: var(--bf-champagne);
+  font: 500 var(--bf-fs-micro) / 12px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ---- Detail strip (spans every ledger column, right under its row) ---- */
@@ -823,20 +802,13 @@
   color: var(--bf-champagne);
 }
 
-/* ---- Suggestion landing: the review panel spans the full ledger width ---- */
-/* While a review panel is open keep strict reading order (no dense back-filling). */
-.items-v8 .items-rows:has(.sug-open) {
-  grid-auto-flow: row;
+/* ---- Suggestion landing: the review panel is a sibling right after its row, spanning every column ---- */
+.items-v8 .items-rows > .sug-ctx {
+  column-span: all;
+  margin: var(--bf-2) 0;
 }
 .items-v8 .items-row.card.sug-open {
-  grid-column: 1 / -1;
-  flex-wrap: nowrap;
-  border-color: var(--bf-line);
-}
-.items-v8 .items-row.card.sug-open > .sug-ctx {
-  grid-column: 1 / -1;
-  width: auto;
-  margin: var(--bf-1) 0 var(--bf-2);
+  background: var(--bf-s2);
 }
 
 /* ---- Empty ---- */

@@ -1,24 +1,36 @@
 /* Battle Frontier Emerald: factory surface. Loaded after the inline styles so it wins without !important. */
 
 /* ---------- Root + section chrome ---------- */
-.fx {
+/* The factory fills the pane under the sub-bar: strip + one framed workspace whose list and
+   editor scroll side by side; the page itself does not scroll unless the pacing table is open
+   on a short viewport. */
+#content:has(> .fx) {
   display: flex;
   flex-direction: column;
-  gap: var(--bf-4);
-  padding: var(--bf-4) var(--bf-5) var(--bf-6);
+  overflow: hidden;
+}
+.fx {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-3);
+  padding: var(--bf-3) var(--bf-5) var(--bf-4);
+  overflow-y: auto;
+  scrollbar-width: thin;
   color: var(--bf-text);
   font: 500 var(--bf-fs-md) / 1.4 var(--bf-font-ui);
+  container: fxpage / inline-size;
 }
 .fx button {
   font-family: var(--bf-font-ui);
 }
 .fx-sec {
+  flex: none;
   min-width: 0;
-  padding: var(--bf-4);
-  border: 1px solid var(--bf-line-gold-soft);
-  border-radius: var(--bf-r-lg);
-  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
-  box-shadow: var(--bf-sh-2);
+  padding: var(--bf-1) var(--bf-2) var(--bf-2);
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
 }
 .fx-sec-head {
   display: flex;
@@ -74,7 +86,7 @@
   border: 1px solid var(--bf-line-2);
   border-radius: 50%;
   color: var(--bf-text-3);
-  font: 700 9px / 1 var(--bf-font-ui);
+  font: 700 10px / 1 var(--bf-font-ui);
   font-style: normal;
 }
 .fx-tag {
@@ -268,30 +280,36 @@
 .fx-reset {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   height: var(--bf-h-xs);
   padding: 0 var(--bf-2);
   border-radius: var(--bf-r-pill);
-  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   white-space: nowrap;
 }
+/* Using the default: plain text, not a button. */
 .fx-default {
-  border: 1px solid var(--bf-line);
+  border: 1px solid transparent;
   color: var(--bf-text-3);
 }
+/* Saved custom value: neutral pill + small gold dot (champagne is reserved for unsaved). */
 .fx-reset {
-  border: 1px solid rgba(245, 185, 66, 0.55);
-  background: rgba(245, 185, 66, 0.12);
-  color: #fde3a7;
-  font-family: var(--bf-font-num);
-  letter-spacing: 0;
-  text-transform: none;
+  border: 1px solid var(--bf-line-2);
+  background: transparent;
+  color: var(--bf-text-2);
   cursor: pointer;
 }
+.fx-reset::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bf-gold);
+}
 .fx .fx-reset:hover {
-  border-color: var(--bf-champagne);
-  background: rgba(245, 185, 66, 0.2);
+  border-color: var(--bf-gold);
+  background: var(--bf-s2);
+  color: var(--bf-text);
 }
 .fx-reset:focus-visible {
   outline: none;
@@ -335,7 +353,7 @@
 .fx-waves-axis span {
   justify-self: center;
   color: var(--bf-text-3);
-  font: 600 9px / 1 var(--bf-font-num);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-num);
 }
 .fx-waves-axis span:nth-child(2) {
   grid-column: 10;
@@ -369,6 +387,17 @@
 .fx-meter-txt {
   color: var(--bf-text-2);
   font-size: var(--bf-fs-xs);
+}
+.fx-waves.is-bad .fx-pip {
+  background: var(--bf-s2);
+}
+.fx-waves-axis b,
+.fx-meter.is-bad .fx-meter-txt {
+  color: #fecdd3;
+  font: 600 var(--bf-fs-xs) / 1.2 var(--bf-font-ui);
+}
+.fx-waves-axis b {
+  grid-column: 1 / -1;
 }
 
 /* ---------- Pool switch ---------- */
@@ -435,54 +464,7 @@
   color: #a7f3d0;
 }
 
-/* ---------- Search / filter / sort / bulk ---------- */
-.fx-search {
-  position: relative;
-  display: flex;
-  min-width: 0;
-}
-.fx-search-ico {
-  position: absolute;
-  top: 50%;
-  left: 10px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--bf-text-3);
-  border-radius: 50%;
-  transform: translateY(-60%);
-  pointer-events: none;
-}
-.fx-search-ico::after {
-  content: "";
-  position: absolute;
-  right: -5px;
-  bottom: -4px;
-  width: 6px;
-  height: 2px;
-  background: var(--bf-text-3);
-  transform: rotate(45deg);
-}
-.fx-search input {
-  width: 100%;
-  height: var(--bf-h);
-  padding: 0 var(--bf-3) 0 var(--bf-8);
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r);
-  background: var(--bf-s0);
-  color: var(--bf-text);
-  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
-}
-.fx-search input::placeholder {
-  color: var(--bf-text-3);
-}
-.fx-search input:hover {
-  border-color: var(--bf-line-gold);
-}
-.fx-search input:focus-visible {
-  outline: none;
-  border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
-}
+/* ---------- Filter / sort / bulk ---------- */
 .fx-seg {
   display: inline-flex;
   gap: 2px;
@@ -550,16 +532,42 @@
   display: inline-flex;
   gap: var(--bf-2);
 }
-.fx-toolbar {
-  display: flex;
+.fx-query {
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: var(--bf-2) var(--bf-3);
-  margin-bottom: var(--bf-3);
+  gap: 6px;
+  height: var(--bf-h-sm);
+  padding: 0 2px 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s2);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
 }
-.fx-toolbar > .fx-search {
-  flex: 1 1 160px;
-  max-width: 240px;
+.fx-query b {
+  color: var(--bf-gold-hi);
+}
+.fx-query-x {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bf-text-2);
+  font-size: var(--bf-fs-xs);
+  cursor: pointer;
+}
+.fx .fx-query-x:hover {
+  background: var(--bf-s4);
+  color: var(--bf-text);
+}
+.fx-query-x:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
 }
 
 /* ---------- Species tile ---------- */
@@ -641,6 +649,7 @@
   color: var(--bf-text-3);
   font-size: var(--bf-fs-xs);
   line-height: 18px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .fx-tile-meta .is-warn {
@@ -658,14 +667,14 @@
 }
 
 /* ---------- Set editor ---------- */
+/* Sits inside the workspace frame: no second filigree. */
 .fx-editor {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--bf-3);
   min-width: 0;
-  padding: var(--bf-2) var(--bf-3) var(--bf-3);
-  border: 14px solid transparent;
-  border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
+  padding: var(--bf-3) var(--bf-1) 0 var(--bf-4);
   container-type: inline-size;
 }
 .fx-ed-head {
@@ -750,11 +759,21 @@
   gap: var(--bf-3);
 }
 .fx-set-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 52px;
   color: var(--bf-gold);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+.fx-set.is-dirty {
+  box-shadow: inset 3px 0 0 var(--bf-champagne);
+}
+.fx-abil-sel.is-dirty {
+  border-color: var(--bf-champagne);
 }
 .fx-abil {
   display: inline-flex;
@@ -800,6 +819,7 @@
 }
 .fx-move {
   --fx-type: var(--bf-line-2);
+  position: relative;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -807,6 +827,23 @@
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r-sm);
   background: linear-gradient(90deg, var(--fx-type) 0 3px, var(--bf-s0) 3px);
+}
+/* A known move: the card takes its type colour (moodboard move pills). */
+.fx-move.is-typed {
+  border-color: color-mix(in oklab, var(--fx-type) 45%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--fx-type) 22%, var(--bf-s1)),
+    color-mix(in oklab, var(--fx-type) 8%, var(--bf-s0))
+  );
+}
+.fx-move.is-dirty {
+  box-shadow: inset 3px 0 0 var(--bf-champagne);
+}
+.fx-move-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
 }
 .fx-move:focus-within {
   border-color: var(--bf-gold-hi);
@@ -828,7 +865,7 @@
   border: 0;
   background: transparent;
   color: var(--bf-text);
-  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  font: 600 var(--bf-fs-md) / 1 var(--bf-font-ui);
 }
 .fx-move-in::placeholder {
   color: var(--bf-text-dis);
@@ -847,7 +884,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: var(--bf-text-3);
+  color: var(--bf-text-2);
   font-size: var(--bf-fs-xs);
   line-height: 16px;
   white-space: nowrap;
@@ -856,12 +893,13 @@
   cursor: help;
 }
 .fx-type {
-  padding: 0 5px;
+  height: 16px;
+  padding: 0 6px;
   border-radius: var(--bf-r-xs);
   background: var(--fx-type);
   color: #10140f;
-  font: 800 9px / 16px var(--bf-font-ui);
-  letter-spacing: 0.06em;
+  font: 800 10px / 16px var(--bf-font-ui);
+  letter-spacing: 0.04em;
 }
 .fx-move-err {
   color: #fecdd3;
@@ -871,7 +909,8 @@
   color: var(--bf-text-dis);
 }
 .fx-ed-foot {
-  padding-top: var(--bf-3);
+  margin-top: auto;
+  padding: var(--bf-3) 0;
   border-top: 1px solid var(--bf-line);
   color: var(--bf-text-3);
   font-size: var(--bf-fs-xs);
@@ -879,86 +918,162 @@
 .fx-empty b {
   color: var(--bf-text-2);
 }
-
-/* ---------- Guide ---------- */
-.fx-guide {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: var(--bf-4);
-  align-items: stretch;
-  padding: var(--bf-4);
-  border: 1px solid var(--bf-line-gold-soft);
-  border-radius: var(--bf-r-lg);
-  background: linear-gradient(120deg, rgba(16, 185, 129, 0.1), transparent 55%), var(--bf-s1);
-}
-.fx-guide-intro {
-  align-self: center;
-}
-.fx-guide-intro .bf-kicker {
-  color: var(--bf-gold);
-}
-.fx-guide-intro p {
-  margin: var(--bf-2) 0 0;
+.fx-banner.is-note {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  border-color: var(--bf-line-2);
+  background: var(--bf-s2);
   color: var(--bf-text-2);
-  font-size: var(--bf-fs-sm);
-  line-height: 1.55;
 }
-.fx-guide-intro b {
-  color: var(--bf-gold-hi);
+.fx-banner.is-note b {
+  color: var(--bf-text);
+}
+.fx-banner.is-note .fx-btn {
+  margin-left: auto;
+}
+.fx-icon-btn.is-armed {
+  width: auto;
+  padding: 0 var(--bf-2);
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.14);
+  color: #ffc2cd;
+  font-size: var(--bf-fs-xs);
   font-weight: 700;
 }
-.fx-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+/* ---------- Strip: how it works (3 steps) + pacing summary ---------- */
+.fx-strip {
+  flex: none;
+  display: flex;
+  align-items: center;
   gap: var(--bf-3);
+  min-height: var(--bf-h-lg);
+  padding: 0 var(--bf-1);
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
+}
+.fx-howto {
+  display: inline-flex;
+  align-items: center;
+  cursor: help;
+}
+.fx-howto .bf-kicker {
+  color: var(--bf-gold);
+  white-space: nowrap;
+}
+.fx-howto:focus-visible,
+.fx-pace:focus-visible,
+.fx-ed-kick:focus-visible {
+  outline: none;
+  border-radius: var(--bf-r-xs);
+  box-shadow: var(--bf-focus);
+}
+.fx-steps {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.fx-step-card {
+.fx-steps li {
   display: flex;
-  align-items: flex-start;
-  gap: var(--bf-3);
-  width: 100%;
-  height: 100%;
-  padding: var(--bf-3);
-  border: 1px solid var(--bf-line);
-  border-radius: var(--bf-r);
+  align-items: center;
+  gap: var(--bf-1);
+}
+.fx-steps li + li::before {
+  content: "›";
+  color: var(--bf-text-dis);
+  font-size: var(--bf-fs-lg);
+  line-height: 1;
+}
+.fx-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-3) 0 var(--bf-1);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
   background: var(--bf-s0);
-  color: var(--bf-text-2);
-  font-size: var(--bf-fs-xs);
-  line-height: 1.45;
-  text-align: left;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color var(--bf-dur-1) var(--bf-ease);
 }
-.fx .fx-step-card:hover {
-  border-color: var(--bf-line-gold);
-  background: var(--bf-s1);
+.fx-step-chip .fx-sec-n {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
 }
-.fx-step-card:focus-visible {
+.fx .fx-step-chip:hover {
+  border-color: var(--bf-gold);
+  background: var(--bf-s2);
+}
+.fx-step-chip:focus-visible {
   outline: none;
   box-shadow: var(--bf-focus);
 }
-.fx-step-txt {
-  display: grid;
-  gap: 2px;
+.fx-pace-sum {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
 }
-.fx-step-txt b {
+.fx-pace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-3) 0 var(--bf-2);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-xs);
+  white-space: nowrap;
+  cursor: help;
+}
+.fx-pace.is-bad {
+  border-color: var(--bf-ruby);
+}
+.fx-pace-name {
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-display);
+  letter-spacing: 0.03em;
+}
+.fx-pace.t-hell .fx-pace-name {
+  color: #fda4af;
+}
+.fx-pace b {
   color: var(--bf-text);
-  font-size: var(--bf-fs-sm);
-  line-height: 20px;
+  font-weight: 600;
 }
-.fx-step-n {
-  display: inline-grid;
+.fx-pace .fx-pace-bad {
+  color: #fecdd3;
+  font-family: var(--bf-font-ui);
+}
+.fx-ov-dot {
   flex: none;
-  place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--bf-gold);
-  color: #1d1505;
-  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.fx-chev {
+  width: 12px;
+  height: 12px;
+  background: var(--bf-chevron) center / 12px no-repeat;
+  transition: transform var(--bf-dur-2) var(--bf-ease);
+}
+.fx-pace-toggle[aria-expanded="true"] .fx-chev {
+  transform: rotate(180deg);
+}
+@container fxpage (max-width: 1060px) {
+  .fx-howto .bf-kicker {
+    display: none;
+  }
 }
 
 /* ---------- Pacing matrix ---------- */
@@ -1016,53 +1131,84 @@
   color: #fda4af;
 }
 
-/* ---------- Pool bar + workspace ---------- */
-.fx {
-  /* The panes stick just below the shell's sticky pillar sub-tab bar. */
-  --fx-top: calc(var(--bf-subbar-h) + var(--bf-4));
-  --fx-pane-h: calc(100vh - var(--bf-header-h) - var(--fx-top) - var(--bf-4));
-}
-.fx-pool .fx-toolbar {
-  margin-bottom: 0;
-}
+/* ---------- Workspace: one frame, toolbar on top, list | editor below ---------- */
 .fx-sec-sub b {
   color: var(--bf-text);
   font-weight: 600;
 }
 .fx-work {
-  display: grid;
-  grid-template-columns: 288px minmax(0, 1fr);
-  gap: var(--bf-4);
-  align-items: start;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 440px;
 }
-.fx-list,
-.fx-detail {
-  position: sticky;
-  top: var(--fx-top);
+.fx-work-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bf-2) var(--bf-3);
+  padding: 0 var(--bf-1) var(--bf-3);
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+}
+.fx-work-bar .fx-sec-sub {
+  white-space: nowrap;
+}
+.fx-panes {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
 }
 .fx-list {
   display: flex;
   flex-direction: column;
-  height: var(--fx-pane-h);
-  min-height: 400px;
-  border: 1px solid var(--bf-line-gold-soft);
-  border-radius: var(--bf-r-lg);
-  background: var(--bf-s0);
-  overflow: hidden;
+  min-height: 0;
+  border-right: 1px solid var(--bf-line);
 }
 .fx-detail {
-  max-height: var(--fx-pane-h);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
 }
+.fx-list-head {
+  flex: none;
+  display: grid;
+  gap: var(--bf-2);
+  padding: var(--bf-2) var(--bf-2) var(--bf-2) 0;
+  border-bottom: 1px solid var(--bf-line);
+}
+.fx-list-head .fx-query {
+  justify-self: start;
+}
+.fx-list-n {
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-xs);
+}
+.fx-list-n b {
+  color: var(--bf-text);
+}
+.fx-list-head .fx-bulk {
+  display: flex;
+}
+.fx-list-head .fx-bulk .fx-btn {
+  flex: 1;
+}
 .fx-list-body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
   align-content: start;
   gap: 2px;
-  padding: var(--bf-2);
+  padding: var(--bf-2) var(--bf-2) var(--bf-2) 0;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+.fx-list-body:has(> .fx-empty) {
+  align-content: center;
 }
 .fx-list-body .fx-tile {
   border-color: transparent;
@@ -1080,76 +1226,18 @@
   color: #fda4af;
   font-weight: 700;
 }
-
-/* ---------- Editor placeholder: what a set is ---------- */
-.fx-editor-empty {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: var(--bf-3);
-  min-height: 420px;
-  padding: var(--bf-6);
-  border: 1px dashed var(--bf-line-2);
-  border-radius: var(--bf-r-lg);
-  color: var(--bf-text-2);
-  font-size: var(--bf-fs-sm);
+.fx-empty {
   text-align: center;
 }
-.fx-ee-title {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--bf-2);
-  color: var(--bf-gold-hi);
-  font: 700 var(--bf-fs-lg) / 1.2 var(--bf-font-display);
+.fx-empty img {
+  opacity: 0.7;
 }
-.fx-ee-sub {
-  max-width: 460px;
-  line-height: 1.5;
-}
-.fx-anatomy {
-  display: grid;
-  gap: var(--bf-2);
-  margin-top: var(--bf-2);
-}
-.fx-anatomy-card {
-  display: grid;
-  grid-template-columns: 48px auto;
-  align-items: center;
-  gap: var(--bf-2) var(--bf-3);
-  padding: var(--bf-3) var(--bf-4);
-  border: 1px solid var(--bf-line-gold-soft);
-  border-radius: var(--bf-r);
-  background: var(--bf-s1);
-  text-align: left;
-}
-.fx-anatomy-card img {
-  image-rendering: pixelated;
-}
-.fx-anatomy-id {
-  display: grid;
-  gap: 2px;
-  color: var(--bf-text-3);
+.fx-empty span {
+  max-width: 200px;
   font-size: var(--bf-fs-xs);
 }
-.fx-anatomy-id b {
-  color: var(--bf-text);
-  font-size: var(--bf-fs-md);
-}
-.fx-anatomy-moves {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(4, minmax(104px, auto));
-  gap: var(--bf-2);
-}
-.fx-pill {
-  --fx-type: var(--bf-line-2);
-  padding: 0 var(--bf-3);
-  border-radius: var(--bf-r-pill);
-  background: var(--fx-type);
-  color: #10140f;
-  font: 700 var(--bf-fs-xs) / 24px var(--bf-font-ui);
-  text-align: center;
-  white-space: nowrap;
+.fx-ed-none {
+  flex: 1;
 }
 
 /* ---------- Editor kicker, ability hint, narrow editor ---------- */
@@ -1176,7 +1264,7 @@
   border-color: var(--bf-gold);
   color: var(--bf-gold-hi);
 }
-@container (max-width: 720px) {
+@container (max-width: 600px) {
   .fx-moves {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

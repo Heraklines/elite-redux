@@ -2,6 +2,14 @@
    Ability Studio home index (filters, list, coverage), header actions (+ New ability, ⋯ menu, Save as new ability),
    the side panel (tabs, rule inspector), the review drawer and the confirm dialog. */
 
+/* ================= home: scroll container ================= */
+/* The shell clips main#content while the Studio is open, so the index scrolls inside its own root. */
+.ers.is-home {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 /* ================= home: page ================= */
 .ers .ers-view.home {
   max-width: 1320px;
@@ -405,8 +413,22 @@
   text-align: right;
   vertical-align: middle;
 }
-.ers .home .idx .c-pk {
+.ers .home .tbl.idx td.c-pk {
   text-align: right;
+}
+.ers .home .idx .c-pk .pk:empty {
+  display: none;
+}
+/* Header row lines up with the index column below it; the search matches the 32px header controls. */
+.ers.is-home .sh {
+  padding-inline: max(var(--bf-5), calc((100% - 1320px) / 2 + var(--bf-6)));
+}
+.ers .sh .ers-ask {
+  height: var(--bf-h);
+  font-size: var(--bf-fs-md);
+}
+.ers .home .tbl.idx.is-empty thead {
+  display: none;
 }
 .ers .home .tbl.idx thead th.c-pk {
   text-align: right;
@@ -559,6 +581,13 @@
   background: linear-gradient(180deg, #f6e5bd, #d7b468);
   color: #1d1505;
   box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+}
+.ers .sh .save.ready:hover:not(:disabled) {
+  border-color: var(--bf-gold-hi);
+  background-image: linear-gradient(var(--bf-gold-hi), var(--bf-gold));
+}
+.ers .sh .save:disabled .cnt {
+  display: none;
 }
 .ers .sh .save.ready .cnt {
   background: #1d1505;
@@ -1281,4 +1310,21 @@
 }
 .ers .dlg-wrap.anchored .dlg-a {
   margin-top: var(--bf-4);
+}
+
+/* ================= popovers: number fields, folded moments ================= */
+.ers .pop input[type="number"] {
+  height: var(--bf-h);
+  appearance: textfield;
+}
+.ers .pop input[type="number"]::-webkit-inner-spin-button,
+.ers .pop input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.ers .pop .off-grp > summary {
+  cursor: pointer;
+}
+.ers .pop .off-grp > summary::marker {
+  color: var(--bf-gold);
 }

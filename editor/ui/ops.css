@@ -1773,3 +1773,149 @@
     padding-inline: 0;
   }
 }
+
+/* =========================================================================
+   Polish (V8 phase 4): contextual card matches the Hub card anatomy,
+   rule-checked diffs, item art, assets catalog density and readiness
+   ========================================================================= */
+.sug-ctx .sug-ctx-badge {
+  display: grid;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, var(--bf-gold-hi), var(--bf-gold) 70%, var(--bf-gold-lo));
+}
+.sug-ctx .sug-ctx-badge .sug-ui-ico {
+  width: 16px;
+  height: 16px;
+}
+.sug-ctx .sug-diff {
+  gap: var(--bf-1);
+}
+.sug-ctx .sug-diff-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.sug-ctx .sug-diff-field {
+  min-width: 112px;
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1.2 var(--bf-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sug-ctx .sug-chip {
+  min-height: var(--bf-h-sm);
+  padding: 0 var(--bf-3);
+  border-radius: var(--bf-r-pill);
+  font-size: var(--bf-fs-sm);
+}
+.sug-ctx .sug-chip.is-old {
+  border-color: var(--bf-line);
+  background: transparent;
+  color: var(--bf-text-3);
+  text-decoration: line-through;
+  text-decoration-color: rgba(244, 63, 94, 0.7);
+}
+.sug-ctx .sug-chip.is-new {
+  border-color: var(--bf-gold);
+  background: linear-gradient(180deg, rgba(217, 177, 92, 0.22), rgba(156, 122, 53, 0.16));
+  color: var(--bf-gold-hi);
+}
+.sug-chip.is-new.is-bad,
+.sug-ctx .sug-chip.is-new.is-bad {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.14);
+  color: #fecdd3;
+}
+.sug-diff-err {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #fecdd3;
+  font: 600 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+}
+.sug-ctx .sug-reason-line {
+  padding: var(--bf-1) var(--bf-2);
+  border: 10px solid transparent;
+  border-image: url("../assets/ui/frame-ivory.webp") 116 fill / 16px stretch;
+  border-radius: 0;
+  background: none;
+  font-size: var(--bf-fs-md);
+}
+.sug-ctx .sug-ctx-close {
+  width: var(--bf-h-sm);
+  padding: 0;
+}
+.sug-ctx .sug-open-inbox {
+  height: var(--bf-h-sm);
+  border-color: transparent;
+}
+.sug-art.is-mon img {
+  width: var(--sug-art, 32px);
+  height: var(--sug-art, 32px);
+}
+.sug-art .real-item-spr {
+  display: inline-block;
+  background: var(--spr-img) var(--spr-pos) / var(--spr-size) no-repeat;
+  image-rendering: pixelated;
+}
+.sug-shell.is-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sug-shell .sug-inspector[hidden] {
+  display: none;
+}
+.sug-shell .sug-main {
+  min-width: 0;
+}
+/* Assets: the catalog gets real height; rows carry a license badge and a playing progress line */
+.ops-assets .ops-catalog {
+  min-height: 420px;
+}
+.ops-assets .ops-tracks {
+  mask-image: linear-gradient(#000 92%, transparent);
+}
+.ops-assets .ops-track-play {
+  display: none;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.ops-assets .ops-track.is-playing .ops-track-play {
+  display: flex;
+}
+.ops-assets .ops-track.is-playing {
+  height: auto;
+  min-height: var(--bf-h-lg);
+}
+.ops-assets .ops-track-prog {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  overflow: hidden;
+}
+.ops-assets .ops-track-prog i {
+  display: block;
+  width: var(--prog, 0%);
+  height: 100%;
+  background: var(--bf-emerald-hi);
+}
+.ops-assets .ops-track-time {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-micro) / 1 var(--bf-font-num);
+}
+.ops-uploader:not(:has(#asset-sprite-gendered:checked)) .ops-slot-f {
+  display: none;
+}
+.ops-uploader:not(:has(#asset-sprite-gendered:checked)) .ops-slots {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1360px) {
+  .ops-assets .ops-uploader .ops-checks {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

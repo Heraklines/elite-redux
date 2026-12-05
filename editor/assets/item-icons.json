@@ -161,6 +161,9 @@
     "RARE_SPECIES_STAT_BOOSTER": { "f": "calcium", "x": 86, "y": 139, "w": 16, "h": 24 },
     "RARE_EVOLUTION_ITEM": { "f": "dawn_stone", "x": 192, "y": 240, "w": 20, "h": 21 },
     "IV_SCANNER": { "f": "scanner", "x": 136, "y": 357, "w": 24, "h": 24 },
-    "DAMAGE_CALCULATOR": { "f": "scope_lens", "x": 166, "y": 123, "w": 24, "h": 23 }
+    "DAMAGE_CALCULATOR": { "f": "scanner", "x": 136, "y": 357, "w": 24, "h": 24 },
+    "VOUCHER": { "f": "coupon", "x": 235, "y": 106, "w": 23, "h": 19 },
+    "VOUCHER_PLUS": { "f": "pair_of_tickets", "x": 304, "y": 106, "w": 23, "h": 19 },
+    "VOUCHER_PREMIUM": { "f": "mystic_ticket", "x": 281, "y": 106, "w": 23, "h": 19 }
   }
 }

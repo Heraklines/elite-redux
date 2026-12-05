@@ -29,51 +29,12 @@ main#content > .pbk {
 /* ---- Toolbar ------------------------------------------------------------ */
 .pbk-bar {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--bf-2) var(--bf-3);
   padding: var(--bf-3) var(--bf-5);
   border-bottom: 1px solid var(--bf-line-gold-soft);
   background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
-}
-.pbk-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 0 1 240px;
-  min-width: 140px;
-}
-.pbk-search svg {
-  position: absolute;
-  left: 10px;
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: var(--bf-text-3);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  pointer-events: none;
-}
-.pbk-search input {
-  width: 100%;
-  height: var(--bf-h-sm);
-  padding: 0 var(--bf-2) 0 30px;
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r-pill);
-  background: var(--bf-s0);
-  color: var(--bf-text);
-  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
-}
-.pbk-search input::placeholder {
-  color: var(--bf-text-3);
-}
-.pbk-search input:hover {
-  border-color: var(--bf-line-gold);
-}
-.pbk-search input:focus-visible {
-  outline: none;
-  border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
 }
 .pbk-chips {
   display: flex;
@@ -151,7 +112,9 @@ main#content > .pbk {
   background: rgba(26, 53, 48, 0.55);
 }
 #grid.pbk-grid > .card.pbk-row:focus-within {
+  z-index: 6;
   background: var(--bf-s2);
+  content-visibility: visible;
 }
 #grid.pbk-grid > .card.pbk-row.dirty {
   border-color: var(--bf-line);
@@ -326,7 +289,7 @@ main#content > .pbk {
   border-top-right-radius: var(--bf-r-sm);
   pointer-events: none;
 }
-.pbk .pbk-slot input.slot {
+.pbk .pbk-slot input.pbk-slot-q {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -336,17 +299,13 @@ main#content > .pbk {
   border-radius: inherit;
   background: transparent;
   color: var(--bf-text);
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
-  letter-spacing: 0.02em;
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   opacity: 0;
   box-shadow: none;
   transform: none;
 }
-.pbk .pbk-slot input.slot::placeholder {
+.pbk .pbk-slot input.pbk-slot-q::placeholder {
   color: var(--bf-text-3);
-}
-.pbk .pbk-slot input.slot::-webkit-calendar-picker-indicator {
-  opacity: 0.6;
 }
 .pbk-slot:focus-within {
   border-color: var(--bf-gold-hi);
@@ -354,11 +313,30 @@ main#content > .pbk {
   background: var(--bf-s0);
   box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
 }
-.pbk .pbk-slot:focus-within input.slot {
+.pbk .pbk-slot:focus-within input.pbk-slot-q {
   opacity: 1;
 }
 .pbk-slot:focus-within .pbk-face {
   visibility: hidden;
+}
+.pbk-rare {
+  flex: none;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  pointer-events: auto;
+}
+.pbk-form {
+  padding: 0 var(--bf-1);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-xs);
+  font: 600 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+  color: var(--bf-text-2);
+}
+.pbk .pbk-spr img.is-ph {
+  width: 20px;
+  height: 20px;
+  opacity: 0.45;
+  filter: grayscale(1);
 }
 .pbk-face {
   position: absolute;
@@ -506,55 +484,44 @@ main#content > .pbk {
   color: var(--bf-text-3);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
 }
-.pbk-cost {
+/* One stepper geometry everywhere (Hub plaque, Bulk Tier & Cost, Add a Mon): 28px buttons + 40px field. */
+.pbk-cost,
+.pbk-am .pbk-cost {
   display: inline-grid;
-  grid-template-columns: 24px 40px 24px;
+  grid-template-columns: var(--bf-h-sm) 40px var(--bf-h-sm);
   align-items: center;
+  gap: 2px;
   height: var(--bf-h-sm);
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r);
-  background: var(--bf-s0);
-  overflow: hidden;
-  transition: border-color var(--bf-dur-1) var(--bf-ease);
-}
-.pbk-cost:hover {
-  border-color: var(--bf-line-gold);
-}
-.pbk-cost:focus-within {
-  border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
-}
-.pbk-cost.is-dirty {
-  border-color: var(--bf-champagne);
-  background: rgba(245, 185, 66, 0.08);
-}
-.pbk-cost:has(input[aria-invalid="true"]) {
-  border-color: var(--bf-ruby);
-  background: rgba(244, 63, 94, 0.1);
-}
-.pbk .pbk-step {
-  height: 100%;
-  padding: 0;
   border: 0;
-  border-radius: 0;
   background: transparent;
-  color: var(--bf-text-3);
-  font: 600 14px / 1 var(--bf-font-ui);
+}
+.pbk .pbk-step,
+.pbk-am .pbk-step {
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  padding: 0;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-s1);
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-ui);
   cursor: pointer;
   transform: none;
 }
-.pbk .pbk-step:hover:not(:disabled) {
-  border: 0;
+.pbk .pbk-step:hover:not(:disabled),
+.pbk-am .pbk-step:hover:not(:disabled) {
+  border-color: var(--bf-line-gold);
   background: var(--bf-s3);
   color: var(--bf-gold-hi);
 }
-.pbk .pbk-cost input.sp-cost {
+.pbk .pbk-cost input.sp-cost,
+.pbk-am .pbk-cost input {
   width: 40px;
-  height: 100%;
+  height: var(--bf-h-sm);
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-s0);
   color: var(--bf-text);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
   text-align: center;
@@ -568,7 +535,19 @@ main#content > .pbk {
   appearance: none;
 }
 .pbk .pbk-cost.is-dirty input.sp-cost {
+  border-color: var(--bf-champagne);
   color: var(--bf-gold-hi);
+}
+.pbk .pbk-cost input.sp-cost:focus-visible,
+.pbk-am .pbk-cost input:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+}
+.pbk .pbk-cost input.sp-cost[aria-invalid="true"],
+.pbk-am .pbk-cost input[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  box-shadow: inset 0 0 0 1px var(--bf-ruby);
+  color: var(--pbk-err-text);
 }
 
 /* ---- Empty state -------------------------------------------------------------- */
@@ -615,7 +594,8 @@ main#content > .pbk {
 }
 .pbk-tc .pbk-cols,
 .pbk-tc #grid.pbk-grid > .card.pbk-row {
-  grid-template-columns: 40px minmax(184px, 1fr) 112px 64px 336px 88px var(--bf-h-xs);
+  grid-template-columns: 40px minmax(220px, 1.2fr) 112px 64px 336px 104px var(--bf-h-xs);
+  justify-content: start;
 }
 .pbk-tc .pbk-cols span:nth-child(4) {
   text-align: right;
@@ -1032,27 +1012,15 @@ main#content > .pbk {
   color: var(--pbk-err-text);
   font: 600 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
 }
-.pbk-err:empty {
-  display: none;
-}
-.pbk-am .pbk-cost input {
-  width: 40px;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--bf-text);
-  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
-  text-align: center;
-  appearance: textfield;
+/* The helper line is always reserved, so a first failed Save doesn't shift the form. */
+.pbk-am .pbk-err {
+  display: block;
+  min-height: 16px;
 }
 .pbk-am .pbk-cost input::-webkit-inner-spin-button {
   appearance: none;
 }
 .pbk-am .pbk-cost {
-  height: var(--bf-h);
-  grid-template-columns: 28px 40px 28px;
   justify-self: start;
 }
 .pbk-am .pbk-tiers {
@@ -1123,9 +1091,9 @@ main#content > .pbk {
   border: 1px dashed var(--bf-line-2);
   border-radius: var(--bf-r);
   color: var(--bf-text-2);
-  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font: 500 var(--bf-fs-xs) / 1.25 var(--bf-font-num);
+  white-space: normal;
+  word-break: break-all;
 }
 
 /* Typing */
@@ -1226,6 +1194,8 @@ main#content > .pbk {
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
 }
 .pbk-am .pbk-stat input.mon-stat {
+  appearance: textfield;
+  -moz-appearance: textfield;
   width: 64px;
   height: var(--bf-h);
   padding: 0 var(--bf-2);
@@ -1295,16 +1265,29 @@ main#content > .pbk {
 }
 
 /* Abilities */
+/* Active | innate columns; each slot is label + picker with its description directly underneath. */
 .pbk-abs {
   display: grid;
-  gap: var(--bf-1);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: var(--bf-2) var(--bf-4);
 }
 .pbk-ab {
+  position: relative;
   display: grid;
-  grid-template-columns: 64px minmax(160px, 232px) minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
-  gap: var(--bf-3);
+  gap: var(--bf-1) var(--bf-3);
   min-width: 0;
+}
+.pbk-ab > .pbk-ab-desc {
+  grid-column: 2;
+  min-height: 2.7em;
+}
+.pbk-ab > .hub-move-drop {
+  left: calc(64px + var(--bf-3));
+  top: calc(var(--bf-h) + 4px);
 }
 .pbk-ab:nth-child(4) {
   margin-top: var(--bf-2);
@@ -1335,6 +1318,7 @@ main#content > .pbk {
 }
 .pbk-am-sub-act {
   display: flex;
+  align-items: center;
   gap: var(--bf-1);
   margin-left: auto;
 }
@@ -1352,7 +1336,7 @@ main#content > .pbk {
   border-radius: inherit;
   background: transparent;
   color: var(--bf-text);
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   opacity: 0;
   box-shadow: none;
 }
@@ -1360,7 +1344,7 @@ main#content > .pbk {
   opacity: 1;
 }
 .pbk-lvs {
-  columns: 248px;
+  columns: 260px;
   column-gap: var(--bf-4);
 }
 .pbk-lv {
@@ -1731,4 +1715,32 @@ main#content > .pbk {
   .pbk-type-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+}
+
+.pbk-am .pbk-stat input.mon-stat::-webkit-inner-spin-button,
+.pbk-am .pbk-stat input.mon-stat::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+.pbk-am .pbk-stat input.mon-stat[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  box-shadow: 0 0 0 1px var(--bf-ruby);
+  color: var(--pbk-err-text);
+}
+.pbk-am .pbk-stat:has(input[aria-invalid="true"]) .pbk-stat-bar i {
+  background: var(--bf-ruby);
+}
+.pbk-am-head > .pbk-err {
+  min-height: 0;
+  margin-left: auto;
+}
+.pbk-am .pbk-slot:focus-within,
+.pbk-ab:focus-within {
+  z-index: 6;
+}
+main#content:has(> .pbk-am) {
+  scroll-padding-bottom: 88px;
+}
+#pbk-hue-warn[hidden] {
+  display: none;
 }

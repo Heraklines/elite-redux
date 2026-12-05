@@ -230,10 +230,12 @@
         <img class="hdr-crest" src="./assets/frontier-crest.webp" alt="" width="36" height="36" />
         <div class="hdr-title-stack">
           <span class="hdr-title-main">Elite Redux</span>
-          <span id="pillar-crumb"><span class="crumb-dot" aria-hidden="true"></span><span id="pillar-crumb-text">Unified Pokédex Hub</span></span>
+          <span class="hdr-title-sub"><span class="crumb-dot" aria-hidden="true"></span>Battle Frontier</span>
         </div>
       </div>
       <div class="hdr-tools">
+        <button id="hdr-back" type="button" class="hdr-back" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span></span></button>
+        <div id="pillar-crumb" class="hdr-page"><span id="pillar-crumb-text">Pokédex Hub</span></div>
         <div class="hdr-search-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
           <input id="search" type="search" placeholder="Search species…" aria-label="Search" autocomplete="off" />
@@ -271,39 +273,39 @@
         </div>
         <button id="community-login" type="button" class="community-only">Log in</button>
         <span id="community-access" class="community-only">Log in to make suggestions</span>
-        <button id="undo" type="button" data-tip="Undo the last Pokédex change (one step back)." disabled>Undo</button>
-        <button id="save" type="button" class="primary" disabled>Save 0 changes</button>
+        <button id="undo" type="button" data-tip="Nothing to undo yet." disabled>Undo</button>
+        <button id="save" type="button" class="primary" disabled>All saved</button>
         <button id="deploy" type="button" data-tip="Commits any saved changes, then rebuilds and deploys the staging site.">Commit &amp; Deploy</button>
       </div>
     </header>
     <nav class="tabs" aria-label="Editor navigation">
       <span class="rail-section-lbl">Frontier Console</span>
-      <button type="button" class="pillar-btn active" data-tab="pokedex" data-pillar="pokedex" data-tip-pos="right" data-tip-title="Pokédex" data-tip="Species, egg moves, learnsets, TMs and Add a Mon.">
+      <button type="button" class="pillar-btn active" data-tab="pokedex" data-pillar="pokedex" data-tip-pos="right" data-tip-when="compact" data-tip-title="Pokédex" data-tip="Species, egg moves, learnsets, TMs and Add a Mon.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-pokedex.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Pokédex</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="abilities" data-pillar="abilities" data-tip-pos="right" data-tip-title="Ability Studio" data-tip="Visual ability rules, Try it simulator and Pokémon assignments.">
+      <button type="button" class="pillar-btn" data-tab="abilities" data-pillar="abilities" data-tip-pos="right" data-tip-when="compact" data-tip-title="Ability Studio" data-tip="Visual ability rules, Try it simulator and Pokémon assignments.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-studio.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Ability Studio</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="items" data-pillar="items" data-tip-pos="right" data-tip-title="Items" data-tip="Reward tiers, drop weights and stack caps.">
+      <button type="button" class="pillar-btn" data-tab="items" data-pillar="items" data-tip-pos="right" data-tip-when="compact" data-tip-title="Reward Pool" data-tip="Reward tiers, drop weights and stack caps.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-items.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
-        <span class="nav-lbl">Items</span>
+        <span class="nav-lbl">Reward Pool</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="trainers" data-pillar="trainers" data-tip-pos="right" data-tip-title="Trainers" data-tip="Battle Factory sets, encounter pacing and custom boss trainers.">
+      <button type="button" class="pillar-btn" data-tab="trainers" data-pillar="trainers" data-tip-pos="right" data-tip-when="compact" data-tip-title="Trainers" data-tip="Battle Factory sets, encounter pacing and custom boss trainers.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-trainers.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Trainers</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="game" data-pillar="game" data-tip-pos="right" data-tip-title="Game &amp; Balance" data-tip="85 balance knobs, tournaments and stats &amp; formulas.">
+      <button type="button" class="pillar-btn" data-tab="game" data-pillar="game" data-tip-pos="right" data-tip-when="compact" data-tip-title="Game &amp; Balance" data-tip="85 balance knobs, tournaments and stats &amp; formulas.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-balance.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Game &amp; Balance</span>
       </button>
       <span class="rail-section-lbl">Operations</span>
-      <button type="button" class="pillar-btn" data-tab="assets" data-pillar="assets" data-tip-pos="right" data-tip-title="Assets" data-tip="Custom battle music and trainer sprites.">
+      <button type="button" class="pillar-btn" data-tab="assets" data-pillar="assets" data-tip-pos="right" data-tip-when="compact" data-tip-title="Assets" data-tip="Custom battle music and trainer sprites.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-assets.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Assets</span>
       </button>
-      <button type="button" class="pillar-btn" data-tab="suggestions" data-pillar="suggestions" data-tip-pos="right" data-tip-title="Suggestions" data-tip="Community suggestions waiting for staff review.">
+      <button type="button" class="pillar-btn" data-tab="suggestions" data-pillar="suggestions" data-tip-pos="right" data-tip-when="compact" data-tip-title="Suggestions" data-tip="Community suggestions waiting for staff review.">
         <span class="nav-ico" aria-hidden="true"><img src="./assets/ui/nav-suggestions.webp" alt="" width="28" height="28" class="bf-ui-ico" /></span>
         <span class="nav-lbl">Suggestions</span>
         <span id="suggestion-nav-count"></span>
@@ -320,7 +322,7 @@
       <button type="button" class="nav-sub-hidden" data-tab="stats" data-parent-pillar="game" tabindex="-1" aria-hidden="true">Stats</button>
 
       <div class="rail-footer">
-        <button id="rail-toggle" type="button" aria-pressed="false" data-tip-pos="right" data-tip="Collapse the rail to icons">
+        <button id="rail-toggle" type="button" aria-pressed="false" data-tip-pos="right" data-tip-when="compact" data-tip="Collapse the rail to icons">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14"/><path d="m15 7-5 5 5 5"/><path d="M10 12h10"/></svg>
           <span>Collapse rail</span>
         </button>
@@ -336,8 +338,8 @@
         <label>Password <input id="community-password" type="password" autocomplete="current-password" required /></label>
         <div id="community-login-status" role="status"></div>
         <div class="community-dialog-actions">
-          <button id="community-login-cancel" type="button">Cancel</button>
-          <button type="submit" class="primary">Log in</button>
+          <button id="community-login-cancel" type="button" class="bf-btn is-ghost">Cancel</button>
+          <button type="submit" class="bf-btn is-gold">Log in</button>
         </div>
       </form>
     </dialog>
@@ -347,8 +349,8 @@
         <p id="community-reason-summary"></p>
         <label>Reasoning (optional) <textarea id="community-reason" maxlength="1200" placeholder="What problem does this solve? Add matchups, run context, or evidence when useful."></textarea></label>
         <div class="community-dialog-actions">
-          <button id="community-reason-cancel" type="button">Cancel</button>
-          <button type="submit" value="submit" class="primary">Submit suggestion</button>
+          <button id="community-reason-cancel" type="button" class="bf-btn is-ghost">Cancel</button>
+          <button type="submit" value="submit" class="bf-btn is-gold">Submit suggestion</button>
         </div>
       </form>
     </dialog>

@@ -504,7 +504,7 @@
       listPop(anchor, {
         title: "When does this rule run?",
         placeholder: "Search moments: entry, hit, end of turn…",
-        hint: "Only the moments at the top can run this rule; the others say why not.",
+        hint: "Pick a moment. The ones that can’t run this rule are folded at the bottom, with the reason.",
         items: q => {
           const k = S.norm(q);
           const list = D.whens.filter(
@@ -523,14 +523,17 @@
             h += `<button type="button" class="opt${w.id === rule.when ? " on" : ""}" data-v="${w.id}">${gdot(w.group)}<span>${esc(w.label)}</span>${w.id === rule.when ? `<span class="tick">✓</span>` : ""}</button>`;
           }
           if (off.length > 0) {
-            const reasons = new Set(off.map(w => why.get(w.id)));
-            const one = reasons.size === 1 ? [...reasons][0] : "";
-            h += `<div class="grp">Can’t run this rule (${off.length})</div>${one ? `<p class="why">${esc(one)}</p>` : ""}${off
+            // Unusable moments stay out of the way: one closed group, each reason written once above its moments.
+            const byWhy = new Map();
+            off.forEach(w => byWhy.set(why.get(w.id), [...(byWhy.get(why.get(w.id)) || []), w]));
+            h += `<details class="off-grp"${k && ok.length === 0 ? " open" : ""}><summary class="grp">${off.length} moment${off.length === 1 ? "" : "s"} can’t run this rule</summary>${[
+              ...byWhy,
+            ]
               .map(
-                w =>
-                  `<button type="button" class="opt off" data-v="${w.id}" disabled>${gdot(w.group)}<span>${esc(w.label)}${one ? "" : `<small>${esc(why.get(w.id))}</small>`}</span></button>`,
+                ([reason, ws]) =>
+                  `<p class="why">${esc(reason)}</p>${ws.map(w => `<button type="button" class="opt off" data-v="${w.id}" disabled>${gdot(w.group)}<span>${esc(w.label)}</span></button>`).join("")}`,
               )
-              .join("")}`;
+              .join("")}</details>`;
           }
           return h || `<div class="empty">No moment matches.</div>`;
         },
@@ -739,7 +742,7 @@
       const n = S.ab().rules.indexOf(rule) + 1;
       const mi = d =>
         `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-      return `<h4>Rule ${n}</h4><div class="menu rmenu"><button type="button" class="mi" data-act="sel" data-rule="${rule.uid}">${mi("M8 14A6 6 0 108 2a6 6 0 000 12zM8 7.5V11M8 5h.01")}Details</button><button type="button" class="mi" data-act="when" data-rule="${rule.uid}">${mi("M8 14A6 6 0 108 2a6 6 0 000 12zM8 4.5V8l2.5 1.5")}Change when it runs</button><button type="button" class="mi" data-act="rdup" data-rule="${rule.uid}">${mi("M5.5 5.5h7v8h-7zM3.5 10.5v-8h7")}Duplicate</button><button type="button" class="mi bad" data-act="rdel" data-rule="${rule.uid}">${mi("M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9")}Remove</button></div>`;
+      return `<h4>Rule ${n}</h4><div class="menu rmenu"><button type="button" class="mi" data-act="sel" data-rule="${rule.uid}">${mi("M8 14A6 6 0 108 2a6 6 0 000 12zM8 7.5V11M8 5h.01")}Details</button><button type="button" class="mi" data-act="when" data-rule="${rule.uid}">${mi("M8 14A6 6 0 108 2a6 6 0 000 12zM8 4.5V8l2.5 1.5")}Change when it runs</button>${S.unpackInfoFor(rule).available && !rule.unpacked ? `<button type="button" class="mi" data-act="unpack" data-rule="${rule.uid}">${mi("M3 3h4v4H3zM9 9h4v4H9zM7 5h2.5a1.5 1.5 0 011.5 1.5V9")}Turn into editable blocks</button>` : ""}<button type="button" class="mi" data-act="rdup" data-rule="${rule.uid}">${mi("M5.5 5.5h7v8h-7zM3.5 10.5v-8h7")}Duplicate</button><button type="button" class="mi bad" data-act="rdel" data-rule="${rule.uid}">${mi("M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9")}Remove</button></div>`;
     };
 
     /* ================= toast ================= */
@@ -1296,7 +1299,7 @@
               nChanged > 0
                 ? `${nChanged} changed abilit${nChanged === 1 ? "y" : "ies"}, line by line`
                 : "Nothing changed yet",
-            )}${mi("new", IDX_ICON.plus, "Start a new, empty ability", "No rules yet; it gets its own id from 20000 up")}${
+            )}${
               open
                 ? mi(
                     "dup-ab",
@@ -1784,7 +1787,7 @@
         `<th class="${cls}"${key === k2 ? ` aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-act="sort" data-k="${k2}"${title ? ` title="${title}"` : ""}${key === k2 ? ` class="on"` : ""}><span>${label}</span>${idxSortIcon(key === k2, dir)}</button></th>`;
       const filtered = !!(k || cov || state.homeGroup || state.homeState === "changed");
       el.innerHTML = `${homeFilters(list.length, D.abilities.length, counts)}<div class="ix-tw">
-  <table class="tbl idx"><colgroup><col class="w-ab"><col><col class="w-r"><col class="w-pk"><col class="w-cov"></colgroup><thead><tr>${th("n", "Ability", "c-ab")}<th class="hide-s c-ds">What players read</th>${th("r", "Rules", "r c-n")}${th("hn", "Pokémon", "r c-pk")}${th("ready", "Built from blocks", "r hide-s c-cov", esc(BUILT_TIP))}</tr></thead><tbody>
+  <table class="tbl idx${list.length === 0 ? " is-empty" : ""}"><colgroup><col class="w-ab"><col><col class="w-r"><col class="w-pk"><col class="w-cov"></colgroup><thead><tr>${th("n", k ? "Ability · name matches first" : "Ability", "c-ab")}<th class="hide-s c-ds">What players read</th>${th("r", "Rules", "r c-n")}${th("hn", "Pokémon", "r c-pk")}${th("ready", "Built from blocks", "r hide-s c-cov", esc(BUILT_TIP))}</tr></thead><tbody>
   ${list
     .slice(0, state.homeLimit)
     .map((a, i) => idxRow(a, changed.has(a.id), i === 0))
@@ -1793,7 +1796,7 @@
     )}</tbody></table>${list.length > state.homeLimit ? `<div class="ix-more"><span class="num">Showing ${fmtN(state.homeLimit)} of ${fmtN(list.length)}</span><button type="button" class="btn idx-more" data-act="more-rows">Show ${fmtN(Math.min(200, list.length - state.homeLimit))} more</button></div>` : ""}${
     list.length > 0
       ? ""
-      : `<div class="ix-empty"><b>${state.homeState === "changed" && changed.size === 0 ? "You haven’t changed any ability yet." : "No ability matches."}</b><span>${state.q ? `Nothing is called or reads “${esc(state.q)}”${cov || state.homeGroup || state.homeState === "changed" ? " with these filters" : ""}.` : state.homeState === "changed" && changed.size === 0 ? "Open any ability and change a value, a rule or its text: it shows up here." : "No ability has all of these filters."}</span>${filtered && !(state.homeState === "changed" && changed.size === 0 && !k) ? `<button type="button" class="btn sm" data-act="fclear">Clear search and filters</button>` : ""}</div>`
+      : `<div class="ix-empty"><b>${state.homeState === "changed" && changed.size === 0 ? "You haven’t changed any ability yet." : "No ability matches."}</b><span>${state.q ? `Nothing is called or reads “${esc(state.q)}”${cov || state.homeGroup || state.homeState === "changed" ? " with these filters" : ""}.` : state.homeState === "changed" && changed.size === 0 ? "Open any ability and change a value, a rule or its text: it shows up here." : "No ability has all of these filters."}</span>${filtered && !(state.homeState === "changed" && changed.size === 0 && !k) ? `<button type="button" class="btn sm" data-act="fclear">Clear search and filters</button>` : state.homeState === "changed" ? `<button type="button" class="btn sm" data-act="fclear">Show all abilities</button>` : ""}</div>`
   }</div>`;
     }
     const homeFilters = (n, of, counts) => {
@@ -1840,7 +1843,7 @@
       ),
   ).join(
     "",
-  )}</div><span class="ix-bar" aria-hidden="true">${IDX_COV.map(([c]) => `<i class="c-${c}" style="flex:${st.cov[c]}"></i>`).join("")}</span><button type="button" class="ix-why" data-tip-title="Why so many abilities are Partly" data-tip="${esc(why)}" aria-label="${esc(`Why so many abilities are Partly: ${why}`)}">Why so many Partly?</button><p class="ix-note">Partly isn’t broken: ${fmtN(st.finePrint)} of the ${fmtN(st.partRules)} Partly rules are complete blocks that keep fine print in the game’s code. Hover a badge for that ability’s own reason.</p></div>`
+  )}</div><span class="ix-bar" aria-hidden="true">${IDX_COV.map(([c]) => `<i class="c-${c}" style="flex:${st.cov[c]}"></i>`).join("")}</span><button type="button" class="ix-why" data-tip-title="Why so many abilities are Partly" data-tip="${esc(why)}" aria-label="${esc(`Why so many abilities are Partly: ${why}`)}">Why so many Partly?</button></div>`
   }
 </section>`;
     };
@@ -2018,7 +2021,7 @@
         "",
       )}${ids.length > 0 ? "" : `<div class="ix-empty"><b>Nothing to review.</b><span>Change any value, add a rule, or ask the AI. Changes collect here, one card per ability.</span></div>`}</div>${
       ids.length > 0
-        ? `<div class="dfoot">${blocked.length > 0 ? `<div class="chk warn"><i>!</i><span>${blocked.length} abilit${blocked.length > 1 ? "ies" : "y"} can’t be saved yet; fix the lines marked above.</span></div>` : ""}<div class="dacts"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn pri" data-act="deploy">Commit &amp; deploy to beta</button></div><p class="muted">The same Save and Commit &amp; Deploy as the editor’s top bar (your name and the editor password go there). To put a new ability on a Pokémon, use Assignments.</p></div>`
+        ? `<div class="dfoot">${blocked.length > 0 ? `<div class="chk warn"><i>!</i><span>${blocked.length} abilit${blocked.length > 1 ? "ies" : "y"} can’t be saved yet; fix the lines marked above.</span></div>` : ""}<div class="dacts"><button type="button" class="btn" data-act="save">Save as new ability</button><button type="button" class="btn pri" data-act="deploy">Commit &amp; deploy to beta</button></div><p class="muted">Save as new ability stores each change as its own ability; Commit &amp; deploy also puts the saved ones on the beta site. Your name and the editor password are in Staff Auth. To put a new ability on a Pokémon, use Assignments.</p></div>`
         : ""
     }`;
       } else {
@@ -2114,7 +2117,7 @@
     /* ================= studio header ================= */
     /** The one primary action, updated in place so its states morph (CSS transitions) instead of being redrawn. */
     let saveWas = "";
-    function drawSave(n, blocked) {
+    function drawSave(n, blocked, savesAs = "") {
       const btn = $(".sh .save");
       const kind = n === 0 ? "off" : blocked > 0 ? "warn" : "ready";
       // The status pill says "Can't save yet"; the button keeps its name and turns amber (it opens the checks then).
@@ -2127,7 +2130,7 @@
           ? "Change something first: every change is saved as a new ability"
           : blocked > 0
             ? "Something can’t be saved yet: click to see why"
-            : `Save ${n === 1 ? "the changed ability" : `all ${n} changed abilities`} as new abilities. This is the editor’s Save (the same as “Save … changes” at the top), so your name and the editor password go there.`;
+            : `${savesAs}Save ${n === 1 ? "the changed ability" : `all ${n} changed abilities`} as new abilities. Your name and the editor password are in Staff Auth.`;
       const label = $(".sv-t", btn);
       const cnt = $(".cnt", btn);
       if (label.textContent !== text) {
@@ -2173,10 +2176,10 @@
       const n = ids.length;
       let pills = "";
       if (home) {
-        $(".sh-l").innerHTML = `<span class="brand" data-ability-mode="studio">Ability Studio</span>`;
+        $(".sh-l").innerHTML =
+          `<img class="sh-crest" src="./assets/ui/nav-studio.webp" alt="Ability Studio" width="40" height="40" data-ability-mode="studio" />`;
       } else {
         const real = S.realAb();
-        const bp = env.blueprintOf(real);
         const changed = S.isChanged(real);
         const problems = state.draft ? [] : S.saveProblems(real);
         const warns = S.checks(a).filter(c => c.level === "warn");
@@ -2185,11 +2188,7 @@
           .map(h => S.h.mon(h[0], "sm"))
           .join("");
         $(".sh-l").innerHTML =
-          `<button type="button" class="btn ghost icon sh-back" data-act="home" aria-label="Back to all abilities" data-tip="All abilities">${ICON.back}</button><img class="sh-crest" src="./assets/ui/nav-studio.webp" alt="" width="40" height="40" /><div class="idn">${S.h.head(a)}<div class="meta"><span class="num">#${a.id}</span><span>${a.rules.length} rule${a.rules.length === 1 ? "" : "s"}</span>${
-            changed && bp
-              ? `<span class="becomes" data-tip="Edits never change the game’s own abilities: they are saved as a new one">Saves as <b>${esc(bp.name)}</b> <span class="num">#${bp.id}</span></span>`
-              : ""
-          }</div></div><button type="button" class="mons-lk" data-act="tab" data-tab="mons" data-tip="Who has it: click for the list by slot"><span class="mons-k">Holders</span>${icons ? `<span class="mons">${icons}</span>` : ""}<b class="num">${a.holderCount}</b><span class="mons-w">Pokémon</span></button>`;
+          `<button type="button" class="btn ghost icon sh-back" data-act="home" aria-label="Back to all abilities" data-tip="All abilities">${ICON.back}</button><img class="sh-crest" src="./assets/ui/nav-studio.webp" alt="" width="40" height="40" /><div class="idn">${S.h.head(a)}<div class="meta"><span class="num">#${a.id}</span><span>${a.rules.length} rule${a.rules.length === 1 ? "" : "s"}</span></div></div><button type="button" class="mons-lk" data-act="tab" data-tab="mons" data-tip="Who has it: click for the list by slot"><span class="mons-k">Holders</span>${icons ? `<span class="mons">${icons}</span>` : ""}<b class="num">${a.holderCount}</b><span class="mons-w">Pokémon</span></button>`;
         const nChg = changed
           ? Math.max(1, diffLines(real._origObj, real, real.isNew).filter(l => l[0] === "add").length)
           : 0;
@@ -2218,7 +2217,9 @@
           ? `<button type="button" class="btn ghost" data-act="changes" data-tip="Every change, line by line">Review</button>`
           : ""
       }`;
-      drawSave(n, blocked.length);
+      const opened = home ? null : S.realAb();
+      const bpNow = opened && S.isChanged(opened) ? env.blueprintOf(opened) : null;
+      drawSave(n, blocked.length, bpNow ? `Saves as ${bpNow.name} #${bpNow.id}. ` : "");
     }
 
     /** A first draft of the in-game text, written from what the rules really do. */
@@ -2241,7 +2242,18 @@
     /* ================= workspace: text, AI + Try it, the turn board, the palette, the side panel ================= */
     function workspaceHtml(a) {
       return `<div class="dock-slot"></div><div class="col">
-  <section class="idt"><div class="idt-h"><label for="ers-desc">What players read</label>${state.sel && a.desc ? `<span class="idt-mk">Marked: the words of rule ${a.rules.findIndex(r => r.uid === state.sel) + 1}</span>` : ""}<span class="cnt num" data-tip="Characters used of the 500 the summary screen shows">${a.desc.length}/500</span>${a.rules.length > 0 && !state.draft ? `<button type="button" class="lk" data-act="write-text" data-tip="Replace the text with a draft written from the rules">Write it from the rules</button>` : ""}</div>${S.h.textPanel(a)}</section>
+  <section class="idt"><div class="idt-h"><label for="ers-desc">What players read</label>${
+    state.sel
+    && a.desc
+    && S.h
+      .markText(
+        a.desc,
+        a.rules.find(r => r.uid === state.sel),
+      )
+      .includes("<mark>")
+      ? `<span class="idt-mk">Marked: the words of rule ${a.rules.findIndex(r => r.uid === state.sel) + 1}</span>`
+      : ""
+  }<span class="cnt num" data-tip="Characters used of the 500 the summary screen shows">${a.desc.length}/500</span>${a.rules.length > 0 && !state.draft ? `<button type="button" class="lk" data-act="write-text" data-tip="Replace the text with a draft written from the rules">Write it from the rules</button>` : ""}</div>${S.h.textPanel(a)}</section>
   <div class="lt"><div class="ai-slot"></div>${S.h.tryBar(a)}</div>
   <div class="tray-slot"></div>
   <div class="stage dir-B" data-scroll="stage"></div></div>${sideHtml(a)}`;

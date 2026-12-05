@@ -24,14 +24,14 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 
 /* Shared micro parts ------------------------------------------------------- */
-.hub-shell .hub-num {
+:is(.hub-shell, .pbk, .pbk-am) .hub-num {
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
   font-variant-numeric: tabular-nums;
   color: var(--bf-text-2);
   text-align: right;
   white-space: nowrap;
 }
-.hub-shell .hub-type {
+:is(.hub-shell, .pbk, .pbk-am) .hub-type {
   --hub-t: var(--bf-t-normal);
   display: inline-grid;
   place-items: center;
@@ -44,14 +44,14 @@ main#content:has(> .hub-shell) > .pillar-subbar {
     color-mix(in srgb, var(--hub-t) 92%, white),
     color-mix(in srgb, var(--hub-t) 78%, black)
   );
-  color: #fff;
+  color: var(--bf-text);
   font: 800 10px / 1 var(--bf-font-ui);
   letter-spacing: 0.05em;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
   flex: none;
 }
-.hub-shell .hub-type.is-lg {
+:is(.hub-shell, .pbk, .pbk-am) .hub-type.is-lg {
   width: auto;
   min-width: 76px;
   height: 22px;
@@ -59,78 +59,78 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   font-size: var(--bf-fs-xs);
   border-radius: var(--bf-r-sm);
 }
-.hub-shell .hub-type.is-blank {
+:is(.hub-shell, .pbk, .pbk-am) .hub-type.is-blank {
   --hub-t: var(--bf-s3);
   color: var(--bf-text-3);
   text-shadow: none;
 }
-.hub-shell .hub-type.is-skel {
+:is(.hub-shell, .pbk, .pbk-am) .hub-type.is-skel {
   border-color: transparent;
 }
-.hub-shell .t-normal {
+:is(.hub-shell, .pbk, .pbk-am) .t-normal {
   --hub-t: var(--bf-t-normal);
 }
-.hub-shell .t-fire {
+:is(.hub-shell, .pbk, .pbk-am) .t-fire {
   --hub-t: var(--bf-t-fire);
 }
-.hub-shell .t-water {
+:is(.hub-shell, .pbk, .pbk-am) .t-water {
   --hub-t: var(--bf-t-water);
 }
-.hub-shell .t-electric {
+:is(.hub-shell, .pbk, .pbk-am) .t-electric {
   --hub-t: var(--bf-t-electric);
 }
-.hub-shell .t-grass {
+:is(.hub-shell, .pbk, .pbk-am) .t-grass {
   --hub-t: var(--bf-t-grass);
 }
-.hub-shell .t-ice {
+:is(.hub-shell, .pbk, .pbk-am) .t-ice {
   --hub-t: var(--bf-t-ice);
 }
-.hub-shell .t-fighting {
+:is(.hub-shell, .pbk, .pbk-am) .t-fighting {
   --hub-t: var(--bf-t-fighting);
 }
-.hub-shell .t-poison {
+:is(.hub-shell, .pbk, .pbk-am) .t-poison {
   --hub-t: var(--bf-t-poison);
 }
-.hub-shell .t-ground {
+:is(.hub-shell, .pbk, .pbk-am) .t-ground {
   --hub-t: var(--bf-t-ground);
 }
-.hub-shell .t-flying {
+:is(.hub-shell, .pbk, .pbk-am) .t-flying {
   --hub-t: var(--bf-t-flying);
 }
-.hub-shell .t-psychic {
+:is(.hub-shell, .pbk, .pbk-am) .t-psychic {
   --hub-t: var(--bf-t-psychic);
 }
-.hub-shell .t-bug {
+:is(.hub-shell, .pbk, .pbk-am) .t-bug {
   --hub-t: var(--bf-t-bug);
 }
-.hub-shell .t-rock {
+:is(.hub-shell, .pbk, .pbk-am) .t-rock {
   --hub-t: var(--bf-t-rock);
 }
-.hub-shell .t-ghost {
+:is(.hub-shell, .pbk, .pbk-am) .t-ghost {
   --hub-t: var(--bf-t-ghost);
 }
-.hub-shell .t-dragon {
+:is(.hub-shell, .pbk, .pbk-am) .t-dragon {
   --hub-t: var(--bf-t-dragon);
 }
-.hub-shell .t-dark {
+:is(.hub-shell, .pbk, .pbk-am) .t-dark {
   --hub-t: var(--bf-t-dark);
 }
-.hub-shell .t-steel {
+:is(.hub-shell, .pbk, .pbk-am) .t-steel {
   --hub-t: var(--bf-t-steel);
 }
-.hub-shell .t-fairy {
+:is(.hub-shell, .pbk, .pbk-am) .t-fairy {
   --hub-t: var(--bf-t-fairy);
 }
-.hub-shell .hub-type.t-electric,
-.hub-shell .hub-type.t-ice,
-.hub-shell .hub-type.t-ground,
-.hub-shell .hub-type.t-steel,
-.hub-shell .hub-type.t-normal {
+:is(.hub-shell, .pbk, .pbk-am) .hub-type.t-electric,
+:is(.hub-shell, .pbk, .pbk-am) .hub-type.t-ice,
+:is(.hub-shell, .pbk, .pbk-am) .hub-type.t-ground,
+:is(.hub-shell, .pbk, .pbk-am) .hub-type.t-steel,
+:is(.hub-shell, .pbk, .pbk-am) .hub-type.t-normal {
   color: var(--bf-ink);
   text-shadow: none;
 }
 
-.hub-shell .hub-cat {
+:is(.hub-shell, .pbk, .pbk-am) .hub-cat {
   display: inline-grid;
   place-items: center;
   width: 32px;
@@ -141,17 +141,17 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   letter-spacing: 0.04em;
   color: var(--bf-text-3);
 }
-.hub-shell .hub-cat.is-phy {
+:is(.hub-shell, .pbk, .pbk-am) .hub-cat.is-phy {
   border-color: rgba(238, 129, 48, 0.55);
   background: rgba(238, 129, 48, 0.14);
-  color: #ffbf8c;
+  color: color-mix(in srgb, var(--bf-champagne) 45%, white);
 }
-.hub-shell .hub-cat.is-spe {
+:is(.hub-shell, .pbk, .pbk-am) .hub-cat.is-spe {
   border-color: rgba(99, 144, 240, 0.6);
   background: rgba(99, 144, 240, 0.16);
-  color: #b9cdff;
+  color: color-mix(in srgb, var(--bf-sapphire) 45%, white);
 }
-.hub-shell .hub-cat.is-sta {
+:is(.hub-shell, .pbk, .pbk-am) .hub-cat.is-sta {
   border-color: rgba(184, 208, 200, 0.4);
   background: rgba(184, 208, 200, 0.08);
   color: var(--bf-text-2);
@@ -289,7 +289,20 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   scrollbar-gutter: stable;
 }
 .hub-shell .hub-list-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--bf-2);
+  margin: var(--bf-6) var(--bf-2) 0;
   padding: var(--bf-6) var(--bf-3);
+  text-align: center;
+}
+.hub-shell .hub-list-empty strong {
+  font: 700 var(--bf-fs-md) / 1.2 var(--bf-font-display);
+  color: var(--bf-gold-hi);
+}
+.hub-shell .hub-list-empty span {
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+  color: var(--bf-text-3);
 }
 .hub-shell .hub-mon-row {
   position: relative;
@@ -319,7 +332,13 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border-color: var(--bf-line-gold);
   box-shadow: inset 3px 0 0 var(--bf-gold);
 }
+/* Keyboard focus is emerald and outside the row, so it never reads as the gold "selected" state. */
+.hub-shell .hub-mon-row:focus-visible {
+  outline: 2px solid var(--bf-emerald-hi);
+  outline-offset: -2px;
+}
 .hub-shell .hub-mon-spr {
+  position: relative;
   width: 40px;
   height: 40px;
   border-radius: var(--bf-r-sm);
@@ -327,23 +346,38 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border: 1px solid var(--bf-line);
   display: grid;
   place-items: center;
-  overflow: hidden;
+}
+.hub-shell .hub-mon-spr > .hub-sug-dot {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  z-index: 1;
+}
+.hub-shell img.is-ph {
+  width: 50%;
+  height: 50%;
+  opacity: 0.45;
+  filter: grayscale(1);
+  image-rendering: auto;
+}
+.hub-shell .hub-mon-form {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 var(--bf-1);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-xs);
+  font: 600 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+  color: var(--bf-text-2);
+  vertical-align: 1px;
 }
 .hub-shell .hub-mon-row.active .hub-mon-spr {
   border-color: var(--bf-line-gold);
 }
-.hub-shell .hub-mon-spr img {
+.hub-shell .hub-mon-spr img:not(.is-ph) {
   width: 40px;
   height: 40px;
   object-fit: contain;
   image-rendering: pixelated;
-}
-.hub-shell .hub-mon-spr.is-missing {
-  background:
-    url("../assets/ui/ball-poke.webp") center / 20px no-repeat,
-    var(--bf-s0);
-  filter: grayscale(1);
-  opacity: 0.5;
 }
 .hub-shell .hub-mon-main {
   min-width: 0;
@@ -386,40 +420,44 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-tier.t-OU {
   border-color: rgba(244, 63, 94, 0.6);
   background: rgba(244, 63, 94, 0.14);
-  color: #fecdd3;
+  color: color-mix(in srgb, var(--bf-ruby) 30%, white);
 }
 .hub-shell .hub-tier.t-UU {
   border-color: rgba(245, 185, 66, 0.6);
   background: rgba(245, 185, 66, 0.12);
-  color: #fde3a7;
+  color: color-mix(in srgb, var(--bf-gold) 40%, white);
 }
 .hub-shell .hub-tier.t-RU {
   border-color: rgba(167, 139, 250, 0.6);
   background: rgba(167, 139, 250, 0.14);
-  color: #e4dbff;
+  color: color-mix(in srgb, var(--bf-amethyst) 30%, white);
 }
 .hub-shell .hub-tier.t-PU {
   border-color: rgba(52, 211, 153, 0.55);
   background: rgba(16, 185, 129, 0.14);
-  color: #a7f3d0;
+  color: color-mix(in srgb, var(--bf-emerald-hi) 40%, white);
 }
 .hub-shell .hub-tier.t-NU {
   border-color: rgba(56, 189, 248, 0.55);
   background: rgba(56, 189, 248, 0.12);
-  color: #bae6fd;
+  color: color-mix(in srgb, var(--bf-sapphire) 35%, white);
 }
 .hub-shell .hub-mon-cost {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, var(--bf-gold-hi), var(--bf-gold) 60%, var(--bf-gold-lo));
   box-shadow:
     inset 0 0 0 1px rgba(255, 243, 214, 0.7),
     0 1px 2px rgba(0, 0, 0, 0.5);
-  color: #241a05;
+  color: var(--bf-ink);
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.hub-shell .hub-mon-cost.is-invalid {
+  background: var(--bf-ruby);
+  color: var(--bf-text);
 }
 .hub-shell .hub-sug-dot {
   display: inline-flex;
@@ -430,7 +468,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border-radius: var(--bf-r-pill);
   background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold));
   box-shadow: inset 0 0 0 1px rgba(255, 243, 214, 0.8);
-  color: #2a1e05;
+  color: var(--bf-ink);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-num);
 }
 .hub-shell .hub-sug-ico {
@@ -501,14 +539,13 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-hero {
   position: relative;
   display: grid;
-  grid-template-columns: 128px minmax(0, 1fr) minmax(264px, 344px);
+  grid-template-columns: 168px minmax(0, 1fr) minmax(296px, 320px);
   grid-template-areas:
     "ped id stats"
-    "ped evo evo"
-    "plaque plaque plaque"
-    "drawer drawer drawer";
+    "ped evo plaque";
+  align-items: start;
   column-gap: var(--bf-4);
-  row-gap: var(--bf-2);
+  row-gap: var(--bf-3);
   padding: var(--bf-1) var(--bf-2) var(--bf-2);
   border: 14px solid transparent;
   border-image: url("../assets/ui/frame-dark.webp") 118 / 22px stretch;
@@ -522,8 +559,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   grid-area: ped;
   position: relative;
   align-self: center;
-  width: 128px;
-  height: 116px;
+  width: 168px;
+  height: 148px;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -532,21 +569,26 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 128px;
-  height: 84px;
+  width: 168px;
+  height: 110px;
   object-fit: contain;
-  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.45));
+  filter: drop-shadow(0 0 14px rgba(16, 185, 129, 0.55));
   pointer-events: none;
 }
 .hub-shell .hub-mon-hero-spr {
   position: relative;
   z-index: 1;
-  width: 96px;
-  height: 96px;
+  width: 120px;
+  height: 120px;
   object-fit: contain;
   image-rendering: pixelated;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.7));
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.7));
   transition: transform var(--bf-dur-3) var(--bf-ease);
+}
+.hub-shell .hub-mon-hero-spr.is-ph {
+  width: 56px;
+  height: 56px;
+  margin-top: var(--bf-8);
 }
 .hub-shell .hub-hero:hover .hub-mon-hero-spr {
   transform: translateY(-3px);
@@ -561,36 +603,52 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell .hub-hero-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--bf-2);
+  gap: var(--bf-1) var(--bf-3);
   min-width: 0;
 }
 .hub-shell .hub-hero-title h2 {
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
-  font: 700 var(--bf-fs-2xl) / 1.1 var(--bf-font-display);
+  font: 700 var(--bf-fs-3xl) / 1.05 var(--bf-font-display);
   letter-spacing: 0.02em;
   color: var(--bf-gold-hi);
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.hub-shell .hub-dex-num {
-  font: 600 var(--bf-fs-lg) / 1 var(--bf-font-num);
+.hub-shell .hub-hero-title.is-long h2 {
+  font-size: var(--bf-fs-xl);
+}
+.hub-shell .hub-hero-form {
+  display: block;
+  margin-top: 2px;
+  font: 600 var(--bf-fs-xs) / 1.2 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--bf-text-2);
+  text-shadow: none;
+}
+.hub-shell .hub-dex-num {
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-num);
+  color: var(--bf-gold);
+  white-space: nowrap;
 }
 .hub-shell .hub-crest {
   position: relative;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
-  margin-left: var(--bf-1);
 }
 .hub-shell .hub-crest img {
   position: absolute;
   inset: 0;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
 }
@@ -598,11 +656,13 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   position: relative;
   margin-top: -2px;
   font: 700 var(--bf-fs-sm) / 1 var(--bf-font-display);
-  color: #fff8e6;
+  color: var(--bf-ivory);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
 }
-.hub-shell .hub-crest.is-none {
-  opacity: 0.55;
+.hub-shell .hub-crest.is-loading {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
 }
 .hub-shell .hub-hero-types {
   display: flex;
@@ -612,8 +672,9 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-hero-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--bf-2);
   flex-wrap: wrap;
+  min-height: var(--bf-h-xs);
 }
 .hub-shell .hub-const {
   display: inline-grid;
@@ -693,24 +754,24 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border-radius: inherit;
 }
 .hub-shell .hub-stat-bar .is-low {
-  background: linear-gradient(90deg, #b8324a, var(--bf-ruby));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bf-ruby) 70%, black), var(--bf-ruby));
 }
 .hub-shell .hub-stat-bar .is-mid {
-  background: linear-gradient(90deg, #c68a24, var(--bf-champagne));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bf-champagne) 70%, black), var(--bf-champagne));
 }
 .hub-shell .hub-stat-bar .is-good {
   background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
 }
 .hub-shell .hub-stat-bar .is-hi {
-  background: linear-gradient(90deg, #1f8fc0, var(--bf-sapphire));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bf-sapphire) 70%, black), var(--bf-sapphire));
 }
 
 .hub-shell .hub-evo {
   grid-area: evo;
   align-self: end;
-  display: flex;
-  align-items: center;
-  gap: var(--bf-2);
+  display: grid;
+  justify-items: start;
+  gap: var(--bf-1);
   min-width: 0;
 }
 .hub-shell .hub-evo-label {
@@ -720,13 +781,23 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   color: var(--bf-text-3);
   flex: none;
 }
-.hub-shell .hub-evo-line,
-.hub-shell .hub-evo-branch {
+.hub-shell .hub-evo-line {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--bf-1);
   min-width: 0;
+}
+/* A stage with several members (Kirlia → Gardevoir / Gallade) stacks them in one column. */
+.hub-shell .hub-evo-branch {
+  display: grid;
+  gap: var(--bf-1);
+  justify-items: start;
+}
+/* Wide fans (Eevee) become a compact two-row sprite grid; each chip names itself in its tooltip. */
+.hub-shell .hub-evo-branch.is-fan {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, var(--bf-h));
 }
 .hub-shell .hub-evo-chip {
   display: inline-flex;
@@ -748,10 +819,22 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   object-fit: contain;
   image-rendering: pixelated;
 }
+.hub-shell .hub-evo-chip img.is-ph {
+  width: 14px;
+  height: 14px;
+  margin: 0 7px;
+}
 .hub-shell .hub-evo-chip.is-compact {
-  width: var(--bf-h-sm);
+  width: var(--bf-h);
+  height: var(--bf-h);
   padding: 0;
   justify-content: center;
+  border-radius: var(--bf-r);
+}
+.hub-shell .hub-evo-chip.is-compact img {
+  width: 32px;
+  height: 32px;
+  margin: 0;
 }
 .hub-shell .hub-evo-chip.is-here {
   border-color: var(--bf-line-gold);
@@ -774,25 +857,67 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   font: 700 var(--bf-fs-lg) / 1 var(--bf-font-ui);
 }
 
-/* Starter & Egg Pool ivory plaque */
+/* Starter & Egg Pool ivory plaque (hero, beside the evolution line) */
 .hub-shell .hub-ivory-plaque {
   grid-area: plaque;
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--bf-4);
-  min-height: 48px;
-  padding: 0 var(--bf-2);
+  display: grid;
+  gap: var(--bf-1);
+  min-width: 0;
+  padding: 2px var(--bf-1);
   border: 10px solid transparent;
   border-image: url("../assets/ui/frame-ivory.webp") 116 fill / 16px stretch;
   color: var(--bf-ink);
 }
+.hub-shell .hub-plaque-head {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 20px;
+}
 .hub-shell .hub-plaque-title {
-  font: 700 var(--bf-fs-md) / 1.1 var(--bf-font-display);
+  font: 700 var(--bf-fs-xs) / 1.1 var(--bf-font-display);
+  letter-spacing: 0.02em;
   color: var(--bf-ink);
   white-space: nowrap;
 }
+.hub-shell .hub-ivory-plaque.is-dirty .hub-plaque-title::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: var(--bf-champagne);
+  box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.3);
+}
+.hub-shell .hub-plaque-body {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: var(--bf-1);
+}
+.hub-shell .hub-plaque-body > .hub-cost-field {
+  position: absolute;
+  top: 0;
+  right: var(--bf-1);
+}
+.hub-shell .hub-cost-field {
+  gap: var(--bf-1);
+}
+.hub-shell .hub-cost-gem {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.hub-shell .hub-eggseg {
+  width: 100%;
+  justify-content: space-between;
+}
 .hub-shell .hub-plaque-field {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--bf-2);
@@ -807,10 +932,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   color: var(--bf-ink-2);
 }
-.hub-shell .hub-cost-field {
-  margin-left: auto;
-}
 .hub-shell .hub-eggseg {
+  position: relative;
   display: inline-flex;
   height: var(--bf-h-sm);
   padding: 2px;
@@ -822,14 +945,17 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-eggseg-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  flex: 1 1 auto;
+  gap: 3px;
   height: 100%;
-  padding: 0 var(--bf-2) 0 6px;
+  padding: 0 4px;
   border: 0;
   border-radius: var(--bf-r-sm);
   background: transparent;
   color: var(--bf-ink-2);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
 }
 .hub-shell .hub-eggseg-btn img {
   width: 16px;
@@ -842,38 +968,45 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell .hub-eggseg-btn[aria-checked="true"],
 .hub-shell .hub-eggseg-btn[aria-checked="true"]:not(:disabled):hover {
-  background: linear-gradient(180deg, #1f7a5c, #135a43);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(245, 214, 131, 0.7);
+  background: linear-gradient(180deg, var(--bf-emerald-lo), var(--bf-ink-2));
+  color: var(--bf-text);
+  box-shadow: inset 0 0 0 1px var(--bf-line-gold);
 }
 .hub-shell .hub-cost {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
+/* One stepper geometry everywhere (Hub plaque, Bulk Tier & Cost, Add a Mon): 28px buttons, 40px field. */
 .hub-shell .hub-cost-step {
+  display: grid;
+  place-items: center;
   width: var(--bf-h-sm);
-  height: var(--bf-h-sm);
-  padding: 0;
-  border: 1px solid #0f1a17;
-  border-radius: var(--bf-r-sm);
-  background: var(--bf-ink);
-  color: var(--bf-gold-hi);
-  font: 700 var(--bf-fs-lg) / 1 var(--bf-font-ui);
-}
-.hub-shell .hub-cost-step:not(:disabled):hover {
-  background: #2a3d36;
-  border-color: var(--bf-gold-lo);
-}
-.hub-shell input.hub-cost-input {
-  width: 44px;
   height: var(--bf-h-sm);
   padding: 0;
   border: 1px solid var(--bf-ivory-line);
   border-radius: var(--bf-r-sm);
-  background: #fffaf0;
+  background: var(--bf-ivory-2);
   color: var(--bf-ink);
-  font: 700 var(--bf-fs-lg) / 1 var(--bf-font-num);
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-ui);
+}
+.hub-shell .hub-cost-step:not(:disabled):hover {
+  border-color: var(--bf-gold-lo);
+  background: var(--bf-ivory);
+}
+.hub-shell .hub-cost-step:disabled {
+  opacity: 0.4;
+}
+.hub-shell input.hub-cost-input {
+  width: 40px;
+  height: var(--bf-h-sm);
+  padding: 0;
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-ivory);
+  color: var(--bf-ink);
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-num);
   text-align: center;
   appearance: textfield;
   -moz-appearance: textfield;
@@ -889,17 +1022,29 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell input.hub-cost-input.is-dirty {
   border-color: var(--bf-champagne);
-  background: #fff1cf;
+  box-shadow: inset 0 0 0 1px var(--bf-champagne);
 }
+.hub-shell input.hub-cost-input.is-invalid,
 .hub-shell input.hub-cost-input[aria-invalid="true"] {
   border-color: var(--bf-ruby);
-  background: #ffe4e8;
+  box-shadow: inset 0 0 0 1px var(--bf-ruby);
+  color: var(--bf-ruby);
+}
+.hub-shell .hub-cost-note {
+  display: inline-grid;
+  place-items: center;
+  height: var(--bf-h-xs);
+  padding: 0 6px;
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-ruby);
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-num);
 }
 .hub-shell .hub-plaque-revert {
   display: grid;
   place-items: center;
-  width: var(--bf-h-sm);
-  height: var(--bf-h-sm);
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
   padding: 0;
   border: 1px solid var(--bf-ivory-line);
   border-radius: var(--bf-r-sm);
@@ -907,79 +1052,62 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   color: var(--bf-ink-2);
 }
 .hub-shell .hub-plaque-revert svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
 }
 .hub-shell .hub-plaque-revert:not(:disabled):hover {
   background: rgba(28, 42, 37, 0.1);
   border-color: var(--bf-gold-lo);
   color: var(--bf-ink);
 }
-.hub-shell .hub-ivory-plaque.is-dirty::before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  margin-top: -3.5px;
-  border-radius: 50%;
-  background: var(--bf-champagne);
-  box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.3);
+
+/* ---- Bento row: egg moves (2×2) beside abilities (3×2) ----------------------- */
+.hub-shell .hub-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--bf-3);
+  align-items: stretch;
 }
-.hub-shell .hub-hero > .hub-sug-drawer {
-  grid-area: drawer;
+.hub-shell .hub-bento > .hub-card {
+  min-width: 0;
+}
+/* A review card needs the full width: while one is open in a bento card, the row stacks. */
+.hub-shell .hub-bento:has(.hub-sug-drawer) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-/* ---- Egg moves ------------------------------------------------------------- */
+/* ---- Egg moves: 2×2 tiles ---------------------------------------------------- */
 .hub-shell .hub-egg {
-  --hub-egg-cols: 16px 16px 64px minmax(160px, 232px) 32px 32px 40px 24px minmax(0, 1fr) 24px;
-}
-.hub-shell .hub-egg-cols,
-.hub-shell .hub-egg-row {
-  display: grid;
-  grid-template-columns: var(--hub-egg-cols);
-  align-items: center;
-  column-gap: var(--bf-2);
-}
-.hub-shell .hub-egg-cols {
-  height: 16px;
-  padding: 0 var(--bf-2);
-  font: 700 9.5px / 1 var(--bf-font-ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bf-text-3);
-}
-.hub-shell .hub-egg-cols span:nth-child(n + 6):nth-child(-n + 8) {
-  text-align: right;
-}
-.hub-shell .hub-egg-cols span:nth-child(4) {
-  padding-left: var(--bf-2);
+  display: flex;
+  flex-direction: column;
 }
 .hub-shell .hub-egg-list {
+  flex: 1;
   display: grid;
-  gap: var(--bf-1);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(96px, auto);
+  gap: var(--bf-2);
 }
 .hub-shell .hub-egg-row {
   position: relative;
-  row-gap: 2px;
-  min-height: 44px;
-  padding: 6px var(--bf-2);
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-areas:
+    "n pick"
+    "meta meta"
+    "desc desc";
+  align-content: start;
+  column-gap: var(--bf-1);
+  row-gap: var(--bf-1);
+  min-height: 96px;
+  padding: 6px var(--bf-2) var(--bf-2);
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r);
   background: rgba(10, 20, 19, 0.6);
+  container: hubegg / inline-size;
   transition:
     border-color var(--bf-dur-1) var(--bf-ease),
     background-color var(--bf-dur-1) var(--bf-ease);
-}
-.hub-shell .hub-egg-row > .hub-grip,
-.hub-shell .hub-egg-row > .hub-egg-n {
-  grid-row: 1 / span 2;
-  align-self: center;
-}
-.hub-shell .hub-egg-row > .hub-sug-slot {
-  grid-column: 10;
-  grid-row: 1;
 }
 .hub-shell .hub-egg-row:hover {
   border-color: var(--bf-line-2);
@@ -988,6 +1116,20 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-egg-row.is-dirty {
   box-shadow: inset 3px 0 0 var(--bf-champagne);
 }
+.hub-shell .hub-egg-row.is-rare {
+  border-color: var(--bf-line-gold-soft);
+  background: linear-gradient(180deg, rgba(217, 177, 92, 0.1), rgba(10, 20, 19, 0.6) 60%);
+  box-shadow: inset 3px 0 0 var(--bf-gold);
+}
+.hub-shell .hub-egg-row.is-rare.is-dirty {
+  box-shadow: inset 3px 0 0 var(--bf-champagne);
+}
+.hub-shell .hub-egg-row.is-empty {
+  border-style: dashed;
+  border-color: var(--bf-line-2);
+  background: transparent;
+  align-content: center;
+}
 .hub-shell .hub-egg-row.is-invalid {
   border-color: rgba(244, 63, 94, 0.6);
 }
@@ -995,22 +1137,36 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   opacity: 0.45;
 }
 .hub-shell .hub-egg-row.is-drop-above {
-  box-shadow: 0 -2px 0 var(--bf-gold-hi);
+  box-shadow: -3px 0 0 var(--bf-gold-hi);
 }
 .hub-shell .hub-egg-row.is-drop-below {
-  box-shadow: 0 2px 0 var(--bf-gold-hi);
+  box-shadow: 3px 0 0 var(--bf-gold-hi);
 }
+.hub-shell .hub-egg-row.is-editing {
+  z-index: 5;
+  border-color: var(--bf-line-gold);
+}
+/* The grip floats in the tile's top-right corner: drag it, or Alt+↑/↓ on it. */
 .hub-shell .hub-grip {
+  position: absolute;
+  top: 2px;
+  right: 2px;
   display: grid;
   place-items: center;
   width: 16px;
-  height: 28px;
+  height: var(--bf-h-xs);
   padding: 0;
   border: 0;
   border-radius: var(--bf-r-xs);
   background: transparent;
   color: var(--bf-text-dis);
   cursor: grab;
+  opacity: 0;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
+}
+.hub-shell .hub-egg-row:hover .hub-grip,
+.hub-shell .hub-grip:focus-visible {
+  opacity: 1;
 }
 .hub-shell .hub-grip svg {
   width: 8px;
@@ -1021,6 +1177,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   color: var(--bf-gold);
 }
 .hub-shell .hub-egg-n {
+  grid-area: n;
+  align-self: center;
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
   color: var(--bf-text-3);
   text-align: center;
@@ -1030,13 +1188,17 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   font-size: var(--bf-fs-md);
 }
 .hub-shell .hub-egg-pick {
+  grid-area: pick;
   position: relative;
   min-width: 0;
+  margin-right: var(--bf-4);
 }
-.hub-shell .hub-egg-name {
+.hub-shell .hub-egg-name,
+.hub-shell .hub-abil-name {
   display: flex;
   align-items: center;
   width: 100%;
+  min-width: 0;
   height: var(--bf-h-sm);
   padding: 0 var(--bf-2);
   border: 1px solid transparent;
@@ -1047,23 +1209,39 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   text-align: left;
   cursor: text;
 }
-.hub-shell .hub-egg-name b {
+.hub-shell .hub-egg-name b,
+.hub-shell .hub-abil-name b {
+  min-width: 0;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Long move names wrap to a second line rather than truncating. */
+.hub-shell .hub-egg-name {
+  height: auto;
+  min-height: var(--bf-h-sm);
+  padding-block: 4px;
+}
+.hub-shell .hub-egg-name b {
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-.hub-shell .hub-egg-name:not(:disabled):hover {
+.hub-shell .hub-egg-name:not(:disabled):hover,
+.hub-shell .hub-abil-name:not(:disabled):hover {
   border-color: var(--bf-line-gold);
   background: var(--bf-s0);
+}
+.hub-shell .hub-abil-name:disabled {
+  cursor: default;
 }
 .hub-shell .hub-egg-ph {
   color: var(--bf-text-3);
   font-weight: 500;
   font-style: italic;
 }
-.hub-shell .hub-egg-row.is-empty .hub-egg-name {
-  border: 1px dashed var(--bf-line-2);
-}
-.hub-shell input.hub-egg-input {
+.hub-shell input.hub-egg-input,
+.hub-shell input.hub-abil-input {
   display: none;
   width: 100%;
   height: var(--bf-h-sm);
@@ -1072,22 +1250,58 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border-radius: var(--bf-r-sm);
   background: var(--bf-s0);
   color: var(--bf-text);
-  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
+  font: 600 var(--bf-fs-md) / 1 var(--bf-font-ui);
   box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
 }
-.hub-shell .hub-egg-row.is-editing .hub-egg-name {
+.hub-shell .is-editing .hub-egg-name,
+.hub-shell .is-editing .hub-abil-name {
   display: none;
 }
-.hub-shell .hub-egg-row.is-editing input.hub-egg-input {
+.hub-shell .is-editing input.hub-egg-input,
+.hub-shell .is-editing input.hub-abil-input {
   display: block;
 }
-.hub-shell .hub-egg-row.is-editing {
-  z-index: 5;
-  border-color: var(--bf-line-gold);
+.hub-shell .hub-egg-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 18px;
+  padding-left: var(--bf-1);
+  overflow: hidden;
+}
+.hub-shell .hub-egg-rare {
+  display: inline-grid;
+  place-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-gold);
+  color: var(--bf-ink);
+  font: 800 9px / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  flex: none;
+}
+.hub-shell .hub-egg-stats {
+  margin-left: auto;
+  display: inline-flex;
+  gap: var(--bf-2);
+  flex: none;
+}
+.hub-shell .hub-egg-stats small {
+  margin-left: 1px;
+  font-size: 9px;
+  color: var(--bf-text-3);
+}
+@container hubegg (max-width: 260px) {
+  .hub-shell .hub-egg-stats .hub-num:not(:first-child) {
+    display: none;
+  }
 }
 .hub-shell .hub-egg-desc {
-  grid-column: 3 / 10;
-  grid-row: 2;
+  grid-area: desc;
   margin: 0;
   padding-left: var(--bf-1);
   font: 400 var(--bf-fs-xs) / 16px var(--bf-font-ui);
@@ -1097,25 +1311,21 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.hub-shell .hub-egg-row.is-empty .hub-egg-desc,
 .hub-shell .hub-egg-row.is-invalid .hub-egg-desc {
   color: var(--bf-text-3);
   font-style: italic;
 }
-.hub-shell .hub-sug-slot {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-}
 
-/* Egg move picker */
-.hub-shell .hub-move-drop {
+/* Shared move / ability picker */
+.hub-shell .hub-move-drop,
+.pbk .hub-move-drop,
+.pbk-am .hub-move-drop {
   display: none;
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
   z-index: 40;
-  width: min(440px, 70cqw);
+  width: max(100%, 380px);
   max-height: 320px;
   overflow-y: auto;
   padding: var(--bf-1);
@@ -1124,11 +1334,15 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   background: var(--bf-s1);
   box-shadow: var(--bf-sh-pop);
 }
-.hub-shell .hub-move-drop.open {
+.hub-shell .hub-move-drop.open,
+.pbk .hub-move-drop.open,
+.pbk-am .hub-move-drop.open {
   display: grid;
   gap: 2px;
 }
-.hub-shell .hub-move-opt {
+.hub-shell .hub-move-opt,
+.pbk .hub-move-opt,
+.pbk-am .hub-move-opt {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) 32px 28px;
   grid-template-areas:
@@ -1137,157 +1351,167 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   align-items: center;
   column-gap: var(--bf-2);
   row-gap: 2px;
-  padding: 6px var(--bf-2);
+  height: 48px;
+  padding: 0 var(--bf-2);
   border: 1px solid transparent;
   border-radius: var(--bf-r-sm);
   background: transparent;
   color: var(--bf-text);
   text-align: left;
+  align-content: center;
 }
-.hub-shell .hub-move-opt > .hub-type {
+.hub-shell .hub-move-opt.is-abil,
+.pbk .hub-move-opt.is-abil,
+.pbk-am .hub-move-opt.is-abil {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "name"
+    "desc";
+}
+.hub-shell .hub-move-opt > .hub-type,
+.pbk .hub-move-opt > .hub-type,
+.pbk-am .hub-move-opt > .hub-type {
   grid-area: type;
 }
-.hub-shell .hub-move-opt > b {
+.hub-shell .hub-move-opt > b,
+.pbk .hub-move-opt > b,
+.pbk-am .hub-move-opt > b {
   grid-area: name;
   font: 600 var(--bf-fs-sm) / 1.2 var(--bf-font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.hub-shell .hub-move-opt > .hub-cat {
+.hub-shell .hub-move-opt > .hub-cat,
+.pbk .hub-move-opt > .hub-cat,
+.pbk-am .hub-move-opt > .hub-cat {
   grid-area: cat;
 }
-.hub-shell .hub-move-opt > .hub-num {
+.hub-shell .hub-move-opt > .hub-num,
+.pbk .hub-move-opt > .hub-num,
+.pbk-am .hub-move-opt > .hub-num {
   grid-area: pow;
 }
-.hub-shell .hub-move-opt > small {
+.hub-shell .hub-move-opt > small,
+.pbk .hub-move-opt > small,
+.pbk-am .hub-move-opt > small {
   grid-area: desc;
-  font: 400 var(--bf-fs-micro) / 1.35 var(--bf-font-ui);
+  font: 400 var(--bf-fs-micro) / 16px var(--bf-font-ui);
   color: var(--bf-text-3);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hub-shell .hub-move-opt.is-active,
-.hub-shell .hub-move-opt:not(:disabled):hover {
+.hub-shell .hub-move-opt:not(:disabled):hover,
+.pbk .hub-move-opt.is-active,
+.pbk-am .hub-move-opt.is-active,
+.pbk .hub-move-opt:not(:disabled):hover,
+.pbk-am .hub-move-opt:not(:disabled):hover {
   background: var(--bf-s3);
   border-color: var(--bf-line-gold-soft);
 }
-.hub-shell .hub-move-opt:disabled {
+.hub-shell .hub-move-opt:disabled,
+.pbk .hub-move-opt:disabled,
+.pbk-am .hub-move-opt:disabled {
   opacity: 0.45;
 }
-.hub-shell .hub-move-opt.is-current {
+.hub-shell .hub-move-opt.is-current,
+.pbk .hub-move-opt.is-current,
+.pbk-am .hub-move-opt.is-current {
   box-shadow: inset 3px 0 0 var(--bf-gold);
 }
-.hub-shell .hub-move-opt.is-clear {
-  grid-template-areas: "type name name name";
+.hub-shell .hub-move-opt.is-clear,
+.pbk .hub-move-opt.is-clear,
+.pbk-am .hub-move-opt.is-clear {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "name";
+  height: var(--bf-h);
   border-bottom: 1px solid var(--bf-line);
   border-radius: 0;
 }
-.hub-shell .hub-move-opt.is-clear b {
+.hub-shell .hub-move-opt.is-clear b,
+.pbk .hub-move-opt.is-clear b,
+.pbk-am .hub-move-opt.is-clear b {
   color: var(--bf-text-2);
   font-style: italic;
 }
-.hub-shell .hub-move-more {
+.hub-shell .hub-move-more,
+.pbk .hub-move-more,
+.pbk-am .hub-move-more {
   padding: var(--bf-2);
   font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
   color: var(--bf-text-3);
   text-align: center;
 }
 
-/* ---- Abilities & innates --------------------------------------------------- */
+/* ---- Abilities & innates: active | innate pairs -------------------------------- */
 .hub-shell .hub-abil-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--bf-3);
-}
-.hub-shell .hub-abil-group {
-  display: grid;
-  align-content: start;
-  gap: var(--bf-1);
-  min-width: 0;
+  gap: var(--bf-2);
 }
 .hub-shell .hub-abil-glabel {
-  font: 700 var(--bf-fs-micro) / 16px var(--bf-font-ui);
+  margin-bottom: -2px;
+  font: 700 var(--bf-fs-micro) / 12px var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--bf-text-3);
+  color: var(--bf-gold);
+}
+.hub-shell .hub-abil-glabel.is-innate {
+  color: var(--bf-emerald-hi);
 }
 .hub-shell .hub-abil-row {
   position: relative;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "slot input end"
-    "desc desc desc";
+    "input studio"
+    "desc desc";
   align-items: center;
-  column-gap: var(--bf-2);
-  row-gap: var(--bf-1);
-  padding: 6px var(--bf-2) var(--bf-2);
+  column-gap: var(--bf-1);
+  row-gap: 2px;
+  padding: var(--bf-1) var(--bf-2) 6px var(--bf-1);
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r);
   background: rgba(10, 20, 19, 0.6);
 }
 .hub-shell .hub-abil-row > .hub-abil-slot {
-  grid-area: slot;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .hub-shell .hub-abil-row > .hub-abil-combo {
   grid-area: input;
 }
-.hub-shell .hub-abil-row > .hub-abil-end {
-  grid-area: end;
+.hub-shell .hub-abil-row > .hub-studio-btn {
+  grid-area: studio;
 }
 .hub-shell .hub-abil-row > .hub-abil-desc {
   grid-area: desc;
   min-height: 32px;
+  padding-left: var(--bf-2);
 }
 .hub-shell .hub-abil-row:hover {
   border-color: var(--bf-line-2);
   background: var(--bf-s2);
 }
-.hub-shell .hub-abil-row:focus-within {
+.hub-shell .hub-abil-row:focus-within,
+.hub-shell .hub-abil-row.is-editing {
   z-index: 5;
 }
 .hub-shell .hub-abil-row.is-dirty {
   box-shadow: inset 3px 0 0 var(--bf-champagne);
 }
-.hub-shell .hub-abil-slot {
-  font: 700 var(--bf-fs-micro) / 1.2 var(--bf-font-ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--bf-gold);
-}
-.hub-shell .hub-abil-group + .hub-abil-group .hub-abil-slot {
-  color: var(--bf-emerald-hi);
+.hub-shell .hub-abil-row.is-empty {
+  border-style: dashed;
+  background: transparent;
 }
 .hub-shell .hub-abil-combo {
   position: relative;
   min-width: 0;
-}
-.hub-shell .hub-abil-combo .abil-input {
-  width: 100%;
-  height: var(--bf-h-sm);
-  padding: 0 var(--bf-2);
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r-sm);
-  background: var(--bf-s0);
-  color: var(--bf-text);
-  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
-}
-.hub-shell .hub-abil-combo .abil-input:hover:not(:disabled) {
-  border-color: var(--bf-line-gold);
-}
-.hub-shell .hub-abil-combo .abil-input:focus-visible {
-  border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
-}
-.hub-shell .hub-abil-combo .abil-drop {
-  top: calc(100% + 4px);
-  width: min(420px, 70cqw);
-  max-height: 300px;
-  border: 1px solid var(--bf-line-gold);
-  border-radius: var(--bf-r);
-  background: var(--bf-s1);
-  box-shadow: var(--bf-sh-pop);
-  z-index: 40;
 }
 .hub-shell .hub-abil-desc {
   margin: 0;
@@ -1298,31 +1522,35 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.hub-shell .hub-abil-end {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--bf-2);
+.hub-shell .hub-abil-row.is-empty .hub-abil-desc {
+  color: var(--bf-text-3);
+  font-style: italic;
 }
 .hub-shell .hub-studio-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 var(--bf-2);
-  border: 1px solid #f8e8c2;
+  display: inline-grid;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  padding: 0;
+  border: 1px solid var(--bf-gold-hi);
   border-radius: var(--bf-r-sm);
-  background: linear-gradient(180deg, #f6e5bd, #d7b468);
-  color: #1d1505;
-  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  white-space: nowrap;
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold));
+  color: var(--bf-ink);
+}
+.hub-shell .hub-studio-btn span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .hub-shell .hub-studio-btn svg {
-  width: 9px;
-  height: 12px;
+  width: 10px;
+  height: 14px;
 }
 .hub-shell .hub-studio-btn:not(:disabled):hover {
-  background: linear-gradient(180deg, #fbefcf, #e2c07a);
-  border-color: #fff3d6;
+  background: linear-gradient(180deg, var(--bf-ivory), var(--bf-gold-hi));
+  border-color: var(--bf-ivory);
 }
 
 /* ---- Learnset / TM workbench ---------------------------------------------- */
@@ -1386,22 +1614,24 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   letter-spacing: 0;
 }
 
+/* The learnset grows with the dossier (one scroller); only the sticky palette scrolls on its own. */
 .hub-shell .hub-moves-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  align-items: start;
   gap: var(--bf-3);
-  height: clamp(360px, calc(100dvh - 268px), 600px);
 }
 .hub-shell .hub-movelist {
-  --hub-ml-cols: 44px minmax(0, 1fr) 64px 32px 32px 40px 24px 20px 24px;
-  min-height: 0;
-  overflow-y: auto;
+  --hub-ml-cols: 40px minmax(0, 1fr) 64px 32px 32px 40px 24px 20px 24px;
+  min-height: 160px;
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r);
   background: rgba(10, 20, 19, 0.6);
   container: hubmoves / inline-size;
-  scrollbar-gutter: stable;
   transition: border-color var(--bf-dur-1) var(--bf-ease);
+}
+.hub-shell .hub-movelist.is-tm {
+  --hub-ml-cols: minmax(0, 1fr) 64px 32px 32px 40px 24px 20px 24px;
 }
 .hub-shell .hub-movelist.drag {
   border-color: var(--bf-gold-hi);
@@ -1443,8 +1673,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   box-shadow: inset 3px 0 0 var(--bf-champagne);
 }
 .hub-shell .hub-ml-row .ls-level {
-  width: 44px;
-  height: 24px;
+  width: 40px;
+  height: var(--bf-h-xs);
   padding: 0 4px;
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-xs);
@@ -1460,16 +1690,6 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border-color: var(--bf-gold-hi);
   box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
 }
-.hub-shell .hub-ml-tm {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 18px;
-  border-radius: var(--bf-r-xs);
-  border: 1px solid var(--bf-line-gold-soft);
-  font: 700 9.5px / 1 var(--bf-font-num);
-  color: var(--bf-gold);
-}
 .hub-shell .hub-ml-name {
   display: flex;
   align-items: center;
@@ -1479,8 +1699,11 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   color: var(--bf-text);
 }
 .hub-shell .hub-ml-name b {
+  min-width: 0;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hub-shell .hub-ml-start {
   display: inline-grid;
@@ -1499,8 +1722,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-ml-del {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--bf-r-xs);
@@ -1511,24 +1734,38 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-ml-del:not(:disabled):hover {
   border-color: rgba(244, 63, 94, 0.55);
   background: rgba(244, 63, 94, 0.14);
-  color: #ffc2cd;
+  color: color-mix(in srgb, var(--bf-ruby) 30%, white);
 }
 .hub-shell .hub-ml-empty {
   min-height: 160px;
 }
+/* Narrow learnset (1280): keep Acc and PP; the "Start" tag shrinks to a gold dot. */
 @container hubmoves (max-width: 470px) {
   .hub-shell .hub-ml-cols,
   .hub-shell .hub-ml-row {
-    --hub-ml-cols: 44px minmax(0, 1fr) 64px 32px 32px 20px 24px;
+    --hub-ml-cols: 40px minmax(0, 1fr) 60px 30px 30px 36px 22px 20px 22px;
+    column-gap: 6px;
   }
-  .hub-shell .hub-movelist .is-acc,
-  .hub-shell .hub-movelist .is-pp {
-    display: none;
+  .hub-shell .hub-movelist.is-tm .hub-ml-cols,
+  .hub-shell .hub-movelist.is-tm .hub-ml-row {
+    --hub-ml-cols: minmax(0, 1fr) 60px 30px 30px 36px 22px 20px 22px;
+  }
+  .hub-shell .hub-ml-start {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--bf-gold);
+    font-size: 0;
   }
 }
 
 /* Move Palette */
 .hub-shell .hub-pal {
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 176px);
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -1648,8 +1885,26 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   background: var(--hub-t);
 }
 .hub-shell .hub-pal-list .mname {
+  min-width: 0;
   font: 600 var(--bf-fs-xs) / 1.2 var(--bf-font-ui);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub-shell .hub-pal-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--bf-2);
+  padding: var(--bf-6) var(--bf-2);
+  text-align: center;
+}
+.hub-shell .hub-pal-empty strong {
+  font: 700 var(--bf-fs-md) / 1.2 var(--bf-font-display);
+  color: var(--bf-gold-hi);
+}
+.hub-shell .hub-pal-empty span {
+  font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+  color: var(--bf-text-3);
 }
 .hub-shell .hub-pal-known {
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
@@ -1662,17 +1917,16 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
+  min-width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
+  padding: 0 6px 0 5px;
   border: 0;
   border-radius: var(--bf-r-pill);
-  background: radial-gradient(circle at 40% 30%, #ffeab0, var(--bf-gold) 70%, var(--bf-gold-lo));
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold) 70%, var(--bf-gold-lo));
   box-shadow:
     inset 0 0 0 1px rgba(255, 243, 214, 0.85),
-    0 0 0 0 rgba(245, 214, 131, 0),
     0 2px 6px rgba(0, 0, 0, 0.45);
-  color: #2a1e05;
+  color: var(--bf-ink);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-num);
   flex: none;
   transition:
@@ -1682,12 +1936,30 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-sug-pill b {
   font-weight: 700;
 }
-.hub-shell .hub-sug-pill.is-head {
-  height: 22px;
-  padding: 0 var(--bf-2) 0 6px;
+/* Field pills pin to the top-right corner of the exact control, reserving no layout space. */
+.hub-shell .hub-sug-pill.is-field {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  z-index: 3;
+}
+.hub-shell .hub-egg-pick > .hub-sug-pill.is-field {
+  right: -20px;
+}
+.hub-shell .hub-sug-slot {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.hub-shell .hub-sug-slot > .hub-sug-pill.is-field {
+  position: static;
+}
+.hub-shell .hub-abil-combo > .hub-sug-pill.is-field {
+  right: auto;
+  left: -12px;
 }
 .hub-shell .hub-sug-pill:not(:disabled):hover {
-  background: radial-gradient(circle at 40% 30%, #fff3cf, var(--bf-gold-hi) 70%, var(--bf-gold));
+  background: linear-gradient(180deg, var(--bf-ivory), var(--bf-gold-hi) 70%, var(--bf-gold));
   transform: translateY(-1px);
 }
 .hub-shell .hub-sug-pill.is-on {
@@ -1718,7 +1990,11 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-sug-drawer {
   --hub-caret-x: 48px;
   position: relative;
-  margin-top: var(--bf-3);
+  grid-column: 1 / -1;
+  margin: var(--bf-2) 0 var(--bf-1);
+}
+.hub-shell .hub-movelist > .hub-sug-drawer {
+  margin: var(--bf-3) var(--bf-2);
 }
 .hub-shell .hub-sug-drawer::before {
   content: "";
@@ -1731,7 +2007,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   transform: rotate(45deg);
   border-top: 1.5px solid var(--bf-gold);
   border-left: 1.5px solid var(--bf-gold);
-  background: #0b1715;
+  background: var(--bf-s1);
 }
 .hub-shell .hub-sug-card {
   display: grid;
@@ -1767,11 +2043,11 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-sugc-badge {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 30%, #ffeab0, var(--bf-gold) 70%, var(--bf-gold-lo));
-  color: #2a1e05;
+  background: radial-gradient(circle at 40% 30%, var(--bf-gold-hi), var(--bf-gold) 70%, var(--bf-gold-lo));
+  color: var(--bf-ink);
 }
 .hub-shell .hub-sugc-badge .hub-sug-ico {
   width: 14px;
@@ -1802,7 +2078,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--bf-emerald-lo), #0d3b30);
+  background: linear-gradient(135deg, var(--bf-emerald-lo), var(--bf-s2));
   box-shadow: inset 0 0 0 1px var(--bf-line-gold);
   font: 700 var(--bf-fs-sm) / 1 var(--bf-font-display);
   color: var(--bf-gold-hi);
@@ -1827,12 +2103,13 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   gap: var(--bf-1);
 }
 .hub-shell .hub-sugc-diff {
-  display: grid;
-  grid-template-columns: minmax(96px, 136px) minmax(0, 1fr) 24px minmax(0, 1fr);
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--bf-2);
 }
 .hub-shell .hub-sugc-field {
+  min-width: 112px;
   font: 700 var(--bf-fs-micro) / 1.2 var(--bf-font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1840,22 +2117,24 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell .hub-sugc-old,
 .hub-shell .hub-sugc-new {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--bf-2);
-  min-height: var(--bf-h);
-  padding: 0 var(--bf-3);
-  border-radius: var(--bf-r);
-  font-size: var(--bf-fs-md);
+  flex: 0 1 auto;
   min-width: 0;
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-3);
+  border-radius: var(--bf-r-pill);
+  font-size: var(--bf-fs-sm);
 }
 .hub-shell .hub-sugc-old {
-  border: 1px solid var(--bf-line-2);
-  background: var(--bf-s0);
-  color: var(--bf-text-2);
+  border: 1px solid var(--bf-line);
+  color: var(--bf-text-3);
 }
-.hub-shell .hub-sugc-old b {
+.hub-shell .hub-sugc-old b,
+.hub-shell .hub-sugc-old .hub-sugc-empty {
   font-weight: 600;
+  color: var(--bf-text-3);
   text-decoration: line-through;
   text-decoration-color: rgba(244, 63, 94, 0.7);
 }
@@ -1898,44 +2177,66 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border: 1px solid rgba(244, 63, 94, 0.55);
   border-radius: var(--bf-r);
   background: rgba(244, 63, 94, 0.12);
-  color: #fecdd3;
+  color: color-mix(in srgb, var(--bf-ruby) 30%, white);
   font-size: var(--bf-fs-sm);
 }
 .hub-shell .hub-sugc-actions {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--bf-2);
-}
-.hub-shell .hub-sugc-hint {
-  margin-left: auto;
-  font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
-  color: var(--bf-text-3);
-  text-align: right;
 }
 
 /* ---- Narrow dossier (1280-wide windows) ----------------------------------- */
-@container hubdossier (max-width: 800px) {
+@container hubdossier (max-width: 820px) {
   .hub-shell .hub-hero {
-    grid-template-columns: 112px minmax(0, 1fr) minmax(232px, 264px);
+    grid-template-columns: 132px minmax(0, 1fr) minmax(224px, 256px);
+    grid-template-areas:
+      "ped id stats"
+      "ped evo evo"
+      "plaque plaque plaque";
+  }
+  .hub-shell .hub-pedestal,
+  .hub-shell .hub-pedestal-img {
+    width: 132px;
   }
   .hub-shell .hub-pedestal {
-    width: 112px;
+    height: 136px;
   }
-  .hub-shell .hub-pedestal-img {
+  .hub-shell .hub-mon-hero-spr {
     width: 112px;
+    height: 112px;
+  }
+  .hub-shell .hub-hero-title h2 {
+    font-size: var(--bf-fs-2xl);
   }
   .hub-shell .hub-ivory-plaque {
-    gap: var(--bf-3);
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--bf-4);
   }
-  .hub-shell .hub-plaque-title {
-    white-space: normal;
-    max-width: 88px;
+  .hub-shell .hub-plaque-body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--bf-4);
   }
-  .hub-shell .hub-egg {
-    --hub-egg-cols: 16px 16px 64px minmax(0, 1fr) 32px 32px 40px 24px 0 24px;
+  .hub-shell .hub-plaque-body > .hub-cost-field {
+    position: static;
+  }
+  .hub-shell .hub-plaque-body .hub-eggseg {
+    width: auto;
+  }
+  .hub-shell .hub-bento {
+    grid-template-columns: minmax(0, 1fr);
   }
   .hub-shell .hub-moves-body {
-    grid-template-columns: minmax(0, 1fr) 256px;
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+  .hub-shell .hub-pal-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hub-shell .hub-pal-filters [data-hub-pal="order"] {
+    grid-column: 1 / -1;
   }
   .hub-shell .hub-sec-sub {
     display: none;

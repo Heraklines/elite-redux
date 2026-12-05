@@ -1,77 +1,98 @@
 {
   "POKEBALL": {
-    "name": "Poké Ball"
+    "name": "Poké Ball",
+    "desc": "Receive Poké Ball x5. Catch Rate: 1x."
   },
   "RARE_CANDY": {
-    "name": "Rare Candy"
+    "name": "Rare Candy",
+    "desc": "Increases a Pokémon’s level by 1."
   },
   "POTION": {
-    "name": "Potion"
+    "name": "Potion",
+    "desc": "Restores 20 HP or 10% HP for one Pokémon, whichever is higher."
   },
   "SUPER_POTION": {
-    "name": "Super Potion"
+    "name": "Super Potion",
+    "desc": "Restores 50 HP or 25% HP for one Pokémon, whichever is higher."
   },
   "ETHER": {
-    "name": "Ether"
+    "name": "Ether",
+    "desc": "Restores 10 PP for one Pokémon move."
   },
   "MAX_ETHER": {
-    "name": "Max Ether"
+    "name": "Max Ether",
+    "desc": "Restores all PP for one Pokémon move."
   },
   "LURE": {
-    "name": "Lure"
+    "name": "Lure",
+    "desc": "Quadruples the chance of an encounter being a double battle for up to 10 battles."
   },
   "TM_CASE": {
     "name": "TM Case",
     "desc": "Teach a Pokémon any one move from its TM list."
   },
   "GREAT_BALL": {
-    "name": "Great Ball"
+    "name": "Great Ball",
+    "desc": "Receive Great Ball x5. Catch Rate: 1.5x."
   },
   "PP_UP": {
-    "name": "PP Up"
+    "name": "PP Up",
+    "desc": "Permanently increases PP for one Pokémon move by 1 for every 5 maximum PP (maximum 3)."
   },
   "FULL_HEAL": {
     "name": "Full Heal",
     "desc": "Heals any status ailment for one Pokémon."
   },
   "REVIVE": {
-    "name": "Revive"
+    "name": "Revive",
+    "desc": "Revives one Pokémon and restores 50% HP."
   },
   "MAX_REVIVE": {
-    "name": "Max Revive"
+    "name": "Max Revive",
+    "desc": "Revives one Pokémon and restores 100% HP."
   },
   "SACRED_ASH": {
-    "name": "Sacred Ash"
+    "name": "Sacred Ash",
+    "desc": "Revives all fainted Pokémon, fully restoring HP."
   },
   "HYPER_POTION": {
-    "name": "Hyper Potion"
+    "name": "Hyper Potion",
+    "desc": "Restores 200 HP or 50% HP for one Pokémon, whichever is higher."
   },
   "MAX_POTION": {
-    "name": "Max Potion"
+    "name": "Max Potion",
+    "desc": "Fully restores HP for one Pokémon."
   },
   "FULL_RESTORE": {
-    "name": "Full Restore"
+    "name": "Full Restore",
+    "desc": "Fully restores HP for one Pokémon and heals any status ailment."
   },
   "ELIXIR": {
-    "name": "Elixir"
+    "name": "Elixir",
+    "desc": "Restores 10 PP for all of one Pokémon’s moves."
   },
   "MAX_ELIXIR": {
-    "name": "Max Elixir"
+    "name": "Max Elixir",
+    "desc": "Restores all PP for all of one Pokémon’s moves."
   },
   "DIRE_HIT": {
-    "name": "Dire Hit"
+    "name": "Dire Hit",
+    "desc": "Increases the Critical Hit Ratio of all party members by 1 stage for up to 5 battles."
   },
   "SUPER_LURE": {
-    "name": "Super Lure"
+    "name": "Super Lure",
+    "desc": "Quadruples the chance of an encounter being a double battle for up to 15 battles."
   },
   "NUGGET": {
-    "name": "Nugget"
+    "name": "Nugget",
+    "desc": "Grants a small amount of money."
   },
   "EVOLUTION_ITEM": {
     "desc": "Causes certain Pokémon to evolve."
   },
   "SOOTHE_BELL": {
-    "name": "Soothe Bell"
+    "name": "Soothe Bell",
+    "desc": "Increases friendship gain by 50%."
   },
   "MEMORY_MUSHROOM": {
     "name": "Memory Mushroom",
@@ -110,16 +131,20 @@
     "desc": "Damages the holder each turn, and may transfer to a foe that hits it with a contact move."
   },
   "ULTRA_BALL": {
-    "name": "Ultra Ball"
+    "name": "Ultra Ball",
+    "desc": "Receive Ultra Ball x5. Catch Rate: 2x."
   },
   "MAX_LURE": {
-    "name": "Max Lure"
+    "name": "Max Lure",
+    "desc": "Quadruples the chance of an encounter being a double battle for up to 30 battles."
   },
   "BIG_NUGGET": {
-    "name": "Big Nugget"
+    "name": "Big Nugget",
+    "desc": "Grants a moderate amount of money."
   },
   "PP_MAX": {
-    "name": "PP Max"
+    "name": "PP Max",
+    "desc": "Permanently increases PP for one Pokémon move by 3 for every 5 maximum PP (maximum 3)."
   },
   "RARE_EVOLUTION_ITEM": {
     "desc": "Causes certain Pokémon to evolve."
@@ -160,7 +185,8 @@
     "desc": "Increases the number of levels added by Rare Candy items by 1."
   },
   "RARER_CANDY": {
-    "name": "Rarer Candy"
+    "name": "Rarer Candy",
+    "desc": "Increases all party members’ level by 1."
   },
   "GOLDEN_PUNCH": {
     "name": "Golden Punch",
@@ -171,7 +197,8 @@
     "desc": "Enables scanning the IVs of wild Pokémon."
   },
   "EXP_CHARM": {
-    "name": "EXP. Charm"
+    "name": "EXP. Charm",
+    "desc": "Increases gain of EXP. Points by 25%."
   },
   "EXP_SHARE": {
     "name": "EXP. All",
@@ -186,7 +213,8 @@
     "desc": "Adds a 10% chance to move first regardless of speed (after priority)."
   },
   "WIDE_LENS": {
-    "name": "Wide Lens"
+    "name": "Wide Lens",
+    "desc": "Increases move accuracy by 5."
   },
   "ER_CHILI_SAMPLE": {
     "name": "Chili Sample",
@@ -297,10 +325,12 @@
     "desc": "Combines two Pokémon (transfers Ability, splits base stats and types, shares move pool)."
   },
   "ROGUE_BALL": {
-    "name": "Rogue Ball"
+    "name": "Rogue Ball",
+    "desc": "Receive Rogue Ball x5. Catch Rate: 3x."
   },
   "RELIC_GOLD": {
-    "name": "Relic Gold"
+    "name": "Relic Gold",
+    "desc": "Grants a large amount of money."
   },
   "LEFTOVERS": {
     "name": "Leftovers",
@@ -311,7 +341,8 @@
     "desc": "Heals 1/8 of a Pokémon’s dealt damage."
   },
   "GRIP_CLAW": {
-    "name": "Grip Claw"
+    "name": "Grip Claw",
+    "desc": "Upon attacking, there is a 10% chance the foe’s held item will be stolen."
   },
   "SCOPE_LENS": {
     "name": "Scope Lens",
@@ -362,7 +393,8 @@
     "desc": "Allows you to lock item rarities when rerolling items."
   },
   "SUPER_EXP_CHARM": {
-    "name": "Super EXP. Charm"
+    "name": "Super EXP. Charm",
+    "desc": "Increases gain of EXP. Points by 60%."
   },
   "RARE_FORM_CHANGE_ITEM": {
     "desc": "Causes certain Pokémon to change form."
@@ -376,7 +408,8 @@
     "desc": "Max Mushrooms become available."
   },
   "MASTER_BALL": {
-    "name": "Master Ball"
+    "name": "Master Ball",
+    "desc": "Receive Master Ball x1. Catch Rate: 100%."
   },
   "SHINY_CHARM": {
     "name": "Shiny Charm",
@@ -397,5 +430,38 @@
   "ER_GREATER_ABILITY_RANDOMIZER": {
     "name": "Greater Ability Randomizer",
     "desc": "Pick a Pokémon's ability or innate, then choose one of four random abilities to replace it."
+  },
+  "MOVE_SLOT_EXPANDER": {
+    "desc": "Permanently grants a Pokémon a 5th move slot."
+  },
+  "ER_LEARNERS_SHROOM": {
+    "desc": "Teaches a Pokémon any move it can learn from TMs, tutors or egg moves, your choice. Future level-up moves stay locked."
+  },
+  "ER_DEX_NAV": {
+    "desc": "Scans the current biome and registers 2 wild Pokémon of your choice in the Pokédex, as if caught."
+  },
+  "ABILITY_RANDOMIZER": {
+    "desc": "Randomizes one chosen ability (or innate) into any ability (except Truant and Slow Start)."
+  },
+  "ER_ABILITY_CAPSULE": {
+    "desc": "Change a Pokémon's active ability (1 -> 2 -> hidden), or unlock one of its locked innates for the run."
+  },
+  "ER_UPGRADED_MAP": {
+    "desc": "Reveals one extra onward route on your World Map."
+  },
+  "FROSTBITE_ORB": {
+    "desc": "Inflicts Frostbite on the holder at the end of each turn. Useful for abilities triggered by status conditions."
+  },
+  "DAMAGE_CALCULATOR": {
+    "desc": "Unlocks the Damage Calculator page in the in-battle Info screen."
+  },
+  "VOUCHER": {
+    "desc": "Receive Egg Voucher x1."
+  },
+  "VOUCHER_PLUS": {
+    "desc": "Receive Egg Voucher Plus x1."
+  },
+  "VOUCHER_PREMIUM": {
+    "desc": "Receive Egg Voucher Premium x1."
   }
 }

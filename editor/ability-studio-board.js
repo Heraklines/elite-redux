@@ -122,8 +122,7 @@
         .replace(/\s*\(.*$/, "")
         .replace(/\bmultiplier\b/i, "")
         .replace(/\s+\d+$/, "")
-        .trim()
-        .slice(0, 22) || "value";
+        .trim() || "value";
     const shown = (rule, p) => p.path !== rule.chanceParam && S.isSet(p) && !p.locked && !S.condShaped(rule, p);
     /** What a rule does, as tiles: stat arrows on their target, statuses, weather, multipliers, types, numbers. */
     function tilesOf(rule) {
@@ -237,13 +236,33 @@
       return out;
     }
     const canEdit = p => p.editable && !p.locked && p.control !== "fixed";
+    /* ---- dirty state: what changed since the ability was opened (value, card, lane, track node) ---- */
+    const sbOrigRule = rule => {
+      const a = S.realAb();
+      return a && !a.isNew && a._origObj ? a._origObj.rules.find(r => r.uid === rule.uid) || "new" : null;
+    };
+    const sbParamDirty = (rule, p) => {
+      const o = sbOrigRule(rule);
+      return o === "new" || (!!o && o.params.find(x => x.path === p.path)?.value !== p.value);
+    };
+    const sbRuleDirty = rule => {
+      const o = sbOrigRule(rule);
+      return (
+        o === "new"
+        || (!!o
+          && (stationOf(o) !== stationOf(rule)
+            || JSON.stringify(o.conds) !== JSON.stringify(rule.conds)
+            || rule.params.some(p => sbParamDirty(rule, p))))
+      );
+    };
     const tileHtml = (rule, t) => {
       const p = rule.params.find(x => x.path === t.path);
       const inner = `${t.badge ? `<i class="tl-b" style="background:${t.color}">${esc(t.badge)}</i>` : ""}<b${t.tick ? ` data-tick="${esc(t.tick)}"` : ""}>${esc(t.main)}</b> <small>${esc(t.sub)}</small>`;
       const style = t.color ? ` style="--tc:${t.color}"` : "";
+      const dirty = p && sbOrigRule(rule) !== "new" && sbParamDirty(rule, p) ? " is-dirty" : "";
       return p && canEdit(p)
-        ? `<button type="button" class="tl ${t.cls}"${style} data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" data-tip="${esc(p.dlabel || p.label)}: click to change">${inner}</button>`
-        : `<span class="tl ${t.cls}"${style}${p ? ` data-tip="${esc(p.dlabel || p.label)}"` : ""}>${inner}</span>`;
+        ? `<button type="button" class="tl ${t.cls}${dirty}"${style} data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" data-tip="${esc(p.dlabel || p.label)}: click to change">${inner}</button>`
+        : `<span class="tl ${t.cls}${dirty}"${style}${p ? ` data-tip="${esc(p.dlabel || p.label)}"` : ""}>${inner}</span>`;
     };
     /** The chance as a ring ("10%"); every-time rules show none. */
     const ring = (pct, size = 34, attrs = "") => {
@@ -272,18 +291,6 @@
                     .map(n => S.h.nodeText(r, n))
                     .join("; ") || "a built-in condition"
                 }`;
-    /* Words of each moment that the in-game text tends to use. */
-    const MOMENT_WORDS = {
-      enter: ["on entry", "entry", "enters", "enter", "switches in", "switch-in", "sent out"],
-      start: ["start of", "turn starts", "first turn"],
-      use: ["priority", "uses", "using"],
-      calc: ["damage", "power", "boosts", "reduces"],
-      land: ["contact", "hits", "hit", "struck", "attacked"],
-      ko: ["faints", "faint", "knocks out", "ko"],
-      end: ["end of", "each turn", "every turn"],
-      leave: ["switches out", "switch out", "leaves"],
-      any: [],
-    };
     const STATUS_STEM = {
       BURN: "burn",
       PARALYSIS: "paraly",
@@ -334,14 +341,19 @@
         add(`${f.pct}%`);
         add(f.what);
       });
-      (MOMENT_WORDS[stationOf(rule)] || []).forEach(add);
       if (words.size === 0) {
         return safe;
       }
+      // Only the rule's own values are marked: generic moment words ("damage", "hit") would light up unrelated text.
       const list = [...words].sort((x, y) => y.length - x.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
       return safe.replace(new RegExp(`(?<![\\w])(${list.join("|")})`, "gi"), "<mark>$1</mark>");
     };
     /* ================= rule cards ================= */
+    const plainOf = html =>
+      String(html)
+        .replace(/<[^>]*>/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
     const flags = rule =>
       rule.params.filter(p => p.control === "boolean" && shown(rule, p) && p.value === "Yes" && !TARGET_BOOL[p.label]);
     function card(rule, i, problems, ev) {
@@ -360,15 +372,16 @@
         ev ? `f-${ev.fire}` : "",
         problem ? "warn" : "",
         rule.building ? "building" : "",
+        sbRuleDirty(rule) ? "is-dirty" : "",
       ]
         .filter(Boolean)
         .join(" ");
       const bucket = S.h.bucketBadge(rule);
       const when = S.whenLabel(rule);
       return `<article class="${cls}" data-rule="${rule.uid}" data-row data-act="sel" tabindex="0" data-flip="r:${rule.uid}" style="--cc:${cat[1]}" aria-label="Rule ${i + 1}: ${esc(b.l)}">
-  <div class="cd-top"><span class="cd-n num" aria-hidden="true">${i + 1}</span><span class="kw">When</span><span class="cd-w">${esc(when)}</span>${bucket}<button type="button" class="cd-m" data-act="rmenu" data-rule="${rule.uid}" aria-label="More for rule ${i + 1}" data-tip="Details, change when it runs, duplicate, remove">${ic("more", 16)}</button></div>
-  ${conds ? `<div class="cd-if"><span class="kw">If</span><div class="cd-cl">${S.h.conds(rule, { noAdd: true, noDel: true, ev })}</div></div>` : ""}
-  <div class="cd-do"><span class="kw">Do</span><div class="cd-plq"><img class="cd-art" src="${sbArt(b)}" alt="" width="32" height="32" data-tip="${esc(b.cat || "Other")}" />${S.rolls(rule) ? `<button type="button" class="cd-ch" data-act="chance" data-rule="${rule.uid}" data-tip="Chance each time it triggers: click to change">${ring(rule.chance, 36, `data-tick-ring="${rule.uid}"`)}</button>` : ""}<div class="cd-bd"><div class="tls">${tiles.map(t => tileHtml(rule, t)).join("")}${tiles.length === 0 && !rule.building ? `<span class="tl word"><b>${esc(b.l)}</b></span>` : ""}</div><p class="cd-ph">${rule.building ? `<span class="sk" style="width:70%"></span>` : ph.html ? ph.html : esc(b.l)}</p></div></div></div>
+  <div class="cd-top"><span class="cd-n num" aria-hidden="true">${i + 1}</span>${sbRuleDirty(rule) ? `<i class="bf-dirty-dot" data-tip="Changed since you opened it"></i>` : ""}<span class="kw">When</span><span class="cd-w">${esc(when)}</span>${bucket}<button type="button" class="cd-m" data-act="rmenu" data-rule="${rule.uid}" aria-label="More for rule ${i + 1}" data-tip="Details, change when it runs, duplicate, remove">${ic("more", 16)}</button></div>
+  ${conds ? `<div class="cd-if"><span class="kw">If</span><div class="cd-cl">${S.h.conds(rule, { noAdd: true, noDel: true, ev }).replace(/Pokemon/g, "Pokémon")}</div></div>` : ""}
+  <div class="cd-do"><span class="kw">Do</span><div class="cd-plq"><img class="cd-art" src="${sbArt(b)}" alt="" width="32" height="32" data-tip="${esc(b.cat || "Other")}" />${S.rolls(rule) ? `<button type="button" class="cd-ch" data-act="chance" data-rule="${rule.uid}" data-tip="Chance each time it triggers: click to change">${ring(rule.chance, 36, `data-tick-ring="${rule.uid}"`)}</button>` : ""}<div class="cd-bd"><div class="tls">${tiles.map(t => tileHtml(rule, t)).join("")}${tiles.length === 0 && !rule.building && !(!ph.html || plainOf(ph.html).toLowerCase() === String(b.l).toLowerCase()) ? `<span class="tl word"><b>${esc(b.l)}</b></span>` : ""}</div><p class="cd-ph">${rule.building ? `<span class="sk" style="width:70%"></span>` : ph.html ? ph.html.replace(/Pokemon/g, "Pokémon") : esc(b.l)}</p></div></div></div>
   ${
     flags(rule).length > 0
       ? `<div class="cd-fl">${flags(rule)
@@ -603,7 +616,7 @@
         const list = by[id];
         const lit = path.includes(id) || (sc && id === "any");
         const order = k++;
-        return `<section class="bc${list.length > 0 ? " has" : ""}${lit ? " lit" : ""}" data-station="${id}" style="--k:${color};--i:${order}" aria-label="${esc(label)}: ${list.length} rule${list.length === 1 ? "" : "s"}">
+        return `<section class="bc${list.length > 0 ? " has" : ""}${lit ? " lit" : ""}${list.some(([r]) => sbRuleDirty(r)) ? " is-dirty" : ""}" data-station="${id}" style="--k:${color};--i:${order}" aria-label="${esc(label)}: ${list.length} rule${list.length === 1 ? "" : "s"}">
   <header class="bc-h" data-tip="${esc(S.STATIONS.find(s => s.id === id)?.label || label)}"><span class="bc-ic">${ic(id, 14)}</span><b class="bc-n">${esc(label)}</b><b class="bc-s" aria-hidden="true">${esc(short)}</b>${list.length > 0 ? `<em class="num">${list.length}</em>` : ""}</header>
   <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 16)}</span><span class="bc-why"></span></div></div>
 </section>`;
@@ -619,7 +632,7 @@
           n > 0
             ? `${label}: ${n} rule${n === 1 ? "" : "s"}. Click to jump to ${n === 1 ? "it" : "them"}.`
             : `${label}: nothing happens here yet. Drag an effect onto it.`;
-        return `<button type="button" class="bd-node${n > 0 ? " has" : ""}${lit ? " lit" : ""}${id === selSt ? " cur" : ""}" data-act="bd-node" data-station="${id}" style="--k:${color}" data-tip="${esc(tip)}" aria-label="${esc(`${label}: ${n} rule${n === 1 ? "" : "s"}`)}"><span class="bd-dot" aria-hidden="true">${ic(id, 12)}</span><b>${esc(short)}</b>${n > 0 ? `<em class="num">${n}</em>` : ""}</button>`;
+        return `<button type="button" class="bd-node${n > 0 ? " has" : ""}${lit ? " lit" : ""}${by[id].some(([r]) => sbRuleDirty(r)) ? " is-dirty" : ""}${id === selSt ? " cur" : ""}" data-act="bd-node" data-station="${id}" style="--k:${color}" data-tip="${esc(tip)}" aria-label="${esc(`${label}: ${n} rule${n === 1 ? "" : "s"}`)}"><span class="bd-dot" aria-hidden="true">${ic(id, 12)}</span><b>${esc(short)}</b>${n > 0 ? `<em class="num">${n}</em>` : ""}</button>`;
       }).join(`<i class="bd-link" aria-hidden="true"></i>`)}</nav>`;
       // Try it: what the turn did, rule by rule, in turn order (with two rules or more; one rule says it on its card).
       // Rules of other moments are counted, not listed.
@@ -647,9 +660,16 @@
         a.rules.length === 0
           ? `<div class="bd-empty"><b>This ability does nothing yet.</b> Drag an effect from the palette onto a moment of the turn, click one and then a moment, or describe it to the AI above.</div>`
           : "";
-      el.innerHTML = `<div class="bd rules-host${a.rules.length === 0 ? " none" : ""}${sweep ? " sweep" : ""}${sc ? " tried" : ""}" style="--n:${COLS.length}">${track}${log}${empty}<div class="bd-cols">${cols}</div>${sc ? `<div class="bd-ph" aria-hidden="true"></div>` : ""}</div>${extra}`;
+      // The turn log sits under the lanes so trying a situation never pushes the rules down; the first rule that
+      // fires is brought into view instead.
+      el.innerHTML = `<div class="bd rules-host${a.rules.length === 0 ? " none" : ""}${sweep ? " sweep" : ""}${sc ? " tried" : ""}" style="--n:${COLS.length}">${track}${empty}<div class="bd-cols">${cols}</div>${log}${sc ? `<div class="bd-ph" aria-hidden="true"></div>` : ""}</div>${extra}`;
       if (placing) {
         paintPlacing();
+      }
+      if (sweep) {
+        el.querySelector(".card.f-yes, .card.f-roll, .card.f-maybe")?.scrollIntoView?.({ block: "nearest" });
+      } else if (state.flash.size > 0) {
+        el.querySelector(".card.added")?.scrollIntoView?.({ block: "center" });
       }
     }
     S.dirs.B = { name: "Board", render: board };
@@ -782,7 +802,7 @@
     const tileFor = x => {
       const b = x.b;
       const st = b.w && WHEN[b.w] ? S.place({ when: b.w }).station : "any";
-      return `<button type="button" class="ef" data-ef="b:${x.i}" data-label="${esc(b.l)}" style="--c:${catOf(b)[1]}" data-tip="${esc(b.sum || b.l)}" data-tip-title="${esc(`${b.cat || "Other"} · ${COL[st][1]} · used by ${b.n} abilit${b.n === 1 ? "y" : "ies"}`)}"><span class="ef-i"><img class="ef-art" src="${sbArt(b)}" alt="" width="36" height="36" loading="lazy" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}<span>${esc(COL[st][3])}</span><span class="ef-n num">${b.n}</span></small></span></button>`;
+      return `<button type="button" class="ef" data-ef="b:${x.i}" data-label="${esc(b.l)}" style="--c:${catOf(b)[1]}" data-tip="${esc(b.sum || b.l)}" data-tip-title="${esc(`${b.cat || "Other"} · ${COL[st][1]} · used by ${b.n} abilit${b.n === 1 ? "y" : "ies"}`)}"><span class="ef-i"><img class="ef-art" src="${sbArt(b)}" alt="" width="36" height="36" loading="lazy" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}<span>at ${esc(COL[st][3])}</span><span class="ef-n num">${b.n}</span></small></span></button>`;
     };
     const ruleTile = (ab, r) => {
       const b = S.block(r);
@@ -791,7 +811,7 @@
         .replace(/<[^>]+>/g, "")
         .replace(/\s*\(as shipped\)/g, "")
         .replace(/\s*Example:.*$/s, "");
-      return `<button type="button" class="ef rule" data-ef="r:${ab.id}:${r.uid}" data-label="${esc(`${ab.name}: ${b.l}`)}" style="--c:${catOf(b)[1]}" data-tip="${esc(text)}" data-tip-title="${esc(`${ab.name} · ${COL[st][1]}`)}"><span class="ef-i"><img class="ef-art" src="${sbArt(b)}" alt="" width="36" height="36" loading="lazy" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}<span>${esc(COL[st][3])}</span></small></span></button>`;
+      return `<button type="button" class="ef rule" data-ef="r:${ab.id}:${r.uid}" data-label="${esc(`${ab.name}: ${b.l}`)}" style="--c:${catOf(b)[1]}" data-tip="${esc(text)}" data-tip-title="${esc(`${ab.name} · ${COL[st][1]}`)}"><span class="ef-i"><img class="ef-art" src="${sbArt(b)}" alt="" width="36" height="36" loading="lazy" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}<span>at ${esc(COL[st][3])}</span></small></span></button>`;
     };
     function drawDock() {
       const a = S.realAb();
@@ -1097,7 +1117,10 @@
       const fu = S.followUps(rule)
         .map(f => `, then ${f.text}`)
         .join("");
-      return `${S.whenLabel(rule)}${conds}: ${S.rolls(rule) ? `${rule.chance}% chance to ` : ""}${what}${fu}.`;
+      return `${S.whenLabel(rule)}${conds}: ${S.rolls(rule) ? `${rule.chance}% chance to ` : ""}${what}${fu}.`.replace(
+        /\bi\b(?=[\s’'])/g,
+        "I",
+      );
     };
     S.ruleSentenceFull = sentence;
     S.h.inspector = rule => {

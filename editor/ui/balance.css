@@ -132,7 +132,11 @@
 }
 .bal-shell .bal-jump-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+.bal-shell .bal-jump-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
 }
 .bal-shell .bal-jump-cnt {
   display: inline-flex;
@@ -155,9 +159,10 @@
 .bal-shell .bk-toolbar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--bf-2) var(--bf-3);
   min-height: var(--bf-h);
+  white-space: nowrap;
 }
 .bal-shell .bk-filters {
   display: flex;
@@ -174,10 +179,16 @@
   display: inline-flex;
   align-items: center;
   gap: var(--bf-2);
+  min-width: 0;
   color: var(--bf-text-2);
   font-size: var(--bf-fs-sm);
 }
 .bal-shell .bk-query q {
+  display: inline-block;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
   color: var(--bf-gold-hi);
   font-family: var(--bf-font-num);
 }
@@ -215,7 +226,8 @@
   min-width: 0;
   padding: var(--bf-1) var(--bf-2) var(--bf-2);
   border: 14px solid transparent;
-  border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
+  border-image: url("../assets/ui/frame-dark.webp") 118 / 22px stretch;
+  background: var(--bf-s1) padding-box;
 }
 .bal-shell .bk-sec-head {
   display: grid;
@@ -253,10 +265,13 @@
   color: var(--bf-text-3);
 }
 .bal-shell .bk-sec-title {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
   margin: 0;
   padding: 0;
   border: 0;
-  font: 700 var(--bf-fs-lg) / 1.2 var(--bf-font-display);
+  font: 700 var(--bf-fs-xl) / 1.2 var(--bf-font-display);
   letter-spacing: 0.03em;
   color: var(--bf-gold-hi);
 }
@@ -270,6 +285,8 @@
   gap: var(--bf-2);
 }
 .bal-shell .bk-sec-body {
+  /* One column grid for every wide knob kind: kind · label · chart · values · status. */
+  --bk-cols: 24px minmax(232px, 1fr) 64px minmax(0, 460px) 88px;
   display: flex;
   flex-direction: column;
   gap: var(--bf-2);
@@ -284,12 +301,12 @@
 }
 .bal-shell .bk-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 112px 168px 116px;
+  grid-template-columns: var(--bk-cols);
   grid-template-areas:
-    "kind label viz ctl status"
+    "kind label viz val status"
     ".    err   err err err";
   align-items: center;
-  column-gap: var(--bf-3);
+  column-gap: var(--bf-2);
   padding: var(--bf-2) var(--bf-2);
   border: 0;
   border-bottom: 1px solid var(--bf-line);
@@ -316,17 +333,71 @@
   background: rgba(244, 63, 94, 0.06);
   box-shadow: inset 2px 0 0 var(--bf-ruby);
 }
-.bal-shell .bk-row.bk-k-array,
-.bal-shell .bk-row.bk-k-map,
-.bal-shell .bk-row.bk-k-pairs {
-  grid-template-areas:
-    "kind label viz ctl  status"
-    ".    body  body body body"
-    ".    err   err  err err";
+.bal-shell .bk-row.sug-land {
+  box-shadow:
+    inset 2px 0 0 var(--bf-gold-hi),
+    0 0 0 1px var(--bf-line-gold);
+}
+.bal-shell .bk-row > .bk-body {
+  grid-area: val;
+  align-self: start;
+}
+/* keyed tables and curves have no mini chart: they take the chart + values columns */
+.bal-shell .bk-row.bk-k-pairs > .bk-body {
+  grid-area: auto;
+  grid-column: 3 / 5;
+  grid-row: 1;
+}
+/* keyed tables run full width under their label: two columns that read top-to-bottom */
+.bal-shell .bk-row.bk-k-map {
   row-gap: var(--bf-2);
+}
+.bal-shell .bk-row.bk-k-map > .bk-body {
+  grid-area: auto;
+  grid-column: 2 / -1;
+  grid-row: 2;
+}
+.bal-shell .bk-row.bk-k-map > .bk-err {
+  grid-row: 3;
+}
+.bal-shell .bk-row.bk-k-map > .bk-viz,
+.bal-shell .bk-row.bk-k-pairs > .bk-viz {
+  display: none;
 }
 .bal-shell .bk-row > .sug-ctx {
   grid-column: 1 / -1;
+}
+
+/* Single values and switches: two knob cards per row (moodboard console density). */
+.bal-shell .bk-ledger.is-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--bf-5);
+}
+.bal-shell .bk-ledger.is-duo:has(> .bk-row:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row {
+  grid-template-columns: 24px minmax(0, 1fr) 112px auto;
+  grid-template-areas:
+    "kind label ctl status"
+    "kind label viz status"
+    ".    err   err err";
+  row-gap: var(--bf-1);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row:nth-last-child(2):nth-child(odd) {
+  border-bottom: 0;
+}
+.bal-shell .bk-ledger.is-duo > .bk-k-switch {
+  grid-template-areas:
+    "kind label ctl status"
+    ".    err   err err";
+}
+.bal-shell .bk-ledger.is-duo > .bk-row > .bk-viz {
+  align-self: start;
+}
+.bal-shell .bk-ledger.is-duo > .bk-row > .bk-ctl {
+  align-self: end;
 }
 .bal-shell .bk-kind {
   grid-area: kind;
@@ -378,8 +449,22 @@
   gap: 6px;
   min-height: 24px;
 }
+/* Dirty dot pins to the kind tile's corner so it never reflows the label. */
 .bal-shell .bk-dot {
-  display: contents;
+  position: absolute;
+  top: -3px;
+  left: -13px;
+  display: block;
+  width: 8px;
+  height: 8px;
+  line-height: 0;
+  pointer-events: none;
+}
+.bal-shell .bk-dot .bf-dirty-dot {
+  pointer-events: auto;
+}
+.bal-shell .bk-mxrow .bk-name {
+  white-space: nowrap;
 }
 .bal-shell .bk-label {
   color: var(--bf-text);
@@ -408,13 +493,17 @@
 .bal-shell .bk-fx {
   display: inline-grid;
   place-items: center;
-  height: 18px;
-  padding: 0 5px;
+  height: var(--bf-h-xs);
+  padding: 0 6px;
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r-xs);
   background: transparent;
   color: var(--bf-gold);
-  font: italic 700 10.5px / 1 var(--bf-font-num);
+  font: italic 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  cursor: pointer;
+}
+.bal-shell .bk-name > .sug-ent {
+  height: var(--bf-h-xs);
   cursor: pointer;
 }
 .bal-shell .bk-fx:hover:not(:disabled) {
@@ -606,24 +695,24 @@
   border: 0;
   box-shadow: none;
 }
+/* Units read as a quiet suffix of the value ("1.2 ×", "3,000 ₽"), never as a boxed button. */
 .bal-shell .bk-pre,
 .bal-shell .bk-unit {
   display: inline-flex;
   align-items: center;
   flex: none;
-  padding: 0 var(--bf-2);
-  background: var(--bf-s2);
+  padding: 0 var(--bf-2) 0 0;
+  background: transparent;
   color: var(--bf-text-3);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   white-space: nowrap;
-}
-.bal-shell .bk-unit {
-  min-width: 40px;
-  justify-content: center;
-  border-left: 1px solid var(--bf-line);
+  pointer-events: none;
 }
 .bal-shell .bk-pre {
-  border-right: 1px solid var(--bf-line);
+  padding: 0 0 0 var(--bf-2);
+}
+.bal-shell .bk-field:has(.bk-unit) .bk-in {
+  padding-right: var(--bf-1);
 }
 .bal-shell input[type="number"]::-webkit-inner-spin-button,
 .bal-shell input[type="number"]::-webkit-outer-spin-button {
@@ -698,7 +787,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--bf-2);
+  gap: var(--bf-1);
   min-width: 0;
 }
 .bal-shell .bk-st {
@@ -733,8 +822,8 @@
 .bal-shell .bk-mini-reset {
   display: inline-grid;
   place-items: center;
-  height: var(--bf-h-sm);
-  min-width: var(--bf-h-sm);
+  height: var(--bf-h-xs);
+  min-width: var(--bf-h-xs);
   padding: 0 6px;
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-sm);
@@ -777,7 +866,6 @@
    Reward-tier matrix
    ========================================================================= */
 .bal-shell .bk-matrix {
-  --bk-mx-cols: 112px 64px repeat(10, minmax(34px, 1fr)) 116px;
   display: flex;
   flex-direction: column;
   padding: var(--bf-2) 0;
@@ -786,9 +874,18 @@
 .bal-shell .bk-mx-head,
 .bal-shell .bk-matrix .bk-mxrow {
   display: grid;
-  grid-template-columns: var(--bk-mx-cols);
-  column-gap: 6px;
+  grid-template-columns: var(--bk-cols);
+  column-gap: var(--bf-2);
   align-items: center;
+}
+.bal-shell .bk-mx-tiers,
+.bal-shell .bk-mxrow .bk-cells.bal-matrix-row {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: var(--bf-1);
+  grid-column: 4;
+  grid-row: 1;
+  min-width: 0;
 }
 .bal-shell .bk-mx-head {
   padding: 0 var(--bf-2) var(--bf-2);
@@ -798,7 +895,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 2px 6px;
-  grid-column: span 2;
+  grid-column: 1 / 4;
   min-width: 0;
   color: var(--bf-text);
   font: 700 var(--bf-fs-sm) / 1.2 var(--bf-font-ui);
@@ -816,16 +913,6 @@
   color: var(--bf-text-3);
   font: 500 var(--bf-fs-micro) / 1.2 var(--bf-font-ui);
   font-style: normal;
-}
-.bal-shell .bk-mx-colh {
-  color: var(--bf-text-3);
-  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-align: center;
-}
-.bal-shell .bk-mx-colh.is-end {
-  text-align: right;
 }
 .bal-shell .bal-roman-shield {
   display: grid;
@@ -847,7 +934,7 @@
   border-radius: var(--bf-r-sm);
 }
 .bal-shell .bk-mxrow .klabel {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
   align-self: center;
 }
@@ -856,25 +943,21 @@
 }
 .bal-shell .bk-mxrow .bk-label {
   font-size: var(--bf-fs-sm);
-  overflow-wrap: anywhere;
 }
 .bal-shell .bk-mxrow .bk-viz {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1;
 }
 .bal-shell .bk-mxrow .bk-status {
-  grid-column: 13;
+  grid-column: 5;
   grid-row: 1;
 }
 .bal-shell .bk-mxrow .bk-err {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   grid-row: 2;
 }
 .bal-shell .bk-mxrow > .sug-ctx {
   grid-row: 3;
-}
-.bal-shell .bk-cells.bal-matrix-row {
-  display: contents;
 }
 .bal-shell .bk-cin {
   width: 100%;
@@ -907,21 +990,16 @@
   background: rgba(244, 63, 94, 0.12);
   color: #fecdd3;
 }
-/* subtle heat tint: higher rates read a shade greener; changed / invalid cells keep their own colours */
-.bal-shell .bk-matrix .bk-cin:not(.is-chg):not(.is-bad) {
-  background: color-mix(in srgb, var(--bf-emerald) calc(var(--heat) * 24%), var(--bf-s0));
-}
 
 /* =========================================================================
    Value lists (non-tier arrays)
    ========================================================================= */
 .bal-shell .bk-body {
-  grid-area: body;
   min-width: 0;
 }
 .bal-shell .bk-body .bk-cells.bal-matrix-row {
   display: grid;
-  grid-template-columns: 88px repeat(var(--cells), minmax(36px, 64px));
+  grid-template-columns: repeat(var(--cells), minmax(48px, 64px));
   align-items: end;
   gap: var(--bf-1);
 }
@@ -952,8 +1030,10 @@
    ========================================================================= */
 .bal-shell .bk-map {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(296px, 1fr));
-  gap: var(--bf-1) var(--bf-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 1), auto);
+  grid-auto-flow: column;
+  gap: var(--bf-1) var(--bf-5);
 }
 .bal-shell .bk-entry {
   display: grid;
@@ -982,9 +1062,11 @@
 }
 .bal-shell .bk-entry-k {
   min-width: 0;
+  overflow: hidden;
   color: var(--bf-text-2);
   font: 500 var(--bf-fs-sm) / 1.25 var(--bf-font-ui);
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: help;
 }
 .bal-shell .bk-bar {
@@ -1050,6 +1132,7 @@
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r-sm);
   background: var(--bf-s0);
+  line-height: 1;
 }
 .bal-shell .bk-pair:focus-within {
   border-color: var(--bf-gold-hi);
@@ -1061,15 +1144,21 @@
 }
 .bal-shell .bk-pair-u {
   color: var(--bf-text-3);
-  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
 }
 .bal-shell .bk-pair-arrow {
-  color: var(--bf-gold);
-  font-size: var(--bf-fs-xs);
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--bf-gold);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .bal-shell .bk-pair-cell {
   width: 44px;
-  height: 22px;
+  height: var(--bf-h-xs);
   padding: 0 4px;
   border: 0;
   border-radius: var(--bf-r-xs);
@@ -1090,16 +1179,21 @@
 .bal-shell .bk-pair-del {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
   margin-left: 2px;
   padding: 0;
   border: 0;
   border-radius: var(--bf-r-xs);
   background: transparent;
   color: var(--bf-text-3);
-  font: 600 var(--bf-fs-md) / 1 var(--bf-font-ui);
   cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
+}
+.bal-shell .bk-pair:hover .bk-pair-del,
+.bal-shell .bk-pair:focus-within .bk-pair-del {
+  opacity: 1;
 }
 .bal-shell .bk-pair-del:hover:not(:disabled) {
   border: 0;
@@ -1264,13 +1358,14 @@
   place-items: center;
   width: 16px;
   height: 16px;
-  border: 1px solid var(--bf-line-2);
-  border-radius: 50%;
   color: var(--bf-text-3);
-  font:
-    italic 700 10px / 1 Georgia,
-    serif;
   cursor: help;
+}
+.bal-shell .bk-info svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 .bal-shell .bk-info:hover {
   border-color: var(--bf-gold);
@@ -1284,21 +1379,13 @@
   text-align: left;
 }
 .bal-shell .bk-pair-del svg {
-  width: 10px;
-  height: 10px;
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.4;
   stroke-linecap: round;
-}
-/* Suggestion review badge (suggestions.js appends .sug-ent to .klabel): pin it beside the knob name. */
-.bal-shell .klabel:has(> .sug-ent) {
-  padding-right: 32px;
-}
-.bal-shell .klabel > .sug-ent {
-  position: absolute;
-  top: 2px;
-  right: 0;
+  stroke-linejoin: round;
 }
 .bal-shell .bk-pair .bk-pair-cell[data-pj="1"] {
   text-align: right;
@@ -1373,6 +1460,33 @@
   background: rgba(244, 63, 94, 0.1);
   color: #fecdd3;
   font-size: var(--bf-fs-sm);
+}
+.tour-wrap .tr-alert.is-info {
+  border-color: color-mix(in srgb, var(--bf-sapphire) 55%, transparent);
+  background: color-mix(in srgb, var(--bf-sapphire) 10%, transparent);
+  color: var(--bf-text-2);
+}
+.tour-wrap .tr-alert.is-info b {
+  color: var(--bf-text);
+}
+.tour-wrap .tr-ghost {
+  display: grid;
+  gap: var(--bf-2);
+  margin-top: var(--bf-3);
+  padding: var(--bf-3) var(--bf-4);
+  border: 1px dashed var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  opacity: 0.72;
+}
+.tour-wrap .tr-ghost-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-md) / 1.2 var(--bf-font-display);
+}
+.tour-wrap .tr-ghost .tr-facts > div {
+  display: contents;
 }
 .tour-wrap .tr-grid {
   display: grid;
@@ -1894,6 +2008,22 @@
   gap: var(--bf-3);
   margin-bottom: var(--bf-4);
 }
+.stats-shell .stats-metrics.is-six {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: var(--bf-2);
+}
+.stats-shell .stats-metric.is-empty strong {
+  color: var(--bf-text-dis);
+}
+.stats-shell .st-await {
+  margin: 0 0 var(--bf-4);
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-sm);
+}
+.stats-shell .stats-table.is-skeleton .bf-skel {
+  display: block;
+  height: 12px;
+}
 .stats-shell .stats-metric {
   display: grid;
   gap: var(--bf-1);
@@ -1990,10 +2120,14 @@
   color: var(--bf-text-3);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
 }
+/* masonry columns: short cards never leave a hole beside a tall one */
 .stats-shell .formula-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
-  gap: var(--bf-3);
+  columns: 2 360px;
+  column-gap: var(--bf-3);
+}
+.stats-shell .formula-grid > .formula-row {
+  break-inside: avoid;
+  margin-bottom: var(--bf-3);
 }
 .stats-shell .formula-row {
   display: flex;
@@ -2222,5 +2356,24 @@
   }
   .tour-wrap .tr-create .tr-card-h .tr-hint {
     display: none;
+  }
+}
+.bal-shell .bk-empty {
+  min-height: 360px;
+  justify-content: center;
+}
+.bal-shell .bk-empty-hint {
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-sm);
+}
+
+/* Compact desktop: the section rail names wrap instead of running under their counts, and the
+   label column gives tier-matrix cells room (10 cells ≥ 32px at 1280). */
+@media (max-width: 1365px) {
+  .bal-shell .bal-jump-name {
+    white-space: normal;
+  }
+  .bal-shell .bk-sec-body {
+    --bk-cols: 24px minmax(168px, 1fr) 64px minmax(0, 460px) 88px;
   }
 }

@@ -733,6 +733,7 @@ input[type="checkbox"].bf-toggle:disabled::after {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
   color: var(--bf-text);
   font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+  text-wrap: pretty;
   pointer-events: none;
   opacity: 0;
   transform: translateY(2px);
@@ -1080,19 +1081,17 @@ body > header {
 body > header h1 {
   display: none;
 }
+/* The brand keeps the expanded rail's width in both rail modes: the header frame never moves. */
 .hdr-brand {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--bf-3);
-  width: var(--rail-w);
+  width: var(--bf-rail-w);
   height: 100%;
   padding: 0 var(--bf-4);
   border-right: 1px solid var(--bf-line-gold-soft);
   overflow: hidden;
-  transition:
-    width var(--bf-dur-2) var(--bf-ease),
-    padding var(--bf-dur-2) var(--bf-ease);
 }
 .hdr-crest {
   flex: none;
@@ -1119,7 +1118,7 @@ body > header h1 {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
 }
-#pillar-crumb {
+.hdr-title-sub {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1129,7 +1128,7 @@ body > header h1 {
   color: #a7f3d0;
   white-space: nowrap;
 }
-#pillar-crumb .crumb-dot {
+.hdr-title-sub .crumb-dot {
   flex: none;
   width: 6px;
   height: 6px;
@@ -1137,23 +1136,44 @@ body > header h1 {
   background: var(--bf-gold-hi);
   box-shadow: 0 0 6px rgba(245, 214, 131, 0.8);
 }
-body.rail-compact .hdr-brand {
-  justify-content: center;
-  gap: 0;
-  padding: 0;
-}
-body.rail-compact .hdr-title-stack {
-  display: none;
-}
 
-/* Search + sort: starts on the main column's 20px content edge. */
+/* Page title (the active pillar, moodboard "PRO CONSOLE // …" slot) + search + sort. */
 .hdr-tools {
   flex: 1 1 auto;
   display: flex;
   align-items: center;
-  gap: var(--bf-2);
+  gap: var(--bf-3);
   min-width: 0;
   padding: 0 var(--bf-4) 0 var(--bf-5);
+}
+/* "← Abra": the way back after a Hub → Studio jump (shown only while it applies). */
+body > header .hdr-back {
+  flex: none;
+  gap: var(--bf-1);
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-2) 0 var(--bf-1);
+  color: var(--bf-gold-hi);
+}
+body > header .hdr-back[hidden] {
+  display: none;
+}
+.hdr-page {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  font: 700 var(--bf-fs-lg) / 1 var(--bf-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bf-gold-hi);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+.hdr-page::after {
+  content: "";
+  width: 1px;
+  height: 20px;
+  background: var(--bf-line-gold-soft);
 }
 .hdr-search-wrap {
   position: relative;
@@ -1195,10 +1215,24 @@ body.rail-compact .hdr-title-stack {
 .hdr-search-wrap:focus-within svg {
   color: var(--bf-gold-hi);
 }
-/* Tabs that ignore the global search (Ability Studio, Assets, …) hide it instead of
-   showing a dead field next to their own search; the slot keeps its width. */
-.hdr-search-wrap:has(#search:disabled) {
-  visibility: hidden;
+/* Tabs that ignore the global search (Ability Studio, Assets, …) drop it: the page title
+   alone fills the band, as on the moodboards. Pillar sub-tabs that only pause it (Add a Mon)
+   keep it in place, dimmed, with the reason on hover. */
+.hdr-search-wrap.is-hidden,
+.hdr-sort.is-hidden {
+  display: none;
+}
+.hdr-tools:has(.hdr-search-wrap.is-hidden) .hdr-page::after {
+  display: none;
+}
+.hdr-search-wrap:has(#search:disabled),
+.hdr-sort:has(#sort:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+#search:disabled,
+#sort:disabled {
+  pointer-events: none;
 }
 #search::-webkit-search-cancel-button {
   cursor: pointer;
@@ -1249,10 +1283,6 @@ body.rail-compact .hdr-title-stack {
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
 }
-/* Sort only orders the Pokédex species lists. */
-.hdr-sort:has(select:disabled) {
-  display: none;
-}
 #sort {
   height: 30px;
   padding: 0 30px 0 8px;
@@ -1266,6 +1296,16 @@ body.rail-compact .hdr-title-stack {
 }
 #sort:focus-visible {
   box-shadow: none;
+}
+/* Below 1440px the header band is shared by title + search + sort + four actions: the
+   select's own value names the sort, so its "Sort" caption goes. */
+@media (max-width: 1439px) {
+  .hdr-sort {
+    padding-left: 0;
+  }
+  .hdr-sort > span {
+    display: none;
+  }
 }
 
 /* Actions: Staff Auth · Undo · Save N changes · Commit & Deploy */
@@ -1299,8 +1339,16 @@ body > header button:focus-visible {
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
 }
-body > header button:disabled {
-  opacity: 0.5;
+/* One disabled recipe for every header action (flat fill, muted ink, no glow). */
+body > header button:disabled,
+body > header #save:disabled,
+body > header #deploy:disabled {
+  border-color: var(--bf-line);
+  background: var(--bf-s1);
+  color: var(--bf-text-dis);
+  text-shadow: none;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 #undo::before,
 #deploy::before {
@@ -1333,13 +1381,27 @@ body > header #save:not(:disabled):hover {
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     0 0 20px rgba(52, 211, 153, 0.5);
 }
-body > header #save:disabled {
-  opacity: 1;
-  border-color: rgba(52, 211, 153, 0.22);
-  background: rgba(16, 185, 129, 0.07);
-  color: var(--bf-text-dis);
+/* Blocking issues: Save turns ruby ("N issues to fix"); a click jumps to the first one. */
+body > header #save[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.16);
+  color: #ffc2cd;
   text-shadow: none;
   box-shadow: none;
+}
+body > header #save[aria-invalid="true"]:not(:disabled):hover {
+  border-color: #fb7185;
+  background: rgba(244, 63, 94, 0.26);
+  color: #ffe1e7;
+  box-shadow: none;
+}
+/* The coloured Save / Deploy fills carry ID selectors, so their focus ring is restated here. */
+body > header #save:not(:disabled):focus-visible,
+body > header #deploy:not(:disabled):focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-focus),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 #deploy {
   --bf-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3Cpath d='M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3'/%3E%3C/svg%3E");
@@ -1355,6 +1417,12 @@ body > header #deploy:not(:disabled):hover {
   border-color: #ffffff;
   background: linear-gradient(180deg, #fff3d9 0%, #e3c27c 100%);
   color: #120c02;
+}
+/* Ability Studio owns its Undo / Save / review path inside the studio toolbar. */
+body.studio-active #undo,
+body.studio-active #save,
+body.studio-active #deploy {
+  display: none;
 }
 
 /* Staff Auth chip + popover */
@@ -1382,6 +1450,14 @@ body.community-mode .staff-auth-wrap {
 body > header #staff-auth-btn[aria-expanded="true"] {
   border-color: var(--bf-gold-hi);
   background: rgba(33, 67, 60, 0.95);
+}
+body > header #staff-auth-btn[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.12);
+}
+#staff-auth-btn[aria-invalid="true"] .auth-led {
+  background: var(--bf-ruby);
+  box-shadow: 0 0 6px var(--bf-ruby);
 }
 #staff-auth-btn.authed {
   border-color: rgba(52, 211, 153, 0.7);
@@ -1439,11 +1515,15 @@ body > header #staff-auth-btn[aria-expanded="true"] {
   background: #142c27;
   transform: rotate(45deg);
 }
+/* Visible at once on open (no visibility fade-in) so its first field can take focus. */
 #staff-auth-pop.open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transform: none;
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease);
 }
 .staff-auth-head {
   display: flex;
@@ -1578,20 +1658,21 @@ nav.tabs button.pillar-btn.active:not(:disabled):hover {
 nav.tabs button.nav-sub-hidden {
   display: none;
 }
+/* Unsaved pip: a champagne dot ringed in the rail colour, pinned to the icon's bottom-right
+   corner (never in the label flow, so labels never re-ellipsize). Suggestions are the gold
+   number pill at the row's end instead. */
 .pillar-dirty-dot {
-  order: 2;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: -4px;
+  position: absolute;
+  top: calc(var(--bf-6) + var(--bf-1));
+  left: var(--bf-8);
+  width: 10px;
+  height: 10px;
+  border: 2px solid #0b1a17;
   border-radius: 50%;
   background: var(--bf-champagne);
-  box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.2);
 }
 nav.tabs button.pillar-btn .pillar-sug-badge,
-nav.tabs button.pillar-btn [data-sug-badge],
 #suggestion-nav-count:not(:empty) {
-  order: 3;
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -1604,17 +1685,13 @@ nav.tabs button.pillar-btn [data-sug-badge],
   color: #1d1505;
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  cursor: pointer;
-}
-nav.tabs button.pillar-btn [data-sug-badge]:focus-visible {
-  outline: none;
-  box-shadow: var(--bf-focus);
 }
 #suggestion-nav-count:empty {
   display: none;
 }
 
-/* Compact icon rail (68px): 44px tiles, corner badges, labels via tooltips. */
+/* Compact icon rail (68px): 44px tiles, corner badges, labels via tooltips. Section labels
+   keep their 28px row (drawn as a gold rule) so no tile moves vertically between modes. */
 body.rail-compact nav.tabs button.pillar-btn {
   justify-content: center;
   width: 44px;
@@ -1626,7 +1703,7 @@ body.rail-compact nav.tabs button.pillar-btn .nav-lbl {
 }
 body.rail-compact .rail-section-lbl {
   justify-content: center;
-  height: 16px;
+  width: 44px;
   padding: 0;
   font-size: 0;
 }
@@ -1634,17 +1711,13 @@ body.rail-compact .rail-section-lbl::before {
   content: "";
   width: 20px;
   height: 1px;
-  background: var(--bf-line-gold-soft);
-}
-body.rail-compact .rail-section-lbl:first-child {
-  display: none;
+  background: var(--bf-line-gold);
 }
 body.rail-compact nav.tabs button.pillar-btn .pillar-sug-badge,
-body.rail-compact nav.tabs button.pillar-btn [data-sug-badge],
 body.rail-compact #suggestion-nav-count:not(:empty) {
   position: absolute;
-  top: -3px;
-  right: -5px;
+  top: 2px;
+  right: 2px;
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
@@ -1652,14 +1725,7 @@ body.rail-compact #suggestion-nav-count:not(:empty) {
   font-size: var(--bf-fs-micro);
 }
 body.rail-compact .pillar-dirty-dot {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  margin: 0;
-  border: 2px solid #0b1a17;
-  width: 10px;
-  height: 10px;
-  box-shadow: none;
+  left: calc(var(--bf-6) + var(--bf-1));
 }
 .rail-footer {
   flex: none;
@@ -1723,28 +1789,44 @@ main#content > .section {
   margin: 16px 20px;
   max-width: none;
 }
+/* Every pillar opens with this 52px row (sub-view tabs · surface slot · Review N · meta).
+   flex:none keeps it 52px inside flex workspaces; the fill is opaque so scrolled content
+   never reads through the sticky bar. */
 .pillar-subbar {
   position: sticky;
   top: 0;
   z-index: 22;
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--bf-3);
   height: var(--bf-subbar-h);
   padding: 0 var(--bf-5);
-  background: linear-gradient(180deg, rgba(13, 30, 26, 0.97), rgba(9, 21, 18, 0.97));
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
   border-bottom: 1px solid var(--bf-line-gold-soft);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.pillar-sub-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  min-width: 0;
+}
+.pillar-sub-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin-left: auto;
 }
 .pillar-sub-meta {
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  margin-left: auto;
+  height: var(--bf-h-xs);
   padding: 0 10px;
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r-pill);
-  background: rgba(5, 14, 12, 0.6);
+  background: var(--bf-s0);
   color: var(--bf-text-2);
   font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
   white-space: nowrap;
@@ -1824,12 +1906,19 @@ main#content > .section {
     inset 0 1px 0 rgba(255, 240, 195, 0.25),
     0 0 10px rgba(16, 185, 129, 0.22);
 }
+/* Unsaved pip on a sub-tab: pinned to the pill's top-right corner so the pill never grows. */
+.pillar-seg button:has(.sub-dot) {
+  position: relative;
+}
 .pillar-seg .sub-dot {
-  width: 6px;
-  height: 6px;
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--bf-s1);
   border-radius: 50%;
   background: var(--bf-champagne);
-  box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.2);
 }
 .pillar-seg .sub-sug {
   display: inline-grid;
@@ -2165,10 +2254,12 @@ body.community-mode nav.tabs [data-tab="stats"] {
 }
 
 /* ---- Status toast (#status; app.js setStatus) ------------------------------ */
+/* Docked top-right inside the sub-bar row: it overlaps only the sub-bar meta chip, never a
+   sticky footer (Add a Mon save bar, Studio side panel, Items rows) or a working control. */
 #status {
   position: fixed;
+  top: calc(var(--bf-header-h) + (var(--bf-subbar-h) - var(--bf-h-lg)) / 2);
   right: var(--bf-5);
-  bottom: var(--bf-5);
   z-index: 9000;
   display: flex;
   align-items: flex-start;
@@ -2184,7 +2275,7 @@ body.community-mode nav.tabs [data-tab="stats"] {
   font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(8px);
+  transform: translateY(-8px);
   pointer-events: none;
   cursor: pointer;
   transition:

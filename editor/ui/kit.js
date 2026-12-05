@@ -1,6 +1,7 @@
 // Battle Frontier Emerald shared UI kit (progressive enhancement; app code never depends on it).
 // 1. One fixed tooltip bubble for every element carrying data-tip="text" (optional
-//    data-tip-title="Heading", data-tip-pos="right" for rails). Fixed positioning keeps
+//    data-tip-title="Heading", data-tip-pos="right" for rails, data-tip-when="compact" for
+//    rail items whose tip only repeats their visible label). Fixed positioning keeps
 //    tooltips from being clipped by scrolling panels; the arrow tracks the anchor.
 // 2. .bf-stepper [data-step] buttons step their sibling number input and fire input/change.
 (() => {
@@ -73,20 +74,32 @@
     }
   }
 
+  /** The element whose tip applies to `target`, or null (no tip, or a compact-only tip while the rail is expanded). */
+  function tipOwner(target) {
+    const el = target instanceof Element ? target.closest("[data-tip]") : null;
+    if (!el?.getAttribute("data-tip")) {
+      return null;
+    }
+    if (el.getAttribute("data-tip-when") === "compact" && !document.body.classList.contains("rail-compact")) {
+      return null;
+    }
+    return el;
+  }
+
   document.addEventListener("pointerover", e => {
-    const el = e.target instanceof Element ? e.target.closest("[data-tip]") : null;
+    const el = tipOwner(e.target);
     if (el === owner) {
       return;
     }
-    if (el?.getAttribute("data-tip")) {
+    if (el) {
       show(el, 350);
     } else {
       hide();
     }
   });
   document.addEventListener("focusin", e => {
-    const el = e.target instanceof Element ? e.target.closest("[data-tip]") : null;
-    if (el?.getAttribute("data-tip") && el.matches(":focus-visible")) {
+    const el = tipOwner(e.target);
+    if (el?.matches(":focus-visible")) {
       show(el, 0);
     }
   });

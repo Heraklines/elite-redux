@@ -1246,18 +1246,31 @@
     function groupHtml(rule, node, path, ro) {
       const list = node.any || node.all;
       const word = node.any ? "or" : "and";
-      return (
-        `<span class="anyof">${node.any ? "ANY OF" : "ALL OF"}</span> `
-        + list
-          .map((n, i) =>
-            n.block
-              ? atomHtml(rule, n, `${path}.${i}`, ro)
-              : n.not?.block
-                ? `<span class="not">NOT</span> ${atomHtml(rule, n.not, `${path}.${i}.n`, ro)}`
-                : "(…)",
-          )
-          .join(` <span class="dim">${word}</span> `)
+      const parts = list.map((n, i) =>
+        n.block
+          ? atomHtml(rule, n, `${path}.${i}`, ro)
+          : n.not?.block
+            ? `<span class="not">NOT</span> ${atomHtml(rule, n.not, `${path}.${i}.n`, ro)}`
+            : n.not
+              ? `<span class="not">NOT</span> (${groupHtml(rule, n.not, `${path}.${i}.n`, ro)})`
+              : `(${groupHtml(rule, n, `${path}.${i}`, ro)})`,
       );
+      // "The weather is Sunny or The weather is Rain or …" reads as one clause: "The weather is any of Sunny · Rain".
+      if (list.length > 2 && list.every(n => n.block && n.block === list[0].block)) {
+        let pre = parts[0];
+        for (const h of parts) {
+          let k = 0;
+          while (k < pre.length && pre[k] === h[k]) {
+            k++;
+          }
+          pre = pre.slice(0, k);
+        }
+        pre = pre.includes("<") ? pre.slice(0, pre.indexOf("<")) : pre;
+        if (/\S\s$/.test(pre)) {
+          return `${pre}<span class="anyof">${node.any ? "any of" : "all of"}</span> ${parts.map(h => h.slice(pre.length)).join(` <span class="dim">·</span> `)}`;
+        }
+      }
+      return `<span class="anyof">${node.any ? "ANY OF" : "ALL OF"}</span> ${parts.join(` <span class="dim">${word}</span> `)}`;
     }
     function condNode(rule, node, path, ev, noDel, ro) {
       const res = ev?.conds[String(path).split(".")[0]];
@@ -1297,12 +1310,14 @@
       return h;
     };
     S.h.nodeText = (rule, n) => {
-      const t = h => h.replace(/<[^>]+>/g, "");
+      const t = h =>
+        h
+          .replace(/<[^>]+>/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
       return n.not
-        ? `not: ${n.not.block ? t(atomHtml(rule, n.not, "0", 1)) : "group"}`
-        : n.block
-          ? t(atomHtml(rule, n, "0", 1))
-          : `${n.any ? "any of " : "all of "}${(n.any || n.all).length}`;
+        ? `not: ${t(n.not.block ? atomHtml(rule, n.not, "0", 1) : groupHtml(rule, n.not, "0", 1))}`
+        : t(n.block ? atomHtml(rule, n, "0", 1) : groupHtml(rule, n, "0", 1));
     };
     S.h.condsText = rule =>
       rule.conds.map(n => S.h.nodeText(rule, n)).join(" · ")

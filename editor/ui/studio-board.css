@@ -48,13 +48,16 @@
 /* =========================================================================
    Header
    ========================================================================= */
-.ers:not(.is-home) .sh {
+/* One frame with the shell's pillar sub-bar: same height, padding, surface and rule. */
+.ers .sh {
+  flex: none;
   gap: var(--bf-3);
-  min-height: 64px;
-  padding: var(--bf-2) var(--bf-4);
-  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
-  border-bottom: 1px solid var(--bf-line-gold);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  height: var(--bf-subbar-h);
+  min-height: 0;
+  padding: 0 var(--bf-5);
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+  box-shadow: none;
   backdrop-filter: none;
 }
 .ers:not(.is-home) .sh-l {
@@ -68,6 +71,7 @@
 }
 .ers .sh .sh-crest {
   flex: none;
+  margin-right: var(--bf-2);
   width: 40px;
   height: 40px;
   object-fit: contain;
@@ -130,8 +134,8 @@
   flex: none;
   align-items: center;
   gap: var(--bf-2);
-  height: var(--bf-h-lg);
-  margin-left: var(--bf-2);
+  height: var(--bf-h);
+  margin-left: auto;
   padding: 0 var(--bf-3) 0 var(--bf-3);
   border: 1px solid var(--bf-line-gold);
   border-radius: var(--bf-r-pill);
@@ -160,10 +164,11 @@
 .ers .sh .mons-lk .mons {
   display: inline-flex;
   align-items: center;
-  height: 28px;
+  gap: 2px;
+  height: var(--bf-h-sm);
 }
 .ers .sh .mons-lk .mons .pki {
-  margin: 0 -6px 0 0;
+  margin: 0;
 }
 .ers .sh .mons-lk .mons .pki:nth-child(n + 5) {
   display: none;
@@ -614,12 +619,11 @@
 .ers .ws .idt {
   flex: none;
   margin: 0;
-  padding: var(--bf-2) var(--bf-3) var(--bf-3);
-  border: 1px solid var(--bf-line-gold);
-  border-radius: var(--bf-r-lg);
-  border-image: none;
-  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
-  box-shadow: var(--bf-sh-2);
+  padding: 0 var(--bf-1) var(--bf-1);
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
+  background: none;
+  box-shadow: none;
 }
 .ers .idt .idt-h {
   display: flex;
@@ -754,6 +758,7 @@
   background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
   box-shadow: var(--bf-sh-1);
   overflow: visible;
+  container: sb-lt / inline-size;
 }
 .ers .lt .composer {
   flex: 1 1 auto;
@@ -786,17 +791,6 @@
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   white-space: nowrap;
 }
-/* Narrow board: the sparkle and the placeholder say it; the label stays for screen readers. */
-@media (max-width: 1340px) {
-  .ers .lt .c-lbl {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
 .ers .lt .ers-ai {
   flex: 1 1 auto;
   min-width: 0;
@@ -814,21 +808,24 @@
   flex: none;
   height: var(--bf-h);
   padding: 0 var(--bf-3);
-  border: 1px solid color-mix(in srgb, var(--bf-amethyst) 55%, transparent);
+  border: 1px solid var(--bf-line-gold);
   border-radius: var(--bf-r-sm);
-  background: color-mix(in srgb, var(--bf-amethyst) 16%, var(--bf-s2));
-  color: #ddd2ff;
+  background: var(--bf-s2);
+  color: var(--bf-gold-hi);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
 }
 .ers .lt .ers-aigo:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--bf-amethyst) 28%, var(--bf-s2));
+  border-color: var(--bf-gold-hi);
+  background: var(--bf-s3);
 }
 .ers .lt .ers-aigo:disabled {
-  opacity: 0.5;
+  color: var(--bf-text-dis);
+  border-color: var(--bf-line-2);
 }
+/* Fixed width: trying a situation swaps the buttons inside, the composer beside it never moves. */
 .ers .lt .try {
   display: flex;
-  flex: none;
+  flex: 0 0 400px;
   align-items: center;
   gap: var(--bf-2);
   height: 100%;
@@ -838,6 +835,19 @@
   border-radius: 0 var(--bf-r) var(--bf-r) 0;
   background: transparent;
   box-shadow: none;
+}
+/* A narrow strip (side panel open at 1280) keeps the composer's name; the situation drops its caption instead. */
+@container sb-lt (max-width: 760px) {
+  .ers .lt .try {
+    flex-basis: 340px;
+  }
+  .ers .lt .try-l {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .ers .lt .try.on {
   background: color-mix(in srgb, var(--bf-champagne) 10%, transparent);
@@ -851,8 +861,9 @@
   white-space: nowrap;
 }
 .ers .lt .try select {
+  flex: 1 1 auto;
   width: auto;
-  max-width: 200px;
+  min-width: 0;
   height: var(--bf-h);
   padding: 0 28px 0 var(--bf-2);
   border: 1px solid var(--bf-line);
@@ -945,10 +956,11 @@
   align-items: flex-start;
   margin: 0 calc(-1 * var(--bf-2));
   padding: var(--bf-2) var(--bf-2) var(--bf-2);
-  background: linear-gradient(180deg, var(--bf-s0) 80%, transparent);
+  background: var(--bf-s0);
 }
 .ers .bd-track .bd-node {
   position: relative;
+  z-index: 1;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -979,10 +991,10 @@
   max-width: 100%;
   color: inherit;
   font: 700 var(--bf-fs-micro) / 12px var(--bf-font-ui);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   text-align: center;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
 }
 .ers .bd-track .bd-node em {
   position: absolute;
@@ -999,13 +1011,29 @@
   font-style: normal;
   text-align: center;
 }
-.ers .bd-track .bd-link {
-  flex: 0 1 24px;
-  min-width: 4px;
+/* One continuous rail behind the dots, from the first moment's centre to the last's. */
+.ers .bd-track::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--bf-2) + 13px);
+  left: calc(var(--bf-2) + (100% - 2 * var(--bf-2)) / (2 * var(--n)));
+  right: calc(var(--bf-2) + (100% - 2 * var(--bf-2)) / (2 * var(--n)));
   height: 2px;
-  margin-top: 13px;
   border-radius: 1px;
   background: var(--bf-line-2);
+}
+.ers .bd-track::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--bf-3);
+  background: linear-gradient(180deg, var(--bf-s0), transparent);
+  pointer-events: none;
+}
+.ers .bd-track .bd-link {
+  display: none;
 }
 .ers .bd-track .bd-node.has {
   color: var(--bf-text);
@@ -1338,12 +1366,19 @@
 }
 /* IF: condition chips */
 .ers .card .cd-if {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
   gap: var(--bf-2);
   margin: 0;
   padding: 0;
   font-size: var(--bf-fs-sm);
+}
+.ers .card .cd-cl .cd .anyof {
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-micro);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .ers .card .cd-cl {
   display: flex;
@@ -1442,11 +1477,14 @@
   gap: var(--bf-1) var(--bf-3);
   margin: 0;
 }
+/* A value tile reads caption-then-value: the field name is a tiny kicker above the value (and its badge). */
 .ers .card .tl {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 6px;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: start;
+  gap: 2px var(--bf-1);
   min-height: 0;
   max-width: 100%;
   margin: 0;
@@ -1483,10 +1521,20 @@
   font-family: var(--bf-font-num);
 }
 .ers .card .tl small {
+  grid-row: 1;
+  grid-column: 1 / span 2;
   color: var(--bf-ink-2);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+.ers .card .tl b,
+.ers .card .tl .tl-b {
+  grid-row: 2;
+}
+/* A status already shows its full name: the three-letter code would say it twice. */
+.ers .card .tl.st .tl-b {
+  display: none;
 }
 .ers .card .tl-b {
   align-self: center;
@@ -1701,10 +1749,6 @@
 /* the track while placing: fitting moments glow, the others dim and say why in their tooltip */
 .ers.placing .bd-track .bd-node.ok {
   color: var(--bf-gold-hi);
-  border-radius: var(--bf-r);
-  background: color-mix(in srgb, var(--bf-gold) 10%, transparent);
-  outline: 1px dashed var(--bf-gold);
-  outline-offset: 0;
 }
 .ers.placing .bd-track .bd-node.ok .bd-dot {
   border-color: var(--bf-gold-hi);
@@ -1996,4 +2040,42 @@
   margin: var(--bf-1) 0 0;
   color: var(--bf-text-3);
   font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+
+/* =========================================================================
+   Dirty state: champagne marks what changed since the ability was opened
+   ========================================================================= */
+.ers .card .tl.is-dirty {
+  background: color-mix(in srgb, var(--bf-champagne) 55%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--bf-champagne) 55%, transparent),
+    0 0 0 4px var(--bf-gold-lo);
+}
+.ers .bd-cols .card.is-dirty {
+  border-color: color-mix(in srgb, var(--bf-champagne) 60%, var(--bf-line-gold));
+}
+.ers .card .cd-top .bf-dirty-dot {
+  flex: none;
+}
+.ers .bd-cols .bc.is-dirty .bc-h .bc-n {
+  color: var(--bf-champagne);
+}
+.ers .bd-track .bd-node.is-dirty .bd-dot {
+  border-color: var(--bf-champagne);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bf-champagne) 24%, transparent);
+}
+.ers .bd-track .bd-node.is-dirty b::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--bf-1);
+  border-radius: 50%;
+  background: var(--bf-champagne);
+  vertical-align: 1px;
+}
+/* Placing never reflows a lane: the drop slot is a full-width bar under its cards. */
+.ers.placing .bd-cols .bc.ok .bc-drop {
+  grid-column: 1 / -1;
+  min-height: var(--bf-h-lg);
 }
