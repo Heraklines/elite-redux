@@ -44,6 +44,8 @@
       x: "M4 4l8 8M12 4l-8 8",
       chev: "M6 4l4 4-4 4",
       copy: "M5.5 5.5h7v8h-7zM3.5 10.5v-8h7",
+      more: "M3.5 8h.01M8 8h.01M12.5 8h.01",
+      check: "M3 8.5l3 3 7-7",
     };
     const ic = (k, w) => svg(P[k] || P.any, w);
     /* The palette's categories (blocks.json `category`): colour and icon. */
@@ -240,8 +242,8 @@
       const inner = `${t.badge ? `<i class="tl-b" style="background:${t.color}">${esc(t.badge)}</i>` : ""}<b${t.tick ? ` data-tick="${esc(t.tick)}"` : ""}>${esc(t.main)}</b> <small>${esc(t.sub)}</small>`;
       const style = t.color ? ` style="--tc:${t.color}"` : "";
       return p && canEdit(p)
-        ? `<button type="button" class="tl ${t.cls}"${style} data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" title="${esc(p.dlabel || p.label)}: click to change">${inner}</button>`
-        : `<span class="tl ${t.cls}"${style} title="${esc(p ? p.dlabel || p.label : "")}">${inner}</span>`;
+        ? `<button type="button" class="tl ${t.cls}"${style} data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" data-tip="${esc(p.dlabel || p.label)}: click to change">${inner}</button>`
+        : `<span class="tl ${t.cls}"${style}${p ? ` data-tip="${esc(p.dlabel || p.label)}"` : ""}>${inner}</span>`;
     };
     /** The chance as a ring ("10%"); every-time rules show none. */
     const ring = (pct, size = 34, attrs = "") => {
@@ -362,22 +364,22 @@
         .filter(Boolean)
         .join(" ");
       const bucket = S.h.bucketBadge(rule);
+      const when = S.whenLabel(rule);
       return `<article class="${cls}" data-rule="${rule.uid}" data-row data-act="sel" tabindex="0" data-flip="r:${rule.uid}" style="--cc:${cat[1]}" aria-label="Rule ${i + 1}: ${esc(b.l)}">
-  <div class="cd-top"><span class="cd-n num">${i + 1}</span><span class="cd-cat" title="${esc(b.cat || "Other")}">${svg(cat[2], 13)}</span><span class="cd-w" title="${esc(S.whenLabel(rule))}">${esc(S.whenLabel(rule))}</span>${bucket}<button type="button" class="cd-m" data-act="rmenu" data-rule="${rule.uid}" aria-label="More for rule ${i + 1}" title="Duplicate, remove…">⋯</button></div>
-  ${conds ? `<div class="cd-if"><span class="kw">if</span>${S.h.conds(rule, { noAdd: true, noDel: true, ev })}</div>` : ""}
-  <div class="cd-main">${S.rolls(rule) ? `<button type="button" class="cd-ch" data-act="chance" data-rule="${rule.uid}" title="Chance each time it triggers: click to change">${ring(rule.chance, 38, `data-tick-ring="${rule.uid}"`)}</button>` : ""}<div class="tls">${tiles.map(t => tileHtml(rule, t)).join("")}${tiles.length === 0 && !rule.building ? `<span class="tl word"><b>${esc(b.l)}</b><small>effect</small></span>` : ""}</div></div>
-  <p class="cd-ph">${rule.building ? `<span class="sk" style="width:70%"></span>` : ph.html ? ph.html : esc(b.l)}</p>
+  <div class="cd-top"><span class="cd-n num" aria-hidden="true">${i + 1}</span><span class="kw">When</span><span class="cd-w">${esc(when)}</span>${bucket}<button type="button" class="cd-m" data-act="rmenu" data-rule="${rule.uid}" aria-label="More for rule ${i + 1}" data-tip="Details, change when it runs, duplicate, remove">${ic("more", 16)}</button></div>
+  ${conds ? `<div class="cd-if"><span class="kw">If</span><div class="cd-cl">${S.h.conds(rule, { noAdd: true, noDel: true, ev })}</div></div>` : ""}
+  <div class="cd-do"><span class="kw">Do</span><div class="cd-plq"><img class="cd-art" src="${sbArt(b)}" alt="" width="32" height="32" data-tip="${esc(b.cat || "Other")}" />${S.rolls(rule) ? `<button type="button" class="cd-ch" data-act="chance" data-rule="${rule.uid}" data-tip="Chance each time it triggers: click to change">${ring(rule.chance, 36, `data-tick-ring="${rule.uid}"`)}</button>` : ""}<div class="cd-bd"><div class="tls">${tiles.map(t => tileHtml(rule, t)).join("")}${tiles.length === 0 && !rule.building ? `<span class="tl word"><b>${esc(b.l)}</b></span>` : ""}</div><p class="cd-ph">${rule.building ? `<span class="sk" style="width:70%"></span>` : ph.html ? ph.html : esc(b.l)}</p></div></div></div>
   ${
     flags(rule).length > 0
       ? `<div class="cd-fl">${flags(rule)
           .map(
             p =>
-              `<button type="button" class="fl-on" data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" title="${esc(p.dlabel || p.label)}: on. Click to switch it off.">✓ ${esc(nameOf(p)[0])}</button>`,
+              `<button type="button" class="fl-on" data-act="param" data-rule="${rule.uid}" data-path="${esc(p.path)}" data-tip="${esc(p.dlabel || p.label)}: on. Click to switch it off.">${ic("check", 12)}${esc(nameOf(p)[0])}</button>`,
           )
           .join("")}</div>`
       : ""
   }
-  ${fu.map(f => `<div class="cd-fu" title="${esc(f.label)}: fixed by the game">${ring(f.pct, 26)}<span>then <b>${esc(f.text)}</b></span>${ic("lock", 12)}</div>`).join("")}
+  ${fu.map(f => `<div class="cd-fu" data-tip="${esc(f.label)}: fixed by the game, so its chance and turns can’t change yet">${ring(f.pct, 24)}<span>then <b>${esc(f.text)}</b></span>${ic("lock", 12)}</div>`).join("")}
   ${problem ? `<p class="cd-warn">${esc(problem)}</p>` : ""}${rule.from && rule.added ? `<p class="cd-from">Settings copied from ${esc(rule.from)}</p>` : ""}${ev ? `<p class="cd-try">${S.h.fire(ev)}<span>${esc(whyFire(rule, ev))}</span></p>` : ""}
 </article>`;
     }
@@ -396,7 +398,10 @@
     const stopPlacing = () => {
       placing = null;
       root.classList.remove("placing", "dragging");
-      $$(".bc", root).forEach(c => c.classList.remove("ok", "no", "over"));
+      $$(".bc, .bd-node", root).forEach(c => c.classList.remove("ok", "no", "over"));
+      $$(".bd-node[data-tip0]", root).forEach(n => {
+        n.dataset.tip = n.dataset.tip0;
+      });
       $(".bd-hint")?.remove();
       $$(".ef.on", root).forEach(t => t.classList.remove("on"));
     };
@@ -413,8 +418,22 @@
         c.title = f.ok ? `Drop here: ${f.home ? "its own moment" : WHEN[f.when]?.label || ""}` : f.why;
         const why = $(".bc-why", c);
         if (why) {
-          why.textContent = f.ok ? (f.home ? "Its moment" : `Runs as “${WHEN[f.when]?.label || ""}”`) : f.why;
+          why.textContent = f.ok
+            ? f.home
+              ? "Drop here: its own moment"
+              : `Drop here: runs as “${WHEN[f.when]?.label || ""}”`
+            : f.why;
         }
+      }
+      // The turn track takes the piece too: its moments glow or dim, and say why in their tooltip.
+      for (const n of $$(".bd-node", root)) {
+        const f = placing.fits[n.dataset.station] || { ok: false, why: "" };
+        n.classList.toggle("ok", !!f.ok);
+        n.classList.toggle("no", !f.ok);
+        n.dataset.tip0 = n.dataset.tip0 ?? n.dataset.tip ?? "";
+        n.dataset.tip = f.ok
+          ? `Drop here: ${f.home ? "its own moment" : `runs as “${WHEN[f.when]?.label || ""}”`}`
+          : f.why || "It can’t go there.";
       }
       const okN = Object.values(placing.fits).filter(f => f.ok).length;
       let hint = $(".bd-hint");
@@ -422,9 +441,9 @@
         hint = document.createElement("div");
         hint.className = "bd-hint";
         hint.setAttribute("role", "status");
-        $(".bd")?.prepend(hint);
+        $(".bd")?.append(hint);
       }
-      hint.innerHTML = `<b>${esc(placing.label)}</b><span>${okN === 0 ? "No moment can take it here." : `Drop it on a glowing moment${placing.drag ? "" : " (or click one)"} · ${okN} fit${okN === 1 ? "s" : ""}`}</span><button type="button" class="btn sm ghost" data-act="bd-cancel">Cancel <span class="kbd">Esc</span></button>`;
+      hint.innerHTML = `<span class="bd-hint-i" aria-hidden="true">${ic("plus", 14)}</span><span class="bd-hint-t"><b>${esc(placing.label)}</b><span>${okN === 0 ? "No moment of this ability can take it." : `${placing.drag ? "Drop it" : "Click"} on a glowing moment · ${okN} of ${COLS.length} fit`}</span></span><button type="button" class="btn sm ghost" data-act="bd-cancel">Cancel <span class="kbd">Esc</span></button>`;
     };
     /** Puts the piece on column `st` (when it fits), selects the new rule and says so. */
     const placeOn = st => {
@@ -466,7 +485,8 @@
       }
       return { uid: el.dataset.rule };
     };
-    const colAt = (x, y) => document.elementFromPoint(x, y)?.closest?.(".ers .bc") || null;
+    // A moment column of the board or a moment of the turn track above it.
+    const colAt = (x, y) => document.elementFromPoint(x, y)?.closest?.(".ers .bc, .ers .bd-node") || null;
     root.addEventListener("pointerdown", e => {
       if (e.button !== 0 || state.view !== "ability") {
         return;
@@ -554,7 +574,7 @@
         if (!placing || placing.drag || e.target.closest(".ef[data-ef], .bd-hint, .dock")) {
           return;
         }
-        const col = e.target.closest(".bc");
+        const col = e.target.closest(".bc, .bd-node");
         e.stopPropagation();
         e.preventDefault();
         if (col) {
@@ -584,18 +604,50 @@
         const lit = path.includes(id) || (sc && id === "any");
         const order = k++;
         return `<section class="bc${list.length > 0 ? " has" : ""}${lit ? " lit" : ""}" data-station="${id}" style="--k:${color};--i:${order}" aria-label="${esc(label)}: ${list.length} rule${list.length === 1 ? "" : "s"}">
-  <header class="bc-h" title="${esc(S.STATIONS.find(s => s.id === id)?.label || label)}">${ic(id, 15)}<b class="bc-n">${esc(label)}</b><b class="bc-s" aria-hidden="true">${esc(short)}</b>${list.length > 0 ? `<em class="num">${list.length}</em>` : ""}</header>
-  <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 18)}</span><span class="bc-why"></span></div></div>
+  <header class="bc-h" data-tip="${esc(S.STATIONS.find(s => s.id === id)?.label || label)}"><span class="bc-ic">${ic(id, 14)}</span><b class="bc-n">${esc(label)}</b><b class="bc-s" aria-hidden="true">${esc(short)}</b>${list.length > 0 ? `<em class="num">${list.length}</em>` : ""}</header>
+  <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 16)}</span><span class="bc-why"></span></div></div>
 </section>`;
       }).join("");
+      // The turn in order: every moment, the ones with rules lit with their count. A moment with rules jumps to its
+      // column; while an effect is being placed every moment is a drop target too.
+      const selRule = state.sel ? a.rules.find(r => r.uid === state.sel) : null;
+      const selSt = selRule ? stationOf(selRule) : null;
+      const track = `<nav class="bd-track" aria-label="The turn, in order">${COLS.map(([id, label, color, short]) => {
+        const n = by[id].length;
+        const lit = path.includes(id) || (sc && id === "any");
+        const tip =
+          n > 0
+            ? `${label}: ${n} rule${n === 1 ? "" : "s"}. Click to jump to ${n === 1 ? "it" : "them"}.`
+            : `${label}: nothing happens here yet. Drag an effect onto it.`;
+        return `<button type="button" class="bd-node${n > 0 ? " has" : ""}${lit ? " lit" : ""}${id === selSt ? " cur" : ""}" data-act="bd-node" data-station="${id}" style="--k:${color}" data-tip="${esc(tip)}" aria-label="${esc(`${label}: ${n} rule${n === 1 ? "" : "s"}`)}"><span class="bd-dot" aria-hidden="true">${ic(id, 12)}</span><b>${esc(short)}</b>${n > 0 ? `<em class="num">${n}</em>` : ""}</button>`;
+      }).join(`<i class="bd-link" aria-hidden="true"></i>`)}</nav>`;
+      // Try it: what the turn did, rule by rule, in turn order (with two rules or more; one rule says it on its card).
+      // Rules of other moments are counted, not listed.
+      const evs = sc ? a.rules.map((r, i) => [r, i, S.evalRule(r, sc)]) : [];
+      const ran = evs.filter(x => x[2].fire !== "idle");
+      const idle = evs.length - ran.length;
+      const log =
+        sc && a.rules.length > 1
+          ? `<section class="bd-log" aria-label="What happened in this turn"><h4 class="lg-h">Turn log<span>${esc(SIT_WORD[state.sc.sit] || "")}</span></h4><ol>${ran
+              .sort(
+                (x, y) => COLS.findIndex(c => c[0] === stationOf(x[0])) - COLS.findIndex(c => c[0] === stationOf(y[0])),
+              )
+              .map(
+                ([r, i, ev]) =>
+                  `<li class="lg f-${ev.fire}" data-tip="${esc(whyFire(r, ev))}" data-tip-title="Rule ${i + 1}"><span class="lg-n num">${i + 1}</span><span class="lg-m">${esc(COL[stationOf(r)][3])}</span><span class="lg-t">${esc(S.block(r).l)}</span>${S.h.fire(ev)}</li>`,
+              )
+              .join(
+                "",
+              )}${ran.length === 0 ? `<li class="lg none">No rule of ${esc(a.name)} runs in this situation.</li>` : ""}</ol>${idle > 0 ? `<p class="lg-idle">${idle} other rule${idle === 1 ? "" : "s"} wait${idle === 1 ? "s" : ""} for another moment.</p>` : ""}</section>`
+          : "";
       const extra = a.extra?.count
         ? `<p class="xnote">+ ${a.extra.count} part${a.extra.count > 1 ? "s" : ""} made in the blueprint editor, kept exactly as saved (Checks reads ${a.extra.count > 1 ? "them" : "it"} out).</p>`
         : "";
       const empty =
         a.rules.length === 0
-          ? `<div class="bd-empty"><b>This ability does nothing yet.</b> Drag an effect from the palette below onto a moment, click one to place it, or describe it to the AI above.</div>`
+          ? `<div class="bd-empty"><b>This ability does nothing yet.</b> Drag an effect from the palette onto a moment of the turn, click one and then a moment, or describe it to the AI above.</div>`
           : "";
-      el.innerHTML = `<div class="bd rules-host${a.rules.length === 0 ? " none" : ""}${sweep ? " sweep" : ""}${sc ? " tried" : ""}" style="--n:${COLS.length}">${empty}<div class="bd-cols">${cols}</div>${sc ? `<div class="bd-ph" aria-hidden="true"></div>` : ""}</div>${extra}`;
+      el.innerHTML = `<div class="bd rules-host${a.rules.length === 0 ? " none" : ""}${sweep ? " sweep" : ""}${sc ? " tried" : ""}" style="--n:${COLS.length}">${track}${log}${empty}<div class="bd-cols">${cols}</div>${sc ? `<div class="bd-ph" aria-hidden="true"></div>` : ""}</div>${extra}`;
       if (placing) {
         paintPlacing();
       }
@@ -621,10 +673,25 @@
       const opts = S.SITS.map(
         t => `<option value="${t.id}"${t.id === cur ? " selected" : ""}>${esc(SIT_WORD[t.id] || t.label)}</option>`,
       ).join("");
-      return `<div class="try${sc.on ? " on" : ""}"><label class="sr" for="ers-sit">Situation to try</label><select id="ers-sit" data-try title="The situation to play">${opts}</select>${
+      // While a situation plays: how many rules fire, roll, depend or are skipped in it.
+      let sum = "";
+      if (sc.on && a.rules.length > 0) {
+        const n = { yes: 0, roll: 0, maybe: 0, no: 0, idle: 0 };
+        a.rules.forEach(r => {
+          n[S.evalRule(r, sc).fire]++;
+        });
+        const parts = [
+          [n.yes, n.yes === 1 ? "fires" : "fire", "yes"],
+          [n.roll, n.roll === 1 ? "rolls" : "roll", "roll"],
+          [n.maybe, n.maybe === 1 ? "depends" : "depend", "maybe"],
+          [n.no, "skipped", "no"],
+        ].filter(p => p[0] > 0);
+        sum = `<span class="try-sum" role="status">${parts.map(p => `<b class="${p[2]}">${p[0]} ${p[1]}</b>`).join("") || `<b class="idle">Nothing runs</b>`}</span>`;
+      }
+      return `<div class="try${sc.on ? " on" : ""}"><label class="try-l" for="ers-sit">Situation</label><select id="ers-sit" data-try data-tip="The situation to play: one turn of it runs on the board">${opts}</select>${sum}${
         sc.on
-          ? `<button type="button" class="btn sm" data-act="bd-play" title="Play it again">${ic("play", 12)}<span>Replay</span></button><button type="button" class="btn sm ghost icon" data-act="bd-stop" aria-label="Stop trying" title="Back to editing">${ic("x", 12)}</button>`
-          : `<button type="button" class="btn sm try-go" data-act="bd-play" title="Play one turn of this situation: the rules that fire light up">${ic("play", 12)}<span>Try it</span></button>`
+          ? `<button type="button" class="btn sm" data-act="bd-play" data-tip="Play it again">${ic("play", 12)}<span>Replay</span></button><button type="button" class="btn sm ghost icon" data-act="bd-stop" aria-label="Stop trying" data-tip="Back to editing">${ic("x", 12)}</button>`
+          : `<button type="button" class="btn sm try-go" data-act="bd-play" data-tip="Play one turn of this situation: the rules that fire light up">${ic("play", 12)}<span>Try it</span></button>`
       }</div>`;
     };
     /** A situation that fits the ability: its first rule's moment. */
@@ -660,80 +727,71 @@
     S.dockEl = () => dock;
     const blockList = () => D.blocks.map((b, i) => ({ b, i })).filter(x => x.b.n > 0 && S.sampleOf(x.i));
     let allBlocks = null;
-    function efSkillArt(cat, label) {
-      const k = `${cat || ""} ${label || ""}`.toLowerCase();
-      if (k.includes("burn") || k.includes("fire") || k.includes("flame")) {
-        return "skill-flame.webp";
-      }
-      if (k.includes("heal") || k.includes("hp") || k.includes("drain") || k.includes("recover")) {
-        return "skill-heal.webp";
-      }
-      if (
-        k.includes("poison")
-        || k.includes("status")
-        || k.includes("sleep")
-        || k.includes("paraly")
-        || k.includes("flinch")
-      ) {
-        return "skill-status.webp";
-      }
-      if (
-        k.includes("rain")
-        || k.includes("weather")
-        || k.includes("terrain")
-        || k.includes("field")
-        || k.includes("water")
-      ) {
-        return "skill-water.webp";
-      }
-      if (
-        k.includes("less damage")
-        || k.includes("prevent")
-        || k.includes("immune")
-        || k.includes("block")
-        || k.includes("def")
-        || k.includes("protect")
-      ) {
-        return "skill-shield.webp";
-      }
-      if (
-        k.includes("power")
-        || k.includes("damage")
-        || k.includes("attack")
-        || k.includes("crit")
-        || k.includes("stab")
-      ) {
-        return "skill-sword.webp";
-      }
-      if (k.includes("stat") || k.includes("stage") || k.includes("boost") || k.includes("lower")) {
-        return "skill-stat.webp";
-      }
-      if (
-        k.includes("entry")
-        || k.includes("switch")
-        || k.includes("speed")
-        || k.includes("wind")
-        || k.includes("move")
-      ) {
-        return "skill-wind.webp";
-      }
-      return "skill-bolt.webp";
-    }
+    /* Hand-painted art for an effect (assets/ui): the subject its words name (a stat, a status, a weather, a shield),
+     * else the art of its kind, so neighbouring tiles read apart at a glance. */
+    const ART_WORDS = [
+      [/\bsp(ecial)?\.? ?(atk|attack)\b/, "vit-spatk"],
+      [/\bsp(ecial)?\.? ?(def|defense)\b/, "vit-spdef"],
+      [/\bspeed\b/, "vit-spd"],
+      [/\bburn|\bfire\b|flame|\bsun\b|\bheat\b/, "skill-flame"],
+      [/paraly|electric|charge|thunder|lightning/, "skill-bolt"],
+      [/heal|recover|regenerat|drain|leech|\bcure/, "skill-heal"],
+      [/poison|toxic|sleep|confus|curse|infest|nightmare|drowsy|yawn|\bstatus\b|lasting effect/, "skill-status"],
+      [/\brain\b|water|drench|\bwet\b/, "skill-water"],
+      [/terrain/, "pedestal"],
+      [/wind|\bfog\b|flying/, "skill-wind"],
+      [/\bsound\b|\bsong\b|voice/, "nav-assets"],
+      [/berr(y|ies)/, "bal-held"],
+      [/\bitems?\b|\bheld\b|steal/, "nav-items"],
+      [/survive|immune|block|resist|less\b|halve|dodge|protect|cannot be hit|no damage|prevent|reduce/, "skill-shield"],
+      [/crit/, "bal-depth"],
+      [/recoil|hurt myself|lose a share/, "vit-hp"],
+      [/extra (hits|times|strikes)|hit extra|several times|hits? once/, "skill-wind"],
+      [/priority|first turn|go first|move first/, "skill-wind"],
+      [/\battack\b/, "vit-atk"],
+      [/\bdefen[cs]e\b/, "vit-def"],
+      [/\bhp\b/, "vit-hp"],
+      [/accuracy|evasion/, "bal-depth"],
+      [/multipl/, "bal-curves"],
+    ];
+    const ART_CAT = {
+      Stats: "skill-stat",
+      "Status conditions": "skill-status",
+      Damage: "skill-sword",
+      Healing: "skill-heal",
+      "Weather & terrain": "skill-water",
+      "Types & immunities": "crest-tier-shield",
+      Moves: "skill-bolt",
+      Switching: "ball-poke",
+      Items: "bal-held",
+      "Form changes": "egg-manaphy",
+      Other: "bal-ai",
+    };
+    const sbArt = b => {
+      const k = String(b?.l || "").toLowerCase();
+      const hit = ART_WORDS.find(([re]) => re.test(k));
+      return `./assets/ui/${hit ? hit[1] : ART_CAT[catOf(b)[0]]}.webp`;
+    };
+    /** The short name of a kind of effect, for the palette's filter chips. */
+    const CAT_SHORT = {
+      "Status conditions": "Status",
+      "Weather & terrain": "Weather",
+      "Types & immunities": "Types",
+      "Form changes": "Forms",
+    };
     const tileFor = x => {
       const b = x.b;
-      const cat = catOf(b);
       const st = b.w && WHEN[b.w] ? S.place({ when: b.w }).station : "any";
-      return `<button type="button" class="ef" data-ef="b:${x.i}" data-label="${esc(b.l)}" style="--c:${cat[1]}" title="${esc(b.sum || b.l)}"><span class="ef-i"><img class="ef-art" src="./assets/ui/${efSkillArt(b.cat, b.l)}" alt="" width="40" height="40" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}${esc(COL[st][1])} · ${b.n} abilit${b.n === 1 ? "y" : "ies"}</small></span></button>`;
+      return `<button type="button" class="ef" data-ef="b:${x.i}" data-label="${esc(b.l)}" style="--c:${catOf(b)[1]}" data-tip="${esc(b.sum || b.l)}" data-tip-title="${esc(`${b.cat || "Other"} · ${COL[st][1]} · used by ${b.n} abilit${b.n === 1 ? "y" : "ies"}`)}"><span class="ef-i"><img class="ef-art" src="${sbArt(b)}" alt="" width="36" height="36" loading="lazy" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}<span>${esc(COL[st][3])}</span><span class="ef-n num">${b.n}</span></small></span></button>`;
     };
     const ruleTile = (ab, r) => {
       const b = S.block(r);
-      const cat = catOf(b);
       const st = stationOf(r);
       const text = (S.h.plain(r) || S.ruleSentence(r))
         .replace(/<[^>]+>/g, "")
         .replace(/\s*\(as shipped\)/g, "")
         .replace(/\s*Example:.*$/s, "");
-      return `<button type="button" class="ef rule" data-ef="r:${ab.id}:${r.uid}" data-label="${esc(`${ab.name}: ${b.l}`)}" style="--c:${cat[1]}" title="${esc(text)}"><span class="ef-i"><img class="ef-art" src="./assets/ui/${efSkillArt(b.cat, b.l)}" alt="" width="40" height="40" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}${esc(text.slice(0, 90))}</small></span></button>`;
+      return `<button type="button" class="ef rule" data-ef="r:${ab.id}:${r.uid}" data-label="${esc(`${ab.name}: ${b.l}`)}" style="--c:${catOf(b)[1]}" data-tip="${esc(text)}" data-tip-title="${esc(`${ab.name} · ${COL[st][1]}`)}"><span class="ef-i"><img class="ef-art" src="${sbArt(b)}" alt="" width="36" height="36" loading="lazy" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}<span>${esc(COL[st][3])}</span></small></span></button>`;
     };
     function drawDock() {
       const a = S.realAb();
@@ -748,6 +806,7 @@
       });
       const q = pal.q.trim();
       let body;
+      let chips = "";
       if (pal.tab === "copy") {
         const found = pal.dq.trim() ? S.searchAbilities(pal.dq, 10).filter(x => x.id !== a.id && x.r > 0) : [];
         const recent = state.open.filter(id => id !== a.id && S.get(id)?.rules.length > 0).slice(-5);
@@ -756,34 +815,47 @@
             ? found.map(x => [x.id, x.n, x.r])
             : recent.map(id => [id, S.get(id).name, S.get(id).rules.length]);
         const don = pal.donor == null ? null : S.get(pal.donor);
-        body = `<div class="dk-copy"><div class="dk-abs">${list.map(([id, n, r]) => `<button type="button" class="chip${id === pal.donor ? " on" : ""}" data-act="bd-donor" data-id="${id}">${esc(n)} <span class="dim num">${r}</span></button>`).join("")}${pal.dq.trim() && found.length === 0 ? `<span class="muted">No ability with that name.</span>` : list.length === 0 ? `<span class="muted">Type the name of the ability to copy from.</span>` : ""}</div>${
+        const note =
+          pal.dq.trim() && found.length === 0
+            ? `<p class="dk-note">No ability called “${esc(pal.dq.trim())}” has rules to copy.</p>`
+            : list.length === 0
+              ? `<p class="dk-note">Type the name of an ability to copy its rules from, e.g. Intimidate.</p>`
+              : "";
+        chips =
+          list.length > 0
+            ? `<div class="dk-abs" role="group" aria-label="Abilities to copy from">${list.map(([id, n, r]) => `<button type="button" class="chip${id === pal.donor ? " on" : ""}" data-act="bd-donor" data-id="${id}" aria-pressed="${id === pal.donor}">${esc(n)} <em class="num">${r}</em></button>`).join("")}</div>`
+            : "";
+        body = `<div class="dk-grid">${note}${
           don
-            ? `<div class="dk-grid">${don.rules.map(r => ruleTile(don, r)).join("")}<button type="button" class="ef all" data-act="bd-copyall" data-id="${don.id}"><span class="ef-i">${ic("copy", 18)}</span><span class="ef-t"><b>Copy all ${don.rules.length} rule${don.rules.length === 1 ? "" : "s"}</b><small>Each at its own moment</small></span></button></div>`
+            ? `<h4 class="dk-sec">Rules of ${esc(don.name)}</h4>${don.rules.map(r => ruleTile(don, r)).join("")}<button type="button" class="ef all" data-act="bd-copyall" data-id="${don.id}"><span class="ef-i">${ic("copy", 16)}</span><span class="ef-t"><b>Copy all ${don.rules.length} rule${don.rules.length === 1 ? "" : "s"}</b><small><span>Each at its own moment</span></small></span></button>`
             : ""
         }</div>`;
       } else {
         const list = q
           ? S.searchBlocks(q, 80, b => b.n > 0).filter(x => S.sampleOf(x.i))
           : allBlocks.filter(x => !pal.cat || catOf(x.b)[0] === pal.cat).sort((x, y) => y.b.n - x.b.n);
-        body = `<div class="dk-grid">${list.map(tileFor).join("") || `<p class="muted">Nothing matches “${esc(q)}”. Try other words, or describe it to the AI.</p>`}</div>`;
+        body = `<div class="dk-grid">${
+          list.map(tileFor).join("")
+          || `<p class="dk-note">No effect matches “${esc(q)}”. Try fewer or other words, or describe the change to the AI above the board.</p>`
+        }</div>`;
+        chips = `<div class="dk-cats" role="group" aria-label="Kinds of effects"><button type="button" class="dk-c${pal.cat ? "" : " on"}" data-act="bd-cat" data-cat="" aria-pressed="${!pal.cat}">All</button>${CATS.filter(
+          c => counts[c[0]],
+        )
+          .map(
+            c =>
+              `<button type="button" class="dk-c${pal.cat === c[0] ? " on" : ""}" data-act="bd-cat" data-cat="${esc(c[0])}" style="--c:${c[1]}" aria-pressed="${pal.cat === c[0]}" data-tip="${esc(`${c[0]}: ${counts[c[0]]} effects`)}"><i aria-hidden="true"></i>${esc(CAT_SHORT[c[0]] || c[0])}</button>`,
+          )
+          .join("")}</div>`;
       }
-      const tabs = `<div class="dk-cats" role="group" aria-label="Kinds of effects">${
-        pal.tab === "copy"
-          ? ""
-          : `<button type="button" class="dk-c${pal.cat ? "" : " on"}" data-act="bd-cat" data-cat="" aria-pressed="${!pal.cat}">All <em class="num">${allBlocks.length}</em></button>${CATS.filter(
-              c => counts[c[0]],
-            )
-              .map(
-                c =>
-                  `<button type="button" class="dk-c${pal.cat === c[0] ? " on" : ""}" data-act="bd-cat" data-cat="${esc(c[0])}" style="--c:${c[1]}" aria-pressed="${pal.cat === c[0]}">${svg(c[2], 13)}${esc(c[0])} <em class="num">${counts[c[0]]}</em></button>`,
-              )
-              .join("")}`
-      }</div>`;
       const ae = document.activeElement;
       const keep = ae && dock.contains(ae) && ae.matches("input") ? [ae.dataset.dk, ae.selectionStart] : null;
       const scroll = $(".dk-grid", dock)?.scrollTop || 0;
       dock.classList.toggle("min", pal.min);
-      dock.innerHTML = `<div class="dk-h"><div class="dk-tabs" role="tablist"><button type="button" role="tab" class="${pal.tab === "fx" ? "on" : ""}" aria-selected="${pal.tab === "fx"}" data-act="bd-tab" data-tab="fx">Effects</button><button type="button" role="tab" class="${pal.tab === "copy" ? "on" : ""}" aria-selected="${pal.tab === "copy"}" data-act="bd-tab" data-tab="copy">${ic("copy", 12)} From an ability</button></div><label class="dk-q">${ic("search", 14)}<span class="sr">${pal.tab === "copy" ? "Which ability?" : "Find an effect"}</span><input type="search" id="ers-dkq" data-dk="${pal.tab}" value="${esc(pal.tab === "copy" ? pal.dq : pal.q)}" placeholder="${pal.tab === "copy" ? "Search ability…" : "Search effects…"}" autocomplete="off" spellcheck="false"></label><span class="dk-tip">Drag onto a moment, or click then pick one</span><button type="button" class="btn sm ghost dk-min" data-act="bd-min" aria-expanded="${!pal.min}" title="${pal.min ? "Show the palette" : "Hide the palette to give the board more room"}">${ic(pal.min ? "up" : "down", 12)}<span>${pal.min ? "Show" : "Hide"}</span></button></div>${pal.min ? "" : `${tabs}${body}`}`;
+      const tabs = `<div class="dk-tabs" role="tablist" aria-label="Add from"><button type="button" role="tab" class="${pal.tab === "fx" ? "on" : ""}" aria-selected="${pal.tab === "fx"}" data-act="bd-tab" data-tab="fx">Effects <em class="num">${allBlocks.length}</em></button><button type="button" role="tab" class="${pal.tab === "copy" ? "on" : ""}" aria-selected="${pal.tab === "copy"}" data-act="bd-tab" data-tab="copy">From an ability</button></div>`;
+      const minBtn = `<button type="button" class="dk-min" data-act="bd-min" aria-expanded="${!pal.min}" aria-label="${pal.min ? "Show the effects" : "Hide the effects"}" data-tip="${pal.min ? "Show the effects" : "Hide the effects to give the board more room"}">${ic("chev", 14)}</button>`;
+      dock.innerHTML = pal.min
+        ? `<div class="dk-h">${minBtn}</div><span class="dk-vt" aria-hidden="true">Effects</span>`
+        : `<div class="dk-h">${tabs}${minBtn}</div><label class="dk-q">${ic("search", 14)}<span class="sr">${pal.tab === "copy" ? "Which ability?" : "Find an effect"}</span><input type="search" id="ers-dkq" data-dk="${pal.tab}" value="${esc(pal.tab === "copy" ? pal.dq : pal.q)}" placeholder="${pal.tab === "copy" ? "Search an ability to copy from…" : "Search effects…"}" autocomplete="off" spellcheck="false"></label>${chips}${body}`;
       if (keep) {
         const i = $(`input[data-dk="${keep[0]}"]`, dock);
         if (i) {
@@ -1131,12 +1203,26 @@
         return;
       }
       const act = t.dataset.act;
-      if (state.draft && !/^bd-(tab|cat|cancel|adv)$/.test(act)) {
+      if (state.draft && !/^bd-(tab|cat|cancel|adv|node)$/.test(act)) {
         S.toast(BUSY);
         return;
       }
       const rule = t.dataset.rule ? S.findRule(t.dataset.rule) : null;
       switch (act) {
+        case "bd-node": {
+          const col = $(`.bc[data-station="${t.dataset.station}"]`);
+          if (!col?.classList.contains("has")) {
+            S.toast(
+              `Nothing happens at “${esc(COL[t.dataset.station][1])}” yet. Drag an effect onto it, or click an effect and then this moment.`,
+            );
+            break;
+          }
+          col.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+          col.classList.remove("ping");
+          void col.offsetWidth;
+          col.classList.add("ping");
+          break;
+        }
         case "bd-cancel":
           stopPlacing();
           break;
@@ -1228,6 +1314,8 @@
         case "bd-min":
           pal.min = !pal.min;
           drawDock();
+          // The board changed width: the text box re-fits its lines.
+          $(".ers-desc")?.dispatchEvent(new Event("input", { bubbles: true }));
           break;
         case "bd-tab":
           pal.tab = t.dataset.tab;

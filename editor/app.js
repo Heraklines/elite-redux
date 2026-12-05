@@ -3827,9 +3827,19 @@ function abilSlotHtml(cur, slot, readOnly = false) {
   </div>`;
 }
 
+/** The Abilities tab opens straight into the Ability Studio the first time (Assignments stays one click away). */
+let abilitiesStudioOpened = false;
 function renderAbilities(root) {
   const studio = window.erAbilityStudio;
   const studioAvailable = studio?.available?.();
+  if (studioAvailable && !abilitiesStudioOpened) {
+    abilitiesStudioOpened = true;
+    if (studio.mode() !== "studio") {
+      // setMode re-renders this tab in Studio mode.
+      studio.setMode("studio");
+      return;
+    }
+  }
   const editorMode = studioAvailable ? studio.mode() : "assignments";
   const modeBar =
     studioAvailable && editorMode !== "studio"

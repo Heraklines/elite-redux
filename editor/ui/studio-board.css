@@ -1,1 +1,1999 @@
-/* Battle Frontier Emerald: studio-board surface. Loaded after the inline styles so it wins without !important. */
+/* =========================================================================
+   Battle Frontier Emerald V8 · Ability Studio editing board
+   The open ability: header (name, holders, checks, save), the effects palette
+   (.dock), What players read (.idt), the AI composer + Try it bar (.lt), the
+   turn track (.bd-track), the moment lanes (.bc) with their rule cards (.card),
+   placing (.placing / .dragging) and Try it (.tried / .sweep).
+   Scoped to .ers (the studio root); tokens from ui/shell.css; no !important.
+   ========================================================================= */
+
+.ers {
+  --sb-dock: 264px;
+  --sb-track: 52px;
+}
+@media (max-width: 1340px) {
+  .ers {
+    --sb-dock: 240px;
+  }
+}
+
+/* ---------- workspace: palette | board | side panel, one screen, no page scroll ---------- */
+.ers .ers-view.ws {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  height: calc(100vh - var(--ws-y, var(--stick)));
+  min-height: 460px;
+  overflow: hidden;
+}
+.ers .ws > .col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--bf-3) var(--bf-4) 0;
+  overflow: hidden;
+}
+.ers .ws .stage {
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow: hidden auto;
+  margin: 0 calc(-1 * var(--bf-2));
+  padding: 0 var(--bf-2) var(--bf-4);
+  scrollbar-width: thin;
+  scrollbar-color: var(--bf-line-2) transparent;
+}
+
+/* =========================================================================
+   Header
+   ========================================================================= */
+.ers:not(.is-home) .sh {
+  gap: var(--bf-3);
+  min-height: 64px;
+  padding: var(--bf-2) var(--bf-4);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  border-bottom: 1px solid var(--bf-line-gold);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  backdrop-filter: none;
+}
+.ers:not(.is-home) .sh-l {
+  gap: var(--bf-2);
+}
+.ers .sh .sh-back {
+  flex: none;
+  width: var(--bf-h);
+  height: var(--bf-h);
+  color: var(--bf-text-2);
+}
+.ers .sh .sh-crest {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+.ers .sh .idn {
+  flex: 0 1 auto;
+  gap: 0;
+  min-width: 0;
+}
+.ers .sh .idn .nm.ers-nm {
+  field-sizing: content;
+  width: auto;
+  min-width: 6ch;
+  max-width: 440px;
+  height: var(--bf-h);
+  margin: 0 0 0 calc(-1 * var(--bf-2));
+  padding: 0 var(--bf-2);
+  border: 1px solid transparent;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-2xl) / 30px var(--bf-font-display);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+}
+.ers .sh .idn .nm.ers-nm:hover {
+  border-color: var(--bf-line-2);
+}
+.ers .sh .idn .nm.ers-nm:focus {
+  outline: 0;
+  border-color: var(--bf-gold);
+  background: var(--bf-s0);
+  box-shadow: var(--bf-focus);
+}
+.ers .sh .meta {
+  gap: 0;
+  height: 18px;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 18px var(--bf-font-ui);
+}
+.ers .sh .meta > * + *::before {
+  content: "·";
+  margin: 0 var(--bf-2);
+  color: var(--bf-text-dis);
+}
+.ers .sh .meta .num {
+  color: var(--bf-gold);
+  font: 600 var(--bf-fs-xs) / 18px var(--bf-font-num);
+}
+.ers .sh .becomes {
+  color: var(--bf-champagne);
+}
+.ers .sh .becomes b {
+  color: var(--bf-text);
+}
+/* Holders medallion: who has it, their party icons and the count */
+.ers .sh .mons-lk {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h-lg);
+  margin-left: var(--bf-2);
+  padding: 0 var(--bf-3) 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s1));
+  box-shadow: var(--bf-sh-1);
+  color: var(--bf-text);
+  cursor: pointer;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background var(--bf-dur-1) var(--bf-ease);
+}
+.ers .sh .mons-lk:hover {
+  border-color: var(--bf-gold-hi);
+  background: linear-gradient(180deg, var(--bf-s4), var(--bf-s2));
+}
+.ers .sh .mons-lk:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .sh .mons-k {
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ers .sh .mons-lk .mons {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+}
+.ers .sh .mons-lk .mons .pki {
+  margin: 0 -6px 0 0;
+}
+.ers .sh .mons-lk .mons .pki:nth-child(n + 5) {
+  display: none;
+}
+.ers .sh .mons-lk .num {
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-num);
+}
+.ers .sh .mons-w {
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+/* Actions: checks pill, undo, more, save */
+.ers:not(.is-home) .sh-r,
+.ers:not(.is-home) .sh-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.ers .sh .sh-acts .btn {
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border-radius: var(--bf-r);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .sh .sh-acts .btn.icon {
+  width: var(--bf-h);
+  padding: 0;
+  justify-content: center;
+}
+.ers .sh .pill.chk-p {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  padding: 0 var(--bf-3) 0 var(--bf-1);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s2);
+  box-shadow: none;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .sh .pill.chk-p i {
+  display: grid;
+  place-items: center;
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
+  border-radius: 50%;
+  font: 800 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  font-style: normal;
+}
+.ers .sh .pill.chk-p.ok {
+  border-color: color-mix(in srgb, var(--bf-emerald) 60%, transparent);
+  background: color-mix(in srgb, var(--bf-emerald) 16%, var(--bf-s1));
+  color: var(--bf-emerald-hi);
+}
+.ers .sh .pill.chk-p.ok i {
+  background: var(--bf-emerald);
+  color: var(--bf-s0);
+}
+.ers .sh .pill.chk-p.note {
+  border-color: color-mix(in srgb, var(--bf-champagne) 60%, transparent);
+  background: color-mix(in srgb, var(--bf-champagne) 14%, var(--bf-s1));
+  color: var(--bf-champagne);
+}
+.ers .sh .pill.chk-p.note i {
+  background: var(--bf-champagne);
+  color: var(--bf-s0);
+}
+.ers .sh .pill.chk-p.bad {
+  border-color: color-mix(in srgb, var(--bf-ruby) 60%, transparent);
+  background: color-mix(in srgb, var(--bf-ruby) 14%, var(--bf-s1));
+  color: #ffb4c0;
+}
+.ers .sh .pill.chk-p.bad i {
+  background: var(--bf-ruby);
+  color: var(--bf-text);
+}
+.ers .sh .pill.chk-p:hover {
+  filter: brightness(1.12);
+}
+.ers .sh .pill.chk-p:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .sh .pill.st.chg {
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s2);
+  color: var(--bf-champagne);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers:not(.is-home) .sh .save {
+  height: var(--bf-h);
+  gap: var(--bf-2);
+  padding: 0 var(--bf-2) 0 var(--bf-3);
+  border: 1px solid var(--bf-gold-hi);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold));
+  color: var(--bf-ink);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  box-shadow: var(--bf-sh-1);
+}
+.ers:not(.is-home) .sh .save:disabled {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s2);
+  color: var(--bf-text-dis);
+  box-shadow: none;
+}
+.ers:not(.is-home) .sh .save .cnt {
+  min-width: 20px;
+  height: 20px;
+  border-radius: var(--bf-r-pill);
+  background: rgba(28, 42, 37, 0.18);
+  font: 700 var(--bf-fs-xs) / 20px var(--bf-font-num);
+}
+.ers:not(.is-home) .sh .save:disabled .cnt {
+  background: var(--bf-s3);
+}
+.ers:not(.is-home) .sh .save.warn {
+  border-color: var(--bf-champagne);
+  background: var(--bf-champagne);
+}
+
+/* =========================================================================
+   Effects palette
+   ========================================================================= */
+.ers .ws .dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  width: var(--sb-dock);
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: var(--bf-3) var(--bf-3) 0;
+  border: 0;
+  border-right: 1px solid var(--bf-line-gold-soft);
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
+  overflow: hidden;
+  transition: width var(--bf-dur-2) var(--bf-ease);
+}
+.ers .dock .dk-h {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--bf-1);
+  margin: 0;
+}
+.ers .dock .dk-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  height: var(--bf-h);
+  padding: 2px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+}
+.ers .dock .dk-tabs button {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bf-1);
+  height: 26px;
+  padding: 0 var(--bf-2);
+  border: 0;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ers .dock .dk-tabs button:hover {
+  color: var(--bf-text);
+}
+.ers .dock .dk-tabs button.on {
+  background: var(--bf-s4);
+  color: var(--bf-gold-hi);
+  box-shadow: inset 0 0 0 1px var(--bf-line-gold-soft);
+}
+.ers .dock .dk-tabs button:focus-visible,
+.ers .dock .dk-min:focus-visible,
+.ers .dock .dk-c:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .dock .dk-tabs em {
+  padding: 0 5px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-micro) / 16px var(--bf-font-num);
+  font-style: normal;
+}
+.ers .dock .dk-min {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--bf-h);
+  height: var(--bf-h);
+  padding: 0;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-s1);
+  color: var(--bf-text-3);
+  cursor: pointer;
+}
+.ers .dock .dk-min:hover {
+  border-color: var(--bf-line-gold);
+  color: var(--bf-gold-hi);
+}
+.ers .dock:not(.min) .dk-min .ic {
+  transform: rotate(180deg);
+}
+.ers .dock .dk-q {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  order: 0;
+  margin: 0;
+}
+.ers .dock .dk-q .ic {
+  position: absolute;
+  left: 10px;
+  color: var(--bf-text-3);
+  pointer-events: none;
+}
+.ers .dock .dk-q input {
+  width: 100%;
+  height: var(--bf-h);
+  padding: 0 var(--bf-2) 0 32px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+  color: var(--bf-text);
+  font: 400 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .dock .dk-q input::placeholder {
+  color: var(--bf-text-3);
+}
+.ers .dock .dk-q input:focus {
+  outline: 0;
+  border-color: var(--bf-gold);
+  box-shadow: 0 0 0 3px rgba(217, 177, 92, 0.18);
+}
+/* Kinds of effects: every chip visible, wrapped, never cut off */
+.ers .dock .dk-cats,
+.ers .dock .dk-abs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  mask-image: none;
+}
+.ers .dock .dk-c,
+.ers .dock .dk-abs .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s1);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.ers .dock .dk-c i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.ers .dock .dk-c:hover,
+.ers .dock .dk-abs .chip:hover {
+  border-color: var(--bf-line-gold);
+  color: var(--bf-text);
+}
+.ers .dock .dk-c.on,
+.ers .dock .dk-abs .chip.on {
+  border-color: var(--bf-gold);
+  background: color-mix(in srgb, var(--bf-gold) 18%, var(--bf-s2));
+  color: var(--bf-gold-hi);
+}
+.ers .dock .dk-abs .chip em {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  font-style: normal;
+}
+.ers .dock .dk-grid {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--bf-1);
+  min-height: 0;
+  margin: 0 calc(-1 * var(--bf-3));
+  padding: var(--bf-1) var(--bf-3) var(--bf-4);
+  border-top: 1px solid var(--bf-line);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bf-line-2) transparent;
+}
+.ers .dock .dk-note {
+  margin: var(--bf-2) 0;
+  color: var(--bf-text-3);
+  font: 400 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
+}
+.ers .dock .dk-sec {
+  margin: var(--bf-2) 0 var(--bf-1);
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* One effect: hand-painted art, its full name, its moment and how many abilities use it */
+.ers .dock .ef {
+  display: grid;
+  flex: none;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 52px;
+  margin: 0;
+  padding: 6px var(--bf-2) 6px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--bf-r);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bf-text);
+  text-align: left;
+  cursor: grab;
+  transform: none;
+  transition:
+    background var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease);
+}
+.ers .dock .ef:hover {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s2);
+  transform: none;
+  box-shadow: none;
+}
+.ers .dock .ef:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .dock .ef.on {
+  border-color: var(--bf-gold);
+  background: color-mix(in srgb, var(--bf-gold) 14%, var(--bf-s2));
+  box-shadow: inset 3px 0 0 var(--bf-gold-hi);
+}
+.ers .dock .ef.lifted {
+  opacity: 0.4;
+}
+.ers .dock .ef-i {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 26%, var(--bf-s2)), var(--bf-s0) 78%);
+  color: var(--bf-gold-hi);
+}
+.ers .dock .ef-art {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+.ers .dock .ef-t {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+}
+.ers .dock .ef-t b {
+  display: block;
+  overflow: visible;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 16px var(--bf-font-ui);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: none;
+}
+.ers .dock .ef-t small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+  white-space: nowrap;
+}
+.ers .dock .ef-t small .ic {
+  flex: none;
+  color: var(--bf-text-3);
+}
+.ers .dock .ef-n {
+  margin-left: auto;
+  padding-left: var(--bf-1);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-micro) / 14px var(--bf-font-num);
+}
+.ers .dock .ef-n::after {
+  content: " abilities";
+  font-family: var(--bf-font-ui);
+  font-weight: 500;
+}
+.ers .dock .ef.all {
+  margin-top: var(--bf-2);
+  border: 1px dashed var(--bf-line-gold);
+}
+/* Folded palette: a slim spine with the button to bring it back */
+.ers .ws .dock.min {
+  width: 48px;
+  align-items: center;
+  padding: var(--bf-3) var(--bf-1);
+}
+.ers .dock.min .dk-vt {
+  writing-mode: vertical-rl;
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* =========================================================================
+   What players read
+   ========================================================================= */
+.ers .ws .idt {
+  flex: none;
+  margin: 0;
+  padding: var(--bf-2) var(--bf-3) var(--bf-3);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-lg);
+  border-image: none;
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-sh-2);
+}
+.ers .idt .idt-h {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h-sm);
+  margin: 0 0 var(--bf-1);
+}
+.ers .idt .idt-h label {
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ers .idt .idt-mk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+.ers .idt .idt-mk::before {
+  content: "";
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(245, 214, 131, 0.45);
+}
+.ers .idt .idt-h .cnt {
+  margin-left: auto;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.ers .idt .idt-h .lk {
+  height: var(--bf-h-sm);
+  margin: 0;
+  padding: 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r);
+  background: var(--bf-s1);
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+.ers .idt .idt-h .lk:hover {
+  border-color: var(--bf-gold-hi);
+  background: var(--bf-s3);
+}
+.ers .idt .idt-h .lk:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+/* The text box and the mirror under it share every metric, so a marked phrase sits exactly under its words. */
+.ers .idt .idt-box {
+  position: relative;
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-ivory), var(--bf-ivory-2));
+  box-shadow: inset 0 1px 0 #fffaf0;
+}
+.ers .idt .idt-box .ers-desc,
+.ers .idt .idt-mir {
+  margin: 0;
+  padding: var(--bf-2) var(--bf-3);
+  border: 0;
+  font: 500 var(--bf-fs-md) / 20px var(--bf-font-ui);
+  letter-spacing: 0;
+  word-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.ers .idt .idt-box .ers-desc {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  border-radius: var(--bf-r);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bf-ink);
+  resize: none;
+}
+.ers .idt .idt-box .ers-desc::placeholder {
+  color: var(--bf-ink-2);
+}
+.ers .idt .idt-box:focus-within {
+  border-color: var(--bf-gold);
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 0 0 3px rgba(217, 177, 92, 0.3);
+}
+.ers .idt .idt-box .ers-desc:focus {
+  outline: 0;
+}
+.ers .idt .idt-box .ers-desc.new {
+  box-shadow: inset 0 0 0 1px var(--bf-champagne);
+}
+.ers .idt .idt-mir {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ers .idt .idt-mir mark {
+  padding: 0;
+  border-radius: 2px;
+  background: linear-gradient(
+    transparent 58%,
+    rgba(214, 150, 26, 0.38) 58%,
+    rgba(214, 150, 26, 0.38) 94%,
+    transparent 94%
+  );
+  box-shadow: none;
+  color: transparent;
+}
+
+/* =========================================================================
+   AI composer + Try it
+   ========================================================================= */
+/* One framed command strip: describe a change for the AI | play a situation */
+.ers .ws .lt {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 0;
+  height: var(--bf-h-lg);
+  margin: 0;
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-sh-1);
+  overflow: visible;
+}
+.ers .lt .composer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ers .lt .c-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: 100%;
+  padding: 0 var(--bf-1) 0 var(--bf-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transition: background var(--bf-dur-1) var(--bf-ease);
+}
+.ers .lt .c-bar:focus-within {
+  border: 0;
+  border-radius: var(--bf-r) 0 0 var(--bf-r);
+  background: color-mix(in srgb, var(--bf-amethyst) 8%, transparent);
+  box-shadow: inset 0 -2px 0 var(--bf-amethyst);
+}
+.ers .lt .c-ai {
+  flex: none;
+  color: var(--bf-amethyst);
+}
+.ers .lt .c-lbl {
+  flex: none;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+}
+/* Narrow board: the sparkle and the placeholder say it; the label stays for screen readers. */
+@media (max-width: 1340px) {
+  .ers .lt .c-lbl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.ers .lt .ers-ai {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--bf-1);
+  border: 0;
+  background: transparent;
+  color: var(--bf-text);
+  font: 400 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .lt .ers-ai::placeholder {
+  color: var(--bf-text-3);
+}
+.ers .lt .ers-aigo {
+  flex: none;
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border: 1px solid color-mix(in srgb, var(--bf-amethyst) 55%, transparent);
+  border-radius: var(--bf-r-sm);
+  background: color-mix(in srgb, var(--bf-amethyst) 16%, var(--bf-s2));
+  color: #ddd2ff;
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .lt .ers-aigo:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bf-amethyst) 28%, var(--bf-s2));
+}
+.ers .lt .ers-aigo:disabled {
+  opacity: 0.5;
+}
+.ers .lt .try {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--bf-2);
+  height: 100%;
+  padding: 0 var(--bf-1) 0 var(--bf-3);
+  border: 0;
+  border-left: 1px solid var(--bf-line-gold-soft);
+  border-radius: 0 var(--bf-r) var(--bf-r) 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ers .lt .try.on {
+  background: color-mix(in srgb, var(--bf-champagne) 10%, transparent);
+  box-shadow: inset 0 -2px 0 var(--bf-champagne);
+}
+.ers .lt .try-l {
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ers .lt .try select {
+  width: auto;
+  max-width: 200px;
+  height: var(--bf-h);
+  padding: 0 28px 0 var(--bf-2);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-sm);
+  background:
+    var(--bf-s0)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2384a399' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 8px center / 14px;
+  appearance: none;
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  cursor: pointer;
+}
+.ers .lt .try select:focus-visible {
+  outline: 0;
+  border-color: var(--bf-gold);
+  box-shadow: var(--bf-focus);
+}
+.ers .lt .try .btn {
+  height: var(--bf-h);
+  gap: 6px;
+  padding: 0 var(--bf-3);
+  border-radius: var(--bf-r-sm);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .lt .try .btn.icon {
+  width: var(--bf-h);
+  padding: 0;
+  justify-content: center;
+}
+.ers .lt .try .try-go,
+.ers .lt .try [data-act="bd-play"] {
+  border: 1px solid #ff8da1;
+  background: linear-gradient(180deg, #f2566f, #c3203f);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 2px 8px rgba(244, 63, 94, 0.3);
+}
+.ers .lt .try .try-go:hover,
+.ers .lt .try [data-act="bd-play"]:hover {
+  background: linear-gradient(180deg, #ff6c83, #d42a4a);
+}
+.ers .lt .try-sum {
+  display: inline-flex;
+  gap: var(--bf-1);
+}
+.ers .lt .try-sum b {
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s3);
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-micro) / var(--bf-h-xs) var(--bf-font-ui);
+  white-space: nowrap;
+}
+.ers .lt .try-sum b.yes {
+  background: color-mix(in srgb, var(--bf-emerald) 22%, var(--bf-s1));
+  color: var(--bf-emerald-hi);
+}
+.ers .lt .try-sum b.roll {
+  background: color-mix(in srgb, var(--bf-champagne) 20%, var(--bf-s1));
+  color: var(--bf-champagne);
+}
+.ers .lt .try-sum b.maybe {
+  background: color-mix(in srgb, var(--bf-amethyst) 20%, var(--bf-s1));
+  color: #cfc1ff;
+}
+.ers .lt .try-sum b.no {
+  background: color-mix(in srgb, var(--bf-ruby) 18%, var(--bf-s1));
+  color: #ffb4c0;
+}
+
+/* =========================================================================
+   The turn track
+   ========================================================================= */
+.ers .stage .bd {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  min-height: 100%;
+}
+.ers .bd .bd-track {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  margin: 0 calc(-1 * var(--bf-2));
+  padding: var(--bf-2) var(--bf-2) var(--bf-2);
+  background: linear-gradient(180deg, var(--bf-s0) 80%, transparent);
+}
+.ers .bd-track .bd-node {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bf-1);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bf-text-3);
+  cursor: pointer;
+}
+.ers .bd-track .bd-dot {
+  display: grid;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  border: 1px solid var(--bf-line-2);
+  border-radius: 50%;
+  background: var(--bf-s1);
+  color: var(--bf-text-3);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.ers .bd-track .bd-node b {
+  max-width: 100%;
+  color: inherit;
+  font: 700 var(--bf-fs-micro) / 12px var(--bf-font-ui);
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ers .bd-track .bd-node em {
+  position: absolute;
+  top: -4px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--bf-s0);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-gold-hi);
+  color: var(--bf-ink);
+  font: 700 var(--bf-fs-micro) / 16px var(--bf-font-num);
+  font-style: normal;
+  text-align: center;
+}
+.ers .bd-track .bd-link {
+  flex: 0 1 24px;
+  min-width: 4px;
+  height: 2px;
+  margin-top: 13px;
+  border-radius: 1px;
+  background: var(--bf-line-2);
+}
+.ers .bd-track .bd-node.has {
+  color: var(--bf-text);
+}
+.ers .bd-track .bd-node.has .bd-dot {
+  border-color: var(--k);
+  background: color-mix(in srgb, var(--k) 30%, var(--bf-s1));
+  color: var(--bf-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k) 16%, transparent);
+}
+.ers .bd-track .bd-node:hover .bd-dot {
+  border-color: var(--bf-gold-hi);
+  transform: scale(1.08);
+}
+.ers .bd-track .bd-node:hover {
+  color: var(--bf-text);
+}
+.ers .bd-track .bd-node:focus-visible {
+  outline: 0;
+  border-radius: var(--bf-r);
+  box-shadow: var(--bf-focus);
+}
+/* the moment of the selected rule */
+.ers .bd-track .bd-node.cur {
+  color: var(--bf-emerald-hi);
+}
+.ers .bd-track .bd-node.cur .bd-dot {
+  box-shadow:
+    0 0 0 2px var(--bf-s0),
+    0 0 0 4px var(--bf-emerald-hi);
+}
+
+/* =========================================================================
+   Moment lanes: only the moments with rules; the others appear while placing
+   ========================================================================= */
+.ers .bd .bd-cols {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: var(--bf-3);
+  min-height: 0;
+  padding: 0;
+}
+.ers .bd-cols .bc {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  order: 0;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  scroll-margin-top: calc(var(--sb-track) + var(--bf-2));
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-lg);
+  border-image: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--k) 7%, var(--bf-s1)), var(--bf-s1) 64px);
+  box-shadow: var(--bf-sh-1);
+  container: sb-lane / inline-size;
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ers .bd-cols .bc:not(.has) {
+  display: none;
+}
+.ers .bd-cols .bc .bc-h {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 0;
+  height: 36px;
+  padding: 0 var(--bf-3);
+  border-bottom: 1px solid var(--bf-line);
+  color: var(--bf-text);
+  opacity: 1;
+}
+.ers .bc .bc-ic {
+  display: grid;
+  place-items: center;
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--k) 26%, var(--bf-s1));
+  color: var(--bf-text);
+}
+.ers .bd-cols .bc .bc-n {
+  display: block;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ers .bd-cols .bc .bc-s {
+  display: none;
+}
+.ers .bd-cols .bc .bc-h em {
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s3);
+  box-shadow: none;
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-micro) / 20px var(--bf-font-num);
+  font-style: normal;
+  text-align: center;
+}
+.ers .bd-cols .bc .bc-b {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  padding: var(--bf-2);
+}
+/* A wide lane (side panel closed) sets its cards two by two. */
+@container sb-lane (min-width: 880px) {
+  .ers .bd-cols .bc .bc-b {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    align-items: start;
+  }
+}
+.ers .bd-cols .bc.ping {
+  animation: sb-ping var(--bf-dur-3) var(--bf-ease) 2;
+}
+@keyframes sb-ping {
+  50% {
+    border-color: var(--bf-gold-hi);
+    box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.25);
+  }
+}
+.ers .stage .bd-empty {
+  margin: 0;
+  padding: var(--bf-3) var(--bf-4);
+  border: 1px dashed var(--bf-line-gold);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  color: var(--bf-text-2);
+  font: 400 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+}
+.ers .stage .bd-empty b {
+  color: var(--bf-gold-hi);
+}
+/* A brand-new ability: every moment is an open slot, 3 by 3 */
+.ers .bd.none .bd-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bf-2);
+}
+.ers .bd.none .bd-cols .bc {
+  display: flex;
+  min-height: 96px;
+  border-style: dashed;
+  border-color: var(--bf-line-2);
+  background: var(--bf-s1);
+}
+.ers .bd.none .bd-cols .bc .bc-h {
+  border-bottom: 0;
+}
+.ers .bd.none .bd-cols .bc .bc-n {
+  letter-spacing: 0.04em;
+}
+.ers .bd.none .bc .bc-b {
+  flex: 1;
+  padding-top: 0;
+}
+
+/* =========================================================================
+   Rule cards
+   ========================================================================= */
+.ers .stage .card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--bf-2);
+  min-width: 0;
+  padding: var(--bf-2) var(--bf-3) var(--bf-3);
+  border: 1px solid var(--bf-line-2);
+  border-left: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s2);
+  box-shadow: var(--bf-sh-1);
+  color: var(--bf-text);
+  cursor: pointer;
+  transform: none;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-1) var(--bf-ease),
+    background var(--bf-dur-1) var(--bf-ease);
+}
+.ers .stage .card:hover {
+  border-color: var(--bf-line-gold);
+  background: var(--bf-s3);
+  transform: none;
+  box-shadow: var(--bf-sh-2);
+}
+.ers .stage .card:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .stage .card.sel {
+  border-color: var(--bf-emerald-hi);
+  background: color-mix(in srgb, var(--bf-emerald) 10%, var(--bf-s2));
+  box-shadow:
+    0 0 0 1px var(--bf-emerald-hi),
+    0 0 18px rgba(52, 211, 153, 0.25);
+}
+.ers .stage .card.warn {
+  border-color: color-mix(in srgb, var(--bf-champagne) 70%, transparent);
+}
+.ers .stage .card.isnew {
+  border-color: var(--bf-champagne);
+  background: color-mix(in srgb, var(--bf-champagne) 8%, var(--bf-s2));
+}
+.ers .stage .card.lifted {
+  opacity: 0.35;
+}
+/* the When / If / Do rows share one keyword gutter */
+.ers .card .kw {
+  flex: none;
+  width: 40px;
+  margin: 0;
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-micro) / 22px var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ers .card .cd-top {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 28px;
+  color: var(--bf-text-2);
+  font-size: var(--bf-fs-sm);
+}
+/* the rule's number sits at the right of its header, before its coverage seal: "Rule 2" */
+.ers .card .cd-n {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  order: 2;
+  width: auto;
+  height: var(--bf-h-xs);
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.ers .card .cd-n::before {
+  content: "Rule\00a0";
+  font-family: var(--bf-font-ui);
+}
+.ers .card .cd-top .bfb {
+  order: 3;
+}
+.ers .card .cd-top .cd-m {
+  order: 4;
+}
+.ers .card .cd-w {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 18px var(--bf-font-ui);
+  white-space: normal;
+  text-overflow: clip;
+}
+.ers .card .bfb {
+  flex: none;
+  height: var(--bf-h-xs);
+  font-size: var(--bf-fs-micro);
+  letter-spacing: 0.02em;
+}
+.ers .card .bfb.full {
+  border-color: color-mix(in srgb, var(--bf-emerald) 55%, transparent);
+  background: color-mix(in srgb, var(--bf-emerald) 18%, var(--bf-s1));
+  color: var(--bf-emerald-hi);
+}
+.ers .card .bfb.part {
+  border-color: color-mix(in srgb, var(--bf-gold) 60%, transparent);
+  background: color-mix(in srgb, var(--bf-gold) 16%, var(--bf-s1));
+  color: var(--bf-gold-hi);
+}
+.ers .card .bfb.one {
+  border-color: color-mix(in srgb, var(--bf-amethyst) 55%, transparent);
+  background: color-mix(in srgb, var(--bf-amethyst) 16%, var(--bf-s1));
+  color: #d7cbff;
+}
+.ers .card .bfb.none {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s1);
+  color: var(--bf-text-3);
+}
+.ers .card .cd-m {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  margin: 0 -4px 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-text-3);
+  cursor: pointer;
+}
+.ers .card .cd-m .ic path {
+  stroke-width: 2.6;
+}
+.ers .card .cd-m:hover,
+.ers .card .cd-m[aria-expanded="true"] {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s1);
+  color: var(--bf-text);
+}
+.ers .card .cd-m:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+/* IF: condition chips */
+.ers .card .cd-if {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bf-2);
+  margin: 0;
+  padding: 0;
+  font-size: var(--bf-fs-sm);
+}
+.ers .card .cd-cl {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+  min-width: 0;
+}
+.ers .card .cd-cl .cd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  min-height: var(--bf-h-xs);
+  padding: 1px var(--bf-2);
+  border: 1px solid color-mix(in srgb, var(--bf-sapphire) 45%, transparent);
+  border-radius: var(--bf-r-sm);
+  background: color-mix(in srgb, var(--bf-sapphire) 12%, var(--bf-s1));
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 18px var(--bf-font-ui);
+}
+.ers .card .cd-cl .cd .tok,
+.ers .card .cd-cl .cd .tk {
+  margin: 0;
+  padding: 0;
+  color: var(--bf-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ers .card .cd-cl .cd .not {
+  margin: 0 2px 0 -4px;
+  padding: 0 4px;
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-ruby);
+  color: #fff;
+  font: 800 var(--bf-fs-micro) / 16px var(--bf-font-ui);
+  letter-spacing: 0.04em;
+}
+.ers .card .cd-cl .cd.lg {
+  border-style: dashed;
+  border-color: var(--bf-line-2);
+  background: transparent;
+  color: var(--bf-text-3);
+  font-style: normal;
+}
+.ers .card .cd-cl .cd.pass {
+  border-color: color-mix(in srgb, var(--bf-emerald) 60%, transparent);
+  color: var(--bf-emerald-hi);
+}
+.ers .card .cd-cl .cd.fail {
+  border-color: color-mix(in srgb, var(--bf-ruby) 60%, transparent);
+  color: #ffb4c0;
+  text-decoration: line-through;
+}
+/* DO: the ivory plaque with the effect's art, its values and its sentence */
+.ers .card .cd-do {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bf-2);
+}
+.ers .card .cd-plq {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--bf-3);
+  min-width: 0;
+  padding: var(--bf-2) var(--bf-3) var(--bf-2) var(--bf-2);
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-ivory), var(--bf-ivory-2));
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 1px 2px rgba(0, 0, 0, 0.35);
+  color: var(--bf-ink);
+}
+.ers .card .cd-art {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(60, 40, 10, 0.35));
+}
+/* values and sentence share one line when they fit: "×0.8 DAMAGE  Damage I take is multiplied by ×0.8" */
+.ers .card .cd-bd {
+  display: flex;
+  flex: 1 1 auto;
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 2px var(--bf-3);
+  min-width: 0;
+}
+.ers .card .tls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--bf-1) var(--bf-3);
+  margin: 0;
+}
+.ers .card .tl {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--bf-r-xs);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bf-ink);
+  text-align: left;
+}
+.ers .card button.tl {
+  cursor: pointer;
+}
+.ers .card button.tl:hover {
+  background: rgba(156, 122, 53, 0.16);
+}
+.ers .card .tl b {
+  color: var(--bf-ink);
+  font: 800 var(--bf-fs-lg) / 20px var(--bf-font-ui);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ers .card .tl.up b {
+  color: #0b7a57;
+}
+.ers .card .tl.down b {
+  color: #b4233f;
+}
+.ers .card .tl.mul b,
+.ers .card .tl.pct b,
+.ers .card .tl.num b,
+.ers .card .tl.frac b {
+  font-family: var(--bf-font-num);
+}
+.ers .card .tl small {
+  color: var(--bf-ink-2);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ers .card .tl-b {
+  align-self: center;
+  padding: 0 4px;
+  border-radius: var(--bf-r-xs);
+  color: #fff;
+  font: 800 var(--bf-fs-micro) / 16px var(--bf-font-ui);
+  font-style: normal;
+}
+.ers .card .tl.word b {
+  font-size: var(--bf-fs-md);
+}
+.ers .card .cd-ph {
+  margin: 0;
+  color: var(--bf-ink-2);
+  font: 500 var(--bf-fs-sm) / 18px var(--bf-font-ui);
+}
+.ers .card .cd-ph .tk,
+.ers .card .cd-ph .tok {
+  margin: 0;
+  padding: 0 2px;
+  border-radius: var(--bf-r-xs);
+  background: rgba(156, 122, 53, 0.14);
+  color: var(--bf-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.ers .card .cd-ph button.tk:hover {
+  background: rgba(156, 122, 53, 0.3);
+}
+.ers .card .cd-ch {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.ers .card .cd-plq .ring .rg-bg {
+  stroke: rgba(82, 96, 79, 0.25);
+}
+.ers .card .cd-plq .ring .rg-fg {
+  stroke: #c98a12;
+}
+.ers .card .cd-plq .ring b {
+  color: var(--bf-ink);
+  font: 800 var(--bf-fs-micro) / 1 var(--bf-font-num);
+}
+.ers .card .cd-ch:hover .ring,
+.ers .card .cd-ch:focus-visible .ring {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bf-gold);
+}
+.ers .card .cd-ch:focus-visible {
+  outline: 0;
+}
+/* flags, follow-ups, warnings, provenance, Try it verdict */
+.ers .card .cd-fl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+  margin: 0 0 0 48px;
+}
+.ers .card .fl-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid color-mix(in srgb, var(--bf-emerald) 50%, transparent);
+  border-radius: var(--bf-r-pill);
+  background: color-mix(in srgb, var(--bf-emerald) 14%, var(--bf-s1));
+  color: var(--bf-emerald-hi);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  cursor: pointer;
+}
+.ers .card .fl-on:hover {
+  border-color: var(--bf-emerald-hi);
+}
+.ers .card .cd-fu {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin: 0 0 0 48px;
+  padding: var(--bf-1) var(--bf-2);
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+}
+.ers .card .cd-fu b {
+  color: var(--bf-text);
+}
+.ers .card .cd-fu > span:not(.ring) {
+  flex: 1;
+}
+.ers .card .cd-fu .ic {
+  flex: none;
+  color: var(--bf-text-3);
+}
+.ers .card .cd-fu .ring b {
+  font-size: 9px;
+}
+.ers .card .cd-warn {
+  margin: 0 0 0 48px;
+  padding: var(--bf-1) var(--bf-2);
+  border-radius: var(--bf-r-sm);
+  background: color-mix(in srgb, var(--bf-champagne) 14%, transparent);
+  color: var(--bf-champagne);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+}
+.ers .card .cd-from {
+  margin: 0 0 0 48px;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+}
+.ers .card .cd-try {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin: 0 0 0 48px;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+}
+
+/* =========================================================================
+   Placing an effect (click a tile, or drag a tile or a card)
+   ========================================================================= */
+.ers.placing .bd-cols .bc.ok {
+  display: flex;
+  border-color: var(--bf-gold);
+  background: color-mix(in srgb, var(--bf-gold) 8%, var(--bf-s1));
+  box-shadow: 0 0 0 1px var(--bf-gold);
+  animation: ers-glow 1.4s ease-in-out infinite;
+  cursor: copy;
+}
+/* A column that takes the piece glows gold, whatever its moment's colour. */
+@keyframes ers-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--bf-gold),
+      0 0 12px rgba(217, 177, 92, 0.18);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--bf-gold-hi),
+      0 0 24px rgba(245, 214, 131, 0.32);
+  }
+}
+.ers.placing .bc .bc-drop {
+  display: none;
+}
+.ers.placing .bc.ok .bc-drop {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bf-2);
+  min-height: 48px;
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px dashed var(--bf-gold);
+  border-radius: var(--bf-r);
+  background: transparent;
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+  text-align: center;
+}
+.ers.placing .bc.ok .bc-plus {
+  display: grid;
+  place-items: center;
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
+  border-radius: 50%;
+  background: var(--bf-gold);
+  color: var(--bf-ink);
+}
+.ers.placing .bc.over {
+  transform: none;
+  background: color-mix(in srgb, var(--bf-gold) 16%, var(--bf-s1));
+}
+.ers.placing .bc.over .bc-drop {
+  border-style: solid;
+  background: color-mix(in srgb, var(--bf-gold) 14%, transparent);
+}
+.ers.placing .bd-cols .bc.has.no {
+  opacity: 0.5;
+  filter: saturate(0.4);
+  cursor: not-allowed;
+}
+.ers.placing .bd.none .bc.no {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ers.placing .bd.none .bc.no .bc-drop {
+  display: block;
+  position: static;
+  width: auto;
+  padding: 0 var(--bf-3) var(--bf-2);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.35 var(--bf-font-ui);
+}
+.ers.placing .bd.none .bc.no .bc-plus,
+.ers.placing .bc.has.no:hover .bc-drop {
+  display: none;
+}
+/* the track while placing: fitting moments glow, the others dim and say why in their tooltip */
+.ers.placing .bd-track .bd-node.ok {
+  color: var(--bf-gold-hi);
+  border-radius: var(--bf-r);
+  background: color-mix(in srgb, var(--bf-gold) 10%, transparent);
+  outline: 1px dashed var(--bf-gold);
+  outline-offset: 0;
+}
+.ers.placing .bd-track .bd-node.ok .bd-dot {
+  border-color: var(--bf-gold-hi);
+  background: color-mix(in srgb, var(--bf-gold) 30%, var(--bf-s1));
+  color: var(--bf-gold-hi);
+  box-shadow: 0 0 0 4px rgba(245, 214, 131, 0.2);
+  animation: sb-node-glow 1.4s ease-in-out infinite;
+}
+.ers.placing .bd-track .bd-node.no {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ers.placing .bd-track .bd-node.over .bd-dot {
+  transform: scale(1.2);
+  background: var(--bf-gold);
+  color: var(--bf-ink);
+}
+@keyframes sb-node-glow {
+  50% {
+    box-shadow: 0 0 0 7px rgba(245, 214, 131, 0.1);
+  }
+}
+.ers .stage .bd-hint {
+  position: sticky;
+  bottom: var(--bf-2);
+  z-index: 6;
+  display: flex;
+  order: 99;
+  align-items: center;
+  gap: var(--bf-3);
+  margin: auto 0 0;
+  padding: var(--bf-2) var(--bf-2) var(--bf-2) var(--bf-3);
+  border: 1px solid var(--bf-gold);
+  border-radius: var(--bf-r-lg);
+  background: color-mix(in srgb, var(--bf-gold) 12%, var(--bf-s2));
+  box-shadow: var(--bf-sh-pop);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-sm) / 1.3 var(--bf-font-ui);
+}
+.ers .bd-hint .bd-hint-i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  border-radius: 50%;
+  background: var(--bf-gold);
+  color: var(--bf-ink);
+}
+.ers .bd-hint .bd-hint-t {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.ers .bd-hint .bd-hint-t b {
+  color: var(--bf-text);
+  font-weight: 700;
+}
+.ers .bd-hint .bd-hint-t span {
+  flex: none;
+  color: var(--bf-text-2);
+}
+.ers .bd-hint .btn {
+  flex: none;
+  height: var(--bf-h-sm);
+}
+.ers .dghost {
+  width: auto;
+  max-width: 260px;
+  border: 1px solid var(--bf-gold);
+  border-radius: var(--bf-r);
+  background: var(--bf-s3);
+  box-shadow: var(--bf-sh-pop);
+}
+/* the rule card's ⋯ menu */
+.ers .pop .rmenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+}
+.ers .pop .rmenu .mi {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  padding: 0 var(--bf-3) 0 var(--bf-2);
+  border-radius: var(--bf-r-sm);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .pop .rmenu .mi svg {
+  flex: none;
+  color: var(--bf-gold);
+}
+.ers .pop .rmenu .mi:hover,
+.ers .pop .rmenu .mi:focus-visible {
+  outline: 0;
+  background: var(--bf-s3);
+}
+.ers .pop .rmenu .mi.bad {
+  margin-top: var(--bf-1);
+  border-top: 1px solid var(--bf-line);
+  border-radius: 0 0 var(--bf-r-sm) var(--bf-r-sm);
+  color: #ff9aac;
+}
+.ers .pop .rmenu .mi.bad svg {
+  color: var(--bf-ruby);
+}
+.ers .pop .rmenu .mi.bad:hover {
+  background: color-mix(in srgb, var(--bf-ruby) 14%, var(--bf-s2));
+}
+
+/* =========================================================================
+   Try it
+   ========================================================================= */
+.ers .bd .bd-ph {
+  top: 4px;
+  bottom: auto;
+  height: 44px;
+  width: 3px;
+  background: linear-gradient(transparent, var(--bf-champagne) 20%, var(--bf-champagne) 80%, transparent);
+  box-shadow: 0 0 14px 3px rgba(245, 185, 66, 0.55);
+  z-index: 6;
+}
+.ers .bd.tried .bd-track .bd-node {
+  opacity: 0.45;
+}
+.ers .bd.tried .bd-track .bd-node.lit {
+  opacity: 1;
+  color: var(--bf-champagne);
+}
+.ers .bd.tried .bd-track .bd-node.lit .bd-dot {
+  border-color: var(--bf-champagne);
+  box-shadow: 0 0 0 4px rgba(245, 185, 66, 0.22);
+}
+.ers .bd.tried .bc.lit {
+  border-color: color-mix(in srgb, var(--bf-champagne) 55%, transparent);
+}
+.ers .bd.tried .card.f-idle {
+  opacity: 0.45;
+}
+.ers .bd.tried .card.f-no {
+  opacity: 0.7;
+  border-color: color-mix(in srgb, var(--bf-ruby) 55%, transparent);
+}
+.ers .bd.tried .card.f-yes {
+  border-color: var(--bf-emerald-hi);
+  box-shadow:
+    0 0 0 1px var(--bf-emerald-hi),
+    0 0 16px rgba(52, 211, 153, 0.22);
+}
+.ers .bd.tried .card.f-roll {
+  border-color: var(--bf-champagne);
+  box-shadow:
+    0 0 0 1px var(--bf-champagne),
+    0 0 16px rgba(245, 185, 66, 0.2);
+}
+.ers .bd.tried .card.f-maybe {
+  border-color: var(--bf-amethyst);
+}
+.ers .card .fire,
+.ers .bd-log .fire {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2) 0 4px;
+  border-radius: var(--bf-r-pill);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ers .fire i {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 10px;
+}
+.ers .fire.yes {
+  background: color-mix(in srgb, var(--bf-emerald) 20%, var(--bf-s1));
+  color: var(--bf-emerald-hi);
+}
+.ers .fire.yes i {
+  background: var(--bf-emerald);
+  color: var(--bf-s0);
+}
+.ers .fire.roll {
+  background: color-mix(in srgb, var(--bf-champagne) 18%, var(--bf-s1));
+  color: var(--bf-champagne);
+}
+.ers .fire.roll i {
+  background: var(--bf-champagne);
+  color: var(--bf-s0);
+}
+.ers .fire.no {
+  background: color-mix(in srgb, var(--bf-ruby) 16%, var(--bf-s1));
+  color: #ffb4c0;
+}
+.ers .fire.no i {
+  background: var(--bf-ruby);
+  color: #fff;
+}
+.ers .fire.maybe {
+  background: color-mix(in srgb, var(--bf-amethyst) 18%, var(--bf-s1));
+  color: #d7cbff;
+}
+.ers .fire.maybe i {
+  background: var(--bf-amethyst);
+  color: var(--bf-s0);
+}
+.ers .fire.idle {
+  background: var(--bf-s3);
+  color: var(--bf-text-3);
+}
+.ers .fire.idle i {
+  background: var(--bf-line-2);
+}
+/* the turn log: what ran in this situation, in turn order; why on hover */
+.ers .bd .bd-log {
+  flex: none;
+  margin: 0;
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid color-mix(in srgb, var(--bf-champagne) 45%, transparent);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  animation: ers-drop-in var(--bf-dur-2) var(--bf-ease);
+}
+.ers .bd-log .lg-h {
+  display: flex;
+  align-items: baseline;
+  gap: var(--bf-2);
+  margin: 0 0 var(--bf-1);
+  color: var(--bf-champagne);
+  font: 700 var(--bf-fs-micro) / 20px var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ers .bd-log .lg-h span {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 20px var(--bf-font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ers .bd-log ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ers .bd-log .lg {
+  display: grid;
+  grid-template-columns: 20px 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 28px;
+  border-top: 1px solid var(--bf-line);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+.ers .bd-log .lg:first-child {
+  border-top: 0;
+}
+.ers .bd-log .lg-n {
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.ers .bd-log .lg-m {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ers .bd-log .lg-t {
+  color: var(--bf-text);
+}
+.ers .bd-log .lg.none {
+  display: block;
+  padding: var(--bf-1) 0;
+  color: var(--bf-text-3);
+}
+.ers .bd-log .lg-idle {
+  margin: var(--bf-1) 0 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}

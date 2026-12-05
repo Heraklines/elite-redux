@@ -737,7 +737,9 @@
 
     const menuPop = rule => {
       const n = S.ab().rules.indexOf(rule) + 1;
-      return `<h4>Rule ${n}</h4><div class="menu"><button type="button" class="mi" data-act="sel" data-rule="${rule.uid}">Details</button><button type="button" class="mi" data-act="when" data-rule="${rule.uid}">Change when it runs</button><button type="button" class="mi" data-act="rdup" data-rule="${rule.uid}">Duplicate</button><button type="button" class="mi bad" data-act="rdel" data-rule="${rule.uid}">Remove</button></div>`;
+      const mi = d =>
+        `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      return `<h4>Rule ${n}</h4><div class="menu rmenu"><button type="button" class="mi" data-act="sel" data-rule="${rule.uid}">${mi("M8 14A6 6 0 108 2a6 6 0 000 12zM8 7.5V11M8 5h.01")}Details</button><button type="button" class="mi" data-act="when" data-rule="${rule.uid}">${mi("M8 14A6 6 0 108 2a6 6 0 000 12zM8 4.5V8l2.5 1.5")}Change when it runs</button><button type="button" class="mi" data-act="rdup" data-rule="${rule.uid}">${mi("M5.5 5.5h7v8h-7zM3.5 10.5v-8h7")}Duplicate</button><button type="button" class="mi bad" data-act="rdel" data-rule="${rule.uid}">${mi("M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9")}Remove</button></div>`;
     };
 
     /* ================= toast ================= */
@@ -2120,7 +2122,7 @@
       btn.disabled = n === 0;
       btn.classList.toggle("warn", kind === "warn");
       btn.classList.toggle("ready", kind === "ready");
-      btn.title =
+      btn.dataset.tip =
         n === 0
           ? "Change something first: every change is saved as a new ability"
           : blocked > 0
@@ -2183,11 +2185,11 @@
           .map(h => S.h.mon(h[0], "sm"))
           .join("");
         $(".sh-l").innerHTML =
-          `<button type="button" class="btn ghost icon" data-act="home" aria-label="Back to all abilities" title="All abilities">${ICON.back}</button><div class="idn">${S.h.head(a)}<div class="meta"><span class="num">#${a.id}</span><span>${a.rules.length} rule${a.rules.length === 1 ? "" : "s"}</span><button type="button" class="mons-lk" data-act="tab" data-tab="mons" title="Who has it: click for the list">${icons ? `<span class="mons">${icons}</span>` : ""}<b class="num">${a.holderCount}</b> Pokémon</button>${
+          `<button type="button" class="btn ghost icon sh-back" data-act="home" aria-label="Back to all abilities" data-tip="All abilities">${ICON.back}</button><img class="sh-crest" src="./assets/ui/nav-studio.webp" alt="" width="40" height="40" /><div class="idn">${S.h.head(a)}<div class="meta"><span class="num">#${a.id}</span><span>${a.rules.length} rule${a.rules.length === 1 ? "" : "s"}</span>${
             changed && bp
-              ? `<span class="becomes" title="Edits never change the game’s own abilities: they are saved as a new one">Saves as <b>${esc(bp.name)}</b> <span class="num">#${bp.id}</span></span>`
+              ? `<span class="becomes" data-tip="Edits never change the game’s own abilities: they are saved as a new one">Saves as <b>${esc(bp.name)}</b> <span class="num">#${bp.id}</span></span>`
               : ""
-          }</div></div>`;
+          }</div></div><button type="button" class="mons-lk" data-act="tab" data-tab="mons" data-tip="Who has it: click for the list by slot"><span class="mons-k">Holders</span>${icons ? `<span class="mons">${icons}</span>` : ""}<b class="num">${a.holderCount}</b><span class="mons-w">Pokémon</span></button>`;
         const nChg = changed
           ? Math.max(1, diffLines(real._origObj, real, real.isNew).filter(l => l[0] === "add").length)
           : 0;
@@ -2202,7 +2204,7 @@
               : ["ok", "All good", "✓"];
         pills = `<button type="button" class="pill chk-p ${kind}${ui.tab === "checks" ? " on" : ""}" data-act="tab" data-tab="checks" role="status" title="${esc(reasons ? `${reasons} (click to see the checks)` : "Text and rules agree; nothing blocks saving. Click to see the checks.")}"><i>${mark}</i>${esc(label)}</button>${
           changed && problems.length === 0
-            ? `<button type="button" class="pill st chg" data-act="changes" title="Every change, line by line"><b class="num" data-tick="chg">${nChg}</b> change${nChg === 1 ? "" : "s"}</button>`
+            ? `<button type="button" class="pill st chg" data-act="changes" data-tip="Every change, line by line"><b class="num" data-tick="chg">${nChg}</b> change${nChg === 1 ? "" : "s"}</button>`
             : ""
         }`;
       }
@@ -2210,10 +2212,10 @@
       $(".sh-acts").innerHTML = `${pills}${
         home
           ? `<button type="button" class="btn ghost" data-act="new">+ New ability</button>`
-          : `<button type="button" class="btn ghost" data-act="undo" title="Undo (Ctrl+Z)"${canUndo ? "" : " disabled"}>${ICON.undo}<span>Undo</span></button>`
-      }<button type="button" class="btn ghost" data-act="assign" title="Give abilities to Pokémon (the editor’s Assignments)">Assignments</button><button type="button" class="btn ghost icon" data-act="more" aria-label="More" title="More: review changes, blueprint editor">⋯</button>${
+          : `<button type="button" class="btn ghost" data-act="undo" data-tip="Undo (Ctrl+Z)"${canUndo ? "" : " disabled"}>${ICON.undo}<span>Undo</span></button>`
+      }<button type="button" class="btn ghost" data-act="assign" data-tip="Give abilities to Pokémon (the editor’s Assignments)">Assignments</button><button type="button" class="btn ghost icon" data-act="more" aria-label="More" data-tip="More: review changes, blueprint editor">⋯</button>${
         n > 0 && home
-          ? `<button type="button" class="btn ghost" data-act="changes" title="Every change, line by line">Review</button>`
+          ? `<button type="button" class="btn ghost" data-act="changes" data-tip="Every change, line by line">Review</button>`
           : ""
       }`;
       drawSave(n, blocked.length);
@@ -2239,7 +2241,7 @@
     /* ================= workspace: text, AI + Try it, the turn board, the palette, the side panel ================= */
     function workspaceHtml(a) {
       return `<div class="dock-slot"></div><div class="col">
-  <section class="idt"><div class="idt-h"><label for="ers-desc">What players read</label><span class="cnt num">${a.desc.length}/500</span>${a.rules.length > 0 && !state.draft ? `<button type="button" class="lk" data-act="write-text" title="Replace the text with a draft written from the rules">Write it from the rules</button>` : ""}</div>${S.h.textPanel(a)}</section>
+  <section class="idt"><div class="idt-h"><label for="ers-desc">What players read</label>${state.sel && a.desc ? `<span class="idt-mk">Marked: the words of rule ${a.rules.findIndex(r => r.uid === state.sel) + 1}</span>` : ""}<span class="cnt num" data-tip="Characters used of the 500 the summary screen shows">${a.desc.length}/500</span>${a.rules.length > 0 && !state.draft ? `<button type="button" class="lk" data-act="write-text" data-tip="Replace the text with a draft written from the rules">Write it from the rules</button>` : ""}</div>${S.h.textPanel(a)}</section>
   <div class="lt"><div class="ai-slot"></div>${S.h.tryBar(a)}</div>
   <div class="tray-slot"></div>
   <div class="stage dir-B" data-scroll="stage"></div></div>${sideHtml(a)}`;
@@ -2627,7 +2629,7 @@
     S.mount = () => {
       root.innerHTML = `<header class="sh"><div class="sh-l"></div><label class="ask">${ICON.search}<span class="sr">Search abilities</span><input id="ers-ask" class="ers-ask" type="search" autocomplete="off" spellcheck="false"></label><div class="sh-r"><div class="sh-acts"></div><button type="button" class="btn pri save" data-act="save" disabled><span class="sv-t">Save as new ability</span><span class="cnt num">0</span></button></div></header>
     <main class="ers-view"></main>
-    <div class="composer" hidden><form class="c-bar"><span class="c-ai" aria-hidden="true">${ICON.spark}</span><label class="sr" for="ers-ai">Describe a change for the AI</label><input id="ers-ai" class="ers-ai" autocomplete="off" spellcheck="false" maxlength="4000" placeholder="Describe a change… e.g. “make the burn chance 50%”"><button type="submit" class="btn ers-aigo">Build</button></form><div class="c-sug"></div></div>
+    <div class="composer" hidden><form class="c-bar"><span class="c-ai" aria-hidden="true">${ICON.spark}</span><label class="c-lbl" for="ers-ai">AI Composer</label><input id="ers-ai" class="ers-ai" autocomplete="off" spellcheck="false" maxlength="4000" placeholder="Describe a change…"><button type="submit" class="btn ers-aigo">Build</button></form><div class="c-sug"></div></div>
     <div class="c-tray" hidden></div>
     <div class="scrim" data-act="close-drawer"></div><aside class="drawer" aria-label="Review changes"></aside>`;
       const ask = $(".ers-ask");
