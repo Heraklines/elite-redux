@@ -8,7 +8,9 @@ import { getGameMode } from "#app/game-mode";
 import { DEFAULT_FUN_MODE_CONFIG, resetFunModeConfig, setFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { GameModes } from "#enums/game-modes";
 import { SpeciesId } from "#enums/species-id";
-import { VoucherType } from "#enums/voucher-type";
+import { VoucherType } from "#system/voucher";
+import { SelectFunModePhase } from "#phases/select-fun-mode-phase";
+import { TitlePhase } from "#phases/title-phase";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
@@ -97,5 +99,65 @@ describe("Fun Mode capture account progression", () => {
     expect(game.scene.gameData.voucherCounts[VoucherType.GOLDEN]).toBe(vouchersBefore);
     expect(game.scene.gameData.achvUnlocks.__DEBUG_ONLY__).toBeUndefined();
     expect(game.scene.gameData.voucherUnlocks.__DEBUG_ONLY__).toBeUndefined();
+  });
+
+  it("rolls Debug edits back when the starter screen backs out to the Fun Mode menu", () => {
+    // Backing out of the Debug starter screen goes to the Fun Mode menu, not the title. Turning
+    // Debug off there and starting a run used to save the Debug edits for real.
+    game.scene.gameMode = getGameMode(GameModes.FUN);
+    setFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, debugMode: true });
+    const candyBefore = game.scene.gameData.getStarterDataEntry(SpeciesId.BULBASAUR).candyCount;
+    game.scene.gameData.beginFunDebugSystemIsolation();
+    game.scene.gameData.getStarterDataEntry(SpeciesId.BULBASAUR).candyCount += 999;
+
+    vi.spyOn(game.scene.ui, "setMode").mockResolvedValue(undefined as never);
+    vi.spyOn(game.scene, "playBgm").mockImplementation(() => {});
+    new SelectFunModePhase().start();
+
+    expect(game.scene.gameData.getStarterDataEntry(SpeciesId.BULBASAUR).candyCount).toBe(candyBefore);
+  });
+
+  it("keeps saves isolated while a Debug baseline is armed, even after the mode resets to Classic", async () => {
+    // globalScene.reset() sets gameMode back to Classic while the baseline is still armed.
+    game.scene.gameMode = getGameMode(GameModes.FUN);
+    setFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, debugMode: true });
+    game.scene.gameData.beginFunDebugSystemIsolation();
+    game.scene.gameData.getStarterDataEntry(SpeciesId.BULBASAUR).candyCount += 999;
+    game.scene.gameMode = getGameMode(GameModes.CLASSIC);
+
+    const snapshot = () => {
+      const out: Record<string, string | null> = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)!;
+        if (key.startsWith("data_")) {
+          out[key] = localStorage.getItem(key);
+        }
+      }
+      return out;
+    };
+    const before = snapshot();
+    try {
+      expect(await game.scene.gameData.saveSystem()).toBe(true);
+      expect(snapshot(), "the stored account save is unchanged while the Debug baseline is armed").toEqual(before);
+    } finally {
+      game.scene.gameData.restoreFunDebugSystemIsolation();
+    }
+  });
+
+
+  it("rolls a Debug baseline back when loading a Debug session fails and the title stays up", () => {
+    // A failed load stays on the same TitlePhase, so its start()-time restore never runs; a
+    // still-armed baseline would then suppress every save of the next normal run.
+    game.scene.gameMode = getGameMode(GameModes.FUN);
+    setFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, debugMode: true });
+    const candyBefore = game.scene.gameData.getStarterDataEntry(SpeciesId.BULBASAUR).candyCount;
+    game.scene.gameData.beginFunDebugSystemIsolation();
+    game.scene.gameData.getStarterDataEntry(SpeciesId.BULBASAUR).candyCount += 999;
+
+    vi.spyOn(game.scene.ui, "showText").mockImplementation(() => {});
+    const title = new TitlePhase() as unknown as { returnToTitleAfterSaveLoadFailure(message?: string | null): void };
+    title.returnToTitleAfterSaveLoadFailure(null);
+
+    expect(game.scene.gameData.getStarterDataEntry(SpeciesId.BULBASAUR).candyCount).toBe(candyBefore);
   });
 });

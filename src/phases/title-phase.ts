@@ -2102,6 +2102,10 @@ export class TitlePhase extends Phase {
 
   private returnToTitleAfterSaveLoadFailure(refusalMessage?: string | null): void {
     this.loaded = false;
+    // A failed load of a Debug session can leave its account baseline armed, and this stays on
+    // the same TitlePhase (start() and its restore never run again). Restore it here, or every
+    // save of the next normal run would be suppressed. No-op when nothing is armed.
+    globalScene.gameData.restoreFunDebugSystemIsolation();
     globalScene.ui.showText(
       refusalMessage
         ?? `${i18next.t("menu:failedToLoadSession")} If this is a co-op save, choose New Game > Co-op and connect to the exact saved partner before continuing.`,

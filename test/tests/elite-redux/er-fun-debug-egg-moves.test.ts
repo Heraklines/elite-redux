@@ -19,6 +19,7 @@ import { GameModes } from "#enums/game-modes";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
+import { getLuckString, getPartyLuckValue } from "#modifiers/modifier-type";
 import { SelectStarterPhase } from "#phases/select-starter-phase";
 import { GameManager } from "#test/framework/game-manager";
 import { generateStarters } from "#test/utils/game-manager-utils";
@@ -145,5 +146,59 @@ describe("Fun Debug starter egg moves (Discord report)", () => {
     ).toContain(egg);
     const slot = seel.getMoveset().findIndex(m => m.moveId === egg);
     expect(seel.trySelectMove(slot)[0], "the egg move is usable").toBe(true);
+  });
+
+  it("a saved moveset with egg moves the account doesn't own keeps a full legal moveset (no empty slots)", async () => {
+    // Reported on mobile: Psyduck started with only Bubble Beam and three empty slots after
+    // egg moves had been equipped. Starters begin with no moves; an illegal saved moveset used
+    // to be rejected whole, leaving just the damaging-move guard's single move.
+    const game = new GameManager(phaserGame);
+    game.override.battleStyle("single").enemyMoveset(MoveId.CELEBRATE).startingWave(2);
+    const PSYDUCK = SpeciesId.PSYDUCK;
+    game.scene.gameData.starterData[PSYDUCK].eggMoves = 0; // the account owns none of them
+
+    await game.runToTitle();
+    game.onNextPrompt("TitlePhase", UiMode.TITLE, () => {
+      game.scene.gameMode = getGameMode(GameModes.CLASSIC);
+      const starters = generateStarters(game.scene, [PSYDUCK]);
+      const moveset = [...speciesEggMoves[PSYDUCK]];
+      starters[0].moveset = moveset as (typeof starters)[0]["moveset"];
+      game.scene.phaseManager.pushNew("EncounterPhase", false);
+      new SelectStarterPhase().initBattleFromCurrentPhase(starters);
+    });
+    await game.phaseInterceptor.to("CommandPhase");
+
+    const ids = game.scene.getPlayerPokemon()!.getMoveset().map(m => m.moveId);
+    expect(ids, "four moves, no empty slots").toHaveLength(4);
+    for (const egg of speciesEggMoves[PSYDUCK]) {
+      expect(ids, "unowned egg moves are dropped").not.toContain(egg);
+    }
+  });
+
+  it.each([0, 1, 2])("a shiny picked in Debug counts for luck at its tier (variant %i) without a real catch", async variant => {
+    // Reported alongside the egg moves: Debug shows every shiny as unlocked, but luck read the
+    // account's real catches, so a picked shiny stayed at luck 0 (rank D).
+    const game = new GameManager(phaserGame);
+    game.override.battleStyle("single").enemyMoveset(MoveId.CELEBRATE).startingWave(2);
+    const PSYDUCK = SpeciesId.PSYDUCK;
+    game.scene.gameData.dexData[PSYDUCK].caughtAttr = CAUGHT; // no shiny caught on the real save
+    game.scene.gameData.starterData[PSYDUCK].erBlackShiny = false;
+
+    await game.runToTitle();
+    game.onNextPrompt("TitlePhase", UiMode.TITLE, () => {
+      game.scene.gameMode = getGameMode(GameModes.FUN);
+      setFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, debugMode: true });
+      const starters = generateStarters(game.scene, [PSYDUCK]);
+      starters[0].shiny = true;
+      starters[0].variant = variant as 0 | 1 | 2;
+      game.scene.phaseManager.pushNew("EncounterPhase", false);
+      new SelectStarterPhase().initBattleFromCurrentPhase(starters);
+    });
+    await game.phaseInterceptor.to("CommandPhase");
+
+    expect(game.scene.getPlayerPokemon()!.getLuck()).toBe(variant + 1);
+    const party = getPartyLuckValue(game.scene.getPlayerParty());
+    expect(getLuckString(party)).not.toBe("D");
+    expect(game.scene.gameData.dexData[PSYDUCK].caughtAttr & DexAttr.SHINY, "real save unchanged").toBe(0n);
   });
 });

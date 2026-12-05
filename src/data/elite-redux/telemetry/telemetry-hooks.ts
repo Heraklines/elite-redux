@@ -44,6 +44,7 @@ import {
   snapshotErCombatObservation,
 } from "#data/elite-redux/ai/combat-engine-adapter";
 import { isVersusSession } from "#data/elite-redux/coop/coop-runtime";
+import { isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import { getErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { isTournamentMatch } from "#data/elite-redux/showdown/tournament-match-context";
 import {
@@ -217,6 +218,10 @@ function ensureSession(): boolean {
   const mode = currentMode();
   if (!shouldCaptureHumanCombatTelemetry(mode)) {
     endTelemetrySession();
+    return false;
+  }
+  if (isFunDebugModeActive(globalScene?.gameMode?.isFun)) {
+    endTelemetrySession(); // Debug runs are cheat teams; keep them out of player telemetry
     return false;
   }
   const seed = globalScene?.seed ?? "";

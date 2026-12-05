@@ -538,7 +538,8 @@ export class FunModeSelectUiHandler extends UiHandler {
     if (this.startRegionOption === 1) {
       return this.applyLastSetup();
     }
-    saveLastFunModeConfig(this.config);
+    // Remember every choice except Debug, so a test session never silently carries into the next run.
+    saveLastFunModeConfig({ ...this.config, debugMode: false });
     setFunModeConfig(this.config);
     globalScene.phaseManager.unshiftNew("SelectStarterPhase");
     globalScene.phaseManager.getCurrentPhase().end();
@@ -742,7 +743,7 @@ export class FunModeSelectUiHandler extends UiHandler {
     if (!saved) {
       return false;
     }
-    this.config = { ...saved, abilityRerollSeed: 0 };
+    this.config = { ...saved, debugMode: false, abilityRerollSeed: 0 };
     this.startRegionOption = 0;
     this.setHeaderFocus(false);
     this.setCursor(0);

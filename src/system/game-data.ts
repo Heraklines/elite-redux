@@ -952,7 +952,8 @@ export class GameData {
   }
 
   public async saveSystem(forceSync = false): Promise<boolean> {
-    if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
+    // An armed Debug baseline isolates saves even after reset() has cleared gameMode.isFun.
+    if (this.funDebugSystemBaseline != null || isFunDebugModeActive(globalScene.gameMode?.isFun)) {
       this.beginFunDebugSystemIsolation();
       return true;
     }
@@ -1957,6 +1958,9 @@ export class GameData {
    * @param status - The completion status to set
    */
   public saveTutorialFlag(tutorial: Tutorial, status: boolean): void {
+    if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
+      return;
+    }
     // Grab the prior save data tutorial
     const saveDataKey = getDataTypeKey(GameDataType.TUTORIALS);
     const tutorials: TutorialFlags = Object.hasOwn(localStorage, saveDataKey)
@@ -1996,6 +2000,9 @@ export class GameData {
   }
 
   public saveSeenDialogue(dialogue: string): boolean {
+    if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
+      return true;
+    }
     const key = getDataTypeKey(GameDataType.SEEN_DIALOGUES);
     const dialogues: object = this.getSeenDialogues();
 
@@ -6044,7 +6051,8 @@ export class GameData {
     if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
       this.beginFunDebugSystemIsolation();
     }
-    const debugBaseline = isFunDebugModeActive(globalScene.gameMode?.isFun) ? this.getFunDebugBaselineSaveData() : null;
+    // Null unless a Debug baseline is armed; checked without isFun so a reset can't unlock real saves.
+    const debugBaseline = this.getFunDebugBaselineSaveData();
     const systemData =
       debugBaseline
       ?? (useCachedSystem

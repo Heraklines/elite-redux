@@ -892,9 +892,14 @@ export class SelectStarterPhase extends Phase {
         // the account's permanent candy/passive data remains untouched.
         starterPokemon.customPokemonData.erRunUnlockedAbilitySlots = [1, 2, 3];
       }
-      starterPokemon.luck = globalScene.gameData.getDexAttrLuck(
-        globalScene.gameData.dexData[species.speciesId].caughtAttr,
-      );
+      // Fun Debug shows every shiny as unlocked without writing it to the account, so luck
+      // follows the shiny actually picked (tier 1-3) instead of the account's real catches,
+      // which left a picked shiny at luck 0 (rank D). Black Shiny's luck 5 is applied below.
+      starterPokemon.luck = funDebugActive
+        ? starter.shiny
+          ? (starter.variant ?? 0) + 1
+          : 0
+        : globalScene.gameData.getDexAttrLuck(globalScene.gameData.dexData[species.speciesId].caughtAttr);
       if (starter.pokerus) {
         starterPokemon.pokerus = true;
       }

@@ -5299,14 +5299,20 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   tryPopulateMoveset(moveset: StarterMoveset, ignoreValidate = false): void {
     // TODO: Why do we need to re-validate starter movesets after picking them?
-    if (
-      !ignoreValidate
-      && !this.getSpeciesForm().validateStarterMoveset(
-        moveset,
-        globalScene.gameData.starterData[this.species.getRootSpeciesId()].eggMoves,
-      )
-    ) {
-      return;
+    if (!ignoreValidate) {
+      const form = this.getSpeciesForm();
+      const eggMoves = globalScene.gameData.starterData[this.species.getRootSpeciesId()]?.eggMoves ?? 0;
+      if (!form.validateStarterMoveset(moveset, eggMoves)) {
+        // A saved moveset can hold moves this account can't use (e.g. egg moves picked under
+        // Fun Debug's unlock overlay). Starters begin with no moves, so rejecting the whole
+        // set left one guard-added move and three empty slots. Keep the legal moves and fill
+        // the rest from the early level-up moves instead.
+        const legal = moveset.filter(m => form.validateStarterMoveset([m], eggMoves));
+        const fill = this.getLevelMoves(1, true, false, true)
+          .map(lm => lm[1])
+          .filter(m => !legal.includes(m) && form.validateStarterMoveset([m], eggMoves));
+        moveset = [...new Set([...legal, ...fill])].slice(0, 4) as StarterMoveset;
+      }
     }
 
     moveset.forEach((m, i) => {

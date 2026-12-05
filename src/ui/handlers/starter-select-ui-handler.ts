@@ -5379,6 +5379,14 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * Returns true if it fired (caller should bail out of the normal filter pass).
    */
   private handleMassUnlockTrigger(): boolean {
+    // Debug shows everything unlocked already and must never spend real candy.
+    if (isFunDebugModeActive(globalScene.gameMode.isFun)) {
+      this.filterBar
+        .getFilter(DropDownColumn.UNLOCKS)
+        .options.find(o => o.val === "MASS_UNLOCK")
+        ?.setOptionState(DropDownState.OFF);
+      return false;
+    }
     if (this.isMassUnlocking) {
       return false;
     }

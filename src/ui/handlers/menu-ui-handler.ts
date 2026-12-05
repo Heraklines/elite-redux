@@ -5,7 +5,7 @@ import { handleTutorial, Tutorial } from "#app/tutorial";
 import { bypassLogin, isBeta, isDev } from "#constants/app-constants";
 import { submitBugReport } from "#data/elite-redux/er-bug-report";
 import { isErEndlessContinuationActive } from "#data/elite-redux/er-endless-continuation";
-import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import { getFunModeConfig, isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import { getMoodyEnemyBoonLoadout } from "#data/elite-redux/moody/moody-enemy";
 import { getMoodyModeState } from "#data/elite-redux/moody/moody-state";
 import { AdminMode, getAdminModeName } from "#enums/admin-mode";
@@ -40,8 +40,7 @@ enum MenuOptions {
   MOODY_LEDGER,
   MOODY_ENEMY,
   ENDLESS_RIFT_LEDGER,
-  // Showdown 1v1 (D4): concede the duel. Appended LAST so excluding it (every non-showdown context)
-  // never shifts another option's index, keeping the processInput adjustedCursor mapping intact.
+  // Showdown 1v1 (D4): concede the duel. Shown only inside a live showdown battle.
   FORFEIT,
 }
 
@@ -164,6 +163,8 @@ export class MenuUiHandler extends MessageUiHandler {
         condition: globalScene.phaseManager.getCurrentPhase().is("SelectModifierPhase"),
         options: [MenuOptions.EGG_GACHA],
       },
+      // Debug runs never touch the account's eggs or vouchers.
+      { condition: isFunDebugModeActive(globalScene.gameMode?.isFun), options: [MenuOptions.EGG_GACHA, MenuOptions.EGG_LIST] },
       { condition: bypassLogin, options: [MenuOptions.LOG_OUT] },
       { condition: !globalScene.currentBattle, options: [MenuOptions.SAVE_AND_QUIT] },
       // Showdown 1v1 (D4): a versus match is ephemeral (never saved) - hide Save and Quit and offer
@@ -711,9 +712,7 @@ export class MenuUiHandler extends MessageUiHandler {
     let error = false;
 
     if (button === Button.ACTION) {
-      // Showdown 1v1 (D4): Forfeit is resolved from the ACTUAL selected option, bypassing the
-      // adjustedCursor heuristic below (Forfeit is enum-last + only shown in a showdown battle, so it
-      // never affects the mapping of any other option).
+      // Showdown 1v1 (D4): Forfeit is resolved from the actual selected option.
       if (this.menuOptions[this.cursor] === MenuOptions.FORFEIT) {
         this.forfeitShowdown();
         ui.playSelect();
@@ -746,18 +745,10 @@ export class MenuUiHandler extends MessageUiHandler {
         ui.playSelect();
         return true;
       }
-      let adjustedCursor = this.cursor;
-      const excludedMenu = this.excludedMenus().find(e => e.condition);
-      if (excludedMenu !== undefined && excludedMenu.options !== undefined && excludedMenu.options.length > 0) {
-        const sortedOptions = excludedMenu.options.sort();
-        for (const imo of sortedOptions) {
-          if (adjustedCursor >= imo) {
-            adjustedCursor++;
-          } else {
-            break;
-          }
-        }
-      }
+      // The visible list already has every hidden option removed, so read the selection from it.
+      // Recomputing it from only the first active hide rule picked the wrong entry whenever more
+      // than one rule was active (e.g. Log Out is always hidden in guest builds).
+      const adjustedCursor = this.menuOptions[this.cursor];
       this.showText("", 0);
       switch (adjustedCursor) {
         case MenuOptions.GAME_SETTINGS:

@@ -8,7 +8,7 @@ import { Button } from "#enums/buttons";
 import { UiMode } from "#enums/ui-mode";
 import { GameManager } from "#test/framework/game-manager";
 import { FUN_MODE_OPTION_COUNT, type FunModeSelectUiHandler } from "#ui/handlers/fun-mode-select-ui-handler";
-import { saveLastFunModeConfig } from "#utils/data";
+import { loadLastFunModeConfig, saveLastFunModeConfig } from "#utils/data";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -87,5 +87,25 @@ describe("UI - Fun Mode select", () => {
     expect(state.config.debugMode).toBe(true);
     expect(handler.processInput(Button.SUBMIT)).toBe(true);
     expect(handler.getCursor()).toBe(FUN_MODE_OPTION_COUNT);
+  });
+
+  it("never remembers Debug in the last setup, on save or on load", () => {
+    const handler = game.scene.ui.getHandler<FunModeSelectUiHandler>();
+    const state = handler as unknown as { config: FunModeConfig; applyLastSetup(): boolean };
+
+    // Load: a setup saved before this rule (with Debug on) comes back with Debug off.
+    saveLastFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, randomizePokemon: true, debugMode: true });
+    expect(state.applyLastSetup()).toBe(true);
+    expect(state.config.debugMode).toBe(false);
+    expect(state.config.randomizePokemon).toBe(true);
+
+    // Save: starting with Debug on remembers the other choices but not Debug.
+    state.config = { ...state.config, debugMode: true };
+    expect(handler.processInput(Button.SUBMIT)).toBe(true);
+    expect(handler.getCursor()).toBe(FUN_MODE_OPTION_COUNT);
+    handler.processInput(Button.ACTION);
+    expect(getFunModeConfig().debugMode, "this run is still Debug").toBe(true);
+    expect(loadLastFunModeConfig()?.debugMode).toBe(false);
+    expect(loadLastFunModeConfig()?.randomizePokemon).toBe(true);
   });
 });
