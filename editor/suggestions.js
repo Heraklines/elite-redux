@@ -1346,6 +1346,29 @@
       staged = staged.filter(item => !applied.includes(item.id));
       persistStaged();
     },
+    /** Open suggestions for one Pokédex Hub section, each reduced to its before/after value for that section. */
+    hubEntries(tab, key) {
+      return itemsFor(tab, key).map(item => {
+        const context = contextFor(item, tab, key);
+        return {
+          id: item.id,
+          author: item.author || "Trainer",
+          authorStats: clone(item.authorStats) || null,
+          authorSuggestionCount: item.authorSuggestionCount ?? null,
+          authorAppliedCount: item.authorAppliedCount ?? null,
+          createdAt: item.createdAt || null,
+          reason: item.reason || "",
+          before: context ? clone(contextValue(item, context, "before")) : undefined,
+          after: context ? clone(contextValue(item, context, "after")) : undefined,
+          pending: pendingReviews.has(item.id),
+          error: reviewErrorId === item.id ? error : "",
+          revealed: item.id === revealId,
+        };
+      });
+    },
+    review(id, action) {
+      return reviewById(id, action);
+    },
   };
 
   window.addEventListener("storage", event => {

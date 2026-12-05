@@ -629,8 +629,6 @@
       /* =====================================================================
          ORNATE GOLD-FILIGREE PANEL MIXIN CLASS (.bf-panel)
          ===================================================================== */
-      .hub-hero,
-      .hub-card,
       .ctr-sec {
         position: relative;
         background: linear-gradient(180deg, #122924 0%, #0d1f1b 100%) !important;
@@ -643,451 +641,6 @@
       }
 
       body.studio-active #ability-mode-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-
-      /* =====================================================================
-         POKÉDEX HUB (EXACT SCREEN 06 COMPOSITION!)
-         ===================================================================== */
-      .hub-shell {
-        display: grid;
-        grid-template-columns: 294px minmax(0, 1fr);
-        min-height: calc(100vh - var(--header-h) - 52px);
-      }
-      .hub-browser {
-        border-right: 1.5px solid var(--gold-border-soft);
-        background: linear-gradient(180deg, #0b1b18 0%, #081312 100%);
-        display: flex;
-        flex-direction: column;
-        height: calc(100vh - var(--header-h) - 52px);
-        position: sticky;
-        top: 52px;
-      }
-      .hub-filters {
-        padding: 10px 10px 8px;
-        border-bottom: 1px solid var(--gold-border-soft);
-        display: flex;
-        gap: 5px;
-        flex-wrap: wrap;
-        background: rgba(12, 27, 24, 0.94);
-      }
-      .hub-chip {
-        padding: 4px 9px;
-        border-radius: 7px;
-        font: 700 11px/1.2 var(--font-ui);
-        border: 1px solid rgba(217, 177, 92, 0.34);
-        background: rgba(8, 18, 17, 0.8);
-        color: #b4d1c7;
-        white-space: nowrap;
-      }
-      .hub-chip.active {
-        background: linear-gradient(180deg, #1e6b52, #124434);
-        border-color: var(--gold-bright);
-        color: #fff8e1;
-        box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
-      }
-      .hub-list {
-        flex: 1;
-        overflow-y: auto;
-        padding: 10px 9px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      /* Screen 06 Gold-Framed Pokémon Browser Cards! */
-      .hub-mon-row {
-        display: grid;
-        grid-template-columns: 58px minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 10px;
-        border-radius: 11px;
-        border: 1.5px solid rgba(217, 177, 92, 0.5);
-        background: linear-gradient(180deg, #142c27 0%, #0d1f1b 100%);
-        box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.1), 0 4px 12px rgba(0, 0, 0, 0.36);
-        cursor: pointer;
-        text-align: left;
-      }
-      .hub-mon-row:hover {
-        border-color: var(--gold-bright);
-        background: linear-gradient(180deg, #1a3b34 0%, #112823 100%);
-        transform: translateX(2px);
-      }
-      .hub-mon-row.active {
-        background: linear-gradient(135deg, #1c5a46 0%, #103329 70%, #0d261f 100%);
-        border: 2px solid #5eead4;
-        box-shadow:
-          0 0 20px rgba(52, 211, 153, 0.42),
-          inset 0 0 0 1px rgba(245, 214, 131, 0.72);
-      }
-      .hub-mon-row.dirty { box-shadow: inset 3px 0 0 var(--gold-bright), 0 4px 12px rgba(0, 0, 0, 0.35); }
-      .hub-mon-spr {
-        width: 58px;
-        height: 58px;
-        border-radius: 10px;
-        background: radial-gradient(circle at 50% 62%, rgba(34, 211, 153, 0.26), rgba(7, 16, 15, 0.88) 72%);
-        border: 1px solid rgba(217, 177, 92, 0.42);
-        display: grid;
-        place-items: center;
-        flex: none;
-      }
-      .hub-mon-spr img { width: 54px; height: 54px; image-rendering: pixelated; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.65)); }
-      .hub-mon-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-      .hub-mon-name { font: 700 14px/1.15 var(--font-ui); color: #fff8e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .hub-mon-meta { display: flex; align-items: center; gap: 5px; font: 600 11px/1 var(--font-mono); color: #a7cabd; }
-      .hub-mon-right { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-      /* Ornate Antique Gold Cost Shield Crest (Screen 06!) */
-      .hub-cost-shield {
-        position: relative;
-        width: 34px;
-        height: 38px;
-        display: grid;
-        place-items: center;
-      }
-      .hub-cost-shield span {
-        position: relative;
-        z-index: 2;
-        font: 800 13px/1 var(--font-ui);
-        color: #fff7dc;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
-        margin-top: -2px;
-      }
-      .hub-cost-shield svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-      .hub-sug-dot {
-        display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 999px;
-        background: linear-gradient(180deg, #f8d878, #d99b26); border: 1px solid #fff2be;
-        color: #191103; font: 800 10px/1 var(--font-mono);
-      }
-
-      /* Right Dossier Canvas (Screen 06!) */
-      .hub-dossier {
-        padding: 14px 18px 28px;
-        display: flex;
-        flex-direction: column;
-        gap: 13px;
-        max-width: 1240px;
-        width: 100%;
-      }
-      .hub-hero {
-        background:
-          linear-gradient(100deg, rgba(10, 24, 21, 0.86) 0%, rgba(16, 42, 35, 0.72) 48%, rgba(10, 24, 21, 0.88) 100%),
-          url("./assets/frontier-arena.webp") center / cover no-repeat !important;
-        padding: 14px 20px;
-        display: grid;
-        grid-template-columns: 152px minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 18px;
-        overflow: hidden;
-      }
-      /* Luminous Isometric Hexagonal Emerald Holographic Pedestal (Screen 06!) */
-      .hub-pedestal {
-        width: 146px;
-        height: 124px;
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .hub-pedestal-hex {
-        position: absolute;
-        bottom: 2px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 138px;
-        height: 54px;
-        pointer-events: none;
-        filter: drop-shadow(0 0 14px rgba(16, 185, 129, 0.65));
-      }
-      .hub-pedestal img {
-        position: relative;
-        z-index: 2;
-        width: 104px;
-        height: 104px;
-        margin-bottom: 14px;
-        image-rendering: pixelated;
-        object-fit: contain;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.78));
-        transition: transform 240ms var(--ease);
-      }
-      .hub-hero:hover .hub-pedestal img { transform: translateY(-4px) scale(1.05); }
-      .hub-hero-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-      .hub-dex-num { font: 700 17px/1 var(--font-mono); color: #c7dfd5; }
-      .hub-hero-title h2 {
-        margin: 0;
-        font: 700 28px/1.1 var(--font-display);
-        color: #f9e4ad;
-        letter-spacing: 0.02em;
-        text-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
-      }
-      .hub-hero-evo { margin-top: 8px; }
-      .hub-hero-evo .evo-chain {
-        margin: 0;
-        background: rgba(7, 17, 15, 0.76);
-        border: 1px solid rgba(217, 177, 92, 0.42);
-        border-radius: 10px;
-        padding: 5px 10px;
-      }
-      /* Ornate 54px Gold Laurel Tier Shield Crest (Screen 06!) */
-      .hub-laurel-col {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 8px;
-      }
-      .hub-laurel-shield {
-        position: relative;
-        width: 64px;
-        height: 64px;
-        display: grid;
-        place-items: center;
-        filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.65));
-      }
-      .hub-laurel-shield svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-      .hub-laurel-shield span {
-        position: relative; z-index: 2;
-        font: 800 17px/1 var(--font-display);
-        color: #fff6dc;
-        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
-      }
-      .hub-bst-chip {
-        font: 700 11.5px/1 var(--font-mono);
-        color: #f5d683;
-        background: rgba(8, 18, 17, 0.8);
-        border: 1px solid rgba(217, 177, 92, 0.45);
-        padding: 4px 9px;
-        border-radius: 7px;
-      }
-
-      /* Screen 06 3-Column Bento Row directly beneath Hero! */
-      .hub-bento {
-        display: grid;
-        grid-template-columns: 226px 294px minmax(0, 1fr);
-        gap: 12px;
-        align-items: stretch;
-      }
-      /* Col 1: Warm-Ivory Parchment Starter & Egg Pool Plaque */
-      .hub-ivory-plaque {
-        background: linear-gradient(180deg, #faf3e2 0%, #ede0be 100%);
-        color: var(--ivory-ink);
-        border: 2px solid var(--gold);
-        border-radius: 13px;
-        padding: 12px 13px;
-        box-shadow: inset 0 0 0 1px #ffffff, 0 10px 24px rgba(0, 0, 0, 0.45);
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-      .hub-ivory-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        font: 800 13px/1.15 var(--font-display);
-        color: #1a2d28;
-        border-bottom: 1.5px solid #cbb684;
-        padding-bottom: 7px;
-      }
-      .hub-tier-pills {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 5px;
-      }
-      .hub-tier-pill {
-        padding: 5px 6px;
-        border-radius: 7px;
-        background: #233c35;
-        border: 1px solid #172b25;
-        color: #e2eee9;
-        font: 700 11.5px/1.1 var(--font-ui);
-        text-align: center;
-        cursor: pointer;
-      }
-      .hub-tier-pill.active {
-        background: linear-gradient(180deg, #278868, #175c45);
-        border: 1.5px solid #d9a73e;
-        color: #ffffff;
-        box-shadow: 0 2px 8px rgba(16, 120, 84, 0.35);
-      }
-      .hub-cost-medallion-wrap {
-        margin-top: auto;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 5px;
-        padding-top: 6px;
-        border-top: 1px solid #d2c197;
-      }
-      .hub-cost-medallion-wrap small {
-        font: 700 11px var(--font-ui);
-        color: #4f635c;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-      }
-      .hub-cost-spinner {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .hub-cost-step {
-        width: 26px; height: 26px; padding: 0; border-radius: 50%;
-        background: #223b34; border: 1px solid #b59245; color: #f6df9d; font-weight: 800;
-      }
-      .hub-cost-coin {
-        width: 54px !important;
-        height: 44px;
-        border-radius: 999px !important;
-        background: radial-gradient(circle at 35% 30%, #ffe9a8, #d4a13c 68%, #9d721f 100%) !important;
-        border: 2px solid #fff3c7 !important;
-        color: #1c1303 !important;
-        font: 800 18px/1 var(--font-display) !important;
-        text-align: center;
-        padding: 0 !important;
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 #ffffff;
-      }
-
-      /* Col 2: 4 Egg Moves 2x2 Type-Colored Move Cards (Screen 06!) */
-      .hub-egg-bento {
-        padding: 12px 13px;
-        display: flex;
-        flex-direction: column;
-        gap: 9px;
-      }
-      .hub-bento-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        padding-bottom: 7px;
-        border-bottom: 1px solid var(--gold-border-soft);
-      }
-      .hub-bento-head h3 {
-        margin: 0;
-        font: 700 13.5px/1.15 var(--font-display);
-        color: var(--gold-bright);
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .hub-egg-2x2 {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 7px;
-        flex: 1;
-      }
-      .hub-move-tile {
-        border-radius: 9px;
-        padding: 7px 8px;
-        border: 1.5px solid rgba(255, 255, 255, 0.25);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 4px;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 8px rgba(0, 0, 0, 0.35);
-      }
-      .hub-move-tile input.slot {
-        width: 100%;
-        padding: 3px 6px;
-        font: 700 11.5px/1.2 var(--font-ui);
-        background: rgba(7, 16, 15, 0.52);
-        border: 1px solid rgba(255, 255, 255, 0.26);
-        color: #ffffff;
-        border-radius: 6px;
-      }
-      .hub-move-tile-meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font: 700 9.5px/1 var(--font-mono);
-        color: rgba(255, 255, 255, 0.92);
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-      }
-
-      /* Col 3: 6 Abilities & ER Innates 3x2 Grid (Screen 06!) */
-      .hub-abil-bento {
-        padding: 12px 13px;
-        display: flex;
-        flex-direction: column;
-        gap: 9px;
-      }
-      .hub-abil-3x2 {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 7px;
-        flex: 1;
-      }
-      .hub-abil-3x2 .abil-slot {
-        background: linear-gradient(180deg, #16372e 0%, #0e241e 100%) !important;
-        border: 1.5px solid rgba(110, 231, 183, 0.34) !important;
-        border-radius: 9px !important;
-        padding: 7px 8px !important;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-      }
-      .hub-abil-3x2 .abil-slot.hidden-slot {
-        border-color: rgba(217, 177, 92, 0.52) !important;
-        background: linear-gradient(180deg, #1b362d 0%, #10241e 100%) !important;
-      }
-      .hub-abil-3x2 .abil-slot-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 4px;
-        margin-bottom: 0;
-      }
-      .hub-abil-3x2 .abil-slot-top label {
-        font: 700 10px/1 var(--font-ui);
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--gold-bright);
-        margin: 0;
-      }
-      .hub-abil-3x2 .abil-input {
-        width: 100%;
-        padding: 4px 6px;
-        font: 700 12px/1.2 var(--font-ui);
-        background: rgba(7, 16, 15, 0.65);
-        border-color: rgba(217, 177, 92, 0.34);
-      }
-      .hub-abil-3x2 .abil-cur { margin-top: 1px; }
-      .hub-abil-3x2 .acur-name { display: none; }
-      .hub-abil-3x2 .acur-desc {
-        font-size: 10.5px;
-        line-height: 1.3;
-        color: #b4d1c7;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .hub-studio-btn {
-        display: inline-flex; align-items: center; gap: 3px;
-        padding: 2px 7px; border-radius: 6px;
-        background: linear-gradient(180deg, #f6e7c1, #d8b56c);
-        border: 1px solid #fff3d1;
-        color: #181103;
-        font: 800 10px/1.1 var(--font-ui);
-        white-space: nowrap;
-      }
-      .hub-studio-btn:hover { background: #fff0c7; color: #000; }
-
-      /* Contextual Suggestion Pill & Inline Diff Drawer */
-      .hub-sug-pill {
-        display: inline-flex; align-items: center; gap: 5px;
-        padding: 3px 9px; border-radius: 999px;
-        background: linear-gradient(180deg, #f8d878, #d99b26);
-        border: 1px solid #fff3c7;
-        color: #191103;
-        font: 800 11px/1.1 var(--font-ui);
-        cursor: pointer;
-        box-shadow: 0 2px 10px rgba(245, 185, 66, 0.35);
-      }
-      .hub-sug-drawer {
-        border-radius: 11px;
-        background: rgba(8, 18, 17, 0.94);
-        border: 1.5px solid var(--gold-bright);
-        padding: 12px 14px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      }
 
       /* Move rows inside Hub Learnset / TM Strip */
       .ls-row, .tm-row {
@@ -1366,8 +919,6 @@
         }
       }
       @media (max-width: 1240px) {
-        .hub-bento { grid-template-columns: 210px 1fr; }
-        .hub-abil-bento { grid-column: 1 / -1; }
         .bal-roman-header, .bal-matrix-row { grid-template-columns: 200px 64px repeat(10, minmax(32px, 1fr)) 74px; }
       }
 
@@ -1394,18 +945,6 @@
         padding: 2px 8px;
         border-radius: 999px;
       }
-      .hub-abil-3x2 .abil-slot-top label {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        min-width: 0;
-        font-size: 9.5px;
-      }
-      .hub-studio-btn {
-        padding: 2px 5px;
-        font-size: 9.5px;
-        flex: none;
-      }
       .ctr-list {
         grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)) !important;
         gap: 10px !important;
@@ -1419,8 +958,6 @@
          ===================================================================== */
 
       /* Real 9-Slice Hand-Painted Antique-Gold Filigree & Emerald Studs Frame! */
-      .hub-hero,
-      .hub-card,
       .ctr-sec {
         border: 14px solid transparent !important;
         border-image-source: url("./assets/ui/frame-dark.webp") !important;
@@ -1432,23 +969,11 @@
         border-radius: 6px !important;
         box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58) !important;
       }
-      /* Keep Hero Sanctuary Arena Backdrop glowing INSIDE the 9-slice filigree gold border! */
-      .hub-hero {
-        position: relative;
-        overflow: hidden;
-        padding: 10px 16px !important;
-        background:
-          linear-gradient(100deg, rgba(8, 22, 19, 0.78) 0%, rgba(14, 42, 34, 0.56) 50%, rgba(8, 22, 19, 0.8) 100%),
-          url("./assets/frontier-arena.webp") center / cover no-repeat !important;
-        border-image-slice: 118 !important;
-      }
-      .hub-card,
       .ctr-sec {
         padding: 10px 14px !important;
       }
 
       /* Real 9-Slice Hand-Painted Warm Aged Ivory Parchment Plaque! */
-      .hub-ivory-plaque,
       .stats-metric,
       .sug-inspector .sug-quote {
         border: 14px solid transparent !important;
@@ -1460,72 +985,6 @@
         background: transparent !important;
         color: #172722 !important;
         box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5) !important;
-      }
-      .hub-ivory-plaque {
-        padding: 8px 10px !important;
-      }
-
-      /* Real Holographic Hexagonal Emerald Pedestal under Hero Sprite */
-      .hub-pedestal {
-        width: 172px !important;
-        height: 132px !important;
-      }
-      .hub-pedestal-img {
-        position: absolute;
-        bottom: -6px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 170px;
-        height: 112px;
-        object-fit: contain;
-        pointer-events: none;
-        filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.55));
-      }
-      .hub-pedestal .hub-mon-hero-spr {
-        position: relative;
-        z-index: 2;
-        width: 102px;
-        height: 102px;
-        margin-bottom: 24px;
-        image-rendering: pixelated;
-        object-fit: contain;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.85));
-      }
-
-      /* Real Hand-Painted Gold-Laurel Usage Tier Shield & Filigree Cost Crest */
-      .hub-laurel-shield {
-        width: 74px !important;
-        height: 74px !important;
-      }
-      .hub-laurel-shield img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-      .hub-laurel-shield span {
-        margin-top: -4px;
-        font: 800 18px/1 var(--font-display) !important;
-        color: #fff8e1 !important;
-        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85) !important;
-      }
-      .hub-cost-shield {
-        width: 38px !important;
-        height: 38px !important;
-      }
-      .hub-cost-shield img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-      .hub-cost-shield span {
-        margin-top: 0 !important;
-        font: 800 13.5px/1 var(--font-ui) !important;
-        color: #ffffff !important;
-        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.9) !important;
       }
 
       /* Balance 10-Section Hand-Painted Icons */
@@ -1556,32 +1015,6 @@
       }
 
       /* V5 Pixel-Perfection Polish */
-      .hub-pedestal {
-        position: relative !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 172px !important;
-        height: 132px !important;
-      }
-      .hub-pedestal .hub-pedestal-img {
-        position: absolute !important;
-        bottom: -8px !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
-        width: 168px !important;
-        height: 110px !important;
-        margin: 0 !important;
-        z-index: 1 !important;
-        pointer-events: none;
-      }
-      .hub-pedestal .hub-mon-hero-spr {
-        position: relative !important;
-        z-index: 2 !important;
-        width: 98px !important;
-        height: 98px !important;
-        margin: 0 0 28px 0 !important;
-      }
       .bal-roman-header,
       .bal-matrix-row {
         grid-template-columns: minmax(172px, 220px) 70px repeat(10, minmax(32px, 1fr)) 72px !important;
@@ -1593,8 +1026,6 @@
          ===================================================================== */
 
       /* 2. Razor-Sharp 9-Slice Gold Filigree & Warm Ivory Borders (no thick blurry seam!) */
-      .hub-hero,
-      .hub-card,
       .ctr-sec,
       .asset-panel {
         border: 10px solid transparent !important;
@@ -1606,13 +1037,7 @@
         border-radius: 4px !important;
         box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55) !important;
       }
-      .hub-hero {
-        border-image-slice: 118 !important;
-        background-origin: border-box !important;
-        background-clip: border-box !important;
-        padding: 12px 18px !important;
-      }
-      .hub-card, .ctr-sec, .asset-panel {
+      .ctr-sec, .asset-panel {
         padding: 12px 15px !important;
       }
       .asset-panel h2 {
@@ -1622,7 +1047,6 @@
         margin: 0 0 12px !important;
         border-bottom: 1.5px solid rgba(217, 177, 92, 0.34);
       }
-      .hub-ivory-plaque,
       .stats-metric,
       .sug-inspector .sug-quote {
         border: 10px solid transparent !important;
@@ -1634,127 +1058,6 @@
         background: transparent !important;
         color: #172722 !important;
       }
-      .hub-ivory-plaque {
-        padding: 10px 12px !important;
-        gap: 8px !important;
-        justify-content: space-between;
-      }
-      .hub-ivory-divider {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        color: #9e8142;
-        font-size: 11px;
-        margin: 2px 0;
-      }
-      .hub-ivory-divider::before,
-      .hub-ivory-divider::after {
-        content: "";
-        flex: 1;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, #c7b07c, transparent);
-      }
-
-      /* 3. Pokédex Hub — Spacious Rail + Full-Width Dossier + Zero Truncation Bento! */
-      .hub-shell { grid-template-columns: 262px minmax(0, 1fr) !important; }
-      .hub-dossier { max-width: none !important; padding: 14px 18px 28px !important; gap: 12px !important; }
-      .hub-mon-row { grid-template-columns: 50px minmax(0, 1fr) auto !important; padding: 7px 9px !important; gap: 9px !important; }
-      .hub-mon-spr { width: 50px !important; height: 50px !important; }
-      .hub-mon-spr img { width: 46px !important; height: 46px !important; }
-
-      /* Row 1 of Bento: Starter & Egg Pool (248px) + 4 Wide Type-Colored Egg Moves (1fr) */
-      .hub-bento {
-        display: grid !important;
-        grid-template-columns: 248px minmax(0, 1fr) !important;
-        gap: 12px !important;
-        align-items: stretch !important;
-      }
-      .hub-egg-2x2 {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 9px !important;
-      }
-      .hub-move-tile {
-        padding: 9px 11px !important;
-        gap: 7px !important;
-        min-height: 70px;
-      }
-      .hub-move-tile input.slot {
-        font: 700 12.5px/1.25 var(--font-mono) !important;
-        padding: 5px 8px !important;
-      }
-      .hub-move-tile-meta {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 8px !important;
-        white-space: nowrap !important;
-        font: 700 10.5px/1 var(--font-mono) !important;
-      }
-      .hub-move-type-tag {
-        padding: 2px 7px;
-        border-radius: 4px;
-        background: rgba(7, 16, 15, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        font-size: 9.5px;
-        letter-spacing: 0.06em;
-      }
-
-      /* Row 2 of Bento: Full-Width 6 Abilities & ER Innates (3x2 with ~300px per card — ZERO truncation!) */
-      .hub-abil-bento {
-        grid-column: 1 / -1 !important;
-      }
-      .hub-abil-3x2 {
-        display: grid !important;
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 10px !important;
-      }
-      .hub-abil-3x2 .abil-slot {
-        padding: 9px 11px !important;
-        gap: 6px !important;
-      }
-      .hub-abil-3x2 .abil-slot-top label {
-        font-size: 11px !important;
-        letter-spacing: 0.06em !important;
-      }
-      .hub-abil-3x2 .abil-input {
-        font-size: 13px !important;
-        padding: 5px 8px !important;
-      }
-      .hub-abil-3x2 .acur-desc {
-        font-size: 11.5px !important;
-        line-height: 1.38 !important;
-        -webkit-line-clamp: 2;
-      }
-      .hub-studio-btn {
-        padding: 3px 8px !important;
-        font-size: 10.5px !important;
-      }
-
-      /* Aligned Learnset & Move Palette Headers (exact same Y baseline!) */
-      .hub-dossier .pd-col-head {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 8px !important;
-        min-height: 42px !important;
-        flex-wrap: nowrap !important;
-        padding: 6px 8px !important;
-        background: rgba(8, 18, 17, 0.72);
-        border: 1px solid rgba(217, 177, 92, 0.3);
-        border-radius: 9px;
-        margin-bottom: 8px !important;
-      }
-      .hub-dossier .pal-ctrls {
-        display: inline-flex !important;
-        align-items: center !important;
-        gap: 6px !important;
-        flex-wrap: nowrap !important;
-        margin: 0 !important;
-      }
-      .hub-dossier #pal-search { width: 132px !important; padding: 4px 8px !important; font-size: 12px !important; }
-      .hub-dossier #pal-sort { width: 88px !important; padding: 4px 6px !important; font-size: 12px !important; }
-      .hub-dossier #pal-level { width: 48px !important; padding: 4px 5px !important; font-size: 12px !important; }
 
       /* 4. Game & Balance — ZERO Sparkline/Text Overlap + Swiss-Watch Column Alignment! */
       .bal-roman-header,
@@ -1851,97 +1154,17 @@
       }
 
       input.bal-matrix-cell::-webkit-inner-spin-button,
-      input.bal-matrix-cell::-webkit-outer-spin-button,
-      input.hub-cost-coin::-webkit-inner-spin-button,
-      input.hub-cost-coin::-webkit-outer-spin-button {
+      input.bal-matrix-cell::-webkit-outer-spin-button {
         -webkit-appearance: none;
         margin: 0;
       }
-      input.bal-matrix-cell,
-      input.hub-cost-coin {
+      input.bal-matrix-cell {
         -moz-appearance: textfield;
       }
 
       /* =====================================================================
          V7 STRUCTURAL & ERGONOMIC OVERHAUL CSS
          ===================================================================== */
-
-      /* 1. Compact Ergonomic Pokédex Hub + Real Move Descriptions + ZERO Learnset Overlap */
-      .hub-hero { padding: 10px 16px !important; gap: 14px !important; }
-      .hub-pedestal { width: 144px !important; height: 108px !important; }
-      .hub-pedestal .hub-pedestal-img { width: 142px !important; height: 92px !important; bottom: -8px !important; }
-      .hub-pedestal .hub-mon-hero-spr { width: 84px !important; height: 84px !important; margin: 0 0 22px 0 !important; }
-      .hub-bento { grid-template-columns: 204px minmax(0, 1fr) !important; gap: 10px !important; }
-      .hub-ivory-plaque { padding: 8px 10px !important; gap: 6px !important; }
-      .hub-tier-pill { padding: 4px 5px !important; font-size: 11px !important; }
-      .hub-cost-coin { width: 46px !important; height: 36px !important; font-size: 16px !important; }
-      .hub-egg-bento { padding: 9px 12px !important; gap: 7px !important; }
-      .hub-egg-2x2 { gap: 7px !important; }
-      .hub-move-tile { padding: 7px 9px !important; gap: 4px !important; min-height: 0 !important; }
-      .hub-move-top { display: flex; align-items: center; gap: 6px; }
-      .hub-move-top input.slot { flex: 1; min-width: 0; padding: 3px 6px !important; font-size: 12px !important; }
-      .hub-move-desc {
-        font: 500 11px/1.3 var(--font-body);
-        color: rgba(255, 255, 255, 0.9);
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-      }
-      .hub-abil-bento { padding: 9px 12px !important; gap: 7px !important; }
-      .hub-abil-3x2 { gap: 7px !important; }
-      .hub-abil-3x2 .abil-slot { padding: 7px 9px !important; gap: 4px !important; }
-      .hub-abil-3x2 .abil-input { padding: 4px 7px !important; font-size: 12.5px !important; }
-      .hub-abil-3x2 .acur-desc { font-size: 11px !important; line-height: 1.3 !important; }
-
-      /* ZERO Learnset / Move Palette Overlap */
-      .hub-dossier .pd-cols {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) !important;
-        gap: 14px !important;
-        align-items: start !important;
-      }
-      .hub-dossier .pd-col { min-width: 0 !important; overflow: hidden !important; }
-      .hub-dossier .ls-list,
-      .hub-dossier .tm-list,
-      .hub-dossier .pal {
-        max-height: 360px !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        padding-right: 4px !important;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-      }
-      .hub-ls-row {
-        display: grid !important;
-        grid-template-columns: 52px minmax(0, 1fr) auto 28px !important;
-        align-items: center !important;
-        gap: 8px !important;
-        padding: 5px 8px !important;
-      }
-      .hub-tm-row {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1fr) auto 28px !important;
-        align-items: center !important;
-        gap: 8px !important;
-        padding: 5px 8px !important;
-      }
-      .hub-ls-name {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-        overflow: hidden;
-      }
-      .hub-ls-name b {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .hub-ls-row .ls-level { width: 50px !important; padding: 3px 4px !important; text-align: center; }
-      .hub-ls-row .ls-del, .hub-tm-row .tm-del { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; }
 
       /* 4. TRUE SCREEN 15 3-COLUMN CUSTOM BOSS TRAINERS WORKBENCH! */
       .ctr-workbench {

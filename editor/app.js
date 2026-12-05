@@ -295,13 +295,6 @@ function currentEggTierOf(s) {
   return cur && cur.eggTier !== null && cur.eggTier !== "" ? Number(cur.eggTier) : s.eggTier;
 }
 
-function tierBadge(s) {
-  const tier = usageTierOf(s);
-  return tier === null
-    ? '<span class="badge">unranked</span>'
-    : `<span class="badge tier-${tier}" title="usage ${usagePctOf(s).toFixed(2)}%">${tier}</span>`;
-}
-
 // ---- Dirty tracking ----------------------------------------------------------
 const jsonEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -3647,9 +3640,17 @@ const paletteControlsHtml = withLevel => `
 /** Hide palette entries that don't match the current query (no re-render → keeps focus). */
 function filterPalette() {
   const q = palQuery.trim().toLowerCase();
+  // The Pokédex Hub palette adds type / category filters (absent elsewhere).
+  const extra = typeof hubPalFilter === "function" ? hubPalFilter : null;
+  let shown = 0;
   document.querySelectorAll("#pal .pal-move").forEach(el => {
-    el.hidden = q !== "" && !el.dataset.hay.includes(q);
+    el.hidden = (q !== "" && !el.dataset.hay.includes(q)) || (extra !== null && !extra(el));
+    shown += el.hidden ? 0 : 1;
   });
+  const count = document.getElementById("pal-count");
+  if (count) {
+    count.textContent = `${shown.toLocaleString()} move${shown === 1 ? "" : "s"}`;
+  }
 }
 
 /** One clickable evolution-relative chip (jumps to edit that species in the same tab). */
@@ -10444,25 +10445,6 @@ function decorateCustomTrainerPreviewFrame() {
   pv.appendChild(strip);
 }
 
-function hubCostShieldSvg(cost) {
-  return `<span class="hub-cost-shield" title="Starter cost: ${esc(cost)}">
-    <img src="./assets/ui/crest-cost-gem.webp" alt="" width="38" height="38" />
-    <span>${esc(cost)}</span>
-  </span>`;
-}
-
-function hubLaurelShieldSvg(tier) {
-  const t = tier || "—";
-  return `<div class="hub-laurel-shield" title="Usage Tier: ${esc(t)}">
-    <img src="./assets/ui/crest-tier-shield.webp" alt="" width="74" height="74" />
-    <span>${esc(t)}</span>
-  </div>`;
-}
-
-function hubHexPedestalSvg() {
-  return `<img class="hub-pedestal-img" src="./assets/ui/pedestal.webp" alt="" width="170" height="112" />`;
-}
-
 function pillarSubbarHtml(pillar) {
   const counts = dirtyCounts();
   const sugCount = tab => {
@@ -10522,9 +10504,1213 @@ function isSpeciesAnyDirty(speciesConst) {
   );
 }
 
-/* EXACT SCREEN 06 UNIFIED POKÉDEX HUB RENDERER */
+/* =============================================================================
+   POKÉDEX HUB — single-Pokémon dossier (V8 Battle Frontier Emerald)
+   Browser column · hero (types, base stats, evolution line, starter & egg pool)
+   · egg moves · abilities & innates · learnset / TM workbench with the Move
+   Palette · field-exact community suggestions with an inline review card.
+   ============================================================================= */
+const HUB_DEX_URL = "https://er-stats.pages.dev/data/species-extra.json";
+const HUB_STATS = [
+  ["HP", "HP"],
+  ["Atk", "Attack"],
+  ["Def", "Defense"],
+  ["SpA", "Sp. Atk"],
+  ["SpD", "Sp. Def"],
+  ["Spe", "Speed"],
+];
+const HUB_EGG_ICONS = ["egg-common", "egg-rare", "egg-epic", "egg-legendary"];
+const HUB_SUG_SECTIONS = ["species", "eggmoves", "abilities", "learnsets", "tms"];
+const HUB_ABIL_SLOTS = ["ability1", "ability2", "hidden", "innate0", "innate1", "innate2"];
+const HUB_ABIL_SHORT = {
+  ability1: "Ability 1",
+  ability2: "Ability 2",
+  hidden: "Hidden",
+  innate0: "Innate 1",
+  innate1: "Innate 2",
+  innate2: "Innate 3",
+};
+const HUB_CAT = { PHYSICAL: ["PHY", "Physical"], SPECIAL: ["SPE", "Special"], STATUS: ["STA", "Status"] };
+const HUB_TYPES = [
+  "NORMAL",
+  "FIRE",
+  "WATER",
+  "ELECTRIC",
+  "GRASS",
+  "ICE",
+  "FIGHTING",
+  "POISON",
+  "GROUND",
+  "FLYING",
+  "PSYCHIC",
+  "BUG",
+  "ROCK",
+  "GHOST",
+  "DRAGON",
+  "DARK",
+  "STEEL",
+  "FAIRY",
+];
+const HUB_SUG_ICON =
+  '<svg class="hub-sug-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h10a2 2 0 0 1 2 2v5.5a2 2 0 0 1-2 2H7.4L4 14.2v-2.7H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="currentColor"/><circle cx="5" cy="6.75" r="1" fill="#3a2a06"/><circle cx="8" cy="6.75" r="1" fill="#3a2a06"/><circle cx="11" cy="6.75" r="1" fill="#3a2a06"/></svg>';
+const HUB_GRIP_ICON =
+  '<svg viewBox="0 0 8 14" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></g></svg>';
+const HUB_BOLT_ICON =
+  '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M7.5 0 0 9h4.5L3.5 16 12 6H7l.5-6Z" fill="currentColor"/></svg>';
+const HUB_REVERT_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2A5.5 5.5 0 1 1 2.5 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M1.5 2.8v4h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const HUB_SEARCH_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m10.6 10.6 3.6 3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+let hubDex = null; // species id → { types, baseStats, bst } from the stats site's species-extra.json
+let hubDexState = "idle"; // idle | loading | ready | error
+let hubLsSort = "level"; // level | name | type | power
+let hubTmSort = "name"; // name | type | power
+let hubPalType = "";
+let hubPalCat = "";
+let hubPalOrder = "name"; // name | type | power
+let hubSugPickId = ""; // suggestion the open review card shows (else the revealed / first one)
+let hubEggDragFrom = null;
+let hubMoveCatalogCache = null;
+let hubPointerDown = false;
+
+/**
+ * Re-render after a committed edit (blur/Enter). When the edit was committed by
+ * pressing on another control, wait until that press has produced its click so
+ * the re-render cannot swallow it.
+ */
+function hubRenderSoon() {
+  if (!hubPointerDown) {
+    render();
+    return;
+  }
+  document.addEventListener("pointerup", () => setTimeout(render, 0), { once: true, capture: true });
+}
+
+/** Types + base stats are not part of the editor data; the stats site publishes them for every species. */
+function hubLoadDex() {
+  if (hubDexState !== "idle" || typeof fetch !== "function") {
+    return;
+  }
+  hubDexState = "loading";
+  fetch(HUB_DEX_URL)
+    .then(r => (r.ok ? r.json() : null))
+    .then(d => {
+      if (!d?.species) {
+        hubDexState = "error";
+        return;
+      }
+      hubDex = new Map();
+      for (const [id, e] of Object.entries(d.species)) {
+        hubDex.set(Number(id), { types: e.types || [], baseStats: e.baseStats || [], bst: e.bst || 0 });
+      }
+      hubDexState = "ready";
+    })
+    .catch(() => {
+      hubDexState = "error";
+    })
+    .finally(() => {
+      if (activeTab === "pokedex") {
+        hubPatchDex();
+      }
+    });
+}
+
+/** Swap the hero's types + stats in place once the dex arrives (a full render would steal focus). */
+function hubPatchDex() {
+  const s = pdSelected ? spByConst.get(pdSelected) : null;
+  if (!s) {
+    return;
+  }
+  const stats = document.querySelector(".hub-shell .hub-hero-stats");
+  if (stats) {
+    stats.outerHTML = hubStatsHtml(s);
+  }
+  const types = document.querySelector(".hub-shell .hub-hero-types");
+  if (types) {
+    types.outerHTML = hubTypesHtml(s);
+  }
+}
+
+function hubTypeChip(type, extra = "") {
+  const t = String(type || "").toUpperCase();
+  const known = HUB_TYPES.includes(t);
+  return `<span class="hub-type t-${known ? t.toLowerCase() : "unknown"}${extra ? ` ${extra}` : ""}">${esc(t || "—")}</span>`;
+}
+
+function hubCatTag(cat) {
+  const c = HUB_CAT[cat];
+  return c
+    ? `<span class="hub-cat is-${c[0].toLowerCase()}" data-tip="${c[1]} move">${c[0]}</span>`
+    : '<span class="hub-cat is-none">—</span>';
+}
+
+const hubPow = m => (m && m.power > 1 ? String(m.power) : "—");
+const hubAcc = m => (m && m.accuracy > 0 ? `${m.accuracy}%` : "—");
+const hubSprite = s => (s?.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "");
+const hubPlural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function hubTypesHtml(s) {
+  const types = hubDex?.get(s.id)?.types || [];
+  if (types.length > 0) {
+    return `<div class="hub-hero-types">${types.map(t => hubTypeChip(t, "is-lg")).join("")}</div>`;
+  }
+  return hubDexState === "idle" || hubDexState === "loading"
+    ? '<div class="hub-hero-types" aria-busy="true"><span class="hub-type is-lg is-skel bf-skel"></span><span class="hub-type is-lg is-skel bf-skel"></span></div>'
+    : '<div class="hub-hero-types"><span class="hub-hero-note">Types not published</span></div>';
+}
+
+function hubStatsHtml(s) {
+  const d = hubDex?.get(s.id);
+  const loading = !d && (hubDexState === "idle" || hubDexState === "loading");
+  const vals = d?.baseStats?.length === 6 ? d.baseStats.map(Number) : null;
+  const head = `<div class="hub-stats-head"><span class="hub-stats-title">Base stats</span>${
+    vals
+      ? `<span class="hub-bst" data-tip="Base stat total">BST <b>${d.bst || vals.reduce((a, b) => a + b, 0)}</b></span>`
+      : ""
+  }</div>`;
+  if (!vals && !loading) {
+    return `<div class="hub-hero-stats is-empty">${head}<p class="hub-hero-note">${
+      hubDexState === "error"
+        ? "Base stats could not be loaded from the stats site."
+        : "No published base stats for this species yet."
+    }</p></div>`;
+  }
+  const rows = HUB_STATS.map(([label, name], i) => {
+    if (!vals) {
+      return `<div class="hub-stat"><span class="hub-stat-l">${label}</span><span class="hub-stat-v">—</span><span class="hub-stat-bar bf-skel"></span></div>`;
+    }
+    const v = vals[i];
+    const band = v >= 120 ? "hi" : v >= 90 ? "good" : v >= 60 ? "mid" : "low";
+    return `<div class="hub-stat" aria-label="${name} ${v}"><span class="hub-stat-l">${label}</span><span class="hub-stat-v">${v}</span><span class="hub-stat-bar"><i class="is-${band}" style="width:${Math.min(100, Math.round((v / 180) * 100))}%"></i></span></div>`;
+  }).join("");
+  return `<div class="hub-hero-stats"${loading ? ' aria-busy="true"' : ""}>${head}<div class="hub-stats-grid">${rows}</div></div>`;
+}
+
+function hubTierCrestHtml(s, tier) {
+  let tip = "Usage tier appears once usage data has loaded.";
+  if (tier) {
+    const pct = usagePctOf(s);
+    const floored = eggBandIndex(currentEggTierOf(s)) < usageBandIndex(pct);
+    tip = `${tier} by usage (${pct.toFixed(2)}%)${floored ? ` — floored by its ${EGG_TIER_NAMES[currentEggTierOf(s)]} egg tier` : ""}`;
+  }
+  return `<span class="hub-crest${tier ? "" : " is-none"}" data-tip="${esc(tip)}" aria-label="Usage tier ${esc(tier || "unranked")}"><img src="./assets/ui/crest-tier-shield.webp" alt="" width="44" height="44" /><b>${esc(tier || "—")}</b></span>`;
+}
+
+/** The whole evolution line, clickable; long or branching lines collapse to sprite chips. */
+function hubEvoHtml(s) {
+  const { ancestors, descendants } = collectEvoLine(s.id);
+  if (ancestors.length === 0 && descendants.length === 0) {
+    return '<div class="hub-evo"><span class="hub-evo-label">Evolution</span><span class="hub-hero-note">Does not evolve</span></div>';
+  }
+  const compact = ancestors.length + descendants.length + 1 > 4;
+  const chip = id => {
+    const rel = spById.get(id);
+    if (!rel) {
+      return "";
+    }
+    const img = `<img src="${hubSprite(rel)}" alt="" loading="lazy" width="28" height="28" onerror="this.style.visibility='hidden'" />`;
+    if (id === s.id) {
+      return `<span class="hub-evo-chip is-here" aria-current="true">${img}<span>${esc(rel.name)}</span></span>`;
+    }
+    const label = compact ? "" : `<span>${esc(rel.name)}</span>`;
+    if (!spByConst.has(rel.const)) {
+      return `<span class="hub-evo-chip is-static${compact ? " is-compact" : ""}" data-tip="${esc(rel.name)} is not in the starter pool">${img}${label}</span>`;
+    }
+    const dirty = isSpeciesAnyDirty(rel.const);
+    return `<button type="button" class="hub-evo-chip${compact ? " is-compact" : ""}${dirty ? " is-dirty" : ""}" data-pdpick="${rel.const}" data-tip="Open ${esc(rel.name)}${dirty ? " (unsaved edits)" : ""}">${img}${label}</button>`;
+  };
+  const arrow = '<span class="hub-evo-arrow" aria-hidden="true">›</span>';
+  const before = ancestors.map(chip).filter(Boolean);
+  const after = descendants.map(chip).filter(Boolean);
+  return `<div class="hub-evo"><span class="hub-evo-label">Evolution</span><div class="hub-evo-line">${[
+    ...before,
+    chip(s.id),
+  ].join(arrow)}${after.length > 0 ? `${arrow}<span class="hub-evo-branch">${after.join("")}</span>` : ""}</div></div>`;
+}
+
+function hubMonRowHtml(s) {
+  const curSp = sp.current[s.const] || {};
+  const active = s.const === pdSelected;
+  const dirty = isSpeciesAnyDirty(s.const);
+  const tier = usageTierOf(s);
+  const eggTier = currentEggTierOf(s);
+  const cost = curSp.cost ?? s.cost ?? "?";
+  const sugN = window.communitySuggestions?.speciesCount?.(s.const) || 0;
+  return `<button type="button" class="hub-mon-row${active ? " active" : ""}${dirty ? " dirty" : ""}" data-pdpick="${s.const}" aria-current="${active ? "true" : "false"}">
+    <span class="hub-mon-spr"><img src="${hubSprite(s)}" alt="" loading="lazy" width="40" height="40" onerror="this.parentNode.classList.add('is-missing');this.remove()" /></span>
+    <span class="hub-mon-main">
+      <span class="hub-mon-name">${esc(s.name)}</span>
+      <span class="hub-mon-sub"><span class="hub-mon-dex">#${s.dex ?? "\u2014"}</span>${
+        tier ? `<span class="hub-tier t-${tier}">${tier}</span>` : ""
+      }${
+        eggTier === null || eggTier === undefined
+          ? ""
+          : `<img class="hub-mon-egg" src="./assets/ui/${HUB_EGG_ICONS[eggTier]}.webp" alt="${EGG_TIER_NAMES[eggTier]} egg" width="14" height="14" />`
+      }${dirty ? '<span class="bf-dirty-dot" aria-label="Unsaved edits"></span>' : ""}</span>
+    </span>
+    ${sugN > 0 ? `<span class="hub-sug-dot" data-tip="${hubPlural(sugN, "open community suggestion")}">${HUB_SUG_ICON}${sugN}</span>` : ""}
+    <span class="hub-mon-cost" aria-label="Starter cost ${esc(cost)}">${esc(cost)}</span>
+  </button>`;
+}
+
+/* ---- Field-exact community suggestions ------------------------------------ */
+function hubSugMoveConstHtml(value) {
+  if (!value) {
+    return '<span class="hub-sugc-empty">Empty</span>';
+  }
+  const info = moveInfoByConst(value);
+  return `${info ? hubTypeChip(info.type) : ""}<b>${esc(info?.name || prettify(String(value)))}</b>`;
+}
+
+function hubSugMoveIdHtml(id) {
+  const m = moveById.get(Number(id));
+  return `${m ? hubTypeChip(m.type) : ""}<b>${esc(m?.name || `Move ${id}`)}</b>`;
+}
+
+const hubSugText = v => `<b>${esc(v)}</b>`;
+const hubSugNone = v => `<span class="hub-sugc-empty">${esc(v)}</span>`;
+
+/** Which exact fields one suggestion changes, with the before → after for each. */
+function hubSugDiffs(tab, before, after) {
+  const out = [];
+  if (tab === "eggmoves") {
+    const b = Array.isArray(before) ? before : [];
+    const a = Array.isArray(after) ? after : [];
+    for (let i = 0; i < 4; i++) {
+      if ((b[i] || "") !== (a[i] || "")) {
+        out.push({
+          field: `egg:${i}`,
+          label: `Egg move ${i + 1}`,
+          from: hubSugMoveConstHtml(b[i]),
+          to: hubSugMoveConstHtml(a[i]),
+        });
+      }
+    }
+  } else if (tab === "species") {
+    const b = before || {};
+    const a = after || {};
+    if (b.eggTier !== a.eggTier) {
+      out.push({
+        field: "sp:eggTier",
+        label: "Egg tier",
+        from: hubSugText(EGG_TIER_NAMES[b.eggTier] ?? "Not in pool"),
+        to: hubSugText(EGG_TIER_NAMES[a.eggTier] ?? "Not in pool"),
+      });
+    }
+    if (b.cost !== a.cost) {
+      out.push({
+        field: "sp:cost",
+        label: "Starter cost",
+        from: hubSugText(b.cost ?? "—"),
+        to: hubSugText(a.cost ?? "—"),
+      });
+    }
+  } else if (tab === "abilities") {
+    for (const slot of HUB_ABIL_SLOTS) {
+      const x = getAbilSlot(before || EMPTY_ABIL, slot);
+      const y = getAbilSlot(after || EMPTY_ABIL, slot);
+      if (x !== y) {
+        out.push({
+          field: `ab:${slot}`,
+          label: ABIL_SLOT_LABEL[slot],
+          from: x ? hubSugText(abilById.get(x)?.name || `Ability ${x}`) : hubSugNone("Empty"),
+          to: y ? hubSugText(abilById.get(y)?.name || `Ability ${y}`) : hubSugNone("Empty"),
+        });
+      }
+    }
+  } else if (tab === "learnsets") {
+    const b = new Map((Array.isArray(before) ? before : []).map(([l, m]) => [m, l]));
+    const a = new Map((Array.isArray(after) ? after : []).map(([l, m]) => [m, l]));
+    for (const mv of new Set([...b.keys(), ...a.keys()])) {
+      if (b.get(mv) !== a.get(mv)) {
+        out.push({
+          field: `ls:${mv}`,
+          label: moveById.get(mv)?.name || `Move ${mv}`,
+          from: b.has(mv) ? hubSugText(`Lv ${b.get(mv)}`) : hubSugNone("Not learned"),
+          to: a.has(mv) ? hubSugText(`Lv ${a.get(mv)}`) : hubSugNone("Removed"),
+        });
+      }
+    }
+  } else if (tab === "tms") {
+    const b = new Set(Array.isArray(before) ? before : []);
+    const a = new Set(Array.isArray(after) ? after : []);
+    for (const mv of a) {
+      if (!b.has(mv)) {
+        out.push({
+          field: `tm:${mv}`,
+          label: "Add to TM pool",
+          from: hubSugNone("Not in pool"),
+          to: hubSugMoveIdHtml(mv),
+        });
+      }
+    }
+    for (const mv of b) {
+      if (!a.has(mv)) {
+        out.push({
+          field: `tm:${mv}`,
+          label: "Remove from TM pool",
+          from: hubSugMoveIdHtml(mv),
+          to: hubSugNone("Removed"),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** Every open suggestion for one species, indexed by the exact field it targets. */
+function hubSugModel(speciesConst) {
+  const api = window.communitySuggestions;
+  const sections = {};
+  const fields = new Map();
+  const all = [];
+  for (const tab of HUB_SUG_SECTIONS) {
+    const entries = (api?.hubEntries?.(tab, speciesConst) || []).map(e => ({
+      ...e,
+      tab,
+      diffs: hubSugDiffs(tab, e.before, e.after),
+    }));
+    sections[tab] = entries;
+    for (const e of entries) {
+      all.push(e);
+      for (const d of e.diffs) {
+        if (!fields.has(d.field)) {
+          fields.set(d.field, []);
+        }
+        fields.get(d.field).push(e);
+      }
+    }
+  }
+  const open = sections[hubOpenSugSection] || [];
+  const active = open.find(e => e.id === hubSugPickId) || open.find(e => e.revealed) || open[0] || null;
+  return { sections, fields, all, active, activeFields: new Set(active ? active.diffs.map(d => d.field) : []) };
+}
+
+/** Small golden icon beside the exact field a suggestion wants to change. */
+function hubSugDotHtml(sug, field, label) {
+  const list = sug.fields.get(field);
+  if (!list || list.length === 0) {
+    return "";
+  }
+  const on = sug.activeFields.has(field);
+  const what = `${hubPlural(list.length, "community suggestion")} for ${label}`;
+  return `<button type="button" class="hub-sug-pill is-field${on ? " is-on" : ""}" data-hub-sug-toggle="${list[0].tab}" data-hub-sug-id="${esc(list[0].id)}" aria-expanded="${on}" aria-label="${esc(what)}" data-tip="${esc(`${what} — click to review`)}">${HUB_SUG_ICON}${
+    list.length > 1 ? `<b>${list.length}</b>` : ""
+  }</button>`;
+}
+
+/** Section-level count (catches proposals with no visible field yet, e.g. a new TM). */
+function hubSugHeadHtml(sug, tab, label) {
+  const n = sug.sections[tab]?.length || 0;
+  if (n === 0) {
+    return "";
+  }
+  const open = hubOpenSugSection === tab && Boolean(sug.active);
+  return `<button type="button" class="hub-sug-pill is-head${open ? " is-on" : ""}" data-hub-sug-toggle="${tab}" aria-expanded="${open}" data-tip="${esc(`${hubPlural(n, "open community suggestion")} for ${label}`)}">${HUB_SUG_ICON}<span>${n}</span></button>`;
+}
+
+function hubSugDrawerHtml(sug, tab, s) {
+  const e = sug.active;
+  if (hubOpenSugSection !== tab || !e || e.tab !== tab) {
+    return "";
+  }
+  const list = sug.sections[tab];
+  const st = e.authorStats || {};
+  const meta =
+    [
+      st.sessionsWon == null ? "" : `${Number(st.sessionsWon).toLocaleString()} wins`,
+      st.achievementPoints == null ? "" : `${Number(st.achievementPoints).toLocaleString()} pts`,
+    ]
+      .filter(Boolean)
+      .join(" · ")
+    || (e.authorSuggestionCount ? `${e.authorAppliedCount || 0} of ${e.authorSuggestionCount} applied` : "");
+  const total = sug.all.length;
+  const at = sug.all.indexOf(e) + 1;
+  const diffs =
+    e.diffs.length > 0
+      ? e.diffs
+          .map(
+            d =>
+              `<div class="hub-sugc-diff"><span class="hub-sugc-field">${esc(d.label)}</span><span class="hub-sugc-old">${d.from}</span><span class="hub-sugc-arrow" aria-hidden="true"><svg viewBox="0 0 20 10"><path d="M1 5h16m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="hub-sugc-new">${d.to}</span></div>`,
+          )
+          .join("")
+      : '<p class="hub-sugc-none">Already matches the current values — nothing left to change.</p>';
+  const busy = e.pending ? " disabled" : "";
+  return `<div class="hub-sug-drawer" data-hub-sug-mount="${tab}">
+    <section class="sug-ctx hub-sug-card" id="suggestion-review-${esc(e.id)}" tabindex="-1" aria-label="${esc(`Community suggestion ${list.indexOf(e) + 1} of ${list.length} for ${s.name}`)}">
+      <div class="hub-sugc-head">
+        <span class="hub-sugc-badge">${HUB_SUG_ICON}</span>
+        <span class="hub-sugc-kicker">Community suggestion</span>
+        <span class="hub-sugc-count">${list.indexOf(e) + 1} of ${list.length}</span>
+        <span class="hub-sugc-author"><span class="hub-sugc-avatar" aria-hidden="true">${esc(e.author[0]?.toUpperCase() || "?")}</span><span class="hub-sugc-who"><b>${esc(e.author)}</b>${meta ? `<small>${esc(meta)}</small>` : ""}</span></span>
+        <button type="button" class="bf-btn is-sm hub-sugc-next" data-hub-sug-next="${esc(e.id)}"${total < 2 ? " disabled" : ""} data-tip="${esc(total < 2 ? `The only open suggestion for ${s.name}` : `Suggestion ${at} of ${total} for ${s.name}`)}">Next <span aria-hidden="true">→</span></button>
+        <button type="button" class="bf-btn is-sm is-icon is-ghost hub-sugc-close" data-hub-sug-toggle="${tab}" data-hub-sug-close aria-label="Close suggestion">✕</button>
+      </div>
+      <div class="hub-sugc-diffs">${diffs}</div>
+      <p class="hub-sugc-reason">${esc(e.reason || "No reasoning was provided.")}</p>
+      ${e.error ? `<div class="hub-sugc-error" role="alert">${esc(e.error)}</div>` : ""}
+      <div class="hub-sugc-actions">
+        <button type="button" class="bf-btn is-primary" data-hub-sug-act="approve" data-sug-id="${esc(e.id)}"${busy}>✓ Approve &amp; stage</button>
+        <button type="button" class="bf-btn is-danger" data-hub-sug-act="dismiss" data-sug-id="${esc(e.id)}"${busy}>✕ Dismiss</button>
+        <span class="hub-sugc-hint">Approving applies it here as an unsaved edit — Save commits it.</span>
+      </div>
+    </section>
+  </div>`;
+}
+
+/* ---- Dossier sections ----------------------------------------------------- */
+function hubRevertBtn(section, label, dirty) {
+  return dirty
+    ? `<button type="button" class="bf-btn is-sm is-ghost hub-revert" data-hub-revert="${section}" data-tip="Discard unsaved ${label} edits for this Pokémon">${HUB_REVERT_ICON}<span>Revert</span></button>`
+    : "";
+}
+
+function hubPlaqueHtml(s, sug, runtimeForm) {
+  const curSp = sp.current[s.const] || {};
+  const dirty = !jsonEq(sp.current[s.const], sp.baseline[s.const]);
+  const curTier =
+    curSp.eggTier === null || curSp.eggTier === "" || curSp.eggTier === undefined ? null : Number(curSp.eggTier);
+  const tierField =
+    s.eggTier === null
+      ? '<span class="hub-plaque-note">Not in the egg pool</span>'
+      : `<div class="hub-eggseg${sug.activeFields.has("sp:eggTier") ? " is-sug-target" : ""}" role="radiogroup" aria-label="Egg tier">${EGG_TIER_NAMES.map(
+          (n, i) =>
+            `<button type="button" role="radio" aria-checked="${curTier === i}" class="hub-eggseg-btn" data-const="${s.const}" data-hub-egg-tier="${i}" data-tip="${n} egg tier"${runtimeForm ? " disabled" : ""}><img src="./assets/ui/${HUB_EGG_ICONS[i]}.webp" alt="" width="18" height="18" /><span>${n}</span></button>`,
+        ).join("")}</div>`;
+  const costDirty = curSp.cost !== sp.baseline[s.const]?.cost;
+  return `<div class="hub-ivory-plaque${dirty ? " is-dirty" : ""}">
+    <span class="hub-plaque-title">Starter &amp; Egg Pool</span>
+    <div class="hub-plaque-field">${tierField}${hubSugDotHtml(sug, "sp:eggTier", "the egg tier")}</div>
+    <div class="hub-plaque-field hub-cost-field">
+      <span class="hub-plaque-label">Cost</span>
+      <div class="hub-cost${sug.activeFields.has("sp:cost") ? " is-sug-target" : ""}">
+        <button type="button" class="hub-cost-step" data-const="${s.const}" data-hub-cost-step="-1" aria-label="Decrease starter cost"${runtimeForm ? " disabled" : ""}>−</button>
+        <input type="number" class="sp-cost hub-cost-input${costDirty ? " is-dirty" : ""}" data-const="${s.const}" min="1" max="50" step="1" value="${esc(curSp.cost ?? "")}" aria-label="Starter cost"${runtimeForm ? " disabled" : ""} />
+        <button type="button" class="hub-cost-step" data-const="${s.const}" data-hub-cost-step="1" aria-label="Increase starter cost"${runtimeForm ? " disabled" : ""}>+</button>
+      </div>
+      ${hubSugDotHtml(sug, "sp:cost", "the starter cost")}
+    </div>
+    ${dirty ? `<button type="button" class="hub-plaque-revert" data-hub-revert="sp" data-tip="Discard the unsaved egg tier / cost edit" aria-label="Revert starter and egg pool">${HUB_REVERT_ICON}</button>` : ""}
+  </div>`;
+}
+
+function hubHeroHtml(s, sug, runtimeForm) {
+  const dirty = isSpeciesAnyDirty(s.const);
+  return `<section class="hub-hero" aria-label="${esc(s.name)} overview">
+    <div class="hub-pedestal">
+      <img class="hub-pedestal-img" src="./assets/ui/pedestal.webp" alt="" width="148" height="98" />
+      <img class="hub-mon-hero-spr" src="${hubSprite(s)}" alt="${esc(s.name)}" width="96" height="96" onerror="this.style.visibility='hidden'" />
+    </div>
+    <div class="hub-hero-id">
+      <div class="hub-hero-title"><h2>${esc(s.name)}</h2><span class="hub-dex-num">#${s.dex ?? "\u2014"}</span>${hubTierCrestHtml(s, usageTierOf(s))}</div>
+      ${hubTypesHtml(s)}
+      <div class="hub-hero-meta"><code class="hub-const" data-tip="Species constant">${esc(s.const)}</code>${
+        runtimeForm
+          ? '<span class="bf-badge is-info" data-tip="Battle form: abilities and moves come from its base species">Battle form</span>'
+          : ""
+      }${dirty ? '<span class="bf-badge is-warn">Unsaved edits</span>' : ""}</div>
+    </div>
+    ${hubStatsHtml(s)}
+    ${hubEvoHtml(s)}
+    ${hubPlaqueHtml(s, sug, runtimeForm)}
+    ${hubSugDrawerHtml(sug, "species", s)}
+  </section>`;
+}
+
+function hubEggRowHtml(s, i, val, base, sug) {
+  const info = val ? moveInfoByConst(val) : null;
+  const valid = !val || MOVE_SET.size === 0 || MOVE_SET.has(val);
+  const name = info?.name || (val ? prettify(val) : "");
+  const desc = val ? moveDescFor(val, info?.name) : "";
+  const field = `egg:${i}`;
+  const cls = [
+    "hub-egg-row",
+    val === base ? "" : "is-dirty",
+    val ? "" : "is-empty",
+    valid ? "" : "is-invalid",
+    sug.activeFields.has(field) ? "is-sug-target" : "",
+    i === 3 ? "is-rare" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const descText = desc
+    ? esc(desc)
+    : val
+      ? valid
+        ? "No effect text recorded for this move."
+        : `“${esc(val)}” is not a known move.`
+      : "Empty slot — choose a move.";
+  return `<div class="${cls}" data-hub-egg-idx="${i}" role="listitem">
+    <button type="button" class="hub-grip" draggable="true" data-hub-egg-grip="${i}" aria-label="Reorder egg move ${i + 1} (drag, or Alt+Arrow keys)" data-tip="Drag to reorder · Alt+↑/↓">${HUB_GRIP_ICON}</button>
+    <span class="hub-egg-n"${i === 3 ? ' data-tip="Slot 4 is the rare egg move"' : ""}>${i === 3 ? "★" : i + 1}</span>
+    ${info ? hubTypeChip(info.type) : '<span class="hub-type is-blank">—</span>'}
+    <div class="hub-egg-pick">
+      <button type="button" class="hub-egg-name" data-hub-egg-edit="${i}" aria-label="Change egg move ${i + 1}${name ? ` (${esc(name)})` : ""}">${
+        val ? `<b>${esc(name)}</b>` : '<span class="hub-egg-ph">Choose a move…</span>'
+      }</button>
+      <input class="hub-egg-input" data-const="${s.const}" data-slot="${i}" value="" placeholder="${val ? `${esc(name)} — type to replace` : "Search moves…"}" spellcheck="false" autocomplete="off" role="combobox" aria-expanded="false" aria-label="Search a move for egg slot ${i + 1}" />
+      <div class="hub-move-drop" data-hub-move-drop="${i}" role="listbox" aria-label="Matching moves"></div>
+    </div>
+    ${hubCatTag(info?.category)}
+    <span class="hub-num is-pow">${hubPow(info)}</span>
+    <span class="hub-num is-acc">${hubAcc(info)}</span>
+    <span class="hub-num is-pp">${info?.pp ?? "—"}</span>
+    <p class="hub-egg-desc"${desc ? ` data-tip="${esc(desc)}" data-tip-title="${esc(name)}"` : ""}>${descText}</p>
+    <span class="hub-sug-slot">${hubSugDotHtml(sug, field, `egg move ${i + 1}`)}</span>
+  </div>`;
+}
+
+function hubEggHtml(s, sug) {
+  const cur = egg.current[s.const] || [];
+  const base = egg.baseline[s.const] || [];
+  const dirty = !jsonEq(cur, base);
+  return `<section class="hub-card hub-egg" aria-label="Egg moves">
+    <div class="hub-sec-head">
+      <h3><img src="./assets/ui/egg-common.webp" alt="" width="20" height="20" />Egg Moves</h3>
+      <span class="hub-sec-sub">Slot ★ is the rare pick · drag to reorder</span>
+      <span class="hub-sec-tools">${hubSugHeadHtml(sug, "eggmoves", "the egg moves")}${hubRevertBtn("egg", "egg move", dirty)}</span>
+    </div>
+    <div class="hub-egg-cols" aria-hidden="true"><span></span><span></span><span>Type</span><span>Move · effect</span><span>Cat</span><span>Pow</span><span>Acc</span><span>PP</span></div>
+    <div class="hub-egg-list" role="list">${[0, 1, 2, 3].map(i => hubEggRowHtml(s, i, cur[i] || "", base[i] || "", sug)).join("")}</div>
+    ${hubSugDrawerHtml(sug, "eggmoves", s)}
+  </section>`;
+}
+
+function hubAbilRowHtml(cur, base, slot, sug, readOnly) {
+  const id = getAbilSlot(cur, slot);
+  const a = abilById.get(id);
+  const field = `ab:${slot}`;
+  const studio =
+    a && window.erAbilityStudio?.available?.()
+      ? `<button type="button" class="hub-studio-btn" data-open-studio="${a.id}" data-tip="Open ${esc(a.name)} in Ability Studio">${HUB_BOLT_ICON}<span>Studio</span></button>`
+      : "";
+  return `<div class="hub-abil-row${id === getAbilSlot(base, slot) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-abil-slot="${slot}">
+    <span class="hub-abil-slot">${HUB_ABIL_SHORT[slot]}</span>
+    <div class="combo hub-abil-combo">
+      <input class="abil-input" data-slot="${slot}" placeholder="Search abilities…" autocomplete="off" value="${esc(a ? a.name : "")}" aria-label="${ABIL_SLOT_LABEL[slot]}"${readOnly ? " disabled" : ""} />
+      ${readOnly ? "" : `<div class="abil-drop" data-slot="${slot}"></div>`}
+    </div>
+    <p class="hub-abil-desc"${a?.description ? ` data-tip="${esc(a.description)}" data-tip-title="${esc(a.name)}"` : ""}>${a ? esc(a.description || "No description recorded.") : "Empty slot."}</p>
+    <span class="hub-abil-end">${hubSugDotHtml(sug, field, ABIL_SLOT_LABEL[slot])}${studio}</span>
+  </div>`;
+}
+
+function hubAbilHtml(s, sug, runtimeForm) {
+  const cur = abil.current[s.const] || EMPTY_ABIL;
+  const base = abil.baseline[s.const] || EMPTY_ABIL;
+  const dirty = !jsonEq(abil.current[s.const], abil.baseline[s.const]);
+  const group = (label, slots) =>
+    `<div class="hub-abil-group" role="group" aria-label="${label}"><span class="hub-abil-glabel">${label}</span>${slots
+      .map(slot => hubAbilRowHtml(cur, base, slot, sug, runtimeForm))
+      .join("")}</div>`;
+  return `<section class="hub-card hub-abil" aria-label="Abilities and ER innates">
+    <div class="hub-sec-head">
+      <h3><img src="./assets/ui/nav-studio.webp" alt="" width="20" height="20" />Abilities &amp; ER Innates</h3>
+      <span class="hub-sec-sub">${runtimeForm ? "Inherited from the base species" : "3 active · 3 innate · ⚡ opens the ability in Studio"}</span>
+      <span class="hub-sec-tools">${hubSugHeadHtml(sug, "abilities", "the abilities")}${runtimeForm ? "" : hubRevertBtn("abil", "ability", dirty)}</span>
+    </div>
+    <div class="hub-abil-grid">${group("Active abilities", ["ability1", "ability2", "hidden"])}${group("ER innates", ["innate0", "innate1", "innate2"])}</div>
+    ${hubSugDrawerHtml(sug, "abilities", s)}
+  </section>`;
+}
+
+function hubMoveCompare(order) {
+  const byName = (a, b) => (a.m?.name || "").localeCompare(b.m?.name || "");
+  if (order === "type") {
+    return (a, b) => (a.m?.type || "").localeCompare(b.m?.type || "") || byName(a, b);
+  }
+  if (order === "power") {
+    return (a, b) => (b.m?.power || 0) - (a.m?.power || 0) || byName(a, b);
+  }
+  if (order === "level") {
+    return (a, b) => a.lvl - b.lvl || a.idx - b.idx;
+  }
+  return byName;
+}
+
+function hubMoveCells(m) {
+  return `${m ? hubTypeChip(m.type) : '<span class="hub-type is-blank">—</span>'}${hubCatTag(m?.category)}<span class="hub-num is-pow">${hubPow(m)}</span><span class="hub-num is-acc">${hubAcc(m)}</span><span class="hub-num is-pp">${m?.pp ?? "—"}</span>`;
+}
+
+function hubPaletteHtml(known) {
+  const list = MOVES_RICH.map(m => ({ m }));
+  list.sort(hubMoveCompare(hubPalOrder));
+  return list
+    .map(({ m }) => {
+      const desc = moveDescFor("", m.name);
+      const has = known.has(m.id);
+      return `<button type="button" class="pal-move${has ? " is-known" : ""}" draggable="true" data-moveid="${m.id}" data-type="${esc(m.type)}" data-cat="${esc(m.category)}"
+        data-hay="${esc(`${m.name} ${m.type} ${m.category}`.toLowerCase())}" data-tip-title="${esc(`${m.name} · ${prettify(m.type)} · ${prettify(m.category)} · Pow ${hubPow(m)} · Acc ${hubAcc(m)} · PP ${m.pp}`)}" data-tip="${esc(
+          `${desc || "No effect text recorded."}${has ? " — already in this list" : ""}`,
+        )}"><i class="hub-pal-type t-${String(m.type).toLowerCase()}" aria-hidden="true"></i><span class="mname">${esc(m.name)}</span>${
+          has ? '<span class="hub-pal-known" aria-label="Already in the list">✓</span>' : ""
+        }${hubCatTag(m.category)}<span class="hub-num">${hubPow(m)}</span></button>`;
+    })
+    .join("");
+}
+
+/** Extra palette filters (type / category) consulted by filterPalette(); only Hub rows carry data-type. */
+function hubPalFilter(el) {
+  return (
+    !el.dataset.type
+    || ((!hubPalType || el.dataset.type === hubPalType) && (!hubPalCat || el.dataset.cat === hubPalCat))
+  );
+}
+
+function hubMovesHtml(s, sug, runtimeForm) {
+  const c = s.const;
+  const isLs = hubMoveTab === "learnsets";
+  const lsCur = learn.current[c] || [];
+  const lsBase = learn.baseline[c] || [];
+  const tmCur = tms.current[c] || [];
+  const tmBase = tms.baseline[c] || [];
+  let listHtml;
+  let removed;
+  let known;
+  let dirty;
+  if (isLs) {
+    const baseKeys = new Set(lsBase.map(([l, m]) => `${l}:${m}`));
+    const curKeys = new Set(lsCur.map(([l, m]) => `${l}:${m}`));
+    removed = [...baseKeys].filter(k => !curKeys.has(k)).length;
+    known = new Set(lsCur.map(([, m]) => m));
+    dirty = !jsonEq(lsCur, lsBase);
+    const rows = lsCur.map(([lvl, mv], idx) => ({ lvl, mv, idx, m: moveById.get(mv) })).sort(hubMoveCompare(hubLsSort));
+    listHtml = rows
+      .map(r => {
+        const name = r.m?.name || `Move #${r.mv}`;
+        const desc = moveDescFor("", r.m?.name);
+        const field = `ls:${r.mv}`;
+        return `<div class="hub-ml-row${baseKeys.has(`${r.lvl}:${r.mv}`) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-idx="${r.idx}">
+          <input class="ls-level" type="number" min="1" max="100" value="${r.lvl}" data-idx="${r.idx}" aria-label="Level for ${esc(name)}"${runtimeForm ? " disabled" : ""} />
+          <span class="hub-ml-name"${desc ? ` data-tip="${esc(desc)}" data-tip-title="${esc(name)}"` : ""}><b>${esc(name)}</b>${r.lvl === 1 ? '<span class="hub-ml-start">Start</span>' : ""}</span>
+          ${hubMoveCells(r.m)}
+          <span class="hub-sug-slot">${hubSugDotHtml(sug, field, name)}</span>
+          ${runtimeForm ? "<span></span>" : `<button type="button" class="ls-del hub-ml-del" data-idx="${r.idx}" aria-label="Remove ${esc(name)}">✕</button>`}
+        </div>`;
+      })
+      .join("");
+  } else {
+    removed = tmBase.filter(id => !tmCur.includes(id)).length;
+    known = new Set(tmCur);
+    dirty = !jsonEq(tmCur, tmBase);
+    const rows = tmCur.map((mv, idx) => ({ mv, idx, lvl: 0, m: moveById.get(mv) })).sort(hubMoveCompare(hubTmSort));
+    listHtml = rows
+      .map(r => {
+        const name = r.m?.name || `Move #${r.mv}`;
+        const desc = moveDescFor("", r.m?.name);
+        const field = `tm:${r.mv}`;
+        return `<div class="hub-ml-row${tmBase.includes(r.mv) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-moveid="${r.mv}">
+          <span class="hub-ml-tm" aria-hidden="true">TM</span>
+          <span class="hub-ml-name"${desc ? ` data-tip="${esc(desc)}" data-tip-title="${esc(name)}"` : ""}><b>${esc(name)}</b></span>
+          ${hubMoveCells(r.m)}
+          <span class="hub-sug-slot">${hubSugDotHtml(sug, field, name)}</span>
+          ${runtimeForm ? "<span></span>" : `<button type="button" class="tm-del hub-ml-del" data-moveid="${r.mv}" aria-label="Remove ${esc(name)}">✕</button>`}
+        </div>`;
+      })
+      .join("");
+  }
+  const count = isLs ? lsCur.length : tmCur.length;
+  const sortOpts = (isLs ? [["level", "Level"]] : []).concat([
+    ["name", "Name"],
+    ["type", "Type"],
+    ["power", "Power"],
+  ]);
+  const sortVal = isLs ? hubLsSort : hubTmSort;
+  const empty = `<div class="bf-empty hub-ml-empty">${
+    runtimeForm
+      ? `This battle form uses its base species ${isLs ? "level-up" : "TM"} pool.`
+      : `No ${isLs ? "level-up" : "TM"} moves yet. Click or drag a move from the Move Palette.`
+  }</div>`;
+  const palette = runtimeForm
+    ? `<aside class="hub-pal is-off"><div class="bf-empty">Inherited from the base species — edit it there.</div></aside>`
+    : `<aside class="hub-pal" aria-label="Move Palette">
+        <div class="hub-pal-head"><h4>Move Palette</h4><span class="hub-pal-count" id="pal-count">${MOVES_RICH.length.toLocaleString()} moves</span></div>
+        <label class="hub-search">${HUB_SEARCH_ICON}<input id="pal-search" type="search" class="bf-input is-sm" placeholder="Search ${MOVES_RICH.length.toLocaleString()} moves…" autocomplete="off" value="${esc(palQuery)}" aria-label="Search moves" /></label>
+        <div class="hub-pal-filters">
+          <select class="bf-select is-sm" data-hub-pal="type" aria-label="Filter by type"><option value="">All types</option>${HUB_TYPES.map(t => `<option value="${t}"${hubPalType === t ? " selected" : ""}>${prettify(t)}</option>`).join("")}</select>
+          <select class="bf-select is-sm" data-hub-pal="cat" aria-label="Filter by category"><option value="">All cats</option>${Object.entries(
+            HUB_CAT,
+          )
+            .map(([k, v]) => `<option value="${k}"${hubPalCat === k ? " selected" : ""}>${v[1]}</option>`)
+            .join("")}</select>
+          <select class="bf-select is-sm" data-hub-pal="order" aria-label="Sort moves">${[
+            ["name", "A–Z"],
+            ["type", "By type"],
+            ["power", "By power"],
+          ]
+            .map(([k, v]) => `<option value="${k}"${hubPalOrder === k ? " selected" : ""}>${v}</option>`)
+            .join("")}</select>
+        </div>
+        <div class="hub-pal-add">${
+          isLs
+            ? `<label>Add at Lv <input id="pd-newlevel" class="bf-input is-sm is-num" type="number" min="1" max="100" value="${newMoveLevel}" /></label><span>click or drag a move in</span>`
+            : "<span>Click or drag a move into the TM pool</span>"
+        }</div>
+        <div class="pal hub-pal-list" id="pal">${hubPaletteHtml(known)}</div>
+      </aside>`;
+  return `<section class="hub-card hub-moves" aria-label="Moves">
+    <div class="hub-moves-head">
+      <div class="hub-tabs" role="tablist" aria-label="Move pools">
+        <button type="button" role="tab" class="hub-tab${isLs ? " active" : ""}" aria-selected="${isLs}" data-hub-move-tab="learnsets">Level-Up Learnset <span class="hub-tab-n">${lsCur.length}</span>${
+          jsonEq(lsCur, lsBase) ? "" : '<span class="bf-dirty-dot" aria-label="Unsaved edits"></span>'
+        }</button>
+        <button type="button" role="tab" class="hub-tab${isLs ? "" : " active"}" aria-selected="${!isLs}" data-hub-move-tab="tms">TM Pool <span class="hub-tab-n">${tmCur.length}</span>${
+          jsonEq(tmCur, tmBase) ? "" : '<span class="bf-dirty-dot" aria-label="Unsaved edits"></span>'
+        }</button>
+      </div>
+      <span class="hub-sec-tools">
+        ${removed > 0 ? `<span class="bf-badge is-warn">${removed} removed</span>` : ""}
+        ${hubSugHeadHtml(sug, isLs ? "learnsets" : "tms", isLs ? "the learnset" : "the TM pool")}
+        <label class="hub-sort">Sort <select class="bf-select is-sm" data-hub-sort="${isLs ? "learnsets" : "tms"}" aria-label="Sort ${isLs ? "learnset" : "TM pool"}">${sortOpts
+          .map(([k, v]) => `<option value="${k}"${sortVal === k ? " selected" : ""}>${v}</option>`)
+          .join("")}</select></label>
+        ${runtimeForm ? "" : hubRevertBtn(isLs ? "learn" : "tm", isLs ? "learnset" : "TM pool", dirty)}
+      </span>
+    </div>
+    ${hubSugDrawerHtml(sug, isLs ? "learnsets" : "tms", s)}
+    <div class="hub-moves-body">
+      <div class="hub-movelist${isLs ? " is-ls" : " is-tm"}" data-drop="${isLs ? "learn" : "tm"}" aria-label="${isLs ? "Level-up learnset" : "TM pool"}, ${hubPlural(count, "move")}">
+        <div class="hub-ml-cols" aria-hidden="true"><span>${isLs ? "Lv" : ""}</span><span>Move</span><span>Type</span><span>Cat</span><span class="is-pow">Pow</span><span class="is-acc">Acc</span><span class="is-pp">PP</span><span></span><span></span></div>
+        ${listHtml || empty}
+      </div>
+      ${palette}
+    </div>
+  </section>`;
+}
+
+/* ---- Egg move picker ------------------------------------------------------ */
+function hubMoveCatalog() {
+  if (!hubMoveCatalogCache || hubMoveCatalogCache.length !== MOVES.length) {
+    hubMoveCatalogCache = MOVES.map(c => {
+      const info = moveInfoByConst(c);
+      const name = info?.name || prettify(c);
+      return { c, info, name, hay: `${name} ${c.replace(/_/g, " ")} ${info?.type || ""}`.toLowerCase() };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  return hubMoveCatalogCache;
+}
+
+function hubOpenMoveDrop(input) {
+  const drop = input.parentElement?.querySelector(".hub-move-drop");
+  if (!drop) {
+    return;
+  }
+  const raw = input.value.trim().toLowerCase().replace(/_/g, " ");
+  const taken = new Set(
+    (egg.current[input.dataset.const] || []).filter((v, i) => v && i !== Number(input.dataset.slot)),
+  );
+  let list = hubMoveCatalog();
+  if (raw) {
+    list = list.filter(m => m.hay.includes(raw));
+    list = [
+      ...list.filter(m => m.name.toLowerCase().startsWith(raw)),
+      ...list.filter(m => !m.name.toLowerCase().startsWith(raw)),
+    ];
+  }
+  const shown = list.slice(0, 40);
+  const current = (egg.current[input.dataset.const] || [])[Number(input.dataset.slot)] || "";
+  const clearOpt =
+    !raw && current
+      ? '<button type="button" class="hub-move-opt is-clear" role="option" aria-selected="false" data-hub-move-const=""><span class="hub-type is-blank">—</span><b>Leave this slot empty</b></button>'
+      : "";
+  drop.innerHTML =
+    shown.length > 0
+      ? clearOpt
+        + shown
+          .map((m, i) => {
+            const used = taken.has(m.c);
+            const desc = moveDescFor(m.c, m.info?.name);
+            return `<button type="button" class="hub-move-opt${i === 0 ? " is-active" : ""}${m.c === current ? " is-current" : ""}" role="option" aria-selected="${i === 0}" data-hub-move-const="${m.c}"${used ? " disabled" : ""}>
+            ${m.info ? hubTypeChip(m.info.type) : '<span class="hub-type is-blank">—</span>'}<b>${esc(m.name)}</b>${hubCatTag(m.info?.category)}<span class="hub-num">${hubPow(m.info)}</span>
+            <small>${used ? "Already one of this Pokémon's egg moves" : esc(desc || "No effect text recorded.")}</small>
+          </button>`;
+          })
+          .join("")
+        + (list.length > shown.length
+          ? `<div class="hub-move-more">${list.length - shown.length} more — keep typing to narrow</div>`
+          : "")
+      : `<div class="hub-move-more">No move matches “${esc(input.value)}”.</div>`;
+  drop.classList.add("open");
+  input.setAttribute("aria-expanded", "true");
+}
+
+function hubCloseMoveDrop(input) {
+  input.closest(".hub-egg-row")?.classList.remove("is-editing");
+  input.parentElement?.querySelector(".hub-move-drop")?.classList.remove("open");
+  input.setAttribute("aria-expanded", "false");
+  input.value = "";
+}
+
+function hubPickEggMove(input, moveConst) {
+  const c = input.dataset.const;
+  const arr = [0, 1, 2, 3].map(i => (egg.current[c] || [])[i] || "");
+  arr[Number(input.dataset.slot)] = moveConst;
+  while (arr.length > 0 && !arr.at(-1)) {
+    arr.pop();
+  }
+  egg.current[c] = arr;
+  pushUndoIfChanged(c);
+  refreshChrome();
+  render();
+  document.querySelector(`.hub-shell [data-hub-egg-edit="${input.dataset.slot}"]`)?.focus();
+}
+
+function hubReorderEgg(c, from, to) {
+  if (from === to || to < 0 || to > 3) {
+    return;
+  }
+  const arr = [0, 1, 2, 3].map(i => (egg.current[c] || [])[i] || "");
+  const [moved] = arr.splice(from, 1);
+  arr.splice(to, 0, moved);
+  while (arr.length > 0 && !arr.at(-1)) {
+    arr.pop();
+  }
+  egg.current[c] = arr;
+  pushUndoIfChanged(c);
+  refreshChrome();
+  render();
+  document.querySelector(`.hub-shell [data-hub-egg-grip="${to}"]`)?.focus();
+}
+
+function hubRevert(section) {
+  const c = pdSelected;
+  if (!c) {
+    return;
+  }
+  const copy = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  if (section === "egg") {
+    egg.current[c] = copy(egg.baseline[c]) || [];
+    pushUndoIfChanged(c);
+  } else if (section === "sp") {
+    sp.current[c] = copy(sp.baseline[c]);
+  } else if (section === "abil") {
+    abil.current[c] = copy(abil.baseline[c]);
+  } else if (section === "learn") {
+    learn.current[c] = copy(learn.baseline[c]);
+  } else if (section === "tm") {
+    tms.current[c] = copy(tms.baseline[c]);
+  }
+  refreshChrome();
+  render();
+}
+
+function hubOpenSuggestion(tab, id) {
+  hubOpenSugSection = tab;
+  hubSugPickId = id || "";
+  if (tab === "learnsets" || tab === "tms") {
+    hubMoveTab = tab;
+  }
+  render();
+}
+
+/* ---- Hub-local events (bound to the freshly rendered .hub-shell) ---------- */
+function hubOnClick(e) {
+  const t = e.target;
+  const sugBtn = t.closest("[data-hub-sug-toggle]");
+  if (sugBtn) {
+    e.stopPropagation();
+    const tab = sugBtn.dataset.hubSugToggle;
+    const id = sugBtn.dataset.hubSugId || "";
+    const shownId = document
+      .querySelector(`.hub-shell [data-hub-sug-mount="${tab}"] .hub-sug-card`)
+      ?.id.replace(/^suggestion-review-/, "");
+    if (hubOpenSugSection === tab && (sugBtn.hasAttribute("data-hub-sug-close") || !id || id === shownId)) {
+      hubOpenSugSection = "";
+      hubSugPickId = "";
+      render();
+      return;
+    }
+    hubOpenSuggestion(tab, id);
+    return;
+  }
+  const next = t.closest("[data-hub-sug-next]");
+  if (next) {
+    e.stopPropagation();
+    const all = hubSugModel(pdSelected).all;
+    const at = all.findIndex(x => x.id === next.dataset.hubSugNext);
+    const n = all[(at + 1) % all.length];
+    if (n) {
+      hubOpenSuggestion(n.tab, n.id);
+      document.querySelector(".hub-shell .hub-sug-card")?.scrollIntoView?.({ block: "nearest" });
+    }
+    return;
+  }
+  const act = t.closest("[data-hub-sug-act]");
+  if (act) {
+    e.stopPropagation();
+    const api = window.communitySuggestions;
+    if (!api?.review) {
+      return;
+    }
+    act
+      .closest(".hub-sug-card")
+      ?.querySelectorAll("[data-hub-sug-act]")
+      .forEach(b => {
+        b.disabled = true;
+      });
+    const approve = act.dataset.hubSugAct === "approve";
+    hubSugPickId = "";
+    Promise.resolve(api.review(act.dataset.sugId, act.dataset.hubSugAct)).then(() =>
+      setStatus(
+        approve ? "Suggestion approved — staged as an unsaved edit. Save to commit it." : "Suggestion dismissed.",
+      ),
+    );
+    return;
+  }
+  const edit = t.closest("[data-hub-egg-edit]");
+  if (edit) {
+    const row = edit.closest(".hub-egg-row");
+    const input = row?.querySelector(".hub-egg-input");
+    if (row && input) {
+      row.classList.add("is-editing");
+      input.focus();
+      input.select();
+      hubOpenMoveDrop(input);
+    }
+    return;
+  }
+  const opt = t.closest(".hub-move-opt");
+  if (opt) {
+    const input = opt.closest(".hub-egg-pick")?.querySelector(".hub-egg-input");
+    if (input && !opt.disabled) {
+      hubPickEggMove(input, opt.dataset.hubMoveConst);
+    }
+    return;
+  }
+  const revert = t.closest("[data-hub-revert]");
+  if (revert) {
+    hubRevert(revert.dataset.hubRevert);
+    return;
+  }
+  if (t.closest("[data-hub-clear-search]")) {
+    $("#search").value = "";
+    render();
+    $("#search").focus();
+  }
+}
+
+function hubOnChange(e) {
+  const el = e.target;
+  if (el.dataset.hubPal) {
+    if (el.dataset.hubPal === "type") {
+      hubPalType = el.value;
+    } else if (el.dataset.hubPal === "cat") {
+      hubPalCat = el.value;
+    } else {
+      hubPalOrder = el.value;
+      const pal = $("#pal");
+      const c = pdSelected;
+      if (pal && c) {
+        pal.innerHTML = hubPaletteHtml(
+          new Set(hubMoveTab === "learnsets" ? (learn.current[c] || []).map(([, m]) => m) : tms.current[c] || []),
+        );
+        pal.scrollTop = 0;
+      }
+    }
+    filterPalette();
+  } else if (el.dataset.hubSort) {
+    if (el.dataset.hubSort === "learnsets") {
+      hubLsSort = el.value;
+    } else {
+      hubTmSort = el.value;
+    }
+    render();
+  } else if (el.classList.contains("sp-cost")) {
+    hubRenderSoon();
+  } else if (el.classList.contains("ls-level")) {
+    // Re-sorts rows by the new level; replaces the shared re-render so a press elsewhere still lands.
+    e.stopPropagation();
+    hubRenderSoon();
+  }
+}
+
+function hubOnInput(e) {
+  const el = e.target;
+  if (el.classList.contains("hub-egg-input")) {
+    el.closest(".hub-egg-row")?.classList.add("is-editing");
+    hubOpenMoveDrop(el);
+  } else if (el.classList.contains("sp-cost")) {
+    const base = sp.baseline[el.dataset.const]?.cost;
+    el.classList.toggle("is-dirty", el.value === "" || Number(el.value) !== base);
+    el.setAttribute("aria-invalid", String(el.value === "" || !(Number(el.value) >= 1 && Number(el.value) <= 50)));
+  }
+}
+
+function hubOnKeyDown(e) {
+  const el = e.target;
+  if (el.classList.contains("hub-egg-input")) {
+    const drop = el.parentElement.querySelector(".hub-move-drop");
+    const opts = [...drop.querySelectorAll(".hub-move-opt:not(:disabled)")];
+    const cur = opts.findIndex(o => o.classList.contains("is-active"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = opts[Math.max(0, Math.min(opts.length - 1, cur + (e.key === "ArrowDown" ? 1 : -1)))];
+      opts.forEach(o => {
+        o.classList.toggle("is-active", o === next);
+        o.setAttribute("aria-selected", String(o === next));
+      });
+      next?.scrollIntoView?.({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const pick = opts[cur] || opts[0];
+      if (pick) {
+        hubPickEggMove(el, pick.dataset.hubMoveConst);
+      }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      hubCloseMoveDrop(el);
+      el.closest(".hub-egg-row")?.querySelector(".hub-egg-name")?.focus();
+    }
+    return;
+  }
+  const grip = el.closest?.("[data-hub-egg-grip]");
+  if (grip && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    e.preventDefault();
+    const from = Number(grip.dataset.hubEggGrip);
+    hubReorderEgg(pdSelected, from, from + (e.key === "ArrowUp" ? -1 : 1));
+    return;
+  }
+  if (e.key === "Escape" && el.closest?.(".hub-sug-card") && hubOpenSugSection) {
+    hubOpenSugSection = "";
+    hubSugPickId = "";
+    render();
+  }
+}
+
+function hubOnFocusOut(e) {
+  const el = e.target;
+  if (!el.classList?.contains("hub-egg-input")) {
+    return;
+  }
+  setTimeout(() => {
+    if (el.isConnected && el !== document.activeElement) {
+      hubCloseMoveDrop(el);
+    }
+  }, 150);
+}
+
+function hubOnDragStart(e) {
+  const grip = e.target.closest?.("[data-hub-egg-grip]");
+  if (!grip) {
+    return;
+  }
+  hubEggDragFrom = Number(grip.dataset.hubEggGrip);
+  const row = grip.closest(".hub-egg-row");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", String(hubEggDragFrom));
+  e.dataTransfer.setDragImage?.(row, 24, 20);
+  row.classList.add("is-dragging");
+}
+
+function hubOnDragOver(e) {
+  if (hubEggDragFrom === null) {
+    return;
+  }
+  const row = e.target.closest?.(".hub-egg-row");
+  if (!row) {
+    return;
+  }
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  const to = Number(row.dataset.hubEggIdx);
+  document.querySelectorAll(".hub-shell .hub-egg-row").forEach(r => {
+    r.classList.toggle("is-drop-above", r === row && to < hubEggDragFrom);
+    r.classList.toggle("is-drop-below", r === row && to > hubEggDragFrom);
+  });
+}
+
+function hubOnDrop(e) {
+  if (hubEggDragFrom === null) {
+    return;
+  }
+  const row = e.target.closest?.(".hub-egg-row");
+  if (row) {
+    e.preventDefault();
+    const from = hubEggDragFrom;
+    hubEggDragFrom = null;
+    hubReorderEgg(pdSelected, from, Number(row.dataset.hubEggIdx));
+  }
+}
+
+function hubOnDragEnd() {
+  hubEggDragFrom = null;
+  document
+    .querySelectorAll(".hub-shell .hub-egg-row")
+    .forEach(r => r.classList.remove("is-dragging", "is-drop-above", "is-drop-below"));
+}
+
+function hubBindShell(shell) {
+  shell.addEventListener("pointerdown", () => {
+    hubPointerDown = true;
+    document.addEventListener(
+      "pointerup",
+      () => {
+        hubPointerDown = false;
+      },
+      { once: true },
+    );
+  });
+  shell.addEventListener("click", hubOnClick);
+  shell.addEventListener("change", hubOnChange);
+  shell.addEventListener("input", hubOnInput);
+  shell.addEventListener("keydown", hubOnKeyDown);
+  shell.addEventListener("focusout", hubOnFocusOut);
+  shell.addEventListener("dragstart", hubOnDragStart);
+  shell.addEventListener("dragover", hubOnDragOver);
+  shell.addEventListener("drop", hubOnDrop);
+  shell.addEventListener("dragend", hubOnDragEnd);
+  // Keep focus in the egg-move search while an option is pressed.
+  shell.addEventListener("mousedown", e => {
+    if (e.target.closest?.(".hub-move-drop")) {
+      e.preventDefault();
+    }
+  });
+}
+
+/** Selector that finds the "same" control after a re-render (for focus restore). */
+function hubFocusKey(el, scope) {
+  if (!el || !scope?.contains(el) || el === scope) {
+    return "";
+  }
+  if (el.id) {
+    return `#${el.id}`;
+  }
+  const attrs = [...el.attributes]
+    .filter(a => a.name.startsWith("data-") && !a.name.startsWith("data-tip") && a.name !== "data-orig")
+    .map(a => `[${a.name}="${String(a.value).replace(/["\\]/g, "\\$&")}"]`)
+    .join("");
+  const cls = el.classList.contains("sp-cost") ? ".sp-cost" : "";
+  return attrs || cls ? `${el.tagName.toLowerCase()}${cls}${attrs}` : "";
+}
+
 function renderPokedexHub(root) {
+  const prev = root.querySelector(".hub-shell");
+  const memo = prev
+    ? {
+        pd: prev.dataset.pd,
+        list: prev.querySelector(".hub-list")?.scrollTop || 0,
+        dossier: prev.querySelector(".hub-dossier")?.scrollTop || 0,
+        moves: prev.querySelector(".hub-movelist")?.scrollTop || 0,
+        pal: prev.querySelector("#pal")?.scrollTop || 0,
+        tab: prev.dataset.moveTab,
+        listKey: prev.dataset.listKey,
+        focus: hubFocusKey(document.activeElement, prev),
+      }
+    : null;
+  hubLoadDex();
   const allSorted = sortedSpecies();
+  const query = ($("#search")?.value || "").trim();
+  const tierCount = { all: allSorted.length, modified: 0 };
+  for (const s of allSorted) {
+    const t = usageTierOf(s);
+    if (t) {
+      tierCount[t] = (tierCount[t] || 0) + 1;
+    }
+    if (isSpeciesAnyDirty(s.const)) {
+      tierCount.modified += 1;
+    }
+  }
   const visible = allSorted.filter(s => {
     if (hubTierFilter === "modified") {
       return isSpeciesAnyDirty(s.const);
@@ -10537,264 +11723,83 @@ function renderPokedexHub(root) {
   if (!pdSelected || !spByConst.has(pdSelected)) {
     pdSelected = (visible[0] || SPECIES[0])?.const || null;
   }
-  const tierChips = ["all", "OU", "UU", "RU", "PU", "NU", "modified"];
-  const listHtml = visible
-    .map(s => {
-      const sprite = s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
-      const curSp = sp.current[s.const] || {};
-      const active = s.const === pdSelected;
-      const dirty = isSpeciesAnyDirty(s.const);
-      const sugN = window.communitySuggestions?.speciesCount?.(s.const) || 0;
-      return `<button type="button" class="hub-mon-row${active ? " active" : ""}${dirty ? " dirty" : ""}" data-pdpick="${s.const}">
-        <span class="hub-mon-spr"><img src="${sprite}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" /></span>
-        <span class="hub-mon-info">
-          <span class="hub-mon-name">${esc(s.name)}</span>
-          <span class="hub-mon-meta"><span>#${s.dex ?? "\u2014"}</span>${tierBadge(s)}</span>
-        </span>
-        <span class="hub-mon-right">
-          ${hubCostShieldSvg(curSp.cost ?? s.cost ?? "?")}
-          ${sugN > 0 ? `<span class="hub-sug-dot" title="${sugN} community suggestion${sugN === 1 ? "" : "s"}">\ud83d\udcac ${sugN}</span>` : ""}
-        </span>
-      </button>`;
+  const filterLabel = hubTierFilter === "all" ? "" : hubTierFilter === "modified" ? "modified " : `${hubTierFilter} `;
+  const listHtml =
+    visible.map(hubMonRowHtml).join("")
+    || `<div class="bf-empty hub-list-empty"><span>No ${filterLabel}Pokémon${query ? ` match “${esc(query)}”` : ""}.</span>${
+      query ? '<button type="button" class="bf-btn is-sm" data-hub-clear-search>Clear search</button>' : ""
+    }${hubTierFilter === "all" ? "" : '<button type="button" class="bf-btn is-sm" data-hub-tier="all">Show all tiers</button>'}</div>`;
+  const tierBtns = ["all", ...BANDS]
+    .map(t => {
+      const off = t !== "all" && !usage.loaded;
+      const tip = off ? "Usage tiers are still loading" : `${tierCount[t] || 0} Pokémon`;
+      return `<button type="button" class="hub-seg-btn" data-hub-tier="${t}" aria-pressed="${hubTierFilter === t}" data-tip="${tip}"${off ? " disabled" : ""}>${t === "all" ? "All" : t}</button>`;
     })
     .join("");
 
-  let dossierHtml =
-    '<div class="empty">Select a Pok\u00e9mon from the Pok\u00e9dex rail to inspect and edit its full dossier.</div>';
+  let dossierHtml = '<div class="bf-empty">Select a Pokémon from the browser to inspect and edit its dossier.</div>';
   if (pdSelected && spByConst.has(pdSelected)) {
     const s = spByConst.get(pdSelected);
-    const sprite = s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
-    const curSp = sp.current[s.const] || {};
-    const curAb = abil.current[s.const] || EMPTY_ABIL;
     const runtimeForm = isRuntimeSpeciesForm(s);
-    const tier = usageTierOf(s);
-    const allEntry = spByConst.get(s.const) || null;
-    const bstVal = allEntry?.bst || s.bst || null;
-
-    const sugCountFor = tab => window.communitySuggestions?.sectionCount?.(tab, s.const) || 0;
-    const sugPillHtml = (tab, label) => {
-      const n = sugCountFor(tab);
-      if (n <= 0) {
-        return "";
-      }
-      const open = hubOpenSugSection === tab;
-      return `<button type="button" class="hub-sug-pill" data-hub-sug-toggle="${tab}" title="Toggle ${n} community suggestion${n === 1 ? "" : "s"} for ${label}">\ud83d\udcac ${n} ${open ? "\u25b4" : "\u25be"}</button>`;
-    };
-    const sugDrawerSlot = tab =>
-      hubOpenSugSection === tab && sugCountFor(tab) > 0
-        ? `<div class="hub-sug-drawer" data-hub-sug-mount="${tab}"></div>`
-        : "";
-
-    const eggTierControl =
-      s.eggTier === null
-        ? '<span class="dyn" style="color:#526862;font-size:12px">Not in egg pool</span>'
-        : `<div class="hub-tier-pills">${EGG_TIER_NAMES.map(
-            (n, i) =>
-              `<button type="button" class="hub-tier-pill${Number(curSp.eggTier) === i ? " active" : ""}" data-const="${s.const}" data-hub-egg-tier="${i}">${n}</button>`,
-          ).join("")}</div>`;
-
-    const eggMovesArr = egg.current[s.const] || [];
-    const eggTilesHtml = [0, 1, 2, 3]
-      .map(i => {
-        const val = eggMovesArr[i] || "";
-        const mInfo = moveInfoByConst(val);
-        const typeKey = mInfo?.type || "NORMAL";
-        const catShort =
-          mInfo?.category === "PHYSICAL"
-            ? "PHY"
-            : mInfo?.category === "SPECIAL"
-              ? "SPE"
-              : mInfo?.category === "STATUS"
-                ? "STA"
-                : "";
-        const bpStr =
-          mInfo?.power > 0 ? `BP ${mInfo.power}` : catShort === "STA" ? "STATUS" : i === 3 ? "RARE" : `SLOT ${i + 1}`;
-        const accStr = mInfo?.accuracy > 0 ? `${mInfo.accuracy}%` : "—";
-        const desc = moveDescFor(val, mInfo?.name);
-        return `<div class="hub-move-tile pt-${esc(typeKey)}" title="${esc(desc || val)}">
-          <div class="hub-move-top">
-            <input class="slot" list="moves-list" data-const="${s.const}" data-slot="${i}" value="${esc(val)}" placeholder="Egg move ${i + 1}" spellcheck="false" />
-            <span class="hub-move-type-tag">${esc(typeKey)}</span>
-          </div>
-          <div class="hub-move-tile-meta"><span>${esc(bpStr)}${catShort ? ` · ${catShort}` : ""} · Acc ${accStr}${i === 3 ? " · ★ Rare" : ""}</span></div>
-          ${desc ? `<div class="hub-move-desc">${esc(desc)}</div>` : ""}
-        </div>`;
-      })
-      .join("");
-
-    const allSixAbils = ["ability1", "ability2", "hidden", "innate0", "innate1", "innate2"]
-      .map(slot => abilSlotHtml(curAb, slot, runtimeForm))
-      .join("");
-
-    const lsRows = (learn.current[s.const] || [])
-      .map(([lvl, mv], idx) => ({ lvl, mv, idx }))
-      .sort((a, b) => a.lvl - b.lvl || a.idx - b.idx);
-    const tmIds = (tms.current[s.const] || []).slice().sort((a, b) => {
-      const ma = moveById.get(a);
-      const mb = moveById.get(b);
-      return (ma?.name || "").localeCompare(mb?.name || "");
-    });
-
-    const moveRowMeta = m => {
-      if (!m) {
-        return "";
-      }
-      const cat = m.category === "PHYSICAL" ? "PHY" : m.category === "SPECIAL" ? "SPE" : "STA";
-      return `<span style="margin-left:auto;display:inline-flex;align-items:center;gap:6px"><span style="font:600 11px var(--font-mono);color:#9fc0b5">${m.power > 0 ? m.power : "\u2014"} \u00b7 ${cat}</span><span class="pk-type pt-${esc(m.type || "NORMAL")}">${esc(m.type || "NORMAL")}</span></span>`;
-    };
-
-    const movesPanelHtml =
-      hubMoveTab === "learnsets"
-        ? `<div class="pd-cols${runtimeForm ? " pd-runtime-form" : ""}" style="margin-top:4px">
-          <div class="pd-col">
-            <div class="pd-col-head">Level-Up Learnset (${lsRows.length})</div>
-            <div class="ls-list" data-drop="learn" style="max-height:310px">${
-              lsRows
-                .map(r => {
-                  const m = moveById.get(r.mv);
-                  const md = moveDescFor("", m?.name);
-                  return `<div class="ls-row hub-ls-row" data-idx="${r.idx}" title="${esc(md || m?.name || "")}">
-                    <input class="ls-level" type="number" min="1" max="100" value="${r.lvl}" data-idx="${r.idx}"${runtimeForm ? " disabled" : ""} />
-                    <span class="hub-ls-name">${r.lvl === 1 ? '<span class="ls-lv1">START</span>' : ""}<b>${esc(m?.name || `#${r.mv}`)}</b></span>
-                    ${moveRowMeta(m)}
-                    ${runtimeForm ? "" : `<button type="button" class="ls-del" data-idx="${r.idx}" title="Remove">✕</button>`}
-                  </div>`;
-                })
-                .join("")
-              || '<div class="pd-empty">No level-up moves. Click or drag a move from the Move Palette to add one.</div>'
-            }</div>
-          </div>
-          <div class="pd-col">
-            <div class="pd-col-head">${runtimeForm ? "Inherited from base species" : `Move Palette ${paletteControlsHtml(true)}`}</div>
-            ${runtimeForm ? '<div class="pd-empty">This battle form uses its base species level-up pool.</div>' : `<div class="pal" id="pal" style="max-height:310px">${paletteHtml()}</div>`}
-          </div>
-        </div>`
-        : `<div class="pd-cols${runtimeForm ? " pd-runtime-form" : ""}" style="margin-top:4px">
-          <div class="pd-col">
-            <div class="pd-col-head">TM-Learnable Pool (${tmIds.length})</div>
-            <div class="tm-list" data-drop="tm" style="max-height:310px">${
-              tmIds
-                .map(id => {
-                  const m = moveById.get(id);
-                  const md = moveDescFor("", m?.name);
-                  return `<div class="tm-row hub-tm-row" data-moveid="${id}" title="${esc(md || m?.name || "")}">
-                    <span class="hub-ls-name"><b>${esc(m?.name || `#${id}`)}</b></span>
-                    ${moveRowMeta(m)}
-                    ${runtimeForm ? "" : `<button type="button" class="tm-del" data-moveid="${id}" title="Remove">✕</button>`}
-                  </div>`;
-                })
-                .join("")
-              || '<div class="pd-empty">No TM moves. Click or drag a move from the Move Palette to add one.</div>'
-            }</div>
-          </div>
-          <div class="pd-col">
-            <div class="pd-col-head">${runtimeForm ? "Inherited from base species" : `Move Palette ${paletteControlsHtml(false)}`}</div>
-            ${runtimeForm ? '<div class="pd-empty">This battle form uses its base species TM pool.</div>' : `<div class="pal" id="pal" style="max-height:310px">${paletteHtml()}</div>`}
-          </div>
-        </div>`;
-
-    dossierHtml = `
-      <section class="hub-hero">
-        <div class="hub-pedestal">
-          ${hubHexPedestalSvg()}
-          <img class="hub-mon-hero-spr" src="${sprite}" alt="${esc(s.name)}" onerror="this.style.visibility='hidden'" />
-        </div>
-        <div>
-          <div class="hub-hero-title">
-            <span class="hub-dex-num">#${s.dex ?? "\u2014"}</span>
-            <h2>${esc(s.name)}</h2>
-          </div>
-          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px">
-            <span class="badge">${esc(s.const)}</span>
-            ${bstVal ? `<span class="hub-bst-chip">BST ${bstVal}</span>` : ""}
-            ${runtimeForm ? '<span class="badge override">Runtime Form</span>' : ""}
-          </div>
-          <div class="hub-hero-evo">${evoChainHtml(s)}</div>
-        </div>
-        <div class="hub-laurel-col">
-          ${hubLaurelShieldSvg(tier)}
-        </div>
-        ${sugDrawerSlot("species") ? `<div style="grid-column:1 / -1">${sugDrawerSlot("species")}</div>` : ""}
-      </section>
-
-      <div class="hub-bento">
-        <div class="hub-ivory-plaque">
-          <div class="hub-ivory-head">
-            <span>Starter &amp; Egg Pool</span>
-            ${sugPillHtml("species", "Starter & Egg Pool")}
-          </div>
-          <div>
-            <div style="font:700 10.5px var(--font-ui);color:#4d635c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Egg Tier</div>
-            ${eggTierControl}
-          </div>
-          <div class="hub-ivory-divider" aria-hidden="true">✦</div>
-          <div class="hub-cost-medallion-wrap">
-            <small>Starter Gold Cost</small>
-            <div class="hub-cost-spinner">
-              <button type="button" class="hub-cost-step" data-const="${s.const}" data-hub-cost-step="-1" title="Decrease starter cost">\u2039</button>
-              <input type="number" class="sp-cost hub-cost-coin" data-const="${s.const}" min="1" max="50" step="1" value="${esc(curSp.cost)}" />
-              <button type="button" class="hub-cost-step" data-const="${s.const}" data-hub-cost-step="1" title="Increase starter cost">\u203a</button>
-            </div>
-          </div>
-        </div>
-
-        <section class="hub-card hub-egg-bento">
-          <div class="hub-bento-head">
-            <h3>${bfIcon("egg")} 4 Egg Moves</h3>
-            ${sugPillHtml("eggmoves", "Egg Moves")}
-          </div>
-          ${sugDrawerSlot("eggmoves")}
-          <div class="hub-egg-2x2">${eggTilesHtml}</div>
-        </section>
-
-        <section class="hub-card hub-abil-bento">
-          <div class="hub-bento-head">
-            <h3>${bfIcon("bolt")} 6 Abilities &amp; ER Innates</h3>
-            ${sugPillHtml("abilities", "Abilities")}
-          </div>
-          ${sugDrawerSlot("abilities")}
-          <div class="hub-abil-3x2">${allSixAbils}</div>
-        </section>
-      </div>
-
-      <section class="hub-card">
-        <div class="hub-bento-head" style="justify-content:flex-start;gap:12px">
-          <div class="pillar-seg">
-            <button type="button" class="${hubMoveTab === "learnsets" ? "active" : ""}" data-hub-move-tab="learnsets">Level-Up Learnset (${lsRows.length})</button>
-            <button type="button" class="${hubMoveTab === "tms" ? "active" : ""}" data-hub-move-tab="tms">TM Pool (${tmIds.length})</button>
-          </div>
-          <span style="font-size:12px;color:var(--muted)">Click or drag moves from the Move Palette to add</span>
-          <span style="margin-left:auto">${sugPillHtml(hubMoveTab, hubMoveTab === "learnsets" ? "Learnset" : "TM Pool")}</span>
-        </div>
-        ${sugDrawerSlot(hubMoveTab)}
-        ${movesPanelHtml}
-      </section>`;
+    const sug = hubSugModel(s.const);
+    dossierHtml = `${hubHeroHtml(s, sug, runtimeForm)}${hubEggHtml(s, sug)}${hubAbilHtml(s, sug, runtimeForm)}${hubMovesHtml(s, sug, runtimeForm)}`;
   }
 
   root.innerHTML = `${pillarSubbarHtml("pokedex")}
-    <div class="hub-shell">
+    <div class="hub-shell" data-pd="${pdSelected || ""}" data-move-tab="${hubMoveTab}" data-list-key="${esc(`${hubTierFilter}|${query}|${visible.length}`)}">
       <aside class="hub-browser" aria-label="Pok\u00e9dex species browser">
-        <div class="hub-filters">
-          ${tierChips
-            .map(
-              t =>
-                `<button type="button" class="hub-chip${hubTierFilter === t ? " active" : ""}" data-hub-tier="${t}">${t === "all" ? "All" : t === "modified" ? "Modified" : t}</button>`,
-            )
-            .join("")}
+        <div class="hub-browser-head">
+          <div class="hub-tierseg" role="group" aria-label="Filter by usage tier">${tierBtns}</div>
+          <div class="hub-browser-meta">
+            <span class="hub-browser-count"><b>${visible.length.toLocaleString()}</b> of ${SPECIES.length.toLocaleString()}</span>
+            ${query ? `<button type="button" class="hub-search-chip" data-hub-clear-search data-tip="Clear the header search">“${esc(query)}”<span aria-hidden="true">✕</span></button>` : ""}
+            <button type="button" class="hub-mod-toggle" data-hub-tier="${hubTierFilter === "modified" ? "all" : "modified"}" aria-pressed="${hubTierFilter === "modified"}" data-tip="Only Pokémon with unsaved edits"><span class="bf-dirty-dot"></span>Modified<b>${tierCount.modified}</b></button>
+          </div>
         </div>
-        <div class="hub-list">${listHtml || '<div class="empty">No Pok\u00e9mon match your filter.</div>'}</div>
+        <div class="hub-list">${listHtml}</div>
       </aside>
       <div class="hub-dossier">${dossierHtml}</div>
     </div>`;
 
-  if (pdSelected && hubOpenSugSection) {
-    const mount = root.querySelector(`[data-hub-sug-mount="${hubOpenSugSection}"]`);
-    if (mount) {
-      window.communitySuggestions?.mountInlineReview?.(mount, hubOpenSugSection, pdSelected);
-    }
-  }
+  const shell = root.querySelector(".hub-shell");
+  hubBindShell(shell);
   if (pdSelected && !isRuntimeSpeciesForm(spByConst.get(pdSelected))) {
     filterPalette();
+  }
+  const list = shell.querySelector(".hub-list");
+  if (memo) {
+    list.scrollTop = memo.list;
+    if (memo.pd === pdSelected) {
+      shell.querySelector(".hub-dossier").scrollTop = memo.dossier;
+      const ml = shell.querySelector(".hub-movelist");
+      if (ml && memo.tab === hubMoveTab) {
+        ml.scrollTop = memo.moves;
+      }
+      const pal = shell.querySelector("#pal");
+      if (pal) {
+        pal.scrollTop = memo.pal;
+      }
+    }
+    if (memo.focus) {
+      shell.querySelector(memo.focus)?.focus({ preventScroll: true });
+    }
+  }
+  const activeRow = list.querySelector(".hub-mon-row.active");
+  if (activeRow && (!memo || memo.pd !== pdSelected || memo.listKey !== shell.dataset.listKey)) {
+    const lr = list.getBoundingClientRect();
+    const rr = activeRow.getBoundingClientRect();
+    if (rr.top < lr.top || rr.bottom > lr.bottom) {
+      activeRow.scrollIntoView?.({ block: "center" });
+    }
+  }
+  // Point the open review card's caret at the field it is about.
+  const drawer = shell.querySelector(".hub-sug-drawer");
+  const target =
+    drawer
+    && (shell.querySelector(".hub-sug-pill.is-field.is-on") || shell.querySelector(".hub-sug-pill.is-head.is-on"));
+  if (drawer && target) {
+    const x = target.getBoundingClientRect().left + target.offsetWidth / 2 - drawer.getBoundingClientRect().left;
+    drawer.style.setProperty("--hub-caret-x", `${Math.max(24, Math.min(drawer.offsetWidth - 24, Math.round(x)))}px`);
   }
 }
 
