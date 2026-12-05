@@ -967,11 +967,13 @@
       }
       return `<div class="ctl">${head()}<input type="text" class="txt" data-bd-text ${ctlAttrs(rule, p)} value="${esc(p.value)}" spellcheck="false" aria-label="${label}"><small class="dim">${p.control === "move-list" ? "Move names, separated by commas" : p.control === "number-list" ? "Numbers, separated by commas" : "Press Enter to apply"}</small></div>`;
     }
-    /** Why a rule is not fully built from blocks, in words (the Unpack section below says what Unpack can't do). */
+    /** Why a rule is not fully built from blocks, with its real fine print (the Unpack section below says what Unpack
+     * can't do). Empty for a rule that is fully built or saved as plain blocks. */
     const builtHtml = rule => {
       if (!rule.bucket || rule.bucket === "full" || rule.unpacked) {
         return "";
       }
+      const b = S.block(rule);
       const parts = [];
       S.followUps(rule).forEach(f =>
         parts.push(`Its follow-up “${f.text}” is not a block yet: the game keeps it as one ready-made piece.`),
@@ -982,7 +984,11 @@
       if (rule.scope === "package") {
         parts.push("It works as one piece inside the game engine and can’t be taken apart.");
       }
-      if (parts.length === 0) {
+      const fine = [
+        ...(b.guards || []).map(g => (D.guards.find(x => x.id === g) || { label: g }).label),
+        ...(b.feas || []),
+      ];
+      if (parts.length === 0 && fine.length === 0) {
         parts.push(
           {
             partly: "A safety rule, a fine-print note or a built-in condition still lives in the game’s code.",
@@ -992,7 +998,17 @@
           }[rule.bucket] || "Part of it still lives in the game’s code.",
         );
       }
-      return `<section class="in-sec built"><h4>Why it isn’t fully built from blocks</h4><ul class="fp">${parts.map(t => `<li>${esc(t)}</li>`).join("")}</ul></section>`;
+      const head = {
+        partly: "Why it is Partly",
+        packageOnly: "Why it is one piece",
+        engineQuery: "Why it is one piece",
+        notStarted: "Why it isn’t built yet",
+      }[rule.bucket];
+      const lead =
+        rule.bucket === "partly"
+          ? "What you change here is blocks. This fine print stays in the game’s code and can’t be changed:"
+          : "";
+      return `<section class="in-sec built b-${rule.bucket}"><h4>${head || "Why it isn’t fully built from blocks"}</h4>${lead ? `<p class="bl">${lead}</p>` : ""}<ul class="fp">${parts.map(t => `<li>${esc(t)}</li>`).join("")}${fine.map(t => `<li class="lock">${esc(t)}</li>`).join("")}</ul></section>`;
     };
     /** The rule as one sentence: moment, conditions, chance, what it does and its follow-ups. */
     const sentence = rule => {
@@ -1055,15 +1071,16 @@
               })
               .join("")}</div></section>`
           : "";
+      const built = builtHtml(rule);
       return `<div class="ins" style="--cc:${cat[1]}">
   <div class="in-head"><span class="cd-n num">${n}</span><span class="in-cat">${svg(cat[2], 14)}${esc(b.cat || "Other")}</span>${S.h.bucketBadge(rule)}</div>
   <h3 class="in-t">${esc(b.l)}</h3>
-  <p class="in-s">${esc(sentence(rule))}</p>
-  <section class="in-sec"><h4>When</h4><button type="button" class="in-when" data-act="when" data-rule="${rule.uid}" title="Change when it runs">${ic(st, 15)}<span><b>${esc(S.whenLabel(rule))}</b><small>${esc(COL[st][1])}</small></span><span class="dim">Change ${ic("chev", 12)}</span></button></section>
+  <div class="in-pv"><span class="in-k">Rule preview</span><p class="in-s">${esc(sentence(rule))}</p></div>
+  <section class="in-sec"><h4>When</h4><button type="button" class="in-when" data-act="when" data-rule="${rule.uid}" data-tip="Change when it runs">${ic(st, 15)}<span><b>${esc(S.whenLabel(rule))}</b><small>${esc(COL[st][1])}</small></span><span class="dim">Change ${ic("chev", 12)}</span></button></section>
   <section class="in-sec"><h4>Only if <span class="dim">${rule.conds.length === 0 && !rule.legacy ? "· every time" : ""}</span></h4><div class="in-conds cl">${S.h.conds(rule, { noAdd: true, noDel: !(rule.unpacked || rule.unpack === 1) })}${
     rule.unpacked || rule.unpack === 1
       ? `<button type="button" class="cdadd" data-act="cadd" data-rule="${rule.uid}">${ic("plus", 12)} condition</button>`
-      : `<span class="muted cd-no">${ic("lock", 11)} Its trigger is built into the game, so its conditions can’t change yet.</span>`
+      : `<span class="in-lock">${ic("lock", 11)}<span>Its trigger is built into the game, so its conditions can’t change yet.</span></span>`
   }</div></section>
   ${
     rule.chance == null
@@ -1081,15 +1098,15 @@
       ? `<section class="in-sec adv"><button type="button" class="in-more" data-act="bd-adv" data-rule="${rule.uid}" aria-expanded="${open}">${ic("chev", 12)}Advanced settings <em class="num">${adv.length + fixed.length}</em></button>${open ? `<div class="ctls">${adv.map(p => control(rule, p)).join("")}${fixed.map(p => control(rule, p)).join("")}</div>` : ""}</section>`
       : ""
   }
-  ${builtHtml(rule)}${S.h.unpack(rule)}
-  ${(b.feas || []).length > 0 || guards.length > 0 || rule.legacy ? `<section class="in-sec"><h4>Fine print</h4><ul class="fp">${guards.map(g => `<li class="lock">${esc(g)}</li>`).join("")}${(b.feas || []).map(f => `<li>${esc(f)}</li>`).join("")}${rule.legacy ? `<li>Built-in condition: ${esc(rule.legacy)}</li>` : ""}</ul></section>` : ""}
+  ${built}${S.h.unpack(rule)}
+  ${!built && ((b.feas || []).length > 0 || guards.length > 0 || rule.legacy) ? `<section class="in-sec"><h4>Fine print</h4><ul class="fp">${guards.map(g => `<li class="lock">${esc(g)}</li>`).join("")}${(b.feas || []).map(f => `<li>${esc(f)}</li>`).join("")}${rule.legacy ? `<li>Built-in condition: ${esc(rule.legacy)}</li>` : ""}</ul></section>` : ""}
   <section class="in-sec"><h4>Also used by ${users.length} other abilit${users.length === 1 ? "y" : "ies"}</h4><div class="hold">${users
     .slice(0, 10)
     .map(u => `<button type="button" class="chip" data-act="open" data-id="${u[0]}">${esc(u[1])}</button>`)
     .join(
       "",
     )}${users.length > 10 ? `<span class="chip">+${users.length - 10}</span>` : ""}${users.length > 0 ? "" : `<span class="muted">Only this ability uses it.</span>`}</div></section>
-  <div class="rd-acts"><button type="button" class="btn sm" data-act="bd-move" data-rule="${rule.uid}" data-d="-1"${n <= 1 ? " disabled" : ""} title="Move it earlier in the list">${ic("up", 12)}</button><button type="button" class="btn sm" data-act="bd-move" data-rule="${rule.uid}" data-d="1"${n >= a.rules.length ? " disabled" : ""} title="Move it later in the list">${ic("down", 12)}</button><button type="button" class="btn sm" data-act="rdup" data-rule="${rule.uid}">Duplicate</button><button type="button" class="btn sm bad" data-act="rdel" data-rule="${rule.uid}">Remove rule</button></div>
+  <div class="rd-acts"><button type="button" class="btn sm icon" data-act="bd-move" data-rule="${rule.uid}" data-d="-1"${n <= 1 ? " disabled" : ""} aria-label="Move it earlier in the list" data-tip="Move it earlier in the list">${ic("up", 12)}</button><button type="button" class="btn sm icon" data-act="bd-move" data-rule="${rule.uid}" data-d="1"${n >= a.rules.length ? " disabled" : ""} aria-label="Move it later in the list" data-tip="Move it later in the list">${ic("down", 12)}</button><button type="button" class="btn sm" data-act="rdup" data-rule="${rule.uid}">Duplicate</button><button type="button" class="btn sm bad" data-act="rdel" data-rule="${rule.uid}">Remove rule</button></div>
 </div>`;
     };
 

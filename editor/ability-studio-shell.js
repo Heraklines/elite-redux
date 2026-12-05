@@ -1188,6 +1188,11 @@
           setTab(ui.tab === t.dataset.tab ? null : t.dataset.tab);
           S.emit();
           break;
+        case "tab-to":
+          // The side panel's own tabs switch without closing (the header pills toggle).
+          setTab(t.dataset.tab);
+          S.emit();
+          break;
         case "tab-close":
           setTab(null);
           state.sel = null;
@@ -1277,18 +1282,39 @@
         case "more": {
           const open = state.view === "ability" ? S.realAb() : null;
           const savedKey = open && env.savedKey ? env.savedKey(open) : null;
-          pop(
+          const nChanged = S.changedIds().length;
+          const mi = (act, icon, label, sub, cls = "") =>
+            `<button type="button" class="mi${cls}" data-act="${act}" role="menuitem"><span class="mi-i">${icon}</span><span class="mi-t"><b>${label}</b><small>${sub}</small></span></button>`;
+          const el = pop(
             t,
-            `<h4>More</h4><div class="menu"><button type="button" class="mi" data-act="changes">Review all changes</button><button type="button" class="mi" data-act="new">Start a new, empty ability</button>${
+            `<div class="menu ix-menu" role="menu" aria-label="More">${mi(
+              "changes",
+              IDX_ICON.review,
+              "Review all changes",
+              nChanged > 0
+                ? `${nChanged} changed abilit${nChanged === 1 ? "y" : "ies"}, line by line`
+                : "Nothing changed yet",
+            )}${mi("new", IDX_ICON.plus, "Start a new, empty ability", "No rules yet; it gets its own id from 20000 up")}${
               open
-                ? `<button type="button" class="mi" data-act="dup-ab">Start a new ability from ${esc(open.name)}</button>`
+                ? mi(
+                    "dup-ab",
+                    IDX_ICON.copy,
+                    `Start a new ability from ${esc(open.name)}`,
+                    "Copies every rule, its text and its switches",
+                  )
                 : ""
-            }${
+            }<i class="mi-sep" role="separator"></i>${mi(
+              "classic",
+              IDX_ICON.blueprint,
+              "Open the blueprint editor",
+              "For what the board can’t build yet: older-style rules, mechanics, “any” conditions",
+            )}${
               savedKey
-                ? `<button type="button" class="mi bad" data-act="del-saved">Delete the saved ability ${esc(open.name)}</button>`
+                ? `<i class="mi-sep" role="separator"></i>${mi("del-saved", IDX_ICON.trash, `Delete the saved ability ${esc(open.name)}`, "Removed from the game data on the next Save", " bad")}`
                 : ""
-            }<button type="button" class="mi" data-act="classic" title="For what the board can't build yet: older-style rules and modifiers, mechanics, a trigger of one ability with the effect of another, 'any' conditions">Open the blueprint editor</button></div>`,
+            }</div>`,
           );
+          el.classList.add("pop-menu");
           break;
         }
         case "dup-ab": {
@@ -1305,11 +1331,21 @@
           S.toast(`New ability from ${esc(src.name)}: every rule copied.`, "Undo", () => S.undo());
           break;
         }
-        case "del-saved":
-          if (env.deleteSaved?.(S.realAb())) {
-            S.toast("Deleted. Save to send the deletion.");
-          }
+        case "del-saved": {
+          const ab = S.realAb();
+          idxConfirm(t, {
+            title: `Delete ${ab.name}?`,
+            body: "This saved new ability is removed on the next Save, as the blueprint editor’s Delete does. The game’s own abilities are not touched.",
+            ok: "Delete ability",
+            danger: true,
+            run: () => {
+              if (env.deleteSaved?.(ab)) {
+                S.toast("Deleted. Save to send the deletion.");
+              }
+            },
+          });
           break;
+        }
         case "changes":
           openDrawer("changes");
           break;
@@ -1351,11 +1387,25 @@
         case "close-drawer":
           closeDrawer();
           break;
-        case "revert":
-          S.revert(+t.dataset.id);
-          drawDrawer();
-          S.toast("Reverted.");
+        case "revert": {
+          const id = +t.dataset.id;
+          const ab = S.get(id);
+          idxConfirm(t, {
+            title: ab.isNew ? `Discard ${ab.name}?` : `Revert ${ab.name}?`,
+            body: ab.isNew
+              ? "This new ability was never saved: its rules and text are thrown away."
+              : "Every unsaved change to it goes back to how the game has it now. Ctrl+Z in the ability brings the changes back.",
+            ok: ab.isNew ? "Discard ability" : "Revert changes",
+            at: t.closest(".diff"),
+            danger: true,
+            run: () => {
+              S.revert(id);
+              drawDrawer();
+              S.toast(ab.isNew ? "Discarded." : "Reverted.");
+            },
+          });
           break;
+        }
         case "undo":
           if (!S.undo()) {
             S.toast("Nothing to undo.");
@@ -1396,6 +1446,23 @@
           state.homeLimit = 120;
           S.emit();
           break;
+        case "fcov":
+          state.homeBk = state.homeBk === t.dataset.c ? null : t.dataset.c;
+          state.homeLimit = 120;
+          S.emit();
+          break;
+        case "fclear": {
+          state.q = "";
+          state.homeBk = null;
+          state.homeGroup = null;
+          state.homeState = "all";
+          state.homeLimit = 120;
+          const ask = $(".ers-ask");
+          ask.value = "";
+          S.emit();
+          ask.focus({ preventScroll: true });
+          break;
+        }
         case "more-rows":
           state.homeLimit += 200;
           S.emit();
@@ -1563,17 +1630,18 @@
     /** "Turn into editable blocks" (compositionModel.unpackInfo decides, exactly as the blueprint editor's Unpack). */
     S.h.unpack = rule => {
       if (rule.unpacked) {
-        return `<section class="in-sec"><h4>Editable blocks</h4><p class="muted">Done: this rule is saved as plain When / If / Do blocks, so its moment and conditions can change.</p></section>`;
+        return `<section class="in-sec in-unpack done"><h4>Editable blocks</h4><p class="muted">Done: this rule is saved as plain When / If / Do blocks, so its moment and conditions can change.</p></section>`;
       }
       // A new rule is saved as plain blocks whenever it can be; there is nothing to turn into blocks by hand.
       if (rule.unpack == null || state.draft || rule.added) {
         return "";
       }
       const info = S.unpackInfoFor(rule);
-      return `<section class="in-sec"><h4>Turn into editable blocks</h4><p class="muted">Its built-in trigger becomes plain When / If / Do blocks, so its moment and conditions can change. What it does stays the same.</p>${
+      const detail = info.detail || rule.unpackDetail;
+      return `<section class="in-sec in-unpack${info.available ? "" : " locked"}"><h4>Turn into editable blocks</h4><p class="muted">Its built-in trigger becomes plain When / If / Do blocks, so its moment and conditions can change. What it does stays the same.</p>${
         info.available
           ? `<button type="button" class="btn pri sm" data-act="unpack" data-rule="${rule.uid}">Turn into editable blocks</button>`
-          : `<p class="why"${info.detail || rule.unpackDetail ? ` title="${esc(info.detail || rule.unpackDetail)}"` : ""}>Can’t be turned into blocks yet: ${esc(info.reason)}.</p><button type="button" class="btn sm" data-act="unpack" data-rule="${rule.uid}" disabled aria-disabled="true">Turn into editable blocks</button>`
+          : `<p class="why"${detail ? ` data-tip="${esc(detail)}"` : ""}>Can’t be turned into blocks yet: ${esc(info.reason)}.</p><button type="button" class="btn sm" data-act="unpack" data-rule="${rule.uid}" disabled aria-disabled="true">Turn into editable blocks</button>`
       }</section>`;
     };
 
@@ -1584,41 +1652,121 @@
         const g = new Set(a.r.map(r => (r.w && WHEN[r.w] ? WHEN[r.w].group : "Other")));
         // Share of rules fully rebuilt from blocks (the coverage bucket "full"), not merely documented by a block.
         const ok = a.r.filter(r => r.bk === "full").length;
-        meta.set(a.id, { groups: S.GROUP_ORDER.filter(x => g.has(x)), ready: a.r.length > 0 ? ok / a.r.length : 0 });
+        meta.set(a.id, {
+          groups: S.GROUP_ORDER.filter(x => g.has(x)),
+          ready: a.r.length > 0 ? ok / a.r.length : 0,
+          full: ok,
+          cov: (BUCKET[a.bk] || BUCKET.notStarted)[0],
+        });
       }
       return meta.get(a.id);
     }
+    /** The four coverage states of the home list, in the words of the rule cards. */
+    const IDX_COV = [
+      ["full", "Built from blocks"],
+      ["part", "Partly"],
+      ["one", "One piece"],
+      ["none", "Not yet"],
+    ];
+    const IDX_COV_TIP = {
+      full: "Every rule is a block the studio understands end to end: everything in it can be changed here.",
+      part: "Its rules are blocks, but at least one keeps fine print in the game’s code (a target or safety rule, a built-in condition or a follow-up). Its values still change here; the fine print doesn’t.",
+      one: "Kept whole on purpose: the game engine runs it as one piece, so there is nothing to rebuild.",
+      none: "Not described as blocks yet.",
+    };
+    /** Counts for the filter chips and the "why Partly" note; the generated data never changes while open. */
+    let idxStats = null;
+    const idxCounts = () => {
+      if (!idxStats) {
+        const cov = { full: 0, part: 0, one: 0, none: 0 };
+        const grp = {};
+        let partRules = 0;
+        let finePrint = 0;
+        D.abilities.forEach(a => {
+          const m = rawMeta(a);
+          cov[m.cov]++;
+          m.groups.forEach(g => {
+            grp[g] = (grp[g] || 0) + 1;
+          });
+          a.r.forEach(r => {
+            if (r.bk === "partly") {
+              partRules++;
+              if ((D.blocks[r.b]?.feas || []).length > 0) {
+                finePrint++;
+              }
+            }
+          });
+        });
+        idxStats = { cov, grp, partRules, finePrint };
+      }
+      return idxStats;
+    };
+    const fmtN = n => n.toLocaleString("en-US");
+    /** This ability's own reason for its badge: how many rules are fully built, and the first fine print in code. */
+    const idxCovTip = (a, m) => {
+      const n = a.r.length;
+      const head = `${fmtN(m.full)} of ${n} rule${n === 1 ? "" : "s"} fully built from blocks`;
+      if (m.cov !== "part") {
+        return [head, n === 0 && m.cov === "none" ? "It has no rules the studio can read yet." : IDX_COV_TIP[m.cov]];
+      }
+      const part = a.r.filter(r => r.bk === "partly");
+      const fine = part.map(r => (D.blocks[r.b]?.feas || [])[0]).find(Boolean);
+      const legacy = part.some(r => r.lg);
+      const whole = a.r.filter(r => r.bk === "packageOnly" || r.bk === "engineQuery").length;
+      return [
+        head,
+        `${part.length === 1 ? "One rule keeps" : `${part.length} rules keep`} fine print in the game’s code${fine ? `, such as “${fine.replace(/\.$/, "")}”` : ""}.${legacy ? " A built-in condition also stays in code." : ""}${whole ? ` ${whole} ${whole === 1 ? "rule is" : "rules are"} kept whole as one piece.` : ""} Open it to see each rule’s reason.`,
+      ];
+    };
     /** An ability's badge, in the same words as its rule cards; the cell carries the share of fully built rules (0 to
      * 100) for sorting. */
-    const readyCell = (a, ready) => {
-      const pct = Math.round(ready * 100);
+    const readyCell = (a, m) => {
       const b = BUCKET[a.bk] || BUCKET.notStarted;
-      const full = Math.round(ready * a.r.length);
-      return `<td class="r hide-s" data-ready="${pct}"><span class="bfb ${b[0]}" title="${esc(`${b[2]} ${full} of ${a.r.length} rule${a.r.length === 1 ? "" : "s"} fully built from blocks.`)}">${b[1]}</span></td>`;
+      const [tt, tip] = idxCovTip(a, m);
+      return `<td class="r hide-s c-cov" data-ready="${Math.round(m.ready * 100)}"><span class="bfb ${b[0]}" data-tip-title="${esc(tt)}" data-tip="${esc(tip)}">${b[1]}</span></td>`;
     };
     const GROUP_WORD = { "Cancel checks": "Prevents things", Other: "Engine" };
+    const idxSortIcon = (on, dir) =>
+      `<svg class="so" viewBox="0 0 10 14" width="10" height="14" aria-hidden="true"><path d="M5 1.5L8.5 5.5h-7z" fill="currentColor" opacity="${on && dir > 0 ? 1 : 0.32}"/><path d="M5 12.5L1.5 8.5h7z" fill="currentColor" opacity="${on && dir < 0 ? 1 : 0.32}"/></svg>`;
+    /** One row of the list: name with its moment dots and id, what players read, rules, holders, coverage. */
+    const idxRow = (a, changed, first) => {
+      const m = rawMeta(a);
+      const labels = a.r.map((r, i) => `${i + 1}. ${D.blocks[r.b]?.l || "Rule"}`);
+      const rulesTip =
+        labels.length > 0
+          ? `${labels.slice(0, 6).join(" · ")}${labels.length > 6 ? ` · and ${labels.length - 6} more` : ""}`
+          : "";
+      const mons = a.h
+        .slice(0, 3)
+        .map(h => S.h.mon(h[0], "sm"))
+        .join("");
+      return `<tr data-act="open" data-id="${a.id}" tabindex="${first ? 0 : -1}"${changed ? ` class="is-chg"` : ""}><td class="c-ab"><div class="nm"><span class="nm-t">${esc(a.n)}</span>${changed ? `<i class="chg" data-tip="Changed, not saved yet"></i>` : ""}</div><div class="gb">${m.groups.map(g => `<i style="--g:${GROUPS[g][1]}" data-tip="${esc(GROUP_WORD[g] || g)}"></i>`).join("")}</div><small class="num ix-id">#${a.id}</small></td><td class="hide-s c-ds"><div class="ds"${a.d.length > 150 ? ` data-tip="${esc(a.d)}"` : ""}>${esc(a.d) || `<span class="dim">No text yet</span>`}</div></td>
+    <td class="r num c-n"${rulesTip ? ` data-tip-title="${esc(`${a.n} · ${a.r.length} rule${a.r.length === 1 ? "" : "s"}`)}" data-tip="${esc(rulesTip)}"` : ""}>${a.r.length}</td><td class="r num c-pk"><span class="pk">${mons}</span><span class="pk-n">${fmtN(a.hn)}</span></td>${readyCell(a, m)}</tr>`;
+    };
     function renderHome(el) {
       const changed = new Set(S.changedIds());
       const k = S.norm(state.q).trim();
+      const savedAll = env.savedBlueprints();
+      const counts = { all: D.abilities.length, changed: changed.size, saved: savedAll.length };
+      el.className = "ers-view home";
       if (state.homeState === "saved") {
-        const saved = env
-          .savedBlueprints()
-          .filter(([, e]) => !k || S.norm(e.name).includes(k) || S.norm(e.description).includes(k));
-        el.className = "ers-view home";
-        el.innerHTML = `${homeFilters(saved.length, saved.length)}<table class="tbl idx"><thead><tr><th>New ability</th><th class="hide-s">What players read</th><th class="r">Id</th></tr></thead><tbody>${saved
+        const saved = savedAll.filter(([, e]) => !k || S.norm(e.name).includes(k) || S.norm(e.description).includes(k));
+        el.innerHTML = `${homeFilters(saved.length, savedAll.length, counts)}<div class="ix-tw"><table class="tbl idx sv"><colgroup><col class="w-ab"><col><col class="w-id"></colgroup><thead><tr><th class="c-ab">New ability</th><th class="hide-s c-ds">What players read</th><th class="r c-id">Id</th></tr></thead><tbody>${saved
           .map(
-            ([key, e]) =>
-              `<tr data-act="open" data-key="${esc(key)}" tabindex="0"><td><div class="nm">${esc(e.name)}</div></td><td class="hide-s"><div class="ds">${esc(e.description)}</div></td><td class="r"><span class="num">#${e.id}</span></td></tr>`,
+            ([key, e], i) =>
+              `<tr data-act="open" data-key="${esc(key)}" tabindex="${i === 0 ? 0 : -1}"><td class="c-ab"><div class="nm"><span class="nm-t">${esc(e.name)}</span></div></td><td class="hide-s c-ds"><div class="ds">${esc(e.description)}</div></td><td class="r c-id"><span class="num">#${e.id}</span></td></tr>`,
           )
           .join(
             "",
-          )}</tbody></table>${saved.length > 0 ? "" : `<div class="empty">No saved new abilities yet. Change any ability and save it: it becomes one.</div>`}`;
+          )}</tbody></table>${saved.length > 0 ? "" : `<div class="ix-empty"><b>${savedAll.length > 0 ? "No saved new ability matches the search." : "No saved new abilities yet."}</b><span>${savedAll.length > 0 ? "Clear the search to see all of them." : "Change any ability and save it: it is saved as a new ability (id 20000 and up) and listed here."}</span></div>`}</div>`;
         return;
       }
+      const cov = state.homeBk || null;
       const list = D.abilities.filter(
         a =>
           (!state.homeGroup || rawMeta(a).groups.includes(state.homeGroup))
-          && (state.homeState === "all" || (state.homeState === "changed" ? changed.has(a.id) : rawMeta(a).ready < 1))
+          && (!cov || rawMeta(a).cov === cov)
+          && (state.homeState !== "changed" || changed.has(a.id))
           && (!k || S.norm(a.n).includes(k) || S.norm(a.d).includes(k)),
       );
       const key = state.homeSort;
@@ -1631,39 +1779,69 @@
         (x, y) => lead(x) - lead(y) || (val(x) < val(y) ? -1 : val(x) > val(y) ? 1 : 0) * dir || x.n.localeCompare(y.n),
       );
       const th = (k2, label, cls = "", title = "") =>
-        `<th class="${cls}"${key === k2 ? ` aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-act="sort" data-k="${k2}"${title ? ` title="${title}"` : ""}>${label}${key === k2 ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
-      el.className = "ers-view home";
-      el.innerHTML = `${homeFilters(list.length, D.abilities.length)}
-  <table class="tbl idx"><thead><tr>${th("n", "Ability")}<th class="hide-s">What players read</th>${th("r", "Rules", "r")}${th("hn", "Pokémon", "r")}${th("ready", "Built from blocks", "r hide-s", esc(BUILT_TIP))}</tr></thead><tbody>
+        `<th class="${cls}"${key === k2 ? ` aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-act="sort" data-k="${k2}"${title ? ` title="${title}"` : ""}${key === k2 ? ` class="on"` : ""}><span>${label}</span>${idxSortIcon(key === k2, dir)}</button></th>`;
+      const filtered = !!(k || cov || state.homeGroup || state.homeState === "changed");
+      el.innerHTML = `${homeFilters(list.length, D.abilities.length, counts)}<div class="ix-tw">
+  <table class="tbl idx"><colgroup><col class="w-ab"><col><col class="w-r"><col class="w-pk"><col class="w-cov"></colgroup><thead><tr>${th("n", "Ability", "c-ab")}<th class="hide-s c-ds">What players read</th>${th("r", "Rules", "r c-n")}${th("hn", "Pokémon", "r c-pk")}${th("ready", "Built from blocks", "r hide-s c-cov", esc(BUILT_TIP))}</tr></thead><tbody>
   ${list
     .slice(0, state.homeLimit)
-    .map(a => {
-      const m = rawMeta(a);
-      return `<tr data-act="open" data-id="${a.id}" tabindex="0"><td><div class="nm">${esc(a.n)}${changed.has(a.id) ? `<i class="chg" title="Changed, not saved yet"></i>` : ""}</div><div class="gb">${m.groups.map(g => `<i style="background:${GROUPS[g][1]}" title="${esc(GROUP_WORD[g] || g)}"></i>`).join("")}<small class="num">#${a.id}</small></div></td><td class="hide-s"><div class="ds">${esc(a.d)}</div></td>
-    <td class="r num">${a.r.length}</td><td class="r num">${a.hn}</td>${readyCell(a, m.ready)}</tr>`;
-    })
+    .map((a, i) => idxRow(a, changed.has(a.id), i === 0))
     .join(
       "",
-    )}</tbody></table>${list.length > state.homeLimit ? `<button type="button" class="btn idx-more" data-act="more-rows">Show more (${(list.length - state.homeLimit).toLocaleString("en-US")} left)</button>` : ""}${list.length > 0 ? "" : `<div class="empty">No ability matches. Clear the search or the filters.</div>`}`;
+    )}</tbody></table>${list.length > state.homeLimit ? `<div class="ix-more"><span class="num">Showing ${fmtN(state.homeLimit)} of ${fmtN(list.length)}</span><button type="button" class="btn idx-more" data-act="more-rows">Show ${fmtN(Math.min(200, list.length - state.homeLimit))} more</button></div>` : ""}${
+    list.length > 0
+      ? ""
+      : `<div class="ix-empty"><b>${state.homeState === "changed" && changed.size === 0 ? "You haven’t changed any ability yet." : "No ability matches."}</b><span>${state.q ? `Nothing is called or reads “${esc(state.q)}”${cov || state.homeGroup || state.homeState === "changed" ? " with these filters" : ""}.` : state.homeState === "changed" && changed.size === 0 ? "Open any ability and change a value, a rule or its text: it shows up here." : "No ability has all of these filters."}</span>${filtered && !(state.homeState === "changed" && changed.size === 0 && !k) ? `<button type="button" class="btn sm" data-act="fclear">Clear search and filters</button>` : ""}</div>`
+  }</div>`;
     }
-    const homeFilters = (n, of) =>
-      `<div class="filters"><div class="fl-row"><span class="fl">Show</span>${[
-        ["all", "All abilities"],
-        ["changed", "Changed by me"],
-        ["todo", "Not fully built from blocks"],
-        ["saved", "Saved new abilities"],
-      ]
-        .map(
-          s =>
-            `<button type="button" class="chip${state.homeState === s[0] ? " on" : ""}" data-act="fstate" data-s="${s[0]}" aria-pressed="${state.homeState === s[0]}">${s[1]}</button>`,
-        )
-        .join("")}<span class="cntr num">${n.toLocaleString("en-US")} of ${of.toLocaleString("en-US")}</span></div>
-    <div class="fl-row"><span class="fl">Acts</span>${S.GROUP_ORDER.slice(0, 12)
-      .map(
-        g =>
-          `<button type="button" class="chip gchip${state.homeGroup === g ? " on" : ""}" style="--g:${GROUPS[g][1]}" data-act="fgroup" data-g="${esc(g)}" aria-pressed="${state.homeGroup === g}"><i></i>${esc(GROUP_WORD[g] || g)}</button>`,
-      )
-      .join("")}</div></div>`;
+    const homeFilters = (n, of, counts) => {
+      const st = idxCounts();
+      const chip = (cls, on, attrs, label, count, extra = "") =>
+        `<button type="button" class="chip ${cls}${on ? " on" : ""}" ${attrs} aria-pressed="${on}"${extra}>${label}${count == null ? "" : `<span class="ix-cn num">${fmtN(count)}</span>`}</button>`;
+      const why = `Partly means the values of its rules are blocks you can change here, while their fine print (who they can target, safety rules, built-in conditions) stays as the game has it. Only ${fmtN(st.cov.full)} abilities have no fine print at all.`;
+      return `<section class="filters ix-f" aria-label="Filter the abilities">
+  <div class="fl-row"><span class="fl" id="ix-l-show">Show</span><div class="ix-chips" role="group" aria-labelledby="ix-l-show">${[
+    ["all", "All abilities"],
+    ["changed", "Changed by me"],
+    ["saved", "Saved new abilities"],
+  ]
+    .map(s => chip("", state.homeState === s[0], `data-act="fstate" data-s="${s[0]}"`, s[1], counts[s[0]]))
+    .join("")}</div><span class="cntr num" aria-live="polite"><b>${fmtN(n)}</b> of ${fmtN(of)}</span></div>${
+    // Saved new abilities are only searched: the moment and coverage filters belong to the game's abilities.
+    state.homeState === "saved"
+      ? ""
+      : `
+  <div class="fl-row"><span class="fl" id="ix-l-acts">Acts</span><div class="ix-chips" role="group" aria-labelledby="ix-l-acts">${S.GROUP_ORDER.slice(
+    0,
+    12,
+  )
+    .map(g =>
+      chip(
+        "gchip",
+        state.homeGroup === g,
+        `style="--g:${GROUPS[g][1]}" data-act="fgroup" data-g="${esc(g)}"`,
+        `<i></i>${esc(GROUP_WORD[g] || g)}`,
+        null,
+        ` data-tip="${fmtN(st.grp[g] || 0)} abilities have a rule of this kind"`,
+      ),
+    )
+    .join("")}</div></div>
+  <div class="fl-row ix-cov"><span class="fl" id="ix-l-cov">Built</span><div class="ix-chips" role="group" aria-labelledby="ix-l-cov">${IDX_COV.map(
+    ([c, label]) =>
+      chip(
+        `cchip c-${c}`,
+        (state.homeBk || null) === c,
+        `data-act="fcov" data-c="${c}"`,
+        `<i></i>${label}`,
+        st.cov[c],
+        ` data-tip-title="${esc(label)}" data-tip="${esc(IDX_COV_TIP[c])}"`,
+      ),
+  ).join(
+    "",
+  )}</div><span class="ix-bar" aria-hidden="true">${IDX_COV.map(([c]) => `<i class="c-${c}" style="flex:${st.cov[c]}"></i>`).join("")}</span><button type="button" class="ix-why" data-tip-title="Why so many abilities are Partly" data-tip="${esc(why)}" aria-label="${esc(`Why so many abilities are Partly: ${why}`)}">Why so many Partly?</button><p class="ix-note">Partly isn’t broken: ${fmtN(st.finePrint)} of the ${fmtN(st.partRules)} Partly rules are complete blocks that keep fine print in the game’s code. Hover a badge for that ability’s own reason.</p></div>`
+  }
+</section>`;
+    };
 
     /* ================= palette (search abilities, blocks and actions) ================= */
     let palEl = null;
@@ -1816,26 +1994,104 @@
       if (!drawerKind) {
         return;
       }
+      const head = (kicker, title, sub) =>
+        `<div class="dhead"><div><span class="dk">${kicker}</span><h3>${title}</h3><p>${sub}</p></div><button type="button" class="btn ghost icon x" data-act="close-drawer" aria-label="Close (Esc)">${IDX_ICON.close}</button></div>`;
       if (drawerKind === "changes") {
         const ids = S.changedIds();
         const blocked = ids.filter(id => S.saveProblems(S.get(id)).length);
-        el.innerHTML = `<div class="dhead"><div><h3>${ids.length > 0 ? `Review changes: ${ids.length} abilit${ids.length > 1 ? "ies" : "y"}` : "No changes yet"}</h3><p>Every change is saved as a new ability (id 20000 and up); the game’s own abilities stay as they are. Check every line before it goes to the beta server.</p></div><button type="button" class="btn ghost icon x" data-act="close-drawer" aria-label="Close" title="Close (Esc)">✕</button></div><div class="dbody">
+        el.setAttribute("aria-label", "Review changes");
+        el.innerHTML = `${head(
+          "Review changes",
+          ids.length > 0 ? `${ids.length} changed abilit${ids.length > 1 ? "ies" : "y"}` : "No changes yet",
+          "Every change is saved as a new ability (id 20000 and up); the game’s own abilities stay as they are. Check every line before it goes to the beta server.",
+        )}<div class="dbody">
     ${ids
       .map(id => {
         const a = S.get(id);
         const bp = env.blueprintOf(a);
         const problems = S.saveProblems(a);
-        return `<section class="diff"><header><b>${esc(a.name)}</b><button type="button" class="lk" data-act="open" data-id="${id}">Open</button><button type="button" class="lk" data-act="revert" data-id="${id}">${a.isNew ? "Discard" : "Revert"}</button></header>${bp ? `<p class="saves">Saves as <b>${esc(bp.name)}</b> <span class="num">#${bp.id}</span>${S.raw(a.id) ? `, a new ability built from ${esc(S.raw(a.id).n)}` : ""}.</p>` : ""}${problems.map(t => `<div class="chk warn"><i>!</i><span>${esc(t)}</span></div>`).join("")}${linesHtml(diffLines(a._origObj, a, a.isNew))}</section>`;
+        return `<section class="diff${problems.length > 0 ? " is-bad" : ""}"><header><b>${esc(a.name)}</b>${problems.length > 0 ? `<span class="bf-badge is-warn">Can’t save yet</span>` : ""}<button type="button" class="btn sm ghost" data-act="open" data-id="${id}">Open</button><button type="button" class="btn sm ghost bad" data-act="revert" data-id="${id}">${a.isNew ? "Discard" : "Revert"}</button></header>${bp ? `<p class="saves">Saves as <b>${esc(bp.name)}</b> <span class="num">#${bp.id}</span>${S.raw(a.id) ? `, a new ability built from ${esc(S.raw(a.id).n)}` : ""}.</p>` : ""}${problems.map(t => `<div class="chk warn"><i>!</i><span>${esc(t)}</span></div>`).join("")}${linesHtml(diffLines(a._origObj, a, a.isNew))}</section>`;
       })
-      .join("")}
-    ${ids.length > 0 ? `${blocked.length > 0 ? `<div class="chk warn"><i>!</i><span>${blocked.length} abilit${blocked.length > 1 ? "ies" : "y"} can’t be saved yet; fix the lines marked above.</span></div>` : ""}<div class="dacts"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn pri" data-act="deploy">Commit &amp; deploy to beta</button></div><p class="muted">The same Save and Commit &amp; Deploy as the editor’s top bar (your name and the editor password go there). To put a new ability on a Pokémon, use Assignments.</p>` : `<p class="muted">Change any value, add a rule, or ask the AI. Changes collect here.</p>`}</div>`;
+      .join(
+        "",
+      )}${ids.length > 0 ? "" : `<div class="ix-empty"><b>Nothing to review.</b><span>Change any value, add a rule, or ask the AI. Changes collect here, one card per ability.</span></div>`}</div>${
+      ids.length > 0
+        ? `<div class="dfoot">${blocked.length > 0 ? `<div class="chk warn"><i>!</i><span>${blocked.length} abilit${blocked.length > 1 ? "ies" : "y"} can’t be saved yet; fix the lines marked above.</span></div>` : ""}<div class="dacts"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn pri" data-act="deploy">Commit &amp; deploy to beta</button></div><p class="muted">The same Save and Commit &amp; Deploy as the editor’s top bar (your name and the editor password go there). To put a new ability on a Pokémon, use Assignments.</p></div>`
+        : ""
+    }`;
       } else {
         const a = S.realAb();
         const bp = a && env.blueprintOf(a);
-        el.innerHTML = `<div class="dhead"><div><h3>Give ${esc(a ? a.name : "it")} to a Pokémon</h3><p>Who has which ability is set in Assignments, on each Pokémon’s ability slots.</p></div><button type="button" class="btn ghost icon x" data-act="close-drawer" aria-label="Close" title="Close (Esc)">✕</button></div><div class="dbody">
-      ${bp ? `<p>Your changes save as <b>${esc(bp.name)}</b> <span class="num">#${bp.id}</span>. In Assignments, pick the Pokémon and put this ability on a slot; save both together.</p><button type="button" class="btn pri" data-act="assign">Open Assignments</button>` : `<p class="muted">Change something first: an edited ability is saved as a new one, and that new ability is what you give to a Pokémon. The game’s own abilities are already in Assignments.</p><button type="button" class="btn" data-act="assign">Open Assignments</button>`}</div>`;
+        el.setAttribute("aria-label", "Give it to a Pokémon");
+        el.innerHTML = `${head("Assignments", `Give ${esc(a ? a.name : "it")} to a Pokémon`, "Who has which ability is set in Assignments, on each Pokémon’s ability slots.")}<div class="dbody">
+      ${bp ? `<p>Your changes save as <b>${esc(bp.name)}</b> <span class="num">#${bp.id}</span>. In Assignments, pick the Pokémon and put this ability on a slot; save both together.</p>` : `<p class="muted">Change something first: an edited ability is saved as a new one, and that new ability is what you give to a Pokémon. The game’s own abilities are already in Assignments.</p>`}</div><div class="dfoot"><div class="dacts"><button type="button" class="btn${bp ? " pri" : ""}" data-act="assign">Open Assignments</button></div></div>`;
       }
     }
+    /* ================= confirm dialog (discard, revert, delete) ================= */
+    let dlgEl = null;
+    let dlgBack = null;
+    const closeDlg = () => {
+      if (!dlgEl) {
+        return;
+      }
+      const box = dlgEl;
+      dlgEl = null;
+      box.classList.remove("on");
+      box.classList.add("out");
+      setTimeout(() => box.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160);
+      const back = dlgBack && sameControl(dlgBack);
+      dlgBack = null;
+      if (back) {
+        back.focus({ preventScroll: true });
+      }
+    };
+    /** A small confirm that names exactly what is lost. It opens beside the button that asked (so the lines being
+     * discarded stay readable), centred when that button is gone (a menu item). Cancel has the focus; Esc, the scrim
+     * and Cancel keep everything. */
+    function idxConfirm(anchor, o) {
+      closeDlg();
+      dlgBack = anchor;
+      const box = document.createElement("div");
+      box.className = "dlg-wrap";
+      box.innerHTML = `<div class="dlg-scrim" data-dlg="no"></div><section class="dlg${o.danger ? " danger" : ""}" role="alertdialog" aria-modal="true" aria-labelledby="ers-dlg-t" aria-describedby="ers-dlg-b"><span class="dlg-i" aria-hidden="true">${o.danger ? IDX_ICON.trash : IDX_ICON.review}</span><h3 id="ers-dlg-t">${esc(o.title)}</h3><p id="ers-dlg-b">${esc(o.body)}</p><div class="dlg-a"><button type="button" class="btn" data-dlg="no">Cancel</button><button type="button" class="btn ${o.danger ? "danger" : "pri"}" data-dlg="ok">${esc(o.ok)}</button></div></section>`;
+      root.appendChild(box);
+      // Placed under `o.at` (the whole card, so its lines stay readable) or the button itself.
+      const at = o.at?.isConnected ? o.at : anchor?.isConnected ? anchor : null;
+      const ar = at ? at.getBoundingClientRect() : null;
+      if (ar) {
+        const dlg = $(".dlg", box);
+        box.classList.add("anchored");
+        const w = dlg.offsetWidth;
+        const h = dlg.offsetHeight;
+        const below = ar.bottom + 8 + h <= innerHeight - 8;
+        dlg.style.left = `${Math.round(Math.max(8, Math.min(innerWidth - w - 8, ar.right - w)))}px`;
+        dlg.style.top = `${Math.round(below ? ar.bottom + 8 : Math.max(8, ar.top - h - 8))}px`;
+      }
+      dlgEl = box;
+      box.addEventListener("click", e => {
+        const b = e.target.closest("[data-dlg]");
+        if (!b) {
+          return;
+        }
+        const ok = b.dataset.dlg === "ok";
+        closeDlg();
+        if (ok) {
+          o.run();
+        }
+      });
+      requestAnimationFrame(() => box.classList.add("on"));
+      $("[data-dlg='no'].btn", box).focus({ preventScroll: true });
+    }
+    const idxIcon = d =>
+      `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const IDX_ICON = {
+      review: idxIcon("M3 2.5h7l3 3v8H3zM10 2.5v3h3M5.5 8.5h5M5.5 11h3.5"),
+      plus: idxIcon("M8 3v10M3 8h10"),
+      copy: idxIcon("M5.5 5.5h7v7h-7zM3.5 10.5v-7h7"),
+      blueprint: idxIcon("M2.5 3.5h11v9h-11zM2.5 6.5h11M6 6.5v6"),
+      trash: idxIcon("M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5M7 7v4M9 7v4"),
+      close: idxIcon("M4 4l8 8M12 4l-8 8"),
+    };
 
     const fmtRuns = n => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
     const svg = (d, extra = "") =>
@@ -2009,11 +2265,21 @@
         ui.tab === "rule"
           ? sel
             ? S.h.inspector(sel)
-            : `<p class="muted">Click a rule card to see and change everything about it.</p>`
+            : a.rules.length > 0
+              ? `<div class="side-pick"><p class="muted">Pick a rule, here or on the board: its moment, conditions and values open in this panel.</p>${a.rules
+                  .map(
+                    (r, i) =>
+                      `<button type="button" class="side-rule" data-act="sel" data-rule="${r.uid}"><span class="cd-n num">${i + 1}</span><span class="sr-t"><b>${esc(S.block(r).l)}</b><small>${esc(S.whenLabel(r))}</small></span>${S.h.bucketBadge(r)}</button>`,
+                  )
+                  .join("")}</div>`
+              : `<div class="ix-empty"><b>No rules yet.</b><span>Drag an effect from the palette onto a moment, or describe it to the AI.</span></div>`
           : ui.tab === "mons"
             ? S.h.whoPanel(a)
             : `${S.h.checksPanel(a)}<h4>What the rules really do</h4>${S.h.plainPanel(a)}<h4>How other abilities and moves treat it</h4>${S.h.flagsPanel(a)}`;
-      return `<aside class="side open${opened ? " enter" : ""}" aria-label="Details"><section class="side-p" id="ers-sp" role="region" aria-label="${esc(sideTitle(ui.tab, a))}"><header class="side-h"><h3>${esc(sideTitle(ui.tab, a))}</h3><button type="button" class="btn ghost icon sm" data-act="tab-close" aria-label="Close the panel" title="Close (Esc)">✕</button></header><div class="side-b" data-scroll="side">${body}</div></section></aside>`;
+      const warns = S.checks(a).filter(c => c.level === "warn").length;
+      const tab = (id, label, n, cls = "") =>
+        `<button type="button" class="side-tab${cls}" role="tab" data-act="tab-to" data-tab="${id}" aria-selected="${ui.tab === id}" aria-controls="ers-sp-b">${label}${n == null ? "" : `<span class="num">${n}</span>`}</button>`;
+      return `<aside class="side open${opened ? " enter" : ""}" aria-label="Details"><section class="side-p" id="ers-sp" role="region" aria-label="${esc(sideTitle(ui.tab, a))}"><header class="side-h"><h3>${esc(sideTitle(ui.tab, a))}</h3><button type="button" class="btn ghost icon sm" data-act="tab-close" aria-label="Close the panel (Esc)">${IDX_ICON.close}</button></header><nav class="side-tabs" role="tablist" aria-label="Panel">${tab("rule", "Rules", a.rules.length)}${tab("mons", "Pokémon", a.holderCount)}${tab("checks", "Checks", warns > 0 ? warns : null, warns > 0 ? " warn" : "")}</nav><div class="side-b" id="ers-sp-b" role="tabpanel" data-scroll="side-${ui.tab}">${body}</div></section></aside>`;
     }
     /** "Pokémon": who has it, by slot, and the lines that pick it in real runs (when run statistics are loaded). */
     S.h.whoPanel = a => {
@@ -2383,6 +2649,14 @@
       ask.addEventListener("keydown", e => {
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           if (!palEl) {
+            // Home: ArrowDown leaves the search for the list (the focused row, else the first one).
+            if (state.view === "home" && e.key === "ArrowDown") {
+              const row = $(".home tbody tr[tabindex='0']") || $(".home tbody tr[data-act='open']");
+              if (row) {
+                e.preventDefault();
+                row.focus();
+              }
+            }
             return;
           }
           palKb = Math.max(0, Math.min(palEl._items.length - 1, palKb + (e.key === "ArrowDown" ? 1 : -1)));
@@ -2437,13 +2711,17 @@
           return;
         }
         if (e.key === "Tab") {
-          if (popEl && (popEl.contains(t) || t === document.body)) {
+          if (dlgEl) {
+            trap($(".dlg", dlgEl), e);
+          } else if (popEl && (popEl.contains(t) || t === document.body)) {
             trap(popEl, e);
           }
           return;
         }
         if (e.key === "Escape") {
-          if (popEl) {
+          if (dlgEl) {
+            closeDlg();
+          } else if (popEl) {
             closePop(true);
           } else if (drawerKind) {
             closeDrawer();
@@ -2477,6 +2755,39 @@
           e.preventDefault();
           S.applyDraft();
           return;
+        }
+        // Home: "/" jumps to the search; arrows, Page and Home/End walk the list (one tab stop, roving focus).
+        if (state.view === "home" && e.key === "/" && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          $(".ers-ask").focus();
+          return;
+        }
+        if (state.view === "home" && t?.matches?.(".home tbody tr[data-act='open']")) {
+          const rows = $$(".home tbody tr[data-act='open']");
+          const i = rows.indexOf(t);
+          const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[e.key];
+          const to =
+            step == null
+              ? e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? rows.length - 1
+                  : null
+              : Math.max(0, Math.min(rows.length - 1, i + step));
+          if (to != null) {
+            e.preventDefault();
+            if (e.key === "ArrowUp" && i === 0) {
+              $(".ers-ask").focus();
+              return;
+            }
+            rows.forEach(r => {
+              r.tabIndex = -1;
+            });
+            rows[to].tabIndex = 0;
+            rows[to].focus();
+            rows[to].scrollIntoView({ block: "nearest" });
+            return;
+          }
         }
         // Rows and table lines that act on click act on Enter (buttons already do).
         if ((e.key === "Enter" || e.key === " ") && t?.matches?.("[data-act][tabindex]:not(button)")) {

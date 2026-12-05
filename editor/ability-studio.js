@@ -2322,10 +2322,11 @@
         const key = flow.keys.get(ability.id);
         return key && Object.hasOwn(baseline, key) && state[key] ? key : null;
       },
-      /** Deletes a saved new ability, as the blueprint editor's Delete does; the next Save sends it. */
+      /** Deletes a saved new ability, as the blueprint editor's Delete does; the next Save sends it. The studio asks
+       * first (its own confirm dialog). */
       deleteSaved: ability => {
         const key = flow.keys.get(ability.id);
-        if (!key || !state[key] || !window.confirm(`Delete ${state[key].name}? The next Save removes it.`)) {
+        if (!key || !state[key]) {
           return false;
         }
         if (Object.hasOwn(baseline, key)) {

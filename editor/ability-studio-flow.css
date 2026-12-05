@@ -500,118 +500,6 @@
   background: rgba(0, 0, 0, 0.15);
 }
 
-/* ================= home: every ability ================= */
-.ers .home {
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 16px 24px 48px;
-}
-.ers .filters {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-.ers .fl-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.ers .fl {
-  width: 40px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.ers .filters .chip {
-  height: 24px;
-  padding: 0 8px;
-}
-.ers .cntr {
-  margin-left: auto;
-  color: var(--dim);
-  font-size: 12px;
-}
-.ers .tbl {
-  width: 100%;
-  border-collapse: collapse;
-}
-.ers .tbl th {
-  position: sticky;
-  top: var(--stick);
-  z-index: 2;
-  padding: 8px 12px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line2);
-  text-align: left;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.ers .tbl th button:hover {
-  color: var(--text);
-}
-.ers .tbl td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-.ers .tbl .r {
-  text-align: right;
-}
-.ers .tbl tr[data-act] {
-  cursor: pointer;
-}
-.ers .tbl tbody tr:hover {
-  background: var(--surface);
-}
-.ers .idx .nm {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  font-size: 13px;
-}
-.ers .idx .chg {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--amber);
-}
-.ers .idx .gb {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-}
-.ers .idx .gb i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
-.ers .idx .gb small {
-  margin-left: 4px;
-  color: var(--dim);
-  font-size: 11px;
-}
-.ers .idx .ds {
-  max-width: 640px;
-  color: var(--muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.ers .idx-more {
-  display: flex;
-  margin: 16px auto 0;
-}
 .ers .empty {
   padding: 32px;
   text-align: center;
@@ -1182,21 +1070,6 @@
   border-right: 1px solid var(--line);
   background: var(--surface);
 }
-.ers .side-h {
-  display: flex !important;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 8px 12px 16px !important;
-  border-bottom: 1px solid var(--line) !important;
-}
-.ers .side-h h3 {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .ers .side-b {
   flex: 1;
   overflow-y: auto;
@@ -1707,15 +1580,6 @@
   flex-direction: column;
   gap: 16px;
 }
-.ers .diff header {
-  display: flex !important;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 4px;
-}
-.ers .diff header b {
-  flex: 1;
-}
 .ers .saves {
   color: var(--muted);
   font-size: 12px;
@@ -1889,60 +1753,12 @@
   color: #ffffff;
 }
 
-/* Home Index Table (NO overflow:hidden / backdrop-filter on .tbl so sticky th works!) */
-.ers .home {
-  padding: 16px 22px 32px;
-}
-.ers .home .tbl {
-  border-collapse: collapse;
-  background: #0e201c;
-  border: 1.5px solid rgba(217, 177, 92, 0.48);
-}
-.ers .home .tbl thead th {
-  background: #142f28;
-  color: #f5d683;
-  border-bottom: 1.5px solid rgba(217, 177, 92, 0.45);
-  font-family: "Space Grotesk", var(--ui);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  font-size: 11px;
-}
-.ers .home .tbl tbody tr {
-  border-bottom: 1px solid rgba(41, 78, 69, 0.7);
-}
-.ers .home .tbl tbody tr:hover {
-  background: rgba(24, 62, 51, 0.72);
-}
-.ers .home .chip,
-.ers .home .flt button {
-  border-radius: 999px;
-  border-color: rgba(217, 177, 92, 0.36);
-  background: #102420;
-}
-.ers .home .chip.on,
-.ers .home .flt button.on {
-  background: linear-gradient(180deg, #1e6b52, #124434);
-  border-color: var(--gold-bright);
-  color: #fff8e1;
-}
-
 .ers .pop {
   background: linear-gradient(180deg, #142d27 0%, #0c1d1a 100%);
   border: 1.5px solid var(--gold);
   border-radius: 12px;
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75);
 }
-.ers .in-when {
-  white-space: normal !important;
-  background: #0b1b18;
-  border: 1.5px solid rgba(217, 177, 92, 0.62);
-  border-radius: 10px;
-}
-.ers .in-when:hover {
-  border-color: var(--gold-bright);
-  background: #142f28;
-}
-
 /* V5 Hand-Painted Sculpted 3D Wax Seals on Coverage Pills (.bkt) */
 .ers .bkt::before {
   content: "";
