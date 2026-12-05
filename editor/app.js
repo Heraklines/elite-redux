@@ -115,7 +115,7 @@ const legalMovesCache = new Map(); // CONST → Set<move NAME>
 // Usage tiers (fetched at runtime; graceful "unranked" fallback when missing).
 const usage = { loaded: false, lines: {} };
 
-let activeTab = "eggmoves";
+let activeTab = "pokedex";
 
 // Per-edit undo for EGG MOVES (the free-text inputs): each committed slot
 // change pushes {const, before}. `committed` is the last settled snapshot.
@@ -205,7 +205,7 @@ function setAbilSlot(cur, slot, id) {
   }
   return next;
 }
-const POKEDEX_TABS = new Set(["learnsets", "tms", "abilities"]);
+const POKEDEX_TABS = new Set(["pokedex", "learnsets", "tms", "abilities"]);
 
 const $ = sel => document.querySelector(sel);
 const statusEl = $("#status");
@@ -392,26 +392,45 @@ function refreshChrome() {
     tms: tmN,
     abilities: abN + studioN,
   };
+  const pillarDots = {
+    pokedex: eggN + spN + lsN + tmN,
+    abilities: abN + studioN,
+    items: itemN,
+    trainers: trN + ctrN,
+    game: balN,
+  };
   document.querySelectorAll("nav.tabs button").forEach(b => {
-    if (b.dataset.tab === "suggestions") {
+    if (b.dataset.tab === "suggestions" || b.id === "rail-toggle") {
       return;
     }
-    // Cache the pristine label before any badges/dots were appended, so later
-    // rewrites never fold a suggestion count or dirty dot into the label text.
+    if (b.classList.contains("pillar-btn")) {
+      const n = pillarDots[b.dataset.tab] || 0;
+      let dotEl = b.querySelector(".pillar-dirty-dot");
+      if (n > 0) {
+        if (!dotEl) {
+          dotEl = document.createElement("span");
+          dotEl.className = "pillar-dirty-dot";
+          dotEl.textContent = "●";
+          b.appendChild(dotEl);
+        }
+      } else if (dotEl) {
+        dotEl.remove();
+      }
+      return;
+    }
     if (!b.dataset.tabLabel) {
       b.dataset.tabLabel = b.textContent.replace(/\s*●$/, "").trim();
     }
     const n = dots[b.dataset.tab];
-    // The circular suggestion-count badge is owned by suggestions.js; preserve
-    // the node across chrome refreshes so its count + click binding survive.
     const sugBadge = b.querySelector("[data-sug-badge]");
     b.innerHTML = n > 0 ? `${esc(b.dataset.tabLabel)}<span class="dot">●</span>` : esc(b.dataset.tabLabel);
     if (sugBadge) {
       b.appendChild(sugBadge);
     }
   });
+  syncPillarChrome();
   undoBtn.textContent = undoStack.length > 0 ? `↶ Undo (${undoStack.length})` : "↶ Undo";
-  undoBtn.disabled = undoStack.length === 0 || activeTab !== "eggmoves";
+  undoBtn.disabled = undoStack.length === 0 || (activeTab !== "eggmoves" && activeTab !== "pokedex");
 }
 
 // ---- Sorting / filtering -----------------------------------------------------
@@ -449,7 +468,7 @@ function slotsHtml(speciesConst) {
 
 function renderEggMoves(root) {
   const visible = sortedSpecies();
-  root.innerHTML = `<div id="grid">${visible
+  root.innerHTML = `${pillarSubbarHtml("pokedex")}<div id="grid">${visible
     .map(s => {
       const sprite = s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
       const dirty = !jsonEq(egg.current[s.const] || [], egg.baseline[s.const] || []);
@@ -495,6 +514,9 @@ function undo() {
   egg.current[last.const] = last.before.slice();
   committed[last.const] = last.before.slice();
   refreshEggCard(last.const);
+  if (activeTab === "pokedex" && pdSelected === last.const) {
+    render();
+  }
   refreshChrome();
   setStatus(`Reverted ${last.const.replace(/^SPECIES_/, "")} (one step back).`);
 }
@@ -502,7 +524,7 @@ function undo() {
 // ---- Species tab (egg tier + starter cost) ------------------------------------
 function renderSpecies(root) {
   const visible = sortedSpecies();
-  root.innerHTML = `<div id="grid">${visible
+  root.innerHTML = `${pillarSubbarHtml("pokedex")}<div id="grid">${visible
     .map(s => {
       const cur = sp.current[s.const];
       const sprite = s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
@@ -528,24 +550,64 @@ function renderSpecies(root) {
 }
 
 // ---- Items tab -----------------------------------------------------------------
+let itemTierFilter = "all";
 function renderItems(root) {
   const f = ($("#search").value || "").trim().toLowerCase();
-  const visible = ITEMS.filter(it => !f || it.key.toLowerCase().includes(f));
-  root.innerHTML = `<div id="grid" class="wide">${visible
+  const tierCounts = { all: ITEMS.length, dynamic: 0 };
+  for (const t of ITEM_TIERS) {
+    tierCounts[t] = 0;
+  }
+  for (const it of ITEMS) {
+    const t = item.current[it.key]?.tier || it.tier;
+    tierCounts[t] = (tierCounts[t] || 0) + 1;
+    if (it.weight === null) {
+      tierCounts.dynamic += 1;
+    }
+  }
+  const visible = ITEMS.filter(it => {
+    const curTier = item.current[it.key]?.tier || it.tier;
+    if (itemTierFilter === "dynamic" && it.weight !== null) {
+      return false;
+    }
+    if (itemTierFilter !== "all" && itemTierFilter !== "dynamic" && curTier !== itemTierFilter) {
+      return false;
+    }
+    return (
+      !f
+      || it.key.toLowerCase().includes(f)
+      || prettify(it.key).toLowerCase().includes(f)
+      || curTier.toLowerCase().includes(f)
+    );
+  });
+  const ballImg = t =>
+    ({
+      COMMON: "ball-poke.webp",
+      GREAT: "ball-great.webp",
+      ULTRA: "ball-ultra.webp",
+      ROGUE: "ball-rogue.webp",
+      MASTER: "ball-master.webp",
+    })[t] || "bal-depth.webp";
+  const filterBar = `<div class="items-filter-bar">
+    <button type="button" class="tier-pill${itemTierFilter === "all" ? " active" : ""}" data-item-tier="all"><img class="tier-ball-img" src="./assets/ui/nav-items.webp" alt="" width="18" height="18" />All Items <small>${tierCounts.all}</small></button>
+    ${ITEM_TIERS.map(t => `<button type="button" class="tier-pill${itemTierFilter === t ? " active" : ""}" data-item-tier="${t}"><img class="tier-ball-img" src="./assets/ui/${ballImg(t)}" alt="" width="18" height="18" />${esc(prettify(t))} <small>${tierCounts[t] || 0}</small></button>`).join("")}
+    <button type="button" class="tier-pill${itemTierFilter === "dynamic" ? " active" : ""}" data-item-tier="dynamic"><img class="tier-ball-img" src="./assets/ui/bal-depth.webp" alt="" width="18" height="18" />Dynamic Weight <small>${tierCounts.dynamic}</small></button>
+  </div>`;
+  root.innerHTML = `${filterBar}<div id="grid" class="items-dense-grid">${visible
     .map(it => {
       const cur = item.current[it.key];
       const dirty = !jsonEq(cur, item.baseline[it.key]);
       const dynamic = it.weight === null;
       const stackable = Object.hasOwn(ER_MAX_STACK_BASE, it.key);
-      return `<div class="card${dirty ? " dirty" : ""}" data-card="${it.key}">
+      return `<div class="card item-compact${dirty ? " dirty" : ""}" data-card="${it.key}" data-it-tier="${esc(cur.tier)}">
+        <div class="item-card-medallion">${realItemSpriteHtml(it.key, cur.tier)}</div>
         <div class="body">
-          <div class="name">${prettify(it.key)} <small>${it.key}</small>${dynamic ? ' <span class="dyn" title="This item’s weight is computed dynamically (party-dependent). Entering a number replaces it with a constant; clearing the box restores the dynamic weight.">dynamic weight</span>' : ""}</div>
-          <div class="fields">
-            <label>Tier <select class="it-tier" data-key="${it.key}">${ITEM_TIERS.map(
+          <div class="name"><b>${prettify(it.key)}</b>${dynamic ? ' <span class="dyn" title="Dynamic party-dependent weight. Enter a number to override; clear to restore dynamic.">dyn</span>' : ""}</div>
+          <div class="fields item-compact-fields">
+            <label><span>Tier</span><select class="it-tier" data-key="${it.key}">${ITEM_TIERS.map(
               t => `<option value="${t}"${cur.tier === t ? " selected" : ""}>${t}</option>`,
             ).join("")}</select></label>
-            <label>Weight <input type="number" class="it-weight" data-key="${it.key}" min="0" max="1000" step="1" value="${esc(cur.weight)}" placeholder="${dynamic ? "dyn" : ""}" /></label>
-            ${stackable ? `<label>Max stack <input type="number" class="it-stack" data-key="${it.key}" min="1" max="99" step="1" value="${esc(cur.maxStack)}" /></label>` : ""}
+            <label><span>Wt</span><input type="number" class="it-weight" data-key="${it.key}" min="0" max="1000" step="1" value="${esc(cur.weight)}" placeholder="${dynamic ? "dyn" : ""}" /></label>
+            ${stackable ? `<label><span>Max</span><input type="number" class="it-stack" data-key="${it.key}" min="1" max="99" step="1" value="${esc(cur.maxStack)}" /></label>` : ""}
           </div>
         </div>
       </div>`;
@@ -559,7 +621,7 @@ let factoryFilter = "all"; // all | excluded
 // One knob cell: the input always shows the EFFECTIVE value (default prefilled).
 // Typing a different number creates an override ("overridden" badge + a reset
 // button); typing the default back (or clicking reset) removes the override.
-function knobCell(diff, knob, help) {
+function _knobCell(diff, knob, help) {
   const cur = tr.current.freq[diff];
   const def = TRAINER_DEFAULTS[diff]?.[knob];
   const overridden = cur[knob] !== "";
@@ -587,21 +649,42 @@ function renderTrainers(root) {
   if (factoryFilter === "excluded") {
     visible = visible.filter(s => excluded.has(s.const));
   }
-  root.innerHTML = `
-    <div class="section">
-      <h2>Battle frequency <small style="font-weight:400;color:var(--muted)">(Elite and Hell only)</small></h2>
-      <p class="hint">The number in each box is what the game uses. Type a new number to change it; the ↺ button puts it back to the default. Ace and Youngster always play normal PokeRogue pacing.</p>
-      <table class="knob-table">
-        <thead><tr>
-          <th></th>
-          <th>Trainer battle every … waves <span class="qm" title="Forces a regular trainer battle every Nth eligible wave. LOWER number = MORE trainer fights. Boss, rival and scripted waves are never affected.">?</span></th>
-          <th>Battle Factory team chance % <span class="qm" title="Chance that an eligible trainer wave fields a competitive Battle Factory team instead of its normal roster.">?</span></th>
-        </tr></thead>
-        <tbody>
-          <tr><th>Elite</th>${knobCell("elite", "trainerCadence", "Forces a trainer battle every Nth eligible wave on Elite. Lower = more fights.")}${knobCell("elite", "factoryTeamPct", "Chance an eligible Elite trainer wave uses a Battle Factory team.")}</tr>
-          <tr><th>Hell</th>${knobCell("hell", "trainerCadence", "Forces a trainer battle every Nth eligible wave on Hell. Lower = more fights.")}${knobCell("hell", "factoryTeamPct", "Chance an eligible Hell trainer wave uses a Battle Factory team.")}</tr>
-        </tbody>
-      </table>
+  const trDiffCard = (diff, title, crest, _accent, subtitle) => {
+    const cur = tr.current.freq[diff];
+    const dCad = TRAINER_DEFAULTS[diff]?.trainerCadence;
+    const dPct = TRAINER_DEFAULTS[diff]?.factoryTeamPct;
+    const cadOv = cur.trainerCadence !== "";
+    const pctOv = cur.factoryTeamPct !== "";
+    return `<div class="tr-diff-card tr-diff-${diff}">
+      <div class="tr-diff-head">
+        <img src="./assets/ui/${crest}" alt="" width="28" height="28" class="bf-ui-ico" />
+        <div><strong>${title}</strong><small>${subtitle}</small></div>
+      </div>
+      <div class="tr-diff-grid">
+        <div class="tr-diff-field">
+          <label>1 trainer battle every <b>N</b> waves</label>
+          <div class="knob-cell">
+            <input type="number" class="tr-knob" data-diff="${diff}" data-knob="trainerCadence" min="1" max="50" step="1" value="${esc(cadOv ? cur.trainerCadence : dCad)}" />
+            ${cadOv ? `<span class="badge override">overridden</span><button type="button" class="tr-reset" data-diff="${diff}" data-knob="trainerCadence">↺ ${dCad}</button>` : `<span class="badge">default ${dCad}</span>`}
+          </div>
+        </div>
+        <div class="tr-diff-field">
+          <label>Battle Factory team chance (%)</label>
+          <div class="knob-cell">
+            <input type="number" class="tr-knob" data-diff="${diff}" data-knob="factoryTeamPct" min="0" max="100" step="1" value="${esc(pctOv ? cur.factoryTeamPct : dPct)}" />
+            ${pctOv ? `<span class="badge override">overridden</span><button type="button" class="tr-reset" data-diff="${diff}" data-knob="factoryTeamPct">↺ ${dPct}%</button>` : `<span class="badge">default ${dPct}%</span>`}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  };
+  root.innerHTML = `${pillarSubbarHtml("trainers")}
+    <div class="section" style="margin:14px 20px">
+      <h2><span class="bal-sec-ico" aria-hidden="true">${bfIcon("swords")}</span>Encounter Pacing &amp; Factory Odds <small style="font-weight:500;color:var(--muted);font-family:var(--font-body);font-size:12px">Elite &amp; Hell difficulties (Youngster &amp; Ace keep standard pacing)</small></h2>
+      <div class="tr-diff-cards">
+        ${trDiffCard("elite", "Elite Mode", "nav-trainers.webp", "#f5d683", "Competitive trainer cadence & curated sets")}
+        ${trDiffCard("hell", "Hell Mode", "bal-curves.webp", "#f43f5e", "Relentless gauntlet pacing & boss-grade sets")}
+      </div>
     </div>
     <div class="section" style="margin-bottom:0">
       <h2>Battle Factory species</h2>
@@ -788,22 +871,41 @@ function knobRowHtml(knob) {
   if (knob.kind === "scalar") {
     const shown = overridden ? cur : knob.default;
     control = `<input type="number" class="bal-num" data-balkey="${knob.key}" min="${knob.min}" max="${knob.max}" step="${knob.integer ? 1 : "any"}" value="${esc(shown)}" title="${esc(knob.help)} Default: ${knob.default}." />`;
+  } else if (knob.kind === "array" && Array.isArray(knob.default) && knob.default.length === 10) {
+    const activeVal = overridden ? cur : knob.default;
+    const shown = fmtArr(activeVal);
+    const spark = balSparklineSvg("array", activeVal);
+    const cells = activeVal
+      .map(
+        (v, idx) =>
+          `<input type="number" class="bal-matrix-cell" data-bal-mkey="${knob.key}" data-bal-midx="${idx}" min="${knob.min}" max="${knob.max}" step="${knob.integer ? 1 : "any"}" value="${esc(v)}" title="Tier ${ROMAN_NUMS[idx]} (default: ${knob.default[idx]})" />`,
+      )
+      .join("");
+    return `<div class="knob-row2 bal-matrix-row${dirty ? " dirty" : ""}">
+      <span class="klabel"><span class="bal-khead">${balKnobBadge(knob)}<span>${esc(knob.label)}</span> ${warn}</span><small>${esc(knob.help)}</small></span>
+      ${spark}
+      ${cells}
+      <input type="text" class="bal-text bal-matrix-hidden" data-balkey="${knob.key}" value="${esc(shown)}" tabindex="-1" aria-hidden="true" />
+      <span class="knob-cell">${badge}</span>
+    </div>`;
   } else if (knob.kind === "array" || knob.kind === "pairs") {
     const fmt = knob.kind === "pairs" ? fmtPairs : fmtArr;
-    const shown = overridden ? fmt(cur) : fmt(knob.default);
-    control = `<input type="text" class="bal-text" data-balkey="${knob.key}" value="${esc(shown)}" spellcheck="false" title="${esc(knob.help)} Default: ${fmt(knob.default)}." />`;
+    const activeVal = overridden ? cur : knob.default;
+    const shown = fmt(activeVal);
+    const visual = knob.kind === "pairs" ? balSteppedAreaSvg(activeVal) : balSparklineSvg(knob.kind, activeVal);
+    control = `<div class="bal-spark-wrap"><input type="text" class="bal-text" data-balkey="${knob.key}" value="${esc(shown)}" spellcheck="false" title="${esc(knob.help)} Default: ${fmt(knob.default)}." />${visual}</div>`;
   } else {
     control = `<div class="map-rows">${Object.keys(knob.default)
       .map(entryKey => {
         const entryOverridden = cur && typeof cur[entryKey] === "number";
-        return `<div class="map-row"><span class="mkey">${esc(entryKey)}</span>
+        return `<div class="map-row"><span class="mkey">${balMapKeyIcon(entryKey)}${esc(entryKey)}</span>
           <input type="number" class="bal-map" data-balkey="${knob.key}" data-entry="${esc(entryKey)}" min="${knob.min}" max="${knob.max}" step="${knob.integer ? 1 : "any"}" value="${esc(mapEntryValue(knob, entryKey))}" title="${esc(knob.help)} Default: ${knob.default[entryKey]}." />
           ${entryOverridden ? `<button type="button" class="bal-map-reset" data-balkey="${knob.key}" data-entry="${esc(entryKey)}" title="Back to the default (${knob.default[entryKey]})">↺ ${knob.default[entryKey]}</button>` : ""}</div>`;
       })
       .join("")}</div>`;
   }
   return `<div class="knob-row2${dirty ? " dirty" : ""}">
-    <span class="klabel">${esc(knob.label)} ${warn}<small>${esc(knob.help)}</small></span>
+    <span class="klabel"><span class="bal-khead">${balKnobBadge(knob)}<span>${esc(knob.label)}</span> ${warn}</span><small>${esc(knob.help)}</small></span>
     ${control}
     <span class="knob-cell">${badge}</span>
   </div>`;
@@ -823,20 +925,62 @@ function renderGame(root) {
     }
     let g = groups.find(x => x.name === knob.group);
     if (!g) {
-      g = { name: knob.group, rows: [] };
+      g = { name: knob.group, id: `bal-sec-${groups.length}`, rows: [], modCount: 0 };
       groups.push(g);
+    }
+    if (!jsonEq(bal.current[knob.key], bal.baseline[knob.key]) || bal.current[knob.key] !== undefined) {
+      const cur = bal.current[knob.key];
+      if (cur !== undefined && (knob.kind !== "map" || Object.keys(cur).length > 0)) {
+        g.modCount += 1;
+      }
     }
     g.rows.push(knobRowHtml(knob));
   }
-  root.innerHTML = `${groups
-    .map(
-      g => `<div class="section">
-      <h2>${esc(g.name)}</h2>
-      ${g.rows.join("")}
-    </div>`,
-    )
-    .join("")}${groups.length === 0 ? '<div class="empty">No knobs match your search.</div>' : ""}
-    <p class="hint" style="margin:0 16px 16px;color:var(--muted);font-size:12px">Every value here is validated twice: the editor refuses obviously bad input, and the game itself ignores any out-of-range override and keeps its default - a bad save cannot break a build.</p>`;
+  const totalVisible = groups.reduce((acc, g) => acc + g.rows.length, 0);
+  const jumpRail =
+    groups.length > 0
+      ? `<aside class="bal-jump" aria-label="Balance knob sections">
+        <div class="bal-jump-head"><strong>Knob Sections</strong><span>${totalVisible} / ${KNOBS.length}</span></div>
+        ${groups
+          .map(
+            (
+              g,
+              idx,
+            ) => `<button type="button" class="bal-jump-btn${idx === 0 ? " active" : ""}" data-bal-jump="${g.id}">
+              <span class="bal-jump-ico" aria-hidden="true">${balSectionIcon(g.name)}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}</span>
+              <span class="bal-jump-cnt">${g.modCount > 0 ? '<span class="bal-jump-mod" title="Has overrides"></span>' : ""}${g.rows.length}</span>
+            </button>`,
+          )
+          .join("")}
+      </aside>`
+      : "";
+  root.innerHTML = `${pillarSubbarHtml("game")}<div class="bal-shell">
+    ${jumpRail}
+    <div class="bal-deck">
+      ${groups
+        .map(g => {
+          const hasMatrix = g.rows.some(r => r.includes("bal-matrix-row"));
+          const matrixHead = hasMatrix
+            ? `<div class="bal-roman-header"><span style="font:700 11px var(--font-ui);color:#9fc0b5;text-transform:uppercase;letter-spacing:.08em">Reward Tier Matrix</span><span style="font:700 10px var(--font-ui);color:#9fc0b5;text-align:center">CURVE</span>${ROMAN_NUMS.slice(
+                0,
+                10,
+              )
+                .map(r => `<span class="bal-roman-shield">${r}</span>`)
+                .join("")}<span></span></div>`
+            : "";
+          const bodyHtml = hasMatrix
+            ? `${matrixHead}${g.rows.join("")}`
+            : `<div class="bal-compact-grid">${g.rows.join("")}</div>`;
+          return `<div class="section" id="${g.id}">
+            <h2><span class="bal-sec-ico" aria-hidden="true">${balSectionIcon(g.name)}</span><span>${esc(g.name)}</span><span class="bal-sec-badge">${g.rows.length} knob${g.rows.length === 1 ? "" : "s"}${g.modCount > 0 ? ` · ${g.modCount} overridden` : ""}</span></h2>
+            ${bodyHtml}
+          </div>`;
+        })
+        .join("")}${groups.length === 0 ? '<div class="empty">No knobs match your search.</div>' : ""}
+      <p class="hint" style="margin:0 4px 12px;color:var(--muted);font-size:12px">Every value here is validated twice: the editor refuses obviously bad input, and the game itself ignores any out-of-range override and keeps its default — a bad save cannot break a build.</p>
+    </div>
+  </div>`;
 }
 
 function statsCount(value) {
@@ -1005,7 +1149,7 @@ function renderFormulaCatalog() {
 }
 
 function renderStats(root) {
-  root.innerHTML = `<div class="stats-shell"><div><h2>Observed balance</h2><p>Current patch is the default comparison unit. Rolling windows and previous patches remain separate so older balance states do not contaminate current decisions.</p>${renderObservedStats()}</div>${renderFormulaCatalog()}</div>`;
+  root.innerHTML = `${pillarSubbarHtml("game")}<div class="stats-shell"><div><h2>Observed balance</h2><p>Current patch is the default comparison unit. Rolling windows and previous patches remain separate so older balance states do not contaminate current decisions.</p>${renderObservedStats()}</div>${renderFormulaCatalog()}</div>`;
   root.querySelector("#stats-patch-window")?.addEventListener("change", event => {
     statsWindow = event.target.value ? `patch:${event.target.value}` : "currentPatch";
     render();
@@ -1076,8 +1220,8 @@ function renderAddMon(root) {
     .join("");
   const typeOptions = sel =>
     `<option value=""${sel === "" ? " selected" : ""}>—</option>${MON_TYPES.map(t => `<option value="${t}"${sel === t ? " selected" : ""}>${t[0] + t.slice(1).toLowerCase()}</option>`).join("")}`;
-  root.innerHTML = `
-    <div class="section">
+  root.innerHTML = `${pillarSubbarHtml("pokedex")}
+    <div class="section" style="margin:16px 20px">
       <h2>Existing custom mons</h2>
       <p class="hint">Click one to load it into the form below (saving updates it). New mons get the next free id automatically.</p>
       <div class="mon-list">${monCards || '<span class="dyn">none yet</span>'}</div>
@@ -1762,8 +1906,12 @@ const ABIL_SLOT_LABEL = {
 function abilSlotHtml(cur, slot, readOnly = false) {
   const a = abilById.get(getAbilSlot(cur, slot));
   const isInnate = slot.startsWith("innate");
+  const studioJump =
+    a && window.erAbilityStudio?.available?.()
+      ? `<button type="button" class="hub-studio-btn" data-open-studio="${a.id}" title="Open ${esc(a.name)} directly in Ability Studio">⚡ Studio</button>`
+      : "";
   return `<div class="abil-slot${slot === "hidden" || isInnate ? " hidden-slot" : ""}">
-    <label>${ABIL_SLOT_LABEL[slot]}</label>
+    <div class="abil-slot-top"><label>${ABIL_SLOT_LABEL[slot]}</label>${studioJump}</div>
     <div class="combo">
       <input class="abil-input" data-slot="${slot}" placeholder="Search name or description…" autocomplete="off" value="${esc(a ? a.name : "")}"${readOnly ? " disabled" : ""} />
       ${readOnly ? "" : `<div class="abil-drop" data-slot="${slot}"></div>`}
@@ -1779,9 +1927,10 @@ function renderAbilities(root) {
   const studio = window.erAbilityStudio;
   const studioAvailable = studio?.available?.();
   const editorMode = studioAvailable ? studio.mode() : "assignments";
-  const modeBar = studioAvailable
-    ? `<div class="ability-mode-bar"><div class="ability-mode-switch"><button type="button" data-ability-mode="assignments" class="${editorMode === "assignments" ? "active" : ""}">Assignments</button><button type="button" data-ability-mode="studio" class="${editorMode === "studio" ? "active" : ""}">Ability Studio</button></div><span class="ability-mode-note">Create mechanics, then assign the ability to a species slot.</span></div>`
-    : "";
+  const modeBar =
+    studioAvailable && editorMode !== "studio"
+      ? `<div class="ability-mode-bar"><div class="ability-mode-switch"><button type="button" data-ability-mode="assignments" class="${editorMode === "assignments" ? "active" : ""}">Assignments</button><button type="button" data-ability-mode="studio" class="${editorMode === "studio" ? "active" : ""}">Ability Studio</button></div><span class="ability-mode-note">Create mechanics, then assign the ability to a species slot.</span></div>`
+      : "";
   root.innerHTML = `${modeBar}<div id="ability-mode-content"></div>`;
   root.querySelectorAll("[data-ability-mode]").forEach(button => {
     button.addEventListener("click", event => {
@@ -3171,7 +3320,7 @@ function ctrMemberHtml(m, i) {
   const vitaminInputs = CTR_VITAMIN_OPTIONS.map(
     ({ key, item, stat }) =>
       `<label class="ctr-vitamin" title="${item} raises ${stat}; maximum 31 per Pokemon.">
-        <span>${item}</span><small>${stat}</small>
+        <span class="ctr-vit-tag">${ctrVitaminIcon(key)}${item}</span><small>${stat}</small>
         <input type="number" class="ctr-vitamin-count" data-idx="${i}" data-stat="${key}" value="${m.vitamins[key]}" min="0" max="31" step="1" />
       </label>`,
   ).join("");
@@ -3548,21 +3697,36 @@ function ctrPreviewPanelHtml(t) {
   const bgmLine = bgmKey
     ? `♪ <b>${esc(bgmKey)}</b>${playing === bgmKey ? ' <span class="ctr-bgm-live">▶ playing</span>' : ""}`
     : '<span class="dyn">default class theme</span>';
+  const ballsHtml = Array.from({ length: 6 }, (_, i) => {
+    const filled = i < team.length && Boolean(team[i]?.species);
+    return `<img src="./assets/ui/ball-poke.webp" alt="${filled ? "Slot filled" : "Empty slot"}" class="${filled ? "" : "empty"}" />`;
+  }).join("");
+  const introText = (t.intro || "").trim() || `${t.name || "Challenger"} wants to battle!`;
   return `<aside class="ctr-preview-panel">
-    <div class="ctr-preview-sec">
-      <div class="ctr-preview-h">Trainer sprite</div>
+    <div class="ctr-pv-top">
+      <span class="ctr-pv-title">Live Battle Preview</span>
+      <span class="ctr-pv-balls">${ballsHtml}</span>
+    </div>
+    <div class="ctr-pv-arena">
+      <span class="ctr-pv-slot-badge ctr-preview-h">Slot ${idx + 1}: ${esc(spName)}</span>
       <div id="ctr-sprite-preview" class="ctr-sprite-preview"></div>
-      <div class="ctr-preview-effect">Effect: ${ctrEffectSwatchHtml(t.trainerEffect || "")}</div>
-    </div>
-    <div class="ctr-preview-sec">
-      <div class="ctr-preview-h">Slot ${idx + 1}: ${esc(spName)}</div>
       <div class="ctr-preview-mon">${memberSprite}</div>
-      <div class="ctr-preview-shiny">${ctrShinySwatchHtml(shiny)}</div>
-      ${fusionPreview}
     </div>
-    <div class="ctr-preview-sec">
-      <div class="ctr-preview-h">Battle music</div>
-      <div class="ctr-preview-bgm">${bgmLine}</div>
+    <div class="ctr-pv-gba-box">
+      <div class="ctr-pv-gba-speaker">${esc((t.trainerClass || "Boss") + " " + (t.name || ""))}</div>
+      <div>"${esc(introText)}"</div>
+    </div>
+    <div class="ctr-pv-meta">
+      <div class="ctr-preview-sec">
+        <div class="ctr-preview-h">Trainer aura &amp; shiny</div>
+        <div class="ctr-preview-effect">Effect: ${ctrEffectSwatchHtml(t.trainerEffect || "")}</div>
+        <div class="ctr-preview-shiny">${ctrShinySwatchHtml(shiny)}</div>
+        ${fusionPreview}
+      </div>
+      <div class="ctr-preview-sec">
+        <div class="ctr-preview-h">Battle music</div>
+        <div class="ctr-preview-bgm">${bgmLine}</div>
+      </div>
     </div>
   </aside>`;
 }
@@ -3594,6 +3758,12 @@ function ctrCardMonIcon(m) {
 }
 
 function renderCustomTrainers(root) {
+  if (!ctrSelected && !window.__ct && typeof navigator !== "undefined" && !/jsdom/i.test(navigator.userAgent)) {
+    const firstKey = Object.keys(ctr.current).sort((a, b) => (ctr.current[a]?.id || 0) - (ctr.current[b]?.id || 0))[0];
+    if (firstKey) {
+      ctrSelected = firstKey;
+    }
+  }
   const keys = Object.keys(ctr.current)
     .filter(k => ctr.current[k])
     .sort();
@@ -3671,7 +3841,14 @@ function renderCustomTrainers(root) {
         `<option value="${esc(trainerClass.name)}"${currentTrainerClass === trainerClass.name ? " selected" : ""}>${esc(prettify(trainerClass.name))}</option>`,
     ).join("");
     form = `<div class="ctr-form">
-      <fieldset class="ctr-sec"><legend>Identity</legend>
+      <div class="ctr-banner-hero">
+        <img class="ctr-banner-crest" src="./assets/frontier-crest.webp" alt="" width="46" height="46" />
+        <div class="ctr-banner-text">
+          <h3>${esc(t.name || `Trainer #${t.id}`)}</h3>
+          <p>${esc(prettify(t.trainerClass || "TRAINER"))} · ${t.team.length} Pokémon · ${esc(t.battleBgm ? t.battleBgm : "Class default BGM")}</p>
+        </div>
+      </div>
+      <fieldset class="ctr-sec"><legend>${bfIcon("crown", "#f5b942")} Identity &amp; Arena</legend>
         <label>Name <input type="text" id="ctr-name" maxlength="24" value="${esc(t.name || "")}" style="width:200px" /></label>
         <label>Id <input type="text" id="ctr-id" value="${t.id}" readonly tabindex="-1" style="width:80px;opacity:.6" /></label>
         <label>Battle class <select id="ctr-class" style="width:190px">${invalidTrainerClassOption}${trainerClassOptions}</select></label>
@@ -3684,7 +3861,7 @@ function renderCustomTrainers(root) {
           <label title="Music that plays for THIS trainer's battle only (er-assets audio/bgm). '(default)' keeps the trainer class's normal theme.">Battle music
             <select id="ctr-bgm">${bgmSel}</select>
           </label>
-          <button type="button" id="ctr-bgm-play" title="Preview the selected track">▶</button>
+          <span class="ctr-eq" aria-hidden="true"><i style="height:6px"></i><i style="height:13px"></i><i style="height:9px"></i><i style="height:16px"></i><i style="height:11px"></i><i style="height:14px"></i><i style="height:7px"></i></span><button type="button" id="ctr-bgm-play" title="Preview the selected track">▶ Play</button>
           <button type="button" id="ctr-bgm-stop" title="Stop preview">■</button>
         </div>
         <div class="ctr-intro-row">
@@ -3733,21 +3910,25 @@ function renderCustomTrainers(root) {
   }
   const cfg = ctrConfig.current;
   const cfgDirty = !jsonEq(ctrConfig.current, ctrConfig.baseline);
-  root.innerHTML = `
-    <div class="section">
-      <h2>Custom Trainers</h2>
-      <p class="hint">Staff-authored trainers that spawn in real runs, gated by difficulty, floor range and challenge mode. The team is fielded EXACTLY as authored (the #419 BST cap is bypassed).</p>
-      <fieldset class="ctr-density${cfgDirty ? " dirty" : ""}"><legend>Spawn density${cfgDirty ? " ●" : ""}</legend>
-        <p class="hint" style="margin:0 0 6px">How OFTEN a custom trainer appears at all, INDEPENDENT of how many you author. The run is diced into windows of this many waves; each window has this percent chance to field ONE custom trainer.</p>
-        <label title="Percent chance (0-100) that a given window fields a custom trainer at all. 0 disables custom trainers entirely.">Chance % per window <input type="number" id="ctr-density-chance" value="${normalizeCtrWindowChance(cfg.windowChancePct)}" min="0" max="100" step="1" style="width:72px" /></label>
-        <label title="How many waves make up one spawn window (1-100). Default 10 = at most one custom trainer per 10 waves.">Window size (waves) <input type="number" id="ctr-density-window" value="${normalizeCtrWindowSize(cfg.windowSize)}" min="1" max="100" step="1" style="width:72px" /></label>
-      </fieldset>
-      <div class="mon-list">${list || '<span class="dyn">none yet</span>'}<button type="button" id="ctr-new" class="primary">＋ New trainer</button></div>
-    </div>
-    <div class="section">
-      <div class="ctr-layout">
-        <div class="ctr-layout-main">${form}</div>
-        ${panel}
+  root.innerHTML = `${pillarSubbarHtml("trainers")}
+    <div class="ctr-workbench">
+      <aside class="ctr-rail" aria-label="Custom Boss Trainers roster">
+        <div class="ctr-rail-top">
+          <button type="button" id="ctr-new" class="primary ctr-new-btn">＋ New Boss Trainer</button>
+          <fieldset class="ctr-density${cfgDirty ? " dirty" : ""}"><legend>Spawn Density${cfgDirty ? " ●" : ""}</legend>
+            <div class="ctr-density-row">
+              <label title="Percent chance (0-100) that a wave window fields a custom trainer.">Chance % <input type="number" id="ctr-density-chance" value="${normalizeCtrWindowChance(cfg.windowChancePct)}" min="0" max="100" step="1" /></label>
+              <label title="Waves per spawn window (1-100).">Window <input type="number" id="ctr-density-window" value="${normalizeCtrWindowSize(cfg.windowSize)}" min="1" max="100" step="1" /></label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="mon-list ctr-rail-list">${list || '<span class="dyn">none yet</span>'}</div>
+      </aside>
+      <div class="ctr-stage">
+        <div class="ctr-layout">
+          <div class="ctr-layout-main">${form}</div>
+          ${panel}
+        </div>
       </div>
     </div>
     ${heldItemsDatalistHtml()}`;
@@ -3759,6 +3940,7 @@ function renderCustomTrainers(root) {
     renderTrainerFrame(el.dataset.ctrsprite, el, { targetH: 44, baseUrl: el.dataset.ctrspriteBase });
   }
   paintCustomTrainerPokemonFrames(root);
+  decorateCustomTrainerPreviewFrame();
 }
 
 // ---- Custom Trainers: input + click handling -------------------------------
@@ -4979,7 +5161,10 @@ function onAssetsClick(event) {
 
 function render() {
   const root = $("#content");
-  if (activeTab === "eggmoves") {
+  syncBodyModes();
+  if (activeTab === "pokedex") {
+    renderPokedexHub(root);
+  } else if (activeTab === "eggmoves") {
     renderEggMoves(root);
   } else if (activeTab === "species") {
     renderSpecies(root);
@@ -5064,6 +5249,17 @@ function onInput(e) {
   if (POKEDEX_TABS.has(activeTab) && onPokedexInput(el)) {
     return;
   }
+  if (el.classList.contains("bal-matrix-cell")) {
+    const k = el.dataset.balMkey;
+    const row = el.closest(".bal-matrix-row");
+    const cells = row ? [...row.querySelectorAll(".bal-matrix-cell")].map(c => c.value.trim()) : [];
+    const hiddenText = row?.querySelector(".bal-text");
+    if (hiddenText && k) {
+      hiddenText.value = cells.join(", ");
+      hiddenText.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    return;
+  }
   if (activeTab === "customtrainers" && onCustomTrainerInput(el)) {
     return;
   }
@@ -5075,7 +5271,10 @@ function onInput(e) {
     arr[Number(el.dataset.slot)] = value;
     egg.current[speciesConst] = arr;
     el.style.borderColor = value === "" || MOVE_SET.has(value) ? "" : ERR;
-    el.closest(".card").classList.toggle("dirty", !jsonEq(egg.current[speciesConst], egg.baseline[speciesConst] || []));
+    el.closest(".card")?.classList.toggle(
+      "dirty",
+      !jsonEq(egg.current[speciesConst], egg.baseline[speciesConst] || []),
+    );
   } else if (el.classList.contains("sp-tier") || el.classList.contains("sp-cost")) {
     const c = el.dataset.const;
     const cur = { ...sp.current[c] };
@@ -5087,7 +5286,7 @@ function onInput(e) {
       el.style.borderColor = bad ? ERR : "";
     }
     sp.current[c] = cur;
-    el.closest(".card").classList.toggle("dirty", !jsonEq(sp.current[c], sp.baseline[c]));
+    el.closest(".card")?.classList.toggle("dirty", !jsonEq(sp.current[c], sp.baseline[c]));
   } else if (
     el.classList.contains("it-tier")
     || el.classList.contains("it-weight")
@@ -5212,13 +5411,13 @@ function pdAddMove(moveId) {
   if (!pdSelected || !moveById.has(moveId)) {
     return;
   }
-  if (activeTab === "learnsets") {
+  if (activeTab === "learnsets" || (activeTab === "pokedex" && hubMoveTab === "learnsets")) {
     const arr = (learn.current[pdSelected] || []).slice();
     if (!arr.some(([lvl, mv]) => lvl === newMoveLevel && mv === moveId)) {
       arr.push([newMoveLevel, moveId]);
       learn.current[pdSelected] = arr;
     }
-  } else if (activeTab === "tms") {
+  } else if (activeTab === "tms" || (activeTab === "pokedex" && hubMoveTab === "tms")) {
     const arr = (tms.current[pdSelected] || []).slice();
     if (!arr.includes(moveId)) {
       arr.push(moveId);
@@ -5282,6 +5481,91 @@ function onPokedexClick(e) {
 
 // Click targets on the Trainers tab (toggle cards, knob resets, filter chips).
 function onClick(e) {
+  const subBtn = e.target.closest("[data-sub-tab]");
+  if (subBtn) {
+    switchEditorTab(subBtn.dataset.subTab);
+    return;
+  }
+  const eggTierPill = e.target.closest("[data-hub-egg-tier]");
+  if (eggTierPill) {
+    const c = eggTierPill.dataset.const;
+    const tierIdx = Number(eggTierPill.dataset.hubEggTier);
+    if (c && sp.current[c]) {
+      sp.current[c] = { ...sp.current[c], eggTier: tierIdx };
+      refreshChrome();
+      render();
+    }
+    return;
+  }
+  const costStep = e.target.closest("[data-hub-cost-step]");
+  if (costStep) {
+    const c = costStep.dataset.const;
+    const delta = Number(costStep.dataset.hubCostStep);
+    if (c && sp.current[c]) {
+      const next = Math.max(1, Math.min(50, (Number(sp.current[c].cost) || 1) + delta));
+      sp.current[c] = { ...sp.current[c], cost: next };
+      refreshChrome();
+      render();
+    }
+    return;
+  }
+  const hubTier = e.target.closest("[data-hub-tier]");
+  if (hubTier) {
+    hubTierFilter = hubTier.dataset.hubTier;
+    render();
+    return;
+  }
+  const hubMoveBtn = e.target.closest("[data-hub-move-tab]");
+  if (hubMoveBtn) {
+    hubMoveTab = hubMoveBtn.dataset.hubMoveTab;
+    render();
+    return;
+  }
+  const hubSugBtn = e.target.closest("[data-hub-sug-toggle]");
+  if (hubSugBtn) {
+    const secKey = hubSugBtn.dataset.hubSugToggle;
+    hubOpenSugSection = hubOpenSugSection === secKey ? "" : secKey;
+    render();
+    return;
+  }
+  const openStudioBtn = e.target.closest("[data-open-studio]");
+  if (openStudioBtn) {
+    const abId = Number(openStudioBtn.dataset.openStudio);
+    switchEditorTab("abilities");
+    window.erAbilityStudio?.setMode?.("studio");
+    setTimeout(() => {
+      const studioApi = window.erAbilityStudio;
+      if (studioApi?.openAbility) {
+        studioApi.openAbility(abId);
+      } else {
+        const row = document.querySelector(`.ers tr[data-id="${abId}"]`);
+        if (row) {
+          row.click();
+        } else {
+          const ask = document.querySelector(".ers .ers-ask");
+          const ab = abilById.get(abId);
+          if (ask && ab) {
+            ask.value = ab.name;
+            ask.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      }
+    }, 30);
+    return;
+  }
+  const itemTierBtn = e.target.closest("[data-item-tier]");
+  if (itemTierBtn) {
+    itemTierFilter = itemTierBtn.dataset.itemTier;
+    render();
+    return;
+  }
+  const balJump = e.target.closest("[data-bal-jump]");
+  if (balJump) {
+    const target = document.getElementById(balJump.dataset.balJump);
+    document.querySelectorAll(".bal-jump-btn").forEach(b => b.classList.toggle("active", b === balJump));
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
   const abilityMode = e.target.closest("[data-ability-mode]");
   if (abilityMode && activeTab === "abilities") {
     window.erAbilityStudio?.setMode?.(abilityMode.dataset.abilityMode);
@@ -6121,8 +6405,9 @@ window.erAppBridge = {
     }
     activeTab = target.tab;
     document
-      .querySelectorAll("nav.tabs button")
+      .querySelectorAll("nav.tabs button[data-tab]")
       .forEach(x => x.classList.toggle("active", x.dataset.tab === target.tab));
+    syncPillarChrome();
     if (POKEDEX_TABS.has(target.tab) && target.key) {
       pdSelected = target.key;
       closeAbilDrops();
@@ -7095,13 +7380,12 @@ async function init() {
     });
     $("#search").addEventListener("input", render);
     $("#sort").addEventListener("change", render);
-    document.querySelectorAll("nav.tabs button").forEach(b =>
+    document.querySelectorAll("nav.tabs button[data-tab]").forEach(b =>
       b.addEventListener("click", () => {
-        activeTab = b.dataset.tab;
-        document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("active", x === b));
-        render();
+        switchEditorTab(b.dataset.tab);
       }),
     );
+    initBattleFrontierChrome();
     saveBtn.addEventListener("click", () => commit({ deploy: false }));
     deployBtn.addEventListener("click", () => commit({ deploy: true }));
     undoBtn.addEventListener("click", undo);
@@ -7262,9 +7546,9 @@ function renderTournaments(root) {
   const err = tourState.error ? `<div class="tour-err">⚠ ${tEsc(tourState.error)}</div>` : "";
 
   if (tourState.selectedId && tourState.detail) {
-    root.innerHTML = `<div class="tour-wrap">${tokRow}${err}${tourDetailHtml(tourState.detail)}</div>`;
+    root.innerHTML = `${pillarSubbarHtml("game")}<div class="tour-wrap">${tokRow}${err}${tourDetailHtml(tourState.detail)}</div>`;
   } else {
-    root.innerHTML = `<div class="tour-wrap">${tokRow}${err}${tourCreateHtml()}${tourListHtml()}</div>`;
+    root.innerHTML = `${pillarSubbarHtml("game")}<div class="tour-wrap">${tokRow}${err}${tourCreateHtml()}${tourListHtml()}</div>`;
   }
   tourBind(root);
 }
@@ -7716,6 +8000,836 @@ function tourBind(root) {
   // lazy-load the list the first time the tab opens
   if (!tourState.selectedId && tourState.list === null && !tourState.loading) {
     tourLoadList();
+  }
+}
+
+// =============================================================================
+// BATTLE FRONTIER EMERALD V4 — True Moodboard Spec Helpers, Illustrated RPG Icons,
+// Screen 06 Pokédex Hub Bento, Screen 14 Matrix/Sparklines & Screen 15 Preview
+// =============================================================================
+let hubTierFilter = "all";
+let hubMoveTab = "learnsets";
+let hubOpenSugSection = "";
+let userRailPref = null;
+let moveByConstCache = null;
+
+const ROMAN_NUMS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+
+const TAB_TO_PILLAR = {
+  pokedex: "pokedex",
+  eggmoves: "pokedex",
+  species: "pokedex",
+  learnsets: "pokedex",
+  tms: "pokedex",
+  addmon: "pokedex",
+  abilities: "abilities",
+  items: "items",
+  trainers: "trainers",
+  customtrainers: "trainers",
+  game: "game",
+  tournaments: "game",
+  stats: "game",
+  assets: "assets",
+  suggestions: "suggestions",
+};
+
+const TAB_CRUMB_LABELS = {
+  pokedex: "Unified Pok\u00e9dex Hub",
+  eggmoves: "Pok\u00e9dex \u00b7 Bulk Egg Moves",
+  species: "Pok\u00e9dex \u00b7 Bulk Tier & Cost",
+  learnsets: "Pok\u00e9dex \u00b7 Learnsets",
+  tms: "Pok\u00e9dex \u00b7 TMs",
+  addmon: "Pok\u00e9dex \u00b7 Add a Mon",
+  abilities: "Ability Studio",
+  items: "Items & Drop Tables",
+  trainers: "Trainers \u00b7 Battle Factory",
+  customtrainers: "Trainers \u00b7 Custom Bosses",
+  game: "Game & Balance \u00b7 85 Knobs",
+  tournaments: "Game & Balance \u00b7 Tournaments",
+  stats: "Game & Balance \u00b7 Stats & Formulas",
+  assets: "Assets \u00b7 Audio & Sprites",
+  suggestions: "Community Suggestions",
+};
+
+function switchEditorTab(tab) {
+  if (!tab) {
+    return;
+  }
+  activeTab = tab;
+  if (tab === "abilities" && window.erAbilityStudio?.available?.() && !communityMode?.enabled) {
+    window.erAbilityStudio.setMode?.("studio");
+  }
+  document
+    .querySelectorAll("nav.tabs button[data-tab]")
+    .forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+  syncPillarChrome();
+  render();
+}
+
+function syncBodyModes() {
+  const isStudio = activeTab === "abilities" && window.erAbilityStudio?.mode?.() === "studio";
+  document.body.classList.toggle("studio-active", Boolean(isStudio));
+  const autoCompact = isStudio || activeTab === "customtrainers";
+  const compact = userRailPref === null ? autoCompact : userRailPref;
+  document.body.classList.toggle("rail-compact", Boolean(compact));
+}
+
+function syncPillarChrome() {
+  const activePillar = TAB_TO_PILLAR[activeTab] || activeTab;
+  document.querySelectorAll("nav.tabs button.pillar-btn").forEach(btn => {
+    const pKey = btn.dataset.pillar || btn.dataset.tab;
+    btn.classList.toggle("pillar-active", pKey === activePillar);
+    btn.classList.toggle("active", btn.dataset.tab === activeTab || pKey === activePillar);
+  });
+  const crumbEl = document.getElementById("pillar-crumb-text");
+  if (crumbEl) {
+    crumbEl.textContent = TAB_CRUMB_LABELS[activeTab] || "Battle Frontier";
+  }
+  const pillarChildren = {
+    pokedex: ["eggmoves", "species", "learnsets", "tms", "addmon"],
+    trainers: ["trainers", "customtrainers"],
+    game: ["game", "tournaments", "stats"],
+  };
+  for (const [pillar, children] of Object.entries(pillarChildren)) {
+    const pBtn = document.querySelector(`nav.tabs button.pillar-btn[data-pillar="${pillar}"]`);
+    if (!pBtn) {
+      continue;
+    }
+    let totalSug = 0;
+    for (const cTab of children) {
+      const hiddenBadge = document.querySelector(`nav.tabs button.nav-sub-hidden[data-tab="${cTab}"] [data-sug-badge]`);
+      if (hiddenBadge) {
+        totalSug += Number(hiddenBadge.textContent) || 0;
+      }
+    }
+    let badge = pBtn.querySelector(".pillar-sug-badge");
+    if (totalSug > 0) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "pillar-sug-badge";
+        badge.title = `${totalSug} open community suggestion${totalSug === 1 ? "" : "s"}`;
+        pBtn.appendChild(badge);
+      }
+      badge.textContent = String(totalSug);
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+  syncBodyModes();
+}
+window.erSyncPillarChrome = syncPillarChrome;
+
+let BF_MOVE_DESCS = {};
+let BF_ITEM_ICONS = { _atlas: { w: 491, h: 767 }, items: {} };
+const ITEM_ATLAS_URL = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items.png";
+
+function loadBattleFrontierAssetMaps() {
+  if (typeof fetch !== "function") {
+    return;
+  }
+  fetch("./assets/move-descs.json")
+    .then(r => (r.ok ? r.json() : null))
+    .then(d => {
+      if (d) {
+        BF_MOVE_DESCS = d;
+        if (activeTab === "pokedex") {
+          render();
+        }
+      }
+    })
+    .catch(() => {});
+  fetch("./assets/item-icons.json")
+    .then(r => (r.ok ? r.json() : null))
+    .then(d => {
+      if (d && d.items) {
+        BF_ITEM_ICONS = d;
+        if (activeTab === "items") {
+          render();
+        }
+      }
+    })
+    .catch(() => {});
+}
+
+function realItemSpriteHtml(itemKey, fallbackTier) {
+  const entry = BF_ITEM_ICONS.items?.[itemKey];
+  if (entry && typeof entry.x === "number") {
+    const scale = 1.25;
+    const w = Math.round(entry.w * scale);
+    const h = Math.round(entry.h * scale);
+    const bgW = Math.round((BF_ITEM_ICONS._atlas?.w || 491) * scale);
+    const bgH = Math.round((BF_ITEM_ICONS._atlas?.h || 767) * scale);
+    const px = Math.round(entry.x * scale);
+    const py = Math.round(entry.y * scale);
+    return `<span class="real-item-spr" style="width:${w}px;height:${h}px;background-image:url('${ITEM_ATLAS_URL}');background-size:${bgW}px ${bgH}px;background-position:-${px}px -${py}px" aria-hidden="true"></span>`;
+  }
+  if (entry && entry.url) {
+    return `<img class="real-item-img" src="${esc(entry.url)}" alt="" width="30" height="30" onerror="this.src='./assets/ui/ball-poke.webp'" />`;
+  }
+  const ballMap = {
+    COMMON: "ball-poke.webp",
+    GREAT: "ball-great.webp",
+    ULTRA: "ball-ultra.webp",
+    ROGUE: "ball-rogue.webp",
+    MASTER: "ball-master.webp",
+  };
+  return `<img src="./assets/ui/${ballMap[fallbackTier] || "ball-poke.webp"}" alt="" width="28" height="28" />`;
+}
+
+function moveDescFor(moveConst, moveNameStr) {
+  const k1 = String(moveConst || "")
+    .trim()
+    .toUpperCase();
+  if (k1 && BF_MOVE_DESCS[k1]) {
+    return BF_MOVE_DESCS[k1];
+  }
+  const k2 = String(moveNameStr || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+  return (k2 && BF_MOVE_DESCS[k2]) || "";
+}
+
+function initBattleFrontierChrome() {
+  loadBattleFrontierAssetMaps();
+  const authBtn = document.getElementById("staff-auth-btn");
+  const authPop = document.getElementById("staff-auth-pop");
+  const authLbl = document.getElementById("staff-auth-lbl");
+  const authorIn = document.getElementById("author");
+  const passIn = document.getElementById("password");
+  const syncAuthBadge = () => {
+    if (!authBtn || !authLbl) {
+      return;
+    }
+    const name = (authorIn?.value || "").trim();
+    const hasPass = Boolean((passIn?.value || "").trim());
+    authBtn.classList.toggle("authed", Boolean(name && hasPass));
+    authLbl.textContent = name ? name : hasPass ? "Auth Ready" : "Staff Auth";
+  };
+  syncAuthBadge();
+  authorIn?.addEventListener("input", syncAuthBadge);
+  passIn?.addEventListener("input", syncAuthBadge);
+  authBtn?.addEventListener("click", e => {
+    e.stopPropagation();
+    const open = authPop?.classList.toggle("open");
+    authBtn.setAttribute("aria-expanded", String(Boolean(open)));
+    if (open) {
+      (authorIn?.value ? passIn : authorIn)?.focus();
+    }
+  });
+  document.addEventListener("click", e => {
+    if (authPop?.classList.contains("open") && !e.target.closest(".staff-auth-wrap")) {
+      authPop.classList.remove("open");
+      authBtn?.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && authPop?.classList.contains("open")) {
+      authPop.classList.remove("open");
+      authBtn?.setAttribute("aria-expanded", "false");
+    }
+  });
+  const railToggle = document.getElementById("rail-toggle");
+  railToggle?.addEventListener("click", () => {
+    const nowCompact = document.body.classList.contains("rail-compact");
+    userRailPref = !nowCompact;
+    syncBodyModes();
+  });
+  syncPillarChrome();
+}
+
+function moveInfoByConst(moveConst) {
+  if (!moveConst) {
+    return null;
+  }
+  if (!moveByConstCache && typeof moveById !== "undefined" && moveById.size > 0) {
+    moveByConstCache = new Map();
+    for (const m of moveById.values()) {
+      const k = String(m.name || "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, "_")
+        .replace(/^_|_$/g, "");
+      if (k) {
+        moveByConstCache.set(k, m);
+      }
+    }
+  }
+  return moveByConstCache?.get(String(moveConst).trim().toUpperCase()) || null;
+}
+
+function bfIcon(name) {
+  const map = {
+    crown: "bal-curves.webp",
+    swords: "nav-trainers.webp",
+    egg: "egg-common.webp",
+    bolt: "nav-studio.webp",
+    book: "nav-pokedex.webp",
+    disc: "skill-water.webp",
+  };
+  const f = map[name] || "bal-depth.webp";
+  return `<img src="./assets/ui/${f}" alt="" width="20" height="20" class="bf-ui-ico" style="display:inline-block;vertical-align:-4px" />`;
+}
+
+function balKnobBadge(knob) {
+  const lbl = `${knob.label || ""} ${knob.key || ""}`.toLowerCase();
+  if (lbl.includes("youngster")) {
+    return '<span class="bal-diff-tag bd-youngster" title="Youngster Difficulty">YNG</span>';
+  }
+  if (lbl.includes("ace")) {
+    return '<span class="bal-diff-tag bd-ace" title="Ace Difficulty">ACE</span>';
+  }
+  if (lbl.includes("elite")) {
+    return '<span class="bal-diff-tag bd-elite" title="Elite Difficulty">ELT</span>';
+  }
+  if (lbl.includes("hell")) {
+    return '<span class="bal-diff-tag bd-hell" title="Hell Difficulty">HLL</span>';
+  }
+  if (lbl.includes("shiny")) {
+    return '<img src="./assets/ui/bal-shiny.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  if (lbl.includes("candy") || lbl.includes("friendship")) {
+    return '<img src="./assets/ui/bal-friendship.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  if (
+    lbl.includes("money")
+    || lbl.includes("shop")
+    || lbl.includes("reroll")
+    || lbl.includes("cost")
+    || lbl.includes("price")
+  ) {
+    return '<img src="./assets/ui/bal-money.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  if (lbl.includes("egg") || lbl.includes("hatch")) {
+    return '<img src="./assets/ui/bal-eggs.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  if (lbl.includes("catch") || lbl.includes("ball")) {
+    return '<img src="./assets/ui/bal-catching.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  if (lbl.includes("ai") || lbl.includes("smart")) {
+    return '<img src="./assets/ui/bal-ai.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  if (lbl.includes("voucher") || lbl.includes("reward")) {
+    return '<img src="./assets/ui/bal-depth.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  if (lbl.includes("challenge") || lbl.includes("favour")) {
+    return '<img src="./assets/ui/bal-challenge.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  if (lbl.includes("held") || lbl.includes("berry") || lbl.includes("item")) {
+    return '<img src="./assets/ui/bal-held.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  if (lbl.includes("wave") || lbl.includes("bst") || lbl.includes("level") || lbl.includes("curve")) {
+    return '<img src="./assets/ui/bal-curves.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  }
+  return "";
+}
+
+/* Screen 14 Hand-Painted WebP RPG Icons for all 10 Balance Sections */
+function balSectionIcon(groupName) {
+  const g = (groupName || "").toLowerCase();
+  let file = "bal-depth.webp";
+  if (g.includes("depth") || g.includes("reward")) {
+    file = "bal-depth.webp";
+  } else if (g.includes("shiny")) {
+    file = "bal-shiny.webp";
+  } else if (g.includes("challenge") || g.includes("favour")) {
+    file = "bal-challenge.webp";
+  } else if (g.includes("money") || g.includes("shop")) {
+    file = "bal-money.webp";
+  } else if (g.includes("egg")) {
+    file = "bal-eggs.webp";
+  } else if (g.includes("friendship")) {
+    file = "bal-friendship.webp";
+  } else if (g.includes("catch")) {
+    file = "bal-catching.webp";
+  } else if (g.includes("held")) {
+    file = "bal-held.webp";
+  } else if (g.includes("difficulty") || g.includes("curve")) {
+    file = "bal-curves.webp";
+  } else if (g.includes("ai")) {
+    file = "bal-ai.webp";
+  }
+  return `<img src="./assets/ui/${file}" alt="" width="30" height="30" class="bf-ui-ico" />`;
+}
+
+/* Screen 14 Hand-Painted Spotted Eggs & Glossy Poké Balls on Map Rows */
+function balMapKeyIcon(entryKey) {
+  const k = String(entryKey || "").toUpperCase();
+  let file = "";
+  if (k.includes("MASTER")) {
+    file = "ball-master.webp";
+  } else if (k.includes("ROGUE")) {
+    file = "ball-rogue.webp";
+  } else if (k.includes("ULTRA")) {
+    file = "ball-ultra.webp";
+  } else if (k.includes("GREAT")) {
+    file = "ball-great.webp";
+  } else if (k.includes("POKE") || k.includes("BALL")) {
+    file = "ball-poke.webp";
+  } else if (k.includes("MANAPHY")) {
+    file = "egg-manaphy.webp";
+  } else if (k.includes("LEGENDARY")) {
+    file = "egg-legendary.webp";
+  } else if (k.includes("EPIC")) {
+    file = "egg-epic.webp";
+  } else if (k.includes("RARE")) {
+    file = "egg-rare.webp";
+  } else if (k.includes("COMMON")) {
+    file = "egg-common.webp";
+  }
+  return file ? `<span class="bal-map-ico"><img src="./assets/ui/${file}" alt="" width="24" height="24" /></span>` : "";
+}
+
+function balSparklineSvg(kind, val) {
+  const nums =
+    kind === "pairs"
+      ? Array.isArray(val)
+        ? val.map(p => Number(p[1]))
+        : []
+      : Array.isArray(val)
+        ? val.map(Number)
+        : [];
+  const clean = nums.filter(Number.isFinite);
+  if (clean.length < 2) {
+    return "";
+  }
+  const min = Math.min(...clean);
+  const max = Math.max(...clean);
+  const span = max - min || 1;
+  const w = 78;
+  const h = 22;
+  const pts = clean
+    .map(
+      (v, i) => `${((i / (clean.length - 1)) * w).toFixed(1)},${(h - ((v - min) / span) * (h - 5) - 2.5).toFixed(1)}`,
+    )
+    .join(" ");
+  return `<svg class="bal-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#34d399" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
+
+function balSteppedAreaSvg(pairs) {
+  if (!Array.isArray(pairs) || pairs.length < 2) {
+    return "";
+  }
+  const pts = pairs.map(p => [Number(p[0]), Number(p[1])]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  if (pts.length < 2) {
+    return "";
+  }
+  const minX = pts[0][0];
+  const maxX = pts.at(-1)[0] || minX + 1;
+  const minY = Math.min(...pts.map(p => p[1]));
+  const maxY = Math.max(...pts.map(p => p[1]));
+  const spanX = maxX - minX || 1;
+  const spanY = maxY - minY || 1;
+  const w = 228;
+  const h = 44;
+  let line = "";
+  for (let i = 0; i < pts.length; i++) {
+    const x = ((pts[i][0] - minX) / spanX) * (w - 8) + 4;
+    const y = h - 4 - ((pts[i][1] - minY) / spanY) * (h - 10);
+    if (i === 0) {
+      line += `M${x.toFixed(1)},${y.toFixed(1)}`;
+    } else {
+      const prevY = h - 4 - ((pts[i - 1][1] - minY) / spanY) * (h - 10);
+      line += ` L${x.toFixed(1)},${prevY.toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}`;
+    }
+  }
+  const area = `${line} L${(w - 4).toFixed(1)},${h - 2} L4,${h - 2} Z`;
+  return `<svg class="bal-step-chart" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="bfStepG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.45"/><stop offset="100%" stop-color="#10b981" stop-opacity="0.04"/></linearGradient></defs><path d="${area}" fill="url(#bfStepG)"/><path d="${line}" fill="none" stroke="#34d399" stroke-width="2.2"/></svg>`;
+}
+
+/* Screen 15 Hand-Painted Glass Vitamin Bottle WebPs */
+function ctrVitaminIcon(statKey) {
+  const map = {
+    HP: "vit-hp.webp",
+    ATK: "vit-atk.webp",
+    DEF: "vit-def.webp",
+    SPATK: "vit-spatk.webp",
+    SPDEF: "vit-spdef.webp",
+    SPD: "vit-spd.webp",
+  };
+  const f = map[statKey] || "vit-hp.webp";
+  return `<img class="ctr-vit-img" src="./assets/ui/${f}" alt="" width="22" height="22" />`;
+}
+
+function decorateCustomTrainerPreviewFrame() {
+  const pv = document.querySelector(".ctr-layout-preview, .ctr-preview");
+  if (!pv || pv.querySelector(".ctr-gba-dialogue")) {
+    return;
+  }
+  const t = ctrSelected ? ctr.current[ctrSelected] : null;
+  if (!t) {
+    return;
+  }
+  const intro = (t.introDialogue || "").trim() || `"Show me the strength of your resolve!"`;
+  const dlg = document.createElement("div");
+  dlg.className = "ctr-gba-dialogue";
+  dlg.textContent = intro;
+  pv.appendChild(dlg);
+
+  const strip = document.createElement("div");
+  strip.className = "ctr-balls-strip";
+  const teamLen = Math.min(6, t.team?.length || 0);
+  let balls = "";
+  for (let i = 0; i < 6; i++) {
+    const filled = i < teamLen;
+    balls += filled
+      ? '<img src="./assets/ui/ball-poke.webp" alt="" width="22" height="22" class="bf-ui-ico" />'
+      : '<svg width="20" height="20" viewBox="0 0 24 24" opacity="0.28"><circle cx="12" cy="12" r="9" fill="none" stroke="#98bab0" stroke-width="1.6"/><path d="M3 12h18" stroke="#98bab0" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="#0d1f1b" stroke="#98bab0" stroke-width="1.5"/></svg>';
+  }
+  strip.innerHTML = balls;
+  pv.appendChild(strip);
+}
+
+function hubCostShieldSvg(cost) {
+  return `<span class="hub-cost-shield" title="Starter cost: ${esc(cost)}">
+    <img src="./assets/ui/crest-cost-gem.webp" alt="" width="38" height="38" />
+    <span>${esc(cost)}</span>
+  </span>`;
+}
+
+function hubLaurelShieldSvg(tier) {
+  const t = tier || "—";
+  return `<div class="hub-laurel-shield" title="Usage Tier: ${esc(t)}">
+    <img src="./assets/ui/crest-tier-shield.webp" alt="" width="74" height="74" />
+    <span>${esc(t)}</span>
+  </div>`;
+}
+
+function hubHexPedestalSvg() {
+  return `<img class="hub-pedestal-img" src="./assets/ui/pedestal.webp" alt="" width="170" height="112" />`;
+}
+
+function pillarSubbarHtml(pillar) {
+  const counts = dirtyCounts();
+  const sugCount = tab => {
+    const el = document.querySelector(`nav.tabs button[data-tab="${tab}"] [data-sug-badge]`);
+    return el ? Number(el.textContent) || 0 : 0;
+  };
+  const itemsByPillar = {
+    pokedex: [
+      { tab: "pokedex", label: "Single Pok\u00e9mon", dirty: counts.eggN + counts.spN + counts.lsN + counts.tmN },
+      { tab: "eggmoves", label: "Bulk Egg Moves", dirty: counts.eggN, sug: sugCount("eggmoves") },
+      { tab: "species", label: "Bulk Tier & Cost", dirty: counts.spN, sug: sugCount("species") },
+      { tab: "addmon", label: "+ Add a Mon", dirty: 0 },
+    ],
+    trainers: [
+      { tab: "trainers", label: "Battle Factory & Frequency", dirty: counts.trN },
+      { tab: "customtrainers", label: "Custom Boss Trainers", dirty: counts.ctrN, sug: sugCount("customtrainers") },
+    ],
+    game: [
+      { tab: "game", label: `Balance Knobs (${KNOBS.length})`, dirty: counts.balN, sug: sugCount("game") },
+      { tab: "tournaments", label: "Tournaments", dirty: 0 },
+      { tab: "stats", label: "Stats & Formulas", dirty: 0 },
+    ],
+  };
+  const items = itemsByPillar[pillar];
+  if (!items) {
+    return "";
+  }
+  const metaText =
+    pillar === "pokedex"
+      ? `${SPECIES.length.toLocaleString()} species indexed`
+      : pillar === "trainers"
+        ? `${FACTORY_SPECIES.length} factory species \u00b7 ${Object.keys(ctr.current).length} custom bosses`
+        : `${KNOBS.length} validated knobs \u00b7 10 sections`;
+  return `<div class="pillar-subbar">
+    <div class="pillar-seg" role="tablist">
+      ${items
+        .map(
+          it => `<button type="button" role="tab" class="${activeTab === it.tab ? "active" : ""}" aria-selected="${activeTab === it.tab}" data-sub-tab="${it.tab}">
+            <span>${esc(it.label)}</span>
+            ${it.dirty > 0 ? '<span class="sub-dot" title="Has unsaved edits"></span>' : ""}
+            ${it.sug > 0 ? `<span class="sub-sug" title="${it.sug} open suggestions">${it.sug}</span>` : ""}
+          </button>`,
+        )
+        .join("")}
+    </div>
+    <span class="pillar-sub-meta">${esc(metaText)}</span>
+  </div>`;
+}
+
+function isSpeciesAnyDirty(speciesConst) {
+  return (
+    !jsonEq(egg.current[speciesConst] || [], egg.baseline[speciesConst] || [])
+    || !jsonEq(sp.current[speciesConst], sp.baseline[speciesConst])
+    || !jsonEq(learn.current[speciesConst] || [], learn.baseline[speciesConst] || [])
+    || !jsonEq(tms.current[speciesConst] || [], tms.baseline[speciesConst] || [])
+    || !jsonEq(abil.current[speciesConst], abil.baseline[speciesConst])
+  );
+}
+
+/* EXACT SCREEN 06 UNIFIED POKÉDEX HUB RENDERER */
+function renderPokedexHub(root) {
+  const allSorted = sortedSpecies();
+  const visible = allSorted.filter(s => {
+    if (hubTierFilter === "modified") {
+      return isSpeciesAnyDirty(s.const);
+    }
+    if (hubTierFilter !== "all") {
+      return usageTierOf(s) === hubTierFilter;
+    }
+    return true;
+  });
+  if (!pdSelected || !spByConst.has(pdSelected)) {
+    pdSelected = (visible[0] || SPECIES[0])?.const || null;
+  }
+  const tierChips = ["all", "OU", "UU", "RU", "PU", "NU", "modified"];
+  const listHtml = visible
+    .map(s => {
+      const sprite = s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
+      const curSp = sp.current[s.const] || {};
+      const active = s.const === pdSelected;
+      const dirty = isSpeciesAnyDirty(s.const);
+      const sugN = window.communitySuggestions?.speciesCount?.(s.const) || 0;
+      return `<button type="button" class="hub-mon-row${active ? " active" : ""}${dirty ? " dirty" : ""}" data-pdpick="${s.const}">
+        <span class="hub-mon-spr"><img src="${sprite}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" /></span>
+        <span class="hub-mon-info">
+          <span class="hub-mon-name">${esc(s.name)}</span>
+          <span class="hub-mon-meta"><span>#${s.dex ?? "\u2014"}</span>${tierBadge(s)}</span>
+        </span>
+        <span class="hub-mon-right">
+          ${hubCostShieldSvg(curSp.cost ?? s.cost ?? "?")}
+          ${sugN > 0 ? `<span class="hub-sug-dot" title="${sugN} community suggestion${sugN === 1 ? "" : "s"}">\ud83d\udcac ${sugN}</span>` : ""}
+        </span>
+      </button>`;
+    })
+    .join("");
+
+  let dossierHtml =
+    '<div class="empty">Select a Pok\u00e9mon from the Pok\u00e9dex rail to inspect and edit its full dossier.</div>';
+  if (pdSelected && spByConst.has(pdSelected)) {
+    const s = spByConst.get(pdSelected);
+    const sprite = s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
+    const curSp = sp.current[s.const] || {};
+    const curAb = abil.current[s.const] || EMPTY_ABIL;
+    const runtimeForm = isRuntimeSpeciesForm(s);
+    const tier = usageTierOf(s);
+    const allEntry = spByConst.get(s.const) || null;
+    const bstVal = allEntry?.bst || s.bst || null;
+
+    const sugCountFor = tab => window.communitySuggestions?.sectionCount?.(tab, s.const) || 0;
+    const sugPillHtml = (tab, label) => {
+      const n = sugCountFor(tab);
+      if (n <= 0) {
+        return "";
+      }
+      const open = hubOpenSugSection === tab;
+      return `<button type="button" class="hub-sug-pill" data-hub-sug-toggle="${tab}" title="Toggle ${n} community suggestion${n === 1 ? "" : "s"} for ${label}">\ud83d\udcac ${n} ${open ? "\u25b4" : "\u25be"}</button>`;
+    };
+    const sugDrawerSlot = tab =>
+      hubOpenSugSection === tab && sugCountFor(tab) > 0
+        ? `<div class="hub-sug-drawer" data-hub-sug-mount="${tab}"></div>`
+        : "";
+
+    const eggTierControl =
+      s.eggTier === null
+        ? '<span class="dyn" style="color:#526862;font-size:12px">Not in egg pool</span>'
+        : `<div class="hub-tier-pills">${EGG_TIER_NAMES.map(
+            (n, i) =>
+              `<button type="button" class="hub-tier-pill${Number(curSp.eggTier) === i ? " active" : ""}" data-const="${s.const}" data-hub-egg-tier="${i}">${n}</button>`,
+          ).join("")}</div>`;
+
+    const eggMovesArr = egg.current[s.const] || [];
+    const eggTilesHtml = [0, 1, 2, 3]
+      .map(i => {
+        const val = eggMovesArr[i] || "";
+        const mInfo = moveInfoByConst(val);
+        const typeKey = mInfo?.type || "NORMAL";
+        const catShort =
+          mInfo?.category === "PHYSICAL"
+            ? "PHY"
+            : mInfo?.category === "SPECIAL"
+              ? "SPE"
+              : mInfo?.category === "STATUS"
+                ? "STA"
+                : "";
+        const bpStr =
+          mInfo?.power > 0 ? `BP ${mInfo.power}` : catShort === "STA" ? "STATUS" : i === 3 ? "RARE" : `SLOT ${i + 1}`;
+        const accStr = mInfo?.accuracy > 0 ? `${mInfo.accuracy}%` : "—";
+        const desc = moveDescFor(val, mInfo?.name);
+        return `<div class="hub-move-tile pt-${esc(typeKey)}" title="${esc(desc || val)}">
+          <div class="hub-move-top">
+            <input class="slot" list="moves-list" data-const="${s.const}" data-slot="${i}" value="${esc(val)}" placeholder="Egg move ${i + 1}" spellcheck="false" />
+            <span class="hub-move-type-tag">${esc(typeKey)}</span>
+          </div>
+          <div class="hub-move-tile-meta"><span>${esc(bpStr)}${catShort ? ` · ${catShort}` : ""} · Acc ${accStr}${i === 3 ? " · ★ Rare" : ""}</span></div>
+          ${desc ? `<div class="hub-move-desc">${esc(desc)}</div>` : ""}
+        </div>`;
+      })
+      .join("");
+
+    const allSixAbils = ["ability1", "ability2", "hidden", "innate0", "innate1", "innate2"]
+      .map(slot => abilSlotHtml(curAb, slot, runtimeForm))
+      .join("");
+
+    const lsRows = (learn.current[s.const] || [])
+      .map(([lvl, mv], idx) => ({ lvl, mv, idx }))
+      .sort((a, b) => a.lvl - b.lvl || a.idx - b.idx);
+    const tmIds = (tms.current[s.const] || []).slice().sort((a, b) => {
+      const ma = moveById.get(a);
+      const mb = moveById.get(b);
+      return (ma?.name || "").localeCompare(mb?.name || "");
+    });
+
+    const moveRowMeta = m => {
+      if (!m) {
+        return "";
+      }
+      const cat = m.category === "PHYSICAL" ? "PHY" : m.category === "SPECIAL" ? "SPE" : "STA";
+      return `<span style="margin-left:auto;display:inline-flex;align-items:center;gap:6px"><span style="font:600 11px var(--font-mono);color:#9fc0b5">${m.power > 0 ? m.power : "\u2014"} \u00b7 ${cat}</span><span class="pk-type pt-${esc(m.type || "NORMAL")}">${esc(m.type || "NORMAL")}</span></span>`;
+    };
+
+    const movesPanelHtml =
+      hubMoveTab === "learnsets"
+        ? `<div class="pd-cols${runtimeForm ? " pd-runtime-form" : ""}" style="margin-top:4px">
+          <div class="pd-col">
+            <div class="pd-col-head">Level-Up Learnset (${lsRows.length})</div>
+            <div class="ls-list" data-drop="learn" style="max-height:310px">${
+              lsRows
+                .map(r => {
+                  const m = moveById.get(r.mv);
+                  const md = moveDescFor("", m?.name);
+                  return `<div class="ls-row hub-ls-row" data-idx="${r.idx}" title="${esc(md || m?.name || "")}">
+                    <input class="ls-level" type="number" min="1" max="100" value="${r.lvl}" data-idx="${r.idx}"${runtimeForm ? " disabled" : ""} />
+                    <span class="hub-ls-name">${r.lvl === 1 ? '<span class="ls-lv1">START</span>' : ""}<b>${esc(m?.name || `#${r.mv}`)}</b></span>
+                    ${moveRowMeta(m)}
+                    ${runtimeForm ? "" : `<button type="button" class="ls-del" data-idx="${r.idx}" title="Remove">✕</button>`}
+                  </div>`;
+                })
+                .join("")
+              || '<div class="pd-empty">No level-up moves. Click or drag a move from the Move Palette to add one.</div>'
+            }</div>
+          </div>
+          <div class="pd-col">
+            <div class="pd-col-head">${runtimeForm ? "Inherited from base species" : `Move Palette ${paletteControlsHtml(true)}`}</div>
+            ${runtimeForm ? '<div class="pd-empty">This battle form uses its base species level-up pool.</div>' : `<div class="pal" id="pal" style="max-height:310px">${paletteHtml()}</div>`}
+          </div>
+        </div>`
+        : `<div class="pd-cols${runtimeForm ? " pd-runtime-form" : ""}" style="margin-top:4px">
+          <div class="pd-col">
+            <div class="pd-col-head">TM-Learnable Pool (${tmIds.length})</div>
+            <div class="tm-list" data-drop="tm" style="max-height:310px">${
+              tmIds
+                .map(id => {
+                  const m = moveById.get(id);
+                  const md = moveDescFor("", m?.name);
+                  return `<div class="tm-row hub-tm-row" data-moveid="${id}" title="${esc(md || m?.name || "")}">
+                    <span class="hub-ls-name"><b>${esc(m?.name || `#${id}`)}</b></span>
+                    ${moveRowMeta(m)}
+                    ${runtimeForm ? "" : `<button type="button" class="tm-del" data-moveid="${id}" title="Remove">✕</button>`}
+                  </div>`;
+                })
+                .join("")
+              || '<div class="pd-empty">No TM moves. Click or drag a move from the Move Palette to add one.</div>'
+            }</div>
+          </div>
+          <div class="pd-col">
+            <div class="pd-col-head">${runtimeForm ? "Inherited from base species" : `Move Palette ${paletteControlsHtml(false)}`}</div>
+            ${runtimeForm ? '<div class="pd-empty">This battle form uses its base species TM pool.</div>' : `<div class="pal" id="pal" style="max-height:310px">${paletteHtml()}</div>`}
+          </div>
+        </div>`;
+
+    dossierHtml = `
+      <section class="hub-hero">
+        <div class="hub-pedestal">
+          ${hubHexPedestalSvg()}
+          <img class="hub-mon-hero-spr" src="${sprite}" alt="${esc(s.name)}" onerror="this.style.visibility='hidden'" />
+        </div>
+        <div>
+          <div class="hub-hero-title">
+            <span class="hub-dex-num">#${s.dex ?? "\u2014"}</span>
+            <h2>${esc(s.name)}</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px">
+            <span class="badge">${esc(s.const)}</span>
+            ${bstVal ? `<span class="hub-bst-chip">BST ${bstVal}</span>` : ""}
+            ${runtimeForm ? '<span class="badge override">Runtime Form</span>' : ""}
+          </div>
+          <div class="hub-hero-evo">${evoChainHtml(s)}</div>
+        </div>
+        <div class="hub-laurel-col">
+          ${hubLaurelShieldSvg(tier)}
+        </div>
+        ${sugDrawerSlot("species") ? `<div style="grid-column:1 / -1">${sugDrawerSlot("species")}</div>` : ""}
+      </section>
+
+      <div class="hub-bento">
+        <div class="hub-ivory-plaque">
+          <div class="hub-ivory-head">
+            <span>Starter &amp; Egg Pool</span>
+            ${sugPillHtml("species", "Starter & Egg Pool")}
+          </div>
+          <div>
+            <div style="font:700 10.5px var(--font-ui);color:#4d635c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Egg Tier</div>
+            ${eggTierControl}
+          </div>
+          <div class="hub-ivory-divider" aria-hidden="true">✦</div>
+          <div class="hub-cost-medallion-wrap">
+            <small>Starter Gold Cost</small>
+            <div class="hub-cost-spinner">
+              <button type="button" class="hub-cost-step" data-const="${s.const}" data-hub-cost-step="-1" title="Decrease starter cost">\u2039</button>
+              <input type="number" class="sp-cost hub-cost-coin" data-const="${s.const}" min="1" max="50" step="1" value="${esc(curSp.cost)}" />
+              <button type="button" class="hub-cost-step" data-const="${s.const}" data-hub-cost-step="1" title="Increase starter cost">\u203a</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="hub-card hub-egg-bento">
+          <div class="hub-bento-head">
+            <h3>${bfIcon("egg")} 4 Egg Moves</h3>
+            ${sugPillHtml("eggmoves", "Egg Moves")}
+          </div>
+          ${sugDrawerSlot("eggmoves")}
+          <div class="hub-egg-2x2">${eggTilesHtml}</div>
+        </section>
+
+        <section class="hub-card hub-abil-bento">
+          <div class="hub-bento-head">
+            <h3>${bfIcon("bolt")} 6 Abilities &amp; ER Innates</h3>
+            ${sugPillHtml("abilities", "Abilities")}
+          </div>
+          ${sugDrawerSlot("abilities")}
+          <div class="hub-abil-3x2">${allSixAbils}</div>
+        </section>
+      </div>
+
+      <section class="hub-card">
+        <div class="hub-bento-head" style="justify-content:flex-start;gap:12px">
+          <div class="pillar-seg">
+            <button type="button" class="${hubMoveTab === "learnsets" ? "active" : ""}" data-hub-move-tab="learnsets">Level-Up Learnset (${lsRows.length})</button>
+            <button type="button" class="${hubMoveTab === "tms" ? "active" : ""}" data-hub-move-tab="tms">TM Pool (${tmIds.length})</button>
+          </div>
+          <span style="font-size:12px;color:var(--muted)">Click or drag moves from the Move Palette to add</span>
+          <span style="margin-left:auto">${sugPillHtml(hubMoveTab, hubMoveTab === "learnsets" ? "Learnset" : "TM Pool")}</span>
+        </div>
+        ${sugDrawerSlot(hubMoveTab)}
+        ${movesPanelHtml}
+      </section>`;
+  }
+
+  root.innerHTML = `${pillarSubbarHtml("pokedex")}
+    <div class="hub-shell">
+      <aside class="hub-browser" aria-label="Pok\u00e9dex species browser">
+        <div class="hub-filters">
+          ${tierChips
+            .map(
+              t =>
+                `<button type="button" class="hub-chip${hubTierFilter === t ? " active" : ""}" data-hub-tier="${t}">${t === "all" ? "All" : t === "modified" ? "Modified" : t}</button>`,
+            )
+            .join("")}
+        </div>
+        <div class="hub-list">${listHtml || '<div class="empty">No Pok\u00e9mon match your filter.</div>'}</div>
+      </aside>
+      <div class="hub-dossier">${dossierHtml}</div>
+    </div>`;
+
+  if (pdSelected && hubOpenSugSection) {
+    const mount = root.querySelector(`[data-hub-sug-mount="${hubOpenSugSection}"]`);
+    if (mount) {
+      window.communitySuggestions?.mountInlineReview?.(mount, hubOpenSugSection, pdSelected);
+    }
+  }
+  if (pdSelected && !isRuntimeSpeciesForm(spByConst.get(pdSelected))) {
+    filterPalette();
   }
 }
 

@@ -538,6 +538,7 @@
       aggregate.className = total ? "suggestion-count" : "";
       aggregate.textContent = total ? String(total) : "";
     }
+    window.erSyncPillarChrome?.();
   }
 
   function entityBadge(tab, key, relevant) {
@@ -1287,6 +1288,32 @@
       void load();
     },
     decorate,
+    speciesCount(speciesConst) {
+      if (!speciesConst) {
+        return 0;
+      }
+      const tabs = new Set(["eggmoves", "species", "learnsets", "tms", "abilities"]);
+      return openItems().filter(item =>
+        contexts(item).some(context => tabs.has(context.tab) && context.key === speciesConst),
+      ).length;
+    },
+    sectionCount(tab, key) {
+      return itemsFor(tab, key).length;
+    },
+    mountInlineReview(container, tab, key, title) {
+      if (!container) {
+        return false;
+      }
+      const relevant = itemsFor(tab, key);
+      container.innerHTML = "";
+      if (relevant.length === 0) {
+        return false;
+      }
+      container.appendChild(
+        makeContextPanel(tab, key, relevant, { title: title || TAB_LABELS[tab] || "Proposed changes" }),
+      );
+      return true;
+    },
     stagedCount() {
       return 0;
     },
