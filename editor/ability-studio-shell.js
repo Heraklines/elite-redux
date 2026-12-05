@@ -1915,7 +1915,7 @@
       const n = ids.length;
       let pills = "";
       if (home) {
-        $(".sh-l").innerHTML = `<span class="brand">Ability Studio</span>`;
+        $(".sh-l").innerHTML = `<span class="brand" data-ability-mode="studio">Ability Studio</span>`;
       } else {
         const real = S.realAb();
         const bp = env.blueprintOf(real);
@@ -1982,12 +1982,11 @@
 
     /* ================= workspace: text, AI + Try it, the turn board, the palette, the side panel ================= */
     function workspaceHtml(a) {
-      return `<div class="col">
+      return `<div class="dock-slot"></div><div class="col">
   <section class="idt"><div class="idt-h"><label for="ers-desc">What players read</label><span class="cnt num">${a.desc.length}/500</span>${a.rules.length > 0 && !state.draft ? `<button type="button" class="lk" data-act="write-text" title="Replace the text with a draft written from the rules">Write it from the rules</button>` : ""}</div>${S.h.textPanel(a)}</section>
   <div class="lt"><div class="ai-slot"></div>${S.h.tryBar(a)}</div>
   <div class="tray-slot"></div>
-  <div class="stage dir-B" data-scroll="stage"></div>
-  <div class="dock-slot"></div></div>${sideHtml(a)}`;
+  <div class="stage dir-B" data-scroll="stage"></div></div>${sideHtml(a)}`;
     }
     const sideTitle = (tab, a) =>
       tab === "rule"

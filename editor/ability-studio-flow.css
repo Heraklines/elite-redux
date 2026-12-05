@@ -1772,3 +1772,242 @@
     transition: none !important;
   }
 }
+
+/* ============================================================================
+   BATTLE FRONTIER EMERALD V4 — True Moodboard Ability Studio Tokens & Home
+   ============================================================================ */
+.ers {
+  --bg: #081211;
+  --surface: #102420;
+  --surface2: #16302a;
+  --surface3: #1e4239;
+  --line: #294e45;
+  --line2: #3c6d61;
+  --gold: #d9b15c;
+  --gold-bright: #f5d683;
+  --text: #f0f6f2;
+  --muted: #98bab0;
+  --dim: #6f9488;
+  --accent: #10b981;
+  --accentS: rgba(16, 185, 129, 0.18);
+  --amber: #f5b942;
+  --amberS: rgba(245, 185, 66, 0.18);
+  --ok: #22c55e;
+  --okS: rgba(34, 197, 94, 0.18);
+  --bad: #f43f5e;
+  --badS: rgba(244, 63, 94, 0.18);
+  --violet: #a78bfa;
+  --ui: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --disp: "Cinzel", "Space Grotesk", Georgia, serif;
+  --pix: "Pixelify Sans", "JetBrains Mono", ui-monospace, monospace;
+  --r1: 8px;
+  --r2: 12px;
+  background: radial-gradient(960px 460px at 50% -90px, rgba(24, 122, 92, 0.2), transparent 64%), #081211;
+  color: var(--text);
+}
+
+/* Studio Header with Brushed Gold Accent Line & Holders Medallion */
+.ers .sh {
+  background: linear-gradient(90deg, #0d231f 0%, #153b31 50%, #0d231f 100%);
+  border-bottom: 1.5px solid rgba(217, 177, 92, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.18),
+    0 4px 18px rgba(0, 0, 0, 0.45);
+}
+.ers .sh .brand {
+  font-family: var(--disp);
+  font-weight: 700;
+  color: #f9e4ad;
+  letter-spacing: 0.04em;
+}
+.ers .sh .idn h2,
+.ers .sh .idn .nm {
+  font-family: var(--disp);
+  color: #fff6dc;
+  letter-spacing: 0.02em;
+}
+.ers .sh .mons-lk {
+  background: linear-gradient(180deg, #173830 0%, #0e241e 100%);
+  border: 1.5px solid rgba(217, 177, 92, 0.65);
+  border-radius: 999px;
+  padding: 2px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.22);
+}
+.ers .sh .mons-lk:hover {
+  border-color: var(--gold-bright);
+}
+.ers .sh .btn.primary,
+.ers .btn.primary {
+  background: linear-gradient(180deg, #f7e9c7 0%, #d8b56c 100%);
+  border: 1.5px solid #fff3d1;
+  color: #181103;
+  font-weight: 800;
+  box-shadow:
+    0 3px 14px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 #ffffff;
+}
+.ers .sh .pill.chk-p.ok {
+  background: linear-gradient(180deg, #1ec990 0%, #0d825b 100%);
+  border-color: #6ee7b7;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.36);
+}
+.ers .sh .pill.chk-p.note {
+  background: linear-gradient(180deg, rgba(245, 185, 66, 0.28), rgba(180, 120, 20, 0.28));
+  border-color: var(--gold-bright);
+  color: #fef08a;
+}
+
+/* Sculpted Wax Seal Coverage Badges (.bkt) — Screen 18B! */
+.ers .bkt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.ers .bkt.full {
+  background: radial-gradient(circle at 30% 25%, #34d399, #059669 70%, #065f46 100%);
+  border: 1.5px solid #a7f3d0;
+  color: #031f16;
+}
+.ers .bkt.partly {
+  background: radial-gradient(circle at 30% 25%, #fde68a, #d99b26 70%, #925f0c 100%);
+  border: 1.5px solid #fff5cc;
+  color: #1c1202;
+}
+.ers .bkt.one,
+.ers .bkt.locked {
+  background: radial-gradient(circle at 30% 25%, #c4b5fd, #7c3aed 70%, #4c1d95 100%);
+  border: 1.5px solid #ede9fe;
+  color: #ffffff;
+}
+
+/* Home Index Table (NO overflow:hidden / backdrop-filter on .tbl so sticky th works!) */
+.ers .home {
+  padding: 16px 22px 32px;
+}
+.ers .home .tbl {
+  border-collapse: collapse;
+  background: #0e201c;
+  border: 1.5px solid rgba(217, 177, 92, 0.48);
+}
+.ers .home .tbl thead th {
+  background: #142f28;
+  color: #f5d683;
+  border-bottom: 1.5px solid rgba(217, 177, 92, 0.45);
+  font-family: "Space Grotesk", var(--ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.ers .home .tbl tbody tr {
+  border-bottom: 1px solid rgba(41, 78, 69, 0.7);
+}
+.ers .home .tbl tbody tr:hover {
+  background: rgba(24, 62, 51, 0.72);
+}
+.ers .home .chip,
+.ers .home .flt button {
+  border-radius: 999px;
+  border-color: rgba(217, 177, 92, 0.36);
+  background: #102420;
+}
+.ers .home .chip.on,
+.ers .home .flt button.on {
+  background: linear-gradient(180deg, #1e6b52, #124434);
+  border-color: var(--gold-bright);
+  color: #fff8e1;
+}
+
+.ers .pop {
+  background: linear-gradient(180deg, #142d27 0%, #0c1d1a 100%);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75);
+}
+.ers .in-when {
+  white-space: normal !important;
+  background: #0b1b18;
+  border: 1.5px solid rgba(217, 177, 92, 0.62);
+  border-radius: 10px;
+}
+.ers .in-when:hover {
+  border-color: var(--gold-bright);
+  background: #142f28;
+}
+
+/* V5 Hand-Painted Sculpted 3D Wax Seals on Coverage Pills (.bkt) */
+.ers .bkt::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  flex: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+.ers .bkt.full::before {
+  background-image: url("./assets/ui/seal-emerald.webp");
+}
+.ers .bkt.partly::before {
+  background-image: url("./assets/ui/seal-gold.webp");
+}
+.ers .bkt.one::before,
+.ers .bkt.locked::before {
+  background-image: url("./assets/ui/seal-amethyst.webp");
+}
+
+/* V5 Sculpted 3D Wax Seal Medallions on exact .ers .bfb badges */
+.ers .bfb {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 5px !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+}
+.ers .bfb::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  flex: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+.ers .bfb.ok::before,
+.ers .bfb.full::before,
+.ers .bfb.bfb-full::before {
+  background-image: url("./assets/ui/seal-emerald.webp");
+}
+.ers .bfb.part::before,
+.ers .bfb.partly::before,
+.ers .bfb.warn::before,
+.ers .bfb.mid::before,
+.ers .bfb.bfb-part::before {
+  background-image: url("./assets/ui/seal-gold.webp");
+}
+.ers .bfb.one::before,
+.ers .bfb.pkg::before,
+.ers .bfb.raw::before,
+.ers .bfb.dim::before,
+.ers .bfb.no::before,
+.ers .bfb.bfb-one::before {
+  background-image: url("./assets/ui/seal-amethyst.webp");
+}
+
+/* V7: Remove redundant Assignments button in Studio header (handled directly in Pokédex Hub) */
+.ers .sh-acts [data-act="assign"] {
+  display: none !important;
+}

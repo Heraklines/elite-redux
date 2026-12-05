@@ -1978,3 +1978,14 @@
   color: var(--muted);
   font-size: 12.5px;
 }
+
+.as-shell {
+  background: #081211;
+}
+.as-list,
+.as-inspector,
+.as-card,
+.as-panel {
+  background: #102420;
+  border-color: rgba(217, 177, 92, 0.45);
+}

@@ -660,11 +660,70 @@
     S.dockEl = () => dock;
     const blockList = () => D.blocks.map((b, i) => ({ b, i })).filter(x => x.b.n > 0 && S.sampleOf(x.i));
     let allBlocks = null;
+    function efSkillArt(cat, label) {
+      const k = `${cat || ""} ${label || ""}`.toLowerCase();
+      if (k.includes("burn") || k.includes("fire") || k.includes("flame")) {
+        return "skill-flame.webp";
+      }
+      if (k.includes("heal") || k.includes("hp") || k.includes("drain") || k.includes("recover")) {
+        return "skill-heal.webp";
+      }
+      if (
+        k.includes("poison")
+        || k.includes("status")
+        || k.includes("sleep")
+        || k.includes("paraly")
+        || k.includes("flinch")
+      ) {
+        return "skill-status.webp";
+      }
+      if (
+        k.includes("rain")
+        || k.includes("weather")
+        || k.includes("terrain")
+        || k.includes("field")
+        || k.includes("water")
+      ) {
+        return "skill-water.webp";
+      }
+      if (
+        k.includes("less damage")
+        || k.includes("prevent")
+        || k.includes("immune")
+        || k.includes("block")
+        || k.includes("def")
+        || k.includes("protect")
+      ) {
+        return "skill-shield.webp";
+      }
+      if (
+        k.includes("power")
+        || k.includes("damage")
+        || k.includes("attack")
+        || k.includes("crit")
+        || k.includes("stab")
+      ) {
+        return "skill-sword.webp";
+      }
+      if (k.includes("stat") || k.includes("stage") || k.includes("boost") || k.includes("lower")) {
+        return "skill-stat.webp";
+      }
+      if (
+        k.includes("entry")
+        || k.includes("switch")
+        || k.includes("speed")
+        || k.includes("wind")
+        || k.includes("move")
+      ) {
+        return "skill-wind.webp";
+      }
+      return "skill-bolt.webp";
+    }
     const tileFor = x => {
       const b = x.b;
       const cat = catOf(b);
       const st = b.w && WHEN[b.w] ? S.place({ when: b.w }).station : "any";
-      return `<button type="button" class="ef" data-ef="b:${x.i}" data-label="${esc(b.l)}" style="--c:${cat[1]}" title="${esc(b.sum || b.l)}"><span class="ef-i">${svg(cat[2], 18)}</span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}${esc(COL[st][1])} · ${b.n} abilit${b.n === 1 ? "y" : "ies"}</small></span></button>`;
+      return `<button type="button" class="ef" data-ef="b:${x.i}" data-label="${esc(b.l)}" style="--c:${cat[1]}" title="${esc(b.sum || b.l)}"><span class="ef-i"><img class="ef-art" src="./assets/ui/${efSkillArt(b.cat, b.l)}" alt="" width="40" height="40" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}${esc(COL[st][1])} · ${b.n} abilit${b.n === 1 ? "y" : "ies"}</small></span></button>`;
     };
     const ruleTile = (ab, r) => {
       const b = S.block(r);
@@ -674,7 +733,7 @@
         .replace(/<[^>]+>/g, "")
         .replace(/\s*\(as shipped\)/g, "")
         .replace(/\s*Example:.*$/s, "");
-      return `<button type="button" class="ef rule" data-ef="r:${ab.id}:${r.uid}" data-label="${esc(`${ab.name}: ${b.l}`)}" style="--c:${cat[1]}" title="${esc(text)}"><span class="ef-i">${svg(cat[2], 18)}</span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}${esc(text.slice(0, 90))}</small></span></button>`;
+      return `<button type="button" class="ef rule" data-ef="r:${ab.id}:${r.uid}" data-label="${esc(`${ab.name}: ${b.l}`)}" style="--c:${cat[1]}" title="${esc(text)}"><span class="ef-i"><img class="ef-art" src="./assets/ui/${efSkillArt(b.cat, b.l)}" alt="" width="40" height="40" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}${esc(text.slice(0, 90))}</small></span></button>`;
     };
     function drawDock() {
       const a = S.realAb();
@@ -724,7 +783,7 @@
       const keep = ae && dock.contains(ae) && ae.matches("input") ? [ae.dataset.dk, ae.selectionStart] : null;
       const scroll = $(".dk-grid", dock)?.scrollTop || 0;
       dock.classList.toggle("min", pal.min);
-      dock.innerHTML = `<div class="dk-h"><div class="dk-tabs" role="tablist"><button type="button" role="tab" class="${pal.tab === "fx" ? "on" : ""}" aria-selected="${pal.tab === "fx"}" data-act="bd-tab" data-tab="fx">Effects</button><button type="button" role="tab" class="${pal.tab === "copy" ? "on" : ""}" aria-selected="${pal.tab === "copy"}" data-act="bd-tab" data-tab="copy">${ic("copy", 12)} From an ability</button></div><label class="dk-q">${ic("search", 14)}<span class="sr">${pal.tab === "copy" ? "Which ability?" : "Find an effect"}</span><input type="search" id="ers-dkq" data-dk="${pal.tab}" value="${esc(pal.tab === "copy" ? pal.dq : pal.q)}" placeholder="${pal.tab === "copy" ? "Which ability? Flame Body, Static…" : "Find an effect: speed, burn, heal, rain…"}" autocomplete="off" spellcheck="false"></label><span class="dk-tip">Drag onto a moment, or click then pick one</span><button type="button" class="btn sm ghost dk-min" data-act="bd-min" aria-expanded="${!pal.min}" title="${pal.min ? "Show the palette" : "Hide the palette to give the board more room"}">${ic(pal.min ? "up" : "down", 12)}<span>${pal.min ? "Show" : "Hide"}</span></button></div>${pal.min ? "" : `${tabs}${body}`}`;
+      dock.innerHTML = `<div class="dk-h"><div class="dk-tabs" role="tablist"><button type="button" role="tab" class="${pal.tab === "fx" ? "on" : ""}" aria-selected="${pal.tab === "fx"}" data-act="bd-tab" data-tab="fx">Effects</button><button type="button" role="tab" class="${pal.tab === "copy" ? "on" : ""}" aria-selected="${pal.tab === "copy"}" data-act="bd-tab" data-tab="copy">${ic("copy", 12)} From an ability</button></div><label class="dk-q">${ic("search", 14)}<span class="sr">${pal.tab === "copy" ? "Which ability?" : "Find an effect"}</span><input type="search" id="ers-dkq" data-dk="${pal.tab}" value="${esc(pal.tab === "copy" ? pal.dq : pal.q)}" placeholder="${pal.tab === "copy" ? "Search ability…" : "Search effects…"}" autocomplete="off" spellcheck="false"></label><span class="dk-tip">Drag onto a moment, or click then pick one</span><button type="button" class="btn sm ghost dk-min" data-act="bd-min" aria-expanded="${!pal.min}" title="${pal.min ? "Show the palette" : "Hide the palette to give the board more room"}">${ic(pal.min ? "up" : "down", 12)}<span>${pal.min ? "Show" : "Hide"}</span></button></div>${pal.min ? "" : `${tabs}${body}`}`;
       if (keep) {
         const i = $(`input[data-dk="${keep[0]}"]`, dock);
         if (i) {
