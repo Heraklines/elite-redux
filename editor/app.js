@@ -560,69 +560,397 @@ function renderSpecies(root) {
 }
 
 // ---- Items tab -----------------------------------------------------------------
-let itemTierFilter = "all";
-function renderItems(root) {
-  const f = ($("#search").value || "").trim().toLowerCase();
-  const tierCounts = { all: ITEMS.length, dynamic: 0 };
+// Reward-pool ledger: rows grouped by their CURRENT tier, edited inline (tier /
+// weight / stack cap). Each row shows its share of its tier's total weight, i.e.
+// the chance it is picked once a reward slot has rolled that tier.
+let itemTierFilter = "all"; // all | COMMON..MASTER | dynamic | modified | off
+let itemsSort = "pool"; // pool (game order) | name | weight | share
+let itemsOpenKey = null; // item whose detail strip is expanded
+let BF_ITEM_DESCS = {}; // item key → { name, desc } from assets/item-descs.json
+const ITEMS_TIER_BALL = {
+  COMMON: "ball-poke.webp",
+  GREAT: "ball-great.webp",
+  ULTRA: "ball-ultra.webp",
+  ROGUE: "ball-rogue.webp",
+  MASTER: "ball-master.webp",
+};
+const ITEMS_DYN_TIP =
+  "The game recomputes this weight from your party and run every time rewards roll (Potion: 3 per hurt Pokémon, up to 9; Poké Ball: 0 once you carry the maximum). Shares count it at its peak. Type a number to pin a constant weight; clear the field to restore the formula.";
+
+function itemsLabel(key) {
+  return BF_ITEM_DESCS[key]?.name || prettify(key.replace(/^ER_/, ""));
+}
+
+/** Effective roll weight of an item right now (dynamic items count at their peak). */
+function itemsWeightInfo(it) {
+  const cur = item.current[it.key];
+  const dynamic = it.weight === null;
+  const peak = dynamic ? it.maxWeight || 0 : null;
+  if (typeof cur.weight === "number") {
+    return { w: Math.max(0, cur.weight), dynamic, pinned: dynamic, auto: false, peak };
+  }
+  return { w: dynamic ? peak : 0, dynamic, pinned: false, auto: dynamic, peak };
+}
+
+/** Per-tier totals over the whole pool (filters never change the odds). */
+function itemsTierStats() {
+  const stats = {};
   for (const t of ITEM_TIERS) {
-    tierCounts[t] = 0;
+    stats[t] = { total: 0, count: 0, dyn: 0, off: 0, modified: 0, rows: [] };
   }
   for (const it of ITEMS) {
-    const t = item.current[it.key]?.tier || it.tier;
-    tierCounts[t] = (tierCounts[t] || 0) + 1;
-    if (it.weight === null) {
-      tierCounts.dynamic += 1;
+    const cur = item.current[it.key];
+    const st = stats[cur.tier];
+    if (!st) {
+      continue;
     }
+    const info = itemsWeightInfo(it);
+    st.total += info.w;
+    st.count += 1;
+    st.dyn += info.auto ? 1 : 0;
+    st.off += !info.auto && info.w === 0 ? 1 : 0;
+    st.modified += jsonEq(cur, item.baseline[it.key]) ? 0 : 1;
+    st.rows.push({ it, w: info.w });
   }
-  const visible = ITEMS.filter(it => {
-    const curTier = item.current[it.key]?.tier || it.tier;
-    if (itemTierFilter === "dynamic" && it.weight !== null) {
+  for (const t of ITEM_TIERS) {
+    stats[t].rows.sort((a, b) => b.w - a.w);
+  }
+  return stats;
+}
+
+const itemsPct = share => `${(share * 100).toFixed(share >= 0.1 ? 0 : 1)}%`;
+
+function itemsShareHtml(it, st) {
+  const info = itemsWeightInfo(it);
+  if (info.auto && !info.peak) {
+    return `<span class="items-bar" aria-hidden="true"></span><span class="items-pct is-muted" data-tip="This item's dynamic formula has no fixed peak, so it is not counted in the tier total. Pin a weight to give it a fixed share.">varies</span>`;
+  }
+  if (info.w === 0) {
+    return `<span class="items-bar" aria-hidden="true"></span><span class="items-pct is-off" data-tip="Weight 0: this item never rolls from the reward pool.">off</span>`;
+  }
+  const share = st.total ? info.w / st.total : 0;
+  const rank = st.rows.findIndex(r => r.it === it) + 1;
+  const odds = share ? Math.round(1 / share) : 0;
+  const tip = `${info.auto ? `At its peak weight ${info.peak} of the tier's ${st.total}` : `Weight ${info.w} of the tier's ${st.total}`}: picked about 1 in ${odds} times a reward slot rolls ${prettify(item.current[it.key].tier)}. Rank ${rank} of ${st.count}.`;
+  // Bars are scaled to the tier's most likely item so small shares stay readable; the % is absolute.
+  const bar = Math.max(4, Math.round((info.w / (st.rows[0]?.w || info.w)) * 100));
+  return `<span class="items-bar" aria-hidden="true"><i style="width:${bar}%"></i></span><span class="items-pct${info.auto ? " is-dyn" : ""}" data-tip="${esc(tip)}">${info.auto ? "~" : ""}${itemsPct(share)}</span>`;
+}
+
+/** Hover help for a weight cell: what Auto (dynamic) and pinned weights mean. */
+function itemsWeightHelp(info) {
+  if (info.auto) {
+    return {
+      title: "Auto: dynamic weight",
+      tip: `${ITEMS_DYN_TIP} ${info.peak ? `Peak weight ${info.peak}.` : "No fixed peak."}`,
+    };
+  }
+  if (info.pinned) {
+    return {
+      title: "Pinned weight",
+      tip: `Normally dynamic (${info.peak ? `peak ${info.peak}` : "no fixed peak"}): the game recomputes it from your party each roll. Your number replaces that formula; clear the field to restore Auto.`,
+    };
+  }
+  return null;
+}
+
+function itemsWeightTipAttrs(info) {
+  const help = itemsWeightHelp(info);
+  return help ? ` data-tip-title="${esc(help.title)}" data-tip="${esc(help.tip)}"` : "";
+}
+
+const ITEMS_REVERT_SVG =
+  '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 6.5h6a3 3 0 0 1 0 6H7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6 4 3.5 6.5 6 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function itemsRevertTip(it) {
+  const base = item.baseline[it.key];
+  return `Revert to ${prettify(base.tier)} · weight ${base.weight === "" ? "Auto" : base.weight}${Object.hasOwn(ER_MAX_STACK_BASE, it.key) ? ` · cap ${base.maxStack}` : ""}`;
+}
+
+function itemsGroupHeadHtml(t, st, shown = st.count) {
+  const segs = st.rows
+    .filter(r => r.w > 0)
+    .map(
+      (r, i) =>
+        `<i class="${i % 2 ? "is-alt" : ""}" style="flex-grow:${r.w}" data-tip="${esc(`${itemsLabel(r.it.key)} · ${itemsPct(r.w / st.total)}`)}"></i>`,
+    )
+    .join("");
+  const meta = [
+    `<span data-tip="Sum of every roll weight in this tier (dynamic items at their peak). An item's share is its weight divided by this total.">Total weight <b>${st.total}</b></span>`,
+    st.dyn ? `<span>${st.dyn} dynamic</span>` : "",
+    st.off ? `<span>${st.off} off</span>` : "",
+    st.modified ? `<span class="is-mod">${st.modified} modified</span>` : "",
+  ]
+    .filter(Boolean)
+    .join("");
+  return `<img class="items-group-ball" src="./assets/ui/${ITEMS_TIER_BALL[t]}" alt="" width="20" height="20" />
+    <h3 class="items-group-title">${prettify(t)}</h3><span class="items-group-n">${shown === st.count ? "" : `${shown} of `}${st.count} item${st.count === 1 ? "" : "s"}</span>
+    <span class="items-group-meta">${meta}</span>
+    <span class="items-dist" role="img" aria-label="Share of the ${prettify(t)} tier per item">${segs}</span>`;
+}
+
+function itemsDetailHtml(it, st) {
+  const cur = item.current[it.key];
+  const base = item.baseline[it.key];
+  const info = itemsWeightInfo(it);
+  const desc = BF_ITEM_DESCS[it.key]?.desc;
+  const held = HELD_ITEMS.find(h => h.key === it.key);
+  const share = st.total && info.w ? info.w / st.total : 0;
+  const was = (a, b, fmt = v => v) => (a === b ? "" : `<s>was ${esc(fmt(b === "" ? "Auto" : b))}</s>`);
+  const weightText = info.auto
+    ? `Auto${info.peak ? ` · peak ${info.peak}` : ""}`
+    : `${cur.weight === "" ? "—" : cur.weight}${info.pinned ? ` · pinned (peak ${info.peak || "—"})` : ""}`;
+  const tags = [
+    it.key.startsWith("ER_") ? '<span class="bf-badge is-gold">Elite Redux item</span>' : "",
+    held ? `<span class="bf-badge">Held item · ${esc(held.category)}</span>` : "",
+    info.dynamic ? '<span class="bf-badge is-warn">Dynamic weight</span>' : "",
+  ].join("");
+  const dirty = !jsonEq(cur, base);
+  return `<div class="items-detail-spr">${realItemSpriteHtml(it.key, cur.tier, 2)}</div>
+    <div class="items-detail-main">
+      <div class="items-detail-title"><h4>${esc(itemsLabel(it.key))}</h4><code>${esc(it.key)}</code>${tags}</div>
+      <p class="items-detail-desc${desc ? "" : " is-muted"}">${desc ? esc(desc) : "No in-game description: this entry hands out a random item of its kind."}</p>
+    </div>
+    <dl class="items-detail-stats">
+      <div><dt>Tier</dt><dd>${prettify(cur.tier)}${was(cur.tier, base.tier, prettify)}</dd></div>
+      <div><dt>Weight</dt><dd>${weightText}${was(cur.weight, base.weight)}</dd></div>
+      <div><dt>Share of tier</dt><dd>${share ? `${info.auto ? "~" : ""}${itemsPct(share)} · 1 in ${Math.round(1 / share)}` : info.auto && !info.peak ? "Varies" : "Never rolls"}</dd></div>
+      ${Object.hasOwn(ER_MAX_STACK_BASE, it.key) ? `<div><dt>Stack cap</dt><dd>${cur.maxStack}${was(cur.maxStack, base.maxStack)}</dd></div>` : ""}
+    </dl>
+    <div class="items-detail-acts">${dirty ? `<button type="button" class="bf-btn is-sm" data-items-revert="${it.key}" data-tip="${esc(itemsRevertTip(it))}">${ITEMS_REVERT_SVG}Revert</button>` : ""}</div>`;
+}
+
+function itemsRowHtml(it, st) {
+  const cur = item.current[it.key];
+  const base = item.baseline[it.key];
+  const dirty = !jsonEq(cur, base);
+  const info = itemsWeightInfo(it);
+  const stackable = Object.hasOwn(ER_MAX_STACK_BASE, it.key);
+  const open = itemsOpenKey === it.key;
+  const label = itemsLabel(it.key);
+  const weightBad = cur.weight === "" ? !info.dynamic : !(cur.weight >= 0 && cur.weight <= 1000);
+  const capBad = stackable && !(Number.isInteger(cur.maxStack) && cur.maxStack >= 1 && cur.maxStack <= 99);
+  const wasTip = (a, b, fmt = v => v) => (a === b ? "" : ` data-tip="Was ${esc(fmt(b === "" ? "Auto" : b))}"`);
+  const desc = BF_ITEM_DESCS[it.key]?.desc || "Hands out a random item of its kind.";
+  return `<div class="card items-row${dirty ? " dirty" : ""}${open ? " is-open" : ""}${!info.auto && info.w === 0 ? " is-off" : ""}" data-card="${it.key}" data-it-tier="${esc(cur.tier)}">
+      <span class="items-spr">${realItemSpriteHtml(it.key, cur.tier)}</span>
+      <div class="name"><button type="button" class="items-revert" data-items-revert="${it.key}" aria-label="Revert ${esc(label)}" data-tip="${esc(itemsRevertTip(it))}"${dirty ? "" : " hidden"}>${ITEMS_REVERT_SVG}</button><b data-tip-title="${esc(label)}" data-tip="${esc(desc)}">${esc(label)}</b>${it.key.startsWith("ER_") ? '<span class="items-er" data-tip="Elite Redux original item">ER</span>' : ""}${
+        stackable
+          ? `<label class="items-cap" data-tip="Stack cap: most copies one Pokémon can hold (1-99)."><span>Cap</span><input type="number" class="it-stack bf-input is-sm is-num${cur.maxStack === base.maxStack ? "" : " is-dirty"}" data-key="${it.key}" min="1" max="99" step="1" value="${esc(cur.maxStack)}" aria-label="${esc(label)} stack cap"${capBad ? ' aria-invalid="true"' : ""}${wasTip(cur.maxStack, base.maxStack)} /></label>`
+          : ""
+      }</div>
+      <select class="it-tier bf-select is-sm${cur.tier === base.tier ? "" : " is-dirty"}" data-key="${it.key}" aria-label="${esc(label)} tier"${cur.tier === base.tier ? ` data-tip="${prettify(cur.tier)} tier · pick another to move it"` : ` data-tip="${prettify(cur.tier)} tier · was ${prettify(base.tier)}"`}>${ITEM_TIERS.map(
+        t => `<option value="${t}"${cur.tier === t ? " selected" : ""}>${prettify(t)}</option>`,
+      ).join("")}</select>
+      <span class="items-wt" data-dyn="${info.auto ? "auto" : info.pinned ? "pinned" : "fixed"}"${itemsWeightTipAttrs(info)}><input type="number" class="it-weight bf-input is-sm is-num${cur.weight === base.weight ? "" : " is-dirty"}" data-key="${it.key}" min="0" max="1000" step="1" value="${esc(cur.weight)}" placeholder="${info.dynamic ? `Auto${info.peak ? ` ≤${info.peak}` : ""}` : ""}" aria-label="${esc(label)} weight${info.dynamic ? " (empty = Auto, dynamic)" : ""}"${weightBad ? ' aria-invalid="true"' : ""}${wasTip(cur.weight, base.weight)} /></span>
+      <span class="items-share">${itemsShareHtml(it, st)}</span>
+      <button type="button" class="items-open" data-items-open="${it.key}" aria-expanded="${open}" aria-controls="items-detail-${it.key}" aria-label="Details for ${esc(label)}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>${open ? `<div class="items-detail" id="items-detail-${it.key}" data-items-detail="${it.key}">${itemsDetailHtml(it, st)}</div>` : ""}`;
+}
+
+function renderItems(root) {
+  const f = ($("#search").value || "").trim().toLowerCase();
+  const stats = itemsTierStats();
+  const counts = { all: ITEMS.length, dynamic: 0, modified: 0, off: 0 };
+  for (const t of ITEM_TIERS) {
+    counts[t] = stats[t].count;
+    counts.modified += stats[t].modified;
+    counts.off += stats[t].off;
+  }
+  counts.dynamic = ITEMS.filter(it => it.weight === null).length;
+  const matches = it => {
+    const cur = item.current[it.key];
+    const info = itemsWeightInfo(it);
+    if (itemTierFilter === "dynamic" && !info.dynamic) {
       return false;
     }
-    if (itemTierFilter !== "all" && itemTierFilter !== "dynamic" && curTier !== itemTierFilter) {
+    if (itemTierFilter === "modified" && jsonEq(cur, item.baseline[it.key])) {
+      return false;
+    }
+    if (itemTierFilter === "off" && (info.auto || info.w !== 0)) {
+      return false;
+    }
+    if (ITEM_TIERS.includes(itemTierFilter) && cur.tier !== itemTierFilter) {
       return false;
     }
     return (
       !f
       || it.key.toLowerCase().includes(f)
-      || prettify(it.key).toLowerCase().includes(f)
-      || curTier.toLowerCase().includes(f)
+      || itemsLabel(it.key).toLowerCase().includes(f)
+      || cur.tier.toLowerCase().includes(f)
     );
-  });
-  const ballImg = t =>
-    ({
-      COMMON: "ball-poke.webp",
-      GREAT: "ball-great.webp",
-      ULTRA: "ball-ultra.webp",
-      ROGUE: "ball-rogue.webp",
-      MASTER: "ball-master.webp",
-    })[t] || "bal-depth.webp";
-  const filterBar = `<div class="items-filter-bar">
-    <button type="button" class="tier-pill${itemTierFilter === "all" ? " active" : ""}" data-item-tier="all"><img class="tier-ball-img" src="./assets/ui/nav-items.webp" alt="" width="18" height="18" />All Items <small>${tierCounts.all}</small></button>
-    ${ITEM_TIERS.map(t => `<button type="button" class="tier-pill${itemTierFilter === t ? " active" : ""}" data-item-tier="${t}"><img class="tier-ball-img" src="./assets/ui/${ballImg(t)}" alt="" width="18" height="18" />${esc(prettify(t))} <small>${tierCounts[t] || 0}</small></button>`).join("")}
-    <button type="button" class="tier-pill${itemTierFilter === "dynamic" ? " active" : ""}" data-item-tier="dynamic"><img class="tier-ball-img" src="./assets/ui/bal-depth.webp" alt="" width="18" height="18" />Dynamic Weight <small>${tierCounts.dynamic}</small></button>
+  };
+  const visible = ITEMS.filter(matches);
+  const sorters = {
+    name: (a, b) => itemsLabel(a.key).localeCompare(itemsLabel(b.key)),
+    weight: (a, b) => itemsWeightInfo(b).w - itemsWeightInfo(a).w,
+    share: (a, b) => {
+      const sa = stats[item.current[a.key].tier].total;
+      const sb = stats[item.current[b.key].tier].total;
+      return (sb ? itemsWeightInfo(b).w / sb : 0) - (sa ? itemsWeightInfo(a).w / sa : 0);
+    },
+  };
+  if (sorters[itemsSort]) {
+    visible.sort(sorters[itemsSort]);
+  }
+  const pill = (value, label, n, icon, tip) =>
+    `<button type="button" class="tier-pill bf-chip" data-item-tier="${value}" aria-pressed="${itemTierFilter === value}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${icon ? `<img class="tier-ball-img" src="./assets/ui/${icon}" alt="" width="16" height="16" />` : ""}${label}<span class="bf-chip-n">${n}</span>${ITEM_TIERS.includes(value) ? `<span class="items-pill-meter" style="--p:${Math.round((n / ITEMS.length) * 100)}%"></span>` : ""}</button>`;
+  const filterBar = `<div class="items-filter-bar" role="toolbar" aria-label="Filter and sort items">
+    <div class="items-pills" role="group" aria-label="Tier">
+      ${pill("all", "All", counts.all, "nav-items.webp")}
+      ${ITEM_TIERS.map(t => pill(t, prettify(t), counts[t], ITEMS_TIER_BALL[t], `${counts[t]} of ${ITEMS.length} items roll in the ${prettify(t)} tier.`)).join("")}
+    </div>
+    <span class="items-sep" aria-hidden="true"></span>
+    <div class="items-pills" role="group" aria-label="State">
+      ${pill("dynamic", "Dynamic", counts.dynamic, "", ITEMS_DYN_TIP)}
+      ${pill("modified", "Modified", counts.modified, "", "Items you changed in this session (not saved yet).")}
+      ${pill("off", "Off", counts.off, "", "Items with weight 0: they never roll from the reward pool.")}
+    </div>
+    <label class="items-sort"><span>Sort</span><select class="bf-select is-sm" data-items-sort aria-label="Sort items">
+      ${[
+        ["pool", "Game order"],
+        ["name", "Name"],
+        ["weight", "Weight"],
+        ["share", "Share of tier"],
+      ]
+        .map(([v, l]) => `<option value="${v}"${itemsSort === v ? " selected" : ""}>${l}</option>`)
+        .join("")}
+    </select></label>
   </div>`;
-  root.innerHTML = `${filterBar}<div id="grid" class="items-dense-grid">${visible
-    .map(it => {
-      const cur = item.current[it.key];
-      const dirty = !jsonEq(cur, item.baseline[it.key]);
-      const dynamic = it.weight === null;
-      const stackable = Object.hasOwn(ER_MAX_STACK_BASE, it.key);
-      return `<div class="card item-compact${dirty ? " dirty" : ""}" data-card="${it.key}" data-it-tier="${esc(cur.tier)}">
-        <div class="item-card-medallion">${realItemSpriteHtml(it.key, cur.tier)}</div>
-        <div class="body">
-          <div class="name"><b>${prettify(it.key)}</b>${dynamic ? ' <span class="dyn" title="Dynamic party-dependent weight. Enter a number to override; clear to restore dynamic.">dyn</span>' : ""}</div>
-          <div class="fields item-compact-fields">
-            <label><span>Tier</span><select class="it-tier" data-key="${it.key}">${ITEM_TIERS.map(
-              t => `<option value="${t}"${cur.tier === t ? " selected" : ""}>${t}</option>`,
-            ).join("")}</select></label>
-            <label><span>Wt</span><input type="number" class="it-weight" data-key="${it.key}" min="0" max="1000" step="1" value="${esc(cur.weight)}" placeholder="${dynamic ? "dyn" : ""}" /></label>
-            ${stackable ? `<label><span>Max</span><input type="number" class="it-stack" data-key="${it.key}" min="1" max="99" step="1" value="${esc(cur.maxStack)}" /></label>` : ""}
-          </div>
-        </div>
-      </div>`;
-    })
-    .join("")}</div>${visible.length === 0 ? '<div class="empty">No items match your search.</div>' : ""}`;
+  const groups = ITEM_TIERS.map(t => {
+    const rows = visible.filter(it => item.current[it.key].tier === t);
+    if (rows.length === 0) {
+      return "";
+    }
+    return `<section class="items-group" data-group-tier="${t}" aria-label="${prettify(t)} tier">
+      <div class="items-group-head">${itemsGroupHeadHtml(t, stats[t], rows.length)}</div>
+      <div class="items-rows">${rows.map(it => itemsRowHtml(it, stats[t])).join("")}</div>
+    </section>`;
+  }).join("");
+  const emptyCopy = f
+    ? `No items match “${esc(f)}”${itemTierFilter === "all" ? "" : " in this filter"}.`
+    : itemTierFilter === "modified"
+      ? "No modified items yet. Change a tier, weight or cap and it shows up here."
+      : "No items in this filter.";
+  const resultLine =
+    f && visible.length > 0
+      ? `<div class="items-result" role="status"><span><b>${visible.length}</b> of ${ITEMS.length} items match “${esc(f)}”</span><button type="button" class="bf-btn is-ghost is-sm" data-items-clear-search>Clear search</button></div>`
+      : "";
+  root.innerHTML = `<div class="items-v8">
+    <div class="items-head">
+      <img class="items-head-ico" src="./assets/ui/nav-items.webp" alt="" width="32" height="32" />
+      <div class="items-head-text"><h2 class="bf-title">Reward Pool Items</h2><p>Player reward pool · ${ITEMS.length} items in ${ITEM_TIERS.length} tiers · weight decides the pick within a tier</p></div>
+      <div class="items-legend">
+        <span class="items-legend-i" data-tip-title="Auto: dynamic weight" data-tip="${esc(ITEMS_DYN_TIP)}"><span class="items-swatch-auto">Auto ≤9</span>Weight follows your party</span>
+        <span class="items-legend-i" data-tip-title="Share of tier" data-tip="Item weight ÷ the tier's total weight: the chance this item is picked once a reward slot rolls its tier. Bars are scaled to the tier's most likely item; ~ marks a dynamic item counted at its peak."><span class="items-bar" aria-hidden="true"><i style="width:60%"></i></span>Share of tier</span>
+        <span class="items-legend-i" data-tip-title="Keyboard" data-tip="Tab moves across a row. Enter / Shift+Enter jumps to the same field on the next / previous item. Esc restores the value the field had when you entered it."><kbd>Enter</kbd>next item<kbd>Esc</kbd>undo field</span>
+      </div>
+    </div>
+    <div class="items-sticky">${filterBar}${resultLine}</div>
+    <div id="grid" class="items-grid">${groups}</div>
+    ${visible.length === 0 ? `<div class="bf-empty items-empty"><img src="./assets/ui/nav-items.webp" alt="" width="40" height="40" /><span>${emptyCopy}</span>${f ? '<button type="button" class="bf-btn is-sm" data-items-clear-search>Clear search</button>' : ""}</div>` : ""}
+  </div>`;
+  const grid = root.querySelector("#grid");
+  grid.addEventListener("keydown", itemsOnKeyDown);
+  grid.addEventListener("focusin", e => {
+    if (e.target.matches?.(".it-weight, .it-stack")) {
+      e.target.dataset.prev = e.target.value;
+    }
+  });
+}
+
+/** Enter / Shift+Enter jump to the same field in the next / previous row; Esc restores the value it had on focus. */
+function itemsOnKeyDown(e) {
+  const el = e.target;
+  if (!el.matches?.(".it-weight, .it-stack, .it-tier")) {
+    return;
+  }
+  if (e.key === "Enter") {
+    e.preventDefault();
+    const cls = el.classList.contains("it-tier")
+      ? ".it-tier"
+      : el.classList.contains("it-stack")
+        ? ".it-stack"
+        : ".it-weight";
+    const all = [...e.currentTarget.querySelectorAll(cls)];
+    const next = all[all.indexOf(el) + (e.shiftKey ? -1 : 1)];
+    if (next) {
+      next.focus();
+      next.select?.();
+    }
+  } else if (e.key === "Escape" && el.dataset.prev !== undefined && el.value !== el.dataset.prev) {
+    e.preventDefault();
+    el.value = el.dataset.prev;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
+
+/** After a weight/cap edit: refresh this row's state and its tier's shares without re-rendering (keeps focus). */
+function itemsSyncLive(key) {
+  const root = $("#content");
+  const row = root.querySelector(`.items-row[data-card="${key}"]`);
+  const it = ITEMS.find(entry => entry.key === key);
+  if (!row || !it) {
+    return;
+  }
+  const cur = item.current[key];
+  const base = item.baseline[key];
+  const dirty = !jsonEq(cur, base);
+  const info = itemsWeightInfo(it);
+  row.classList.toggle("dirty", dirty);
+  row.classList.toggle("is-off", !info.auto && info.w === 0);
+  row.querySelector(".items-revert")?.toggleAttribute("hidden", !dirty);
+  const w = row.querySelector(".it-weight");
+  w.classList.toggle("is-dirty", cur.weight !== base.weight);
+  w.toggleAttribute("aria-invalid", cur.weight === "" ? !info.dynamic : !(cur.weight >= 0 && cur.weight <= 1000));
+  if (cur.weight === base.weight) {
+    w.removeAttribute("data-tip");
+  } else {
+    w.dataset.tip = `Was ${base.weight === "" ? "Auto" : base.weight}`;
+  }
+  const cap = row.querySelector(".it-stack");
+  if (cap) {
+    cap.classList.toggle("is-dirty", cur.maxStack !== base.maxStack);
+    cap.toggleAttribute("aria-invalid", !(Number.isInteger(cur.maxStack) && cur.maxStack >= 1 && cur.maxStack <= 99));
+  }
+  // Auto / pinned / fixed state of the weight cell (and its hover help).
+  const wt = row.querySelector(".items-wt");
+  const help = itemsWeightHelp(info);
+  wt.dataset.dyn = info.auto ? "auto" : info.pinned ? "pinned" : "fixed";
+  wt.toggleAttribute("data-tip", Boolean(help));
+  wt.toggleAttribute("data-tip-title", Boolean(help));
+  if (help) {
+    wt.dataset.tipTitle = help.title;
+    wt.dataset.tip = help.tip;
+  }
+  const stats = itemsTierStats();
+  const st = stats[cur.tier];
+  const group = row.closest(".items-group");
+  group.querySelector(".items-group-head").innerHTML = itemsGroupHeadHtml(
+    cur.tier,
+    st,
+    group.querySelectorAll(".items-row").length,
+  );
+  for (const r of group.querySelectorAll(".items-row")) {
+    const other = ITEMS.find(entry => entry.key === r.dataset.card);
+    r.querySelector(".items-share").innerHTML = itemsShareHtml(other, st);
+  }
+  const detail = group.querySelector(".items-detail");
+  if (detail) {
+    detail.innerHTML = itemsDetailHtml(
+      ITEMS.find(entry => entry.key === detail.dataset.itemsDetail),
+      st,
+    );
+  }
+  const n = sel => root.querySelector(`.tier-pill[data-item-tier="${sel}"] .bf-chip-n`);
+  let modified = 0;
+  let off = 0;
+  for (const t of ITEM_TIERS) {
+    modified += stats[t].modified;
+    off += stats[t].off;
+  }
+  n("modified").textContent = modified;
+  n("off").textContent = off;
 }
 
 // ---- Trainers tab ---------------------------------------------------------------
@@ -5297,6 +5625,11 @@ function onInput(e) {
     }
     sp.current[c] = cur;
     el.closest(".card")?.classList.toggle("dirty", !jsonEq(sp.current[c], sp.baseline[c]));
+  } else if (el.matches("[data-items-sort]")) {
+    itemsSort = el.value;
+    render();
+    $("#content [data-items-sort]")?.focus();
+    return;
   } else if (
     el.classList.contains("it-tier")
     || el.classList.contains("it-weight")
@@ -5308,14 +5641,17 @@ function onInput(e) {
       cur.tier = el.value;
     } else if (el.classList.contains("it-weight")) {
       cur.weight = el.value === "" ? "" : Number(el.value);
-      el.style.borderColor = cur.weight === "" || (cur.weight >= 0 && cur.weight <= 1000) ? "" : ERR;
     } else {
       cur.maxStack = el.value === "" ? "" : Number(el.value);
-      el.style.borderColor =
-        cur.maxStack === "" || (Number.isInteger(cur.maxStack) && cur.maxStack >= 1 && cur.maxStack <= 99) ? "" : ERR;
     }
     item.current[k] = cur;
-    el.closest(".card").classList.toggle("dirty", !jsonEq(item.current[k], item.baseline[k]));
+    if (el.classList.contains("it-tier")) {
+      // The row moves to its new tier group: re-render, keep focus on its tier select.
+      render();
+      $(`#content .items-row[data-card="${k}"] .it-tier`)?.focus();
+    } else {
+      itemsSyncLive(k);
+    }
   } else if (el.id === "mon-name") {
     const slugEl = $("#mon-slug");
     if (slugEl && (slugEl.value === "" || slugEl.value === slugify(el.dataset.prev || ""))) {
@@ -5567,6 +5903,30 @@ function onClick(e) {
   if (itemTierBtn) {
     itemTierFilter = itemTierBtn.dataset.itemTier;
     render();
+    $(`#content .tier-pill[data-item-tier="${itemTierFilter}"]`)?.focus();
+    return;
+  }
+  const itemsOpenBtn = e.target.closest("[data-items-open]");
+  if (itemsOpenBtn) {
+    const key = itemsOpenBtn.dataset.itemsOpen;
+    itemsOpenKey = itemsOpenKey === key ? null : key;
+    render();
+    $(`#content [data-items-open="${key}"]`)?.focus();
+    return;
+  }
+  const itemsRevertBtn = e.target.closest("[data-items-revert]");
+  if (itemsRevertBtn) {
+    const key = itemsRevertBtn.dataset.itemsRevert;
+    item.current[key] = JSON.parse(JSON.stringify(item.baseline[key]));
+    render();
+    refreshChrome();
+    $(`#content .items-row[data-card="${key}"] .it-weight`)?.focus();
+    return;
+  }
+  if (e.target.closest("[data-items-clear-search]")) {
+    $("#search").value = "";
+    render();
+    $("#search").focus();
     return;
   }
   const balJump = e.target.closest("[data-bal-jump]");
@@ -8191,31 +8551,36 @@ function loadBattleFrontierAssetMaps() {
       }
     })
     .catch(() => {});
+  fetch("./assets/item-descs.json")
+    .then(r => (r.ok ? r.json() : null))
+    .then(d => {
+      if (d) {
+        BF_ITEM_DESCS = d;
+        if (activeTab === "items") {
+          render();
+        }
+      }
+    })
+    .catch(() => {});
 }
 
-function realItemSpriteHtml(itemKey, fallbackTier) {
+/** In-game item sprite at an integer pixel scale: atlas frame (optionally tinted like the game's setTint) or a standalone er-assets image. */
+function realItemSpriteHtml(itemKey, fallbackTier, scale = 1) {
   const entry = BF_ITEM_ICONS.items?.[itemKey];
   if (entry && typeof entry.x === "number") {
-    const scale = 1.25;
-    const w = Math.round(entry.w * scale);
-    const h = Math.round(entry.h * scale);
-    const bgW = Math.round((BF_ITEM_ICONS._atlas?.w || 491) * scale);
-    const bgH = Math.round((BF_ITEM_ICONS._atlas?.h || 767) * scale);
-    const px = Math.round(entry.x * scale);
-    const py = Math.round(entry.y * scale);
-    return `<span class="real-item-spr" style="width:${w}px;height:${h}px;background-image:url('${ITEM_ATLAS_URL}');background-size:${bgW}px ${bgH}px;background-position:-${px}px -${py}px" aria-hidden="true"></span>`;
+    const atlas = BF_ITEM_ICONS._atlas || { w: 491, h: 767 };
+    const vars = `--spr-img:url('${ITEM_ATLAS_URL}');--spr-size:${atlas.w * scale}px ${atlas.h * scale}px;--spr-pos:-${entry.x * scale}px -${entry.y * scale}px`;
+    return `<span class="real-item-spr${entry.tint ? " is-tinted" : ""}" style="width:${entry.w * scale}px;height:${entry.h * scale}px;${vars}${entry.tint ? `;--spr-tint:${esc(entry.tint)}` : ""}" aria-hidden="true"></span>`;
   }
   if (entry && entry.url) {
-    return `<img class="real-item-img" src="${esc(entry.url)}" alt="" width="30" height="30" onerror="this.src='./assets/ui/ball-poke.webp'" />`;
+    // jsDelivr occasionally refuses single files; GitHub raw serves the same er-assets file.
+    const raw = entry.url.replace(
+      "cdn.jsdelivr.net/gh/Heraklines/er-assets@main",
+      "raw.githubusercontent.com/Heraklines/er-assets/main",
+    );
+    return `<img class="real-item-img" src="${esc(entry.url)}" data-alt="${esc(raw)}" alt="" style="zoom:${scale}" loading="lazy" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.onerror=null;this.src='./assets/ui/ball-poke.webp'}" />`;
   }
-  const ballMap = {
-    COMMON: "ball-poke.webp",
-    GREAT: "ball-great.webp",
-    ULTRA: "ball-ultra.webp",
-    ROGUE: "ball-rogue.webp",
-    MASTER: "ball-master.webp",
-  };
-  return `<img src="./assets/ui/${ballMap[fallbackTier] || "ball-poke.webp"}" alt="" width="28" height="28" />`;
+  return `<img class="real-item-img is-ball" src="./assets/ui/${ITEMS_TIER_BALL[fallbackTier] || "ball-poke.webp"}" alt="" width="${20 * scale}" height="${20 * scale}" />`;
 }
 
 function moveDescFor(moveConst, moveNameStr) {

@@ -1366,20 +1366,6 @@
         border-radius: 10px;
         padding: 4px;
       }
-      .items-filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 18px 2px; }
-      .tier-pill {
-        display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-        background: #102420; border: 1.5px solid rgba(217, 177, 92, 0.38); color: #cde5dc;
-        font: 700 12px/1.1 var(--font-ui); white-space: nowrap;
-      }
-      .tier-pill.active { background: linear-gradient(180deg, #1e6b52, #124434); border-color: var(--gold-bright); color: #fff8e1; }
-      .tier-ball { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1.5px solid #fff; }
-      .tier-ball.tb-common { background: linear-gradient(180deg, #ef4444 50%, #f8fafc 50%); }
-      .tier-ball.tb-great  { background: linear-gradient(180deg, #3b82f6 50%, #f8fafc 50%); }
-      .tier-ball.tb-ultra  { background: linear-gradient(180deg, #facc15 50%, #1e293b 50%); }
-      .tier-ball.tb-rogue  { background: linear-gradient(180deg, #f43f5e 50%, #18181b 50%); }
-      .tier-ball.tb-master { background: linear-gradient(180deg, #a855f7 50%, #f8fafc 50%); }
-      .tier-ball.tb-dyn    { background: conic-gradient(#10b981, #f5b942, #38bdf8, #10b981); }
 
       .stats-metric {
         background: linear-gradient(180deg, #faf3e2 0%, #ede0be 100%);
@@ -1621,12 +1607,6 @@
         height: 22px;
         object-fit: contain;
         filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
-      }
-      .tier-ball-img {
-        width: 18px;
-        height: 18px;
-        object-fit: contain;
-        filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
       }
       .ctr-preview {
         border: 14px solid transparent !important;
@@ -1930,32 +1910,6 @@
         border: 1px solid rgba(217, 177, 92, 0.34) !important;
       }
 
-      /* 6. Items Cards — Glossy Poké Ball Medallion + Tier Accent Border */
-      .item-card-medallion {
-        width: 46px;
-        height: 46px;
-        border-radius: 10px;
-        background: radial-gradient(circle at 50% 45%, rgba(245, 214, 131, 0.16), rgba(7, 16, 15, 0.88));
-        border: 1.5px solid rgba(217, 177, 92, 0.48);
-        display: grid;
-        place-items: center;
-        flex: none;
-      }
-      .item-card-medallion img {
-        width: 34px !important;
-        height: 34px !important;
-        background: none !important;
-        border: none !important;
-        padding: 0 !important;
-        object-fit: contain;
-        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65));
-      }
-      .card[data-it-tier="COMMON"] { border-left: 4px solid #ef4444 !important; }
-      .card[data-it-tier="GREAT"]  { border-left: 4px solid #3b82f6 !important; }
-      .card[data-it-tier="ULTRA"]  { border-left: 4px solid #facc15 !important; }
-      .card[data-it-tier="ROGUE"]  { border-left: 4px solid #f43f5e !important; }
-      .card[data-it-tier="MASTER"] { border-left: 4px solid #a855f7 !important; }
-
       input.bal-matrix-cell::-webkit-inner-spin-button,
       input.bal-matrix-cell::-webkit-outer-spin-button,
       input.hub-cost-coin::-webkit-inner-spin-button,
@@ -2048,61 +2002,6 @@
       }
       .hub-ls-row .ls-level { width: 50px !important; padding: 3px 4px !important; text-align: center; }
       .hub-ls-row .ls-del, .hub-tm-row .tm-del { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; }
-
-      /* 2. Compact High-Density 3-Column Items Grid with Real Game Sprites! */
-      #grid.items-dense-grid {
-        display: grid !important;
-        grid-template-columns: repeat(auto-fill, minmax(315px, 1fr)) !important;
-        gap: 8px !important;
-        padding: 12px 18px 28px !important;
-      }
-      .card.item-compact {
-        display: flex !important;
-        align-items: center !important;
-        gap: 10px !important;
-        padding: 7px 10px !important;
-        border-radius: 10px !important;
-      }
-      .card.item-compact .item-card-medallion {
-        width: 40px !important;
-        height: 40px !important;
-        border-radius: 9px !important;
-      }
-      .real-item-spr {
-        display: block;
-        image-rendering: pixelated;
-        background-repeat: no-repeat;
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
-      }
-      .real-item-img {
-        image-rendering: pixelated;
-        object-fit: contain;
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
-      }
-      .card.item-compact .body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
-      .card.item-compact .name {
-        font-size: 13px !important;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin: 0 !important;
-      }
-      .item-compact-fields {
-        display: flex !important;
-        align-items: center !important;
-        gap: 6px !important;
-        flex-wrap: nowrap !important;
-      }
-      .item-compact-fields label {
-        display: inline-flex !important;
-        align-items: center !important;
-        gap: 4px !important;
-        font-size: 11px !important;
-        color: var(--muted);
-        margin: 0 !important;
-      }
-      .item-compact-fields select { padding: 3px 6px !important; font-size: 11.5px !important; }
-      .item-compact-fields input[type="number"] { width: 54px !important; padding: 3px 6px !important; font-size: 11.5px !important; text-align: center; }
 
       /* 3. Clear Trainers Battle Factory Difficulty Cards & Labeled Set Editor */
       .tr-diff-cards {
