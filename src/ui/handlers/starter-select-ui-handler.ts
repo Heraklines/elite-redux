@@ -4711,7 +4711,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private selectedStageLegalMovePool(rootId: number = this.lastSpecies.speciesId): MoveId[] {
     const fieldedSpeciesId = this.starterRenderStage(rootId)?.species.speciesId ?? rootId;
     const eggBits = this.getSpeciesData(rootId).starterDataEntry.eggMoves;
-    return [...collectShowdownLegalMoves(rootId, fieldedSpeciesId, collectUnlockedEggMoves(rootId, eggBits))];
+    // Alphabetical by display name: the full learnset runs to 80+ moves, and in insertion
+    // order the unlocked egg moves were appended after everything else, so players reported
+    // Debug egg moves as unusable when they were just at the bottom.
+    return [...collectShowdownLegalMoves(rootId, fieldedSpeciesId, collectUnlockedEggMoves(rootId, eggBits))].sort(
+      (a, b) => allMoves[a].name.localeCompare(allMoves[b].name),
+    );
   }
 
   /** Concrete evolution/form currently previewed and fielded for this starter line. */
