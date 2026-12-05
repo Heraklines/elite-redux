@@ -63,7 +63,6 @@ const tr = { current: null, baseline: null }; // {freq: {elite:{...}, hell:{...}
 const bal = { current: {}, baseline: {} };
 // Factory SET overrides: const → [{moves: [names], abilitySlot}] (absent = shipped sets).
 const trSets = { current: {}, baseline: {} };
-const expandedFactory = new Set(); // species consts with an open set panel
 // Add-a-Mon: live er-custom-mons.json.
 let MONS_LIVE = {};
 
@@ -953,104 +952,453 @@ function itemsSyncLive(key) {
   n("off").textContent = off;
 }
 
-// ---- Trainers tab ---------------------------------------------------------------
-let factoryFilter = "all"; // all | excluded
+// ---- Trainers tab: Battle Factory & frequency ------------------------------------
+// Game semantics (er-trainer-tuning.ts, er-battle-frequency.ts, er-trainer-runtime-hook.ts):
+// on Elite & Hell a regular trainer battle is forced on every wave divisible by
+// `trainerCadence`; `factoryTeamPct` % of regular (non-rival, non-boss) trainer
+// battles swap the trainer's team for one drawn from the factory pool = every set
+// of every non-excluded species, picked near the wave's strength (BST), distinct
+// species. Each set is one pool entry: 4 moves + an ability slot; level follows the
+// wave, IVs 31, no EVs, random nature, held item from the normal trainer roll.
+let factoryFilter = "all"; // all | in | out | edited
+let factorySort = "name"; // name | bst | sets
+let factorySelected = null; // species CONST open in the set editor (null = none)
 
-// One knob cell: the input always shows the EFFECTIVE value (default prefilled).
-// Typing a different number creates an override ("overridden" badge + a reset
-// button); typing the default back (or clicking reset) removes the override.
-function _knobCell(diff, knob, help) {
-  const cur = tr.current.freq[diff];
+const FX_KNOBS = {
+  trainerCadence: {
+    min: 1,
+    max: 50,
+    label: "Trainer battle every",
+    unit: "waves",
+    tip: "Forces a regular trainer battle on every wave divisible by this number, on top of the normal random trainer encounters. Boss waves, scripted battles and rival waves keep their own fight; Sprint runs use a fixed pattern instead. Range 1–50.",
+  },
+  factoryTeamPct: {
+    min: 0,
+    max: 100,
+    label: "Factory team chance",
+    unit: "%",
+    tip: "Share of regular trainer battles whose team is replaced by a Battle Factory team drawn from the species pool. Rivals and boss trainers are never replaced. Range 0–100%.",
+  },
+};
+const FX_DIFFS = [
+  { diff: "elite", title: "Elite", crest: "nav-trainers.webp" },
+  { diff: "hell", title: "Hell", crest: "bal-curves.webp" },
+];
+const FX_FACTS =
+  "Every factory Pokémon: level follows the wave · IVs 31 · no EVs · random nature · held item from the normal trainer roll.";
+const FX_ABIL_SLOTS = ["Ability 1", "Ability 2", "Hidden"];
+
+/** One pacing knob: effective value, default, override + dirty + validity. */
+function fxKnob(diff, knob) {
+  const cur = tr.current.freq[diff][knob];
   const def = TRAINER_DEFAULTS[diff]?.[knob];
-  const overridden = cur[knob] !== "";
-  const shown = overridden ? cur[knob] : def;
-  const min = knob === "trainerCadence" ? 1 : 0;
-  const max = knob === "trainerCadence" ? 50 : 100;
-  return `<td><div class="knob-cell">
-    <input type="number" class="tr-knob" data-diff="${diff}" data-knob="${knob}" min="${min}" max="${max}" step="1"
-      value="${esc(shown)}" title="${help} Default: ${def}." />
+  const { min, max } = FX_KNOBS[knob];
+  const ov = cur !== "";
+  const val = ov ? cur : def;
+  return {
+    def,
+    ov,
+    val,
+    dirty: cur !== tr.baseline.freq[diff][knob],
+    bad: !(typeof val === "number" && Number.isFinite(val) && val >= min && val <= max),
+  };
+}
+
+function fxKnobHtml(diff, knob) {
+  const k = fxKnob(diff, knob);
+  const meta = FX_KNOBS[knob];
+  const unit = knob === "factoryTeamPct" ? "%" : "";
+  const attrs = `data-diff="${diff}" data-knob="${knob}"`;
+  const name = `${diff === "hell" ? "Hell" : "Elite"} ${meta.label.toLowerCase()}`;
+  return `<div class="fx-knob${k.dirty ? " is-dirty" : ""}">
+    <div class="fx-stepper">
+      <button type="button" class="fx-step" data-fx-step="-1" ${attrs} aria-label="${esc(`Decrease ${name}`)}"${!k.bad && k.val <= meta.min ? " disabled" : ""}>−</button>
+      <input type="number" class="tr-knob fx-knob-in" ${attrs} min="${meta.min}" max="${meta.max}" step="1" value="${esc(k.val)}" aria-label="${esc(`${name} (${meta.unit})`)}"${k.bad ? ' aria-invalid="true"' : ""} />
+      <button type="button" class="fx-step" data-fx-step="1" ${attrs} aria-label="${esc(`Increase ${name}`)}"${!k.bad && k.val >= meta.max ? " disabled" : ""}>+</button>
+    </div>
+    <span class="fx-knob-unit">${meta.unit}</span>
     ${
-      overridden
-        ? `<span class="badge override">overridden</span><button type="button" class="tr-reset" data-diff="${diff}" data-knob="${knob}" title="Back to the default (${def})">↺ ${def}</button>`
-        : '<span class="badge" title="Using the game default">default</span>'
+      k.ov
+        ? `<button type="button" class="tr-reset fx-reset" ${attrs} data-tip="Custom value. Click to go back to the game default (${k.def}${unit}).">↺ Default ${k.def}${unit}</button>`
+        : `<span class="fx-default" data-tip="Using the game default. Change the number to override it.">Default</span>`
     }
-  </div></td>`;
+  </div>`;
+}
+
+/** Waves 1–30: which ones the cadence forces a trainer on (boss waves keep their own fight). */
+function fxWaveStripHtml(diff) {
+  const n = fxKnob(diff, "trainerCadence").val;
+  const ok = Number.isInteger(n) && n >= 1;
+  let pips = "";
+  const forced = [];
+  for (let w = 1; w <= 30; w++) {
+    const boss = w % 10 === 0;
+    const on = ok && !boss && w % n === 0;
+    if (on) {
+      forced.push(w);
+    }
+    pips += `<i class="fx-pip${boss ? " is-boss" : on ? " is-on" : ""}"></i>`;
+  }
+  const tip = ok
+    ? `Forced trainer waves in 1–30: ${forced.join(", ") || "none"}. Every 10th wave is a boss and keeps its own battle.`
+    : "Enter a whole number from 1 to 50.";
+  return `<div class="fx-waves" data-tip-title="Waves 1–30" data-tip="${esc(tip)}">
+    <div class="fx-pips">${pips}</div>
+    <div class="fx-waves-axis"><span>1</span><span>10</span><span>20</span><span>30</span></div>
+  </div>`;
+}
+
+/** Plain-language odds for the factory-team chance. */
+function fxChanceText(pct) {
+  if (!(typeof pct === "number" && pct >= 0 && pct <= 100)) {
+    return "Enter 0–100";
+  }
+  if (pct === 0) {
+    return "Off · no factory teams";
+  }
+  if (pct === 100) {
+    return "Every regular trainer";
+  }
+  return `≈ 1 in ${Math.max(1, Math.round(100 / pct))} regular trainers`;
+}
+
+function fxChanceMeterHtml(diff) {
+  const pct = fxKnob(diff, "factoryTeamPct").val;
+  const w = typeof pct === "number" ? Math.max(0, Math.min(100, pct)) : 0;
+  return `<div class="fx-meter"><span class="fx-meter-bar"><i style="width:${w}%"></i></span><span class="fx-meter-txt">${fxChanceText(pct)}</span></div>`;
+}
+
+// Move catalog for the set editor: MOVE_SET keys (what the game resolves) with the
+// rich display name / type / category / power. Some keys keep the apostrophe as
+// "_S_" (FOREST_S_CURSE), others drop it (KINGS_SHIELD), so match both spellings.
+const fxStrip = s =>
+  String(s || "")
+    .toUpperCase()
+    .replace(/['’]/g, "")
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+let fxMoveCache = null;
+function fxMoveCatalog() {
+  const n = MOVE_SET.size + moveById.size;
+  if (fxMoveCache?.n === n) {
+    return fxMoveCache;
+  }
+  const rich = new Map();
+  for (const m of moveById.values()) {
+    rich.set(moveNameToEnumKey(m.name), m);
+    rich.set(fxStrip(m.name), m);
+  }
+  const info = new Map();
+  const byName = new Map();
+  for (const key of MOVE_SET) {
+    const m = rich.get(key) || rich.get(fxStrip(key)) || null;
+    const name = m?.name || prettify(key).replace(/\s+/g, " ");
+    info.set(key, { name, type: m?.type || "", category: m?.category || "", power: m?.power ?? -1 });
+    if (!byName.has(name.toLowerCase())) {
+      byName.set(name.toLowerCase(), key);
+    }
+  }
+  fxMoveCache = { n, info, byName };
+  return fxMoveCache;
+}
+
+/** Typed text (display name or enum key) → the MOVE_SET key it means (normalized key when unknown). */
+function fxMoveKey(text) {
+  const t = String(text || "").trim();
+  if (!t) {
+    return "";
+  }
+  const k1 = moveNameToEnumKey(t);
+  if (MOVE_SET.has(k1)) {
+    return k1;
+  }
+  const k2 = fxStrip(t);
+  if (MOVE_SET.has(k2)) {
+    return k2;
+  }
+  return fxMoveCatalog().byName.get(t.toLowerCase()) || k1;
+}
+
+function fxMoveLabel(key) {
+  return key ? fxMoveCatalog().info.get(key)?.name || prettify(key).replace(/\s+/g, " ") : "";
+}
+
+function fxMovesDatalistHtml() {
+  const names = [...fxMoveCatalog().info.values()].map(m => m.name).sort();
+  return `<datalist id="fx-moves-list">${names.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist>`;
+}
+
+/** Ability name + description for one ability slot of a species. */
+function fxAbility(speciesConst, slot) {
+  const species = spByConst.get(speciesConst);
+  const ab = species?.abilities || abil.current[species?.baseConst || speciesConst];
+  const id = ab ? (slot === 0 ? ab.ability1 : slot === 1 ? ab.ability2 : ab.hidden) : null;
+  const a = id ? abilById.get(id) : null;
+  return { name: a?.name || FX_ABIL_SLOTS[slot], desc: a?.description || "" };
+}
+
+/** View model of one factory species. */
+function fxRow(s, excluded) {
+  const out = excluded.has(s.const);
+  const sets = effectiveSets(s);
+  return {
+    s,
+    out,
+    sets,
+    edited: trSets.current[s.const] !== undefined,
+    dirty: out !== tr.baseline.excluded.includes(s.const) || !jsonEq(trSets.current[s.const], trSets.baseline[s.const]),
+    bst: bstOfConst(s.const),
+    sprite: s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "",
+  };
+}
+
+const fxPlural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+
+function fxSwitchHtml(r, withLabel = false) {
+  return `<button type="button" class="fx-switch${r.out ? "" : " is-on"}" role="switch" aria-checked="${!r.out}" data-facconst="${r.s.const}"
+    aria-label="${esc(`${r.s.name} in the factory pool`)}" data-tip="${r.out ? "Excluded: its sets never appear on factory teams. Click to put it back." : "In pool: its sets can appear on factory teams. Click to exclude it."}">
+    <span class="fx-switch-track"><span class="fx-switch-knob"></span></span>${withLabel ? `<span class="fx-switch-lbl">${r.out ? "Excluded" : "In pool"}</span>` : ""}
+  </button>`;
+}
+
+function fxSpriteHtml(r, size) {
+  return r.sprite
+    ? `<img class="fx-spr" src="${r.sprite}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.style.visibility='hidden'" />`
+    : `<span class="fx-spr"></span>`;
+}
+
+function fxTileHtml(r) {
+  const sel = factorySelected === r.s.const;
+  const cls = `factory-item fx-tile${r.out ? " is-out" : ""}${r.dirty ? " is-dirty" : ""}${sel ? " is-sel" : ""}`;
+  const setsTxt = r.sets.length === 0 ? "No sets" : fxPlural(r.sets.length, "set");
+  return `<div class="${cls}">
+    <button type="button" class="fx-open" data-facopen="${r.s.const}" aria-pressed="${sel}" aria-label="${esc(`Edit ${r.s.name} sets`)}">
+      ${fxSpriteHtml(r, 40)}
+      <span class="fx-tile-txt">
+        <span class="fx-tile-name">${esc(r.s.name)}${r.edited ? '<svg class="fx-edited-ico" viewBox="0 0 12 12" width="12" height="12" role="img" aria-label="Sets edited"><path d="M8.3 1.3l2.4 2.4-6.6 6.6H1.7V7.9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>' : ""}${r.dirty ? '<span class="bf-dirty-dot" role="img" aria-label="Unsaved changes"></span>' : ""}</span>
+        <span class="fx-tile-meta">${r.out ? '<span class="fx-out-lbl">Excluded</span><span class="fx-sep">·</span>' : ""}<span class="${r.sets.length === 0 ? "is-warn" : ""}">${setsTxt}</span>${r.out ? "" : `<span class="fx-sep">·</span><span class="fx-num">BST ${r.bst || "—"}</span>`}</span>
+      </span>
+    </button>
+    ${fxSwitchHtml(r)}
+  </div>`;
+}
+
+function fxMoveFieldHtml(sc, i, slot, key) {
+  const info = key ? fxMoveCatalog().info.get(key) : null;
+  const bad = key !== "" && !MOVE_SET.has(key);
+  const type = (info?.type || "").toLowerCase();
+  const cat = info?.category ? info.category.charAt(0) + info.category.slice(1).toLowerCase() : "";
+  const desc = key && !bad ? moveDescFor(key, info?.name) : "";
+  const meta = bad
+    ? '<span class="fx-move-err">Unknown move</span>'
+    : info
+      ? `${info.type ? `<span class="fx-type">${esc(info.type)}</span>` : ""}<span>${esc(cat)}</span><span class="fx-sep">·</span><span class="fx-num">${info.power > 0 ? `${info.power} BP` : "—"}</span>`
+      : '<span class="fx-move-empty">Empty slot</span>';
+  return `<div class="fx-move${bad ? " is-bad" : ""}${key ? "" : " is-empty"}"${type ? ` style="--fx-type:var(--bf-t-${type})"` : ""}>
+    <input class="set-move fx-move-in" list="fx-moves-list" data-setconst="${sc}" data-setidx="${i}" data-slot="${slot}" value="${esc(fxMoveLabel(key))}" placeholder="Move ${slot + 1}" spellcheck="false" autocomplete="off" aria-label="Set ${i + 1}, move ${slot + 1}"${bad ? ' aria-invalid="true"' : ""} />
+    <span class="fx-move-meta"${desc ? ` data-tip-title="${esc(info?.name || "")}" data-tip="${esc(desc)}"` : bad ? ' data-tip="The game doesn\'t know this move. Pick one from the suggestions while typing."' : ""}>${meta}</span>
+  </div>`;
+}
+
+function fxSetHtml(s, set, i) {
+  const sc = s.const;
+  const filled = set.moves.filter(Boolean).length;
+  const ab = fxAbility(sc, set.abilitySlot);
+  return `<div class="fx-set${filled === 0 ? " is-bad" : ""}" data-setidx="${i}">
+    <div class="fx-set-head">
+      <span class="fx-set-n">Set ${i + 1}</span>
+      <label class="fx-abil"><span class="fx-abil-lbl">Ability</span>
+        <select class="set-slot fx-abil-sel" data-setconst="${sc}" data-setidx="${i}" aria-label="Set ${i + 1} ability">
+          ${[0, 1, 2].map(a => `<option value="${a}"${set.abilitySlot === a ? " selected" : ""}>${esc(fxAbility(sc, a).name)} (${FX_ABIL_SLOTS[a]})</option>`).join("")}
+        </select>
+      </label>
+      ${ab.desc ? `<span class="fx-qm is-lg" tabindex="0" role="note" aria-label="${esc(`${ab.name}: ${ab.desc}`)}" data-tip-title="${esc(ab.name)}" data-tip="${esc(ab.desc)}">?</span>` : ""}
+      ${filled === 0 ? '<span class="fx-set-warn">Needs at least 1 move to save</span>' : ""}
+      <button type="button" class="set-del fx-icon-btn is-danger" data-setconst="${sc}" data-setidx="${i}" aria-label="Delete set ${i + 1}" data-tip="Delete set ${i + 1}">✕</button>
+    </div>
+    <div class="fx-moves">${[0, 1, 2, 3].map(slot => fxMoveFieldHtml(sc, i, slot, set.moves[slot] || "")).join("")}</div>
+  </div>`;
+}
+
+/** The set editor for one species (`.set-panel` is an E2E contract). */
+function setPanelHtml(r) {
+  const { s, sets, edited, out } = r;
+  const banners = [];
+  if (out) {
+    banners.push(
+      `<div class="fx-banner is-out"><b>Excluded from the pool.</b> ${
+        edited
+          ? "Heads-up: the game still uses <i>edited</i> sets of an excluded species. Restore the shipped sets to remove it completely."
+          : "Its sets are kept but never appear on factory teams."
+      }</div>`,
+    );
+  }
+  if (sets.length === 0) {
+    banners.push(
+      `<div class="fx-banner is-warn"><b>No sets.</b> ${esc(s.name)} can't appear on factory teams until it has at least one set.</div>`,
+    );
+  }
+  return `<section class="set-panel fx-editor${out ? " is-out" : ""}" aria-label="${esc(`${s.name} factory sets`)}">
+    <header class="fx-ed-head">
+      ${fxSpriteHtml(r, 64)}
+      <div class="fx-ed-id">
+        <span class="fx-ed-kick"><span class="fx-sec-n">3</span><span class="bf-kicker">Battle Factory sets</span></span>
+        <h3 class="fx-ed-name">${esc(s.name)}</h3>
+        <span class="fx-ed-meta"><span class="fx-num" data-tip="Base stat total. Factory teams draw species whose BST suits the wave: weak early, strong late.">BST ${r.bst || "—"}</span><span class="fx-sep">·</span><span data-tip="Each set is its own entry in the pool, so a species with more sets is picked more often.">${fxPlural(sets.length, "set")}</span><span class="fx-sep">·</span>${
+          edited
+            ? '<span class="fx-tag is-edited" data-tip="These sets replace the shipped ones in game">Edited</span>'
+            : '<span class="fx-tag" data-tip="The sets that ship with the game">Shipped</span>'
+        }</span>
+      </div>
+      <div class="fx-ed-actions">
+        ${fxSwitchHtml(r, true)}
+        ${edited ? `<button type="button" class="set-reset fx-btn is-ghost" data-setconst="${s.const}" data-tip="Discard the edits and use the shipped sets again">↺ Shipped sets</button>` : ""}
+        <button type="button" class="set-add fx-btn is-primary" data-setconst="${s.const}">+ Add set</button>
+      </div>
+    </header>
+    ${banners.join("")}
+    ${sets.length > 0 ? `<div class="fx-sets">${sets.map((set, i) => fxSetHtml(s, set, i)).join("")}</div>` : ""}
+    <footer class="fx-ed-foot">${FX_FACTS}</footer>
+    ${fxMovesDatalistHtml()}
+  </section>`;
+}
+
+/** Editor placeholder: what a set is, shown with a real shipped set. */
+function fxEditorEmptyHtml() {
+  const ex = FACTORY_SPECIES.find(x => x.const === "SPECIES_ABOMASNOW") || FACTORY_SPECIES[0];
+  const set = ex?.setsDetail?.[0];
+  const pill = key => {
+    const t = (fxMoveCatalog().info.get(key)?.type || "").toLowerCase();
+    return `<span class="fx-pill"${t ? ` style="--fx-type:var(--bf-t-${t})"` : ""}>${esc(fxMoveLabel(key))}</span>`;
+  };
+  return `<div class="fx-editor-empty">
+    <b class="fx-ee-title"><span class="fx-sec-n">3</span>Pick a species to see and edit its sets</b>
+    <span class="fx-ee-sub">A factory set is one ready-made battler: 4 moves and 1 of the species' abilities. When a factory team is rolled, each member uses one of its species' sets.</span>
+    ${
+      set
+        ? `<div class="fx-anatomy" aria-label="Example: ${esc(ex.name)} set 1">
+        <span class="bf-kicker">Example · ${esc(ex.name)} set 1</span>
+        <div class="fx-anatomy-card"><img src="${SPRITE_BASE}/${ex.slug}/front.png" alt="" width="48" height="48" /><span class="fx-anatomy-id"><b>${esc(ex.name)}</b><span>${esc(fxAbility(ex.const, set.abilitySlot).name)} · ${FX_ABIL_SLOTS[set.abilitySlot]}</span></span><span class="fx-anatomy-moves">${set.moves.map(pill).join("")}</span></div>
+      </div>`
+        : ""
+    }
+  </div>`;
+}
+
+function fxGuideHtml() {
+  const steps = [
+    [
+      "1",
+      "Set the pacing",
+      "How often Elite & Hell force a trainer battle, and what share of those trainers field a factory team.",
+      "pacing",
+    ],
+    ["2", "Curate the pool", "Switch species in or out. Excluded species never appear on factory teams.", "pool"],
+    ["3", "Edit the sets", "Pick a species to edit its sets: 4 moves and 1 ability each.", "pool"],
+  ];
+  return `<section class="fx-guide" aria-label="How the Battle Factory works">
+    <div class="fx-guide-intro"><span class="bf-kicker">How the Battle Factory works</span><p>On Elite and Hell, some regular trainers swap their usual team for a <b>Battle Factory team</b>: Pokémon drawn from the species pool, each using one of its prebuilt sets.</p></div>
+    <ol class="fx-steps">${steps.map(([n, t, d, jump]) => `<li><button type="button" class="fx-step-card" data-fx-jump="${jump}"><span class="fx-step-n">${n}</span><span class="fx-step-txt"><b>${t}</b><span>${d}</span></span></button></li>`).join("")}</ol>
+  </section>`;
+}
+
+function fxPacingHtml() {
+  const lbl = knob =>
+    `<span class="fx-knob-lbl" tabindex="0" data-tip-title="${FX_KNOBS[knob].label}" data-tip="${esc(FX_KNOBS[knob].tip)}">${FX_KNOBS[knob].label}<i class="fx-qm" aria-hidden="true">?</i></span>`;
+  return `<section class="fx-sec fx-pacing" id="fx-pacing">
+    <header class="fx-sec-head"><h2 class="fx-sec-title"><span class="fx-sec-n">1</span>Encounter pacing</h2><span class="fx-sec-sub">Elite &amp; Hell only · Youngster and Ace keep standard pacing and never field factory teams</span></header>
+    <div class="fx-matrix" role="table" aria-label="Encounter pacing">
+      <div class="fx-mx-row is-head" role="row"><span role="columnheader">Difficulty</span><span role="columnheader">${lbl("trainerCadence")}</span><span role="columnheader">${lbl("factoryTeamPct")}</span></div>
+      ${FX_DIFFS.map(
+        d => `<div class="fx-mx-row t-${d.diff}" role="row">
+        <span class="fx-diff" role="rowheader"><img src="./assets/ui/${d.crest}" alt="" width="24" height="24" />${d.title}</span>
+        <span class="fx-mx-cell" role="cell">${fxKnobHtml(d.diff, "trainerCadence")}${fxWaveStripHtml(d.diff)}</span>
+        <span class="fx-mx-cell" role="cell">${fxKnobHtml(d.diff, "factoryTeamPct")}${fxChanceMeterHtml(d.diff)}</span>
+      </div>`,
+      ).join("")}
+    </div>
+  </section>`;
+}
+
+function fxToolbarHtml(ctx) {
+  const { counts, query, canIn, canOut } = ctx;
+  const filters = [
+    ["all", "All", counts.all],
+    ["in", "In pool", counts.in],
+    ["out", "Excluded", counts.out],
+    ["edited", "Edited sets", counts.edited],
+  ];
+  return `<div class="fx-toolbar">
+    <label class="fx-search"><span class="fx-search-ico" aria-hidden="true"></span><input type="search" id="fx-search" value="${esc(query)}" placeholder="Search species" autocomplete="off" aria-label="Search the ${counts.all} factory species" /></label>
+    <div class="fx-seg" role="group" aria-label="Filter species">${filters.map(([k, l, n]) => `<button type="button" class="fx-seg-btn" data-facfilter="${k}" aria-pressed="${factoryFilter === k}">${l}<span class="fx-seg-n">${n}</span></button>`).join("")}</div>
+    <label class="fx-sort"><span>Sort</span><select id="fx-sort" class="fx-select" aria-label="Sort species">${[
+      ["name", "Name"],
+      ["bst", "Highest BST"],
+      ["sets", "Most sets"],
+    ]
+      .map(([k, l]) => `<option value="${k}"${factorySort === k ? " selected" : ""}>${l}</option>`)
+      .join("")}</select></label>
+    <span class="fx-grow"></span>
+    <div class="fx-bulk" role="group" aria-label="Bulk actions on the species shown">
+      <button type="button" class="fx-btn is-sm" data-fx-bulk="in"${canIn ? "" : " disabled"} data-tip="Put every species shown in the list back into the pool">Include shown<span class="fx-btn-n">${canIn}</span></button>
+      <button type="button" class="fx-btn is-sm is-danger" data-fx-bulk="out"${canOut ? "" : " disabled"} data-tip="Exclude every species shown in the list">Exclude shown<span class="fx-btn-n">${canOut}</span></button>
+    </div>
+  </div>`;
 }
 
 function renderTrainers(root) {
-  const f = ($("#search").value || "").trim().toLowerCase();
-  const cur = tr.current;
-  const excluded = new Set(cur.excluded);
-  let visible = FACTORY_SPECIES.filter(
-    s => !f || s.name.toLowerCase().includes(f) || s.const.toLowerCase().includes(f),
+  const query = ($("#search").value || "").trim();
+  const f = query.toLowerCase();
+  const excluded = new Set(tr.current.excluded);
+  const rows = FACTORY_SPECIES.map(s => fxRow(s, excluded));
+  const counts = {
+    all: rows.length,
+    in: rows.filter(r => !r.out).length,
+    out: rows.filter(r => r.out).length,
+    edited: rows.filter(r => r.edited).length,
+    poolSets: rows.reduce((n, r) => n + (r.out ? 0 : r.sets.length), 0),
+  };
+  const visible = rows.filter(
+    r =>
+      (!f || r.s.name.toLowerCase().includes(f) || r.s.const.toLowerCase().includes(f))
+      && (factoryFilter === "all"
+        || (factoryFilter === "in" && !r.out)
+        || (factoryFilter === "out" && r.out)
+        || (factoryFilter === "edited" && r.edited)),
   );
-  if (factoryFilter === "excluded") {
-    visible = visible.filter(s => excluded.has(s.const));
+  if (factorySort === "bst") {
+    visible.sort((a, b) => b.bst - a.bst || a.s.name.localeCompare(b.s.name));
+  } else if (factorySort === "sets") {
+    visible.sort((a, b) => b.sets.length - a.sets.length || a.s.name.localeCompare(b.s.name));
   }
-  const trDiffCard = (diff, title, crest, _accent, subtitle) => {
-    const cur = tr.current.freq[diff];
-    const dCad = TRAINER_DEFAULTS[diff]?.trainerCadence;
-    const dPct = TRAINER_DEFAULTS[diff]?.factoryTeamPct;
-    const cadOv = cur.trainerCadence !== "";
-    const pctOv = cur.factoryTeamPct !== "";
-    return `<div class="tr-diff-card tr-diff-${diff}">
-      <div class="tr-diff-head">
-        <img src="./assets/ui/${crest}" alt="" width="28" height="28" class="bf-ui-ico" />
-        <div><strong>${title}</strong><small>${subtitle}</small></div>
-      </div>
-      <div class="tr-diff-grid">
-        <div class="tr-diff-field">
-          <label>1 trainer battle every <b>N</b> waves</label>
-          <div class="knob-cell">
-            <input type="number" class="tr-knob" data-diff="${diff}" data-knob="trainerCadence" min="1" max="50" step="1" value="${esc(cadOv ? cur.trainerCadence : dCad)}" />
-            ${cadOv ? `<span class="badge override">overridden</span><button type="button" class="tr-reset" data-diff="${diff}" data-knob="trainerCadence">↺ ${dCad}</button>` : `<span class="badge">default ${dCad}</span>`}
-          </div>
-        </div>
-        <div class="tr-diff-field">
-          <label>Battle Factory team chance (%)</label>
-          <div class="knob-cell">
-            <input type="number" class="tr-knob" data-diff="${diff}" data-knob="factoryTeamPct" min="0" max="100" step="1" value="${esc(pctOv ? cur.factoryTeamPct : dPct)}" />
-            ${pctOv ? `<span class="badge override">overridden</span><button type="button" class="tr-reset" data-diff="${diff}" data-knob="factoryTeamPct">↺ ${dPct}%</button>` : `<span class="badge">default ${dPct}%</span>`}
-          </div>
-        </div>
+  const selRow = factorySelected ? rows.find(r => r.s.const === factorySelected) : null;
+  const ctx = { counts, query, canIn: visible.filter(r => r.out).length, canOut: visible.filter(r => !r.out).length };
+  const filterName = { in: "In pool", out: "Excluded", edited: "Edited sets" }[factoryFilter];
+  const empty = `<div class="bf-empty fx-empty"><b>No species match${query ? ` “${esc(query)}”` : ""}${filterName ? ` in ${filterName}` : ""}</b><button type="button" class="fx-btn is-sm" data-fx-clear>Clear search &amp; filter</button></div>`;
+  // Keep the list / editor scroll positions across re-renders.
+  const listTop = root.querySelector(".fx-list-body")?.scrollTop || 0;
+  const edTop = root.querySelector(".fx-detail")?.scrollTop || 0;
+  root.innerHTML = `${pillarSubbarHtml("trainers")}
+    <div class="fx">
+      ${fxGuideHtml()}
+      ${fxPacingHtml()}
+      <section class="fx-sec fx-pool" id="fx-pool">
+        <header class="fx-sec-head"><h2 class="fx-sec-title"><span class="fx-sec-n">2</span>Species pool &amp; sets</h2><span class="fx-sec-sub"><b class="fx-num">${counts.in}</b> of ${counts.all} species in the pool · <b class="fx-num">${counts.poolSets.toLocaleString()}</b> sets</span></header>
+        ${fxToolbarHtml(ctx)}
+      </section>
+      <div class="fx-work">
+        <div class="fx-list" role="group" aria-label="Factory species (${visible.length} shown)"><div class="fx-list-body">${visible.map(fxTileHtml).join("") || empty}</div></div>
+        <div class="fx-detail">${selRow ? setPanelHtml(selRow) : fxEditorEmptyHtml()}</div>
       </div>
     </div>`;
-  };
-  root.innerHTML = `${pillarSubbarHtml("trainers")}
-    <div class="section" style="margin:14px 20px">
-      <h2><span class="bal-sec-ico" aria-hidden="true">${bfIcon("swords")}</span>Encounter Pacing &amp; Factory Odds <small style="font-weight:500;color:var(--muted);font-family:var(--font-body);font-size:12px">Elite &amp; Hell difficulties (Youngster &amp; Ace keep standard pacing)</small></h2>
-      <div class="tr-diff-cards">
-        ${trDiffCard("elite", "Elite Mode", "nav-trainers.webp", "#f5d683", "Competitive trainer cadence & curated sets")}
-        ${trDiffCard("hell", "Hell Mode", "bal-curves.webp", "#f43f5e", "Relentless gauntlet pacing & boss-grade sets")}
-      </div>
-    </div>
-    <div class="section" style="margin-bottom:0">
-      <h2>Battle Factory species</h2>
-      <p class="hint">Click a card to toggle it. <b style="color:var(--ok)">✓ IN POOL</b> = its sets can appear on factory teams. <b style="color:#e0556a">✗ EXCLUDED</b> = all its sets are removed from the pool. Use the search box above to find a species.</p>
-      <div class="chips">
-        <button type="button" class="chip${factoryFilter === "all" ? " on" : ""}" data-facfilter="all">All (${FACTORY_SPECIES.length})</button>
-        <button type="button" class="chip${factoryFilter === "excluded" ? " on" : ""}" data-facfilter="excluded">Excluded (${cur.excluded.length})</button>
-      </div>
-    </div>
-    <div class="factory-list">${visible
-      .map(s => {
-        const out = excluded.has(s.const);
-        const dirty = out !== tr.baseline.excluded.includes(s.const);
-        const sprite = s.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
-        const sets = effectiveSets(s);
-        const edited = trSets.current[s.const] !== undefined;
-        const setsDirty = !jsonEq(trSets.current[s.const], trSets.baseline[s.const]);
-        const open = expandedFactory.has(s.const);
-        return `<div class="factory-wrap">
-        <div class="factory-item${dirty || setsDirty ? " dirty" : ""}${out ? " out" : ""}" data-facopen="${s.const}" role="button" title="Click to view/edit this species' sets" style="${open ? "border-radius:8px 8px 0 0;" : ""}">
-          <img src="${sprite}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
-          <span class="fname">${esc(s.name)}<small>${sets.length} set${sets.length === 1 ? "" : "s"}${edited ? " (edited)" : ""} ${open ? "▴" : "▾"}</small></span>
-          <button type="button" class="toggle${out ? " out-b" : " in"}" data-facconst="${s.const}" title="Click to ${out ? "put back into" : "remove from"} the factory pool">${out ? "✗ EXCLUDED" : "✓ IN POOL"}</button>
-        </div>
-        ${open ? setPanelHtml(s, sets, edited) : ""}
-        </div>`;
-      })
-      .join("")}</div>${visible.length === 0 ? '<div class="empty">No species match your search/filter.</div>' : ""}`;
+  const list = root.querySelector(".fx-list-body");
+  if (list) {
+    list.scrollTop = listTop;
+  }
+  const detail = root.querySelector(".fx-detail");
+  if (detail) {
+    detail.scrollTop = edTop;
+  }
 }
 
 // ---- Factory SET editor -------------------------------------------------------
@@ -1059,31 +1407,124 @@ function effectiveSets(s) {
   return trSets.current[s.const] ?? s.setsDetail ?? [];
 }
 
-function setPanelHtml(s, sets, edited) {
-  const rows = sets
-    .map(
-      (set, i) => `<div class="set-row" data-setconst="${s.const}" data-setidx="${i}">
-        ${[0, 1, 2, 3]
-          .map(slot => {
-            const val = set.moves[slot] || "";
-            const bad = val !== "" && !MOVE_SET.has(val);
-            return `<input class="set-move" list="moves-list" data-setconst="${s.const}" data-setidx="${i}" data-slot="${slot}" value="${esc(val)}" placeholder="—" spellcheck="false" style="${bad ? `border-color:${ERR}` : ""}" />`;
-          })
-          .join("")}
-        <select class="set-slot" data-setconst="${s.const}" data-setidx="${i}" title="Which of the species' abilities this set uses">
-          ${[0, 1, 2].map(a => `<option value="${a}"${set.abilitySlot === a ? " selected" : ""}>Ability ${a + 1}</option>`).join("")}
-        </select>
-        <button type="button" class="set-del" data-setconst="${s.const}" data-setidx="${i}" title="Remove this set">✕</button>
-      </div>`,
-    )
-    .join("");
-  return `<div class="set-panel">
-    ${rows || '<span class="dyn">No sets - this species cannot appear on factory teams.</span>'}
-    <div class="set-actions">
-      <button type="button" class="set-add" data-setconst="${s.const}">+ add set</button>
-      ${edited ? `<span class="badge edited">edited</span><button type="button" class="set-reset" data-setconst="${s.const}" title="Back to the shipped sets">↺ shipped sets</button>` : '<span class="badge" title="These are the shipped Battle Factory sets">shipped</span>'}
-    </div>
-  </div>`;
+/** Re-render after the browser has moved focus, then restore focus to the same control. */
+function fxRenderKeepFocus() {
+  setTimeout(() => {
+    const a = document.activeElement;
+    let sel = null;
+    if (a?.closest?.(".fx")) {
+      sel = a.id
+        ? `#${a.id}`
+        : `${a.tagName.toLowerCase()}.${a.classList[0]}${[...a.attributes]
+            .filter(x => x.name.startsWith("data-") && x.name !== "data-tip" && x.name !== "data-tip-title")
+            .map(x => `[${x.name}="${CSS.escape(x.value)}"]`)
+            .join("")}`;
+    }
+    render();
+    if (sel) {
+      document.querySelector(`.fx ${sel}`)?.focus();
+    }
+  }, 0);
+}
+
+/** Toggle pool membership for a list of species consts (`out` = exclude). */
+function fxSetExcluded(consts, out) {
+  const set = new Set(tr.current.excluded);
+  for (const c of consts) {
+    if (out) {
+      set.add(c);
+    } else {
+      set.delete(c);
+    }
+  }
+  tr.current.excluded = [...set].sort();
+}
+
+/** Species consts currently listed (same search + filter as renderTrainers). */
+function fxVisibleConsts() {
+  return [...document.querySelectorAll(".fx [data-facopen]")].map(b => b.dataset.facopen);
+}
+
+/** Battle Factory click actions; true when handled. */
+function onFactoryClick(e) {
+  const t = e.target;
+  const sw = t.closest("[data-facconst]");
+  if (sw) {
+    const c = sw.dataset.facconst;
+    fxSetExcluded([c], !tr.current.excluded.includes(c));
+    render();
+    return true;
+  }
+  const setDel = t.closest(".set-del");
+  if (setDel) {
+    ensureSetOverride(setDel.dataset.setconst).splice(Number(setDel.dataset.setidx), 1);
+    normalizeSetOverride(setDel.dataset.setconst);
+    render();
+    return true;
+  }
+  const setAdd = t.closest(".set-add");
+  if (setAdd) {
+    const sets = ensureSetOverride(setAdd.dataset.setconst);
+    sets.push({ moves: ["", "", "", ""], abilitySlot: 0 });
+    render();
+    document.querySelector(`.fx .set-move[data-setidx="${sets.length - 1}"][data-slot="0"]`)?.focus();
+    return true;
+  }
+  const setReset = t.closest(".set-reset");
+  if (setReset) {
+    delete trSets.current[setReset.dataset.setconst];
+    render();
+    return true;
+  }
+  const open = t.closest("[data-facopen]");
+  if (open) {
+    const c = open.dataset.facopen;
+    factorySelected = c;
+    render();
+    document.querySelector(`.fx [data-facopen="${c}"]`)?.focus({ preventScroll: true });
+    return true;
+  }
+  const step = t.closest("[data-fx-step]");
+  if (step) {
+    const { diff, knob } = step.dataset;
+    const k = fxKnob(diff, knob);
+    const { min, max } = FX_KNOBS[knob];
+    const base = Number.isFinite(k.val) ? Math.round(k.val) : k.def;
+    const v = Math.max(min, Math.min(max, base + Number(step.dataset.fxStep)));
+    tr.current.freq[diff][knob] = v === k.def ? "" : v;
+    fxRenderKeepFocus();
+    return true;
+  }
+  const reset = t.closest(".tr-reset");
+  if (reset) {
+    tr.current.freq[reset.dataset.diff][reset.dataset.knob] = "";
+    render();
+    return true;
+  }
+  const filter = t.closest("[data-facfilter]");
+  if (filter) {
+    factoryFilter = filter.dataset.facfilter;
+    render();
+    return true;
+  }
+  const bulk = t.closest("[data-fx-bulk]");
+  if (bulk) {
+    fxSetExcluded(fxVisibleConsts(), bulk.dataset.fxBulk === "out");
+    render();
+    return true;
+  }
+  if (t.closest("[data-fx-clear]")) {
+    $("#search").value = "";
+    factoryFilter = "all";
+    render();
+    return true;
+  }
+  const jump = t.closest("[data-fx-jump]");
+  if (jump) {
+    document.getElementById(`fx-${jump.dataset.fxJump}`)?.scrollIntoView({ block: "start" });
+    return true;
+  }
+  return false;
 }
 
 /** Clone the shipped sets into the override slot the first time a species is edited. */
@@ -5670,6 +6111,20 @@ function onInput(e) {
     monSpritesDirty = true;
     drawMonPreviews();
     return;
+  } else if (el.id === "fx-search" || el.id === "fx-sort") {
+    // Factory toolbar: the local search mirrors the header #search (one filter state).
+    if (el.id === "fx-sort") {
+      factorySort = el.value;
+      render();
+      return;
+    }
+    $("#search").value = el.value;
+    const caret = el.selectionStart;
+    render();
+    const again = $("#fx-search");
+    again?.focus();
+    again?.setSelectionRange(caret, caret);
+    return;
   } else if (el.classList.contains("set-move") || el.classList.contains("set-slot")) {
     const sets = ensureSetOverride(el.dataset.setconst);
     const set = sets[Number(el.dataset.setidx)];
@@ -5677,10 +6132,10 @@ function onInput(e) {
       return;
     }
     if (el.classList.contains("set-move")) {
-      const value = el.value.trim().toUpperCase();
-      el.value = value;
+      // The box shows the move's display name; the set stores the game's move key.
+      const value = fxMoveKey(el.value);
       set.moves[Number(el.dataset.slot)] = value;
-      el.style.borderColor = value === "" || MOVE_SET.has(value) ? "" : ERR;
+      el.setAttribute("aria-invalid", String(value !== "" && !MOVE_SET.has(value)));
     } else {
       set.abilitySlot = Number(el.value);
     }
@@ -5689,9 +6144,12 @@ function onInput(e) {
     const def = TRAINER_DEFAULTS[el.dataset.diff]?.[el.dataset.knob];
     const v = el.value === "" ? "" : Number(el.value);
     tr.current.freq[el.dataset.diff][el.dataset.knob] = v === def ? "" : v;
-    const max = el.dataset.knob === "trainerCadence" ? 50 : 100;
-    const min = el.dataset.knob === "trainerCadence" ? 1 : 0;
-    el.style.borderColor = v === "" || (v >= min && v <= max) ? "" : ERR;
+    const { min, max } = FX_KNOBS[el.dataset.knob];
+    el.setAttribute("aria-invalid", String(!(v === "" || (v >= min && v <= max))));
+    el.closest(".fx-knob")?.classList.toggle(
+      "is-dirty",
+      tr.current.freq[el.dataset.diff][el.dataset.knob] !== tr.baseline.freq[el.dataset.diff][el.dataset.knob],
+    );
   } else if (
     el.classList.contains("bal-num")
     || el.classList.contains("bal-text")
@@ -5970,59 +6428,7 @@ function onClick(e) {
   if (activeTab === "customtrainers" && onCustomTrainerClick(e)) {
     return;
   }
-  const facToggle = e.target.closest(".toggle[data-facconst]");
-  if (facToggle) {
-    const c = facToggle.dataset.facconst;
-    const set = new Set(tr.current.excluded);
-    if (set.has(c)) {
-      set.delete(c);
-    } else {
-      set.add(c);
-    }
-    tr.current.excluded = [...set].sort();
-    render();
-    return;
-  }
-  const setDel = e.target.closest(".set-del");
-  if (setDel) {
-    ensureSetOverride(setDel.dataset.setconst).splice(Number(setDel.dataset.setidx), 1);
-    normalizeSetOverride(setDel.dataset.setconst);
-    render();
-    return;
-  }
-  const setAdd = e.target.closest(".set-add");
-  if (setAdd) {
-    ensureSetOverride(setAdd.dataset.setconst).push({ moves: ["", "", "", ""], abilitySlot: 0 });
-    render();
-    return;
-  }
-  const setReset = e.target.closest(".set-reset");
-  if (setReset) {
-    delete trSets.current[setReset.dataset.setconst];
-    render();
-    return;
-  }
-  const facOpen = e.target.closest("[data-facopen]");
-  if (facOpen) {
-    const c = facOpen.dataset.facopen;
-    if (expandedFactory.has(c)) {
-      expandedFactory.delete(c);
-    } else {
-      expandedFactory.add(c);
-    }
-    render();
-    return;
-  }
-  const reset = e.target.closest(".tr-reset");
-  if (reset) {
-    tr.current.freq[reset.dataset.diff][reset.dataset.knob] = "";
-    render();
-    return;
-  }
-  const chip = e.target.closest(".chip");
-  if (chip) {
-    factoryFilter = chip.dataset.facfilter;
-    render();
+  if (activeTab === "trainers" && onFactoryClick(e)) {
     return;
   }
   const balReset = e.target.closest(".bal-reset");
@@ -7651,10 +8057,11 @@ async function init() {
         readMonSpriteFile(e.target, "shinyBack");
       } else if (e.target.classList.contains("set-move") || e.target.classList.contains("set-slot")) {
         normalizeSetOverride(e.target.dataset.setconst);
-        render();
+        fxRenderKeepFocus();
+      } else if (e.target.classList.contains("tr-knob")) {
+        fxRenderKeepFocus();
       } else if (
-        e.target.classList.contains("tr-knob")
-        || e.target.classList.contains("bal-num")
+        e.target.classList.contains("bal-num")
         || e.target.classList.contains("bal-text")
         || e.target.classList.contains("bal-map")
         || e.target.classList.contains("ls-level")

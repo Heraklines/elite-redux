@@ -61,7 +61,6 @@
       .knob-cell { display: flex; gap: 8px; align-items: center; }
       .knob-cell input { width: 84px; font-size: 15px; padding: 7px 9px; }
       .badge.override { color: var(--accent); border-color: var(--accent); }
-      .tr-reset { padding: 3px 8px; font-size: 12px; }
       .qm {
         display: inline-block; width: 16px; height: 16px; line-height: 16px; text-align: center;
         border-radius: 50%; background: var(--panel2); border: 1px solid var(--line);
@@ -70,21 +69,6 @@
       .chips { display: flex; gap: 6px; }
       .chip { border-radius: 14px; padding: 4px 12px; font-size: 12px; color: var(--muted); }
       .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-      .factory-list { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); margin: 16px; }
-      .factory-item {
-        display: flex; gap: 8px; align-items: center; background: var(--panel);
-        border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
-        cursor: pointer; text-align: left; font: inherit; color: var(--text);
-      }
-      .factory-item:hover { border-color: var(--muted); }
-      .factory-item img { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; flex: none; background: #0d0d14; border-radius: 6px; }
-      .factory-item .fname { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-      .factory-item .fname small { color: var(--muted); }
-      .factory-item .state { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--ok); white-space: nowrap; }
-      .factory-item.out { opacity: 0.75; background: #2a1d22; }
-      .factory-item.out .state { color: #e0556a; }
-      .factory-item.out img { filter: grayscale(1); }
-      .factory-item.dirty { border-color: var(--accent); }
       .dyn { color: var(--warn); font-size: 11px; }
       .knob-row2 {
         display: flex; gap: 10px; align-items: center; padding: 7px 0;
@@ -125,21 +109,6 @@
       .map-rows { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 280px; }
       .map-rows .map-row { display: flex; gap: 8px; align-items: center; }
       .map-rows .map-row .mkey { width: 140px; color: var(--muted); font-size: 12px; }
-      /* Factory set editor */
-      .factory-wrap { display: flex; flex-direction: column; gap: 0; }
-      .factory-item .toggle { margin-left: auto; flex: none; font-size: 11px; font-weight: 700; }
-      .factory-item .toggle.in { color: var(--ok); border-color: var(--ok); }
-      .factory-item .toggle.out-b { color: #e0556a; border-color: #e0556a; }
-      .set-panel {
-        background: var(--panel2); border: 1px solid var(--line); border-top: none;
-        border-radius: 0 0 8px 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
-      }
-      .set-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-      .set-row input.set-move { width: 150px; padding: 4px 6px; font-size: 12px; }
-      .set-row select.set-slot { padding: 4px 6px; font-size: 12px; }
-      .set-row button { padding: 3px 8px; font-size: 12px; }
-      .set-actions { display: flex; gap: 8px; align-items: center; }
-      .badge.edited { color: var(--warn); border-color: var(--warn); }
       /* Add a Mon */
       .mon-form { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; max-width: 1100px; }
       .mon-form .full { grid-column: 1 / -1; }
@@ -1255,24 +1224,6 @@
       /* =====================================================================
          CUSTOM BOSS TRAINERS (EXACT SCREEN 15!) & BATTLE FACTORY
          ===================================================================== */
-      .factory-wrap:has(.set-panel) { grid-column: 1 / -1; }
-      .set-panel {
-        background: linear-gradient(180deg, #132a25, #0a1816);
-        border: 1.5px solid var(--gold);
-        border-radius: 12px;
-        padding: 14px 16px;
-        margin-top: 6px;
-      }
-      .set-row {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(135px, 1fr)) minmax(120px, 150px) minmax(120px, 150px) auto;
-        gap: 8px;
-        align-items: center;
-        padding: 6px 0;
-        border-bottom: 1px solid rgba(146, 178, 168, 0.14);
-      }
-      .set-row input.set-move, .set-row select.set-slot { width: 100%; }
-
       /* Custom Boss Trainers Gold-Filigree Cards & Luminous Stadium Preview */
       .ctr-item {
         background: linear-gradient(180deg, #132b26 0%, #0d1f1b 100%) !important;
@@ -2002,40 +1953,6 @@
       }
       .hub-ls-row .ls-level { width: 50px !important; padding: 3px 4px !important; text-align: center; }
       .hub-ls-row .ls-del, .hub-tm-row .tm-del { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; }
-
-      /* 3. Clear Trainers Battle Factory Difficulty Cards & Labeled Set Editor */
-      .tr-diff-cards {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-      }
-      .tr-diff-card {
-        border-radius: 11px;
-        padding: 12px 14px;
-        background: linear-gradient(180deg, #142c27 0%, #0c1d1a 100%);
-        border: 1.5px solid rgba(217, 177, 92, 0.45);
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-      .tr-diff-hell { border-color: rgba(244, 63, 94, 0.55); background: linear-gradient(180deg, #27151b 0%, #140c10 100%); }
-      .tr-diff-head { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(217, 177, 92, 0.22); padding-bottom: 8px; }
-      .tr-diff-head strong { display: block; font: 700 15px/1.1 var(--font-display); color: #f9e4ad; }
-      .tr-diff-head small { color: var(--muted); font-size: 11.5px; }
-      .tr-diff-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .tr-diff-field label { display: block; font-size: 11.5px; color: #b8d6cc; margin-bottom: 5px; }
-      .set-head-row {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(135px, 1fr)) minmax(120px, 150px) auto;
-        gap: 8px;
-        padding: 0 0 6px;
-        margin-bottom: 4px;
-        border-bottom: 1px solid rgba(217, 177, 92, 0.25);
-        font: 700 10.5px var(--font-ui);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: #f5d683;
-      }
 
       /* 4. TRUE SCREEN 15 3-COLUMN CUSTOM BOSS TRAINERS WORKBENCH! */
       .ctr-workbench {
