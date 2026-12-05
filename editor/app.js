@@ -6426,9 +6426,18 @@ function onCustomTrainerClick(e) {
   return false;
 }
 
+const ASSET_LICENSES = {
+  original: { label: "Original", tone: "is-ok" },
+  cc0: { label: "CC0", tone: "is-ok" },
+  "cc-by": { label: "CC BY", tone: "is-ok" },
+  permission: { label: "Permission", tone: "is-info" },
+  "youtube-standard": { label: "YouTube std", tone: "is-warn" },
+};
+
+/** License badge; unrecorded licenses render nothing (the catalog footer states the gap once). */
 function assetLicenseBadge(value) {
-  const license = value || "unknown";
-  return `<span class="license ${esc(license)}">${esc(license)}</span>`;
+  const license = ASSET_LICENSES[value];
+  return license ? `<span class="bf-badge ${license.tone} license ${esc(value)}">${license.label}</span>` : "";
 }
 
 function trainerSpriteFiles(sprite) {
@@ -6458,138 +6467,288 @@ function upsertTrainerSprite(entry, assetsCommit) {
 }
 
 function trainerSpriteCatalogHtml(sprite) {
-  const previews = trainerSpriteFiles(sprite)
+  const files = trainerSpriteFiles(sprite);
+  const previews = files
     .map(
       file =>
         `<span class="asset-sprite-thumb" data-asset-sprite-preview="${esc(file)}"${sprite.assetBase ? ` data-asset-sprite-base="${esc(sprite.assetBase)}"` : ""}></span>`,
     )
     .join("");
-  return `<div class="asset-track asset-sprite-track">
+  const label = String(sprite.label || sprite.key).replace(/_/g, " ");
+  const meta = [sprite.kind, ...(sprite.tags || [])].filter(Boolean).join(" · ");
+  const trainer = ctrCur();
+  const useTip = trainer
+    ? `Set as the uploaded art of ${trainer.name || "the selected trainer"} and open Custom Trainers`
+    : "Open Custom Trainers to assign this art";
+  return `<div class="asset-track asset-sprite-track${files.length > 1 ? " is-pair" : ""}">
     <div class="asset-sprite-thumbs">${previews}</div>
-    <div><strong>${esc(sprite.label || sprite.key)} ${assetLicenseBadge(sprite.license)}</strong><small>${esc([sprite.kind, ...(sprite.tags || [])].filter(Boolean).join(" | "))}</small>${sprite.author ? `<small>Artist: ${esc(sprite.author)}</small>` : ""}</div>
-    <button type="button" data-asset-sprite="${esc(sprite.key)}" title="Use this art in Custom Trainers">Use</button>
+    <div class="ops-art-info">
+      <span class="ops-art-line"><strong class="ops-art-name">${esc(label)}</strong>${assetLicenseBadge(sprite.license)}${files.length > 1 ? '<span class="bf-badge">M/F</span>' : ""}</span>
+      ${meta ? `<small class="ops-art-meta" data-tip="${esc(meta)}">${esc(meta)}</small>` : ""}
+      ${sprite.author ? `<small class="ops-art-meta">Artist: ${esc(sprite.author)}</small>` : ""}
+    </div>
+    <button type="button" class="bf-btn is-sm ops-use" data-asset-sprite="${esc(sprite.key)}" data-tip="${esc(useTip)}">Use <span aria-hidden="true">→</span></button>
   </div>`;
 }
 
 function paintTrainerSpriteCatalog(root) {
   for (const el of root.querySelectorAll("[data-asset-sprite-preview]")) {
     renderTrainerFrame(el.dataset.assetSpritePreview, el, {
-      targetH: 54,
+      targetH: 48,
       baseUrl: el.dataset.assetSpriteBase,
     });
   }
 }
 
+// ---- Assets view state + markup helpers ------------------------------------
+let assetsBgmFilter = "all"; // all | battle | other
+let assetsBgmQuery = "";
+let assetsBgmLoadingKey = "";
+
+const ASSET_ICON_PLAY =
+  '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z" fill="currentColor"/></svg>';
+const ASSET_ICON_STOP =
+  '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>';
+const ASSET_ICON_REFRESH =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13.2 6.4A5.4 5.4 0 0 0 3.1 5.2M2.8 9.6a5.4 5.4 0 0 0 10.1 1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2.6 2.4v3.2h3.2M13.4 13.6v-3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ASSET_ICON_SEARCH =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const ASSET_ICON_LINK =
+  '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function assetsCheck(id, label, checked = false, tip = "") {
+  return `<label class="ops-check"${tip ? ` data-tip="${esc(tip)}"` : ""}><input type="checkbox" id="${id}"${checked ? " checked" : ""} /><span>${label}</span></label>`;
+}
+
+function assetsField(label, control, extraClass = "") {
+  return `<label class="ops-field${extraClass ? ` ${extraClass}` : ""}"><span class="ops-label">${label}</span>${control}</label>`;
+}
+
+function assetsLicenseOptions(order) {
+  const labels = { original: "Original", permission: "Permission", cc0: "CC0", "cc-by": "CC BY", unknown: "Unknown" };
+  return order.map(value => `<option value="${value}">${labels[value]}</option>`).join("");
+}
+
+function assetsTrackRowHtml(track) {
+  const title = track.title || prettify(track.key);
+  const detail = [track.artist, track.splitMethod === "whole" && track.needsManualSplit ? "manual split needed" : ""]
+    .filter(Boolean)
+    .join(" · ");
+  const hay = `${title} ${track.key} ${track.artist || ""}`.toLowerCase();
+  return `<div class="asset-track ops-track" role="listitem" data-asset-track="${esc(track.key)}" data-asset-kind="${track.battle ? "battle" : "other"}" data-hay="${esc(hay)}">
+    <button type="button" class="ops-play" data-asset-bgm="${esc(track.key)}" aria-pressed="false" aria-label="Play ${esc(title)}">
+      <span class="ops-play-icon is-play">${ASSET_ICON_PLAY}</span><span class="ops-play-icon is-stop">${ASSET_ICON_STOP}</span>
+    </button>
+    <span class="ops-track-main">
+      <strong class="ops-track-title">${esc(title)}</strong>
+      ${detail ? `<small class="ops-track-detail">${esc(detail)}</small>` : ""}
+    </span>
+    <span class="ops-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <code class="ops-track-key">${esc(track.key)}</code>
+    <span class="ops-track-tags">${assetLicenseBadge(track.license)}${track.sourceUrl ? `<a class="ops-track-src" href="${esc(track.sourceUrl)}" target="_blank" rel="noreferrer" data-tip="Source and attribution">${ASSET_ICON_LINK}</a>` : ""}</span>
+  </div>`;
+}
+
+function assetsCatalogFootHtml() {
+  const unlicensed = BGM_LIST.filter(track => !ASSET_LICENSES[track.license]).length;
+  return unlicensed
+    ? `${unlicensed} of ${BGM_LIST.length} tracks have no license recorded`
+    : `${BGM_LIST.length} tracks, all licensed`;
+}
+
+/** Show/hide catalog rows for the kind chip + search box without re-rendering the view. */
+function assetsApplyBgmFilter(root = document) {
+  const needle = assetsBgmQuery.trim().toLowerCase();
+  let shown = 0;
+  for (const row of root.querySelectorAll("[data-asset-track]")) {
+    const visible =
+      (assetsBgmFilter === "all" || row.dataset.assetKind === assetsBgmFilter)
+      && (!needle || row.dataset.hay.includes(needle));
+    row.hidden = !visible;
+    shown += visible ? 1 : 0;
+  }
+  for (const chip of root.querySelectorAll("[data-asset-bgm-filter]")) {
+    chip.setAttribute("aria-pressed", String(chip.dataset.assetBgmFilter === assetsBgmFilter));
+  }
+  const empty = root.querySelector("#asset-bgm-empty");
+  if (empty) {
+    empty.hidden = shown > 0 || BGM_LIST.length === 0;
+    empty.textContent = needle ? `No tracks match “${assetsBgmQuery.trim()}”.` : "No tracks in this group.";
+  }
+}
+
+/** Mirror the shared preview <audio> onto the catalog rows (loading / playing / idle). */
+function assetsSyncBgm() {
+  const playing = bgmPreviewKey && bgmPreviewAudio && !bgmPreviewAudio.paused ? bgmPreviewKey : "";
+  for (const row of document.querySelectorAll("[data-asset-track]")) {
+    const key = row.dataset.assetTrack;
+    const on = key === playing;
+    row.classList.toggle("is-playing", on);
+    row.classList.toggle("is-loading", !on && key === assetsBgmLoadingKey);
+    const button = row.querySelector("[data-asset-bgm]");
+    const title = row.querySelector(".ops-track-title")?.textContent || key;
+    button?.setAttribute("aria-pressed", String(on));
+    button?.setAttribute("aria-label", `${on ? "Stop" : "Play"} ${title}`);
+  }
+}
+
+function assetsBindBgmAudio() {
+  if (!bgmPreviewAudio || bgmPreviewAudio.dataset.opsBound) {
+    return;
+  }
+  bgmPreviewAudio.dataset.opsBound = "1";
+  for (const type of ["playing", "pause", "ended", "error", "emptied"]) {
+    bgmPreviewAudio.addEventListener(type, () => {
+      if (type !== "emptied") {
+        assetsBgmLoadingKey = "";
+      }
+      assetsSyncBgm();
+    });
+  }
+}
+
 function renderAssets(root) {
-  const tracks = BGM_LIST.map(track => {
-    const title = track.title || prettify(track.key);
-    const detail = [
-      track.artist,
-      track.key,
-      track.splitMethod === "whole" && track.needsManualSplit ? "manual split needed" : "",
-    ]
-      .filter(Boolean)
-      .join(" | ");
-    return `<div class="asset-track">
-      <div><strong>${esc(title)} ${assetLicenseBadge(track.license)}</strong><small>${esc(detail)}</small>${track.sourceUrl ? `<small><a href="${esc(track.sourceUrl)}" target="_blank" rel="noreferrer">Source and attribution</a></small>` : ""}</div>
-      <button type="button" data-asset-bgm="${esc(track.key)}" title="Preview track">Play</button>
-    </div>`;
-  }).join("");
-  root.innerHTML = `<div class="asset-grid">
-    <section class="asset-panel">
-      <h2>Battle music</h2>
-      <div class="asset-form">
-        <div class="asset-source-tabs">
-          <button type="button" class="active" data-media-source="youtube">YouTube</button>
-          <button type="button" data-media-source="upload">Upload file</button>
-        </div>
-        <div class="asset-source-pane" data-media-pane="youtube">
-          <div class="asset-form">
-            <label>YouTube videos or playlists<textarea id="asset-media-urls" placeholder="https://www.youtube.com/watch?v=...\nhttps://www.youtube.com/playlist?list=..."></textarea></label>
-            <div class="asset-row">
-              <label>Key prefix <input id="asset-media-prefix" value="battle_custom" maxlength="40" /></label>
-              <label>Staff name <input id="asset-media-author" maxlength="40" /></label>
-            </div>
-            <div class="asset-row">
-              <label><input type="checkbox" id="asset-split" checked /> Split chapters and timestamps</label>
-              <label><input type="checkbox" id="asset-require-cc" /> Require Creative Commons</label>
-              <label><input type="checkbox" id="asset-deploy" checked /> Deploy staging</label>
-            </div>
-            <label><span><input type="checkbox" id="asset-media-rights" /> I confirm we may use and store this audio.</span></label>
-            <button type="button" id="asset-import" class="primary">Queue import</button>
+  const battleCount = BGM_LIST.filter(track => track.battle).length;
+  const filterChip = (value, label, count) =>
+    `<button type="button" class="bf-chip" data-asset-bgm-filter="${value}" aria-pressed="${assetsBgmFilter === value}">${label}<span class="bf-chip-n">${count}</span></button>`;
+  const pairCount = TRAINER_SPRITES.filter(sprite => sprite.genders).length;
+  root.innerHTML = `<div class="ops-assets asset-grid">
+    <section class="ops-col" aria-labelledby="ops-music-title">
+      <div class="ops-card ops-importer">
+        <div class="ops-card-head">
+          <img src="./assets/ui/skill-water.webp" alt="" width="24" height="24" class="ops-card-ico" />
+          <h2 class="bf-title" id="ops-music-title">Battle Music Importer</h2>
+          <div class="ops-seg asset-source-tabs" role="tablist" aria-label="Music source">
+            <button type="button" class="active" role="tab" aria-selected="true" data-media-source="youtube">YouTube</button>
+            <button type="button" role="tab" aria-selected="false" data-media-source="upload">Upload file</button>
           </div>
         </div>
-        <div class="asset-source-pane" data-media-pane="upload" hidden>
-          <div class="asset-form">
-            <label class="asset-upload-box">
-              Audio or video file
-              <input id="asset-media-file" type="file" accept="audio/*,video/*,.mp3,.mp4,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac,.webm,.mov,.mkv,.avi,.mpeg,.mpg,.ts,.wma,.aiff,.aif,.caf,.3gp" />
-              <span id="asset-media-file-name" class="asset-upload-file">No file selected</span>
-            </label>
-            <div class="asset-row">
-              <label>Title <input id="asset-upload-title" maxlength="160" /></label>
-              <label>Artist <input id="asset-upload-artist" maxlength="120" /></label>
-            </div>
-            <div class="asset-row">
-              <label>License <select id="asset-upload-license"><option value="original">Original</option><option value="permission">Permission</option><option value="cc0">CC0</option><option value="cc-by">CC BY</option><option value="unknown">Unknown</option></select></label>
-              <label>Source URL <input id="asset-upload-source" type="url" maxlength="500" /></label>
-            </div>
-            <label>Attribution <input id="asset-upload-attribution" maxlength="500" /></label>
-            <div class="asset-row">
-              <label>Key prefix <input id="asset-upload-prefix" value="battle_custom" maxlength="40" /></label>
-              <label>Staff name <input id="asset-upload-author" maxlength="40" /></label>
-            </div>
-            <div class="asset-row">
-              <label><input type="checkbox" id="asset-upload-rights" /> I confirm we may use and store this audio.</label>
-              <label><input type="checkbox" id="asset-upload-deploy" checked /> Deploy staging</label>
-            </div>
-            <button type="button" id="asset-upload-media" class="primary">Upload and convert</button>
-            <div class="asset-upload-progress">
+        <div class="asset-source-pane ops-pane" data-media-pane="youtube">
+          ${assetsField("YouTube videos or playlists", '<textarea id="asset-media-urls" class="bf-input" rows="2" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…&#10;https://www.youtube.com/playlist?list=…"></textarea>', "is-wide")}
+          <div class="ops-grid2">
+            ${assetsField("Key prefix", '<input id="asset-media-prefix" class="bf-input" value="battle_custom" maxlength="40" spellcheck="false" />')}
+            ${assetsField("Staff name", '<input id="asset-media-author" class="bf-input" maxlength="40" placeholder="Credited on the import job" />')}
+          </div>
+          <div class="ops-checks is-inline">
+            ${assetsCheck("asset-split", "Split chapters", true, "Split videos into separate tracks using chapters and timestamps in the description.")}
+            ${assetsCheck("asset-require-cc", "Require Creative Commons", false, "Skip any video that is not published under a Creative Commons license.")}
+            ${assetsCheck("asset-deploy", "Deploy staging", true, "Deploy the staging build when the import job finishes.")}
+          </div>
+          <div class="ops-actions is-consent">
+            ${assetsCheck("asset-media-rights", "I confirm we may use and store this audio.")}
+            <button type="button" id="asset-import" class="bf-btn is-gold">Queue import</button>
+          </div>
+        </div>
+        <div class="asset-source-pane ops-pane" data-media-pane="upload" hidden>
+          <div class="ops-file asset-upload-box">
+            <label class="bf-btn is-sm ops-file-btn" for="asset-media-file">Choose file</label>
+            <input id="asset-media-file" class="ops-file-input" type="file" accept="audio/*,video/*,.mp3,.mp4,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac,.webm,.mov,.mkv,.avi,.mpeg,.mpg,.ts,.wma,.aiff,.aif,.caf,.3gp" />
+            <span id="asset-media-file-name" class="asset-upload-file">No file selected</span>
+            <span class="ops-file-hint">Audio or video · converted to MP3</span>
+          </div>
+          <div class="ops-grid2">
+            ${assetsField("Title", '<input id="asset-upload-title" class="bf-input" maxlength="160" />')}
+            ${assetsField("Artist", '<input id="asset-upload-artist" class="bf-input" maxlength="120" />')}
+            ${assetsField("License", `<select id="asset-upload-license" class="bf-select">${assetsLicenseOptions(["original", "permission", "cc0", "cc-by", "unknown"])}</select>`)}
+            ${assetsField("Source URL", '<input id="asset-upload-source" class="bf-input" type="url" maxlength="500" placeholder="Required for CC BY" />')}
+            ${assetsField("Attribution", '<input id="asset-upload-attribution" class="bf-input" maxlength="500" placeholder="Required for CC BY" />', "is-wide")}
+            ${assetsField("Key prefix", '<input id="asset-upload-prefix" class="bf-input" value="battle_custom" maxlength="40" spellcheck="false" />')}
+            ${assetsField("Staff name", '<input id="asset-upload-author" class="bf-input" maxlength="40" placeholder="Credited on the import job" />')}
+          </div>
+          <div class="ops-checks">
+            ${assetsCheck("asset-upload-rights", "I confirm we may use and store this audio.")}
+            ${assetsCheck("asset-upload-deploy", "Deploy staging", true, "Deploy the staging build when the conversion finishes.")}
+          </div>
+          <div class="ops-actions">
+            <button type="button" id="asset-upload-media" class="bf-btn is-gold">Upload and convert</button>
+            <div class="ops-progress asset-upload-progress">
               <progress id="asset-upload-progress" max="100" value="0"></progress>
               <small id="asset-upload-progress-label">Ready</small>
             </div>
           </div>
         </div>
-        <button type="button" id="asset-refresh-jobs">Refresh jobs</button>
-        <div id="asset-jobs" class="asset-jobs"></div>
+        <div class="ops-jobs">
+          <div class="ops-jobs-head">
+            <span class="bf-kicker">Import queue</span>
+            <button type="button" id="asset-refresh-jobs" class="bf-btn is-sm is-ghost">${ASSET_ICON_REFRESH}Refresh jobs</button>
+          </div>
+          <div id="asset-jobs" class="asset-jobs"><span class="ops-jobs-empty">Not loaded. Refresh jobs to see the latest import runs.</span></div>
+        </div>
       </div>
-      <h2 style="margin-top:18px">Music catalog</h2>
-      <div class="asset-catalog">${tracks || '<span class="dyn">No tracks found.</span>'}</div>
+      <div class="ops-card ops-catalog">
+        <div class="ops-card-head">
+          <h2 class="bf-title">Music Catalog</h2>
+          <span class="bf-count ops-count">${BGM_LIST.length}</span>
+          <div class="ops-chips" role="group" aria-label="Track group">
+            ${filterChip("all", "All", BGM_LIST.length)}${filterChip("battle", "Battle", battleCount)}${filterChip("other", "Other", BGM_LIST.length - battleCount)}
+          </div>
+        </div>
+        <label class="ops-search">${ASSET_ICON_SEARCH}<input id="asset-bgm-search" class="bf-input is-sm" type="search" placeholder="Search ${BGM_LIST.length} tracks by name or key" value="${esc(assetsBgmQuery)}" aria-label="Search music catalog" /></label>
+        <div class="asset-catalog ops-tracks" role="list">${BGM_LIST.map(assetsTrackRowHtml).join("")}<div id="asset-bgm-empty" class="ops-empty" hidden></div>${BGM_LIST.length > 0 ? "" : '<div class="ops-empty">No tracks found.</div>'}</div>
+        <footer class="ops-card-foot">${assetsCatalogFootHtml()}</footer>
+      </div>
     </section>
-    <section class="asset-panel">
-      <h2>Trainer sprites</h2>
-      <div class="asset-form">
-        <div class="asset-row">
-          <label>Label <input id="asset-sprite-label" maxlength="80" /></label>
-          <label>Key <input id="asset-sprite-key" maxlength="64" placeholder="trainer_name" /></label>
+    <section class="ops-col" aria-labelledby="ops-sprite-title">
+      <div class="ops-card ops-uploader">
+        <div class="ops-card-head">
+          <img src="./assets/ui/nav-trainers.webp" alt="" width="24" height="24" class="ops-card-ico" />
+          <h2 class="bf-title" id="ops-sprite-title">Trainer Sprite Uploader</h2>
+          <label class="ops-switch" data-tip="Upload separate male and female sprites for one trainer key.">
+            <input type="checkbox" id="asset-sprite-gendered" role="switch" /><span class="ops-switch-track" aria-hidden="true"></span><span>M/F pair</span>
+          </label>
         </div>
-        <div class="asset-row">
-          <label>Classification <select id="asset-sprite-kind"><option>rival</option><option>leader</option><option>elite</option><option>villain</option><option selected>other</option></select></label>
-          <label>Tags <input id="asset-sprite-tags" maxlength="180" placeholder="region, theme" /></label>
-          <label><input type="checkbox" id="asset-sprite-gendered" /> M/F pair</label>
+        <div class="ops-grid4">
+          ${assetsField("Label", '<input id="asset-sprite-label" class="bf-input" maxlength="80" placeholder="Red EX" />')}
+          ${assetsField("Key", '<input id="asset-sprite-key" class="bf-input" maxlength="64" placeholder="trainer_name" spellcheck="false" />')}
+          ${assetsField("Classification", '<select id="asset-sprite-kind" class="bf-select"><option>rival</option><option>leader</option><option>elite</option><option>villain</option><option selected>other</option></select>')}
+          ${assetsField("Tags", '<input id="asset-sprite-tags" class="bf-input" maxlength="180" placeholder="region, theme" />')}
+          ${assetsField("License", `<select id="asset-sprite-license" class="bf-select">${assetsLicenseOptions(["original", "cc0", "cc-by", "permission", "unknown"])}</select>`)}
+          ${assetsField("Artist", '<input id="asset-sprite-author" class="bf-input" maxlength="80" />')}
+          ${assetsField("Source URL", '<input id="asset-sprite-source" class="bf-input" type="url" maxlength="500" placeholder="https://" />', "is-wide")}
         </div>
-        <div class="asset-row">
-          <label>License <select id="asset-sprite-license"><option value="original">Original</option><option value="cc0">CC0</option><option value="cc-by">CC BY</option><option value="permission">Permission</option><option value="unknown">Unknown</option></select></label>
-          <label>Artist <input id="asset-sprite-author" maxlength="80" /></label>
+        <div class="ops-slots sprite-previews">
+          <div class="ops-slot">
+            <div class="ops-canvas"><span class="ops-canvas-tag"><span class="ops-if-single">Single</span><span class="ops-if-pair">Male</span></span><div id="asset-preview-a" class="sprite-preview"><span class="ops-canvas-empty">PNG, WebP or JPEG · background is removed and trimmed</span></div></div>
+            <div class="ops-slot-foot">
+              <span class="ops-if-single"><label class="bf-btn is-sm ops-file-btn" for="asset-file-single">Choose file</label><input id="asset-file-single" class="ops-file-input" type="file" accept="image/png,image/webp,image/jpeg" /></span>
+              <span class="ops-if-pair"><label class="bf-btn is-sm ops-file-btn" for="asset-file-m">Choose male</label><input id="asset-file-m" class="ops-file-input" type="file" accept="image/png,image/webp,image/jpeg" /></span>
+              <span class="ops-slot-file"><span class="ops-if-single" data-asset-file-name="single">No file selected</span><span class="ops-if-pair" data-asset-file-name="m">No file selected</span></span>
+            </div>
+          </div>
+          <div class="ops-slot ops-slot-f">
+            <div class="ops-canvas"><span class="ops-canvas-tag">Female</span><div id="asset-preview-b" class="sprite-preview"><span class="ops-canvas-empty"><span class="ops-if-single">Turn on M/F pair to add a female sprite</span><span class="ops-if-pair">PNG, WebP or JPEG · background is removed and trimmed</span></span></div></div>
+            <div class="ops-slot-foot">
+              <span class="ops-if-pair"><label class="bf-btn is-sm ops-file-btn" for="asset-file-f">Choose female</label><input id="asset-file-f" class="ops-file-input" type="file" accept="image/png,image/webp,image/jpeg" /></span>
+              <span class="ops-slot-file"><span class="ops-if-single">Single sprite mode</span><span class="ops-if-pair" data-asset-file-name="f">No file selected</span></span>
+            </div>
+          </div>
         </div>
-        <label>Source URL <input id="asset-sprite-source" type="url" maxlength="500" /></label>
-        <div class="asset-row">
-          <label>Single <input id="asset-file-single" type="file" accept="image/png,image/webp,image/jpeg" /></label>
-          <label>Male <input id="asset-file-m" type="file" accept="image/png,image/webp,image/jpeg" /></label>
-          <label>Female <input id="asset-file-f" type="file" accept="image/png,image/webp,image/jpeg" /></label>
+        <div class="ops-checks">
+          ${assetsCheck("asset-sprite-rights", "I confirm we may use and distribute this art.")}
+          ${assetsCheck("asset-sprite-deploy", "Deploy staging after upload", true)}
         </div>
-        <div class="sprite-previews">
-          <div id="asset-preview-a" class="sprite-preview"><span class="dyn">single / male</span></div>
-          <div id="asset-preview-b" class="sprite-preview"><span class="dyn">female</span></div>
+        <div class="ops-actions">
+          <button type="button" id="asset-upload-sprite" class="bf-btn is-gold">Process and upload</button>
         </div>
-        <label><span><input type="checkbox" id="asset-sprite-rights" /> I confirm we may use and distribute this art.</span></label>
-        <label><span><input type="checkbox" id="asset-sprite-deploy" checked /> Deploy staging after upload.</span></label>
-        <button type="button" id="asset-upload-sprite" class="primary">Process and upload</button>
       </div>
-      <h2 style="margin-top:18px">Uploaded art</h2>
-      <div class="asset-catalog">${TRAINER_SPRITES.map(trainerSpriteCatalogHtml).join("") || '<span class="dyn">No uploaded trainer art.</span>'}</div>
+      <div class="ops-card ops-gallery">
+        <div class="ops-card-head">
+          <h2 class="bf-title">Uploaded Art</h2>
+          <span class="bf-count ops-count">${TRAINER_SPRITES.length}</span>
+          ${pairCount ? `<span class="ops-card-note">${pairCount} M/F pair${pairCount === 1 ? "" : "s"}</span>` : ""}
+        </div>
+        <div class="asset-catalog ops-art-grid">${TRAINER_SPRITES.map(trainerSpriteCatalogHtml).join("") || '<div class="ops-empty">No uploaded trainer art yet. Processed uploads appear here.</div>'}</div>
+      </div>
     </section>
   </div>`;
+  const search = root.querySelector("#asset-bgm-search");
+  search?.addEventListener("input", event => {
+    event.stopPropagation();
+    assetsBgmQuery = search.value;
+    assetsApplyBgmFilter(root);
+  });
+  assetsApplyBgmFilter(root);
+  assetsSyncBgm();
   paintPreparedTrainerSprites();
   paintTrainerSpriteCatalog(root);
 }
@@ -6732,12 +6891,23 @@ async function onAssetFileChange(input) {
   if (!file || !(variant in preparedTrainerSprites)) {
     return;
   }
+  const nameEl = document.querySelector(`[data-asset-file-name="${variant}"]`);
+  if (nameEl) {
+    nameEl.textContent = `Processing ${file.name}…`;
+  }
   setStatus(`Processing ${file.name}...`);
   try {
     preparedTrainerSprites[variant] = await processTrainerSprite(file);
     paintPreparedTrainerSprites();
+    const size = preparedTrainerSprites[variant].atlas.meta.size;
+    if (nameEl) {
+      nameEl.textContent = `${file.name} · ${size.w}×${size.h} px`;
+    }
     setStatus(`${file.name} is cropped and ready.`);
   } catch (error) {
+    if (nameEl) {
+      nameEl.textContent = `${file.name} · processing failed`;
+    }
     setStatus(`Sprite processing failed: ${error.message || error}`, ERR);
   }
 }
@@ -6773,6 +6943,7 @@ async function queueMediaImport() {
 function setMediaSource(source) {
   document.querySelectorAll("[data-media-source]").forEach(button => {
     button.classList.toggle("active", button.dataset.mediaSource === source);
+    button.setAttribute("aria-selected", String(button.dataset.mediaSource === source));
   });
   document.querySelectorAll("[data-media-pane]").forEach(pane => {
     pane.hidden = pane.dataset.mediaPane !== source;
@@ -6816,7 +6987,7 @@ function onMediaFileChange(input) {
     return;
   }
   if (name) {
-    name.textContent = `${file.name} | ${formatMediaBytes(file.size)}`;
+    name.textContent = `${file.name} · ${formatMediaBytes(file.size)}`;
   }
   const title = document.getElementById("asset-upload-title");
   if (title && !title.value.trim()) {
@@ -6949,13 +7120,24 @@ async function refreshMediaJobs() {
   }
   const box = document.getElementById("asset-jobs");
   if (box) {
+    const tone = run => {
+      const state = run.conclusion || run.status;
+      return state === "success"
+        ? "is-ok"
+        : state === "failure" || state === "timed_out"
+          ? "is-danger"
+          : state === "in_progress" || state === "queued"
+            ? "is-info"
+            : "";
+    };
     box.innerHTML =
       (result.runs || [])
         .map(
           run =>
-            `<a class="asset-job" href="${esc(run.html_url)}" target="_blank" rel="noreferrer"><span>${esc(new Date(run.created_at).toLocaleString())}</span><b>${esc(run.conclusion || run.status)}</b></a>`,
+            `<a class="asset-job" href="${esc(run.html_url)}" target="_blank" rel="noreferrer"><span class="bf-badge ${tone(run)}">${esc(String(run.conclusion || run.status || "unknown").replace(/_/g, " "))}</span><span class="ops-job-title">${esc(run.display_title || run.name || "Media import")}</span><time>${esc(new Date(run.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))}</time></a>`,
         )
-        .join("") || '<span class="dyn">No import jobs yet.</span>';
+        .join("")
+      || '<span class="ops-jobs-empty">No import jobs yet. Queued imports appear here with their runner status.</span>';
   }
 }
 
@@ -7027,9 +7209,20 @@ function onAssetsClick(event) {
     setMediaSource(mediaSource.dataset.mediaSource);
     return true;
   }
+  const filterChip = event.target.closest("[data-asset-bgm-filter]");
+  if (filterChip) {
+    assetsBgmFilter = filterChip.dataset.assetBgmFilter;
+    assetsApplyBgmFilter();
+    return true;
+  }
   const bgm = event.target.closest("[data-asset-bgm]");
   if (bgm) {
-    bgmPlay(bgm.dataset.assetBgm);
+    const key = bgm.dataset.assetBgm;
+    const stopping = bgmPreviewKey === key && bgmPreviewAudio && !bgmPreviewAudio.paused;
+    assetsBgmLoadingKey = stopping ? "" : key;
+    bgmPlay(key);
+    assetsBindBgmAudio();
+    assetsSyncBgm();
     return true;
   }
   const use = event.target.closest("[data-asset-sprite]");
@@ -7046,13 +7239,16 @@ function onAssetsClick(event) {
     return true;
   }
   const action = async fn => {
+    const button = event.target.closest("button");
     try {
-      event.target.disabled = true;
+      button.disabled = true;
+      button.classList.add("is-busy");
       await fn();
     } catch (error) {
       setStatus(error.message || String(error), ERR);
     } finally {
-      event.target.disabled = false;
+      button.disabled = false;
+      button.classList.remove("is-busy");
     }
   };
   if (event.target.closest("#asset-import")) {
@@ -8159,6 +8355,9 @@ function buildDeltas() {
 }
 
 // ---- Bridge for the community suggestion review UI (editor/suggestions.js) ---
+/** Suggestion tabs that are sections of the single-Pokémon Hub (see erAppBridge.navigate). */
+const HUB_SUGGESTION_SECTIONS = new Set(["eggmoves", "species", "learnsets", "tms", "abilities"]);
+
 // A tiny, read-mostly surface: catalog name resolution + catalog access +
 // navigation into the editor's own tabs. suggestions.js owns the review state
 // and rendering; it only talks to app.js through this object.
@@ -8180,6 +8379,15 @@ window.erAppBridge = {
   },
   species(key) {
     return spByConst.get(key) || null;
+  },
+  /** Front sprite URL for a species const (suggestion inbox art). */
+  speciesSprite(key) {
+    const s = spByConst.get(key);
+    return s?.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "";
+  },
+  /** Real in-game item icon markup (suggestion inbox art). */
+  itemIconHtml(key) {
+    return realItemSpriteHtml(key, item.current[key]?.tier);
   },
   speciesById(id) {
     return spById.get(Number(id));
@@ -8317,12 +8525,31 @@ window.erAppBridge = {
     if (search?.value) {
       search.value = "";
     }
-    activeTab = target.tab;
+    // Species-level suggestions (egg moves, cost/tier, learnset, TMs, abilities)
+    // land in the single-Pokémon Hub with that section's suggestion drawer open,
+    // so the review card sits next to the exact field it changes.
+    const hubSection = HUB_SUGGESTION_SECTIONS.has(target.tab) && spByConst.has(target.key) ? target.tab : "";
+    activeTab = hubSection ? "pokedex" : target.tab;
     document
       .querySelectorAll("nav.tabs button[data-tab]")
-      .forEach(x => x.classList.toggle("active", x.dataset.tab === target.tab));
+      .forEach(x => x.classList.toggle("active", x.dataset.tab === activeTab));
     syncPillarChrome();
-    if (POKEDEX_TABS.has(target.tab) && target.key) {
+    if (hubSection) {
+      pdSelected = target.key;
+      hubOpenSugSection = hubSection;
+      if (hubSection === "learnsets" || hubSection === "tms") {
+        hubMoveTab = hubSection;
+      }
+      const s = spByConst.get(target.key);
+      const filteredOut =
+        hubTierFilter === "modified"
+          ? !isSpeciesAnyDirty(target.key)
+          : hubTierFilter !== "all" && usageTierOf(s) !== hubTierFilter;
+      if (filteredOut) {
+        hubTierFilter = "all";
+      }
+      closeAbilDrops();
+    } else if (POKEDEX_TABS.has(target.tab) && target.key) {
       pdSelected = target.key;
       closeAbilDrops();
     } else if (target.tab === "customtrainers" && target.kind === "trainer" && ctr.current[target.key]) {
