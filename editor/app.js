@@ -2046,136 +2046,672 @@ function knobValueError(knob, value) {
   return null;
 }
 
-/** Effective value of a map entry (override or registry default). */
-function mapEntryValue(knob, entryKey) {
-  const o = bal.current[knob.key];
-  return o && typeof o[entryKey] === "number" ? o[entryKey] : knob.default[entryKey];
+// ---- Balance console (V8) ------------------------------------------------------
+// Every knob row shares one grid: kind tile · label + help · inline chart · control ·
+// "vs default" status. Arrays and tier matrices use one input per cell (synced into a
+// hidden `.bal-text`, which the shared input handler parses); pair ladders use chip
+// cells synced the same way; maps keep one `.bal-map` input per entry.
+let balFilter = "all"; // all | overridden | unsaved | advanced
+let balSpy = null; // { scroller, onScroll } that keeps the section rail in sync with scrolling
+
+function balIsOverridden(knob) {
+  const cur = bal.current[knob.key];
+  return cur !== undefined && (knob.kind !== "map" || Object.keys(cur).length > 0);
 }
 
-function knobRowHtml(knob) {
+function balIsDirty(knob) {
+  return !jsonEq(bal.current[knob.key], bal.baseline[knob.key]);
+}
+
+function balIsInvalidText(cur) {
+  return cur !== null && typeof cur === "object" && !Array.isArray(cur) && "__invalid" in cur;
+}
+
+/** Effective value: the override when it parses, else the registry default. */
+function balEffective(knob) {
   const cur = bal.current[knob.key];
-  const overridden = cur !== undefined && (knob.kind !== "map" || Object.keys(cur).length > 0);
-  const dirty = !jsonEq(bal.current[knob.key], bal.baseline[knob.key]);
-  const badge = overridden
-    ? `<span class="badge override">overridden</span><button type="button" class="bal-reset" data-balkey="${knob.key}" title="Back to the default">↺ default</button>`
-    : '<span class="badge" title="Using the game default">default</span>';
-  const warn = knob.advanced
-    ? '<span class="warn-badge" title="Advanced knob - a careless value here reshapes whole runs. The game ignores out-of-range values, but double-check what you type.">⚠ advanced</span>'
-    : "";
-  let control = "";
-  if (knob.kind === "scalar") {
-    const shown = overridden ? cur : knob.default;
-    control = `<input type="number" class="bal-num" data-balkey="${knob.key}" min="${knob.min}" max="${knob.max}" step="${knob.integer ? 1 : "any"}" value="${esc(shown)}" title="${esc(knob.help)} Default: ${knob.default}." />`;
-  } else if (knob.kind === "array" && Array.isArray(knob.default) && knob.default.length === 10) {
-    const activeVal = overridden ? cur : knob.default;
-    const shown = fmtArr(activeVal);
-    const spark = balSparklineSvg("array", activeVal);
-    const cells = activeVal
-      .map(
-        (v, idx) =>
-          `<input type="number" class="bal-matrix-cell" data-bal-mkey="${knob.key}" data-bal-midx="${idx}" min="${knob.min}" max="${knob.max}" step="${knob.integer ? 1 : "any"}" value="${esc(v)}" title="Tier ${ROMAN_NUMS[idx]} (default: ${knob.default[idx]})" />`,
-      )
-      .join("");
-    return `<div class="knob-row2 bal-matrix-row${dirty ? " dirty" : ""}">
-      <span class="klabel"><span class="bal-khead">${balKnobBadge(knob)}<span>${esc(knob.label)}</span> ${warn}</span><small>${esc(knob.help)}</small></span>
-      ${spark}
-      ${cells}
-      <input type="text" class="bal-text bal-matrix-hidden" data-balkey="${knob.key}" value="${esc(shown)}" tabindex="-1" aria-hidden="true" />
-      <span class="knob-cell">${badge}</span>
-    </div>`;
-  } else if (knob.kind === "array" || knob.kind === "pairs") {
-    const fmt = knob.kind === "pairs" ? fmtPairs : fmtArr;
-    const activeVal = overridden ? cur : knob.default;
-    const shown = fmt(activeVal);
-    const visual = knob.kind === "pairs" ? balSteppedAreaSvg(activeVal) : balSparklineSvg(knob.kind, activeVal);
-    control = `<div class="bal-spark-wrap"><input type="text" class="bal-text" data-balkey="${knob.key}" value="${esc(shown)}" spellcheck="false" title="${esc(knob.help)} Default: ${fmt(knob.default)}." />${visual}</div>`;
-  } else {
-    control = `<div class="map-rows">${Object.keys(knob.default)
-      .map(entryKey => {
-        const entryOverridden = cur && typeof cur[entryKey] === "number";
-        return `<div class="map-row"><span class="mkey">${balMapKeyIcon(entryKey)}${esc(entryKey)}</span>
-          <input type="number" class="bal-map" data-balkey="${knob.key}" data-entry="${esc(entryKey)}" min="${knob.min}" max="${knob.max}" step="${knob.integer ? 1 : "any"}" value="${esc(mapEntryValue(knob, entryKey))}" title="${esc(knob.help)} Default: ${knob.default[entryKey]}." />
-          ${entryOverridden ? `<button type="button" class="bal-map-reset" data-balkey="${knob.key}" data-entry="${esc(entryKey)}" title="Back to the default (${knob.default[entryKey]})">↺ ${knob.default[entryKey]}</button>` : ""}</div>`;
-      })
-      .join("")}</div>`;
+  if (knob.kind === "map") {
+    const out = { ...knob.default };
+    for (const [k, v] of Object.entries(cur || {})) {
+      if (typeof v === "number" && Number.isFinite(v)) {
+        out[k] = v;
+      }
+    }
+    return out;
   }
-  return `<div class="knob-row2${dirty ? " dirty" : ""}">
-    <span class="klabel"><span class="bal-khead">${balKnobBadge(knob)}<span>${esc(knob.label)}</span> ${warn}</span><small>${esc(knob.help)}</small></span>
-    ${control}
-    <span class="knob-cell">${badge}</span>
-  </div>`;
+  if (cur === undefined || balIsInvalidText(cur)) {
+    return knob.default;
+  }
+  return cur;
+}
+
+function balNumOk(knob, v) {
+  return (
+    typeof v === "number"
+    && Number.isFinite(v)
+    && v >= knob.min
+    && v <= knob.max
+    && (!knob.integer || Number.isInteger(v))
+  );
+}
+
+function balFmt(v) {
+  return typeof v === "number" && Number.isFinite(v) ? v.toLocaleString("en-US", { maximumFractionDigits: 4 }) : "—";
+}
+
+function balRangeText(knob) {
+  const u = balUnit(knob);
+  return `${u.pre ? `${u.pre} ` : ""}${balFmt(knob.min)}–${balFmt(knob.max)}${u.u ? ` ${u.u}` : ""}${knob.integer ? ", whole numbers" : ""}`;
+}
+
+/** Human message for the knob's current override, or null when it is valid / not overridden. */
+function balError(knob) {
+  const cur = bal.current[knob.key];
+  if (cur === undefined) {
+    return null;
+  }
+  if (balIsInvalidText(cur)) {
+    return /(^|,)\s*(:|,|$)|:\s*(,|$)/.test(cur.__invalid) ? "Fill in every cell" : "Use numbers only";
+  }
+  if (knob.kind === "map") {
+    for (const [k, v] of Object.entries(cur)) {
+      if (!balNumOk(knob, v)) {
+        return `${balKeyLabel(k)} must be ${balRangeText(knob)}`;
+      }
+    }
+    return null;
+  }
+  if (knob.kind === "scalar" && !balNumOk(knob, cur)) {
+    return `Must be ${balRangeText(knob)}`;
+  }
+  const msg = knobValueError(knob, cur);
+  return msg ? msg[0].toUpperCase() + msg.slice(1) : null;
+}
+
+/** Cell values to show: the typed text when it does not parse yet, else the effective list. */
+function balShownList(knob) {
+  const cur = bal.current[knob.key];
+  if (balIsInvalidText(cur)) {
+    return cur.__invalid.split(",").map(s => s.trim());
+  }
+  return balEffective(knob);
+}
+
+function balShownPairs(knob) {
+  const cur = bal.current[knob.key];
+  if (balIsInvalidText(cur)) {
+    return cur.__invalid.split(",").map(part => {
+      const [a = "", b = ""] = part.split(":").map(s => s.trim());
+      return [a, b];
+    });
+  }
+  return balEffective(knob);
+}
+
+/** "+200" / "−0.15" with a real minus sign. */
+function balSigned(d) {
+  const r = Math.round(d * 10000) / 10000;
+  return `${r > 0 ? "+" : r < 0 ? "−" : "±"}${balFmt(Math.abs(r))}`;
+}
+
+/** "vs default" status: before/after delta plus the reset control (reset sits after the inputs in DOM order). */
+function balStatusHtml(knob) {
+  const u = balUnit(knob);
+  const over = balIsOverridden(knob);
+  const err = balError(knob);
+  const reset = over
+    ? `<button type="button" class="bal-reset bk-reset" data-balkey="${esc(knob.key)}" aria-label="Reset ${esc(knob.label)} to the default" data-tip="Back to the game default">↺</button>`
+    : "";
+  if (!over) {
+    return `<span class="bk-st is-def"><b>Default</b></span>`;
+  }
+  if (err) {
+    return `<span class="bk-st is-bad"><b>Invalid</b><small>blocks save</small></span>${reset}`;
+  }
+  const eff = balEffective(knob);
+  const def = knob.default;
+  let main = "";
+  let sub = "";
+  let dir = "mix";
+  let tip = "";
+  if (knob.kind === "scalar" && u.bool) {
+    main = eff >= 1 ? "On" : "Off";
+    sub = `default ${def >= 1 ? "On" : "Off"}`;
+    tip = `Default ${def >= 1 ? "On" : "Off"} → now ${main}`;
+  } else if (knob.kind === "scalar") {
+    const d = eff - def;
+    dir = d > 0 ? "up" : d < 0 ? "down" : "mix";
+    main = `${balSigned(d)}${u.u && !u.pre ? ` ${u.u}` : ""}`;
+    sub = `was ${u.pre ? `${u.pre} ` : ""}${balFmt(def)}`;
+    const pct = def === 0 ? "" : ` (${balSigned((d / Math.abs(def)) * 100).replace(/(\.\d)\d+/, "$1")}%)`;
+    tip = `Default ${balFmt(def)} → now ${balFmt(eff)}${pct}`;
+  } else if (knob.kind === "array") {
+    const changed = eff.map((v, i) => v - def[i]).filter(d => d !== 0);
+    dir = changed.every(d => d > 0) ? "up" : changed.every(d => d < 0) ? "down" : "mix";
+    main = `${changed.length} of ${def.length}`;
+    sub = `${balAxis(knob).noun} changed`;
+    tip = `Default ${fmtArr(def)} → now ${fmtArr(eff)}`;
+  } else if (knob.kind === "pairs") {
+    const changed = eff.filter((p, i) => !def[i] || p[0] !== def[i][0] || p[1] !== def[i][1]).length;
+    main = eff.length === def.length ? `${changed} of ${def.length}` : `${def.length} → ${eff.length}`;
+    sub = eff.length === def.length ? "pairs changed" : "pairs";
+    tip = `Default ${fmtPairs(def)} → now ${fmtPairs(eff)}`;
+  } else {
+    const keys = Object.keys(def);
+    const changed = keys.filter(k => eff[k] !== def[k]);
+    const deltas = changed.map(k => eff[k] - def[k]);
+    dir = deltas.every(d => d > 0) ? "up" : deltas.every(d => d < 0) ? "down" : "mix";
+    main = `${changed.length} of ${keys.length}`;
+    sub = "entries changed";
+    tip = changed.map(k => `${balKeyLabel(k)}: ${balFmt(def[k])} → ${balFmt(eff[k])}`).join(" · ");
+  }
+  return `<span class="bk-st is-over is-${dir}" data-tip-title="Overridden" data-tip="${esc(tip)}"><b>${esc(main)}</b><small>${esc(sub)}</small></span>${reset}`;
+}
+
+function balKindOf(knob) {
+  if (knob.kind === "scalar") {
+    return balUnit(knob).bool ? "switch" : "scalar";
+  }
+  if (knob.kind === "array") {
+    return knob.key.startsWith("er.rewards.") && knob.default.length === 10 ? "matrix" : "array";
+  }
+  return knob.kind;
+}
+
+const BAL_KIND_NAMES = {
+  switch: "On / off switch",
+  scalar: "Single value",
+  matrix: "Reward-tier matrix",
+  array: "Value list",
+  map: "Keyed values",
+  pairs: "Breakpoint curve",
+};
+
+/** One-line spec of a knob: shape, range, unit, ordering and default. */
+function balMetaText(knob) {
+  const kind = balKindOf(knob);
+  const u = balUnit(knob);
+  if (kind === "switch") {
+    return `Off / On · default ${knob.default >= 1 ? "On" : "Off"}`;
+  }
+  if (kind === "scalar") {
+    return `${balRangeText(knob)} · default ${u.pre ? `${u.pre} ` : ""}${balFmt(knob.default)}`;
+  }
+  if (kind === "map") {
+    return `${Object.keys(knob.default).length} entries · each ${balRangeText(knob)}`;
+  }
+  if (kind === "pairs") {
+    return `Up to ${knob.length} pairs (${u.x} → ${u.y}) · ${balFmt(knob.min)}–${balFmt(knob.max)} · ascending`;
+  }
+  const order = knob.ordering === "asc" ? " · must not decrease" : knob.ordering === "desc" ? " · must decrease" : "";
+  return `${knob.default.length} values · each ${balRangeText(knob)}${order}`;
+}
+
+function balKindHtml(knob) {
+  const kind = balKindOf(knob);
+  return `<span class="bk-kind bk-kind-${kind}" data-tip-title="${BAL_KIND_NAMES[kind]}" data-tip="${esc(balMetaText(knob))}">${balKindGlyph(kind)}</span>`;
+}
+
+function balLabelHtml(knob, short) {
+  const diff = balDifficulty(knob);
+  const formulas = (FORMULAS.formulas ?? []).filter(fm => (fm.knobs ?? []).includes(knob.key));
+  const fx =
+    formulas.length > 0
+      ? `<button type="button" class="bk-fx" data-bk-formula="${esc(knob.key)}" aria-label="Open the formula that uses ${esc(knob.label)}" data-tip-title="Used in formula" data-tip="${esc(formulas.map(fm => fm.label).join(" · "))} — open in Stats &amp; Formulas">ƒx</button>`
+      : "";
+  const adv = knob.advanced
+    ? '<span class="bk-adv" data-tip-title="Advanced knob" data-tip="A careless value here reshapes whole runs. The game ignores out-of-range values, but double-check what you type.">Adv</span>'
+    : "";
+  const tip = `data-tip="${esc(knob.help)}" data-tip-title="${esc(knob.label)}"`;
+  const name = short
+    ? `${balCrest(diff)}<span class="bk-label" ${tip}>${esc(short)}</span>`
+    : `${balCrest(diff)}<span class="bk-label">${esc(knob.label)}</span><span class="bk-info" ${tip} aria-hidden="true">i</span>`;
+  return `<div class="klabel"><div class="bk-name"><span class="bk-dot" data-bk-part="dot">${balIsDirty(knob) ? '<span class="bf-dirty-dot" data-tip="Unsaved change"></span>' : ""}</span>${name}${adv}${fx}</div>${short ? "" : `<p class="bk-help">${esc(knob.help)}</p><p class="bk-meta">${esc(balMetaText(knob))}</p>`}</div>`;
+}
+
+function balInputAttrs(knob) {
+  return `min="${knob.min}" max="${knob.max}" step="${knob.integer ? 1 : "any"}"`;
+}
+
+function balScalarCtlHtml(knob) {
+  const u = balUnit(knob);
+  const over = balIsOverridden(knob);
+  const cur = bal.current[knob.key];
+  const shown = over ? (Number.isFinite(cur) ? cur : "") : knob.default;
+  if (u.bool) {
+    const on = Number(shown) >= 1;
+    return `<div class="bk-ctl"><button type="button" class="bk-switch" role="switch" aria-checked="${on}" data-bk-switch="${esc(knob.key)}" aria-label="${esc(knob.label)}"><span class="bk-switch-track"><span class="bk-switch-thumb"></span></span><span class="bk-switch-txt">${on ? "On" : "Off"}</span></button><input type="hidden" class="bal-num" data-balkey="${esc(knob.key)}" value="${on ? 1 : 0}" /></div>`;
+  }
+  const err = balError(knob);
+  return `<div class="bk-ctl"><label class="bk-field${balIsDirty(knob) ? " is-dirty" : ""}${err ? " is-err" : ""}" data-bk-sync="field">${u.pre ? `<span class="bk-pre">${esc(u.pre)}</span>` : ""}<input type="number" class="bal-num bk-in" data-balkey="${esc(knob.key)}" ${balInputAttrs(knob)} value="${esc(shown)}" aria-label="${esc(knob.label)}" />${u.u ? `<span class="bk-unit">${esc(u.u)}</span>` : ""}</label></div>`;
+}
+
+function balCellsHtml(knob, { matrix = false, blockMax = 0 } = {}) {
+  const ax = balAxis(knob);
+  const shown = balShownList(knob);
+  const over = balIsOverridden(knob);
+  const cells = shown
+    .map((v, i) => {
+      const def = knob.default[i];
+      const num = v === "" ? Number.NaN : Number(v);
+      const chg = over && Number.isFinite(num) && num !== def;
+      const bad = over && !balNumOk(knob, num);
+      const tip = `${ax.title} ${ax.labels[i]} · default ${balFmt(def)}${chg ? ` → ${balFmt(num)} (${balSigned(num - def)})` : ""}`;
+      const heat = blockMax > 0 && Number.isFinite(num) ? Math.min(1, num / blockMax).toFixed(2) : "0";
+      const input = `<input type="number" class="bal-matrix-cell bk-cin${chg ? " is-chg" : ""}${bad ? " is-bad" : ""}" data-bal-mkey="${esc(knob.key)}" data-bal-midx="${i}" data-bk-sync="c${i}" ${balInputAttrs(knob)} value="${esc(v)}" aria-label="${esc(knob.label)}, ${esc(ax.title)} ${esc(ax.labels[i])}" data-tip="${esc(tip)}" style="--heat:${heat}" />`;
+      return matrix
+        ? input
+        : `<label class="bk-cell"><span class="bk-cell-k">${esc(ax.labels[i])}</span>${input}</label>`;
+    })
+    .join("");
+  return `${cells}<input type="text" class="bal-text" data-balkey="${esc(knob.key)}" value="${esc(shown.join(", "))}" tabindex="-1" aria-hidden="true" hidden />`;
+}
+
+function balMapHtml(knob) {
+  const u = balUnit(knob);
+  const keys = Object.keys(knob.default);
+  const eff = balEffective(knob);
+  const cur = bal.current[knob.key] || {};
+  const max = Math.max(1, ...keys.map(k => (Number.isFinite(eff[k]) ? eff[k] : 0)));
+  const leads = keys.map(balMapLead);
+  const hasLead = leads.some(Boolean);
+  const entries = keys
+    .map((k, i) => {
+      const over = typeof cur[k] === "number";
+      const v = over ? cur[k] : knob.default[k];
+      const bad = over && !balNumOk(knob, v);
+      const def = knob.default[k];
+      const pct = Number.isFinite(v) ? Math.max(2, Math.round((v / max) * 100)) : 0;
+      return `<div class="bk-entry${over ? " is-over" : ""}${bad ? " is-bad" : ""}" data-bk-sync="e${i}">
+        ${hasLead ? `<span class="bk-entry-lead">${leads[i]}</span>` : ""}
+        <span class="bk-entry-k" data-tip="Key ${esc(k)} · default ${esc(balFmt(def))}">${esc(balKeyLabel(k))}</span>
+        <span class="bk-bar" style="--v:${pct}%" aria-hidden="true"></span>
+        <label class="bk-field is-sm">${u.pre ? `<span class="bk-pre">${esc(u.pre)}</span>` : ""}<input type="number" class="bal-map bk-in" data-balkey="${esc(knob.key)}" data-entry="${esc(k)}" ${balInputAttrs(knob)} value="${esc(Number.isFinite(v) ? v : "")}" aria-label="${esc(knob.label)}: ${esc(balKeyLabel(k))}" />${u.u ? `<span class="bk-unit">${esc(u.u)}</span>` : ""}</label>
+        ${over ? `<button type="button" class="bal-map-reset bk-mini-reset" data-balkey="${esc(knob.key)}" data-entry="${esc(k)}" aria-label="Reset ${esc(balKeyLabel(k))} to ${esc(balFmt(def))}" data-tip="Back to the default (${esc(balFmt(def))})">↺ ${esc(balFmt(def))}</button>` : '<span class="bk-mini-reset is-empty" aria-hidden="true"></span>'}
+      </div>`;
+    })
+    .join("");
+  return `<div class="bk-body"><div class="bk-map${keys.length > 6 ? " is-many" : ""}${hasLead ? " has-lead" : ""}">${entries}</div></div>`;
+}
+
+/** Pair ladder: editable "W20 → 420 BST" chips (synced into a hidden `.bal-text`) beside a step chart. */
+function balPairsHtml(knob) {
+  const u = balUnit(knob);
+  const list = balShownPairs(knob);
+  const def = knob.default;
+  const over = balIsOverridden(knob);
+  const hidden = `<input type="text" class="bal-text" data-balkey="${esc(knob.key)}" value="${esc(list.map(p => `${p[0]}:${p[1]}`).join(", "))}" tabindex="-1" aria-hidden="true" hidden />`;
+  const chart = `<div class="bk-chart" data-bk-part="chart">${balStepChartSvg(knob)}</div>`;
+  const pairs = list
+    .map((p, i) => {
+      const chg = over && (!def[i] || Number(p[0]) !== def[i][0] || Number(p[1]) !== def[i][1]);
+      const cell = (j, v) =>
+        `<input type="number" class="bk-pair-cell" data-pi="${i}" data-pj="${j}" ${balInputAttrs(knob)} value="${esc(v)}" aria-label="${esc(knob.label)} pair ${i + 1} ${j === 0 ? esc(u.x) : esc(u.y)}" />`;
+      const del =
+        list.length > 1
+          ? `<button type="button" class="bk-pair-del" data-bk-pair-del="${i}" aria-label="Remove pair ${i + 1}" data-tip="Remove this breakpoint"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>`
+          : "";
+      const defTxt = def[i] ? `default ${def[i][0]} → ${def[i][1]}` : "new breakpoint";
+      return `<div class="bk-pair${chg ? " is-chg" : ""}" data-bk-sync="p${i}" data-tip="${esc(defTxt)}"><span class="bk-pair-u">${esc(u.xShort)}</span>${cell(0, p[0])}<span class="bk-pair-arrow" aria-hidden="true">→</span>${cell(1, p[1])}<span class="bk-pair-u">${esc(u.yShort)}</span>${del}</div>`;
+    })
+    .join("");
+  const add = `<button type="button" class="bk-pair-add" data-bk-pair-add="${esc(knob.key)}"${list.length >= knob.length ? " disabled" : ""} data-tip="${list.length >= knob.length ? `At most ${knob.length} pairs` : "Append a breakpoint after the last one"}">+ Add pair</button>`;
+  return `<div class="bk-body bk-pairs-body"><div class="bk-pairs">${pairs}${add}${hidden}</div>${chart}</div>`;
+}
+
+function balRowHtml(knob, opts = {}) {
+  const kind = balKindOf(knob);
+  const over = balIsOverridden(knob);
+  const err = balError(knob);
+  const matrix = Boolean(opts.matrix);
+  const cls = `knob-row2 bk-row bk-k-${kind}${matrix ? " bk-mxrow" : ""}${balIsDirty(knob) ? " dirty" : ""}${over ? " is-over" : ""}${err ? " is-err" : ""}`;
+  let body = "";
+  let viz = "";
+  if (matrix) {
+    body = `<div class="bk-cells bal-matrix-row">${balCellsHtml(knob, { matrix: true, blockMax: opts.blockMax })}</div>`;
+    viz = balSparklineSvg(balEffective(knob), knob.default);
+  } else if (kind === "scalar" || kind === "switch") {
+    body = balScalarCtlHtml(knob);
+    viz = kind === "switch" ? "" : balGaugeHtml(knob);
+  } else if (kind === "array") {
+    body = `<div class="bk-body"><div class="bk-cells bal-matrix-row" style="--cells:${knob.default.length}"><span class="bk-axis">${esc(balAxis(knob).title)}</span>${balCellsHtml(knob)}</div></div>`;
+    viz = balSparklineSvg(balEffective(knob), knob.default);
+  } else if (kind === "map") {
+    body = balMapHtml(knob);
+  } else {
+    body = balPairsHtml(knob);
+    viz = balSparklineSvg(
+      balEffective(knob).map(p => p[1]),
+      knob.default.map(p => p[1]),
+    );
+  }
+  const extra = matrix ? ` data-bk-short="${esc(opts.short || "")}" data-bk-max="${opts.blockMax || 0}"` : "";
+  return `<div class="${cls}" data-bk-key="${esc(knob.key)}"${extra}>${matrix ? "" : balKindHtml(knob)}${balLabelHtml(knob, opts.short)}${body}<div class="bk-viz" data-bk-part="viz">${viz}</div><div class="bk-status" data-bk-part="status">${balStatusHtml(knob)}</div><div class="bk-err" data-bk-part="err" role="status">${err ? esc(err) : ""}</div></div>`;
+}
+
+/** "Youngster shiny rates" → "Shiny rates"; "Normal Ace vouchers" → "Normal vouchers". */
+function balMetricName(knob) {
+  const diff = balDifficulty(knob);
+  const words = knob.label.split(" ").filter(w => !diff || w.toLowerCase() !== diff[0]);
+  const s = words.join(" ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** One reward-tier block (e.g. "Shiny rates"): roman tier crests over one row per difficulty. */
+function balMatrixBlockHtml(knobs) {
+  const blockMax = Math.max(1, ...knobs.flatMap(k => balEffective(k)));
+  const title = balMetricName(knobs[0]);
+  const head = `<div class="bk-mx-head"><span class="bk-mx-title">${balKindGlyph("matrix")}<span>${esc(title)}</span><em>${esc(balUnit(knobs[0]).name)}</em></span>${ROMAN_NUMS.slice(
+    0,
+    10,
+  )
+    .map(
+      (r, i) =>
+        `<span class="bal-roman-shield" data-tip="Reward tier ${r} · equivalent waves ${i * 20 + 1}–${(i + 1) * 20} at the default 20 waves per tier">${r}</span>`,
+    )
+    .join("")}<span class="bk-mx-colh is-end">vs default</span></div>`;
+  const rows = knobs
+    .map(k => balRowHtml(k, { matrix: true, short: balDifficulty(k)?.[2] || k.label, blockMax }))
+    .join("");
+  return `<div class="bk-matrix" role="group" aria-label="${esc(title)} by reward tier">${head}${rows}</div>`;
+}
+
+function balSectionBodyHtml(knobs) {
+  const parts = [];
+  let i = 0;
+  while (i < knobs.length) {
+    if (balKindOf(knobs[i]) === "matrix") {
+      const block = [knobs[i]];
+      const metric = balMetricName(knobs[i]);
+      while (
+        i + block.length < knobs.length
+        && balKindOf(knobs[i + block.length]) === "matrix"
+        && balMetricName(knobs[i + block.length]) === metric
+      ) {
+        block.push(knobs[i + block.length]);
+      }
+      parts.push(balMatrixBlockHtml(block));
+      i += block.length;
+    } else {
+      const run = [];
+      while (i < knobs.length && balKindOf(knobs[i]) !== "matrix") {
+        run.push(knobs[i]);
+        i += 1;
+      }
+      parts.push(`<div class="bk-ledger">${run.map(k => balRowHtml(k)).join("")}</div>`);
+    }
+  }
+  return parts.join("");
+}
+
+function balSectionMeta(knobs) {
+  const names = {
+    matrix: ["tier matrix", "tier matrices"],
+    array: ["list", "lists"],
+    scalar: ["value", "values"],
+    switch: ["switch", "switches"],
+    map: ["keyed table", "keyed tables"],
+    pairs: ["curve", "curves"],
+  };
+  const counts = {};
+  for (const k of knobs) {
+    const kind = balKindOf(k);
+    counts[kind] = (counts[kind] || 0) + 1;
+  }
+  return Object.keys(names)
+    .filter(kind => counts[kind])
+    .map(kind => `${counts[kind]} ${names[kind][counts[kind] === 1 ? 0 : 1]}`)
+    .join(" · ");
 }
 
 function renderGame(root) {
   const f = ($("#search").value || "").trim().toLowerCase();
-  const groups = [];
+  const order = [...new Set(KNOBS.map(k => k.group))];
+  const tally = { all: 0, overridden: 0, unsaved: 0, advanced: 0 };
+  const groups = new Map();
   for (const knob of KNOBS) {
+    if (f && !`${knob.label} ${knob.key} ${knob.group} ${knob.help}`.toLowerCase().includes(f)) {
+      continue;
+    }
+    const over = balIsOverridden(knob);
+    const dirty = balIsDirty(knob);
+    tally.all += 1;
+    tally.overridden += over ? 1 : 0;
+    tally.unsaved += dirty ? 1 : 0;
+    tally.advanced += knob.advanced ? 1 : 0;
     if (
-      f
-      && !knob.label.toLowerCase().includes(f)
-      && !knob.key.toLowerCase().includes(f)
-      && !knob.group.toLowerCase().includes(f)
+      (balFilter === "overridden" && !over)
+      || (balFilter === "unsaved" && !dirty)
+      || (balFilter === "advanced" && !knob.advanced)
     ) {
       continue;
     }
-    let g = groups.find(x => x.name === knob.group);
-    if (!g) {
-      g = { name: knob.group, id: `bal-sec-${groups.length}`, rows: [], modCount: 0 };
-      groups.push(g);
+    if (!groups.has(knob.group)) {
+      groups.set(knob.group, []);
     }
-    if (!jsonEq(bal.current[knob.key], bal.baseline[knob.key]) || bal.current[knob.key] !== undefined) {
-      const cur = bal.current[knob.key];
-      if (cur !== undefined && (knob.kind !== "map" || Object.keys(cur).length > 0)) {
-        g.modCount += 1;
+    groups.get(knob.group).push(knob);
+  }
+  const secId = name => `bal-sec-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  const visible = order.filter(name => groups.has(name));
+  const shownCount = visible.reduce((n, name) => n + groups.get(name).length, 0);
+  const chip = (key, label, n) =>
+    `<button type="button" class="bf-chip bk-filter" data-bal-filter="${key}" aria-pressed="${balFilter === key}">${label}<span class="bf-chip-n">${n}</span></button>`;
+  const chips = `${chip("all", "All", tally.all)}${chip("overridden", "Overridden", tally.overridden)}${chip("unsaved", "Unsaved", tally.unsaved)}${chip("advanced", "Advanced", tally.advanced)}`;
+  const query = f
+    ? `<span class="bk-query">Matching <q>${esc(f)}</q><button type="button" class="bf-btn is-ghost is-sm" data-bk-clear>Clear search</button></span>`
+    : "";
+  const guard =
+    '<span class="bk-guard" data-tip-title="Validated twice" data-tip="The editor refuses out-of-range input, and the game ignores any out-of-range override and keeps its default — a bad save cannot break a build."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5 2v4c0 3.2-2.1 5.6-5 7-2.9-1.4-5-3.8-5-7v-4z"/><path d="M5.6 8.2l1.7 1.7 3.2-3.4"/></svg>Validated twice</span>';
+  const toolbar = `<div class="bk-toolbar"><div class="bk-filters" role="group" aria-label="Filter knobs">${chips}</div>${query}<span class="bk-count">${shownCount} of ${KNOBS.length} knobs</span>${guard}</div>`;
+  const rail = `<aside class="bal-jump" aria-label="Balance knob sections">
+      <div class="bal-jump-head"><span class="bf-kicker">Sections</span><span class="bal-jump-total">${visible.length}</span></div>
+      ${visible
+        .map((name, idx) => {
+          const knobs = groups.get(name);
+          const over = knobs.filter(balIsOverridden).length;
+          const dirty = knobs.filter(balIsDirty).length;
+          return `<button type="button" class="bal-jump-btn${idx === 0 ? " active" : ""}" data-bal-jump="${secId(name)}" data-tip="${esc(`${name}: ${balSectionMeta(knobs)}${over ? ` · ${over} overridden` : ""}`)}">
+            <span class="bal-jump-ico" aria-hidden="true">${balSectionIcon(name)}</span>
+            <span class="bal-jump-name">${esc(name)}</span>
+            <span class="bal-jump-cnt">${dirty ? '<span class="bf-dirty-dot" aria-label="Unsaved changes"></span>' : over ? '<span class="bal-jump-mod" aria-label="Has overrides"></span>' : ""}<span>${knobs.length}</span></span>
+          </button>`;
+        })
+        .join("")}
+    </aside>`;
+  const sections = visible
+    .map(name => {
+      const knobs = groups.get(name);
+      const over = knobs.filter(balIsOverridden).length;
+      const dirty = knobs.filter(balIsDirty).length;
+      const n = order.indexOf(name) + 1;
+      return `<section class="bk-sec" id="${secId(name)}" aria-labelledby="${secId(name)}-t">
+        <header class="bk-sec-head">
+          <span class="bk-sec-ico" aria-hidden="true">${balSectionIcon(name)}</span>
+          <div class="bk-sec-titles">
+            <span class="bk-sec-kicker">Section ${String(n).padStart(2, "0")} / ${order.length}</span>
+            <h2 class="bk-sec-title" id="${secId(name)}-t">${esc(name)}</h2>
+            <span class="bk-sec-meta">${knobs.length} knob${knobs.length === 1 ? "" : "s"} · ${esc(balSectionMeta(knobs))}</span>
+          </div>
+          <div class="bk-sec-side">
+            ${over ? `<span class="bf-badge is-gold">${over} overridden</span>` : '<span class="bf-badge">All default</span>'}
+            ${dirty ? `<span class="bf-badge is-warn">${dirty} unsaved</span><button type="button" class="bf-btn is-sm is-ghost" data-bk-revert="${esc(name)}" data-tip="Undo this section's unsaved edits (back to the last saved values)">Revert</button>` : ""}
+          </div>
+        </header>
+        <div class="bk-sec-body">${balSectionBodyHtml(knobs)}</div>
+      </section>`;
+    })
+    .join("");
+  const emptyMsg =
+    balFilter !== "all" && !f
+      ? `No ${balFilter} knobs — ${balFilter === "advanced" ? "none are marked advanced" : balFilter === "unsaved" ? "nothing has changed since the last save" : "every knob uses the game default"}.`
+      : `No knobs match <q>${esc(f)}</q>${balFilter === "all" ? "" : ` in ${balFilter}`}.`;
+  const empty =
+    visible.length > 0
+      ? ""
+      : `<div class="bf-empty bk-empty"><img src="./assets/ui/nav-balance.webp" alt="" width="40" height="40" /><span>${emptyMsg}</span><button type="button" class="bf-btn is-sm" data-bk-clear>Show all ${KNOBS.length} knobs</button></div>`;
+  root.innerHTML = `${pillarSubbarHtml("game")}<div class="bal-shell">
+    ${visible.length > 0 ? rail : ""}
+    <div class="bal-deck">${toolbar}${sections}${empty}</div>
+  </div>`;
+  const shell = root.querySelector(".bal-shell");
+  shell.addEventListener("click", balOnClick);
+  shell.addEventListener("input", balOnInput);
+  balWatchSections(root);
+}
+
+function balOnInput(e) {
+  const el = e.target;
+  const row = el.closest(".knob-row2");
+  if (!row) {
+    return;
+  }
+  if (el.classList.contains("bk-pair-cell")) {
+    const wrap = el.closest(".bk-pairs");
+    const pairs = [];
+    for (const cell of wrap.querySelectorAll(".bk-pair-cell")) {
+      const i = Number(cell.dataset.pi);
+      pairs[i] = pairs[i] || ["", ""];
+      pairs[i][Number(cell.dataset.pj)] = cell.value.trim();
+    }
+    const hidden = wrap.querySelector(".bal-text");
+    hidden.value = pairs.map(p => `${p[0]}:${p[1]}`).join(", ");
+    hidden.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  // The shared content-level handler updates `bal` after this listener; refresh the row once it has.
+  setTimeout(() => balRefreshRow(row), 0);
+}
+
+/** Re-render the derived parts of one knob row in place (status, chart, dirty dot, cell states) without stealing focus. */
+function balRefreshRow(row) {
+  const knob = row.isConnected ? KNOBS.find(k => k.key === row.dataset.bkKey) : null;
+  if (!knob) {
+    return;
+  }
+  const tpl = document.createElement("template");
+  tpl.innerHTML = balRowHtml(knob, {
+    matrix: row.classList.contains("bk-mxrow"),
+    short: row.dataset.bkShort || null,
+    blockMax: Number(row.dataset.bkMax) || 0,
+  });
+  const fresh = tpl.content.firstElementChild;
+  for (const part of row.querySelectorAll("[data-bk-part]")) {
+    const next = fresh.querySelector(`[data-bk-part="${part.dataset.bkPart}"]`);
+    if (next && !part.contains(document.activeElement)) {
+      part.innerHTML = next.innerHTML;
+    }
+  }
+  for (const el of row.querySelectorAll("[data-bk-sync]")) {
+    const next = fresh.querySelector(`[data-bk-sync="${el.dataset.bkSync}"]`);
+    if (next) {
+      el.className = next.className;
+      if (next.dataset.tip) {
+        el.dataset.tip = next.dataset.tip;
       }
     }
-    g.rows.push(knobRowHtml(knob));
   }
-  const totalVisible = groups.reduce((acc, g) => acc + g.rows.length, 0);
-  const jumpRail =
-    groups.length > 0
-      ? `<aside class="bal-jump" aria-label="Balance knob sections">
-        <div class="bal-jump-head"><strong>Knob Sections</strong><span>${totalVisible} / ${KNOBS.length}</span></div>
-        ${groups
-          .map(
-            (
-              g,
-              idx,
-            ) => `<button type="button" class="bal-jump-btn${idx === 0 ? " active" : ""}" data-bal-jump="${g.id}">
-              <span class="bal-jump-ico" aria-hidden="true">${balSectionIcon(g.name)}</span>
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}</span>
-              <span class="bal-jump-cnt">${g.modCount > 0 ? '<span class="bal-jump-mod" title="Has overrides"></span>' : ""}${g.rows.length}</span>
-            </button>`,
-          )
-          .join("")}
-      </aside>`
-      : "";
-  root.innerHTML = `${pillarSubbarHtml("game")}<div class="bal-shell">
-    ${jumpRail}
-    <div class="bal-deck">
-      ${groups
-        .map(g => {
-          const hasMatrix = g.rows.some(r => r.includes("bal-matrix-row"));
-          const matrixHead = hasMatrix
-            ? `<div class="bal-roman-header"><span style="font:700 11px var(--font-ui);color:#9fc0b5;text-transform:uppercase;letter-spacing:.08em">Reward Tier Matrix</span><span style="font:700 10px var(--font-ui);color:#9fc0b5;text-align:center">CURVE</span>${ROMAN_NUMS.slice(
-                0,
-                10,
-              )
-                .map(r => `<span class="bal-roman-shield">${r}</span>`)
-                .join("")}<span></span></div>`
-            : "";
-          const bodyHtml = hasMatrix
-            ? `${matrixHead}${g.rows.join("")}`
-            : `<div class="bal-compact-grid">${g.rows.join("")}</div>`;
-          return `<div class="section" id="${g.id}">
-            <h2><span class="bal-sec-ico" aria-hidden="true">${balSectionIcon(g.name)}</span><span>${esc(g.name)}</span><span class="bal-sec-badge">${g.rows.length} knob${g.rows.length === 1 ? "" : "s"}${g.modCount > 0 ? ` · ${g.modCount} overridden` : ""}</span></h2>
-            ${bodyHtml}
-          </div>`;
-        })
-        .join("")}${groups.length === 0 ? '<div class="empty">No knobs match your search.</div>' : ""}
-      <p class="hint" style="margin:0 4px 12px;color:var(--muted);font-size:12px">Every value here is validated twice: the editor refuses obviously bad input, and the game itself ignores any out-of-range override and keeps its default — a bad save cannot break a build.</p>
-    </div>
-  </div>`;
+  const keep = [...row.classList].filter(c => c.startsWith("sug-"));
+  row.className = fresh.className;
+  row.classList.add(...keep);
+}
+
+function balOnClick(e) {
+  const t = e.target;
+  const filter = t.closest("[data-bal-filter]");
+  if (filter) {
+    balFilter = filter.dataset.balFilter;
+    render();
+    return;
+  }
+  if (t.closest("[data-bk-clear]")) {
+    $("#search").value = "";
+    balFilter = "all";
+    render();
+    return;
+  }
+  const sw = t.closest("[data-bk-switch]");
+  if (sw) {
+    const input = sw.parentElement.querySelector(".bal-num");
+    input.value = sw.getAttribute("aria-checked") === "true" ? "0" : "1";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    render();
+    return;
+  }
+  const add = t.closest("[data-bk-pair-add]");
+  const del = t.closest("[data-bk-pair-del]");
+  if (add || del) {
+    const knob = KNOBS.find(k => k.key === (add || del).closest(".knob-row2").dataset.bkKey);
+    const list = balEffective(knob).map(p => [...p]);
+    if (add && list.length < knob.length) {
+      const last = list.at(-1);
+      const prev = list.at(-2);
+      const dx = prev ? last[0] - prev[0] : 20;
+      const dy = prev ? last[1] - prev[1] : 0;
+      list.push([Math.min(knob.max, last[0] + dx), Math.min(knob.max, last[1] + dy)]);
+    } else if (del && list.length > 1) {
+      list.splice(Number(del.dataset.bkPairDel), 1);
+    }
+    if (jsonEq(list, knob.default)) {
+      delete bal.current[knob.key];
+    } else {
+      bal.current[knob.key] = list;
+    }
+    render();
+    return;
+  }
+  const revert = t.closest("[data-bk-revert]");
+  if (revert) {
+    for (const knob of KNOBS.filter(k => k.group === revert.dataset.bkRevert)) {
+      if (bal.baseline[knob.key] === undefined) {
+        delete bal.current[knob.key];
+      } else {
+        bal.current[knob.key] = JSON.parse(JSON.stringify(bal.baseline[knob.key]));
+      }
+    }
+    render();
+    return;
+  }
+  const fx = t.closest("[data-bk-formula]");
+  if (fx) {
+    activeTab = "stats";
+    $("#search").value = fx.dataset.bkFormula;
+    render();
+  }
+}
+
+/** Keep the sticky section rail's active item in step with the scroll position. */
+function balWatchSections(root) {
+  const scroller = document.querySelector("main#content");
+  if (balSpy) {
+    balSpy.scroller.removeEventListener("scroll", balSpy.onScroll);
+    balSpy = null;
+  }
+  if (!scroller) {
+    return;
+  }
+  const sections = [...root.querySelectorAll(".bk-sec")];
+  let frame = 0;
+  const onScroll = () => {
+    if (frame) {
+      return;
+    }
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (!sections[0]?.isConnected) {
+        scroller.removeEventListener("scroll", onScroll);
+        return;
+      }
+      const top = scroller.getBoundingClientRect().top + 120;
+      const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
+      const current = atEnd
+        ? sections.at(-1)
+        : sections.filter(s => s.getBoundingClientRect().top <= top).at(-1) || sections[0];
+      root
+        .querySelectorAll(".bal-jump-btn")
+        .forEach(b => b.classList.toggle("active", b.dataset.balJump === current?.id));
+    });
+  };
+  scroller.addEventListener("scroll", onScroll, { passive: true });
+  balSpy = { scroller, onScroll };
 }
 
 function statsCount(value) {
@@ -2191,15 +2727,30 @@ function statsDate(value) {
   return Number.isFinite(date.getTime()) ? date.toLocaleDateString() : "-";
 }
 
-function statsTable(headers, rows) {
+/** Dense telemetry table; `num` lists the right-aligned numeric columns. */
+function statsTable(headers, rows, num = []) {
   if (rows.length === 0) {
-    return '<div class="stats-empty">No comparable data has been collected for this window yet.</div>';
+    return '<p class="st-none">No comparable data has been collected for this window yet.</p>';
   }
-  return `<div style="overflow-x:auto"><table class="stats-table"><thead><tr>${headers
-    .map(header => `<th>${esc(header)}</th>`)
+  const cls = i => (num.includes(i) ? ' class="is-num"' : "");
+  return `<div class="st-table-wrap"><table class="stats-table"><thead><tr>${headers
+    .map((header, i) => `<th${cls(i)}>${esc(header)}</th>`)
     .join("")}</tr></thead><tbody>${rows
-    .map(row => `<tr>${row.map(value => `<td>${value}</td>`).join("")}</tr>`)
+    .map(row => `<tr>${row.map((value, i) => `<td${cls(i)}>${value}</td>`).join("")}</tr>`)
     .join("")}</tbody></table></div>`;
+}
+
+/** Difficulty cell: YNG/ACE/ELT/HLL crest + name for the four difficulties, plain text otherwise. */
+function statsDiff(value) {
+  const text = String(value);
+  const diff = BAL_DIFFS.find(d => d[0] === text.toLowerCase());
+  return diff
+    ? `<span class="st-diff">${balCrest(diff)}${diff[2]}</span>`
+    : esc(text.charAt(0).toUpperCase() + text.slice(1));
+}
+
+function statsBand(title, caption, table, wide = false) {
+  return `<section class="stats-band${wide ? " is-wide" : ""}"><header><h3>${esc(title)}</h3><p>${caption}</p></header>${table}</section>`;
 }
 
 function renderObservedStats() {
@@ -2212,14 +2763,14 @@ function renderObservedStats() {
     ["last30Days", "Last 30 days"],
     ["previousPatch", "Previous patch"],
   ];
-  const toolbar = `<div class="stats-toolbar">${buttons
+  const toolbar = `<div class="stats-toolbar" role="group" aria-label="Comparison window">${buttons
     .map(
       ([key, label]) =>
-        `<button type="button" class="stats-window${statsWindow === key ? " on" : ""}" data-stats-window="${key}">${label}</button>`,
+        `<button type="button" class="bf-chip stats-window" data-stats-window="${key}" aria-pressed="${statsWindow === key}">${label}</button>`,
     )
     .join(
       "",
-    )}<select id="stats-patch-window" aria-label="Patch history"><option value="">Patch history</option>${patchOptions
+    )}<select id="stats-patch-window" class="bf-select is-sm" aria-label="Patch history"><option value="">Patch history${patchOptions.length > 0 ? "" : " (none yet)"}</option>${patchOptions
     .map(
       patch => `<option value="${esc(patch)}"${selectedPatch === patch ? " selected" : ""}>ER ${esc(patch)}</option>`,
     )
@@ -2228,8 +2779,9 @@ function renderObservedStats() {
       ? `Updated ${esc(new Date(OBSERVED.generatedAt).toLocaleString())}`
       : "Awaiting nightly aggregate"
   }</span></div>`;
+  const head = `<header class="st-head"><div class="st-titles"><span class="bf-kicker">Observed balance</span><h2 class="bf-title">Run telemetry</h2><p class="st-sub">Current patch is the default comparison unit. Rolling windows and previous patches stay separate so older balance states do not contaminate current decisions.</p></div>${toolbar}</header>`;
   if (!windowData) {
-    return `${toolbar}<div class="stats-empty">This view starts collecting after the tagged build is deployed. Older untagged runs are excluded from the current-patch default.</div>`;
+    return `${head}<div class="bf-empty st-empty"><img src="./assets/ui/bal-curves.webp" alt="" width="40" height="40" /><b>No observations for this window yet</b><span>This view starts collecting after the tagged build is deployed. Older untagged runs are excluded from the current-patch default.</span></div>`;
   }
   const summary = windowData.summary ?? {};
   const difficulties = Array.isArray(windowData.difficulties) ? windowData.difficulties : [];
@@ -2237,69 +2789,120 @@ function renderObservedStats() {
   const transitions = Array.isArray(windowData.biomeTransitions) ? windowData.biomeTransitions : [];
   const biomeDecisions = Array.isArray(windowData.biomeDecisions) ? windowData.biomeDecisions : [];
   const mysteries = Array.isArray(windowData.mysteryEvents) ? windowData.mysteryEvents : [];
-  return `${toolbar}
+  const metric = (value, label) => `<div class="stats-metric"><span>${label}</span><strong>${value}</strong></div>`;
+  return `${head}
     <div class="stats-metrics">
-      <div class="stats-metric"><strong>${statsCount(summary.runs)}</strong><span>Completed runs</span></div>
-      <div class="stats-metric"><strong>${statsCount(summary.players)}</strong><span>Distinct players</span></div>
-      <div class="stats-metric"><strong>${statsPercent(summary.winRate)}</strong><span>Win rate</span></div>
-      <div class="stats-metric"><strong>${statsCount(summary.medianWave)}</strong><span>Median progression wave</span></div>
+      ${metric(statsCount(summary.runs), "Completed runs")}
+      ${metric(statsCount(summary.players), "Distinct players")}
+      ${metric(statsPercent(summary.winRate), "Win rate")}
+      ${metric(statsCount(summary.medianWave), "Median progression wave")}
     </div>
-    <div class="stats-band"><h2>Difficulty progression</h2><p>${esc(windowData.label ?? "Comparable run sample")} from ${statsDate(windowData.from)} to ${statsDate(windowData.to)}.</p>${statsTable(
-      ["Difficulty", "Runs", "Players", "Wins", "Win rate", "Median wave", "Average wave"],
-      difficulties.map(row => [
-        esc(row.difficulty ?? "unknown"),
-        statsCount(row.runs),
-        statsCount(row.players),
-        statsCount(row.victories),
-        statsPercent(row.winRate),
-        statsCount(row.medianWave),
-        Number.isFinite(Number(row.averageWave)) ? Number(row.averageWave).toFixed(1) : "-",
-      ]),
-    )}</div>
-    <div class="stats-band"><h2>Wipe hotspots</h2><p>Defeats grouped into ten-wave progression bands; use the difficulty column before judging a spike.</p>${statsTable(
-      ["Difficulty", "Wave band", "Defeats", "Share of that difficulty's defeats"],
-      wipes.map(row => [
-        esc(row.difficulty ?? "unknown"),
-        `${statsCount(row.waveStart)}-${statsCount(row.waveEnd)}`,
-        statsCount(row.defeats),
-        statsPercent(row.share),
-      ]),
-    )}</div>
-    <div class="stats-band"><h2>Biome paths</h2><p>Committed travel decisions only. Waves spent is measured from biome entry to the transition wave.</p>${statsTable(
-      ["From", "To", "Transitions", "Average waves spent", "Share from source"],
-      transitions.map(row => [
-        esc(row.from ?? "unknown"),
-        esc(row.to ?? "unknown"),
-        statsCount(row.count),
-        Number.isFinite(Number(row.averageWavesSpent)) ? Number(row.averageWavesSpent).toFixed(1) : "-",
-        statsPercent(row.shareFromSource),
-      ]),
-    )}</div>
-    <div class="stats-band"><h2>Biome stay/leave decisions</h2><p>Crossroads choices are separate from the route transition that follows a leave decision.</p>${statsTable(
-      ["Biome", "Decision", "Count", "Share", "Difficulty"],
-      biomeDecisions.map(row => [
-        esc(row.biome ?? "unknown"),
-        esc(row.action ?? "unknown"),
-        statsCount(row.count),
-        statsPercent(row.share),
-        esc(row.difficulty ?? "all"),
-      ]),
-    )}</div>
-    <div class="stats-band"><h2>Mystery-event decisions</h2><p>Encounter and option ids are stable game ids, not translated labels.</p>${statsTable(
-      ["Event id", "Option", "Choices", "Choice rate", "Difficulty"],
-      mysteries.map(row => [
-        statsCount(row.encounterType),
-        statsCount(row.optionIndex),
-        statsCount(row.count),
-        statsPercent(row.share),
-        esc(row.difficulty ?? "all"),
-      ]),
-    )}</div>`;
+    <div class="st-bands">
+    ${statsBand(
+      "Difficulty progression",
+      `${esc(windowData.label ?? "Comparable run sample")} from ${statsDate(windowData.from)} to ${statsDate(windowData.to)}.`,
+      statsTable(
+        ["Difficulty", "Runs", "Players", "Wins", "Win rate", "Median wave", "Average wave"],
+        difficulties.map(row => [
+          statsDiff(row.difficulty ?? "unknown"),
+          statsCount(row.runs),
+          statsCount(row.players),
+          statsCount(row.victories),
+          statsPercent(row.winRate),
+          statsCount(row.medianWave),
+          Number.isFinite(Number(row.averageWave)) ? Number(row.averageWave).toFixed(1) : "-",
+        ]),
+        [1, 2, 3, 4, 5, 6],
+      ),
+      true,
+    )}
+    ${statsBand(
+      "Wipe hotspots",
+      "Defeats grouped into ten-wave progression bands; use the difficulty column before judging a spike.",
+      statsTable(
+        ["Difficulty", "Wave band", "Defeats", "Share of that difficulty's defeats"],
+        wipes.map(row => [
+          statsDiff(row.difficulty ?? "unknown"),
+          `${statsCount(row.waveStart)}-${statsCount(row.waveEnd)}`,
+          statsCount(row.defeats),
+          statsPercent(row.share),
+        ]),
+        [1, 2, 3],
+      ),
+    )}
+    ${statsBand(
+      "Biome paths",
+      "Committed travel decisions only. Waves spent is measured from biome entry to the transition wave.",
+      statsTable(
+        ["From", "To", "Transitions", "Average waves spent", "Share from source"],
+        transitions.map(row => [
+          esc(row.from ?? "unknown"),
+          esc(row.to ?? "unknown"),
+          statsCount(row.count),
+          Number.isFinite(Number(row.averageWavesSpent)) ? Number(row.averageWavesSpent).toFixed(1) : "-",
+          statsPercent(row.shareFromSource),
+        ]),
+        [2, 3, 4],
+      ),
+    )}
+    ${statsBand(
+      "Biome stay/leave decisions",
+      "Crossroads choices are separate from the route transition that follows a leave decision.",
+      statsTable(
+        ["Biome", "Decision", "Count", "Share", "Difficulty"],
+        biomeDecisions.map(row => [
+          esc(row.biome ?? "unknown"),
+          esc(row.action ?? "unknown"),
+          statsCount(row.count),
+          statsPercent(row.share),
+          statsDiff(row.difficulty ?? "all"),
+        ]),
+        [2, 3],
+      ),
+    )}
+    ${statsBand(
+      "Mystery-event decisions",
+      "Encounter and option ids are stable game ids, not translated labels.",
+      statsTable(
+        ["Event id", "Option", "Choices", "Choice rate", "Difficulty"],
+        mysteries.map(row => [
+          statsCount(row.encounterType),
+          statsCount(row.optionIndex),
+          statsCount(row.count),
+          statsPercent(row.share),
+          statsDiff(row.difficulty ?? "all"),
+        ]),
+        [0, 1, 2, 3],
+      ),
+    )}
+    </div>`;
+}
+
+/** Linked-knob chip: label plus the knob's effective value (gold when overridden). */
+function statsKnobChip(key) {
+  const knob = KNOBS.find(k => k.key === key);
+  if (!knob) {
+    return `<button type="button" class="st-knob" data-formula-knob="${esc(key)}"><span>${esc(key)}</span></button>`;
+  }
+  const u = balUnit(knob);
+  const eff = balEffective(knob);
+  const value =
+    knob.kind === "scalar"
+      ? u.bool
+        ? eff >= 1
+          ? "On"
+          : "Off"
+        : `${u.pre ? `${u.pre} ` : ""}${balFmt(eff)}${u.u ? ` ${u.u}` : ""}`
+      : knob.kind === "map"
+        ? `${Object.keys(eff).length} entries`
+        : `${eff.length} ${knob.kind === "pairs" ? "pairs" : "values"}`;
+  return `<button type="button" class="st-knob" data-formula-knob="${esc(key)}" data-tip-title="${esc(knob.label)}" data-tip="${esc(`${key} — ${knob.help} Opens in Balance Knobs.`)}"><span>${esc(knob.label)}</span><b class="${balIsOverridden(knob) ? "is-over" : ""}">${esc(value)}</b><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5h5.5V8M9.5 2.5 3 9"/></svg></button>`;
 }
 
 function renderFormulaCatalog() {
   const query = ($("#search").value || "").trim().toLowerCase();
-  const rows = (FORMULAS.formulas ?? []).filter(formula => {
+  const all = FORMULAS.formulas ?? [];
+  const rows = all.filter(formula => {
     const haystack = [formula.label, formula.group, formula.expression, formula.source, ...(formula.knobs ?? [])]
       .join(" ")
       .toLowerCase();
@@ -2314,40 +2917,63 @@ function renderFormulaCatalog() {
     }
     group.formulas.push(formula);
   }
+  const linked = new Set(all.flatMap(fm => fm.knobs ?? [])).size;
+  const gid = name => `st-g-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const operationRows = [...(FORMULAS.operations ?? []), ...(FORMULAS.functions ?? [])];
-  return `<div class="stats-band"><h2>Formula changes</h2><p>The runtime uses TypeScript number arithmetic, native Math functions, and a small set of game helpers. It does not use a general formula library. Numeric constants linked below can be changed safely in Game because both the editor and runtime validate their ranges.</p>
-      <div class="operation-grid">${operationRows
-        .map(row => `<div class="operation-row"><code>${esc(row.syntax)}</code><span>${esc(row.meaning)}</span></div>`)
-        .join("")}</div></div>
-    ${groups
-      .map(
-        group =>
-          `<div class="stats-band"><h2>${esc(group.name)}</h2><div class="formula-grid">${group.formulas
-            .map(
-              formula =>
-                `<article class="formula-row"><h3>${esc(formula.label)}</h3><code>${esc(formula.expression)}</code><small>Inputs: ${esc((formula.variables ?? []).join("; "))}</small><small>Source: ${esc(formula.source)}</small>${
-                  formula.note ? `<small>${esc(formula.note)}</small>` : ""
-                }${
-                  formula.knobs?.length > 0
-                    ? `<div class="formula-knobs">${formula.knobs
-                        .map(
-                          knob =>
-                            `<button type="button" data-formula-knob="${esc(knob)}" title="Open this validated value in Game">${esc(knob)}</button>`,
-                        )
-                        .join("")}</div>`
-                    : ""
-                }</article>`,
-            )
-            .join("")}</div></div>`,
-      )
-      .join("")}${rows.length === 0 ? '<div class="stats-empty">No formulas match your search.</div>' : ""}`;
+  const query$ = query
+    ? `<div class="st-query">Matching <q>${esc(query)}</q> · ${rows.length} of ${all.length} formulas<button type="button" class="bf-btn is-ghost is-sm" data-st-clear>Clear search</button></div>`
+    : "";
+  const nav =
+    groups.length > 0
+      ? `<nav class="st-gnav" aria-label="Formula groups">${groups
+          .map(
+            g =>
+              `<a class="bf-chip" href="#${gid(g.name)}">${esc(g.name)}<span class="bf-chip-n">${g.formulas.length}</span></a>`,
+          )
+          .join("")}</nav>`
+      : "";
+  const cards = groups
+    .map(
+      group =>
+        `<section class="st-fgroup" id="${gid(group.name)}"><h3 class="st-fgroup-h">${esc(group.name)}<span>${group.formulas.length}</span></h3><div class="formula-grid">${group.formulas
+          .map(
+            formula =>
+              `<article class="formula-row"><header><h4>${esc(formula.label)}</h4>${
+                formula.knobs?.length > 0
+                  ? `<span class="bf-badge is-gold" data-tip="Its constants are validated knobs you can change in Balance Knobs">Tunable</span>`
+                  : '<span class="bf-badge" data-tip="Changing this needs a code change">Code only</span>'
+              }</header><code>${esc(formula.expression)}</code><dl><dt>Inputs</dt><dd>${(formula.variables ?? []).map(v => `<span>${esc(v)}</span>`).join("")}</dd><dt>Source</dt><dd class="st-src">${esc(formula.source)}</dd></dl>${
+                formula.note ? `<p class="st-note">${esc(formula.note)}</p>` : ""
+              }${formula.knobs?.length > 0 ? `<div class="formula-knobs">${formula.knobs.map(statsKnobChip).join("")}</div>` : ""}</article>`,
+          )
+          .join("")}</div></section>`,
+    )
+    .join("");
+  return `<header class="st-head"><div class="st-titles"><span class="bf-kicker">Formula catalog</span><h2 class="bf-title">Formulas &amp; live knobs</h2><p class="st-sub">The runtime uses TypeScript number arithmetic, native Math functions and a small set of game helpers — not a general formula library. Linked constants are validated knobs you can change safely in Balance Knobs.</p></div><span class="st-count">${all.length} formulas · ${linked} linked knobs</span></header>
+    ${query$}${nav}
+    <div class="st-fgroups">${cards}${rows.length === 0 ? `<div class="bf-empty st-empty"><b>No formulas match <q>${esc(query)}</q></b><button type="button" class="bf-btn is-sm" data-st-clear>Show all ${all.length} formulas</button></div>` : ""}</div>
+    <details class="st-syntax"><summary><span>Expression syntax</span><span class="st-count">${operationRows.length} operations &amp; helpers</span></summary><div class="operation-grid">${operationRows
+      .map(row => `<div class="operation-row"><code>${esc(row.syntax)}</code><span>${esc(row.meaning)}</span></div>`)
+      .join("")}</div></details>`;
 }
 
 function renderStats(root) {
-  root.innerHTML = `${pillarSubbarHtml("game")}<div class="stats-shell"><div><h2>Observed balance</h2><p>Current patch is the default comparison unit. Rolling windows and previous patches remain separate so older balance states do not contaminate current decisions.</p>${renderObservedStats()}</div>${renderFormulaCatalog()}</div>`;
+  root.innerHTML = `${pillarSubbarHtml("game")}<div class="stats-shell"><section class="st-panel st-telemetry">${renderObservedStats()}</section><section class="st-panel st-formulas">${renderFormulaCatalog()}</section></div>`;
   root.querySelector("#stats-patch-window")?.addEventListener("change", event => {
     statsWindow = event.target.value ? `patch:${event.target.value}` : "currentPatch";
     render();
+  });
+  root.querySelector(".stats-shell").addEventListener("click", event => {
+    if (event.target.closest("[data-st-clear]")) {
+      $("#search").value = "";
+      render();
+      return;
+    }
+    const jump = event.target.closest(".st-gnav a");
+    if (jump) {
+      event.preventDefault();
+      root.querySelector(jump.getAttribute("href"))?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   });
 }
 
@@ -4839,10 +5465,19 @@ function bgmStop() {
     bgmPreviewAudio.currentTime = 0;
   }
   bgmPreviewKey = null;
+  ctrSyncBgmUi();
+}
+
+/** Reflect the shared preview Audio state on the Custom Trainers controls: the
+ *  Play button label/pressed state and the workbench "playing" class (EQ + preview tag). */
+function ctrSyncBgmUi() {
+  const playing = Boolean(bgmPreviewKey && bgmPreviewAudio && !bgmPreviewAudio.paused);
   const btn = document.getElementById("ctr-bgm-play");
   if (btn) {
-    btn.textContent = "▶";
+    btn.textContent = playing ? "♪ Playing" : "▶ Play";
+    btn.setAttribute("aria-pressed", String(playing));
   }
+  document.querySelector(".ctr-workbench")?.classList.toggle("is-bgm-playing", playing);
 }
 
 /** Preview a bgm key through the single shared Audio element (toggles on repeat). */
@@ -4867,10 +5502,7 @@ function bgmPlay(key) {
     /* autoplay/network failure: leave the marker cleared */
     bgmStop();
   });
-  const btn = document.getElementById("ctr-bgm-play");
-  if (btn) {
-    btn.textContent = "⏸";
-  }
+  ctrSyncBgmUi();
 }
 
 /** The <option>s for the battle-music picker: "(default)" + battle themes + rest. */
@@ -4909,35 +5541,45 @@ function ctrEffectOptions(selected) {
 function ctrEffectSwatchHtml(effectId) {
   const e = effectId ? trainerFxById.get(effectId) : null;
   if (!e) {
-    return '<span class="dyn">no effect</span>';
+    return '<span class="ctr-muted">None · plain sprite</span>';
   }
   return `<span class="ctr-shiny-swatch"><span class="ctr-shiny-chip"><span class="ctr-shiny-dot" style="background:${esc(e.accent || "#ffd27a")}"></span>${esc(e.label)}</span></span>`;
 }
 
-/** The always-visible header controls for a slot: slot-fill probability (slots
- *  2-6) + the "Weighted slot?" toggle and, when weighted, the possibility stepper,
- *  weight editor, pick-odds and +/✕ possibility buttons (mockup header row). */
+/** The always-visible header controls for a slot: slot-fill chance (slots 2-6;
+ *  the lead is always fielded), the "Weighted" switch and the Copy picker. The
+ *  possibility stepper lives in its own row (ctrVarControlsHtml). */
 function ctrSlotControlsHtml(m, i) {
   const slotProb =
     i > 0
-      ? `<label class="ctr-slotprob" title="Chance this slot is FILLED this run (slots 2-6). 100 = always; a failed roll omits the slot and the party shrinks.">Slot&nbsp;Probability <input type="number" class="ctr-slotchance" data-idx="${i}" value="${normalizeCtrSlotChance(m.slotChance)}" min="1" max="100" style="width:56px" /></label>`
-      : "";
-  const weightedToggle = `<label class="ctr-weighted-lbl" title="Weighted slot: several Pokémon possibilities, ONE picked per run by weight. Unchecking keeps ONLY the currently-shown possibility."><input type="checkbox" class="ctr-weighted" data-idx="${i}"${m.weighted ? " checked" : ""} /> Weighted slot?</label>`;
-  let weightedCtrls = "";
-  if (m.weighted) {
-    const n = m.variants.length;
-    const curWeight = clampCtrWeight(m.variants[m.cur].weight);
-    weightedCtrls = `<span class="ctr-var-ctrls">Pokémon
-      <button type="button" class="ctr-var-prev" data-idx="${i}" title="Previous possibility">◂</button>
-      <span class="ctr-var-n"><b>${m.cur + 1}</b>/${n}</span>
-      <button type="button" class="ctr-var-next" data-idx="${i}" title="Next possibility">▸</button>
-      weight <input type="number" class="ctr-var-weight" data-idx="${i}" value="${curWeight}" min="1" max="999" style="width:52px" />
-      <span class="ctr-var-odds" title="Pick odds for this possibility this run">${esc(ctrSlotOdds(m))}</span>
-      <button type="button" class="ctr-var-add" data-idx="${i}" title="Add a possibility">＋ possibility</button>
-      ${n > 1 ? `<button type="button" class="ctr-var-del" data-idx="${i}" title="Remove this possibility">✕ possibility</button>` : ""}
-    </span>`;
+      ? `<label class="ctr-slotprob ctr-mini" data-tip-title="Slot fill chance" data-tip="Chance this slot is filled each run (slots 2–6). 100 = always; a failed roll leaves the slot out and the party shrinks."><span class="ctr-mini-l">Fill</span><span class="ctr-unit"><input type="number" class="ctr-slotchance bf-input is-sm is-num" data-idx="${i}" value="${normalizeCtrSlotChance(m.slotChance)}" min="1" max="100" aria-label="Slot ${i + 1} fill chance" /><i>%</i></span></label>`
+      : '<span class="ctr-slotprob ctr-lead" data-tip="The lead slot is always fielded.">Lead</span>';
+  const weightedToggle = `<label class="ctr-switch ctr-weighted-lbl" data-tip-title="Weighted slot" data-tip="Several Pokémon possibilities; one is picked per run by weight. Turning this off keeps only the possibility shown now."><input type="checkbox" class="ctr-weighted" data-idx="${i}"${m.weighted ? " checked" : ""} /><span class="ctr-switch-ui" aria-hidden="true"></span><span>Weighted</span></label>`;
+  return `<div class="ctr-slot-ctrls">${slotProb}${weightedToggle}${ctrCopyControlHtml(i)}</div>`;
+}
+
+/** Weighted-slot possibility row: stepper, weight of the shown possibility, its pick
+ *  odds and add/remove. Rendered only for a weighted slot (collapsed or open). */
+function ctrVarControlsHtml(m, i) {
+  if (!m.weighted) {
+    return "";
   }
-  return `<div class="ctr-slot-ctrls">${slotProb}${weightedToggle}${weightedCtrls}${ctrCopyControlHtml(i)}</div>`;
+  const n = m.variants.length;
+  const curWeight = clampCtrWeight(m.variants[m.cur].weight);
+  return `<div class="ctr-var-ctrls" role="group" aria-label="Slot ${i + 1} possibilities">
+    <span class="ctr-var-l">Possibility</span>
+    <span class="ctr-stepper">
+      <button type="button" class="ctr-var-prev bf-btn is-sm is-icon" data-idx="${i}" aria-label="Previous possibility" data-tip="Previous possibility">‹</button>
+      <span class="ctr-var-n"><b>${m.cur + 1}</b>/${n}</span>
+      <button type="button" class="ctr-var-next bf-btn is-sm is-icon" data-idx="${i}" aria-label="Next possibility" data-tip="Next possibility">›</button>
+    </span>
+    <label class="ctr-mini" data-tip="Relative weight of the possibility shown (1–999)."><span class="ctr-mini-l">Weight</span><input type="number" class="ctr-var-weight bf-input is-sm is-num" data-idx="${i}" value="${curWeight}" min="1" max="999" /></label>
+    <span class="ctr-var-odds" data-tip="Pick odds for the possibility shown, each run">${esc(ctrSlotOdds(m))}</span>
+    <span class="ctr-var-acts">
+      <button type="button" class="ctr-var-add bf-btn is-sm" data-idx="${i}" data-tip="Add a blank possibility to this slot">＋ Add</button>
+      ${n > 1 ? `<button type="button" class="ctr-var-del bf-btn is-sm is-danger" data-idx="${i}" data-tip="Remove the possibility shown">Remove</button>` : ""}
+    </span>
+  </div>`;
 }
 
 /** The per-member "Copy" picker: copies the CURRENTLY-SHOWN possibility either
@@ -4950,14 +5592,14 @@ function ctrCopyControlHtml(i) {
   }
   const slotOpts = t.team
     .map((s, si) => {
-      const nm = s.species ? spByConst.get(s.species)?.name || s.species : "(empty)";
+      const nm = s.species ? spByConst.get(s.species)?.name || s.species : "empty";
       return `<option value="poss:${si}">Slot ${si + 1}: ${esc(nm)}</option>`;
     })
     .join("");
   // A slot target is available when there is an empty slot OR room to append.
   const canSlot = t.team.length < 6 || t.team.some(s => !s.species);
-  return `<select class="ctr-copy" data-idx="${i}" title="Copy this Pokémon (the currently-shown possibility) elsewhere">
-    <option value="">⧉ Copy…</option>
+  return `<select class="ctr-copy bf-select is-sm" data-idx="${i}" aria-label="Copy slot ${i + 1}" data-tip="Copy the Pokémon shown into another slot, or add it as a possibility of a slot.">
+    <option value="">Copy to…</option>
     <optgroup label="Copy into a slot">
       <option value="slot:auto"${canSlot ? "" : " disabled"}>First empty / new slot</option>
     </optgroup>
@@ -5048,25 +5690,38 @@ function ctrShinySwatchHtml(s) {
     const accent = e ? e.accent : "#888";
     const label = e ? e.label : id;
     chips.push(
-      `<span class="ctr-shiny-chip" title="${esc(cat)}"><span class="ctr-shiny-dot" style="background:${esc(accent)}"></span>${esc(label)}</span>`,
+      `<span class="ctr-shiny-chip" data-tip="${esc(cat === "around" ? "Aura" : cat[0].toUpperCase() + cat.slice(1))}"><span class="ctr-shiny-dot" style="background:${esc(accent)}"></span>${esc(label)}</span>`,
     );
   }
   return chips.length > 0
     ? `<span class="ctr-shiny-swatch">${chips.join("")}</span>`
-    : '<span class="dyn">no effect (renders normally)</span>';
+    : '<span class="ctr-muted">None · normal colours</span>';
+}
+
+/** Decorative hand-painted UI icon (editor/assets/ui/<name>.webp). */
+function ctrIco(name, size = 20) {
+  return `<img class="ctr-ico" src="./assets/ui/${name}.webp" alt="" width="${size}" height="${size}" />`;
+}
+
+/** Compact "i" help bubble: the kit tooltip layer shows `tip` on hover/focus. */
+function ctrInfo(tip, title = "") {
+  return `<span class="ctr-info" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}"${title ? ` data-tip-title="${esc(title)}"` : ""}>i</span>`;
 }
 
 /** Per-member Shiny Lab effect picker: a palette/surface/aura select + name prefix
  *  + an honest color-swatch approximation. Empty selects = the mon renders normally. */
 function ctrShinyPickerHtml(m, i) {
   const s = ctrNormShiny(m.shiny);
-  return `<div class="ctr-shiny" data-idx="${i}">
-    <span class="ctr-shiny-lbl" title="Shiny Lab visual effect this Pokémon fields with in battle. The swatch is a rough approximation; the animated effect renders in-game.">Shiny effect:</span>
-    <label>Palette <select class="ctr-shiny-sel" data-idx="${i}" data-cat="palette">${ctrShinyOptions("palette", s.palette)}</select></label>
-    <label>Surface <select class="ctr-shiny-sel" data-idx="${i}" data-cat="surface">${ctrShinyOptions("surface", s.surface)}</select></label>
-    <label>Aura <select class="ctr-shiny-sel" data-idx="${i}" data-cat="around">${ctrShinyOptions("around", s.around)}</select></label>
-    <label>Name <input class="ctr-shiny-name" data-idx="${i}" maxlength="16" value="${esc(s.name || "")}" placeholder="name prefix" spellcheck="false" style="width:120px" /></label>
-    ${ctrShinySwatchHtml(s)}
+  const sel = (cat, label) =>
+    `<label class="ctr-field"><span class="ctr-field-l">${label}</span><select class="ctr-shiny-sel bf-select is-sm" data-idx="${i}" data-cat="${cat}">${ctrShinyOptions(cat, s[cat])}</select></label>`;
+  return `<div class="ctr-blk ctr-shiny" data-idx="${i}">
+    <div class="ctr-blk-h">${ctrIco("bal-shiny", 18)}<span class="ctr-blk-t">Shiny Lab</span>${ctrInfo("Visual effect this Pokémon fields with in battle. The chips are a colour approximation; the animated effect renders in-game.", "Shiny Lab")}<span class="ctr-blk-aside">${ctrShinySwatchHtml(s)}</span></div>
+    <div class="ctr-shiny-grid">
+      ${sel("palette", "Palette")}
+      ${sel("surface", "Surface")}
+      ${sel("around", "Aura")}
+      <label class="ctr-field"><span class="ctr-field-l">Name prefix</span><input class="ctr-shiny-name bf-input is-sm" data-idx="${i}" maxlength="16" value="${esc(s.name || "")}" placeholder="e.g. Prism" spellcheck="false" /></label>
+    </div>
   </div>`;
 }
 
@@ -5138,11 +5793,11 @@ function ctrPokemonFrameHtml(speciesConst, targetSize) {
   const species = speciesConst ? spByConst.get(speciesConst) : null;
   return species?.slug
     ? `<span class="ctr-pokemon-frame" data-ctrpokemon="${esc(species.slug)}" data-ctrpokemon-size="${targetSize}" aria-label="${esc(species.name || speciesConst)}"></span>`
-    : '<span class="dyn">?</span>';
+    : '<span class="ctr-pokemon-missing" aria-hidden="true">?</span>';
 }
 
 /** Fusion preview: the two base + fusion battle sprites side by side + the fused
- *  NAME the game would generate. Approximation label: in-game blends palettes too.
+ *  NAME the game would generate. Approximation note: in-game blends palettes too.
  *  Returns "" when the member has no (complete) fusion configured. */
 function ctrFusionPreviewHtml(m) {
   const fus = m && m.fusion;
@@ -5155,11 +5810,28 @@ function ctrFusionPreviewHtml(m) {
     return "";
   }
   const fused = ctrFusedName(base.name || m.species, other.name || fus.species);
-  return `<div class="ctr-fusion-preview">
-    <div class="ctr-fusion-sprites">${ctrPokemonFrameHtml(m.species, 56)}<span class="ctr-fusion-plus">+</span>${ctrPokemonFrameHtml(fus.species, 56)}</div>
-    <div class="ctr-fusion-name">Fused name: <b>${esc(fused)}</b></div>
-    <div class="hint">Approximation: in-game fusion also blends palettes.</div>
+  return `<div class="ctr-fusion-preview" data-tip="Approximation: in-game fusion also blends the two palettes.">
+    <div class="ctr-fusion-sprites">${ctrPokemonFrameHtml(m.species, 48)}<span class="ctr-fusion-plus" aria-hidden="true">+</span>${ctrPokemonFrameHtml(fus.species, 48)}<span class="ctr-fusion-plus" aria-hidden="true">→</span></div>
+    <div class="ctr-fusion-name"><small>Fused name</small><b>${esc(fused)}</b></div>
   </div>`;
+}
+
+/** Type colour token + a one-line tooltip for a move enum key (RLA/RLNA/unknown → neutral). */
+function ctrMoveMeta(moveKey) {
+  if (ctrIsMoveToken(moveKey)) {
+    return { color: "var(--bf-gold)", tip: CTR_MOVE_TOKEN_LABEL[moveKey] };
+  }
+  const info = moveKey ? moveInfoByConst(moveKey) : null;
+  if (!info) {
+    return { color: "var(--bf-line-2)", tip: "" };
+  }
+  const type = String(info.type || "").toLowerCase();
+  const cat = String(info.category || "").toLowerCase();
+  const power = info.power ? ` · ${info.power} BP` : "";
+  return {
+    color: type ? `var(--bf-t-${type})` : "var(--bf-line-2)",
+    tip: `${info.name} · ${prettify(type.toUpperCase())} · ${cat ? cat[0].toUpperCase() + cat.slice(1) : ""}${power}`,
+  };
 }
 
 function ctrMemberHtml(m, i) {
@@ -5168,20 +5840,45 @@ function ctrMemberHtml(m, i) {
   const scale = m.level === null;
   const sets = factorySetsFor(m.species);
   const selSet = ctrSetSel.has(i) ? ctrSetSel.get(i) : -1;
-  const spName = m.species ? spByConst.get(m.species)?.name || m.species : "(empty)";
-  // Collapsed summary: slot, species, level, set name if any (task #9). A weighted
-  // slot tags the current possibility (e.g. "· 2/3").
-  const setTag = selSet >= 0 && sets[selSet] ? ` · Set ${selSet + 1}` : "";
-  const varTag = m.weighted && m.variants.length > 1 ? ` · ${m.cur + 1}/${m.variants.length}` : "";
-  const summary = `<span class="ctr-mem-sum" data-idx="${i}" role="button" title="Click to ${open ? "collapse" : "expand"}">
-    <span class="ctr-mem-caret">${open ? "▾" : "▸"}</span> Slot ${i + 1}: <b>${esc(spName)}</b>
-    <small>${scale ? "wave-scaled" : `Lv ${m.level}`}${setTag}${varTag}${m.sanityOff ? " · sanity off" : ""}${m.insanity ? " · INSANITY" : ""}</small></span>`;
-  const slotCtrls = ctrSlotControlsHtml(m, i);
+  const spName = m.species ? spByConst.get(m.species)?.name || m.species : "Empty slot";
+  const teamSize = ctrCur()?.team.length || 1;
+  // Collapsed summary: slot, sprite, species, level, set and possibility tags plus
+  // flag badges for the per-member overrides.
+  const tags = [scale ? "Wave-scaled" : `Lv ${m.level}`];
+  if (selSet >= 0 && sets[selSet]) {
+    tags.push(`Set ${selSet + 1}`);
+  }
+  if (m.weighted && m.variants.length > 1) {
+    tags.push(`Possibility ${m.cur + 1}/${m.variants.length}`);
+  }
+  const flags = [
+    m.fusion ? '<span class="bf-badge is-info">Fusion</span>' : "",
+    ctrShinyActive(m.shiny) ? '<span class="bf-badge is-gold">Shiny</span>' : "",
+    m.insanity ? '<span class="bf-badge is-danger">Insanity</span>' : "",
+    m.sanityOff ? '<span class="bf-badge is-warn">Sanity off</span>' : "",
+  ].join("");
+  const summary = `<button type="button" class="ctr-mem-sum" data-idx="${i}" aria-expanded="${open}">
+    <span class="ctr-mem-caret" aria-hidden="true"></span>
+    <span class="ctr-mem-no">${i + 1}</span>
+    <span class="ctr-mem-ico">${m.species ? ctrPokemonFrameHtml(m.species, 40) : ""}</span>
+    <span class="ctr-mem-title"><span class="ctr-mem-name"><b>${esc(spName)}</b>${flags}</span><small>${esc(tags.join(" · "))}</small></span>
+  </button>`;
+  const head = `<div class="ctr-member-h">${summary}${ctrSlotControlsHtml(m, i)}<button type="button" class="ctr-mem-del bf-btn is-sm is-icon is-ghost" data-idx="${i}" aria-label="Remove slot ${i + 1}" data-tip="${teamSize > 1 ? "Remove this slot" : "A boss needs at least one Pokémon"}"${teamSize > 1 ? "" : " disabled"}>✕</button></div>${ctrVarControlsHtml(m, i)}`;
   if (!open) {
-    return `<fieldset class="ctr-member">
-      <legend>${summary} <button type="button" class="ctr-mem-del" data-idx="${i}" title="Remove this member">✕</button></legend>
-      ${slotCtrls}
-    </fieldset>`;
+    // Collapsed "peek": the moveset (type-coloured) + held items, so the six-slot
+    // list scans like the moodboard without expanding every slot.
+    const pills = [
+      ...(m.moves || [])
+        .filter(Boolean)
+        .map(
+          mv =>
+            `<span class="ctr-peek-move" style="--ctr-type:${ctrMoveMeta(mv).color}">${esc(ctrIsMoveToken(mv) ? mv : prettify(mv))}</span>`,
+        ),
+      ...m.heldItems
+        .filter(h => h.item)
+        .map(h => `<span class="ctr-peek-item">${esc(prettify(h.item))}${h.count > 1 ? ` ×${h.count}` : ""}</span>`),
+    ].join("");
+    return `<article class="ctr-member" data-idx="${i}">${head}<div class="ctr-mem-peek">${pills || '<span class="ctr-muted">No moves set</span>'}</div></article>`;
   }
   // Move-legality: enforce unless sanity is off. A per-member datalist always
   // offers the RLA/RLNA tokens FIRST, then the legal pool when we HAVE data (else
@@ -5200,22 +5897,24 @@ function ctrMemberHtml(m, i) {
     .join("")}</datalist>`;
   const moveInputs = [0, 1, 2, 3]
     .map(s => {
-      const bad = ctrMoveIllegal(m, (m.moves[s] || "").trim().toUpperCase());
-      return `<input class="ctr-move" list="${listId}" data-idx="${i}" data-slot="${s}" value="${esc(m.moves[s] || "")}" placeholder="move ${s + 1}" spellcheck="false" style="width:130px${bad ? `;border-color:${ERR}` : ""}" />`;
+      const v = (m.moves[s] || "").trim().toUpperCase();
+      const bad = ctrMoveIllegal(m, v);
+      const meta = ctrMoveMeta(v);
+      return `<span class="ctr-move-wrap" style="--ctr-type:${meta.color}"${meta.tip ? ` data-tip="${esc(meta.tip)}"` : ""}><input class="ctr-move bf-input is-sm" list="${listId}" data-idx="${i}" data-slot="${s}" value="${esc(m.moves[s] || "")}" placeholder="Move ${s + 1}" aria-label="Move ${s + 1}" spellcheck="false"${bad ? ` style="border-color:${ERR}"` : ""} /></span>`;
     })
-    .join(" ");
+    .join("");
   const illegal = ctrIllegalMoves(m);
   const errLine =
     illegal.length > 0
-      ? `<div class="ctr-move-err">✗ illegal move${illegal.length > 1 ? "s" : ""} for ${esc(spName)}: ${illegal
+      ? `<div class="ctr-move-err" role="alert">Not learnable by ${esc(spName)}: <b>${illegal
           .map(esc)
-          .join(", ")} — not in its level-up/TM/egg pool. Fix it, or tick “Move sanity off”.</div>`
+          .join(", ")}</b>. Fix the move or switch Sanity off.</div>`
       : "";
   const setDropdown =
     sets.length === 0
-      ? `<select class="ctr-set" data-idx="${i}" disabled title="This species has no authored factory sets"><option>(no sets)</option></select>`
-      : `<select class="ctr-set" data-idx="${i}" title="Fill the 4 moves + ability from an authored set">
-          <option value="-1"${selSet === -1 ? " selected" : ""}>(custom)</option>
+      ? `<select class="ctr-set bf-select is-sm" data-idx="${i}" disabled aria-label="Use set"><option>No authored sets</option></select>`
+      : `<select class="ctr-set bf-select is-sm" data-idx="${i}" aria-label="Use set" data-tip="Fill the 4 moves + ability from an authored Battle Factory set">
+          <option value="-1"${selSet === -1 ? " selected" : ""}>Custom moves</option>
           ${sets
             .map(
               (set, si) =>
@@ -5223,20 +5922,22 @@ function ctrMemberHtml(m, i) {
             )
             .join("")}
         </select>`;
-  const heldRows = m.heldItems
-    .map(
-      (h, hi) =>
-        `<span class="ctr-held-row"><input class="ctr-held-item" list="helditems-list" data-idx="${i}" data-heldidx="${hi}" value="${esc(h.item || "")}" placeholder="held item" spellcheck="false" style="width:150px" />
-        <input type="number" class="ctr-held-count" data-idx="${i}" data-heldidx="${hi}" value="${h.count || 1}" min="1" max="99" style="width:52px" />
-        <button type="button" class="ctr-held-del" data-idx="${i}" data-heldidx="${hi}">✕</button></span>`,
-    )
-    .join("");
+  const heldRows =
+    m.heldItems.length > 0
+      ? m.heldItems
+          .map(
+            (h, hi) =>
+              `<div class="ctr-held-row"><input class="ctr-held-item bf-input is-sm" list="helditems-list" data-idx="${i}" data-heldidx="${hi}" value="${esc(h.item || "")}" placeholder="Search held item" aria-label="Held item ${hi + 1}" spellcheck="false" /><span class="ctr-unit"><i>×</i><input type="number" class="ctr-held-count bf-input is-sm is-num" data-idx="${i}" data-heldidx="${hi}" value="${h.count || 1}" min="1" max="99" aria-label="Held item ${hi + 1} count" /></span><button type="button" class="ctr-held-del bf-btn is-sm is-icon is-ghost" data-idx="${i}" data-heldidx="${hi}" aria-label="Remove held item ${hi + 1}" data-tip="Remove item">✕</button></div>`,
+          )
+          .join("")
+      : '<p class="ctr-muted ctr-held-empty">No held items.</p>';
   m.vitamins = ctrNormVitamins(m.vitamins);
+  const vitTotal = CTR_VITAMIN_OPTIONS.reduce((sum, { key }) => sum + (Number(m.vitamins[key]) || 0), 0);
   const vitaminInputs = CTR_VITAMIN_OPTIONS.map(
     ({ key, item, stat }) =>
-      `<label class="ctr-vitamin" title="${item} raises ${stat}; maximum 31 per Pokemon.">
-        <span class="ctr-vit-tag">${ctrVitaminIcon(key)}${item}</span><small>${stat}</small>
-        <input type="number" class="ctr-vitamin-count" data-idx="${i}" data-stat="${key}" value="${m.vitamins[key]}" min="0" max="31" step="1" />
+      `<label class="ctr-vitamin" data-tip="${item} raises ${stat}; up to 31 per Pokémon.">
+        ${ctrVitaminIcon(key)}<span class="ctr-vit-tag">${item}</span>
+        <input type="number" class="ctr-vitamin-count bf-input is-sm is-num" data-idx="${i}" data-stat="${key}" value="${m.vitamins[key]}" min="0" max="31" step="1" aria-label="${item} (${stat})" />
       </label>`,
   ).join("");
   const fus = m.fusion;
@@ -5245,52 +5946,66 @@ function ctrMemberHtml(m, i) {
     const bad = ctrAbilityInputBad(value);
     const slotAttr = slot === null ? "" : ` data-slot="${slot}"`;
     const cls = slot === null ? "ctr-insanity-ability" : "ctr-insanity-innate";
-    return `<label>${label} <input class="${cls}" list="abilities-list" data-idx="${i}"${slotAttr} value="${esc(value || "")}" placeholder="unchanged" spellcheck="false"${bad ? ` style="border-color:${ERR}"` : ""} /></label>`;
+    return `<label class="ctr-field"><span class="ctr-field-l">${label}</span><input class="${cls} bf-input is-sm" list="abilities-list" data-idx="${i}"${slotAttr} value="${esc(value || "")}" placeholder="Unchanged" spellcheck="false"${bad ? ` style="border-color:${ERR}"` : ""} /></label>`;
   };
-  return `<fieldset class="ctr-member open">
-    <legend>${summary} <button type="button" class="ctr-mem-del" data-idx="${i}" title="Remove this member">✕</button></legend>
-    ${slotCtrls}
-    <label>Species <span class="ctr-species-combo"><input class="ctr-species" list="species-list" data-idx="${i}" value="${esc(m.species || "")}" placeholder="Search Pokemon" spellcheck="false" autocomplete="off" aria-autocomplete="list" /><span class="ctr-species-drop" role="listbox"></span></span></label>
-    <label>Form <input type="number" class="ctr-form" data-idx="${i}" value="${m.formIndex || 0}" min="0" max="60" style="width:56px" /></label>
-    <label>Ability slot <select class="ctr-abil" data-idx="${i}">${ctrAbilOptions(m.species, m.abilitySlot)}</select></label>
-    <label title="Uncheck to set an explicit level">Wave-scale level <input type="checkbox" class="ctr-scale" data-idx="${i}"${scale ? " checked" : ""} /></label>
-    <label>Level <input type="number" class="ctr-level" data-idx="${i}" value="${scale ? "" : m.level}" min="1" max="200" ${scale ? "disabled" : ""} style="width:64px" /></label>
-    <div class="ctr-insanity${insanity ? " on" : ""}">
-      <label class="ctr-insanity-toggle" title="Override abilities only on this spawned Pokemon for this custom-trainer fight"><input type="checkbox" class="ctr-insanity-on" data-idx="${i}"${insanity ? " checked" : ""} /> Insanity</label>
-      ${
-        insanity
-          ? `<div class="ctr-insanity-fields">
-              ${insanityInput("Active", insanity.ability, null)}
-              ${insanity.innates.map((value, slot) => insanityInput(`Innate ${slot + 1}`, value, slot)).join("")}
-              <span class="hint">Search any game ability. Blank slots keep the Pokemon's normal ability for this fight.</span>
-            </div>`
-          : ""
-      }
+  const speciesCombo = (cls, value, label) =>
+    `<span class="ctr-species-combo"><input class="${cls} bf-input is-sm" list="species-list" data-idx="${i}" value="${esc(value || "")}" placeholder="Search Pokémon" aria-label="${label}" spellcheck="false" autocomplete="off" aria-autocomplete="list" /><span class="ctr-species-drop" role="listbox"></span></span>`;
+  return `<article class="ctr-member open" data-idx="${i}">
+    ${head}
+    <div class="ctr-mem-body">
+      <div class="ctr-mem-col">
+        <div class="ctr-blk ctr-core">
+          <div class="ctr-core-grid">
+            <div class="ctr-field ctr-f-species"><span class="ctr-field-l">Species</span>${speciesCombo("ctr-species", m.species, "Species")}</div>
+            <label class="ctr-field ctr-f-form" data-tip="Form index (0 = base form). Typing a form name in Species sets this for you."><span class="ctr-field-l">Form</span><input type="number" class="ctr-form bf-input is-sm is-num" data-idx="${i}" value="${m.formIndex || 0}" min="0" max="60" /></label>
+            <label class="ctr-field ctr-f-abil"><span class="ctr-field-l">Ability</span><select class="ctr-abil bf-select is-sm" data-idx="${i}">${ctrAbilOptions(m.species, m.abilitySlot)}</select></label>
+            <div class="ctr-field ctr-f-level"><span class="ctr-field-l">Level</span><span class="ctr-inline"><label class="ctr-switch" data-tip="On: the level follows the wave this boss appears on. Off: a fixed level."><input type="checkbox" class="ctr-scale" data-idx="${i}"${scale ? " checked" : ""} /><span class="ctr-switch-ui" aria-hidden="true"></span><span>Scaled</span></label><input type="number" class="ctr-level bf-input is-sm is-num" data-idx="${i}" value="${scale ? "" : m.level}" min="1" max="200" placeholder="Auto" aria-label="Fixed level" ${scale ? "disabled" : ""} /></span></div>
+          </div>
+        </div>
+        <div class="ctr-blk ctr-fusion">
+          <div class="ctr-blk-h"><label class="ctr-switch"><input type="checkbox" class="ctr-fusion-on" data-idx="${i}"${fus ? " checked" : ""} /><span class="ctr-switch-ui" aria-hidden="true"></span><span class="ctr-blk-t">Fusion</span></label>${ctrInfo("Fuse this Pokémon with a second species. Legal moves cover both species.", "Fusion")}</div>
+          ${
+            fus
+              ? `<div class="ctr-fusion-grid">
+                  <div class="ctr-field ctr-f-species"><span class="ctr-field-l">Fuse with</span>${speciesCombo("ctr-fusion-species", fus.species, "Fusion species")}</div>
+                  <label class="ctr-field ctr-f-form"><span class="ctr-field-l">Form</span><input type="number" class="ctr-fusion-form bf-input is-sm is-num" data-idx="${i}" value="${fus.formIndex || 0}" min="0" max="60" /></label>
+                  <label class="ctr-field ctr-f-abil"><span class="ctr-field-l">Ability</span><select class="ctr-fusion-abil bf-select is-sm" data-idx="${i}">${ctrAbilOptions(fus.species, fus.abilitySlot)}</select></label>
+                </div>
+                ${ctrFusionPreviewHtml(m)}`
+              : ""
+          }
+        </div>
+        ${ctrShinyPickerHtml(m, i)}
+        <div class="ctr-blk ctr-insanity${insanity ? " on" : ""}">
+          <div class="ctr-blk-h"><label class="ctr-switch is-danger"><input type="checkbox" class="ctr-insanity-on" data-idx="${i}"${insanity ? " checked" : ""} /><span class="ctr-switch-ui" aria-hidden="true"></span><span class="ctr-blk-t">Insanity override</span></label>${ctrInfo("Override abilities only on this spawned Pokémon for this fight. Search any game ability; blank slots keep its normal ability.", "Insanity")}</div>
+          ${
+            insanity
+              ? `<div class="ctr-insanity-fields">
+                  ${insanityInput("Active", insanity.ability, null)}
+                  ${insanity.innates.map((value, slot) => insanityInput(`Innate ${slot + 1}`, value, slot)).join("")}
+                </div>`
+              : ""
+          }
+        </div>
+      </div>
+      <div class="ctr-mem-col">
+        <div class="ctr-blk ctr-moves-blk">
+          <div class="ctr-blk-h">${ctrIco("skill-sword", 18)}<span class="ctr-blk-t">Moves</span>${ctrInfo("Type RLA (random legal attacking) or RLNA (random legal non-attacking) as a move: the game resolves it to a seeded random legal move of this species. Tokens skip the legality check.", "Move tokens")}<label class="ctr-switch ctr-sanity-lbl" data-tip="Skip move-legality checks for this Pokémon (saved as sanityOff)."><input type="checkbox" class="ctr-sanity" data-idx="${i}"${m.sanityOff ? " checked" : ""} /><span class="ctr-switch-ui" aria-hidden="true"></span><span>Sanity off</span></label></div>
+          <div class="ctr-moves-head">${setDropdown}</div>
+          <div class="ctr-moves">${moveInputs}${legalDatalist}</div>
+          ${errLine}
+        </div>
+        <div class="ctr-blk ctr-held">
+          <div class="ctr-blk-h">${ctrIco("bal-held", 18)}<span class="ctr-blk-t">Held items</span><button type="button" class="ctr-held-add bf-btn is-sm" data-idx="${i}">＋ Item</button></div>
+          ${heldRows}
+        </div>
+        <div class="ctr-blk ctr-vitamins">
+          <div class="ctr-blk-h">${ctrIco("vit-hp", 18)}<span class="ctr-blk-t">Vitamins</span><span class="ctr-blk-aside ctr-num">${vitTotal} total</span></div>
+          <div class="ctr-vitamin-grid">${vitaminInputs}</div>
+        </div>
+      </div>
     </div>
-    <div class="ctr-moves-head">
-      <label>Use set <span>${setDropdown}</span></label>
-      <label title="Skip move-legality checks for this member (saved as sanityOff)"><input type="checkbox" class="ctr-sanity" data-idx="${i}"${m.sanityOff ? " checked" : ""} /> Move sanity off</label>
-    </div>
-    <div class="ctr-moves">${moveInputs}${legalDatalist}</div>
-    <div class="hint ctr-move-hint">Tokens: type <b>RLA</b> (random legal attacking) or <b>RLNA</b> (random legal non-attacking) as a move — resolved to a seeded random legal move of this species in-game (exempt from the legality check).</div>
-    ${errLine}
-    <div class="ctr-fusion">
-      <label>Fusion <input type="checkbox" class="ctr-fusion-on" data-idx="${i}"${fus ? " checked" : ""} /></label>
-      ${
-        fus
-          ? `<span class="ctr-species-combo"><input class="ctr-fusion-species" list="species-list" data-idx="${i}" value="${esc(fus.species || "")}" placeholder="Search fusion Pokemon" spellcheck="false" autocomplete="off" aria-autocomplete="list" /><span class="ctr-species-drop" role="listbox"></span></span>
-          <label>Form <input type="number" class="ctr-fusion-form" data-idx="${i}" value="${fus.formIndex || 0}" min="0" max="60" style="width:56px" /></label>
-          <label>Ability slot <select class="ctr-fusion-abil" data-idx="${i}">${ctrAbilOptions(fus.species, fus.abilitySlot)}</select></label>`
-          : ""
-      }
-    </div>
-    <div class="ctr-held">Held items: ${heldRows}<button type="button" class="ctr-held-add" data-idx="${i}">＋ item</button></div>
-    <div class="ctr-vitamins">
-      <span class="ctr-vitamins-title">Vitamins</span>
-      <div class="ctr-vitamin-grid">${vitaminInputs}</div>
-    </div>
-    ${ctrShinyPickerHtml(m, i)}
-  </fieldset>`;
+  </article>`;
 }
 
 /** First frame + sheet size from a TexturePacker atlas json, or null. */
@@ -5389,7 +6104,8 @@ function fetchTrainerAtlas(url) {
 }
 
 /** Crop one trainer sprite's first frame into `el` via CSS background. Scaled 2x by
- *  default; pass `{ targetH }` to fit a specific pixel height (e.g. the list card). */
+ *  default; pass `{ targetH }` to fit a specific pixel height, or `{ fitW, fitH }` to
+ *  fit a box (never upscaled past 2x). A missing atlas leaves a marked "?" frame. */
 function renderTrainerFrame(file, el, opts) {
   const baseUrl = opts?.baseUrl || TRAINER_SPRITE_BASE;
   const url = `${baseUrl}/${file}.json`;
@@ -5401,10 +6117,16 @@ function renderTrainerFrame(file, el, opts) {
     if (!info) {
       el.textContent = "?";
       el.title = "sprite atlas unavailable";
+      el.classList.add("is-missing");
       return;
     }
     const { crop, sheet } = info;
-    const scale = opts && opts.targetH ? opts.targetH / crop.h : 2;
+    const fit = opts && (opts.fitW || opts.fitH);
+    const scale = fit
+      ? Math.min(2, (opts.fitW || Number.POSITIVE_INFINITY) / crop.w, (opts.fitH || Number.POSITIVE_INFINITY) / crop.h)
+      : opts && opts.targetH
+        ? opts.targetH / crop.h
+        : 2;
     el.style.width = `${crop.w * scale}px`;
     el.style.height = `${crop.h * scale}px`;
     el.style.backgroundImage = `url("${baseUrl}/${file}.png")`;
@@ -5438,9 +6160,9 @@ function ctrGenderPickerHtml(t) {
     return "";
   }
   const g = t.gender === "f" ? "f" : "m";
-  return `<span class="ctr-gender" title="Which gendered sprite this trainer fields (classes with an M and F sprite).">Sprite gender:
-    <label><input type="radio" name="ctr-gender" class="ctr-gender-radio" value="m"${g === "m" ? " checked" : ""} /> M</label>
-    <label><input type="radio" name="ctr-gender" class="ctr-gender-radio" value="f"${g === "f" ? " checked" : ""} /> F</label></span>`;
+  return `<span class="ctr-seg ctr-gender" role="radiogroup" aria-label="Sprite gender">
+    <label class="ctr-seg-opt"><input type="radio" name="ctr-gender" class="ctr-gender-radio" value="m"${g === "m" ? " checked" : ""} /><span>Male</span></label>
+    <label class="ctr-seg-opt"><input type="radio" name="ctr-gender" class="ctr-gender-radio" value="f"${g === "f" ? " checked" : ""} /><span>Female</span></label></span>`;
 }
 
 /** Refresh the trainer-class sprite preview from the current #ctr-class value. For
@@ -5459,7 +6181,7 @@ function updateCtrSpritePreview() {
     frame.className = "ctr-sprite-frame";
     box.innerHTML = "";
     box.appendChild(frame);
-    renderTrainerFrame(file, frame, { baseUrl: uploaded.assetBase });
+    renderTrainerFrame(file, frame, { baseUrl: uploaded.assetBase, fitW: 128, fitH: 128 });
     return;
   }
   const input = document.getElementById("ctr-class");
@@ -5467,7 +6189,7 @@ function updateCtrSpritePreview() {
   const entry = trainerClassByName.get(name);
   box.innerHTML = "";
   if (!entry) {
-    box.innerHTML = '<span class="dyn">no sprite for this class</span>';
+    box.innerHTML = '<span class="ctr-muted">No sprite for this class</span>';
     return;
   }
   // Gendered class: field ONLY the selected variant (default "m"); single-sprite
@@ -5477,44 +6199,55 @@ function updateCtrSpritePreview() {
     const frame = document.createElement("div");
     frame.className = "ctr-sprite-frame";
     box.appendChild(frame);
-    renderTrainerFrame(f, frame);
+    renderTrainerFrame(f, frame, { fitW: 128, fitH: 128 });
   }
 }
 
 // ---- Trainer-class Browse modal (visual sprite picker, task #6) -------------
 let trainerClassModalEl = null;
 
-/** Tear down the class-browse modal (and its IntersectionObserver). */
+/** Tear down the class-browse modal (its IntersectionObserver + Escape listener)
+ *  and hand focus back to the Browse button. */
 function closeTrainerClassModal() {
   if (trainerClassModalEl) {
     if (trainerClassModalEl._io) {
       trainerClassModalEl._io.disconnect();
     }
+    if (trainerClassModalEl._onKey) {
+      document.removeEventListener("keydown", trainerClassModalEl._onKey);
+    }
     trainerClassModalEl.remove();
     trainerClassModalEl = null;
+    document.getElementById("ctr-browse-class")?.focus();
   }
 }
 
 /**
  * Open an in-page modal grid of EVERY sprite-bearing trainer class
- * (trainer-classes.json). Each cell shows the lazy CDN atlas-crop sprite (reusing
- * renderTrainerFrame + the shared trainerAtlasCache) + the prettified name. Cells
- * paint their sprite ONLY when scrolled into view (IntersectionObserver), so
- * opening the modal doesn't fire 249 fetches at once. A text filter narrows the
- * grid. Clicking a cell fills #ctr-class, closes, and refreshes the inline preview.
+ * (trainer-classes.json). Each cell shows the lazy CDN atlas-crop sprite fitted to
+ * its well (reusing renderTrainerFrame + the shared trainerAtlasCache) + the
+ * prettified name; the current class is marked. Cells paint ONLY when scrolled into
+ * view (IntersectionObserver), so opening the modal doesn't fire 249 fetches at
+ * once. A text filter narrows the grid; Escape or the backdrop closes it. Clicking
+ * a cell sets the trainer class and re-renders.
  */
 function openTrainerClassModal() {
   closeTrainerClassModal();
+  const current = (ctrCur()?.trainerClass || "").trim().toUpperCase();
+  const total = TRAINER_CLASSES.length;
   const overlay = document.createElement("div");
   overlay.className = "ctr-modal-overlay";
   overlay.innerHTML = `
-    <div class="ctr-modal" role="dialog" aria-label="Browse trainer classes">
+    <div class="ctr-modal" role="dialog" aria-modal="true" aria-labelledby="ctr-modal-title">
       <div class="ctr-modal-head">
-        <b>Browse trainer classes</b>
-        <input type="search" class="ctr-modal-filter" placeholder="Filter by name…" autocomplete="off" spellcheck="false" />
-        <button type="button" class="ctr-modal-close" title="Close">✕</button>
+        ${ctrIco("nav-trainers", 24)}
+        <h3 id="ctr-modal-title" class="ctr-modal-title">Browse trainer classes</h3>
+        <span class="ctr-modal-count">${total} classes</span>
+        <input type="search" class="ctr-modal-filter bf-input" placeholder="Filter by name…" aria-label="Filter trainer classes" autocomplete="off" spellcheck="false" />
+        <button type="button" class="ctr-modal-close bf-btn is-icon is-ghost" aria-label="Close" data-tip="Close (Esc)">✕</button>
       </div>
       <div class="ctr-modal-grid"></div>
+      <p class="ctr-modal-empty bf-empty" hidden>No trainer class matches this filter.</p>
     </div>`;
   document.body.appendChild(overlay);
   trainerClassModalEl = overlay;
@@ -5528,7 +6261,7 @@ function openTrainerClassModal() {
           const frame = cell.querySelector(".ctr-sprite-frame");
           if (frame && !frame.dataset.painted) {
             frame.dataset.painted = "1";
-            renderTrainerFrame(cell.dataset.file, frame);
+            renderTrainerFrame(cell.dataset.file, frame, { fitW: 80, fitH: 72 });
           }
           io.unobserve(cell);
         }
@@ -5538,33 +6271,44 @@ function openTrainerClassModal() {
   );
   overlay._io = io;
 
+  let currentCell = null;
   for (const c of TRAINER_CLASSES) {
     const file = c.genders ? `${c.sprite}_m` : c.sprite;
     const cell = document.createElement("button");
     cell.type = "button";
-    cell.className = "ctr-modal-cell";
+    cell.className = `ctr-modal-cell${c.name === current ? " is-current" : ""}`;
+    cell.setAttribute("aria-pressed", String(c.name === current));
     cell.dataset.tcname = c.name;
     cell.dataset.file = file;
     cell.dataset.hay = `${c.name} ${prettify(c.name)}`.toLowerCase();
-    cell.innerHTML = `<div class="ctr-sprite-frame"></div><span class="ctr-cell-name">${esc(prettify(c.name))}</span>`;
+    cell.innerHTML = `<span class="ctr-modal-well"><span class="ctr-sprite-frame"></span></span><span class="ctr-cell-name">${esc(prettify(c.name))}</span>`;
     grid.appendChild(cell);
     io.observe(cell);
+    if (c.name === current) {
+      currentCell = cell;
+    }
   }
 
   const filter = overlay.querySelector(".ctr-modal-filter");
+  const count = overlay.querySelector(".ctr-modal-count");
+  const empty = overlay.querySelector(".ctr-modal-empty");
   filter.addEventListener("input", () => {
     const q = filter.value.trim().toLowerCase();
+    let shown = 0;
     for (const cell of grid.children) {
       const show = q === "" || cell.dataset.hay.includes(q);
-      cell.style.display = show ? "" : "none";
-      // Paint a newly-revealed cell that scrolled past the observer while hidden.
+      cell.hidden = !show;
       if (show) {
+        shown++;
+        // Paint a newly-revealed cell that scrolled past the observer while hidden.
         const frame = cell.querySelector(".ctr-sprite-frame");
         if (frame && !frame.dataset.painted) {
           io.observe(cell);
         }
       }
     }
+    count.textContent = q === "" ? `${total} classes` : `${shown} of ${total}`;
+    empty.hidden = shown > 0;
   });
 
   grid.addEventListener("click", e => {
@@ -5591,58 +6335,110 @@ function openTrainerClassModal() {
       closeTrainerClassModal();
     }
   });
+  overlay._onKey = e => {
+    if (e.key === "Escape") {
+      closeTrainerClassModal();
+    }
+  };
+  document.addEventListener("keydown", overlay._onKey);
+  currentCell?.scrollIntoView({ block: "center" });
   filter.focus();
 }
 
-/** The sticky RIGHT-column preview panel: the trainer sprite (selected gender
- *  variant), the currently-focused member's species sprite + shiny swatch + fusion
- *  preview, and the battle-music now-playing indicator. Pure markup; the trainer
- *  sprite frame is painted after mount by updateCtrSpritePreview (reads #ctr-class). */
+let ctrPvLine = "intro"; // which dialogue line the preview's GBA box shows
+let ctrRailQuery = ""; // roster filter text (rail search)
+
+/** The text the preview's GBA dialogue box shows for one line kind. An empty intro
+ *  falls back to the game's own encounter message; empty win/defeat lines say so. */
+function ctrPvLineText(t, kind) {
+  const speaker = `${prettify(t.trainerClass || "TRAINER")} ${t.name || ""}`.trim();
+  const raw = (kind === "defeat" ? t.defeatDialogue : kind === "victory" ? t.victoryDialogue : t.introDialogue) || "";
+  if (raw.trim()) {
+    return { speaker, text: raw.trim(), empty: false };
+  }
+  if (kind === "intro") {
+    return { speaker, text: `${speaker} would like to battle!`, empty: false };
+  }
+  return {
+    speaker,
+    text:
+      kind === "defeat" ? "No line set for when this trainer wins." : "No line set for when this trainer is defeated.",
+    empty: true,
+  };
+}
+
+/** Update the preview dialogue box in place (no re-render, keeps the input cursor). */
+function ctrRefreshPreviewLine() {
+  const t = ctrCur();
+  const box = document.querySelector(".ctr-pv-gba-box");
+  if (!t || !box) {
+    return;
+  }
+  const { speaker, text, empty } = ctrPvLineText(t, ctrPvLine);
+  box.querySelector(".ctr-pv-gba-speaker").textContent = speaker;
+  const p = box.querySelector(".ctr-pv-gba-text");
+  p.textContent = text;
+  p.classList.toggle("is-empty", empty);
+  for (const b of document.querySelectorAll(".ctr-pv-tabs [data-ctrpvline]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.ctrpvline === ctrPvLine));
+  }
+}
+
+/** The sticky RIGHT-column preview panel: a stadium with the trainer sprite (selected
+ *  gender variant, aura glow) facing the focused member's sprite (shiny sparkle), the
+ *  GBA dialogue box with Intro / Wins / Defeated tabs, the six-ball party tray (click
+ *  to focus a slot) and aura / shiny / fusion / music rows. The trainer sprite frame
+ *  is painted after mount by updateCtrSpritePreview (reads #ctr-class). */
 function ctrPreviewPanelHtml(t) {
   const team = Array.isArray(t.team) ? t.team : [];
   const idx = Math.max(0, Math.min(ctrFocusIdx, team.length - 1));
   const m = team[idx] || null;
-  const spName = m && m.species ? spByConst.get(m.species)?.name || m.species : "(empty)";
-  const memberSprite = m?.species ? ctrPokemonFrameHtml(m.species, 64) : '<span class="dyn">no sprite</span>';
-  const shiny = m ? ctrNormShiny(m.shiny) : ctrNormShiny(null);
-  const fusionPreview = m ? ctrFusionPreviewHtml(m) : "";
-  // Battle-music now-playing indicator: the chosen track + a live "playing" tag.
+  const spName = m && m.species ? spByConst.get(m.species)?.name || m.species : "Empty slot";
+  const memberSprite = m?.species
+    ? ctrPokemonFrameHtml(m.species, 112)
+    : '<span class="ctr-muted">No species yet</span>';
+  const shiny = ctrNormShiny(m ? m.shiny : null);
+  const shinyFx = ["palette", "surface", "around"].map(c => shinyEffectById.get(shiny[c])).find(Boolean);
+  const fx = t.trainerEffect ? trainerFxById.get(t.trainerEffect) : null;
+  const fusionPair = m?.fusion?.species && m.species ? [spByConst.get(m.species), spByConst.get(m.fusion.species)] : [];
+  const fusedName = fusionPair[0] && fusionPair[1] ? ctrFusedName(fusionPair[0].name, fusionPair[1].name) : "";
+  const lvl = m ? (m.level === null ? "Wave-scaled" : `Lv ${m.level}`) : "";
   const bgmKey = t.battleBgm || "";
-  const playing = bgmPreviewKey && bgmPreviewAudio && !bgmPreviewAudio.paused ? bgmPreviewKey : "";
-  const bgmLine = bgmKey
-    ? `♪ <b>${esc(bgmKey)}</b>${playing === bgmKey ? ' <span class="ctr-bgm-live">▶ playing</span>' : ""}`
-    : '<span class="dyn">default class theme</span>';
-  const ballsHtml = Array.from({ length: 6 }, (_, i) => {
-    const filled = i < team.length && Boolean(team[i]?.species);
-    return `<img src="./assets/ui/ball-poke.webp" alt="${filled ? "Slot filled" : "Empty slot"}" class="${filled ? "" : "empty"}" />`;
+  const line = ctrPvLineText(t, ctrPvLine);
+  const tab = (kind, label) =>
+    `<button type="button" class="ctr-pv-tab" data-ctrpvline="${kind}" aria-pressed="${ctrPvLine === kind}">${label}</button>`;
+  const balls = Array.from({ length: 6 }, (_, i) => {
+    const s = team[i];
+    if (!s) {
+      return '<span class="ctr-pv-ball is-empty" aria-hidden="true"></span>';
+    }
+    const nm = s.species ? spByConst.get(s.species)?.name || s.species : "Empty slot";
+    return `<button type="button" class="ctr-pv-ball${i === idx ? " is-focus" : ""}${s.species ? "" : " is-blank"}" data-ctrfocus="${i}" aria-pressed="${i === idx}" aria-label="Preview slot ${i + 1}: ${esc(nm)}" data-tip="Slot ${i + 1} · ${esc(nm)}"><img src="./assets/ui/ball-poke.webp" alt="" width="24" height="24" /></button>`;
   }).join("");
-  const introText = (t.intro || "").trim() || `${t.name || "Challenger"} wants to battle!`;
-  return `<aside class="ctr-preview-panel">
+  return `<aside class="ctr-preview-panel" aria-label="Live battle preview">
     <div class="ctr-pv-top">
-      <span class="ctr-pv-title">Live Battle Preview</span>
-      <span class="ctr-pv-balls">${ballsHtml}</span>
+      <h3 class="ctr-pv-title">Live Battle Preview</h3>
+      <span class="ctr-pv-live" data-tip="Updates as you edit. Sprites are the real game assets; effects are approximations.">Live</span>
     </div>
-    <div class="ctr-pv-arena">
+    <div class="ctr-pv-arena${fx ? " has-aura" : ""}${shinyFx ? " has-shiny" : ""}"${fx || shinyFx ? ` style="${fx ? `--ctr-aura:${esc(fx.accent || "#ffd27a")};` : ""}${shinyFx ? `--ctr-shine:${esc(shinyFx.accent || "#ffd27a")}` : ""}"` : ""}>
       <span class="ctr-pv-slot-badge ctr-preview-h">Slot ${idx + 1}: ${esc(spName)}</span>
-      <div id="ctr-sprite-preview" class="ctr-sprite-preview"></div>
+      ${lvl ? `<span class="ctr-pv-lvl">${esc(lvl)}</span>` : ""}
+      <span class="ctr-pv-floor" aria-hidden="true"></span>
       <div class="ctr-preview-mon">${memberSprite}</div>
+      <div id="ctr-sprite-preview" class="ctr-sprite-preview"></div>
     </div>
+    <div class="ctr-pv-lines"><span class="ctr-pv-lines-l">Dialogue</span><span class="ctr-pv-tabs" role="group" aria-label="Dialogue line">${tab("intro", "Intro")}${tab("defeat", "Wins")}${tab("victory", "Defeated")}</span></div>
     <div class="ctr-pv-gba-box">
-      <div class="ctr-pv-gba-speaker">${esc((t.trainerClass || "Boss") + " " + (t.name || ""))}</div>
-      <div>"${esc(introText)}"</div>
+      <span class="ctr-pv-gba-speaker">${esc(line.speaker)}</span>
+      <p class="ctr-pv-gba-text${line.empty ? " is-empty" : ""}">${esc(line.text)}</p>
     </div>
-    <div class="ctr-pv-meta">
-      <div class="ctr-preview-sec">
-        <div class="ctr-preview-h">Trainer aura &amp; shiny</div>
-        <div class="ctr-preview-effect">Effect: ${ctrEffectSwatchHtml(t.trainerEffect || "")}</div>
-        <div class="ctr-preview-shiny">${ctrShinySwatchHtml(shiny)}</div>
-        ${fusionPreview}
-      </div>
-      <div class="ctr-preview-sec">
-        <div class="ctr-preview-h">Battle music</div>
-        <div class="ctr-preview-bgm">${bgmLine}</div>
-      </div>
-    </div>
+    <div class="ctr-pv-balls" role="group" aria-label="Party">${balls}</div>
+    <dl class="ctr-pv-meta">
+      <div class="ctr-preview-sec"><dt class="ctr-preview-h">Aura</dt><dd class="ctr-preview-effect">${ctrEffectSwatchHtml(t.trainerEffect || "")}</dd></div>
+      <div class="ctr-preview-sec"><dt class="ctr-preview-h">Shiny</dt><dd class="ctr-preview-shiny">${ctrShinySwatchHtml(shiny)}</dd></div>
+      ${fusedName ? `<div class="ctr-preview-sec"><dt class="ctr-preview-h">Fusion</dt><dd>${esc(fusedName)}</dd></div>` : ""}
+      <div class="ctr-preview-sec"><dt class="ctr-preview-h">Music</dt><dd class="ctr-preview-bgm">${bgmKey ? `<span class="ctr-num">${esc(bgmKey)}</span><span class="ctr-bgm-live">Playing</span>` : '<span class="ctr-muted">Class default theme</span>'}</dd></div>
+    </dl>
   </aside>`;
 }
 
@@ -5669,7 +6465,87 @@ function ctrCardSpriteBase(t) {
  *  Empty/unresolvable species -> an empty neutral box (never a broken image). */
 function ctrCardMonIcon(m) {
   const sp = (Array.isArray(m.variants) && m.variants[0] && m.variants[0].species) || m.species || "";
-  return `<span class="ctr-card-mon" title="${esc(sp || "empty slot")}">${sp ? ctrPokemonFrameHtml(sp, 28) : ""}</span>`;
+  return `<span class="ctr-card-mon" title="${esc(sp || "empty slot")}">${sp ? ctrPokemonFrameHtml(sp, 24) : ""}</span>`;
+}
+
+/** One roster card: portrait, class kicker + name + id, dirty dot, wave window +
+ *  difficulty pips, and a six-slot team strip (dashed placeholders past the team). */
+function ctrCardHtml(k) {
+  const t = ctr.current[k];
+  const dirty = !jsonEq(ctr.current[k], ctr.baseline[k]);
+  const spriteFile = ctrCardSpriteFile(t);
+  const spriteBase = ctrCardSpriteBase(t);
+  const team = Array.isArray(t.team) ? t.team : [];
+  const cls = prettify(t.trainerClass || "TRAINER");
+  const slots =
+    team.map(ctrCardMonIcon).join("")
+    + '<span class="ctr-card-slot" aria-hidden="true"></span>'.repeat(Math.max(0, 6 - team.length));
+  const waves = t.endless ? `W${t.minWave}+` : `W${t.minWave}–${t.maxWave}`;
+  const diffs = DIFFICULTY_OPTIONS.map(
+    d => `<i class="${t.difficulties.includes(d) ? "on" : ""}">${d[0].toUpperCase()}</i>`,
+  ).join("");
+  const diffTip =
+    t.difficulties.length > 0
+      ? t.difficulties.map(d => d[0].toUpperCase() + d.slice(1)).join(", ")
+      : "No difficulty selected";
+  const hay = [t.name, cls, t.trainerClass, t.id, ...team.map(s => spByConst.get(s.species)?.name || s.species)]
+    .join(" ")
+    .toLowerCase();
+  return `<button type="button" class="ctr-open${k === ctrSelected ? " on" : ""}${dirty ? " dirty" : ""}" data-ctropen="${esc(k)}" data-ctrhay="${esc(hay)}" aria-pressed="${k === ctrSelected}">
+    <span class="ctr-card-sprite"${spriteFile ? ` data-ctrsprite="${esc(spriteFile)}"${spriteBase ? ` data-ctrsprite-base="${esc(spriteBase)}"` : ""}` : ""}></span>
+    <span class="ctr-card-head"><span class="ctr-card-class">${esc(cls)}</span><span class="ctr-card-name">${esc(t.name || k)}</span><small>#${t.id}</small></span>
+    ${dirty ? '<span class="bf-dirty-dot ctr-card-dirty" data-tip="Unsaved changes"></span>' : ""}
+    <span class="ctr-card-meta"><span class="ctr-card-waves" data-tip="Wave window">${waves}</span><span class="ctr-card-diffs" data-tip="${esc(diffTip)}">${diffs}</span></span>
+    <span class="ctr-card-team">${slots}</span>
+  </button>`;
+}
+
+/** Pick odds when a spawn window fires at this boss's first wave: its weight over the
+ *  summed weight of every boss eligible at that wave on a shared difficulty. */
+function ctrPickOdds(t) {
+  const wave = Number(t.minWave) || 1;
+  const diffs = new Set(t.difficulties);
+  let total = 0;
+  let n = 0;
+  for (const o of Object.values(ctr.current)) {
+    if (!o || !o.difficulties?.some(d => diffs.has(d)) || o.minWave > wave || (!o.endless && o.maxWave < wave)) {
+      continue;
+    }
+    total += normalizeCtrWeight(o.weight);
+    n++;
+  }
+  const own = normalizeCtrWeight(t.weight);
+  return total > 0 ? { pct: Math.round((own / total) * 100), n, wave, own, total } : null;
+}
+
+/** Hide roster cards that don't match the rail filter (no re-render: keeps focus). */
+function ctrApplyRailFilter(root = document) {
+  const q = ctrRailQuery.trim().toLowerCase();
+  const cards = root.querySelectorAll(".ctr-rail-list [data-ctropen]");
+  let shown = 0;
+  for (const card of cards) {
+    const hit = !q || card.dataset.ctrhay.includes(q);
+    card.hidden = !hit;
+    shown += hit ? 1 : 0;
+  }
+  const count = root.querySelector(".ctr-rail-count");
+  if (count) {
+    count.textContent = q ? `${shown} of ${cards.length}` : `${cards.length} bosses`;
+  }
+  const empty = root.querySelector(".ctr-rail-empty");
+  if (empty) {
+    empty.hidden = shown > 0 || cards.length === 0;
+  }
+}
+
+/** Expected spacing between custom bosses implied by the global density config. */
+function ctrDensitySummary(cfg) {
+  const chance = normalizeCtrWindowChance(cfg.windowChancePct);
+  const size = normalizeCtrWindowSize(cfg.windowSize);
+  if (chance === 0) {
+    return "Custom bosses are switched off (0%).";
+  }
+  return `≈ 1 boss every ${Math.round(size / (chance / 100))} waves`;
 }
 
 function renderCustomTrainers(root) {
@@ -5679,38 +6555,49 @@ function renderCustomTrainers(root) {
       ctrSelected = firstKey;
     }
   }
+  // The rail list and the editor stage are their own scrollers; keep both positions
+  // across the full re-render every committed edit triggers. Switching to another
+  // trainer starts its editor at the top and brings its roster card into view.
+  const prevStage = root.querySelector(".ctr-stage");
+  const sameTrainer = prevStage?.dataset.ctrkey === (ctrSelected || "");
+  const railScroll = root.querySelector(".ctr-rail-list")?.scrollTop || 0;
+  const stageScroll = sameTrainer ? prevStage.scrollTop : 0;
   const keys = Object.keys(ctr.current)
     .filter(k => ctr.current[k])
     .sort();
-  const list = keys
-    .map(k => {
-      const t = ctr.current[k];
-      const dirty = !jsonEq(ctr.current[k], ctr.baseline[k]);
-      const spriteFile = ctrCardSpriteFile(t);
-      const spriteBase = ctrCardSpriteBase(t);
-      const monIcons = (Array.isArray(t.team) ? t.team : []).map(ctrCardMonIcon).join("");
-      return `<button type="button" class="ctr-open${k === ctrSelected ? " on" : ""}${dirty ? " dirty" : ""}" data-ctropen="${esc(k)}">
-        <span class="ctr-card-head">${esc(t.name || k)} <small>#${t.id}</small></span>
-        <span class="ctr-card-body">
-          <span class="ctr-card-sprite"${spriteFile ? ` data-ctrsprite="${esc(spriteFile)}"${spriteBase ? ` data-ctrsprite-base="${esc(spriteBase)}"` : ""}` : ""}></span>
-          <span class="ctr-card-team">${monIcons}</span>
-        </span>
-      </button>`;
-    })
-    .join("");
-  let form = '<p class="hint">Pick a trainer to edit, or add a new one.</p>';
+  const list = keys.map(ctrCardHtml).join("");
+  let form = `<div class="bf-empty ctr-empty"><img src="./assets/frontier-crest.webp" alt="" width="72" height="72" /><p>Select a boss from the roster, or create a new one.</p></div>`;
   let panel = "";
   if (ctrSelected && ctr.current[ctrSelected]) {
     const t = ctr.current[ctrSelected];
+    const dirty = !jsonEq(t, ctr.baseline[ctrSelected]);
     panel = ctrPreviewPanelHtml(t);
     const { warnings, notes } = ctrWarnings(t);
-    const diffChecks = DIFFICULTY_OPTIONS.map(
+    // One row per distinct warning, listing every difficulty it applies to.
+    const grouped = new Map();
+    for (const w of warnings) {
+      const cut = w.indexOf(": ");
+      const diff = w.slice(0, cut);
+      const text = w.slice(cut + 2);
+      grouped.set(text, [...(grouped.get(text) || []), diff[0].toUpperCase() + diff.slice(1)]);
+    }
+    const alerts = [
+      ...[...grouped].map(
+        ([text, diffs]) =>
+          `<li class="ctr-alert is-warn"><span class="ctr-alert-k">${esc(diffs.join(" · "))}</span><span>${esc(text[0].toUpperCase() + text.slice(1))}</span></li>`,
+      ),
+      ...notes.map(
+        n => `<li class="ctr-alert is-note"><span class="ctr-alert-k">Note</span><span>${esc(n)}</span></li>`,
+      ),
+    ].join("");
+    const diffCrest = { youngster: "YNG", ace: "ACE", elite: "ELT", hell: "HLL" };
+    const diffChips = DIFFICULTY_OPTIONS.map(
       d =>
-        `<label><input type="checkbox" class="ctr-diff" data-diff="${d}"${t.difficulties.includes(d) ? " checked" : ""} /> ${d[0].toUpperCase() + d.slice(1)}</label>`,
-    ).join(" ");
+        `<label class="ctr-diff-chip${t.difficulties.includes(d) ? " is-on" : ""}" data-diff-tone="${d}"><input type="checkbox" class="ctr-diff" data-diff="${d}"${t.difficulties.includes(d) ? " checked" : ""} /><span class="ctr-diff-crest">${diffCrest[d]}</span><span>${d[0].toUpperCase() + d.slice(1)}</span></label>`,
+    ).join("");
     const battleSel = BATTLE_TYPE_OPTIONS.map(
       b =>
-        `<option value="${b}"${t.battleType === b ? " selected" : ""}>${b === "triple" ? "Triple (pending #902 → double)" : b[0].toUpperCase() + b.slice(1)}</option>`,
+        `<option value="${b}"${t.battleType === b ? " selected" : ""}>${b === "triple" ? "Triple → Double" : b[0].toUpperCase() + b.slice(1)}</option>`,
     ).join("");
     const challSel = CHALLENGE_OPTIONS.map(
       c => `<option value="${c}"${t.challenge === c ? " selected" : ""}>${CHALLENGE_LABELS[c]}</option>`,
@@ -5718,8 +6605,8 @@ function renderCustomTrainers(root) {
     // Value dropdown: shown only for a value-bearing challenge (mono-type/gen/
     // color/...). "(any value)" leaves challengeValue unset (any value qualifies).
     const challValueSel = ctrChallengeIsParameterizable(t.challenge)
-      ? `<label class="ctr-challvalue-lbl" title="Restrict this trainer to ONE specific value of the chosen challenge (e.g. a specific mono-type). '(any value)' matches any value of that challenge.">Value
-          <select id="ctr-challenge-value">
+      ? `<label class="ctr-field ctr-challvalue-lbl"><span class="ctr-field-l" data-tip="Restrict this boss to one value of the chosen challenge (e.g. one mono-type). “Any value” matches every value of that challenge.">Value</span>
+          <select id="ctr-challenge-value" class="bf-select">
             <option value=""${t.challengeValue == null ? " selected" : ""}>(any value)</option>
             ${CHALLENGE_VALUES[t.challenge]
               .map(
@@ -5731,12 +6618,12 @@ function renderCustomTrainers(root) {
         </label>`
       : "";
     // Named-preset picker (SEPARATE from the main dropdown). Picking one just SETS
-    // the challenge kind + value below. Placeholder-only when nothing is chosen.
+    // the challenge kind + value. Placeholder-only when nothing is chosen.
     const challPresetSel =
       CHALLENGE_PRESETS.length > 0
-        ? `<label class="ctr-preset-lbl" title="Named challenge configurations from the achievement catalog (themed mono-type / mono-gen runs). Picking one SETS the Challenge exclusivity + Value fields.">Named preset
-            <select id="ctr-challenge-preset">
-              <option value="">(apply a named preset…)</option>
+        ? `<label class="ctr-field ctr-preset-lbl"><span class="ctr-field-l" data-tip="Named challenge runs from the achievement catalog (themed mono-type / mono-gen). Picking one sets Challenge + Value.">Named preset</span>
+            <select id="ctr-challenge-preset" class="bf-select">
+              <option value="">Apply a preset…</option>
               ${ctrPresetOptionsHtml()}
             </select>
           </label>`
@@ -5755,72 +6642,94 @@ function renderCustomTrainers(root) {
       trainerClass =>
         `<option value="${esc(trainerClass.name)}"${currentTrainerClass === trainerClass.name ? " selected" : ""}>${esc(prettify(trainerClass.name))}</option>`,
     ).join("");
+    const portraitFile = ctrCardSpriteFile(t);
+    const portraitBase = ctrCardSpriteBase(t);
+    const genderSeg = ctrGenderPickerHtml(t);
+    const odds = ctrPickOdds(t);
+    const scaleMax = Math.max(200, t.endless ? t.minWave : t.maxWave);
+    const rulerLeft = ((Math.max(1, t.minWave) - 1) / scaleMax) * 100;
+    const rulerRight = ((t.endless ? scaleMax : Math.min(scaleMax, t.maxWave)) / scaleMax) * 100;
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.max(1, Math.round(scaleMax * f)));
+    const line = (id, label, value, placeholder, tip) => {
+      const v = value || "";
+      return `<label class="ctr-line"><span class="ctr-line-l" data-tip="${esc(tip)}">${label}</span><span class="ctr-line-n" data-ctrcount="${id}">${v.length}/200</span><textarea id="${id}" class="bf-input ctr-line-input" maxlength="200" rows="1" placeholder="${esc(placeholder)}" spellcheck="true">${esc(v)}</textarea></label>`;
+    };
     form = `<div class="ctr-form">
-      <div class="ctr-banner-hero">
-        <img class="ctr-banner-crest" src="./assets/frontier-crest.webp" alt="" width="46" height="46" />
-        <div class="ctr-banner-text">
-          <h3>${esc(t.name || `Trainer #${t.id}`)}</h3>
-          <p>${esc(prettify(t.trainerClass || "TRAINER"))} · ${t.team.length} Pokémon · ${esc(t.battleBgm ? t.battleBgm : "Class default BGM")}</p>
+      <div class="ctr-config-h">
+        <div class="ctr-config-title">
+          <h2>Trainer Configuration</h2>
+          <span class="ctr-config-sub">${esc(prettify(t.trainerClass || "TRAINER"))} ${esc(t.name || "")} <span class="ctr-num">#${t.id}</span>${dirty ? '<span class="bf-badge is-warn">Unsaved</span>' : ""}</span>
+        </div>
+        <div class="ctr-config-acts">
+          <button type="button" id="ctr-clone" class="bf-btn is-sm" data-tip="Duplicate as a new boss (fresh id, name + “ (copy)”). The server assigns the real id on save.">⧉ Clone</button>
+          <button type="button" id="ctr-delete" class="bf-btn is-sm is-danger" data-tip="Remove this boss on the next Save (a never-saved boss is dropped at once).">Delete</button>
         </div>
       </div>
-      <fieldset class="ctr-sec"><legend>${bfIcon("crown", "#f5b942")} Identity &amp; Arena</legend>
-        <label>Name <input type="text" id="ctr-name" maxlength="24" value="${esc(t.name || "")}" style="width:200px" /></label>
-        <label>Id <input type="text" id="ctr-id" value="${t.id}" readonly tabindex="-1" style="width:80px;opacity:.6" /></label>
-        <label>Battle class <select id="ctr-class" style="width:190px">${invalidTrainerClassOption}${trainerClassOptions}</select></label>
-        <label title="Optional uploaded appearance. Battle behavior still comes from Sprite / class.">Uploaded art
-          <select id="ctr-sprite"><option value="">(class sprite)</option>${spriteSel}</select>
-        </label>
-        <button type="button" id="ctr-browse-class" title="Browse trainer classes by sprite">Browse…</button>
-        ${ctrGenderPickerHtml(t)}
-        <div class="ctr-bgm-row">
-          <label title="Music that plays for THIS trainer's battle only (er-assets audio/bgm). '(default)' keeps the trainer class's normal theme.">Battle music
-            <select id="ctr-bgm">${bgmSel}</select>
-          </label>
-          <span class="ctr-eq" aria-hidden="true"><i style="height:6px"></i><i style="height:13px"></i><i style="height:9px"></i><i style="height:16px"></i><i style="height:11px"></i><i style="height:14px"></i><i style="height:7px"></i></span><button type="button" id="ctr-bgm-play" title="Preview the selected track">▶ Play</button>
-          <button type="button" id="ctr-bgm-stop" title="Stop preview">■</button>
-        </div>
-        <div class="ctr-intro-row">
-          <label title="Line shown when this trainer's battle starts (up to 200 chars). Players can turn these off with the 'Skip custom trainer intros' setting.">Intro blurb
-            <input type="text" id="ctr-intro" maxlength="200" value="${esc(t.introDialogue || "")}" placeholder="Shown at battle start (optional)" style="width:320px" />
-          </label>
-          <label title="Line this trainer says when it BEATS the player (the trainer wins and the player's run ends). Up to 200 chars. Uses the same dialogue routine ghost trainers use.">Line when the trainer WINS
-            <input type="text" id="ctr-defeat" maxlength="200" value="${esc(t.defeatDialogue || "")}" placeholder="Trainer's taunt when it beats you (optional)" style="width:280px" />
-          </label>
-          <label title="Line this trainer says when it is DEFEATED (the player wins the battle). Up to 200 chars. Uses the same dialogue routine ghost trainers use.">Line when the trainer is DEFEATED
-            <input type="text" id="ctr-victory" maxlength="200" value="${esc(t.victoryDialogue || "")}" placeholder="Trainer's line when you beat it (optional)" style="width:280px" />
-          </label>
-        </div>
-        <p class="hint" style="margin:2px 0 0">Heads-up: "wins/defeated" is from the TRAINER's point of view. The DEFEATED line plays when you beat the trainer; the WINS line plays when the trainer beats you.</p>
-        <div class="ctr-effect-row">
-          <label title="A visual aura rendered around this trainer's sprite in battle, reusing the Ghost Trainer FX aura effects. '(none)' is the plain sprite.">Sprite effect
-            <select id="ctr-effect">${ctrEffectOptions(t.trainerEffect || "")}</select>
-          </label>
-          ${ctrEffectSwatchHtml(t.trainerEffect || "")}
-        </div>
-      </fieldset>
-      <fieldset class="ctr-sec"><legend>Spawn gates</legend>
-        <div>Difficulties: ${diffChecks}</div>
-        <label>Min wave <input type="number" id="ctr-minwave" value="${t.minWave}" min="1" max="5000" style="width:72px" /></label>
-        <label>Max wave <input type="number" id="ctr-maxwave" value="${t.maxWave}" min="1" max="5000" ${t.endless ? "disabled" : ""} style="width:72px" /></label>
-        <label title="Any floor >= min wave (endless)"><input type="checkbox" id="ctr-endless"${t.endless ? " checked" : ""} /> Endless (any floor ≥ min)</label>
-        <label title="Relative odds this trainer is the one fielded when a spawn window fires (weight / total weight among eligible trainers). Higher = more likely. Default 100.">Weight <input type="number" id="ctr-weight" value="${normalizeCtrWeight(t.weight)}" min="1" step="1" style="width:72px" /></label>
-        <br /><label>Battle type <select id="ctr-battletype">${battleSel}</select></label>
-        <label>Challenge exclusivity <select id="ctr-challenge">${challSel}</select></label>
-        ${challValueSel}
-        ${challPresetSel}
-        <p class="hint" style="margin:6px 0 0">Spawning is capped GLOBALLY by the Spawn density panel above (how often ANY custom trainer appears). When a window fires, ONE trainer is picked by weight among the eligible not-yet-used trainers, then it appears once at a wave in its range, sliding forward past boss/fixed/mystery waves. No repeats per run.</p>
-      </fieldset>
-      <fieldset class="full ctr-sec"><legend>Team (1-6)</legend>
-        ${t.team.map((m, i) => ctrMemberHtml(m, i)).join("")}
-        ${t.team.length < 6 ? '<button type="button" id="ctr-add-member">＋ Add member</button>' : ""}
-      </fieldset>
-      ${warnings.length > 0 ? `<div class="ctr-warn">⚠ ${warnings.map(esc).join("<br>⚠ ")}</div>` : ""}
-      ${notes.length > 0 ? `<div class="ctr-note">ℹ ${notes.map(esc).join("<br>ℹ ")}</div>` : ""}
-      <div class="full" style="display:flex;gap:10px;align-items:center;margin-top:8px">
-        <button type="button" id="ctr-clone" title="Duplicate this trainer as a NEW trainer (fresh id, name + ' (copy)'). The server assigns the real id/key on save.">⧉ Clone trainer</button>
-        <button type="button" id="ctr-delete" style="color:var(--err,#c0392b)">🗑 Delete trainer</button>
-        <span class="dyn">Changes save with the global “Save”/“Commit & Deploy” buttons.</span>
+      <div class="ctr-config-grid">
+        <section class="ctr-sec ctr-sec-id" aria-labelledby="ctr-h-id">
+          <div class="ctr-sec-h">${ctrIco("bal-curves", 22)}<h3 id="ctr-h-id">Identity &amp; Arena</h3></div>
+          <div class="ctr-id-grid">
+            <label class="ctr-field ctr-f-name"><span class="ctr-field-l">Trainer name</span><input type="text" id="ctr-name" class="bf-input" maxlength="24" value="${esc(t.name || "")}" /></label>
+            <label class="ctr-field ctr-f-id"><span class="ctr-field-l" data-tip="Provisional ids (70000+) are replaced by the server on first save.">ID</span><input type="text" id="ctr-id" class="bf-input is-num" value="${t.id}" readonly tabindex="-1" /></label>
+            <div class="ctr-id-portrait" aria-hidden="true"><span class="ctr-portrait-frame"${portraitFile ? ` data-ctrsprite="${esc(portraitFile)}" data-ctrsprite-w="64" data-ctrsprite-h="72"${portraitBase ? ` data-ctrsprite-base="${esc(portraitBase)}"` : ""}` : ""}></span></div>
+            <div class="ctr-field ctr-f-class"><label class="ctr-field-l" for="ctr-class">Battle class</label><span class="ctr-inline"><select id="ctr-class" class="bf-select">${invalidTrainerClassOption}${trainerClassOptions}</select><button type="button" id="ctr-browse-class" class="bf-btn is-gold" data-tip="Browse every trainer class by sprite">Browse…</button></span></div>
+          </div>
+          <div class="ctr-id-pair">
+            <div class="ctr-field"><span class="ctr-field-l">Sprite gender</span>${genderSeg || '<span class="ctr-seg-na" data-tip="This class ships a single sprite.">Single sprite</span>'}</div>
+            <label class="ctr-field"><span class="ctr-field-l" data-tip="Aura drawn around this trainer's sprite in battle (Ghost Trainer FX). “(none)” is the plain sprite.">Sprite aura</span><select id="ctr-effect" class="bf-select">${ctrEffectOptions(t.trainerEffect || "")}</select></label>
+            <label class="ctr-field"><span class="ctr-field-l" data-tip="Optional uploaded appearance. Battle behaviour still comes from the battle class.">Uploaded art</span><select id="ctr-sprite" class="bf-select"><option value="">Class sprite</option>${spriteSel}</select></label>
+            <label class="ctr-field"><span class="ctr-field-l" data-tip="Triple battles are pending #902 and currently run as doubles.">Battle type</span><select id="ctr-battletype" class="bf-select">${battleSel}</select></label>
+          </div>
+          <div class="ctr-field ctr-f-bgm">
+            <div class="ctr-bgm-h">
+              <label class="ctr-field-l" for="ctr-bgm" data-tip="Plays for this boss's battle only (er-assets audio/bgm). “(default)” keeps the class theme.">Battle music</label>
+              <span class="ctr-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <button type="button" id="ctr-bgm-play" class="bf-btn is-sm" aria-pressed="false">▶ Play</button>
+              <button type="button" id="ctr-bgm-stop" class="bf-btn is-sm is-icon" aria-label="Stop preview" data-tip="Stop preview">■</button>
+            </div>
+            <select id="ctr-bgm" class="bf-select">${bgmSel}</select>
+          </div>
+        </section>
+        <section class="ctr-sec ctr-sec-gates" aria-labelledby="ctr-h-gates">
+          <div class="ctr-sec-h">${ctrIco("bal-depth", 22)}<h3 id="ctr-h-gates">Spawn Gates</h3>${ctrInfo("Spawning is capped globally by Spawn Density (left rail). When a window fires, one eligible boss that hasn't appeared this run is picked by weight, then appears once at a wave inside its window, sliding past boss / fixed / mystery waves.", "How bosses spawn")}</div>
+          <div class="ctr-ruler">
+            <div class="ctr-ruler-h"><span class="ctr-tile-l">${ctrIco("skill-water", 18)}Appears</span><span class="ctr-ruler-range ctr-num">${t.endless ? `Wave ${t.minWave}+ · endless` : `Waves ${t.minWave}–${t.maxWave}`}</span></div>
+            <div class="ctr-ruler-track" aria-hidden="true"><span class="ctr-ruler-fill${t.endless ? " is-endless" : ""}" style="left:${rulerLeft.toFixed(2)}%;width:${Math.max(0.8, rulerRight - rulerLeft).toFixed(2)}%"></span></div>
+            <div class="ctr-ruler-ticks" aria-hidden="true">${ticks.map(v => `<span>${v}</span>`).join("")}</div>
+          </div>
+          <div class="ctr-gate-tiles">
+            <div class="ctr-tile ctr-tile-waves">
+              <span class="ctr-tile-l">${ctrIco("skill-stat", 18)}Wave window</span>
+              <span class="ctr-inline"><input type="number" id="ctr-minwave" class="bf-input is-num" value="${t.minWave}" min="1" max="5000" aria-label="Min wave" /><span class="ctr-dash" aria-hidden="true">–</span><input type="number" id="ctr-maxwave" class="bf-input is-num" value="${t.endless ? "" : t.maxWave}" placeholder="∞" min="1" max="5000" aria-label="Max wave" ${t.endless ? "disabled" : ""} /></span>
+              <label class="ctr-switch" data-tip="Endless: any floor at or past the min wave (max wave ignored)."><input type="checkbox" id="ctr-endless"${t.endless ? " checked" : ""} /><span class="ctr-switch-ui" aria-hidden="true"></span><span>Endless</span></label>
+            </div>
+            <div class="ctr-tile ctr-tile-weight">
+              <span class="ctr-tile-l">${ctrIco("crest-cost-gem", 18)}Weight</span>
+              <input type="number" id="ctr-weight" class="bf-input is-num" value="${normalizeCtrWeight(t.weight)}" min="1" step="1" aria-label="Weight" />
+              <span class="ctr-tile-foot" data-tip="${odds ? esc(`When a window fires at wave ${odds.wave}: weight ${odds.own} of ${odds.total} across ${odds.n} eligible boss${odds.n === 1 ? "" : "es"} on the same difficulties. Default weight is 100.`) : "Pick a difficulty to see pick odds."}">${odds ? `≈ ${odds.pct}% pick at W${odds.wave}` : "No difficulty set"}</span>
+            </div>
+          </div>
+          <div class="ctr-field ctr-f-diffs"><span class="ctr-field-l">${ctrIco("bal-challenge", 16)}Difficulties</span><div class="ctr-diff-chips">${diffChips}</div></div>
+          <div class="ctr-gate-grid">
+            <label class="ctr-field"><span class="ctr-field-l" data-tip="Only spawn this boss in runs using this challenge.">Challenge</span><select id="ctr-challenge" class="bf-select">${challSel}</select></label>
+            ${challValueSel}
+            ${challPresetSel}
+          </div>
+        </section>
       </div>
+      <section class="ctr-sec ctr-sec-dialogue" aria-labelledby="ctr-h-dialogue">
+        <div class="ctr-sec-h">${ctrIco("nav-suggestions", 22)}<h3 id="ctr-h-dialogue">Dialogue</h3>${ctrInfo("“Wins” and “Defeated” are from the trainer's point of view: the Defeated line plays when the player beats this boss; the Wins line plays when this boss beats the player. Up to 200 characters each; the preview shows the line you edit.", "Dialogue lines")}</div>
+        <div class="ctr-dialogue">
+          ${line("ctr-intro", "Intro", t.introDialogue, "Shown at battle start (optional)", "Shown when the battle starts. Players can hide these with the “Skip custom trainer intros” setting.")}
+          ${line("ctr-defeat", "Trainer WINS", t.defeatDialogue, "Taunt when this boss beats the player (optional)", "Said when this boss beats the player and the run ends.")}
+          ${line("ctr-victory", "Trainer is DEFEATED", t.victoryDialogue, "Line when the player beats this boss (optional)", "Said when the player wins the battle.")}
+        </div>
+      </section>
+      <section class="ctr-sec ctr-sec-team" aria-labelledby="ctr-h-team">
+        <div class="ctr-sec-h">${ctrIco("ball-poke", 22)}<h3 id="ctr-h-team">Team</h3><span class="ctr-team-n">${t.team.length}/6</span>${t.team.length < 6 ? '<button type="button" id="ctr-add-member" class="bf-btn is-sm">＋ Add Pokémon</button>' : ""}</div>
+        ${alerts ? `<ul class="ctr-alerts">${alerts}</ul>` : ""}
+        <div class="ctr-team-list">${t.team.map((m, i) => ctrMemberHtml(m, i)).join("")}</div>
+      </section>
     </div>`;
   }
   const cfg = ctrConfig.current;
@@ -5829,18 +6738,21 @@ function renderCustomTrainers(root) {
     <div class="ctr-workbench">
       <aside class="ctr-rail" aria-label="Custom Boss Trainers roster">
         <div class="ctr-rail-top">
-          <button type="button" id="ctr-new" class="primary ctr-new-btn">＋ New Boss Trainer</button>
-          <fieldset class="ctr-density${cfgDirty ? " dirty" : ""}"><legend>Spawn Density${cfgDirty ? " ●" : ""}</legend>
+          <button type="button" id="ctr-new" class="bf-btn is-gold is-lg ctr-new-btn">＋ New Boss Trainer</button>
+          <fieldset class="ctr-density${cfgDirty ? " dirty" : ""}"><legend>${ctrIco("nav-trainers", 18)}Spawn Density${cfgDirty ? '<span class="bf-dirty-dot" data-tip="Unsaved change"></span>' : ""}</legend>
             <div class="ctr-density-row">
-              <label title="Percent chance (0-100) that a wave window fields a custom trainer.">Chance % <input type="number" id="ctr-density-chance" value="${normalizeCtrWindowChance(cfg.windowChancePct)}" min="0" max="100" step="1" /></label>
-              <label title="Waves per spawn window (1-100).">Window <input type="number" id="ctr-density-window" value="${normalizeCtrWindowSize(cfg.windowSize)}" min="1" max="100" step="1" /></label>
+              <label class="ctr-field" data-tip="Chance (0–100%) that each spawn window fields a custom boss. 0% switches custom bosses off."><span class="ctr-field-l">Chance</span><span class="ctr-unit"><input type="number" id="ctr-density-chance" class="bf-input is-sm is-num" value="${normalizeCtrWindowChance(cfg.windowChancePct)}" min="0" max="100" step="1" /><i>%</i></span></label>
+              <label class="ctr-field" data-tip="Waves per spawn window (1–100). At most one custom boss per window."><span class="ctr-field-l">Window</span><span class="ctr-unit"><input type="number" id="ctr-density-window" class="bf-input is-sm is-num" value="${normalizeCtrWindowSize(cfg.windowSize)}" min="1" max="100" step="1" /><i>waves</i></span></label>
             </div>
+            <p class="ctr-density-sum">${esc(ctrDensitySummary(cfg))}</p>
           </fieldset>
+          <div class="ctr-rail-h"><span class="bf-kicker">Roster</span><span class="ctr-rail-count">${keys.length} bosses</span></div>
+          <input type="search" id="ctr-rail-filter" class="bf-input is-sm" placeholder="Filter by name, class or Pokémon" aria-label="Filter bosses" value="${esc(ctrRailQuery)}" autocomplete="off" spellcheck="false" />
         </div>
-        <div class="mon-list ctr-rail-list">${list || '<span class="dyn">none yet</span>'}</div>
+        <div class="ctr-rail-list">${list || '<p class="ctr-muted ctr-rail-none">No custom bosses yet.</p>'}<p class="ctr-muted ctr-rail-empty" hidden>No boss matches this filter.</p></div>
       </aside>
       <div class="ctr-stage">
-        <div class="ctr-layout">
+        <div class="ctr-layout${panel ? "" : " is-empty"}">
           <div class="ctr-layout-main">${form}</div>
           ${panel}
         </div>
@@ -5849,13 +6761,30 @@ function renderCustomTrainers(root) {
     ${heldItemsDatalistHtml()}`;
   // The sprite preview reads the live CDN atlas, so paint it after the DOM exists.
   updateCtrSpritePreview();
-  // Paint each list card's trainer sprite (lazy CDN atlas crop, ~44px tall). The
-  // per-url in-flight cache means many cards sharing a class fire ONE fetch.
+  // Paint each card / portrait trainer sprite (lazy CDN atlas crop fitted to its
+  // well). The per-url in-flight cache means many cards sharing a class fire ONE fetch.
   for (const el of root.querySelectorAll("[data-ctrsprite]")) {
-    renderTrainerFrame(el.dataset.ctrsprite, el, { targetH: 44, baseUrl: el.dataset.ctrspriteBase });
+    renderTrainerFrame(el.dataset.ctrsprite, el, {
+      fitW: Number(el.dataset.ctrspriteW) || 44,
+      fitH: Number(el.dataset.ctrspriteH) || 52,
+      baseUrl: el.dataset.ctrspriteBase,
+    });
   }
   paintCustomTrainerPokemonFrames(root);
-  decorateCustomTrainerPreviewFrame();
+  ctrApplyRailFilter(root);
+  const railList = root.querySelector(".ctr-rail-list");
+  if (railList) {
+    railList.scrollTop = railScroll;
+  }
+  const stage = root.querySelector(".ctr-stage");
+  if (stage) {
+    stage.dataset.ctrkey = ctrSelected || "";
+    stage.scrollTop = stageScroll;
+  }
+  if (!sameTrainer) {
+    root.querySelector(".ctr-open.on")?.scrollIntoView?.({ block: "nearest" });
+  }
+  ctrSyncBgmUi();
 }
 
 // ---- Custom Trainers: input + click handling -------------------------------
@@ -5866,12 +6795,22 @@ function ctrCur() {
 function onCustomTrainerInput(el) {
   // Global spawn-density inputs live ABOVE the trainer list, so they must be
   // handled with NO trainer selected (before the ctrCur guard below).
-  if (el.id === "ctr-density-chance") {
-    ctrConfig.current.windowChancePct = normalizeCtrWindowChance(Number(el.value));
+  if (el.id === "ctr-density-chance" || el.id === "ctr-density-window") {
+    if (el.id === "ctr-density-chance") {
+      ctrConfig.current.windowChancePct = normalizeCtrWindowChance(Number(el.value));
+    } else {
+      ctrConfig.current.windowSize = normalizeCtrWindowSize(Number(el.value));
+    }
+    const sum = document.querySelector(".ctr-density-sum");
+    if (sum) {
+      sum.textContent = ctrDensitySummary(ctrConfig.current);
+    }
     return true;
   }
-  if (el.id === "ctr-density-window") {
-    ctrConfig.current.windowSize = normalizeCtrWindowSize(Number(el.value));
+  // Roster filter: hide non-matching cards in place (no re-render keeps focus).
+  if (el.id === "ctr-rail-filter") {
+    ctrRailQuery = el.value;
+    ctrApplyRailFilter();
     return true;
   }
   const t = ctrCur();
@@ -5885,12 +6824,22 @@ function onCustomTrainerInput(el) {
   }
   if (el.id === "ctr-name") {
     t.name = el.value;
-  } else if (el.id === "ctr-intro") {
-    t.introDialogue = el.value;
-  } else if (el.id === "ctr-victory") {
-    t.victoryDialogue = el.value;
-  } else if (el.id === "ctr-defeat") {
-    t.defeatDialogue = el.value;
+    ctrRefreshPreviewLine();
+  } else if (el.id === "ctr-intro" || el.id === "ctr-victory" || el.id === "ctr-defeat") {
+    // Dialogue lines are single in-game lines: fold typed/pasted newlines to spaces.
+    if (/\n/.test(el.value)) {
+      el.value = el.value.replace(/\s*\n\s*/g, " ");
+    }
+    const field =
+      el.id === "ctr-intro" ? "introDialogue" : el.id === "ctr-victory" ? "victoryDialogue" : "defeatDialogue";
+    t[field] = el.value;
+    const counter = document.querySelector(`[data-ctrcount="${el.id}"]`);
+    if (counter) {
+      counter.textContent = `${el.value.length}/200`;
+    }
+    // The preview's GBA box follows the line being written.
+    ctrPvLine = el.id === "ctr-intro" ? "intro" : el.id === "ctr-victory" ? "victory" : "defeat";
+    ctrRefreshPreviewLine();
   } else if (el.id === "ctr-class") {
     t.trainerClass = el.value.trim().toUpperCase();
     el.value = t.trainerClass;
@@ -6022,9 +6971,9 @@ function onCustomTrainerChange(el) {
     render();
     return true;
   } else if (el.classList.contains("ctr-gender-radio")) {
+    // Re-render: the portrait, roster card and preview all show the chosen variant.
     t.gender = el.value === "f" ? "f" : "m";
-    updateCtrSpritePreview();
-    refreshChrome();
+    render();
     return true;
   } else if (el.id === "ctr-challenge") {
     t.challenge = el.value;
@@ -6195,11 +7144,13 @@ function onCustomTrainerChange(el) {
   return true;
 }
 
-/** Reset the per-member transient UI state (collapse + set selection + panel focus). */
+/** Reset the per-member transient UI state (collapse + set selection + panel focus
+ *  + the preview's dialogue tab). */
 function ctrResetMemberUiState() {
   ctrOpenMembers.clear();
   ctrSetSel.clear();
   ctrFocusIdx = 0;
+  ctrPvLine = "intro";
 }
 
 function selectCtrSpeciesOption(option) {
@@ -6306,6 +7257,20 @@ function onCustomTrainerClick(e) {
   const t = ctrCur();
   if (!t) {
     return false;
+  }
+  // Preview dialogue tabs (Intro / Wins / Defeated): swap the GBA box line in place.
+  const pvLine = e.target.closest("[data-ctrpvline]");
+  if (pvLine) {
+    ctrPvLine = pvLine.dataset.ctrpvline;
+    ctrRefreshPreviewLine();
+    return true;
+  }
+  // Preview party tray: focus that slot in the stadium.
+  const pvFocus = e.target.closest("[data-ctrfocus]");
+  if (pvFocus) {
+    ctrFocusIdx = Number(pvFocus.dataset.ctrfocus);
+    render();
+    return true;
   }
   // Collapse/expand a team member (task #9). Ignore clicks on the delete button.
   const memSum = e.target.closest(".ctr-mem-sum");
@@ -9678,53 +10643,45 @@ async function tourAction(fn, reload = "detail") {
 }
 
 function renderTournaments(root) {
-  const tokRow = `
-    <div class="tour-tokrow">
-      <label style="color:var(--muted);font-size:12px">Auth: the <b>editor password</b> (top right) authorizes tournament admin. Optional session token:</label>
-      <input id="tour-token" type="password" placeholder="(optional) paste your game session token…"
-        autocomplete="off" spellcheck="false" value="${tEsc(tourToken())}" />
-      <button type="button" id="tour-refresh">↻ Refresh</button>
+  const pw = Boolean((document.getElementById("password")?.value || "").trim());
+  const tok = Boolean(tourToken());
+  const auth = `<div class="tr-auth">
+      <span class="tr-auth-state${pw || tok ? " is-ok" : ""}" data-tip-title="Tournament admin auth" data-tip="The editor password (top right) authorizes tournament admin. A pasted game session token is an optional alternative that attributes the organizer to your account.">${pw ? "Editor password set" : tok ? "Session token set" : "No credentials yet"}</span>
+      <input id="tour-token" type="password" class="bf-input is-sm" placeholder="Optional game session token" aria-label="Optional game session token" autocomplete="off" spellcheck="false" value="${tEsc(tourToken())}" />
+      <button type="button" class="bf-btn is-sm" id="tour-refresh" data-tour-refresh>↻ Refresh</button>
     </div>`;
-  const err = tourState.error ? `<div class="tour-err">⚠ ${tEsc(tourState.error)}</div>` : "";
-
-  if (tourState.selectedId && tourState.detail) {
-    root.innerHTML = `${pillarSubbarHtml("game")}<div class="tour-wrap">${tokRow}${err}${tourDetailHtml(tourState.detail)}</div>`;
-  } else {
-    root.innerHTML = `${pillarSubbarHtml("game")}<div class="tour-wrap">${tokRow}${err}${tourCreateHtml()}${tourListHtml()}</div>`;
-  }
+  const head = `<header class="tr-head"><div><span class="bf-kicker">Game &amp; Balance</span><h2 class="bf-title">Tournaments admin</h2><p class="tr-sub">Create brackets, seed entrants, settle disputes and grant rewards on the tournament worker.</p></div>${auth}</header>`;
+  const err = tourState.error
+    ? `<div class="tr-alert" role="alert"><b>Tournament worker:</b> ${tEsc(tourState.error)}</div>`
+    : "";
+  const body =
+    tourState.selectedId && tourState.detail
+      ? tourDetailHtml(tourState.detail)
+      : `<div class="tr-grid">${tourListHtml()}<details class="tr-card tr-create" open><summary class="tr-card-h"><h3>Create tournament</h3><span class="tr-hint">Players register from the in-game board.</span></summary>${tourFormHtml("tc")}</details></div>`;
+  root.innerHTML = `${pillarSubbarHtml("game")}<div class="tour-wrap">${head}${err}${body}</div>`;
   tourBind(root);
 }
 
-function tourCreateHtml() {
-  return `
-    <div class="section tour-form">
-      <h2>Create tournament</h2>
-      <fieldset>
-        <legend>Basics</legend>
-        <label>Name <input type="text" id="tc-name" placeholder="Continental Masters" /></label>
-        <label>Cap <input type="number" id="tc-cap" min="2" max="64" value="32" /></label>
-        <label>Round window (h) <input type="number" id="tc-window" min="8" max="48" value="24" /></label>
-        <label>Close at <input type="datetime-local" id="tc-closeat" /></label>
-      </fieldset>
-      <fieldset>
-        <legend>Format</legend>
-        <label>Battle
-          <select id="tc-battle">
-            <option value="singles">Singles</option>
-            <option value="doubles">Doubles</option>
-            <option value="triples">Triples</option>
-          </select>
-        </label>
-        <label>Series
-          <select id="tc-series">
-            <option value="single">Single game</option>
-            <option value="bo3">Best of 3</option>
-            <option value="bo5">Best of 5</option>
-          </select>
-        </label>
-      </fieldset>
-      ${tourRewardFieldsHtml("tc")}
-      <button type="button" class="primary" id="tour-create">Create</button>
+/** Create (`tc`) and edit (`te`) share one form; `t` pre-fills the edit form. */
+function tourFormHtml(p, t) {
+  const closeVal = t?.closeAt
+    ? new Date(t.closeAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+    : "";
+  const opts = (map, cur) =>
+    Object.entries(map)
+      .map(([v, label]) => `<option value="${v}"${cur === v ? " selected" : ""}>${label}</option>`)
+      .join("");
+  return `<div class="tr-form">
+      <div class="tr-fields">
+        <label class="tr-field is-wide"><span>Name</span><input type="text" class="bf-input" id="${p}-name" placeholder="Continental Masters" value="${tEsc(t?.name ?? "")}" /></label>
+        <label class="tr-field"><span>Entrant cap</span><span class="tr-in"><input type="number" class="bf-input is-num" id="${p}-cap" min="2" max="64" value="${t?.maxEntrants ?? 32}" /><em>2–64</em></span></label>
+        <label class="tr-field"><span>Round window</span><span class="tr-in"><input type="number" class="bf-input is-num" id="${p}-window" min="8" max="48" value="${t ? Math.round((t.roundWindowMs || 0) / 3600000) : 24}" /><em>h · 8–48</em></span></label>
+        <label class="tr-field is-wide"><span>Registration closes</span><input type="datetime-local" class="bf-input" id="${p}-closeat" value="${closeVal}" /></label>
+        <label class="tr-field"><span>Battle</span><select class="bf-select" id="${p}-battle">${opts(TOUR_BATTLE, t?.battleFormat ?? "singles")}</select></label>
+        <label class="tr-field"><span>Series</span><select class="bf-select" id="${p}-series">${opts(TOUR_SERIES, t?.seriesFormat ?? "single")}</select></label>
+      </div>
+      ${tourRewardFieldsHtml(p, t?.rewardPool)}
+      <div class="tr-form-foot"><button type="button" class="bf-btn is-primary" id="${p === "tc" ? "tour-create" : "tour-edit"}">${p === "tc" ? "Create tournament" : "Save edits"}</button></div>
     </div>`;
 }
 
@@ -9783,47 +10740,49 @@ function tourMutToRow(m) {
   }
 }
 
-/** One reward row (all fields present; JS toggles visibility by the selected type). */
-function tourRewardRowHtml(p, place, idx, row) {
+/** One reward row (all fields present; JS toggles visibility by the selected type). Empty rows stay hidden until "Add reward". */
+function tourRewardRowHtml(p, place, idx, row, hidden) {
   const id = f => `${p}-rw-${place}-${idx}-${f}`;
   const typeOpt = (v, label) => `<option value="${v}"${row.type === v ? " selected" : ""}>${label}</option>`;
   return `
-    <div class="tour-reward-row" data-rwrow="${p}-${place}-${idx}">
-      <select class="rw-type" id="${id("type")}">
+    <div class="tour-reward-row" data-rwrow="${p}-${place}-${idx}"${hidden ? " hidden" : ""}>
+      <select class="rw-type bf-select is-sm" id="${id("type")}" aria-label="Reward type">
         ${typeOpt("", "— none —")}
         ${typeOpt("shiny-chosen", "Shiny (chosen)")}
         ${typeOpt("shiny-random", "Shiny (random)")}
         ${typeOpt("lab-effect", "Shiny-lab effect")}
         ${typeOpt("candies", "Candies")}
       </select>
-      <span data-f="species"><input type="number" min="0" placeholder="species id" id="${id("species")}" value="${tEsc(row.species ?? "")}" /></span>
-      <span data-f="tier"><select id="${id("tier")}">
+      <span data-f="species"><input type="number" class="bf-input is-sm is-num" min="0" placeholder="species id" aria-label="Species id" id="${id("species")}" value="${tEsc(row.species ?? "")}" /></span>
+      <span data-f="tier"><select class="bf-select is-sm" id="${id("tier")}" aria-label="Shiny tier">
         <option value="1"${row.tier === 1 ? " selected" : ""}>T1</option>
         <option value="2"${row.tier === 2 ? " selected" : ""}>T2</option>
         <option value="3"${row.tier === 3 ? " selected" : ""}>T3</option>
         <option value="4"${row.tier === 4 ? " selected" : ""}>Black (T4)</option>
       </select></span>
-      <span data-f="unowned"><label style="font-size:12px"><input type="checkbox" id="${id("unowned")}"${row.unowned ? " checked" : ""} /> unowned only</label></span>
-      <span data-f="pool"><input type="text" style="width:120px" placeholder="pool ids (opt)" id="${id("pool")}" value="${tEsc(row.pool ?? "")}" /></span>
-      <span data-f="effect"><select id="${id("effect")}">${tourEffectOptions(row.effect || "")}</select></span>
-      <span data-f="amount"><input type="number" min="0" placeholder="amount" id="${id("amount")}" value="${tEsc(row.amount ?? "")}" /></span>
-      <span data-f="count"><input type="number" min="1" placeholder="×" style="width:60px" id="${id("count")}" value="${tEsc(row.count ?? "")}" /></span>
+      <span data-f="unowned"><label class="tr-check"><input type="checkbox" id="${id("unowned")}"${row.unowned ? " checked" : ""} /> unowned only</label></span>
+      <span data-f="pool"><input type="text" class="bf-input is-sm" placeholder="pool ids (opt)" aria-label="Species pool ids" id="${id("pool")}" value="${tEsc(row.pool ?? "")}" /></span>
+      <span data-f="effect"><select class="bf-select is-sm" id="${id("effect")}" aria-label="Shiny-lab effect">${tourEffectOptions(row.effect || "")}</select></span>
+      <span data-f="amount"><input type="number" class="bf-input is-sm is-num" min="0" placeholder="amount" aria-label="Candy amount" id="${id("amount")}" value="${tEsc(row.amount ?? "")}" /></span>
+      <span data-f="count"><input type="number" class="bf-input is-sm is-num" min="1" placeholder="×" aria-label="Count" id="${id("count")}" value="${tEsc(row.count ?? "")}" /></span>
+      <button type="button" class="tr-rw-del" data-rw-del aria-label="Remove this reward" data-tip="Remove this reward">×</button>
     </div>`;
 }
 
 function tourRewardFieldsHtml(p, pool) {
-  const placeBlock = (place, label) => {
+  const placeBlock = (place, label, n) => {
     const muts = ((pool || []).find(e => e.place === place)?.mutations || []).map(tourMutToRow);
+    const filled = muts.filter(m => m.type).length;
     const rows = [];
     for (let i = 0; i < TOUR_ROWS_PER_PLACE; i++) {
-      rows.push(tourRewardRowHtml(p, place, i, muts[i] || { type: "" }));
+      rows.push(tourRewardRowHtml(p, place, i, muts[i] || { type: "" }, i >= filled));
     }
-    return `<div class="tour-reward-place"><b style="display:block;margin:6px 0 4px">${label}</b>${rows.join("")}</div>`;
+    return `<div class="tour-reward-place" data-rwplace="${p}-${place}"><div class="tr-place-h"><span class="tr-medal tr-medal-${n}">${n === 3 ? "SF" : n}</span><b>${label}</b><span class="tr-place-none"${filled ? " hidden" : ""}>No reward</span></div>${rows.join("")}<button type="button" class="tr-rw-add" data-rw-add${filled >= TOUR_ROWS_PER_PLACE ? " disabled" : ""}>+ Add reward</button></div>`;
   };
   return `
-    <fieldset>
-      <legend>Reward pool — champion / runner-up / semifinalists (delivered on next login sweep)</legend>
-      ${TOUR_REWARD_PLACES.map(([pl, lbl]) => placeBlock(pl, lbl)).join("")}
+    <fieldset class="tr-rewards">
+      <legend>Reward pool <span>delivered on the winners' next login sweep</span></legend>
+      ${TOUR_REWARD_PLACES.map(([pl, lbl], i) => placeBlock(pl, lbl, i + 1)).join("")}
     </fieldset>`;
 }
 
@@ -9879,91 +10838,126 @@ function tourReadRewardPool(root, p) {
   return pool;
 }
 
+const TOUR_STATES = {
+  registration: ["Registration", "is-ok"],
+  in_progress: ["In progress", "is-warn"],
+  complete: ["Complete", "is-info"],
+  cancelled: ["Cancelled", "is-danger"],
+};
+const TOUR_BATTLE = { singles: "Singles", doubles: "Doubles", triples: "Triples" };
+const TOUR_SERIES = { single: "Single game", bo3: "Best of 3", bo5: "Best of 5" };
+
+function tourStateBadge(state) {
+  const [label, cls] = TOUR_STATES[state] || [state || "unknown", ""];
+  return `<span class="bf-badge tour-state ${cls}">${tEsc(label)}</span>`;
+}
+
+function tourFormatText(t) {
+  const battle = TOUR_BATTLE[t.battleFormat] || t.battleFormat || "Singles";
+  const series = TOUR_SERIES[t.seriesFormat] || t.seriesFormat || "Single game";
+  return `${battle} · ${series}`;
+}
+
 function tourListHtml() {
-  if (tourState.loading && !tourState.list) {
-    return `<div class="empty">Loading tournaments…</div>`;
+  const list = tourState.list;
+  const count = list ? `<span class="bf-count">${list.length}</span>` : "";
+  let body = "";
+  if (tourState.loading && !list) {
+    body =
+      '<div class="tr-skels" aria-label="Loading tournaments"><span class="bf-skel"></span><span class="bf-skel"></span><span class="bf-skel"></span></div>';
+  } else if (!list) {
+    body = `<div class="bf-empty tr-empty"><img src="./assets/ui/nav-trainers.webp" alt="" width="40" height="40" /><b>Not loaded yet</b><span>Tournaments live on the tournament worker. Load them with the editor password set (top right).</span><button type="button" class="bf-btn is-sm" data-tour-refresh>Load tournaments</button></div>`;
+  } else if (list.length === 0) {
+    body = `<div class="bf-empty tr-empty"><img src="./assets/ui/nav-trainers.webp" alt="" width="40" height="40" /><b>No tournaments yet</b><span>Create the first one with the form — players register from the in-game board.</span></div>`;
+  } else {
+    body = `<div class="tour-list">${list
+      .map(t => {
+        const cap = Math.max(1, Number(t.maxEntrants) || 1);
+        const fill = Math.min(100, Math.round(((Number(t.entrantCount) || 0) / cap) * 100));
+        const wait = (t.waitlist || []).length;
+        return `<button type="button" class="tour-item" data-tour-open="${tEsc(t.id)}">
+          <span class="tr-item-main"><b>${tEsc(t.name)}</b><span>${tEsc(tourFormatText(t))}${wait ? ` · ${wait} on waitlist` : ""}${t.champion ? ` · Champion ${tEsc(t.champion)}` : ""}</span></span>
+          <span class="tr-item-cap"><span class="tr-meter" aria-hidden="true"><i style="width:${fill}%"></i></span><span>${t.entrantCount} / ${t.maxEntrants} entrants</span></span>
+          ${tourStateBadge(t.state)}
+        </button>`;
+      })
+      .join("")}</div>`;
   }
-  const list = tourState.list || [];
-  if (list.length === 0) {
-    return `<div class="empty">No tournaments yet. Create one above (paste your token first).</div>`;
-  }
-  const items = list
-    .map(t => {
-      const fmt = `${t.battleFormat || "singles"} · ${t.seriesFormat || "single"}`;
-      return `
-      <div class="tour-item" data-tour-open="${tEsc(t.id)}">
-        <div class="tname">${tEsc(t.name)} <span class="tour-state ${tEsc(t.state)}">${tEsc(t.state)}</span></div>
-        <div class="tmeta">${t.entrantCount}/${t.maxEntrants} entrants${(t.waitlist || []).length > 0 ? ` (+${t.waitlist.length} waitlist)` : ""} · ${tEsc(fmt)}${t.champion ? ` · 🏆 ${tEsc(t.champion)}` : ""}</div>
-      </div>`;
-    })
-    .join("");
-  return `<h2 style="margin:16px 0 8px">Tournaments</h2><div class="tour-list">${items}</div>`;
+  return `<section class="tr-card tr-list-card"><header class="tr-card-h"><h3>Tournaments</h3>${count}</header>${body}</section>`;
 }
 
 function tourDetailHtml(t) {
   const b = t.bracket;
   const closeAt = t.closeAt ? new Date(t.closeAt).toLocaleString() : "—";
-  const meta = `
-    <div class="tmeta" style="color:var(--muted);font-size:13px;margin:6px 0 10px">
-      Cap ${t.maxEntrants} · window ${Math.round((t.roundWindowMs || 0) / 3600000)}h · battle <b>${tEsc(t.battleFormat)}</b>
-      · series <b>${tEsc(t.seriesFormat)}</b> · close ${tEsc(closeAt)}${t.champion ? ` · 🏆 <b>${tEsc(t.champion)}</b>` : ""}
-      ${t.rewardsGranted ? " · rewards granted ✓" : ""}
-    </div>`;
+  const wait = (t.waitlist || []).length;
+  const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+  const facts = `<dl class="tr-facts">
+      ${fact("Entrants", `${(t.entrants || []).length} / ${t.maxEntrants}${wait ? ` · +${wait} waitlist` : ""}`)}
+      ${fact("Format", tEsc(tourFormatText(t)))}
+      ${fact("Round window", `${Math.round((t.roundWindowMs || 0) / 3600000)} h`)}
+      ${fact("Registration closes", tEsc(closeAt))}
+      ${fact("Champion", t.champion ? `<b>${tEsc(t.champion)}</b>` : "—")}
+      ${fact("Rewards", t.rewardsGranted ? '<span class="tr-ok">Granted ✓</span>' : "Not granted")}
+    </dl>`;
 
   // action buttons (state-dependent; the worker enforces validity too)
   const actions = [];
   if (t.state === "registration") {
-    actions.push(`<button type="button" id="tour-close">Close registration + generate</button>`);
+    actions.push(
+      `<button type="button" class="bf-btn is-primary" id="tour-close">Close registration + generate</button>`,
+    );
   }
   if (t.state === "in_progress") {
-    actions.push(`<button type="button" id="tour-reseed">Re-seed (zero played)</button>`);
+    actions.push(
+      `<button type="button" class="bf-btn" id="tour-reseed" data-tip="Only while zero matches have been played">Re-seed bracket</button>`,
+    );
   }
   if (t.state === "complete") {
-    actions.push(`<button type="button" id="tour-grant"${t.rewardsGranted ? " disabled" : ""}>Grant rewards</button>`);
+    actions.push(
+      `<button type="button" class="bf-btn is-gold" id="tour-grant"${t.rewardsGranted ? " disabled" : ""}>${t.rewardsGranted ? "Rewards granted" : "Grant rewards"}</button>`,
+    );
   }
   if (t.state !== "cancelled" && t.state !== "complete") {
-    actions.push(`<button type="button" id="tour-cancel">Cancel</button>`);
+    actions.push(`<button type="button" class="bf-btn" id="tour-cancel">Cancel tournament</button>`);
   }
-  actions.push(`<button type="button" id="tour-delete" style="color:#e0556a;border-color:#e0556a">Delete</button>`);
+  actions.push(`<button type="button" class="bf-btn is-danger" id="tour-delete">Delete</button>`);
 
   // entrants table
   const rows = (t.entrants || [])
     .map(
       e => `
       <tr>
-        <td>${e.seed ?? "—"}</td>
+        <td class="is-num">${e.seed ?? "—"}</td>
         <td><b>${tEsc(e.participant)}</b></td>
-        <td>${tEsc(e.ghost?.name || "")}${e.ghost?.title ? ` <small style="color:var(--muted)">"${tEsc(e.ghost.title)}"</small>` : ""}</td>
-        <td>${tEsc(e.presetName || "")}</td>
+        <td>${tEsc(e.ghost?.name || "—")}${e.ghost?.title ? ` <small>“${tEsc(e.ghost.title)}”</small>` : ""}</td>
+        <td>${tEsc(e.presetName || "—")}</td>
         <td>${tEsc(tourRelTime(e.lastSeen))}</td>
-        <td><button type="button" class="tour-kick" data-tour-kick="${tEsc(e.participant)}">Kick</button></td>
+        <td class="is-act"><button type="button" class="bf-btn is-sm is-ghost tour-kick" data-tour-kick="${tEsc(e.participant)}">Kick</button></td>
       </tr>`,
     )
     .join("");
-  const entrantsTable = `
-    <h3>Entrants (${(t.entrants || []).length})</h3>
+  const entrantsTable = `<section class="tr-card"><header class="tr-card-h"><h3>Entrants</h3><span class="bf-count">${(t.entrants || []).length}</span></header>
     <table class="tour-table">
-      <thead><tr><th>Seed</th><th>Username</th><th>Ghost identity</th><th>Preset</th><th>Last seen</th><th></th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="6" style="color:var(--muted)">none</td></tr>'}</tbody>
-    </table>`;
+      <thead><tr><th class="is-num">Seed</th><th>Username</th><th>Ghost identity</th><th>Preset</th><th>Last seen</th><th class="is-act"></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" class="tr-none">No one has registered yet.</td></tr>'}</tbody>
+    </table></section>`;
 
   // waitlist
   const wl = (t.waitlist || [])
     .map(
       (e, i) => `
       <tr>
-        <td>${i + 1}</td><td><b>${tEsc(e.participant)}</b></td><td>${tEsc(e.presetName || "")}</td>
-        <td><button type="button" class="tour-kick" data-tour-kick="${tEsc(e.participant)}">Remove</button></td>
+        <td class="is-num">${i + 1}</td><td><b>${tEsc(e.participant)}</b></td><td>${tEsc(e.presetName || "—")}</td>
+        <td class="is-act"><button type="button" class="bf-btn is-sm is-ghost tour-kick" data-tour-kick="${tEsc(e.participant)}">Remove</button></td>
       </tr>`,
     )
     .join("");
-  const waitlistTable =
-    (t.waitlist || []).length > 0
-      ? `<h3>Waitlist (${t.waitlist.length})</h3>
+  const waitlistTable = wait
+    ? `<section class="tr-card"><header class="tr-card-h"><h3>Waitlist</h3><span class="bf-count">${wait}</span></header>
        <table class="tour-table">
-         <thead><tr><th>#</th><th>Username</th><th>Preset</th><th></th></tr></thead>
-         <tbody>${wl}</tbody></table>`
-      : "";
+         <thead><tr><th class="is-num">#</th><th>Username</th><th>Preset</th><th class="is-act"></th></tr></thead>
+         <tbody>${wl}</tbody></table></section>`
+    : "";
 
   // disputed matches
   const disputed = [];
@@ -9978,51 +10972,32 @@ function tourDetailHtml(t) {
   }
   const disputedHtml =
     disputed.length > 0
-      ? `<h3 style="color:var(--warn)">Disputed matches (${disputed.length})</h3>
+      ? `<section class="tr-card tr-disputed"><header class="tr-card-h"><h3>Disputed matches</h3><span class="bf-count">${disputed.length}</span><span class="tr-hint">Both players reported a win — pick the real winner.</span></header>
        ${disputed
          .map(
-           m => `<div class="tour-reward-row">
-             <span>${tEsc(m.a)} vs ${tEsc(m.b)}</span>
-             <button type="button" data-tour-resolve="${tEsc(m.id)}|${tEsc(m.a)}">Winner: ${tEsc(m.a)}</button>
-             <button type="button" data-tour-resolve="${tEsc(m.id)}|${tEsc(m.b)}">Winner: ${tEsc(m.b)}</button>
+           m => `<div class="tr-dispute">
+             <span><b>${tEsc(m.a)}</b> vs <b>${tEsc(m.b)}</b></span>
+             <button type="button" class="bf-btn is-sm" data-tour-resolve="${tEsc(m.id)}|${tEsc(m.a)}">Winner: ${tEsc(m.a)}</button>
+             <button type="button" class="bf-btn is-sm" data-tour-resolve="${tEsc(m.id)}|${tEsc(m.b)}">Winner: ${tEsc(m.b)}</button>
            </div>`,
          )
-         .join("")}`
+         .join("")}</section>`
       : "";
 
   // edit form (registration only)
   const editHtml =
     t.state === "registration"
-      ? `<div class="section tour-form" style="margin:16px 0 0">
-           <h2>Edit (registration only — format locks after generate)</h2>
-           <fieldset><legend>Basics</legend>
-             <label>Name <input type="text" id="te-name" value="${tEsc(t.name)}" /></label>
-             <label>Cap <input type="number" id="te-cap" min="2" max="64" value="${t.maxEntrants}" /></label>
-             <label>Round window (h) <input type="number" id="te-window" min="8" max="48" value="${Math.round((t.roundWindowMs || 0) / 3600000)}" /></label>
-             <label>Close at <input type="datetime-local" id="te-closeat" value="${t.closeAt ? new Date(t.closeAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}" /></label>
-           </fieldset>
-           <fieldset><legend>Format</legend>
-             <label>Battle <select id="te-battle">
-               ${["singles", "doubles", "triples"].map(f => `<option value="${f}"${t.battleFormat === f ? " selected" : ""}>${f}</option>`).join("")}
-             </select></label>
-             <label>Series <select id="te-series">
-               ${["single", "bo3", "bo5"].map(f => `<option value="${f}"${t.seriesFormat === f ? " selected" : ""}>${f}</option>`).join("")}
-             </select></label>
-           </fieldset>
-           ${tourRewardFieldsHtml("te", t.rewardPool)}
-           <button type="button" class="primary" id="tour-edit">Save edits</button>
-         </div>`
+      ? `<section class="tr-card tr-create"><header class="tr-card-h"><h3>Edit tournament</h3><span class="tr-hint">Registration only — the format locks once the bracket is generated.</span></header>${tourFormHtml("te", t)}</section>`
       : "";
 
-  return `
-    <button type="button" class="tour-back" id="tour-back">← Back to list</button>
-    <div class="tname" style="font-size:18px">${tEsc(t.name)} <span class="tour-state ${tEsc(t.state)}">${tEsc(t.state)}</span></div>
-    ${meta}
-    <div class="tour-actions">${actions.join("")}</div>
+  return `<div class="tr-detail">
+    <button type="button" class="bf-btn is-ghost is-sm tour-back" id="tour-back">← All tournaments</button>
+    <section class="tr-card tr-hero"><header class="tr-hero-h"><div><span class="bf-kicker">Tournament</span><h2 class="bf-title">${tEsc(t.name)}</h2></div>${tourStateBadge(t.state)}</header>${facts}<div class="tour-actions">${actions.join("")}</div></section>
     ${disputedHtml}
     ${entrantsTable}
     ${waitlistTable}
-    ${editHtml}`;
+    ${editHtml}
+  </div>`;
 }
 
 /** Attach listeners to the freshly-rendered tournaments DOM (old listeners die with the old DOM). */
@@ -10045,7 +11020,38 @@ function tourBind(root) {
       el.addEventListener("click", fn);
     }
   };
-  on("#tour-refresh", () => (tourState.selectedId ? tourLoadDetail(tourState.selectedId) : tourLoadList()));
+  root
+    .querySelectorAll("[data-tour-refresh]")
+    .forEach(el =>
+      el.addEventListener("click", () =>
+        tourState.selectedId ? tourLoadDetail(tourState.selectedId) : tourLoadList(),
+      ),
+    );
+  // Reward pool: reveal the next empty row / clear and hide a row.
+  root.querySelectorAll("[data-rwplace]").forEach(place => {
+    const sync = () => {
+      const rows = [...place.querySelectorAll("[data-rwrow]")];
+      place.querySelector("[data-rw-add]").disabled = rows.every(r => !r.hidden);
+      place.querySelector(".tr-place-none").hidden = rows.some(r => !r.hidden);
+    };
+    place.querySelector("[data-rw-add]").addEventListener("click", () => {
+      const next = place.querySelector("[data-rwrow][hidden]");
+      if (next) {
+        next.hidden = false;
+        next.querySelector(".rw-type").focus();
+      }
+      sync();
+    });
+    place.querySelectorAll("[data-rw-del]").forEach(btn =>
+      btn.addEventListener("click", () => {
+        const rowEl = btn.closest("[data-rwrow]");
+        rowEl.querySelector(".rw-type").value = "";
+        tourSyncRewardRow(rowEl);
+        rowEl.hidden = true;
+        sync();
+      }),
+    );
+  });
   on("#tour-back", () => {
     tourState.selectedId = null;
     tourState.detail = null;
@@ -10450,70 +11456,138 @@ function moveInfoByConst(moveConst) {
   return moveByConstCache?.get(String(moveConst).trim().toUpperCase()) || null;
 }
 
-function bfIcon(name) {
-  const map = {
-    crown: "bal-curves.webp",
-    swords: "nav-trainers.webp",
-    egg: "egg-common.webp",
-    bolt: "nav-studio.webp",
-    book: "nav-pokedex.webp",
-    disc: "skill-water.webp",
-  };
-  const f = map[name] || "bal-depth.webp";
-  return `<img src="./assets/ui/${f}" alt="" width="20" height="20" class="bf-ui-ico" style="display:inline-block;vertical-align:-4px" />`;
+/* ---- Balance console helpers: units, axes, crests, icons, inline charts ---- */
+const BAL_DIFFS = [
+  ["youngster", "YNG", "Youngster"],
+  ["ace", "ACE", "Ace"],
+  ["elite", "ELT", "Elite"],
+  ["hell", "HLL", "Hell"],
+];
+
+/** The single difficulty a knob targets (by whole label word), or null for shared / multi-difficulty knobs. */
+function balDifficulty(knob) {
+  const words = new Set(knob.label.toLowerCase().split(/[^a-z]+/));
+  const hits = BAL_DIFFS.filter(([w]) => words.has(w));
+  return hits.length === 1 ? hits[0] : null;
 }
 
-function balKnobBadge(knob) {
-  const lbl = `${knob.label || ""} ${knob.key || ""}`.toLowerCase();
-  if (lbl.includes("youngster")) {
-    return '<span class="bal-diff-tag bd-youngster" title="Youngster Difficulty">YNG</span>';
+function balCrest(diff) {
+  return diff ? `<span class="bal-diff-tag bd-${diff[0]}" data-tip="${diff[2]} difficulty">${diff[1]}</span>` : "";
+}
+
+// Unit per knob, derived from its registry key (first matching rule wins).
+const BAL_UNIT_RULES = [
+  [/^er\.ai\.(enabled|experimentalHell)$/, { u: "", bool: true, name: "On / off switch" }],
+  [/^er\.rewards\.(shiny|candy)[A-Z]/, { u: "×", name: "rate multiplier" }],
+  [/^er\.rewards\.voucher/, { u: "vch", name: "vouchers per trainer win" }],
+  [/^er\.rewards\.endlessStepAmount$/, { u: "×", name: "Rate added per step" }],
+  [/^er\.rewards\.totalRateCap$/, { u: "×", name: "Rate cap" }],
+  [/hellTrainingCache$|candy\.|passiveSlotStep$/, { u: "candy", name: "Candy" }],
+  [/FromWave$|megaMinWaveNonHell$/, { u: "wave", name: "First wave" }],
+  [/[Ww]aves|PresenceRequired$|waveProgressionSpan$|tierFactor$/, { u: "waves", name: "Waves" }],
+  [/Pct$|\.gates$/, { u: "%", name: "Percent" }],
+  [/Mult$|MultClassic$|PriceMod$|switchThreshold/, { u: "×", name: "Multiplier" }],
+  [/^vanilla\.(money\.starting|shop\.reroll)/, { u: "₽", name: "Poké Dollars" }],
+  [
+    /Denominator$|shinyRate$|haRate$|manaphyRate$|EggMoveRates$|modifierChance$/,
+    { u: "", pre: "1 in", name: "Odds (1 in X)" },
+  ],
+  [/gachaThresholds$/, { u: "/256", name: "Roll threshold out of 256" }],
+  [/\.pity$/, { u: "pulls", name: "Pulls" }],
+  [/^er\.favour\./, { u: "fav", name: "Favour" }],
+  [/^vanilla\.friendship\./, { u: "pts", name: "Friendship points" }],
+  [/pokerusCount$/, { u: "mons", name: "Starters" }],
+  [/Charges$/, { u: "uses", name: "CC blocks" }],
+  [/bstBossHeadroom$/, { u: "BST", name: "Base stat total" }],
+  [/waveSlope$|quadDivisor$/, { u: "÷", name: "Divisor" }],
+  [/sharpness|convertChance$/, { u: "prob", name: "Probability 0–1" }],
+];
+
+function balUnit(knob) {
+  if (knob.kind === "pairs") {
+    return knob.key.endsWith("bstCaps")
+      ? { u: "BST", name: "BST cap ladder", x: "up-to wave", y: "BST cap", xShort: "W", yShort: "BST" }
+      : { u: "×", name: "Capture multiplier ladder", x: "dex count", y: "multiplier", xShort: "dex", yShort: "×" };
   }
-  if (lbl.includes("ace")) {
-    return '<span class="bal-diff-tag bd-ace" title="Ace Difficulty">ACE</span>';
+  const rule = BAL_UNIT_RULES.find(([re]) => re.test(knob.key));
+  return rule ? rule[1] : { u: "", name: "Value" };
+}
+
+const BAL_EGG_TIERS = new Set(["common", "rare", "epic", "legendary"]);
+
+/** Cell labels for list knobs, read from the registry help text (tiers I–X, [named slots], cost 1–N, waves). */
+function balAxis(knob) {
+  const n = knob.default.length;
+  const count = Array.from({ length: n }, (_, i) => String(i + 1));
+  if (knob.key.startsWith("er.rewards.") && n === 10) {
+    return { title: "Reward tier", labels: ROMAN_NUMS.slice(0, 10), noun: "tiers" };
   }
-  if (lbl.includes("elite")) {
-    return '<span class="bal-diff-tag bd-elite" title="Elite Difficulty">ELT</span>';
+  const list = knob.help.match(/\[([^\]]+)\]/);
+  const parts = list ? list[1].split(",").map(s => s.trim()) : [];
+  if (parts.length === n) {
+    const lower = parts.map(p => p.toLowerCase());
+    const title = lower.includes("master")
+      ? "Item tier"
+      : lower.some(p => BAL_EGG_TIERS.has(p))
+        ? "Egg tier"
+        : lower.includes("uu")
+          ? "Usage tier"
+          : "Setting";
+    return { title, labels: parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)), noun: "slots" };
   }
-  if (lbl.includes("hell")) {
-    return '<span class="bal-diff-tag bd-hell" title="Hell Difficulty">HLL</span>';
+  if (/starter cost 1-\d+/.test(knob.help)) {
+    return { title: "Starter cost", labels: count, noun: "costs" };
   }
-  if (lbl.includes("shiny")) {
-    return '<img src="./assets/ui/bal-shiny.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  const waves = knob.help.match(/waves ([\d, and]+)/);
+  const nums = waves ? waves[1].match(/\d+/g) : [];
+  if (nums && nums.length === n) {
+    return { title: "Equiv. wave", labels: nums.map(w => `W${w}`), noun: "waves" };
   }
-  if (lbl.includes("candy") || lbl.includes("friendship")) {
-    return '<img src="./assets/ui/bal-friendship.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  return { title: "Slot", labels: count, noun: "values" };
+}
+
+const BAL_KEY_LABELS = {
+  pokeball: "Poké Ball",
+  greatBall: "Great Ball",
+  ultraBall: "Ultra Ball",
+  rogueBall: "Rogue Ball",
+  luxuryBall: "Luxury Ball",
+  gachaDefault: "Gacha",
+  gachaShinyUp: "Gacha, shiny-up",
+  sameSpecies: "Same species",
+  classicBoss: "Classic boss",
+  classicNonBoss: "Classic non-boss",
+  endlessBoss: "Endless boss",
+  endlessNonBoss: "Endless non-boss",
+};
+
+/** "SINGLE_GENERATION" → "Single Generation"; "gachaShinyUp" → "Gacha, shiny-up"; "rare" → "Rare". */
+function balKeyLabel(k) {
+  if (BAL_KEY_LABELS[k]) {
+    return BAL_KEY_LABELS[k];
   }
-  if (
-    lbl.includes("money")
-    || lbl.includes("shop")
-    || lbl.includes("reroll")
-    || lbl.includes("cost")
-    || lbl.includes("price")
-  ) {
-    return '<img src="./assets/ui/bal-money.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  if (/^[A-Z0-9_]+$/.test(k)) {
+    return k
+      .toLowerCase()
+      .split("_")
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
   }
-  if (lbl.includes("egg") || lbl.includes("hatch")) {
-    return '<img src="./assets/ui/bal-eggs.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  const s = k.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Leading icon for a map entry: difficulty crest, Ward Stone seal, egg or Poké Ball art. */
+function balMapLead(k) {
+  const diff = BAL_DIFFS.find(d => d[0] === k.toLowerCase());
+  if (diff) {
+    return balCrest(diff);
   }
-  if (lbl.includes("catch") || lbl.includes("ball")) {
-    return '<img src="./assets/ui/bal-catching.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
+  const seal = { minor: "seal-emerald", greater: "seal-gold", prime: "seal-amethyst" }[k];
+  if (seal) {
+    return `<img src="./assets/ui/${seal}.webp" alt="" width="20" height="20" />`;
   }
-  if (lbl.includes("ai") || lbl.includes("smart")) {
-    return '<img src="./assets/ui/bal-ai.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
-  }
-  if (lbl.includes("voucher") || lbl.includes("reward")) {
-    return '<img src="./assets/ui/bal-depth.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
-  }
-  if (lbl.includes("challenge") || lbl.includes("favour")) {
-    return '<img src="./assets/ui/bal-challenge.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
-  }
-  if (lbl.includes("held") || lbl.includes("berry") || lbl.includes("item")) {
-    return '<img src="./assets/ui/bal-held.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
-  }
-  if (lbl.includes("wave") || lbl.includes("bst") || lbl.includes("level") || lbl.includes("curve")) {
-    return '<img src="./assets/ui/bal-curves.webp" alt="" width="18" height="18" class="bf-ui-ico" />';
-  }
-  return "";
+  return balMapKeyIcon(k === "staple" ? "pokeball" : k);
 }
 
 /* Screen 14 Hand-Painted WebP RPG Icons for all 10 Balance Sections */
@@ -10541,7 +11615,7 @@ function balSectionIcon(groupName) {
   } else if (g.includes("ai")) {
     file = "bal-ai.webp";
   }
-  return `<img src="./assets/ui/${file}" alt="" width="30" height="30" class="bf-ui-ico" />`;
+  return `<img src="./assets/ui/${file}" alt="" width="32" height="32" />`;
 }
 
 /* Screen 14 Hand-Painted Spotted Eggs & Glossy Poké Balls on Map Rows */
@@ -10569,107 +11643,143 @@ function balMapKeyIcon(entryKey) {
   } else if (k.includes("COMMON")) {
     file = "egg-common.webp";
   }
-  return file ? `<span class="bal-map-ico"><img src="./assets/ui/${file}" alt="" width="24" height="24" /></span>` : "";
+  return file ? `<img src="./assets/ui/${file}" alt="" width="20" height="20" />` : "";
 }
 
-function balSparklineSvg(kind, val) {
-  const nums =
-    kind === "pairs"
-      ? Array.isArray(val)
-        ? val.map(p => Number(p[1]))
-        : []
-      : Array.isArray(val)
-        ? val.map(Number)
-        : [];
-  const clean = nums.filter(Number.isFinite);
-  if (clean.length < 2) {
-    return "";
-  }
-  const min = Math.min(...clean);
-  const max = Math.max(...clean);
-  const span = max - min || 1;
-  const w = 78;
-  const h = 22;
-  const pts = clean
-    .map(
-      (v, i) => `${((i / (clean.length - 1)) * w).toFixed(1)},${(h - ((v - min) / span) * (h - 5) - 2.5).toFixed(1)}`,
-    )
-    .join(" ");
-  return `<svg class="bal-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#34d399" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
-}
-
-function balSteppedAreaSvg(pairs) {
-  if (!Array.isArray(pairs) || pairs.length < 2) {
-    return "";
-  }
-  const pts = pairs.map(p => [Number(p[0]), Number(p[1])]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-  if (pts.length < 2) {
-    return "";
-  }
-  const minX = pts[0][0];
-  const maxX = pts.at(-1)[0] || minX + 1;
-  const minY = Math.min(...pts.map(p => p[1]));
-  const maxY = Math.max(...pts.map(p => p[1]));
-  const spanX = maxX - minX || 1;
-  const spanY = maxY - minY || 1;
-  const w = 228;
-  const h = 44;
-  let line = "";
-  for (let i = 0; i < pts.length; i++) {
-    const x = ((pts[i][0] - minX) / spanX) * (w - 8) + 4;
-    const y = h - 4 - ((pts[i][1] - minY) / spanY) * (h - 10);
-    if (i === 0) {
-      line += `M${x.toFixed(1)},${y.toFixed(1)}`;
-    } else {
-      const prevY = h - 4 - ((pts[i - 1][1] - minY) / spanY) * (h - 10);
-      line += ` L${x.toFixed(1)},${prevY.toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}`;
-    }
-  }
-  const area = `${line} L${(w - 4).toFixed(1)},${h - 2} L4,${h - 2} Z`;
-  return `<svg class="bal-step-chart" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="bfStepG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.45"/><stop offset="100%" stop-color="#10b981" stop-opacity="0.04"/></linearGradient></defs><path d="${area}" fill="url(#bfStepG)"/><path d="${line}" fill="none" stroke="#34d399" stroke-width="2.2"/></svg>`;
-}
-
-/* Screen 15 Hand-Painted Glass Vitamin Bottle WebPs */
-function ctrVitaminIcon(statKey) {
-  const map = {
-    HP: "vit-hp.webp",
-    ATK: "vit-atk.webp",
-    DEF: "vit-def.webp",
-    SPATK: "vit-spatk.webp",
-    SPDEF: "vit-spdef.webp",
-    SPD: "vit-spd.webp",
+/** 16px stroke glyph per knob kind (dial, bars, grid, key list, step curve, toggle). */
+function balKindGlyph(kind) {
+  const paths = {
+    scalar: '<path d="M2.5 11.5a5.5 5.5 0 0 1 11 0"/><path d="M8 11.5l2.6-3.4"/><circle cx="8" cy="11.5" r="1"/>',
+    switch: '<rect x="1.5" y="4.5" width="13" height="7" rx="3.5"/><circle cx="11" cy="8" r="2"/>',
+    matrix: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M2 6.5h12M2 10.5h12M6.5 2v12M10.5 2v12"/>',
+    array: '<path d="M3 13.5V9.5M6.3 13.5V7.5M9.7 13.5V5.5M13 13.5V3"/>',
+    map: '<path d="M2.5 4h2M2.5 8h2M2.5 12h2M7 4h6.5M7 8h6.5M7 12h6.5"/>',
+    pairs: '<path d="M2 13.5h3.5V10H9V6.5h3.5V3H14"/>',
   };
-  const f = map[statKey] || "vit-hp.webp";
-  return `<img class="ctr-vit-img" src="./assets/ui/${f}" alt="" width="22" height="22" />`;
+  return `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${paths[kind] || paths.scalar}</svg>`;
 }
 
-function decorateCustomTrainerPreviewFrame() {
-  const pv = document.querySelector(".ctr-layout-preview, .ctr-preview");
-  if (!pv || pv.querySelector(".ctr-gba-dialogue")) {
-    return;
+/** Trend line of a list knob; the dashed line is the default when the list is overridden. */
+function balSparklineSvg(vals, defVals) {
+  const nums = (vals || []).map(Number);
+  if (nums.length < 2 || !nums.every(Number.isFinite)) {
+    return "";
   }
-  const t = ctrSelected ? ctr.current[ctrSelected] : null;
-  if (!t) {
-    return;
-  }
-  const intro = (t.introDialogue || "").trim() || `"Show me the strength of your resolve!"`;
-  const dlg = document.createElement("div");
-  dlg.className = "ctr-gba-dialogue";
-  dlg.textContent = intro;
-  pv.appendChild(dlg);
+  const def = (defVals || []).map(Number);
+  const changed = def.length === nums.length && def.some((v, i) => v !== nums[i]);
+  const pool = changed ? [...nums, ...def] : nums;
+  const min = Math.min(...pool);
+  const max = Math.max(...pool);
+  const W = 64;
+  const H = 24;
+  const y = v => (max === min ? H / 2 : H - 3 - ((v - min) / (max - min)) * (H - 6));
+  const pts = list =>
+    list.map((v, i) => `${((i / (list.length - 1)) * (W - 4) + 2).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return `<svg class="bal-spark${changed ? " is-chg" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${changed ? `<polyline class="bk-spark-def" points="${pts(def)}"/>` : ""}<polyline class="bk-spark-cur" points="${pts(nums)}"/></svg>`;
+}
 
-  const strip = document.createElement("div");
-  strip.className = "ctr-balls-strip";
-  const teamLen = Math.min(6, t.team?.length || 0);
-  let balls = "";
-  for (let i = 0; i < 6; i++) {
-    const filled = i < teamLen;
-    balls += filled
-      ? '<img src="./assets/ui/ball-poke.webp" alt="" width="22" height="22" class="bf-ui-ico" />'
-      : '<svg width="20" height="20" viewBox="0 0 24 24" opacity="0.28"><circle cx="12" cy="12" r="9" fill="none" stroke="#98bab0" stroke-width="1.6"/><path d="M3 12h18" stroke="#98bab0" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="#0d1f1b" stroke="#98bab0" stroke-width="1.5"/></svg>';
+function balShort(v) {
+  const a = Math.abs(v);
+  if (a >= 1e6) {
+    return `${v / 1e6}M`;
   }
-  strip.innerHTML = balls;
-  pv.appendChild(strip);
+  if (a >= 1e4) {
+    return `${v / 1e3}k`;
+  }
+  return balFmt(v);
+}
+
+/** Range gauge for a single value: fill = current, gold tick = default (log scale for very wide ranges). */
+function balGaugeHtml(knob) {
+  const v = balEffective(knob);
+  const def = knob.default;
+  const lo = knob.min;
+  const hi = knob.max;
+  const log = hi - lo >= 1000 && Math.abs(def - lo) < (hi - lo) / 50;
+  const pos = x => {
+    if (!Number.isFinite(x)) {
+      return 0;
+    }
+    const c = Math.min(hi, Math.max(lo, x));
+    const t = log ? Math.log10(1 + c - lo) / Math.log10(1 + hi - lo) : (c - lo) / (hi - lo || 1);
+    return Math.round(t * 1000) / 10;
+  };
+  return `<span class="bk-gauge${balIsOverridden(knob) ? " is-over" : ""}" style="--v:${pos(v)}%;--d:${pos(def)}%" data-tip="Range ${esc(balRangeText(knob))}${log ? " (log scale)" : ""}. Gold tick = default ${esc(balFmt(def))}."><span class="bk-gauge-track"><span class="bk-gauge-fill"></span><span class="bk-gauge-def"></span></span><span class="bk-gauge-ends"><span>${balShort(lo)}</span><span>${balShort(hi)}</span></span></span>`;
+}
+
+/** Step chart of a pair ladder with labelled axes; the dashed gold line is the default ladder. */
+function balStepChartSvg(knob) {
+  const u = balUnit(knob);
+  const ok = list =>
+    Array.isArray(list)
+    && list.length > 0
+    && list.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  const eff = balEffective(knob);
+  const cur = ok(eff) ? eff : knob.default;
+  const def = knob.default;
+  const changed = !jsonEq(cur, def);
+  const W = 336;
+  const H = 128;
+  const L = 40;
+  const R = 20;
+  const T = 12;
+  const B = 24;
+  const upto = /up-to-wave/.test(knob.help);
+  const all = changed ? [...cur, ...def] : cur;
+  const maxX = Math.max(...all.map(p => p[0])) * (upto ? 1 : 1.12) || 1;
+  const rawMin = Math.min(...all.map(p => p[1]));
+  const rawMax = Math.max(...all.map(p => p[1]));
+  const rough = (rawMax - rawMin) / 2 || Math.abs(rawMax) || 1;
+  const mag = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= rough);
+  const minY = Math.max(0, Math.floor(rawMin / step) * step);
+  const maxY = Math.max(minY + step, Math.ceil(rawMax / step) * step);
+  const sx = x => L + (x / maxX) * (W - L - R);
+  const sy = yv => T + (1 - (yv - minY) / (maxY - minY)) * (H - T - B);
+  const path = list => {
+    let d = upto
+      ? `M${sx(0).toFixed(1)},${sy(list[0][1]).toFixed(1)}`
+      : `M${sx(list[0][0]).toFixed(1)},${sy(list[0][1]).toFixed(1)}`;
+    list.forEach((p, i) => {
+      const next = list[i + 1];
+      if (upto) {
+        d += ` H${sx(p[0]).toFixed(1)}${next ? ` V${sy(next[1]).toFixed(1)}` : ""}`;
+      } else {
+        d += next ? ` H${sx(next[0]).toFixed(1)} V${sy(next[1]).toFixed(1)}` : ` H${sx(maxX).toFixed(1)}`;
+      }
+    });
+    return d;
+  };
+  const line = path(cur);
+  const startX = upto ? sx(0) : sx(cur[0][0]);
+  const endX = upto ? sx(cur.at(-1)[0]) : sx(maxX);
+  const area = `${line} V${sy(minY).toFixed(1)} H${startX.toFixed(1)} Z`;
+  const ticks = [];
+  for (let v = minY; v <= maxY + step / 1000; v += step) {
+    ticks.push(Math.round(v * 1000) / 1000);
+  }
+  const grid = ticks
+    .map(
+      v =>
+        `<line class="bk-step-grid" x1="${L}" x2="${W - R}" y1="${sy(v).toFixed(1)}" y2="${sy(v).toFixed(1)}"/><text class="bk-step-tx" x="${L - 6}" y="${(sy(v) + 3.5).toFixed(1)}" text-anchor="end">${balShort(v)}</text>`,
+    )
+    .join("");
+  const xl = cur
+    .map(
+      p =>
+        `<text class="bk-step-tx" x="${sx(p[0]).toFixed(1)}" y="${H - 8}" text-anchor="middle">${u.xShort === "W" ? `W${p[0]}` : p[0]}</text>`,
+    )
+    .join("");
+  const pts = cur
+    .map(p => `<circle class="bk-step-pt" cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="3"/>`)
+    .join("");
+  return `<svg class="bk-step" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(knob.label)}: ${esc(fmtPairs(cur))}">${grid}<line class="bk-step-axis" x1="${L}" x2="${endX.toFixed(1)}" y1="${sy(minY).toFixed(1)}" y2="${sy(minY).toFixed(1)}"/><path class="bk-step-area" d="${area}"/>${changed ? `<path class="bk-step-def" d="${path(def)}"/>` : ""}<path class="bk-step-line" d="${line}"/>${pts}${xl}</svg>`;
+}
+
+/* Screen 15 Hand-Painted Glass Vitamin Bottle WebPs (keys match CTR_VITAMIN_OPTIONS). */
+function ctrVitaminIcon(statKey) {
+  const f = ["hp", "atk", "def", "spatk", "spdef", "spd"].includes(statKey) ? statKey : "hp";
+  return `<img class="ctr-vit-img" src="./assets/ui/vit-${f}.webp" alt="" width="22" height="22" />`;
 }
 
 function pillarSubbarHtml(pillar) {
