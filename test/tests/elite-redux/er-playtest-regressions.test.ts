@@ -7,6 +7,7 @@ import { getFunModeConfig, setFunModeConfig } from "#data/elite-redux/er-fun-mod
 import { getErEffectiveLineTierLabel } from "#data/elite-redux/er-usage-tiers";
 import { MOODY_BOONS, MOODY_CURSES } from "#data/elite-redux/moody/moody-catalog.generated";
 import { FortuneTellerEncounter } from "#data/mystery-encounters/encounters/fortune-teller-encounter";
+import { Status } from "#data/status-effect";
 import { trainerConfigs } from "#data/trainers/trainer-config";
 import { Button } from "#enums/buttons";
 import { FormChangeItem } from "#enums/form-change-item";
@@ -14,12 +15,14 @@ import { GameModes } from "#enums/game-modes";
 import { MoveId } from "#enums/move-id";
 import { PokeballType } from "#enums/pokeball";
 import { SpeciesId } from "#enums/species-id";
+import { StatusEffect } from "#enums/status-effect";
 import { TrainerSlot } from "#enums/trainer-slot";
 import { TrainerType } from "#enums/trainer-type";
 import { TrainerVariant } from "#enums/trainer-variant";
 import { UiMode } from "#enums/ui-mode";
 import { EnemyPokemon } from "#field/pokemon";
 import { FormChangeItemModifierType } from "#modifiers/modifier-type";
+import { TrainerSwapPhase } from "#phases/trainer-swap-phase";
 import { variantColorCache, variantData } from "#sprites/variant";
 import { Setting, SettingKeys, setSetting } from "#system/settings/settings";
 import { GameManager } from "#test/framework/game-manager";
@@ -27,6 +30,7 @@ import type { BattleMessageUiHandler } from "#ui/battle-message-ui-handler";
 import type { GameChallengesUiHandler } from "#ui/challenges-select-ui-handler";
 import { FUN_MODE_OPTION_COUNT, type FunModeSelectUiHandler } from "#ui/fun-mode-select-ui-handler";
 import { MOODY_DRAFT_TITLE, type MoodyBoonSelectUiHandler } from "#ui/moody-boon-select-ui-handler";
+import { PartyOption, type PartyUiHandler } from "#ui/party-ui-handler";
 import type { StarterSelectUiHandler } from "#ui/starter-select-ui-handler";
 import * as fetchUtils from "#utils/fetch-utils";
 import {
@@ -455,5 +459,68 @@ describe("ER playtest regressions (ss1-ss14)", () => {
     expect(FortuneTellerEncounter.options.length).toBe(3);
     expect(FortuneTellerEncounter.localizationKey).toBe("mysteryEncounters/fortuneTeller");
     expect(allSpecies.some(s => s?.speciesId === SpeciesId.XATU)).toBe(true);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Trainer Swap: clear FAINT status synchronously + switch slots to player party
+  // ---------------------------------------------------------------------------
+  it("Trainer Swap: fainted enemy mons display healthy (no FNT) and selecting one switches Party UI to player party", async () => {
+    const origParty = [...globalScene.getPlayerParty()];
+    const poochyena = new EnemyPokemon(getPokemonSpecies(SpeciesId.POOCHYENA), 4, TrainerSlot.TRAINER, false);
+    const sentret = new EnemyPokemon(getPokemonSpecies(SpeciesId.SENTRET), 4, TrainerSlot.TRAINER, false);
+    poochyena.hp = 0;
+    poochyena.status = new Status(StatusEffect.FAINT);
+    sentret.hp = 0;
+    sentret.status = new Status(StatusEffect.FAINT);
+
+    const phase = new TrainerSwapPhase([poochyena, sentret], "Youngster");
+    vi.spyOn(phase, "end").mockImplementation(() => {});
+    phase.start();
+    // Flush setMode(UiMode.PARTY) microtask
+    await new Promise(r => setTimeout(r, 50));
+
+    const partyHandler = globalScene.ui.handlers[UiMode.PARTY] as PartyUiHandler;
+    const getDisplayedSpecies = () =>
+      (partyHandler as unknown as { partySlots: Array<{ pokemon: { species: { speciesId: number }; status: unknown; hp: number; getMaxHp: () => number } }> }).partySlots.map(
+        slot => slot.pokemon,
+      );
+
+    // Step 1: Trainer team shown with full HP and status === null (NO FNT badge!)
+    const step1Mons = getDisplayedSpecies();
+    expect(step1Mons.map(m => m.species.speciesId)).toEqual([SpeciesId.POOCHYENA, SpeciesId.SENTRET]);
+    for (const m of step1Mons) {
+      expect(m.status).toBeNull();
+      expect(m.hp).toBe(m.getMaxHp());
+    }
+
+    // Select Poochyena (slot 0) via PartyUiHandler's real selectCallback
+    const invokeSelect = (slotIdx: number, opt: PartyOption) => {
+      const cb = (partyHandler as unknown as { selectCallback?: (i: number, o: PartyOption) => void }).selectCallback;
+      expect(cb).toBeTypeOf("function");
+      (partyHandler as unknown as { selectCallback: null }).selectCallback = null;
+      cb!(slotIdx, opt);
+    };
+
+    invokeSelect(0, PartyOption.SELECT);
+
+    // Step 2: Party UI must immediately rebuild with the player's own party (SNOM)!
+    const step2Mons = getDisplayedSpecies();
+    expect(step2Mons.map(m => m.species.speciesId)).toEqual(origParty.map(m => m.species.speciesId));
+
+    // Pressing Cancel on Step 2 switches back to the trainer's team
+    invokeSelect(6, PartyOption.CANCEL);
+    expect(getDisplayedSpecies().map(m => m.species.speciesId)).toEqual([SpeciesId.POOCHYENA, SpeciesId.SENTRET]);
+
+    // Complete swap: select Poochyena -> swap out player slot 0
+    invokeSelect(0, PartyOption.SELECT);
+    invokeSelect(0, PartyOption.SELECT);
+    expect(globalScene.getPlayerParty()[0].species.speciesId).toBe(SpeciesId.POOCHYENA);
+    expect(globalScene.getPlayerParty()[0].status).toBeNull();
+    expect(globalScene.getPlayerParty()[0].hp).toBe(globalScene.getPlayerParty()[0].getMaxHp());
+
+    // Restore original party
+    const liveParty = globalScene.getPlayerParty();
+    liveParty.splice(0, liveParty.length, ...origParty);
+    partyHandler.clear();
   });
 });

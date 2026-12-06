@@ -49,8 +49,9 @@ export class TrainerSwapPhase extends BattlePhase {
         enemy.nature,
         enemy,
       );
+      preview.resetStatus(true, true, false, false);
+      preview.status = null;
       preview.hp = preview.getMaxHp();
-      preview.resetStatus(true, false, false);
       preview.setVisible(false);
       void preview.loadAssets(false);
       previewTeam.push(preview);
@@ -87,88 +88,89 @@ export class TrainerSwapPhase extends BattlePhase {
 
     const ui = globalScene.ui;
 
-    const openTrainerTeamScreen = () => {
-      setActivePartyList(previewTeam);
+    // `ui.setMode(UiMode.PARTY, ...)` early-returns when already in `UiMode.PARTY`
+    // without calling `clear()` or `show()`, which left the trainer's preview slots
+    // stuck on screen when moving from trainer-team pick -> player-party pick (or
+    // re-opening on cancel). Re-enter PartyUiHandler directly when already in PARTY.
+    const showPartyScreen = (
+      partyList: PlayerPokemon[],
+      onSelect: (slotIdx: number, option: PartyOption) => void,
+      promptText: string,
+    ) => {
+      setActivePartyList(partyList);
+      if (ui.getMode() === UiMode.PARTY) {
+        const partyHandler = ui.getHandler() as PartyUiHandler;
+        partyHandler.clear();
+        partyHandler.show([PartyUiMode.SELECT, -1, onSelect, PartyUiHandler.FilterAll]);
+        ui.showText(promptText, 0, null, null, false);
+        return;
+      }
       void ui
-        .setMode(
-          UiMode.PARTY,
-          PartyUiMode.SELECT,
-          -1,
-          (enemySlotIdx: number, option: PartyOption) => {
-            // Always restore the real party as soon as the trainer screen closes.
-            setActivePartyList(realParty);
-            if (
-              option === PartyOption.CANCEL
-              || enemySlotIdx < 0
-              || enemySlotIdx >= previewTeam.length
-            ) {
-              // Trainer Swap is mandatory: re-open trainer team picker on cancel.
-              openTrainerTeamScreen();
-              return;
-            }
-            openPlayerPartyScreen(enemySlotIdx);
-          },
-          PartyUiHandler.FilterAll,
-        )
+        .setMode(UiMode.PARTY, PartyUiMode.SELECT, -1, onSelect, PartyUiHandler.FilterAll)
         .then(() => {
-          ui.showText(
-            `Trainer Swap: Inspect (Summary) & select a Pokemon from ${this.trainerName}'s team!`,
-            null,
-            undefined,
-            undefined,
-            true,
-          );
+          ui.showText(promptText, 0, null, null, false);
         });
+    };
+
+    const openTrainerTeamScreen = (mandatoryNotice = false) => {
+      const promptText = mandatoryNotice
+        ? `Trainer Swap is mandatory.\nPick a Pokemon from ${this.trainerName}.`
+        : `Trainer Swap: Pick a Pokemon\nfrom ${this.trainerName}'s team.`;
+      showPartyScreen(
+        previewTeam,
+        (enemySlotIdx: number, option: PartyOption) => {
+          // Always restore the real party as soon as the trainer screen closes.
+          setActivePartyList(realParty);
+          if (
+            option === PartyOption.CANCEL
+            || enemySlotIdx < 0
+            || enemySlotIdx >= previewTeam.length
+          ) {
+            // Trainer Swap is mandatory: re-open trainer team picker on cancel.
+            openTrainerTeamScreen(true);
+            return;
+          }
+          openPlayerPartyScreen(enemySlotIdx);
+        },
+        promptText,
+      );
     };
 
     const openPlayerPartyScreen = (enemySlotIdx: number) => {
       const chosenPreview = previewTeam[enemySlotIdx];
-      setActivePartyList(realParty);
-      void ui
-        .setMode(
-          UiMode.PARTY,
-          PartyUiMode.SELECT,
-          -1,
-          (playerSlotIdx: number, option: PartyOption) => {
-            if (
-              option === PartyOption.CANCEL
-              || playerSlotIdx < 0
-              || playerSlotIdx >= realParty.length
-            ) {
-              // Let the player back out to pick a different trainer mon!
-              openTrainerTeamScreen();
-              return;
-            }
-            const oldMember = realParty[playerSlotIdx];
-            const oldName = oldMember?.getNameToRender() ?? "your Pokemon";
-            if (oldMember?.isOnField()) {
-              oldMember.leaveField(true, true, true);
-            }
-            cleanupUnusedPreviews(chosenPreview.id);
-            realParty[playerSlotIdx] = chosenPreview;
-            globalScene.updateModifiers(true);
+      showPartyScreen(
+        realParty,
+        (playerSlotIdx: number, option: PartyOption) => {
+          if (
+            option === PartyOption.CANCEL
+            || playerSlotIdx < 0
+            || playerSlotIdx >= realParty.length
+          ) {
+            // Let the player back out to pick a different trainer mon.
+            openTrainerTeamScreen();
+            return;
+          }
+          const oldMember = realParty[playerSlotIdx];
+          const oldName = oldMember?.getNameToRender() ?? "your Pokemon";
+          if (oldMember?.isOnField()) {
+            oldMember.leaveField(true, true, true);
+          }
+          cleanupUnusedPreviews(chosenPreview.id);
+          realParty[playerSlotIdx] = chosenPreview;
+          globalScene.updateModifiers(true);
 
-            void ui.setMode(UiMode.MESSAGE).then(() => {
-              ui.showText(
-                `Swapped ${oldName} for ${chosenPreview.getNameToRender()}!`,
-                null,
-                () => this.end(),
-                1200,
-                true,
-              );
-            });
-          },
-          PartyUiHandler.FilterAll,
-        )
-        .then(() => {
-          ui.showText(
-            `Pick a party Pokemon to swap out for ${chosenPreview.getNameToRender()} (Cancel to go back).`,
-            null,
-            undefined,
-            undefined,
-            true,
-          );
-        });
+          void ui.setMode(UiMode.MESSAGE).then(() => {
+            ui.showText(
+              `Swapped ${oldName} for ${chosenPreview.getNameToRender()}!`,
+              null,
+              () => this.end(),
+              1200,
+              true,
+            );
+          });
+        },
+        `Swap out who for ${chosenPreview.getNameToRender()}?\n(Cancel to go back)`,
+      );
     };
 
     openTrainerTeamScreen();
