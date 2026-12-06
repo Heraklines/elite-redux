@@ -506,6 +506,9 @@
       if (e.button !== 0 || state.view !== "ability") {
         return;
       }
+      if (e.target.closest("[data-act='bd-copyone']")) {
+        return;
+      }
       const tile = e.target.closest(".ef[data-ef]");
       const cardEl = tile ? null : e.target.closest(".card[data-rule]");
       if (!tile && !(cardEl && !e.target.closest("button, input, select, textarea"))) {
@@ -566,10 +569,22 @@
         if (over && placing.fits[over.dataset.station]?.ok) {
           placeOn(over.dataset.station);
         } else {
-          if (over) {
-            S.toast(esc(placing.fits[over.dataset.station]?.why || "It can’t go there."));
+          const onBoard =
+            !over && e && e.type === "pointerup"
+              ? document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".ers .bd-empty, .ers .bd, .ers .stage")
+              : null;
+          const homeSt = onBoard
+            ? Object.entries(placing.fits).find(([, f]) => f.ok && f.home)?.[0]
+              || Object.entries(placing.fits).find(([, f]) => f.ok)?.[0]
+            : null;
+          if (homeSt) {
+            placeOn(homeSt);
+          } else {
+            if (over) {
+              S.toast(esc(placing.fits[over.dataset.station]?.why || "It can’t go there."));
+            }
+            stopPlacing();
           }
-          stopPlacing();
         }
       }
     };
@@ -660,12 +675,52 @@
                 "",
               )}${ran.length === 0 ? `<li class="lg none">No rule of ${esc(a.name)} runs in this situation.</li>` : ""}</ol>${idle > 0 ? `<p class="lg-idle">${idle} other rule${idle === 1 ? "" : "s"} wait${idle === 1 ? "s" : ""} for another moment.</p>` : ""}</section>`
           : "";
+      const describeExtraRule = item => {
+        if (!item || typeof item !== "object") {
+          return String(item || "");
+        }
+        const trig = item.trigger ? String(item.trigger).replace(/-/g, " ") : "";
+        const eff = item.effect && typeof item.effect === "object" ? item.effect : null;
+        if (eff) {
+          const kind = String(eff.kind || eff.type || "effect").replace(/-/g, " ");
+          const bits = [];
+          if (eff.stat) {
+            bits.push(String(eff.stat));
+          }
+          if (eff.stages != null) {
+            bits.push(`${eff.stages > 0 ? "+" : ""}${eff.stages}`);
+          }
+          if (eff.move || eff.moveId) {
+            bits.push(String(eff.move || eff.moveId));
+          }
+          if (eff.status) {
+            bits.push(String(eff.status));
+          }
+          if (eff.target) {
+            bits.push(`on ${eff.target}`);
+          }
+          return `${trig ? `${trig}: ` : ""}${kind}${bits.length > 0 ? ` (${bits.join(" ")})` : ""}`;
+        }
+        return item.label || item.name || item.kind || item.id || JSON.stringify(item).slice(0, 90);
+      };
+      const extraItems = a.extra
+        ? [
+            ...(a.extra.rules || []),
+            ...(a.extra.mechanics || []),
+            ...(a.extra.modifiers || []),
+            ...(a.extra.componentRules || []),
+            ...(a.extra.composition || []),
+          ]
+        : [];
       const extra = a.extra?.count
-        ? `<p class="xnote">+ ${a.extra.count} part${a.extra.count > 1 ? "s" : ""} made in the blueprint editor, kept exactly as saved (Checks reads ${a.extra.count > 1 ? "them" : "it"} out).</p>`
+        ? `<section class="bd-extra-card" aria-label="Applied blueprint rules"><div class="bd-extra-h"><b>${a.extra.count} applied blueprint part${a.extra.count > 1 ? "s" : ""}</b><small>Saved with this ability</small></div><ul class="bd-extra-list">${extraItems
+            .slice(0, 8)
+            .map(it => `<li>${esc(describeExtraRule(it))}</li>`)
+            .join("")}</ul></section>`
         : "";
       const empty =
-        a.rules.length === 0
-          ? `<div class="bd-empty"><b>This ability does nothing yet.</b> Drag an effect from the palette onto a moment of the turn, click one and then a moment, or describe it to the AI above.</div>`
+        a.rules.length === 0 && !a.extra?.count
+          ? `<div class="bd-empty"><b>This ability does nothing yet.</b> Drag an effect from the palette onto a moment of the turn (or anywhere here), click one and then a moment, or describe it to the AI above.</div>`
           : "";
       // The turn log sits under the lanes so trying a situation never pushes the rules down; the first rule that
       // fires is brought into view instead.
@@ -833,7 +888,7 @@
         .replace(/<[^>]+>/g, "")
         .replace(/\s*\(as shipped\)/g, "")
         .replace(/\s*Example:.*$/s, "");
-      return `<button type="button" class="ef rule" data-ef="r:${ab.id}:${r.uid}" data-label="${esc(`${ab.name}: ${b.l}`)}" style="--c:${catOf(b)[1]}" data-tip="${esc(text)}" data-tip-title="${esc(`${ab.name} · ${COL[st][1]}`)}"><span class="ef-i"><img class="ef-art" src="${sbArt(b)}" alt="" width="36" height="36" loading="lazy" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}<span>at ${esc(COL[st][3])}</span></small></span></button>`;
+      return `<button type="button" class="ef rule" data-ef="r:${ab.id}:${r.uid}" data-label="${esc(`${ab.name}: ${b.l}`)}" style="--c:${catOf(b)[1]}" data-tip="${esc(text)}" data-tip-title="${esc(`${ab.name} · ${COL[st][1]}`)}"><span class="ef-i"><img class="ef-art" src="${sbArt(b)}" alt="" width="36" height="36" loading="lazy" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}<span>at ${esc(COL[st][3])}</span></small></span><span class="ef-add" role="button" tabindex="0" data-act="bd-copyone" data-id="${ab.id}" data-uid="${esc(r.uid)}" title="Add directly to ${esc(COL[st][1])}" aria-label="Add rule to ${esc(COL[st][1])}">+</span></button>`;
     };
     /** Well-known abilities whose rules are worth borrowing: the "From an ability" tab offers them from the start. */
     const DONORS = ["Intimidate", "Speed Boost", "Magic Guard", "Multiscale"];
@@ -1459,6 +1514,19 @@
           pal.donor = +t.dataset.id;
           drawDock();
           break;
+        case "bd-copyone": {
+          const don = S.get(+t.dataset.id);
+          const rule = don?.rules.find(r => r.uid === t.dataset.uid);
+          if (don && rule) {
+            const uid = S.ops.placeRule({ from: [don.id, rule.uid] }, rule.when);
+            if (uid) {
+              state.sel = uid;
+              S.emit();
+              S.toast(`Added “${esc(S.block(rule).l)}” from ${esc(don.name)}.`, "Undo", () => S.undo());
+            }
+          }
+          break;
+        }
         case "bd-copyall": {
           const don = S.get(+t.dataset.id);
           S.ops.copyAll(don.id);

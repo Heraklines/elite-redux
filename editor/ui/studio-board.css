@@ -3066,3 +3066,65 @@ body:has(.ers.dragging) #bf-tip {
 .ers .dock .dk-abs .chip.on:focus-visible {
   box-shadow: var(--bf-focus);
 }
+
+/* Quick-add '+' badge on 'From an ability' rule tiles + applied AI blueprint summary card */
+.ers .ef.rule {
+  position: relative;
+}
+.ers .ef-add {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: #f9e4ad;
+  background: rgba(16, 52, 42, 0.92);
+  border: 1px solid rgba(217, 177, 92, 0.55);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease;
+}
+.ers .ef-add:hover {
+  background: linear-gradient(180deg, #1f6b53, #134535);
+  border-color: #f5d683;
+  transform: scale(1.08);
+}
+.ers .bd-extra-card {
+  margin: 10px 0 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(19, 50, 42, 0.92), rgba(11, 30, 26, 0.95));
+  border: 1px solid rgba(217, 177, 92, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 205, 0.14);
+}
+.ers .bd-extra-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #f9e4ad;
+  font-size: 12.5px;
+}
+.ers .bd-extra-h small {
+  color: #9bc0b3;
+  font-size: 11px;
+}
+.ers .bd-extra-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #e4f2ec;
+  font-size: 12.5px;
+}

@@ -1090,7 +1090,10 @@
       const fin = d.build(d.steps.length);
       state.draft = null;
       state.hint = null;
-      $(".ers-ai").value = "";
+      const aiInp = $(".ers-ai");
+      if (aiInp) {
+        aiInp.value = "";
+      }
       if (d.ok) {
         S.edit(a => {
           a.name = fin.name;
@@ -1110,7 +1113,10 @@
         }
         state.draft = null;
         state.hint = null;
-        $(".ers-ai").value = "";
+        const aiInp = $(".ers-ai");
+        if (aiInp) {
+          aiInp.value = "";
+        }
         S.emit();
       }
     };
@@ -1270,9 +1276,12 @@
         case "flag":
           S.ops.setFlag(t.dataset.flag, !S.realAb().flags[t.dataset.flag]);
           break;
-        case "open":
+        case "open": {
           state.hint = null;
-          $(".ers-ai").value = "";
+          const aiInp = $(".ers-ai");
+          if (aiInp) {
+            aiInp.value = "";
+          }
           if (t.dataset.key) {
             env.openSaved(t.dataset.key);
           } else {
@@ -1280,6 +1289,7 @@
           }
           scrollTo(0, 0);
           break;
+        }
         case "home":
           state.view = "home";
           state.draft = null;
