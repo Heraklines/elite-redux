@@ -351,6 +351,13 @@
       10
     ]
   },
+  "SPECIES_LATIAS_MEGA": {
+    "innates": [
+      26,
+      232,
+      5214
+    ]
+  },
   "SPECIES_LATIOS_MEGA": {
     "ability1": 20024,
     "ability2": 20024,
