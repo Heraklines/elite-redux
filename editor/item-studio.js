@@ -1368,6 +1368,43 @@
     handleInput,
     buildDelta,
     dirtyCount: () => Object.keys(buildDelta().delta).length,
+    listItems() {
+      return visibleEntries().map(([k, v]) => ({
+        key: k,
+        item: v,
+        base: baseline[k] || null,
+        dirty: !eq(v, baseline[k] || null),
+        spriteHtml: itemSpriteHtml(v, 1.25),
+      }));
+    },
+    updatePoolField(key, field, value) {
+      const cur = state[key];
+      if (!cur) {
+        return false;
+      }
+      if (field === "tier" && TIERS.includes(value)) {
+        cur.tier = value;
+      } else if (field === "weight") {
+        cur.weight = Math.max(0, Math.min(1000, Number(value) || 0));
+      } else if (field === "maxStack") {
+        cur.maxStack = Math.max(1, Math.min(99, Math.round(Number(value) || 1)));
+      } else {
+        return false;
+      }
+      notify();
+      return true;
+    },
+    openItem(key) {
+      if (!state[key]) {
+        return false;
+      }
+      selectedKey = key;
+      selectedRuleIdx = 0;
+      selectedChoiceIdx = 0;
+      iconModalOpen = false;
+      view = "editor";
+      return true;
+    },
     markSaved() {
       baseline = clone(state);
       callbacks.onChange?.();

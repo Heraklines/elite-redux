@@ -1346,6 +1346,18 @@ function itemsTierStats() {
     st.modified += jsonEq(cur, item.baseline[it.key]) ? 0 : 1;
     st.rows.push({ it, w: info.w });
   }
+  for (const c of window.erItemStudio?.listItems?.() || []) {
+    const st = stats[c.item.tier];
+    if (!st) {
+      continue;
+    }
+    const w = Number.isFinite(Number(c.item.weight)) ? Math.max(0, Number(c.item.weight)) : 0;
+    st.total += w;
+    st.count += 1;
+    st.off += w === 0 ? 1 : 0;
+    st.modified += c.dirty ? 1 : 0;
+    st.rows.push({ it: { key: `CUSTOM:${c.key}`, isCustom: true }, w });
+  }
   for (const t of ITEM_TIERS) {
     stats[t].rows.sort((a, b) => b.w - a.w);
   }
@@ -1549,10 +1561,30 @@ function itemsRowHtml(it, st, f = "") {
     </div>${open ? `<div class="items-detail" id="items-detail-${it.key}" data-items-detail="${it.key}">${itemsDetailHtml(it, st)}</div>` : ""}`;
 }
 
+function customItemRowHtml(c, st, f = "") {
+  const cur = c.item;
+  const w = Number.isFinite(Number(cur.weight)) ? Math.max(0, Number(cur.weight)) : 0;
+  const pct = st.total > 0 ? (w / st.total) * 100 : 0;
+  const bar = st.rows[0]?.w > 0 ? Math.min(100, (w / st.rows[0].w) * 100) : 0;
+  const pctStr = pct >= 10 ? `${pct.toFixed(1)}%` : pct > 0 ? `${pct.toFixed(2)}%` : "0%";
+  return `<div class="card items-row is-custom-item${c.dirty ? " dirty" : ""}${w === 0 ? " is-off" : ""}" data-card="custom:${esc(c.key)}" data-it-tier="${esc(cur.tier)}">
+      <span class="items-spr">${c.spriteHtml}</span>
+      <div class="name"><b>${itemsLabelHtml(cur.name || c.key, f)}</b><span class="items-custom-badge" data-tip="Custom item from Item Studio">Custom</span><button type="button" class="items-custom-edit" data-open-custom-item="${esc(c.key)}">Edit in Studio</button>${cur.description ? `<span class="items-desc">${esc(cur.description)}</span>` : ""}</div>
+      <span class="items-cap"><label data-tip="Stack cap (1-99)."><span>Cap</span><input type="number" class="it-stack it-custom-stack bf-input is-sm is-num${c.dirty ? " is-dirty" : ""}" data-custom-key="${esc(c.key)}" min="1" max="99" step="1" value="${esc(cur.maxStack ?? 1)}" aria-label="${esc(cur.name)} stack cap" /></label></span>
+      <span class="items-tier"><select class="it-tier it-custom-tier bf-select is-sm${c.dirty ? " is-dirty" : ""}" data-custom-key="${esc(c.key)}" aria-label="${esc(cur.name)} tier">${ITEM_TIERS.map(
+        t => `<option value="${t}"${cur.tier === t ? " selected" : ""}>${prettify(t)}</option>`,
+      ).join("")}</select></span>
+      <span class="items-wt" data-dyn="fixed"><input type="number" class="it-weight it-custom-weight bf-input is-sm is-num${c.dirty ? " is-dirty" : ""}" data-custom-key="${esc(c.key)}" min="0" max="1000" step="1" value="${esc(w)}" aria-label="${esc(cur.name)} weight" /></span>
+      <span class="items-share"><span class="items-pct num">${pctStr}</span><span class="items-bar" aria-hidden="true"><i style="width:${bar.toFixed(1)}%"></i></span></span>
+      <button type="button" class="items-open" data-open-custom-item="${esc(c.key)}" title="Open in Item Studio" aria-label="Edit ${esc(cur.name)} in Item Studio">↗</button>
+    </div>`;
+}
+
 function renderItems(root) {
   const f = ($("#search").value || "").trim().toLowerCase();
+  const customItems = window.erItemStudio?.listItems?.() || [];
   const stats = itemsTierStats();
-  const counts = { all: ITEMS.length, dynamic: 0, modified: 0, off: 0 };
+  const counts = { all: ITEMS.length + customItems.length, dynamic: 0, modified: 0, off: 0 };
   for (const t of ITEM_TIERS) {
     counts[t] = stats[t].count;
     counts.modified += stats[t].modified;
@@ -1580,6 +1612,30 @@ function renderItems(root) {
     || item.current[it.key].tier.toLowerCase().includes(f);
   const matches = it => pillHit(itemTierFilter, it) && searchHit(it);
   const visible = ITEMS.filter(matches);
+  const customPillHit = (value, c) => {
+    const w = Number(c.item.weight) || 0;
+    if (value === "dynamic") {
+      return false;
+    }
+    if (value === "modified") {
+      return c.dirty;
+    }
+    if (value === "off") {
+      return w === 0;
+    }
+    return value === "all" || c.item.tier === value;
+  };
+  const customSearchHit = c =>
+    !f
+    || c.key.toLowerCase().includes(f)
+    || String(c.item.name || "")
+      .toLowerCase()
+      .includes(f)
+    || String(c.item.tier || "")
+      .toLowerCase()
+      .includes(f)
+    || "custom".includes(f);
+  const visibleCustom = customItems.filter(c => customPillHit(itemTierFilter, c) && customSearchHit(c));
   const sorters = {
     name: (a, b) => itemsLabel(a.key).localeCompare(itemsLabel(b.key)),
     weight: (a, b) => itemsWeightInfo(b).w - itemsWeightInfo(a).w,
@@ -1620,13 +1676,15 @@ function renderItems(root) {
     </select></label>
   </div>`;
   const groups = ITEM_TIERS.map(t => {
+    const cRows = visibleCustom.filter(c => c.item.tier === t);
     const rows = visible.filter(it => item.current[it.key].tier === t);
-    if (rows.length === 0) {
+    const totalShown = cRows.length + rows.length;
+    if (totalShown === 0) {
       return "";
     }
     return `<section class="items-group" data-group-tier="${t}" aria-label="${prettify(t)} tier">
-      <div class="items-group-head">${itemsGroupHeadHtml(t, stats[t], rows.length)}</div>
-      <div class="items-rows">${rows.map(it => itemsRowHtml(it, stats[t], f)).join("")}</div>
+      <div class="items-group-head">${itemsGroupHeadHtml(t, stats[t], totalShown)}</div>
+      <div class="items-rows">${cRows.map(c => customItemRowHtml(c, stats[t], f)).join("")}${rows.map(it => itemsRowHtml(it, stats[t], f)).join("")}</div>
     </section>`;
   }).join("");
   const emptyCopy = f
@@ -10041,6 +10099,21 @@ function onInput(e) {
   if (activeTab === "itemstudio" && window.erItemStudio?.handleInput?.(e)) {
     return;
   }
+  if (e.target.dataset?.customKey && window.erItemStudio?.updatePoolField) {
+    const ck = e.target.dataset.customKey;
+    if (e.target.classList.contains("it-custom-tier")) {
+      window.erItemStudio.updatePoolField(ck, "tier", e.target.value);
+      return;
+    }
+    if (e.target.classList.contains("it-custom-weight")) {
+      window.erItemStudio.updatePoolField(ck, "weight", e.target.value);
+      return;
+    }
+    if (e.target.classList.contains("it-custom-stack")) {
+      window.erItemStudio.updatePoolField(ck, "maxStack", e.target.value);
+      return;
+    }
+  }
   const el = e.target;
   if (POKEDEX_TABS.has(activeTab) && onPokedexInput(el)) {
     return;
@@ -10306,6 +10379,12 @@ function onPokedexClick(e) {
 // Click targets on the Trainers tab (toggle cards, knob resets, filter chips).
 function onClick(e) {
   if (activeTab === "itemstudio" && window.erItemStudio?.handleClick?.(e)) {
+    return;
+  }
+  const openCustomBtn = e.target.closest("[data-open-custom-item]");
+  if (openCustomBtn && window.erItemStudio?.openItem) {
+    window.erItemStudio.openItem(openCustomBtn.dataset.openCustomItem);
+    switchEditorTab("itemstudio");
     return;
   }
   const subBtn = e.target.closest("[data-sub-tab]");
