@@ -1,0 +1,271 @@
+url:      http://localhost:8000/
+build:    unknown
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0
+platform: Win32
+screen:   2560x1440 @1.5x  devmem:?
+boot:     boot-start@0ms -> loading-complete@18421ms -> title-shown@21956ms
+lastSess: crashed after boot-start
+mode:     8  diff:hell  wave:2  phase:CommandPhase
+seed:     V2N7GgVwGbhYJqxxOefR7elv
+party:    Snom(L5 22hp f0 sh1 [Camouflage/Captivate/Skitter Smack/Struggle Bug]), Sprigatito(L5 21hp f0 [Tail Whip/Fury Swipes/Hone Claws/Fertile Fangs]), Totodile(L5 22hp f0 [Scratch/Leer/Scary Face/Ice Fang]), Rowlet(L5 24hp f0 [Peck/Bullet Seed/Leafage/Archer Shot])
+enemy:    Spidops(L2 f0 [Mountain Chunk/Head Smash/Zippy Zap/Fissure]), Metang(L2 f0 [Psychokinetic Slam/High Horsepower/Bullet Punch/Ice Punch])
+
+----- COMMENT -----
+Blood Market
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"unknown","source":"unknown","sha":null,"workflow":null,"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=85570 hitches=11 worstFrame=3570.0ms assetEvents=9
+Recent hitches:
+  [18:25:36.372] frame 624.3ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:25:47.102] frame 3570.0ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(busy p=0 i=10)
+  [18:27:46.037] frame 521.2ms raf:SelectStarterPhase/OPTION_SELECT phase=SelectStarterPhase ui=OPTION_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__1(37ms)]
+  [18:28:38.175] async-span 2176.0ms pokemon.loadAssets:Sprigatito phase=SelectStarterPhase ui=MOODY_BOON_SELECT wave=- biome=0 loader=(busy p=0 i=12) spans=[pokemon.loadAssets:Snom] detail=ok
+  [18:28:38.176] async-span 2184.0ms pokemon.loadAssets:Snom phase=SelectStarterPhase ui=MOODY_BOON_SELECT wave=- biome=0 loader=(busy p=0 i=11) detail=ok
+  [18:29:05.843] async-span 2144.0ms pokemon.loadAssets:Cottonee phase=EncounterPhase ui=OPTION_SELECT wave=1 biome=0 loader=(busy p=9 i=1) spans=[encounter.assets:w1] detail=ok
+  [18:29:05.844] async-span 2144.0ms encounter.assets:w1 phase=EncounterPhase ui=OPTION_SELECT wave=1 biome=0 loader=(busy p=9 i=1) detail=type=WILD leads=2 bench=3
+  [18:33:48.881] async-span 2059.0ms pokemon.loadAssets:Spidops phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(busy p=0 i=11) spans=[pokemon.loadAssets:Spidops, pokemon.loadAssets:Metang, encounter.assets:w2] detail=ok
+  [18:33:49.523] async-span 2691.0ms pokemon.loadAssets:Spidops phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(busy p=0 i=11) spans=[pokemon.loadAssets:Metang, encounter.assets:w2] detail=ok
+  [18:33:49.524] async-span 2681.0ms encounter.assets:w2 phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(busy p=0 i=11) spans=[pokemon.loadAssets:Metang] detail=type=TRAINER leads=3 bench=4
+  [18:33:49.600] async-span 2764.0ms pokemon.loadAssets:Metang phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(busy p=6 i=11) detail=ok
+Recent asset events:
+  [18:27:46.998] timeout key=pkmn__1 species loadAssets timed out after 10s atlas=1
+  [18:27:47.017] timeout key=pkmn__1 species loadAssets timed out after 10s atlas=1
+  [18:27:48.024] timeout key=pkmn__4 species loadAssets timed out after 10s atlas=4
+  [18:29:04.677] timeout key=pkmn__546 species loadAssets timed out after 10s atlas=546
+  [18:33:47.809] timeout key=pkmn__918 species loadAssets timed out after 10s atlas=918
+  [18:33:47.809] timeout key=pkmn__918 species loadAssets timed out after 10s atlas=918
+  [18:33:47.809] timeout key=pkmn__375 species loadAssets timed out after 10s atlas=375
+  [18:33:47.809] timeout key=youngster_m trainer atlas timed out after 10s
+  [18:33:47.811] fallback key=youngster_m trainer texture missing at initSprite; listening for late load
+
+----- CONSOLE -----
+[18:25:23.008] LOG: Manifest not found: SyntaxError: JSON.parse: unexpected end of data at line 1 column 1 of the JSON data
+[18:25:25.028] DEBUG: [vite] connected.
+[18:25:35.741] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:25:36.372] WARN: [hitch:frame] 624.3ms label=raf:none/none phase=none ui=none wave=- biome=none
+[18:25:36.380] LOG: [ER] build {"version":1,"id":"unknown","source":"unknown","sha":null,"workflow":null,"deployment":null}
+[18:25:36.380] LOG: [dev-tools] window.dev ready — try dev.summary('BOUFFALANT')
+[18:25:36.917] LOG: [dev-tools] loaded — 12 picker scenarios + Send Logs button
+[18:25:43.533] DEBUG: Destroying loading scene
+[18:25:43.533] DEBUG: Destroyed loading scene
+[18:25:43.811] LOG: Seed: V2N7GgVwGbhYJqxxOefR7elv
+[18:25:43.811] LOG: Wave Seed: V2N7GgVwGbhYJqxxOefR7elv 0
+[18:25:46.965] LOG: %cStart Phase LoginPhase color:green;
+[18:25:46.978] LOG: Client Session: ANp0hGIEsvA9g5qNdSstP4lJUPv0ekuM
+[18:25:47.062] LOG: %cStart Phase TitlePhase color:green;
+[18:25:47.087] LOG: use seasonal splash messages true
+[18:25:47.087] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:25:47.103] WARN: [hitch:frame] 3570.0ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=10)
+[18:27:25.707] LOG: %cStart Phase SelectFunModePhase color:green;
+[18:27:45.434] LOG: %cStart Phase SelectStarterPhase color:green;
+[18:27:46.037] WARN: [hitch:frame] 521.2ms label=raf:SelectStarterPhase/OPTION_SELECT phase=SelectStarterPhase ui=OPTION_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1(37ms)] loader=(loading=true pending=0 inflight=2)
+[18:27:46.998] WARN: [asset:timeout] key=pkmn__1 species loadAssets timed out after 10s atlas=1
+[18:27:47.017] WARN: [asset:timeout] key=pkmn__1 species loadAssets timed out after 10s atlas=1
+[18:27:48.024] WARN: [asset:timeout] key=pkmn__4 species loadAssets timed out after 10s atlas=4
+[18:28:35.540] LOG: Getting Session Slot id: %d 0
+[18:28:35.541] LOG: Getting Session Slot id: %d 1
+[18:28:35.542] LOG: Getting Session Slot id: %d 2
+[18:28:35.543] LOG: Getting Session Slot id: %d 3
+[18:28:35.543] LOG: Getting Session Slot id: %d 4
+[18:28:38.175] WARN: [hitch:async-span] 2176.0ms label=pokemon.loadAssets:Sprigatito phase=SelectStarterPhase ui=MOODY_BOON_SELECT wave=- biome=0 spans=[pokemon.loadAssets:Snom] loader=(loading=true pending=0 inflight=12) detail=ok
+[18:28:38.176] WARN: [hitch:async-span] 2184.0ms label=pokemon.loadAssets:Snom phase=SelectStarterPhase ui=MOODY_BOON_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=11) detail=ok
+[18:29:03.678] LOG: Wave Seed: W3O8HhWxHciZKryyPfgS8fmw 1
+[18:29:03.679] LOG: %cStart Phase EncounterPhase color:green;
+[18:29:03.685] LOG: Starting species pool tier: COMMON
+[18:29:03.699] LOG: Pokemon: Wild Cottonee | Species ID: 546 | Level: 2 | Nature: Lax (+Def/-SpDef)
+[18:29:03.699] LOG: Stats (IVs): HP: 15 (23), Atk: 7 (2), Def: 9 (21), Spatk: 7 (4), Spdef: 7 (27), Spd: 9 (28)
+[18:29:03.699] LOG: Ability: Prankster | Passive Ability: Infiltrator 
+[18:29:03.699] LOG: Moveset: ["Mega Drain","Tickle","Fairy Wind","Stun Spore"]
+[18:29:04.677] WARN: [asset:timeout] key=pkmn__546 species loadAssets timed out after 10s atlas=546
+[18:29:05.843] WARN: [hitch:async-span] 2144.0ms label=pokemon.loadAssets:Cottonee phase=EncounterPhase ui=OPTION_SELECT wave=1 biome=0 spans=[encounter.assets:w1] loader=(loading=true pending=9 inflight=1) detail=ok
+[18:29:05.844] WARN: [hitch:async-span] 2144.0ms label=encounter.assets:w1 phase=EncounterPhase ui=OPTION_SELECT wave=1 biome=0 loader=(loading=true pending=9 inflight=1) detail=type=WILD leads=2 bench=3
+[18:29:05.924] DEBUG: Session data saved to slot 0!
+[18:29:05.927] LOG: Wave Seed: W3O8HhWxHciZKryyPfgS8fmw 1
+[18:29:06.360] LOG: %cStart Phase SummonPhase color:green;
+[18:29:06.647] LOG: %cStart Phase ShinySparklePhase color:green;
+[18:29:06.750] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[18:29:06.753] LOG: %cStart Phase CheckSwitchPhase color:green;
+[18:29:06.753] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:29:06.757] LOG: %cStart Phase PostSummonPhase color:green;
+[18:29:06.757] LOG: Ran PSP for: Snom
+[18:29:06.758] LOG: %cStart Phase PostSummonPhase color:green;
+[18:29:06.758] LOG: Ran PSP for: Cottonee
+[18:29:06.759] LOG: %cStart Phase TurnInitPhase color:green;
+[18:29:06.765] LOG: %cStart Phase CommandPhase color:green;
+[18:31:47.543] LOG: Move: STRUGGLE_BUG Move targets: {"targets":[2],"multiple":true} 
+Player Pokemon: Snom
+[18:31:47.545] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:31:47.552] LOG: Battle Seed: tvOElKajhWlw4pZT
+[18:31:47.555] LOG: %cStart Phase TurnStartPhase color:green;
+[18:31:47.557] LOG: %cStart Phase MovePhase color:green;
+[18:31:47.557] LOG: %cUser: Cottonee
+Move: FAIRY_WIND
+Use Mode: NORMAL color:orchid
+[18:31:47.562] LOG: %cStart Phase MessagePhase color:green;
+[18:31:47.660] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:31:47.703] WARN: Texture "%s" has no frame "%s" PRAS- Fairy Wind 1
+[18:31:47.708] WARN: Texture "%s" has no frame "%s" PRAS- Fairy Wind 1
+[18:31:47.720] WARN: Texture "%s" has no frame "%s" PRAS- Fairy Wind 1
+[18:31:47.733] WARN: Texture "%s" has no frame "%s" PRAS- Fairy Wind 1
+[18:31:47.745] WARN: Texture "%s" has no frame "%s" PRAS- Fairy Wind 1
+[18:31:47.763] WARN: Texture "%s" has no frame "%s" PRAS- Fairy Wind 1
+[18:31:47.769] WARN: Texture "%s" has no frame "%s" PRAS- Fairy Wind 1
+[18:31:47.787] WARN: Texture "%s" has no frame "%s" PRAS- Fairy Wind 1
+[18:31:47.805] WARN: Texture "%s" has no frame "%s" PRAS- Fairy Wind 1
+[18:31:47.993] LOG: Move: Fairy Wind | Base damage: 2.570181818181818 | Power: 16 | Source attack: 7 | Target defense: 11
+[18:31:47.998] LOG: Move: Fairy Wind | Attack damage: 1
+[18:31:48.002] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:31:48.015] LOG: %cStart Phase MoveEndPhase color:green;
+[18:31:48.016] LOG: %cStart Phase MovePhase color:green;
+[18:31:48.016] LOG: %cUser: Snom
+Move: STRUGGLE_BUG
+Use Mode: NORMAL color:orchid
+[18:31:48.046] LOG: %cStart Phase MessagePhase color:green;
+[18:31:48.115] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:31:48.356] LOG: Move: Struggle Bug | Base damage: 7.12 | Power: 32 | Source attack: 14 | Target defense: 7
+[18:31:48.361] LOG: Move: Struggle Bug | Attack damage: 9
+[18:31:48.368] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:31:48.380] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:31:48.554] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:31:48.730] LOG: %cStart Phase MessagePhase color:green;
+[18:31:48.921] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:31:48.948] LOG: %cStart Phase MoveEndPhase color:green;
+[18:31:48.948] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:31:48.948] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:31:48.949] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:31:48.949] LOG: %cStart Phase BerryPhase color:green;
+[18:31:48.951] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:31:48.952] LOG: %cStart Phase TurnEndPhase color:green;
+[18:31:48.954] LOG: %cStart Phase TurnInitPhase color:green;
+[18:31:48.957] LOG: %cStart Phase CommandPhase color:green;
+[18:31:49.761] LOG: Move: STRUGGLE_BUG Move targets: {"targets":[2],"multiple":true} 
+Player Pokemon: Snom
+[18:31:49.762] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:31:49.765] LOG: Battle Seed: tvOElKajhWlw4pZT
+[18:31:49.767] LOG: %cStart Phase TurnStartPhase color:green;
+[18:31:49.768] LOG: %cStart Phase MovePhase color:green;
+[18:31:49.768] LOG: %cUser: Cottonee
+Move: TICKLE
+Use Mode: NORMAL color:orchid
+[18:31:49.772] LOG: %cStart Phase MessagePhase color:green;
+[18:31:49.872] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:31:50.153] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:31:50.153] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:31:50.330] LOG: %cStart Phase MessagePhase color:green;
+[18:31:50.527] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:31:50.706] LOG: %cStart Phase MessagePhase color:green;
+[18:31:50.903] LOG: %cStart Phase MoveEndPhase color:green;
+[18:31:50.903] LOG: %cStart Phase MovePhase color:green;
+[18:31:50.903] LOG: %cUser: Snom
+Move: STRUGGLE_BUG
+Use Mode: NORMAL color:orchid
+[18:31:50.936] LOG: %cStart Phase MessagePhase color:green;
+[18:31:51.018] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:31:51.259] LOG: Move: Struggle Bug | Base damage: 7.12 | Power: 32 | Source attack: 14 | Target defense: 7
+[18:31:51.264] LOG: Move: Struggle Bug | Attack damage: 10
+[18:31:51.271] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:31:51.280] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:31:51.445] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:31:51.622] LOG: %cStart Phase MessagePhase color:green;
+[18:31:51.812] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:31:51.839] LOG: %cStart Phase FaintPhase color:green;
+[18:31:52.704] LOG: %cStart Phase MessagePhase color:green;
+[18:31:55.289] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:31:55.464] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:31:55.640] LOG: %cStart Phase MessagePhase color:green;
+[18:31:55.849] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:31:56.028] LOG: %cStart Phase MessagePhase color:green;
+[18:31:56.242] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:31:56.270] LOG: %cStart Phase VictoryPhase color:green;
+[18:31:56.270] LOG: %cStart Phase ExpPhase color:green;
+[18:31:57.027] LOG: %cStart Phase MoveEndPhase color:green;
+[18:31:57.028] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:31:57.028] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:31:57.028] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:31:57.028] LOG: %cStart Phase BerryPhase color:green;
+[18:31:57.028] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:31:57.028] LOG: %cStart Phase TurnEndPhase color:green;
+[18:31:57.029] LOG: %cStart Phase BattleEndPhase color:green;
+[18:31:57.034] LOG: Battle Score: 11 (2 Turns x0.84)
+[18:31:57.034] LOG: Total Score: 11
+[18:31:57.040] LOG: %cStart Phase EggLapsePhase color:green;
+[18:31:57.040] LOG: %cStart Phase EggLapsePhase color:green;
+[18:31:57.040] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:31:57.040] LOG: Wave Seed: W3O8HhWxHciZKryyPfgS8fmw 1
+[18:33:31.296] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:33:33.331] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:33:35.713] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:33:37.810] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:33:39.640] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:33:40.681] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:33:41.895] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:33:46.596] LOG: %cStart Phase NewBattlePhase color:green;
+[18:33:46.596] LOG: Wave Seed: X4P9IiXyIdj[LszzQghT9gnx 2
+[18:33:46.597] LOG: Starting trainer pool tier: COMMON
+[18:33:46.604] LOG: %cStart Phase ReturnPhase color:green;
+[18:33:46.706] LOG: %cStart Phase ShowTrainerPhase color:green;
+[18:33:46.809] LOG: %cStart Phase NextEncounterPhase color:green;
+[18:33:46.822] LOG: ER #419: BST cap (460 @ w2) - replacing Iron Treads (570) with Spidops (460)
+[18:33:46.834] LOG: Pokemon: Foe Spidops | Species ID: 918 | Level: 2 | Nature: Jolly (+Spd/-SpAtk)
+[18:33:46.834] LOG: Stats (IVs): HP: 17 (31), Atk: 9 (31), Def: 11 (31), Spatk: 7 (31), Spdef: 9 (31), Spd: 8 (31)
+[18:33:46.834] LOG: Ability: Spider Lair | Passive Ability: Ambush 
+[18:33:46.834] LOG: Moveset: ["Mountain Chunk","Head Smash","Zippy Zap","Fissure"]
+[18:33:46.835] LOG: ER #419: BST cap (460 @ w2) - replacing Metagross (600) with Metang (420)
+[18:33:46.842] LOG: Pokemon: Foe Metang | Species ID: 375 | Level: 2 | Nature: Adamant (+Atk/-SpAtk)
+[18:33:46.842] LOG: Stats (IVs): HP: 14 (31), Atk: 8 (31), Def: 8 (31), Spatk: 7 (31), Spdef: 8 (31), Spd: 8 (31)
+[18:33:46.842] LOG: Ability: Fatal Precision | Passive Ability: Levitate 
+[18:33:46.842] LOG: Moveset: ["Psychokinetic Slam","High Horsepower","Bullet Punch","Ice Punch"]
+[18:33:47.809] WARN: [asset:timeout] key=pkmn__918 species loadAssets timed out after 10s atlas=918
+[18:33:47.809] WARN: [asset:timeout] key=pkmn__918 species loadAssets timed out after 10s atlas=918
+[18:33:47.809] WARN: [asset:timeout] key=pkmn__375 species loadAssets timed out after 10s atlas=375
+[18:33:47.809] WARN: [asset:timeout] key=youngster_m trainer atlas timed out after 10s
+[18:33:47.811] WARN: [asset:fallback] key=youngster_m trainer texture missing at initSprite; listening for late load
+[18:33:48.881] WARN: [hitch:async-span] 2059.0ms label=pokemon.loadAssets:Spidops phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 spans=[pokemon.loadAssets:Spidops, pokemon.loadAssets:Metang, encounter.assets:w2] loader=(loading=true pending=0 inflight=11) detail=ok
+[18:33:49.523] WARN: [hitch:async-span] 2691.0ms label=pokemon.loadAssets:Spidops phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 spans=[pokemon.loadAssets:Metang, encounter.assets:w2] loader=(loading=true pending=0 inflight=11) detail=ok
+[18:33:49.524] WARN: [hitch:async-span] 2681.0ms label=encounter.assets:w2 phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 spans=[pokemon.loadAssets:Metang] loader=(loading=true pending=0 inflight=11) detail=type=TRAINER leads=3 bench=4
+[18:33:49.525] LOG: Battle Seed: L9yePScE0sI6Rzyj
+[18:33:49.527] LOG: Generated AI funcs
+[18:33:49.596] DEBUG: Session data saved to slot 0!
+[18:33:49.599] LOG: Wave Seed: X4P9IiXyIdj[LszzQghT9gnx 2
+[18:33:49.600] WARN: [hitch:async-span] 2764.0ms label=pokemon.loadAssets:Metang phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(loading=true pending=6 inflight=11) detail=ok
+[18:33:49.803] WARN: Missing animation: youngster_m
+[18:33:49.803] WARN: Missing animation: youngster_m
+[18:33:49.803] LOG: Youngster Joey
+[18:33:55.704] LOG: Dialogue saved as seen: dialogue:youngster.encounter.10
+[18:33:55.733] LOG: Youngster Joey
+[18:33:56.642] LOG: %cStart Phase SummonPhase color:green;
+[18:33:56.643] LOG: Joey
+[18:33:56.895] LOG: %cStart Phase SummonPhase color:green;
+[18:33:57.180] LOG: %cStart Phase ShinySparklePhase color:green;
+[18:33:57.282] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[18:33:57.285] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:33:57.287] LOG: %cStart Phase PostSummonPhase color:green;
+[18:33:57.287] LOG: Ran PSP for: Snom
+[18:33:57.288] LOG: %cStart Phase PostSummonPhase color:green;
+[18:33:57.288] LOG: Ran PSP for: Spidops
+[18:33:57.288] LOG: %cStart Phase PostSummonPhase color:green;
+[18:33:57.289] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:33:57.454] LOG: %cStart Phase MessagePhase color:green;
+[18:33:57.737] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:33:57.764] LOG: %cStart Phase PostSummonPhase color:green;
+[18:33:57.764] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:33:57.928] LOG: %cStart Phase MovePhase color:green;
+[18:33:57.928] LOG: %cUser: Spidops
+Move: STRING_SHOT
+Use Mode: INDIRECT color:orchid
+[18:33:57.955] LOG: %cStart Phase MessagePhase color:green;
+[18:33:58.046] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:33:58.062] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:33:58.237] LOG: %cStart Phase MessagePhase color:green;
+[18:33:58.446] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:33:58.625] LOG: %cStart Phase MessagePhase color:green;
+[18:33:58.834] LOG: %cStart Phase MoveEndPhase color:green;
+[18:33:58.834] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:33:58.860] LOG: %cStart Phase TurnInitPhase color:green;
+[18:33:58.862] LOG: %cStart Phase CommandPhase color:green;
+
+----- REPLAY TRACE (JSON) -----
+{"version":2,"seed":"V2N7GgVwGbhYJqxxOefR7elv","gameModeId":8,"difficulty":"youngster","challenges":[],"roster":[{"id":4118418021,"player":true,"species":872,"formIndex":0,"abilityIndex":2,"passive":false,"shiny":true,"variant":1,"pokeball":0,"level":5,"exp":125,"levelExp":0,"gender":0,"hp":23,"stats":[23,12,13,14,11,14],"ivs":[0,0,0,0,0,0],"nature":14,"moveset":[{"moveId":293,"ppUsed":0,"ppUp":0},{"moveId":445,"ppUsed":0,"ppUp":0},{"moveId":806,"ppUsed":0,"ppUp":0},{"moveId":522,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":872,"metWave":-1,"luck":2,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":14,"isTerastallized":false,"stellarTypesBoosted":[6],"fusionShiny":false,"fusionLuck":2,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[-3,-1,-2,0,-2,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":522,"targets":[2],"result":1,"useMode":1},{"move":522,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":47953444,"player":true,"species":906,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":21,"stats":[21,14,13,12,12,14],"ivs":[15,15,15,15,15,15],"nature":0,"moveset":[{"moveId":39,"ppUsed":0,"ppUp":0},{"moveId":154,"ppUsed":0,"ppUp":0},{"moveId":468,"ppUsed":0,"ppUp":0},{"moveId":5029,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":906,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":11,"isTerastallized":false,"stellarTypesBoosted":[],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":2271780511,"player":true,"species":158,"formIndex":0,"abilityIndex":0,"passive":true,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":22,"stats":[22,14,14,12,12,12],"ivs":[15,15,15,15,15,15],"nature":12,"moveset":[{"moveId":10,"ppUsed":0,"ppUp":0},{"moveId":43,"ppUsed":0,"ppUp":0},{"moveId":184,"ppUsed":0,"ppUp":0},{"moveId":423,"ppUsed":0,"ppUp":0}],"status":null,"friendship":70,"metLevel":5,"metBiome":-1,"metSpecies":158,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":10,"isTerastallized":false,"stellarTypesBoosted":[],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":2857571703,"player":true,"species":722,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":24,"stats":[24,13,13,11,11,13],"ivs":[15,15,15,15,15,15],"nature":24,"moveset":[{"moveId":64,"ppUsed":0,"ppUp":0},{"moveId":331,"ppUsed":0,"ppUp":0},{"moveId":670,"ppUsed":0,"ppUp":0},{"moveId":5018,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":722,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":11,"isTerastallized":false,"stellarTypesBoosted":[],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"events":[{"type":"command","wave":1,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"command","wave":1,"turn":2,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"interaction","seq":0,"kind":"reroll","choice":-2},{"type":"interaction","seq":1,"kind":"reroll","choice":-2},{"type":"interaction","seq":2,"kind":"reroll","choice":-2},{"type":"interaction","seq":3,"kind":"reroll","choice":-2},{"type":"interaction","seq":4,"kind":"reroll","choice":-2},{"type":"interaction","seq":5,"kind":"reroll","choice":-2},{"type":"interaction","seq":6,"kind":"reroll","choice":-2},{"type":"interaction","seq":7,"kind":"reward","choice":3},{"type":"interaction","seq":8,"kind":"reward","choice":1}],"endState":{"waveIndex":2,"money":1200,"party":[{"species":872,"level":5,"hp":22,"maxHp":23},{"species":906,"level":5,"hp":21,"maxHp":21},{"species":158,"level":5,"hp":22,"maxHp":22},{"species":722,"level":5,"hp":24,"maxHp":24}]},"checkpoint":{"wave":1,"seed":"V2N7GgVwGbhYJqxxOefR7elv","party":[{"id":4118418021,"player":true,"species":872,"formIndex":0,"abilityIndex":2,"passive":false,"shiny":true,"variant":1,"pokeball":0,"level":5,"exp":125,"levelExp":0,"gender":0,"hp":23,"stats":[23,12,13,14,11,14],"ivs":[0,0,0,0,0,0],"nature":14,"moveset":[{"moveId":293,"ppUsed":0,"ppUp":0},{"moveId":445,"ppUsed":0,"ppUp":0},{"moveId":806,"ppUsed":0,"ppUp":0},{"moveId":522,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":872,"metWave":-1,"luck":2,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":14,"isTerastallized":false,"stellarTypesBoosted":[6],"fusionShiny":false,"fusionLuck":2,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[-3,-1,-2,0,-2,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":522,"targets":[2],"result":1,"useMode":1},{"move":522,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":47953444,"player":true,"species":906,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":21,"stats":[21,14,13,12,12,14],"ivs":[15,15,15,15,15,15],"nature":0,"moveset":[{"moveId":39,"ppUsed":0,"ppUp":0},{"moveId":154,"ppUsed":0,"ppUp":0},{"moveId":468,"ppUsed":0,"ppUp":0},{"moveId":5029,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":906,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":11,"isTerastallized":false,"stellarTypesBoosted":[],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":2271780511,"player":true,"species":158,"formIndex":0,"abilityIndex":0,"passive":true,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":22,"stats":[22,14,14,12,12,12],"ivs":[15,15,15,15,15,15],"nature":12,"moveset":[{"moveId":10,"ppUsed":0,"ppUp":0},{"moveId":43,"ppUsed":0,"ppUp":0},{"moveId":184,"ppUsed":0,"ppUp":0},{"moveId":423,"ppUsed":0,"ppUp":0}],"status":null,"friendship":70,"metLevel":5,"metBiome":-1,"metSpecies":158,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":10,"isTerastallized":false,"stellarTypesBoosted":[],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":2857571703,"player":true,"species":722,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":24,"stats":[24,13,13,11,11,13],"ivs":[15,15,15,15,15,15],"nature":24,"moveset":[{"moveId":64,"ppUsed":0,"ppUp":0},{"moveId":331,"ppUsed":0,"ppUp":0},{"moveId":670,"ppUsed":0,"ppUp":0},{"moveId":5018,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":722,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":11,"isTerastallized":false,"stellarTypesBoosted":[],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"modifiers":[{"player":true,"typeId":"MAP","args":[],"stackCount":1,"className":"MapModifier"}],"money":1200,"pokeballCounts":{"0":5,"1":0,"2":0,"3":0,"4":0}}}
