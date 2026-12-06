@@ -1370,7 +1370,228 @@
       savedKey: () => null,
       deleteSaved: () => false,
     });
-    window.erAbilityStudioBoard.install(S, { moves: () => moveNames });
+    const CLASSIC_ITEM_DONORS = [
+      {
+        key: "LEFTOVERS",
+        name: "Leftovers",
+        icon: "LEFTOVERS",
+        rules: [
+          {
+            label: "Heal 1/16 max HP at end of turn",
+            moment: "at Turn end",
+            comp: {
+              when: { block: "event.on-turn-end" },
+              if: [],
+              do: [{ block: "effect.heal-hp", params: { target: "holder", fraction: 0.0625 } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "LIFE_ORB",
+        name: "Life Orb",
+        icon: "LIFE_ORB",
+        rules: [
+          {
+            label: "Multiply move damage dealt by 1.3×",
+            moment: "at Damage",
+            comp: {
+              when: { block: "calc.damage-dealt" },
+              if: [],
+              do: [{ block: "effect.multiply-damage-dealt", params: { multiplier: 1.3 } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "CHOICE_BAND",
+        name: "Choice Band",
+        icon: "CHOICE_BAND",
+        rules: [
+          {
+            label: "Multiply Attack by 1.5×",
+            moment: "at Damage",
+            comp: {
+              when: { block: "calc.stat" },
+              if: [],
+              do: [{ block: "effect.multiply-stat", params: { stat: "ATK", multiplier: 1.5 } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "CHOICE_SPECS",
+        name: "Choice Specs",
+        icon: "CHOICE_SPECS",
+        rules: [
+          {
+            label: "Multiply Sp. Atk by 1.5×",
+            moment: "at Damage",
+            comp: {
+              when: { block: "calc.stat" },
+              if: [],
+              do: [{ block: "effect.multiply-stat", params: { stat: "SPATK", multiplier: 1.5 } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "CHOICE_SCARF",
+        name: "Choice Scarf",
+        icon: "CHOICE_SCARF",
+        rules: [
+          {
+            label: "Multiply Speed by 1.5×",
+            moment: "at Damage",
+            comp: {
+              when: { block: "calc.stat" },
+              if: [],
+              do: [{ block: "effect.multiply-stat", params: { stat: "SPD", multiplier: 1.5 } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "EXPERT_BELT",
+        name: "Expert Belt",
+        icon: "EXPERT_BELT",
+        rules: [
+          {
+            label: "Multiply super-effective damage by 1.2×",
+            moment: "at Damage",
+            comp: {
+              when: { block: "calc.damage-dealt" },
+              if: [],
+              do: [{ block: "effect.multiply-damage-dealt", params: { multiplier: 1.2 } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "EJECT_BUTTON",
+        name: "Eject Button",
+        icon: "ER_EJECT_BUTTON",
+        rules: [
+          {
+            label: "Force holder to switch out after hit",
+            moment: "at Hit",
+            comp: {
+              when: { block: "event.after-being-hit" },
+              if: [],
+              do: [{ block: "effect.force-other-out", params: { target: "holder" } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "EJECT_PACK",
+        name: "Eject Pack",
+        icon: "ER_EJECT_PACK",
+        rules: [
+          {
+            label: "Force opposing side to switch out on entry",
+            moment: "at Enter",
+            comp: {
+              when: { block: "event.on-entry" },
+              if: [],
+              do: [{ block: "effect.force-other-out", params: { target: "opposing-side" } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "ROCKY_HELMET",
+        name: "Rocky Helmet",
+        icon: "ROCKY_HELMET",
+        rules: [
+          {
+            label: "Lower attacker's Defense on contact",
+            moment: "at Hit",
+            comp: {
+              when: { block: "event.after-being-hit" },
+              if: [],
+              do: [{ block: "effect.stat-stage", params: { target: "other", stat: "DEF", stages: -1 } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "ASSAULT_VEST",
+        name: "Assault Vest",
+        icon: "ASSAULT_VEST",
+        rules: [
+          {
+            label: "Multiply Sp. Def by 1.5×",
+            moment: "at Damage",
+            comp: {
+              when: { block: "calc.stat" },
+              if: [],
+              do: [{ block: "effect.multiply-stat", params: { stat: "SPDEF", multiplier: 1.5 } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+      {
+        key: "EVIOLITE",
+        name: "Eviolite",
+        icon: "EVIOLITE",
+        rules: [
+          {
+            label: "Multiply damage taken by 0.67×",
+            moment: "at Damage",
+            comp: {
+              when: { block: "calc.damage-taken" },
+              if: [],
+              do: [{ block: "effect.multiply-damage-taken", params: { multiplier: 0.67 } }],
+              chance: 100,
+            },
+          },
+        ],
+      },
+    ];
+    const donorItems = q => {
+      const lq = String(q || "")
+        .trim()
+        .toLowerCase();
+      const out = [];
+      for (const [k, it] of visibleEntries()) {
+        if (k === selectedKey || it.kind !== "held" || it.composition?.length === 0) {
+          continue;
+        }
+        if (lq && !it.name.toLowerCase().includes(lq) && !k.toLowerCase().includes(lq)) {
+          continue;
+        }
+        out.push({
+          key: `custom:${k}`,
+          name: it.name,
+          spriteHtml: itemSpriteHtml(it, 1),
+          rules: it.composition.map(c => ({ label: ruleCardTitle(c), moment: "Custom item", comp: c })),
+        });
+      }
+      for (const ci of CLASSIC_ITEM_DONORS) {
+        if (lq && !ci.name.toLowerCase().includes(lq) && !ci.rules.some(r => r.label.toLowerCase().includes(lq))) {
+          continue;
+        }
+        out.push({
+          key: `classic:${ci.key}`,
+          name: ci.name,
+          spriteHtml: itemSpriteHtml({ icon: ci.icon, tier: "GREAT" }, 1),
+          rules: ci.rules,
+        });
+      }
+      return out.slice(0, lq ? 10 : 6);
+    };
+    window.erAbilityStudioBoard.install(S, { moves: () => moveNames, donorItems });
     S.on(() => syncItemFromFlow());
     S.mount();
     return itemFlow;

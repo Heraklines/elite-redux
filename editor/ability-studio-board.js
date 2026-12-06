@@ -622,12 +622,43 @@
       const problems = state.draft ? {} : S.ruleProblems(S.realAb());
       const by = Object.fromEntries(COLS.map(c => [c[0], []]));
       const compBy = Object.fromEntries(COLS.map(c => [c[0], []]));
+      const primBy = Object.fromEntries(COLS.map(c => [c[0], []]));
       a.rules.forEach((r, i) => by[stationOf(r)]?.push([r, i]));
       const extraComps = Array.isArray(a.extra?.composition) ? a.extra.composition : [];
       extraComps.forEach((comp, ci) => {
         const w = WHEN[comp?.when?.block];
         const st = w?.station && COL[w.station] ? w.station : "any";
         compBy[st]?.push([comp, ci]);
+      });
+      const primStation = pr => {
+        const tr = String(pr?.trigger || pr?.kind || pr?.effect || "").toLowerCase();
+        if (tr.includes("entry") || tr.includes("summon")) {
+          return "enter";
+        }
+        if (tr.includes("turn-start")) {
+          return "start";
+        }
+        if (tr.includes("turn") || tr.includes("end")) {
+          return "end";
+        }
+        if (tr.includes("ko")) {
+          return "ko";
+        }
+        if (tr.includes("switch") || tr.includes("faint") || tr.includes("leave")) {
+          return "leave";
+        }
+        if (tr.includes("hit") || tr.includes("attack") || tr.includes("contact")) {
+          return "land";
+        }
+        if (tr.includes("power") || tr.includes("damage") || tr.includes("stat-mult") || tr.includes("priority")) {
+          return "calc";
+        }
+        return "any";
+      };
+      const extraPrims = Array.isArray(a.extra?.rules) ? a.extra.rules : [];
+      extraPrims.forEach((pr, pi) => {
+        const st = primStation(pr);
+        primBy[st]?.push([pr, pi]);
       });
       const formatCompDo = d => {
         const effName = String(d?.block || "effect")
@@ -661,7 +692,32 @@
                   .join(" & "),
               )}</div>`
             : "";
-        return `<article class="card is-comp" data-comp-idx="${ci}"><header class="cd-h"><span class="cd-n num">${num}</span><b class="cd-t">${esc(title)}</b><span class="cd-tag">Block</span><button type="button" class="cd-x" data-act="bd-rm-comp" data-comp-idx="${ci}" aria-label="Remove composed rule" data-tip="Remove this rule">${ic("x", 12)}</button></header><div class="cd-b"><div class="cd-w">${esc(wLabel)}</div>${condLine}</div></article>`;
+        const isSel = state.sel === `comp:${ci}`;
+        return `<article class="card is-comp${isSel ? " sel" : ""}" data-act="bd-sel-comp" data-comp-idx="${ci}" tabindex="0"><header class="cd-h"><span class="cd-n num">${num}</span><b class="cd-t">${esc(title)}</b><span class="cd-tag">Edit</span><button type="button" class="cd-x" data-act="bd-rm-comp" data-comp-idx="${ci}" aria-label="Remove composed rule" data-tip="Remove this rule">${ic("x", 12)}</button></header><div class="cd-b"><div class="cd-w">${esc(wLabel)}</div>${condLine}</div></article>`;
+      };
+      const primCard = (pr, pi, num) => {
+        const isSel = state.sel === `prim:${pi}`;
+        const trig = String(pr?.trigger || pr?.kind || "Rule").replace(/-/g, " ");
+        const effs = Array.isArray(pr?.effects) ? pr.effects : pr?.effect ? [pr] : [];
+        const desc =
+          effs.length > 0
+            ? effs
+                .map(ef => {
+                  const k = String(ef.kind || ef.effect || ef.type || "effect").replace(/-/g, " ");
+                  const bits = Object.entries(ef)
+                    .filter(
+                      ([ek, ev]) =>
+                        !["kind", "effect", "type", "trigger", "conditions", "effects"].includes(ek)
+                        && ev !== undefined
+                        && ev !== null
+                        && ev !== "",
+                    )
+                    .map(([ek, ev]) => `${ek}: ${Array.isArray(ev) ? ev.join(", ") : ev}`);
+                  return bits.length > 0 ? `${k} (${bits.join(", ")})` : k;
+                })
+                .join(" · ")
+            : String(pr?.summary || pr?.label || trig);
+        return `<article class="card is-comp is-prim${isSel ? " sel" : ""}" data-act="bd-sel-prim" data-prim-idx="${pi}" tabindex="0"><header class="cd-h"><span class="cd-n num">${num}</span><b class="cd-t">${esc(desc)}</b><span class="cd-tag">Edit</span><button type="button" class="cd-x" data-act="bd-rm-prim" data-prim-idx="${pi}" aria-label="Remove rule" data-tip="Remove this rule">${ic("x", 12)}</button></header><div class="cd-b"><div class="cd-w">${esc(trig)}</div></div></article>`;
       };
       const sc = state.sc.on ? state.sc : null;
       const path = sc ? S.MOMENTS[sc.moment][1] : [];
@@ -674,12 +730,13 @@
       const cols = COLS.map(([id, label, color, short]) => {
         const list = by[id];
         const clist = compBy[id];
-        const total = list.length + clist.length;
+        const plist = primBy[id];
+        const total = list.length + clist.length + plist.length;
         const lit = path.includes(id) || (sc && id === "any");
         const order = k++;
         return `<section class="bc${total > 0 ? " has" : ""}${lit ? " lit" : ""}${list.some(([r]) => sbRuleDirty(r)) ? " is-dirty" : ""}" data-station="${id}" style="--k:${color};--i:${order}" aria-label="${esc(label)}: ${total} rule${total === 1 ? "" : "s"}">
   <header class="bc-h" data-tip="${esc(S.STATIONS.find(s => s.id === id)?.label || label)}"><span class="bc-ic">${ic(id, 14)}</span><b class="bc-n">${esc(label)}</b><b class="bc-s" aria-hidden="true">${esc(short)}</b>${total > 0 ? `<em class="num">${total}</em>` : ""}</header>
-  <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}${clist.map(([comp, ci]) => compCard(comp, ci, a.rules.length + ci + 1)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 16)}</span><span class="bc-why"></span></div></div>
+  <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}${clist.map(([comp, ci]) => compCard(comp, ci, a.rules.length + ci + 1)).join("")}${plist.map(([pr, pi]) => primCard(pr, pi, a.rules.length + extraComps.length + pi + 1)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 16)}</span><span class="bc-why"></span></div></div>
 </section>`;
       }).join("");
       // The turn in order: every moment, the ones with rules lit with their count. A moment with rules jumps to its
@@ -688,7 +745,7 @@
       const selSt = selRule ? stationOf(selRule) : null;
       const track = `<nav class="bd-track" aria-label="The turn, in order">${COLS.map(
         ([id, label, color, short], i) => {
-          const n = by[id].length + compBy[id].length;
+          const n = by[id].length + compBy[id].length + primBy[id].length;
           const lit = path.includes(id) || (sc && id === "any");
           const tip =
             n > 0
@@ -742,7 +799,7 @@
             .join(" · ");
           return `${wLabel} → ${doStr}`;
         }
-        if (item.hook && item.hook.attrType) {
+        if (item.hook?.attrType) {
           const ov = Object.assign(
             {},
             item.hook.parameterOverrides || {},
@@ -994,24 +1051,44 @@
             : pal.dq.trim()
               ? []
               : seed.map(id => [id, S.get(id).name, S.get(id).rules.length]);
-        const don = pal.donor == null ? null : S.get(pal.donor);
+        const itemDonors = typeof env?.donorItems === "function" ? env.donorItems(pal.dq) : [];
+        const activeItemDonor = pal.itemDonor
+          ? itemDonors.find(x => x.key === pal.itemDonor)
+            || (env?.donorItems?.("") || []).find(x => x.key === pal.itemDonor)
+          : null;
+        const don = activeItemDonor ? null : pal.donor == null ? null : S.get(pal.donor);
+        const itemChips = itemDonors.map(
+          it =>
+            `<button type="button" class="chip dk-item-chip${pal.itemDonor === it.key ? " on" : ""}" data-act="bd-item-donor" data-item-key="${esc(it.key)}" aria-pressed="${pal.itemDonor === it.key}"><span class="dk-item-spr">${it.spriteHtml}</span>${esc(it.name)} <em class="num">${it.rules.length}</em></button>`,
+        );
+        const abChips = list.map(
+          ([id, n, r]) =>
+            `<button type="button" class="chip${!pal.itemDonor && id === pal.donor ? " on" : ""}" data-act="bd-donor" data-id="${id}" aria-pressed="${!pal.itemDonor && id === pal.donor}">${esc(n)} <em class="num">${r}</em></button>`,
+        );
         chips =
-          list.length > 0
-            ? `<div class="dk-abs" role="group" aria-label="Abilities to copy from">${list.map(([id, n, r]) => `<button type="button" class="chip${id === pal.donor ? " on" : ""}" data-act="bd-donor" data-id="${id}" aria-pressed="${id === pal.donor}">${esc(n)} <em class="num">${r}</em></button>`).join("")}</div>`
+          itemChips.length + abChips.length > 0
+            ? `<div class="dk-abs" role="group" aria-label="Abilities and items to copy from">${itemChips.join("")}${abChips.join("")}</div>`
             : "";
         body = `<div class="dk-grid">${
-          don
-            ? `<h4 class="dk-sec">Rules of ${esc(don.name)}</h4>${don.rules.map(r => ruleTile(don, r)).join("")}<button type="button" class="ef all" data-act="bd-copyall" data-id="${don.id}"><span class="ef-i">${ic("copy", 16)}</span><span class="ef-t"><b>Copy all ${don.rules.length} rule${don.rules.length === 1 ? "" : "s"}</b><small><span>Each at its own moment</span></small></span></button>`
-            : pal.dq.trim() && found.length === 0
-              ? dkEmpty(
-                  `No ability called “${esc(pal.dq.trim())}” has rules to copy.`,
-                  "Try another name, or pick one of the abilities you opened.",
+          activeItemDonor
+            ? `<h4 class="dk-sec dk-item-sec"><span class="dk-item-spr">${activeItemDonor.spriteHtml}</span>Rules of ${esc(activeItemDonor.name)}</h4>${activeItemDonor.rules
+                .map(
+                  (ir, ri) =>
+                    `<button type="button" class="ef rule" data-act="bd-copy-item-rule" data-item-key="${esc(activeItemDonor.key)}" data-ri="${ri}" data-tip="${esc(ir.summary || ir.label)}"><span class="ef-i dk-item-ef-i">${activeItemDonor.spriteHtml}</span><span class="ef-t"><b>${esc(ir.label)}</b><small><span>${esc(ir.moment || "Item rule")}</span></small></span><span class="ef-add" aria-hidden="true">+</span></button>`,
                 )
-              : dkEmpty(
-                  "Pick an ability above to borrow its rules.",
-                  "Its rules show here: drag one onto a moment, or copy them all.",
-                  false,
-                )
+                .join("")}`
+            : don
+              ? `<h4 class="dk-sec">Rules of ${esc(don.name)}</h4>${don.rules.map(r => ruleTile(don, r)).join("")}<button type="button" class="ef all" data-act="bd-copyall" data-id="${don.id}"><span class="ef-i">${ic("copy", 16)}</span><span class="ef-t"><b>Copy all ${don.rules.length} rule${don.rules.length === 1 ? "" : "s"}</b><small><span>Each at its own moment</span></small></span></button>`
+              : pal.dq.trim() && found.length === 0
+                ? dkEmpty(
+                    `No ability called “${esc(pal.dq.trim())}” has rules to copy.`,
+                    "Try another name, or pick one of the abilities you opened.",
+                  )
+                : dkEmpty(
+                    "Pick an ability above to borrow its rules.",
+                    "Its rules show here: drag one onto a moment, or copy them all.",
+                    false,
+                  )
         }</div>`;
       } else {
         const list = q
@@ -1037,11 +1114,11 @@
       const keep = ae && dock.contains(ae) && ae.matches("input") ? [ae.dataset.dk, ae.selectionStart] : null;
       const scroll = $(".dk-grid", dock)?.scrollTop || 0;
       dock.classList.toggle("min", pal.min);
-      const tabs = `<div class="dk-tabs" role="tablist" aria-label="Add from"><button type="button" role="tab" class="${pal.tab === "fx" ? "on" : ""}" aria-selected="${pal.tab === "fx"}" data-act="bd-tab" data-tab="fx">Effects <em class="num">${allBlocks.length}</em></button><button type="button" role="tab" class="${pal.tab === "copy" ? "on" : ""}" aria-selected="${pal.tab === "copy"}" data-act="bd-tab" data-tab="copy">From an ability</button></div>`;
+      const tabs = `<div class="dk-tabs" role="tablist" aria-label="Add from"><button type="button" role="tab" class="${pal.tab === "fx" ? "on" : ""}" aria-selected="${pal.tab === "fx"}" data-act="bd-tab" data-tab="fx">Effects <em class="num">${allBlocks.length}</em></button><button type="button" role="tab" class="${pal.tab === "copy" ? "on" : ""}" aria-selected="${pal.tab === "copy"}" data-act="bd-tab" data-tab="copy">${typeof env?.donorItems === "function" ? "From ability / item" : "From an ability"}</button></div>`;
       const minBtn = `<button type="button" class="dk-min" data-act="bd-min" aria-expanded="${!pal.min}" aria-label="${pal.min ? "Show the effects" : "Hide the effects"}" data-tip="${pal.min ? "Show the effects" : "Hide the effects to give the board more room"}">${ic("chev", 14)}</button>`;
       dock.innerHTML = pal.min
         ? `<div class="dk-h">${minBtn}</div><span class="dk-vt" aria-hidden="true">Effects</span>`
-        : `<div class="dk-h">${tabs}${minBtn}</div><label class="dk-q">${ic("search", 14)}<span class="sr">${pal.tab === "copy" ? "Which ability?" : "Find an effect"}</span><input type="search" id="ers-dkq" data-dk="${pal.tab}" value="${esc(pal.tab === "copy" ? pal.dq : pal.q)}" placeholder="${pal.tab === "copy" ? "Search an ability to copy from…" : "Search effects…"}" autocomplete="off" spellcheck="false"></label>${chips}${body}`;
+        : `<div class="dk-h">${tabs}${minBtn}</div><label class="dk-q">${ic("search", 14)}<span class="sr">${pal.tab === "copy" ? "Which ability?" : "Find an effect"}</span><input type="search" id="ers-dkq" data-dk="${pal.tab}" value="${esc(pal.tab === "copy" ? pal.dq : pal.q)}" placeholder="${pal.tab === "copy" ? (typeof env?.donorItems === "function" ? "Search an ability or item to copy from…" : "Search an ability to copy from…") : "Search effects…"}" autocomplete="off" spellcheck="false"></label>${chips}${body}`;
       if (keep) {
         const i = $(`input[data-dk="${keep[0]}"]`, dock);
         if (i) {
@@ -1455,6 +1532,61 @@
       }
       const rule = t.dataset.rule ? S.findRule(t.dataset.rule) : null;
       switch (act) {
+        case "bd-sel-comp": {
+          const ci = Number(t.dataset.compIdx);
+          if (Number.isInteger(ci) && ci >= 0) {
+            state.sel = `comp:${ci}`;
+            S.render();
+          }
+          return true;
+        }
+        case "bd-sel-prim": {
+          const pi = Number(t.dataset.primIdx);
+          if (Number.isInteger(pi) && pi >= 0) {
+            state.sel = `prim:${pi}`;
+            S.render();
+          }
+          return true;
+        }
+        case "bd-rm-prim": {
+          const pi = Number(t.dataset.primIdx);
+          if (Number.isInteger(pi) && pi >= 0) {
+            S.edit(ab => {
+              if (!ab.extra || !Array.isArray(ab.extra.rules) || pi >= ab.extra.rules.length) {
+                return;
+              }
+              ab.extra.rules.splice(pi, 1);
+              ab.extra.count = Math.max(0, (ab.extra.count || 1) - 1);
+              if (ab.extra.count === 0) {
+                ab.extra = null;
+              }
+            });
+          }
+          return true;
+        }
+        case "bd-item-donor": {
+          pal.itemDonor = t.dataset.itemKey || null;
+          pal.donor = null;
+          drawDock();
+          return true;
+        }
+        case "bd-copy-item-rule": {
+          const ik = t.dataset.itemKey;
+          const ri = Number(t.dataset.ri || 0);
+          const donors = env?.donorItems?.("") || [];
+          const dItem = donors.find(x => x.key === ik);
+          const ruleObj = dItem?.rules?.[ri];
+          if (ruleObj) {
+            S.edit(ab => {
+              ab.extra = ab.extra || { composition: [], rules: [], count: 0 };
+              ab.extra.composition = ab.extra.composition || [];
+              ab.extra.composition.push(JSON.parse(JSON.stringify(ruleObj.comp)));
+              ab.extra.count = (ab.extra.composition?.length || 0) + (ab.extra.rules?.length || 0);
+              state.sel = `comp:${ab.extra.composition.length - 1}`;
+            });
+          }
+          return true;
+        }
         case "bd-rm-comp": {
           const ci = Number(t.dataset.compIdx);
           if (Number.isInteger(ci) && ci >= 0) {

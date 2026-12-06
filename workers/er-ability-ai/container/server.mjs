@@ -1380,11 +1380,54 @@ function componentSearchScore(query, terms, rule, role = "any", requestedMoves =
   return score;
 }
 
+const FIELD_AND_COMMON_MOVE_NAMES = new Set([
+  "psychic terrain",
+  "electric terrain",
+  "grassy terrain",
+  "misty terrain",
+  "sandstorm",
+  "hail",
+  "snowscape",
+  "rain dance",
+  "sunny day",
+  "trick room",
+  "gravity",
+  "tailwind",
+  "mist",
+  "safeguard",
+  "reflect",
+  "light screen",
+  "toxic",
+  "recover",
+  "rest",
+  "protect",
+  "substitute",
+  "growth",
+  "curse",
+  "counter",
+  "bide",
+  "focus energy",
+  "transform",
+  "metronome",
+  "mimic",
+  "sketch",
+]);
+
 function requestedMoveEntries(payload) {
   const query = normalizedSearchText(payload.prompt);
   return (payload.moveIndex || []).filter(move => {
     const name = normalizedSearchText(move.name);
-    return name.length >= 3 && containsCatalogName(query, name);
+    if (name.length < 3 || !containsCatalogName(query, name)) {
+      return false;
+    }
+    if (FIELD_AND_COMMON_MOVE_NAMES.has(name)) {
+      const explicitUse = new RegExp(
+        `\\b(?:use|uses|cast|casts|fire|fires|launch|launches|execute|executes|with the move|move)\\s+${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+        "i",
+      );
+      return explicitUse.test(query);
+    }
+    return true;
   });
 }
 

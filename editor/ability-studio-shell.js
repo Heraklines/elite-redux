@@ -1264,6 +1264,43 @@
           setTab(t.dataset.tab);
           S.emit();
           break;
+        case "comp-add-if": {
+          const ci = Number(t.dataset.ci);
+          const fc = (D.vocabulary?.conditions || []).find(c => c.implemented !== false);
+          if (fc) {
+            S.edit(ab => {
+              const comp = ab.extra?.composition?.[ci];
+              if (comp) {
+                comp.if = comp.if || [];
+                comp.if.push({ block: fc.id, params: {} });
+              }
+            });
+          }
+          break;
+        }
+        case "comp-rm-if": {
+          const ci = Number(t.dataset.ci);
+          const idx = Number(t.dataset.pidx);
+          S.edit(ab => ab.extra?.composition?.[ci]?.if?.splice(idx, 1));
+          break;
+        }
+        case "comp-add-do": {
+          const ci = Number(t.dataset.ci);
+          S.edit(ab => {
+            const comp = ab.extra?.composition?.[ci];
+            if (comp) {
+              comp.do = comp.do || [];
+              comp.do.push({ block: "effect.stat-stage", params: { target: "holder", stat: "ATK", stages: 1 } });
+            }
+          });
+          break;
+        }
+        case "comp-rm-do": {
+          const ci = Number(t.dataset.ci);
+          const idx = Number(t.dataset.pidx);
+          S.edit(ab => ab.extra?.composition?.[ci]?.do?.splice(idx, 1));
+          break;
+        }
         case "tab-close":
           setTab(null);
           state.sel = null;
@@ -1613,8 +1650,85 @@
       }
       descAb = null;
     };
+    const handleExtraEdit = t => {
+      if (t.dataset?.compWhen !== undefined) {
+        const ci = Number(t.dataset.compWhen);
+        S.edit(ab => {
+          if (ab.extra?.composition?.[ci]) {
+            ab.extra.composition[ci].when = { block: t.value };
+          }
+        });
+        return true;
+      }
+      if (t.dataset?.compChance !== undefined) {
+        const ci = Number(t.dataset.compChance);
+        S.edit(ab => {
+          if (ab.extra?.composition?.[ci]) {
+            ab.extra.composition[ci].chance = Math.max(1, Math.min(100, Number(t.value) || 100));
+          }
+        });
+        return true;
+      }
+      if (t.dataset?.compIf !== undefined) {
+        const ci = Number(t.dataset.compIf);
+        const idx = Number(t.dataset.pidx);
+        S.edit(ab => {
+          const c = ab.extra?.composition?.[ci]?.if?.[idx];
+          if (c) {
+            c.block = t.value;
+            c.params = {};
+          }
+        });
+        return true;
+      }
+      if (t.dataset?.compDo !== undefined) {
+        const ci = Number(t.dataset.compDo);
+        const idx = Number(t.dataset.pidx);
+        S.edit(ab => {
+          const d = ab.extra?.composition?.[ci]?.do?.[idx];
+          if (d) {
+            d.block = t.value;
+            d.params = {};
+          }
+        });
+        return true;
+      }
+      if (t.dataset?.compEdit !== undefined) {
+        const ci = Number(t.dataset.compEdit);
+        const part = t.dataset.part;
+        const idx = Number(t.dataset.pidx);
+        const pid = t.dataset.pid;
+        S.edit(ab => {
+          const list = part === "if" ? ab.extra?.composition?.[ci]?.if : ab.extra?.composition?.[ci]?.do;
+          const node = list?.[idx];
+          if (node) {
+            node.params = node.params || {};
+            node.params[pid] = t.type === "checkbox" ? t.checked : t.type === "number" ? Number(t.value) : t.value;
+          }
+        });
+        return true;
+      }
+      if (t.dataset?.primEdit !== undefined) {
+        const pi = Number(t.dataset.primEdit);
+        const pk = t.dataset.pk;
+        S.edit(ab => {
+          const pr = ab.extra?.rules?.[pi];
+          if (pr && pk) {
+            pr[pk] = t.type === "checkbox" ? t.checked : t.type === "number" ? Number(t.value) : t.value;
+          }
+        });
+        return true;
+      }
+      return false;
+    };
+    root.addEventListener("change", e => {
+      handleExtraEdit(e.target);
+    });
     root.addEventListener("input", e => {
       const t = e.target;
+      if (t.tagName === "INPUT" && handleExtraEdit(t)) {
+        return;
+      }
       if (t.classList?.contains("ers-desc")) {
         fitText(t);
         clearTimeout(descTimer);
@@ -1872,7 +1986,7 @@
         const on = $(".chip.on", g);
         const old = was[g.getAttribute("aria-labelledby")];
         const at = on ? ixChipAt(on) : old;
-        if (!ind || !at || !at[2]) {
+        if (!ind || !at?.[2]) {
           return;
         }
         ind.style.cssText = `left:${at[0]}px;top:${at[1]}px;width:${at[2]}px`;
@@ -1931,7 +2045,7 @@
       if (!ring || (e.type === "focusout" && tr)) {
         return;
       }
-      if (!tr || !tr.matches(":focus-visible")) {
+      if (!tr?.matches(":focus-visible")) {
         ring.classList.remove("on");
         return;
       }
@@ -2530,6 +2644,136 @@
      * in when it opens, and its body settles in again only when another rule or tab is shown (not on every edit). */
     let panelWas = null;
     let sideKey = "";
+    function extraRuleInspectorHtml(a, selId) {
+      const vocab = D.vocabulary || {};
+      const whens = (vocab.whens || []).filter(w => w.implemented !== false);
+      const conds = (vocab.conditions || []).filter(c => c.implemented !== false);
+      const effs = (vocab.effects || []).filter(e => e.implemented !== false);
+      const STATS = ["HP", "ATK", "DEF", "SPATK", "SPDEF", "SPD", "ACC", "EVA"];
+      const TYPES = [
+        "NORMAL",
+        "FIRE",
+        "WATER",
+        "ELECTRIC",
+        "GRASS",
+        "ICE",
+        "FIGHTING",
+        "POISON",
+        "GROUND",
+        "FLYING",
+        "PSYCHIC",
+        "BUG",
+        "ROCK",
+        "GHOST",
+        "DRAGON",
+        "DARK",
+        "STEEL",
+        "FAIRY",
+      ];
+
+      const renderParam = (ci, part, pidx, pDef, curVal) => {
+        const val = curVal ?? pDef.default ?? "";
+        const attrs = `data-comp-edit="${ci}" data-part="${part}" data-pidx="${pidx}" data-pid="${esc(pDef.id)}"`;
+        const ctrl = pDef.control || pDef.type || "text";
+        if (Array.isArray(pDef.options) && pDef.options.length > 0) {
+          const opts = pDef.options
+            .map(o => {
+              const ov = typeof o === "object" ? o.value : o;
+              const ol = typeof o === "object" ? o.label : pDef.optionLabels?.[o] || o;
+              return `<option value="${esc(ov)}"${String(ov) === String(val) ? " selected" : ""}>${esc(ol)}</option>`;
+            })
+            .join("");
+          return `<label class="er-ci-fld"><span>${esc(pDef.label || pDef.id)}</span><select ${attrs}>${opts}</select></label>`;
+        }
+        if (ctrl === "stat") {
+          return `<label class="er-ci-fld"><span>${esc(pDef.label || pDef.id)}</span><select ${attrs}>${STATS.map(st => `<option value="${st}"${String(val).toUpperCase() === st ? " selected" : ""}>${st}</option>`).join("")}</select></label>`;
+        }
+        if (ctrl === "type") {
+          return `<label class="er-ci-fld"><span>${esc(pDef.label || pDef.id)}</span><select ${attrs}>${TYPES.map(tp => `<option value="${tp}"${String(val).toUpperCase() === tp ? " selected" : ""}>${tp}</option>`).join("")}</select></label>`;
+        }
+        if (ctrl === "boolean") {
+          const chk = val === true || val === "true";
+          return `<label class="er-ci-chk"><input type="checkbox" ${attrs}${chk ? " checked" : ""} /><span>${esc(pDef.label || pDef.id)}</span></label>`;
+        }
+        if (ctrl === "number" || ctrl === "integer") {
+          return `<label class="er-ci-fld"><span>${esc(pDef.label || pDef.id)}</span><input type="number" ${attrs} value="${esc(val)}"${pDef.min == null ? "" : ` min="${pDef.min}"`}${pDef.max == null ? "" : ` max="${pDef.max}"`} step="${pDef.step ?? (pDef.integer ? 1 : 0.05)}" /></label>`;
+        }
+        return `<label class="er-ci-fld"><span>${esc(pDef.label || pDef.id)}</span><input type="text" ${attrs} value="${esc(val)}" /></label>`;
+      };
+
+      if (selId.startsWith("comp:")) {
+        const ci = Number(selId.slice(5));
+        const comp = a.extra?.composition?.[ci];
+        if (!comp) {
+          return `<p class="muted">Rule not found.</p>`;
+        }
+        return `<div class="er-ci-wrap">
+          <label class="er-ci-fld"><span>Trigger (WHEN)</span><select data-comp-when="${ci}">${whens
+            .map(
+              w =>
+                `<option value="${esc(w.id)}"${comp.when?.block === w.id ? " selected" : ""}>${esc(w.label || w.id)}</option>`,
+            )
+            .join("")}</select></label>
+          <label class="er-ci-fld"><span>Chance (%)</span><input type="number" min="1" max="100" value="${esc(comp.chance ?? 100)}" data-comp-chance="${ci}" /></label>
+          <div class="er-ci-sec"><b>Conditions (IF)</b><button type="button" class="btn sm ghost" data-act="comp-add-if" data-ci="${ci}">+ If</button></div>
+          ${(comp.if || [])
+            .map((c, idx) => {
+              const cDef = conds.find(x => x.id === c.block);
+              return `<div class="er-ci-blk"><div class="er-ci-row"><select data-comp-if="${ci}" data-pidx="${idx}">${conds
+                .map(
+                  o =>
+                    `<option value="${esc(o.id)}"${o.id === c.block ? " selected" : ""}>${esc(o.label || o.id)}</option>`,
+                )
+                .join(
+                  "",
+                )}</select><button type="button" class="btn sm ghost" data-act="comp-rm-if" data-ci="${ci}" data-pidx="${idx}">×</button></div>${(
+                cDef?.params || []
+              )
+                .map(p => renderParam(ci, "if", idx, p, c.params?.[p.id]))
+                .join("")}</div>`;
+            })
+            .join("")}
+          <div class="er-ci-sec"><b>Effects (DO)</b><button type="button" class="btn sm ghost" data-act="comp-add-do" data-ci="${ci}">+ Do</button></div>
+          ${(comp.do || [])
+            .map((d, idx) => {
+              const eDef = effs.find(x => x.id === d.block);
+              return `<div class="er-ci-blk"><div class="er-ci-row"><select data-comp-do="${ci}" data-pidx="${idx}">${effs
+                .map(
+                  o =>
+                    `<option value="${esc(o.id)}"${o.id === d.block ? " selected" : ""}>${esc(o.label || o.id)}</option>`,
+                )
+                .join(
+                  "",
+                )}</select><button type="button" class="btn sm ghost" data-act="comp-rm-do" data-ci="${ci}" data-pidx="${idx}">×</button></div>${
+                eDef?.summary ? `<p class="muted er-ci-help">${esc(eDef.summary)}</p>` : ""
+              }${(eDef?.params || []).map(p => renderParam(ci, "do", idx, p, d.params?.[p.id])).join("")}</div>`;
+            })
+            .join("")}
+        </div>`;
+      }
+      if (selId.startsWith("prim:")) {
+        const pi = Number(selId.slice(5));
+        const pr = a.extra?.rules?.[pi];
+        if (!pr) {
+          return `<p class="muted">Rule not found.</p>`;
+        }
+        const fields = Object.entries(pr).filter(([, v]) => typeof v !== "object" || v === null);
+        return `<div class="er-ci-wrap">
+          <div class="er-ci-sec"><b>Rule Parameters</b></div>
+          ${fields
+            .map(([k, v]) => {
+              const typ = typeof v === "number" ? "number" : typeof v === "boolean" ? "checkbox" : "text";
+              if (typ === "checkbox") {
+                return `<label class="er-ci-chk"><input type="checkbox" data-prim-edit="${pi}" data-pk="${esc(k)}"${v ? " checked" : ""} /><span>${esc(k)}</span></label>`;
+              }
+              return `<label class="er-ci-fld"><span>${esc(k)}</span><input type="${typ}" data-prim-edit="${pi}" data-pk="${esc(k)}" value="${esc(v ?? "")}" /></label>`;
+            })
+            .join("")}
+        </div>`;
+      }
+      return "";
+    }
+
     function sideHtml(a) {
       const opened = !!ui.tab && !panelWas;
       const swap = !opened && !!ui.tab && sideKey !== `${ui.tab}:${state.sel}`;
@@ -2539,18 +2783,22 @@
         return `<aside class="side" aria-label="Details"></aside>`;
       }
       const sel = state.sel ? S.findRule(state.sel) : null;
+      const isExtra =
+        !sel && typeof state.sel === "string" && (state.sel.startsWith("comp:") || state.sel.startsWith("prim:"));
       const body =
         ui.tab === "rule"
           ? sel
             ? S.h.inspector(sel)
-            : a.rules.length > 0
-              ? `<div class="side-pick"><p class="muted">Pick a rule, here or on the board: its moment, conditions and values open in this panel.</p>${a.rules
-                  .map(
-                    (r, i) =>
-                      `<button type="button" class="side-rule" data-act="sel" data-rule="${r.uid}"><span class="cd-n num">${i + 1}</span><span class="sr-t"><b>${esc(S.block(r).l)}</b><small>${esc(S.whenLabel(r))}</small></span>${S.h.bucketBadge(r)}</button>`,
-                  )
-                  .join("")}</div>`
-              : `<div class="ix-empty"><b>No rules yet.</b><span>Drag an effect from the palette onto a moment, or describe it to the AI.</span></div>`
+            : isExtra
+              ? extraRuleInspectorHtml(a, state.sel)
+              : a.rules.length > 0
+                ? `<div class="side-pick"><p class="muted">Pick a rule, here or on the board: its moment, conditions and values open in this panel.</p>${a.rules
+                    .map(
+                      (r, i) =>
+                        `<button type="button" class="side-rule" data-act="sel" data-rule="${r.uid}"><span class="cd-n num">${i + 1}</span><span class="sr-t"><b>${esc(S.block(r).l)}</b><small>${esc(S.whenLabel(r))}</small></span>${S.h.bucketBadge(r)}</button>`,
+                    )
+                    .join("")}</div>`
+                : `<div class="ix-empty"><b>No rules yet.</b><span>Drag an effect from the palette onto a moment, or describe it to the AI.</span></div>`
           : ui.tab === "mons"
             ? S.h.whoPanel(a)
             : `${S.h.checksPanel(a)}<h4>What the rules really do</h4>${S.h.plainPanel(a)}<h4>How other abilities and moves treat it</h4>${S.h.flagsPanel(a)}`;
@@ -2862,7 +3110,21 @@
       }
       const a = S.ab();
       const home = state.view === "home" || !a;
-      if (state.sel && (home || !S.findRule(state.sel))) {
+      const isExtraSel = selId => {
+        if (typeof selId !== "string" || !a?.extra) {
+          return false;
+        }
+        if (selId.startsWith("comp:")) {
+          const ci = Number(selId.slice(5));
+          return Number.isInteger(ci) && ci >= 0 && ci < (a.extra.composition?.length || 0);
+        }
+        if (selId.startsWith("prim:")) {
+          const pi = Number(selId.slice(5));
+          return Number.isInteger(pi) && pi >= 0 && pi < (a.extra.rules?.length || 0);
+        }
+        return false;
+      };
+      if (state.sel && (home || (!S.findRule(state.sel) && !isExtraSel(state.sel)))) {
         state.sel = null;
       }
       // Selecting a rule opens the Rule tab; when the panel opened only for it, unselecting closes it again.

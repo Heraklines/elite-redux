@@ -1509,9 +1509,102 @@
 .ers.is-embedded-flow section.idt,
 .ers.is-embedded-flow .ab-hd,
 .ers.is-embedded-flow .ab-id,
-.ers.is-embedded-flow .composer {
+.ers.is-embedded-flow .composer,
+.ers.is-embedded-flow .lt {
   display: none !important;
 }
 .ers.is-embedded-flow .ers-view {
   padding-top: 0 !important;
+}
+
+/* Extra AI Composition / Primitive Rule Inspector controls + Item Donor Icons */
+.er-ci-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.er-ci-fld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 600 11.5px / 1.2 var(--bf-font-ui);
+  color: var(--bf-text-2);
+}
+.er-ci-fld select,
+.er-ci-fld input {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: rgba(4, 14, 10, 0.92);
+  color: var(--bf-text-1);
+  font: 500 12.5px / 1.2 var(--bf-font-ui);
+}
+.er-ci-chk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 12px / 1.2 var(--bf-font-ui);
+  color: var(--bf-text-1);
+  cursor: pointer;
+}
+.er-ci-sec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(212, 175, 55, 0.22);
+}
+.er-ci-blk {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(7, 25, 18, 0.85);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+}
+.er-ci-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.er-ci-row select {
+  flex: 1;
+  padding: 5px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  background: rgba(4, 13, 10, 0.92);
+  color: var(--bf-text-1);
+}
+.er-ci-help {
+  font-size: 11px;
+  margin: 0;
+}
+.dk-item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dk-item-spr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.dk-item-spr .real-item-spr,
+.dk-item-spr .is-upload-spr {
+  transform: scale(0.8);
+}
+.dk-item-sec {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dk-item-ef-i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
