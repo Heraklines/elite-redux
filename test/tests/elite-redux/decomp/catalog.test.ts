@@ -230,15 +230,16 @@ describe("worker validateComposition", () => {
     const disagreements: string[] = [];
     let valid = 0;
     let invalid = 0;
+    const condParams = ALL_CONDITIONS.map(cond => ({ id: cond.id, params: conditionVariants(cond)[0] }));
+    const effectParams = ALL_EFFECTS.map(effect => ({ id: effect.id, params: defaultsOf(effect.params) }));
     for (const when of ALL_WHENS.filter(entry => entry.composable === true)) {
-      for (const effect of ALL_EFFECTS) {
-        for (const cond of ALL_CONDITIONS) {
-          const params = conditionVariants(cond)[0];
+      for (const effect of effectParams) {
+        for (const cond of condParams) {
           const rule = {
             key: "matrix-probe",
             when: { block: when.id },
-            if: [{ block: cond.id, params }],
-            do: [{ block: effect.id, params: defaultsOf(effect.params) }],
+            if: [{ block: cond.id, params: cond.params }],
+            do: [{ block: effect.id, params: effect.params }],
             chance: 100,
           };
           const game = gameValidateComposition([rule]);

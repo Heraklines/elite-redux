@@ -65,12 +65,31 @@ function describeMissing(block: string, when: VocabularyWhen, missing: readonly 
   return `"${block}" needs ${wanted}, but the trigger "${when.label}" does not provide ${missing.length > 1 ? "them" : "it"}`;
 }
 
-interface Context {
-  readonly vocabulary: VocabularyJson;
+interface IndexedVocabulary {
   readonly conditions: ReadonlyMap<string, ConditionDef>;
   readonly effects: ReadonlyMap<string, EffectDef>;
   readonly whens: ReadonlyMap<string, VocabularyWhen>;
   readonly guards: ReadonlyMap<string, GuardDef>;
+}
+
+const INDEX_CACHE = new WeakMap<VocabularyJson, IndexedVocabulary>();
+
+function indexVocabulary(vocabulary: VocabularyJson): IndexedVocabulary {
+  let indexed = INDEX_CACHE.get(vocabulary);
+  if (indexed === undefined) {
+    indexed = {
+      conditions: new Map(vocabulary.conditions.map(def => [def.id, def])),
+      effects: new Map(vocabulary.effects.map(def => [def.id, def])),
+      whens: new Map(vocabulary.whens.map(def => [def.id, def])),
+      guards: new Map(vocabulary.guards.map(def => [def.id, def])),
+    };
+    INDEX_CACHE.set(vocabulary, indexed);
+  }
+  return indexed;
+}
+
+interface Context extends IndexedVocabulary {
+  readonly vocabulary: VocabularyJson;
   readonly errors: string[];
   /** Bindings only: an empty `all` is "no condition" (the original closure is `() => true`). */
   readonly allowEmptyAll?: boolean;
@@ -225,10 +244,7 @@ export function validateCompositionWith(rules: unknown, vocabulary: VocabularyJs
   }
   const context: Context = {
     vocabulary,
-    conditions: new Map(vocabulary.conditions.map(def => [def.id, def])),
-    effects: new Map(vocabulary.effects.map(def => [def.id, def])),
-    whens: new Map(vocabulary.whens.map(def => [def.id, def])),
-    guards: new Map(vocabulary.guards.map(def => [def.id, def])),
+    ...indexVocabulary(vocabulary),
     errors,
   };
   const keys = new Set<string>();
@@ -317,10 +333,7 @@ export function validateConditionSpecWith(node: unknown, vocabulary: VocabularyJ
   };
   validateCondition(node, path, anyMoment, 0, {
     vocabulary,
-    conditions: new Map(vocabulary.conditions.map(def => [def.id, def])),
-    effects: new Map(vocabulary.effects.map(def => [def.id, def])),
-    whens: new Map(vocabulary.whens.map(def => [def.id, def])),
-    guards: new Map(vocabulary.guards.map(def => [def.id, def])),
+    ...indexVocabulary(vocabulary),
     errors,
     allowEmptyAll: true,
   });

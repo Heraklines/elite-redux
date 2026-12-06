@@ -181,6 +181,20 @@ function describeMissing(block, when, missing) {
   const wanted = missing.map(slotLabel).join(" and ");
   return `"${block}" needs ${wanted}, but the trigger "${when.label}" does not provide ${missing.length > 1 ? "them" : "it"}`;
 }
+var INDEX_CACHE = /* @__PURE__ */ new WeakMap();
+function indexVocabulary(vocabulary) {
+  let indexed = INDEX_CACHE.get(vocabulary);
+  if (indexed === void 0) {
+    indexed = {
+      conditions: new Map(vocabulary.conditions.map((def) => [def.id, def])),
+      effects: new Map(vocabulary.effects.map((def) => [def.id, def])),
+      whens: new Map(vocabulary.whens.map((def) => [def.id, def])),
+      guards: new Map(vocabulary.guards.map((def) => [def.id, def]))
+    };
+    INDEX_CACHE.set(vocabulary, indexed);
+  }
+  return indexed;
+}
 function checkRefShape(ref, path, errors) {
   if (!isObject(ref)) {
     errors.push(`${path} must be an object with a "block"`);
@@ -326,10 +340,7 @@ function validateCompositionWith(rules, vocabulary, path = "composition") {
   }
   const context = {
     vocabulary,
-    conditions: new Map(vocabulary.conditions.map((def) => [def.id, def])),
-    effects: new Map(vocabulary.effects.map((def) => [def.id, def])),
-    whens: new Map(vocabulary.whens.map((def) => [def.id, def])),
-    guards: new Map(vocabulary.guards.map((def) => [def.id, def])),
+    ...indexVocabulary(vocabulary),
     errors
   };
   const keys = /* @__PURE__ */ new Set();
@@ -413,10 +424,7 @@ function validateConditionSpecWith(node, vocabulary, path = "condition") {
   };
   validateCondition(node, path, anyMoment, 0, {
     vocabulary,
-    conditions: new Map(vocabulary.conditions.map((def) => [def.id, def])),
-    effects: new Map(vocabulary.effects.map((def) => [def.id, def])),
-    whens: new Map(vocabulary.whens.map((def) => [def.id, def])),
-    guards: new Map(vocabulary.guards.map((def) => [def.id, def])),
+    ...indexVocabulary(vocabulary),
     errors,
     allowEmptyAll: true
   });
