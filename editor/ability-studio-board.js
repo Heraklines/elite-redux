@@ -454,7 +454,8 @@
         hint = document.createElement("div");
         hint.className = "bd-hint";
         hint.setAttribute("role", "status");
-        $(".bd")?.append(hint);
+        // It takes the place of the AI / Try it bar above the board, so it never covers a drop pad.
+        $(".lt")?.append(hint);
       }
       hint.innerHTML = `<span class="bd-hint-i" aria-hidden="true">${ic("plus", 14)}</span><span class="bd-hint-t"><b>${esc(placing.label)}</b><span>${okN === 0 ? "No moment of this ability can take it." : `${placing.drag ? "Drop it" : "Click"} on a glowing moment · ${okN} of ${COLS.length} fit`}</span></span><button type="button" class="btn sm ghost" data-act="bd-cancel">Cancel <span class="kbd">Esc</span></button>`;
     };
@@ -625,15 +626,19 @@
       // column; while an effect is being placed every moment is a drop target too.
       const selRule = state.sel ? a.rules.find(r => r.uid === state.sel) : null;
       const selSt = selRule ? stationOf(selRule) : null;
-      const track = `<nav class="bd-track" aria-label="The turn, in order">${COLS.map(([id, label, color, short]) => {
-        const n = by[id].length;
-        const lit = path.includes(id) || (sc && id === "any");
-        const tip =
-          n > 0
-            ? `${label}: ${n} rule${n === 1 ? "" : "s"}. Click to jump to ${n === 1 ? "it" : "them"}.`
-            : `${label}: nothing happens here yet. Drag an effect onto it.`;
-        return `<button type="button" class="bd-node${n > 0 ? " has" : ""}${lit ? " lit" : ""}${by[id].some(([r]) => sbRuleDirty(r)) ? " is-dirty" : ""}${id === selSt ? " cur" : ""}" data-act="bd-node" data-station="${id}" style="--k:${color}" data-tip="${esc(tip)}" aria-label="${esc(`${label}: ${n} rule${n === 1 ? "" : "s"}`)}"><span class="bd-dot" aria-hidden="true">${ic(id, 12)}</span><b>${esc(short)}</b>${n > 0 ? `<em class="num">${n}</em>` : ""}</button>`;
-      }).join(`<i class="bd-link" aria-hidden="true"></i>`)}</nav>`;
+      const track = `<nav class="bd-track" aria-label="The turn, in order">${COLS.map(
+        ([id, label, color, short], i) => {
+          const n = by[id].length;
+          const lit = path.includes(id) || (sc && id === "any");
+          const tip =
+            n > 0
+              ? `${label}: ${n} rule${n === 1 ? "" : "s"}. Click to jump to ${n === 1 ? "it" : "them"}.`
+              : `${label}: nothing happens here yet. Drag an effect onto it.`;
+          return `<button type="button" class="bd-node${n > 0 ? " has" : ""}${lit ? " lit" : ""}${by[id].some(([r]) => sbRuleDirty(r)) ? " is-dirty" : ""}${id === selSt ? " cur" : ""}" data-act="bd-node" data-station="${id}" style="--k:${color};--i:${i}" data-tip="${esc(tip)}" aria-label="${esc(`${label}: ${n} rule${n === 1 ? "" : "s"}`)}"><span class="bd-dot" aria-hidden="true">${ic(id, 12)}</span><b>${esc(short)}</b>${n > 0 ? `<em class="num">${n}</em>` : ""}</button>`;
+        },
+      ).join(
+        `<i class="bd-link" aria-hidden="true"></i>`,
+      )}${sc ? `<div class="bd-ph" aria-hidden="true"></div>` : ""}</nav>`;
       // Try it: what the turn did, rule by rule, in turn order (with two rules or more; one rule says it on its card).
       // Rules of other moments are counted, not listed.
       const evs = sc ? a.rules.map((r, i) => [r, i, S.evalRule(r, sc)]) : [];
@@ -662,7 +667,7 @@
           : "";
       // The turn log sits under the lanes so trying a situation never pushes the rules down; the first rule that
       // fires is brought into view instead.
-      el.innerHTML = `<div class="bd rules-host${a.rules.length === 0 ? " none" : ""}${sweep ? " sweep" : ""}${sc ? " tried" : ""}" style="--n:${COLS.length}">${track}${empty}<div class="bd-cols">${cols}</div>${log}${sc ? `<div class="bd-ph" aria-hidden="true"></div>` : ""}</div>${extra}`;
+      el.innerHTML = `<div class="bd rules-host${a.rules.length === 0 ? " none" : ""}${sweep ? " sweep" : ""}${sc ? " tried" : ""}" style="--n:${COLS.length}">${track}${empty}<div class="bd-cols">${cols}</div>${log}</div>${extra}`;
       if (placing) {
         paintPlacing();
       }
@@ -741,6 +746,7 @@
 
     /* ================= palette dock ================= */
     const pal = { cat: null, q: "", tab: "fx", donor: null, dq: "", key: "", min: false };
+    let sbDockList = "";
     const dock = document.createElement("section");
     dock.className = "dock";
     dock.setAttribute("aria-label", "Effects to add");
@@ -886,6 +892,10 @@
       const g = $(".dk-grid", dock);
       if (g) {
         g.scrollTop = scroll;
+        // A new list (tab, kind, donor) rises in; typing in the search only swaps the tiles.
+        const list = `${pal.tab}:${pal.cat}:${pal.donor}`;
+        g.classList.toggle("sb-in", list !== sbDockList);
+        sbDockList = list;
       }
     }
     dock.addEventListener("input", e => {

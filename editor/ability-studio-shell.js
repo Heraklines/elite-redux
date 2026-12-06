@@ -1525,6 +1525,7 @@
       const c = $(".idt .cnt");
       if (c) {
         c.textContent = `${t.value.length}/500`;
+        c.style.setProperty("--f", t.value.length / 500);
       }
       const m = t.previousElementSibling;
       if (m?.classList.contains("idt-mir")) {
@@ -2375,7 +2376,7 @@
       .includes("<mark>")
       ? `<span class="idt-mk">Marked: the words of rule ${a.rules.findIndex(r => r.uid === state.sel) + 1}</span>`
       : ""
-  }<span class="cnt num" data-tip="Characters used of the 500 the summary screen shows">${a.desc.length}/500</span>${a.rules.length > 0 && !state.draft ? `<button type="button" class="lk" data-act="write-text" data-tip="Replace the text with a draft written from the rules">Write it from the rules</button>` : ""}</div>${S.h.textPanel(a)}</section>
+  }<span class="cnt num" style="--f:${a.desc.length / 500}" data-tip="Characters used of the 500 the summary screen shows">${a.desc.length}/500</span>${a.rules.length > 0 && !state.draft ? `<button type="button" class="lk" data-act="write-text" data-tip="Replace the text with a draft written from the rules">Write it from the rules</button>` : ""}</div>${S.h.textPanel(a)}</section>
   <div class="lt"><div class="ai-slot"></div>${S.h.tryBar(a)}</div>
   <div class="tray-slot"></div>
   <div class="stage dir-B" data-scroll="stage"></div></div>${sideHtml(a)}`;
@@ -2705,6 +2706,8 @@
       } else if (!state.sel && lastSel && ui.auto && ui.tab === "rule") {
         setTab(null, true);
       }
+      // The board's entrance plays once per ability, the rule card's selection pulse once per pick (CSS: .sb-in, .sb-pick).
+      const picked = !!state.sel && state.sel !== lastSel;
       lastSel = state.sel;
       const key = home ? "home" : `${state.dir}:${state.cur}`;
       const first = key !== lastKey;
@@ -2725,7 +2728,7 @@
       if (home) {
         renderHome(view);
       } else {
-        view.className = `ers-view ws${state.draft ? " drafting" : ""}${ui.tab ? " panel-open" : ""}`;
+        view.className = `ers-view ws${state.draft ? " drafting" : ""}${ui.tab ? " panel-open" : ""}${first ? " sb-in" : ""}${picked ? " sb-pick" : ""}`;
         const leaving = ui.tab ? null : $(".side.open > .side-p", view);
         view.innerHTML = workspaceHtml(a);
         sideLeave($(".side", view), leaving);
