@@ -1266,7 +1266,9 @@
           break;
         case "comp-add-if": {
           const ci = Number(t.dataset.ci);
-          const fc = (D.vocabulary?.conditions || []).find(c => c.implemented !== false);
+          const fc = ((env.vocabulary || env.model?.vocabulary || D.vocabulary)?.conditions || []).find(
+            c => c.implemented !== false,
+          );
           if (fc) {
             S.edit(ab => {
               const comp = ab.extra?.composition?.[ci];
@@ -2645,7 +2647,7 @@
     let panelWas = null;
     let sideKey = "";
     function extraRuleInspectorHtml(a, selId) {
-      const vocab = D.vocabulary || {};
+      const vocab = env.vocabulary || env.model?.vocabulary || D.vocabulary || {};
       const whens = (vocab.whens || []).filter(w => w.implemented !== false);
       const conds = (vocab.conditions || []).filter(c => c.implemented !== false);
       const effs = (vocab.effects || []).filter(e => e.implemented !== false);

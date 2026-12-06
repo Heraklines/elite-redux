@@ -1360,7 +1360,8 @@
     window.erAbilityStudioShell.install(S, {
       root: flowRoot,
       model: compModel,
-      ai: null,
+      vocabulary: flowInitOpts.vocabulary,
+      ai: window.erAbilityStudio?.requestAiBlueprint || null,
       save: () => document.getElementById("save")?.click(),
       deploy: () => document.getElementById("deploy")?.click(),
       blueprintOf: () => null,

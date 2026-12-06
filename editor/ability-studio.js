@@ -2298,6 +2298,7 @@
     window.erAbilityStudioShell.install(S, {
       root,
       model: compositionModel,
+      vocabulary: studioData.vocabulary,
       ai: aiEndpoint ? requestAiBlueprint : null,
       save: () => document.getElementById("save")?.click(),
       deploy: () => document.getElementById("deploy")?.click(),
@@ -3610,6 +3611,10 @@
     },
     /** The Flow view's studio object (tests and debugging). */
     flowStudio: () => (flow ? flow.S : null),
+    requestAiBlueprint: (prompt, onEvent, signal) =>
+      aiEndpoint
+        ? requestAiBlueprint(prompt, onEvent, signal)
+        : Promise.reject(new Error("AI endpoint not configured")),
     studioView: () => studioView,
     dirtyCount() {
       return Object.keys(buildDelta().delta).length;

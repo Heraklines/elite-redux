@@ -1509,7 +1509,6 @@
 .ers.is-embedded-flow section.idt,
 .ers.is-embedded-flow .ab-hd,
 .ers.is-embedded-flow .ab-id,
-.ers.is-embedded-flow .composer,
 .ers.is-embedded-flow .lt {
   display: none !important;
 }
