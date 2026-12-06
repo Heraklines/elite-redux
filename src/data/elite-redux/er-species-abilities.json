@@ -352,9 +352,12 @@
     ]
   },
   "SPECIES_LATIAS_MEGA": {
+    "ability1": 20025,
+    "ability2": 20025,
+    "hidden": 20025,
     "innates": [
       26,
-      232,
+      5025,
       5214
     ]
   },
