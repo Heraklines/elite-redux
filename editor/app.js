@@ -742,7 +742,11 @@ function pbkApplyFilter(root) {
   }
   const q = ($("#search").value || "").trim();
   const shownEl = wrap.querySelector(".pbk-shown");
-  if (shownEl) {
+  if (shownEl && shownEl.dataset.n !== String(shown)) {
+    if (shownEl.dataset.n) {
+      pbkReplay(shownEl, "is-pop");
+    }
+    shownEl.dataset.n = String(shown);
     shownEl.innerHTML = `<b>${shown.toLocaleString()}</b> of ${SPECIES.length.toLocaleString()} species`;
   }
   const empty = wrap.querySelector(".pbk-empty");
@@ -792,7 +796,7 @@ function pbkTierRowHtml(s) {
   const pct = usage.loaded ? usagePctOf(s) : null;
   return `<div class="card pbk-row${dirty ? " dirty" : ""}" data-card="${s.const}">
     ${pbkSpriteHtml(s)}${pbkIdHtml(s)}
-    <span class="pbk-bst-cell">${bst ? `<b>${bst}</b><i style="--w: ${Math.min(100, Math.round((bst / 720) * 100))}%"></i>` : "<b>—</b>"}</span>
+    <span class="pbk-bst-cell">${bst ? `<b>${bst}</b><i style="--v: ${Math.min(1, bst / 720).toFixed(3)}"></i>` : "<b>—</b>"}</span>
     <span class="pbk-use-cell">${pct === null ? "—" : `${pct.toFixed(2)}%`}</span>
     ${tiers}
     <div class="pbk-cost${String(cur.cost) === String(base.cost) ? "" : " is-dirty"}" data-tip="Starter cost (1–50 points). Saved: ${esc(base.cost)}">
@@ -806,6 +810,8 @@ function pbkTierRowHtml(s) {
 
 function renderPokedexBulk(root, mode) {
   const list = sortedSpecies();
+  // Rows cascade in only when the mode is entered, not on the re-render each search keystroke triggers.
+  const fresh = !root.querySelector(`.pbk[data-pbk-mode="${mode}"]`);
   const cols =
     mode === "eggmoves"
       ? "<span></span><span>Species</span><span>Egg moves · slot 1–4</span>"
@@ -816,6 +822,40 @@ function renderPokedexBulk(root, mode) {
   </section>`;
   pbkApplyFilter(root);
   pbkWire(root.querySelector(".pbk"), mode);
+  if (fresh) {
+    root.querySelector(".pbk").classList.add("is-entering");
+    pbkCascade(root.querySelector(".pbk"));
+  }
+}
+
+/** Staggered rise of the first visible rows (mode entry, chip filter change); CSS caps the delay at 8 steps. */
+function pbkCascade(wrap) {
+  for (const row of wrap.querySelectorAll(".pbk-row.is-in")) {
+    row.classList.remove("is-in");
+  }
+  void wrap.offsetWidth;
+  [...wrap.querySelectorAll(".pbk-row:not([hidden])")].slice(0, 18).forEach((row, i) => {
+    row.style.setProperty("--pbk-i", String(Math.min(i, 8)));
+    row.classList.add("is-in");
+  });
+}
+
+/** Restart a one-shot CSS animation class on an element (slot swap, staged row, cost bump, checklist tick).
+ *  Convention: class `is-<name>` runs keyframes `pbk-<name>…` on the element or its pseudo-elements. */
+function pbkReplay(el, cls) {
+  if (!el) {
+    return;
+  }
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  const done = e => {
+    if (e.target === el && e.animationName.startsWith(`pbk-${cls.slice(3)}`)) {
+      el.classList.remove(cls);
+      el.removeEventListener("animationend", done);
+    }
+  };
+  el.addEventListener("animationend", done);
 }
 
 function renderEggMoves(root) {
@@ -845,9 +885,11 @@ function pbkWire(wrap, mode) {
     } else if (band) {
       pbkFilter.band = band.dataset.pbkBand;
       pbkApplyFilter(root);
+      pbkCascade(wrap);
     } else if (status) {
       pbkFilter.status = pbkFilter.status === status.dataset.pbkStatus ? "all" : status.dataset.pbkStatus;
       pbkApplyFilter(root);
+      pbkCascade(wrap);
     } else if (e.target.closest("[data-pbk-clear]")) {
       pbkFilter.band = "all";
       pbkFilter.status = "all";
@@ -857,6 +899,7 @@ function pbkWire(wrap, mode) {
         return;
       }
       pbkApplyFilter(root);
+      pbkCascade(wrap);
     } else if (e.target.closest("[data-pbk-revert]")) {
       pbkRevertRow(root, e.target.closest("[data-pbk-revert]").dataset.pbkRevert, mode);
     } else if (e.target.closest("[data-pbk-step]")) {
@@ -879,7 +922,24 @@ function pbkWire(wrap, mode) {
     if (el.classList.contains("pbk-slot-q")) {
       hubOpenMoveDrop(el);
     } else if (el.classList.contains("sp-tier") || el.classList.contains("sp-cost")) {
-      requestAnimationFrame(() => pbkSyncTierRow(el.closest(".pbk-row"), root));
+      const row = el.closest(".pbk-row");
+      const wasDirty = row.classList.contains("dirty");
+      const prevCost = Number(sp.current[el.dataset.const]?.cost);
+      requestAnimationFrame(() => {
+        pbkSyncTierRow(row, root);
+        if (!wasDirty && row.classList.contains("dirty")) {
+          pbkReplay(row, "is-staged");
+        }
+        if (el.classList.contains("sp-cost") && el.value !== "" && Number(el.value) !== prevCost) {
+          el.dataset.dir = Number(el.value) > prevCost ? "up" : "down";
+          pbkReplay(el, "is-bump");
+        }
+      });
+    }
+  });
+  wrap.addEventListener("animationend", e => {
+    if (e.animationName === "pbk-row-in") {
+      e.target.classList.remove("is-in");
     }
   });
   wrap.addEventListener("focusout", e => {
@@ -931,7 +991,15 @@ function pbkPickSlot(input, value, root) {
   input.dataset.current = value;
   hubCloseMoveDrop(input);
   pbkSyncSlot(input);
-  input.closest(".card")?.classList.toggle("dirty", !jsonEq(egg.current[c], egg.baseline[c] || []));
+  const slot = input.closest(".pbk-slot");
+  pbkReplay(slot, "is-swap");
+  pbkReplay(slot.querySelector(".pbk-face"), "is-swap");
+  const row = input.closest(".card");
+  const dirty = !jsonEq(egg.current[c], egg.baseline[c] || []);
+  if (dirty && !row?.classList.contains("dirty")) {
+    pbkReplay(row, "is-staged");
+  }
+  row?.classList.toggle("dirty", dirty);
   refreshChrome();
   pbkApplyFilter(root);
 }
@@ -956,7 +1024,11 @@ function pbkSyncTierRow(row, root) {
   const costWrap = row.querySelector(".pbk-cost");
   const costInput = row.querySelector(".sp-cost");
   costInput.style.borderColor = "";
-  pbkSetInvalid(costInput, cur.cost === "" || !(Number(cur.cost) >= 1 && Number(cur.cost) <= 50));
+  const costBad = cur.cost === "" || !(Number(cur.cost) >= 1 && Number(cur.cost) <= 50);
+  if (costBad && costInput.getAttribute("aria-invalid") !== "true") {
+    pbkReplay(costInput.parentElement, "is-shake");
+  }
+  pbkSetInvalid(costInput, costBad);
   costWrap.classList.toggle("is-dirty", String(cur.cost) !== String(base.cost));
   for (const lab of row.querySelectorAll(".pbk-tier")) {
     const i = Number(lab.dataset.tier);
@@ -993,6 +1065,7 @@ function pbkRevertRow(root, speciesConst, mode) {
     refreshChrome();
   }
   const s = spByConst.get(speciesConst);
+  pbkReplay(row, "is-reverted");
   setStatus(`Reverted ${s?.name || speciesConst} to the last saved value.`);
   pbkApplyFilter(root);
 }
@@ -3561,9 +3634,8 @@ function renderAddMon(root) {
         <div class="pbk-am-head"><h3 class="bf-title">Starter &amp; eggs</h3><span class="pbk-am-hint">Hover a move for its effect</span></div>
         <div class="pbk-am-tiercost">
           <div class="pbk-f"><span class="pbk-f-lbl" id="pbk-am-tier-l">Egg tier</span><div class="pbk-tiers" role="radiogroup" aria-labelledby="pbk-am-tier-l">${tiers}</div></div>
-          <div class="pbk-f"><label for="mon-cost">Cost</label><div class="pbk-cost"><button type="button" class="pbk-step" data-pbk-step="-1" tabindex="-1" aria-label="Lower cost">−</button><input type="number" id="mon-cost" min="1" max="50" value="3" /><button type="button" class="pbk-step" data-pbk-step="1" tabindex="-1" aria-label="Raise cost">+</button></div></div>
+          <div class="pbk-f pbk-f-cost"><label for="mon-cost">Cost</label><div class="pbk-cost"><button type="button" class="pbk-step" data-pbk-step="-1" tabindex="-1" aria-label="Lower cost">−</button><input type="number" id="mon-cost" min="1" max="50" value="3" /><button type="button" class="pbk-step" data-pbk-step="1" tabindex="-1" aria-label="Raise cost">+</button></div><span class="pbk-err" data-err="mon-cost"></span></div>
         </div>
-        <span class="pbk-err" data-err="mon-cost"></span>
         <div class="pbk-f"><span class="pbk-f-lbl">Egg moves</span><div class="pbk-slots pbk-am-eggs" data-pick-group>${[0, 1, 2, 3].map(i => pbkAmEggSlotHtml(i, "")).join("")}</div></div>
         <span class="pbk-err" data-err="pbk-eggs"></span>
       </section>
@@ -3625,7 +3697,10 @@ function refreshMonBst() {
   const el = $("#mon-bst");
   if (el) {
     const total = [...document.querySelectorAll(".mon-stat")].reduce((sum, i) => sum + (Number(i.value) || 0), 0);
-    el.textContent = String(total);
+    if (el.textContent !== String(total)) {
+      el.textContent = String(total);
+      pbkReplay(el, "is-pop");
+    }
   }
   for (const inp of document.querySelectorAll(".pbk-stat .mon-stat")) {
     const v = Math.max(0, Math.min(255, Number(inp.value) || 0));
@@ -3792,7 +3867,10 @@ function pbkAmRefresh() {
   const dirty = pbkAmSnapshot() !== pbkAm.baseline || monSpritesDirty;
   wrap.classList.toggle("is-dirty", dirty);
   const dirtyEl = $("#pbk-am-dirty");
-  if (dirtyEl) {
+  const dirtyKey = dirty ? "dirty" : isUpdate ? "saved" : "blank";
+  // Rewritten only when the state flips, so the dot's pulse is not restarted on every keystroke.
+  if (dirtyEl && dirtyEl.dataset.state !== dirtyKey) {
+    dirtyEl.dataset.state = dirtyKey;
     dirtyEl.innerHTML = dirty
       ? '<span class="bf-dirty-dot"></span>Unsaved changes'
       : `<span class="pbk-am-clean"></span>${isUpdate ? "Matches the saved mon" : "Blank form"}`;
@@ -3818,13 +3896,21 @@ function pbkAmRefresh() {
   const auth = Boolean(($("#password")?.value || "").trim());
   const issuesBtn = $("#pbk-am-issues");
   if (issuesBtn) {
-    issuesBtn.dataset.state = issues.length > 0 ? "bad" : auth ? "ok" : "auth";
-    issuesBtn.innerHTML =
-      issues.length > 0
-        ? `<span class="pbk-warn-dot"></span>${issues.length} to fix before saving`
-        : auth
-          ? '<span class="pbk-ok-dot"></span>Ready to save'
-          : '<span class="pbk-auth-dot"></span>Sign in with Staff Auth to save';
+    const state = issues.length > 0 ? "bad" : auth ? "ok" : "auth";
+    const key = `${state}:${issues.length}`;
+    if (issuesBtn.dataset.key !== key) {
+      if (issuesBtn.dataset.key) {
+        pbkReplay(issuesBtn, "is-pop");
+      }
+      issuesBtn.dataset.key = key;
+      issuesBtn.dataset.state = state;
+      issuesBtn.innerHTML =
+        issues.length > 0
+          ? `<span class="pbk-warn-dot"></span>${issues.length} to fix before saving`
+          : auth
+            ? '<span class="pbk-ok-dot"></span>Ready to save'
+            : '<span class="pbk-auth-dot"></span>Sign in with Staff Auth to save';
+    }
     issuesBtn.dataset.tip =
       issues.length > 0
         ? issues.map(x => x.msg).join(" ")
@@ -3832,6 +3918,7 @@ function pbkAmRefresh() {
           ? "Every check passes."
           : "Saving commits files, so it needs the editor password from Staff Auth in the top bar.";
   }
+  $("#mon-save")?.toggleAttribute("data-ready", issues.length === 0);
   const check = $("#pbk-am-check");
   if (check) {
     const groups = [
@@ -3841,12 +3928,38 @@ function pbkAmRefresh() {
       ["Moves", ["pbk-eggs", "pbk-lvs"]],
       ["Sprites", ["pbk-sprites"]],
     ];
-    check.innerHTML = `<span class="bf-kicker">Checklist</span><ul>${groups
-      .map(([label, ids]) => {
-        const hit = issues.filter(x => ids.includes(x.id));
-        return `<li data-state="${hit.length > 0 ? "bad" : "ok"}"><button type="button" data-pbk-goto="${hit[0]?.id || ids[0]}"${hit.length > 0 ? ` data-tip="${esc(hit.map(x => x.msg).join(" "))}"` : ""}><span class="pbk-check-ic" aria-hidden="true"></span>${label}<span class="pbk-check-n">${hit.length > 0 ? `${hit.length} to fix` : "Ready"}</span></button></li>`;
-      })
-      .join("")}</ul>`;
+    // Built once per render, then patched in place so a group that starts passing ticks in (and one that
+    // starts failing flags) without the whole list re-animating on each keystroke.
+    const fresh = !check.querySelector("ul");
+    if (fresh) {
+      check.innerHTML = `<div class="pbk-check-head"><span class="bf-kicker">Checklist</span><span class="pbk-check-sum"></span></div>
+        <span class="pbk-check-meter" aria-hidden="true"><i></i></span>
+        <ul>${groups.map(([label]) => `<li><button type="button"><span class="pbk-check-ic" aria-hidden="true"></span>${label}<span class="pbk-check-n"></span></button></li>`).join("")}</ul>`;
+    }
+    let ready = 0;
+    let flips = 0;
+    [...check.querySelectorAll("li")].forEach((li, i) => {
+      const ids = groups[i][1];
+      const hit = issues.filter(x => ids.includes(x.id));
+      const state = hit.length > 0 ? "bad" : "ok";
+      ready += state === "ok" ? 1 : 0;
+      if (!fresh && li.dataset.state !== state) {
+        li.style.setProperty("--pbk-i", String(flips++));
+        pbkReplay(li, state === "ok" ? "is-tick" : "is-flag");
+      }
+      li.dataset.state = state;
+      const btn = li.querySelector("button");
+      btn.dataset.pbkGoto = hit[0]?.id || ids[0];
+      if (hit.length > 0) {
+        btn.dataset.tip = hit.map(x => x.msg).join(" ");
+      } else {
+        delete btn.dataset.tip;
+      }
+      li.querySelector(".pbk-check-n").textContent = hit.length > 0 ? `${hit.length} to fix` : "Ready";
+    });
+    check.dataset.state = ready === groups.length ? "ok" : "bad";
+    check.style.setProperty("--pbk-ready", String(ready / groups.length));
+    check.querySelector(".pbk-check-sum").textContent = `${ready} of ${groups.length} ready`;
   }
 }
 
@@ -4251,8 +4364,13 @@ function pbkAmPick(input, value) {
   input.value = name;
   input.dataset.current = value;
   input.placeholder = input.dataset.ph || "";
-  if (!ability) {
+  if (ability) {
+    pbkReplay(input.closest(".pbk-ab")?.querySelector(".pbk-ab-desc"), "is-swap");
+  } else {
     pbkAmSyncMoveSlot(input);
+    const slot = input.closest(".pbk-slot");
+    pbkReplay(slot, "is-swap");
+    pbkReplay(slot.querySelector(".pbk-face"), "is-swap");
   }
   pbkAm.touched.add(input.closest(".pbk-lvs") ? "pbk-lvs" : input.closest(".pbk-am-eggs") ? "pbk-eggs" : input.id);
   pbkAmRefresh();

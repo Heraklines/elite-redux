@@ -27,40 +27,94 @@ main#content > .pbk {
 }
 
 /* ---- Toolbar ------------------------------------------------------------ */
+/* Console strip: emerald glow over the canvas, gold rim on top, filigree hairline below; each chip group sits in a
+   recessed tray and the pressed chip is a raised gold-rimmed jewel. */
 .pbk-bar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--bf-2) var(--bf-3);
-  padding: var(--bf-3) var(--bf-5);
-  border-bottom: 1px solid var(--bf-line-gold-soft);
-  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
+  padding: 10px var(--bf-5);
+  background:
+    radial-gradient(120% 160% at 50% -60%, rgba(16, 185, 129, 0.12), transparent 60%),
+    linear-gradient(180deg, var(--bf-s1), var(--bf-canvas));
+  box-shadow: var(--bf-rim);
+}
+.pbk-bar::after,
+.pbk-cols::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--bf-line-gold-soft) 10%,
+    var(--bf-line-gold) 50%,
+    var(--bf-line-gold-soft) 90%,
+    transparent
+  );
+  pointer-events: none;
 }
 .pbk-chips {
   display: flex;
   align-items: center;
-  gap: var(--bf-1);
-}
-.pbk-chips + .pbk-chips {
-  padding-left: var(--bf-3);
-  border-left: 1px solid var(--bf-line);
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px rgba(36, 69, 62, 0.7);
 }
 .pbk .pbk-chip {
-  height: var(--bf-h-sm);
+  height: 26px;
   padding: 0 10px;
+  border-color: transparent;
   border-radius: var(--bf-r-pill);
+  background: transparent;
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   transform: none;
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
-.pbk .pbk-chip:hover {
+.pbk .pbk-chip:hover:not(:disabled) {
+  border-color: transparent;
   background: var(--bf-s2);
 }
-.pbk .pbk-chip[aria-pressed="true"] {
-  background: rgba(16, 185, 129, 0.16);
+.pbk .pbk-chip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.pbk .pbk-chip[aria-pressed="true"],
+.pbk .pbk-chip[aria-pressed="true"]:hover:not(:disabled) {
+  border-color: var(--bf-line-gold);
+  background: linear-gradient(180deg, var(--bf-s4), var(--bf-s2));
+  color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-rim),
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    0 0 10px rgba(245, 214, 131, 0.12);
+}
+.pbk .pbk-chip:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
 }
 .pbk .pbk-chip .bf-chip-n {
   min-width: 2ch;
   text-align: right;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--bf-dur-2) var(--bf-ease);
+}
+.pbk .pbk-chip[aria-pressed="true"] .bf-chip-n {
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--bf-gold-hi);
 }
 .pbk-warn-dot {
   width: 7px;
@@ -81,7 +135,11 @@ main#content > .pbk {
 .pbk-shown b {
   font-family: var(--bf-font-num);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--bf-text);
+}
+.pbk-shown.is-pop {
+  animation: pbk-pop var(--bf-dur-2) var(--bf-ease-spring);
 }
 
 /* ---- Rows (shared) -------------------------------------------------------- */
@@ -105,21 +163,37 @@ main#content > .pbk {
   overflow: visible;
   content-visibility: auto;
   contain-intrinsic-size: auto 48px;
-  transition: background-color var(--bf-dur-1) var(--bf-ease);
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 #grid.pbk-grid > .card.pbk-row:hover {
   border-color: var(--bf-line);
-  background: rgba(26, 53, 48, 0.55);
+  background: rgba(26, 53, 48, 0.5);
+  box-shadow: inset 0 1px 0 rgba(238, 205, 126, 0.07);
 }
 #grid.pbk-grid > .card.pbk-row:focus-within {
   z-index: 6;
   background: var(--bf-s2);
+  box-shadow: var(--bf-rim);
   content-visibility: visible;
 }
+/* Staged edits: a champagne wash fading across the row plus a glowing, slowly breathing edge bar. */
 #grid.pbk-grid > .card.pbk-row.dirty {
   border-color: var(--bf-line);
-  box-shadow: inset 3px 0 0 var(--bf-champagne);
-  background: rgba(245, 185, 66, 0.045);
+  background: linear-gradient(90deg, rgba(245, 185, 66, 0.1), rgba(245, 185, 66, 0.025) 35%, transparent 70%);
+}
+#grid.pbk-grid > .card.pbk-row.dirty::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-champagne));
+  box-shadow: 0 0 10px rgba(245, 185, 66, 0.55);
+  animation: pbk-dirty-bar 2.4s ease-in-out infinite;
+  pointer-events: none;
 }
 #grid.pbk-grid > .card.pbk-row[hidden] {
   display: none;
@@ -140,8 +214,12 @@ main#content > .pbk {
   width: 40px;
   height: 40px;
   border-radius: var(--bf-r);
-  background: radial-gradient(circle at 50% 62%, rgba(16, 185, 129, 0.2), transparent 70%), var(--bf-s0);
-  box-shadow: inset 0 0 0 1px var(--bf-line);
+  background:
+    radial-gradient(ellipse 62% 28% at 50% 84%, rgba(52, 211, 153, 0.34), transparent 72%),
+    radial-gradient(circle at 50% 40%, rgba(16, 185, 129, 0.1), transparent 70%), var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px var(--bf-line);
 }
 .pbk .card .pbk-spr img {
   width: 40px;
@@ -152,6 +230,10 @@ main#content > .pbk {
   background: none;
   object-fit: contain;
   image-rendering: pixelated;
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.pbk .card.pbk-row:hover .pbk-spr img:not(.is-ph) {
+  transform: translateY(-2px) scale(1.06);
 }
 .pbk-spr:empty::before {
   content: "";
@@ -217,77 +299,146 @@ main#content > .pbk {
   --pbk-band: var(--bf-sapphire);
 }
 
+/* Revert spins in only on staged rows; clean rows keep it hidden (and out of the a11y tree). */
 .pbk-revert {
+  display: grid;
+  place-items: center;
   width: var(--bf-h-xs);
   height: var(--bf-h-xs);
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--bf-r-sm);
+  border-radius: 50%;
   background: transparent;
   color: var(--bf-champagne);
   font: 700 13px / 1 var(--bf-font-ui);
   visibility: hidden;
+  opacity: 0;
+  transform: rotate(-120deg) scale(0.5);
   cursor: pointer;
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    visibility 0s linear var(--bf-dur-2);
 }
 .pbk-row.dirty .pbk-revert {
   visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
 }
 .pbk .pbk-revert:hover:not(:disabled) {
   border-color: var(--bf-champagne);
   background: rgba(245, 185, 66, 0.12);
+  transform: rotate(-40deg);
+}
+.pbk .pbk-revert:active:not(:disabled) {
+  transform: rotate(-40deg) scale(0.9);
 }
 .pbk .pbk-revert:focus-visible {
   outline: none;
   box-shadow: var(--bf-focus);
 }
 
-/* ---- Egg-move slot: face over a transparent input --------------------------- */
+/* ---- Egg-move slot: jewel well, face over a transparent input ---------------- */
 .pbk-slots {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--bf-2);
   min-width: 0;
 }
+/* Recessed canvas well; the move's type tints the left half and lights a rotated gem before its name. */
 .pbk-slot {
   --pbk-t: var(--bf-line-2);
   position: relative;
   display: block;
   height: var(--bf-h);
   min-width: 0;
-  border: 1px solid color-mix(in srgb, var(--pbk-t) 55%, var(--bf-line));
-  border-left: 3px solid var(--pbk-t);
+  border: 1px solid color-mix(in srgb, var(--pbk-t) 40%, var(--bf-line));
   border-radius: var(--bf-r-sm);
-  background: color-mix(in srgb, var(--pbk-t) 13%, var(--bf-s0));
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--pbk-t) 24%, transparent), transparent 55%), var(--bf-canvas);
+  box-shadow: var(--bf-well);
   container-type: inline-size;
   cursor: text;
   transition:
-    border-color var(--bf-dur-1) var(--bf-ease),
-    background-color var(--bf-dur-1) var(--bf-ease);
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
 .pbk-slot:hover {
-  border-color: var(--bf-line-gold);
-  border-left-color: var(--pbk-t);
+  border-color: color-mix(in srgb, var(--pbk-t) 50%, var(--bf-gold));
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px rgba(245, 214, 131, 0.14);
+  transform: translateY(var(--bf-lift));
+}
+.pbk-slot.is-rare {
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px rgba(245, 214, 131, 0.1);
 }
 .pbk-slot[data-state="empty"] {
   border-style: dashed;
-  border-left-width: 1px;
-  background: transparent;
+  border-color: var(--bf-line-2);
+  background: var(--bf-canvas);
 }
+/* Staged slot: champagne border + glow and a folded corner (motion storyboard strip D). */
+.pbk-slot[data-dirty] {
+  border-color: var(--bf-champagne);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 1px rgba(245, 185, 66, 0.35),
+    0 0 12px rgba(245, 185, 66, 0.22);
+}
+/* Unknown move: ruby hatch; validation outranks the staged glow (the champagne fold stays). */
 .pbk-slot[data-state="bad"] {
   --pbk-t: var(--bf-ruby);
-  background: rgba(244, 63, 94, 0.1);
+  border-color: rgba(244, 63, 94, 0.75);
+  background: repeating-linear-gradient(135deg, rgba(244, 63, 94, 0.1) 0 6px, transparent 6px 12px), var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 1px rgba(244, 63, 94, 0.25),
+    0 0 12px rgba(244, 63, 94, 0.22);
 }
 .pbk-slot[data-dirty]::after {
   content: "";
   position: absolute;
   top: -1px;
   right: -1px;
-  width: 0;
-  height: 0;
-  border-top: 8px solid var(--bf-champagne);
-  border-left: 8px solid transparent;
+  width: 10px;
+  height: 10px;
   border-top-right-radius: var(--bf-r-sm);
+  background: linear-gradient(225deg, var(--bf-gold-hi) 0 50%, transparent 50%);
+  filter: drop-shadow(-1px 1px 1px rgba(0, 0, 0, 0.5));
   pointer-events: none;
+}
+/* Light sweep in the new move's type colour when a move is swapped in (sits above face and input). */
+.pbk-slot::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    100deg,
+    transparent 25%,
+    color-mix(in srgb, var(--pbk-t) 60%, transparent) 48%,
+    rgba(255, 250, 235, 0.35) 50%,
+    color-mix(in srgb, var(--pbk-t) 60%, transparent) 52%,
+    transparent 75%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+.pbk-slot.is-swap::before {
+  animation: pbk-swap-glow 640ms var(--bf-ease-out);
+}
+.pbk.is-entering .pbk-slot[data-dirty]::after,
+.pbk-slot.is-swap[data-dirty]::after {
+  transform-origin: top right;
+  animation: pbk-fold var(--bf-dur-2) var(--bf-ease-spring) both;
 }
 .pbk .pbk-slot input.pbk-slot-q {
   position: absolute;
@@ -302,27 +453,63 @@ main#content > .pbk {
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   opacity: 0;
   box-shadow: none;
-  transform: none;
 }
 .pbk .pbk-slot input.pbk-slot-q::placeholder {
   color: var(--bf-text-3);
 }
-.pbk-slot:focus-within {
+/* Edit mode: the well brightens to a gold ring, the face lifts out and the search field rises in. */
+.pbk-slot:focus-within,
+.pbk-slot:focus-within:hover {
   border-color: var(--bf-gold-hi);
-  border-left-color: var(--pbk-t);
   background: var(--bf-s0);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
-}
-.pbk .pbk-slot:focus-within input.pbk-slot-q {
-  opacity: 1;
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.18);
+  transform: none;
 }
 .pbk-slot:focus-within .pbk-face {
-  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
 }
+.pbk .pbk-slot input.pbk-slot-q,
+.pbk-am .pbk-slot input.mon-egg,
+.pbk-am .pbk-slot input.pbk-lv-mv {
+  transform: translateY(6px);
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.pbk .pbk-slot:focus-within input.pbk-slot-q,
+.pbk-am .pbk-slot:focus-within input {
+  opacity: 1;
+  transform: none;
+}
+.pbk-face.is-swap {
+  animation: pbk-swap-face var(--bf-dur-3) var(--bf-ease-out);
+}
+/* The shared move/ability picker drops in under the well it belongs to. */
+.pbk .hub-move-drop.open,
+.pbk-am .hub-move-drop.open {
+  transform-origin: top left;
+  animation: bf-slide-down var(--bf-dur-2) var(--bf-ease-out);
+}
+/* Rare slot: a gold star medallion pinned to the well's corner, so it costs the move name no width. */
 .pbk-rare {
-  flex: none;
-  color: var(--bf-gold-hi);
-  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  left: -4px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, var(--bf-gold) 60%, var(--bf-gold-lo));
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 0 6px rgba(245, 214, 131, 0.5);
+  color: var(--bf-ink);
+  font: 700 9px / 1 var(--bf-font-ui);
   pointer-events: auto;
 }
 .pbk-form {
@@ -343,9 +530,29 @@ main#content > .pbk {
   inset: 0;
   display: flex;
   align-items: center;
-  gap: var(--bf-2);
+  gap: 6px;
   padding: 0 var(--bf-2);
   pointer-events: none;
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.pbk-face::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 1px;
+  border-radius: 1px;
+  background: var(--pbk-t);
+  box-shadow:
+    0 0 6px color-mix(in srgb, var(--pbk-t) 80%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transform: rotate(45deg);
+}
+.pbk-slot[data-state="empty"] .pbk-face::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--bf-text-dis);
 }
 .pbk-mv-name {
   flex: 1;
@@ -396,36 +603,69 @@ main#content > .pbk {
   text-align: right;
   color: var(--bf-text-2);
 }
-@container (max-width: 168px) {
+@container (max-width: 200px) {
   .pbk-mv-cat {
     display: none;
   }
 }
 
 /* ---- Tier & cost controls --------------------------------------------------- */
+/* Egg tier: four equal columns in a recessed well; one gold-rimmed thumb glides to the checked tier. */
 .pbk-tiers {
-  display: inline-flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 2px;
-  gap: 2px;
-  border: 1px solid var(--bf-line-2);
+  border: 1px solid var(--bf-line);
   border-radius: var(--bf-r);
-  background: var(--bf-s0);
-  justify-self: start;
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  justify-self: stretch;
+}
+.pbk-tiers::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / 4);
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, var(--bf-s4), var(--bf-s2));
+  box-shadow:
+    inset 0 0 0 1px var(--bf-gold),
+    inset 0 1px 0 rgba(255, 240, 200, 0.25),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  transform: translateX(calc(var(--pbk-ti, 0) * 100%));
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+  pointer-events: none;
+}
+.pbk-tiers:has(.pbk-tier:nth-child(2) input:checked) {
+  --pbk-ti: 1;
+}
+.pbk-tiers:has(.pbk-tier:nth-child(3) input:checked) {
+  --pbk-ti: 2;
+}
+.pbk-tiers:has(.pbk-tier:nth-child(4) input:checked) {
+  --pbk-ti: 3;
 }
 .pbk-tier {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
   height: 26px;
-  padding: 0 var(--bf-2);
+  padding: 0 5px;
   border-radius: var(--bf-r-sm);
   color: var(--bf-text-3);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--bf-dur-1) var(--bf-ease),
-    color var(--bf-dur-1) var(--bf-ease);
+    color var(--bf-dur-2) var(--bf-ease);
 }
 .pbk-tier input {
   position: absolute;
@@ -434,7 +674,8 @@ main#content > .pbk {
   height: 1px;
   pointer-events: none;
 }
-.pbk .card .pbk-tier img {
+.pbk .card .pbk-tier img,
+.pbk-am .pbk-tier img {
   width: 16px;
   height: 16px;
   padding: 0;
@@ -442,22 +683,25 @@ main#content > .pbk {
   border-radius: 0;
   background: none;
   filter: grayscale(0.85) brightness(0.75);
-  transition: filter var(--bf-dur-1) var(--bf-ease);
+  transition:
+    filter var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
 }
 .pbk-tier:hover {
-  background: var(--bf-s3);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--bf-text);
 }
-.pbk .card .pbk-tier:hover img {
+.pbk .card .pbk-tier:hover img,
+.pbk-am .pbk-tier:hover img {
   filter: none;
 }
 .pbk-tier:has(input:checked) {
-  background: var(--bf-s4);
   color: var(--bf-gold-hi);
-  box-shadow: inset 0 0 0 1px var(--bf-gold);
 }
-.pbk .card .pbk-tier:has(input:checked) img {
-  filter: none;
+.pbk .card .pbk-tier:has(input:checked) img,
+.pbk-am .pbk-tier:has(input:checked) img {
+  filter: drop-shadow(0 0 4px rgba(245, 214, 131, 0.45));
+  transform: scale(1.12);
 }
 .pbk-tier:has(input:focus-visible) {
   box-shadow: var(--bf-focus);
@@ -472,6 +716,7 @@ main#content > .pbk {
   margin-left: -2px;
   border-radius: 50%;
   background: var(--bf-champagne);
+  box-shadow: 0 0 4px rgba(245, 185, 66, 0.8);
 }
 .pbk-nopool {
   justify-self: start;
@@ -484,46 +729,65 @@ main#content > .pbk {
   color: var(--bf-text-3);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
 }
-/* One stepper geometry everywhere (Hub plaque, Bulk Tier & Cost, Add a Mon): 28px buttons + 40px field. */
+/* Cost: one recessed capsule `− n +` (spec-sheet stepper); dirty breathes champagne, invalid glows ruby. */
 .pbk-cost,
 .pbk-am .pbk-cost {
   display: inline-grid;
   grid-template-columns: var(--bf-h-sm) 40px var(--bf-h-sm);
   align-items: center;
-  gap: 2px;
   height: var(--bf-h-sm);
-  border: 0;
-  background: transparent;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .pbk .pbk-step,
 .pbk-am .pbk-step {
-  width: var(--bf-h-sm);
-  height: var(--bf-h-sm);
+  width: 100%;
+  height: 100%;
   padding: 0;
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r-sm);
-  background: var(--bf-s1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--bf-text-2);
   font: 700 var(--bf-fs-md) / 1 var(--bf-font-ui);
   cursor: pointer;
   transform: none;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.pbk-step:first-child {
+  border-right: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-sm) 0 0 var(--bf-r-sm);
+}
+.pbk-step:last-child {
+  border-left: 1px solid var(--bf-line);
+  border-radius: 0 var(--bf-r-sm) var(--bf-r-sm) 0;
 }
 .pbk .pbk-step:hover:not(:disabled),
 .pbk-am .pbk-step:hover:not(:disabled) {
-  border-color: var(--bf-line-gold);
   background: var(--bf-s3);
   color: var(--bf-gold-hi);
+}
+.pbk .pbk-step:active:not(:disabled),
+.pbk-am .pbk-step:active:not(:disabled) {
+  background: var(--bf-s4);
 }
 .pbk .pbk-cost input.sp-cost,
 .pbk-am .pbk-cost input {
   width: 40px;
-  height: var(--bf-h-sm);
+  height: 100%;
   padding: 0;
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r-sm);
-  background: var(--bf-s0);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--bf-text);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
   text-align: center;
   box-shadow: none;
   -moz-appearance: textfield;
@@ -534,20 +798,54 @@ main#content > .pbk {
   margin: 0;
   appearance: none;
 }
-.pbk .pbk-cost.is-dirty input.sp-cost {
+.pbk .pbk-cost.is-dirty:not(:has(input[aria-invalid="true"])) {
   border-color: var(--bf-champagne);
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
+}
+.pbk .pbk-cost.is-dirty .pbk-step {
+  border-color: rgba(245, 185, 66, 0.3);
+}
+.pbk .pbk-cost.is-dirty input.sp-cost {
   color: var(--bf-gold-hi);
+}
+.pbk-cost:focus-within,
+.pbk-am .pbk-cost:focus-within {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.18);
 }
 .pbk .pbk-cost input.sp-cost:focus-visible,
 .pbk-am .pbk-cost input:focus-visible {
-  border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  outline: none;
+  background: rgba(245, 214, 131, 0.06);
+  box-shadow: none;
+}
+.pbk-cost:has(input[aria-invalid="true"]),
+.pbk-am .pbk-cost:has(input[aria-invalid="true"]) {
+  border-color: var(--bf-ruby);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 1px rgba(244, 63, 94, 0.4),
+    0 0 12px rgba(244, 63, 94, 0.3);
 }
 .pbk .pbk-cost input.sp-cost[aria-invalid="true"],
 .pbk-am .pbk-cost input[aria-invalid="true"] {
-  border-color: var(--bf-ruby);
-  box-shadow: inset 0 0 0 1px var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.1);
+  box-shadow: none;
   color: var(--pbk-err-text);
+}
+.pbk-cost:has(input[aria-invalid="true"]) .pbk-step {
+  border-color: rgba(244, 63, 94, 0.35);
+}
+.pbk .sp-cost.is-bump[data-dir="up"] {
+  animation: pbk-bump-up var(--bf-dur-2) var(--bf-ease-out);
+}
+.pbk .sp-cost.is-bump[data-dir="down"] {
+  animation: pbk-bump-down var(--bf-dur-2) var(--bf-ease-out);
+}
+.pbk-cost.is-shake {
+  animation: pbk-shake 340ms var(--bf-ease);
 }
 
 /* ---- Empty state -------------------------------------------------------------- */
@@ -564,14 +862,20 @@ main#content > .pbk {
   display: none;
 }
 .pbk-empty img {
-  opacity: 0.7;
+  opacity: 0.8;
+  filter: drop-shadow(0 6px 10px rgba(16, 185, 129, 0.25));
+  animation: bf-float 4s ease-in-out infinite;
 }
 .pbk-empty strong {
   font: 700 var(--bf-fs-lg) / 1.2 var(--bf-font-display);
   color: var(--bf-gold-hi);
 }
+.pbk-empty .bf-btn {
+  margin-top: var(--bf-1);
+}
 
 /* ---- Column header + row grids -------------------------------------------------- */
+/* Sticky header: canvas band, gold-tinted caps, filigree hairline with a centre diamond, shadow over the rows. */
 .pbk-cols {
   position: sticky;
   top: 0;
@@ -579,22 +883,42 @@ main#content > .pbk {
   display: grid;
   align-items: center;
   gap: 0 var(--bf-3);
-  height: var(--bf-h-sm);
+  height: 30px;
   padding: 0 var(--bf-5);
-  border-bottom: 1px solid var(--bf-line-2);
-  background: var(--bf-s0);
-  color: var(--bf-text-3);
+  background: linear-gradient(180deg, var(--bf-canvas), var(--bf-s0));
+  box-shadow: 0 8px 12px -8px rgba(0, 0, 0, 0.8);
+  color: color-mix(in srgb, var(--bf-gold) 70%, var(--bf-text-3));
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.pbk-cols::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: linear-gradient(135deg, var(--bf-gold-hi), var(--bf-gold-lo));
+  box-shadow: 0 0 6px rgba(245, 214, 131, 0.6);
+  transform: rotate(45deg);
 }
 .pbk-em .pbk-cols,
 .pbk-em #grid.pbk-grid > .card.pbk-row {
   grid-template-columns: 40px 184px minmax(0, 1fr) var(--bf-h-xs);
 }
+/* Narrow workspaces: give the four move wells the width (long species names wrap to a second line). */
+@media (max-width: 1360px) {
+  .pbk-em .pbk-cols,
+  .pbk-em #grid.pbk-grid > .card.pbk-row {
+    grid-template-columns: 40px 150px minmax(0, 1fr) var(--bf-h-xs);
+    padding-inline: var(--bf-4);
+  }
+}
 .pbk-tc .pbk-cols,
 .pbk-tc #grid.pbk-grid > .card.pbk-row {
-  grid-template-columns: 40px minmax(220px, 1.2fr) 112px 64px 336px 104px var(--bf-h-xs);
+  grid-template-columns: 40px minmax(220px, 1.2fr) 100px 64px 356px 104px var(--bf-h-xs);
   justify-content: start;
 }
 .pbk-tc .pbk-cols span:nth-child(4) {
@@ -619,25 +943,33 @@ main#content > .pbk {
   font-variant-numeric: tabular-nums;
 }
 .pbk-bst-cell i {
-  height: 4px;
+  height: 6px;
+  overflow: hidden;
   border-radius: var(--bf-r-pill);
-  background:
-    linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi)) 0 0 / var(--w) 100% no-repeat,
-    var(--bf-s3);
+  background: var(--bf-canvas);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(36, 69, 62, 0.8);
+}
+.pbk-bst-cell i::before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: scaleX(var(--v));
+  transform-origin: left center;
+}
+.pbk-row.is-in .pbk-bst-cell i::before {
+  animation: bf-fill-x var(--bf-dur-3) var(--bf-ease-out) backwards;
+  animation-delay: calc(var(--pbk-i, 0) * var(--bf-stagger));
 }
 .pbk-use-cell {
   color: var(--bf-text-2);
   font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
   font-variant-numeric: tabular-nums;
   text-align: right;
-}
-.pbk-tc .pbk-tiers {
-  display: flex;
-  width: 100%;
-}
-.pbk-tc .pbk-tier {
-  flex: 1 0 auto;
-  justify-content: center;
 }
 .pbk-tc .pbk-nopool {
   width: 100%;
@@ -671,9 +1003,15 @@ main#content > .pbk {
   height: var(--bf-h-xs);
   border: 1px solid var(--bf-line-2);
   border-radius: 50%;
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
   color: var(--bf-text-2);
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   cursor: help;
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .pbk-keys:hover,
 .pbk-keys:focus-visible {
@@ -700,14 +1038,18 @@ main#content > .pbk {
   gap: var(--bf-3);
   align-content: start;
 }
+/* Rail blocks: rim-lit cards one step above the canvas. */
 .pbk-am-block {
   display: grid;
   gap: var(--bf-2);
   align-content: start;
   padding: var(--bf-3) var(--bf-4);
-  border: 1px solid var(--bf-line-2);
+  border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r-lg);
-  background: var(--bf-s1);
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
+  box-shadow:
+    var(--bf-rim),
+    0 4px 14px rgba(0, 0, 0, 0.3);
 }
 .pbk-am-block .bf-kicker {
   display: flex;
@@ -724,9 +1066,6 @@ main#content > .pbk {
   color: var(--bf-text);
   font-weight: 600;
 }
-.pbk-am .bf-btn {
-  transform: none;
-}
 
 /* Base species combobox */
 .pbk-combo {
@@ -734,8 +1073,8 @@ main#content > .pbk {
 }
 .pbk-combo svg {
   position: absolute;
-  left: 10px;
-  top: 9px;
+  left: 11px;
+  top: 11px;
   width: 14px;
   height: 14px;
   fill: none;
@@ -743,21 +1082,32 @@ main#content > .pbk {
   stroke-width: 1.6;
   stroke-linecap: round;
   pointer-events: none;
+  transition: stroke var(--bf-dur-2) var(--bf-ease);
+}
+.pbk-combo:focus-within svg {
+  stroke: var(--bf-gold-hi);
 }
 .pbk-am .pbk-combo input {
   width: 100%;
-  height: var(--bf-h);
-  padding: 0 var(--bf-3) 0 30px;
-  border: 1px solid var(--bf-line-gold);
+  height: var(--bf-h-md);
+  padding: 0 var(--bf-3) 0 32px;
+  border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
   color: var(--bf-text);
   font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.pbk-am .pbk-combo input:hover {
+  border-color: var(--bf-line-gold);
 }
 .pbk-am .pbk-combo input:focus-visible {
   outline: none;
   border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  box-shadow: var(--bf-well), var(--bf-glow-gold);
 }
 .pbk-combo ul {
   position: absolute;
@@ -774,6 +1124,8 @@ main#content > .pbk {
   border-radius: var(--bf-r);
   background: var(--bf-s1);
   box-shadow: var(--bf-sh-pop);
+  transform-origin: top center;
+  animation: bf-slide-down var(--bf-dur-2) var(--bf-ease-out);
 }
 .pbk-combo li {
   display: flex;
@@ -784,12 +1136,14 @@ main#content > .pbk {
   border-radius: var(--bf-r-sm);
   cursor: pointer;
 }
-.pbk-combo li[aria-selected="true"],
 .pbk-combo li:hover {
   background: var(--bf-s3);
 }
 .pbk-combo li[aria-selected="true"] {
-  box-shadow: inset 2px 0 0 var(--bf-gold);
+  background: linear-gradient(90deg, rgba(245, 214, 131, 0.12), var(--bf-s3) 40%);
+  box-shadow:
+    inset 2px 0 0 var(--bf-gold-hi),
+    var(--bf-rim);
 }
 .pbk-combo .pbk-spr {
   width: 36px;
@@ -799,6 +1153,10 @@ main#content > .pbk {
   width: 36px;
   height: 36px;
   image-rendering: pixelated;
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.pbk-combo li[aria-selected="true"] .pbk-spr img {
+  transform: translateY(-2px) scale(1.08);
 }
 .pbk-base-txt,
 .pbk-am-mon-txt {
@@ -839,19 +1197,83 @@ main#content > .pbk {
   border-radius: var(--bf-r);
   background: transparent;
   transform: none;
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
 .pbk-am .pbk-am-mon:hover:not(:disabled) {
   border-color: var(--bf-line-gold);
   background: var(--bf-s2);
+  transform: translateY(var(--bf-lift));
 }
 
-/* Checklist */
+/* Checklist: progress meter + one row per group. A group that starts passing ticks in (spring check mark +
+   emerald sweep); one that starts failing flags with a short shake. */
+.pbk-check-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bf-2);
+}
+.pbk-check-sum {
+  color: var(--bf-text-3);
+  font: 600 10.5px / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--bf-dur-2) var(--bf-ease);
+}
+.pbk-am-check[data-state="ok"] .pbk-check-sum {
+  color: var(--bf-emerald-hi);
+}
+.pbk-check-meter {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-canvas);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(36, 69, 62, 0.8);
+}
+.pbk-check-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
+  transform: scaleX(var(--pbk-ready, 0));
+  transform-origin: left center;
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+.pbk-am-check[data-state="ok"] .pbk-check-meter i {
+  background: linear-gradient(90deg, var(--bf-emerald), var(--bf-gold-hi));
+  box-shadow: 0 0 8px rgba(245, 214, 131, 0.5);
+}
 .pbk-am-check ul {
   display: grid;
   gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.pbk-am-check li {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--bf-r-sm);
+}
+.pbk-am-check li::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.22) 50%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.pbk-am-check li.is-tick::before {
+  animation: pbk-tick 620ms var(--bf-ease-out) both;
+  animation-delay: calc(var(--pbk-i, 0) * 60ms);
+}
+.pbk-am-check li.is-flag {
+  animation: pbk-flag 340ms var(--bf-ease);
 }
 .pbk-am .pbk-am-check button {
   display: flex;
@@ -867,6 +1289,9 @@ main#content > .pbk {
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   text-align: left;
   transform: none;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
 }
 .pbk-am .pbk-am-check button:hover:not(:disabled) {
   border: 0;
@@ -874,16 +1299,51 @@ main#content > .pbk {
   color: var(--bf-text);
 }
 .pbk-check-ic {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 1.5px solid var(--bf-emerald-hi);
-  background: rgba(16, 185, 129, 0.18);
+  position: relative;
+  display: grid;
   flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--bf-emerald-hi);
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.18);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.35);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.pbk-check-ic::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid var(--bf-emerald-hi);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(1);
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+.pbk-check-ic::before {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bf-ruby);
+  transform: scale(0);
+  transition: transform var(--bf-dur-2) var(--bf-ease-spring);
 }
 .pbk-am-check li[data-state="bad"] .pbk-check-ic {
   border-color: var(--bf-ruby);
-  background: rgba(244, 63, 94, 0.2);
+  background: rgba(244, 63, 94, 0.16);
+  box-shadow: none;
+}
+.pbk-am-check li[data-state="bad"] .pbk-check-ic::after {
+  transform: rotate(45deg) scale(0);
+}
+.pbk-am-check li[data-state="bad"] .pbk-check-ic::before {
+  transform: scale(1);
 }
 .pbk-check-n {
   margin-left: auto;
@@ -901,6 +1361,7 @@ main#content > .pbk {
   align-content: start;
   min-width: 0;
 }
+/* Cards: rim-lit, rising in one after another when the mode opens. */
 .pbk-am-card {
   display: grid;
   gap: var(--bf-3);
@@ -910,7 +1371,26 @@ main#content > .pbk {
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r-lg);
   background: linear-gradient(180deg, var(--bf-s1), rgba(10, 20, 19, 0.9));
-  box-shadow: var(--bf-sh-1);
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
+}
+.pbk-am-start > *,
+.pbk-am-main > .pbk-am-card {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) backwards;
+}
+.pbk-am-start > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.pbk-am-start > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.pbk-am-main > .pbk-am-card:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.pbk-am-main > .pbk-am-card:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.pbk-am-main > .pbk-am-card:nth-child(n + 4) {
+  animation-delay: calc(var(--bf-stagger) * 4);
 }
 .pbk-am-head {
   display: flex;
@@ -964,6 +1444,7 @@ main#content > .pbk {
   color: var(--bf-champagne);
   font-style: normal;
 }
+/* Inputs are recessed wells; ruby (with a one-time shake) once a touched or saved field fails. */
 .pbk-am .pbk-f > input,
 .pbk-am .pbk-ab > input {
   width: 100%;
@@ -971,13 +1452,18 @@ main#content > .pbk {
   padding: 0 var(--bf-3);
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
   color: var(--bf-text);
   font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
-  box-shadow: none;
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease);
 }
 .pbk-am .pbk-f > input[type="number"] {
   font-family: var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
 }
 .pbk-am .pbk-f > input:hover,
 .pbk-am .pbk-ab > input:hover {
@@ -987,11 +1473,35 @@ main#content > .pbk {
 .pbk-am .pbk-ab > input:focus-visible {
   outline: none;
   border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.18);
 }
-.pbk-am input[aria-invalid="true"] {
+.pbk-am input[aria-invalid="true"],
+.pbk-am .pbk-f > input[aria-invalid="true"],
+.pbk-am .pbk-ab > input[aria-invalid="true"] {
   border-color: var(--bf-ruby);
   background: rgba(244, 63, 94, 0.08);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 1px rgba(244, 63, 94, 0.35),
+    0 0 12px rgba(244, 63, 94, 0.22);
+}
+.pbk-am input[aria-invalid="true"]:focus-visible,
+.pbk-am .pbk-f > input[aria-invalid="true"]:focus-visible,
+.pbk-am .pbk-ab > input[aria-invalid="true"]:focus-visible {
+  border-color: var(--bf-ruby);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(244, 63, 94, 0.28);
+}
+.pbk-am :is(.pbk-f, .pbk-ab, .pbk-stat) > input[aria-invalid="true"],
+.pbk-am .pbk-cost:has(input[aria-invalid="true"]),
+.pbk-am .pbk-type-grid[aria-invalid="true"] {
+  animation: pbk-shake 340ms var(--bf-ease);
+}
+.pbk-am .pbk-err:not(:empty) {
+  animation: bf-slide-down var(--bf-dur-2) var(--bf-ease-out);
 }
 .pbk-am .pbk-f > input[readonly] {
   border-style: dashed;
@@ -1023,16 +1533,21 @@ main#content > .pbk {
 .pbk-am .pbk-cost {
   justify-self: start;
 }
+/* Cost row: label above, capsule with its error message beside it (no reserved line under the row). */
+.pbk-am .pbk-f-cost {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--bf-3);
+}
+.pbk-am .pbk-f-cost > label {
+  grid-column: 1 / -1;
+}
+.pbk-am .pbk-f-cost > .pbk-err {
+  min-height: 0;
+}
 .pbk-am .pbk-tiers {
   height: var(--bf-h);
   align-items: center;
-}
-.pbk-am .pbk-tier img {
-  filter: grayscale(0.85) brightness(0.75);
-}
-.pbk-am .pbk-tier:has(input:checked) img,
-.pbk-am .pbk-tier:hover img {
-  filter: none;
 }
 
 /* Identity */
@@ -1042,34 +1557,57 @@ main#content > .pbk {
   gap: var(--bf-4);
   align-items: start;
 }
+/* Portrait: the base sprite floats over the pedestal while an emerald aura breathes beneath it. */
 .pbk-am-portrait {
   position: relative;
   display: grid;
   place-items: center;
   width: 112px;
   height: 112px;
+  overflow: hidden;
   border-radius: var(--bf-r-lg);
   background:
     url("../assets/ui/pedestal.webp") center bottom 6px / 88px auto no-repeat,
-    radial-gradient(circle at 50% 60%, rgba(16, 185, 129, 0.22), transparent 70%),
-    var(--bf-s0);
-  box-shadow: inset 0 0 0 1px var(--bf-line-gold-soft);
+    radial-gradient(circle at 50% 60%, rgba(16, 185, 129, 0.16), transparent 70%),
+    var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px var(--bf-line-gold-soft);
+}
+.pbk-am-portrait::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 92px;
+  height: 40px;
+  margin-left: -46px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(52, 211, 153, 0.45), transparent 70%);
+  animation: bf-aura 3.6s ease-in-out infinite;
+  pointer-events: none;
 }
 .pbk-am-portrait canvas {
+  position: relative;
   width: 96px;
   height: 96px;
   margin-bottom: 12px;
   image-rendering: pixelated;
   object-fit: contain;
+  animation:
+    bf-pop var(--bf-dur-3) var(--bf-ease-spring),
+    bf-float 4.2s ease-in-out var(--bf-dur-3) infinite;
 }
 .pbk-am-portrait.is-empty canvas {
   display: none;
 }
 .pbk-am-portrait-ph {
+  position: relative;
   display: none;
   font: 700 var(--bf-fs-3xl) / 1 var(--bf-font-display);
   color: var(--bf-line-2);
   margin-bottom: 16px;
+  text-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
 }
 .pbk-am-portrait.is-empty .pbk-am-portrait-ph {
   display: block;
@@ -1129,41 +1667,59 @@ main#content > .pbk {
   padding: 0 var(--bf-2);
   border: 1px solid color-mix(in srgb, var(--pbk-t) 50%, var(--bf-line));
   border-radius: var(--bf-r-sm);
-  background: color-mix(in srgb, var(--pbk-t) 10%, var(--bf-s0));
+  background: color-mix(in srgb, var(--pbk-t) 10%, var(--bf-canvas));
   color: color-mix(in srgb, var(--pbk-t) 45%, var(--bf-text));
   font: 700 10.5px / 1 var(--bf-font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   transform: none;
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    color var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
 .pbk-am .pbk-type-btn:hover:not(:disabled) {
   border-color: var(--pbk-t);
-  background: color-mix(in srgb, var(--pbk-t) 22%, var(--bf-s0));
+  background: color-mix(in srgb, var(--pbk-t) 22%, var(--bf-canvas));
+  transform: translateY(var(--bf-lift));
+}
+.pbk-am .pbk-type-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+/* Picked: solid type colour with a top highlight and type glow; pops in on a spring. */
+.pbk-am .pbk-type-btn[aria-pressed="true"],
+.pbk-am .pbk-type-btn[aria-pressed="true"]:hover:not(:disabled) {
+  padding-left: 24px;
+  border-color: color-mix(in srgb, var(--pbk-t) 70%, var(--bf-text));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pbk-t) 82%, #fff), var(--pbk-t) 55%);
+  color: var(--bf-text);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 12px color-mix(in srgb, var(--pbk-t) 55%, transparent);
 }
 .pbk-am .pbk-type-btn[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--pbk-t) 70%, var(--bf-text));
-  background: var(--pbk-t);
-  color: var(--bf-text);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  animation: pbk-type-on var(--bf-dur-2) var(--bf-ease-spring);
 }
 .pbk-type-slot {
   position: absolute;
   left: 4px;
   top: 50%;
-  display: none;
+  display: grid;
   place-items: center;
   width: 16px;
   height: 16px;
   margin-top: -8px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(0, 0, 0, 0.4);
   font: 700 10px / 1 var(--bf-font-num);
-}
-.pbk-am .pbk-type-btn[aria-pressed="true"] {
-  padding-left: 24px;
+  transform: scale(0);
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
 }
 .pbk-type-btn[aria-pressed="true"] .pbk-type-slot {
-  display: grid;
+  transform: scale(1);
 }
 
 /* Stats */
@@ -1201,30 +1757,51 @@ main#content > .pbk {
   padding: 0 var(--bf-2);
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-sm);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
   color: var(--bf-text);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
   text-align: right;
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.pbk-am .pbk-stat input.mon-stat:hover {
+  border-color: var(--bf-line-gold);
 }
 .pbk-am .pbk-stat input.mon-stat:focus-visible {
   outline: none;
   border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.18);
 }
+/* Stat gauge: recessed track with a 20% ruler; the fill springs to the new value (transform only). */
 .pbk-stat-bar {
-  height: 8px;
-  border-radius: var(--bf-r-pill);
-  background: var(--bf-s0);
-  box-shadow: inset 0 0 0 1px var(--bf-line);
+  height: 10px;
   overflow: hidden;
+  border-radius: var(--bf-r-pill);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(20% - 1px), rgba(132, 163, 153, 0.18) calc(20% - 1px) 20%),
+    var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px var(--bf-line);
 }
 .pbk-stat-bar i {
   display: block;
-  width: calc(var(--v) / 255 * 100%);
+  width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: var(--pbk-sc, var(--bf-emerald));
-  transition: width var(--bf-dur-2) var(--bf-ease);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pbk-sc) 55%, transparent), var(--pbk-sc));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 8px color-mix(in srgb, var(--pbk-sc) 60%, transparent);
+  transform: scaleX(calc(var(--v) / 255));
+  transform-origin: left center;
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) backwards;
 }
 .pbk-stat:nth-child(1) {
   --pbk-sc: var(--bf-ruby);
@@ -1244,15 +1821,36 @@ main#content > .pbk {
 .pbk-stat:nth-child(6) {
   --pbk-sc: var(--bf-sapphire);
 }
+/* BST crest: gold bevelled hexagon (outer gold plate, inner emerald face) that pops when the total changes. */
 .pbk-bst {
+  position: relative;
   display: grid;
   place-items: center;
   align-content: center;
   width: 96px;
   height: 104px;
   clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%);
-  background: linear-gradient(180deg, var(--bf-emerald-lo), var(--bf-s2));
-  box-shadow: inset 0 0 0 2px var(--bf-gold);
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold-lo));
+}
+.pbk-bst::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%);
+  background: radial-gradient(circle at 50% 30%, var(--bf-emerald-lo), var(--bf-s1) 75%);
+}
+.pbk-bst::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.22), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: pbk-crest-sheen 7s var(--bf-ease-out) infinite;
+}
+.pbk-bst span,
+.pbk-bst b {
+  position: relative;
 }
 .pbk-bst span {
   color: var(--bf-gold-hi);
@@ -1262,16 +1860,25 @@ main#content > .pbk {
 .pbk-bst b {
   color: var(--bf-text);
   font: 700 var(--bf-fs-2xl) / 1.1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+}
+#mon-bst.is-pop {
+  animation: pbk-pop var(--bf-dur-2) var(--bf-ease-spring);
 }
 
 /* Abilities */
-/* Active | innate columns; each slot is label + picker with its description directly underneath. */
+/* Active | innate columns split by a centred hairline; each slot is label + picker with its description
+   directly underneath, so both columns share one baseline grid. */
 .pbk-abs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(3, auto);
   grid-auto-flow: column;
-  gap: var(--bf-2) var(--bf-4);
+  gap: var(--bf-2) var(--bf-8);
+  background:
+    linear-gradient(180deg, transparent, var(--bf-line) 15%, var(--bf-line) 85%, transparent) center / 1px 100%
+    no-repeat;
 }
 .pbk-ab {
   position: relative;
@@ -1289,10 +1896,8 @@ main#content > .pbk {
   left: calc(64px + var(--bf-3));
   top: calc(var(--bf-h) + 4px);
 }
-.pbk-ab:nth-child(4) {
-  margin-top: var(--bf-2);
-  padding-top: var(--bf-3);
-  border-top: 1px solid var(--bf-line);
+.pbk-ab-desc.is-swap {
+  animation: pbk-swap-face var(--bf-dur-3) var(--bf-ease-out);
 }
 .pbk-ab-desc {
   display: -webkit-box;
@@ -1340,13 +1945,11 @@ main#content > .pbk {
   opacity: 0;
   box-shadow: none;
 }
-.pbk-am .pbk-slot:focus-within input {
-  opacity: 1;
-}
 .pbk-lvs {
   columns: 260px;
   column-gap: var(--bf-4);
 }
+/* Learnset rows rise in when they are added, loaded from a base species or re-sorted (first 8 cascade). */
 .pbk-lv {
   display: grid;
   margin-bottom: var(--bf-1);
@@ -1354,6 +1957,35 @@ main#content > .pbk {
   grid-template-columns: 52px minmax(0, 1fr) var(--bf-h-sm);
   gap: var(--bf-1);
   align-items: center;
+  animation: pbk-row-in var(--bf-dur-3) var(--bf-ease-out) backwards;
+  animation-delay: calc(var(--bf-stagger) * 8);
+}
+.pbk-lv:nth-child(1) {
+  animation-delay: 0ms;
+}
+.pbk-lv:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.pbk-lv:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.pbk-lv:nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.pbk-lv:nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.pbk-lv:nth-child(6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+.pbk-lv:nth-child(7) {
+  animation-delay: calc(var(--bf-stagger) * 6);
+}
+.pbk-lv:nth-child(8) {
+  animation-delay: calc(var(--bf-stagger) * 7);
+}
+.pbk-lv:last-child:not(:first-child) {
+  animation-delay: 0ms;
 }
 .pbk-am .pbk-lv-lvl {
   width: 52px;
@@ -1361,22 +1993,39 @@ main#content > .pbk {
   padding: 0 var(--bf-2);
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-sm);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
   color: var(--bf-gold-hi);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
   text-align: center;
   appearance: textfield;
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .pbk-am .pbk-lv-lvl::-webkit-inner-spin-button {
   appearance: none;
 }
+.pbk-am .pbk-lv-lvl:hover {
+  border-color: var(--bf-line-gold);
+}
 .pbk-am .pbk-lv-lvl:focus-visible {
   outline: none;
   border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.18);
 }
-.pbk-lv[data-bad] .pbk-lv-lvl {
+.pbk-lv[data-bad] .pbk-lv-lvl,
+.pbk-lv[data-bad] .pbk-slot {
   border-color: var(--bf-ruby);
+  box-shadow:
+    var(--bf-well),
+    0 0 10px rgba(244, 63, 94, 0.25);
+}
+.pbk-lv[data-bad] {
+  animation: pbk-shake 340ms var(--bf-ease);
 }
 .pbk-am .pbk-lv-del {
   width: var(--bf-h-sm);
@@ -1388,11 +2037,17 @@ main#content > .pbk {
   color: var(--bf-text-3);
   font: 600 16px / 1 var(--bf-font-ui);
   transform: none;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-spring);
 }
 .pbk-am .pbk-lv-del:hover:not(:disabled) {
   border-color: rgba(244, 63, 94, 0.55);
   background: rgba(244, 63, 94, 0.12);
   color: var(--pbk-err-text);
+  transform: rotate(90deg);
 }
 
 /* Sprites */
@@ -1401,6 +2056,7 @@ main#content > .pbk {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--bf-2);
 }
+/* Upload tiles: dashed recessed drop wells; hover lifts with a gold sheen, an uploaded sprite turns the rim emerald. */
 .pbk-up {
   position: relative;
   display: grid;
@@ -1409,26 +2065,55 @@ main#content > .pbk {
   gap: var(--bf-2);
   height: 64px;
   padding: 0 var(--bf-2);
+  overflow: hidden;
   border: 1px dashed var(--bf-line-2);
   border-radius: var(--bf-r);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
   cursor: pointer;
   transition:
-    border-color var(--bf-dur-1) var(--bf-ease),
-    background-color var(--bf-dur-1) var(--bf-ease);
+    border-color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.pbk-up::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.14), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
 }
 .pbk-up:hover {
   border-color: var(--bf-gold);
-  background: var(--bf-s2);
+  background: var(--bf-s1);
+  transform: translateY(var(--bf-lift));
+}
+.pbk-up:hover::after {
+  animation: bf-sheen 700ms var(--bf-ease-out);
+}
+.pbk-up:active {
+  transform: scale(0.985);
 }
 .pbk-up:focus-within {
   border-style: solid;
   border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.18);
 }
 .pbk-up[data-state="ok"] {
   border-style: solid;
   border-color: rgba(52, 211, 153, 0.45);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), transparent 60%), var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    inset 0 1px 0 rgba(52, 211, 153, 0.18);
+}
+.pbk-up[data-state="required"] {
+  border-color: rgba(245, 185, 66, 0.45);
 }
 .pbk-am .pbk-up input[type="file"] {
   position: absolute;
@@ -1556,7 +2241,9 @@ main#content > .pbk {
   aspect-ratio: 1;
   border-radius: var(--bf-r-sm);
   background: repeating-conic-gradient(var(--bf-s2) 0 25%, var(--bf-s1) 0 50%) 0 0 / 12px 12px;
-  box-shadow: inset 0 0 0 1px var(--bf-line);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px var(--bf-line);
 }
 .pbk-pv-cell canvas {
   width: 100%;
@@ -1567,7 +2254,7 @@ main#content > .pbk {
   visibility: hidden;
 }
 
-/* Save bar */
+/* Save bar: frosted strip under a filigree hairline that turns champagne and breathes while the form is dirty. */
 .pbk-am-bar {
   position: sticky;
   bottom: 0;
@@ -1577,9 +2264,38 @@ main#content > .pbk {
   gap: var(--bf-3);
   margin: 0 calc(-1 * var(--bf-5));
   padding: var(--bf-3) var(--bf-5);
-  border-top: 1px solid var(--bf-line-gold-soft);
-  background: linear-gradient(180deg, rgba(15, 31, 28, 0.94), var(--bf-s0));
+  background: linear-gradient(180deg, rgba(15, 31, 28, 0.94), var(--bf-canvas));
+  box-shadow: 0 -10px 18px -10px rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(6px);
+}
+.pbk-am-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--bf-line-gold-soft) 10%,
+    var(--bf-line-gold) 50%,
+    var(--bf-line-gold-soft) 90%,
+    transparent
+  );
+  pointer-events: none;
+}
+.pbk-am.is-dirty .pbk-am-bar::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245, 185, 66, 0.5) 8%,
+    var(--bf-champagne) 50%,
+    rgba(245, 185, 66, 0.5) 92%,
+    transparent
+  );
+  box-shadow: 0 0 10px rgba(245, 185, 66, 0.55);
+  animation: pbk-dirty-bar 2.4s ease-in-out infinite;
 }
 .pbk-am-dirty {
   display: inline-flex;
@@ -1588,9 +2304,13 @@ main#content > .pbk {
   color: var(--bf-text-3);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   white-space: nowrap;
+  transition: color var(--bf-dur-2) var(--bf-ease);
 }
 .pbk-am.is-dirty .pbk-am-dirty {
   color: var(--bf-champagne);
+}
+.pbk-am-dirty .bf-dirty-dot {
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
 }
 .pbk-am-clean {
   width: 7px;
@@ -1614,23 +2334,44 @@ main#content > .pbk {
   display: inline-flex;
   align-items: center;
   gap: var(--bf-2);
-  height: var(--bf-h);
-  padding: 0 var(--bf-3);
+  height: var(--bf-h-md);
+  padding: 0 var(--bf-4);
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-pill);
-  background: var(--bf-s1);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
   color: var(--bf-text-2);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   white-space: nowrap;
   transform: none;
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.pbk-am .pbk-am-issues:hover:not(:disabled) {
+  border-color: var(--bf-line-gold);
+  background: var(--bf-s1);
 }
 .pbk-am .pbk-am-issues[data-state="bad"] {
   border-color: rgba(244, 63, 94, 0.55);
   color: var(--pbk-err-text);
+  box-shadow:
+    var(--bf-well),
+    0 0 12px rgba(244, 63, 94, 0.18);
 }
 .pbk-am .pbk-am-issues[data-state="ok"] {
   border-color: rgba(52, 211, 153, 0.5);
   color: color-mix(in srgb, var(--bf-emerald-hi) 55%, var(--bf-text));
+  box-shadow:
+    var(--bf-well),
+    0 0 12px rgba(52, 211, 153, 0.18);
+}
+.pbk-am .pbk-am-issues.is-pop {
+  animation: pbk-pop var(--bf-dur-2) var(--bf-ease-spring);
+}
+.pbk-am-issues .pbk-warn-dot {
+  animation: pbk-ruby-pulse 2.4s ease-in-out infinite;
 }
 .pbk-ok-dot,
 .pbk-auth-dot {
@@ -1683,22 +2424,21 @@ main#content > .pbk {
 .pbk-am-typing .pbk-am-hint {
   margin-left: 0;
 }
-.pbk-type-grid[aria-invalid="true"] .pbk-type-btn {
+.pbk-type-grid[aria-invalid="true"] {
+  border-radius: var(--bf-r);
+  outline: 1px solid rgba(244, 63, 94, 0.6);
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 4px rgba(244, 63, 94, 0.06),
+    0 0 16px rgba(244, 63, 94, 0.18);
+}
+.pbk-am .pbk-type-grid[aria-invalid="true"] .pbk-type-btn:not([aria-pressed="true"]) {
   border-color: rgba(244, 63, 94, 0.55);
 }
 .pbk-am-tiercost {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--bf-3);
-}
-.pbk-am-eggs-card .pbk-tiers {
-  display: flex;
-  width: 100%;
-}
-.pbk-am-eggs-card .pbk-tier {
-  flex: 1 0 auto;
-  justify-content: center;
-  padding: 0 6px;
 }
 @container (max-width: 960px) {
   .pbk-am-tiercost {
@@ -1724,7 +2464,10 @@ main#content > .pbk {
 }
 .pbk-am .pbk-stat input.mon-stat[aria-invalid="true"] {
   border-color: var(--bf-ruby);
-  box-shadow: 0 0 0 1px var(--bf-ruby);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 1px rgba(244, 63, 94, 0.35),
+    0 0 12px rgba(244, 63, 94, 0.22);
   color: var(--pbk-err-text);
 }
 .pbk-am .pbk-stat:has(input[aria-invalid="true"]) .pbk-stat-bar i {
@@ -1743,4 +2486,274 @@ main#content:has(> .pbk-am) {
 }
 #pbk-hue-warn[hidden] {
   display: none;
+}
+
+/* =========================================================================
+   V9 motion: mode-entry cascade, row sweeps, keyframes, reduced motion
+   ========================================================================= */
+/* Mode entry (only when the mode was not already on screen): the toolbar fades in, the header drops in and the
+   first visible rows rise 22ms apart (`pbkCascade`, delay capped at 8 steps; also replayed on chip filters). */
+.pbk.is-entering .pbk-bar {
+  animation: bf-fade var(--bf-dur-2) var(--bf-ease-out) backwards;
+}
+.pbk.is-entering .pbk-cols {
+  animation: bf-slide-down var(--bf-dur-2) var(--bf-ease-out) backwards;
+}
+.pbk-row.is-in {
+  animation: pbk-row-in var(--bf-dur-3) var(--bf-ease-out) backwards;
+  animation-delay: calc(var(--pbk-i, 0) * var(--bf-stagger));
+}
+/* Row sweeps: champagne light crosses a row the moment it first takes an edit; an emerald wipe on revert. */
+#grid.pbk-grid > .card.pbk-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+#grid.pbk-grid > .card.pbk-row.is-staged::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245, 185, 66, 0.2) 45%,
+    rgba(255, 230, 170, 0.28) 50%,
+    rgba(245, 185, 66, 0.2) 55%,
+    transparent
+  );
+  animation: pbk-staged 760ms var(--bf-ease-out);
+}
+#grid.pbk-grid > .card.pbk-row.is-reverted::after {
+  transform-origin: right center;
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0), rgba(52, 211, 153, 0.16));
+  animation: pbk-reverted 520ms var(--bf-ease-out);
+}
+/* Save CTA breathes gold once every check passes. */
+.pbk-am #mon-save[data-ready] {
+  animation: pbk-ready-glow 2.8s ease-in-out infinite;
+}
+
+@keyframes pbk-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pbk-swap-face {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes pbk-swap-glow {
+  0% {
+    opacity: 0;
+    transform: translateX(-60%);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+@keyframes pbk-staged {
+  from {
+    opacity: 1;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+@keyframes pbk-reverted {
+  from {
+    opacity: 0.9;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+@keyframes pbk-fold {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes pbk-bump-up {
+  from {
+    opacity: 0.4;
+    transform: translateY(5px);
+  }
+}
+@keyframes pbk-bump-down {
+  from {
+    opacity: 0.4;
+    transform: translateY(-5px);
+  }
+}
+@keyframes pbk-pop {
+  from {
+    transform: scale(0.94);
+  }
+  45% {
+    transform: scale(1.04);
+  }
+}
+@keyframes pbk-shake {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+@keyframes pbk-flag {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+@keyframes pbk-tick {
+  0% {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+@keyframes pbk-type-on {
+  from {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.05);
+  }
+}
+@keyframes pbk-dirty-bar {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes pbk-ruby-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(244, 63, 94, 0.12),
+      0 0 8px rgba(244, 63, 94, 0.6);
+  }
+}
+@keyframes pbk-crest-sheen {
+  0%,
+  80% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+@keyframes pbk-ready-glow {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 #fffaf0,
+      0 0 0 1px rgba(245, 214, 131, 0.35),
+      0 0 0 rgba(245, 214, 131, 0);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 #fffaf0,
+      0 0 0 1px rgba(245, 214, 131, 0.7),
+      0 0 22px rgba(245, 214, 131, 0.45);
+  }
+}
+
+/* Reduced motion: every V9 animation off, hover lifts flattened (the shell already zeroes --bf-dur-* and
+   --bf-stagger, so transitions and the cascade delay collapse to instant state changes). */
+@media (prefers-reduced-motion: reduce) {
+  .pbk.is-entering .pbk-bar,
+  .pbk.is-entering .pbk-cols,
+  .pbk-row.is-in,
+  .pbk-row.is-in .pbk-bst-cell i::before,
+  #grid.pbk-grid > .card.pbk-row:is(.is-staged, .is-reverted)::after,
+  #grid.pbk-grid > .card.pbk-row.dirty::before,
+  .pbk-shown.is-pop,
+  .pbk-slot.is-swap::before,
+  .pbk.is-entering .pbk-slot[data-dirty]::after,
+  .pbk-slot.is-swap[data-dirty]::after,
+  .pbk-face.is-swap,
+  .pbk-ab-desc.is-swap,
+  .pbk .pbk-cost.is-dirty:not(:has(input[aria-invalid="true"])),
+  .pbk .sp-cost.is-bump[data-dir],
+  .pbk-cost.is-shake,
+  .pbk-empty img,
+  .pbk-combo ul,
+  .pbk .hub-move-drop.open,
+  .pbk-am .hub-move-drop.open,
+  .pbk-am-start > *,
+  .pbk-am-main > .pbk-am-card,
+  .pbk-am :is(.pbk-f, .pbk-ab, .pbk-stat) > input[aria-invalid="true"],
+  .pbk-am .pbk-cost:has(input[aria-invalid="true"]),
+  .pbk-am .pbk-type-grid[aria-invalid="true"],
+  .pbk-am .pbk-err:not(:empty),
+  .pbk-am-portrait::before,
+  .pbk-am-portrait canvas,
+  .pbk-am .pbk-type-btn[aria-pressed="true"],
+  .pbk-stat-bar i,
+  .pbk-bst::after,
+  #mon-bst.is-pop,
+  .pbk-lv,
+  .pbk-lv[data-bad],
+  .pbk-up:hover::after,
+  .pbk-am-check li.is-tick::before,
+  .pbk-am-check li.is-flag,
+  .pbk-am.is-dirty .pbk-am-bar::before,
+  .pbk-am-dirty .bf-dirty-dot,
+  .pbk-am .pbk-am-issues.is-pop,
+  .pbk-am-issues .pbk-warn-dot,
+  .pbk-am #mon-save[data-ready] {
+    animation: none;
+  }
+  .pbk .pbk-cost.is-dirty:not(:has(input[aria-invalid="true"])) {
+    box-shadow: var(--bf-well), var(--bf-glow-dirty);
+  }
+  .pbk-am #mon-save[data-ready] {
+    box-shadow:
+      inset 0 1px 0 #fffaf0,
+      var(--bf-glow-gold);
+  }
+  .pbk-slot:hover,
+  .pbk .card.pbk-row:hover .pbk-spr img:not(.is-ph),
+  .pbk .pbk-revert:hover:not(:disabled),
+  .pbk .pbk-revert:active:not(:disabled),
+  .pbk .pbk-chip:active:not(:disabled),
+  .pbk-combo li[aria-selected="true"] .pbk-spr img,
+  .pbk-am .pbk-am-mon:hover:not(:disabled),
+  .pbk-am .pbk-type-btn:hover:not(:disabled),
+  .pbk-am .pbk-type-btn:active:not(:disabled),
+  .pbk-am .pbk-lv-del:hover:not(:disabled),
+  .pbk-up:hover,
+  .pbk-up:active {
+    transform: none;
+  }
 }
