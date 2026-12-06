@@ -12939,13 +12939,14 @@ const HUB_STATS = [
 const HUB_EGG_ICONS = ["egg-common", "egg-rare", "egg-epic", "egg-legendary"];
 const HUB_SUG_SECTIONS = ["species", "eggmoves", "abilities", "learnsets", "tms"];
 const HUB_ABIL_SLOTS = ["ability1", "ability2", "hidden", "innate0", "innate1", "innate2"];
+/** Slot medallion: gold 1 / 2 / H for the active slots, emerald 1 / 2 / 3 for the ER innates. */
 const HUB_ABIL_SHORT = {
-  ability1: "Ability 1",
-  ability2: "Ability 2",
-  hidden: "Hidden",
-  innate0: "Innate 1",
-  innate1: "Innate 2",
-  innate2: "Innate 3",
+  ability1: "1",
+  ability2: "2",
+  hidden: "H",
+  innate0: "1",
+  innate1: "2",
+  innate2: "3",
 };
 const HUB_CAT = { PHYSICAL: ["PHY", "Physical"], SPECIAL: ["SPE", "Special"], STATUS: ["STA", "Status"] };
 const HUB_TYPES = [
@@ -13054,10 +13055,11 @@ function hubTypeChip(type, extra = "") {
   return `<span class="hub-type t-${known ? t.toLowerCase() : "unknown"}${extra ? ` ${extra}` : ""}">${esc(t || "—")}</span>`;
 }
 
-function hubCatTag(cat) {
+/** Category tag; `tip` off inside rows whose hover preview already names the category. */
+function hubCatTag(cat, tip = true) {
   const c = HUB_CAT[cat];
   return c
-    ? `<span class="hub-cat is-${c[0].toLowerCase()}" data-tip="${c[1]} move">${c[0]}</span>`
+    ? `<span class="hub-cat is-${c[0].toLowerCase()}"${tip ? ` data-tip="${c[1]} move"` : ""}>${c[0]}</span>`
     : '<span class="hub-cat is-none">—</span>';
 }
 
@@ -13256,7 +13258,8 @@ function hubStatsHtml(s) {
     }
     const v = vals[i];
     const band = v >= 120 ? "hi" : v >= 90 ? "good" : v >= 60 ? "mid" : "low";
-    return `<div class="hub-stat" aria-label="${name} ${v}"><span class="hub-stat-l">${label}</span><span class="hub-stat-v">${v}</span><span class="hub-stat-bar"><i class="is-${band}" style="width:${Math.min(100, Math.round((v / 180) * 100))}%"></i></span></div>`;
+    // The fill is a full-width bar scaled from the left (transform only, so it can animate in).
+    return `<div class="hub-stat" style="--i:${i}" aria-label="${name} ${v}"><span class="hub-stat-l">${label}</span><span class="hub-stat-v">${v}</span><span class="hub-stat-bar"><i class="is-${band}" style="--hub-v:${(Math.min(180, v) / 180).toFixed(3)}"></i></span></div>`;
   }).join("");
   return `<div class="hub-hero-stats"${loading ? ' aria-busy="true"' : ""}>${head}<div class="hub-stats-grid">${rows}</div></div>`;
 }
@@ -13625,14 +13628,16 @@ function hubHeroHtml(s, sug, runtimeForm) {
       ${hubSprImg(s, 128, "hub-mon-hero-spr", s.name)}
     </div>
     <div class="hub-hero-id">
-      <div class="hub-hero-title${long ? " is-long" : ""}"><h2>${esc(s.name)}${form && !s.name.includes(form) ? `<small class="hub-hero-form">${form} form</small>` : ""}</h2>${hubTierCrestHtml(s, usageTierOf(s))}</div>
+      <div class="hub-hero-title${long ? " is-long" : ""}"><h2>${esc(s.name)}${form && !s.name.includes(form) ? `<small class="hub-hero-form">${form} form</small>` : ""}</h2>${hubTierCrestHtml(s, usageTierOf(s))}${
+        dirty ? '<span class="bf-badge is-warn hub-hero-dirty">Unsaved edits</span>' : ""
+      }</div>
       <div class="hub-hero-meta">${
         s.dex === null || s.dex === undefined ? "" : `<span class="hub-dex-num">${pbkDex(s)}</span>`
       }<code class="hub-const" data-tip="Species constant">${esc(s.const)}</code>${
         runtimeForm
           ? '<span class="bf-badge is-info" data-tip="Battle form: abilities and moves come from its base species">Battle form</span>'
           : ""
-      }${dirty ? '<span class="bf-badge is-warn">Unsaved edits</span>' : ""}</div>
+      }</div>
       ${hubTypesHtml(s)}
     </div>
     ${hubStatsHtml(s)}
@@ -13655,6 +13660,7 @@ function hubEggRowHtml(s, i, val, base, sug) {
     valid ? "" : "is-invalid",
     sug.activeFields.has(field) ? "is-sug-target" : "",
     i === 3 ? "is-rare" : "",
+    info && HUB_TYPES.includes(String(info.type).toUpperCase()) ? `t-${String(info.type).toLowerCase()}` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -13679,8 +13685,8 @@ function hubEggRowHtml(s, i, val, base, sug) {
       <div class="hub-move-drop" id="hub-move-drop-${i}" data-hub-move-drop="${i}" role="listbox" aria-label="Matching moves"></div>
       ${hubSugDotHtml(sug, field, `egg move ${i + 1}`)}
     </div>
-    ${val ? `<div class="hub-egg-meta">${i === 3 ? '<span class="hub-egg-rare">Rare</span>' : ""}${info ? hubTypeChip(info.type) : ""}${stats}</div>` : ""}
-    ${val ? `<p class="hub-egg-desc" data-tip="${esc(desc || descText)}" data-tip-title="${esc(name)}">${descText}</p>` : ""}
+    ${val ? `<div class="hub-egg-meta">${info ? hubTypeChip(info.type) : ""}${stats}</div>` : ""}
+    ${val ? `<p class="hub-egg-desc">${descText}</p>` : ""}
   </div>`;
 }
 
@@ -13714,7 +13720,7 @@ function hubAbilRowHtml(cur, base, slot, sug, readOnly) {
       : "";
   const name = a ? a.name : id ? `Ability ${id}` : "";
   return `<div class="hub-abil-row${id === getAbilSlot(base, slot) ? "" : " is-dirty"}${id ? "" : " is-empty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-abil-slot="${slot}">
-    <span class="hub-abil-slot">${HUB_ABIL_SHORT[slot]}</span>
+    <span class="hub-abil-slot" aria-hidden="true" data-tip="${ABIL_SLOT_LABEL[slot]}">${HUB_ABIL_SHORT[slot]}</span>
     <div class="hub-abil-combo">
       <button type="button" class="hub-abil-name" data-hub-abil-edit="${slot}"${readOnly ? " disabled" : ""} aria-label="${ABIL_SLOT_LABEL[slot]}${name ? `: ${esc(name)}` : ": empty"}${readOnly ? "" : " — change"}">${
         name ? `<b>${esc(name)}</b>` : '<span class="hub-egg-ph">Choose an ability…</span>'
@@ -13728,7 +13734,7 @@ function hubAbilRowHtml(cur, base, slot, sug, readOnly) {
       ${hubSugDotHtml(sug, field, ABIL_SLOT_LABEL[slot])}
     </div>
     ${studio}
-    <p class="hub-abil-desc"${a?.description ? ` data-tip="${esc(a.description)}" data-tip-title="${esc(a.name)}"` : ""}>${a ? esc(a.description || "No description recorded.") : "Empty slot."}</p>
+    <p class="hub-abil-desc">${a ? esc(a.description || "No description recorded.") : "Empty slot."}</p>
   </div>`;
 }
 
@@ -13747,7 +13753,7 @@ function hubAbilHtml(s, sug, runtimeForm) {
   return `<section class="hub-card hub-abil" aria-label="Abilities and ER innates">
     <div class="hub-sec-head">
       <h3><img src="./assets/ui/nav-studio.webp" alt="" width="20" height="20" />Abilities &amp; Innates</h3>
-      <span class="hub-sec-sub">${runtimeForm ? "Inherited from the base species" : "3 active · 3 innate"}</span>
+      <span class="hub-sec-sub">${runtimeForm ? "Inherited from the base species" : '<span class="hub-abil-key"><i></i>3 active<i class="is-innate"></i>3 ER innate</span>'}</span>
       <span class="hub-sec-tools">${hubSugHeadHtml(sug, "abilities", "the abilities")}${runtimeForm ? "" : hubRevertBtn("abil", "ability", dirty)}</span>
     </div>
     <div class="hub-abil-grid" data-pick-group><span class="hub-abil-glabel">Active</span><span class="hub-abil-glabel is-innate">ER innates</span>${[
@@ -13784,11 +13790,11 @@ function hubMoveCells(m) {
 function hubPalRowHtml(m, known) {
   const desc = moveDescFor("", m.name);
   const has = known.has(m.id);
-  return `<button type="button" class="pal-move${has ? " is-known" : ""}" draggable="true" role="listitem" data-moveid="${m.id}" data-type="${esc(m.type)}" data-cat="${esc(m.category)}" data-tip-title="${esc(m.name)}" data-tip="${esc(
-    `${prettify(m.type)} · ${prettify(m.category)} · Pow ${hubPow(m)} · Acc ${hubAcc(m)} · PP ${m.pp} — ${desc || "No effect text recorded."}${has ? " (already in this list)" : ""}`,
+  return `<button type="button" class="pal-move${has ? " is-known" : ""}" draggable="true" role="listitem" data-moveid="${m.id}" data-type="${esc(m.type)}" data-cat="${esc(m.category)}" aria-label="${esc(
+    `${m.name}: ${prettify(m.type)} · ${prettify(m.category)} · Pow ${hubPow(m)} · Acc ${hubAcc(m)} · PP ${m.pp} — ${desc || "No effect text recorded."}${has ? " (already in this list)" : ""}`,
   )}"><i class="hub-pal-type t-${String(m.type).toLowerCase()}" aria-hidden="true"></i><span class="mname">${esc(m.name)}</span>${
     has ? '<span class="hub-pal-known" aria-label="Already in the list">✓</span>' : ""
-  }${hubCatTag(m.category)}<span class="hub-num">${hubPow(m)}</span></button>`;
+  }${hubCatTag(m.category, false)}<span class="hub-num">${hubPow(m)}</span></button>`;
 }
 
 const HUB_PAL_CHUNK = 120;
@@ -13879,12 +13885,11 @@ function hubMovesHtml(s, sug, runtimeForm) {
     listHtml = rows
       .map(r => {
         const name = r.m?.name || `Move #${r.mv}`;
-        const desc = moveDescFor("", r.m?.name);
         const field = `ls:${r.mv}`;
         return withDrawer(
-          `<div class="hub-ml-row${baseKeys.has(`${r.lvl}:${r.mv}`) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-idx="${r.idx}">
+          `<div class="hub-ml-row${baseKeys.has(`${r.lvl}:${r.mv}`) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-idx="${r.idx}" data-moveid="${r.mv}">
           <input class="ls-level" type="number" min="1" max="100" value="${r.lvl}" data-idx="${r.idx}" aria-label="Level for ${esc(name)}"${runtimeForm ? " disabled" : ""} />
-          <span class="hub-ml-name" data-tip="${esc(desc || "No effect text recorded.")}" data-tip-title="${esc(name)}"><b>${esc(name)}</b>${r.lvl === 1 ? '<span class="hub-ml-start" aria-label="Known from the start">Start</span>' : ""}</span>
+          <span class="hub-ml-name"><b>${esc(name)}</b>${r.lvl === 1 ? '<span class="hub-ml-start" aria-label="Known from the start">Start</span>' : ""}</span>
           ${hubMoveCells(r.m)}
           <span class="hub-sug-slot">${hubSugDotHtml(sug, field, name)}</span>
           ${runtimeForm ? "<span></span>" : `<button type="button" class="ls-del hub-ml-del" data-idx="${r.idx}" aria-label="Remove ${esc(name)}">✕</button>`}
@@ -13900,11 +13905,10 @@ function hubMovesHtml(s, sug, runtimeForm) {
     listHtml = rows
       .map(r => {
         const name = r.m?.name || `Move #${r.mv}`;
-        const desc = moveDescFor("", r.m?.name);
         const field = `tm:${r.mv}`;
         return withDrawer(
           `<div class="hub-ml-row${tmBase.includes(r.mv) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-moveid="${r.mv}">
-          <span class="hub-ml-name" data-tip="${esc(desc || "No effect text recorded.")}" data-tip-title="${esc(name)}"><b>${esc(name)}</b></span>
+          <span class="hub-ml-name"><b>${esc(name)}</b></span>
           ${hubMoveCells(r.m)}
           <span class="hub-sug-slot">${hubSugDotHtml(sug, field, name)}</span>
           ${runtimeForm ? "<span></span>" : `<button type="button" class="tm-del hub-ml-del" data-moveid="${r.mv}" aria-label="Remove ${esc(name)}">✕</button>`}
@@ -14289,6 +14293,108 @@ function hubRevealSug() {
   card.focus({ preventScroll: true });
 }
 
+/** Close the review card: let it fold away (160ms) before the re-render removes it. */
+function hubSugFoldThenRender() {
+  const drawer = document.querySelector(".hub-shell .hub-sug-drawer");
+  if (!drawer || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    render();
+    return;
+  }
+  drawer.classList.add("is-closing");
+  setTimeout(render, 160);
+}
+
+/* ---- Hover previews: one floating card for egg / ability slots, move rows and the palette ---- */
+const HUB_PEEK_SEL = ".hub-egg-row:not(.is-empty), .hub-abil-row:not(.is-empty), .hub-ml-name, .hub-pal-list .pal-move";
+let hubPeekEl = null;
+let hubPeekFor = null;
+let hubPeekTimer = 0;
+
+function hubPeekHtml(el) {
+  if (el.classList.contains("hub-abil-row")) {
+    const slot = el.dataset.abilSlot;
+    const a = abilById.get(getAbilSlot(abil.current[pdSelected] || EMPTY_ABIL, slot));
+    return a
+      ? `<div class="hub-peek-head"><b>${esc(a.name)}</b><span class="hub-peek-tag${slot.startsWith("innate") ? " is-innate" : ""}">${ABIL_SLOT_LABEL[slot]}</span></div><p>${esc(a.description || "No description recorded.")}</p>${
+          el.querySelector(".hub-studio-btn")
+            ? '<small class="hub-peek-hint">⚡ opens it in the Ability Studio</small>'
+            : ""
+        }`
+      : "";
+  }
+  let m = null;
+  let tag = "";
+  let hint = "";
+  if (el.classList.contains("hub-egg-row")) {
+    m = moveInfoByConst(el.querySelector(".hub-egg-input")?.dataset.current);
+    tag = el.classList.contains("is-rare") ? '<span class="hub-peek-tag is-rare">★ Rare slot</span>' : "";
+  } else {
+    m = moveById.get(Number(el.closest("[data-moveid]")?.dataset.moveid)) || null;
+    if (el.classList.contains("pal-move")) {
+      hint = el.classList.contains("is-known")
+        ? "Already in this list"
+        : hubMoveTab === "learnsets"
+          ? `Click to add at Lv ${newMoveLevel} · or drag it in`
+          : "Click to add to the TM pool · or drag it in";
+    }
+  }
+  if (!m) {
+    return "";
+  }
+  return `<div class="hub-peek-head"><b>${esc(m.name)}</b>${tag}</div>
+    <div class="hub-peek-meta">${hubTypeChip(m.type)}${hubCatTag(m.category, false)}<span class="hub-peek-stats"><span><small>Pow</small>${hubPow(m)}</span><span><small>Acc</small>${hubAcc(m)}</span><span><small>PP</small>${m.pp ?? "—"}</span></span></div>
+    <p>${esc(moveDescFor("", m.name) || "No effect text recorded.")}</p>${hint ? `<small class="hub-peek-hint">${hint}</small>` : ""}`;
+}
+
+function hubPeekShow(el) {
+  const html = el.isConnected && !el.closest(".is-editing") ? hubPeekHtml(el) : "";
+  if (!html) {
+    return;
+  }
+  // Lives in the shell (fixed, so no scroller clips it) and inherits the Hub's type / category chip styles.
+  const shell = el.closest(".hub-shell");
+  if (hubPeekEl?.parentNode !== shell) {
+    hubPeekEl = document.createElement("div");
+    hubPeekEl.className = "hub-peek";
+    hubPeekEl.setAttribute("role", "tooltip");
+    shell.appendChild(hubPeekEl);
+  }
+  const p = hubPeekEl;
+  p.innerHTML = html;
+  const r = el.getBoundingClientRect();
+  const w = p.offsetWidth;
+  const h = p.offsetHeight;
+  // Palette rows open the card to their left; slots and list rows below (above near the bottom edge).
+  const side = el.classList.contains("pal-move") ? "left" : r.bottom + h + 12 > window.innerHeight ? "top" : "bottom";
+  const left = side === "left" ? r.left - w - 10 : r.left;
+  const top = side === "left" ? r.top + r.height / 2 - h / 2 : side === "bottom" ? r.bottom + 8 : r.top - h - 8;
+  p.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, left)))}px`;
+  p.style.top = `${Math.round(Math.max(8, Math.min(window.innerHeight - h - 8, top)))}px`;
+  p.dataset.side = side;
+  p.classList.add("is-on");
+}
+
+function hubPeekHide() {
+  clearTimeout(hubPeekTimer);
+  hubPeekFor = null;
+  hubPeekEl?.classList.remove("is-on");
+}
+
+function hubPeekOver(e) {
+  const slot = e.target.closest?.(HUB_PEEK_SEL) || null;
+  // A control inside the slot with its own tooltip (grip, Studio key, suggestion pill) keeps the bubble to itself.
+  const own = e.target.closest?.("[data-tip]");
+  const el = own && slot?.contains(own) && own !== slot ? null : slot;
+  if (el === hubPeekFor) {
+    return;
+  }
+  hubPeekHide();
+  if (el && e.pointerType !== "touch") {
+    hubPeekFor = el;
+    hubPeekTimer = setTimeout(() => hubPeekShow(el), 420);
+  }
+}
+
 /* ---- Hub-local events (bound to the freshly rendered .hub-shell) ---------- */
 function hubOnClick(e) {
   const t = e.target;
@@ -14303,7 +14409,7 @@ function hubOnClick(e) {
     if (hubOpenSugSection === tab && (sugBtn.hasAttribute("data-hub-sug-close") || !id || id === shownId)) {
       hubOpenSugSection = "";
       hubSugPickId = "";
-      render();
+      hubSugFoldThenRender();
       return;
     }
     hubOpenSuggestion(tab, id);
@@ -14485,7 +14591,7 @@ function hubOnKeyDown(e) {
   if (e.key === "Escape" && el.closest?.(".hub-sug-card") && hubOpenSugSection) {
     hubOpenSugSection = "";
     hubSugPickId = "";
-    render();
+    hubSugFoldThenRender();
   }
 }
 
@@ -14554,6 +14660,7 @@ function hubOnDragEnd() {
 
 function hubBindShell(shell) {
   shell.addEventListener("pointerdown", () => {
+    hubPeekHide();
     hubPointerDown = true;
     document.addEventListener(
       "pointerup",
@@ -14564,6 +14671,9 @@ function hubBindShell(shell) {
     );
   });
   shell.addEventListener("click", hubOnClick);
+  shell.addEventListener("pointerover", hubPeekOver);
+  shell.addEventListener("pointerleave", hubPeekHide);
+  shell.addEventListener("scroll", hubPeekHide, true);
   shell.addEventListener("change", hubOnChange);
   shell.addEventListener("input", hubOnInput);
   shell.addEventListener("keydown", hubOnKeyDown);
@@ -14607,8 +14717,10 @@ function renderPokedexHub(root) {
         tab: prev.dataset.moveTab,
         listKey: prev.dataset.listKey,
         focus: hubFocusKey(document.activeElement, prev),
+        sugCard: prev.querySelector(".hub-sug-card")?.id || "",
       }
     : null;
+  hubPeekHide();
   hubLoadDex();
   const allSorted = sortedSpecies();
   const query = ($("#search")?.value || "").trim();
@@ -14701,7 +14813,16 @@ function renderPokedexHub(root) {
     </div>`;
     shell = root.querySelector(".hub-shell");
     hubBindShell(shell);
+    // Rows cascade in on mount and on a tier-filter change only, never per search keystroke.
+    shell
+      .querySelector(".hub-list")
+      .classList.toggle("is-cascade", !memo || memo.listKey.split("|")[0] !== hubTierFilter);
   }
+  // Entrance motion (sprite, stat fills, tiles) plays on a species switch, not on every edit re-render.
+  shell.classList.toggle("is-switch", !memo || memo.pd !== pdSelected);
+  shell.classList.toggle("is-tabswitch", Boolean(memo) && memo.tab !== hubMoveTab);
+  // Ambient loops (pedestal aura, sprite float) keep one phase across re-renders.
+  shell.style.setProperty("--hub-phase", `${-Math.round(performance.now() % 6000)}ms`);
   const list = shell.querySelector(".hub-list");
   // Roving tabindex: when the selected species is filtered out, the first row takes the tab stop.
   if (!list.querySelector('.hub-mon-row[tabindex="0"]')) {
@@ -14746,6 +14867,11 @@ function renderPokedexHub(root) {
     if (rr.top < lr.top || rr.bottom > lr.bottom) {
       activeRow.scrollIntoView?.({ block: "center" });
     }
+  }
+  // The open review card animates in when it first appears, not again when an edit re-renders it.
+  const card = shell.querySelector(".hub-sug-card");
+  if (card && card.id === memo?.sugCard) {
+    card.classList.add("is-shown");
   }
   // Point the open review card's caret at the field it is about.
   const drawer = shell.querySelector(".hub-sug-drawer");
