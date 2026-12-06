@@ -206,14 +206,19 @@ export class MoodyRuntimeUi {
     this.overrideModel = model;
   }
 
+  // Only one drawer is open at a time; opening one closes the other.
   toggleTriggerFeed(): void {
+    if (!this.hud.isFeedExpanded() && this.enemyHud.isFeedExpanded()) {
+      this.enemyHud.toggleFeed();
+    }
     this.hud.toggleFeed();
   }
 
   toggleEnemyFeed(): void {
-    if (getMoodyEnemyBoonLoadout() != null) {
-      this.enemyHud.toggleFeed();
+    if (!this.enemyHud.isFeedExpanded() && this.hud.isFeedExpanded()) {
+      this.hud.toggleFeed();
     }
+    this.enemyHud.toggleFeed();
   }
 
   processInput(button: Button, mode: UiMode): boolean {
@@ -246,7 +251,11 @@ export class MoodyRuntimeUi {
     this.hud.render(model);
     const enemy = getMoodyEnemyBoonLoadout();
     if (enemy == null) {
-      this.enemyHud.container.setVisible(false);
+      if (this.enemyHud.isFeedExpanded()) {
+        this.enemyHud.render({ ruleLines: ["No enemy boons or curses."], trackers: [], feed: [] });
+      } else {
+        this.enemyHud.container.setVisible(false);
+      }
     } else {
       const power = enemy.boons.reduce((total, boon) => total + boon.rank, 0);
       this.enemyHud.render({

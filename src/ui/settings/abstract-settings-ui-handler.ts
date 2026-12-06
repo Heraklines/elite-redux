@@ -389,6 +389,10 @@ export class AbstractSettingsUiHandler extends MessageUiHandler {
 
     this.cursorObj.setPositionRelative(this.optionsBg, 4, 4 + (this.cursor + this.scrollCursor) * 16);
 
+    // Show the selected setting's help text, unless the message box would cover the cursor row.
+    const description = this.settings[this.cursor + this.scrollCursor]?.description;
+    this.showText(description && this.cursor < this.rowsToDisplay - 2 ? description : "", 0);
+
     return ret;
   }
 
@@ -498,6 +502,7 @@ export class AbstractSettingsUiHandler extends MessageUiHandler {
   clear() {
     super.clear();
     this.settingsContainer.setVisible(false);
+    this.showText("", 0);
     this.setScrollCursor(0);
     this.eraseCursor();
     this.getUi().bgmBar.toggleBgmBar(globalScene.showBgmBar);

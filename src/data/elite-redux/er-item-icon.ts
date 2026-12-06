@@ -40,6 +40,11 @@ import { globalScene } from "#app/global-scene";
  *   `er_*` standalone texture key)
  */
 export function addItemIconSprite(x: number, y: number, iconImage?: string | null): Phaser.GameObjects.Sprite {
+  // An atlas frame wins: the ball icons "pb"/"gb"/... are items-atlas frames, but "pb" is also the key of the
+  // ball-opening atlas, which would draw its first frame (an open ring) instead of the closed ball.
+  if (iconImage != null && globalScene.textures.exists("items") && globalScene.textures.get("items").has?.(iconImage)) {
+    return globalScene.add.sprite(x, y, "items", iconImage);
+  }
   // A standalone er_* item is loaded as its OWN texture key - draw it directly.
   if (iconImage != null && globalScene.textures.exists(iconImage)) {
     return globalScene.add.sprite(x, y, iconImage);

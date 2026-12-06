@@ -2,6 +2,7 @@ import { initGlobalScene } from "#app/global-scene";
 import { getMoodyCoordinatorEffectState } from "#data/elite-redux/moody/moody-coordinator-combat-state";
 import {
   getMoodyCoordinatorHpDebt,
+  getMoodyCoordinatorRewardReplacementRule,
   notifyMoodyCoordinatorBiomeTransition,
   notifyMoodyCoordinatorMarketPurchase,
 } from "#data/elite-redux/moody/moody-runtime-game-adapter";
@@ -105,6 +106,17 @@ describe("Moody release blocker: usage-ranked debt and inventory", () => {
 
     expect(getMoodyCoordinatorHpDebt(1)).toBe(0);
     expect(getMoodyCoordinatorHpDebt(2)).toBeGreaterThan(0);
+  });
+
+  it("keeps the normal reroll price with Blood Market, which only applies at the biome market", () => {
+    restoreEconomyState("blood-market");
+    installEconomyScene([partyPokemon(1, 100)]);
+
+    expect(getMoodyCoordinatorRewardReplacementRule("reroll", 250, 0)).toEqual({
+      disabled: false,
+      cost: 250,
+      sacrifices: 0,
+    });
   });
 
   it("scales Blood Debt upward with the purchased item's tier", () => {

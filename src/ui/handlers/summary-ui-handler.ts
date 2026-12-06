@@ -2252,6 +2252,10 @@ export class SummaryUiHandler extends UiHandler {
       }
     }
 
+    // Selectable abilities (Ability, Ability N, All in 1, Temporary) first, innates after.
+    // Innates were added earlier only so the extra rows above could skip duplicates of them.
+    rows.sort((a, b) => Number(a.slot !== undefined) - Number(b.slot !== undefined));
+
     // ER Black Shinies (#349): the GIFT row — the 5th, switchable ability.
     // Shown ONLY for black shinies (conditional UI per the maintainer spec),
     // rendered in a distinct bold-italic style and never candy-locked. Skipped
@@ -2274,38 +2278,22 @@ export class SummaryUiHandler extends UiHandler {
       }
     }
 
-    // Fixed even grid (matches the ER ROM's clean N-row separation). Panel is
-    // 214x159 (summary_profile frame). Each row: an accent header bar with the
-    // aligned label + name, then the abbreviated description below.
+    // Packed grid: rows stack at their real height (accent header bar + abbreviated
+    // description + optional lock reason) so as many rows as fit are shown without
+    // scrolling and a 2-line description never overlaps the next row. Panel is
+    // 214x159 (summary_profile frame).
     const panelW = pageBg.width; // 214
-    const panelH = pageBg.height; // 159
-    const maxVisibleRows = 5;
-    const controlsH = 13;
-    const headerH = 13;
+    const panelH = pageBg.height || 159; // summary_profile frame height (unset in headless mocks)
+    const controlsH = 12;
+    const headerH = 11;
+    const rowGap = 0;
+    const availH = panelH - controlsH - 4;
     const labelX = 5;
     const nameX = 72;
+    const descOptions = { fontSize: "44px", wordWrap: { width: 1230 } };
+    const descOf = (row: Row): string => getErAbilityDescription(row.ability.id) ?? row.ability?.description ?? "";
 
-    this.abilitiesRows = [];
-    this.abilitiesRowCount = rows.length;
-    this.giftCycleBadge = null;
-    if (this.abilitiesCursor >= rows.length) {
-      this.abilitiesCursor = 0;
-    }
-    if (this.abilitiesCursor < this.abilitiesVisibleStart) {
-      this.abilitiesVisibleStart = this.abilitiesCursor;
-    } else if (this.abilitiesCursor >= this.abilitiesVisibleStart + maxVisibleRows) {
-      this.abilitiesVisibleStart = this.abilitiesCursor - maxVisibleRows + 1;
-    }
-    this.abilitiesVisibleStart = Math.max(
-      0,
-      Math.min(this.abilitiesVisibleStart, Math.max(0, rows.length - maxVisibleRows)),
-    );
-    const visibleRows = rows.slice(this.abilitiesVisibleStart, this.abilitiesVisibleStart + maxVisibleRows);
-    const rowH = Math.floor((panelH - controlsH - 4) / Math.max(visibleRows.length, 1));
-
-    visibleRows.forEach((row, i) => {
-      const top = controlsH + 2 + i * rowH;
-
+    const lockOf = (row: Row): { locked: boolean; lockIconKey: string | null; reason: string } => {
       // Lock state.
       let locked = false;
       let lockIconKey: string | null = null;
@@ -2362,16 +2350,69 @@ export class SummaryUiHandler extends UiHandler {
           reason = i18next.t("pokemonSummary:innateDisabled");
         }
       }
+      return { locked, lockIconKey, reason };
+    };
+
+    // Measure every row first (hidden text, then destroyed) so the window below
+    // can pick how many rows fit.
+    const locks = rows.map(lockOf);
+    const rowHeights = rows.map((row, i) => {
+      const probe = addTextObject(0, 0, descOf(row), TextStyle.WINDOW_ALT, descOptions);
+      const h = headerH + 1 + (probe.displayHeight ?? 0) + (locks[i].reason ? 8 : 0) + rowGap;
+      probe.destroy();
+      return h;
+    });
+    /** How many rows starting at `start` fit in the panel (always at least 1). */
+    const fitCount = (start: number): number => {
+      let used = 0;
+      let n = 0;
+      while (start + n < rows.length && (n === 0 || used + rowHeights[start + n] <= availH)) {
+        used += rowHeights[start + n++];
+      }
+      return n;
+    };
+
+    this.abilitiesRows = [];
+    this.abilitiesRowCount = rows.length;
+    this.giftCycleBadge = null;
+    if (this.abilitiesCursor >= rows.length) {
+      this.abilitiesCursor = 0;
+    }
+    if (this.abilitiesCursor < this.abilitiesVisibleStart) {
+      this.abilitiesVisibleStart = this.abilitiesCursor;
+    }
+    while (this.abilitiesCursor >= this.abilitiesVisibleStart + fitCount(this.abilitiesVisibleStart)) {
+      this.abilitiesVisibleStart++;
+    }
+    // Do not scroll past the point where the last row is already on screen.
+    while (
+      this.abilitiesVisibleStart > 0
+      && this.abilitiesVisibleStart - 1 + fitCount(this.abilitiesVisibleStart - 1) >= rows.length
+    ) {
+      this.abilitiesVisibleStart--;
+    }
+    const visibleRows = rows.slice(
+      this.abilitiesVisibleStart,
+      this.abilitiesVisibleStart + fitCount(this.abilitiesVisibleStart),
+    );
+    let nextTop = controlsH + 2;
+    // The summary_profile art has grey section bands made for the profile page; cover the list area.
+    container.add(globalScene.add.rectangle(1, controlsH + 1, panelW - 2, panelH - controlsH - 1, 0xf0f8f8, 1).setOrigin(0, 0));
+
+    visibleRows.forEach(row => {
+      const top = nextTop;
+      const { locked, lockIconKey, reason } = locks[rows.indexOf(row)];
+      nextTop += rowHeights[rows.indexOf(row)];
 
       // Accent header bar spanning the panel width.
       const bar = globalScene.add.rectangle(1, top, panelW - 2, headerH, 0x4a4a63, 1).setOrigin(0, 0);
       container.add(bar);
 
-      const labelText = addTextObject(labelX, top + 1, row.label, TextStyle.SUMMARY_GOLD, { fontSize: "64px" });
+      const labelText = addTextObject(labelX, top + 1, row.label, TextStyle.SUMMARY_GOLD, { fontSize: "60px" });
       labelText.setOrigin(0, 0);
       container.add(labelText);
 
-      const nameText = addTextObject(nameX, top + 1, row.ability?.name ?? "", TextStyle.SUMMARY, { fontSize: "64px" });
+      const nameText = addTextObject(nameX, top + 1, row.ability?.name ?? "", TextStyle.SUMMARY, { fontSize: "60px" });
       nameText.setOrigin(0, 0);
       nameText.setColor(getTextColor(locked ? TextStyle.SUMMARY_GRAY : TextStyle.SUMMARY));
       if (row.gift) {
@@ -2401,11 +2442,7 @@ export class SummaryUiHandler extends UiHandler {
       }
 
       // Description (abbreviated ER text). On the light page area below the bar.
-      const erShortDesc = getErAbilityDescription(row.ability.id) ?? row.ability?.description ?? "";
-      const descText = addTextObject(labelX, top + headerH + 1, erShortDesc, TextStyle.WINDOW_ALT, {
-        fontSize: "48px",
-        wordWrap: { width: 1230 },
-      });
+      const descText = addTextObject(labelX, top + headerH + 1, descOf(row), TextStyle.WINDOW_ALT, descOptions);
       descText.setOrigin(0, 0);
       descText.setColor(getTextColor(locked ? TextStyle.SUMMARY_GRAY : TextStyle.WINDOW_ALT));
       container.add(descText);
@@ -2431,12 +2468,12 @@ export class SummaryUiHandler extends UiHandler {
     const hiddenBelow = this.abilitiesVisibleStart + visibleRows.length < rows.length;
     const listPrompt = this.abilitiesSelectMode
       ? `${hiddenAbove ? "▲ " : ""}Scroll${hiddenBelow ? " ▼" : ""}${
-          rows.length > maxVisibleRows
+          visibleRows.length < rows.length
             ? `  ${this.abilitiesVisibleStart + 1}-${this.abilitiesVisibleStart + visibleRows.length}/${rows.length}`
             : ""
         }  Back: Exit`
       : `Confirm: Browse${hiddenBelow ? " ▼" : ""}${
-          rows.length > maxVisibleRows ? `  1-${visibleRows.length}/${rows.length}` : ""
+          visibleRows.length < rows.length ? `  1-${visibleRows.length}/${rows.length}` : ""
         }`;
     const cyclePrompt = addTextObject(panelW - 4, 2, listPrompt, TextStyle.SUMMARY, { fontSize: "38px" });
     cyclePrompt.setOrigin(1, 0);

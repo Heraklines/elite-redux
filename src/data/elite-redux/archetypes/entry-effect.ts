@@ -47,7 +47,7 @@
 import { PostSummonAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { ER_SEED_CONFIG, ErSeedModifier } from "#data/elite-redux/er-terrain-seeds";
-import { PokemonMove } from "#data/moves/pokemon-move";
+import { ScriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
 import type { TerrainType } from "#data/terrain";
 import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
@@ -380,7 +380,7 @@ export class EntryEffectAbAttr extends PostSummonAbAttr {
         const opponents = pokemon.getOpponents().filter(o => o && !o.isFainted());
         const target = opponents[0]?.getBattlerIndex();
         const targets = target === undefined ? [pokemon.getBattlerIndex()] : [target];
-        const pokemonMove = new PokemonMove(this.effect.move);
+        const pokemonMove = new ScriptedPokemonMove(this.effect.move);
         globalScene.phaseManager.unshiftNew("MovePhase", pokemon, targets, pokemonMove, MoveUseMode.INDIRECT);
         return;
       }

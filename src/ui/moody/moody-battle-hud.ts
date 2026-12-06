@@ -60,7 +60,8 @@ export interface MoodyBattleHudLine {
 }
 
 const PANEL_ROWS = 8;
-const PANEL_ROW_HEIGHT = 8;
+// 7 keeps the drawer (y 54 + 12 + 63) above the 48px bottom window at y 132.
+const PANEL_ROW_HEIGHT = 7;
 const TRIPLE_Y = 89;
 const PANEL_TEXT_CHARACTER_WIDTH = 1.6;
 const TAB_WIDTH = 10;

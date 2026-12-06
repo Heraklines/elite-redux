@@ -512,7 +512,20 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public level: number;
   public exp: number;
   public gender: Gender;
-  public hp: number;
+  private _hp: number;
+  /**
+   * Current HP. Any write above 0 drops a leftover FAINT status, so a revive/heal path that forgets
+   * `resetStatus` can never leave a living mon showing FNT (and unable to be healed out of it).
+   */
+  public get hp(): number {
+    return this._hp;
+  }
+  public set hp(value: number) {
+    this._hp = value;
+    if (value > 0 && this.status?.effect === StatusEffect.FAINT) {
+      this.clearStatus(false, false);
+    }
+  }
   public stats: number[];
   public ivs: number[];
   public nature: Nature;
@@ -666,6 +679,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.nickname = dataSource.nickname;
       this.moveset = dataSource.moveset;
       this.status = dataSource.status!; // TODO: is this bang correct?
+      if (this.hp > 0 && this.status?.effect === StatusEffect.FAINT) {
+        this.status = null; // heal old saves that stored FAINT on a living mon
+      }
       this.friendship = dataSource.friendship ?? this.species.baseFriendship;
       this.metLevel = dataSource.metLevel || 5;
       this.luck = dataSource.luck;

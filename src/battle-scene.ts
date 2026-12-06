@@ -411,6 +411,8 @@ export class BattleScene extends SceneBase {
   public dayNightTint = true;
   /** ER: gate ghost-battle notifications (the inbox bell). Set via the GENERAL setting. */
   public ghostNotifications = true;
+  /** Text Speed setting: minimum real-time ms a battle message stays up, regardless of game speed (0 = off). */
+  public textHoldMs = 0;
   public timeOfDayAnimation: EaseType = EaseType.NONE;
   public showLevelUpStats = true;
   public enableTutorials: boolean = import.meta.env.VITE_BYPASS_TUTORIAL === "1";

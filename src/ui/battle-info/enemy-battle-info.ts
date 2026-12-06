@@ -1,4 +1,5 @@
 import { globalScene } from "#app/global-scene";
+import type { PokemonType } from "#enums/pokemon-type";
 import { Stat } from "#enums/stat";
 import { TextStyle } from "#enums/text-style";
 import { UiTheme } from "#enums/ui-theme";
@@ -6,6 +7,7 @@ import type { EnemyPokemon } from "#field/pokemon";
 import { BattleFlyout } from "#ui/battle-flyout";
 import type { BattleInfoParamList } from "#ui/battle-info";
 import { BattleInfo } from "#ui/battle-info";
+import { extraTypeColumns } from "#ui/battle-info/type-tab-layout";
 import { addTextObject } from "#ui/text";
 import { addWindow, WindowVariant } from "#ui/ui-theme";
 import { getLocalizedSpriteKey } from "#utils/common";
@@ -80,16 +82,25 @@ export class EnemyBattleInfo extends BattleInfo {
 
     this.moveBelow<Phaser.GameObjects.GameObject>(this.flyoutMenu, this.box);
 
-    this.effectivenessContainer = globalScene.add
-      .container(0, 0)
-      .setVisible(false)
-      .setPositionRelative(this.type1Icon, 22, 4);
+    this.effectivenessContainer = globalScene.add.container(0, 0).setVisible(false);
+    this.positionEffectiveness(1);
     this.add(this.effectivenessContainer);
 
     this.effectivenessText = addTextObject(5, 4.5, "", TextStyle.BATTLE_INFO);
     this.effectivenessWindow = addWindow(0, 0, 0, 20, undefined, false, undefined, undefined, WindowVariant.XTHIN);
 
     this.effectivenessContainer.add([this.effectivenessWindow, this.effectivenessText]);
+  }
+
+  /** Type icons sit in paired columns 15px apart (type1/type2 are column 0), so the box moves right one column per pair. */
+  protected positionEffectiveness(typeCount: number): void {
+    const columnDx = this.type3Icon.x - this.type1Icon.x;
+    this.effectivenessContainer.setPositionRelative(this.type1Icon, 22 + columnDx * extraTypeColumns(typeCount), 4);
+  }
+
+  override setTypes(types: PokemonType[]): void {
+    super.setTypes(types);
+    this.positionEffectiveness(types.length);
   }
 
   override initInfo(pokemon: EnemyPokemon): void {

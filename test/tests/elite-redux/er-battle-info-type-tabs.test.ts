@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { battleInfoTypeTextureKey } from "#ui/battle-info/type-tab-layout";
+import { battleInfoTypeTextureKey, extraTypeColumns } from "#ui/battle-info/type-tab-layout";
 import { describe, expect, it } from "vitest";
 
 const PLAYER = "pbinfo_player";
@@ -45,5 +45,9 @@ describe("N-type battle-info tab textures", () => {
       "pbinfo_player_type2",
       "pbinfo_player_type",
     ]);
+  });
+
+  it("moves the effectiveness box one column per extra type pair", () => {
+    expect([1, 2, 3, 4, 5].map(extraTypeColumns)).toEqual([0, 0, 1, 1, 2]);
   });
 });

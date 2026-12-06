@@ -130,6 +130,8 @@ export interface Setting {
   clamp?: boolean;
   /** Whether the setting can be activated or not */
   activatable?: boolean;
+  /** Short help text shown in the settings menu while this setting is selected */
+  description?: string;
   /** Determines whether the setting should be hidden from the UI */
   isHidden?: () => boolean;
 }
@@ -140,6 +142,7 @@ export interface Setting {
  */
 export const SettingKeys = {
   Game_Speed: "GAME_SPEED",
+  Text_Speed: "TEXT_SPEED",
   HP_Bar_Speed: "HP_BAR_SPEED",
   EXP_Gains_Speed: "EXP_GAINS_SPEED",
   EXP_Party_Display: "EXP_PARTY_DISPLAY",
@@ -155,7 +158,6 @@ export const SettingKeys = {
   Language: "LANGUAGE",
   UI_Theme: "UI_THEME",
   Window_Type: "WINDOW_TYPE",
-  Battle_Text_Box_Size: "BATTLE_TEXT_BOX_SIZE",
   Money_Format: "MONEY_FORMAT",
   Damage_Numbers: "DAMAGE_NUMBERS",
   Move_Animations: "MOVE_ANIMATIONS",
@@ -242,6 +244,21 @@ export const Setting: Setting[] = [
     default: 1,
     type: SettingType.GENERAL,
     clamp: false,
+  },
+  {
+    // ER-custom: literal strings (the shared locales package has no keys for this setting).
+    key: SettingKeys.Text_Speed,
+    label: "Text Speed",
+    description: "Least time each battle message stays up, even at high Game Speed. Instant adds no wait.",
+    options: [
+      { value: "0", label: "Instant" },
+      { value: "500", label: "Short" },
+      { value: "1000", label: "Normal" },
+      { value: "1500", label: "Long" },
+    ],
+    default: 0,
+    type: SettingType.GENERAL,
+    clamp: true,
   },
   {
     key: SettingKeys.HP_Bar_Speed,
@@ -460,23 +477,6 @@ export const Setting: Setting[] = [
     options: windowTypeOptions,
     default: 0,
     type: SettingType.DISPLAY,
-  },
-  {
-    key: SettingKeys.Battle_Text_Box_Size,
-    label: i18next.t("settings:battleTextBoxSize"),
-    options: [
-      {
-        value: "Normal",
-        label: i18next.t("settings:normal"),
-      },
-      {
-        value: "Compact",
-        label: i18next.t("settings:compact"),
-      },
-    ],
-    default: 0,
-    type: SettingType.DISPLAY,
-    requireReload: false,
   },
   {
     key: SettingKeys.Money_Format,
@@ -828,6 +828,9 @@ export function setSetting(setting: string, value: number): boolean {
     case SettingKeys.Game_Speed:
       globalScene.gameSpeed = Number.parseFloat(Setting[index].options[value].value);
       break;
+    case SettingKeys.Text_Speed:
+      globalScene.textHoldMs = Number.parseInt(Setting[index].options[value].value);
+      break;
     case SettingKeys.Master_Volume:
       globalScene.masterVolume = value ? Number.parseInt(Setting[index].options[value].value) * 0.01 : 0;
       globalScene.updateSoundVolume();
@@ -858,9 +861,6 @@ export function setSetting(setting: string, value: number): boolean {
       break;
     case SettingKeys.Window_Type:
       updateWindowType(Number.parseInt(Setting[index].options[value].value));
-      break;
-    case SettingKeys.Battle_Text_Box_Size:
-      globalScene.updateBattleTextBoxSize(value);
       break;
     case SettingKeys.Tutorials:
       globalScene.enableTutorials = Setting[index].options[value].value === "On";

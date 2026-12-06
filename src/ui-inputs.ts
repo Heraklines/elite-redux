@@ -285,15 +285,20 @@ export class UiInputs {
       openErMapOverlay();
       return;
     }
+    // Left Trigger / G opens your boons and curses; Right Trigger / E opens the enemy's.
     if (
-      button === Button.CYCLE_GENDER
+      (button === Button.CYCLE_GENDER || button === Button.CYCLE_ABILITY)
       && globalScene.gameMode?.isFun === true
       && getFunModeConfig().moodyMode
       && [UiMode.MESSAGE, UiMode.COMMAND, UiMode.FIGHT, UiMode.BALL, UiMode.TARGET_SELECT].includes(
         globalScene.ui.getMode(),
       )
     ) {
-      globalScene.ui.toggleMoodyTriggerFeed();
+      if (button === Button.CYCLE_GENDER) {
+        globalScene.ui.toggleMoodyTriggerFeed();
+      } else {
+        globalScene.ui.toggleMoodyEnemyFeed();
+      }
       return;
     }
     if (uiHandler instanceof MoodyLedgerUiHandler) {

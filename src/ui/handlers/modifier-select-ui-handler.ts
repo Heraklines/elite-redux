@@ -5,7 +5,8 @@ import { allMoves } from "#data/data-lists";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
 import { queryMoodySceneEffects } from "#data/elite-redux/moody/moody-scene-adapter";
-import { getMoodyModeState, MOODY_BOON_BY_ID } from "#data/elite-redux/moody/moody-state";
+import { getMoodyCoordinatorRewardReplacementRule } from "#data/elite-redux/moody/moody-runtime-game-adapter";
+import { getMoodyModeState } from "#data/elite-redux/moody/moody-state";
 import { getPokeballAtlasKey } from "#data/pokeball";
 import { Button } from "#enums/buttons";
 import type { PokeballType } from "#enums/pokeball";
@@ -56,6 +57,7 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
   private continueButtonContainer: Phaser.GameObjects.Container;
   private recyclerButtonContainer: Phaser.GameObjects.Container;
   private rerollCostText: Phaser.GameObjects.Text;
+  private rerollBoonPulse: Phaser.Tweens.Tween | null = null;
   private lockRarityButtonText: Phaser.GameObjects.Text;
   private moveInfoOverlay: MoveInfoOverlay;
   private moveInfoOverlayActive = false;
@@ -301,10 +303,6 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
     const effects = queryMoodySceneEffects({
       reward: { slotIndex: 0, slotCount: Math.max(1, slotCount) },
     });
-    const rewardBoons = state.boons.filter(boon => {
-      const kind = MOODY_BOON_BY_ID.get(boon.boonId)?.targetKind;
-      return !boon.dormant && (kind === "reward" || kind === "economy");
-    });
     const effectParts: string[] = [];
     if ((effects?.rewardRarityOffset ?? 0) !== 0) {
       effectParts.push(`rarity ${effects!.rewardRarityOffset > 0 ? "+" : ""}${effects!.rewardRarityOffset}`);
@@ -312,12 +310,9 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
     if ((effects?.rewardQuantityMultiplier ?? 1) !== 1) {
       effectParts.push(`quantity x${effects!.rewardQuantityMultiplier.toFixed(2)}`);
     }
-    const names = rewardBoons
-      .slice(0, 2)
-      .map(boon => MOODY_BOON_BY_ID.get(boon.boonId)?.name ?? boon.boonId)
-      .join(" / ");
-    const text = [names, ...effectParts].filter(part => part.length > 0).join(" - ");
-    this.moodyRewardText.setText(text.length > 0 ? `MOOD: ${text}` : "").setVisible(text.length > 0);
+    // Only effects that change this screen are listed; boon names (e.g. Blood Market, a biome-market boon) are not.
+    const text = effectParts.join(", ");
+    this.moodyRewardText.setText(text.length > 0 ? `Boon effect on rewards: ${text}` : "").setVisible(text.length > 0);
   }
 
   show(args: any[]): boolean {
@@ -915,13 +910,31 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
       return;
     }
     this.rerollCostText.setVisible(true);
-    const canReroll = globalScene.money >= this.rerollCost;
+    // A boon (e.g. No Takebacks) can change the reroll price; show what will really be charged and flag it.
+    const rule = getMoodyCoordinatorRewardReplacementRule("reroll", this.rerollCost, 0);
+    const boonChanged = rule.disabled || rule.cost !== this.rerollCost;
+    const shownCost = rule.cost;
+    const canReroll = globalScene.money >= shownCost && !rule.disabled;
 
-    const formattedMoney = formatMoney(globalScene.moneyFormat, this.rerollCost);
+    const formattedMoney = formatMoney(globalScene.moneyFormat, shownCost);
 
     this.rerollCostText.setText(i18next.t("modifierSelectUiHandler:rerollCost", { formattedMoney }));
-    this.rerollCostText.setColor(getTextColor(canReroll ? TextStyle.MONEY : TextStyle.PARTY_RED));
-    this.rerollCostText.setShadowColor(getTextColor(canReroll ? TextStyle.MONEY : TextStyle.PARTY_RED, true));
+    this.rerollCostText.setColor(getTextColor(canReroll && !boonChanged ? TextStyle.MONEY : TextStyle.PARTY_RED));
+    this.rerollCostText.setShadowColor(
+      getTextColor(canReroll && !boonChanged ? TextStyle.MONEY : TextStyle.PARTY_RED, true),
+    );
+    this.rerollBoonPulse?.remove();
+    this.rerollBoonPulse = null;
+    this.rerollCostText.setScale(1);
+    if (boonChanged) {
+      this.rerollBoonPulse = globalScene.tweens.add({
+        targets: this.rerollCostText,
+        scale: 1.12,
+        duration: 350,
+        yoyo: true,
+        repeat: -1,
+      });
+    }
     this.positionRecyclerButton();
   }
 
@@ -951,6 +964,8 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
   clear() {
     super.clear();
     this.moodyRewardText?.setVisible(false);
+    this.rerollBoonPulse?.remove();
+    this.rerollBoonPulse = null;
 
     this.moveInfoOverlay.clear();
     this.moveInfoOverlayActive = false;
