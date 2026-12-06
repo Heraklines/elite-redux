@@ -1797,3 +1797,89 @@
     transform: none;
   }
 }
+
+/* ---- V9 polish (CritStudio) ---- */
+/* A keyboard row shows one cursor: the gliding .ix-ring, not the shell's square ring as well. */
+.ers .home .tbl.idx tbody tr:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+/* "#26" sits on the name line (it lives in .nm; absolute only for its right edge). */
+.ers .home .idx .nm .ix-id {
+  top: auto;
+  line-height: 20px;
+  transform: none;
+}
+/* Right-aligned sortable header: the arrow leads, so the label's last letter lines up with the numbers below. */
+.ers .home .tbl.idx thead th.c-pk button {
+  flex-direction: row-reverse;
+  margin-right: 0;
+}
+/* A tiny share ("Not yet", 2 of 1,284) is a 6px bead, not a 2px sliver. */
+.ers .home .ix-bar i {
+  min-width: 6px;
+}
+/* The side panel opens and closes in 220 ms: its column grows or shrinks with it (no one-frame snap of the board)
+   and the board crossfades while its cards re-wrap. */
+.ers .side.enter .side-p {
+  animation-duration: var(--bf-dur-2);
+}
+.ers .ws .side.enter {
+  animation: ers-side-open var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ers .ws .side.leaving {
+  animation: ers-side-close var(--bf-dur-2) cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes ers-side-open {
+  from {
+    width: 0;
+  }
+}
+@keyframes ers-side-close {
+  from {
+    width: var(--side-w);
+  }
+}
+.ers .ws:is(:has(.side.enter), :has(.side.leaving)) .stage {
+  animation: ers-board-fade 180ms var(--bf-ease) both;
+}
+@keyframes ers-board-fade {
+  from {
+    opacity: 0.55;
+  }
+}
+/* The inspector's footer lifts off the text that scrolls under it. */
+.ers .ins .rd-acts {
+  box-shadow: 0 -14px 16px -8px rgba(8, 20, 17, 0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ers .ws .side.enter,
+  .ers .ws .side.leaving,
+  .ers .ws:is(:has(.side.enter), :has(.side.leaving)) .stage {
+    animation: none;
+  }
+}
+/* Active filter chips match the kit's emerald active chip (the sliding .ix-ind keeps its own fill when it shows). */
+.ers .home .ix-f .chip.on {
+  border-color: var(--bf-emerald-hi);
+  background: rgba(16, 185, 129, 0.18);
+  color: #d6fff0;
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 10px rgba(16, 185, 129, 0.22);
+}
+.ers .home .ix-f .chip.on .ix-cn {
+  color: #a7f3d0;
+}
+.ers .home .ix-chips:has(> .ix-ind.on) .chip.on {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.ers .home .ix-ind {
+  background: rgba(16, 185, 129, 0.18);
+  box-shadow:
+    inset 0 0 0 1px var(--bf-emerald-hi),
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 10px rgba(16, 185, 129, 0.22);
+}

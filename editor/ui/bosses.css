@@ -11,6 +11,7 @@
 .ctr-workbench {
   --ctr-rail-w: clamp(248px, 18.5vw, 272px);
   --ctr-pv-w: clamp(288px, 22vw, 320px);
+  --fx-ease: var(--bf-ease-out);
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
@@ -113,6 +114,20 @@
 .ctr-workbench .ctr-unit > i:first-child + .bf-input {
   padding-left: 22px;
   padding-right: var(--bf-2);
+}
+/* Spawn density: full-height controls, centred values, unit optically on the value baseline. */
+.ctr-workbench .ctr-density .ctr-unit > .bf-input.is-num {
+  height: var(--bf-h);
+  text-align: center;
+}
+.ctr-workbench .ctr-density #ctr-density-chance {
+  padding-inline: 22px;
+}
+.ctr-workbench .ctr-density #ctr-density-window {
+  padding-inline: 8px 44px;
+}
+.ctr-workbench .ctr-density .ctr-unit > i {
+  transform: translateY(1px);
 }
 
 /* info "i" bubble (tooltip carrier) */
@@ -360,10 +375,20 @@
   scrollbar-gutter: stable;
   mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent);
 }
-.ctr-workbench .ctr-rail-empty,
 .ctr-workbench .ctr-rail-none {
   margin: var(--bf-4) 0;
   text-align: center;
+}
+/* Filter miss: the shared empty state (crest, message, one way out), centred in the list. */
+.ctr-workbench .ctr-rail-empty {
+  flex: 1 1 auto;
+  align-content: center;
+  padding: var(--bf-5) var(--bf-2);
+}
+.ctr-workbench .ctr-rail-empty-t {
+  color: var(--bf-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 /* ---------------------------------------------------------------- boss card */
@@ -373,7 +398,11 @@
   position: relative;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  grid-template-rows: minmax(56px, auto) auto auto;
+  grid-template-areas:
+    "spr head"
+    "spr meta"
+    "team team";
+  grid-template-rows: auto minmax(0, 1fr) auto;
   column-gap: var(--bf-3);
   row-gap: var(--bf-2);
   align-items: start;
@@ -471,7 +500,7 @@
 .ctr-workbench .ctr-card-sprite {
   position: relative;
   z-index: 1;
-  grid-row: 1;
+  grid-area: spr;
   justify-self: center;
   display: flex;
   align-items: flex-end;
@@ -487,6 +516,7 @@
   margin-top: 2px;
 }
 .ctr-workbench .ctr-card-head {
+  grid-area: head;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--bf-2);
@@ -521,14 +551,11 @@
   right: -7px;
   z-index: 1;
 }
+/* Unsaved mark sits after the id in the head row: a card state, not a blemish on the portrait. */
 .ctr-workbench .ctr-card-dirty {
-  position: absolute;
-  z-index: 2;
-  top: 6px;
-  left: 48px;
-  box-shadow:
-    0 0 0 2px var(--bf-s1),
-    0 0 0 4px rgba(245, 185, 66, 0.3);
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: 1px;
 }
 .ctr-workbench .ctr-open.dirty {
   border-color: rgba(245, 185, 66, 0.7);
@@ -537,8 +564,14 @@
 .ctr-workbench .ctr-open.on.dirty {
   border-color: var(--bf-emerald-hi);
 }
+/* The pulse animates box-shadow; a focused dirty card keeps the gold focus ring. */
+.ctr-workbench .ctr-open.dirty:focus-visible {
+  animation: none;
+  box-shadow: var(--bf-focus), var(--bf-glow-dirty);
+}
 .ctr-workbench .ctr-card-meta {
-  grid-column: 1 / -1;
+  grid-area: meta;
+  align-self: end;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -586,7 +619,7 @@
   color: #fecdd3;
 }
 .ctr-workbench .ctr-card-team {
-  grid-column: 1 / -1;
+  grid-area: team;
   display: grid;
   grid-template-columns: repeat(6, 28px);
   justify-content: space-between;
@@ -843,7 +876,7 @@
 }
 .ctr-workbench .ctr-bgm-row > .bf-select {
   width: 100%;
-  height: 30px;
+  height: var(--bf-h);
   padding-left: var(--bf-2);
   border-color: transparent;
   background-color: transparent;
@@ -856,7 +889,7 @@
   border-color: var(--bf-champagne);
 }
 .ctr-workbench .ctr-bgm-row > .bf-btn {
-  height: 30px;
+  height: var(--bf-h);
 }
 .ctr-workbench .ctr-eq {
   display: inline-flex;
@@ -923,7 +956,9 @@
   animation-delay: -0.45s;
 }
 .ctr-workbench #ctr-bgm-play {
-  min-width: 76px;
+  min-width: 92px;
+  justify-content: center;
+  gap: 6px;
   border-color: rgba(52, 211, 153, 0.45);
   background: linear-gradient(180deg, rgba(16, 185, 129, 0.22), rgba(11, 122, 87, 0.12));
   color: #d6fff0;
@@ -938,12 +973,16 @@
   box-shadow: var(--bf-glow-emerald);
 }
 .ctr-workbench #ctr-bgm-stop {
-  width: 30px;
+  width: var(--bf-h);
 }
 
 /* dialogue */
 .ctr-workbench .ctr-sec-team {
   margin-bottom: var(--bf-3);
+}
+/* Identity ends at its own content; it no longer stretches to the Gates' height. */
+.ctr-workbench .ctr-sec-id {
+  align-self: start;
 }
 .ctr-workbench .ctr-dialogue {
   display: flex;
@@ -1088,14 +1127,14 @@
   transform-origin: left;
 }
 .ctr-workbench .ctr-form.bf-stagger .ctr-ruler-fill {
-  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) 200ms both;
+  animation: bf-fill-x var(--bf-dur-3) var(--bf-ease-out) 80ms both;
 }
 .ctr-workbench .ctr-ruler-fill::before,
 .ctr-workbench .ctr-ruler-fill:not(.is-endless)::after {
   content: "";
   position: absolute;
   top: 50%;
-  left: -5px;
+  left: 0;
   width: 9px;
   height: 9px;
   margin-top: -5px;
@@ -1107,7 +1146,21 @@
 }
 .ctr-workbench .ctr-ruler-fill:not(.is-endless)::after {
   left: auto;
-  right: -5px;
+  right: 0;
+}
+/* A short window (< 8% of the scale) merges both markers into one gold pill around the fill. */
+.ctr-workbench .ctr-ruler-fill.is-tight::after {
+  display: none;
+}
+.ctr-workbench .ctr-ruler-fill.is-tight::before {
+  left: -2px;
+  right: -2px;
+  width: auto;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: var(--bf-r-pill);
+  background: transparent;
+  transform: none;
 }
 .ctr-workbench .ctr-ruler-fill.is-endless {
   background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi) 70%, rgba(52, 211, 153, 0.15));
@@ -1339,6 +1392,8 @@
   animation-delay: calc(var(--bf-stagger) * 3);
 }
 .ctr-workbench .ctr-member-h {
+  border-radius: var(--bf-r-sm);
+  transition: background-color var(--bf-dur-1) var(--bf-ease);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1361,16 +1416,23 @@
   text-align: left;
   cursor: pointer;
 }
+/* Hover / focus paint the whole header row (through the ⋯ and × icons), not just the button. */
 .ctr-workbench .ctr-mem-sum:hover {
-  background: var(--bf-s3);
+  background: none;
   border: 0;
+}
+.ctr-workbench .ctr-member-h:has(> .ctr-mem-sum:hover) {
+  background-color: var(--bf-s3);
+}
+.ctr-workbench .ctr-member-h:has(> .ctr-mem-sum:focus-visible) {
+  box-shadow: var(--bf-focus);
 }
 .ctr-workbench .ctr-mem-sum:active {
   transform: none;
 }
 .ctr-workbench .ctr-mem-sum:focus-visible {
   outline: none;
-  box-shadow: var(--bf-focus);
+  box-shadow: none;
 }
 .ctr-workbench .ctr-mem-caret {
   flex: none;
@@ -1621,8 +1683,9 @@
 /* collapsed peek: two lanes (4 type-filled move pills | held items), aligned with the name */
 .ctr-workbench .ctr-mem-peek {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--bf-3);
+  gap: 4px var(--bf-3);
   min-width: 0;
   padding: 0 var(--bf-3) var(--bf-2) 108px;
   margin-top: calc(-1 * var(--bf-1));
@@ -1633,6 +1696,12 @@
   gap: var(--bf-1);
   min-width: 0;
   overflow: hidden;
+}
+/* Move pills wrap to a second row rather than cutting a name mid-glyph. */
+.ctr-workbench .ctr-peek-moves {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  overflow: visible;
 }
 .ctr-workbench .ctr-peek-items {
   flex: none;
@@ -1666,10 +1735,29 @@
   border-color: var(--bf-line-gold-soft);
   color: var(--bf-gold-hi);
 }
-.ctr-workbench .ctr-peek-item .real-item-spr,
-.ctr-workbench .ctr-peek-item .real-item-img,
-.ctr-workbench .ctr-held-ico .real-item-spr,
-.ctr-workbench .ctr-held-ico .real-item-img {
+/* Atlas item sprites (the base rule lives under .items-v8): painted here too, scaled to the
+   18px slot with zoom so the atlas frame is never cropped. */
+.ctr-workbench .real-item-spr {
+  position: relative;
+  display: block;
+  flex: none;
+  isolation: isolate;
+  background: var(--spr-img) var(--spr-pos) / var(--spr-size) no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+.ctr-workbench .real-item-spr.is-tinted::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--spr-tint);
+  mix-blend-mode: multiply;
+  mask: var(--spr-img) var(--spr-pos) / var(--spr-size) no-repeat;
+}
+.ctr-workbench :is(.ctr-peek-item, .ctr-held-ico) .real-item-spr {
+  zoom: 0.75;
+}
+.ctr-workbench :is(.ctr-peek-item, .ctr-held-ico) .real-item-img {
   max-width: 18px;
   max-height: 18px;
 }
@@ -1756,7 +1844,9 @@
 .ctr-workbench .ctr-fusion-grid .ctr-f-species {
   grid-column: span 3;
 }
-.ctr-workbench .ctr-core-grid .ctr-f-abil,
+.ctr-workbench .ctr-core-grid .ctr-f-abil {
+  grid-column: 1 / -1;
+}
 .ctr-workbench .ctr-core-grid .ctr-f-level {
   grid-column: span 2;
 }
@@ -1944,16 +2034,6 @@
   gap: 4px;
   overflow: hidden;
 }
-.ctr-workbench .ctr-move-wrap .fx-sep {
-  display: none;
-}
-.ctr-workbench .ctr-move-wrap .fx-type {
-  padding: 0 4px;
-}
-.ctr-workbench .ctr-move-wrap .fx-num {
-  font-family: var(--bf-font-num);
-  font-variant-numeric: tabular-nums;
-}
 .ctr-workbench .ctr-move-wrap:has(.ctr-move[style*="border-color"]) {
   border-color: var(--bf-ruby);
 }
@@ -2068,7 +2148,7 @@
   justify-items: center;
   gap: 4px;
   margin: 0;
-  padding: 6px 4px;
+  padding: 6px 10px;
   overflow: hidden;
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r-sm);
@@ -2083,10 +2163,30 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-top: 1px solid rgba(var(--ctr-liq), 0.75);
-  background: linear-gradient(180deg, rgba(var(--ctr-liq), 0.26), rgba(var(--ctr-liq), 0.1));
+  border-top: 1px solid rgba(var(--ctr-liq), 0.9);
+  background: linear-gradient(180deg, rgba(var(--ctr-liq), 0.42), rgba(var(--ctr-liq), 0.18));
+  box-shadow:
+    inset 0 1px 0 rgba(var(--ctr-liq), 0.9),
+    inset 0 6px 8px -6px rgba(var(--ctr-liq), 0.7);
   transform: translateY(calc((1 - var(--ctr-vit, 0)) * 100%));
   transition: transform var(--bf-dur-3) var(--bf-ease-out);
+}
+/* Level gauge on the left edge: reads the count at a glance even when the liquid is low. */
+.ctr-workbench .ctr-vitamin::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 4px;
+  width: 3px;
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(
+    0deg,
+    rgb(var(--ctr-liq)) calc(var(--ctr-vit, 0) * 100%),
+    rgba(255, 255, 255, 0.07) calc(var(--ctr-vit, 0) * 100%)
+  );
+  box-shadow: 0 0 6px rgba(var(--ctr-liq), calc(var(--ctr-vit, 0) * 0.6));
+  pointer-events: none;
 }
 .ctr-workbench .ctr-vitamin:nth-child(1) {
   --ctr-liq: 244, 63, 94;
@@ -2130,6 +2230,7 @@
   padding: 0 2px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  background: rgba(6, 17, 15, 0.35);
 }
 /* centred values: the native spinner would push the digits off-centre (arrow keys still step) */
 .ctr-workbench :is(.ctr-vitamin, .ctr-tile) input[type="number"] {
@@ -2240,9 +2341,6 @@
   box-shadow:
     inset 0 0 28px rgba(0, 0, 0, 0.65),
     inset 0 1px 0 rgba(238, 205, 126, 0.18);
-}
-.ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-arena {
-  animation: bf-fade var(--bf-dur-3) var(--bf-ease-out) both;
 }
 /* three emerald spotlights hung from the rig, swaying slowly toward the floor */
 .ctr-workbench .ctr-pv-beams {
@@ -2404,21 +2502,34 @@
   animation: bf-slide-down var(--bf-dur-2) var(--bf-ease-out) both;
 }
 .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-hp i {
-  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) 160ms both;
+  animation: bf-fill-x var(--bf-dur-3) var(--bf-ease-out) 60ms both;
+}
+/* No species: no HP to show; a dashed empty gauge instead of a healthy green bar. */
+.ctr-workbench .ctr-pv-slot-badge.is-blank b {
+  color: var(--bf-text-3);
+  font-style: italic;
+}
+.ctr-workbench .ctr-pv-slot-badge.is-blank .ctr-pv-hp {
+  height: 0;
+  margin-top: 2px;
+  border-top: 1px dashed var(--bf-line-2);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 /* stadium PA: the battle track along the floor; bars move only while it plays */
 .ctr-workbench .ctr-pv-bgm {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   left: 0;
   right: 0;
   bottom: 0;
   display: flex;
   align-items: center;
   gap: var(--bf-2);
-  height: 22px;
+  height: 24px;
   padding: 0 var(--bf-2);
-  background: linear-gradient(0deg, rgba(4, 12, 10, 0.88), rgba(4, 12, 10, 0.4) 70%, transparent);
+  background: linear-gradient(180deg, rgba(4, 12, 10, 0), rgba(4, 12, 10, 0.92) 40%);
 }
 .ctr-workbench .ctr-pv-bgm .ctr-eq {
   height: 11px;
@@ -2430,7 +2541,8 @@
   min-width: 0;
   overflow: hidden;
   color: var(--bf-text-3);
-  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.04em;
   white-space: nowrap;
   text-overflow: ellipsis;
   transition: color var(--bf-dur-2) var(--bf-ease);
@@ -2466,7 +2578,7 @@
   filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.65));
 }
 .ctr-workbench .ctr-preview-mon {
-  left: 10%;
+  left: 6%;
   transform-origin: 50% 100%;
 }
 .ctr-workbench .ctr-preview-mon > :is(.ctr-pokemon-frame, .ctr-pokemon-missing),
@@ -2484,12 +2596,12 @@
 }
 /* send-out: the Pokémon pops from its ball with an emerald burst ring */
 .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-preview-mon {
-  animation: ctr-sendout 460ms var(--bf-ease-spring) 60ms both;
+  animation: ctr-sendout 340ms var(--bf-ease-spring) both;
 }
 .ctr-workbench .ctr-pv-burst {
   position: absolute;
   z-index: 1;
-  left: calc(10% - 8px);
+  left: calc(6% - 8px);
   bottom: 30px;
   width: 128px;
   height: 128px;
@@ -2505,10 +2617,10 @@
   pointer-events: none;
 }
 .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-burst {
-  animation: ctr-burst 560ms var(--bf-ease-out) both;
+  animation: ctr-burst 360ms var(--bf-ease-out) both;
 }
 .ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-arena .ctr-sprite-preview {
-  animation: bf-slide-r var(--bf-dur-3) var(--bf-ease-out) 120ms both;
+  animation: bf-slide-r var(--bf-dur-3) var(--bf-ease-out) 40ms both;
 }
 @keyframes ctr-sendout {
   from {
@@ -2547,21 +2659,30 @@
   opacity: 0.6;
   filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6));
 }
-.ctr-workbench .ctr-preview-mon > .ctr-muted {
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 56px;
-  margin-bottom: 8px;
-  box-sizing: border-box;
-  border: 1px dashed var(--bf-line-2);
-  border-radius: 50%;
-  background: rgba(6, 16, 15, 0.6);
-  font-size: var(--bf-fs-micro);
+/* "No species yet": the same glass plate as the nameplate, standing on the ring. */
+.ctr-workbench .ctr-preview-mon > .ctr-pv-none {
+  display: block;
+  margin: 0 0 14px 4px;
+  padding: 5px var(--bf-2);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, rgba(20, 42, 38, 0.94), rgba(6, 17, 15, 0.94));
+  box-shadow:
+    var(--bf-rim),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+  white-space: nowrap;
 }
 .ctr-workbench .ctr-pv-arena .ctr-sprite-preview {
-  right: 8%;
+  right: 4%;
   isolation: isolate;
+}
+/* Narrow stage (1280-class screens): the Pokémon steps down a size so it never touches the trainer. */
+@media (max-width: 1360px) {
+  .ctr-workbench .ctr-preview-mon > .ctr-pokemon-frame {
+    zoom: 0.86;
+  }
 }
 .ctr-workbench .ctr-pv-arena .ctr-sprite-preview > .ctr-muted {
   margin-bottom: 40px;
@@ -2757,10 +2878,16 @@
   }
 }
 .ctr-workbench .ctr-pv-mon-lv {
+  display: grid;
+  place-items: center;
   align-self: end;
+  height: 10px;
   color: var(--bf-text-3);
-  font: 600 9.5px / 1 var(--bf-font-num);
+  font: 600 9.5px / 10px var(--bf-font-num);
   font-variant-numeric: tabular-nums;
+}
+.ctr-workbench .ctr-pv-mon-lv.is-wave {
+  color: var(--bf-text-dis);
 }
 .ctr-workbench .ctr-pv-mon.is-focus .ctr-pv-mon-lv {
   color: var(--bf-gold-hi);
@@ -2814,7 +2941,7 @@
   transform-origin: 50% 100%;
 }
 .ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-gba-box {
-  animation: ctr-box-in 380ms var(--bf-ease-spring) 140ms both;
+  animation: ctr-box-in 300ms var(--bf-ease-spring) 40ms both;
 }
 @keyframes ctr-box-in {
   from {
@@ -2924,12 +3051,16 @@
   pointer-events: none;
 }
 /* backwards fill: at rest the sheet sits in place at opacity 0 (nothing overflows the line) */
-.ctr-workbench .ctr-pv-gba-box.is-turn .ctr-pv-gba-text::before,
 .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-gba-text::before {
-  animation: ctr-wipe 560ms var(--bf-ease-out) backwards;
+  animation: ctr-wipe 280ms var(--bf-ease-out) backwards;
 }
 .ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-gba-text::before {
-  animation-delay: 300ms;
+  animation-delay: 120ms;
+}
+/* A tab switch turns the page with its own keyframes, so it restarts even while the panel
+   still carries .is-enter / .is-swap from the last render. */
+.ctr-workbench .ctr-pv-gba-box.is-turn .ctr-pv-gba-text::before {
+  animation: ctr-turn 280ms var(--bf-ease-out) backwards;
 }
 @keyframes ctr-wipe {
   from {
@@ -2942,6 +3073,29 @@
   to {
     opacity: 0;
     transform: translateX(101%);
+  }
+}
+@keyframes ctr-turn {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  99% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(101%);
+  }
+}
+/* Switching bosses: the form settles in from a dim state instead of flashing blank. */
+.ctr-workbench .ctr-form.bf-stagger > * {
+  animation-name: ctr-settle;
+}
+@keyframes ctr-settle {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
   }
 }
 .ctr-workbench .ctr-pv-gba-box::after {
@@ -3160,7 +3314,6 @@
   .ctr-workbench .ctr-pv-floor::after,
   .ctr-workbench .ctr-preview-mon > :is(.ctr-pokemon-frame, .ctr-pokemon-missing),
   .ctr-workbench .ctr-pv-arena .ctr-sprite-preview > .ctr-sprite-frame,
-  .ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-arena,
   .ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-arena .ctr-sprite-preview,
   .ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-gba-box,
   .ctr-workbench .ctr-preview-panel.is-swap .ctr-pv-party::after,
@@ -3178,7 +3331,8 @@
   .ctr-workbench .ctr-open:hover .ctr-card-sheen::after,
   .ctr-workbench .ctr-form.bf-stagger .ctr-ruler-fill,
   .ctr-workbench .ctr-member.is-opening .ctr-mem-body,
-  .ctr-workbench .ctr-member.is-opening .ctr-mem-col > * {
+  .ctr-workbench .ctr-member.is-opening .ctr-mem-col > *,
+  .ctr-workbench .ctr-form.bf-stagger > * {
     animation: none;
   }
   .ctr-workbench .ctr-open.dirty {

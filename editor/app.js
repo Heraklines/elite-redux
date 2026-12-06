@@ -227,8 +227,8 @@ const prettify = name =>
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-// The status line is a toast (#status, docked top-right under the header, clear of every
-// sticky footer): progress ("…") and errors stay until replaced or clicked; plain notices
+// The status line is a toast (#status, docked bottom-right, clear of the sub-bar's controls and
+// lifted over sticky save bars): progress ("…") and errors stay until replaced or clicked; plain notices
 // fade after 2.5s, successes after 4s (--bf-toast-life draws that countdown as a hairline).
 let statusTimer = 0;
 function setStatus(msg, color) {
@@ -479,6 +479,24 @@ function refreshChrome() {
     const n = dots[b.dataset.tab];
     b.innerHTML = n > 0 ? `${esc(b.dataset.tabLabel)}<span class="dot">●</span>` : esc(b.dataset.tabLabel);
   });
+  // The sub-bar was rendered from the counts of the previous refresh: patch its pips from these.
+  const subDots = { ...dots, pokedex: pillarDots.pokedex };
+  document.querySelectorAll("#content .pillar-subbar :is([data-sub-tab], [data-sub-title])").forEach(b => {
+    const n = subDots[b.dataset.subTab || b.dataset.subTitle] || 0;
+    let dotEl = b.querySelector(".sub-dot");
+    if (n > 0) {
+      if (!dotEl) {
+        dotEl = document.createElement("span");
+        dotEl.className = "sub-dot";
+        dotEl.setAttribute("role", "img");
+        dotEl.setAttribute("aria-label", "Unsaved changes");
+        b.appendChild(dotEl);
+      }
+      dotEl.dataset.tip = `${n} unsaved change${n === 1 ? "" : "s"}`;
+    } else {
+      dotEl?.remove();
+    }
+  });
   syncPillarChrome();
 }
 
@@ -536,7 +554,11 @@ function pbkSpriteHtml(s) {
 }
 
 function pbkIdHtml(s) {
-  return `<div class="pbk-id"><div class="name">${esc(s.name)}${hubFormHtml(s, "pbk-form")}</div><div class="pbk-meta"><span class="pbk-dex">${pbkDex(s)}</span>${pbkBandHtml(s)}</div></div>`;
+  const dex =
+    s.dex === null || s.dex === undefined
+      ? '<span class="pbk-dex is-custom">Custom</span>'
+      : `<span class="pbk-dex">${pbkDex(s)}</span>`;
+  return `<div class="pbk-id"><div class="name">${esc(s.name)}${hubFormHtml(s, "pbk-form")}</div><div class="pbk-meta">${dex}${pbkBandHtml(s)}</div></div>`;
 }
 
 function pbkRevertHtml(s) {
@@ -812,6 +834,10 @@ function renderPokedexBulk(root, mode) {
   const list = sortedSpecies();
   // Rows cascade in only when the mode is entered, not on the re-render each search keystroke triggers.
   const fresh = !root.querySelector(`.pbk[data-pbk-mode="${mode}"]`);
+  if (fresh) {
+    // Status chips mean different things per mode (needs attention vs invalid cost): never carry one over.
+    pbkFilter.status = "all";
+  }
   const cols =
     mode === "eggmoves"
       ? "<span></span><span>Species</span><span>Egg moves · slot 1–4</span>"
@@ -920,6 +946,7 @@ function pbkWire(wrap, mode) {
   wrap.addEventListener("input", e => {
     const el = e.target;
     if (el.classList.contains("pbk-slot-q")) {
+      el.closest(".pbk-slot")?.classList.remove("is-picked");
       hubOpenMoveDrop(el);
     } else if (el.classList.contains("sp-tier") || el.classList.contains("sp-cost")) {
       const row = el.closest(".pbk-row");
@@ -993,6 +1020,10 @@ function pbkPickSlot(input, value, root) {
   pbkSyncSlot(input);
   const slot = input.closest(".pbk-slot");
   pbkReplay(slot, "is-swap");
+  // Committed: the move chip shows even while the well keeps focus, until the next keystroke.
+  input.value = "";
+  slot.classList.add("is-picked");
+  input.addEventListener("blur", () => slot.classList.remove("is-picked"), { once: true });
   pbkReplay(slot.querySelector(".pbk-face"), "is-swap");
   const row = input.closest(".card");
   const dirty = !jsonEq(egg.current[c], egg.baseline[c] || []);
@@ -1254,6 +1285,9 @@ const itemsPct = share => `${(share * 100).toFixed(share >= 0.1 ? 0 : 1)}%`;
 
 function itemsShareHtml(it, st) {
   const info = itemsWeightInfo(it);
+  if (itemsWeightBad(it)) {
+    return `<span class="items-bar" aria-hidden="true"></span><span class="items-pct is-muted" data-tip="No share until the weight is a number from 0 to 1000 (the tier total counts the saved weight meanwhile).">—</span>`;
+  }
   if (info.auto && !info.peak) {
     return `<span class="items-bar" aria-hidden="true"></span><span class="items-pct is-muted" data-tip="This item's dynamic formula has no fixed peak, so it is not counted in the tier total. Pin a weight to give it a fixed share.">varies</span>`;
   }
@@ -1304,11 +1338,12 @@ function itemsGroupHeadHtml(t, st, shown = st.count) {
     .filter(r => r.w > 0)
     .map(
       (r, i) =>
-        `<i class="${i % 2 ? "is-alt" : ""}" style="flex-grow:${r.w}" data-tip="${esc(`${itemsLabel(r.it.key)} · ${itemsPct(r.w / st.total)}`)}"></i>`,
+        `<i class="${i % 2 ? "is-alt" : ""}" style="flex-grow:${r.w}" data-k="${r.it.key}" data-tip="${esc(`${itemsLabel(r.it.key)} · ${itemsPct(r.w / st.total)}`)}"></i>`,
     )
     .join("");
   const stat = (label, n, tip = "", cls = "") =>
     `<span class="items-stat${cls}"${tip ? ` data-tip="${esc(tip)}"` : ""}><em>${label}</em><b>${n}</b></span>`;
+  // Modified always holds its slot (dim at 0) so the first edit never shoves the share meter sideways.
   const meta = [
     stat(
       "Total weight",
@@ -1317,14 +1352,19 @@ function itemsGroupHeadHtml(t, st, shown = st.count) {
     ),
     st.dyn ? stat("Dynamic", st.dyn) : "",
     st.off ? stat("Off", st.off) : "",
-    st.modified ? stat("Modified", st.modified, "", " is-mod") : "",
+    stat(
+      "Modified",
+      st.modified,
+      "Items in this tier you changed in this session (not saved yet).",
+      st.modified ? " is-mod" : " is-none",
+    ),
   ]
     .filter(Boolean)
     .join("");
   return `<span class="items-crest"><img class="items-group-ball" src="./assets/ui/${ITEMS_TIER_BALL[t]}" alt="" width="20" height="20" /></span>
     <h3 class="items-group-title">${prettify(t)}</h3><span class="items-group-n"><b>${shown === st.count ? st.count : `${shown}/${st.count}`}</b> item${st.count === 1 ? "" : "s"}</span>
     <span class="items-group-meta">${meta}</span>
-    <span class="items-dist" role="img" aria-label="Share of the ${prettify(t)} tier per item">${segs}</span>`;
+    <span class="items-dist" role="img" aria-label="Share of the ${prettify(t)} tier per item"><span class="items-dist-fill">${segs}</span></span>`;
 }
 
 function itemsDetailHtml(it, st) {
@@ -1413,7 +1453,7 @@ function itemsRowHtml(it, st, f = "") {
   const was = dirty && itemTierFilter === "modified" ? itemsWasText(cur, base) : "";
   return `<div class="card items-row${dirty ? " dirty" : ""}${weightBad || capBad ? " is-invalid" : ""}${open ? " is-open" : ""}${!info.auto && info.w === 0 ? " is-off" : ""}" data-card="${it.key}" data-it-tier="${esc(cur.tier)}">
       <span class="items-spr">${realItemSpriteHtml(it.key, cur.tier, "fit")}<button type="button" class="items-revert" data-items-revert="${it.key}" aria-label="Revert ${esc(label)}" data-tip="${esc(itemsRevertTip(it))}"${dirty ? "" : " hidden"}>${ITEMS_REVERT_SVG}</button></span>
-      <div class="name"><b data-items-pop="${it.key}">${itemsLabelHtml(label, f)}</b>${it.key.startsWith("ER_") ? '<span class="items-er" data-tip="Elite Redux original item">ER</span>' : ""}${was ? `<small class="items-was">was ${esc(was)}</small>` : ""}</div>
+      <div class="name"><b data-items-pop="${it.key}">${itemsLabelHtml(label, f)}</b>${it.key.startsWith("ER_") ? '<span class="items-er" data-tip="Elite Redux original item">ER</span>' : ""}${was ? `<small class="items-was">was ${esc(was)}</small>` : itemsDesc(it.key) ? `<span class="items-desc">${esc(itemsDesc(it.key))}</span>` : ""}</div>
       <span class="items-cap">${
         stackable
           ? `<label data-tip="Stack cap: most copies one Pokémon can hold (1-99)."><span>Cap</span><input type="number" class="it-stack bf-input is-sm is-num${cur.maxStack === base.maxStack ? "" : " is-dirty"}" data-key="${it.key}" min="1" max="99" step="1" value="${esc(cur.maxStack)}" aria-label="${esc(label)} stack cap"${capBad ? ' aria-invalid="true"' : ""}${wasTip(cur.maxStack, base.maxStack)} /></label>`
@@ -1487,17 +1527,17 @@ function renderItems(root) {
     return `<button type="button" class="tier-pill bf-chip${shown === 0 ? " is-zero" : ""}" data-item-tier="${value}" aria-pressed="${itemTierFilter === value}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${icon ? `<img class="tier-ball-img" src="./assets/ui/${icon}" alt="" width="16" height="16" />` : ""}${label}<span class="bf-chip-n">${shown}</span>${ITEM_TIERS.includes(value) ? `<span class="items-pill-meter" style="--p:${(n / ITEMS.length).toFixed(3)}"></span>` : ""}</button>`;
   };
   const filterBar = `<div class="items-filter-bar" role="toolbar" aria-label="Filter and sort items">
-    <div class="items-pills" role="group" aria-label="Tier">
+    <div class="items-pills bf-seg" role="group" aria-label="Tier">
       ${pill("all", "All", counts.all, "nav-items.webp")}
       ${ITEM_TIERS.map(t => pill(t, prettify(t), counts[t], ITEMS_TIER_BALL[t], `${counts[t]} of ${ITEMS.length} items roll in the ${prettify(t)} tier.`)).join("")}
     </div>
     <span class="items-sep" aria-hidden="true"></span>
-    <div class="items-pills" role="group" aria-label="State">
+    <div class="items-pills bf-seg" role="group" aria-label="State">
       ${pill("dynamic", "Dynamic", counts.dynamic, "", ITEMS_DYN_TIP)}
       ${pill("modified", "Modified", counts.modified, "", "Items you changed in this session (not saved yet).")}
       ${pill("off", "Off", counts.off, "", "Items with weight 0: they never roll from the reward pool.")}
     </div>
-    <label class="items-sort"><span>Sort</span><select class="bf-select is-sm" data-items-sort aria-label="Sort items">
+    <label class="items-sort bf-sort"><span>Sort</span><select class="bf-select" data-items-sort aria-label="Sort items">
       ${[
         ["pool", "Game order"],
         ["name", "Name"],
@@ -1539,15 +1579,17 @@ function renderItems(root) {
       <span class="items-legend-i" data-tip-title="Auto: dynamic weight" data-tip="${esc(ITEMS_DYN_TIP)}"><span class="items-swatch-auto">Auto ≤9</span>Weight follows your party</span>
       <button type="button" class="bf-btn is-sm is-icon is-ghost items-help" aria-label="How to read and edit the ledger" data-tip-title="Reading the ledger" data-tip="Share of tier = item weight ÷ the tier's total weight: the chance this item is picked once a reward slot rolls its tier. Bars are scaled to the tier's most likely item; ~ marks a dynamic item counted at its peak. Keyboard: Tab moves across a row, Enter / Shift+Enter jumps to the same field on the next / previous item, Esc restores the value the field had when you entered it.">?</button>
     </div>`;
-  const entering = !root.querySelector(".items-v8") || itemsViewSig !== `${itemTierFilter}|${itemsSort}`;
-  if (!root.querySelector(".items-v8")) {
+  const fresh = !root.querySelector(".items-v8");
+  const entering = fresh || itemsViewSig !== `${itemTierFilter}|${itemsSort}`;
+  if (fresh) {
     itemsGlideAt = null;
   }
   itemsViewSig = `${itemTierFilter}|${itemsSort}`;
-  root.innerHTML = `${pillarSubbarHtml("items", { extra: legend })}<div class="items-v8${entering ? " is-enter" : ""}">
+  // is-fresh: the shell's view transition already lifts the workspace, so tier frames don't rise twice.
+  root.innerHTML = `${pillarSubbarHtml("items", { extra: legend })}<div class="items-v8${entering ? " is-enter" : ""}${fresh ? " is-fresh" : ""}${f ? " is-search" : ""}">
     <div class="items-sticky">${filterBar}${resultLine}</div>
     <div id="grid" class="items-grid">${groups}</div>
-    ${visible.length === 0 ? `<div class="bf-empty items-empty"><img src="./assets/ui/nav-items.webp" alt="" width="40" height="40" /><span>${emptyCopy}</span>${f ? '<button type="button" class="bf-btn is-sm" data-items-clear-search>Clear search</button>' : ""}</div>` : ""}
+    ${visible.length === 0 ? `<div class="bf-empty items-empty"><img src="./assets/ui/nav-items.webp" alt="" width="40" height="40" /><span>${emptyCopy}</span>${f ? '<button type="button" class="bf-btn is-ghost is-sm" data-items-clear-search>Clear search</button>' : ""}</div>` : ""}
   </div>`;
   itemsPlaceGlide(root);
   const grid = root.querySelector("#grid");
@@ -1648,10 +1690,28 @@ function itemsPopShow(anchor) {
   pop.classList.add("is-on");
 }
 
-/** Enter / Shift+Enter jump to the same field in the next / previous row; Esc restores the value it had on focus. */
+/**
+ * Enter / Shift+Enter jump to the same field in the next / previous item; Esc restores the value it had on focus.
+ * On a closed tier ball, arrows / letters would move the item on every key press: they open the picker
+ * instead, so a tier changes once, when a pick is committed.
+ */
 function itemsOnKeyDown(e) {
   const el = e.target;
   if (!el.matches?.(".it-weight, .it-stack, .it-tier")) {
+    return;
+  }
+  if (
+    el.classList.contains("it-tier")
+    && !e.ctrlKey
+    && !e.metaKey
+    && (/^(Arrow(Up|Down|Left|Right)|Home|End|Page(Up|Down))$/.test(e.key) || (e.key.length === 1 && e.key !== " "))
+  ) {
+    e.preventDefault();
+    try {
+      el.showPicker?.();
+    } catch {
+      // showPicker needs a user gesture; a key press is one, so this only guards old engines.
+    }
     return;
   }
   if (e.key === "Enter") {
@@ -1747,9 +1807,32 @@ function itemsSyncLive(key) {
   const group = row.closest(".items-group");
   const head = group.querySelector(".items-group-head");
   const totalBefore = head.querySelector(".items-stat b")?.textContent;
+  const modBefore = head.querySelector(".items-stat:last-child b")?.textContent;
+  // FLIP the share-meter segments: each glides from its old slot/width to the new one.
+  const segsBefore = new Map(
+    [...head.querySelectorAll(".items-dist i")].map(i => [i.dataset.k, i.getBoundingClientRect()]),
+  );
   head.innerHTML = itemsGroupHeadHtml(cur.tier, st, group.querySelectorAll(".items-row").length);
   if (totalBefore !== String(st.total)) {
     head.querySelector(".items-stat b")?.classList.add("is-tick");
+  }
+  if (modBefore !== String(st.modified)) {
+    head.querySelector(".items-stat:last-child b")?.classList.add("is-tick");
+  }
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    for (const seg of head.querySelectorAll(".items-dist i")) {
+      const was = segsBefore.get(seg.dataset.k);
+      const now = seg.getBoundingClientRect();
+      if (was && now.width && (Math.abs(was.left - now.left) > 0.5 || Math.abs(was.width - now.width) > 0.5)) {
+        seg.animate(
+          [
+            { transform: `translateX(${was.left - now.left}px) scaleX(${was.width / now.width})` },
+            { transform: "none" },
+          ],
+          { duration: 360, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+        );
+      }
+    }
   }
   // Share bars glide from their previous scale to the new one (transform only).
   for (const r of group.querySelectorAll(".items-row")) {
@@ -1791,6 +1874,38 @@ function itemsShake(el) {
   el.getBoundingClientRect(); // restart the animation
   el.classList.add("is-shake");
   el.addEventListener("animationend", () => el.classList.remove("is-shake"), { once: true });
+}
+
+/** Tier pick committed: the row slides out, the ledger re-renders, and the row lands in its new tier with a cue. */
+function itemsMoveRow(key, fromTier, row) {
+  const land = () => {
+    if (activeTab !== "items") {
+      return;
+    }
+    render();
+    const to = item.current[key].tier;
+    const moved = $(`#content .items-row[data-card="${key}"]`);
+    moved?.querySelector(".it-tier")?.focus();
+    if (moved && to !== fromTier) {
+      moved.classList.add("is-arrived");
+      moved.closest(".items-group")?.querySelector(".items-group-n b")?.classList.add("is-tick");
+      setStatus(`Moved ${itemsLabel(key)}: ${prettify(fromTier)} → ${prettify(to)}`);
+    }
+  };
+  if (!row || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    land();
+    return;
+  }
+  row.style.pointerEvents = "none";
+  row
+    .animate(
+      [
+        { opacity: 1, transform: "none" },
+        { opacity: 0, transform: "translateX(8px)" },
+      ],
+      { duration: 180, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+    )
+    .finished.then(land, land);
 }
 
 // ---- Trainers tab: Battle Factory & frequency ------------------------------------
@@ -2048,6 +2163,8 @@ function fxTileHtml(r) {
   </div>`;
 }
 
+const FX_WARN_ICO =
+  '<svg class="fx-warn-ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 1 11.2 10.4H.8z" fill="currentColor"/><path d="M6 4.6v2.6M6 8.6v.1" stroke="#1a0a0e" stroke-width="1.3" stroke-linecap="round"/></svg>';
 // Move category glyphs (the games' physical burst / special rings / status split disc).
 const FX_CAT_ICO = {
   physical:
@@ -2104,7 +2221,7 @@ function fxSetHtml(s, set, i, base) {
         </select>
       </label>
       ${ab.desc ? `<span class="fx-qm is-lg" tabindex="0" role="note" aria-label="${esc(`${ab.name}: ${ab.desc}`)}" data-tip-title="${esc(ab.name)}" data-tip="${esc(ab.desc)}">?</span>` : ""}
-      ${filled === 0 ? '<span class="fx-set-warn">Needs at least 1 move to save</span>' : ""}
+      ${filled === 0 ? `<span class="fx-set-warn" role="alert">${FX_WARN_ICO}Needs at least 1 move to save</span>` : ""}
       <button type="button" class="set-del fx-icon-btn is-danger" data-setconst="${sc}" data-setidx="${i}" aria-label="Delete set ${i + 1}" data-tip="Delete set ${i + 1} (click twice)">✕</button>
     </div>
     <div class="fx-moves">${[0, 1, 2, 3].map(slot => fxMoveFieldHtml(sc, i, slot, set.moves[slot] || "", Boolean(base) && (base.moves[slot] || "") !== (set.moves[slot] || ""))).join("")}</div>
@@ -2149,7 +2266,7 @@ function setPanelHtml(r, hidden = false, arriving = false) {
       </div>
       <div class="fx-ed-actions">
         ${fxSwitchHtml(r, true)}
-        ${edited ? `<button type="button" class="set-reset fx-btn is-ghost" data-setconst="${s.const}" data-tip="Discard the edits and use the shipped sets again">↺ Shipped sets</button>` : ""}
+        ${edited ? `<button type="button" class="set-reset fx-btn is-ghost" data-setconst="${s.const}" data-tip="Discard the edits and use the shipped sets again">↺ Shipped sets</button>` : '<span class="fx-btn is-ghost fx-reset-ph" aria-hidden="true">↺ Shipped sets</span>'}
         <button type="button" class="set-add fx-btn is-primary" data-setconst="${s.const}">+ Add set</button>
       </div>
     </header>
@@ -2249,8 +2366,8 @@ function fxToolbarHtml(ctx) {
     <h2 class="fx-sec-title"><span class="fx-sec-n">2</span>Species pool</h2>
     <span class="fx-sec-sub"><b class="fx-num">${counts.in}</b> of ${counts.all} in pool · <b class="fx-num">${counts.poolSets.toLocaleString()}</b> sets</span>
     <span class="fx-grow"></span>
-    <div class="fx-seg" role="group" aria-label="Filter species">${filters.map(([k, l, n]) => `<button type="button" class="fx-seg-btn" data-facfilter="${k}" aria-pressed="${factoryFilter === k}">${l}<span class="fx-seg-n">${n}</span></button>`).join("")}</div>
-    <label class="fx-sort"><span>Sort</span><select id="fx-sort" class="fx-select" aria-label="Sort species">${[
+    <div class="fx-seg bf-seg" role="group" aria-label="Filter species">${filters.map(([k, l, n]) => `<button type="button" class="fx-seg-btn bf-chip" data-facfilter="${k}" aria-pressed="${factoryFilter === k}">${l}<span class="bf-chip-n">${n}</span></button>`).join("")}</div>
+    <label class="bf-sort"><span>Sort</span><select id="fx-sort" class="bf-select" aria-label="Sort species">${[
       ["name", "Name"],
       ["bst", "Highest BST"],
       ["sets", "Most sets"],
@@ -2336,6 +2453,8 @@ function renderTrainers(root) {
   const listAnim = entering || fxCue.list;
   const pacingAnim = fxCue.pacing && fxPacingOpen;
   const prevSel = root.querySelector(".fx-tile.is-sel")?.getBoundingClientRect().top;
+  const prevPool = root.querySelector("#fx-pool")?.getBoundingClientRect().top;
+  const pacingToggled = Boolean(root.querySelector("#fx-pacing")) !== fxPacingOpen;
   const prevSeg = root.querySelector('.fx-seg-btn[aria-pressed="true"]')?.getBoundingClientRect();
   // Keep the list / editor scroll positions across re-renders (a newly opened species starts at its top).
   const listTop = root.querySelector(".fx-list-body")?.scrollTop || 0;
@@ -2371,6 +2490,15 @@ function renderTrainers(root) {
   // FLIP glides: the gold selection rail slides from the old tile to the new one, and the filter
   // thumb from the old segment to the new one (transform only, on their ::before).
   if (!entering) {
+    // FLIP: opening / closing the pacing table glides the pool instead of teleporting it.
+    const pool = root.querySelector("#fx-pool");
+    const poolDy = prevPool === undefined || !pool ? 0 : prevPool - pool.getBoundingClientRect().top;
+    if (pacingToggled && Math.abs(poolDy) > 1 && typeof pool.animate === "function" && !fxReduced()) {
+      pool.animate([{ transform: `translateY(${poolDy}px)` }, { transform: "none" }], {
+        duration: 300,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      });
+    }
     const sel = root.querySelector(".fx-tile.is-sel");
     const dy = prevSel === undefined || !sel ? 0 : prevSel - sel.getBoundingClientRect().top;
     if (selChanged && dy && Math.abs(dy) < (list?.clientHeight || 0)) {
@@ -2993,9 +3121,13 @@ function balCellsHtml(knob, { matrix = false, blockMax = 0 } = {}) {
       const num = v === "" ? Number.NaN : Number(v);
       const chg = over && Number.isFinite(num) && num !== def;
       const bad = over && !balNumOk(knob, num);
-      const tip = `${ax.title} ${ax.labels[i]} · default ${balFmt(def)}${chg ? ` → ${balFmt(num)} (${balSigned(num - def)})` : ""}`;
+      // In the tier matrix the roman shield already names the tier, so a cell's tip only speaks up once it changed.
+      const tip =
+        matrix && !chg
+          ? ""
+          : `${ax.title} ${ax.labels[i]} · default ${balFmt(def)}${chg ? ` → ${balFmt(num)} (${balSigned(num - def)})` : ""}`;
       const heat = blockMax > 0 && Number.isFinite(num) ? Math.min(1, num / blockMax).toFixed(2) : "0";
-      const input = `<input type="number" class="bal-matrix-cell bk-cin${chg ? " is-chg" : ""}${bad ? " is-bad" : ""}" data-bal-mkey="${esc(knob.key)}" data-bal-midx="${i}" data-bk-sync="c${i}" ${balInputAttrs(knob)} value="${esc(v)}" aria-label="${esc(knob.label)}, ${esc(ax.title)} ${esc(ax.labels[i])}"${bad ? ' aria-invalid="true"' : ""} data-tip="${esc(tip)}" style="--heat:${heat}" />`;
+      const input = `<input type="number" class="bal-matrix-cell bk-cin${chg ? " is-chg" : ""}${bad ? " is-bad" : ""}" data-bal-mkey="${esc(knob.key)}" data-bal-midx="${i}" data-bk-sync="c${i}" ${balInputAttrs(knob)} value="${esc(v)}" aria-label="${esc(knob.label)}, ${esc(ax.title)} ${esc(ax.labels[i])}"${bad ? ' aria-invalid="true"' : ""}${tip ? ` data-tip="${esc(tip)}"` : ""}${matrix ? ' data-tip-pos="bottom" tabindex="-1"' : ""} style="--heat:${heat}" />`;
       return matrix
         ? input
         : `<label class="bk-cell"><span class="bk-cell-k">${esc(ax.labels[i])}</span>${input}</label>`;
@@ -3218,7 +3350,7 @@ function renderGame(root) {
             knobs.length > 0
               ? `${balSectionMeta(knobs)}${over ? ` · ${over} overridden` : ""}`
               : "No knobs in this view";
-          return `<button type="button" class="bal-jump-btn${name === firstVisible ? " active" : ""}" data-bal-jump="${secId(name)}" data-tip-title="${esc(balGroupLabel(name).label)}" data-tip="${esc(tip)}"${knobs.length === 0 ? " disabled" : ""}>
+          return `<button type="button" class="bal-jump-btn${name === firstVisible ? " active" : ""}" data-bal-jump="${secId(name)}" data-tip-title="${esc(balGroupLabel(name).label)}" data-tip="${esc(tip)}" data-tip-pos="right"${knobs.length === 0 ? " disabled" : ""}>
             <span class="bal-jump-ico" aria-hidden="true">${balSectionIcon(name)}</span>
             <span class="bal-jump-name">${esc(balGroupLabel(name).label)}</span>
             <span class="bal-jump-cnt">${dirty ? '<span class="bf-dirty-dot" aria-label="Unsaved changes"></span>' : over ? '<span class="bal-jump-mod" aria-label="Has overrides"></span>' : ""}<span>${knobs.length}</span></span>
@@ -3255,7 +3387,7 @@ function renderGame(root) {
   const empty =
     visible.length > 0
       ? ""
-      : `<div class="bf-empty bk-empty"><img src="./assets/ui/nav-balance.webp" alt="" width="40" height="40" /><span>${emptyMsg}</span>${f ? '<span class="bk-empty-hint">Search covers knob names, keys, sections and descriptions.</span>' : `<button type="button" class="bf-btn is-sm" data-bal-filter="all">Show all ${KNOBS.length} knobs</button>`}</div>`;
+      : `<div class="bf-empty bk-empty"><img src="./assets/ui/nav-balance.webp" alt="" width="48" height="48" /><span class="bk-empty-title">${emptyMsg}</span>${f ? `<span class="bk-empty-hint">Search covers knob names, keys, sections and descriptions.</span><button type="button" class="bf-btn is-sm" data-bk-clear>Clear search</button>` : `<button type="button" class="bf-btn is-sm" data-bal-filter="all">Show all ${KNOBS.length} knobs</button>`}</div>`;
   // Entrance motion (row cascade, chart draw) plays once per arrival on the tab, never on in-place re-renders.
   const entering = !root.querySelector(".bal-shell");
   root.innerHTML = `${pillarSubbarHtml("game")}<div class="bal-shell${entering ? " bk-enter" : ""}">
@@ -3305,6 +3437,52 @@ function renderGame(root) {
     });
   });
   balWatchSections(root);
+  balRovingMatrix(shell);
+}
+
+/** Each tier matrix is one Tab stop (roving tabindex); arrows walk its I–X grid, Home/End jump along a row. */
+function balRovingMatrix(shell) {
+  for (const matrix of shell.querySelectorAll(".bk-matrix")) {
+    matrix.querySelector(".bk-cin")?.setAttribute("tabindex", "0");
+  }
+  shell.addEventListener("focusin", e => {
+    const cell = e.target.closest(".bk-matrix .bk-cin");
+    if (!cell) {
+      return;
+    }
+    for (const other of cell.closest(".bk-matrix").querySelectorAll('.bk-cin[tabindex="0"]')) {
+      other.setAttribute("tabindex", "-1");
+    }
+    cell.setAttribute("tabindex", "0");
+  });
+  shell.addEventListener("keydown", e => {
+    const cell = e.target.closest(".bk-matrix .bk-cin");
+    if (!cell || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+      return;
+    }
+    const rows = [...cell.closest(".bk-matrix").querySelectorAll(".bk-cells")].map(row => [
+      ...row.querySelectorAll(".bk-cin"),
+    ]);
+    const r = rows.findIndex(row => row.includes(cell));
+    const c = rows[r].indexOf(cell);
+    const to = {
+      ArrowLeft: [r, c - 1],
+      ArrowRight: [r, c + 1],
+      ArrowUp: [r - 1, c],
+      ArrowDown: [r + 1, c],
+      Home: [r, 0],
+      End: [r, rows[r].length - 1],
+    }[e.key];
+    if (!to) {
+      return;
+    }
+    e.preventDefault();
+    const next = rows[to[0]]?.[to[1]];
+    if (next) {
+      next.focus();
+      next.select();
+    }
+  });
 }
 
 function balOnInput(e) {
@@ -3354,6 +3532,8 @@ function balRefreshRow(row) {
       el.className = next.className;
       if (next.dataset.tip) {
         el.dataset.tip = next.dataset.tip;
+      } else {
+        delete el.dataset.tip;
       }
       if (next.hasAttribute("aria-invalid")) {
         el.setAttribute("aria-invalid", "true");
@@ -3596,16 +3776,20 @@ function renderObservedStats() {
   }</span></div>`;
   const head = `<header class="st-head"><div class="st-titles"><span class="bf-kicker">Observed balance</span><h2 class="bf-title">Run telemetry</h2><p class="st-sub">Current patch is the default comparison unit. Rolling windows and previous patches stay separate so older balance states do not contaminate current decisions.</p></div>${toolbar}</header>`;
   if (!windowData) {
-    // The same tiles and table the data will fill, so the empty state shows exactly what is coming.
-    const tile = label => `<div class="stats-metric is-empty"><span>${label}</span><strong>—</strong></div>`;
-    const skel = '<td><span class="bf-skel"></span></td>'.repeat(7);
+    // The same tiles and table the data will fill, marked as awaiting (not loading), so the empty state shows
+    // exactly what is coming without pretending a fetch is in flight.
+    const tile = label =>
+      `<div class="stats-metric is-empty"><span>${label}</span><strong><span class="st-await-v">Awaiting data</span></strong></div>`;
+    const emptyRow = anyData
+      ? "No observations for this window yet — pick another window or a patch from the history."
+      : "No aggregate yet — collection starts after the tagged build deploys.";
     return `${head}
     <div class="stats-metrics is-six">${["Completed runs", "Distinct players", "Win rate", "Median progression wave", "Elite win rate", "Hell win rate"].map(tile).join("")}</div>
-    <p class="st-await">${anyData ? "No observations for this window yet." : "Awaiting the first nightly aggregate."} Collection starts once the tagged build is deployed; older untagged runs are excluded from the current-patch default.</p>
+    <p class="st-await">Every tile and row fills from the nightly aggregate; older untagged runs are excluded from the current-patch default.</p>
     ${statsBand(
       "Difficulty progression",
       "Runs, wins and median wave per difficulty — filled by the nightly aggregate.",
-      `<table class="stats-table is-skeleton"><thead><tr>${["Difficulty", "Runs", "Players", "Wins", "Win rate", "Median wave", "Average wave"].map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${`<tr>${skel}</tr>`.repeat(3)}</tbody></table>`,
+      `<table class="stats-table is-awaiting"><thead><tr>${["Difficulty", "Runs", "Players", "Wins", "Win rate", "Median wave", "Average wave"].map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody><tr><td colspan="7"><div class="bf-empty st-empty-row"><img src="./assets/ui/nav-balance.webp" alt="" width="32" height="32" /><span>${emptyRow}</span></div></td></tr></tbody></table>`,
       true,
     )}`;
   }
@@ -4060,6 +4244,12 @@ function refreshMonBst() {
       pbkReplay(el, "is-pop");
     }
   }
+  // Any out-of-range stat turns the BST crest ruby: the total is not a valid species yet.
+  const stats = [...document.querySelectorAll(".mon-stat")];
+  el?.closest(".pbk-bst")?.classList.toggle(
+    "is-bad",
+    stats.some(i => i.value.trim() === "" || !i.validity.valid),
+  );
   for (const inp of document.querySelectorAll(".pbk-stat .mon-stat")) {
     const v = Math.max(0, Math.min(255, Number(inp.value) || 0));
     inp.closest(".pbk-stat").querySelector(".pbk-stat-bar i")?.style.setProperty("--v", String(v));
@@ -6308,7 +6498,11 @@ function ctrAbilOptions(speciesConst, selected) {
     return '<option value="0" selected>Pick a species first</option>';
   }
   return [0, 1, 2]
-    .map(s => `<option value="${s}"${selected === s ? " selected" : ""}>${esc(ctrAbilLabel(speciesConst, s))}</option>`)
+    .map(s => {
+      const full = ctrAbilLabel(speciesConst, s);
+      const short = full.replace(/ \((?:Ability (\d)|Hidden)\)$/, (_, n) => ` · ${n ? `A${n}` : "HA"}`);
+      return `<option value="${s}"${selected === s ? " selected" : ""} title="${esc(full)}">${esc(short)}</option>`;
+    })
     .join("");
 }
 
@@ -6467,13 +6661,19 @@ function bgmStop() {
   ctrSyncBgmUi();
 }
 
+const CTR_ICO_PLAY =
+  '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"/></svg>';
+const CTR_ICO_NOTE =
+  '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4.4 2.2 10 1v6.6a1.9 1.6 0 1 1-1.2-1.5V3.2L5.6 3.9v4.9a1.9 1.6 0 1 1-1.2-1.5z" fill="currentColor"/></svg>';
+const CTR_ICO_WAVE =
+  '<svg viewBox="0 0 14 8" width="14" height="8" role="img" aria-label="Wave-scaled"><path d="M1 4.5c1.5-3 3-3 4 0s2.5 3 4 0 2.5-3 4 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 /** Reflect the shared preview Audio state on the Custom Trainers controls: the
  *  Play button label/pressed state and the workbench "playing" class (both EQ meters pump). */
 function ctrSyncBgmUi() {
   const playing = Boolean(bgmPreviewKey && bgmPreviewAudio && !bgmPreviewAudio.paused);
   const btn = document.getElementById("ctr-bgm-play");
   if (btn) {
-    btn.textContent = playing ? "♪ Playing" : "▶ Play";
+    btn.innerHTML = playing ? `${CTR_ICO_NOTE}<span>Playing</span>` : `${CTR_ICO_PLAY}<span>Play</span>`;
     btn.setAttribute("aria-pressed", String(playing));
   }
   document.querySelector(".ctr-workbench")?.classList.toggle("is-bgm-playing", playing);
@@ -6502,6 +6702,13 @@ function bgmPlay(key) {
     bgmStop();
   });
   ctrSyncBgmUi();
+}
+
+/** A track title for a bgm key: "battle_kanto_gym" -> "Kanto Gym Battle". */
+function ctrBgmTitle(key) {
+  const battle = /^battle_/.test(key);
+  const words = prettify(key.replace(/^battle_/, ""));
+  return battle ? `${words} Battle` : words;
 }
 
 /** The <option>s for the battle-music picker: "(default)" + battle themes + rest. */
@@ -6586,14 +6793,15 @@ function ctrMoveCardHtml(m, i, s, listId, dirty) {
   const illegal = known && ctrMoveIllegal(m, v);
   const bad = v !== "" && (!known || illegal);
   const type = (info?.type || "").toLowerCase();
-  const cat = info?.category ? info.category.charAt(0) + info.category.slice(1).toLowerCase() : "";
+  const catKey = (info?.category || "").toLowerCase();
+  const cat = catKey ? catKey.charAt(0).toUpperCase() + catKey.slice(1) : "";
   const name = token ? (v === "RLA" ? "Random attack" : "Random status move") : info?.name || "";
   const desc = info && known ? moveDescFor(v, info.name) : "";
   const meta = v
     ? known
       ? token
         ? `<span class="fx-type ctr-type-token">${v}</span><span>Seeded per run</span>`
-        : `${type ? `<span class="fx-type">${esc(info.type)}</span>` : ""}<span>${esc(cat)}</span><span class="fx-sep">·</span><span class="fx-num">${info?.power > 0 ? `${info.power} BP` : "—"}</span>${illegal ? '<span class="fx-move-err">Not learnable</span>' : ""}`
+        : `${type ? `<span class="fx-type">${FX_CREST}${esc(info.type)}</span>` : ""}${cat ? `<span class="fx-cat is-${catKey}" role="img" aria-label="${cat}">${FX_CAT_ICO[catKey] || ""}</span>` : ""}${illegal ? '<span class="fx-move-err">Not learnable</span>' : ""}<span class="fx-bp fx-num${info?.power > 0 ? "" : " is-none"}">${info?.power > 0 ? `${info.power}<small>BP</small>` : "—"}</span>`
       : '<span class="fx-move-err">Unknown move</span>'
     : '<span class="fx-move-empty">Empty slot</span>';
   const tip = desc
@@ -7541,13 +7749,13 @@ function ctrPreviewPanelHtml(t) {
   const spName = m && m.species ? spByConst.get(m.species)?.name || m.species : "Empty slot";
   const memberSprite = m?.species
     ? ctrPokemonFrameHtml(m.species, 112)
-    : '<span class="ctr-muted">No species yet</span>';
+    : '<span class="ctr-pv-none">No species yet</span>';
   const shiny = ctrNormShiny(m ? m.shiny : null);
   const shinyFx = ["palette", "surface", "around"].map(c => shinyEffectById.get(shiny[c])).find(Boolean);
   const fx = t.trainerEffect ? trainerFxById.get(t.trainerEffect) : null;
   const fusionPair = m?.fusion?.species && m.species ? [spByConst.get(m.species), spByConst.get(m.fusion.species)] : [];
   const fusedName = fusionPair[0] && fusionPair[1] ? ctrFusedName(fusionPair[0].name, fusionPair[1].name) : "";
-  const lvl = m ? (m.level === null ? "Wave-scaled" : `Lv ${m.level}`) : "";
+  const lvl = m?.species ? (m.level === null ? "Wave-scaled" : `Lv ${m.level}`) : "";
   const bgmKey = t.battleBgm || "";
   const line = ctrPvLineText(t, ctrPvLine);
   // Motion gates: a new trainer (or a fresh mount) plays the stadium entrance; a new
@@ -7569,7 +7777,7 @@ function ctrPreviewPanelHtml(t) {
     return `<button type="button" class="ctr-pv-mon${i === idx ? " is-focus" : ""}${s.species ? "" : " is-blank"}" data-ctrfocus="${i}" aria-pressed="${i === idx}" aria-label="Preview slot ${i + 1}: ${esc(nm)}" data-tip="Slot ${i + 1} · ${esc(nm)}">
       <span class="ctr-pv-ball" aria-hidden="true"></span>
       <span class="ctr-pv-mon-spr">${s.species ? ctrPokemonFrameHtml(s.species, 32) : ""}</span>
-      <span class="ctr-pv-mon-lv">${s.level === null ? "Wave" : `Lv ${s.level}`}</span>${marks}
+      <span class="ctr-pv-mon-lv${s.level === null ? " is-wave" : ""}">${s.level === null ? CTR_ICO_WAVE : `Lv ${s.level}`}</span>${marks}
     </button>`;
   }).join("");
   // Active slot spec list (ability, moves, item, fusion, insanity) for the focused member.
@@ -7603,9 +7811,9 @@ function ctrPreviewPanelHtml(t) {
     </div>
     <div class="ctr-pv-arena${fx ? " has-aura" : ""}${shinyFx ? " has-shiny" : ""}"${fx || shinyFx ? ` style="${fx ? `--ctr-aura:${esc(fx.accent || "#ffd27a")};` : ""}${shinyFx ? `--ctr-shine:${esc(shinyFx.accent || "#ffd27a")}` : ""}"` : ""}>
       <span class="ctr-pv-beams" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="ctr-pv-slot-badge ctr-preview-h"><small>Slot ${idx + 1}</small><b>${esc(spName)}</b>${lvl ? `<em>${esc(lvl)}</em>` : ""}<span class="ctr-pv-hp" aria-hidden="true"><i></i></span></span>
+      <span class="ctr-pv-slot-badge ctr-preview-h${m?.species ? "" : " is-blank"}"><small>Slot ${idx + 1}</small><b>${esc(spName)}</b>${lvl ? `<em>${esc(lvl)}</em>` : ""}<span class="ctr-pv-hp" aria-hidden="true">${m?.species ? "<i></i>" : ""}</span></span>
       ${fusedName ? `<span class="ctr-pv-ribbon" data-tip="${esc(`${fusionPair[0].name} + ${fusionPair[1].name}`)}">Fusion · ${esc(fusedName)}</span>` : ""}
-      <span class="ctr-pv-bgm" data-tip="Battle music (the bars move while the preview plays)"><span class="ctr-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ctr-pv-bgm-t">${bgmKey ? esc(bgmKey) : "Class default theme"}</span></span>
+      <span class="ctr-pv-bgm" data-tip="${bgmKey ? `Battle music: ${esc(bgmKey)} (the bars move while the preview plays)` : "Battle music (the bars move while the preview plays)"}"><span class="ctr-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ctr-pv-bgm-t">${bgmKey ? esc(ctrBgmTitle(bgmKey)) : "Class default theme"}</span></span>
       <span class="ctr-pv-floor" aria-hidden="true"></span>
       ${fusedName ? `<div class="ctr-pv-partner" aria-hidden="true">${ctrPokemonFrameHtml(m.fusion.species, 72)}</div>` : ""}
       <span class="ctr-pv-burst" aria-hidden="true"></span>
@@ -7679,8 +7887,7 @@ function ctrCardHtml(k) {
   return `<button type="button" class="ctr-open${k === ctrSelected ? " on" : ""}${dirty ? " dirty" : ""}${gateBad ? " is-bad" : ""}" data-ctropen="${esc(k)}" data-ctrhay="${esc(hay)}" aria-pressed="${k === ctrSelected}">
     <span class="ctr-card-sheen" aria-hidden="true"></span>${k === ctrSelected ? '<span class="ctr-card-flag" aria-hidden="true">Editing</span>' : ""}
     <span class="ctr-card-sprite"${spriteFile ? ` data-ctrsprite="${esc(spriteFile)}"${spriteBase ? ` data-ctrsprite-base="${esc(spriteBase)}"` : ""}` : ""}></span>
-    <span class="ctr-card-head"><span class="ctr-card-class">${esc(cls)}</span><span class="ctr-card-name"${t.name ? ` data-tip="${esc(t.name)}"` : ""}>${t.name ? esc(t.name) : '<span class="ctr-muted">Unnamed boss</span>'}</span><small>#${t.id}</small></span>
-    ${dirty ? '<span class="bf-dirty-dot ctr-card-dirty" data-tip="Unsaved changes"></span>' : ""}
+    <span class="ctr-card-head"><span class="ctr-card-class">${esc(cls)}</span><span class="ctr-card-name"${t.name ? ` data-tip="${esc(t.name)}"` : ""}>${t.name ? esc(t.name) : '<span class="ctr-muted">Unnamed boss</span>'}</span><small>#${t.id}${dirty ? '<span class="bf-dirty-dot ctr-card-dirty" data-tip="Unsaved changes"></span>' : ""}</small></span>
     <span class="ctr-card-meta"><span class="ctr-card-waves" data-tip="${gateBad ? "This boss can never spawn: check its wave window and difficulties" : "Wave window"}">${waves}</span><span class="ctr-card-diffs" data-tip="${esc(diffTip)}">${diffs}</span></span>
     <span class="ctr-card-team">${slots}</span>
   </button>`;
@@ -7721,6 +7928,10 @@ function ctrApplyRailFilter(root = document) {
   const empty = root.querySelector(".ctr-rail-empty");
   if (empty) {
     empty.hidden = shown > 0 || cards.length === 0;
+    const title = empty.querySelector(".ctr-rail-empty-t");
+    if (title) {
+      title.textContent = `No boss matches “${ctrRailQuery.trim()}”`;
+    }
   }
 }
 
@@ -7888,7 +8099,7 @@ function renderCustomTrainers(root) {
               <div class="ctr-field-l ctr-bgm-l"><label for="ctr-bgm" data-tip="Plays for this boss's battle only (er-assets audio/bgm). “Class default theme” keeps the class music.">Battle music</label><span class="ctr-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
               <div class="ctr-bgm-row">
                 <select id="ctr-bgm" class="bf-select${dirtyCls("battleBgm")}">${bgmSel}</select>
-                <button type="button" id="ctr-bgm-play" class="bf-btn" aria-pressed="false">▶ Play</button>
+                <button type="button" id="ctr-bgm-play" class="bf-btn" aria-pressed="false">${CTR_ICO_PLAY}<span>Play</span></button>
                 <button type="button" id="ctr-bgm-stop" class="bf-btn is-icon" aria-label="Stop preview" data-tip="Stop preview">■</button>
               </div>
             </div>
@@ -7899,7 +8110,7 @@ function renderCustomTrainers(root) {
           ${gateAlerts ? `<ul class="ctr-alerts">${gateAlerts}</ul>` : ""}
           <div class="ctr-ruler">
             <div class="ctr-ruler-h"><span class="ctr-tile-l">${ctrIco("skill-water", 18)}Appears</span><span class="ctr-ruler-range ctr-num${errAt.has("waves") ? " is-bad" : ""}">${t.endless ? `Wave ${t.minWave}+ · endless` : errAt.has("waves") ? `Never (${t.minWave}–${t.maxWave})` : `Waves ${t.minWave}–${t.maxWave}`}</span></div>
-            <div class="ctr-ruler-track" aria-hidden="true"><span class="ctr-ruler-fill${t.endless ? " is-endless" : ""}" style="left:${rulerLeft.toFixed(2)}%;width:${Math.max(0.8, rulerRight - rulerLeft).toFixed(2)}%"></span></div>
+            <div class="ctr-ruler-track" aria-hidden="true"><span class="ctr-ruler-fill${t.endless ? " is-endless" : rulerRight - rulerLeft < 8 ? " is-tight" : ""}" style="left:clamp(0px, ${rulerLeft.toFixed(2)}%, calc(100% - 18px));width:max(18px, ${Math.max(0.8, rulerRight - rulerLeft).toFixed(2)}%)"></span></div>
             <div class="ctr-ruler-ticks" aria-hidden="true">${ticks.map(v => `<span>${v}</span>`).join("")}</div>
           </div>
           <div class="ctr-gate-tiles">
@@ -7954,7 +8165,7 @@ function renderCustomTrainers(root) {
           <div class="ctr-rail-h"><span class="bf-kicker">Roster</span><span class="ctr-rail-count">${keys.length} bosses</span></div>
           <input type="search" id="ctr-rail-filter" class="bf-input is-sm" placeholder="Filter by name, class or Pokémon" aria-label="Filter bosses" value="${esc(ctrRailQuery)}" autocomplete="off" spellcheck="false" />
         </div>
-        <div class="ctr-rail-list${prevStage ? "" : " bf-stagger"}">${list || '<p class="ctr-muted ctr-rail-none">No custom bosses yet.</p>'}<p class="ctr-muted ctr-rail-empty" hidden>No boss matches this filter.</p></div>
+        <div class="ctr-rail-list${prevStage ? "" : " bf-stagger"}">${list || '<p class="ctr-muted ctr-rail-none">No custom bosses yet.</p>'}<div class="bf-empty ctr-rail-empty" hidden><img src="./assets/frontier-crest.webp" alt="" width="40" height="40" /><b class="ctr-rail-empty-t">No boss matches</b><span>Try a name, a class or a Pokémon.</span><button type="button" class="bf-btn is-sm" data-ctr-clear-filter>Clear filter</button></div></div>
       </aside>
       <div class="ctr-stage">
         <div class="ctr-layout${panel ? "" : " is-empty"}">
@@ -7986,8 +8197,23 @@ function renderCustomTrainers(root) {
     stage.dataset.ctrkey = ctrSelected || "";
     stage.scrollTop = stageScroll;
   }
-  if (!sameTrainer) {
-    root.querySelector(".ctr-open.on")?.scrollIntoView?.({ block: "nearest" });
+  // A newly opened / created boss card comes fully into view, clear of the list's fade edges
+  // (top margin leaves room for its "Editing" tab); re-checked after the frame settles.
+  const card = !sameTrainer && railList ? root.querySelector(".ctr-open.on") : null;
+  if (card) {
+    const reveal = () => {
+      const l = railList.getBoundingClientRect();
+      const c = card.getBoundingClientRect();
+      if (c.bottom > l.bottom - 16) {
+        railList.scrollTop += c.bottom - l.bottom + 16;
+      } else if (c.top < l.top + 24) {
+        railList.scrollTop -= l.top + 24 - c.top;
+      }
+    };
+    reveal();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(reveal);
+    }
   }
   ctrSyncBgmUi();
   ctrJustOpenedIdx = -1;
@@ -8480,6 +8706,16 @@ function onCustomTrainerClick(e) {
     render();
     return true;
   }
+  if (e.target.closest("[data-ctr-clear-filter]")) {
+    ctrRailQuery = "";
+    const input = document.getElementById("ctr-rail-filter");
+    if (input) {
+      input.value = "";
+      input.focus();
+    }
+    ctrApplyRailFilter();
+    return true;
+  }
   if (e.target.closest("#ctr-new")) {
     const t = blankCtrTrainer();
     t.name = "New Boss";
@@ -8729,10 +8965,48 @@ function trainerSpriteCatalogHtml(sprite) {
 
 function paintTrainerSpriteCatalog(root) {
   for (const el of root.querySelectorAll("[data-asset-sprite-preview]")) {
+    el.classList.add("is-pending");
+    el.closest(".asset-sprite-thumbs")?.classList.add("is-loading");
     renderTrainerFrame(el.dataset.assetSpritePreview, el, {
       targetH: 48,
       baseUrl: el.dataset.assetSpriteBase,
     });
+    assetsRevealSpriteThumb(el);
+  }
+}
+
+/** The thumb well shimmers until the sheet has decoded, then the art fades in; a missing atlas shows the emblem. */
+function assetsRevealSpriteThumb(el) {
+  const box = el.closest(".asset-sprite-thumbs");
+  const finish = missing => {
+    el.classList.remove("is-pending");
+    if (missing) {
+      el.classList.add("is-missing");
+      el.textContent = "";
+      el.style.backgroundImage = "";
+    }
+    if (box && !box.querySelector(".asset-sprite-thumb.is-pending")) {
+      box.classList.remove("is-loading");
+    }
+  };
+  const settle = () => {
+    if (el.classList.contains("is-missing")) {
+      finish(true);
+      return true;
+    }
+    const src = /url\("(.+)"\)/.exec(el.style.backgroundImage || "")?.[1];
+    if (!src) {
+      return false;
+    }
+    const img = new Image();
+    img.onload = () => finish(false);
+    img.onerror = () => finish(true);
+    img.src = src;
+    return true;
+  };
+  if (!settle()) {
+    const watch = new MutationObserver(() => settle() && watch.disconnect());
+    watch.observe(el, { attributes: true, attributeFilter: ["style", "class"] });
   }
 }
 
@@ -8810,7 +9084,8 @@ function assetsApplyBgmFilter(root = document) {
   const empty = root.querySelector("#asset-bgm-empty");
   if (empty) {
     empty.hidden = shown > 0 || BGM_LIST.length === 0;
-    empty.textContent = needle ? `No tracks match “${assetsBgmQuery.trim()}”.` : "No tracks in this group.";
+    // Same anatomy as the Balance empty view: emblem, title, hint, and the one action that clears it.
+    empty.innerHTML = `<img src="./assets/ui/nav-assets.webp" alt="" width="40" height="40" /><strong class="ops-empty-title">${needle ? `No tracks match “${esc(assetsBgmQuery.trim())}”` : "No tracks in this group"}</strong><span class="ops-empty-hint">${needle ? "Search covers track names and keys." : `${BGM_LIST.length} tracks live in the other groups.`}</span><button type="button" class="bf-btn is-sm" data-asset-bgm-reset>${needle ? "Clear search" : "Show all tracks"}</button>`;
   }
 }
 
@@ -9042,6 +9317,20 @@ function renderAssets(root) {
     event.stopPropagation();
     assetsBgmQuery = search.value;
     assetsApplyBgmFilter(root);
+  });
+  root.querySelector("#asset-bgm-empty")?.addEventListener("click", event => {
+    if (!event.target.closest("[data-asset-bgm-reset]")) {
+      return;
+    }
+    event.stopPropagation();
+    if (assetsBgmQuery.trim()) {
+      assetsBgmQuery = "";
+      search.value = "";
+    } else {
+      assetsBgmFilter = "all";
+    }
+    assetsApplyBgmFilter(root);
+    search?.focus();
   });
   assetsApplyBgmFilter(root);
   assetsSyncBgm();
@@ -9749,9 +10038,8 @@ function onInput(e) {
     }
     item.current[k] = cur;
     if (el.classList.contains("it-tier")) {
-      // The row moves to its new tier group: re-render, keep focus on its tier select.
-      render();
-      $(`#content .items-row[data-card="${k}"] .it-tier`)?.focus();
+      // The row leaves for its new tier group (exit, re-render, arrival cue); focus follows it.
+      itemsMoveRow(k, before.tier, el.closest(".items-row"));
     } else {
       itemsSyncLive(k);
     }
@@ -11183,8 +11471,8 @@ async function commit({ deploy }) {
   // Trim: pasted / autofilled passwords often carry a stray space that would 401.
   const password = ($("#password")?.value || "").trim();
   if (!password) {
-    setStatus("Enter the editor password in Staff Auth to save.", ERR);
-    openStaffAuth({ invalid: true });
+    // The popover itself asks (ruby field + action-specific hint); a toast would only repeat it.
+    openStaffAuth({ invalid: true, action: deploy ? "deploy" : "save" });
     return;
   }
   const files = Object.keys(deltas);
@@ -12371,10 +12659,12 @@ function tourListHtml() {
         const cap = Math.max(1, Number(t.maxEntrants) || 1);
         const fill = Math.min(100, Math.round(((Number(t.entrantCount) || 0) / cap) * 100));
         const wait = (t.waitlist || []).length;
+        const meta = `${tourFormatText(t)}${wait ? ` · ${wait} on waitlist` : ""}`;
+        // One-line meta (full text in the tip); the champion sits under the state badge so every row keeps one height.
         return `<button type="button" class="tour-item" data-tour-open="${tEsc(t.id)}">
-          <span class="tr-item-main"><b>${tEsc(t.name)}</b><span>${tEsc(tourFormatText(t))}${wait ? ` · ${wait} on waitlist` : ""}${t.champion ? ` · Champion ${tEsc(t.champion)}` : ""}</span></span>
+          <span class="tr-item-main"><b>${tEsc(t.name)}</b><span class="tr-item-meta" data-tip="${tEsc(meta)}">${tEsc(meta)}</span></span>
           <span class="tr-item-cap"><span class="tr-meter" aria-hidden="true"><i style="width:${fill}%"></i></span><span>${t.entrantCount} / ${t.maxEntrants} entrants</span></span>
-          ${tourStateBadge(t.state)}
+          <span class="tr-item-state">${tourStateBadge(t.state)}${t.champion ? `<small class="tr-item-champ" data-tip="Champion">♛ ${tEsc(t.champion)}</small>` : ""}</span>
         </button>`;
       })
       .join("")}</div>${tourSeasonHtml(list)}`;
@@ -12406,7 +12696,9 @@ function tourGhostHtml() {
 
 function tourDetailHtml(t) {
   const b = t.bracket;
-  const closeAt = t.closeAt ? new Date(t.closeAt).toLocaleString() : "—";
+  const closeAt = t.closeAt
+    ? new Date(t.closeAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : "—";
   const wait = (t.waitlist || []).length;
   const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
   const facts = `<dl class="tr-facts">
@@ -12509,7 +12801,7 @@ function tourDetailHtml(t) {
       : "";
 
   return `<div class="tr-detail">
-    <button type="button" class="bf-btn is-ghost is-sm tour-back" id="tour-back">← All tournaments</button>
+    <button type="button" class="bf-btn is-ghost is-sm tour-back" id="tour-back"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8H3.5M7.5 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>All tournaments</button>
     <section class="tr-card tr-hero"><header class="tr-hero-h"><div><span class="bf-kicker">Tournament</span><h2 class="bf-title">${tEsc(t.name)}</h2></div>${tourStateBadge(t.state)}</header>${facts}<div class="tour-actions">${actions.join("")}</div></section>
     ${disputedHtml}
     ${entrantsTable}
@@ -12824,6 +13116,12 @@ function syncPillarChrome() {
       }
     }
     let badge = pBtn.querySelector(".pillar-sug-badge");
+    // The compact rail draws the badge as a bare pip, so the tile's tip carries the number.
+    pBtn.dataset.tipBase ??= pBtn.dataset.tipTitle || "";
+    pBtn.dataset.tipTitle =
+      totalSug > 0
+        ? `${pBtn.dataset.tipBase} · ${totalSug} open suggestion${totalSug === 1 ? "" : "s"}`
+        : pBtn.dataset.tipBase;
     if (totalSug > 0) {
       if (!badge) {
         badge = document.createElement("span");
@@ -12839,6 +13137,12 @@ function syncPillarChrome() {
   const inboxCount = document.getElementById("suggestion-nav-count");
   if (inboxCount) {
     const n = Number(inboxCount.textContent) || 0;
+    const tile = inboxCount.closest("button.pillar-btn");
+    if (tile) {
+      tile.dataset.tipBase ??= tile.dataset.tipTitle || "";
+      tile.dataset.tipTitle =
+        n > 0 ? `${tile.dataset.tipBase} · ${n} ${communityMode?.enabled ? "sent" : "open"}` : tile.dataset.tipBase;
+    }
     if (n > 0) {
       inboxCount.dataset.tip = communityMode?.enabled
         ? `${n} suggestion${n === 1 ? "" : "s"} you sent`
@@ -12931,17 +13235,26 @@ function moveDescFor(moveConst, moveNameStr) {
   return (k2 && BF_MOVE_DESCS[k2]) || "";
 }
 
-/** Opens the Staff Auth popover; `invalid` marks the chip red until a password is typed. */
-function openStaffAuth({ invalid = false } = {}) {
+/** Opens the Staff Auth popover; `invalid` marks the chip and password field red (and the hint names `action`) until a password is typed. */
+function openStaffAuth({ invalid = false, action = "save" } = {}) {
   const authBtn = document.getElementById("staff-auth-btn");
   const authPop = document.getElementById("staff-auth-pop");
   if (!authBtn || !authPop) {
     return;
   }
+  // The arrow (and the spring's origin) sit over the chip's centre, whatever its label width.
+  authPop.style.setProperty("--auth-anchor", `${authBtn.offsetWidth / 2}px`);
   authPop.classList.add("open");
   authBtn.setAttribute("aria-expanded", "true");
   if (invalid) {
     authBtn.setAttribute("aria-invalid", "true");
+    document.getElementById("password")?.setAttribute("aria-invalid", "true");
+    const hint = authPop.querySelector(".staff-auth-hint");
+    if (hint) {
+      hint.dataset.def ??= hint.textContent;
+      hint.textContent = `Enter the editor password to ${action}.`;
+      hint.classList.add("is-alert");
+    }
   }
   const authorIn = document.getElementById("author");
   ((authorIn?.value || "").trim() ? document.getElementById("password") : authorIn)?.focus();
@@ -12963,8 +13276,15 @@ function initBattleFrontierChrome() {
     authBtn.classList.toggle("authed", Boolean(name && hasPass));
     if (hasPass) {
       authBtn.removeAttribute("aria-invalid");
+      passIn.removeAttribute("aria-invalid");
+      const hint = authPop?.querySelector(".staff-auth-hint.is-alert");
+      if (hint) {
+        hint.textContent = hint.dataset.def;
+        hint.classList.remove("is-alert");
+      }
     }
     authLbl.textContent = name ? name : hasPass ? "Auth Ready" : "Staff Auth";
+    authPop?.style.setProperty("--auth-anchor", `${authBtn.offsetWidth / 2}px`);
   };
   syncAuthBadge();
   authorIn?.addEventListener("input", syncAuthBadge);
@@ -12991,6 +13311,8 @@ function initBattleFrontierChrome() {
       authPop.classList.remove("open");
       authBtn?.setAttribute("aria-expanded", "false");
       if (hadFocus) {
+        // Focus goes home without re-announcing the chip's tooltip over the closing popover.
+        authBtn?.setAttribute("data-tip-quiet", "");
         authBtn?.focus();
       }
       return;
@@ -13467,18 +13789,31 @@ function pillarSubbarHtml(pillar, { meta = "", extra = "" } = {}) {
     }[pillar]
     || "";
   const reviewN = pillar === "suggestions" ? 0 : sugCount(activeTab);
-  return `<div class="pillar-subbar">
-    <div class="pillar-seg" role="tablist" aria-label="${esc(PILLAR_TITLES[pillar])} views">
+  const sugHtml = it =>
+    it.sug > 0
+      ? `<span class="sub-sug" data-tip="${it.sug} open suggestion${it.sug === 1 ? "" : "s"}">${it.sug}</span>`
+      : "";
+  const dotHtml = it =>
+    it.dirty > 0
+      ? `<span class="sub-dot" role="img" aria-label="Unsaved changes" data-tip="${it.dirty} unsaved change${it.dirty === 1 ? "" : "s"}"></span>`
+      : "";
+  // A pillar with one view names it on a static plaque: a one-option switcher is not a control.
+  const seg =
+    items.length === 1
+      ? `<div class="pillar-seg is-single"><h2 class="pillar-title" data-sub-title="${items[0].tab}"><span>${esc(items[0].label)}</span>${sugHtml(items[0])}${dotHtml(items[0])}</h2></div>`
+      : `<div class="pillar-seg" role="tablist" aria-label="${esc(PILLAR_TITLES[pillar])} views">
       ${items
         .map(
           it => `<button type="button" role="tab" class="${activeTab === it.tab ? "active" : ""}" aria-selected="${activeTab === it.tab}" data-sub-tab="${it.tab}">
             <span>${esc(it.label)}</span>
-            ${it.sug > 0 ? `<span class="sub-sug" data-tip="${it.sug} open suggestion${it.sug === 1 ? "" : "s"}">${it.sug}</span>` : ""}
-            ${it.dirty > 0 ? `<span class="sub-dot" role="img" aria-label="Unsaved changes" data-tip="${it.dirty} unsaved change${it.dirty === 1 ? "" : "s"}"></span>` : ""}
+            ${sugHtml(it)}
+            ${dotHtml(it)}
           </button>`,
         )
         .join("")}
-    </div>
+    </div>`;
+  return `<div class="pillar-subbar">
+    ${seg}
     ${extra ? `<div class="pillar-sub-extra">${extra}</div>` : ""}
     <div class="pillar-sub-end">
       ${reviewN > 0 ? `<button type="button" class="bf-btn is-sm is-gold pillar-sub-review" data-sug-review="${activeTab}">Review ${reviewN} suggestion${reviewN === 1 ? "" : "s"}</button>` : ""}
@@ -13749,7 +14084,9 @@ function hubSprLoad(img) {
     return;
   }
   delete img.dataset.hubSpr;
-  const url = hubSprKeyOut(img, null);
+  // A vertical frame strip (64×1280) keeps only its first square frame.
+  const w = img.naturalWidth;
+  const url = hubSprKeyOut(img, img.naturalHeight > w * 1.5 ? { x: 0, y: 0, w, h: w } : null);
   hubSprCache.set(key, url);
   if (url) {
     img.src = url;
@@ -13907,7 +14244,34 @@ function hubEvoHtml(s) {
       ? `<span class="hub-evo-branch${compact ? " is-fan" : ""}" role="group" aria-label="Branches">${inner}</span>`
       : inner;
   });
-  return `<div class="hub-evo"><span class="hub-evo-label">Evolution</span><div class="hub-evo-line">${cols.join(arrow)}</div></div>`;
+  // No visible label: the › arrows read as a line, and the row keeps its 44px height for every species.
+  return `<div class="hub-evo" role="group" aria-label="Evolution line"><div class="hub-evo-line">${cols.join(arrow)}</div></div>`;
+}
+
+/** After a render: hero sprite at an integer multiple of its sheet (64 → 128, 96 → 96); evo line fades where it scrolls. */
+function hubHeroFit(shell) {
+  const line = shell.querySelector(".hub-evo-line");
+  if (line) {
+    const edge = () => {
+      line.classList.toggle("is-clip-end", line.scrollLeft + line.clientWidth < line.scrollWidth - 1);
+      line.classList.toggle("is-clip-start", line.scrollLeft > 1);
+    };
+    line.addEventListener("scroll", edge, { passive: true });
+    edge();
+  }
+  const img = shell.querySelector(".hub-mon-hero-spr");
+  if (!img) {
+    return;
+  }
+  const fit = () => {
+    const n = img.naturalWidth;
+    const px = !n || n >= 128 || img.classList.contains("is-ph") ? 128 : n * Math.floor(128 / n);
+    img.style.setProperty("--hub-spr-px", `${px}px`);
+  };
+  img.addEventListener("load", fit);
+  if (img.complete) {
+    fit();
+  }
 }
 
 function hubMonRowHtml(s) {
@@ -13920,11 +14284,7 @@ function hubMonRowHtml(s) {
   const costBad = !hubCostOk(cost);
   const sugN = window.communitySuggestions?.speciesCount?.(s.const) || 0;
   return `<button type="button" class="hub-mon-row${active ? " active" : ""}${dirty ? " dirty" : ""}" data-pdpick="${s.const}" aria-current="${active ? "true" : "false"}" tabindex="${active ? "0" : "-1"}">
-    <span class="hub-mon-spr">${hubSprImg(s, 40)}${
-      sugN > 0
-        ? `<span class="hub-sug-dot" data-tip="${hubPlural(sugN, "open community suggestion")}">${HUB_SUG_ICON}${sugN}</span>`
-        : ""
-    }</span>
+    <span class="hub-mon-spr">${hubSprImg(s, 40)}</span>
     <span class="hub-mon-main">
       <span class="hub-mon-name">${esc(s.name)}${hubFormHtml(s)}</span>
       <span class="hub-mon-sub">${s.dex === null || s.dex === undefined ? "" : `<span class="hub-mon-dex">${pbkDex(s)}</span>`}${
@@ -13933,7 +14293,11 @@ function hubMonRowHtml(s) {
         eggTier === null || eggTier === undefined
           ? ""
           : `<img class="hub-mon-egg" src="./assets/ui/${HUB_EGG_ICONS[eggTier]}.webp" alt="${EGG_TIER_NAMES[eggTier]} egg" width="14" height="14" />`
-      }${dirty ? '<span class="bf-dirty-dot" aria-label="Unsaved edits"></span>' : ""}</span>
+      }${dirty ? '<span class="bf-dirty-dot" aria-label="Unsaved edits"></span>' : ""}${
+        sugN > 0
+          ? `<span class="hub-sug-dot" data-tip="${hubPlural(sugN, "open community suggestion")}">${HUB_SUG_ICON}${sugN}</span>`
+          : ""
+      }</span>
     </span>
     <span class="hub-mon-cost${costBad ? " is-invalid" : ""}" aria-label="Starter cost ${esc(cost)}${costBad ? " (invalid)" : ""}">${esc(cost)}</span>
   </button>`;
@@ -14131,18 +14495,21 @@ function hubSugDrawerHtml(sug, tab, s) {
       <div class="hub-sugc-head">
         <span class="hub-sugc-badge">${HUB_SUG_ICON}</span>
         <span class="hub-sugc-kicker">Community suggestion</span>
-        <span class="hub-sugc-count" data-tip="${esc(`Open suggestions for ${s.name}, across every section`)}">${at} of ${total}</span>
-        <span class="hub-sugc-author"><span class="hub-sugc-avatar" aria-hidden="true">${esc(e.author[0]?.toUpperCase() || "?")}</span><span class="hub-sugc-who"><b>${esc(e.author)}</b>${meta ? `<small>${esc(meta)}</small>` : ""}</span></span>
-        <button type="button" class="bf-btn is-sm hub-sugc-next" data-hub-sug-next="${esc(e.id)}"${total < 2 ? " disabled" : ""} data-tip="${esc(total < 2 ? `The only open suggestion for ${s.name}` : `Suggestion ${at} of ${total} for ${s.name}`)}">Next <span aria-hidden="true">→</span></button>
+        <span class="hub-sugc-author"><span class="hub-sugc-avatar" aria-hidden="true">${esc(e.author[0]?.toUpperCase() || "?")}</span><span class="hub-sugc-who"><b>${esc(e.author)}</b>${meta ? `<small>${esc(meta)}</small>` : ""}</span></span>${
+          total > 1
+            ? `<span class="hub-sugc-count" data-tip="${esc(`Open suggestions for ${s.name}, across every section`)}">${at} of ${total}</span>
+        <button type="button" class="bf-btn is-sm hub-sugc-next" data-hub-sug-next="${esc(e.id)}" data-tip="${esc(`Next open suggestion for ${s.name}`)}">Next <span aria-hidden="true">→</span></button>`
+            : ""
+        }
         <button type="button" class="bf-btn is-sm is-icon is-ghost hub-sugc-close" data-hub-sug-toggle="${tab}" data-hub-sug-close aria-label="Close suggestion">✕</button>
       </div>
       <div class="hub-sugc-diffs">${diffs}</div>
       <p class="hub-sugc-reason">${esc(e.reason || "No reasoning was provided.")}</p>
-      ${e.error ? `<div class="hub-sugc-error" role="alert">${esc(e.error)}</div>` : ""}
+      ${e.error ? `<div class="hub-sugc-error" role="alert"><span class="hub-sugc-err-ico" aria-hidden="true">▲</span>${esc(e.error)}</div>` : ""}
       <div class="hub-sugc-actions">
-        <button type="button" class="bf-btn is-lg is-primary" data-hub-sug-act="approve" data-sug-id="${esc(e.id)}"${busy} data-tip="Applies it here as an unsaved edit — Save commits it">✓ Approve &amp; stage</button>
-        <button type="button" class="bf-btn is-lg is-danger" data-hub-sug-act="dismiss" data-sug-id="${esc(e.id)}"${busy}>✕ Dismiss</button>
-        <button type="button" class="bf-btn is-lg is-ghost" data-hub-sug-inbox="${esc(e.id)}" data-tip="Open this suggestion in the Suggestions inbox">Open in Inbox</button>
+        <button type="button" class="bf-btn is-primary" data-hub-sug-act="approve" data-sug-id="${esc(e.id)}"${busy} data-tip="Applies it here as an unsaved edit — Save commits it">✓ Approve &amp; stage</button>
+        <button type="button" class="bf-btn is-danger" data-hub-sug-act="dismiss" data-sug-id="${esc(e.id)}"${busy}>✕ Dismiss</button>
+        <button type="button" class="bf-btn hub-sugc-inbox" data-hub-sug-inbox="${esc(e.id)}" data-tip="Open this suggestion in the Suggestions inbox">Open in Inbox <span aria-hidden="true">→</span></button>
       </div>
     </section>
   </div>`;
@@ -14246,7 +14613,7 @@ function hubEggRowHtml(s, i, val, base, sug) {
       ? "No effect text recorded for this move."
       : `“${esc(val)}” is not a known move.`;
   const stats = info
-    ? `${hubCatTag(info.category)}<span class="hub-egg-stats"><span class="hub-num" data-tip="Power">${hubPow(info)}${info.power > 1 ? "<small>BP</small>" : ""}</span><span class="hub-num" data-tip="Accuracy">${hubAcc(info)}</span><span class="hub-num" data-tip="Power points">${info.pp ?? "—"}<small>PP</small></span></span>`
+    ? `${hubCatTag(info.category, false)}<span class="hub-egg-stats"><span class="hub-num">${hubPow(info)}${info.power > 1 ? "<small>BP</small>" : ""}</span><span class="hub-num">${hubAcc(info)}</span><span class="hub-num">${info.pp ?? "—"}<small>PP</small></span></span>`
     : "";
   return `<div class="${cls}" data-hub-egg-idx="${i}" role="listitem">
     <button type="button" class="hub-grip" draggable="true" data-hub-egg-grip="${i}" aria-label="Reorder egg move ${i + 1} (drag, or Alt+Arrow keys)" data-tip="Drag to reorder · Alt+↑/↓">${HUB_GRIP_ICON}</button>
@@ -14270,19 +14637,13 @@ function hubEggHtml(s, sug) {
   const cur = egg.current[s.const] || [];
   const base = egg.baseline[s.const] || [];
   const dirty = !jsonEq(cur, base);
-  // The review card mounts as a full-width row right after the tile it changes.
-  const drawer = hubSugDrawerHtml(sug, "eggmoves", s);
-  const at = drawer ? Math.max(-1, ...[0, 1, 2, 3].filter(i => sug.activeFields.has(`egg:${i}`))) : -1;
-  const after = at < 0 ? 3 : at | 1; // end of the tile's row, so the card spans under it
   return `<section class="hub-card hub-egg" aria-label="Egg moves">
     <div class="hub-sec-head">
       <h3><img src="./assets/ui/egg-common.webp" alt="" width="20" height="20" />Egg Moves</h3>
       <span class="hub-sec-sub">★ rare pick · drag to reorder</span>
       <span class="hub-sec-tools">${hubSugHeadHtml(sug, "eggmoves", "the egg moves")}${hubRevertBtn("egg", "egg move", dirty)}</span>
     </div>
-    <div class="hub-egg-list" role="list">${[0, 1, 2, 3]
-      .map(i => hubEggRowHtml(s, i, cur[i] || "", base[i] || "", sug) + (drawer && i === after ? drawer : ""))
-      .join("")}</div>
+    <div class="hub-egg-list" role="list">${[0, 1, 2, 3].map(i => hubEggRowHtml(s, i, cur[i] || "", base[i] || "", sug)).join("")}</div>
   </section>`;
 }
 
@@ -14318,14 +14679,6 @@ function hubAbilHtml(s, sug, runtimeForm) {
   const cur = abil.current[s.const] || EMPTY_ABIL;
   const base = abil.baseline[s.const] || EMPTY_ABIL;
   const dirty = !jsonEq(abil.current[s.const], abil.baseline[s.const]);
-  const drawer = hubSugDrawerHtml(sug, "abilities", s);
-  // Rows pair an active slot with an innate; the card follows the last changed row's innate tile.
-  const pairs = [
-    ["ability1", "innate0"],
-    ["ability2", "innate1"],
-    ["hidden", "innate2"],
-  ];
-  const target = (pairs.filter(p => p.some(slot => sug.activeFields.has(`ab:${slot}`))).at(-1) || pairs[2])[1];
   return `<section class="hub-card hub-abil" aria-label="Abilities and ER innates">
     <div class="hub-sec-head">
       <h3><img src="./assets/ui/nav-studio.webp" alt="" width="20" height="20" />Abilities &amp; Innates</h3>
@@ -14340,7 +14693,7 @@ function hubAbilHtml(s, sug, runtimeForm) {
       "hidden",
       "innate2",
     ]
-      .map(slot => hubAbilRowHtml(cur, base, slot, sug, runtimeForm) + (drawer && slot === target ? drawer : ""))
+      .map(slot => hubAbilRowHtml(cur, base, slot, sug, runtimeForm))
       .join("")}</div>
   </section>`;
 }
@@ -14465,9 +14818,9 @@ function hubMovesHtml(s, sug, runtimeForm) {
         return withDrawer(
           `<div class="hub-ml-row${baseKeys.has(`${r.lvl}:${r.mv}`) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-idx="${r.idx}" data-moveid="${r.mv}">
           <input class="ls-level" type="number" min="1" max="100" value="${r.lvl}" data-idx="${r.idx}" aria-label="Level for ${esc(name)}"${runtimeForm ? " disabled" : ""} />
-          <span class="hub-ml-name"><b>${esc(name)}</b>${r.lvl === 1 ? '<span class="hub-ml-start" aria-label="Known from the start">Start</span>' : ""}</span>
+          <span class="hub-ml-name"><b>${esc(name)}</b>${r.lvl === 1 ? '<span class="hub-ml-start" aria-label="Known from the start">Start</span>' : ""}${hubSugDotHtml(sug, field, name)}</span>
           ${hubMoveCells(r.m)}
-          <span class="hub-sug-slot">${hubSugDotHtml(sug, field, name)}</span>
+          <span class="hub-sug-slot"></span>
           ${runtimeForm ? "<span></span>" : `<button type="button" class="ls-del hub-ml-del" data-idx="${r.idx}" aria-label="Remove ${esc(name)}">✕</button>`}
         </div>`,
           field,
@@ -14484,9 +14837,9 @@ function hubMovesHtml(s, sug, runtimeForm) {
         const field = `tm:${r.mv}`;
         return withDrawer(
           `<div class="hub-ml-row${tmBase.includes(r.mv) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-moveid="${r.mv}">
-          <span class="hub-ml-name"><b>${esc(name)}</b></span>
+          <span class="hub-ml-name"><b>${esc(name)}</b>${hubSugDotHtml(sug, field, name)}</span>
           ${hubMoveCells(r.m)}
-          <span class="hub-sug-slot">${hubSugDotHtml(sug, field, name)}</span>
+          <span class="hub-sug-slot"></span>
           ${runtimeForm ? "<span></span>" : `<button type="button" class="tm-del hub-ml-del" data-moveid="${r.mv}" aria-label="Remove ${esc(name)}">✕</button>`}
         </div>`,
           field,
@@ -14550,7 +14903,7 @@ function hubMovesHtml(s, sug, runtimeForm) {
             : ""
         }
         ${hubSugHeadHtml(sug, isLs ? "learnsets" : "tms", isLs ? "the learnset" : "the TM pool")}
-        <label class="hub-sort">Sort <select class="bf-select is-sm" data-hub-sort="${isLs ? "learnsets" : "tms"}" aria-label="Sort ${isLs ? "learnset" : "TM pool"}">${sortOpts
+        <label class="bf-sort hub-sort">Sort <select class="bf-select" data-hub-sort="${isLs ? "learnsets" : "tms"}" aria-label="Sort ${isLs ? "learnset" : "TM pool"}">${sortOpts
           .map(([k, v]) => `<option value="${k}"${sortVal === k ? " selected" : ""}>${v}</option>`)
           .join("")}</select></label>
         ${runtimeForm ? "" : hubRevertBtn(isLs ? "learn" : "tm", isLs ? "learnset" : "TM pool", dirty)}
@@ -14869,15 +15222,23 @@ function hubRevealSug() {
   card.focus({ preventScroll: true });
 }
 
-/** Close the review card: let it fold away (160ms) before the re-render removes it. */
-function hubSugFoldThenRender() {
+/** Close the review card: it folds away (reverse unfold), then `then` runs on animationend; instant under reduced motion. */
+function hubSugFoldThenRender(then = render) {
   const drawer = document.querySelector(".hub-shell .hub-sug-drawer");
   if (!drawer || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    render();
+    then();
     return;
   }
+  let done = false;
+  const finish = () => {
+    if (!done) {
+      done = true;
+      then();
+    }
+  };
+  drawer.addEventListener("animationend", e => e.target === drawer && finish());
   drawer.classList.add("is-closing");
-  setTimeout(render, 160);
+  setTimeout(finish, 400); // the fold is 200ms; never leave a closed card on screen
 }
 
 /* ---- Hover previews: one floating card for egg / ability slots, move rows and the palette ---- */
@@ -14940,12 +15301,26 @@ function hubPeekShow(el) {
   const r = el.getBoundingClientRect();
   const w = p.offsetWidth;
   const h = p.offsetHeight;
-  // Palette rows open the card to their left; slots and list rows below (above near the bottom edge).
+  // Palette rows open the card to their left; slots and list rows below (above near the bottom edge),
+  // flush with the tile's outer edge (left edge for tiles in the left half, right edge otherwise).
   const side = el.classList.contains("pal-move") ? "left" : r.bottom + h + 12 > window.innerHeight ? "top" : "bottom";
-  const left = side === "left" ? r.left - w - 10 : r.left;
+  const outerRight = side !== "left" && r.left + r.width / 2 > window.innerWidth / 2 && r.width < w;
+  const want = side === "left" ? r.left - w - 10 : outerRight ? r.right - w : r.left;
   const top = side === "left" ? r.top + r.height / 2 - h / 2 : side === "bottom" ? r.bottom + 8 : r.top - h - 8;
-  p.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, left)))}px`;
-  p.style.top = `${Math.round(Math.max(8, Math.min(window.innerHeight - h - 8, top)))}px`;
+  const left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, want)));
+  const y = Math.round(Math.max(8, Math.min(window.innerHeight - h - 8, top)));
+  p.style.left = `${left}px`;
+  p.style.top = `${y}px`;
+  // Caret points into the hovered control near its outer edge (clamped clear of the card's corners).
+  const cx = r.left + r.width / 2;
+  const caret =
+    side === "left"
+      ? r.top + r.height / 2 - y
+      : (outerRight ? Math.max(cx, r.right - 28) : Math.min(cx, r.left + 28)) - left;
+  p.style.setProperty(
+    "--hub-peek-caret",
+    `${Math.round(Math.max(14, Math.min((side === "left" ? h : w) - 14, caret)))}px`,
+  );
   p.dataset.side = side;
   p.classList.add("is-on");
 }
@@ -15016,11 +15391,18 @@ function hubOnClick(e) {
         b.disabled = true;
       });
     const approve = act.dataset.hubSugAct === "approve";
+    const id = act.dataset.sugId;
     hubSugPickId = "";
-    Promise.resolve(api.review(act.dataset.sugId, act.dataset.hubSugAct)).then(() =>
-      setStatus(
-        approve ? "Suggestion approved — staged as an unsaved edit. Save to commit it." : "Suggestion dismissed.",
-      ),
+    // The card folds away first; the review's re-render then lands on a closed drawer.
+    hubSugFoldThenRender(() =>
+      Promise.resolve(api.review(id, act.dataset.hubSugAct)).then(() => {
+        if (document.querySelector(".hub-shell .hub-sug-drawer.is-closing")) {
+          render();
+        }
+        setStatus(
+          approve ? "Suggestion approved — staged as an unsaved edit. Save to commit it." : "Suggestion dismissed.",
+        );
+      }),
     );
     return;
   }
@@ -15334,7 +15716,7 @@ function renderPokedexHub(root) {
           ? "Usage data unavailable — tiers can't be filtered right now"
           : "Usage tiers are still loading"
         : `${tierCount[t] || 0} Pokémon`;
-      return `<button type="button" class="hub-seg-btn${off && !usage.failed ? " is-loading" : ""}" data-hub-tier="${t}" aria-pressed="${hubTierFilter === t}" data-tip="${tip}"${off ? " disabled" : ""}>${t === "all" ? "All" : t}</button>`;
+      return `<button type="button" class="bf-chip hub-seg-btn${off && !usage.failed ? " is-loading" : ""}" data-hub-tier="${t}" aria-pressed="${hubTierFilter === t}" data-tip="${tip}"${off ? " disabled" : ""}>${t === "all" ? "All" : t}</button>`;
     })
     .join("");
 
@@ -15343,7 +15725,8 @@ function renderPokedexHub(root) {
     const s = spByConst.get(pdSelected);
     const runtimeForm = isRuntimeSpeciesForm(s);
     const sug = hubSugModel(s.const);
-    dossierHtml = `${hubHeroHtml(s, sug, runtimeForm)}<div class="hub-bento">${hubEggHtml(s, sug)}${hubAbilHtml(s, sug, runtimeForm)}</div>${hubMovesHtml(s, sug, runtimeForm)}`;
+    // A bento review card is a full-width bento row under both cards: the two columns never reflow.
+    dossierHtml = `${hubHeroHtml(s, sug, runtimeForm)}<div class="hub-bento">${hubEggHtml(s, sug)}${hubAbilHtml(s, sug, runtimeForm)}${hubSugDrawerHtml(sug, "eggmoves", s)}${hubSugDrawerHtml(sug, "abilities", s)}</div>${hubMovesHtml(s, sug, runtimeForm)}`;
   }
 
   const metaHtml = `<span class="hub-browser-count"><b>${visible.length.toLocaleString()}</b> of ${SPECIES.length.toLocaleString()}</span>
@@ -15380,7 +15763,7 @@ function renderPokedexHub(root) {
     <div class="hub-shell" data-pd="${pdSelected || ""}" data-move-tab="${hubMoveTab}" data-list-key="${esc(listKey)}">
       <aside class="hub-browser" aria-label="Pok\u00e9dex species browser">
         <div class="hub-browser-head">
-          <div class="hub-tierseg" role="group" aria-label="Filter by usage tier">${tierBtns}</div>
+          <div class="bf-seg hub-tierseg" role="group" aria-label="Filter by usage tier">${tierBtns}</div>
           <div class="hub-browser-meta">${metaHtml}</div>
         </div>
         <div class="hub-list" role="listbox" aria-label="Species">${listHtml}</div>
@@ -15397,6 +15780,7 @@ function renderPokedexHub(root) {
   // Entrance motion (sprite, stat fills, tiles) plays on a species switch, not on every edit re-render.
   shell.classList.toggle("is-switch", !memo || memo.pd !== pdSelected);
   shell.classList.toggle("is-tabswitch", Boolean(memo) && memo.tab !== hubMoveTab);
+  hubHeroFit(shell);
   // Ambient loops (pedestal aura, sprite float) keep one phase across re-renders.
   shell.style.setProperty("--hub-phase", `${-Math.round(performance.now() % 6000)}ms`);
   const list = shell.querySelector(".hub-list");

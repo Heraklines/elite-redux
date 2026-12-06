@@ -62,23 +62,35 @@
   cursor: help;
 }
 .items-legend .items-help {
-  width: var(--bf-h-sm);
+  width: var(--bf-h-xs);
+  min-width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
+  padding: 0;
+  border: 1px solid var(--bf-line-2);
   border-radius: 50%;
-  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  background: var(--bf-s2);
+  box-shadow: var(--bf-rim);
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   cursor: help;
 }
-/* Same gold pill as the ledger's Auto weights */
+.items-legend .items-help:hover:not(:disabled) {
+  border-color: var(--bf-line-gold);
+  background: var(--bf-s3);
+  color: var(--bf-gold-hi);
+}
+/* Same quiet outline pill as the ledger's Auto weights */
 .items-legend .items-swatch-auto {
   display: inline-grid;
   place-items: center;
-  height: 20px;
-  padding: 0 8px;
-  border: 1px solid rgba(245, 185, 66, 0.5);
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid rgba(245, 214, 131, 0.28);
   border-radius: var(--bf-r-pill);
-  background: linear-gradient(180deg, rgba(245, 214, 131, 0.16), rgba(245, 185, 66, 0.05));
-  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.18);
-  color: #fde3a7;
+  color: var(--bf-text-2);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.02em;
+  white-space: pre;
 }
 
 /* ---- Sticky toolbar band (under the shell's sticky sub-bar) ---- */
@@ -115,24 +127,10 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%), var(--bf-s1);
   box-shadow: var(--bf-rim), var(--bf-sh-1);
 }
-.items-v8 .items-pills {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--bf-line);
-  border-radius: var(--bf-r);
-  background: var(--bf-canvas);
-  box-shadow: var(--bf-well);
-}
+/* Tier / state wells are the kit's .bf-seg; here the selected plate is one gliding .items-glide. */
 .items-v8 .items-pills .tier-pill {
   position: relative;
   z-index: 1;
-  height: var(--bf-h-sm);
-  padding: 0 var(--bf-3);
-  border: 0;
-  border-radius: var(--bf-r-sm);
-  background: transparent;
   color: var(--bf-text-2);
   transition:
     color var(--bf-dur-2) var(--bf-ease),
@@ -161,6 +159,7 @@
 .items-v8 .items-pills .tier-pill[aria-pressed="true"],
 .items-v8 .items-pills .tier-pill[aria-pressed="true"]:hover:not(:disabled) {
   background: transparent;
+  box-shadow: none;
   color: var(--bf-ink);
 }
 .items-v8 .items-pills .tier-pill[aria-pressed="true"] .bf-chip-n {
@@ -188,12 +187,17 @@
   transform-origin: 0 50%;
   pointer-events: none;
 }
+/* The plate travels dimmed (labels it passes stay legible over it) and lights up as it lands. */
 .items-v8 .items-glide.is-gliding {
   animation: items-glide var(--bf-dur-3) var(--bf-ease-out);
 }
 @keyframes items-glide {
   from {
+    opacity: 0.35;
     transform: translate(var(--x0), var(--y)) scaleX(var(--k0));
+  }
+  65% {
+    opacity: 0.55;
   }
 }
 @keyframes items-ink-in {
@@ -236,32 +240,12 @@
 .items-v8 .items-sep {
   display: none;
 }
+/* Sort is the kit's .bf-sort ("SORT" + 32px well); it only takes the bar's far end here. */
 .items-v8 .items-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--bf-2);
   margin-left: auto;
-  color: var(--bf-text-3);
-  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .items-v8 .items-sort .bf-select {
   width: 136px;
-  height: var(--bf-h);
-  border-color: var(--bf-line);
-  background-color: var(--bf-canvas);
-  box-shadow: var(--bf-well);
-  letter-spacing: 0;
-  text-transform: none;
-  font-weight: 600;
-}
-.items-v8 .items-sort .bf-select:hover {
-  border-color: var(--bf-line-gold);
-}
-.items-v8 .items-sort .bf-select:focus-visible {
-  border-color: var(--bf-gold-hi);
-  box-shadow: var(--bf-well), var(--bf-focus);
 }
 @container items (max-width: 1099px) {
   .items-v8 .items-filter-bar {
@@ -432,12 +416,18 @@
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
   font-variant-numeric: tabular-nums;
 }
-.items-v8 .items-stat b.is-tick {
+.items-v8 .items-stat b.is-tick,
+.items-v8 .items-group-n b.is-tick {
   animation: items-tick var(--bf-dur-3) var(--bf-ease-spring);
 }
 .items-v8 .items-stat.is-mod em,
 .items-v8 .items-stat.is-mod b {
   color: var(--bf-champagne);
+}
+/* Modified 0 keeps its slot, quietly */
+.items-v8 .items-stat.is-none em,
+.items-v8 .items-stat.is-none b {
+  color: var(--bf-text-dis);
 }
 @keyframes items-tick {
   40% {
@@ -445,11 +435,11 @@
     transform: translateY(-2px) scale(1.12);
   }
 }
-/* Share meter: one segment per item that can roll (width ∝ share of the tier) in a recessed well */
+/* Share meter: a static recessed well; one segment per item that can roll (width ∝ share of the tier)
+   rides on an inner strip, which is the only thing that fills on entrance. */
 .items-v8 .items-dist {
   position: relative;
-  display: flex;
-  gap: 1px;
+  display: block;
   height: 8px;
   min-width: 0;
   padding: 1px;
@@ -459,12 +449,19 @@
   background: var(--bf-canvas);
   box-shadow: var(--bf-well);
 }
+.items-v8 .items-dist-fill {
+  display: flex;
+  gap: 1px;
+  height: 100%;
+  transform-origin: left;
+}
 .items-v8 .items-dist i {
   flex-basis: 0;
   min-width: 2px;
   border-radius: 1px;
   background: var(--it-c);
   opacity: 0.85;
+  transform-origin: left;
   transition: opacity var(--bf-dur-1) var(--bf-ease);
 }
 .items-v8 .items-dist i.is-alt {
@@ -484,14 +481,16 @@
   pointer-events: none;
 }
 
-/* ---- Entrance (only when the view / filter / sort changes; class set by renderItems) ---- */
-.items-v8.is-enter .items-group {
+/* ---- Entrance (only when the view / filter / sort changes; class set by renderItems) ----
+   On arrival from another view (.is-fresh) the shell's view transition already lifts the
+   workspace, so the tier frames don't rise a second time; filter / sort changes do rise. */
+.items-v8.is-enter:not(.is-fresh) .items-group {
   animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
 }
-.items-v8.is-enter .items-group:nth-child(2) {
+.items-v8.is-enter:not(.is-fresh) .items-group:nth-child(2) {
   animation-delay: 60ms;
 }
-.items-v8.is-enter .items-group:nth-child(n + 3) {
+.items-v8.is-enter:not(.is-fresh) .items-group:nth-child(n + 3) {
   animation-delay: 120ms;
 }
 .items-v8.is-enter .items-group:first-child .items-row {
@@ -518,15 +517,14 @@
 .items-v8.is-enter .items-group:first-child .items-row:nth-child(n + 8) {
   animation-delay: calc(var(--bf-stagger) * 7);
 }
-/* Meters fill left → right (transform only), then the head strip catches the light once */
-.items-v8.is-enter .items-dist {
-  transform-origin: left;
+/* Meter strips fill left → right inside their still wells, then the head strip catches the light once */
+.items-v8.is-enter .items-dist-fill {
   animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) both;
 }
-.items-v8.is-enter .items-group:nth-child(2) .items-dist {
+.items-v8.is-enter .items-group:nth-child(2) .items-dist-fill {
   animation-delay: 80ms;
 }
-.items-v8.is-enter .items-group:nth-child(n + 3) .items-dist {
+.items-v8.is-enter .items-group:nth-child(n + 3) .items-dist-fill {
   animation-delay: 160ms;
 }
 .items-v8.is-enter .items-dist::after {
@@ -548,31 +546,34 @@
 }
 
 /* ---- Ledger rows ---- */
-/* Column-major flow: Game order / sorts read top-to-bottom and Enter moves to the row below.
-   Columns stay ≥ 440px so names never wrap (2 columns at 1280-1440, 3 on wide screens). */
+/* Row-major grid: Game order / sorts read left → right, row by row, so the entrance cascade runs
+   top-to-bottom across every column. A detail strip or suggestion panel spans the full width right
+   under its row's line; `dense` pulls the row's neighbour into the cell beside it, so no hole opens
+   and no other item changes column. Columns stay ≥ 440px (2 at 1280-1440, 3 on wide screens). */
 .items-v8 .items-rows {
-  display: block;
-  columns: 3 440px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+  grid-auto-flow: row dense;
+  align-items: start;
   column-gap: var(--bf-5);
   padding: var(--bf-1) var(--bf-3) var(--bf-2);
 }
 .items-v8 .items-row.card {
   position: relative;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 56px 28px 64px 44px 22px;
+  grid-template-columns: 32px minmax(0, 1fr) 56px 28px 64px 44px 22px;
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
   min-height: var(--it-row);
   margin: 0;
-  padding: 3px var(--bf-1);
+  padding: 2px var(--bf-1);
   overflow: visible;
   border: 0;
   border-bottom: 1px solid var(--bf-line);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  break-inside: avoid;
   transition: background-color var(--bf-dur-1) var(--bf-ease);
 }
 /* Hover / focus: a gold notch grows on the left edge over a soft gold wash */
@@ -610,14 +611,14 @@
   border-radius: 0;
   background: none;
 }
-/* Sprite seat: recessed medallion; the sprite floats up on row hover */
+/* Sprite seat: recessed medallion sized to the 32px atlas frames; the sprite floats up on row hover */
 .items-v8 .items-spr {
   position: relative;
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r-sm);
   background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.06), var(--bf-canvas) 75%);
@@ -662,8 +663,8 @@
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
 }
 .items-v8 .items-spr .real-item-img {
-  max-width: 26px;
-  max-height: 26px;
+  max-width: 30px;
+  max-height: 30px;
 }
 .items-v8 .real-item-img.is-ball {
   width: 20px;
@@ -672,21 +673,45 @@
   opacity: 0.85;
 }
 
-/* Name cell */
+/* Name cell: one 20px line. The name keeps its width (ellipsis only when the track is too narrow), the ER
+   tag stays whole, and the in-game description fills the rest of the band in quiet ink. When less than
+   72px is left for it, the description wraps onto a clipped second line instead of showing a stub. */
 .items-v8 .items-row .name {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
-  gap: 0 6px;
+  gap: 8px 6px;
+  height: 20px;
   min-width: 0;
   margin: 0;
-  overflow: visible;
+  overflow: hidden;
 }
 .items-v8 .items-row .name b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   color: var(--bf-text);
-  font: 600 var(--bf-fs-sm) / 14px var(--bf-font-ui);
+  font: 600 var(--bf-fs-sm) / 20px var(--bf-font-ui);
+  text-overflow: ellipsis;
   white-space: nowrap;
   cursor: default;
+}
+.items-v8 .items-row :is(.items-desc, .items-was) {
+  flex: 1 1 72px;
+  order: 2;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: var(--bf-1);
+  font: 500 var(--bf-fs-xs) / 20px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.items-v8 .items-row .items-desc {
+  color: var(--bf-text-3);
+}
+.items-v8 .items-row.is-off .items-desc {
+  opacity: 0.6;
 }
 .items-v8 .items-row .name mark {
   border-radius: var(--bf-r-xs);
@@ -866,42 +891,57 @@
   cursor: help;
 }
 
-/* Auto (dynamic, empty field): a tactile gold pill "Auto ≤peak" drawn by the cell; on focus it melts back
-   into a plain field with a faint placeholder. Driven by :placeholder-shown so typed/invalid text never hides. */
+/* Auto (dynamic, empty field): a quiet outline pill "Auto ≤peak" drawn by the cell (gold only under the
+   pointer / keyboard, so a staged champagne edit stays the one saturated gold in a row). On focus it melts
+   into a plain field: radius, fill and border glide, the label fades out and the faint placeholder fades in.
+   Driven by :placeholder-shown so typed/invalid text never hides. */
 .items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within) {
   overflow: hidden;
   border-radius: var(--bf-r-pill);
 }
-.items-v8 .items-wt[data-dyn="auto"] .it-weight:placeholder-shown:not(:focus) {
-  border-color: rgba(245, 185, 66, 0.5);
-  border-radius: var(--bf-r-pill);
-  background: linear-gradient(180deg, rgba(245, 214, 131, 0.16), rgba(245, 185, 66, 0.05));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 236, 190, 0.18),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
-  cursor: pointer;
+.items-v8 .items-wt[data-dyn="auto"] .it-weight {
+  transition:
+    border-radius var(--bf-dur-2) var(--bf-ease-out),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
-.items-v8 .items-wt[data-dyn="auto"] .it-weight:placeholder-shown:not(:focus)::placeholder {
-  color: transparent;
+.items-v8 .items-wt[data-dyn="auto"] .it-weight:placeholder-shown:not(:focus) {
+  border-color: rgba(245, 214, 131, 0.28);
+  border-radius: var(--bf-r-pill);
+  background-color: transparent;
+  box-shadow: none;
+  cursor: pointer;
 }
 .items-v8 .items-wt[data-dyn="auto"] .it-weight::placeholder {
   color: rgba(253, 227, 167, 0.45);
   font: italic 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0;
+  transition: color var(--bf-dur-2) var(--bf-ease) 60ms;
 }
-.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within)::before {
+.items-v8 .items-wt[data-dyn="auto"] .it-weight:placeholder-shown:not(:focus)::placeholder {
+  color: transparent;
+  transition-delay: 0ms;
+}
+.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown)::before {
   content: "Auto " attr(data-peak);
   position: absolute;
   inset: 0;
   z-index: 1;
   display: grid;
   place-items: center;
-  color: #fde3a7;
+  color: var(--bf-text-2);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+  white-space: pre;
   pointer-events: none;
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.items-v8 .items-wt[data-dyn="auto"]:focus-within::before {
+  opacity: 0;
 }
 .items-v8 .items-wt[data-dyn="auto"]:has(.items-delta):has(.it-weight:placeholder-shown)::before {
   padding-left: 26px;
@@ -924,10 +964,12 @@
   animation: bf-sheen 700ms var(--bf-ease-out);
 }
 .items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within):hover .it-weight {
-  border-color: var(--bf-champagne);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 236, 190, 0.3),
-    inset 0 0 10px rgba(245, 185, 66, 0.22);
+  border-color: var(--bf-gold);
+  background-color: rgba(245, 214, 131, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.18);
+}
+.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within):hover::before {
+  color: #fde3a7;
 }
 .items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within):active {
   transform: scale(var(--items-press));
@@ -1037,6 +1079,14 @@
   color: #ffd2da;
   animation: none;
 }
+/* Still ruby while typing: the focus ring takes the error colour instead of masking it with gold */
+.items-v8 .items-row .bf-input[aria-invalid="true"]:focus-visible {
+  border-color: var(--bf-ruby);
+  box-shadow:
+    0 0 0 2px var(--bf-canvas),
+    0 0 0 3.5px var(--bf-ruby),
+    0 0 12px rgba(244, 63, 94, 0.35);
+}
 .items-v8 .items-row .bf-input.is-shake {
   animation: items-shake 360ms var(--bf-ease);
 }
@@ -1108,7 +1158,7 @@
   cursor: help;
 }
 .items-v8 .items-pct.is-dyn {
-  color: #fde3a7;
+  color: var(--bf-text-2);
 }
 .items-v8 .items-pct.is-muted,
 .items-v8 .items-pct.is-off {
@@ -1177,14 +1227,40 @@
   box-shadow: inset 2px 0 0 var(--bf-ruby);
   background: linear-gradient(90deg, rgba(244, 63, 94, 0.1), rgba(244, 63, 94, 0.03) 50%, transparent);
 }
-/* "was …" summary under the name in the Modified filter */
+/* The edge notch turns ruby too (hover / focus included), so the row edge never mixes ruby and gold */
+.items-v8 .items-row.card.is-invalid::before {
+  top: 0;
+  bottom: 0;
+  background: var(--bf-ruby);
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.6);
+  opacity: 1;
+  transform: none;
+}
+/* Moved to another tier: the row lands in its new group with a champagne flare */
+.items-v8 .items-row.card.is-arrived {
+  animation: items-arrive 620ms var(--bf-ease-out);
+}
+@keyframes items-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+    box-shadow:
+      inset 2px 0 0 var(--bf-champagne),
+      0 0 0 1px rgba(245, 185, 66, 0.7),
+      0 0 18px rgba(245, 185, 66, 0.45);
+  }
+  35% {
+    opacity: 1;
+    transform: none;
+    box-shadow:
+      inset 2px 0 0 var(--bf-champagne),
+      0 0 0 1px rgba(245, 185, 66, 0.6),
+      0 0 14px rgba(245, 185, 66, 0.35);
+  }
+}
+/* "was …" summary after the name in the Modified filter (in place of the description) */
 .items-v8 .items-was {
-  flex-basis: 100%;
-  overflow: hidden;
   color: var(--bf-champagne);
-  font: 500 var(--bf-fs-micro) / 12px var(--bf-font-ui);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ---- Item card popover (ivory plaque) on a ledger name; placed by itemsPopShow ---- */
@@ -1331,7 +1407,7 @@
 
 /* ---- Detail strip (spans every ledger column, right under its row) ---- */
 .items-v8 .items-detail {
-  column-span: all;
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) auto auto;
   align-items: center;
@@ -1439,8 +1515,44 @@
 
 /* ---- Suggestion landing: the review panel is a sibling right after its row, spanning every column ---- */
 .items-v8 .items-rows > .sug-ctx {
-  column-span: all;
+  grid-column: 1 / -1;
   margin: var(--bf-2) 0;
+}
+
+/* ---- Search results: slim tier sections (crest · title · count) instead of full filigree frames,
+   so a handful of matches reads as one compact list; the tier stays on every row's ball. ---- */
+.items-v8.is-search #grid.items-grid {
+  gap: var(--bf-2);
+}
+.items-v8.is-search .items-group {
+  border: 1px solid var(--bf-line-gold-soft);
+  border-image: none;
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  box-shadow: var(--bf-rim);
+  filter: none;
+}
+.items-v8.is-search .items-group-head {
+  grid-template-columns: 24px auto auto;
+  justify-content: start;
+  min-height: 36px;
+  border-radius: var(--bf-r-lg) var(--bf-r-lg) 0 0;
+  background: var(--bf-s1);
+}
+.items-v8.is-search .items-crest {
+  width: 24px;
+  height: 24px;
+}
+.items-v8.is-search .items-group-ball {
+  width: 14px;
+  height: 14px;
+}
+.items-v8.is-search .items-group-title {
+  font-size: var(--bf-fs-md);
+}
+.items-v8.is-search :is(.items-group-meta, .items-dist),
+.items-v8.is-search .items-group-head::before {
+  display: none;
 }
 .items-v8 .items-row.card.sug-open {
   background: var(--bf-s2);

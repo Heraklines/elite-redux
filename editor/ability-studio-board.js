@@ -196,7 +196,8 @@
           out.push({
             cls: "mul",
             main: `×${+Number.parseFloat(v).toFixed(2)}`,
-            sub: shortLabel(p).toLowerCase(),
+            // A bare "stat" or "value" caption under ×1.5 says nothing: it is the multiplier.
+            sub: ["stat", "value"].includes(shortLabel(p).toLowerCase()) ? "multiplier" : shortLabel(p).toLowerCase(),
             path: p.path,
             tick: `${rule.uid}:${p.path}`,
           });
@@ -379,7 +380,7 @@
       const bucket = S.h.bucketBadge(rule);
       const when = S.whenLabel(rule);
       return `<article class="${cls}" data-rule="${rule.uid}" data-row data-act="sel" tabindex="0" data-flip="r:${rule.uid}" style="--cc:${cat[1]}" aria-label="Rule ${i + 1}: ${esc(b.l)}">
-  <div class="cd-top"><span class="cd-n num" aria-hidden="true">${i + 1}</span>${sbRuleDirty(rule) ? `<i class="bf-dirty-dot" data-tip="Changed since you opened it"></i>` : ""}<span class="kw">When</span><span class="cd-w">${esc(when)}</span>${bucket}<button type="button" class="cd-m" data-act="rmenu" data-rule="${rule.uid}" aria-label="More for rule ${i + 1}" data-tip="Details, change when it runs, duplicate, remove">${ic("more", 16)}</button></div>
+  <div class="cd-top"><span class="cd-n num" aria-hidden="true">${i + 1}</span>${sbRuleDirty(rule) ? `<i class="bf-dirty-dot" data-tip="Changed since you opened it"></i>` : ""}<span class="kw">When</span><span class="cd-w">${esc(when)}</span>${bucket}${ev && ev.fire !== "idle" ? `<span class="cd-stamp" data-tip="${esc(whyFire(rule, ev))}">${S.h.fire(ev)}</span>` : ""}<button type="button" class="cd-m" data-act="rmenu" data-rule="${rule.uid}" aria-label="More for rule ${i + 1}" data-tip="Details, change when it runs, duplicate, remove">${ic("more", 16)}</button></div>
   ${conds ? `<div class="cd-if"><span class="kw">If</span><div class="cd-cl">${S.h.conds(rule, { noAdd: true, noDel: true, ev }).replace(/Pokemon/g, "Pokémon")}</div></div>` : ""}
   <div class="cd-do"><span class="kw">Do</span><div class="cd-plq"><img class="cd-art" src="${sbArt(b)}" alt="" width="32" height="32" data-tip="${esc(b.cat || "Other")}" />${S.rolls(rule) ? `<button type="button" class="cd-ch" data-act="chance" data-rule="${rule.uid}" data-tip="Chance each time it triggers: click to change">${ring(rule.chance, 36, `data-tick-ring="${rule.uid}"`)}</button>` : ""}<div class="cd-bd"><div class="tls">${tiles.map(t => tileHtml(rule, t)).join("")}${tiles.length === 0 && !rule.building && !(!ph.html || plainOf(ph.html).toLowerCase() === String(b.l).toLowerCase()) ? `<span class="tl word"><b>${esc(b.l)}</b></span>` : ""}</div><p class="cd-ph">${rule.building ? `<span class="sk" style="width:70%"></span>` : ph.html ? ph.html.replace(/Pokemon/g, "Pokémon") : esc(b.l)}</p></div></div></div>
   ${
@@ -393,7 +394,7 @@
       : ""
   }
   ${fu.map(f => `<div class="cd-fu" data-tip="${esc(f.label)}: fixed by the game, so its chance and turns can’t change yet">${ring(f.pct, 24)}<span>then <b>${esc(f.text)}</b></span>${ic("lock", 12)}</div>`).join("")}
-  ${problem ? `<p class="cd-warn">${esc(problem)}</p>` : ""}${rule.from && rule.added ? `<p class="cd-from">Settings copied from ${esc(rule.from)}</p>` : ""}${ev ? `<p class="cd-try">${S.h.fire(ev)}<span>${esc(whyFire(rule, ev))}</span></p>` : ""}
+  ${problem ? `<p class="cd-warn">${esc(problem)}</p>` : ""}${rule.from && rule.added ? `<p class="cd-from">Settings copied from ${esc(rule.from)}</p>` : ""}
 </article>`;
     }
 
@@ -544,7 +545,7 @@
       ghost.style.left = `${e.clientX}px`;
       ghost.style.top = `${e.clientY}px`;
       const over = colAt(e.clientX, e.clientY);
-      $$(".bc.over", root).forEach(c => c !== over && c.classList.remove("over"));
+      $$(".bc.over, .bd-node.over", root).forEach(c => c !== over && c.classList.remove("over"));
       over?.classList.add("over");
     });
     const endPress = e => {
@@ -608,7 +609,8 @@
       a.rules.forEach((r, i) => by[stationOf(r)]?.push([r, i]));
       const sc = state.sc.on ? state.sc : null;
       const path = sc ? S.MOMENTS[sc.moment][1] : [];
-      const sweep = !!(state.play && state.play.id !== lastPlay && sc && !calm());
+      const fresh = !!(state.play && state.play.id !== lastPlay && sc);
+      const sweep = fresh && !calm();
       if (state.play) {
         lastPlay = state.play.id;
       }
@@ -671,8 +673,12 @@
       if (placing) {
         paintPlacing();
       }
-      if (sweep) {
-        el.querySelector(".card.f-yes, .card.f-roll, .card.f-maybe")?.scrollIntoView?.({ block: "nearest" });
+      if (fresh) {
+        // The shell restores the scroll positions after this redraw: the first rule that fires is centred after it.
+        const hit = el.querySelector(".card.f-yes, .card.f-roll, .card.f-maybe");
+        requestAnimationFrame(
+          () => hit?.isConnected && hit.scrollIntoView({ block: "center", behavior: sweep ? "smooth" : "auto" }),
+        );
       } else if (state.flash.size > 0) {
         el.querySelector(".card.added")?.scrollIntoView?.({ block: "center" });
       }
@@ -719,10 +725,11 @@
           : `<button type="button" class="btn sm try-go" data-act="bd-play" data-tip="Play one turn of this situation: the rules that fire light up">${ic("play", 12)}<span>Try it</span></button>`
       }</div>`;
     };
-    /** A situation that fits the ability: its first rule's moment. */
+    /** A situation that fits the ability: the one that lights the most of its rules (firing first, then rolling or
+     * depending), else its first rule's moment. */
     S.suggestSit = a => {
       const st = a.rules.map(stationOf)[0];
-      return (
+      let best =
         {
           enter: "entry",
           end: "end",
@@ -732,8 +739,17 @@
           calc: "hit-c",
           land: "hit-c",
           start: "atk-c",
-        }[st] || "hit-c"
-      );
+        }[st] || "hit-c";
+      let top = 0;
+      for (const sit of S.SITS) {
+        const sc = S.sitScenario(sit);
+        const score = a.rules.reduce((s, r) => s + ({ yes: 3, roll: 2, maybe: 1 }[S.evalRule(r, sc).fire] || 0), 0);
+        if (score > top) {
+          top = score;
+          best = sit.id;
+        }
+      }
+      return best;
     };
     const play = sitId => {
       const sit = S.SITS.find(x => x.id === sitId) || S.SITS[0];
@@ -819,6 +835,12 @@
         .replace(/\s*Example:.*$/s, "");
       return `<button type="button" class="ef rule" data-ef="r:${ab.id}:${r.uid}" data-label="${esc(`${ab.name}: ${b.l}`)}" style="--c:${catOf(b)[1]}" data-tip="${esc(text)}" data-tip-title="${esc(`${ab.name} · ${COL[st][1]}`)}"><span class="ef-i"><img class="ef-art" src="${sbArt(b)}" alt="" width="36" height="36" loading="lazy" /></span><span class="ef-t"><b>${esc(b.l)}</b><small>${ic(st, 11)}<span>at ${esc(COL[st][3])}</span></small></span></button>`;
     };
+    /** Well-known abilities whose rules are worth borrowing: the "From an ability" tab offers them from the start. */
+    const DONORS = ["Intimidate", "Speed Boost", "Magic Guard", "Multiscale"];
+    /** The palette well's empty state: an emblem, what happened, and (after a search) a way back. */
+    const dkEmpty = (title, text, clear = true) =>
+      `<div class="bf-empty dk-empty"><img src="./assets/ui/skill-stat.webp" alt="" width="48" height="48" /><b>${title}</b><span>${text}</span>${clear ? `<button type="button" class="btn sm" data-act="bd-clearq">Clear search</button>` : ""}</div>`;
+    let dkRove = "";
     function drawDock() {
       const a = S.realAb();
       if (!a) {
@@ -835,26 +857,34 @@
       let chips = "";
       if (pal.tab === "copy") {
         const found = pal.dq.trim() ? S.searchAbilities(pal.dq, 10).filter(x => x.id !== a.id && x.r > 0) : [];
-        const recent = state.open.filter(id => id !== a.id && S.get(id)?.rules.length > 0).slice(-5);
+        // Recently opened abilities first, then well-known donors, so the tab never opens on an empty well.
+        const seed = [...state.open.slice(-5).reverse(), ...DONORS.map(n => S.searchAbilities(n, 1)[0]?.id)]
+          .filter((id, i, l) => id != null && id !== a.id && l.indexOf(id) === i && S.get(id)?.rules.length > 0)
+          .slice(0, 6);
         const list =
           found.length > 0
             ? found.map(x => [x.id, x.n, x.r])
-            : recent.map(id => [id, S.get(id).name, S.get(id).rules.length]);
+            : pal.dq.trim()
+              ? []
+              : seed.map(id => [id, S.get(id).name, S.get(id).rules.length]);
         const don = pal.donor == null ? null : S.get(pal.donor);
-        const note =
-          pal.dq.trim() && found.length === 0
-            ? `<p class="dk-note">No ability called “${esc(pal.dq.trim())}” has rules to copy.</p>`
-            : list.length === 0
-              ? `<p class="dk-note">Type the name of an ability to copy its rules from, e.g. Intimidate.</p>`
-              : "";
         chips =
           list.length > 0
             ? `<div class="dk-abs" role="group" aria-label="Abilities to copy from">${list.map(([id, n, r]) => `<button type="button" class="chip${id === pal.donor ? " on" : ""}" data-act="bd-donor" data-id="${id}" aria-pressed="${id === pal.donor}">${esc(n)} <em class="num">${r}</em></button>`).join("")}</div>`
             : "";
-        body = `<div class="dk-grid">${note}${
+        body = `<div class="dk-grid">${
           don
             ? `<h4 class="dk-sec">Rules of ${esc(don.name)}</h4>${don.rules.map(r => ruleTile(don, r)).join("")}<button type="button" class="ef all" data-act="bd-copyall" data-id="${don.id}"><span class="ef-i">${ic("copy", 16)}</span><span class="ef-t"><b>Copy all ${don.rules.length} rule${don.rules.length === 1 ? "" : "s"}</b><small><span>Each at its own moment</span></small></span></button>`
-            : ""
+            : pal.dq.trim() && found.length === 0
+              ? dkEmpty(
+                  `No ability called “${esc(pal.dq.trim())}” has rules to copy.`,
+                  "Try another name, or pick one of the abilities you opened.",
+                )
+              : dkEmpty(
+                  "Pick an ability above to borrow its rules.",
+                  "Its rules show here: drag one onto a moment, or copy them all.",
+                  false,
+                )
         }</div>`;
       } else {
         const list = q
@@ -862,7 +892,10 @@
           : allBlocks.filter(x => !pal.cat || catOf(x.b)[0] === pal.cat).sort((x, y) => y.b.n - x.b.n);
         body = `<div class="dk-grid">${
           list.map(tileFor).join("")
-          || `<p class="dk-note">No effect matches “${esc(q)}”. Try fewer or other words, or describe the change to the AI above the board.</p>`
+          || dkEmpty(
+            `No effect matches “${esc(q)}”.`,
+            "Try fewer or other words, or describe the change to the AI above the board.",
+          )
         }</div>`;
         chips = `<div class="dk-cats" role="group" aria-label="Kinds of effects"><button type="button" class="dk-c${pal.cat ? "" : " on"}" data-act="bd-cat" data-cat="" aria-pressed="${!pal.cat}">All</button>${CATS.filter(
           c => counts[c[0]],
@@ -896,6 +929,12 @@
         const list = `${pal.tab}:${pal.cat}:${pal.donor}`;
         g.classList.toggle("sb-in", list !== sbDockList);
         sbDockList = list;
+        // One Tab stop for the whole well (the last tile used, else the first); the arrows move inside it.
+        const tiles = $$(".ef", g);
+        const cur = tiles.find(t => t.dataset.ef === dkRove) || tiles[0];
+        tiles.forEach(t => {
+          t.tabIndex = t === cur ? 0 : -1;
+        });
       }
     }
     dock.addEventListener("input", e => {
@@ -910,11 +949,58 @@
       }
       drawDock();
     });
+    dock.addEventListener("focusin", e => {
+      const t = e.target.closest?.(".dk-grid .ef");
+      if (t) {
+        dkRove = t.dataset.ef || "";
+        $$(".dk-grid .ef", dock).forEach(x => {
+          x.tabIndex = x === t ? 0 : -1;
+        });
+      }
+    });
     dock.addEventListener("keydown", e => {
       if (e.key === "Enter" && e.target.matches("input[data-dk]")) {
         e.preventDefault();
         $(".dk-abs .chip, .dk-grid .ef", dock)?.click();
+        return;
       }
+      const t = e.target.closest?.(".dk-grid .ef");
+      const tiles = $$(".dk-grid .ef", dock);
+      if (e.key === "ArrowDown" && e.target.matches("input[data-dk]") && tiles.length > 0) {
+        e.preventDefault();
+        (tiles.find(x => x.tabIndex === 0) || tiles[0]).focus();
+        return;
+      }
+      if (!t || !["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+        return;
+      }
+      e.preventDefault();
+      const i = tiles.indexOf(t);
+      let n = i;
+      if (e.key === "Home") {
+        n = 0;
+      } else if (e.key === "End") {
+        n = tiles.length - 1;
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        n = i + (e.key === "ArrowRight" ? 1 : -1);
+      } else {
+        // Up and down keep the column: the nearest tile on the next row.
+        const r = t.getBoundingClientRect();
+        const down = e.key === "ArrowDown";
+        const row = tiles.filter(x => {
+          const y = x.getBoundingClientRect().top;
+          return down ? y > r.top + 4 : y < r.top - 4;
+        });
+        const y0 = row.length > 0 ? row[down ? 0 : row.length - 1].getBoundingClientRect().top : null;
+        const next = row
+          .filter(x => Math.abs(x.getBoundingClientRect().top - y0) < 4)
+          .sort(
+            (x, y) =>
+              Math.abs(x.getBoundingClientRect().left - r.left) - Math.abs(y.getBoundingClientRect().left - r.left),
+          )[0];
+        n = next ? tiles.indexOf(next) : i;
+      }
+      tiles[Math.max(0, Math.min(tiles.length - 1, n))].focus();
     });
     S.drawDock = drawDock;
 
@@ -1359,6 +1445,15 @@
           pal.cat = t.dataset.cat || null;
           pal.q = "";
           drawDock();
+          break;
+        case "bd-clearq":
+          if (pal.tab === "copy") {
+            pal.dq = "";
+          } else {
+            pal.q = "";
+          }
+          drawDock();
+          $("input[data-dk]", dock)?.focus({ preventScroll: true });
           break;
         case "bd-donor":
           pal.donor = +t.dataset.id;

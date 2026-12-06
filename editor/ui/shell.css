@@ -269,6 +269,10 @@
 .bf-stagger > :nth-child(n + 8) {
   animation-delay: calc(var(--bf-stagger) * 7);
 }
+/* Rows past the first viewport skip the entrance: nobody sees them arrive. */
+.bf-stagger > :nth-child(n + 13) {
+  animation: none;
+}
 
 /* Tactile lift + antique-gold sheen sweep (opt-in; uses ::after) */
 .bf-tactile {
@@ -307,6 +311,7 @@
   :root {
     --bf-dur-4: 0ms;
     --bf-stagger: 0ms;
+    --bf-lift: 0px;
   }
   .bf-stagger > *,
   .bf-tactile:hover::after,
@@ -877,6 +882,71 @@ input[type="checkbox"].bf-toggle:disabled::after {
   color: #a7f3d0;
 }
 
+/* Shared selection vocabulary (spec 09 control matrix):
+   - Filter chips (.bf-chip[aria-pressed]) are 28px pills; selected = the emerald state above.
+   - Segmented view / tier switches (.bf-seg) are a recessed jewel well of 28px chips; the selected
+     one is a gold plate with ink text (surfaces may glide the plate; it is static without JS).
+   - Sort (.bf-sort) is a caps micro "SORT" label beside a 32px .bf-select well. */
+.bf-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+}
+.bf-seg > .bf-chip {
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-3);
+  border: 0;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  box-shadow: none;
+}
+.bf-seg > .bf-chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+}
+.bf-seg > .bf-chip:is([aria-pressed="true"], .is-on),
+.bf-seg > .bf-chip:is([aria-pressed="true"], .is-on):hover:not(:disabled) {
+  background: linear-gradient(180deg, #fbe7ac 0%, var(--bf-gold-hi) 38%, var(--bf-gold) 100%);
+  color: var(--bf-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(120, 86, 24, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.bf-seg > .bf-chip:is([aria-pressed="true"], .is-on) .bf-chip-n {
+  background: rgba(28, 42, 37, 0.2);
+  color: var(--bf-ink);
+}
+.bf-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.bf-sort > .bf-select {
+  height: var(--bf-h);
+  border-color: var(--bf-line);
+  background-color: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.bf-sort > .bf-select:hover:not(:disabled) {
+  border-color: var(--bf-line-gold);
+}
+.bf-sort > .bf-select:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-well), var(--bf-focus);
+}
+
 /* Badges (non-interactive labels: square corners so they never read as chips) */
 .bf-badge {
   display: inline-flex;
@@ -1293,9 +1363,16 @@ button:not(:disabled):hover {
   border-color: var(--bf-emerald-hi);
   background: #123a30;
 }
+/* Bare buttons press with a quick timing change only; deliberate detents live on .bf-btn,
+   header controls and each surface's own controls, so dense grids never jitter by a pixel. */
 button:not(:disabled):active {
-  transform: translateY(1px);
   transition-duration: 50ms;
+}
+/* Chrome reserves the datalist picker's width even when hidden, clipping long values. */
+input[list]::-webkit-calendar-picker-indicator {
+  width: 0;
+  margin: 0;
+  padding: 0;
 }
 button:disabled {
   opacity: 0.48;
@@ -1440,7 +1517,7 @@ body > header {
       rgba(5, 16, 13, 0) 72%,
       rgba(5, 16, 13, 0.6) 100%
     ),
-    url("../assets/ui/header-ribbon.webp") center / 100% 156% no-repeat,
+    url("../assets/ui/header-ribbon.webp") center / cover no-repeat,
     #0c2620;
   /* Engraved double rule: gold line · obsidian groove · faint gold line (moodboard bevel). */
   box-shadow:
@@ -1451,12 +1528,12 @@ body > header {
     0 1px 0 rgba(0, 0, 0, 0.55),
     0 8px 24px rgba(0, 0, 0, 0.42);
 }
-/* A cut gold jewel where the brand column meets the engraved rule. */
+/* A cut gold jewel where the brand column meets the engraved rule; it rides the rail edge. */
 body > header::after {
   content: "";
   position: absolute;
   bottom: -6px;
-  left: calc(var(--bf-rail-w) - 6px);
+  left: calc(var(--rail-w) - 6px);
   width: 12px;
   height: 12px;
   border: 1px solid #0b1a17;
@@ -1464,22 +1541,28 @@ body > header::after {
   box-shadow: 0 0 10px rgba(245, 214, 131, 0.5);
   transform: rotate(45deg) scale(0.78);
   pointer-events: none;
+  transition: left var(--bf-dur-2) var(--bf-ease);
 }
 body > header h1 {
   display: none;
 }
-/* The brand keeps the expanded rail's width in both rail modes: the header frame never moves. */
+/* The brand cell is the rail's cap: it follows the rail's width (and its collapse timing), so its gold
+   divider and the jewel always sit on the rail edge. Compact: the crest alone, centred in 68px. */
 .hdr-brand {
   position: relative;
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--bf-3);
-  width: var(--bf-rail-w);
+  width: var(--rail-w);
   height: 100%;
   padding: 0 var(--bf-4);
   border-right: 1px solid var(--bf-line-gold-soft);
   overflow: hidden;
+  transition: width var(--bf-dur-2) var(--bf-ease);
+}
+body.rail-compact .hdr-title-stack {
+  opacity: 0;
 }
 /* Crest medallion: gold-ringed round seal on a breathing emerald halo, with a gleam that
    crosses it every few seconds (all opacity/transform; ambient and quiet). */
@@ -1547,6 +1630,7 @@ body > header h1 {
   flex-direction: column;
   gap: var(--bf-1);
   min-width: 0;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
 }
 .hdr-title-main {
   font: 700 var(--bf-fs-xl) / 1 var(--bf-font-display);
@@ -1836,16 +1920,39 @@ body > header button:focus-visible:not(:disabled):hover {
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
 }
-/* One disabled recipe for every header action (flat fill, muted ink, no glow). */
+/* One disabled recipe for every header action: spec 09's grey-filled control at full opacity
+   (a faded outline read as a hole in the header). */
 body > header button:disabled,
-body > header #save:disabled,
 body > header #deploy:disabled {
   border-color: var(--bf-line);
-  background: var(--bf-s1);
+  background: var(--bf-s2);
   color: var(--bf-text-dis);
   text-shadow: none;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  opacity: 1;
   cursor: not-allowed;
+}
+/* Nothing to save is a reassuring state, not a dead button: Save becomes an "All saved" status
+   pill with an emerald check (same 128px footprint, so the header never shifts). */
+body > header #save:disabled {
+  border-color: transparent;
+  background: rgba(52, 211, 153, 0.06);
+  color: var(--bf-text-3);
+  font-weight: 600;
+  text-shadow: none;
+  box-shadow: none;
+  opacity: 1;
+  cursor: default;
+}
+body > header #save:disabled::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--bf-emerald-hi);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 #undo::before,
 #deploy::before {
@@ -2057,7 +2164,7 @@ body > header #staff-auth-btn[aria-invalid="true"] {
   text-overflow: ellipsis;
 }
 /* Staff Auth popover: springs open from its chip (origin at the arrow), fields cascade in
-   30ms apart; closes quicker (140ms) than it opens, like the storyboard's Esc fade-out. */
+   30ms apart; closes quicker (160ms, easing in, sinking 4px) than it opens, like the storyboard's Esc fade-out. */
 #staff-auth-pop {
   position: absolute;
   top: calc(100% + 12px);
@@ -2078,18 +2185,19 @@ body > header #staff-auth-btn[aria-invalid="true"] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(-6px) scale(0.96);
-  transform-origin: calc(100% - 33px) -6px;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: calc(100% - var(--auth-anchor, 62px)) -6px;
   transition:
-    opacity 140ms var(--bf-ease),
-    transform 140ms var(--bf-ease),
-    visibility 140ms;
+    opacity 160ms cubic-bezier(0.4, 0, 1, 1),
+    transform 160ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 160ms;
 }
+/* Arrow centred over the chip (--auth-anchor = half the chip's width, set by app.js). */
 #staff-auth-pop::before {
   content: "";
   position: absolute;
   top: -6px;
-  right: 28px;
+  right: calc(var(--auth-anchor, 62px) - 6px);
   width: 10px;
   height: 10px;
   border-top: 1px solid var(--bf-gold);
@@ -2180,6 +2288,34 @@ body > header #staff-auth-btn[aria-invalid="true"] {
 .staff-auth-hint {
   font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
   color: var(--bf-text-3);
+}
+/* Save / Deploy without a password: the popover asks for it (ruby field + action-specific hint). */
+.staff-auth-hint.is-alert {
+  color: #ffc2cd;
+}
+.staff-auth-hint.is-alert::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  background: var(--bf-ruby);
+  box-shadow: 0 0 6px var(--bf-ruby);
+}
+#staff-auth-pop input[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.08);
+  box-shadow:
+    0 0 0 1px rgba(244, 63, 94, 0.4),
+    var(--bf-well);
+}
+#staff-auth-pop input[aria-invalid="true"]:focus-visible {
+  border-color: var(--bf-ruby);
+  box-shadow:
+    0 0 0 2px var(--bf-canvas),
+    0 0 0 3.5px var(--bf-ruby),
+    0 0 12px rgba(244, 63, 94, 0.35);
 }
 
 /* ---- Left rail ------------------------------------------------------------- */
@@ -2410,16 +2546,24 @@ body.rail-compact .rail-section-lbl::before {
 body.rail-compact .rail-section-lbl::after {
   display: none;
 }
+/* Compact: the count shrinks to an 8px gold pip inside the 44px tile's corner (clear of the 28px
+   icon and the glider's border); the number moves into the tile's tooltip title. */
 body.rail-compact nav.tabs button.pillar-btn .pillar-sug-badge,
 body.rail-compact #suggestion-nav-count:not(:empty) {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border: 2px solid #0b1a17;
-  font-size: var(--bf-fs-micro);
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  min-width: 0;
+  height: 8px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  box-shadow:
+    0 0 0 2px #0b1a17,
+    0 0 6px rgba(245, 214, 131, 0.7);
+  color: transparent;
+  font-size: 0;
 }
 body.rail-compact .pillar-dirty-dot {
   left: calc(var(--bf-6) + var(--bf-1));
@@ -2534,7 +2678,7 @@ main#content > .section {
 }
 
 /* Sub-bar switcher: one 32px pill per sub-tab (moodboard "view switcher bar"). With kit.js
-   the active pill is one .bf-sub-glider that glides between tabs (FLIP translate + scaleX)
+   the active pill is one .bf-sub-glider that glides between tabs (FLIP translate, never scaled)
    and lights the sub-bar's gold rule beneath it; without it the button paints itself. */
 .pillar-subbar .pillar-seg {
   position: relative;
@@ -2674,6 +2818,59 @@ main#content > .section {
   border: 2px solid var(--bf-s1);
   border-radius: 50%;
   background: var(--bf-champagne);
+  box-shadow: 0 0 6px rgba(245, 185, 66, 0.5);
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring);
+}
+/* While the glider travels, inactive pills drop their outline (no double border under the moving
+   plate) and the arriving label inks in as the plate lands rather than ahead of it. */
+.pillar-subbar .pillar-seg.is-gliding button:not(.active) {
+  border-color: transparent;
+  box-shadow: none;
+}
+.pillar-subbar .pillar-seg.is-gliding button.active {
+  animation: bf-sub-ink 340ms var(--bf-ease-out);
+}
+@keyframes bf-sub-ink {
+  0%,
+  35% {
+    color: var(--bf-text-2);
+  }
+}
+/* A pillar with a single view names it on a static plaque: gold diamond pip · display caps. */
+.pillar-seg.is-single {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.pillar-title {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  margin: 0;
+  padding-right: var(--bf-2);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.pillar-title::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 var(--bf-1);
+  border: 1px solid var(--bf-gold);
+  background: linear-gradient(135deg, #fff3cf, var(--bf-gold));
+  box-shadow: 0 0 6px rgba(245, 214, 131, 0.6);
+  transform: rotate(45deg);
+}
+.pillar-title .sub-dot {
+  position: static;
+  flex: none;
 }
 .pillar-seg .sub-sug {
   display: inline-grid;
@@ -2991,6 +3188,17 @@ dialog.bf-dialog[open]::backdrop {
   padding: var(--bf-2) var(--bf-3);
   resize: vertical;
 }
+/* Themed resize grip: two engraved gold hairlines in the corner instead of the native grabber. */
+.community-dialog textarea::-webkit-resizer {
+  background: linear-gradient(
+    135deg,
+    transparent 50%,
+    var(--bf-line-gold) 50% 58%,
+    transparent 58% 70%,
+    var(--bf-line-gold) 70% 78%,
+    transparent 78%
+  );
+}
 .community-dialog input:hover,
 .community-dialog textarea:hover {
   border-color: var(--bf-line-gold);
@@ -3048,14 +3256,15 @@ body.community-mode nav.tabs [data-tab="stats"] {
 }
 
 /* ---- Status toast (#status; app.js setStatus) ------------------------------ */
-/* Docked top-right inside the sub-bar row: it overlaps only the sub-bar meta chip, never a
-   sticky footer (Add a Mon save bar, Studio side panel, Items rows) or a working control.
-   Drops in from under the header on a spring, leaves faster (160ms, drifting up); notices
-   that time out show their remaining life as a hairline (--bf-toast-life, set by setStatus). */
+/* Docked bottom-right of the viewport: every sub-bar can carry a working control at its right
+   end (Review N suggestions, Bulk actions), so the toast never sits over chrome; it covers only
+   scrolling content for a moment. Sticky save bars (Add a Mon, the Studio inspector's actions)
+   lift it clear. Rises in on a spring, leaves faster (160ms, sinking); notices that time out
+   show their remaining life as a hairline (--bf-toast-life, set by setStatus). */
 #status {
   position: fixed;
-  top: calc(var(--bf-header-h) + (var(--bf-subbar-h) - var(--bf-h-lg)) / 2);
   right: var(--bf-5);
+  bottom: var(--bf-toast-lift, var(--bf-5));
   z-index: 9000;
   display: flex;
   align-items: flex-start;
@@ -3074,14 +3283,17 @@ body.community-mode nav.tabs [data-tab="stats"] {
   font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-8px) scale(0.98);
-  transform-origin: top right;
+  transform: translateY(8px) scale(0.98);
+  transform-origin: bottom right;
   pointer-events: none;
   cursor: pointer;
   transition:
     opacity 160ms var(--bf-ease),
     transform 160ms var(--bf-ease),
     visibility 160ms;
+}
+body:has(#content .pbk-am-bar, #content .ers .rd-acts) {
+  --bf-toast-lift: 88px;
 }
 #status::before {
   content: "";
@@ -3174,6 +3386,9 @@ body.community-mode nav.tabs [data-tab="stats"] {
 /* ---- Reduced motion: every V9 shell animation and transition is off -------- */
 @media (prefers-reduced-motion: reduce) {
   .bf-btn,
+  .hdr-brand,
+  .hdr-title-stack,
+  body > header::after,
   .bf-chip,
   .bf-input,
   .bf-select,
@@ -3220,6 +3435,8 @@ body.community-mode nav.tabs [data-tab="stats"] {
   .pillar-dirty-dot,
   nav.tabs button.pillar-btn .pillar-sug-badge,
   #suggestion-nav-count:not(:empty),
+  .pillar-seg .sub-dot,
+  .pillar-subbar .pillar-seg.is-gliding button.active,
   #status.is-on:not(:empty):not([data-tone="busy"])::before,
   #status[data-tone="busy"]::before,
   #status.is-on:is([data-tone="info"], [data-tone="ok"])::after {

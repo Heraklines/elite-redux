@@ -1,6 +1,6 @@
 // Battle Frontier Emerald shared UI kit (progressive enhancement; app code never depends on it).
 // 1. One fixed tooltip bubble for every element carrying data-tip="text" (optional
-//    data-tip-title="Heading", data-tip-pos="right" for rails, data-tip-when="compact" for
+//    data-tip-title="Heading", data-tip-pos="right" for rails or "bottom" to prefer below, data-tip-when="compact" for
 //    rail items whose tip only repeats their visible label). Fixed positioning keeps
 //    tooltips from being clipped by scrolling panels; the arrow tracks the anchor.
 // 2. .bf-stepper [data-step] buttons step their sibling number input and fire input/change.
@@ -35,7 +35,8 @@
     const r = el.getBoundingClientRect();
     const w = t.offsetWidth;
     const h = t.offsetHeight;
-    let side = el.getAttribute("data-tip-pos") === "right" ? "right" : "top";
+    const pos = el.getAttribute("data-tip-pos");
+    let side = pos === "right" || pos === "bottom" ? pos : "top";
     let left;
     let top;
     if (side === "right") {
@@ -43,10 +44,19 @@
       top = Math.max(EDGE, Math.min(window.innerHeight - h - EDGE, r.top + r.height / 2 - h / 2));
       t.style.setProperty("--bf-tip-a", `${Math.round(r.top + r.height / 2 - top)}px`);
     } else {
-      top = r.top - h - GAP;
-      if (top < EDGE) {
-        side = "bottom";
+      // Top by default (bottom on request); flips when the preferred side runs off the viewport.
+      if (side === "bottom") {
         top = r.bottom + GAP;
+        if (top + h > window.innerHeight - EDGE) {
+          side = "top";
+          top = r.top - h - GAP;
+        }
+      } else {
+        top = r.top - h - GAP;
+        if (top < EDGE) {
+          side = "bottom";
+          top = r.bottom + GAP;
+        }
       }
       left = Math.max(EDGE, Math.min(window.innerWidth - w - EDGE, r.left + r.width / 2 - w / 2));
       t.style.setProperty("--bf-tip-a", `${Math.round(r.left + r.width / 2 - left)}px`);
@@ -87,8 +97,17 @@
     return el;
   }
 
+  // A press hides the tip and keeps it hidden while the pointer stays on that control, even when the click
+  // re-renders it (a fresh element with the same tip), so it never covers the control's own feedback.
+  let hushed = null;
   document.addEventListener("pointerover", e => {
     const el = tipOwner(e.target);
+    if (hushed !== null) {
+      if (el?.getAttribute("data-tip") === hushed) {
+        return;
+      }
+      hushed = null;
+    }
     if (el === owner) {
       return;
     }
@@ -98,14 +117,26 @@
       hide();
     }
   });
+  // data-tip-quiet: a programmatic focus return (e.g. Esc closing a popover) skips the tip once.
   document.addEventListener("focusin", e => {
     const el = tipOwner(e.target);
+    if (el?.hasAttribute("data-tip-quiet")) {
+      el.removeAttribute("data-tip-quiet");
+      return;
+    }
     if (el?.matches(":focus-visible")) {
       show(el, 0);
     }
   });
   document.addEventListener("focusout", hide);
-  document.addEventListener("pointerdown", hide, true);
+  document.addEventListener(
+    "pointerdown",
+    e => {
+      hide();
+      hushed = tipOwner(e.target)?.getAttribute("data-tip") ?? null;
+    },
+    true,
+  );
   document.addEventListener("scroll", hide, true);
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") {
@@ -133,7 +164,7 @@
 //    - .bf-rail-glider: one illuminated tile in the left rail that glides to the active
 //      pillar on a spring; the arriving icon answers with a small pop.
 //    - .bf-sub-glider: the pillar sub-bar's active pill, which glides between sub-tabs (FLIP:
-//      it is placed on the new tab, then animated from the old tab's offset and width).
+//      it is placed on the new tab, then slides in from the old tab's centre, never scaled).
 //    - View transition: when the pillar or sub-tab changes, the new workspace slides in from
 //      the direction of travel (down/up the rail, left/right along the sub-bar) and the
 //      header's page title rises in. Re-renders of the same view (typing, selecting a row,
@@ -190,6 +221,8 @@
     const seg = content.querySelector(":scope > .pillar-subbar .pillar-seg");
     const btn = seg?.querySelector("[data-sub-tab][aria-selected='true']");
     if (!btn) {
+      // Single-view pillars show a static plaque; coming back to a switcher fades its glider in.
+      subMemo &&= { pillar: null };
       return;
     }
     let g = seg.querySelector(":scope > .bf-sub-glider");
@@ -206,12 +239,23 @@
     const pillar = seg.getAttribute("aria-label");
     if (subMemo && !calm()) {
       if (subMemo.pillar === pillar && subMemo.tab !== btn.dataset.subTab) {
+        // Travel at the new width (never scaled: a squashed plate warps its 1px border and radius),
+        // starting centred on the old tab. While it travels the inactive tabs drop their outlines
+        // and the new label inks in late (CSS), so nothing doubles up under the moving plate.
+        const x0 = subMemo.x + (subMemo.w - w) / 2;
+        seg.classList.add("is-gliding");
         g.animate(
-          [{ transform: `translateX(${subMemo.x}px) scaleX(${subMemo.w / w})` }, { transform: `translateX(${x}px)` }],
+          [
+            { transform: `translateX(${x0}px)`, opacity: 0.7 },
+            { transform: `translateX(${x}px)`, opacity: 1 },
+          ],
           {
             duration: 340,
             easing: EASE_OUT,
           },
+        ).finished.then(
+          () => seg.classList.remove("is-gliding"),
+          () => seg.classList.remove("is-gliding"),
         );
       } else if (subMemo.pillar !== pillar) {
         g.animate(

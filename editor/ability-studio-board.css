@@ -751,10 +751,10 @@
   pointer-events: none;
 }
 .ers .bd.sweep .bd-ph {
-  animation: ers-sweep calc(var(--n) * 170ms + 200ms) linear forwards;
+  animation: ers-sweep calc(var(--n) * 90ms + 100ms) linear forwards;
 }
 .ers .bd.sweep .bc {
-  --d: calc(var(--i) * 170ms + 120ms);
+  --d: calc(var(--i) * 90ms + 60ms);
 }
 .ers .bd.sweep .bc.lit {
   animation: ers-col-hit 0.5s var(--d) both;

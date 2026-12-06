@@ -228,7 +228,8 @@ main#content > .pbk {
   border: 0;
   border-radius: 0;
   background: none;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: 50% 0;
   image-rendering: pixelated;
   transition: transform var(--bf-dur-2) var(--bf-ease-out);
 }
@@ -269,6 +270,19 @@ main#content > .pbk {
   font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
   color: var(--bf-text-3);
   font-variant-numeric: tabular-nums;
+}
+/* Custom species have no dex number: a quiet micro-tag instead of a bare dash. */
+.pbk-dex.is-custom {
+  display: inline-grid;
+  place-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-xs);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bf-text-2);
 }
 .pbk-band {
   display: inline-grid;
@@ -467,6 +481,13 @@ main#content > .pbk {
     0 0 0 3px rgba(245, 214, 131, 0.18);
   transform: none;
 }
+/* A staged slot keeps its champagne glow while focused. */
+.pbk-slot[data-dirty]:focus-within {
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.18),
+    0 0 14px rgba(245, 185, 66, 0.35);
+}
 .pbk-slot:focus-within .pbk-face {
   opacity: 0;
   transform: translateY(-6px);
@@ -483,6 +504,14 @@ main#content > .pbk {
 .pbk-am .pbk-slot:focus-within input {
   opacity: 1;
   transform: none;
+}
+/* Just committed (Enter / click): the new move's chip stays up while the well keeps focus; typing swaps back. */
+.pbk-slot.is-picked:focus-within .pbk-face {
+  opacity: 1;
+  transform: none;
+}
+.pbk .pbk-slot.is-picked:focus-within input.pbk-slot-q {
+  opacity: 0;
 }
 .pbk-face.is-swap {
   animation: pbk-swap-face var(--bf-dur-3) var(--bf-ease-out);
@@ -875,7 +904,7 @@ main#content > .pbk {
 }
 
 /* ---- Column header + row grids -------------------------------------------------- */
-/* Sticky header: canvas band, gold-tinted caps, filigree hairline with a centre diamond, shadow over the rows. */
+/* Sticky header: canvas band, gold-tinted caps, filigree hairline, shadow over the rows. */
 .pbk-cols {
   position: sticky;
   top: 0;
@@ -891,18 +920,6 @@ main#content > .pbk {
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-.pbk-cols::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -3px;
-  width: 6px;
-  height: 6px;
-  margin-left: -3px;
-  background: linear-gradient(135deg, var(--bf-gold-hi), var(--bf-gold-lo));
-  box-shadow: 0 0 6px rgba(245, 214, 131, 0.6);
-  transform: rotate(45deg);
 }
 .pbk-em .pbk-cols,
 .pbk-em #grid.pbk-grid > .card.pbk-row {
@@ -1862,6 +1879,28 @@ main#content > .pbk {
   font: 700 var(--bf-fs-2xl) / 1.1 var(--bf-font-num);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+}
+/* An invalid stat anywhere: the crest goes ruby (rim, well and total). */
+.pbk-bst.is-bad {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bf-ruby) 70%, white),
+    color-mix(in srgb, var(--bf-ruby) 60%, black)
+  );
+}
+.pbk-bst.is-bad::before {
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in srgb, var(--bf-ruby) 40%, var(--bf-s1)),
+    var(--bf-s1) 75%
+  );
+}
+.pbk-bst.is-bad span {
+  color: color-mix(in srgb, var(--bf-ruby) 55%, white);
+}
+.pbk-bst.is-bad b {
+  color: color-mix(in srgb, var(--bf-ruby) 45%, white);
+  text-shadow: 0 0 12px rgba(244, 63, 94, 0.5);
 }
 #mon-bst.is-pop {
   animation: pbk-pop var(--bf-dur-2) var(--bf-ease-spring);

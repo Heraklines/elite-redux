@@ -188,47 +188,20 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border-bottom: 1px solid var(--bf-line);
   box-shadow: 0 1px 0 rgba(238, 205, 126, 0.06);
 }
+/* Tier filter: the shared .bf-seg well; locally only six equal columns across the browser. */
 .hub-shell .hub-tierseg {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  height: var(--bf-h-sm);
-  padding: 2px;
-  gap: 2px;
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r);
-  background: var(--bf-canvas);
-  box-shadow: var(--bf-well);
 }
 .hub-shell .hub-seg-btn {
-  height: 100%;
+  justify-content: center;
+  min-width: 0;
   padding: 0;
-  border: 0;
-  border-radius: var(--bf-r-sm);
-  background: transparent;
-  color: var(--bf-text-2);
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
-  transition:
-    background-color var(--bf-dur-1) var(--bf-ease),
-    color var(--bf-dur-1) var(--bf-ease),
-    box-shadow var(--bf-dur-2) var(--bf-ease);
-}
-.hub-shell .hub-seg-btn:not(:disabled):hover {
-  background: var(--bf-s3);
-  color: var(--bf-text);
-}
-.hub-shell .hub-seg-btn:not(:disabled):active {
-  transform: translateY(1px);
-}
-.hub-shell .hub-seg-btn[aria-pressed="true"] {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.42), rgba(11, 122, 87, 0.34));
-  color: var(--bf-gold-hi);
-  box-shadow:
-    inset 0 1px 0 rgba(238, 205, 126, 0.22),
-    inset 0 0 0 1px var(--bf-line-gold),
-    0 1px 4px rgba(0, 0, 0, 0.45);
 }
 .hub-shell .hub-seg-btn:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--bf-gold-hi);
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--bf-focus);
 }
 .hub-shell .hub-browser-meta {
   display: flex;
@@ -371,10 +344,10 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold) 55%, var(--bf-gold-lo));
   box-shadow: 0 0 8px rgba(245, 214, 131, 0.55);
 }
-/* Keyboard focus is emerald and outside the row, so it never reads as the gold "selected" state. */
+/* Keyboard focus: the shared gold ring (the "selected" row is a filled rail, so the two never blur). */
 .hub-shell .hub-mon-row:focus-visible {
-  outline: 2px solid var(--bf-emerald-hi);
-  outline-offset: -2px;
+  outline: none;
+  box-shadow: var(--bf-focus);
 }
 .hub-shell .hub-mon-spr {
   position: relative;
@@ -388,11 +361,10 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   place-items: center;
   transition: border-color var(--bf-dur-2) var(--bf-ease);
 }
-.hub-shell .hub-mon-spr > .hub-sug-dot {
-  position: absolute;
-  top: -6px;
-  right: -8px;
-  z-index: 1;
+/* Suggestion count rides the meta line, clear of the sprite. */
+.hub-shell .hub-mon-sub > .hub-sug-dot {
+  position: relative;
+  height: 16px;
 }
 /* Missing sprite: a Frontier emblem (gilded ball inside an engraved ring), never a grey hole. */
 .hub-shell img.is-ph {
@@ -427,7 +399,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-mon-spr img:not(.is-ph) {
   width: 40px;
   height: 40px;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: 50% 0;
   image-rendering: pixelated;
   transition: transform var(--bf-dur-2) var(--bf-ease-spring);
 }
@@ -617,19 +590,21 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   height: 14px;
 }
 
-/* ---- Hero: pedestal | identity + evolution | base stats, Starter & Egg Pool strip below ---- */
+/* ---- Hero: pedestal | identity + evolution | base stats, Starter & Egg Pool strip below ----
+   Fixed row heights: every species' hero is the same height, so nothing below it moves on a switch. */
 .hub-shell .hub-hero {
   position: relative;
   display: grid;
-  grid-template-columns: 148px minmax(0, 1fr) minmax(272px, 296px);
+  grid-template-columns: 148px minmax(0, 1fr) minmax(280px, 312px);
+  grid-template-rows: 72px 44px 48px;
   grid-template-areas:
     "ped id stats"
     "ped evo stats"
     "ped plaque plaque";
   align-items: center;
   column-gap: var(--bf-4);
-  row-gap: var(--bf-2);
-  padding: var(--bf-1) var(--bf-2) 6px var(--bf-1);
+  row-gap: 6px;
+  padding: 2px var(--bf-2) 6px var(--bf-1);
   border: 14px solid transparent;
   border-image: url("../assets/ui/frame-dark.webp") 118 / 22px stretch;
   background:
@@ -688,13 +663,16 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   opacity: 0.75;
   pointer-events: none;
 }
+/* --hub-spr-px: integer multiple of the sheet size (set on load), so pixels stay even; feet stay put.
+   Frame strips (64×1280) crop to their first frame via cover + top. */
 .hub-shell .hub-mon-hero-spr {
   position: relative;
   z-index: 3;
-  width: 128px;
-  height: 128px;
-  margin-top: -2px;
-  object-fit: contain;
+  width: var(--hub-spr-px, 128px);
+  height: var(--hub-spr-px, 128px);
+  margin-top: calc(126px - var(--hub-spr-px, 128px));
+  object-fit: cover;
+  object-position: 50% 0;
   image-rendering: pixelated;
   filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.65));
 }
@@ -708,27 +686,42 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell .hub-hero-id {
   grid-area: id;
-  align-self: end;
+  align-self: stretch;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
+  align-content: space-between;
   align-items: center;
   gap: 6px var(--bf-2);
-  padding-top: var(--bf-1);
 }
 .hub-shell .hub-hero-title {
   flex: 1 0 100%;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: var(--bf-1) var(--bf-3);
+  gap: var(--bf-3);
+  height: 44px;
   min-width: 0;
 }
 .hub-shell .hub-hero-types {
   order: 1;
+  flex: none;
 }
+/* Meta yields width (the constant truncates) instead of wrapping to a third line. */
 .hub-shell .hub-hero-meta {
   order: 2;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.hub-shell .hub-hero-meta .hub-const {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+  line-height: 18px;
 }
 .hub-shell .hub-hero-title h2 {
   flex: 0 1 auto;
@@ -741,8 +734,13 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
-  text-wrap: balance;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A form line under the name: the name steps down a size so both fit the 44px title row. */
+.hub-shell .hub-hero-title h2:has(.hub-hero-form) {
+  font-size: var(--bf-fs-2xl);
 }
 .hub-shell .hub-hero-title.is-long h2 {
   font-size: var(--bf-fs-xl);
@@ -755,6 +753,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   text-transform: uppercase;
   color: var(--bf-text-2);
   -webkit-text-fill-color: var(--bf-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hub-shell .hub-dex-num {
   font: 700 var(--bf-fs-md) / 1 var(--bf-font-num);
@@ -830,8 +830,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   align-self: stretch;
   display: grid;
   align-content: center;
-  gap: var(--bf-2);
-  padding: var(--bf-2) var(--bf-3);
+  gap: 10px;
+  padding: 10px var(--bf-3);
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r);
   background: rgba(6, 17, 15, 0.74);
@@ -857,20 +857,20 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell .hub-bst b {
   color: var(--bf-gold-hi);
-  font-size: var(--bf-fs-xs);
+  font-size: var(--bf-fs-sm);
   font-variant-numeric: tabular-nums;
 }
 .hub-shell .hub-stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(3, 16px);
+  grid-template-rows: repeat(3, 18px);
   grid-auto-flow: column;
-  column-gap: var(--bf-4);
-  row-gap: 6px;
+  column-gap: 18px;
+  row-gap: 8px;
 }
 .hub-shell .hub-stat {
   display: grid;
-  grid-template-columns: 26px 26px minmax(0, 1fr);
+  grid-template-columns: 22px 26px minmax(0, 1fr);
   align-items: center;
   gap: 6px;
 }
@@ -879,15 +879,16 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   color: var(--bf-text-3);
 }
 .hub-shell .hub-stat-v {
-  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-num);
   font-variant-numeric: tabular-nums;
   color: var(--bf-text);
   text-align: right;
 }
-/* Gauge track with faint 60 / 120 notches; the fill is scaled from the left. */
+/* Gauge track with faint 60 / 120 notches. The fill has its real length (round caps at any value);
+   only the entrance scales it, from the left. */
 .hub-shell .hub-stat-bar {
   position: relative;
-  height: 6px;
+  height: 7px;
   border-radius: var(--bf-r-pill);
   background:
     linear-gradient(
@@ -906,10 +907,10 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell .hub-stat-bar i {
   display: block;
-  width: 100%;
+  width: calc(var(--hub-v, 0) * 100%);
+  min-width: 7px;
   height: 100%;
   border-radius: inherit;
-  transform: scaleX(var(--hub-v, 0));
   transform-origin: left center;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
@@ -936,9 +937,11 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   background: linear-gradient(90deg, color-mix(in srgb, var(--bf-sapphire) 70%, black), var(--bf-sapphire));
 }
 
+/* Evolution: one 44px row for every species. Stages never wrap; a long line scrolls sideways
+   (scrollbar hidden, a soft fade on the clipped edge) instead of growing the hero. */
 .hub-shell .hub-evo {
   grid-area: evo;
-  align-self: center;
+  align-self: stretch;
   display: flex;
   align-items: center;
   gap: var(--bf-2);
@@ -954,20 +957,56 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-evo-line {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: var(--bf-1);
+  flex-wrap: nowrap;
+  gap: 6px;
   min-width: 0;
+  height: 44px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
-/* A stage with several members (Kirlia → Gardevoir / Gallade) stacks them in one column. */
+.hub-shell .hub-evo-line::-webkit-scrollbar {
+  display: none;
+}
+.hub-shell .hub-evo-line.is-clip-end {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+.hub-shell .hub-evo-line.is-clip-start {
+  mask-image: linear-gradient(90deg, transparent, #000 28px);
+}
+.hub-shell .hub-evo-line.is-clip-start.is-clip-end {
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+.hub-shell .hub-evo-line > * {
+  flex: none;
+}
+/* A stage with several members (Kirlia → Gardevoir / Gallade): one column, members stacked. */
 .hub-shell .hub-evo-branch {
   display: grid;
-  gap: var(--bf-1);
+  grid-auto-flow: row;
+  grid-auto-rows: 20px;
+  align-content: center;
+  gap: 4px;
   justify-items: start;
 }
-/* Wide fans (Eevee) become a compact two-row sprite grid; each chip names itself in its tooltip. */
+.hub-shell .hub-evo-branch > .hub-evo-chip {
+  height: 20px;
+  padding-right: 6px;
+  font-size: var(--bf-fs-micro);
+}
+.hub-shell .hub-evo-branch > .hub-evo-chip img {
+  width: 24px;
+  height: 24px;
+}
+.hub-shell .hub-evo-branch > button.hub-evo-chip:not(:disabled):hover {
+  transform: none;
+}
+/* Wide fans (Eevee): a two-row sprite grid; each chip names itself in its tooltip. */
 .hub-shell .hub-evo-branch.is-fan {
   grid-auto-flow: column;
-  grid-template-rows: repeat(2, var(--bf-h));
+  grid-template-rows: repeat(2, 20px);
+  grid-auto-rows: auto;
 }
 .hub-shell .hub-evo-chip {
   display: inline-flex;
@@ -991,7 +1030,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   width: 28px;
   height: 28px;
   margin: -2px 0;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: 50% 0;
   image-rendering: pixelated;
   transition: transform var(--bf-dur-2) var(--bf-ease-spring);
 }
@@ -1000,17 +1040,17 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   height: 14px;
   margin: 0 7px;
 }
-.hub-shell .hub-evo-chip.is-compact {
-  width: var(--bf-h);
-  height: var(--bf-h);
+.hub-shell .hub-evo-branch > .hub-evo-chip.is-compact {
+  width: 30px;
+  height: 20px;
   padding: 0;
   justify-content: center;
-  border-radius: var(--bf-r);
+  border-radius: var(--bf-r-sm);
 }
-.hub-shell .hub-evo-chip.is-compact img {
-  width: 32px;
-  height: 32px;
-  margin: 0;
+.hub-shell .hub-evo-branch > .hub-evo-chip.is-compact img {
+  width: 24px;
+  height: 24px;
+  margin: -2px 0;
 }
 .hub-shell .hub-evo-chip.is-here {
   border-color: var(--bf-line-gold);
@@ -1279,9 +1319,9 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-bento > .hub-card {
   min-width: 0;
 }
-/* A review card needs the full width: while one is open in a bento card, the row stacks. */
-.hub-shell .hub-bento:has(.hub-sug-drawer) {
-  grid-template-columns: minmax(0, 1fr);
+/* A bento review card is its own full-width row under both cards (the columns never reflow). */
+.hub-shell .hub-bento > .hub-sug-drawer {
+  margin: 2px 0 0;
 }
 
 /* Shared tile craft (egg moves + ability slots): recessed tile, gold rim light that ignites on hover. */
@@ -1483,9 +1523,9 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   position: relative;
   min-width: 0;
 }
-/* Room for the corner suggestion pill only when there is one. */
+/* A 28px gutter for the suggestion pill, only when there is one. */
 .hub-shell .hub-egg-pick:has(> .hub-sug-pill) {
-  margin-right: 14px;
+  margin-right: 28px;
 }
 .hub-shell .hub-egg-name,
 .hub-shell .hub-abil-name {
@@ -1513,16 +1553,6 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-/* Long move names wrap to a second line rather than truncating. */
-.hub-shell .hub-egg-name {
-  height: auto;
-  min-height: var(--bf-h-xs);
-  padding-block: 2px;
-}
-.hub-shell .hub-egg-name b {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 .hub-shell .hub-egg-name:not(:disabled):hover,
 .hub-shell .hub-abil-name:not(:disabled):hover {
@@ -1818,7 +1848,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   color: var(--bf-text-3);
   font-style: italic;
 }
-/* ⚡ Studio: a struck-gold key; the bolt charges on hover, a crisp detent on press. */
+/* ⚡ Studio: a ghost gold key at rest (it never outshines the headings); it strikes gold when its
+   tile is hovered or focused, the bolt charges on its own hover, a crisp detent on press. */
 .hub-shell .hub-studio-btn {
   position: relative;
   display: inline-grid;
@@ -1826,16 +1857,24 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   width: var(--bf-h-xs);
   height: var(--bf-h-xs);
   padding: 0;
-  border: 1px solid rgba(255, 243, 214, 0.85);
+  border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-gold);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.hub-shell .hub-abil-row:is(:hover, :focus-within) .hub-studio-btn {
+  border-color: rgba(255, 243, 214, 0.85);
   background: linear-gradient(180deg, #fff1c4, var(--bf-gold-hi) 40%, var(--bf-gold) 85%);
   box-shadow:
     inset 0 -2px 0 rgba(156, 122, 53, 0.55),
     0 2px 5px rgba(0, 0, 0, 0.45);
   color: var(--bf-ink);
-  transition:
-    transform var(--bf-dur-1) var(--bf-ease),
-    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 /* Visually hidden, still the accessible name (clip-path hides overflow without clipping the box). */
 .hub-shell .hub-studio-btn span {
@@ -1865,6 +1904,15 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-studio-btn:not(:disabled):active {
   transform: translateY(1px);
   box-shadow: inset 0 1px 2px rgba(90, 60, 10, 0.5);
+}
+/* Keyboard focus keeps the shared gold ring on top of each control's own shadow. */
+.hub-shell :is(.hub-cost-step, .hub-studio-btn, .hub-sug-pill):focus-visible,
+.hub-shell .hub-abil-row:is(:hover, :focus-within) .hub-studio-btn:focus-visible,
+.hub-shell .hub-sug-pill.is-on:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--bf-focus),
+    0 2px 5px rgba(0, 0, 0, 0.45);
 }
 
 /* ---- Learnset / TM workbench ---------------------------------------------- */
@@ -1932,19 +1980,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-tab.active .hub-tab-n {
   color: var(--bf-text-2);
 }
-.hub-shell .hub-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--bf-text-3);
-}
 .hub-shell .hub-sort .bf-select {
   width: 88px;
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 /* The learnset grows with the dossier (one scroller); only the sticky palette scrolls on its own. */
@@ -2071,8 +2108,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   background: rgba(217, 177, 92, 0.16);
   border: 1px solid var(--bf-line-gold-soft);
   color: var(--bf-gold);
-  font: 700 9px / 1 var(--bf-font-ui);
-  letter-spacing: 0.06em;
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   flex: none;
 }
@@ -2279,11 +2316,13 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-pal-list .pal-move:not(:disabled):hover .hub-pal-type {
   transform: scaleY(1.25);
 }
-/* Long names wrap onto a second line instead of being cut off (1280 palette is 220px). */
+/* One line per move (even rows); the full name is in the hover preview and the aria-label. */
 .hub-shell .hub-pal-list .mname {
   min-width: 0;
   font: 600 var(--bf-fs-xs) / 1.2 var(--bf-font-ui);
-  overflow-wrap: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hub-shell .hub-pal-empty {
   display: grid;
@@ -2345,6 +2384,31 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   opacity: 1;
   transform: none;
   transition-delay: 0s;
+}
+/* 6px caret toward the hovered control (--hub-peek-caret is set when the card is placed). */
+.hub-shell .hub-peek::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: calc(var(--hub-peek-caret, 24px) - 6px);
+  width: 11px;
+  height: 11px;
+  border-top: 1px solid var(--bf-line-gold);
+  border-left: 1px solid var(--bf-line-gold);
+  background: rgb(26, 53, 48);
+  transform: rotate(45deg);
+}
+.hub-shell .hub-peek[data-side="top"]::before {
+  top: auto;
+  bottom: -7px;
+  transform: rotate(225deg);
+  background: rgb(15, 31, 28);
+}
+.hub-shell .hub-peek[data-side="left"]::before {
+  top: calc(var(--hub-peek-caret, 24px) - 6px);
+  left: auto;
+  right: -7px;
+  transform: rotate(135deg);
 }
 .hub-shell .hub-peek-head {
   display: flex;
@@ -2454,7 +2518,8 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   transform: translateX(-120%) skewX(-18deg);
   pointer-events: none;
 }
-/* Field pills pin to the top-right corner of the exact control, reserving no layout space. */
+/* Field pills sit inside the tile they belong to: in a reserved gutter right of the field (egg move,
+   ability), in flow before the cost stepper, and right after the move name in the learnset. */
 .hub-shell .hub-sug-pill.is-field {
   position: absolute;
   top: -10px;
@@ -2462,22 +2527,29 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   z-index: 3;
 }
 .hub-shell .hub-egg-pick > .hub-sug-pill.is-field {
-  top: -12px;
-  right: -22px;
+  top: 0;
+  right: -28px;
 }
 .hub-shell .hub-sug-slot {
   display: grid;
   place-items: center;
   min-width: 0;
 }
-.hub-shell .hub-sug-slot > .hub-sug-pill.is-field {
+.hub-shell :is(.hub-ml-name, .hub-cost) > .hub-sug-pill.is-field {
   position: relative;
   top: auto;
   right: auto;
 }
+.hub-shell .hub-cost > .hub-sug-pill.is-field {
+  order: -1;
+  margin-right: 6px;
+}
 .hub-shell .hub-abil-combo > .hub-sug-pill.is-field {
-  top: -15px;
-  right: 4px;
+  top: 0;
+  right: 0;
+}
+.hub-shell .hub-abil-combo:has(> .hub-sug-pill) .hub-abil-name {
+  padding-right: 30px;
 }
 .hub-shell .hub-sug-pill:not(:disabled):hover {
   background: linear-gradient(180deg, var(--bf-ivory), var(--bf-gold-hi) 60%, var(--bf-gold));
@@ -2537,8 +2609,10 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border-left: 1.5px solid var(--bf-gold);
   background: var(--bf-s1);
 }
+/* One column that never grows past the drawer: long heads wrap instead of spilling out. */
 .hub-shell .hub-sug-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--bf-2);
   margin: 0;
   padding: var(--bf-3) var(--bf-4);
@@ -2562,8 +2636,10 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell .hub-sugc-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--bf-2);
+  min-width: 0;
   min-height: var(--bf-h);
 }
 .hub-shell .hub-sugc-badge {
@@ -2632,6 +2708,9 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-sugc-who b {
   font: 700 var(--bf-fs-sm) / 1.1 var(--bf-font-ui);
   color: var(--bf-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hub-shell .hub-sugc-who small {
   font: 500 var(--bf-fs-micro) / 1.1 var(--bf-font-num);
@@ -2668,18 +2747,20 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border-radius: var(--bf-r-pill);
   font-size: var(--bf-fs-sm);
 }
+/* Before: struck through in ruby. After: gold rim. */
 .hub-shell .hub-sugc-old {
-  border: 1px solid var(--bf-line);
-  background: var(--bf-canvas);
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.1), rgba(244, 63, 94, 0.04)), var(--bf-canvas);
   box-shadow: var(--bf-well);
-  color: var(--bf-text-3);
+  color: color-mix(in srgb, var(--bf-ruby) 55%, white);
 }
 .hub-shell .hub-sugc-old b,
 .hub-shell .hub-sugc-old .hub-sugc-empty {
   font-weight: 600;
-  color: var(--bf-text-3);
+  color: color-mix(in srgb, var(--bf-ruby) 55%, white);
   text-decoration: line-through;
-  text-decoration-color: rgba(244, 63, 94, 0.7);
+  text-decoration-color: var(--bf-ruby);
+  text-decoration-thickness: 1.5px;
 }
 .hub-shell .hub-sugc-old .hub-type {
   opacity: 0.6;
@@ -2723,17 +2804,38 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   font-style: italic;
 }
 .hub-shell .hub-sugc-error {
-  padding: var(--bf-2) var(--bf-3);
-  border: 1px solid rgba(244, 63, 94, 0.55);
-  border-radius: var(--bf-r);
-  background: rgba(244, 63, 94, 0.12);
-  color: color-mix(in srgb, var(--bf-ruby) 30%, white);
-  font-size: var(--bf-fs-sm);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  color: color-mix(in srgb, var(--bf-ruby) 70%, white);
+  font: 600 var(--bf-fs-sm) / 1.35 var(--bf-font-ui);
 }
+.hub-shell .hub-sugc-err-ico {
+  flex: none;
+  color: var(--bf-ruby);
+  font-size: 10px;
+}
+/* Shared suggestion actions: 32px Approve + Dismiss on the left, a bordered "Open in Inbox" on the right. */
 .hub-shell .hub-sugc-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--bf-2);
+}
+.hub-shell .hub-sugc-actions .bf-btn {
+  height: var(--bf-h);
+}
+.hub-shell .hub-sugc-actions .hub-sugc-inbox {
+  margin-left: auto;
+  border: 1px solid var(--bf-line-gold-soft);
+  background: var(--bf-s2);
+  color: var(--bf-text);
+}
+.hub-shell .hub-sugc-actions .hub-sugc-inbox:not(:disabled):hover {
+  border-color: var(--bf-gold);
+  background: var(--bf-s3);
+  color: var(--bf-gold-hi);
 }
 .hub-shell .hub-sugc-actions .bf-btn:not(:disabled):hover {
   transform: translateY(var(--bf-lift));
@@ -2741,44 +2843,124 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-sugc-actions .bf-btn:not(:disabled):active {
   transform: translateY(0) scale(0.985);
 }
+/* Narrow cards (the learnset / TM drawer): a smaller kicker and no author stats keep the head on one row. */
+.hub-shell .hub-sug-drawer {
+  container: hubsugc / inline-size;
+}
+@container hubsugc (max-width: 640px) {
+  .hub-shell .hub-sugc-kicker {
+    font-size: var(--bf-fs-sm);
+  }
+  .hub-shell .hub-sugc-who small {
+    display: none;
+  }
+  .hub-shell .hub-sugc-avatar {
+    width: 24px;
+    height: 24px;
+  }
+  /* Two deliberate rows: title + close, then author with counter + Next. */
+  .hub-shell .hub-sugc-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "badge kicker kicker close"
+      "author author count next";
+    row-gap: 6px;
+  }
+  .hub-shell .hub-sugc-badge {
+    grid-area: badge;
+  }
+  .hub-shell .hub-sugc-kicker {
+    grid-area: kicker;
+  }
+  .hub-shell .hub-sugc-close {
+    grid-area: close;
+  }
+  .hub-shell .hub-sugc-author {
+    grid-area: author;
+    margin-left: 0;
+  }
+  .hub-shell .hub-sugc-count {
+    grid-area: count;
+  }
+  .hub-shell .hub-sugc-next {
+    grid-area: next;
+  }
+}
 
-/* ---- Narrow dossier (1280-wide windows) ----------------------------------- */
+/* ---- Narrow dossier (1280-wide windows) ------------------------------------
+   Same hero rows as the wide layout; the bento keeps two columns, with egg moves as four
+   one-line rows and one-line ability text (full text lives in the hover preview). */
 @container hubdossier (max-width: 820px) {
   .hub-shell .hub-hero {
-    grid-template-columns: 132px minmax(0, 1fr) minmax(224px, 256px);
-    grid-template-areas:
-      "ped id stats"
-      "ped evo evo"
-      "plaque plaque plaque";
+    grid-template-columns: 132px minmax(0, 1fr) minmax(232px, 248px);
   }
   .hub-shell .hub-pedestal,
   .hub-shell .hub-pedestal-img {
     width: 132px;
   }
-  .hub-shell .hub-pedestal {
-    height: 136px;
-  }
-  .hub-shell .hub-pedestal-img {
-    height: 88px;
-  }
   .hub-shell .hub-pedestal::before {
-    left: 26px;
-    right: 26px;
-    bottom: 44px;
-    height: 84px;
-  }
-  .hub-shell .hub-mon-hero-spr {
-    width: 112px;
-    height: 112px;
-  }
-  .hub-shell .hub-mon-hero-spr.is-ph {
-    margin-top: 36px;
+    left: 24px;
+    right: 24px;
   }
   .hub-shell .hub-hero-title h2 {
     font-size: var(--bf-fs-2xl);
   }
-  .hub-shell .hub-bento {
+  .hub-shell .hub-hero-title h2:has(.hub-hero-form) {
+    font-size: var(--bf-fs-xl);
+  }
+  /* The plaque's fields name themselves (Common…Legendary, cost gem): its title yields the width. */
+  .hub-shell .hub-ivory-plaque:not(.is-dirty) .hub-plaque-head {
+    display: none;
+  }
+  .hub-shell .hub-ivory-plaque:not(.is-dirty) {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .hub-shell .hub-plaque-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Egg rows are one line and need less width than the ability names. */
+  .hub-shell .hub-bento {
+    grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.2fr);
+  }
+  .hub-shell .hub-stats-grid {
+    column-gap: 14px;
+  }
+  .hub-shell .hub-egg-list {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 32px;
+    gap: 6px;
+  }
+  .hub-shell .hub-egg-row {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    grid-template-areas: "n pick meta";
+    align-content: center;
+    row-gap: 0;
+    padding: 0 var(--bf-2) 0 10px;
+  }
+  .hub-shell .hub-egg-row.is-empty {
+    grid-template-areas: "n pick pick";
+  }
+  .hub-shell .hub-egg-n {
+    align-self: center;
+    margin-top: 0;
+  }
+  .hub-shell .hub-grip {
+    top: 6px;
+  }
+  .hub-shell .hub-egg-desc {
+    display: none;
+  }
+  .hub-shell .hub-egg-stats .hub-num:not(:first-child) {
+    display: none;
+  }
+  .hub-shell .hub-abil-row > .hub-abil-desc {
+    min-height: 15px;
+    -webkit-line-clamp: 1;
   }
   .hub-shell .hub-moves-body {
     grid-template-columns: minmax(0, 1fr) 220px;
@@ -2826,18 +3008,25 @@ main#content:has(> .hub-shell) > .pillar-subbar {
     translate: 0 -5px;
   }
 }
+/* Switch entrances start part-visible, so the first frame is never an empty dossier. */
+@keyframes hub-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(5px);
+  }
+}
 @keyframes hub-spr-in {
   from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.84);
+    opacity: 0.2;
+    transform: translateY(12px) scale(0.88);
   }
-  55% {
+  45% {
     opacity: 1;
   }
 }
 @keyframes hub-ped-in {
   from {
-    opacity: 0;
+    opacity: 0.4;
     transform: translateY(6px) scale(0.94);
   }
 }
@@ -2874,12 +3063,6 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   from {
     opacity: 0;
     transform: translateY(-8px) scaleY(0.92);
-  }
-}
-@keyframes hub-sug-fold {
-  to {
-    opacity: 0;
-    transform: translateY(-6px) scaleY(0.94);
   }
 }
 @keyframes hub-caret-in {
@@ -2941,58 +3124,59 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-mon-hero-spr {
   animation: hub-float 6s ease-in-out var(--hub-phase, 0s) infinite;
 }
+/* Species switch: one ~360ms beat. Nothing starts from fully transparent, so the first frame
+   already shows the new species (no blank dossier); the stat sheen is the only later accent. */
 .hub-shell.is-switch .hub-pedestal {
   animation: hub-ped-in var(--bf-dur-3) var(--bf-ease-out) both;
 }
 .hub-shell.is-switch .hub-pedestal::before {
   animation:
-    hub-beam-in var(--bf-dur-4) var(--bf-ease-out) both,
+    hub-beam-in var(--bf-dur-3) var(--bf-ease-out) both,
     hub-beam 3s ease-in-out var(--hub-phase, 0s) infinite;
 }
 .hub-shell.is-switch .hub-mon-hero-spr {
   animation:
-    hub-spr-in 560ms var(--bf-ease-spring) 80ms both,
+    hub-spr-in var(--bf-dur-3) var(--bf-ease-spring) both,
     hub-float 6s ease-in-out var(--hub-phase, 0s) infinite;
 }
 .hub-shell.is-switch .hub-hero-title {
-  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+  animation: hub-in var(--bf-dur-2) var(--bf-ease-out) both;
 }
 .hub-shell.is-switch .hub-hero-types {
-  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) 40ms both;
+  animation: hub-in var(--bf-dur-2) var(--bf-ease-out) 30ms both;
 }
 .hub-shell.is-switch .hub-hero-meta {
-  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) 70ms both;
+  animation: hub-in var(--bf-dur-2) var(--bf-ease-out) 50ms both;
 }
 .hub-shell.is-switch .hub-crest {
-  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring) 120ms both;
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring) 60ms both;
 }
-/* Evolution chips cross-fade (180ms); the current form pops last. */
-.hub-shell.is-switch .hub-evo-chip {
-  animation: bf-fade 180ms var(--bf-ease) 90ms both;
+.hub-shell.is-switch .hub-evo {
+  animation: hub-in var(--bf-dur-2) var(--bf-ease-out) 70ms both;
 }
 .hub-shell.is-switch .hub-evo-chip.is-here {
-  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring) 150ms both;
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring) 110ms both;
 }
-/* Base-stat bars fill from the left, 40ms apart, then a glint runs along each. */
+/* Base-stat bars fill from the left 30ms apart; one sheen pass follows. */
 .hub-shell.is-switch .hub-stat-bar i {
-  animation: bf-fill-x 640ms var(--bf-ease-out) both;
-  animation-delay: calc(140ms + var(--i, 0) * 40ms);
+  animation: bf-fill-x var(--bf-dur-3) var(--bf-ease-out) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
 }
 .hub-shell.is-switch .hub-stat-bar::after {
-  animation: bf-sheen 900ms var(--bf-ease-out) both;
-  animation-delay: calc(560ms + var(--i, 0) * 40ms);
+  animation: bf-sheen 600ms var(--bf-ease-out) both;
+  animation-delay: calc(200ms + var(--i, 0) * 20ms);
 }
 .hub-shell.is-switch .hub-stat-v {
-  animation: bf-fade var(--bf-dur-3) var(--bf-ease) both;
-  animation-delay: calc(140ms + var(--i, 0) * 40ms);
+  animation: hub-in var(--bf-dur-2) var(--bf-ease) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
 }
 .hub-shell.is-switch .hub-ivory-plaque {
-  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) 120ms both;
+  animation: hub-in var(--bf-dur-2) var(--bf-ease-out) 60ms both;
 }
 
 /* Bento + move list: tiles and the first rows rise in on a switch. */
 .hub-shell.is-switch :is(.hub-egg-row, .hub-abil-row) {
-  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+  animation: hub-in var(--bf-dur-2) var(--bf-ease-out) both;
 }
 .hub-shell.is-switch .hub-egg-row:nth-child(2),
 .hub-shell.is-switch .hub-abil-row[data-abil-slot="innate0"] {
@@ -3014,11 +3198,11 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell.is-switch :is(.hub-egg-row, .hub-abil-row).is-dirty {
   animation:
-    bf-rise var(--bf-dur-2) var(--bf-ease-out) both,
+    hub-in var(--bf-dur-2) var(--bf-ease-out) both,
     bf-dirty-pulse 2.4s ease-in-out infinite;
 }
 .hub-shell:is(.is-switch, .is-tabswitch) .hub-movelist > .hub-ml-row:nth-child(-n + 9) {
-  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+  animation: hub-in var(--bf-dur-2) var(--bf-ease-out) both;
   animation-delay: calc(var(--bf-stagger) * 7);
 }
 .hub-shell:is(.is-switch, .is-tabswitch) .hub-movelist > .hub-ml-row:nth-child(2) {
@@ -3080,8 +3264,9 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-sug-drawer:has(.is-shown)::before {
   animation: none;
 }
+/* Close / Approve / Dismiss: the card runs its unfold in reverse, then the JS re-renders it away. */
 .hub-shell .hub-sug-drawer.is-closing {
-  animation: hub-sug-fold 160ms ease-in forwards;
+  animation: hub-sug-unfold var(--bf-dur-2) var(--bf-ease) reverse both;
   transform-origin: var(--hub-caret-x) 0;
   pointer-events: none;
 }
@@ -3112,7 +3297,31 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   .hub-shell .hub-sug-card > *,
   .hub-shell .hub-sug-card .hub-sugc-arrow,
   .hub-shell .hub-sug-drawer::before,
-  .hub-shell .hub-sug-drawer.is-closing {
+  .hub-shell .hub-sug-drawer.is-closing,
+  /* The switch-scoped entrances above are more specific than the plain selectors: match them. */
+  .hub-shell:is(.is-switch, .is-tabswitch) :is(
+    .hub-pedestal,
+    .hub-mon-hero-spr,
+    .hub-hero-title,
+    .hub-hero-types,
+    .hub-hero-meta,
+    .hub-crest,
+    .hub-evo,
+    .hub-evo-chip,
+    .hub-evo-chip.is-here,
+    .hub-stat-bar i,
+    .hub-stat-v,
+    .hub-ivory-plaque,
+    .hub-egg-row,
+    .hub-abil-row
+  ),
+  .hub-shell:is(.is-switch, .is-tabswitch) :is(.hub-egg-row, .hub-abil-row).is-dirty,
+  .hub-shell:is(.is-switch, .is-tabswitch) .hub-movelist > .hub-ml-row:nth-child(n),
+  .hub-shell:is(.is-switch, .is-tabswitch) .hub-pedestal::before,
+  .hub-shell:is(.is-switch, .is-tabswitch) .hub-stat-bar::after,
+  .hub-shell:is(.is-switch, .is-tabswitch) .hub-tab.active::after,
+  .hub-shell .hub-list.is-cascade > .hub-mon-row:nth-child(n),
+  .hub-shell.is-switch .hub-mon-row.active::before {
     animation: none;
   }
   .hub-shell :is(.hub-sug-dot, .hub-sug-pill)::after {

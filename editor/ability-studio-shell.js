@@ -757,6 +757,14 @@
       el.setAttribute("role", "status");
       el.innerHTML = `<span>${msg}</span>${label ? `<button type="button" class="lk">${label}</button>` : ""}`;
       root.appendChild(el);
+      // On the board the toast sits over the palette's foot, never over the rule cards it reports on.
+      const dk = $(".ers-view.ws .dock");
+      if (dk && !dk.hidden && !dk.classList.contains("min") && dk.offsetWidth > 160) {
+        const r = dk.getBoundingClientRect();
+        el.classList.add("on-dock");
+        el.style.left = `${Math.round(r.left + r.width / 2)}px`;
+        el.style.maxWidth = `${Math.round(r.width - 16)}px`;
+      }
       if (label) {
         $(".lk", el).onclick = () => {
           fn();
@@ -1509,7 +1517,7 @@
         }
         S.endEditRun();
       } else if (t.classList.contains("ers-desc")) {
-        S.ops.setDesc(t.value.slice(0, 500));
+        commitDesc(t);
         S.endEditRun();
       }
     });
@@ -1532,9 +1540,28 @@
         m.innerHTML = `${mirror(t.value)}\n`;
       }
     };
+    /** The text is staged as it is typed (a short pause commits it), so the change count, Undo and the dirty plaque
+     * follow the typing and a board redraw never loses words. */
+    let descTimer = 0;
+    let descAb = null;
+    const commitDesc = t => {
+      clearTimeout(descTimer);
+      descTimer = 0;
+      const v = t.value.slice(0, 500);
+      if (!state.draft && !t.readOnly && S.realAb() && S.realAb() === (descAb || S.realAb()) && v !== S.realAb().desc) {
+        S.ops.setDesc(v);
+      }
+      descAb = null;
+    };
     root.addEventListener("input", e => {
-      if (e.target.classList?.contains("ers-desc")) {
-        fitText(e.target);
+      const t = e.target;
+      if (t.classList?.contains("ers-desc")) {
+        fitText(t);
+        clearTimeout(descTimer);
+        descAb = S.realAb();
+        if (!e.isComposing) {
+          descTimer = setTimeout(() => t.isConnected && commitDesc(t), 160);
+        }
       }
     });
 
@@ -1748,7 +1775,7 @@
         .slice(0, 3)
         .map(h => S.h.mon(h[0], "sm"))
         .join("");
-      return `<tr data-act="open" data-id="${a.id}" tabindex="${first ? 0 : -1}"${changed ? ` class="is-chg"` : ""}><td class="c-ab"><div class="nm"><span class="nm-t">${esc(a.n)}</span>${changed ? `<i class="chg" data-tip="Changed, not saved yet"></i>` : ""}</div><div class="gb">${m.groups.map(g => `<i style="--g:${GROUPS[g][1]}" data-tip="${esc(GROUP_WORD[g] || g)}"></i>`).join("")}</div><small class="num ix-id">#${a.id}</small></td><td class="hide-s c-ds"><div class="ds"${a.d.length > 150 ? ` data-tip="${esc(a.d)}"` : ""}>${esc(a.d) || `<span class="dim">No text yet</span>`}</div></td>
+      return `<tr data-act="open" data-id="${a.id}" tabindex="${first ? 0 : -1}"${changed ? ` class="is-chg"` : ""}><td class="c-ab"><div class="nm"><span class="nm-t">${esc(a.n)}</span>${changed ? `<i class="chg" data-tip="Changed, not saved yet"></i>` : ""}<small class="num ix-id">#${a.id}</small></div><div class="gb">${m.groups.map(g => `<i style="--g:${GROUPS[g][1]}" data-tip="${esc(GROUP_WORD[g] || g)}"></i>`).join("")}</div></td><td class="hide-s c-ds"><div class="ds"${a.d.length > 150 ? ` data-tip="${esc(a.d)}"` : ""}>${esc(a.d) || `<span class="dim">No text yet</span>`}</div></td>
     <td class="r num c-n"${rulesTip ? ` data-tip-title="${esc(`${a.n} · ${a.r.length} rule${a.r.length === 1 ? "" : "s"}`)}" data-tip="${esc(rulesTip)}"` : ""}>${a.r.length}</td><td class="r num c-pk"><span class="pk">${mons}</span><span class="pk-n">${fmtN(a.hn)}</span></td>${readyCell(a, m)}</tr>`;
     };
     /* Home motion: each filter group's indicator glides from the chip that was on, the counter ticks, and the first
@@ -2327,7 +2354,7 @@
         pills = `<button type="button" class="pill chk-p ${kind}${ui.tab === "checks" ? " on" : ""}" data-act="tab" data-tab="checks" role="status" title="${esc(reasons ? `${reasons} (click to see the checks)` : "Text and rules agree; nothing blocks saving. Click to see the checks.")}"><i>${mark}</i>${esc(label)}</button>${
           changed && problems.length === 0
             ? `<button type="button" class="pill st chg" data-act="changes" data-tip="Every change, line by line"><b class="num" data-tick="chg">${nChg}</b> change${nChg === 1 ? "" : "s"}</button>`
-            : ""
+            : `<span class="pill st chg is-slot" aria-hidden="true"><b class="num">0</b> changes</span>`
         }`;
       }
       const canUndo = !home && S.realAb()?._undo.length > 0;
@@ -2365,7 +2392,7 @@
     /* ================= workspace: text, AI + Try it, the turn board, the palette, the side panel ================= */
     function workspaceHtml(a) {
       return `<div class="dock-slot"></div><div class="col">
-  <section class="idt"><div class="idt-h"><label for="ers-desc">What players read</label>${
+  <section class="idt${a._origObj && a.desc !== a._origObj.desc ? " dirty" : ""}"><div class="idt-h"><label for="ers-desc">What players read</label>${a._origObj && a.desc !== a._origObj.desc ? `<i class="bf-dirty-dot" data-tip="Changed since you opened it"></i>` : ""}${
     state.sel
     && a.desc
     && S.h
@@ -2695,6 +2722,12 @@
         return;
       }
       const view = $(".ers-view");
+      // Typed words not yet staged are staged first (that edit redraws), so the redraw below never drops them.
+      const ta = descTimer && $(".ers-desc", view);
+      if (ta && descAb === S.realAb() && ta.value.slice(0, 500) !== descAb?.desc) {
+        commitDesc(ta);
+        return;
+      }
       const a = S.ab();
       const home = state.view === "home" || !a;
       if (state.sel && (home || !S.findRule(state.sel))) {

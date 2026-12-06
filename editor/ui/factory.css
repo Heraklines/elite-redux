@@ -705,95 +705,35 @@
 }
 
 /* ---------- Filter / sort / bulk ---------- */
-/* Own stacking context, so the gliding thumb (z-index −1) passes under every label, not just its own. */
+/* Filter = shared .bf-seg well, sort = shared .bf-sort. Only the gliding gold plate is local:
+   the selected chip paints its plate on ::before (z-index −1, own stacking context on the well)
+   so renderFactory can FLIP it from the old segment to the new one. */
 .fx-seg {
   isolation: isolate;
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--bf-line);
-  border-radius: var(--bf-r);
-  background: var(--bf-s0);
-  box-shadow: var(--bf-well);
 }
 .fx-seg-btn {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 var(--bf-2);
-  border: 1px solid transparent;
-  border-radius: var(--bf-r-sm);
-  background: transparent;
-  color: var(--bf-text-2);
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.fx .fx-seg-btn:hover {
-  border-color: transparent;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--bf-text);
 }
 .fx .fx-seg-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
-/* The selected segment's thumb: a raised gold-rimmed plate that glides between options (JS FLIP). */
+.fx-seg > .fx-seg-btn[aria-pressed="true"],
+.fx-seg > .fx-seg-btn[aria-pressed="true"]:hover:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+}
 .fx-seg-btn[aria-pressed="true"]::before {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: 0;
   z-index: -1;
-  border: 1px solid var(--bf-line-gold);
   border-radius: inherit;
-  background: linear-gradient(180deg, #2a5047, var(--bf-s4));
+  background: linear-gradient(180deg, #fbe7ac 0%, var(--bf-gold-hi) 38%, var(--bf-gold) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(245, 214, 131, 0.22),
-    0 2px 6px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(120, 86, 24, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.45);
   transform-origin: 0 50%;
-}
-.fx .fx-seg-btn[aria-pressed="true"] {
-  background: transparent;
-  color: var(--bf-gold-hi);
-}
-.fx-seg-btn:focus-visible {
-  outline: none;
-  box-shadow: var(--bf-focus);
-}
-.fx-seg-n {
-  color: var(--bf-text-3);
-  font: 600 10px / 1 var(--bf-font-num);
-  font-variant-numeric: tabular-nums;
-}
-.fx-seg-btn[aria-pressed="true"] .fx-seg-n {
-  color: var(--bf-gold);
-}
-.fx-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--bf-2);
-  color: var(--bf-text-3);
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
-}
-.fx-select {
-  height: var(--bf-h-sm);
-  padding: 0 var(--bf-6) 0 var(--bf-2);
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r-sm);
-  background: var(--bf-s0) var(--bf-chevron) right 8px center / 12px no-repeat;
-  box-shadow: var(--bf-well);
-  color: var(--bf-text);
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
-  appearance: none;
-  cursor: pointer;
-}
-.fx-select:hover {
-  border-color: var(--bf-line-gold);
-}
-.fx-select:focus-visible {
-  outline: none;
-  border-color: var(--bf-gold-hi);
 }
 /* State dots on the filters, matching the tile states (emerald in, ruby out, champagne edited). */
 .fx-seg-btn:is([data-facfilter="in"], [data-facfilter="out"], [data-facfilter="edited"])::after {
@@ -1282,7 +1222,7 @@
   gap: 6px;
   min-width: 0;
   height: var(--bf-h);
-  padding: 0 4px 0 5px;
+  padding: 0 0 0 5px;
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r-pill);
   background: linear-gradient(180deg, rgba(16, 185, 129, 0.12), rgba(16, 185, 129, 0.03)), var(--bf-s0);
@@ -1321,7 +1261,7 @@
   text-transform: uppercase;
 }
 .fx .fx-abil-sel {
-  height: 24px;
+  height: 100%;
   min-width: 0;
   max-width: 280px;
   padding: 0 22px 0 6px;
@@ -1339,16 +1279,38 @@
   border-color: transparent;
   box-shadow: none;
 }
-.fx .fx-abil-sel.is-dirty {
-  border-color: var(--bf-champagne);
-  background-color: rgba(245, 185, 66, 0.1);
+/* The select stays borderless in every state; dirty / focus belong to the pill around it. */
+.fx-abil:has(.fx-abil-sel.is-dirty) {
+  border-color: var(--bf-gold);
+  box-shadow: var(--bf-glow-dirty);
+}
+.fx-abil:has(.fx-abil-sel.is-dirty):focus-within {
+  box-shadow: var(--bf-focus), var(--bf-glow-dirty);
 }
 .fx-set-head .set-del {
   margin-left: auto;
 }
 .fx-set-warn {
-  color: #fde3a7;
-  font-size: var(--bf-fs-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #fecdd3;
+  font: 600 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+.fx-set-warn .fx-warn-ico {
+  flex: none;
+  color: var(--bf-ruby);
+}
+/* Reserves the "Shipped sets" button's width while the species is clean, so the first
+   edit does not shove the In-pool switch sideways. */
+.fx-reset-ph {
+  visibility: hidden;
+}
+/* One numeral face per sub-line: counts read in the line's own tabular Inter. */
+.fx-sec-sub .fx-num,
+.fx-ed-meta .fx-num {
+  font-family: inherit;
+  letter-spacing: 0;
 }
 .fx-icon-btn.is-armed {
   width: auto;
@@ -1462,7 +1424,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--bf-2);
 }
-.fx .fx-move {
+:is(.fx, .ctr-workbench) .fx-move {
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 4px;
@@ -1476,7 +1438,7 @@
     box-shadow var(--bf-dur-2) var(--bf-ease),
     transform var(--bf-dur-1) var(--bf-ease);
 }
-.fx .fx-move.is-typed {
+:is(.fx, .ctr-workbench) .fx-move.is-typed {
   border-color: color-mix(in oklab, var(--fx-type) 42%, var(--bf-line));
   background:
     radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--fx-type) 20%, transparent), transparent 60%),
@@ -1487,7 +1449,7 @@
     0 2px 6px rgba(0, 0, 0, 0.3);
 }
 /* Antique-gold sheen sweeping across the card on hover. */
-.fx .fx-move::after {
+:is(.fx, .ctr-workbench) .fx-move::after {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
@@ -1496,7 +1458,7 @@
   transform: translateX(-120%) skewX(-18deg);
   pointer-events: none;
 }
-.fx .fx-move.is-typed:hover {
+:is(.fx, .ctr-workbench) .fx-move.is-typed:hover {
   border-color: color-mix(in oklab, var(--fx-type) 70%, var(--bf-gold));
   transform: translateY(var(--bf-lift));
   box-shadow:
@@ -1504,48 +1466,53 @@
     inset 0 3px 10px -4px color-mix(in oklab, var(--fx-type) 60%, transparent),
     0 6px 14px rgba(0, 0, 0, 0.4);
 }
-.fx .fx-move.is-typed:hover::after {
+:is(.fx, .ctr-workbench) .fx-move.is-typed:hover::after {
   animation: bf-sheen 700ms var(--fx-ease);
 }
-.fx .fx-move:focus-within {
+:is(.fx, .ctr-workbench) .fx-move:focus-within {
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
   transform: none;
 }
-.fx .fx-move.is-dirty {
+:is(.fx, .ctr-workbench) .fx-move.is-dirty {
   animation: bf-dirty-pulse 2.4s ease-in-out infinite;
 }
-.fx .fx-move-dot {
+/* The pulse animates box-shadow; a focused dirty card keeps the gold focus ring. */
+:is(.fx, .ctr-workbench) .fx-move.is-dirty:focus-within {
+  animation: none;
+  box-shadow: var(--bf-focus), var(--bf-glow-dirty);
+}
+:is(.fx, .ctr-workbench) .fx-move-dot {
   top: 5px;
   right: 5px;
 }
-.fx .fx-move.is-bad,
-.fx .fx-move:has([aria-invalid="true"]) {
+:is(.fx, .ctr-workbench) .fx-move.is-bad,
+:is(.fx, .ctr-workbench) .fx-move:has([aria-invalid="true"]) {
   border-color: var(--bf-ruby);
   background: linear-gradient(180deg, rgba(244, 63, 94, 0.12), rgba(244, 63, 94, 0.04));
   box-shadow: inset 0 2px 0 var(--bf-ruby);
 }
-.fx .fx-move.is-empty {
+:is(.fx, .ctr-workbench) .fx-move.is-empty {
   border-color: var(--bf-line-2);
 }
-.fx .fx-move-in {
+:is(.fx, .ctr-workbench) .fx-move-in {
   height: 22px;
   text-overflow: ellipsis;
 }
-.fx .fx-move.is-dirty .fx-move-in {
+:is(.fx, .ctr-workbench) .fx-move.is-dirty .fx-move-in {
   padding-right: 10px;
 }
 /* The (invisible) datalist arrow would still reserve ~13 px of the name; suggestions open while typing. */
-.fx .fx-move-in::-webkit-calendar-picker-indicator {
+:is(.fx, .ctr-workbench) .fx-move-in::-webkit-calendar-picker-indicator {
   width: 0;
   margin: 0;
   padding: 0;
 }
-.fx .fx-move-in:hover {
+:is(.fx, .ctr-workbench) .fx-move-in:hover {
   border-color: transparent;
 }
 /* Base power sits at the right end of the meta row, so the move name keeps the full card width. */
-.fx .fx-bp {
+:is(.fx, .ctr-workbench) .fx-bp {
   display: inline-flex;
   align-items: baseline;
   gap: 2px;
@@ -1554,21 +1521,21 @@
   color: var(--bf-text);
   font: 700 var(--bf-fs-sm) / 1 var(--bf-font-num);
 }
-.fx .fx-bp small {
+:is(.fx, .ctr-workbench) .fx-bp small {
   color: var(--bf-text-3);
   font: 600 9px / 1 var(--bf-font-ui);
   letter-spacing: 0.06em;
 }
-.fx .fx-bp.is-none {
+:is(.fx, .ctr-workbench) .fx-bp.is-none {
   color: var(--bf-text-dis);
 }
-.fx .fx-move-meta {
+:is(.fx, .ctr-workbench) .fx-move-meta {
   grid-column: 1 / -1;
   height: 18px;
   line-height: 18px;
 }
 /* Type crest badge (design-system type pill: shield crest + caps name). */
-.fx .fx-type {
+:is(.fx, .ctr-workbench) .fx-type {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1581,28 +1548,28 @@
   font: 800 9.5px / 1 var(--bf-font-ui);
   letter-spacing: 0.07em;
 }
-.fx .fx-crest {
+:is(.fx, .ctr-workbench) .fx-crest {
   flex: none;
   color: var(--fx-type);
   filter: drop-shadow(0 0 2px color-mix(in oklab, var(--fx-type) 60%, transparent));
 }
-.fx .fx-cat {
+:is(.fx, .ctr-workbench) .fx-cat {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
   color: var(--bf-text-2);
 }
-.fx .fx-cat svg {
+:is(.fx, .ctr-workbench) .fx-cat svg {
   flex: none;
 }
-.fx .fx-cat.is-physical svg {
+:is(.fx, .ctr-workbench) .fx-cat.is-physical svg {
   color: #f59a5b;
 }
-.fx .fx-cat.is-special svg {
+:is(.fx, .ctr-workbench) .fx-cat.is-special svg {
   color: #7cc4ff;
 }
-.fx .fx-cat.is-status svg {
+:is(.fx, .ctr-workbench) .fx-cat.is-status svg {
   color: var(--bf-text-3);
 }
 
@@ -1857,6 +1824,10 @@
 .fx-pace.is-dirty {
   animation: bf-dirty-pulse 2.4s ease-in-out infinite;
 }
+.fx-pace.is-dirty:focus-visible {
+  animation: none;
+  box-shadow: var(--bf-focus), var(--bf-glow-dirty);
+}
 .fx-pace.is-bad {
   border-color: var(--bf-ruby);
   animation: none;
@@ -2004,8 +1975,17 @@
 .fx-gauntlet.t-hell .fx-diff {
   color: #fda4af;
 }
+/* Accordion: the table unrolls from its top edge while the pool glides down (FLIP in renderFactory). */
 .fx-pacing.is-opening {
-  animation: bf-slide-down var(--bf-dur-3) var(--fx-ease) both;
+  animation: fx-unroll var(--bf-dur-3) var(--fx-ease) both;
+}
+@keyframes fx-unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 /* ---------- Workspace: one frame, toolbar on top, list | editor below ---------- */
@@ -2264,7 +2244,7 @@
   .fx .fx-step-chip:hover .fx-sec-n,
   .fx .fx-pace:hover:not(:disabled),
   .fx-abil:hover,
-  .fx .fx-move.is-typed:hover,
+  :is(.fx, .ctr-workbench) .fx-move.is-typed:hover,
   .fx .fx-reset:hover,
   .fx .fx-reset:hover .fx-reset-ico,
   .fx-howto:hover .fx-howto-coin,
@@ -2277,5 +2257,12 @@
   .fx .fx-move.is-dirty,
   .fx .fx-pace.is-dirty {
     box-shadow: var(--bf-glow-dirty);
+  }
+  .ctr-workbench .fx-move.is-dirty {
+    box-shadow: var(--bf-glow-dirty);
+  }
+  :is(.fx, .ctr-workbench) .fx-move.is-dirty,
+  :is(.fx, .ctr-workbench) .fx-move.is-typed:hover::after {
+    animation: none;
   }
 }

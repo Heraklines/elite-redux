@@ -955,15 +955,22 @@
 }
 .bal-shell .bk-err {
   grid-area: err;
-  color: #fecdd3;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: #fb7185;
   font: 600 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
 }
 .bal-shell .bk-err:empty {
   display: none;
 }
 .bal-shell .bk-err:not(:empty)::before {
-  content: "⚠ ";
+  content: "▲";
+  flex: none;
   color: var(--bf-ruby);
+  font-size: 9px;
+  line-height: 1;
+  transform: translateY(-1px);
 }
 
 /* =========================================================================
@@ -2106,17 +2113,53 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-bottom: var(--bf-2);
 }
+/* Awaiting (known-empty, not loading): a dashed, unlit tile whose value slot holds a quiet "Awaiting data" tag */
+.stats-shell .stats-metric.is-empty {
+  border-style: dashed;
+  border-color: var(--bf-line-2);
+  background: var(--bf-s1);
+  box-shadow: none;
+}
 .stats-shell .stats-metric.is-empty strong {
   color: var(--bf-text-dis);
+}
+.stats-shell .stats-metric .st-await-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+.stats-shell .st-await-v::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--bf-gold-lo);
+  border-radius: 50%;
 }
 .stats-shell .st-await {
   margin: 0 0 var(--bf-4);
   color: var(--bf-text-3);
   font-size: var(--bf-fs-sm);
 }
-.stats-shell .stats-table.is-skeleton .bf-skel {
-  display: block;
-  height: 12px;
+.stats-shell .stats-table.is-awaiting td {
+  padding: 0;
+}
+.stats-shell .st-empty-row {
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: var(--bf-3);
+  padding: var(--bf-5) var(--bf-4);
+}
+.stats-shell .st-empty-row > img:first-child {
+  animation: none;
 }
 .stats-shell .stats-metric {
   display: grid;
@@ -2439,21 +2482,53 @@
     display: none;
   }
 }
+/* Empty view: one centred stack on the 4px rhythm — emblem, title, hint, the action that clears it */
 .bal-shell .bk-empty {
-  min-height: 360px;
-  justify-content: center;
+  align-content: center;
+  justify-items: center;
+  gap: var(--bf-3);
+  min-height: 280px;
+  padding: var(--bf-8) var(--bf-6);
+}
+.bal-shell .bk-empty > img:first-child {
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--bf-1);
+}
+.bal-shell .bk-empty-title {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-md) / 1.4 var(--bf-font-ui);
 }
 .bal-shell .bk-empty-hint {
+  margin-top: calc(-1 * var(--bf-2));
   color: var(--bf-text-3);
   font-size: var(--bf-fs-sm);
 }
+.bal-shell .bk-empty .bf-btn {
+  margin-top: var(--bf-1);
+}
 
-/* Compact desktop: the section rail names wrap instead of running under their counts, the
-   label column gives tier-matrix cells room (10 cells ≥ 32px at 1280), and the toolbar keeps
-   its filter chips on one line while a search echo drops to a second line. */
+/* Compact desktop: the section rail tightens (24px icon, 6px gaps) so every name stays on one
+   line (full name in the tip), the label column gives tier-matrix cells room (10 cells ≥ 32px at
+   1280), and the toolbar keeps its filter chips on one line while a search echo drops below. */
 @media (max-width: 1365px) {
+  .bal-shell .bal-jump-btn {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: var(--bf-1) var(--bf-1) var(--bf-1) 6px;
+  }
+  .bal-shell .bal-jump-cnt {
+    gap: var(--bf-1);
+  }
+  .bal-shell .bal-jump-ico,
+  .bal-shell .bal-jump-ico img {
+    width: 24px;
+    height: 24px;
+  }
   .bal-shell .bal-jump-name {
-    white-space: normal;
+    overflow: hidden;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
   }
   .bal-shell .bk-sec-body {
     --bk-cols: 24px minmax(168px, 1fr) 64px minmax(0, 460px) 112px;
@@ -2515,7 +2590,7 @@
   opacity: 0;
 }
 .bal-shell .bal-jump.is-live .bal-jump-ind {
-  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+  transition: transform var(--bf-dur-3) var(--bf-ease-out);
 }
 
 /* ---- Duo knob cards ------------------------------------------------------
@@ -3144,6 +3219,217 @@
 }
 .stats-shell .formula-row code .st-tk-id {
   color: var(--bf-gold-hi);
+}
+
+/* =========================================================================
+   V9 phase-3 polish
+   ========================================================================= */
+
+/* ---- Suggestion landing: ring the whole value well, not the borderless input it clips ---- */
+.bal-shell .bk-field:has(> .sug-land) {
+  outline: 2px solid var(--bf-gold-hi);
+  outline-offset: 2px;
+  animation:
+    sug-land-pulse calc(var(--bf-dur-3) * 3) var(--bf-ease) 2,
+    sug-land-fade var(--bf-dur-3) var(--bf-ease) 2.4s forwards;
+}
+.bal-shell .bk-field > .bk-in.sug-land {
+  outline: none;
+  animation: none;
+}
+
+/* ---- Suggestion badge on a knob name: a round gold coin that stays legible on hover ---- */
+.bal-shell .bk-name > .sug-ent {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--bf-r-pill);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.bal-shell .bk-name > .sug-ent:hover {
+  border-color: var(--bf-gold-hi);
+  background: rgba(217, 177, 92, 0.28);
+  color: var(--bf-gold-hi);
+}
+
+/* ---- Inline suggestion card: leaves with the entrance in reverse (approve/dismiss/close) ---- */
+.bal-shell .bk-row > .sug-ctx.is-closing {
+  animation: sug-ctx-close var(--bf-dur-2) ease-in both;
+}
+.bal-shell .bk-row > .sug-ctx:is(.is-approved, .is-dismissed) {
+  animation: sug-ctx-out 380ms var(--bf-ease) both;
+}
+
+/* ---- Spanning single values (a lone last card, or the card hosting a suggestion): the help text fills
+   the middle, the value well and its gauge widen on the right — no dead band across the row ---- */
+.bal-shell .bk-ledger.is-duo:not(:has(> .bk-row > .sug-ctx)) > .bk-row.bk-k-scalar:last-child:nth-child(odd),
+.bal-shell .bk-ledger.is-duo:has(> .bk-row > .sug-ctx) > .bk-row.bk-k-scalar:last-child:nth-child(even),
+.bal-shell .bk-ledger.is-duo > .bk-row.bk-k-scalar:has(> .sug-ctx) {
+  grid-template-columns: 24px minmax(200px, 1.1fr) minmax(0, 0.9fr) 184px;
+  grid-template-areas:
+    "kind name   help   ctl"
+    ".    meta   help   viz"
+    ".    status status status"
+    ".    err    err    err";
+}
+.bal-shell .bk-ledger.is-duo:not(:has(> .bk-row > .sug-ctx)) > .bk-row.bk-k-switch:last-child:nth-child(odd),
+.bal-shell .bk-ledger.is-duo:has(> .bk-row > .sug-ctx) > .bk-row.bk-k-switch:last-child:nth-child(even),
+.bal-shell .bk-ledger.is-duo > .bk-row.bk-k-switch:has(> .sug-ctx) {
+  grid-template-columns: 24px minmax(200px, 1.1fr) minmax(0, 0.9fr) auto;
+  grid-template-areas:
+    "kind name   help   ctl"
+    ".    meta   help   ctl"
+    ".    status status status"
+    ".    err    err    err";
+}
+.bal-shell
+  .bk-ledger.is-duo:not(:has(> .bk-row > .sug-ctx))
+  > .bk-row:is(.bk-k-scalar, .bk-k-switch):last-child:nth-child(odd)
+  .bk-help,
+.bal-shell
+  .bk-ledger.is-duo:has(> .bk-row > .sug-ctx)
+  > .bk-row:is(.bk-k-scalar, .bk-k-switch):last-child:nth-child(even)
+  .bk-help,
+.bal-shell .bk-ledger.is-duo > .bk-row:is(.bk-k-scalar, .bk-k-switch):has(> .sug-ctx) .bk-help {
+  position: static;
+  display: -webkit-box;
+  grid-area: help;
+  align-self: center;
+  width: auto;
+  max-width: 60ch;
+  height: auto;
+  margin: 0 var(--bf-2);
+  padding: 2px 0 2px var(--bf-4);
+  border-left: 1px solid var(--bf-line-gold-soft);
+  overflow: hidden;
+  clip-path: none;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* ---- Tier matrix: Invalid / reset sit at the end of the label cell, so the I–X grid runs to the frame edge ---- */
+.bal-shell .bk-matrix {
+  --bk-cols: 24px minmax(200px, 1fr) 64px minmax(356px, 1.6fr);
+}
+.bal-shell .bk-matrix .bk-mxrow .bk-status {
+  grid-column: 2;
+  justify-self: end;
+}
+.bal-shell .bk-mxrow .bk-st small {
+  display: none;
+}
+.bal-shell .bk-cin::selection {
+  background: rgba(245, 214, 131, 0.35);
+  color: var(--bf-text);
+}
+
+/* ---- Invalid scalar: the gauge turns ruby with an end-cap tick at the rejected value ---- */
+.bal-shell .bk-row.is-err .bk-gauge-fill {
+  background: linear-gradient(90deg, #9f1239, var(--bf-ruby));
+  box-shadow: 0 0 6px rgba(244, 63, 94, 0.5);
+}
+.bal-shell .bk-row.is-err .bk-gauge-fill::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -1px;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: #fb7185;
+  box-shadow:
+    0 0 0 1px var(--bf-s0),
+    0 0 6px rgba(244, 63, 94, 0.8);
+}
+/* the error line already says why; the pill alone carries "Invalid" */
+.bal-shell .bk-row:has(> .bk-err:not(:empty)) .bk-st.is-bad small {
+  display: none;
+}
+
+/* ---- Keyed tables, lists, curves: "▲ 1 of 12 overridden" reads as one line beside its reset, in a
+   status cell that takes the free top-right of the card (the values run full width beneath) ---- */
+.bal-shell .bk-row:is(.bk-k-map, .bk-k-pairs) .bk-st,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) .bk-st {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.bal-shell .bk-row:is(.bk-k-map, .bk-k-pairs) > .klabel,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .klabel {
+  grid-column: 2 / 4;
+}
+.bal-shell .bk-row:is(.bk-k-map, .bk-k-pairs) > .bk-status,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .bk-status {
+  grid-column: 4 / -1;
+  grid-row: 1;
+  align-self: start;
+}
+
+/* ---- Section icons: equal optical weight (the painted subjects fill their 128px canvases unevenly) ---- */
+.bal-shell .bal-jump-ico img,
+.bal-shell .bk-sec-ico img {
+  transform: scale(var(--bal-ico-scale, 1));
+}
+.bal-shell img[src$="bal-eggs.webp"],
+.bal-shell img[src$="bal-held.webp"] {
+  --bal-ico-scale: 1.1;
+}
+.bal-shell img[src$="bal-curves.webp"],
+.bal-shell img[src$="bal-ai.webp"] {
+  --bal-ico-scale: 1.14;
+}
+.bal-shell img[src$="bal-shiny.webp"],
+.bal-shell img[src$="bal-friendship.webp"] {
+  --bal-ico-scale: 1.06;
+}
+
+/* ---- Tournament list: one-line meta (full text in the tip), the champion under the state badge;
+   a real back button with a 14px arrow that nudges toward the list ---- */
+.tour-wrap .tr-item-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tour-wrap .tr-item-state {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  min-width: 0;
+}
+.tour-wrap .tr-item-champ {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tour-wrap .tour-back svg {
+  color: var(--bf-gold);
+  transition: transform var(--bf-dur-1) var(--bf-ease);
+}
+.tour-wrap .tour-back:hover svg {
+  transform: translateX(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bal-shell .bk-field:has(> .sug-land) {
+    animation: sug-land-fade 1ms linear 3s forwards;
+  }
+  .bal-shell .bk-row > .sug-ctx:is(.is-closing, .is-approved, .is-dismissed) {
+    animation: none;
+  }
+  .bal-shell .bk-name > .sug-ent {
+    transition: none;
+  }
 }
 
 /* ---- Reduced motion: every V9 animation and transition above is off --------- */

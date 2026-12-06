@@ -1083,10 +1083,11 @@
   background: transparent;
   box-shadow: none;
 }
-/* A narrow strip (side panel open at 1280) keeps the composer's name; the situation drops its caption instead. */
-@container sb-lt (max-width: 760px) {
+/* A narrow strip (side panel open at 1280) keeps the composer's name; the situation drops its caption instead. The
+   width is the same whether a situation plays or not, so pressing Try it never moves or relabels anything. */
+@container sb-lt (max-width: 900px) {
   .ers .lt .try {
-    flex-basis: 300px;
+    flex-basis: 340px;
   }
   .ers .lt .try-l {
     position: absolute;
@@ -1096,30 +1097,45 @@
     clip-path: inset(50%);
   }
 }
-/* A situation is playing: the strip's right half is lit champagne from below and widens for the verdict chips; the
-   composer beside it gives up its caption on a narrow strip, never its input. */
-.ers .lt .try.on {
-  flex-basis: 440px;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bf-champagne) 12%, transparent));
-  box-shadow: inset 0 -2px 0 var(--bf-champagne);
-}
-@container sb-lt (max-width: 760px) {
-  .ers .lt .try.on {
-    flex-basis: 400px;
-  }
-  .ers .lt:has(.try.on) .c-lbl,
-  .ers .lt .try.on [data-act="bd-play"] span {
+/* Narrower still (side panel open at 1280): the composer's caption goes too, so its input keeps room to type. */
+@container sb-lt (max-width: 700px) {
+  .ers .lt .c-lbl {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .ers .lt .try.on [data-act="bd-play"] {
-    width: var(--bf-h);
-    padding: 0;
-    justify-content: center;
+}
+/* A situation is playing: the strip's right half is lit champagne from below; the verdict chips hang under it in a
+   tray (the strip makes room for it), so the situation keeps its full name and the composer never moves. */
+.ers .lt .try.on {
+  position: relative;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bf-champagne) 12%, transparent));
+  box-shadow: inset 0 -2px 0 var(--bf-champagne);
+}
+.ers .ws .lt:has(.try.on .try-sum) {
+  margin-bottom: 26px;
+}
+.ers .ws:has(.bd.sweep) .lt:has(.try.on .try-sum) {
+  animation: ers-tray-room var(--bf-dur-2) var(--bf-ease-out) both;
+}
+@keyframes ers-tray-room {
+  from {
+    margin-bottom: 0;
   }
+}
+.ers .lt .try.on .try-sum {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  right: var(--bf-3);
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--bf-champagne) 45%, transparent);
+  border-top: 0;
+  border-radius: 0 0 var(--bf-r-sm) var(--bf-r-sm);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bf-champagne) 10%, var(--bf-s1)), var(--bf-s1));
+  box-shadow: var(--bf-sh-1);
 }
 .ers .lt .try-l {
   color: var(--bf-text-3);
@@ -1131,7 +1147,7 @@
 .ers .lt .try select {
   flex: 1 1 auto;
   width: auto;
-  min-width: 0;
+  min-width: 176px;
   height: var(--bf-h);
   padding: 0 28px 0 var(--bf-2);
   border: 1px solid var(--bf-line);
@@ -1246,7 +1262,7 @@
 }
 .ers .ws:has(.bd.sweep) .lt .try-sum b {
   animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring) backwards;
-  animation-delay: calc(var(--n, 9) * 170ms);
+  animation-delay: calc(var(--n, 9) * 90ms);
 }
 .ers .lt .try-sum b {
   height: var(--bf-h-xs);
@@ -2209,14 +2225,19 @@
 .ers.placing .bd-cols .bc.ok:not(.has) > * {
   animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) backwards;
 }
-/* A column that takes the piece glows gold, whatever its moment's colour; the glow follows its tab and tray. */
+/* A column that takes the piece glows gold, whatever its moment's colour. The glow is a box-shadow (no filter
+   buffer on a lane-sized element), a gold hairline with a halo that breathes 4px → 14px. */
 @keyframes ers-glow {
   0%,
   100% {
-    filter: drop-shadow(0 0 3px rgba(217, 177, 92, 0.35));
+    box-shadow:
+      0 0 0 1px var(--bf-gold),
+      0 0 4px rgba(245, 214, 131, 0.35);
   }
   50% {
-    filter: drop-shadow(0 0 10px rgba(245, 214, 131, 0.55));
+    box-shadow:
+      0 0 0 1px var(--bf-gold),
+      0 0 14px rgba(245, 214, 131, 0.6);
   }
 }
 .ers.placing .bc .bc-drop {
@@ -2578,7 +2599,7 @@
 /* the beam reaches moment i at (i + ½) / n of the sweep: moments, lanes and cards answer exactly then */
 .ers .bd.sweep .bd-node,
 .ers .bd.sweep .bc {
-  --d: calc((var(--i) + 0.5) * (var(--n) * 170ms + 200ms) / var(--n));
+  --d: calc((var(--i) + 0.5) * (var(--n) * 90ms + 100ms) / var(--n));
 }
 .ers .bd.sweep .bd-node.lit .bd-dot {
   animation: sb-hit 600ms var(--bf-ease-out) var(--d) backwards;
@@ -2722,7 +2743,7 @@
 }
 /* the log rises in once the beam has crossed the turn */
 .ers .bd.sweep .bd-log {
-  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) calc(var(--n) * 170ms) backwards;
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) calc(var(--n) * 90ms) backwards;
 }
 .ers .bd-log .lg-h {
   display: flex;
@@ -2877,12 +2898,171 @@
     transform: none;
   }
   .ers.placing .bd-cols .bc.ok {
-    filter: drop-shadow(0 0 6px rgba(245, 214, 131, 0.45));
+    box-shadow:
+      0 0 0 1px var(--bf-gold),
+      0 0 8px rgba(245, 214, 131, 0.45);
   }
   .ers .bd:not(.tried) .bd-cols .card.is-dirty:not(.sel, .added) {
     box-shadow: var(--bf-glow-dirty);
   }
+  .ers .idt.dirty .idt-box {
+    box-shadow:
+      var(--bf-glow-dirty),
+      0 6px 16px rgba(0, 0, 0, 0.45);
+  }
+  .ers .idt.dirty .idt-box,
+  .ers .bd.sweep .card .cd-stamp,
+  .ers .ws:is(:has(.side.enter), :has(.side.leaving)) .stage,
+  .ers .ws .side:is(.enter, .leaving) {
+    animation: none;
+  }
   .ers .dghost {
     transform: translate(calc(-1 * var(--gx)), calc(-1 * var(--gy)));
   }
+}
+
+/* =========================================================================
+   V9 polish (CritStudio): dirty plaque, Try it stamp, placing, scroll edges, focus
+   ========================================================================= */
+/* What players read: a staged edit breathes champagne like a changed rule card, with its dot after the label. */
+.ers .idt.dirty .idt-box {
+  box-shadow:
+    0 0 0 1px rgba(245, 185, 66, 0.7),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+  animation: bf-dirty-pulse 2.4s var(--bf-ease) infinite;
+}
+.ers .idt .idt-h .bf-dirty-dot {
+  margin-left: calc(-1 * var(--bf-1));
+}
+/* Try it: the verdict is a stamp on the card's header (no new row, nothing reflows); it pops when the beam reaches
+   its lane. A rule of another moment says nothing: its 0.42 fade already says "not now". */
+.ers .card .cd-top {
+  position: relative;
+}
+.ers .card .cd-stamp {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--bf-h-sm) + var(--bf-1));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+}
+/* the stamp takes the place of "Rule n" and the coverage seal while the verdict shows (their room is kept) */
+.ers .card:has(.cd-stamp) .cd-top > :is(.cd-n, .bfb) {
+  visibility: hidden;
+}
+.ers .bd.sweep .card .cd-stamp {
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring) calc(var(--d, 0ms) + 80ms) backwards;
+}
+/* The beam's moment names read as two words on one line: TURN START, not TURNSTART (nor TURN / START). */
+.ers .bd-track .bd-node b {
+  max-width: none;
+  letter-spacing: 0.03em;
+  word-spacing: 0.2em;
+  white-space: nowrap;
+}
+/* ×1.5 reads in the card's own face (tabular figures), not the mono with its full-cell dot. */
+.ers .card .tl.mul b {
+  font-family: var(--bf-font-ui);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+/* The DO plaque's title tiles and the phrase under them share one left edge (the tile keeps its hover padding). */
+.ers .card .cd-plq .tls {
+  margin-left: -2px;
+}
+/* Placing: a lane holding one card keeps it full width beside its drop bar; a lane that only unfolds for the piece
+   is a compact pad, so every lit moment fits on screen. */
+.ers.placing .bd-cols .bc-b > .card:only-of-type {
+  grid-column: 1 / -1;
+}
+.ers.placing .bd-cols .bc.ok:not(.has) .bc-b {
+  padding: 4px;
+}
+.ers.placing .bd-cols .bc.ok:not(.has) .bc-drop {
+  min-height: 36px;
+  padding-block: 4px;
+}
+/* Tooltips stay shut while a piece is carried: nothing pops over the placing bar or under the ghost. */
+body:has(.ers.placing) #bf-tip,
+body:has(.ers.dragging) #bf-tip {
+  display: none;
+}
+/* Scroll edges: rules slide under the stuck turn track into a soft shadow, not a hard cut. */
+.ers .bd .bd-track {
+  box-shadow: 0 10px 12px -10px rgba(0, 0, 0, 0.7);
+}
+/* The palette's chosen kind still shows the keyboard ring when focused. */
+.ers .dock .dk-c.on:focus-visible,
+.ers .dock .dk-abs .chip.on:focus-visible {
+  box-shadow: var(--bf-focus);
+}
+/* The palette well's empty states: an emblem, the reason and a way back, centred in the well. */
+.ers .dock .dk-grid:has(> .dk-empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+}
+.ers .dock .dk-empty {
+  grid-column: 1 / -1;
+  padding: var(--bf-5) var(--bf-3);
+  text-align: center;
+}
+.ers .dock .dk-empty b {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1.35 var(--bf-font-ui);
+}
+.ers .dock .dk-empty span {
+  max-width: 26ch;
+}
+/* The header keeps a slot for the change count, so the first edit never shifts the Holders pill. */
+.ers .sh .pill.st.chg.is-slot {
+  visibility: hidden;
+}
+/* A toast on the board sits over the palette's foot (left and width set by S.toast). */
+.ers .toast.on-dock {
+  bottom: var(--bf-3);
+  flex-wrap: wrap;
+  gap: var(--bf-1) var(--bf-3);
+  width: max-content;
+  text-align: center;
+  justify-content: center;
+}
+/* The ability name in Cinzel selects in soft gold, not the system olive. */
+.ers .sh input::selection {
+  background: rgba(245, 214, 131, 0.28);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ers .idt.dirty .idt-box,
+  .ers .bd.sweep .card .cd-stamp {
+    animation: none;
+  }
+  .ers .idt.dirty .idt-box {
+    box-shadow:
+      var(--bf-glow-dirty),
+      0 6px 16px rgba(0, 0, 0, 0.45);
+  }
+}
+/* The palette's chosen kind / donor uses the kit's emerald active chip (.bf-chip[aria-pressed="true"]). */
+.ers .dock .dk-c.on,
+.ers .dock .dk-abs .chip.on {
+  border-color: var(--bf-emerald-hi);
+  background: rgba(16, 185, 129, 0.18);
+  color: #d6fff0;
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 10px rgba(16, 185, 129, 0.22);
+}
+.ers .dock .dk-c.on:hover,
+.ers .dock .dk-abs .chip.on:hover {
+  background: rgba(16, 185, 129, 0.26);
+  color: #ffffff;
+}
+.ers .dock .dk-abs .chip.on em {
+  color: #a7f3d0;
+}
+.ers .dock .dk-c.on:focus-visible,
+.ers .dock .dk-abs .chip.on:focus-visible {
+  box-shadow: var(--bf-focus);
 }

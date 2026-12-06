@@ -109,6 +109,11 @@
   };
   const STATUS_LABELS = { open: "Open", approved: "Approved", dismissed: "Dismissed", applied: "Applied" };
   const STATUS_TONES = { open: "is-gold", approved: "is-ok", dismissed: "is-danger", applied: "is-info" };
+  const STATUS_EMPTY_DETAILS = {
+    approved: "Approved suggestions are staged as unsaved edits — approve one from Open to see it here.",
+    dismissed: "Suggestions you dismiss from Open are kept here, so a decision can be revisited.",
+    applied: "Approved edits move here once Save commits them to the game files.",
+  };
   const AVATAR_TONES = ["is-emerald", "is-sapphire", "is-amethyst", "is-gold", "is-ruby"];
   const ICON_CHEVRON =
     '<svg class="sug-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -936,18 +941,20 @@
       : '<div class="sug-note">No changed values in this context.</div>';
   }
 
-  function suggestionItemHtml(item, tab, key, position = "") {
+  function suggestionItemHtml(item, tab, key) {
     const context = contextFor(item, tab, key);
     if (!context) {
       return "";
     }
     const before = contextValue(item, context, "before");
     const isNewTrainer = context.file === "custom-trainers" && (before === null || before === undefined);
+    // Counter and Next walk the same list: every open suggestion on this tab.
     const sameTab = openItems().filter(entry => contexts(entry).some(entryContext => entryContext.tab === tab));
-    const next =
-      sameTab.length > 1
-        ? `<button type="button" class="bf-btn is-sm sug-next" data-sug-next="${esc(item.id)}">Next ${ICON_ARROW}</button>`
-        : "";
+    const at = sameTab.findIndex(entry => entry.id === item.id) + 1;
+    const position = sameTab.length > 1 && at > 0 ? `${at} of ${sameTab.length}` : "";
+    const next = position
+      ? `<button type="button" class="bf-btn is-sm sug-next" data-sug-next="${esc(item.id)}" data-tip="Suggestion ${(at % sameTab.length) + 1} of ${sameTab.length} on this page">Next ${ICON_ARROW}</button>`
+      : "";
     const st = item.authorStats || {};
     const meta =
       [
@@ -960,8 +967,8 @@
     return `<article class="sug-item" data-suggestion-item="${esc(item.id)}">
       <div class="sug-ctx-head">
         <span class="sug-ctx-badge">${uiIcon("nav-suggestions.webp", 20)}</span>
-        <span class="sug-ctx-title">Community suggestion</span>
-        ${position ? `<span class="sug-ctx-pos">${esc(position)}</span>` : ""}
+        <span class="sug-ctx-title"><span class="sug-ctx-title-pre">Community </span>suggestion</span>
+        ${position ? `<span class="sug-ctx-pos" aria-label="Suggestion ${esc(position)}">${esc(position)}</span>` : ""}
         ${isNewTrainer ? '<span class="bf-badge is-gold">New trainer</span>' : ""}
         <span class="sug-ctx-author">${avatarHtml(item.author, "is-sm")}<span><strong>${esc(item.author || "Trainer")}</strong><small>${esc(meta)}</small></span></span>
         ${next}
@@ -972,25 +979,19 @@
       <div class="sug-item-actions">
         ${approveButtonHtml(item)}
         <button type="button" class="bf-btn is-danger dismiss" data-sug-action="dismiss" data-sug-id="${esc(item.id)}">${ICON_CROSS}Dismiss</button>
-        <button type="button" class="bf-btn is-ghost sug-open-inbox" data-sug-inbox="${esc(item.id)}">Open in Inbox</button>
+        <button type="button" class="bf-btn sug-open-inbox" data-sug-inbox="${esc(item.id)}" data-tip="Review it beside every other open suggestion">Open in Inbox ${ICON_ARROW}</button>
       </div>
     </article>`;
   }
 
   function makeContextPanel(tab, key, relevant, options = {}) {
     const active = relevant.find(item => item.id === revealId) || relevant[0];
-    const index = relevant.indexOf(active);
     const panel = document.createElement("section");
     panel.className = `sug-ctx${options.drawer ? " sug-review-drawer" : ""}`;
     panel.id = `suggestion-review-${active.id}`;
     panel.tabIndex = -1;
     panel.setAttribute("aria-label", `Community suggestion for ${options.title || TAB_LABELS[tab] || "this field"}`);
-    panel.innerHTML = suggestionItemHtml(
-      active,
-      tab,
-      key,
-      relevant.length > 1 ? `${index + 1} of ${relevant.length}` : "",
-    );
+    panel.innerHTML = suggestionItemHtml(active, tab, key);
     if (error && reviewErrorId === active.id) {
       panel.insertAdjacentHTML("beforeend", reviewErrorHtml());
     }
@@ -1026,9 +1027,83 @@
       button.addEventListener("click", event => {
         event.stopPropagation();
         revealId = "";
-        bridge()?.render?.();
+        const panel = button.closest(".sug-ctx");
+        if (panel) {
+          closeContextPanel(panel);
+        } else {
+          bridge()?.render?.();
+        }
       }),
     );
+  }
+
+  /**
+   * FLIP: whatever follows `anchor` in the layout (its later siblings, and theirs up the tree) glides from where it
+   * was instead of jumping when `mutate` reflows the page. Transform only; instant under reduced motion.
+   */
+  function sugFlip(anchor, mutate) {
+    if (!sugMotionOk() || !anchor?.isConnected || typeof Element.prototype.animate !== "function") {
+      mutate();
+      return Promise.resolve();
+    }
+    const movers = [];
+    for (let node = anchor; node && node !== document.body && node.id !== "content"; node = node.parentElement) {
+      for (let sibling = node.nextElementSibling; sibling; sibling = sibling.nextElementSibling) {
+        movers.push(sibling);
+      }
+    }
+    const before = movers.map(element => element.getBoundingClientRect());
+    mutate();
+    const view = window.innerHeight;
+    const animations = [];
+    movers.forEach((element, index) => {
+      const was = before[index];
+      const now = element.getBoundingClientRect();
+      const dx = was.left - now.left;
+      const dy = was.top - now.top;
+      const near = Math.min(was.top, now.top) < view && Math.max(was.bottom, now.bottom) > 0;
+      if (!element.isConnected || now.width === 0 || !near || (Math.abs(dx) < 1 && Math.abs(dy) < 1)) {
+        return;
+      }
+      animations.push(
+        element
+          .animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }], {
+            duration: 360,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+            composite: "add",
+          })
+          .finished.catch(() => {}),
+      );
+    });
+    return Promise.all(animations);
+  }
+
+  /** Take an inline review card off the page: it slides back up, then the layout below closes the gap (FLIP). */
+  function removeContextPanel(panel) {
+    return sugFlip(panel, () => {
+      panel.remove();
+      document.querySelectorAll(".sug-open").forEach(element => element.classList.remove("sug-open"));
+      document.querySelectorAll(".sug-review-open").forEach(element => element.classList.remove("sug-review-open"));
+      document.querySelectorAll(".sug-land").forEach(element => element.classList.remove("sug-land"));
+    });
+  }
+
+  function closeContextPanel(panel) {
+    if (!sugMotionOk()) {
+      void removeContextPanel(panel);
+      return;
+    }
+    panel.classList.add("is-closing");
+    panel.inert = true;
+    let gone = false;
+    const finish = () => {
+      if (!gone) {
+        gone = true;
+        void removeContextPanel(panel);
+      }
+    };
+    panel.addEventListener("animationend", event => event.target === panel && finish());
+    setTimeout(finish, 400);
   }
 
   function decorateCards(root, tab, selector, keyFromElement, insertTarget) {
@@ -1380,18 +1455,13 @@
     bridge()?.navigate?.(context);
   }
 
+  /** Next walks the card's "n of m" list (every open suggestion on the tab), wrapping, on the field it changes. */
   function navigateNext(id, tab, key) {
-    const sameTarget = itemsFor(tab, key);
-    const sameIndex = sameTarget.findIndex(item => item.id === id);
-    if (sameTarget[sameIndex + 1]) {
-      navigateTo(sameTarget[sameIndex + 1].id, tab, key);
-      return;
-    }
     const sameTab = openItems().filter(item => contexts(item).some(context => context.tab === tab));
     const index = sameTab.findIndex(item => item.id === id);
     const next = sameTab[index + 1] || sameTab[0];
     if (next && next.id !== id) {
-      navigateTo(next.id, tab);
+      navigateTo(next.id, tab, itemsFor(tab, key).some(item => item.id === next.id) ? key : "");
     }
   }
 
@@ -1488,7 +1558,10 @@
     return typeof window.matchMedia === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
-  /** Approve/dismiss feedback: the reviewed row and its cards play a short exit before the view redraws. */
+  /**
+   * Approve/dismiss feedback: the reviewed row and its cards play a short exit before the view redraws. An inline
+   * card with nothing queued behind it then leaves the page and the layout below glides up before the redraw.
+   */
   function reviewFeedback(id, outcome) {
     if (!sugMotionOk()) {
       return Promise.resolve();
@@ -1501,7 +1574,26 @@
       targets.push(inspector);
     }
     targets.forEach(element => element.classList.add(`is-${outcome}`));
-    return targets.length > 0 ? new Promise(resolve => setTimeout(resolve, 380)) : Promise.resolve();
+    const panel = targets.find(element => element.matches(".sug-ctx:not(.hub-sug-card)"));
+    const exit = targets.length > 0 ? new Promise(resolve => setTimeout(resolve, 380)) : Promise.resolve();
+    return exit.then(() => (panel?.isConnected && !revealId ? removeContextPanel(panel) : undefined));
+  }
+
+  /**
+   * Reverses an approval's staged edit: every entity it touched gets its pre-approval value back (an entity that
+   * did not exist is removed again). One applyChanges call, so no render ever sees a half-restored entity.
+   */
+  function approvalRestorer(item) {
+    const restore = {};
+    for (const context of contexts(item)) {
+      if (context.key === "__config") {
+        restore[context.file] = bridge()?.currentValue?.(context.file);
+      } else {
+        restore[context.file] ||= {};
+        restore[context.file][context.key] = bridge()?.currentValue?.(context.file, context.key);
+      }
+    }
+    return () => bridge()?.applyChanges?.(restore);
   }
 
   async function reviewById(id, action) {
@@ -1521,6 +1613,7 @@
       const context = firstContext(item);
       const remaining = context ? itemsFor(context.tab, context.key).filter(entry => entry.id !== id) : [];
       const changes = action === "approve" ? approvedChanges(item) : null;
+      const restoreEdit = action === "approve" && demo ? approvalRestorer(item) : null;
       await staffRequest("/community/editor-suggestions/staff/review", { id, action });
       if (action === "approve") {
         stage({ ...item, status: "approved", changes });
@@ -1539,21 +1632,24 @@
         syncNavBadges();
         bridge()?.activeTab?.() === "suggestions" ? drawAggregate() : bridge()?.render?.();
       };
-      if (action === "approve") {
-        bridge()?.notify?.(`Approved ${what} — staged as an unsaved edit; Save commits it.`);
-      } else {
-        // Dismissal is a review decision; demo reviews live on this device and can be reopened here.
-        bridge()?.notify?.(
-          `Dismissed ${what}.`,
-          demo
-            ? () => {
-                item.status = "open";
-                persistDemoReview(item, "open");
-                redraw();
-              }
-            : undefined,
-        );
-      }
+      // Demo reviews live on this device, so either decision can be taken back from its toast.
+      const reopen = demo
+        ? () => {
+            if (restoreEdit) {
+              restoreEdit();
+              staged = staged.filter(entry => entry.id !== item.id);
+              persistStaged();
+              appliedStaged.delete(item.id);
+            }
+            item.status = "open";
+            persistDemoReview(item, "open");
+            redraw();
+          }
+        : undefined;
+      bridge()?.notify?.(
+        action === "approve" ? `Approved ${what} — staged as an unsaved edit; Save commits it.` : `Dismissed ${what}.`,
+        reopen,
+      );
       await reviewFeedback(id, nextStatus);
     } catch (cause) {
       error =
@@ -1671,7 +1767,7 @@
         || (query.trim()
           ? `Nothing matches “${query.trim()}” in ${status === "all" ? "any" : String(STATUS_LABELS[status]).toLowerCase()} suggestions.`
           : filtered
-            ? `There are no ${String(STATUS_LABELS[status] || "").toLowerCase()} suggestions.`
+            ? STATUS_EMPTY_DETAILS[status] || "Community suggestions appear here as players submit them."
             : "Every community suggestion has been reviewed.");
       return `<div class="bf-empty sug-empty">${uiIcon("nav-suggestions.webp", 40)}<strong>${esc(heading)}</strong><span>${esc(detail)}</span></div>`;
     }
@@ -1722,7 +1818,7 @@
         : gotoLabel(context.tab)
       : "";
     return `<div class="sug-insp">
-      <div class="sug-insp-head">${artHtml(item, context, 48)}<div class="sug-insp-titles"><span class="bf-kicker">${esc([where, when.replace(/ /g, "\u00a0")].filter(Boolean).join(" · "))}</span><h3 class="sug-insp-title">${esc(entity)}${field ? `<span class="sug-insp-field">${esc(field)}</span>` : ""}</h3></div>${statusBadge(item.status)}</div>
+      <div class="sug-insp-head">${artHtml(item, context, 48)}<div class="sug-insp-titles">${where ? `<span class="bf-kicker">${esc(where)}</span>` : ""}<h3 class="sug-insp-title">${esc(entity)}${field ? `<span class="sug-insp-field">${esc(field)}</span>` : ""}</h3></div><div class="sug-insp-side">${statusBadge(item.status)}${when ? `<span class="sug-insp-time">${esc(when)}</span>` : ""}</div></div>
       <section class="sug-insp-sec"><h4 class="sug-insp-label">${isProposal ? "Proposal" : 'Before <span aria-hidden="true">→</span> After'}</h4>${bodies}</section>
       <section class="sug-insp-sec"><h4 class="sug-insp-label">Reasoning</h4><blockquote class="bf-plaque sug-quote">${esc(item.reason || "No reasoning was provided.")}</blockquote></section>
       ${reviewActions}
@@ -1913,20 +2009,26 @@
         button.setAttribute("aria-expanded", String(open));
         group?.classList.remove("is-opening", "is-closing");
         group?.classList.toggle("is-collapsed", !open);
-        if (!sugMotionOk() || open) {
+        if (!group || !sugMotionOk()) {
           body.hidden = !open;
+          return;
         }
-        if (group && sugMotionOk()) {
-          // Rows fold away before the body hides; reopening cascades them back in.
-          void group.offsetWidth;
-          group.classList.add(open ? "is-opening" : "is-closing");
-          if (!open) {
-            setTimeout(() => {
-              group.classList.remove("is-closing");
-              body.hidden = collapsedGroups.has(tab);
-            }, 170);
-          }
+        // Rows fold away, then the body hides and the groups below glide up (FLIP); reopening glides them down
+        // while the rows cascade back in.
+        void group.offsetWidth;
+        group.classList.add(open ? "is-opening" : "is-closing");
+        if (open) {
+          void sugFlip(body, () => {
+            body.hidden = false;
+          });
+          return;
         }
+        setTimeout(() => {
+          group.classList.remove("is-closing");
+          void sugFlip(body, () => {
+            body.hidden = collapsedGroups.has(tab);
+          });
+        }, 120);
       }),
     );
     aggregateRoot.querySelectorAll("[data-ignore]").forEach(button =>

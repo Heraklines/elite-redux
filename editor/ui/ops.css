@@ -235,6 +235,12 @@
 .ops-assets .ops-grid4 .is-wide {
   grid-column: span 2;
 }
+/* Sprite uploader: the free-text fields (Label, Key, Tags, Artist) take two columns so names and the tag
+   placeholder never clip; rows read Label·Key / Class·Tags·License / Artist·Source */
+.ops-uploader .ops-grid4
+  > .ops-field:has(:is(#asset-sprite-label, #asset-sprite-key, #asset-sprite-tags, #asset-sprite-author)) {
+  grid-column: span 2;
+}
 .ops-assets .ops-checks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -668,10 +674,28 @@
   }
 }
 .ops-assets .ops-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--bf-2);
   padding: var(--bf-6) var(--bf-4);
   color: var(--bf-text-3);
   font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
   text-align: center;
+}
+.ops-assets #asset-bgm-empty {
+  min-height: 240px;
+}
+.ops-assets .ops-empty > img {
+  margin-bottom: var(--bf-1);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+}
+.ops-assets .ops-empty-title {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-md) / 1.4 var(--bf-font-ui);
+}
+.ops-assets .ops-empty .bf-btn {
+  margin-top: var(--bf-2);
 }
 .ops-assets .ops-empty[hidden] {
   display: none;
@@ -768,7 +792,7 @@
    emerald pedestal glow the sprite stands on */
 .ops-assets .ops-canvas {
   position: relative;
-  height: 184px;
+  height: 200px;
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r);
   background:
@@ -838,10 +862,11 @@
   background: radial-gradient(circle at 40% 35%, #fda4af, #f43f5e 70%);
   color: #2a0710;
 }
-/* The sprite stands on the pedestal; the box reaches up past the tag row so 64–74px sprites fit at 2× */
+/* The sprite stands on the pedestal; the box starts 24px down so even an 80px sprite at 2× keeps ≥16px of
+   headroom under the corner brackets */
 .ops-assets .sprite-preview {
   position: absolute;
-  inset: var(--bf-2) var(--bf-4) var(--bf-3);
+  inset: var(--bf-6) var(--bf-4) var(--bf-3);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1487,6 +1512,9 @@
   align-items: center;
   gap: var(--bf-3);
 }
+.sug-shell .sug-insp-head .bf-kicker {
+  text-wrap: balance;
+}
 .sug-shell .sug-insp-head .sug-art {
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r);
@@ -1506,9 +1534,20 @@
 .sug-shell .sug-insp-field {
   color: var(--bf-gold-hi);
   font: 600 var(--bf-fs-sm) / 18px var(--bf-font-ui);
+  text-wrap: balance;
 }
-.sug-shell .sug-insp-head .sug-status {
+/* Status badge with the age beneath it, on one line each, so the titles never orphan "1 h ago" */
+.sug-shell .sug-insp-side {
+  display: grid;
+  justify-items: end;
   align-self: start;
+  gap: var(--bf-1);
+}
+.sug-shell .sug-insp-time {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-micro) / 14px var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .sug-shell .sug-insp-sec {
   display: grid;
@@ -1533,9 +1572,10 @@
 }
 .sug-diff-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr);
+  grid-template-columns: fit-content(46%) 14px minmax(0, 1fr);
   grid-template-rows: auto auto;
   align-items: center;
+  justify-items: start;
   gap: var(--bf-1) var(--bf-2);
 }
 .sug-diff-field {
@@ -1547,17 +1587,18 @@
   justify-self: center;
   color: var(--bf-gold);
 }
-/* Diff chips: the old value sits recessed and struck through in ruby, the new value is a raised gold jewel */
+/* Diff pills (inspector + every inline card): the old value is a recessed ruby pill, struck through;
+   the new value a raised pill on a gold rim. Single-line values read as pills, long ones as rounded slabs. */
 .sug-chip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 6px;
-  min-height: var(--bf-h);
-  padding: var(--bf-1) var(--bf-3);
+  min-height: var(--bf-h-sm);
+  padding: 3px var(--bf-3);
   box-sizing: border-box;
   border: 1px solid;
-  border-radius: var(--bf-r);
+  border-radius: 14px;
   font: 700 var(--bf-fs-sm) / 1.35 var(--bf-font-ui);
   font-variant-numeric: tabular-nums;
   overflow-wrap: break-word;
@@ -1566,11 +1607,11 @@
   min-width: 0;
 }
 .sug-chip.is-old {
-  border-color: var(--bf-line-2);
-  background: var(--bf-canvas);
+  border-color: rgba(244, 63, 94, 0.42);
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.08), rgba(244, 63, 94, 0.03)), var(--bf-canvas);
   box-shadow: var(--bf-well);
-  color: var(--bf-text-3);
-  text-decoration: line-through 1.5px rgba(244, 63, 94, 0.75);
+  color: #fda4af;
+  text-decoration: line-through 1.5px var(--bf-ruby);
 }
 .sug-chip.is-new {
   border-color: var(--bf-gold);
@@ -1605,7 +1646,7 @@
   text-decoration: none;
 }
 .sug-chip.is-old .sug-chip-v {
-  text-decoration: line-through 1.5px rgba(244, 63, 94, 0.75);
+  text-decoration: line-through 1.5px var(--bf-ruby);
 }
 
 .sug-shell .sug-plaque,
@@ -1785,12 +1826,24 @@
   display: grid;
   gap: var(--bf-3);
 }
+/* One-line head: badge · title · counter · (New trainer) ··· author · Next · ×; only the author column gives way */
 .sug-ctx .sug-ctx-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--bf-2);
   min-height: var(--bf-h-sm);
+}
+.sug-ctx .sug-ctx-head > :not(.sug-ctx-author) {
+  flex: none;
+}
+/* Narrow cards (Custom Trainers column) drop "Community" so the author keeps its full name and stats */
+.sug-ctx:not(.hub-sug-card) {
+  container-type: inline-size;
+}
+@container (max-width: 640px) {
+  .sug-ctx .sug-ctx-title-pre {
+    display: none;
+  }
 }
 .sug-ctx .sug-ui-ico {
   flex: none;
@@ -1804,18 +1857,39 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+/* "2 of 5" counter: an inset numeral plate beside the title, paired with Next on the right */
 .sug-ctx .sug-ctx-pos {
-  color: var(--bf-text-3);
+  display: inline-flex;
+  align-items: center;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  color: var(--bf-gold-hi);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .sug-ctx .sug-ctx-author {
   display: inline-flex;
   align-items: center;
   gap: var(--bf-2);
+  min-width: 0;
   margin-left: auto;
+}
+.sug-ctx .sug-ctx-author > :first-child {
+  flex: none;
 }
 .sug-ctx .sug-ctx-author > span {
   display: grid;
+  min-width: 0;
+}
+.sug-ctx .sug-ctx-author :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sug-ctx .sug-ctx-author strong {
   font: 700 var(--bf-fs-sm) / 16px var(--bf-font-ui);
@@ -1823,6 +1897,10 @@
 .sug-ctx .sug-ctx-author small {
   color: var(--bf-text-3);
   font: 500 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+}
+/* A new-trainer proposal leads the trainer column; it keeps the section rhythm below it */
+.ctr-layout-main > .sug-ctx:first-child {
+  margin: 0 0 var(--bf-4);
 }
 .sug-ctx .sug-diff-row {
   grid-template-columns: minmax(88px, max-content) minmax(0, 1fr) 14px minmax(0, 1fr);
@@ -1848,13 +1926,29 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* Actions: Approve + Dismiss at --bf-h on the left, a bordered "Open in Inbox →" on the right */
 .sug-ctx .sug-item-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--bf-2);
 }
+.sug-ctx .sug-item-actions > .bf-btn {
+  height: var(--bf-h);
+}
 .sug-ctx .sug-open-inbox {
+  gap: 6px;
   margin-left: auto;
+}
+.sug-ctx .sug-open-inbox .sug-arrow-ico {
+  color: var(--bf-gold);
+  transition: transform var(--bf-dur-1) var(--bf-ease);
+}
+.sug-ctx .sug-open-inbox:not(:disabled):hover .sug-arrow-ico {
+  transform: translateX(2px);
+}
+.sug-ctx .sug-next .sug-arrow-ico {
+  color: var(--bf-gold);
 }
 .sug-review-drawer {
   position: absolute;
@@ -1900,18 +1994,21 @@
 .sug-ent:hover {
   filter: none;
   background: var(--bf-gold-hi);
+  color: #1d1505;
 }
 .sug-ent:focus-visible {
   outline: none;
   box-shadow: var(--bf-focus);
 }
 
-/* Landing ring on the exact field a reviewed suggestion changes */
+/* Landing ring on the exact field a reviewed suggestion changes: two pulses, then it fades out */
 .sug-land {
   border-radius: var(--bf-r);
   outline: 2px solid var(--bf-gold-hi);
   outline-offset: 2px;
-  animation: sug-land-pulse calc(var(--bf-dur-3) * 3) var(--bf-ease) 2;
+  animation:
+    sug-land-pulse calc(var(--bf-dur-3) * 3) var(--bf-ease) 2,
+    sug-land-fade var(--bf-dur-3) var(--bf-ease) 2.4s forwards;
 }
 @keyframes sug-land-pulse {
   0% {
@@ -1921,9 +2018,35 @@
     box-shadow: 0 0 0 10px rgba(245, 214, 131, 0);
   }
 }
+@keyframes sug-land-fade {
+  to {
+    outline-color: transparent;
+  }
+}
+/* Inline review cards: the close (×) and the decisions play the entrance in reverse before the card is removed */
+.sug-ctx.is-closing {
+  pointer-events: none;
+  animation: sug-ctx-close var(--bf-dur-2) ease-in both;
+}
+@keyframes sug-ctx-close {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  /* no pulse; the ring simply clears after a beat */
   .sug-land {
+    animation: sug-land-fade 1ms linear 3s forwards;
+  }
+  .sug-ctx.is-closing {
     animation: none;
+  }
+  .sug-ctx .sug-open-inbox .sug-arrow-ico {
+    transition: none;
+  }
+  .sug-ctx .sug-open-inbox:not(:disabled):hover .sug-arrow-ico {
+    transform: none;
   }
 }
 
@@ -2106,12 +2229,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.sug-ctx .sug-chip {
-  min-height: var(--bf-h-sm);
-  padding: 0 var(--bf-3);
-  border-radius: var(--bf-r-pill);
-  font-size: var(--bf-fs-sm);
-}
 .sug-chip.is-new.is-bad,
 .sug-ctx .sug-chip.is-new.is-bad {
   border-color: var(--bf-ruby);
@@ -2119,12 +2236,24 @@
   box-shadow: 0 0 10px rgba(244, 63, 94, 0.22);
   color: #fecdd3;
 }
+/* Rule problems read like the Balance knob errors: ruby text behind a ▲ */
 .sug-diff-err {
+  display: flex;
+  align-items: baseline;
   flex-basis: 100%;
+  gap: 6px;
   grid-column: 1 / -1;
   margin: 0;
-  color: #fecdd3;
+  color: #fb7185;
   font: 600 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+}
+.sug-diff-err::before {
+  content: "▲";
+  flex: none;
+  color: var(--bf-ruby);
+  font-size: 9px;
+  line-height: 1;
+  transform: translateY(-1px);
 }
 .sug-ctx .sug-reason-line {
   padding: var(--bf-1) var(--bf-2);
@@ -2137,10 +2266,6 @@
 .sug-ctx .sug-ctx-close {
   width: var(--bf-h-sm);
   padding: 0;
-}
-.sug-ctx .sug-open-inbox {
-  height: var(--bf-h-sm);
-  border-color: transparent;
 }
 .sug-art.is-mon img {
   width: var(--sug-art, 32px);
@@ -2378,6 +2503,42 @@
 }
 .ops-assets .asset-sprite-track:hover .asset-sprite-thumbs {
   border-color: var(--bf-line-gold);
+}
+/* First paint: a gold sheen sweeps the well until the sheet decodes, then the sprite fades in; a missing atlas
+   shows a dim Battle Frontier emblem instead of a bare "?" */
+.ops-assets .asset-sprite-thumbs {
+  position: relative;
+}
+.ops-assets .asset-sprite-thumbs.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 60%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.14), transparent);
+  pointer-events: none;
+  animation: bf-sheen 1.2s linear infinite;
+}
+.ops-assets .asset-sprite-thumb {
+  transition: opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .asset-sprite-thumb.is-pending {
+  opacity: 0;
+}
+.ops-assets .asset-sprite-thumb.is-missing {
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  background: url("../assets/ui/nav-trainers.webp") center / contain no-repeat;
+  filter: grayscale(1) brightness(0.7);
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-assets .asset-sprite-thumbs.is-loading::after {
+    content: none;
+  }
+  .ops-assets .asset-sprite-thumb {
+    transition: none;
+  }
 }
 .ops-assets .ops-art-grid > :nth-child(-n + 8) {
   animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
