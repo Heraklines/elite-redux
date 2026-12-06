@@ -3325,8 +3325,18 @@ function itemModelPrompt(payload, itemAssets, battleVocab, planSchema) {
   const recipes = rankItemRecipes(itemAssets.catalog, payload.prompt, payload.kindHint);
   const iconSet = [
     ...new Set([
-      ...(Array.isArray(payload.availableIcons) ? payload.availableIcons.slice(0, 120) : []),
-      ...itemAssets.catalog.map(e => e.icon),
+      ...(Array.isArray(payload.availableIcons)
+        ? payload.availableIcons.slice(0, 120).map(x =>
+            String(x || "")
+              .trim()
+              .toLowerCase(),
+          )
+        : []),
+      ...itemAssets.catalog.map(e =>
+        String(e.icon || "")
+          .trim()
+          .toLowerCase(),
+      ),
       "leftovers",
       "er_life_orb",
       "er_rocky_helmet",
@@ -3562,7 +3572,9 @@ function normalizeGeneratedItem(result, itemAssets, battleAssets) {
   item.maxStack = Math.max(1, Math.min(99, Math.round(Number(item.maxStack ?? (item.kind === "consumable" ? 1 : 1)))));
   item.icon = String(
     item.icon || (item.kind === "passive" ? "shiny_charm" : item.kind === "consumable" ? "full_restore" : "leftovers"),
-  ).trim();
+  )
+    .trim()
+    .toLowerCase();
   if (typeof item.iconTint === "string" && !/^#[0-9a-fA-F]{6}$/.test(item.iconTint.trim())) {
     item.iconTint = undefined;
   }

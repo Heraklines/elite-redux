@@ -1720,7 +1720,9 @@
           prompt,
           kindHint: cur.kind,
           currentItem: cur,
-          availableIcons: Object.keys(iconsObj).slice(0, 120),
+          availableIcons: Object.keys(iconsObj)
+            .map(k => k.toLowerCase())
+            .slice(0, 120),
         }),
       });
       if (!resp.ok) {
@@ -1829,7 +1831,13 @@
       .map(
         ([cat, items]) =>
           `<optgroup label="${esc(cat)}">${items
-            .map(d => `<option value="${esc(d.id)}"${d.id === curDef?.id ? " selected" : ""}>${esc(d.label)}</option>`)
+            .map(d => {
+              const txt =
+                d.id === curDef?.id
+                  ? formatItemEffectSummary({ block: d.id, params }, list)
+                  : formatItemEffectSummary({ block: d.id, params: defaultParamsFor(d) }, list);
+              return `<option value="${esc(d.id)}"${d.id === curDef?.id ? " selected" : ""}>${esc(txt)}</option>`;
+            })
             .join("")}</optgroup>`,
       )
       .join("")}</select>`;

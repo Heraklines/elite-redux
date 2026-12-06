@@ -1184,30 +1184,22 @@ export class CustomInstantItemModifier extends ConsumableModifier {
 
 function makeModifierTypeForBlueprint(key: string, bp: CustomItemBlueprint): ModifierType {
   const tint = parseTint(bp.iconTint);
-  const iconKey = bp.icon || "leftovers";
+  const iconKey = (bp.icon || "leftovers").trim().toLowerCase();
   let mt: ModifierType;
   if (bp.kind === "held") {
     mt = new PokemonHeldItemModifierType(
-      () => bp.name,
+      "",
       iconKey,
       (type, args) => new CustomHeldItemModifier(type, (args[0] as { id: number }).id, key),
     );
   } else if (bp.kind === "passive") {
-    mt = new ModifierType(
-      () => bp.name,
-      iconKey,
-      type => new CustomPassiveItemModifier(type, key, 1),
-    );
+    mt = new ModifierType("", iconKey, type => new CustomPassiveItemModifier(type, key, 1));
   } else if (bp.ui?.partyPicker === false) {
-    mt = new ModifierType(
-      () => bp.name,
-      iconKey,
-      type => new CustomInstantItemModifier(type, key),
-    );
+    mt = new ModifierType("", iconKey, type => new CustomInstantItemModifier(type, key));
   } else {
     const filter = bp.ui?.partyFilter || "any";
     mt = new PokemonModifierType(
-      () => bp.name,
+      "",
       iconKey,
       (type, args) => new CustomConsumableItemModifier(type, (args[0] as { id: number }).id, key),
       pokemon => {
@@ -1232,6 +1224,7 @@ function makeModifierTypeForBlueprint(key: string, bp: CustomItemBlueprint): Mod
     );
   }
   mt.id = `ER_CUSTOM_${key.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+  Object.defineProperty(mt, "name", { get: () => bp.name, configurable: true });
   mt.getDescription = () => bp.description;
   if (tint !== null) {
     (mt as unknown as { iconTint?: number }).iconTint = tint;

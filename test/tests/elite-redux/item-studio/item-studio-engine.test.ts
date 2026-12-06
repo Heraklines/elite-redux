@@ -241,6 +241,31 @@ describe("Item Studio Engine — Decoupled Vocabulary, Runtime & Persistence", (
   it("registers CustomHeldItemModifier and CustomPassiveItemModifier in save persistence", () => {
     expect(resolveErModifierClass("CustomHeldItemModifier")).toBe(CustomHeldItemModifier);
     expect(resolveErModifierClass("CustomPassiveItemModifier")).toBe(CustomPassiveItemModifier);
+    const reg = initCustomItems({
+      literal_name_guard: {
+        version: 1,
+        id: "literal_name_guard",
+        name: "Solar Crown Test",
+        description: "Verifies literal name getter and lowercase icon key.",
+        kind: "passive",
+        tier: "ROGUE",
+        weight: 6,
+        maxStack: 1,
+        icon: "SHINY_CHARM",
+        passiveEffects: [{ block: "passive.exp-multiplier", params: { percent: 20 } }],
+        composition: [],
+      },
+    });
+    expect(reg.registered).toBe(1);
+    const mt = (
+      modifierTypes as unknown as Record<
+        string,
+        (() => { name: string; iconImage: string; getDescription: () => string }) | undefined
+      >
+    ).ER_CUSTOM_LITERAL_NAME_GUARD?.();
+    expect(mt?.name).toBe("Solar Crown Test");
+    expect(mt?.getDescription()).toBe("Verifies literal name getter and lowercase icon key.");
+    expect(mt?.iconImage).toBe("shiny_charm");
   });
 
   it("executes hybrid Air Balloon consumption (only on hit), additive & multiplicative stack scaling, and species filters", () => {
