@@ -10,6 +10,7 @@
 
 import { getWeatherCondition, hpCrossedBelow, isComatoseLike } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { TrappedTag } from "#data/battler-tags";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { getCharge } from "#data/elite-redux/abilities/charge-stack";
@@ -234,6 +235,14 @@ function highestStat(pokemon: Pokemon, stats: readonly number[]): number | undef
 
 const STAT_BY_NAME = Stat as unknown as Record<string, number>;
 const STATS_ALL = ["ATK", "DEF", "SPATK", "SPDEF", "SPD", "ACC", "EVA"];
+const MENTAL_TAGS: readonly BattlerTagType[] = [
+  BattlerTagType.INFATUATED,
+  BattlerTagType.TAUNT,
+  BattlerTagType.ENCORE,
+  BattlerTagType.TORMENT,
+  BattlerTagType.DISABLED,
+  BattlerTagType.HEAL_BLOCK,
+];
 
 function sideOf(pokemon: Pokemon, side: string): ArenaTagSide {
   if (side === "both") {
@@ -1076,6 +1085,39 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
       throw new Error(`"${name}" is not a known safety rule`);
     }
     return frame => evaluateGuard(name, frame);
+  },
+
+  // Item & shared battle conditions
+  "mon.not-fully-evolved": p => {
+    const who = String(p.who);
+    return frame => {
+      const mon = holderLikeOf(frame, who);
+      if (mon === undefined) {
+        return false;
+      }
+      const speciesId = mon.getSpeciesForm?.(true)?.speciesId ?? mon.species.speciesId;
+      return pokemonEvolutions[speciesId]?.length > 0;
+    };
+  },
+  "stage.has-negative": p => {
+    const who = String(p.who);
+    return frame => {
+      const mon = holderLikeOf(frame, who);
+      if (mon === undefined) {
+        return false;
+      }
+      return STATS_ALL.some(name => mon.getStatStage(STAT_BY_NAME[name] as never) < 0);
+    };
+  },
+  "tag.has-mental": p => {
+    const who = String(p.who);
+    return frame => {
+      const mon = holderLikeOf(frame, who);
+      if (mon === undefined) {
+        return false;
+      }
+      return MENTAL_TAGS.some(tag => mon.getTag(tag) !== undefined);
+    };
   },
 };
 

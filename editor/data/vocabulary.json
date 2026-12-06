@@ -2021,6 +2021,7 @@
         "holder",
         "other",
         "move",
+        "moveUser",
         "typeMultiplier"
       ],
       "label": "While the game checks whether a move can hit me",
@@ -2042,7 +2043,8 @@
       "summary": "Runs while the game checks whether a move can hit this Pokemon at all. Example: Levitate blocks Ground moves.",
       "category": "Types & immunities",
       "station": "use",
-      "lane": "foe"
+      "lane": "foe",
+      "moveUserIs": "other"
     },
     {
       "id": "calc.ignore-type-immunity",
@@ -5867,6 +5869,135 @@
       ],
       "summary": "Yes when the Pokemon can really go to and come back from the named form. Example: Zen Mode forms that are wired both ways.",
       "category": "Form changes"
+    },
+    {
+      "id": "mon.not-fully-evolved",
+      "group": "Pokemon",
+      "label": "{who} is not fully evolved",
+      "requires": [],
+      "whoParam": "who",
+      "params": [
+        {
+          "id": "who",
+          "label": "Which Pokemon",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "ally"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "ally": "My ally"
+          }
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "pokemon.getSpeciesForm(true).speciesId in pokemonEvolutions",
+        "source": "src/modifier/modifier.ts EvolutionStatBoosterModifier (Eviolite)"
+      },
+      "synonyms": [
+        "nfe",
+        "can evolve",
+        "unevolved",
+        "eviolite",
+        "not evolved",
+        "pre-evolution"
+      ],
+      "examples": [
+        "Boost Defense and Sp. Def by 1.5x if I can still evolve (Eviolite)"
+      ],
+      "summary": "Yes when the chosen Pokemon can still evolve into another species. Example: Eviolite boosts Defense and Sp. Def for unevolved Pokemon.",
+      "category": "Other"
+    },
+    {
+      "id": "stage.has-negative",
+      "group": "Stat stages",
+      "label": "{who} has any lowered stat",
+      "requires": [],
+      "whoParam": "who",
+      "params": [
+        {
+          "id": "who",
+          "label": "Which Pokemon",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "ally"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "ally": "My ally"
+          }
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "BATTLE_STATS.some(stat => pokemon.getStatStage(stat) < 0)",
+        "source": "src/modifier/modifier.ts ResetNegativeStatStageModifier (White Herb)"
+      },
+      "synonyms": [
+        "stat dropped",
+        "negative stage",
+        "debuffed",
+        "white herb",
+        "lowered stat"
+      ],
+      "examples": [
+        "Restore lowered stats at the end of the turn (White Herb)"
+      ],
+      "summary": "Yes when at least one of the chosen Pokemon's stats is currently below stage 0. Example: White Herb triggers when a stat is lowered.",
+      "category": "Stats"
+    },
+    {
+      "id": "tag.has-mental",
+      "group": "Status",
+      "label": "{who} has a mental effect (Taunt, Encore, Infatuation, Torment, Disable or Heal Block)",
+      "requires": [],
+      "whoParam": "who",
+      "params": [
+        {
+          "id": "who",
+          "label": "Which Pokemon",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "ally"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "ally": "My ally"
+          }
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "[INFATUATED, TAUNT, ENCORE, TORMENT, DISABLED, HEAL_BLOCK].some(tag => pokemon.getTag(tag) !== undefined)",
+        "source": "src/data/elite-redux/er-reactive-items.ts Mental Herb"
+      },
+      "synonyms": [
+        "mental herb",
+        "taunted",
+        "encored",
+        "infatuated",
+        "tormented",
+        "disabled",
+        "heal blocked"
+      ],
+      "examples": [
+        "Cure Taunt or Encore and consume the item (Mental Herb)"
+      ],
+      "summary": "Yes when the chosen Pokemon is affected by Taunt, Encore, Infatuation, Torment, Disable or Heal Block. Example: Mental Herb cures these effects.",
+      "category": "Status conditions"
     },
     {
       "id": "rng.chance",
@@ -12674,6 +12805,427 @@
       ],
       "summary": "Removes field effects from a side: screens, Smokescreen, Spikes, Toxic Spikes, Stealth Rock, Sticky Web or Tailwind. The other Pokemon's side needs a trigger with one. Example: Screen Cleaner.",
       "category": "Weather & terrain"
+    },
+    {
+      "id": "effect.multiply-accuracy",
+      "kind": "calc",
+      "label": "Multiply my move's accuracy by {multiplier}",
+      "requires": [],
+      "params": [
+        {
+          "id": "multiplier",
+          "label": "Accuracy multiplier (1.1 = +10%, 1.2 = +20%)",
+          "control": "number",
+          "default": 1.1,
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "integer": false
+        }
+      ],
+      "modifies": "accuracy",
+      "implemented": true,
+      "synonyms": [
+        "wide lens",
+        "zoom lens",
+        "compound eyes",
+        "accuracy boost",
+        "more accurate",
+        "victory star"
+      ],
+      "examples": [
+        "Multiply accuracy by 1.1x (Wide Lens)",
+        "Multiply accuracy by 1.2x when moving last (Zoom Lens)"
+      ],
+      "summary": "Multiplies the accuracy of moves I use (never changing sure-hit moves). Example: 1.1x for Wide Lens or 1.3x for Compound Eyes.",
+      "category": "Moves"
+    },
+    {
+      "id": "effect.add-effect-chance",
+      "kind": "calc",
+      "label": "Add +{bonus}% to my move's secondary effect chance",
+      "requires": [
+        "move"
+      ],
+      "params": [
+        {
+          "id": "bonus",
+          "label": "Flat chance bonus (%)",
+          "control": "slider",
+          "default": 10,
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "modifies": "effectChance",
+      "feasibility": [
+        "Does nothing when the move has no secondary effect chance"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "lucky heart",
+        "flat effect chance",
+        "bonus secondary chance",
+        "higher flinch chance",
+        "status chance"
+      ],
+      "examples": [
+        "Add +10% flat secondary effect chance (Lucky Heart)"
+      ],
+      "summary": "Adds a flat percentage bonus to a move's secondary effect chance, capped at 100%. Example: +10% like Lucky Heart.",
+      "category": "Moves"
+    },
+    {
+      "id": "effect.consume-held-item",
+      "kind": "event",
+      "label": "Consume my held item",
+      "requires": [],
+      "params": [],
+      "implemented": true,
+      "synonyms": [
+        "pop item",
+        "one time use",
+        "single use",
+        "air balloon pop",
+        "eat item",
+        "spend item",
+        "consume self"
+      ],
+      "examples": [
+        "Pop Air Balloon after being hit",
+        "Consume Weakness Policy after boosting Attack and Sp. Atk"
+      ],
+      "summary": "Consumes this held item (or my first held item if used on an ability) when the rule triggers. Example: pop Air Balloon after being hit, or spend Weakness Policy on proc.",
+      "category": "Items"
+    },
+    {
+      "id": "effect.reset-negative-stages",
+      "kind": "event",
+      "label": "Reset {target}'s lowered stat stages",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "My side of the field",
+            "opposing-side": "The foes' side of the field"
+          }
+        }
+      ],
+      "feasibility": [
+        "At least one stat stage must be below 0"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "white herb",
+        "restore stats",
+        "clear stat drops",
+        "undo debuffs",
+        "fix lowered stats"
+      ],
+      "examples": [
+        "Restore all lowered stats back to 0 (White Herb)"
+      ],
+      "summary": "Restores every lowered stat stage (below 0) back to 0 while keeping positive boosts intact. Example: White Herb.",
+      "category": "Stats"
+    },
+    {
+      "id": "effect.cure-mental-tags",
+      "kind": "event",
+      "label": "Cure {target}'s mental effects (Taunt, Encore, Infatuation, Torment, Disable, Heal Block)",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "My side of the field",
+            "opposing-side": "The foes' side of the field"
+          }
+        }
+      ],
+      "feasibility": [
+        "Target must be under Taunt, Encore, Infatuation, Torment, Disable, or Heal Block"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "mental herb",
+        "cure taunt",
+        "cure encore",
+        "cure infatuation",
+        "cure torment",
+        "cure disable"
+      ],
+      "examples": [
+        "Cure Taunt and Encore and consume the item (Mental Herb)"
+      ],
+      "summary": "Removes Taunt, Encore, Infatuation, Torment, Disable and Heal Block from the target. Example: Mental Herb.",
+      "category": "Status conditions"
+    },
+    {
+      "id": "effect.restore-pp",
+      "kind": "event",
+      "label": "Restore {amount} PP to {target}'s {which}",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "My side of the field",
+            "opposing-side": "The foes' side of the field"
+          }
+        },
+        {
+          "id": "which",
+          "label": "Which move(s)",
+          "control": "select",
+          "default": "lowest-pp",
+          "options": [
+            "lowest-pp",
+            "all-moves"
+          ],
+          "optionLabels": {
+            "lowest-pp": "move with lowest remaining PP",
+            "all-moves": "every move in its moveset"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "PP restored",
+          "control": "number",
+          "default": 10,
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "feasibility": [
+        "At least one move must be missing PP"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "leppa berry",
+        "pp restore",
+        "refill pp",
+        "recover pp",
+        "elixir"
+      ],
+      "examples": [
+        "Restore 10 PP to a depleted move (Leppa Berry)"
+      ],
+      "summary": "Restores PP to the move with the lowest remaining PP (or to every move). Example: Leppa Berry restores 10 PP.",
+      "category": "Moves"
+    },
+    {
+      "id": "effect.damage-percent",
+      "kind": "event",
+      "label": "Deal {percent}% of {basedOn}'s max HP as indirect damage to {target}",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who takes damage",
+          "control": "select",
+          "default": "other",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "My side of the field",
+            "opposing-side": "The foes' side of the field"
+          }
+        },
+        {
+          "id": "percent",
+          "label": "Percent of max HP (%)",
+          "control": "slider",
+          "default": 10,
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "basedOn",
+          "label": "Whose max HP sets the damage",
+          "control": "select",
+          "default": "target",
+          "options": [
+            "target",
+            "holder"
+          ],
+          "optionLabels": {
+            "target": "the damaged Pokemon",
+            "holder": "me (the holder)"
+          }
+        },
+        {
+          "id": "sparedTypes",
+          "label": "Types that are spared (optional, comma-separated)",
+          "control": "text",
+          "default": ""
+        }
+      ],
+      "feasibility": [
+        "Target must still be standing and not immune to indirect damage"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "life orb",
+        "rocky helmet",
+        "black sludge",
+        "sticky barb",
+        "chip damage",
+        "indirect damage",
+        "recoil percent",
+        "contact damage"
+      ],
+      "examples": [
+        "Lose 10% max HP after landing an attack (Life Orb)",
+        "Deal 17% max HP damage to contact attackers (Rocky Helmet)",
+        "Hurt non-Poison holders by 12% max HP each turn (Black Sludge)"
+      ],
+      "summary": "Deals indirect damage equal to a percent of max HP, respecting Magic Guard and optional spared types. Example: Life Orb 10% self-chip or Rocky Helmet 17% on contact.",
+      "category": "Damage"
+    },
+    {
+      "id": "effect.extend-field-duration",
+      "kind": "event",
+      "label": "Extend active {fieldKind} duration by +{extraTurns} turns",
+      "requires": [],
+      "params": [
+        {
+          "id": "fieldKind",
+          "label": "Which field effect",
+          "control": "select",
+          "default": "weather",
+          "options": [
+            "weather",
+            "terrain",
+            "screens",
+            "tailwind",
+            "trick-room"
+          ],
+          "optionLabels": {
+            "weather": "active weather",
+            "terrain": "active terrain",
+            "screens": "Reflect / Light Screen / Aurora Veil on my side",
+            "tailwind": "Tailwind on my side",
+            "trick-room": "Trick Room"
+          }
+        },
+        {
+          "id": "extraTurns",
+          "label": "Extra turns added",
+          "control": "number",
+          "default": 3,
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "implemented": true,
+      "synonyms": [
+        "heat rock",
+        "damp rock",
+        "smooth rock",
+        "icy rock",
+        "terrain extender",
+        "light clay",
+        "longer weather",
+        "longer terrain",
+        "longer screens",
+        "longer tailwind"
+      ],
+      "examples": [
+        "Extend weather duration by +3 turns (Heat/Damp/Smooth/Icy Rock)",
+        "Extend Reflect and Light Screen by +3 turns (Light Clay)"
+      ],
+      "summary": "Adds extra turns to the active weather, terrain, screens, Tailwind or Trick Room. Example: Heat Rock or Light Clay +3 turns.",
+      "category": "Weather & terrain"
+    },
+    {
+      "id": "effect.transfer-item",
+      "kind": "event",
+      "label": "Transfer held item ({mode}) with the other Pokemon",
+      "requires": [
+        "other"
+      ],
+      "params": [
+        {
+          "id": "mode",
+          "label": "Transfer mode",
+          "control": "select",
+          "default": "give-to-other",
+          "options": [
+            "give-to-other",
+            "swap-items"
+          ],
+          "optionLabels": {
+            "give-to-other": "give my item to the other Pokemon (if it has none)",
+            "swap-items": "swap held items with the other Pokemon"
+          }
+        }
+      ],
+      "feasibility": [
+        "The item must be transferable and the other Pokemon still standing"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "sticky barb",
+        "trick",
+        "switcheroo",
+        "pass item",
+        "swap item",
+        "give item"
+      ],
+      "examples": [
+        "Latch Sticky Barb onto a contact attacker with no item",
+        "Swap held items on hit (Trick)"
+      ],
+      "summary": "Passes my held item to the other Pokemon or swaps held items with it when transferable. Example: Sticky Barb latching on contact.",
+      "category": "Items"
     }
   ],
   "guards": [
@@ -13099,5 +13651,5 @@
       "category": "Switching"
     }
   ],
-  "hash": "1f351994b13c39"
+  "hash": "1ad946132d9417"
 }

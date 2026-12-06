@@ -39,6 +39,7 @@ import {
   abilityStudioRuntimeMethodOwner,
   compileAbilityStudioRuntimeComponentRule,
 } from "#data/elite-redux/ability-studio/runtime-components";
+import { validateComposition } from "#data/elite-redux/ability-studio/vocabulary/validate-composition";
 import { ER_BALANCE_KNOBS } from "#data/elite-redux/er-balance-knobs";
 import { ER_TRAINER_CADENCE } from "#data/elite-redux/er-battle-frequency";
 import { ER_FACTORY_SETS } from "#data/elite-redux/er-factory-sets";
@@ -56,6 +57,8 @@ import {
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { ER_SPRITE_MANIFEST } from "#data/elite-redux/er-sprite-manifest";
 import { ER_FACTORY_TEAM_CHANCE_PCT } from "#data/elite-redux/er-trainer-runtime-hook";
+import { buildDecomposedItemCatalog } from "#data/elite-redux/item-studio/item-catalog-builder";
+import { exportItemVocabulary, validateCustomItemBlueprint } from "#data/elite-redux/item-studio/item-effects";
 import type { AbilityId } from "#enums/ability-id";
 import type { EggTier } from "#enums/egg-type";
 import { ModifierTier } from "#enums/modifier-tier";
@@ -685,6 +688,30 @@ describe("tools — dump editor SPA data", () => {
     // eslint-disable-next-line no-console
     console.log(describeCatalog(catalog));
     expect(catalog.blocks.blocks.length).toBe(declRegistry.all().length);
+
+    // ---- item-vocabulary.json / item-catalog.json (Item Studio pure vocabulary + 72 decomposed items) --
+    const itemVocab = exportItemVocabulary();
+    const itemCatalog = buildDecomposedItemCatalog();
+    const itemValidationErrors: string[] = [];
+    for (const entry of itemCatalog) {
+      for (const issue of validateCustomItemBlueprint(entry.blueprint)) {
+        itemValidationErrors.push(`${entry.id}: ${issue.path} — ${issue.message}`);
+      }
+      if (Array.isArray(entry.blueprint.composition) && entry.blueprint.composition.length > 0) {
+        const compIssues = validateComposition(entry.blueprint.composition);
+        for (const ci of compIssues) {
+          itemValidationErrors.push(`${entry.id} composition: ${ci}`);
+        }
+      }
+    }
+    expect(itemValidationErrors, `decomposed item catalog errors: ${itemValidationErrors.join("; ")}`).toEqual([]);
+    const itemVocabJson = `${JSON.stringify(itemVocab, null, 2)}\n`;
+    const itemCatalogJson = `${JSON.stringify({ version: 1, hash: itemVocab.hash, items: itemCatalog }, null, 2)}\n`;
+    writeFileSync("editor/data/item-vocabulary.json", itemVocabJson, "utf8");
+    writeFileSync("workers/er-ability-ai/container/item-vocabulary.json", itemVocabJson, "utf8");
+    writeFileSync("editor/data/item-catalog.json", itemCatalogJson, "utf8");
+    writeFileSync("workers/er-ability-ai/container/item-catalog.json", itemCatalogJson, "utf8");
+    expect(itemCatalog.length).toBeGreaterThanOrEqual(65);
 
     // Sanity: the roster covers every starter-cost entry that is a real species,
     // includes vanilla + ER customs, and lost nobody to a missing const key.

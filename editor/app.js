@@ -11983,6 +11983,8 @@ async function init() {
       abilityBlocksData,
       abilityGatesData,
       abilityInstancesData,
+      itemVocabularyData,
+      itemCatalogData,
       speciesStatsData,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
@@ -12044,6 +12046,8 @@ async function init() {
       fetchJson("./data/blocks.json", null),
       fetchJson("./data/gates.json", null),
       fetchJson("./data/instances.json", null),
+      fetchJson("./data/item-vocabulary.json", null),
+      fetchJson("./data/item-catalog.json", null),
       fetchJson(SPECIES_STATS_URL, null),
     ]);
     SPECIES = species;
@@ -12119,6 +12123,9 @@ async function init() {
     if (window.erItemStudio) {
       window.erItemStudio.init({
         vocabulary: abilityVocabularyData,
+        itemVocabulary: itemVocabularyData,
+        itemCatalog: itemCatalogData,
+        aiEndpoint: ABILITY_AI_URL,
         abilities: abilityComponentsData,
         blocks: abilityBlocksData,
         gates: abilityGatesData,

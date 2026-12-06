@@ -643,4 +643,19 @@ export const CONDITION_TEXTS: Readonly<Record<string, VocabularyText>> = {
       "Yes when the game is only previewing the trigger (damage forecasts, the opponent weighing its moves), not doing it for real. Example: Speed Boost always passes a preview.",
     category: "Other",
   },
+  "mon.not-fully-evolved": {
+    summary:
+      "Yes when the chosen Pokemon can still evolve into another species. Example: Eviolite boosts Defense and Sp. Def for unevolved Pokemon.",
+    category: "Other",
+  },
+  "stage.has-negative": {
+    summary:
+      "Yes when at least one of the chosen Pokemon's stats is currently below stage 0. Example: White Herb triggers when a stat is lowered.",
+    category: "Stats",
+  },
+  "tag.has-mental": {
+    summary:
+      "Yes when the chosen Pokemon is affected by Taunt, Encore, Infatuation, Torment, Disable or Heal Block. Example: Mental Herb cures these effects.",
+    category: "Status conditions",
+  },
 };

@@ -37,6 +37,7 @@ import {
 } from "#data/elite-redux/er-resist-berries";
 import { ErTacticalItemModifier } from "#data/elite-redux/er-tactical-items";
 import { ErSeedModifier } from "#data/elite-redux/er-terrain-seeds";
+import { CustomHeldItemModifier, CustomPassiveItemModifier } from "#data/elite-redux/item-studio/init-custom-items";
 import {
   ER_WARD_STONE_TIERS,
   ErWardStoneModifier,
@@ -57,6 +58,8 @@ const ER_PERSISTENT_MODIFIER_CLASSES: Record<string, new (...args: any[]) => Per
   ErRockyHelmetModifier,
   ErResistBerryModifier,
   ErWardStoneModifier,
+  CustomHeldItemModifier,
+  CustomPassiveItemModifier,
 };
 
 // Dynamic variant families are intentionally kept out of modifierTypeInitObj:

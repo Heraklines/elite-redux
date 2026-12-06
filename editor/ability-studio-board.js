@@ -1633,7 +1633,7 @@
         case "bd-copy-item-rule": {
           const ik = t.dataset.itemKey;
           const ri = Number(t.dataset.ri || 0);
-          const donors = env?.donorItems?.("") || [];
+          const donors = [...(env?.donorItems?.(pal.dq || "") || []), ...(env?.donorItems?.("", true) || [])];
           const dItem = donors.find(x => x.key === ik);
           const ruleObj = dItem?.rules?.[ri];
           if (ruleObj) {

@@ -1,0 +1,1196 @@
+{
+  "version": 1,
+  "kinds": ["held", "consumable", "passive"],
+  "tiers": ["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"],
+  "stackModes": ["none", "additive", "multiplicative"],
+  "partyFilters": ["any", "injured", "fainted", "statused", "can-evolve", "has-moves"],
+  "listPickers": [
+    "none",
+    "known-moves",
+    "learnable-moves",
+    "tm-moves",
+    "abilities",
+    "innates",
+    "natures",
+    "stats",
+    "types",
+    "custom-list"
+  ],
+  "consumableEffects": [
+    {
+      "id": "item.heal-hp-percent",
+      "domain": "consumable",
+      "label": "Heal {percent}% max HP ({scope})",
+      "summary": "Restores a percentage of max HP (plus optional flat HP) to the chosen Pokemon or whole party.",
+      "category": "Healing & Recovery",
+      "requiresPokemon": true,
+      "params": [
+        {
+          "id": "percent",
+          "label": "Heal (% of max HP)",
+          "control": "slider",
+          "default": 50,
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "flatBonus",
+          "label": "Bonus flat HP",
+          "control": "number",
+          "default": 0,
+          "min": 0,
+          "max": 999,
+          "step": 10,
+          "integer": true
+        },
+        {
+          "id": "scope",
+          "label": "Who is affected",
+          "control": "select",
+          "default": "target",
+          "options": ["target", "party"],
+          "optionLabels": {
+            "target": "Chosen Pokemon",
+            "party": "Entire party"
+          }
+        }
+      ],
+      "synonyms": ["potion", "hyper potion", "max potion", "full restore", "heal", "restore hp", "sacred ash"],
+      "examples": ["Restore 50% max HP", "Heal entire party to 100% HP"]
+    },
+    {
+      "id": "item.heal-hp-flat",
+      "domain": "consumable",
+      "label": "Heal {amount} HP ({scope})",
+      "summary": "Restores a fixed amount of HP (like Potion, Super Potion, or Hyper Potion).",
+      "category": "Healing & Recovery",
+      "requiresPokemon": true,
+      "params": [
+        {
+          "id": "amount",
+          "label": "Flat HP restored",
+          "control": "number",
+          "default": 60,
+          "min": 1,
+          "max": 9999,
+          "step": 10,
+          "integer": true
+        },
+        {
+          "id": "scope",
+          "label": "Who is affected",
+          "control": "select",
+          "default": "target",
+          "options": ["target", "party"],
+          "optionLabels": {
+            "target": "Chosen Pokemon",
+            "party": "Entire party"
+          }
+        }
+      ],
+      "synonyms": ["potion", "super potion", "hyper potion", "fresh water", "soda pop", "flat heal"],
+      "examples": ["Restore 60 HP (Super Potion)", "Restore 200 HP (Hyper Potion)"]
+    },
+    {
+      "id": "item.revive-percent",
+      "domain": "consumable",
+      "label": "Revive fainted Pokemon with {percent}% HP ({scope})",
+      "summary": "Revives a fainted Pokemon (or every fainted ally in the party) with the chosen percentage of max HP.",
+      "category": "Healing & Recovery",
+      "requiresPokemon": true,
+      "params": [
+        {
+          "id": "percent",
+          "label": "Revive HP (% of max HP)",
+          "control": "slider",
+          "default": 50,
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "cureStatus",
+          "label": "Also clear status conditions",
+          "control": "boolean",
+          "default": true
+        },
+        {
+          "id": "scope",
+          "label": "Who is affected",
+          "control": "select",
+          "default": "target",
+          "options": ["target", "party"],
+          "optionLabels": {
+            "target": "Chosen Pokemon",
+            "party": "Entire party"
+          }
+        }
+      ],
+      "synonyms": ["revive", "max revive", "sacred ash", "resurrect", "bring back fainted"],
+      "examples": ["Revive at 50% HP (Revive)", "Revive entire party at 100% HP (Sacred Ash)"]
+    },
+    {
+      "id": "item.cure-status",
+      "domain": "consumable",
+      "label": "Cure {status} status ({scope})",
+      "summary": "Cures a specific status condition or any status condition on the chosen Pokemon or entire party.",
+      "category": "Healing & Recovery",
+      "requiresPokemon": true,
+      "params": [
+        {
+          "id": "status",
+          "label": "Which status",
+          "control": "select",
+          "default": "ANY",
+          "options": ["ANY", "POISON", "TOXIC", "PARALYSIS", "SLEEP", "FREEZE", "BURN"],
+          "optionLabels": {
+            "ANY": "Any status condition",
+            "POISON": "Poison",
+            "TOXIC": "Toxic",
+            "PARALYSIS": "Paralysis",
+            "SLEEP": "Sleep",
+            "FREEZE": "Freeze",
+            "BURN": "Burn"
+          }
+        },
+        {
+          "id": "alsoErAilments",
+          "label": "Also cure Elite Redux ailments",
+          "control": "boolean",
+          "default": true
+        },
+        {
+          "id": "scope",
+          "label": "Who is affected",
+          "control": "select",
+          "default": "target",
+          "options": ["target", "party"],
+          "optionLabels": {
+            "target": "Chosen Pokemon",
+            "party": "Entire party"
+          }
+        }
+      ],
+      "synonyms": ["full heal", "antidote", "burn heal", "paralyze heal", "awakening", "ice heal", "cleanse"],
+      "examples": ["Cure any status condition (Full Heal)", "Cleanse whole party of status"]
+    },
+    {
+      "id": "item.pp-restore",
+      "domain": "consumable",
+      "label": "Restore {amount} PP ({which}, {scope})",
+      "summary": "Restores PP to a chosen move, the lowest-PP move, or every move on the Pokemon or party.",
+      "category": "Healing & Recovery",
+      "requiresPokemon": true,
+      "usesPicker": "known-moves",
+      "params": [
+        {
+          "id": "amount",
+          "label": "PP restored",
+          "control": "number",
+          "default": 10,
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "which",
+          "label": "Which move(s)",
+          "control": "select",
+          "default": "chosen-move",
+          "options": ["chosen-move", "lowest-pp", "all-moves"],
+          "optionLabels": {
+            "chosen-move": "Move chosen in picker",
+            "lowest-pp": "Move with lowest PP",
+            "all-moves": "Every move"
+          }
+        },
+        {
+          "id": "full",
+          "label": "Restore to full max PP (Max Ether / Max Elixir)",
+          "control": "boolean",
+          "default": false
+        },
+        {
+          "id": "scope",
+          "label": "Who is affected",
+          "control": "select",
+          "default": "target",
+          "options": ["target", "party"],
+          "optionLabels": {
+            "target": "Chosen Pokemon",
+            "party": "Entire party"
+          }
+        }
+      ],
+      "synonyms": ["ether", "max ether", "elixir", "max elixir", "restore pp", "refill moves"],
+      "examples": ["Restore 10 PP to chosen move (Ether)", "Restore full PP to all moves (Max Elixir)"]
+    },
+    {
+      "id": "item.pp-up",
+      "domain": "consumable",
+      "label": "Raise max PP by +{amount} stage(s) ({which})",
+      "summary": "Permanently increases a move's maximum PP (up to +3 stages, like PP Up or PP Max).",
+      "category": "Healing & Recovery",
+      "requiresPokemon": true,
+      "usesPicker": "known-moves",
+      "params": [
+        {
+          "id": "amount",
+          "label": "PP Up stages (1 = PP Up, 3 = PP Max)",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "which",
+          "label": "Which move(s)",
+          "control": "select",
+          "default": "chosen-move",
+          "options": ["chosen-move", "all-moves"],
+          "optionLabels": {
+            "chosen-move": "Move chosen in picker",
+            "all-moves": "Every move"
+          }
+        }
+      ],
+      "synonyms": ["pp up", "pp max", "increase max pp", "expand pp"],
+      "examples": ["Raise chosen move's max PP by 1 (PP Up)", "Max out chosen move's PP (PP Max)"]
+    },
+    {
+      "id": "item.level-up",
+      "domain": "consumable",
+      "label": "Gain +{levels} level(s) ({scope})",
+      "summary": "Raises level by the chosen number of levels for one Pokemon or the entire party.",
+      "category": "Growth & Training",
+      "requiresPokemon": true,
+      "params": [
+        {
+          "id": "levels",
+          "label": "Levels gained",
+          "control": "number",
+          "default": 1,
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "scope",
+          "label": "Who is affected",
+          "control": "select",
+          "default": "target",
+          "options": ["target", "party"],
+          "optionLabels": {
+            "target": "Chosen Pokemon",
+            "party": "Entire party"
+          }
+        },
+        {
+          "id": "respectLevelCap",
+          "label": "Stop at the current wave level cap",
+          "control": "boolean",
+          "default": false
+        }
+      ],
+      "synonyms": ["rare candy", "rarer candy", "level up", "gain levels", "exp candy"],
+      "examples": ["Raise 1 level (Rare Candy)", "Raise entire party by 1 level (Rarer Candy)"]
+    },
+    {
+      "id": "item.boost-iv",
+      "domain": "consumable",
+      "label": "Boost {stat} IV by +{amount}",
+      "summary": "Permanently raises one chosen stat IV (or all 6 IVs) up to 31 (Bottle Cap / Hyper Training).",
+      "category": "Growth & Training",
+      "requiresPokemon": true,
+      "usesPicker": "stats",
+      "params": [
+        {
+          "id": "stat",
+          "label": "Which stat",
+          "control": "select",
+          "default": "chosen-stat",
+          "options": ["chosen-stat", "ALL", "HP", "ATK", "DEF", "SPATK", "SPDEF", "SPD"],
+          "optionLabels": {
+            "chosen-stat": "Stat chosen in picker",
+            "ALL": "All 6 stats",
+            "HP": "HP",
+            "ATK": "Attack",
+            "DEF": "Defense",
+            "SPATK": "Sp. Atk",
+            "SPDEF": "Sp. Def",
+            "SPD": "Speed"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "IV increase",
+          "control": "slider",
+          "default": 5,
+          "min": 1,
+          "max": 31,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "setToMax",
+          "label": "Set directly to 31 (Hyper Training / Bottle Cap)",
+          "control": "boolean",
+          "default": false
+        }
+      ],
+      "synonyms": ["bottle cap", "gold bottle cap", "hyper training", "iv boost", "perfect ivs", "max iv"],
+      "examples": ["Maximize chosen stat IV to 31 (Bottle Cap)", "Raise all 6 IVs to 31 (Gold Bottle Cap)"]
+    },
+    {
+      "id": "item.boost-base-stat",
+      "domain": "consumable",
+      "label": "Permanently boost {stat} (+{amount} stack)",
+      "summary": "Applies a permanent per-Pokemon stat booster (like Vitamins: Protein, Iron, Carbos, Calcium, Zinc, HP Up).",
+      "category": "Growth & Training",
+      "requiresPokemon": true,
+      "usesPicker": "stats",
+      "params": [
+        {
+          "id": "stat",
+          "label": "Which stat",
+          "control": "select",
+          "default": "chosen-stat",
+          "options": ["chosen-stat", "ALL", "HP", "ATK", "DEF", "SPATK", "SPDEF", "SPD"],
+          "optionLabels": {
+            "chosen-stat": "Stat chosen in picker",
+            "ALL": "All 6 stats",
+            "HP": "HP",
+            "ATK": "Attack",
+            "DEF": "Defense",
+            "SPATK": "Sp. Atk",
+            "SPDEF": "Sp. Def",
+            "SPD": "Speed"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "Vitamin stacks",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["vitamin", "protein", "iron", "calcium", "zinc", "carbos", "hp up", "stat boost", "ev"],
+      "examples": ["Boost chosen stat permanently (Vitamin)", "Boost all 6 stats permanently"]
+    },
+    {
+      "id": "item.set-nature",
+      "domain": "consumable",
+      "label": "Change nature to {nature}",
+      "summary": "Changes the Pokemon's nature to the player's chosen nature, a specific nature, or a random nature.",
+      "category": "Growth & Training",
+      "requiresPokemon": true,
+      "usesPicker": "natures",
+      "params": [
+        {
+          "id": "nature",
+          "label": "New nature",
+          "control": "select",
+          "default": "chosen-nature",
+          "options": [
+            "chosen-nature",
+            "RANDOM",
+            "HARDY",
+            "LONELY",
+            "BRAVE",
+            "ADAMANT",
+            "NAUGHTY",
+            "BOLD",
+            "DOCILE",
+            "RELAXED",
+            "IMPISH",
+            "LAX",
+            "TIMID",
+            "HASTY",
+            "SERIOUS",
+            "JOLLY",
+            "NAIVE",
+            "MODEST",
+            "MILD",
+            "QUIET",
+            "BASHFUL",
+            "RASH",
+            "CALM",
+            "GENTLE",
+            "SASSY",
+            "CAREFUL",
+            "QUIRKY"
+          ],
+          "optionLabels": {
+            "chosen-nature": "Nature chosen in picker",
+            "RANDOM": "Random nature",
+            "HARDY": "Hardy",
+            "LONELY": "Lonely",
+            "BRAVE": "Brave",
+            "ADAMANT": "Adamant",
+            "NAUGHTY": "Naughty",
+            "BOLD": "Bold",
+            "DOCILE": "Docile",
+            "RELAXED": "Relaxed",
+            "IMPISH": "Impish",
+            "LAX": "Lax",
+            "TIMID": "Timid",
+            "HASTY": "Hasty",
+            "SERIOUS": "Serious",
+            "JOLLY": "Jolly",
+            "NAIVE": "Naive",
+            "MODEST": "Modest",
+            "MILD": "Mild",
+            "QUIET": "Quiet",
+            "BASHFUL": "Bashful",
+            "RASH": "Rash",
+            "CALM": "Calm",
+            "GENTLE": "Gentle",
+            "SASSY": "Sassy",
+            "CAREFUL": "Careful",
+            "QUIRKY": "Quirky"
+          }
+        }
+      ],
+      "synonyms": ["mint", "nature mint", "adamant mint", "modest mint", "jolly mint", "timid mint", "change nature"],
+      "examples": ["Pick any nature from a list (Nature Mint)", "Set nature to Adamant"]
+    },
+    {
+      "id": "item.boost-friendship",
+      "domain": "consumable",
+      "label": "Increase friendship by +{amount} ({scope})",
+      "summary": "Increases friendship for friendship evolutions and Return damage.",
+      "category": "Growth & Training",
+      "requiresPokemon": true,
+      "params": [
+        {
+          "id": "amount",
+          "label": "Friendship gained",
+          "control": "slider",
+          "default": 40,
+          "min": 1,
+          "max": 255,
+          "step": 5,
+          "integer": true
+        },
+        {
+          "id": "scope",
+          "label": "Who is affected",
+          "control": "select",
+          "default": "target",
+          "options": ["target", "party"],
+          "optionLabels": {
+            "target": "Chosen Pokemon",
+            "party": "Entire party"
+          }
+        }
+      ],
+      "synonyms": ["friendship", "happiness", "soothe", "candy treat", "affection"],
+      "examples": ["Gain +50 friendship on chosen Pokemon", "Raise whole party's friendship"]
+    },
+    {
+      "id": "item.evolve-or-form",
+      "domain": "consumable",
+      "label": "Trigger evolution or form change",
+      "summary": "Evolves an eligible Pokemon or triggers a stone/item evolution (Evolution Stones, Link Cable).",
+      "category": "Growth & Training",
+      "requiresPokemon": true,
+      "params": [
+        {
+          "id": "itemKey",
+          "label": "Specific evolution item key (empty = any eligible evolution)",
+          "control": "text",
+          "default": ""
+        },
+        {
+          "id": "allowAnyEligible",
+          "label": "Allow any level/item/friendship evolution ready for this species",
+          "control": "boolean",
+          "default": true
+        }
+      ],
+      "synonyms": [
+        "evolution stone",
+        "fire stone",
+        "water stone",
+        "thunder stone",
+        "moon stone",
+        "link cable",
+        "evolve"
+      ],
+      "examples": ["Evolve any ready Pokemon", "Trigger Fire Stone evolution"]
+    },
+    {
+      "id": "item.make-shiny",
+      "domain": "consumable",
+      "label": "Upgrade shiny tier ({tier})",
+      "summary": "Makes the chosen Pokemon shiny or upgrades its shiny variant tier (Common -> Rare -> Epic).",
+      "category": "Growth & Training",
+      "requiresPokemon": true,
+      "params": [
+        {
+          "id": "tier",
+          "label": "Shiny tier",
+          "control": "select",
+          "default": "next",
+          "options": ["next", "common", "rare", "epic"],
+          "optionLabels": {
+            "next": "Next shiny tier up",
+            "common": "Common Shiny (Tier 1)",
+            "rare": "Rare Shiny (Tier 2)",
+            "epic": "Epic Shiny (Tier 3)"
+          }
+        }
+      ],
+      "synonyms": ["shiny", "make shiny", "shiny spray", "upgrade luck", "chromatic"],
+      "examples": ["Turn a Pokemon shiny or upgrade its shiny rarity"]
+    },
+    {
+      "id": "item.teach-move",
+      "domain": "consumable",
+      "label": "Teach move ({moveSource})",
+      "summary": "Teaches the move chosen in the picker (or a specific named move) to the Pokemon.",
+      "category": "Moves, Abilities & Tera",
+      "requiresPokemon": true,
+      "usesPicker": "learnable-moves",
+      "params": [
+        {
+          "id": "moveSource",
+          "label": "Which move",
+          "control": "select",
+          "default": "chosen-move",
+          "options": ["chosen-move", "specific"],
+          "optionLabels": {
+            "chosen-move": "Move chosen in picker",
+            "specific": "Specific move by name"
+          }
+        },
+        {
+          "id": "moveId",
+          "label": "Move name (when specific)",
+          "control": "text",
+          "default": ""
+        }
+      ],
+      "synonyms": ["tm", "move tutor", "memory mushroom", "teach move", "learn move", "egg move"],
+      "examples": ["Pick a move from learnset/TM list to teach", "Teach a specific signature move"]
+    },
+    {
+      "id": "item.forget-move",
+      "domain": "consumable",
+      "label": "Forget move ({moveSource})",
+      "summary": "Removes the chosen move (or last move) from the Pokemon's moveset.",
+      "category": "Moves, Abilities & Tera",
+      "requiresPokemon": true,
+      "usesPicker": "known-moves",
+      "params": [
+        {
+          "id": "moveSource",
+          "label": "Which move",
+          "control": "select",
+          "default": "chosen-move",
+          "options": ["chosen-move", "last-slot"],
+          "optionLabels": {
+            "chosen-move": "Move chosen in picker",
+            "last-slot": "Last move slot"
+          }
+        }
+      ],
+      "synonyms": ["move deleter", "forget move", "remove move", "clear move"],
+      "examples": ["Forget a chosen move from the Pokemon's moveset"]
+    },
+    {
+      "id": "item.add-move-slot",
+      "domain": "consumable",
+      "label": "Add +{amount} permanent move slot(s)",
+      "summary": "Expands the Pokemon's moveset capacity beyond 4 moves (up to 6 slots).",
+      "category": "Moves, Abilities & Tera",
+      "requiresPokemon": true,
+      "params": [
+        {
+          "id": "amount",
+          "label": "Extra move slots",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["move slot", "extra move slot", "fifth move", "sixth move", "penta"],
+      "examples": ["Grant a 5th move slot to a Pokemon"]
+    },
+    {
+      "id": "item.change-ability",
+      "domain": "consumable",
+      "label": "Change primary ability ({abilitySource})",
+      "summary": "Changes a Pokemon's primary ability to the chosen ability, a specific ability, or a random ability.",
+      "category": "Moves, Abilities & Tera",
+      "requiresPokemon": true,
+      "usesPicker": "abilities",
+      "params": [
+        {
+          "id": "abilitySource",
+          "label": "Which ability",
+          "control": "select",
+          "default": "chosen-ability",
+          "options": ["chosen-ability", "specific", "random"],
+          "optionLabels": {
+            "chosen-ability": "Ability chosen in picker",
+            "specific": "Specific ability by name",
+            "random": "Random ability"
+          }
+        },
+        {
+          "id": "abilityName",
+          "label": "Ability name (when specific)",
+          "control": "text",
+          "default": ""
+        }
+      ],
+      "synonyms": ["ability capsule", "ability patch", "ability randomizer", "swap ability", "hidden ability"],
+      "examples": ["Pick a new primary ability (Ability Capsule)", "Randomize primary ability"]
+    },
+    {
+      "id": "item.unlock-innate",
+      "domain": "consumable",
+      "label": "Unlock or set innate ability ({slot})",
+      "summary": "Unlocks or changes one of the Pokemon's innate/passive ability slots.",
+      "category": "Moves, Abilities & Tera",
+      "requiresPokemon": true,
+      "usesPicker": "innates",
+      "params": [
+        {
+          "id": "slot",
+          "label": "Which innate slot",
+          "control": "select",
+          "default": "chosen-innate",
+          "options": ["chosen-innate", "passive", "slot-1", "slot-2", "slot-3"],
+          "optionLabels": {
+            "chosen-innate": "Innate chosen in picker",
+            "passive": "Passive ability unlock",
+            "slot-1": "Innate slot 1",
+            "slot-2": "Innate slot 2",
+            "slot-3": "Innate slot 3"
+          }
+        },
+        {
+          "id": "abilityName",
+          "label": "Optional specific ability name",
+          "control": "text",
+          "default": ""
+        }
+      ],
+      "synonyms": ["innate", "passive unlock", "unlock passive", "innate capsule", "innate slot"],
+      "examples": ["Unlock a Pokemon's passive innate ability"]
+    },
+    {
+      "id": "item.change-tera-type",
+      "domain": "consumable",
+      "label": "Change Tera Type to {teraType}",
+      "summary": "Changes the Pokemon's Tera Type to the chosen type, a specific type, or a random type (Tera Shard).",
+      "category": "Moves, Abilities & Tera",
+      "requiresPokemon": true,
+      "usesPicker": "types",
+      "params": [
+        {
+          "id": "teraType",
+          "label": "New Tera Type",
+          "control": "select",
+          "default": "chosen-type",
+          "options": [
+            "chosen-type",
+            "RANDOM",
+            "NORMAL",
+            "FIGHTING",
+            "FLYING",
+            "POISON",
+            "GROUND",
+            "ROCK",
+            "BUG",
+            "GHOST",
+            "STEEL",
+            "FIRE",
+            "WATER",
+            "GRASS",
+            "ELECTRIC",
+            "PSYCHIC",
+            "ICE",
+            "DRAGON",
+            "DARK",
+            "FAIRY",
+            "STELLAR"
+          ],
+          "optionLabels": {
+            "chosen-type": "Type chosen in picker",
+            "RANDOM": "Random type",
+            "NORMAL": "Normal",
+            "FIGHTING": "Fighting",
+            "FLYING": "Flying",
+            "POISON": "Poison",
+            "GROUND": "Ground",
+            "ROCK": "Rock",
+            "BUG": "Bug",
+            "GHOST": "Ghost",
+            "STEEL": "Steel",
+            "FIRE": "Fire",
+            "WATER": "Water",
+            "GRASS": "Grass",
+            "ELECTRIC": "Electric",
+            "PSYCHIC": "Psychic",
+            "ICE": "Ice",
+            "DRAGON": "Dragon",
+            "DARK": "Dark",
+            "FAIRY": "Fairy",
+            "STELLAR": "Stellar"
+          }
+        }
+      ],
+      "synonyms": ["tera shard", "tera type", "change tera", "stellar shard", "terastallize type"],
+      "examples": ["Pick any new Tera Type (Tera Shard)", "Change Tera Type to Dragon"]
+    },
+    {
+      "id": "item.temp-stat-boost",
+      "domain": "consumable",
+      "label": "Grant +{stages} {stat} for {waves} waves",
+      "summary": "Grants a temporary party-wide X-Item stat stage boost lasting for several waves.",
+      "category": "Temporary Wave Buffs",
+      "requiresPokemon": false,
+      "usesPicker": "stats",
+      "params": [
+        {
+          "id": "stat",
+          "label": "Which stat",
+          "control": "select",
+          "default": "ATK",
+          "options": ["chosen-stat", "ATK", "DEF", "SPATK", "SPDEF", "SPD", "ACC", "EVA"],
+          "optionLabels": {
+            "chosen-stat": "Stat chosen in picker",
+            "ATK": "Attack",
+            "DEF": "Defense",
+            "SPATK": "Sp. Atk",
+            "SPDEF": "Sp. Def",
+            "SPD": "Speed",
+            "ACC": "Accuracy",
+            "EVA": "Evasion"
+          }
+        },
+        {
+          "id": "stages",
+          "label": "Stat stages",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "waves",
+          "label": "Duration (waves)",
+          "control": "slider",
+          "default": 5,
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["x attack", "x defense", "x speed", "x sp atk", "x sp def", "x accuracy", "temp boost", "wave buff"],
+      "examples": ["Grant +1 Attack for 5 waves (X Attack)", "Grant +2 Speed for 5 waves"]
+    },
+    {
+      "id": "item.temp-crit-boost",
+      "domain": "consumable",
+      "label": "Grant +{stages} crit stage for {waves} waves",
+      "summary": "Grants a temporary party-wide critical hit rate boost lasting several waves (Dire Hit).",
+      "category": "Temporary Wave Buffs",
+      "requiresPokemon": false,
+      "params": [
+        {
+          "id": "stages",
+          "label": "Crit stages",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "waves",
+          "label": "Duration (waves)",
+          "control": "slider",
+          "default": 5,
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["dire hit", "temp crit", "crit buff", "critical rate boost"],
+      "examples": ["Grant +1 crit stage for 5 waves (Dire Hit)"]
+    },
+    {
+      "id": "item.temp-double-battle",
+      "domain": "consumable",
+      "label": "Boost double battle odds for {waves} waves",
+      "summary": "Temporarily increases wild double battle encounter rate for several waves (Lure / Super Lure / Max Lure).",
+      "category": "Temporary Wave Buffs",
+      "requiresPokemon": false,
+      "params": [
+        {
+          "id": "waves",
+          "label": "Duration (waves)",
+          "control": "slider",
+          "default": 10,
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["lure", "super lure", "max lure", "double battles", "encounters"],
+      "examples": ["Boost double battle odds for 10 waves (Lure)"]
+    },
+    {
+      "id": "item.add-money",
+      "domain": "consumable",
+      "label": "Gain {amount} Pokedollars",
+      "summary": "Immediately awards money (optionally scaled by current wave, like Nugget, Big Nugget, or Relic Gold).",
+      "category": "Economy & Rewards",
+      "requiresPokemon": false,
+      "params": [
+        {
+          "id": "amount",
+          "label": "Money amount",
+          "control": "number",
+          "default": 2500,
+          "min": 100,
+          "max": 1000000,
+          "step": 500,
+          "integer": true
+        },
+        {
+          "id": "scaleByWave",
+          "label": "Scale reward with current wave",
+          "control": "boolean",
+          "default": false
+        }
+      ],
+      "synonyms": ["nugget", "big nugget", "relic gold", "money", "gold", "pokedollars", "cash"],
+      "examples": ["Award 5000 Pokedollars (Nugget)", "Award wave-scaled treasure gold"]
+    },
+    {
+      "id": "item.add-pokeballs",
+      "domain": "consumable",
+      "label": "Gain +{amount} {ballType}",
+      "summary": "Adds Poke Balls, Great Balls, Ultra Balls, Rogue Balls, or Master Balls to the player's bag.",
+      "category": "Economy & Rewards",
+      "requiresPokemon": false,
+      "params": [
+        {
+          "id": "ballType",
+          "label": "Ball type",
+          "control": "select",
+          "default": "ULTRA_BALL",
+          "options": ["POKEBALL", "GREAT_BALL", "ULTRA_BALL", "ROGUE_BALL", "MASTER_BALL"],
+          "optionLabels": {
+            "POKEBALL": "Poke Ball",
+            "GREAT_BALL": "Great Ball",
+            "ULTRA_BALL": "Ultra Ball",
+            "ROGUE_BALL": "Rogue Ball",
+            "MASTER_BALL": "Master Ball"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "Quantity",
+          "control": "slider",
+          "default": 5,
+          "min": 1,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["pokeball", "great ball", "ultra ball", "rogue ball", "master ball", "balls"],
+      "examples": ["Add 5 Ultra Balls", "Add 1 Master Ball"]
+    },
+    {
+      "id": "item.add-voucher",
+      "domain": "consumable",
+      "label": "Gain +{amount} {voucherType} Egg Voucher",
+      "summary": "Awards Regular, Plus (5x), or Premium (10x) Egg Vouchers.",
+      "category": "Economy & Rewards",
+      "requiresPokemon": false,
+      "params": [
+        {
+          "id": "voucherType",
+          "label": "Voucher tier",
+          "control": "select",
+          "default": "REGULAR",
+          "options": ["REGULAR", "PLUS", "PREMIUM"],
+          "optionLabels": {
+            "REGULAR": "Egg Voucher (1x)",
+            "PLUS": "Egg Voucher Plus (5x)",
+            "PREMIUM": "Egg Voucher Premium (10x)"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "Quantity",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["voucher", "egg voucher", "gacha", "ticket", "voucher plus", "voucher premium"],
+      "examples": ["Award 1 Egg Voucher Plus"]
+    }
+  ],
+  "passiveEffects": [
+    {
+      "id": "passive.exp-multiplier",
+      "domain": "passive",
+      "label": "+{percent}% party EXP gained",
+      "summary": "Permanently increases EXP earned by the entire party (like Exp. Charm / Super Exp. Charm).",
+      "category": "Run Progression",
+      "params": [
+        {
+          "id": "percent",
+          "label": "Bonus EXP (%)",
+          "control": "slider",
+          "default": 25,
+          "min": 5,
+          "max": 200,
+          "step": 5,
+          "integer": true
+        }
+      ],
+      "synonyms": ["exp charm", "super exp charm", "golden exp charm", "more exp", "level faster"],
+      "examples": ["+25% party EXP (Exp. Charm)", "+60% party EXP (Super Exp. Charm)"]
+    },
+    {
+      "id": "passive.money-multiplier",
+      "domain": "passive",
+      "label": "+{percent}% battle prize money",
+      "summary": "Permanently multiplies prize money earned from battles (like Amulet Coin).",
+      "category": "Shop & Economy",
+      "params": [
+        {
+          "id": "percent",
+          "label": "Bonus money (%)",
+          "control": "slider",
+          "default": 20,
+          "min": 5,
+          "max": 200,
+          "step": 5,
+          "integer": true
+        }
+      ],
+      "synonyms": ["amulet coin", "more money", "gold boost", "prize money", "cash multiplier"],
+      "examples": ["+20% prize money per stack (Amulet Coin)"]
+    },
+    {
+      "id": "passive.healing-multiplier",
+      "domain": "passive",
+      "label": "+{percent}% healing received from items & moves",
+      "summary": "Permanently boosts HP restored by healing items and moves across the run (like Healing Charm).",
+      "category": "Battle Utility",
+      "params": [
+        {
+          "id": "percent",
+          "label": "Bonus healing (%)",
+          "control": "slider",
+          "default": 10,
+          "min": 5,
+          "max": 100,
+          "step": 5,
+          "integer": true
+        }
+      ],
+      "synonyms": ["healing charm", "stronger potions", "more healing", "recovery boost"],
+      "examples": ["+10% healing per stack (Healing Charm)"]
+    },
+    {
+      "id": "passive.shiny-rate",
+      "domain": "passive",
+      "label": "+{bonusRolls} shiny charm luck stack(s)",
+      "summary": "Permanently increases wild Shiny Pokemon encounter odds (like Shiny Charm).",
+      "category": "Run Progression",
+      "params": [
+        {
+          "id": "bonusRolls",
+          "label": "Shiny Charm stacks",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["shiny charm", "shiny odds", "shiny luck", "higher shiny rate"],
+      "examples": ["Grant +1 Shiny Charm stack"]
+    },
+    {
+      "id": "passive.critical-catch",
+      "domain": "passive",
+      "label": "+{bonusStages} critical capture chance stack(s)",
+      "summary": "Permanently boosts critical capture odds when throwing Poke Balls (like Catching Charm).",
+      "category": "Run Progression",
+      "params": [
+        {
+          "id": "bonusStages",
+          "label": "Catching Charm stacks",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["catching charm", "critical catch", "easier catch", "capture rate"],
+      "examples": ["Grant +1 Catching Charm stack"]
+    },
+    {
+      "id": "passive.preserve-berry",
+      "domain": "passive",
+      "label": "+{stacks} Berry Pouch stack(s) (chance to keep eaten berries)",
+      "summary": "Gives eaten berries a chance to remain unconsumed in battle (like Berry Pouch).",
+      "category": "Battle Utility",
+      "params": [
+        {
+          "id": "stacks",
+          "label": "Berry Pouch stacks (30% each)",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["berry pouch", "keep berries", "preserve berry", "reuse berries", "harvest charm"],
+      "examples": ["30% chance per stack not to consume eaten berries (Berry Pouch)"]
+    },
+    {
+      "id": "passive.extra-shop-slot",
+      "domain": "passive",
+      "label": "+{slots} extra shop reward slot(s)",
+      "summary": "Adds extra item choices in the post-wave reward shop (like Extra Modifier / Golden Poke Ball).",
+      "category": "Shop & Economy",
+      "params": [
+        {
+          "id": "slots",
+          "label": "Extra shop slots",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["extra shop slot", "more rewards", "shop expansion", "golden pokeball", "extra item"],
+      "examples": ["Add +1 item slot in the reward shop"]
+    },
+    {
+      "id": "passive.shop-discount",
+      "domain": "passive",
+      "label": "Reduce healing shop item prices by {percent}%",
+      "summary": "Makes post-wave healing & shop items cheaper for the rest of the run.",
+      "category": "Shop & Economy",
+      "params": [
+        {
+          "id": "percent",
+          "label": "Price discount (%)",
+          "control": "slider",
+          "default": 20,
+          "min": 5,
+          "max": 75,
+          "step": 5,
+          "integer": true
+        }
+      ],
+      "synonyms": ["shop discount", "cheaper shop", "coupon", "sale", "cheaper potions"],
+      "examples": ["20% discount on shop healing items"]
+    },
+    {
+      "id": "passive.interest-rate",
+      "domain": "passive",
+      "label": "Earn interest on money after every wave (+{stacks} stack)",
+      "summary": "Awards compound interest on your current Pokedollars after waves (like Coin Case / Money Interest).",
+      "category": "Shop & Economy",
+      "params": [
+        {
+          "id": "stacks",
+          "label": "Interest stacks",
+          "control": "slider",
+          "default": 1,
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "synonyms": ["coin case", "interest", "passive income", "bank", "money every wave"],
+      "examples": ["Earn wave interest on held money"]
+    },
+    {
+      "id": "passive.unlock-mechanic",
+      "domain": "passive",
+      "label": "Unlock run mechanic: {mechanic}",
+      "summary": "Permanently unlocks a key run feature (Mega Bracelet, Tera Orb, Dynamax Band, Map, IV Scanner, Lock Capsule, Exp. Share, Exp. Balance).",
+      "category": "Run Progression",
+      "params": [
+        {
+          "id": "mechanic",
+          "label": "Which mechanic",
+          "control": "select",
+          "default": "mega",
+          "options": ["mega", "tera", "dynamax", "map", "iv-scanner", "lock-capsule", "exp-share", "exp-balance"],
+          "optionLabels": {
+            "mega": "Mega Evolution (Mega Bracelet)",
+            "tera": "Terastallization (Tera Orb)",
+            "dynamax": "Dynamax / Gigantamax (Dynamax Band)",
+            "map": "Biome Selection Map",
+            "iv-scanner": "Wild IV Scanner",
+            "lock-capsule": "Shop Rarity Lock Capsule",
+            "exp-share": "Party Exp. Share",
+            "exp-balance": "Exp. Balance"
+          }
+        }
+      ],
+      "synonyms": [
+        "mega bracelet",
+        "tera orb",
+        "dynamax band",
+        "map",
+        "iv scanner",
+        "lock capsule",
+        "exp share",
+        "exp balance",
+        "key item"
+      ],
+      "examples": ["Unlock Mega Evolution", "Unlock Tera Orb + Map"]
+    }
+  ],
+  "hash": "1549fa9cd7c1fd"
+}

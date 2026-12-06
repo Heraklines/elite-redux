@@ -32,7 +32,7 @@ interface RateWindow {
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const publicPaths = new Set(["/generate", "/cancel"]);
+const publicPaths = new Set(["/generate", "/generate-item", "/cancel"]);
 const maxGenerateBodyBytes = 8_388_608;
 
 function base64(bytes: Uint8Array): string {
@@ -187,7 +187,7 @@ export class AbilityAiContainer extends Container<Env> {
     if (!publicPaths.has(path)) {
       return json({ error: "Not found" }, 404);
     }
-    if (path === "/generate" && !(await this.takeRateSlot())) {
+    if ((path === "/generate" || path === "/generate-item") && !(await this.takeRateSlot())) {
       return json(
         {
           error: "The ability builder is busy (limit: 12 requests per minute and a daily cap). Please try again later.",

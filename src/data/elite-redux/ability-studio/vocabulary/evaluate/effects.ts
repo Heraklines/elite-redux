@@ -56,6 +56,7 @@ import { getMoveTargets } from "#moves/move-utils";
 import { resolveTargets } from "#phases/ability-studio-rule-effect-phase";
 import { BooleanHolder, toDmgValue } from "#utils/common";
 import i18next from "i18next";
+import { requestConsumeActiveHeldItem } from "../../../item-studio/custom-item-hook";
 import type { AbilityStudioEffect, AbilityStudioTarget } from "../../ability-blueprint";
 import { type AbilityStudioRuleContext, applyAbilityStudioEffects } from "../../rule-ab-attrs";
 import type { BlockRef } from "../composition-types";
@@ -274,6 +275,14 @@ function setMarkerList(pokemon: Pokemon, scope: string, list: string[]): void {
 }
 
 const RESET_STATS: readonly BattleStat[] = [Stat.ATK, Stat.DEF, Stat.SPATK, Stat.SPDEF, Stat.SPD, Stat.ACC, Stat.EVA];
+const MENTAL_BATTLER_TAGS: readonly BattlerTagType[] = [
+  BattlerTagType.INFATUATED,
+  BattlerTagType.TAUNT,
+  BattlerTagType.ENCORE,
+  BattlerTagType.TORMENT,
+  BattlerTagType.DISABLED,
+  BattlerTagType.HEAL_BLOCK,
+];
 
 /**
  * Re-entrancy latch for the chip-damage effects. `damageAndUpdate` dispatches "after taking damage" again, even for
@@ -1424,6 +1433,34 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
       h.value = rolled;
     }
   },
+  "effect.multiply-accuracy": v => {
+    const mult = Number(v.multiplier);
+    return context => {
+      const a = holderField<NumberHolderLike>(context, "accuracy");
+      if (a.value > 0) {
+        a.value *= mult;
+      }
+    };
+  },
+  "effect.add-effect-chance": v => {
+    const bonus = Number(v.bonus);
+    return {
+      run: context => {
+        const chance = holderField<NumberHolderLike>(context, "chance");
+        if (chance.value > 0) {
+          chance.value = Math.min(100, chance.value + bonus);
+        }
+      },
+      feasible: context => {
+        const chance = holderField<NumberHolderLike>(context, "chance");
+        const move = context.frame.move;
+        return !(
+          chance.value <= 0
+          || (move !== undefined && (move.id === MoveId.ORDER_UP || move.id === MoveId.ELECTRO_SHOT))
+        );
+      },
+    };
+  },
 };
 
 const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
@@ -1599,6 +1636,224 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
       }
       frame.other.damageAndUpdate(frame.other.hp, { result: HitResult.INDIRECT });
     },
+  "effect.consume-held-item":
+    () =>
+    ({ frame }) => {
+      if (frame.simulated) {
+        return;
+      }
+      if (requestConsumeActiveHeldItem()) {
+        return;
+      }
+      const items = heldItemsOf(frame.holder);
+      if (items.length > 0) {
+        const first = items[0];
+        if (first.stackCount > 1) {
+          first.stackCount -= 1;
+        } else {
+          globalScene.removeModifier(first, frame.holder.isPlayer());
+        }
+      }
+    },
+  "effect.reset-negative-stages": v => {
+    const target = String(v.target || "holder") as AbilityStudioTarget;
+    return {
+      run: ({ frame }) => {
+        if (frame.simulated) {
+          return;
+        }
+        for (const mon of resolveTargets(target, ruleContext(frame))) {
+          if (!mon || mon.isFainted()) {
+            continue;
+          }
+          let restored = false;
+          for (const stat of RESET_STATS) {
+            if (mon.getStatStage(stat) < 0) {
+              mon.setStatStage(stat, 0);
+              restored = true;
+            }
+          }
+          if (restored) {
+            mon.updateInfo();
+          }
+        }
+      },
+      feasible: ({ frame }) =>
+        resolveTargets(target, ruleContext(frame)).some(
+          mon => mon && !mon.isFainted() && RESET_STATS.some(stat => mon.getStatStage(stat) < 0),
+        ),
+    };
+  },
+  "effect.cure-mental-tags": v => {
+    const target = String(v.target || "holder") as AbilityStudioTarget;
+    return {
+      run: ({ frame }) => {
+        if (frame.simulated) {
+          return;
+        }
+        for (const mon of resolveTargets(target, ruleContext(frame))) {
+          if (!mon || mon.isFainted()) {
+            continue;
+          }
+          for (const tag of MENTAL_BATTLER_TAGS) {
+            mon.removeTag(tag);
+          }
+        }
+      },
+      feasible: ({ frame }) =>
+        resolveTargets(target, ruleContext(frame)).some(
+          mon => mon && !mon.isFainted() && MENTAL_BATTLER_TAGS.some(tag => mon.getTag(tag) !== undefined),
+        ),
+    };
+  },
+  "effect.restore-pp": v => {
+    const target = String(v.target || "holder") as AbilityStudioTarget;
+    const which = String(v.which || "lowest-pp");
+    const amount = Math.max(1, Number(v.amount ?? 10));
+    return {
+      run: ({ frame }) => {
+        if (frame.simulated) {
+          return;
+        }
+        for (const mon of resolveTargets(target, ruleContext(frame))) {
+          if (!mon || mon.isFainted()) {
+            continue;
+          }
+          const moves = mon.getMoveset().filter(m => m.ppUsed > 0);
+          if (moves.length === 0) {
+            continue;
+          }
+          if (which === "all-moves") {
+            for (const m of moves) {
+              m.ppUsed = Math.max(0, m.ppUsed - amount);
+            }
+          } else {
+            const lowest = moves.reduce((best, cur) =>
+              cur.getMovePp() - cur.ppUsed < best.getMovePp() - best.ppUsed ? cur : best,
+            );
+            lowest.ppUsed = Math.max(0, lowest.ppUsed - amount);
+          }
+        }
+      },
+      feasible: ({ frame }) =>
+        resolveTargets(target, ruleContext(frame)).some(
+          mon => mon && !mon.isFainted() && mon.getMoveset().some(m => m.ppUsed > 0),
+        ),
+    };
+  },
+  "effect.damage-percent": v => {
+    const target = String(v.target || "other") as AbilityStudioTarget;
+    const percent = Math.max(1, Math.min(100, Number(v.percent ?? 10)));
+    const basedOnHolder = v.basedOn === "holder";
+    const spared = typesOf(String(v.sparedTypes ?? ""));
+    const eligible = (mon: Pokemon | undefined): mon is Pokemon =>
+      !!mon && !mon.isFainted() && mon.hp > 0 && !spared.some(t => mon.isOfType(t));
+    return {
+      run: ({ frame }) => {
+        if (frame.simulated) {
+          return;
+        }
+        runChipDamage(() => {
+          for (const mon of resolveTargets(target, ruleContext(frame))) {
+            if (!eligible(mon)) {
+              continue;
+            }
+            const cancelled = new BooleanHolder(false);
+            applyAbAttrs("BlockNonDirectDamageAbAttr", { pokemon: mon, simulated: false, cancelled });
+            if (cancelled.value) {
+              continue;
+            }
+            const baseHp = (basedOnHolder ? frame.holder : mon).getMaxHp();
+            const dmg = Math.max(1, toDmgValue(baseHp * (percent / 100)));
+            mon.damageAndUpdate(dmg, { result: HitResult.INDIRECT });
+          }
+        });
+      },
+      feasible: ({ frame }) =>
+        !chipDamageRunning && resolveTargets(target, ruleContext(frame)).some(mon => eligible(mon)),
+    };
+  },
+  "effect.extend-field-duration": v => {
+    const fieldKind = String(v.fieldKind || "weather");
+    const extraTurns = Math.max(1, Number(v.extraTurns ?? 3));
+    return ({ frame }) => {
+      if (frame.simulated) {
+        return;
+      }
+      const arena = globalScene.arena;
+      if (!arena) {
+        return;
+      }
+      if (fieldKind === "weather") {
+        if (arena.weather && arena.weather.turnsLeft > 0) {
+          arena.weather.turnsLeft += extraTurns;
+          if ("maxDuration" in arena.weather && typeof arena.weather.maxDuration === "number") {
+            arena.weather.maxDuration += extraTurns;
+          }
+        }
+        return;
+      }
+      if (fieldKind === "terrain") {
+        if (arena.terrain && arena.terrain.turnsLeft > 0) {
+          arena.terrain.turnsLeft += extraTurns;
+        }
+        return;
+      }
+      const ownSide = frame.holder.isPlayer() ? ArenaTagSide.PLAYER : ArenaTagSide.ENEMY;
+      const wantedTypes: ArenaTagType[] =
+        fieldKind === "screens"
+          ? [ArenaTagType.REFLECT, ArenaTagType.LIGHT_SCREEN, ArenaTagType.AURORA_VEIL]
+          : fieldKind === "tailwind"
+            ? [ArenaTagType.TAILWIND]
+            : [ArenaTagType.TRICK_ROOM];
+      for (const tag of arena.tags ?? []) {
+        if (
+          wantedTypes.includes(tag.tagType)
+          && (fieldKind === "trick-room" || tag.side === ownSide || tag.side === ArenaTagSide.BOTH)
+          && tag.turnCount > 0
+        ) {
+          tag.turnCount += extraTurns;
+        }
+      }
+    };
+  },
+  "effect.transfer-item": v => {
+    const mode = String(v.mode || "give-to-other");
+    return {
+      run: ({ frame }) => {
+        if (frame.simulated || !frame.other || frame.other.isFainted()) {
+          return;
+        }
+        const myItems = heldItemsOf(frame.holder).filter(m => m.isTransferable);
+        const otherItems = heldItemsOf(frame.other).filter(m => m.isTransferable);
+        if (mode === "swap-items") {
+          const mine = myItems[0];
+          const theirs = otherItems[0];
+          if (mine) {
+            globalScene.tryTransferHeldItemModifier(mine, frame.other, false, 1, false, false, false);
+          }
+          if (theirs) {
+            globalScene.tryTransferHeldItemModifier(theirs, frame.holder, false, 1, false, false, false);
+          }
+        } else {
+          const mine = myItems[0];
+          if (mine && otherItems.length === 0) {
+            globalScene.tryTransferHeldItemModifier(mine, frame.other, false, 1, false, false, true);
+          }
+        }
+      },
+      feasible: ({ frame }) => {
+        if (!frame.other || frame.other.isFainted()) {
+          return false;
+        }
+        const myItems = heldItemsOf(frame.holder).filter(m => m.isTransferable);
+        if (mode === "swap-items") {
+          return myItems.length > 0 || heldItemsOf(frame.other).some(m => m.isTransferable);
+        }
+        return myItems.length > 0 && heldItemsOf(frame.other).length === 0;
+      },
+    };
+  },
 };
 
 const FACTORIES: Readonly<Record<string, EffectFactory>> = {

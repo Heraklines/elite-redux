@@ -1016,6 +1016,51 @@ const BASE_CONDITIONS: readonly ConditionBase[] = [
     synonyms: ["can transform", "form available", "has form change"],
     examples: ["Only if the form change is wired"],
   },
+  {
+    id: "mon.not-fully-evolved",
+    group: "Pokemon",
+    label: "{who} is not fully evolved",
+    requires: [],
+    whoParam: "who",
+    params: [WHO()],
+    pure: true,
+    formula: {
+      expr: "pokemon.getSpeciesForm(true).speciesId in pokemonEvolutions",
+      source: "src/modifier/modifier.ts EvolutionStatBoosterModifier (Eviolite)",
+    },
+    synonyms: ["nfe", "can evolve", "unevolved", "eviolite", "not evolved", "pre-evolution"],
+    examples: ["Boost Defense and Sp. Def by 1.5x if I can still evolve (Eviolite)"],
+  },
+  {
+    id: "stage.has-negative",
+    group: "Stat stages",
+    label: "{who} has any lowered stat",
+    requires: [],
+    whoParam: "who",
+    params: [WHO()],
+    pure: true,
+    formula: {
+      expr: "BATTLE_STATS.some(stat => pokemon.getStatStage(stat) < 0)",
+      source: "src/modifier/modifier.ts ResetNegativeStatStageModifier (White Herb)",
+    },
+    synonyms: ["stat dropped", "negative stage", "debuffed", "white herb", "lowered stat"],
+    examples: ["Restore lowered stats at the end of the turn (White Herb)"],
+  },
+  {
+    id: "tag.has-mental",
+    group: "Status",
+    label: "{who} has a mental effect (Taunt, Encore, Infatuation, Torment, Disable or Heal Block)",
+    requires: [],
+    whoParam: "who",
+    params: [WHO()],
+    pure: true,
+    formula: {
+      expr: "[INFATUATED, TAUNT, ENCORE, TORMENT, DISABLED, HEAL_BLOCK].some(tag => pokemon.getTag(tag) !== undefined)",
+      source: "src/data/elite-redux/er-reactive-items.ts Mental Herb",
+    },
+    synonyms: ["mental herb", "taunted", "encored", "infatuated", "tormented", "disabled", "heal blocked"],
+    examples: ["Cure Taunt or Encore and consume the item (Mental Herb)"],
+  },
 
   // ---- RNG -----------------------------------------------------------------------------
   {

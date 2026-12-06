@@ -2004,7 +2004,7 @@ function scoreVocabularyEntry(index, entry, query) {
   return score;
 }
 
-const vocabularyResultLimits = { when: 112, condition: 128, effect: 112, block: 14, notBuildable: 6 };
+const vocabularyResultLimits = { when: 120, condition: 160, effect: 130, block: 14, notBuildable: 6 };
 
 /**
  * Ranks the vocabulary against a request. Blocks (whole-class declarations) are searched too, and what a
@@ -2322,6 +2322,26 @@ function loadVocabularyAssets() {
     return null;
   });
   return vocabularyAssetsPromise;
+}
+
+let itemAssetsPromise = null;
+
+async function readItemAssets() {
+  const read = async name => JSON.parse(await readFile(`${assetDirectory}/${name}`, "utf8"));
+  const itemVocabulary = await read("item-vocabulary.json");
+  const itemCatalog = await read("item-catalog.json");
+  return {
+    vocabulary: itemVocabulary,
+    catalog: Array.isArray(itemCatalog?.items) ? itemCatalog.items : [],
+  };
+}
+
+function loadItemAssets() {
+  itemAssetsPromise ??= readItemAssets().catch(error => {
+    console.error(JSON.stringify({ event: "item-vocabulary-unavailable", message: error.message || String(error) }));
+    return null;
+  });
+  return itemAssetsPromise;
 }
 
 /** Plain-language problems the shared validator finds in the composition the model produced; throws so the repair loop sees them. */
@@ -3108,6 +3128,756 @@ async function generate(request, response) {
   }
 }
 
+function validateGenerateItemPayload(payload) {
+  if (!payload || typeof payload !== "object") {
+    throw Object.assign(new Error("Invalid request"), { status: 400 });
+  }
+  if (typeof payload.prompt !== "string" || payload.prompt.trim().length < 3 || payload.prompt.length > 4000) {
+    throw Object.assign(new Error("Describe the item in 3-4000 characters"), { status: 400 });
+  }
+  payload.prompt = payload.prompt.trim();
+  const hint = String(payload.kindHint || "auto").toLowerCase();
+  payload.kindHint = ["held", "consumable", "passive"].includes(hint) ? hint : "auto";
+  payload.requestId = typeof payload.requestId === "string" ? payload.requestId : randomUUID();
+  return payload;
+}
+
+function compactItemEffectCard(def) {
+  return {
+    id: def.id,
+    label: def.label,
+    summary: def.summary,
+    category: def.category,
+    ...(def.requiresPokemon === undefined ? {} : { requiresPokemon: def.requiresPokemon }),
+    ...(def.usesPicker ? { usesPicker: def.usesPicker } : {}),
+    params: (def.params || []).map(compactParam),
+  };
+}
+
+function rankItemRecipes(catalog, prompt, kindHint) {
+  const queryTerms = new Set(vocabWords(prompt));
+  const phrase = vocabPhrase(prompt);
+  const scored = (catalog || []).map(entry => {
+    const text = vocabPhrase(
+      `${entry.name} ${entry.description} ${entry.kind} ${entry.category} ${(entry.tags || []).join(" ")}`,
+    );
+    let score = 0;
+    for (const term of queryTerms) {
+      if (text.includes(term)) {
+        score += Math.min(term.length, 8);
+      }
+    }
+    if (phrase.includes(vocabPhrase(entry.name))) {
+      score += 40;
+    }
+    if (kindHint !== "auto" && entry.kind === kindHint) {
+      score += 12;
+    }
+    return { entry, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 12).map(s => s.entry);
+  // Always ensure at least one recipe of each kind is present when kindHint is auto
+  for (const kind of ["held", "consumable", "passive"]) {
+    if (!top.some(e => e.kind === kind)) {
+      const sample = (catalog || []).find(e => e.kind === kind);
+      if (sample) {
+        top.push(sample);
+      }
+    }
+  }
+  return top.slice(0, 14).map(e => ({
+    id: e.id,
+    name: e.name,
+    kind: e.kind,
+    tier: e.tier,
+    icon: e.icon,
+    blueprint: e.blueprint,
+  }));
+}
+
+function itemPlanSchemaFor(itemAssets, battleVocab) {
+  const iv = itemAssets.vocabulary;
+  const comp = compositionSchemaFor(battleVocab);
+  const consumableIds = (iv.consumableEffects || []).map(e => e.id);
+  const passiveIds = (iv.passiveEffects || []).map(e => e.id);
+  const paramMap = {
+    type: "object",
+    additionalProperties: { anyOf: [{ type: "string" }, { type: "number" }, { type: "boolean" }] },
+  };
+  return {
+    type: "object",
+    $defs: {
+      ...comp.defs,
+      consumableEffectBlock: {
+        type: "object",
+        properties: {
+          block: { enum: consumableIds },
+          params: paramMap,
+        },
+        required: ["block"],
+        additionalProperties: false,
+      },
+      passiveEffectBlock: {
+        type: "object",
+        properties: {
+          block: { enum: passiveIds },
+          params: paramMap,
+        },
+        required: ["block"],
+        additionalProperties: false,
+      },
+    },
+    properties: {
+      explanation: { type: "string", minLength: 1, maxLength: 1200 },
+      item: {
+        type: "object",
+        properties: {
+          name: { type: "string", minLength: 2, maxLength: 48 },
+          description: { type: "string", minLength: 4, maxLength: 300 },
+          kind: { enum: iv.kinds || ["held", "consumable", "passive"] },
+          tier: { enum: iv.tiers || ["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"] },
+          weight: { type: "integer", minimum: 0, maximum: 1000 },
+          maxStack: { type: "integer", minimum: 1, maximum: 99 },
+          icon: { type: "string", minLength: 1, maxLength: 64 },
+          iconTint: { type: ["string", "null"] },
+          consumable: { type: ["boolean", "null"] },
+          transferable: { type: ["boolean", "null"] },
+          stackMode: { enum: [null, ...(iv.stackModes || ["none", "additive", "multiplicative"])] },
+          speciesFilter: {
+            type: ["object", "null"],
+            properties: {
+              species: { type: ["array", "null"], items: { type: "string" }, maxItems: 16 },
+              types: { type: ["array", "null"], items: { type: "string" }, maxItems: 6 },
+              notFullyEvolved: { type: ["boolean", "null"] },
+            },
+            additionalProperties: false,
+          },
+          composition: comp.property,
+          ui: {
+            type: ["object", "null"],
+            properties: {
+              partyPicker: { type: "boolean" },
+              partyFilter: {
+                enum: iv.partyFilters || ["any", "injured", "fainted", "statused", "can-evolve", "has-moves"],
+              },
+              listPicker: {
+                enum: iv.listPickers || [
+                  "none",
+                  "known-moves",
+                  "learnable-moves",
+                  "tm-moves",
+                  "abilities",
+                  "innates",
+                  "natures",
+                  "stats",
+                  "types",
+                  "custom-list",
+                ],
+              },
+              listTitle: { type: ["string", "null"] },
+              customOptions: {
+                type: ["array", "null"],
+                maxItems: 12,
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string", minLength: 1, maxLength: 40 },
+                    label: { type: "string", minLength: 1, maxLength: 64 },
+                    description: { type: ["string", "null"] },
+                    effects: {
+                      type: "array",
+                      items: { $ref: "#/$defs/consumableEffectBlock" },
+                      minItems: 1,
+                      maxItems: 6,
+                    },
+                  },
+                  required: ["id", "label", "effects"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["partyPicker", "partyFilter", "listPicker"],
+            additionalProperties: false,
+          },
+          effects: {
+            type: "array",
+            items: { $ref: "#/$defs/consumableEffectBlock" },
+            maxItems: 12,
+          },
+          passiveEffects: {
+            type: "array",
+            items: { $ref: "#/$defs/passiveEffectBlock" },
+            maxItems: 12,
+          },
+        },
+        required: ["name", "description", "kind", "tier", "weight", "maxStack", "icon"],
+        additionalProperties: false,
+      },
+    },
+    required: ["explanation", "item"],
+    additionalProperties: false,
+  };
+}
+
+function itemModelPrompt(payload, itemAssets, battleVocab, planSchema) {
+  const iv = itemAssets.vocabulary;
+  const recipes = rankItemRecipes(itemAssets.catalog, payload.prompt, payload.kindHint);
+  const iconSet = [
+    ...new Set([
+      ...(Array.isArray(payload.availableIcons) ? payload.availableIcons.slice(0, 120) : []),
+      ...itemAssets.catalog.map(e => e.icon),
+      "leftovers",
+      "er_life_orb",
+      "er_rocky_helmet",
+      "er_assault_vest",
+      "er_air_balloon",
+      "er_weakness_policy",
+      "er_expert_belt",
+      "er_muscle_band",
+      "er_wise_glasses",
+      "er_covert_cloak",
+      "er_red_card",
+      "er_eject_button",
+      "er_safety_goggles",
+      "er_clear_amulet",
+      "er_mental_herb",
+      "er_throat_spray",
+      "er_zoom_lens",
+      "white_herb",
+      "eviolite",
+      "scope_lens",
+      "wide_lens",
+      "quick_claw",
+      "kings_rock",
+      "flame_orb",
+      "toxic_orb",
+      "black_sludge",
+      "shell_bell",
+      "focus_band",
+      "sitrus_berry",
+      "lum_berry",
+      "leppa_berry",
+      "mystical_rock",
+      "charcoal",
+      "hyper_potion",
+      "max_potion",
+      "full_restore",
+      "revive",
+      "max_revive",
+      "sacred_ash",
+      "max_elixir",
+      "pp_max",
+      "rare_candy",
+      "rarer_candy",
+      "mint",
+      "relic_gold",
+      "ability_capsule",
+      "memory_mushroom",
+      "x_attack",
+      "dire_hit",
+      "lure",
+      "exp_charm",
+      "super_exp_charm",
+      "amulet_coin",
+      "healing_charm",
+      "shiny_charm",
+      "catching_charm",
+      "berry_pouch",
+      "golden_pokeball",
+      "coin_case",
+      "mega_bracelet",
+      "tera_orb",
+      "dynamax_band",
+      "map",
+      "iv_scanner",
+      "lock_capsule",
+      "voucher",
+    ]),
+  ];
+  const currentBlock =
+    payload.currentItem && typeof payload.currentItem === "object"
+      ? `\nCURRENT ITEM (if the user asks to edit, tweak, or add to it, preserve untouched fields and apply the requested changes; if they describe a brand-new item, design it from scratch):\n${JSON.stringify(payload.currentItem)}\n`
+      : "";
+  return `You are the Elite Redux / PokeRogue Item Studio AI Composer. Build a complete, runnable, 100%-valid CustomItemBlueprint JSON matching ITEM PLAN SCHEMA and nothing else (no markdown, no code fences).
+
+CHOOSE THE RIGHT ITEM KIND${payload.kindHint === "auto" ? "" : ` (user selected tab hint: "${payload.kindHint}" — use this kind unless the prompt explicitly describes a different kind)`}:
+1. "held" (Held Battle Item — equipped on one Pokemon in battle):
+   - Express EVERY battle mechanic as V2 composition[] rules using BATTLE VOCABULARY (triggers, conditions, effects).
+   - For hybrid items that have a passive effect AND pop/consume on a specific trigger (like Air Balloon: Ground immunity + pops when hit), set consumable: false and put {"block": "effect.consume-held-item"} in the DO[] of ONLY the trigger that consumes it! For pure single-use items whose single rule consumes it, you may use {"block": "effect.consume-held-item"} (preferred) or consumable: true.
+   - Use stackMode: "additive" or "multiplicative" whenever the prompt asks for stack scaling (e.g. "+10% per stack" -> maxStack > 1, stackMode: "additive"; "compounds per stack" -> stackMode: "multiplicative").
+   - Use speciesFilter ({ species: [...], types: [...], notFullyEvolved: true }) when the item only works for specific species, types, or unevolved Pokemon (also include mon.not-fully-evolved / mon.species / mon.has-type in composition if desired).
+   - Leave ui, effects, passiveEffects absent/empty on held items.
+2. "consumable" (Consumable / Picker UI Item — used from the reward shop / bag with optional party picker and list picker):
+   - Configure ui: { partyPicker, partyFilter, listPicker, listTitle, customOptions }.
+   - If the item lets the player pick between multiple distinct choices (like a Shrine, Multi-Elixir, Choice Bundle, or Option Menu), set listPicker: "custom-list" and put each choice in ui.customOptions[] with its own label, description, and effects[] array!
+   - If the item lets the player pick a Pokemon's move, learnable move, TM move, ability, innate, nature, stat, or Tera type, set listPicker to "known-moves" | "learnable-moves" | "tm-moves" | "abilities" | "innates" | "natures" | "stats" | "types" and set the effect's param to "chosen-move" | "chosen-ability" | "chosen-nature" | "chosen-stat" | "chosen-type"!
+   - If the item affects the ENTIRE PARTY or is a global reward/temp wave buff (Sacred Ash, Rarer Candy, Nugget, Voucher, X-Items, Dire Hit, Lure), set partyPicker: false (and scope: "party" where applicable).
+   - Chain multiple effects in effects[] (or inside each customOption's effects[]) for multi-effect bundles (e.g. Full Restore = item.heal-hp-percent + item.cure-status; Battle Bundle = item.heal-hp-percent + item.temp-stat-boost + item.temp-crit-boost).
+   - Leave composition and passiveEffects empty on consumable items.
+3. "passive" (Run-Wide / Party Passive Relic — permanent run charm, key item, or Party-Wide Battle Aura):
+   - Express run-wide charms, shop/economy perks, and mechanic unlocks in passiveEffects[] using PASSIVE EFFECTS vocabulary.
+   - CRITICAL SUPERPOWER: If the prompt ALSO asks for a party-wide or team-wide in-battle effect (e.g. "all party Pokemon deal +15% Fire damage", "every team member cures status at turn end", "party gains +1 priority on entry"), put those battle rules in composition[] right alongside passiveEffects[]! The runtime automatically applies composition[] on a passive item to EVERY player Pokemon in battle!
+   - Leave ui and effects empty on passive items.
+
+MULTI-CLAUSE COMPLETENESS (CRITICAL — NEVER DROP A CLAUSE):
+- List every requested effect, condition, stat, type, scope, duration, stack behavior, species restriction, or picker option, and represent EVERY SINGLE ONE using valid vocabulary IDs and advertised param names/options.
+- Distinct battle triggers or distinct calc modifies targets MUST be separate composition[] rules. Calc rules MUST have chance: 100 and MUST NOT use rng.chance, time.once-per, or time.nth-use.
+- Pick a fitting sprite key from AVAILABLE ICONS (and optional #RRGGBB iconTint when a tinted color fits the theme).
+
+ITEM VOCABULARY (consumable effects & run-wide passive effects):
+${JSON.stringify({
+  kinds: iv.kinds,
+  tiers: iv.tiers,
+  stackModes: iv.stackModes,
+  partyFilters: iv.partyFilters,
+  listPickers: iv.listPickers,
+  consumableEffects: (iv.consumableEffects || []).map(compactItemEffectCard),
+  passiveEffects: (iv.passiveEffects || []).map(compactItemEffectCard),
+})}
+
+BATTLE VOCABULARY (for held items AND party-wide passive battle auras; hash ${battleVocab.hash}):
+${JSON.stringify({
+  whens: battleVocab.whens,
+  conditions: battleVocab.conditions,
+  effects: battleVocab.effects,
+})}
+
+BATTLE COMPOSITION RULES:
+${battleVocab.rules.map(line => `- ${line}`).join("\n")}
+
+VERIFIED ITEM RECIPES (examples of real decomposed items across all 3 kinds):
+${JSON.stringify(recipes)}
+
+AVAILABLE ICONS:
+${JSON.stringify(iconSet)}
+${currentBlock}
+USER REQUEST:
+${payload.prompt}
+
+ITEM PLAN SCHEMA:
+${JSON.stringify(planSchema)}
+
+Return exactly one valid JSON object matching ITEM PLAN SCHEMA.`;
+}
+
+function normalizeItemEffectList(list, defsById) {
+  if (!Array.isArray(list)) {
+    return [];
+  }
+  const loose = value =>
+    String(value)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "");
+  const aliasMap = {
+    attack: "ATK",
+    defense: "DEF",
+    specialattack: "SPATK",
+    spatk: "SPATK",
+    specialdefense: "SPDEF",
+    spdef: "SPDEF",
+    speed: "SPD",
+    accuracy: "ACC",
+    allstats: "ALL",
+    all6: "ALL",
+    wholeparty: "party",
+    team: "party",
+    chosen: "chosen-stat",
+    selected: "chosen-stat",
+    selectedstat: "chosen-stat",
+    selectednature: "chosen-nature",
+    selectedmove: "chosen-move",
+    selectedability: "chosen-ability",
+    selectedtype: "chosen-type",
+    regular: "REGULAR",
+    plus: "PLUS",
+    premium: "PREMIUM",
+    pokeball: "POKEBALL",
+    greatball: "GREAT_BALL",
+    ultraball: "ULTRA_BALL",
+    rogueball: "ROGUE_BALL",
+    masterball: "MASTER_BALL",
+  };
+  return list
+    .filter(ref => ref && typeof ref === "object" && typeof ref.block === "string")
+    .map(ref => {
+      const def = defsById.get(ref.block);
+      const next = { block: ref.block, params: ref.params && typeof ref.params === "object" ? { ...ref.params } : {} };
+      if (!def) {
+        return next;
+      }
+      for (const param of def.params || []) {
+        const val = next.params[param.id];
+        if (val === undefined || val === null) {
+          continue;
+        }
+        if (param.control === "select" && typeof val === "string") {
+          const opts = param.options || [];
+          const k = loose(val);
+          const mapped = aliasMap[k];
+          const found =
+            opts.find(o => loose(o) === k) || (mapped ? opts.find(o => loose(o) === loose(mapped)) : undefined);
+          if (found !== undefined) {
+            next.params[param.id] = found;
+          }
+        } else if ((param.control === "number" || param.control === "slider") && typeof val === "string") {
+          const parsed = Number(val);
+          if (Number.isFinite(parsed)) {
+            next.params[param.id] = param.integer ? Math.round(parsed) : parsed;
+          }
+        } else if (param.control === "boolean" && typeof val === "string") {
+          if (val.toLowerCase() === "true") {
+            next.params[param.id] = true;
+          } else if (val.toLowerCase() === "false") {
+            next.params[param.id] = false;
+          }
+        }
+      }
+      return next;
+    });
+}
+
+function normalizeGeneratedItem(result, itemAssets, battleAssets) {
+  const iv = itemAssets.vocabulary;
+  const item = result?.item;
+  if (!item || typeof item !== "object") {
+    throw new Error("Response is missing item object");
+  }
+  item.version = 1;
+  item.name = String(item.name || "Custom Item")
+    .trim()
+    .slice(0, 48);
+  item.description = String(item.description || "")
+    .trim()
+    .slice(0, 300);
+  if (!["held", "consumable", "passive"].includes(item.kind)) {
+    item.kind = "held";
+  }
+  if (["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"].includes(String(item.tier || "").toUpperCase())) {
+    item.tier = String(item.tier).toUpperCase();
+  } else {
+    item.tier = "ULTRA";
+  }
+  item.weight = Math.max(0, Math.min(1000, Math.round(Number(item.weight ?? 8))));
+  item.maxStack = Math.max(1, Math.min(99, Math.round(Number(item.maxStack ?? (item.kind === "consumable" ? 1 : 1)))));
+  item.icon = String(
+    item.icon || (item.kind === "passive" ? "shiny_charm" : item.kind === "consumable" ? "full_restore" : "leftovers"),
+  ).trim();
+  if (typeof item.iconTint === "string" && !/^#[0-9a-fA-F]{6}$/.test(item.iconTint.trim())) {
+    item.iconTint = undefined;
+  }
+
+  const consDefs = new Map((iv.consumableEffects || []).map(d => [d.id, d]));
+  const passDefs = new Map((iv.passiveEffects || []).map(d => [d.id, d]));
+
+  if (Array.isArray(item.composition) && item.composition.length > 0) {
+    item.composition = item.composition.map((rule, idx) => {
+      const normalized = { ...rule };
+      if (typeof normalized.when === "string") {
+        normalized.when = { block: normalized.when };
+      }
+      if (!Array.isArray(normalized.if)) {
+        normalized.if = [];
+      }
+      if (!Array.isArray(normalized.do)) {
+        normalized.do = [];
+      }
+      if (typeof normalized.chance !== "number" || !Number.isFinite(normalized.chance)) {
+        normalized.chance = 100;
+      }
+      normalized.chance = Math.max(1, Math.min(100, Math.round(normalized.chance)));
+      if (!normalized.key) {
+        normalized.key = `rule-${idx + 1}`;
+      }
+      return normalized;
+    });
+    setActiveVocabularyAssets(battleAssets);
+    normalizeCompositionParams({ blueprint: { composition: item.composition } });
+  } else {
+    item.composition = [];
+  }
+
+  if (item.kind === "held") {
+    item.consumable = Boolean(item.consumable);
+    item.transferable = item.transferable !== false;
+    item.stackMode = ["none", "additive", "multiplicative"].includes(item.stackMode) ? item.stackMode : "none";
+    item.ui = undefined;
+    item.effects = undefined;
+    item.passiveEffects = undefined;
+    if (item.speciesFilter && typeof item.speciesFilter === "object") {
+      const sf = {};
+      if (Array.isArray(item.speciesFilter.species) && item.speciesFilter.species.length > 0) {
+        sf.species = item.speciesFilter.species.map(s => String(s).trim()).filter(Boolean);
+      }
+      if (Array.isArray(item.speciesFilter.types) && item.speciesFilter.types.length > 0) {
+        sf.types = item.speciesFilter.types.map(t => String(t).trim().toUpperCase()).filter(Boolean);
+      }
+      if (item.speciesFilter.notFullyEvolved === true) {
+        sf.notFullyEvolved = true;
+      }
+      if (Object.keys(sf).length > 0) {
+        item.speciesFilter = sf;
+      } else {
+        item.speciesFilter = undefined;
+      }
+    } else {
+      item.speciesFilter = undefined;
+    }
+  } else if (item.kind === "consumable") {
+    item.effects = normalizeItemEffectList(item.effects, consDefs);
+    const ui =
+      item.ui && typeof item.ui === "object"
+        ? { ...item.ui }
+        : { partyPicker: true, partyFilter: "any", listPicker: "none" };
+    if (Array.isArray(ui.customOptions) && ui.customOptions.length > 0) {
+      ui.listPicker = "custom-list";
+      ui.customOptions = ui.customOptions.map((opt, idx) => ({
+        id:
+          String(opt.id || `opt-${idx + 1}`)
+            .toLowerCase()
+            .replace(/[^a-z0-9-]+/g, "-")
+            .slice(0, 36) || `opt-${idx + 1}`,
+        label: String(opt.label || `Option ${idx + 1}`)
+          .trim()
+          .slice(0, 64),
+        description: opt.description ? String(opt.description).trim().slice(0, 160) : "",
+        effects: normalizeItemEffectList(opt.effects, consDefs),
+      }));
+    } else {
+      ui.customOptions = undefined;
+    }
+    if (!iv.partyFilters.includes(ui.partyFilter)) {
+      ui.partyFilter = "any";
+    }
+    if (!iv.listPickers.includes(ui.listPicker)) {
+      ui.listPicker = "none";
+    }
+    ui.partyPicker = Boolean(ui.partyPicker);
+    item.ui = ui;
+    item.composition = undefined;
+    item.passiveEffects = undefined;
+    item.consumable = undefined;
+    item.transferable = undefined;
+    item.stackMode = undefined;
+    item.speciesFilter = undefined;
+  } else {
+    // passive
+    item.passiveEffects = normalizeItemEffectList(item.passiveEffects, passDefs);
+    item.stackMode = ["none", "additive", "multiplicative"].includes(item.stackMode) ? item.stackMode : "none";
+    item.ui = undefined;
+    item.effects = undefined;
+    item.consumable = undefined;
+    item.transferable = undefined;
+  }
+  return result;
+}
+
+function validateItemEffectList(list, defsById, label) {
+  const errors = [];
+  for (let i = 0; i < list.length; i++) {
+    const ref = list[i];
+    const def = defsById.get(ref?.block);
+    if (!def) {
+      errors.push(`${label}[${i}]: unknown effect "${ref?.block || ""}"`);
+      continue;
+    }
+    const params = ref.params || {};
+    for (const p of def.params || []) {
+      const val = params[p.id];
+      if (val === undefined) {
+        continue;
+      }
+      if (p.control === "select" && Array.isArray(p.options) && !p.options.includes(String(val))) {
+        errors.push(
+          `${label}[${i}].params.${p.id}: "${val}" is not allowed (valid: ${p.options.slice(0, 8).join(", ")})`,
+        );
+      } else if (
+        (p.control === "number" || p.control === "slider")
+        && (typeof val !== "number" || !Number.isFinite(val))
+      ) {
+        errors.push(`${label}[${i}].params.${p.id}: must be a number`);
+      } else if (p.control === "boolean" && typeof val !== "boolean") {
+        errors.push(`${label}[${i}].params.${p.id}: must be a boolean`);
+      }
+    }
+  }
+  return errors;
+}
+
+function validateGeneratedItem(result, itemAssets, battleAssets) {
+  const iv = itemAssets.vocabulary;
+  const item = result?.item;
+  const errors = [];
+  if (!item || typeof item !== "object") {
+    throw new Error("Missing item blueprint");
+  }
+  if (!item.name || item.name.length < 2) {
+    errors.push("item.name is required");
+  }
+  if (!item.description || item.description.length < 4) {
+    errors.push("item.description is required");
+  }
+  if (item.kind === "held") {
+    if (!Array.isArray(item.composition) || item.composition.length === 0) {
+      errors.push("Held Battle Item must have at least one rule in item.composition");
+    } else {
+      errors.push(...battleAssets.validate(item.composition, "item.composition"));
+    }
+  } else if (item.kind === "consumable") {
+    const consDefs = new Map((iv.consumableEffects || []).map(d => [d.id, d]));
+    const hasCustom =
+      item.ui?.listPicker === "custom-list"
+      && Array.isArray(item.ui?.customOptions)
+      && item.ui.customOptions.length > 0;
+    const hasTop = Array.isArray(item.effects) && item.effects.length > 0;
+    if (!hasCustom && !hasTop) {
+      errors.push("Consumable item must define at least one effect in item.effects or ui.customOptions");
+    }
+    errors.push(...validateItemEffectList(item.effects || [], consDefs, "item.effects"));
+    if (item.ui?.listPicker === "custom-list") {
+      if (hasCustom) {
+        item.ui.customOptions.forEach((opt, oi) => {
+          if (!Array.isArray(opt.effects) || opt.effects.length === 0) {
+            errors.push(`ui.customOptions[${oi}] needs at least one effect`);
+          } else {
+            errors.push(...validateItemEffectList(opt.effects, consDefs, `ui.customOptions[${oi}].effects`));
+          }
+        });
+      } else {
+        errors.push("ui.listPicker is custom-list so ui.customOptions must have at least 1 option");
+      }
+    }
+  } else if (item.kind === "passive") {
+    const passDefs = new Map((iv.passiveEffects || []).map(d => [d.id, d]));
+    const hasPassives = Array.isArray(item.passiveEffects) && item.passiveEffects.length > 0;
+    const hasAura = Array.isArray(item.composition) && item.composition.length > 0;
+    if (!hasPassives && !hasAura) {
+      errors.push(
+        "Passive item must define at least one entry in item.passiveEffects or party-wide battle rules in item.composition",
+      );
+    }
+    errors.push(...validateItemEffectList(item.passiveEffects || [], passDefs, "item.passiveEffects"));
+    if (hasAura) {
+      errors.push(...battleAssets.validate(item.composition, "item.composition"));
+    }
+  } else {
+    errors.push(`Invalid item.kind "${item.kind}"`);
+  }
+  if (errors.length > 0) {
+    throw new Error(`Item validation failed: ${errors.slice(0, 8).join("; ")}`);
+  }
+}
+
+async function runGenerateItemModel(model, body, itemAssets, battleAssets, planSchema, emit) {
+  const generationTimeout = model === "deepseek-ai/deepseek-v4-flash-0731" ? 25_000 : 60_000;
+  let draft = await requestNimJson(model, body, planSchema, "item model", generationTimeout, false);
+  const history = [...body.messages];
+  const maxRepairs = 2;
+  for (let attempt = 0; attempt <= maxRepairs; attempt++) {
+    try {
+      normalizeGeneratedItem(draft, itemAssets, battleAssets);
+      validateGeneratedItem(draft, itemAssets, battleAssets);
+      return draft;
+    } catch (error) {
+      if (attempt >= maxRepairs) {
+        throw error;
+      }
+      emit({ type: "status", message: `Refining item draft (${attempt + 1}/${maxRepairs})` });
+      history.push(
+        { role: "assistant", content: JSON.stringify(draft) },
+        {
+          role: "user",
+          content: `Your item draft was rejected by deterministic validation: ${error.message || String(error)}. Return a corrected complete JSON object preserving EVERY requested clause. Verify every battle composition rule's trigger provides/modifies and chance=100 for calc triggers, and every consumable/passive effect id and param option against ITEM VOCABULARY.`,
+        },
+      );
+      draft = await requestNimJson(
+        model,
+        { ...body, messages: [...history], temperature: 0 },
+        planSchema,
+        "item repair model",
+        45_000,
+        false,
+      );
+    }
+  }
+}
+
+async function runGenerateItem(payload, emit) {
+  if (!openaiKey && !nimKey) {
+    throw new Error("The item builder is temporarily unavailable");
+  }
+  const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
+  const battleAssets = await loadVocabularyAssets();
+  const itemAssets = await loadItemAssets();
+  if (!battleAssets || !itemAssets) {
+    throw new Error("Item Studio vocabulary assets are not available on the builder server");
+  }
+  setActiveVocabularyAssets(battleAssets);
+  emit({ type: "status", message: "Searching item vocabulary, recipes, and battle mechanics" });
+  const battleVocab = vocabularyContextFor(battleAssets, payload.prompt);
+  const planSchema = itemPlanSchemaFor(itemAssets, battleVocab);
+  const systemContent =
+    "Return only one compact JSON item plan matching the requested schema. Do not include markdown or hidden reasoning.";
+  const userContent = itemModelPrompt(payload, itemAssets, battleVocab, planSchema);
+  console.log(
+    JSON.stringify({
+      event: "item-model-input",
+      inputCharacters: systemContent.length + userContent.length,
+      kindHint: payload.kindHint,
+    }),
+  );
+  const body = {
+    messages: [
+      { role: "system", content: systemContent },
+      { role: "user", content: userContent },
+    ],
+    temperature: 0.1,
+    max_tokens: 4500,
+    stream: false,
+  };
+  let lastError = new Error("The item builder could not complete the request");
+  for (const [modelIndex, model] of models.entries()) {
+    if (modelIndex > 0) {
+      emit({ type: "status", message: "Trying the backup model" });
+    }
+    try {
+      return await runGenerateItemModel(model, body, itemAssets, battleAssets, planSchema, emit);
+    } catch (error) {
+      console.error(JSON.stringify({ event: "item-model-failed", model, message: error.message || String(error) }));
+      emit({ type: "diagnostic", model, message: error.message || String(error) });
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function generateItem(request, response) {
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  const payload = validateGenerateItemPayload(JSON.parse(await readBody(request)));
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  generationBusy = true;
+  response.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Accel-Buffering": "no",
+  });
+  const emit = event => ndjson(response, event);
+  try {
+    emit({ type: "status", message: "Designing item blueprint from your description" });
+    const result = await runGenerateItem(payload, emit);
+    emit({ type: "result", ...result });
+  } catch (error) {
+    emit({ type: "error", message: error.message || String(error) });
+  } finally {
+    generationBusy = false;
+    response.end();
+  }
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
@@ -3141,6 +3911,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/generate") {
       return await generate(request, response);
+    }
+    if (request.method === "POST" && url.pathname === "/generate-item") {
+      return await generateItem(request, response);
     }
     if (request.method === "POST" && url.pathname === "/cancel") {
       const payload = JSON.parse((await readBody(request, 16_384)) || "{}");

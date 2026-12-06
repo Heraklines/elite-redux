@@ -1126,8 +1126,8 @@ function validateCustomItemsDelta(delta: unknown): ValidationResult {
     ) {
       return { ok: false, error: `${key}.description: required (1-300 chars)` };
     }
-    if (entry.kind !== "held" && entry.kind !== "consumable") {
-      return { ok: false, error: `${key}.kind: must be "held" or "consumable"` };
+    if (entry.kind !== "held" && entry.kind !== "consumable" && entry.kind !== "passive") {
+      return { ok: false, error: `${key}.kind: must be "held", "consumable", or "passive"` };
     }
     if (!CUSTOM_ITEM_TIERS.has(String(entry.tier))) {
       return { ok: false, error: `${key}.tier: invalid tier` };

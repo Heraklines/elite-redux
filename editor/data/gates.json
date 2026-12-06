@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "vocabularyHash": "1f351994b13c39",
+ "vocabularyHash": "1ad946132d9417",
  "gates": {
   "1:0": {
    "abilityId": 1,
@@ -775,8 +775,8 @@
    "when": "calc.move-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].if[0].all[1]: \"move.flag\" needs the move user, but the trigger \"While the game checks whether a move can hit me\" does not provide it"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when another ability already blocked the move\", which the block does not bundle"
   },
   "44:0": {
    "abilityId": 44,
@@ -11374,8 +11374,8 @@
    "when": "calc.move-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].if[0].all[1]: \"move.flag\" needs the move user, but the trigger \"While the game checks whether a move can hit me\" does not provide it"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when another ability already blocked the move\", which the block does not bundle"
   },
   "5273:0": {
    "abilityId": 5273,

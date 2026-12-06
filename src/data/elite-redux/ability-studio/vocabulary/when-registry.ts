@@ -828,7 +828,7 @@ const WHEN_BASE: readonly WhenBase[] = [
   calc(
     "calc.move-immunity",
     "TypeImmunityAbAttr",
-    [H, O, M, TM],
+    [H, O, M, MU, TM],
     "While the game checks whether a move can hit me",
     "Type",
     "cancelled",
@@ -1360,4 +1360,5 @@ export const WHEN_MOVE_USER: Readonly<Record<string, "holder" | "other">> = {
   "calc.ability-bypass": "holder",
   "calc.stab": "holder",
   "cancel.infiltrate": "holder",
+  "calc.move-immunity": "other",
 };

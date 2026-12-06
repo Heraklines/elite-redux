@@ -2341,7 +2341,10 @@
         return true;
       },
     });
-    window.erAbilityStudioBoard.install(S, { moves: () => moveCatalog.map(move => move.name) });
+    window.erAbilityStudioBoard.install(S, {
+      moves: () => moveCatalog.map(move => move.name),
+      donorItems: (q, all) => window.erItemStudio?.getDonorItems?.(q, all) || [],
+    });
     // Before the shell's render, so the header can say which new ability the changes save as.
     S.on(syncFlow);
     S.mount();

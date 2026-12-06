@@ -545,6 +545,51 @@ export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
       "Removes field effects from a side: screens, Smokescreen, Spikes, Toxic Spikes, Stealth Rock, Sticky Web or Tailwind. The other Pokemon's side needs a trigger with one. Example: Screen Cleaner.",
     category: "Weather & terrain",
   },
+  "effect.multiply-accuracy": {
+    summary:
+      "Multiplies the accuracy of moves I use (never changing sure-hit moves). Example: 1.1x for Wide Lens or 1.3x for Compound Eyes.",
+    category: "Moves",
+  },
+  "effect.add-effect-chance": {
+    summary:
+      "Adds a flat percentage bonus to a move's secondary effect chance, capped at 100%. Example: +10% like Lucky Heart.",
+    category: "Moves",
+  },
+  "effect.consume-held-item": {
+    summary:
+      "Consumes this held item (or my first held item if used on an ability) when the rule triggers. Example: pop Air Balloon after being hit, or spend Weakness Policy on proc.",
+    category: "Items",
+  },
+  "effect.reset-negative-stages": {
+    summary:
+      "Restores every lowered stat stage (below 0) back to 0 while keeping positive boosts intact. Example: White Herb.",
+    category: "Stats",
+  },
+  "effect.cure-mental-tags": {
+    summary:
+      "Removes Taunt, Encore, Infatuation, Torment, Disable and Heal Block from the target. Example: Mental Herb.",
+    category: "Status conditions",
+  },
+  "effect.restore-pp": {
+    summary:
+      "Restores PP to the move with the lowest remaining PP (or to every move). Example: Leppa Berry restores 10 PP.",
+    category: "Moves",
+  },
+  "effect.damage-percent": {
+    summary:
+      "Deals indirect damage equal to a percent of max HP, respecting Magic Guard and optional spared types. Example: Life Orb 10% self-chip or Rocky Helmet 17% on contact.",
+    category: "Damage",
+  },
+  "effect.extend-field-duration": {
+    summary:
+      "Adds extra turns to the active weather, terrain, screens, Tailwind or Trick Room. Example: Heat Rock or Light Clay +3 turns.",
+    category: "Weather & terrain",
+  },
+  "effect.transfer-item": {
+    summary:
+      "Passes my held item to the other Pokemon or swaps held items with it when transferable. Example: Sticky Barb latching on contact.",
+    category: "Items",
+  },
 };
 
 export const GUARD_TEXTS: Readonly<Record<string, VocabularyText>> = {

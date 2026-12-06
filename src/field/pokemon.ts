@@ -237,6 +237,7 @@ import {
   erWardStoneTagLabel,
   findErWardStone,
 } from "#data/elite-redux/er-ward-stones";
+import { getCustomHeldItemAttrs } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
   absorbMoodyFormationBarrier,
   applyMoodyFormationLethalClamp,
@@ -3373,9 +3374,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * Dragon moves hit Fairies. All such sites must route through this.
    */
   public getAllActiveAbilityAttrs(): readonly AbAttrMap[AbAttrString][] {
-    return this.getActiveAbilitySources().flatMap(source =>
+    const abilityAttrs = this.getActiveAbilitySources().flatMap(source =>
       source.ability.attrs.filter(attr => abilityStudioRuntimeComponentIsActive(attr, this)),
     );
+    const itemAttrs = getCustomHeldItemAttrs(this);
+    if (itemAttrs.length === 0) {
+      return abilityAttrs;
+    }
+    return [...abilityAttrs, ...(itemAttrs as readonly AbAttrMap[AbAttrString][])];
   }
 
   public isEndlessAvalancheAbility(abilityId: AbilityId): boolean {
@@ -3923,9 +3929,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   public hasAbilityWithAttr(attrType: AbAttrString, canApply = true, ignoreOverride = false): boolean {
     const sources = canApply ? this.getActiveAbilitySources(ignoreOverride) : this.getAbilitySources(ignoreOverride);
-    return sources.some(source =>
-      source.ability.getAttrs(attrType).some(attr => abilityStudioRuntimeComponentIsActive(attr, this)),
-    );
+    if (
+      sources.some(source =>
+        source.ability.getAttrs(attrType).some(attr => abilityStudioRuntimeComponentIsActive(attr, this)),
+      )
+    ) {
+      return true;
+    }
+    const itemAttrs = getCustomHeldItemAttrs(this);
+    return itemAttrs.length > 0 && itemAttrs.some(attr => attr.is(attrType));
   }
 
   /**

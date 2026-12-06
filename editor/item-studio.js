@@ -138,6 +138,10 @@
   let state = {};
   let baseline = {};
   let vocab = null;
+  let itemVocab = null;
+  let itemCatalog = [];
+  let aiEndpoint = "";
+  let aiState = { prompt: "", busy: false, status: "", error: "", explanation: "" };
   let abilityComponents = [];
   let abilityInstances = [];
   let abilityBlocksById = new Map();
@@ -150,7 +154,7 @@
   let selectedKey = null;
   let selectedRuleIdx = 0;
   let selectedChoiceIdx = 0;
-  let homeFilter = "all"; // "all" | "held" | "consumable"
+  let homeFilter = "all"; // "all" | "held" | "consumable" | "passive"
   let listQuery = "";
   let _palMode = "copy"; // "copy" | "blocks"
   let _palCat = "All";
@@ -228,8 +232,101 @@
   const whenOptions = () => (vocab?.whens || []).filter(w => w.implemented !== false);
   const condOptions = () => (vocab?.conditions || []).filter(c => c.implemented !== false);
   const effectOptions = () => (vocab?.effects || []).filter(e => e.implemented !== false);
+  const consumableEffectDefs = () => itemVocab?.consumableEffects || [];
+  const passiveEffectDefs = () => itemVocab?.passiveEffects || [];
 
-  function effectsForPicker(listPicker) {
+  function legacyToV2EffectRef(legacy) {
+    if (!legacy || typeof legacy !== "object") {
+      return null;
+    }
+    if (typeof legacy.block === "string") {
+      return { block: legacy.block, params: legacy.params ? clone(legacy.params) : {} };
+    }
+    const k = String(legacy.kind || "").trim();
+    if (!k) {
+      return null;
+    }
+    switch (k) {
+      case "heal-hp-percent":
+        return { block: "item.heal-hp-percent", params: { percent: Number(legacy.percent ?? 50), scope: "target" } };
+      case "revive-percent":
+        return { block: "item.revive-percent", params: { percent: Number(legacy.percent ?? 50), scope: "target" } };
+      case "cure-status":
+        return { block: "item.cure-status", params: { status: "ANY", scope: "target" } };
+      case "level-up":
+        return { block: "item.level-up", params: { levels: Number(legacy.levels ?? 1), scope: "target" } };
+      case "set-nature":
+        return { block: "item.set-nature", params: { nature: "chosen-nature" } };
+      case "pp-restore":
+        return {
+          block: "item.pp-restore",
+          params: { amount: Number(legacy.amount ?? 10), which: "chosen-move", scope: "target" },
+        };
+      case "pp-up":
+        return { block: "item.pp-up", params: { amount: Number(legacy.amount ?? 1), which: "chosen-move" } };
+      case "boost-iv":
+        return { block: "item.boost-iv", params: { stat: "chosen-stat", amount: Number(legacy.amount ?? 5) } };
+      case "max-iv":
+        return { block: "item.boost-iv", params: { stat: "chosen-stat", amount: 31, setToMax: true } };
+      case "boost-base-stat":
+        return { block: "item.boost-base-stat", params: { stat: "chosen-stat", amount: Number(legacy.amount ?? 1) } };
+      case "teach-move":
+        return { block: "item.teach-move", params: { moveSource: "chosen-move" } };
+      case "forget-move":
+        return { block: "item.forget-move", params: { moveSource: "chosen-move" } };
+      case "change-ability":
+        return { block: "item.change-ability", params: { abilitySource: "chosen-ability" } };
+      case "unlock-innate":
+        return { block: "item.unlock-innate", params: { slot: "chosen-innate" } };
+      case "change-tera-type":
+        return { block: "item.change-tera-type", params: { teraType: "chosen-type" } };
+      case "evolve-or-form":
+        return { block: "item.evolve-or-form", params: { allowAnyEligible: true } };
+      case "add-money":
+        return { block: "item.add-money", params: { amount: Number(legacy.amount ?? 2500) } };
+      case "add-pokeballs":
+        return { block: "item.add-pokeballs", params: { ballType: "POKEBALL", amount: Number(legacy.amount ?? 5) } };
+      default:
+        return { block: "item.heal-hp-percent", params: { percent: 50, scope: "target" } };
+    }
+  }
+
+  function defaultItemEffectRef(domain, picker) {
+    const defs = domain === "passive" ? passiveEffectDefs() : consumableEffectDefs();
+    if (domain === "consumable" && picker && picker !== "none" && picker !== "custom-list") {
+      const matched = defs.find(d => d.usesPicker === picker);
+      if (matched) {
+        return { block: matched.id, params: defaultParamsFor(matched) };
+      }
+    }
+    const first = defs[0];
+    if (first) {
+      return { block: first.id, params: defaultParamsFor(first) };
+    }
+    return domain === "passive"
+      ? { block: "passive.exp-multiplier", params: { percent: 25 } }
+      : { block: "item.heal-hp-percent", params: { percent: 50, scope: "target" } };
+  }
+
+  function formatItemEffectSummary(ref, defs) {
+    if (!ref || typeof ref !== "object") {
+      return "No effect";
+    }
+    const def = (defs || []).find(d => d.id === ref.block);
+    if (!def) {
+      return ref.block || "Effect";
+    }
+    let txt = def.label || def.id;
+    const params = { ...defaultParamsFor(def), ...(ref.params || {}) };
+    for (const [k, v] of Object.entries(params)) {
+      const pDef = (def.params || []).find(p => p.id === k);
+      const pretty = pDef?.optionLabels?.[v] || v;
+      txt = txt.replace(`{${k}}`, String(pretty));
+    }
+    return txt.replace(/\{[^}]+\}/g, "…");
+  }
+
+  function _effectsForPicker(listPicker) {
     const scope = listPicker || "none";
     const list = INSTANT_EFFECTS.filter(e => e[6].includes(scope));
     return list.length > 0 ? list : INSTANT_EFFECTS.filter(e => e[6].includes("none"));
@@ -371,7 +468,7 @@
   }
 
   function normalizeItem(raw, key) {
-    const kind = raw?.kind === "consumable" ? "consumable" : "held";
+    const kind = raw?.kind === "consumable" ? "consumable" : raw?.kind === "passive" ? "passive" : "held";
     const base = {
       version: 1,
       id: raw?.id || key,
@@ -381,7 +478,9 @@
       tier: TIERS.includes(raw?.tier) ? raw.tier : "GREAT",
       weight: Number.isFinite(Number(raw?.weight)) ? Number(raw.weight) : 8,
       maxStack: Number.isFinite(Number(raw?.maxStack)) ? Number(raw.maxStack) : 1,
-      icon: String(raw?.icon || "ER_EJECT_BUTTON"),
+      icon: String(
+        raw?.icon || (kind === "passive" ? "SHINY_CHARM" : kind === "consumable" ? "TM_CASE" : "ER_EJECT_BUTTON"),
+      ),
       iconTint: String(raw?.iconTint || ""),
       customIconDataUrl: String(raw?.customIconDataUrl || ""),
     };
@@ -399,25 +498,56 @@
       if (raw?.studioBlueprint && typeof raw.studioBlueprint === "object") {
         base.studioBlueprint = clone(raw.studioBlueprint);
       }
+    } else if (kind === "passive") {
+      base.stackMode = ["none", "additive", "multiplicative"].includes(raw?.stackMode) ? raw.stackMode : "none";
+      base.passiveEffects = Array.isArray(raw?.passiveEffects) ? clone(raw.passiveEffects) : [];
+      base.composition = Array.isArray(raw?.composition) ? clone(raw.composition) : [];
+      if (raw?.studioBlueprint && typeof raw.studioBlueprint === "object") {
+        base.studioBlueprint = clone(raw.studioBlueprint);
+      }
     } else {
       const lp = String(raw?.ui?.listPicker || "none");
+      const rawOpts = Array.isArray(raw?.ui?.customOptions) ? clone(raw.ui.customOptions) : [];
+      const normOpts = rawOpts.map((opt, idx) => {
+        const optEffs =
+          Array.isArray(opt?.effects) && opt.effects.length > 0
+            ? clone(opt.effects)
+            : opt?.effect
+              ? [legacyToV2EffectRef(opt.effect)].filter(Boolean)
+              : [defaultItemEffectRef("consumable", "none")];
+        return {
+          id: String(opt?.id || `opt-${idx + 1}`),
+          label: String(opt?.label || `Option ${idx + 1}`),
+          description: String(opt?.description || ""),
+          effects: optEffs,
+        };
+      });
       base.ui = {
         partyPicker: raw?.ui?.partyPicker !== false,
         partyFilter: String(raw?.ui?.partyFilter || "any"),
         listPicker: lp,
         listTitle: String(raw?.ui?.listTitle || ""),
-        customOptions: Array.isArray(raw?.ui?.customOptions) ? clone(raw.ui.customOptions) : [],
+        customOptions: normOpts,
       };
-      const validEffs = effectsForPicker(lp);
-      const rawEff = raw?.effect && typeof raw.effect === "object" ? clone(raw.effect) : null;
-      const isValid = rawEff && validEffs.some(e => e[0] === rawEff.kind);
-      if (isValid) {
-        base.effect = rawEff;
+      if (Array.isArray(raw?.effects) && raw.effects.length > 0) {
+        base.effects = clone(raw.effects);
       } else {
-        const first = validEffs[0];
-        base.effect = first[2] ? { kind: first[0], [first[2]]: first[3] } : { kind: first[0] };
+        const migrated = [];
+        if (raw?.effect) {
+          const m = legacyToV2EffectRef(raw.effect);
+          if (m) {
+            migrated.push(m);
+          }
+        }
+        for (const ce of raw?.chainedEffects || []) {
+          const m = legacyToV2EffectRef(ce);
+          if (m) {
+            migrated.push(m);
+          }
+        }
+        base.effects =
+          migrated.length > 0 ? migrated : lp === "custom-list" ? [] : [defaultItemEffectRef("consumable", lp)];
       }
-      base.chainedEffects = Array.isArray(raw?.chainedEffects) ? clone(raw.chainedEffects) : [];
     }
     return base;
   }
@@ -442,12 +572,22 @@
     if (item.kind === "held") {
       const hasRules =
         (Array.isArray(item.composition) && item.composition.length > 0)
-        || (Array.isArray(item.studioBlueprint?.rules) && item.studioBlueprint.rules.length > 0);
+        || (Array.isArray(item.studioBlueprint?.rules) && item.studioBlueprint.rules.length > 0)
+        || (Array.isArray(item.studioBlueprint?.componentRules) && item.studioBlueprint.componentRules.length > 0)
+        || (Array.isArray(item.studioBlueprint?.modifiers) && item.studioBlueprint.modifiers.length > 0);
       if (!hasRules) {
         errs.push(`${item.name || key}: drag or add at least 1 battle effect onto the board`);
       }
-    } else if (item.ui?.listPicker === "custom-list" && item.ui.customOptions?.length === 0) {
+    } else if (item.kind === "passive") {
+      const hasPassives = Array.isArray(item.passiveEffects) && item.passiveEffects.length > 0;
+      const hasAura = Array.isArray(item.composition) && item.composition.length > 0;
+      if (!hasPassives && !hasAura) {
+        errs.push(`${item.name || key}: add at least 1 run-wide passive effect or party-wide battle rule`);
+      }
+    } else if (item.ui?.listPicker === "custom-list" && (item.ui.customOptions?.length ?? 0) === 0) {
       errs.push(`${item.name || key}: custom choice list needs at least 1 option`);
+    } else if (item.ui?.listPicker !== "custom-list" && (item.effects?.length ?? 0) === 0) {
+      errs.push(`${item.name || key}: add at least 1 consumable effect`);
     }
     return errs;
   }
@@ -488,6 +628,8 @@
       if (ae?.closest?.(".is-v9")) {
         const attrs = [
           "data-is-field",
+          "data-is-sfilter",
+          "data-is-aiprompt",
           "data-is-search",
           "data-is-palq",
           "data-is-copyq",
@@ -499,6 +641,9 @@
           "data-is-rparam",
           "data-is-ui",
           "data-is-eff",
+          "data-is-ceff",
+          "data-is-peff",
+          "data-is-copteff",
           "data-is-chain",
           "data-is-copt",
         ];
@@ -508,7 +653,17 @@
             parts.push(`[${a}="${CSS.escape(ae.getAttribute(a) || "")}"]`);
           }
         }
-        for (const extra of ["data-part", "data-pidx", "data-pid", "data-cfield", "data-ceff", "data-cheff"]) {
+        for (const extra of [
+          "data-part",
+          "data-pidx",
+          "data-pid",
+          "data-cfield",
+          "data-ceff",
+          "data-cheff",
+          "data-v2field",
+          "data-v2param",
+          "data-copt",
+        ]) {
           if (ae.hasAttribute(extra)) {
             parts.push(`[${extra}="${CSS.escape(ae.getAttribute(extra) || "")}"]`);
           }
@@ -548,7 +703,7 @@
   }
 
   function createBlankItem(kind = "held") {
-    const name = kind === "consumable" ? "New Consumable" : "New Held Item";
+    const name = kind === "consumable" ? "New Consumable" : kind === "passive" ? "New Passive Relic" : "New Held Item";
     const key = uniqueKey(name);
     state[key] = normalizeItem(
       {
@@ -556,16 +711,17 @@
         name,
         description: "",
         kind,
-        tier: "GREAT",
+        tier: kind === "passive" ? "ULTRA" : "GREAT",
         weight: 8,
-        maxStack: 1,
-        icon: kind === "consumable" ? "TM_CASE" : "ER_EJECT_BUTTON",
+        maxStack: kind === "passive" ? 3 : 1,
+        icon: kind === "passive" ? "SHINY_CHARM" : kind === "consumable" ? "TM_CASE" : "ER_EJECT_BUTTON",
         iconTint: "",
         customIconDataUrl: "",
         consumable: false,
         transferable: true,
         stackMode: "none",
         composition: [],
+        passiveEffects: kind === "passive" ? [defaultItemEffectRef("passive")] : [],
       },
       key,
     );
@@ -573,6 +729,7 @@
     selectedRuleIdx = 0;
     selectedChoiceIdx = 0;
     iconModalOpen = false;
+    aiState = { prompt: "", busy: false, status: "", error: "", explanation: "" };
     view = "editor";
     notify();
   }
@@ -1120,7 +1277,7 @@
     return `<span class="is-spr-wrap">${inner}</span>`;
   }
 
-  function effectSummary(eff) {
+  function _effectSummary(eff) {
     if (!eff) {
       return "No effect";
     }
@@ -1371,242 +1528,54 @@
       savedKey: () => null,
       deleteSaved: () => false,
     });
-    const CLASSIC_ITEM_DONORS = [
-      {
-        key: "LEFTOVERS",
-        name: "Leftovers",
-        icon: "LEFTOVERS",
-        rules: [
-          {
-            label: "Heal 1/16 max HP at end of turn",
-            moment: "at Turn end",
-            comp: {
-              key: "leftovers-heal",
-              when: { block: "event.end-of-turn" },
-              if: [],
-              do: [{ block: "effect.heal-fraction-of-max-hp", params: { target: "holder", denominator: 16 } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "LIFE_ORB",
-        name: "Life Orb",
-        icon: "LIFE_ORB",
-        rules: [
-          {
-            label: "Multiply move damage dealt by 1.3×",
-            moment: "at Damage",
-            comp: {
-              key: "life-orb-boost",
-              when: { block: "calc.damage-dealt" },
-              if: [],
-              do: [{ block: "effect.multiply-damage-dealt", params: { multiplier: 1.3 } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "CHOICE_BAND",
-        name: "Choice Band",
-        icon: "CHOICE_BAND",
-        rules: [
-          {
-            label: "Multiply Attack by 1.5×",
-            moment: "at Damage",
-            comp: {
-              key: "choice-band-atk",
-              when: { block: "calc.stat-value" },
-              if: [],
-              do: [{ block: "effect.multiply-stat", params: { stat: "ATK", multiplier: 1.5 } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "CHOICE_SPECS",
-        name: "Choice Specs",
-        icon: "CHOICE_SPECS",
-        rules: [
-          {
-            label: "Multiply Sp. Atk by 1.5×",
-            moment: "at Damage",
-            comp: {
-              key: "choice-specs-spatk",
-              when: { block: "calc.stat-value" },
-              if: [],
-              do: [{ block: "effect.multiply-stat", params: { stat: "SPATK", multiplier: 1.5 } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "CHOICE_SCARF",
-        name: "Choice Scarf",
-        icon: "CHOICE_SCARF",
-        rules: [
-          {
-            label: "Multiply Speed by 1.5×",
-            moment: "at Damage",
-            comp: {
-              key: "choice-scarf-spd",
-              when: { block: "calc.stat-value" },
-              if: [],
-              do: [{ block: "effect.multiply-stat", params: { stat: "SPD", multiplier: 1.5 } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "EXPERT_BELT",
-        name: "Expert Belt",
-        icon: "EXPERT_BELT",
-        rules: [
-          {
-            label: "Multiply super-effective damage by 1.2×",
-            moment: "at Damage",
-            comp: {
-              key: "expert-belt-se",
-              when: { block: "calc.damage-dealt" },
-              if: [{ block: "hit.super-effective" }],
-              do: [{ block: "effect.multiply-damage-dealt", params: { multiplier: 1.2 } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "EJECT_BUTTON",
-        name: "Eject Button",
-        icon: "ER_EJECT_BUTTON",
-        rules: [
-          {
-            label: "Force holder to switch out after hit",
-            moment: "at Hit",
-            comp: {
-              key: "eject-button-out",
-              when: { block: "event.after-hit" },
-              if: [],
-              do: [{ block: "effect.force-switch-out" }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "EJECT_PACK",
-        name: "Eject Pack",
-        icon: "ER_EJECT_PACK",
-        rules: [
-          {
-            label: "Force opposing side to switch out on entry",
-            moment: "at Enter",
-            comp: {
-              key: "eject-pack-entry",
-              when: { block: "event.on-entry" },
-              if: [],
-              do: [{ block: "effect.force-other-out", params: { target: "opposing-side" } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "ROCKY_HELMET",
-        name: "Rocky Helmet",
-        icon: "ROCKY_HELMET",
-        rules: [
-          {
-            label: "Lower attacker's Defense on contact",
-            moment: "at Hit",
-            comp: {
-              key: "rocky-helmet-contact",
-              when: { block: "event.after-hit" },
-              if: [{ block: "move.flag", params: { flag: "MAKES_CONTACT" } }],
-              do: [{ block: "effect.stat-stage", params: { target: "other", stat: "DEF", stages: -1 } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "ASSAULT_VEST",
-        name: "Assault Vest",
-        icon: "ASSAULT_VEST",
-        rules: [
-          {
-            label: "Multiply Sp. Def by 1.5×",
-            moment: "at Damage",
-            comp: {
-              key: "assault-vest-spdef",
-              when: { block: "calc.stat-value" },
-              if: [],
-              do: [{ block: "effect.multiply-stat", params: { stat: "SPDEF", multiplier: 1.5 } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-      {
-        key: "EVIOLITE",
-        name: "Eviolite",
-        icon: "EVIOLITE",
-        rules: [
-          {
-            label: "Multiply damage taken by 0.67×",
-            moment: "at Damage",
-            comp: {
-              key: "eviolite-bulk",
-              when: { block: "calc.damage-taken" },
-              if: [],
-              do: [{ block: "effect.multiply-damage-taken", params: { multiplier: 0.67 } }],
-              chance: 100,
-            },
-          },
-        ],
-      },
-    ];
-    const donorItems = q => {
-      const lq = String(q || "")
-        .trim()
-        .toLowerCase();
-      const out = [];
-      for (const [k, it] of visibleEntries()) {
-        if (k === selectedKey || it.kind !== "held" || it.composition?.length === 0) {
-          continue;
-        }
-        if (lq && !it.name.toLowerCase().includes(lq) && !k.toLowerCase().includes(lq)) {
-          continue;
-        }
-        out.push({
-          key: `custom:${k}`,
-          name: it.name,
-          spriteHtml: itemSpriteHtml(it, 1),
-          rules: it.composition.map(c => ({ label: ruleCardTitle(c), moment: "Custom item", comp: c })),
-        });
-      }
-      for (const ci of CLASSIC_ITEM_DONORS) {
-        if (lq && !ci.name.toLowerCase().includes(lq) && !ci.rules.some(r => r.label.toLowerCase().includes(lq))) {
-          continue;
-        }
-        out.push({
-          key: `classic:${ci.key}`,
-          name: ci.name,
-          spriteHtml: itemSpriteHtml({ icon: ci.icon, tier: "GREAT" }, 1),
-          rules: ci.rules,
-        });
-      }
-      return out.slice(0, lq ? 10 : 6);
-    };
+    const donorItems = (q, returnAll = false) => getDonorItems(q, returnAll);
     window.erAbilityStudioBoard.install(S, { moves: () => moveNames, donorItems });
     S.on(() => syncItemFromFlow());
     S.mount();
     return itemFlow;
+  }
+
+  function getDonorItems(q, returnAll = false) {
+    const lq = String(q || "")
+      .trim()
+      .toLowerCase();
+    const out = [];
+    for (const [k, it] of visibleEntries()) {
+      if (k === selectedKey || (it.kind !== "held" && it.kind !== "passive") || it.composition?.length === 0) {
+        continue;
+      }
+      if (lq && !it.name.toLowerCase().includes(lq) && !k.toLowerCase().includes(lq)) {
+        continue;
+      }
+      out.push({
+        key: `custom:${k}`,
+        name: it.name,
+        spriteHtml: itemSpriteHtml(it, 1),
+        rules: it.composition.map(c => ({ label: ruleCardTitle(c), moment: "Custom item", comp: c })),
+      });
+    }
+    const battleCatalogItems = (itemCatalog || []).filter(
+      e => e?.blueprint?.composition && e.blueprint.composition.length > 0,
+    );
+    for (const entry of battleCatalogItems) {
+      const hay =
+        `${entry.name} ${entry.description || ""} ${entry.category || ""} ${(entry.tags || []).join(" ")}`.toLowerCase();
+      const compRules = entry.blueprint.composition.map(c => ({
+        label: ruleCardTitle(c),
+        moment: entry.category || "Item",
+        comp: c,
+      }));
+      if (lq && !hay.includes(lq) && !compRules.some(r => r.label.toLowerCase().includes(lq))) {
+        continue;
+      }
+      out.push({
+        key: `catalog:${entry.id}`,
+        name: entry.name,
+        spriteHtml: itemSpriteHtml({ icon: entry.icon, tier: entry.tier || "ULTRA", iconTint: entry.iconTint }, 1),
+        rules: compRules,
+      });
+    }
+    return returnAll ? out : out.slice(0, lq ? 16 : 8);
   }
 
   function openItemInFlow(key, cur) {
@@ -1654,7 +1623,7 @@
       return;
     }
     const cur = state[selectedKey];
-    if (!cur || cur.kind !== "held") {
+    if (!cur || (cur.kind !== "held" && cur.kind !== "passive")) {
       return;
     }
     const vid = itemFlow.keyToId.get(selectedKey);
@@ -1703,8 +1672,208 @@
     }
   }
 
+  function resetItemFlowForKey(key) {
+    if (!itemFlow) {
+      return;
+    }
+    itemFlow.keyToId.delete(key);
+  }
+
+  function itemAiUrl() {
+    if (!aiEndpoint) {
+      return "";
+    }
+    if (aiEndpoint.endsWith("/generate-item")) {
+      return aiEndpoint;
+    }
+    if (aiEndpoint.endsWith("/generate")) {
+      return `${aiEndpoint.slice(0, -"/generate".length)}/generate-item`;
+    }
+    return `${aiEndpoint.replace(/\/+$/, "")}/generate-item`;
+  }
+
+  async function requestAiItem(promptOverride) {
+    const cur = selectedKey ? state[selectedKey] : null;
+    if (!cur || aiState.busy) {
+      return null;
+    }
+    const prompt = String(promptOverride ?? aiState.prompt ?? "").trim();
+    if (prompt.length < 3) {
+      aiState.error = "Describe the item you want in at least 3 characters.";
+      callbacks.render?.();
+      return null;
+    }
+    const url = itemAiUrl();
+    if (!url) {
+      aiState.error = "AI Item Composer endpoint is not configured.";
+      callbacks.render?.();
+      return null;
+    }
+    aiState = { prompt, busy: true, status: "Sending request to AI Item Composer…", error: "", explanation: "" };
+    callbacks.render?.();
+    try {
+      const iconsObj = window.erGetItemIcons?.()?.items || {};
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt,
+          kindHint: cur.kind,
+          currentItem: cur,
+          availableIcons: Object.keys(iconsObj).slice(0, 120),
+        }),
+      });
+      if (!resp.ok) {
+        const errBody = await resp.json().catch(() => ({}));
+        throw new Error(errBody.error || `AI request failed (${resp.status})`);
+      }
+      const reader = resp.body?.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let finalResult = null;
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) {
+            break;
+          }
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop() || "";
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) {
+              continue;
+            }
+            const ev = JSON.parse(trimmed);
+            if (ev.type === "status" && ev.message) {
+              aiState.status = ev.message;
+              const statusEl = document.querySelector(".is-v9 .is-ai-status-txt");
+              if (statusEl) {
+                statusEl.textContent = ev.message;
+              }
+            } else if (ev.type === "error") {
+              throw new Error(ev.message || "AI item generation failed");
+            } else if (ev.type === "result") {
+              finalResult = ev;
+            }
+          }
+        }
+      } else {
+        finalResult = await resp.json();
+      }
+      if (!finalResult?.item) {
+        throw new Error("AI Item Composer returned no item blueprint.");
+      }
+      const applied = normalizeItem({ ...finalResult.item, id: selectedKey }, selectedKey);
+      applied.customIconDataUrl = cur.customIconDataUrl || "";
+      state[selectedKey] = applied;
+      resetItemFlowForKey(selectedKey);
+      selectedRuleIdx = 0;
+      selectedChoiceIdx = 0;
+      aiState = {
+        prompt,
+        busy: false,
+        status: "",
+        error: "",
+        explanation: finalResult.explanation || "Item blueprint generated and validated.",
+      };
+      notify();
+      return finalResult;
+    } catch (err) {
+      aiState = {
+        ...aiState,
+        busy: false,
+        status: "",
+        error: err?.message || String(err),
+      };
+      callbacks.render?.();
+      return null;
+    }
+  }
+
+  function renderAiItemBar(cur) {
+    const placeholder =
+      cur.kind === "consumable"
+        ? 'Describe any consumable or picker item (e.g. "4-choice Shrine Elixir: Full Restore, Max PP, Gold Bottle Cap, or 5-wave X-Attack + Dire Hit")…'
+        : cur.kind === "passive"
+          ? 'Describe any run-wide charm or party aura relic (e.g. "Golden Sun Relic: +1 Shiny Charm, +40% prize money, +1 shop slot, and all party Fire moves deal 1.2x damage")…'
+          : 'Describe any held battle item (e.g. "Storm Balloon: immune to Ground moves, pops when hit to raise Speed by +2, additive stack scaling")…';
+    return `<div class="is-ai-bar">
+      <div class="is-ai-row">
+        <span class="is-ai-badge">AI Item Composer</span>
+        <input type="text" class="is-ai-in" data-is-aiprompt value="${esc(aiState.prompt)}" placeholder="${esc(placeholder)}"${aiState.busy ? " disabled" : ""} />
+        <button type="button" class="is-ai-btn" data-is-act="ai-generate"${aiState.busy ? " disabled" : ""}>${aiState.busy ? "Building…" : "Build with AI"}</button>
+      </div>
+      ${aiState.busy ? `<div class="is-ai-msg is-ai-status-txt">${esc(aiState.status || "Building item…")}</div>` : ""}
+      ${aiState.error ? `<div class="is-ai-msg is-ai-err">${esc(aiState.error)}</div>` : ""}
+      ${!aiState.busy && !aiState.error && aiState.explanation ? `<div class="is-ai-msg">✓ ${esc(aiState.explanation)}</div>` : ""}
+    </div>`;
+  }
+
+  function renderV2ItemEffectCard(ref, idx, defs, scopePrefix, extraAttrs = "", canRemove = true) {
+    const list = defs || [];
+    const curDef = list.find(d => d.id === ref?.block) || list[0];
+    const params = { ...defaultParamsFor(curDef), ...(ref?.params || {}) };
+    const byCat = new Map();
+    for (const d of list) {
+      const cat = d.category || "Effects";
+      if (!byCat.has(cat)) {
+        byCat.set(cat, []);
+      }
+      byCat.get(cat).push(d);
+    }
+    const selectHtml = `<select class="is-v2-eff-sel" ${scopePrefix}="${idx}" ${extraAttrs} data-v2field="block">${[
+      ...byCat.entries(),
+    ]
+      .map(
+        ([cat, items]) =>
+          `<optgroup label="${esc(cat)}">${items
+            .map(d => `<option value="${esc(d.id)}"${d.id === curDef?.id ? " selected" : ""}>${esc(d.label)}</option>`)
+            .join("")}</optgroup>`,
+      )
+      .join("")}</select>`;
+    const paramControls = (curDef?.params || [])
+      .map(p => {
+        const val = params[p.id] ?? p.default ?? "";
+        const attrs = `${scopePrefix}="${idx}" ${extraAttrs} data-v2param="${esc(p.id)}"`;
+        if (p.control === "select" && Array.isArray(p.options)) {
+          return `<label class="is-v2-pfield"><span>${esc(p.label)}</span><select ${attrs}>${p.options
+            .map(
+              o =>
+                `<option value="${esc(o)}"${String(o) === String(val) ? " selected" : ""}>${esc(p.optionLabels?.[o] || o)}</option>`,
+            )
+            .join("")}</select></label>`;
+        }
+        if (p.control === "boolean") {
+          const chk = val === true || val === "true";
+          return `<label class="is-v2-pchk"><input type="checkbox" ${attrs}${chk ? " checked" : ""} /><span>${esc(p.label)}</span></label>`;
+        }
+        if (p.control === "number" || p.control === "slider") {
+          return `<label class="is-v2-pfield"><span>${esc(p.label)}</span><input type="number" ${attrs} value="${esc(val)}"${p.min == null ? "" : ` min="${p.min}"`}${p.max == null ? "" : ` max="${p.max}"`} step="${p.step ?? 1}" /></label>`;
+        }
+        return `<label class="is-v2-pfield"><span>${esc(p.label)}</span><input type="text" ${attrs} value="${esc(val)}" /></label>`;
+      })
+      .join("");
+    const rmAction = extraAttrs.includes("data-copt")
+      ? `data-is-act="rm-copt-eff" data-ei="${idx}" ${extraAttrs}`
+      : scopePrefix === "data-is-peff"
+        ? `data-is-act="rm-peff" data-ei="${idx}"`
+        : `data-is-act="rm-ceff" data-ei="${idx}"`;
+    return `<div class="is-v2-eff-card">
+      <div class="is-v2-eff-head">
+        ${selectHtml}
+        ${canRemove ? `<button type="button" class="is-rc-x" ${rmAction} title="Remove effect">×</button>` : ""}
+      </div>
+      ${paramControls ? `<div class="is-v2-eff-params">${paramControls}</div>` : ""}
+      ${curDef?.summary ? `<div class="is-v2-eff-sum">${esc(curDef.summary)}</div>` : ""}
+    </div>`;
+  }
+
   function renderHeldWorkspace(cur) {
     const odds = approxTierProbability(cur);
+    const spText = (cur.speciesFilter?.species || []).join(", ");
+    const tyText = (cur.speciesFilter?.types || []).join(", ");
 
     return `<div class="is-top-strip">
       <div class="is-parchment-plaque">
@@ -1737,23 +1906,79 @@
           <select class="is-mini-sel" data-is-field="stackMode" data-tip-title="Stack Scaling" data-tip="How multiple copies scale numeric effects: None (only 1 copy applies), Additive (+100% per extra copy), or Multiplicative (compounds per copy).">${STACK_MODES.map(([v, l]) => `<option value="${v}"${cur.stackMode === v ? " selected" : ""}>${l}</option>`).join("")}</select>
           <label class="is-jtoggle${cur.speciesFilter?.notFullyEvolved ? " on" : ""}" data-tip-title="NFE Only" data-tip="Restricts this item so its battle effect only activates on Not-Fully-Evolved Pokémon (like Eviolite)."><span>NFE Only</span><span class="is-sw${cur.speciesFilter?.notFullyEvolved ? " on" : ""}"><input type="checkbox" data-is-sfilter="notFullyEvolved"${cur.speciesFilter?.notFullyEvolved ? " checked" : ""} /><i></i></span></label>
         </div>
+        <div class="is-species-row">
+          <input type="text" class="is-species-in" data-is-sfilter="species" value="${esc(spText)}" placeholder="Species filter (optional, e.g. Pikachu, Raichu)" />
+          <input type="text" class="is-species-in" data-is-sfilter="types" value="${esc(tyText)}" placeholder="Type filter (optional, e.g. FIRE, DRAGON)" />
+        </div>
       </div>
     </div>
     <div class="is-embedded-wrap">
-      <span class="is-legend-pill">Battle Effect Board &amp; Drag-and-Drop Library (Ability Studio Engine)</span>
+      <span class="is-legend-pill">Battle Effect Board &amp; Drag-and-Drop Library (72 Decomposed Items + All Abilities)</span>
       <div id="is-embedded-flow-host" class="is-embedded-flow-host"></div>
     </div>`;
   }
 
-  function renderEffectSelectRow(eff, prefixAttr, allowedEffects, removeBtn = "") {
-    const list = allowedEffects && allowedEffects.length > 0 ? allowedEffects : INSTANT_EFFECTS;
-    const kind = list.some(e => e[0] === eff?.kind) ? eff.kind : list[0][0];
-    const meta = list.find(e => e[0] === kind) || list[0];
-    const [, , pKey, pDef, pMin, pMax] = meta;
-    return `<div class="is-ceff-row">
-      <select ${prefixAttr}="kind">${list.map(([k, l]) => `<option value="${k}"${k === kind ? " selected" : ""}>${l}</option>`).join("")}</select>
-      ${pKey ? `<input type="number" class="is-ceff-num" ${prefixAttr}="${pKey}" min="${pMin}" max="${pMax}" value="${esc(eff?.[pKey] ?? pDef)}" />` : ""}
-      ${removeBtn}
+  function renderPassiveWorkspace(cur, errs) {
+    const odds = approxTierProbability(cur);
+    const defs = passiveEffectDefs();
+    const passives = cur.passiveEffects || [];
+
+    return `<div class="is-top-strip">
+      <div class="is-parchment-plaque">
+        <div class="is-pl-head"><span>WHAT PLAYERS READ</span><span class="num">${(cur.description || "").length}/220</span></div>
+        <textarea rows="2" maxlength="220" data-is-field="description" placeholder="Write the in-game shop & summary description…">${esc(cur.description)}</textarea>
+        <div class="is-budget"><i style="width:${Math.min(100, Math.round(((cur.description || "").length / 220) * 100))}%"></i></div>
+      </div>
+      <div class="is-pool-plaque">
+        <span class="is-legend-pill">Shop Pool &amp; Passive Relic Settings</span>
+        <div class="is-pool-row">
+          <div class="is-pool-grp">
+            <span class="is-mini-lbl">Pokéball Tier</span>
+            <div class="is-tier-seg">${TIERS.map(
+              t =>
+                `<button type="button" class="is-tbtn${cur.tier === t ? " on" : ""}" data-is-tier="${t}"><img src="./assets/ui/${TIER_BALL[t]}" alt="" width="14" height="14" />${TIER_LABEL[t]}</button>`,
+            ).join("")}</div>
+          </div>
+          <label class="is-num-box">
+            <span>Drop Weight</span>
+            <div class="is-wt-pair">
+              <input type="number" min="0" max="1000" value="${esc(cur.weight)}" data-is-field="weight" />
+              <span class="is-prob-pill num">${esc(odds.label)}</span>
+            </div>
+          </label>
+          <label class="is-num-box"><span>Max Stack</span><input type="number" min="1" max="99" value="${esc(cur.maxStack)}" data-is-field="maxStack" /></label>
+          <select class="is-mini-sel" data-is-field="stackMode">${STACK_MODES.map(([v, l]) => `<option value="${v}"${cur.stackMode === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+          <button type="button" class="is-tint-btn" data-is-act="open-icon-modal">Icon &amp; Recolor</button>
+        </div>
+      </div>
+    </div>
+    <div class="is-body-grid">
+      <div class="is-passive-panel">
+        <span class="is-legend-pill">Run-Wide Passive Effects (Permanent Charms, Shop Perks &amp; Mechanic Unlocks)</span>
+        <div class="is-v2-eff-list">
+          ${
+            passives.length > 0
+              ? passives.map((ref, idx) => renderV2ItemEffectCard(ref, idx, defs, "data-is-peff")).join("")
+              : '<div class="is-auto-list-note">No run-wide passive effects yet — click <b>+ Add Passive Effect</b> below or add a Party-Wide Battle Aura rule underneath.</div>'
+          }
+        </div>
+        <button type="button" class="is-add-choice" data-is-act="add-peff">+ Add Passive Effect</button>
+      </div>
+      <aside class="is-inspector">
+        <span class="is-legend-pill">Live Shop Relic Preview</span>
+        ${renderShopCard(cur)}
+        ${passives.map(ref => `<div class="is-chain-pill is-ok">✓ ${esc(formatItemEffectSummary(ref, defs))}</div>`).join("")}
+        ${(cur.composition || []).length > 0 ? `<div class="is-chain-pill is-target">★ Party Battle Aura (${cur.composition.length} rule${cur.composition.length === 1 ? "" : "s"})</div>` : ""}
+        ${
+          errs.length === 0
+            ? '<div class="is-chk is-ok">✓ Validated — ready to save to beta.</div>'
+            : errs.map(e => `<div class="is-chk is-err">! ${esc(e)}</div>`).join("")
+        }
+      </aside>
+    </div>
+    <div class="is-embedded-wrap">
+      <span class="is-legend-pill">Optional Party-Wide Battle Aura (Applied Automatically to Every Player Pokémon in Battle)</span>
+      <div id="is-embedded-flow-host" class="is-embedded-flow-host"></div>
     </div>`;
   }
 
@@ -1767,15 +1992,18 @@
       selectedChoiceIdx = Math.max(0, customOpts.length - 1);
     }
 
-    const allowedPrimaryEffects = effectsForPicker(listPicker);
-    const allowedChainEffects = effectsForPicker("none");
+    const consDefs = consumableEffectDefs();
+    const curEffects = cur.effects || [];
     const odds = approxTierProbability(cur);
+
+    const optSummary = opt =>
+      (opt?.effects || []).map(r => formatItemEffectSummary(r, consDefs)).join(" + ") || "No effect";
 
     const modalPreviewRows =
       listPicker === "custom-list"
         ? customOpts.map((o, i) => ({
             label: o.label || `Option ${i + 1}`,
-            badge: o.description || effectSummary(o.effect),
+            badge: o.description || optSummary(o),
             idx: i,
           }))
         : sampleRows.map((s, i) => ({ label: s, badge: outVar || "", idx: i }));
@@ -1784,9 +2012,9 @@
     const step3Summary =
       listPicker === "custom-list"
         ? activeOpt
-          ? `Apply “${activeOpt.label}”: ${effectSummary(activeOpt.effect)}`
+          ? `Apply “${activeOpt.label}”: ${optSummary(activeOpt)}`
           : "Apply Chosen Effect"
-        : effectSummary(cur.effect);
+        : curEffects.map(r => formatItemEffectSummary(r, consDefs)).join(" + ") || "No effect";
 
     return `<div class="is-top-strip is-strip-picker">
       <div class="is-parchment-plaque">
@@ -1820,7 +2048,7 @@
           <label class="is-sw-row" data-tip-title="Party Pokémon Picker" data-tip="When ON, players first pick a party Pokémon (selectedMon) before Step 2 opens."><span>Party Pokémon Picker</span><span class="is-sw${ui.partyPicker === false ? "" : " on"}"><input type="checkbox" data-is-ui="partyPicker"${ui.partyPicker === false ? "" : " checked"} /><i></i></span></label>
           ${
             ui.partyPicker === false
-              ? '<div class="is-out-pipe"><span>Runs immediately</span><code>playerRun</code></div>'
+              ? '<div class="is-out-pipe"><span>Runs immediately</span><code>playerRun / party</code></div>'
               : `<div class="is-fs-sub">Quick Filter</div>
                  <div class="is-qchips">${PARTY_FILTERS.map(
                    ([v, l]) =>
@@ -1857,7 +2085,21 @@
                         <input type="text" class="is-copt-sub" value="${esc(opt.description || "")}" placeholder="Badge" data-is-copt="${oi}" data-cfield="description" />
                         <button type="button" class="is-rc-x" data-is-act="rm-copt" data-oi="${oi}" title="Remove choice">×</button>
                       </div>
-                      ${renderEffectSelectRow(opt.effect, `data-is-copt="${oi}" data-ceff`, allowedPrimaryEffects)}
+                      <div class="is-v2-eff-list">
+                        ${(opt.effects || [])
+                          .map((ef, ei) =>
+                            renderV2ItemEffectCard(
+                              ef,
+                              ei,
+                              consDefs,
+                              "data-is-copteff",
+                              `data-copt="${oi}"`,
+                              (opt.effects || []).length > 1,
+                            ),
+                          )
+                          .join("")}
+                      </div>
+                      <button type="button" class="is-add-choice" data-is-act="add-copt-eff" data-oi="${oi}">+ Chain effect on option #${oi + 1}</button>
                     </div>`,
                   )
                   .join("")}
@@ -1865,28 +2107,31 @@
                 </div>`
               : listPicker === "none"
                 ? ""
-                : `<div class="is-auto-list-note">Reads <b>${esc(lpLabel)}</b> from <code>selectedMon</code> and chains <code>${esc(outVar)}</code> into Step 3 (only ${esc(lpLabel)}-compatible effects are shown in Step 3).</div>`
+                : `<div class="is-auto-list-note">Reads <b>${esc(lpLabel)}</b> from <code>selectedMon</code> and binds <code>${esc(outVar)}</code> into Step 3 effects below.</div>`
           }
         </section>
         <div class="is-farrow" aria-hidden="true">→</div>
         <section class="is-fstep">
-          <header class="is-fs-head">STEP 3 · EXECUTION &amp; CONSUMPTION</header>
+          <header class="is-fs-head">STEP 3 · PARAMETERIZED EFFECTS (${consDefs.length} BLOCKS)</header>
           <div class="is-chain-box">
             <div class="is-chain-pill is-ok">✓ ${esc(step3Summary)}</div>
-            ${
-              listPicker === "custom-list"
-                ? ""
-                : `<div class="is-iparam"><span>Effect on ${esc(outVar || "selectedMon")}</span>${renderEffectSelectRow(cur.effect, "data-is-eff", allowedPrimaryEffects)}</div>`
-            }
-            ${(cur.chainedEffects || [])
-              .map(
-                (ce, ci) =>
-                  `<div class="is-iparam"><span>Chained Bonus #${ci + 2}</span>${renderEffectSelectRow(ce, `data-is-chain="${ci}" data-cheff`, allowedChainEffects, `<button type="button" class="is-rc-x" data-is-act="rm-chain" data-ci="${ci}">×</button>`)}</div>`,
-              )
-              .join("")}
-            <button type="button" class="is-add-choice" data-is-act="add-chain">+ Chain follow-up bonus</button>
+            <div class="is-v2-eff-list">
+              ${curEffects
+                .map((ef, ei) =>
+                  renderV2ItemEffectCard(
+                    ef,
+                    ei,
+                    consDefs,
+                    "data-is-ceff",
+                    "",
+                    listPicker === "custom-list" || curEffects.length > 1,
+                  ),
+                )
+                .join("")}
+            </div>
+            <button type="button" class="is-add-choice" data-is-act="add-ceff">+ ${listPicker === "custom-list" ? "Add shared bonus effect (runs after any choice)" : "Add / chain consumable effect"}</button>
           </div>
-          <div class="is-chain-pill is-target">Target ${ui.partyPicker === false ? "Player Run" : "Selected Party Mon"}</div>
+          <div class="is-chain-pill is-target">Target ${ui.partyPicker === false ? "Player Run / Party" : "Selected Party Mon"}</div>
           <div class="is-chain-pill is-consume">Consume 1× ${esc(cur.name)}</div>
         </section>
       </div>
@@ -1933,9 +2178,11 @@
           <button type="button" class="is-qchip${homeFilter === "all" ? " on" : ""}" data-is-hfilter="all">All (${entries.length})</button>
           <button type="button" class="is-qchip${homeFilter === "held" ? " on" : ""}" data-is-hfilter="held">Held Battle Items</button>
           <button type="button" class="is-qchip${homeFilter === "consumable" ? " on" : ""}" data-is-hfilter="consumable">Consumable / Picker UI</button>
+          <button type="button" class="is-qchip${homeFilter === "passive" ? " on" : ""}" data-is-hfilter="passive">Run / Party Passive</button>
         </div>
         <button type="button" class="is-save-gold" data-is-act="new-held">+ New Held Item</button>
         <button type="button" class="bf-btn is-sm" data-is-act="new-consumable">+ New Consumable</button>
+        <button type="button" class="bf-btn is-sm" data-is-act="new-passive">+ New Passive</button>
       </div>
       <section class="is-idx-wrap">
         <table class="is-idx">
@@ -1946,16 +2193,17 @@
                 ? filtered
                     .map(([k, v]) => {
                       const odds = approxTierProbability(v);
+                      const kindLbl = v.kind === "held" ? "Held" : v.kind === "passive" ? "Passive" : "Picker UI";
                       return `<tr data-is-open="${esc(k)}">
                         <td><div class="is-idx-nm">${itemSpriteHtml(v, 1.5)}<span><b>${esc(v.name)}</b><small>${esc(k)}</small></span></div></td>
                         <td><div class="is-idx-ds">${esc(v.description)}</div></td>
-                        <td><span class="is-sc-kind">${v.kind === "held" ? "Held" : "Picker UI"}</span></td>
+                        <td><span class="is-sc-kind">${kindLbl}</span></td>
                         <td><span class="is-sc-tier"><img src="./assets/ui/${TIER_BALL[v.tier]}" alt="" width="14" height="14" />${esc(TIER_LABEL[v.tier])}</span></td>
                         <td class="num">${esc(odds.label)}</td>
                       </tr>`;
                     })
                     .join("")
-                : '<tr><td colspan="5" class="is-idx-empty">No custom items created yet. Click <b>+ New Held Item</b> or <b>+ New Consumable</b> above to craft one — it will also appear in Reward Pool automatically.</td></tr>'
+                : '<tr><td colspan="5" class="is-idx-empty">No custom items created yet. Click <b>+ New Held Item</b>, <b>+ New Consumable</b>, or <b>+ New Passive</b> above to craft one — it will also appear in Reward Pool automatically.</td></tr>'
             }
           </tbody>
         </table>
@@ -1989,18 +2237,20 @@
         <div class="is-kind-seg" role="group" aria-label="Item kind">
           <button type="button" class="${cur.kind === "held" ? "on" : ""}" data-is-kind="held">Held Battle Item</button>
           <button type="button" class="${cur.kind === "consumable" ? "on" : ""}" data-is-kind="consumable">Consumable / Picker UI</button>
+          <button type="button" class="${cur.kind === "passive" ? "on" : ""}" data-is-kind="passive">Run / Party Passive</button>
         </div>
         <div class="is-head-r">
           <button type="button" class="bf-btn is-sm is-ghost" data-is-act="delete">Delete</button>
           <button type="button" class="is-save-gold" data-is-act="trigger-save">Save item</button>
         </div>
       </header>
-      ${cur.kind === "held" ? renderHeldWorkspace(cur) : renderConsumableWorkspace(cur, errs)}
+      ${renderAiItemBar(cur)}
+      ${cur.kind === "held" ? renderHeldWorkspace(cur) : cur.kind === "passive" ? renderPassiveWorkspace(cur, errs) : renderConsumableWorkspace(cur, errs)}
       ${renderIconModal(cur)}
       ${movesDatalist}
     </div>`;
 
-    if (cur.kind === "held") {
+    if (cur.kind === "held" || cur.kind === "passive") {
       const host = root.querySelector("#is-embedded-flow-host");
       const fl = ensureItemFlow();
       if (host && fl?.root) {
@@ -2046,6 +2296,14 @@
     }
     if (act === "new-consumable") {
       createBlankItem("consumable");
+      return true;
+    }
+    if (act === "new-passive") {
+      createBlankItem("passive");
+      return true;
+    }
+    if (act === "ai-generate") {
+      void requestAiItem();
       return true;
     }
     if (act === "back-home") {
@@ -2155,6 +2413,7 @@
     }
     if (t.dataset.isKind) {
       state[selectedKey] = normalizeItem({ ...cur, kind: t.dataset.isKind }, selectedKey);
+      resetItemFlowForKey(selectedKey);
       selectedRuleIdx = 0;
       selectedChoiceIdx = 0;
       notify();
@@ -2194,21 +2453,18 @@
       cur.ui = cur.ui || {};
       const nextPicker = t.dataset.isLpicker;
       cur.ui.listPicker = nextPicker;
-      if (nextPicker === "custom-list" && cur.ui.customOptions?.length === 0) {
+      if (nextPicker === "custom-list" && (cur.ui.customOptions?.length ?? 0) === 0) {
         cur.ui.customOptions = [
           {
             id: "opt-1",
             label: "Option 1",
             description: "Heal 50% HP",
-            effect: { kind: "heal-hp-percent", percent: 50 },
+            effects: [defaultItemEffectRef("consumable", "none")],
           },
         ];
       }
-      // Auto-select the first context-appropriate effect for this list picker!
-      const valid = effectsForPicker(nextPicker);
-      if (!valid.some(x => x[0] === cur.effect?.kind)) {
-        const first = valid[0];
-        cur.effect = first[2] ? { kind: first[0], [first[2]]: first[3] } : { kind: first[0] };
+      if (nextPicker !== "custom-list" && (cur.effects?.length ?? 0) === 0) {
+        cur.effects = [defaultItemEffectRef("consumable", nextPicker)];
       }
       notify();
       return true;
@@ -2271,7 +2527,7 @@
         id: `opt-${cur.ui.customOptions.length + 1}`,
         label: `Option ${cur.ui.customOptions.length + 1}`,
         description: "",
-        effect: { kind: "heal-hp-percent", percent: 50 },
+        effects: [defaultItemEffectRef("consumable", "none")],
       });
       selectedChoiceIdx = cur.ui.customOptions.length - 1;
       notify();
@@ -2283,14 +2539,53 @@
       notify();
       return true;
     }
+    if (act === "add-copt-eff") {
+      const opt = cur.ui?.customOptions?.[Number(t.dataset.oi)];
+      if (opt) {
+        opt.effects = opt.effects || [];
+        opt.effects.push(defaultItemEffectRef("consumable", "none"));
+        notify();
+      }
+      return true;
+    }
+    if (act === "rm-copt-eff") {
+      const opt = cur.ui?.customOptions?.[Number(t.dataset.copt)];
+      if (opt?.effects) {
+        opt.effects.splice(Number(t.dataset.ei), 1);
+        notify();
+      }
+      return true;
+    }
+    if (act === "add-ceff") {
+      cur.effects = cur.effects || [];
+      cur.effects.push(defaultItemEffectRef("consumable", cur.ui?.listPicker || "none"));
+      notify();
+      return true;
+    }
+    if (act === "rm-ceff") {
+      cur.effects?.splice(Number(t.dataset.ei), 1);
+      notify();
+      return true;
+    }
+    if (act === "add-peff") {
+      cur.passiveEffects = cur.passiveEffects || [];
+      cur.passiveEffects.push(defaultItemEffectRef("passive"));
+      notify();
+      return true;
+    }
+    if (act === "rm-peff") {
+      cur.passiveEffects?.splice(Number(t.dataset.ei), 1);
+      notify();
+      return true;
+    }
     if (act === "add-chain") {
-      cur.chainedEffects = cur.chainedEffects || [];
-      cur.chainedEffects.push({ kind: "cure-status" });
+      cur.effects = cur.effects || [];
+      cur.effects.push(defaultItemEffectRef("consumable", "none"));
       notify();
       return true;
     }
     if (act === "rm-chain") {
-      cur.chainedEffects.splice(Number(t.dataset.ci), 1);
+      cur.effects?.splice(Number(t.dataset.ci), 1);
       notify();
       return true;
     }
@@ -2305,6 +2600,10 @@
       return true;
     }
     const el = e.target;
+    if (el.dataset.isAiprompt !== undefined) {
+      aiState.prompt = el.value;
+      return true;
+    }
     if (el.dataset.isSearch !== undefined) {
       listQuery = el.value;
       preserveFocusAndRender();
@@ -2385,8 +2684,40 @@
     }
     if (el.dataset.isSfilter) {
       cur.speciesFilter = cur.speciesFilter || { species: [], types: [], notFullyEvolved: false };
-      cur.speciesFilter[el.dataset.isSfilter] = el.type === "checkbox" ? el.checked : el.value;
+      const k = el.dataset.isSfilter;
+      if (el.type === "checkbox") {
+        cur.speciesFilter[k] = el.checked;
+      } else {
+        cur.speciesFilter[k] = String(el.value || "")
+          .split(",")
+          .map(s => (k === "types" ? s.trim().toUpperCase() : s.trim()))
+          .filter(Boolean);
+      }
       notify();
+      return true;
+    }
+    if (el.dataset.isCeff !== undefined || el.dataset.isPeff !== undefined || el.dataset.isCopteff !== undefined) {
+      const isPassive = el.dataset.isPeff !== undefined;
+      const isCopt = el.dataset.isCopteff !== undefined;
+      const idx = Number(isPassive ? el.dataset.isPeff : isCopt ? el.dataset.isCopteff : el.dataset.isCeff);
+      const defs = isPassive ? passiveEffectDefs() : consumableEffectDefs();
+      const targetList = isPassive
+        ? (cur.passiveEffects = cur.passiveEffects || [])
+        : isCopt
+          ? cur.ui?.customOptions?.[Number(el.dataset.copt)]?.effects || []
+          : (cur.effects = cur.effects || []);
+      const ref = targetList[idx];
+      if (ref) {
+        if (el.dataset.v2field === "block") {
+          const def = defs.find(d => d.id === el.value);
+          targetList[idx] = { block: el.value, params: defaultParamsFor(def) };
+        } else if (el.dataset.v2param) {
+          ref.params = ref.params || {};
+          ref.params[el.dataset.v2param] =
+            el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value;
+        }
+        notify();
+      }
       return true;
     }
     if (el.dataset.isRwhen !== undefined) {
@@ -2468,9 +2799,21 @@
     return false;
   }
 
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target?.dataset?.isAiprompt !== undefined) {
+      e.preventDefault();
+      aiState.prompt = e.target.value;
+      void requestAiItem();
+    }
+  });
+
   window.erItemStudio = {
     init(opts = {}) {
       vocab = opts.vocabulary || null;
+      itemVocab = opts.itemVocabulary || null;
+      itemCatalog = Array.isArray(opts.itemCatalog?.items) ? opts.itemCatalog.items : [];
+      aiEndpoint = String(opts.aiEndpoint || "");
+      aiState = { prompt: "", busy: false, status: "", error: "", explanation: "" };
       abilityComponents = Array.isArray(opts.abilities) ? opts.abilities : [];
       abilityInstances = Array.isArray(opts.instances?.instances) ? opts.instances.instances : [];
       abilityBlocksById = new Map((opts.blocks?.blocks || []).map(b => [b.id, b]));
@@ -2494,6 +2837,9 @@
     handleClick,
     handleInput,
     buildDelta,
+    getDonorItems,
+    getCurrentItem: () => (selectedKey ? clone(state[selectedKey]) : null),
+    generateWithAi: prompt => requestAiItem(prompt),
     dirtyCount: () => Object.keys(buildDelta().delta).length,
     listItems() {
       return visibleEntries().map(([k, v]) => ({

@@ -1,0 +1,3284 @@
+{
+  "version": 1,
+  "hash": "1549fa9cd7c1fd",
+  "items": [
+    {
+      "id": "life-orb",
+      "name": "Life Orb",
+      "description": "Boosts the holder's attack damage by 30%, at the cost of 10% max HP after landing a damaging hit.",
+      "kind": "held",
+      "tier": "ROGUE",
+      "icon": "er_life_orb",
+      "category": "Offense",
+      "tags": ["damage", "recoil", "offense", "chip"],
+      "blueprint": {
+        "version": 1,
+        "id": "life-orb",
+        "name": "Life Orb",
+        "description": "Boosts the holder's attack damage by 30%, at the cost of 10% max HP after landing a damaging hit.",
+        "kind": "held",
+        "tier": "ROGUE",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_life_orb",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "life-orb-r1",
+            "when": {
+              "block": "calc.damage-dealt"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-damage-dealt",
+                "params": {
+                  "multiplier": 1.3
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "life-orb-r2",
+            "when": {
+              "block": "event.after-my-hit"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.damage-percent",
+                "params": {
+                  "target": "holder",
+                  "percent": 10,
+                  "basedOn": "holder"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "choice-band",
+      "name": "Choice Band",
+      "description": "Raises the holder's Attack stat by 50%.",
+      "kind": "held",
+      "tier": "ROGUE",
+      "icon": "er_muscle_band",
+      "category": "Offense",
+      "tags": ["attack", "physical", "stat boost"],
+      "blueprint": {
+        "version": 1,
+        "id": "choice-band",
+        "name": "Choice Band",
+        "description": "Raises the holder's Attack stat by 50%.",
+        "kind": "held",
+        "tier": "ROGUE",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_muscle_band",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "choice-band-r1",
+            "when": {
+              "block": "calc.stat-value"
+            },
+            "if": [
+              {
+                "block": "stat.is",
+                "params": {
+                  "stats": "Attack"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-stat",
+                "params": {
+                  "stat": "ATK",
+                  "multiplier": 1.5
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "choice-specs",
+      "name": "Choice Specs",
+      "description": "Raises the holder's Sp. Atk stat by 50%.",
+      "kind": "held",
+      "tier": "ROGUE",
+      "icon": "er_wise_glasses",
+      "category": "Offense",
+      "tags": ["spatk", "special", "stat boost"],
+      "blueprint": {
+        "version": 1,
+        "id": "choice-specs",
+        "name": "Choice Specs",
+        "description": "Raises the holder's Sp. Atk stat by 50%.",
+        "kind": "held",
+        "tier": "ROGUE",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_wise_glasses",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "choice-specs-r1",
+            "when": {
+              "block": "calc.stat-value"
+            },
+            "if": [
+              {
+                "block": "stat.is",
+                "params": {
+                  "stats": "Sp. Atk"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-stat",
+                "params": {
+                  "stat": "SPATK",
+                  "multiplier": 1.5
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "choice-scarf",
+      "name": "Choice Scarf",
+      "description": "Raises the holder's Speed stat by 50%.",
+      "kind": "held",
+      "tier": "ROGUE",
+      "icon": "quick_claw",
+      "category": "Speed",
+      "tags": ["speed", "stat boost"],
+      "blueprint": {
+        "version": 1,
+        "id": "choice-scarf",
+        "name": "Choice Scarf",
+        "description": "Raises the holder's Speed stat by 50%.",
+        "kind": "held",
+        "tier": "ROGUE",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "quick_claw",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "choice-scarf-r1",
+            "when": {
+              "block": "calc.stat-value"
+            },
+            "if": [
+              {
+                "block": "stat.is",
+                "params": {
+                  "stats": "Speed"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-stat",
+                "params": {
+                  "stat": "SPD",
+                  "multiplier": 1.5
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "assault-vest",
+      "name": "Assault Vest",
+      "description": "Raises the holder's Sp. Def by 50%.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_assault_vest",
+      "category": "Defense",
+      "tags": ["spdef", "bulk", "wall"],
+      "blueprint": {
+        "version": 1,
+        "id": "assault-vest",
+        "name": "Assault Vest",
+        "description": "Raises the holder's Sp. Def by 50%.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_assault_vest",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "assault-vest-r1",
+            "when": {
+              "block": "calc.stat-value"
+            },
+            "if": [
+              {
+                "block": "stat.is",
+                "params": {
+                  "stats": "Sp. Def"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-stat",
+                "params": {
+                  "stat": "SPDEF",
+                  "multiplier": 1.5
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "eviolite",
+      "name": "Eviolite",
+      "description": "Boosts Defense and Sp. Def by 50% if the holder is not fully evolved.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "eviolite",
+      "category": "Defense",
+      "tags": ["nfe", "defense", "spdef", "bulk"],
+      "blueprint": {
+        "version": 1,
+        "id": "eviolite",
+        "name": "Eviolite",
+        "description": "Boosts Defense and Sp. Def by 50% if the holder is not fully evolved.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "eviolite",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "speciesFilter": {
+          "notFullyEvolved": true
+        },
+        "composition": [
+          {
+            "key": "eviolite-r1",
+            "when": {
+              "block": "calc.stat-value"
+            },
+            "if": [
+              {
+                "block": "mon.not-fully-evolved",
+                "params": {
+                  "who": "holder"
+                }
+              },
+              {
+                "block": "stat.is",
+                "params": {
+                  "stats": "Defense, Sp. Def"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-stat",
+                "params": {
+                  "stat": "current",
+                  "multiplier": 1.5
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "rocky-helmet",
+      "name": "Rocky Helmet",
+      "description": "If the holder is hit by a contact move, the attacker loses 17% of its max HP.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_rocky_helmet",
+      "category": "Defense",
+      "tags": ["contact", "chip", "thorns", "retaliation"],
+      "blueprint": {
+        "version": 1,
+        "id": "rocky-helmet",
+        "name": "Rocky Helmet",
+        "description": "If the holder is hit by a contact move, the attacker loses 17% of its max HP.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_rocky_helmet",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "rocky-helmet-r1",
+            "when": {
+              "block": "event.after-hit"
+            },
+            "if": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "MAKES_CONTACT"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.damage-percent",
+                "params": {
+                  "target": "other",
+                  "percent": 17,
+                  "basedOn": "target"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "leftovers",
+      "name": "Leftovers",
+      "description": "Gradually restores 1/16 of the holder's max HP at the end of every turn.",
+      "kind": "held",
+      "tier": "ROGUE",
+      "icon": "leftovers",
+      "category": "Recovery",
+      "tags": ["heal", "recovery", "end of turn", "sustain"],
+      "blueprint": {
+        "version": 1,
+        "id": "leftovers",
+        "name": "Leftovers",
+        "description": "Gradually restores 1/16 of the holder's max HP at the end of every turn.",
+        "kind": "held",
+        "tier": "ROGUE",
+        "weight": 8,
+        "maxStack": 4,
+        "icon": "leftovers",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "additive",
+        "composition": [
+          {
+            "key": "leftovers-r1",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.heal-fraction-of-max-hp",
+                "params": {
+                  "target": "holder",
+                  "denominator": 16,
+                  "basedOn": "target"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "black-sludge",
+      "name": "Black Sludge",
+      "description": "Restores 1/16 max HP each turn to Poison-types, but hurts non-Poison holders for 12% max HP.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "black_sludge",
+      "category": "Recovery",
+      "tags": ["poison", "heal", "chip", "type conditional"],
+      "blueprint": {
+        "version": 1,
+        "id": "black-sludge",
+        "name": "Black Sludge",
+        "description": "Restores 1/16 max HP each turn to Poison-types, but hurts non-Poison holders for 12% max HP.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "black_sludge",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "black-sludge-r1",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [
+              {
+                "block": "mon.has-type",
+                "params": {
+                  "who": "holder",
+                  "type": "POISON"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.heal-fraction-of-max-hp",
+                "params": {
+                  "target": "holder",
+                  "denominator": 16,
+                  "basedOn": "target"
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "black-sludge-r2",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [
+              {
+                "not": {
+                  "block": "mon.has-type",
+                  "params": {
+                    "who": "holder",
+                    "type": "POISON"
+                  }
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.damage-percent",
+                "params": {
+                  "target": "holder",
+                  "percent": 12,
+                  "basedOn": "holder",
+                  "sparedTypes": "Poison"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "shell-bell",
+      "name": "Shell Bell",
+      "description": "Heals the holder for 12% of the damage dealt whenever its attack lands.",
+      "kind": "held",
+      "tier": "ROGUE",
+      "icon": "shell_bell",
+      "category": "Recovery",
+      "tags": ["drain", "lifesteal", "heal", "on hit"],
+      "blueprint": {
+        "version": 1,
+        "id": "shell-bell",
+        "name": "Shell Bell",
+        "description": "Heals the holder for 12% of the damage dealt whenever its attack lands.",
+        "kind": "held",
+        "tier": "ROGUE",
+        "weight": 8,
+        "maxStack": 4,
+        "icon": "shell_bell",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "additive",
+        "composition": [
+          {
+            "key": "shell-bell-r1",
+            "when": {
+              "block": "event.after-my-hit"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.drain",
+                "params": {
+                  "percent": 12
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "focus-sash",
+      "name": "Focus Sash",
+      "description": "If the holder is at full HP, it endures a lethal hit with 1 HP remaining. Single use.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "focus_band",
+      "category": "Defense",
+      "tags": ["survive", "endure", "1 hp", "single use", "sturdy"],
+      "blueprint": {
+        "version": 1,
+        "id": "focus-sash",
+        "name": "Focus Sash",
+        "description": "If the holder is at full HP, it endures a lethal hit with 1 HP remaining. Single use.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "focus_band",
+        "consumable": true,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "focus-sash-r1",
+            "when": {
+              "block": "calc.damage-taken"
+            },
+            "if": [
+              {
+                "block": "hp.full",
+                "params": {
+                  "who": "holder"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.survive-lethal-hit"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "float-stone",
+      "name": "Float Stone",
+      "description": "Halves the holder's weight, reducing damage taken from Low Kick and Grass Knot.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_float_stone",
+      "category": "Defense",
+      "tags": ["weight", "light metal", "low kick", "grass knot"],
+      "blueprint": {
+        "version": 1,
+        "id": "float-stone",
+        "name": "Float Stone",
+        "description": "Halves the holder's weight, reducing damage taken from Low Kick and Grass Knot.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_float_stone",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "float-stone-r1",
+            "when": {
+              "block": "calc.weight"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.multiply-weight",
+                "params": {
+                  "multiplier": 0.5
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "expert-belt",
+      "name": "Expert Belt",
+      "description": "Boosts the damage of the holder's super-effective moves by 20%.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_expert_belt",
+      "category": "Offense",
+      "tags": ["super effective", "damage boost", "coverage"],
+      "blueprint": {
+        "version": 1,
+        "id": "expert-belt",
+        "name": "Expert Belt",
+        "description": "Boosts the damage of the holder's super-effective moves by 20%.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_expert_belt",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "expert-belt-r1",
+            "when": {
+              "block": "calc.damage-dealt"
+            },
+            "if": [
+              {
+                "block": "move.effectiveness",
+                "params": {
+                  "cmp": "gte",
+                  "n": 2
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-damage-dealt",
+                "params": {
+                  "multiplier": 1.2
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "muscle-band",
+      "name": "Muscle Band",
+      "description": "Boosts physical moves by 10% and protects the holder's Attack from being lowered.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_muscle_band",
+      "category": "Offense",
+      "tags": ["physical", "power", "protect attack"],
+      "blueprint": {
+        "version": 1,
+        "id": "muscle-band",
+        "name": "Muscle Band",
+        "description": "Boosts physical moves by 10% and protects the holder's Attack from being lowered.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_muscle_band",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "muscle-band-r1",
+            "when": {
+              "block": "calc.move-power"
+            },
+            "if": [
+              {
+                "block": "move.category",
+                "params": {
+                  "category": "PHYSICAL"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-power",
+                "params": {
+                  "multiplier": 1.1
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "muscle-band-r2",
+            "when": {
+              "block": "cancel.stat-protect"
+            },
+            "if": [
+              {
+                "block": "stat.is",
+                "params": {
+                  "stats": "Attack"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "wise-glasses",
+      "name": "Wise Glasses",
+      "description": "Boosts special moves by 10% and protects the holder's Sp. Atk from being lowered.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_wise_glasses",
+      "category": "Offense",
+      "tags": ["special", "power", "protect spatk"],
+      "blueprint": {
+        "version": 1,
+        "id": "wise-glasses",
+        "name": "Wise Glasses",
+        "description": "Boosts special moves by 10% and protects the holder's Sp. Atk from being lowered.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_wise_glasses",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "wise-glasses-r1",
+            "when": {
+              "block": "calc.move-power"
+            },
+            "if": [
+              {
+                "block": "move.category",
+                "params": {
+                  "category": "SPECIAL"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-power",
+                "params": {
+                  "multiplier": 1.1
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "wise-glasses-r2",
+            "when": {
+              "block": "cancel.stat-protect"
+            },
+            "if": [
+              {
+                "block": "stat.is",
+                "params": {
+                  "stats": "Sp. Atk"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "punching-glove",
+      "name": "Punching Glove",
+      "description": "Boosts the power of the holder's punching moves by 10%.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_punching_glove",
+      "category": "Offense",
+      "tags": ["punch", "move flag", "power"],
+      "blueprint": {
+        "version": 1,
+        "id": "punching-glove",
+        "name": "Punching Glove",
+        "description": "Boosts the power of the holder's punching moves by 10%.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_punching_glove",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "punching-glove-r1",
+            "when": {
+              "block": "calc.move-power"
+            },
+            "if": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "PUNCHING_MOVE"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-power",
+                "params": {
+                  "multiplier": 1.1
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "weakness-policy",
+      "name": "Weakness Policy",
+      "description": "Sharply raises Attack and Sp. Atk (+2) when hit by a super-effective move, then consumes itself.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_weakness_policy",
+      "category": "Reactive",
+      "tags": ["super effective", "stat boost", "single use", "reactive"],
+      "blueprint": {
+        "version": 1,
+        "id": "weakness-policy",
+        "name": "Weakness Policy",
+        "description": "Sharply raises Attack and Sp. Atk (+2) when hit by a super-effective move, then consumes itself.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_weakness_policy",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "weakness-policy-r1",
+            "when": {
+              "block": "event.after-hit"
+            },
+            "if": [
+              {
+                "block": "move.effectiveness",
+                "params": {
+                  "cmp": "gte",
+                  "n": 2
+                }
+              },
+              {
+                "block": "move.damaging"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.stat-stages",
+                "params": {
+                  "target": "me",
+                  "stats": "Attack, Sp. Atk",
+                  "stages": 2
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "air-balloon",
+      "name": "Air Balloon",
+      "description": "Grants Ground immunity until the holder is hit by a damaging attack, which pops the balloon.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_air_balloon",
+      "category": "Defense",
+      "tags": ["ground immune", "levitate", "pop", "hybrid", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "air-balloon",
+        "name": "Air Balloon",
+        "description": "Grants Ground immunity until the holder is hit by a damaging attack, which pops the balloon.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_air_balloon",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "air-balloon-r1",
+            "when": {
+              "block": "calc.move-immunity"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.immune-to-type",
+                "params": {
+                  "type": "GROUND"
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "air-balloon-r2",
+            "when": {
+              "block": "event.after-hit"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "white-herb",
+      "name": "White Herb",
+      "description": "Restores any lowered stat stages back to 0 when a stat drops, then consumes itself.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "white_herb",
+      "category": "Reactive",
+      "tags": ["reset stats", "clear drops", "stat restore", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "white-herb",
+        "name": "White Herb",
+        "description": "Restores any lowered stat stages back to 0 when a stat drops, then consumes itself.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 2,
+        "icon": "white_herb",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "white-herb-r1",
+            "when": {
+              "block": "event.stat-changed"
+            },
+            "if": [
+              {
+                "block": "stage.has-negative",
+                "params": {
+                  "who": "holder"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.reset-negative-stages",
+                "params": {
+                  "target": "holder"
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "mental-herb",
+      "name": "Mental Herb",
+      "description": "Cures Taunt, Encore, Infatuation, Torment, Disable, and Heal Block at turn end, then consumes itself.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_mental_herb",
+      "category": "Reactive",
+      "tags": ["taunt", "encore", "mental", "cleanse", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "mental-herb",
+        "name": "Mental Herb",
+        "description": "Cures Taunt, Encore, Infatuation, Torment, Disable, and Heal Block at turn end, then consumes itself.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_mental_herb",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "mental-herb-r1",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [
+              {
+                "block": "tag.has-mental",
+                "params": {
+                  "who": "holder"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.cure-mental-tags",
+                "params": {
+                  "target": "holder"
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "red-card",
+      "name": "Red Card",
+      "description": "Forces the attacker to switch out when the holder is hit by a damaging move, then consumes itself.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_red_card",
+      "category": "Tactical",
+      "tags": ["force switch", "phaze", "reactive", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "red-card",
+        "name": "Red Card",
+        "description": "Forces the attacker to switch out when the holder is hit by a damaging move, then consumes itself.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_red_card",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "red-card-r1",
+            "when": {
+              "block": "event.after-hit"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.force-other-out",
+                "params": {
+                  "target": "other"
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "eject-button",
+      "name": "Eject Button",
+      "description": "Switches the holder out immediately when hit by a damaging move, then consumes itself.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_eject_button",
+      "category": "Tactical",
+      "tags": ["pivot", "switch out", "reactive", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "eject-button",
+        "name": "Eject Button",
+        "description": "Switches the holder out immediately when hit by a damaging move, then consumes itself.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_eject_button",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "eject-button-r1",
+            "when": {
+              "block": "event.after-hit"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.force-switch-out"
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "eject-pack",
+      "name": "Eject Pack",
+      "description": "Switches the holder out whenever one of its stats is lowered, then consumes itself.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_eject_pack",
+      "category": "Tactical",
+      "tags": ["pivot", "stat drop", "switch out", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "eject-pack",
+        "name": "Eject Pack",
+        "description": "Switches the holder out whenever one of its stats is lowered, then consumes itself.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_eject_pack",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "eject-pack-r1",
+            "when": {
+              "block": "event.stat-changed"
+            },
+            "if": [
+              {
+                "block": "stage.has-negative",
+                "params": {
+                  "who": "holder"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.force-switch-out"
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "throat-spray",
+      "name": "Throat Spray",
+      "description": "Raises Sp. Atk by 1 stage when the holder lands a sound-based move, then consumes itself.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_throat_spray",
+      "category": "Reactive",
+      "tags": ["sound", "spatk", "boost", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "throat-spray",
+        "name": "Throat Spray",
+        "description": "Raises Sp. Atk by 1 stage when the holder lands a sound-based move, then consumes itself.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_throat_spray",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "throat-spray-r1",
+            "when": {
+              "block": "event.after-my-hit"
+            },
+            "if": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "SOUND_BASED"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.stat-stage",
+                "params": {
+                  "target": "holder",
+                  "stat": "SPATK",
+                  "stages": 1
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "adrenaline-orb",
+      "name": "Adrenaline Orb",
+      "description": "Raises Speed by 1 stage when Intimidate hits the holder, then consumes itself.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_adrenaline_orb",
+      "category": "Reactive",
+      "tags": ["intimidate", "speed", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "adrenaline-orb",
+        "name": "Adrenaline Orb",
+        "description": "Raises Speed by 1 stage when Intimidate hits the holder, then consumes itself.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_adrenaline_orb",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "adrenaline-orb-r1",
+            "when": {
+              "block": "event.intimidated"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.stat-stage",
+                "params": {
+                  "target": "holder",
+                  "stat": "SPD",
+                  "stages": 1
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "room-service",
+      "name": "Room Service",
+      "description": "Lowers the holder's Speed by 1 stage while Trick Room is active, then consumes itself.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_room_service",
+      "category": "Tactical",
+      "tags": ["trick room", "speed", "slow", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "room-service",
+        "name": "Room Service",
+        "description": "Lowers the holder's Speed by 1 stage while Trick Room is active, then consumes itself.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_room_service",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "room-service-r1",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [
+              {
+                "block": "field.trick-room"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.stat-stage",
+                "params": {
+                  "target": "holder",
+                  "stat": "SPD",
+                  "stages": -1
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "covert-cloak",
+      "name": "Covert Cloak",
+      "description": "Shields the holder from secondary effects of incoming moves (flinch, burns, drops).",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_covert_cloak",
+      "category": "Defense",
+      "tags": ["shield dust", "secondary effects", "flinch immune"],
+      "blueprint": {
+        "version": 1,
+        "id": "covert-cloak",
+        "name": "Covert Cloak",
+        "description": "Shields the holder from secondary effects of incoming moves (flinch, burns, drops).",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_covert_cloak",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "covert-cloak-r1",
+            "when": {
+              "block": "calc.incoming-effect-chance"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.ignore-secondary-effects"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "clear-amulet",
+      "name": "Clear Amulet",
+      "description": "Prevents foes from lowering any of the holder's stats.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_clear_amulet",
+      "category": "Defense",
+      "tags": ["clear body", "stat protection", "intimidate immune"],
+      "blueprint": {
+        "version": 1,
+        "id": "clear-amulet",
+        "name": "Clear Amulet",
+        "description": "Prevents foes from lowering any of the holder's stats.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_clear_amulet",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "clear-amulet-r1",
+            "when": {
+              "block": "cancel.stat-protect"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "safety-goggles",
+      "name": "Safety Goggles",
+      "description": "Protects the holder from weather damage and powder moves.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_safety_goggles",
+      "category": "Defense",
+      "tags": ["overcoat", "weather", "powder", "spore immune"],
+      "blueprint": {
+        "version": 1,
+        "id": "safety-goggles",
+        "name": "Safety Goggles",
+        "description": "Protects the holder from weather damage and powder moves.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_safety_goggles",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "safety-goggles-r1",
+            "when": {
+              "block": "cancel.weather-damage"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "safety-goggles-r2",
+            "when": {
+              "block": "calc.move-immunity"
+            },
+            "if": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "POWDER_MOVE"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "wide-lens",
+      "name": "Wide Lens",
+      "description": "Boosts the accuracy of the holder's moves by 10% per stack.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "wide_lens",
+      "category": "Utility",
+      "tags": ["accuracy", "aim", "stackable"],
+      "blueprint": {
+        "version": 1,
+        "id": "wide-lens",
+        "name": "Wide Lens",
+        "description": "Boosts the accuracy of the holder's moves by 10% per stack.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 3,
+        "icon": "wide_lens",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "additive",
+        "composition": [
+          {
+            "key": "wide-lens-r1",
+            "when": {
+              "block": "calc.accuracy"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.multiply-accuracy",
+                "params": {
+                  "multiplier": 1.1
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "zoom-lens",
+      "name": "Zoom Lens",
+      "description": "Boosts the holder's move accuracy by 20% when acting after the target.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_zoom_lens",
+      "category": "Utility",
+      "tags": ["accuracy", "slow", "moving last"],
+      "blueprint": {
+        "version": 1,
+        "id": "zoom-lens",
+        "name": "Zoom Lens",
+        "description": "Boosts the holder's move accuracy by 20% when acting after the target.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_zoom_lens",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "zoom-lens-r1",
+            "when": {
+              "block": "calc.accuracy"
+            },
+            "if": [
+              {
+                "block": "time.acted-before",
+                "params": {
+                  "order": "other-first"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-accuracy",
+                "params": {
+                  "multiplier": 1.2
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "scope-lens",
+      "name": "Scope Lens",
+      "description": "Raises the holder's critical-hit ratio by +1 stage per stack.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "scope_lens",
+      "category": "Offense",
+      "tags": ["crit", "critical hit", "super luck"],
+      "blueprint": {
+        "version": 1,
+        "id": "scope-lens",
+        "name": "Scope Lens",
+        "description": "Raises the holder's critical-hit ratio by +1 stage per stack.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 3,
+        "icon": "scope_lens",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "additive",
+        "composition": [
+          {
+            "key": "scope-lens-r1",
+            "when": {
+              "block": "calc.crit-stage"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.raise-crit-stage",
+                "params": {
+                  "stages": 1
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "custap-berry",
+      "name": "Custap Berry",
+      "description": "Lets the holder move first in its priority bracket when at 25% HP or lower.",
+      "kind": "held",
+      "tier": "ROGUE",
+      "icon": "quick_claw",
+      "category": "Berries",
+      "tags": ["priority", "go first", "turn order", "pinch berry", "custap"],
+      "blueprint": {
+        "version": 1,
+        "id": "custap-berry",
+        "name": "Custap Berry",
+        "description": "Lets the holder move first in its priority bracket when at 25% HP or lower.",
+        "kind": "held",
+        "tier": "ROGUE",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "quick_claw",
+        "consumable": true,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "custap-berry-r1",
+            "when": {
+              "block": "calc.speed-bypass"
+            },
+            "if": [
+              {
+                "block": "hp.at-most",
+                "params": {
+                  "who": "holder",
+                  "pct": 25
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.jump-turn-order"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "kings-rock",
+      "name": "King's Rock",
+      "description": "Gives damaging attacks a 10% chance to make the target flinch.",
+      "kind": "held",
+      "tier": "ROGUE",
+      "icon": "kings_rock",
+      "category": "Offense",
+      "tags": ["flinch", "on hit", "rng"],
+      "blueprint": {
+        "version": 1,
+        "id": "kings-rock",
+        "name": "King's Rock",
+        "description": "Gives damaging attacks a 10% chance to make the target flinch.",
+        "kind": "held",
+        "tier": "ROGUE",
+        "weight": 8,
+        "maxStack": 3,
+        "icon": "kings_rock",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "kings-rock-r1",
+            "when": {
+              "block": "event.after-my-hit"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              },
+              {
+                "block": "rng.chance",
+                "params": {
+                  "pct": 10
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.apply-tag",
+                "params": {
+                  "target": "other",
+                  "tag": "Flinched"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "flame-orb",
+      "name": "Flame Orb",
+      "description": "Burns the holder at the end of the turn if it has no status condition (synergizes with Guts/Flare Boost).",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "flame_orb",
+      "category": "Status",
+      "tags": ["burn", "self status", "guts", "facade"],
+      "blueprint": {
+        "version": 1,
+        "id": "flame-orb",
+        "name": "Flame Orb",
+        "description": "Burns the holder at the end of the turn if it has no status condition (synergizes with Guts/Flare Boost).",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "flame_orb",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "flame-orb-r1",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [
+              {
+                "block": "status.has",
+                "params": {
+                  "who": "holder",
+                  "status": "NONE"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.inflict-status",
+                "params": {
+                  "target": "holder",
+                  "status": "BURN"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "toxic-orb",
+      "name": "Toxic Orb",
+      "description": "Badly poisons the holder at the end of the turn if it has no status condition (synergizes with Poison Heal/Toxic Boost).",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "toxic_orb",
+      "category": "Status",
+      "tags": ["toxic", "poison", "self status", "poison heal"],
+      "blueprint": {
+        "version": 1,
+        "id": "toxic-orb",
+        "name": "Toxic Orb",
+        "description": "Badly poisons the holder at the end of the turn if it has no status condition (synergizes with Poison Heal/Toxic Boost).",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "toxic_orb",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "toxic-orb-r1",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [
+              {
+                "block": "status.has",
+                "params": {
+                  "who": "holder",
+                  "status": "NONE"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.inflict-status",
+                "params": {
+                  "target": "holder",
+                  "status": "TOXIC"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "sticky-barb",
+      "name": "Sticky Barb",
+      "description": "Damages the holder for 12% max HP each turn and latches onto contact attackers holding no item.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_sticky_barb",
+      "category": "Tactical",
+      "tags": ["chip", "transfer", "contact", "trick"],
+      "blueprint": {
+        "version": 1,
+        "id": "sticky-barb",
+        "name": "Sticky Barb",
+        "description": "Damages the holder for 12% max HP each turn and latches onto contact attackers holding no item.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_sticky_barb",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "sticky-barb-r1",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.damage-percent",
+                "params": {
+                  "target": "holder",
+                  "percent": 12,
+                  "basedOn": "holder"
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "sticky-barb-r2",
+            "when": {
+              "block": "event.after-hit"
+            },
+            "if": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "MAKES_CONTACT"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.transfer-item",
+                "params": {
+                  "mode": "give-to-other"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "sitrus-berry",
+      "name": "Sitrus Berry",
+      "description": "Restores 25% of max HP when the holder drops to 50% HP or lower, then consumes itself.",
+      "kind": "held",
+      "tier": "COMMON",
+      "icon": "sitrus_berry",
+      "category": "Berries",
+      "tags": ["berry", "heal", "pinch", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "sitrus-berry",
+        "name": "Sitrus Berry",
+        "description": "Restores 25% of max HP when the holder drops to 50% HP or lower, then consumes itself.",
+        "kind": "held",
+        "tier": "COMMON",
+        "weight": 8,
+        "maxStack": 2,
+        "icon": "sitrus_berry",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "sitrus-berry-r1",
+            "when": {
+              "block": "event.after-taking-damage"
+            },
+            "if": [
+              {
+                "block": "hp.at-most",
+                "params": {
+                  "who": "holder",
+                  "pct": 50
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.heal-percent",
+                "params": {
+                  "target": "holder",
+                  "percent": 25,
+                  "instant": true
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "lum-berry",
+      "name": "Lum Berry",
+      "description": "Immediately cures any status condition inflicted on the holder, then consumes itself.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "lum_berry",
+      "category": "Berries",
+      "tags": ["berry", "cure status", "cleanse", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "lum-berry",
+        "name": "Lum Berry",
+        "description": "Immediately cures any status condition inflicted on the holder, then consumes itself.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 2,
+        "icon": "lum_berry",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "lum-berry-r1",
+            "when": {
+              "block": "event.got-status"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.cure-status",
+                "params": {
+                  "target": "holder",
+                  "status": "ANY",
+                  "alsoErAilments": true
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "leppa-berry",
+      "name": "Leppa Berry",
+      "description": "Restores 10 PP to the holder's lowest-PP move at turn end, then consumes itself.",
+      "kind": "held",
+      "tier": "COMMON",
+      "icon": "leppa_berry",
+      "category": "Berries",
+      "tags": ["berry", "pp restore", "single use"],
+      "blueprint": {
+        "version": 1,
+        "id": "leppa-berry",
+        "name": "Leppa Berry",
+        "description": "Restores 10 PP to the holder's lowest-PP move at turn end, then consumes itself.",
+        "kind": "held",
+        "tier": "COMMON",
+        "weight": 8,
+        "maxStack": 2,
+        "icon": "leppa_berry",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "leppa-berry-r1",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.restore-pp",
+                "params": {
+                  "target": "holder",
+                  "which": "lowest-pp",
+                  "amount": 10
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "chili-sample",
+      "name": "Chili Sample",
+      "description": "The holder's damaging moves gain a 10% chance to burn the target.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "charcoal",
+      "iconTint": "#ff5533",
+      "category": "Community",
+      "tags": ["burn", "on hit", "status", "community"],
+      "blueprint": {
+        "version": 1,
+        "id": "chili-sample",
+        "name": "Chili Sample",
+        "description": "The holder's damaging moves gain a 10% chance to burn the target.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "charcoal",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "iconTint": "#ff5533",
+        "composition": [
+          {
+            "key": "chili-sample-r1",
+            "when": {
+              "block": "event.after-my-hit"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              },
+              {
+                "block": "rng.chance",
+                "params": {
+                  "pct": 10
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.inflict-status",
+                "params": {
+                  "target": "other",
+                  "status": "BURN"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "copper-rod",
+      "name": "Copper Rod",
+      "description": "10% chance to paralyze on contact, both when attacking and when struck.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "quick_claw",
+      "iconTint": "#d98850",
+      "category": "Community",
+      "tags": ["paralyze", "contact", "static", "community"],
+      "blueprint": {
+        "version": 1,
+        "id": "copper-rod",
+        "name": "Copper Rod",
+        "description": "10% chance to paralyze on contact, both when attacking and when struck.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "quick_claw",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "iconTint": "#d98850",
+        "composition": [
+          {
+            "key": "copper-rod-r1",
+            "when": {
+              "block": "event.after-my-hit"
+            },
+            "if": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "MAKES_CONTACT"
+                }
+              },
+              {
+                "block": "rng.chance",
+                "params": {
+                  "pct": 10
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.inflict-status",
+                "params": {
+                  "target": "other",
+                  "status": "PARALYSIS"
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "copper-rod-r2",
+            "when": {
+              "block": "event.after-hit"
+            },
+            "if": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "MAKES_CONTACT"
+                }
+              },
+              {
+                "block": "rng.chance",
+                "params": {
+                  "pct": 10
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.inflict-status",
+                "params": {
+                  "target": "other",
+                  "status": "PARALYSIS"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "lucky-heart",
+      "name": "Lucky Heart",
+      "description": "Adds +15% flat secondary effect chance to the holder's moves per stack.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "healing_charm",
+      "iconTint": "#ff7faa",
+      "category": "Community",
+      "tags": ["effect chance", "serene grace", "luck", "community"],
+      "blueprint": {
+        "version": 1,
+        "id": "lucky-heart",
+        "name": "Lucky Heart",
+        "description": "Adds +15% flat secondary effect chance to the holder's moves per stack.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 2,
+        "icon": "healing_charm",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "additive",
+        "iconTint": "#ff7faa",
+        "composition": [
+          {
+            "key": "lucky-heart-r1",
+            "when": {
+              "block": "calc.effect-chance"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.add-effect-chance",
+                "params": {
+                  "bonus": 15
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "mystical-rock",
+      "name": "Mystical Rock",
+      "description": "Extends active weather and terrain durations by +3 turns when they change.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "mystical_rock",
+      "category": "Field",
+      "tags": ["weather", "terrain", "heat rock", "damp rock", "duration"],
+      "blueprint": {
+        "version": 1,
+        "id": "mystical-rock",
+        "name": "Mystical Rock",
+        "description": "Extends active weather and terrain durations by +3 turns when they change.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "mystical_rock",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "mystical-rock-r1",
+            "when": {
+              "block": "event.weather-changed"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.extend-field-duration",
+                "params": {
+                  "fieldKind": "weather",
+                  "extraTurns": 3
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "mystical-rock-r2",
+            "when": {
+              "block": "event.terrain-changed"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.extend-field-duration",
+                "params": {
+                  "fieldKind": "terrain",
+                  "extraTurns": 3
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "type-booster-charcoal",
+      "name": "Charcoal (Type Booster)",
+      "description": "Boosts Fire-type move power by 20% per stack (template for any type booster).",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "charcoal",
+      "category": "Offense",
+      "tags": ["fire", "type boost", "power", "stackable"],
+      "blueprint": {
+        "version": 1,
+        "id": "type-booster-charcoal",
+        "name": "Charcoal (Type Booster)",
+        "description": "Boosts Fire-type move power by 20% per stack (template for any type booster).",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 99,
+        "icon": "charcoal",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "additive",
+        "composition": [
+          {
+            "key": "type-booster-charcoal-r1",
+            "when": {
+              "block": "calc.move-power"
+            },
+            "if": [
+              {
+                "block": "move.type",
+                "params": {
+                  "type": "FIRE"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-power",
+                "params": {
+                  "multiplier": 1.2
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "hyper-potion",
+      "name": "Hyper Potion",
+      "description": "Restores 200 HP to a single injured Pokemon.",
+      "kind": "consumable",
+      "tier": "GREAT",
+      "icon": "hyper_potion",
+      "category": "Healing",
+      "tags": ["potion", "heal", "hp"],
+      "blueprint": {
+        "version": 1,
+        "id": "hyper-potion",
+        "name": "Hyper Potion",
+        "description": "Restores 200 HP to a single injured Pokemon.",
+        "kind": "consumable",
+        "tier": "GREAT",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "hyper_potion",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "injured",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.heal-hp-flat",
+            "params": {
+              "amount": 200,
+              "scope": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "full-restore",
+      "name": "Full Restore",
+      "description": "Fully restores HP and cures any status condition on the chosen Pokemon.",
+      "kind": "consumable",
+      "tier": "ULTRA",
+      "icon": "full_restore",
+      "category": "Healing",
+      "tags": ["heal", "cure status", "full hp"],
+      "blueprint": {
+        "version": 1,
+        "id": "full-restore",
+        "name": "Full Restore",
+        "description": "Fully restores HP and cures any status condition on the chosen Pokemon.",
+        "kind": "consumable",
+        "tier": "ULTRA",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "full_restore",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "any",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.heal-hp-percent",
+            "params": {
+              "percent": 100,
+              "scope": "target"
+            }
+          },
+          {
+            "block": "item.cure-status",
+            "params": {
+              "status": "ANY",
+              "alsoErAilments": true,
+              "scope": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "max-revive",
+      "name": "Max Revive",
+      "description": "Revives a fainted Pokemon with 100% of its max HP.",
+      "kind": "consumable",
+      "tier": "ULTRA",
+      "icon": "max_revive",
+      "category": "Healing",
+      "tags": ["revive", "fainted", "full hp"],
+      "blueprint": {
+        "version": 1,
+        "id": "max-revive",
+        "name": "Max Revive",
+        "description": "Revives a fainted Pokemon with 100% of its max HP.",
+        "kind": "consumable",
+        "tier": "ULTRA",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "max_revive",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "fainted",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.revive-percent",
+            "params": {
+              "percent": 100,
+              "cureStatus": true,
+              "scope": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sacred-ash",
+      "name": "Sacred Ash",
+      "description": "Revives all fainted party members and restores the entire party to 100% HP and clean status.",
+      "kind": "consumable",
+      "tier": "ROGUE",
+      "icon": "sacred_ash",
+      "category": "Healing",
+      "tags": ["revive", "party", "full heal"],
+      "blueprint": {
+        "version": 1,
+        "id": "sacred-ash",
+        "name": "Sacred Ash",
+        "description": "Revives all fainted party members and restores the entire party to 100% HP and clean status.",
+        "kind": "consumable",
+        "tier": "ROGUE",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "sacred_ash",
+        "ui": {
+          "partyPicker": false,
+          "partyFilter": "any",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.revive-percent",
+            "params": {
+              "percent": 100,
+              "cureStatus": true,
+              "scope": "party"
+            }
+          },
+          {
+            "block": "item.heal-hp-percent",
+            "params": {
+              "percent": 100,
+              "scope": "party"
+            }
+          },
+          {
+            "block": "item.cure-status",
+            "params": {
+              "status": "ANY",
+              "alsoErAilments": true,
+              "scope": "party"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "max-elixir",
+      "name": "Max Elixir",
+      "description": "Fully restores PP for every move on the chosen Pokemon.",
+      "kind": "consumable",
+      "tier": "ULTRA",
+      "icon": "max_elixir",
+      "category": "Recovery",
+      "tags": ["pp", "elixir", "refill"],
+      "blueprint": {
+        "version": 1,
+        "id": "max-elixir",
+        "name": "Max Elixir",
+        "description": "Fully restores PP for every move on the chosen Pokemon.",
+        "kind": "consumable",
+        "tier": "ULTRA",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "max_elixir",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "has-moves",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.pp-restore",
+            "params": {
+              "amount": 64,
+              "which": "all-moves",
+              "full": true,
+              "scope": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "pp-max",
+      "name": "PP Max",
+      "description": "Maximizes the PP stages (+3) of a chosen move.",
+      "kind": "consumable",
+      "tier": "ULTRA",
+      "icon": "pp_max",
+      "category": "Training",
+      "tags": ["pp up", "pp max", "move picker"],
+      "blueprint": {
+        "version": 1,
+        "id": "pp-max",
+        "name": "PP Max",
+        "description": "Maximizes the PP stages (+3) of a chosen move.",
+        "kind": "consumable",
+        "tier": "ULTRA",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "pp_max",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "has-moves",
+          "listPicker": "known-moves",
+          "listTitle": "Choose a Move"
+        },
+        "effects": [
+          {
+            "block": "item.pp-up",
+            "params": {
+              "amount": 3,
+              "which": "chosen-move"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "rare-candy",
+      "name": "Rare Candy",
+      "description": "Raises the level of a chosen Pokemon by 1.",
+      "kind": "consumable",
+      "tier": "GREAT",
+      "icon": "rare_candy",
+      "category": "Growth",
+      "tags": ["level", "candy", "exp"],
+      "blueprint": {
+        "version": 1,
+        "id": "rare-candy",
+        "name": "Rare Candy",
+        "description": "Raises the level of a chosen Pokemon by 1.",
+        "kind": "consumable",
+        "tier": "GREAT",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "rare_candy",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "any",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.level-up",
+            "params": {
+              "levels": 1,
+              "scope": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "rarer-candy",
+      "name": "Rarer Candy",
+      "description": "Raises the level of every Pokemon in your party by 1.",
+      "kind": "consumable",
+      "tier": "ROGUE",
+      "icon": "rarer_candy",
+      "category": "Growth",
+      "tags": ["level", "party", "candy"],
+      "blueprint": {
+        "version": 1,
+        "id": "rarer-candy",
+        "name": "Rarer Candy",
+        "description": "Raises the level of every Pokemon in your party by 1.",
+        "kind": "consumable",
+        "tier": "ROGUE",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "rarer_candy",
+        "ui": {
+          "partyPicker": false,
+          "partyFilter": "any",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.level-up",
+            "params": {
+              "levels": 1,
+              "scope": "party"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "nature-mint",
+      "name": "Nature Mint",
+      "description": "Opens the nature picker to change a Pokemon's nature.",
+      "kind": "consumable",
+      "tier": "ULTRA",
+      "icon": "mint",
+      "category": "Training",
+      "tags": ["mint", "nature", "picker"],
+      "blueprint": {
+        "version": 1,
+        "id": "nature-mint",
+        "name": "Nature Mint",
+        "description": "Opens the nature picker to change a Pokemon's nature.",
+        "kind": "consumable",
+        "tier": "ULTRA",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "mint",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "any",
+          "listPicker": "natures",
+          "listTitle": "Choose New Nature"
+        },
+        "effects": [
+          {
+            "block": "item.set-nature",
+            "params": {
+              "nature": "chosen-nature"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "gold-bottle-cap",
+      "name": "Gold Bottle Cap",
+      "description": "Maximizes all 6 IVs of the chosen Pokemon to 31.",
+      "kind": "consumable",
+      "tier": "MASTER",
+      "icon": "relic_gold",
+      "category": "Training",
+      "tags": ["iv", "hyper training", "perfect"],
+      "blueprint": {
+        "version": 1,
+        "id": "gold-bottle-cap",
+        "name": "Gold Bottle Cap",
+        "description": "Maximizes all 6 IVs of the chosen Pokemon to 31.",
+        "kind": "consumable",
+        "tier": "MASTER",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "relic_gold",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "any",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.boost-iv",
+            "params": {
+              "stat": "ALL",
+              "amount": 31,
+              "setToMax": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ability-capsule",
+      "name": "Ability Capsule",
+      "description": "Lets the player pick a new primary ability for the chosen Pokemon.",
+      "kind": "consumable",
+      "tier": "ULTRA",
+      "icon": "ability_capsule",
+      "category": "Abilities",
+      "tags": ["ability", "picker", "capsule"],
+      "blueprint": {
+        "version": 1,
+        "id": "ability-capsule",
+        "name": "Ability Capsule",
+        "description": "Lets the player pick a new primary ability for the chosen Pokemon.",
+        "kind": "consumable",
+        "tier": "ULTRA",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "ability_capsule",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "any",
+          "listPicker": "abilities",
+          "listTitle": "Choose Ability"
+        },
+        "effects": [
+          {
+            "block": "item.change-ability",
+            "params": {
+              "abilitySource": "chosen-ability"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "tera-shard",
+      "name": "Tera Shard",
+      "description": "Lets the player choose a new Tera Type for the chosen Pokemon.",
+      "kind": "consumable",
+      "tier": "ULTRA",
+      "icon": "tera_orb",
+      "category": "Tera",
+      "tags": ["tera", "type", "picker"],
+      "blueprint": {
+        "version": 1,
+        "id": "tera-shard",
+        "name": "Tera Shard",
+        "description": "Lets the player choose a new Tera Type for the chosen Pokemon.",
+        "kind": "consumable",
+        "tier": "ULTRA",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "tera_orb",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "any",
+          "listPicker": "types",
+          "listTitle": "Choose Tera Type"
+        },
+        "effects": [
+          {
+            "block": "item.change-tera-type",
+            "params": {
+              "teraType": "chosen-type"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "memory-mushroom",
+      "name": "Memory Mushroom",
+      "description": "Opens the learnable-move picker to teach a move to the chosen Pokemon.",
+      "kind": "consumable",
+      "tier": "GREAT",
+      "icon": "memory_mushroom",
+      "category": "Moves",
+      "tags": ["move tutor", "teach move", "picker"],
+      "blueprint": {
+        "version": 1,
+        "id": "memory-mushroom",
+        "name": "Memory Mushroom",
+        "description": "Opens the learnable-move picker to teach a move to the chosen Pokemon.",
+        "kind": "consumable",
+        "tier": "GREAT",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "memory_mushroom",
+        "ui": {
+          "partyPicker": true,
+          "partyFilter": "any",
+          "listPicker": "learnable-moves",
+          "listTitle": "Choose Move to Teach"
+        },
+        "effects": [
+          {
+            "block": "item.teach-move",
+            "params": {
+              "moveSource": "chosen-move"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "x-attack",
+      "name": "X Attack",
+      "description": "Grants +1 Attack stage to the whole party for the next 5 waves.",
+      "kind": "consumable",
+      "tier": "COMMON",
+      "icon": "x_attack",
+      "category": "Wave Buff",
+      "tags": ["x item", "temp boost", "attack", "waves"],
+      "blueprint": {
+        "version": 1,
+        "id": "x-attack",
+        "name": "X Attack",
+        "description": "Grants +1 Attack stage to the whole party for the next 5 waves.",
+        "kind": "consumable",
+        "tier": "COMMON",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "x_attack",
+        "ui": {
+          "partyPicker": false,
+          "partyFilter": "any",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.temp-stat-boost",
+            "params": {
+              "stat": "ATK",
+              "stages": 1,
+              "waves": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "dire-hit",
+      "name": "Dire Hit",
+      "description": "Grants +1 critical-hit stage to the whole party for the next 5 waves.",
+      "kind": "consumable",
+      "tier": "COMMON",
+      "icon": "dire_hit",
+      "category": "Wave Buff",
+      "tags": ["crit", "temp boost", "waves"],
+      "blueprint": {
+        "version": 1,
+        "id": "dire-hit",
+        "name": "Dire Hit",
+        "description": "Grants +1 critical-hit stage to the whole party for the next 5 waves.",
+        "kind": "consumable",
+        "tier": "COMMON",
+        "weight": 12,
+        "maxStack": 1,
+        "icon": "dire_hit",
+        "ui": {
+          "partyPicker": false,
+          "partyFilter": "any",
+          "listPicker": "none"
+        },
+        "effects": [
+          {
+            "block": "item.temp-crit-boost",
+            "params": {
+              "stages": 1,
+              "waves": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-charm",
+      "name": "Exp. Charm",
+      "description": "Permanently increases party EXP earned by +25% per stack.",
+      "kind": "passive",
+      "tier": "GREAT",
+      "icon": "exp_charm",
+      "category": "Progression",
+      "tags": ["exp", "charm", "leveling"],
+      "blueprint": {
+        "version": 1,
+        "id": "exp-charm",
+        "name": "Exp. Charm",
+        "description": "Permanently increases party EXP earned by +25% per stack.",
+        "kind": "passive",
+        "tier": "GREAT",
+        "weight": 6,
+        "maxStack": 5,
+        "icon": "exp_charm",
+        "passiveEffects": [
+          {
+            "block": "passive.exp-multiplier",
+            "params": {
+              "percent": 25
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "super-exp-charm",
+      "name": "Super Exp. Charm",
+      "description": "Permanently increases party EXP earned by +60% per stack.",
+      "kind": "passive",
+      "tier": "ULTRA",
+      "icon": "super_exp_charm",
+      "category": "Progression",
+      "tags": ["exp", "charm", "leveling"],
+      "blueprint": {
+        "version": 1,
+        "id": "super-exp-charm",
+        "name": "Super Exp. Charm",
+        "description": "Permanently increases party EXP earned by +60% per stack.",
+        "kind": "passive",
+        "tier": "ULTRA",
+        "weight": 6,
+        "maxStack": 3,
+        "icon": "super_exp_charm",
+        "passiveEffects": [
+          {
+            "block": "passive.exp-multiplier",
+            "params": {
+              "percent": 60
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "amulet-coin",
+      "name": "Amulet Coin",
+      "description": "Permanently increases battle prize money by +20% per stack.",
+      "kind": "passive",
+      "tier": "ULTRA",
+      "icon": "amulet_coin",
+      "category": "Economy",
+      "tags": ["money", "gold", "economy"],
+      "blueprint": {
+        "version": 1,
+        "id": "amulet-coin",
+        "name": "Amulet Coin",
+        "description": "Permanently increases battle prize money by +20% per stack.",
+        "kind": "passive",
+        "tier": "ULTRA",
+        "weight": 6,
+        "maxStack": 5,
+        "icon": "amulet_coin",
+        "passiveEffects": [
+          {
+            "block": "passive.money-multiplier",
+            "params": {
+              "percent": 20
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "healing-charm",
+      "name": "Healing Charm",
+      "description": "Permanently increases HP restored by items and healing moves by +10% per stack.",
+      "kind": "passive",
+      "tier": "ULTRA",
+      "icon": "healing_charm",
+      "category": "Utility",
+      "tags": ["healing", "potions", "sustain"],
+      "blueprint": {
+        "version": 1,
+        "id": "healing-charm",
+        "name": "Healing Charm",
+        "description": "Permanently increases HP restored by items and healing moves by +10% per stack.",
+        "kind": "passive",
+        "tier": "ULTRA",
+        "weight": 6,
+        "maxStack": 5,
+        "icon": "healing_charm",
+        "passiveEffects": [
+          {
+            "block": "passive.healing-multiplier",
+            "params": {
+              "percent": 10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "shiny-charm",
+      "name": "Shiny Charm",
+      "description": "Permanently boosts wild Shiny Pokemon encounter odds.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "shiny_charm",
+      "category": "Progression",
+      "tags": ["shiny", "luck", "charm"],
+      "blueprint": {
+        "version": 1,
+        "id": "shiny-charm",
+        "name": "Shiny Charm",
+        "description": "Permanently boosts wild Shiny Pokemon encounter odds.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 6,
+        "maxStack": 4,
+        "icon": "shiny_charm",
+        "passiveEffects": [
+          {
+            "block": "passive.shiny-rate",
+            "params": {
+              "bonusRolls": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "catching-charm",
+      "name": "Catching Charm",
+      "description": "Permanently raises critical capture odds when throwing Poke Balls.",
+      "kind": "passive",
+      "tier": "ROGUE",
+      "icon": "catching_charm",
+      "category": "Progression",
+      "tags": ["catch", "pokeball", "charm"],
+      "blueprint": {
+        "version": 1,
+        "id": "catching-charm",
+        "name": "Catching Charm",
+        "description": "Permanently raises critical capture odds when throwing Poke Balls.",
+        "kind": "passive",
+        "tier": "ROGUE",
+        "weight": 6,
+        "maxStack": 3,
+        "icon": "catching_charm",
+        "passiveEffects": [
+          {
+            "block": "passive.critical-catch",
+            "params": {
+              "bonusStages": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "berry-pouch",
+      "name": "Berry Pouch",
+      "description": "Gives eaten berries a 30% chance per stack not to be consumed.",
+      "kind": "passive",
+      "tier": "ROGUE",
+      "icon": "berry_pouch",
+      "category": "Utility",
+      "tags": ["berry", "preserve", "reuse"],
+      "blueprint": {
+        "version": 1,
+        "id": "berry-pouch",
+        "name": "Berry Pouch",
+        "description": "Gives eaten berries a 30% chance per stack not to be consumed.",
+        "kind": "passive",
+        "tier": "ROGUE",
+        "weight": 6,
+        "maxStack": 3,
+        "icon": "berry_pouch",
+        "passiveEffects": [
+          {
+            "block": "passive.preserve-berry",
+            "params": {
+              "stacks": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "golden-pokeball",
+      "name": "Golden Poke Ball",
+      "description": "Permanently adds +1 extra item slot in the post-wave reward shop.",
+      "kind": "passive",
+      "tier": "ROGUE",
+      "icon": "golden_pokeball",
+      "category": "Economy",
+      "tags": ["shop", "extra slot", "rewards"],
+      "blueprint": {
+        "version": 1,
+        "id": "golden-pokeball",
+        "name": "Golden Poke Ball",
+        "description": "Permanently adds +1 extra item slot in the post-wave reward shop.",
+        "kind": "passive",
+        "tier": "ROGUE",
+        "weight": 6,
+        "maxStack": 3,
+        "icon": "golden_pokeball",
+        "passiveEffects": [
+          {
+            "block": "passive.extra-shop-slot",
+            "params": {
+              "slots": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "coin-case",
+      "name": "Coin Case",
+      "description": "Earns compound interest on your held Pokedollars after waves.",
+      "kind": "passive",
+      "tier": "ROGUE",
+      "icon": "coin_case",
+      "category": "Economy",
+      "tags": ["interest", "money", "passive income"],
+      "blueprint": {
+        "version": 1,
+        "id": "coin-case",
+        "name": "Coin Case",
+        "description": "Earns compound interest on your held Pokedollars after waves.",
+        "kind": "passive",
+        "tier": "ROGUE",
+        "weight": 6,
+        "maxStack": 5,
+        "icon": "coin_case",
+        "passiveEffects": [
+          {
+            "block": "passive.interest-rate",
+            "params": {
+              "stacks": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mega-bracelet",
+      "name": "Mega Bracelet",
+      "description": "Permanently unlocks Mega Evolution for your run.",
+      "kind": "passive",
+      "tier": "ROGUE",
+      "icon": "mega_bracelet",
+      "category": "Key Items",
+      "tags": ["mega", "unlock", "key item"],
+      "blueprint": {
+        "version": 1,
+        "id": "mega-bracelet",
+        "name": "Mega Bracelet",
+        "description": "Permanently unlocks Mega Evolution for your run.",
+        "kind": "passive",
+        "tier": "ROGUE",
+        "weight": 6,
+        "maxStack": 1,
+        "icon": "mega_bracelet",
+        "passiveEffects": [
+          {
+            "block": "passive.unlock-mechanic",
+            "params": {
+              "mechanic": "mega"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "tera-orb",
+      "name": "Tera Orb",
+      "description": "Permanently unlocks Terastallization for your run.",
+      "kind": "passive",
+      "tier": "ROGUE",
+      "icon": "tera_orb",
+      "category": "Key Items",
+      "tags": ["tera", "unlock", "key item"],
+      "blueprint": {
+        "version": 1,
+        "id": "tera-orb",
+        "name": "Tera Orb",
+        "description": "Permanently unlocks Terastallization for your run.",
+        "kind": "passive",
+        "tier": "ROGUE",
+        "weight": 6,
+        "maxStack": 1,
+        "icon": "tera_orb",
+        "passiveEffects": [
+          {
+            "block": "passive.unlock-mechanic",
+            "params": {
+              "mechanic": "tera"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "lock-capsule",
+      "name": "Lock Capsule",
+      "description": "Unlocks rarity tier locking when rerolling the post-wave shop.",
+      "kind": "passive",
+      "tier": "ROGUE",
+      "icon": "lock_capsule",
+      "category": "Economy",
+      "tags": ["shop", "lock", "reroll"],
+      "blueprint": {
+        "version": 1,
+        "id": "lock-capsule",
+        "name": "Lock Capsule",
+        "description": "Unlocks rarity tier locking when rerolling the post-wave shop.",
+        "kind": "passive",
+        "tier": "ROGUE",
+        "weight": 6,
+        "maxStack": 1,
+        "icon": "lock_capsule",
+        "passiveEffects": [
+          {
+            "block": "passive.unlock-mechanic",
+            "params": {
+              "mechanic": "lock-capsule"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
