@@ -64,6 +64,16 @@
     "ability1": 5020,
     "hidden": 118
   },
+  "SPECIES_BEEDRILL_MEGA": {
+    "ability1": 20026,
+    "ability2": 20026,
+    "hidden": 20026,
+    "innates": [
+      5511,
+      97,
+      26
+    ]
+  },
   "SPECIES_BEEFENDER": {
     "hidden": 118
   },
