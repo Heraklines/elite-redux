@@ -1509,7 +1509,7 @@
 .ers.is-embedded-flow section.idt,
 .ers.is-embedded-flow .ab-hd,
 .ers.is-embedded-flow .ab-id,
-.ers.is-embedded-flow .lt {
+.ers.is-embedded-flow .lt > :not(.composer):not(.bd-hint) {
   display: none !important;
 }
 .ers.is-embedded-flow .ers-view {
