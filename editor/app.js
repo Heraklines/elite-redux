@@ -373,8 +373,12 @@ function dirtyCounts() {
       spN++;
     }
   }
-  // Learnsets / TMs / abilities span the FULL Pokedex universe (evolutions too).
+  // Learnsets / TMs / abilities / baseStats span the FULL Pokedex universe (evolutions & Megas too).
+  const starterSetForDirty = new Set(SPECIES.map(s => s.const));
   for (const s of POKEDEX_SPECIES) {
+    if (!starterSetForDirty.has(s.const) && !jsonEq(sp.current[s.const], sp.baseline[s.const])) {
+      spN++;
+    }
     if (!jsonEq(learn.current[s.const], learn.baseline[s.const])) {
       lsN++;
     }
@@ -10585,6 +10589,22 @@ function buildDeltas() {
       spDelta[s.const] = entry;
     }
   }
+  for (const s of POKEDEX_SPECIES) {
+    const curStats = sp.current[s.const]?.baseStats;
+    const baseStats = sp.baseline[s.const]?.baseStats;
+    if (!curStats || jsonEq(curStats, baseStats)) {
+      continue;
+    }
+    if (
+      !Array.isArray(curStats)
+      || curStats.length !== 6
+      || !curStats.every(v => Number.isInteger(v) && v >= 1 && v <= 255)
+    ) {
+      addBad(`${s.name}: base stats must be whole numbers 1-255`, { tab: "pokedex", speciesConst: s.const });
+      continue;
+    }
+    spDelta[s.const] = { ...(spDelta[s.const] || {}), baseStats: curStats.slice() };
+  }
   if (Object.keys(spDelta).length > 0) {
     deltas["species-tuning"] = spDelta;
   }
@@ -12153,6 +12173,17 @@ async function init() {
         eggTier: s.eggTier === null ? null : typeof o.eggTier === "number" ? o.eggTier : s.eggTier,
         cost: typeof o.cost === "number" ? o.cost : s.cost,
       };
+    }
+    for (const s of POKEDEX_SPECIES) {
+      const o = spLive[s.const] || {};
+      const base = Array.isArray(s.baseStats) && s.baseStats.length === 6 ? s.baseStats.slice() : null;
+      const liveStats = Array.isArray(o.baseStats) && o.baseStats.length === 6 ? o.baseStats.slice() : null;
+      if (base || liveStats) {
+        sp.current[s.const] = {
+          ...(sp.current[s.const] || {}),
+          baseStats: liveStats || base,
+        };
+      }
     }
     sp.baseline = JSON.parse(JSON.stringify(sp.current));
 
@@ -14923,6 +14954,38 @@ function hubAbilRowHtml(cur, base, slot, sug, readOnly) {
   </div>`;
 }
 
+const HUB_STAT_LABELS = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
+function hubBaseStatsHtml(s, runtimeForm) {
+  const cur = sp.current[s.const]?.baseStats;
+  const base = sp.baseline[s.const]?.baseStats;
+  if (!Array.isArray(cur) || cur.length !== 6) {
+    return "";
+  }
+  const dirty = !jsonEq(cur, base);
+  const bst = cur.reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0);
+  const baseBst = Array.isArray(base) ? base.reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0) : bst;
+  const diff = bst - baseBst;
+  const rows = HUB_STAT_LABELS.map((lbl, i) => {
+    const v = cur[i];
+    const bv = base?.[i] ?? v;
+    const bad = !(Number.isInteger(v) && v >= 1 && v <= 255);
+    const pct = Math.min(100, Math.round(((Number.isFinite(v) ? v : 0) / 200) * 100));
+    return `<label class="hub-stat-cell${v === bv ? "" : " is-dirty"}${bad ? " is-invalid" : ""}">
+      <span class="hub-stat-lbl">${lbl}</span>
+      <input type="number" class="hub-stat-in" min="1" max="255" step="1" value="${esc(v ?? "")}" data-hub-stat="${i}" data-const="${s.const}"${runtimeForm ? " disabled" : ""}${bad ? ' aria-invalid="true"' : ""} aria-label="${esc(s.name)} base ${lbl}" />
+      <span class="hub-stat-bar"><i style="width:${pct}%"></i></span>
+    </label>`;
+  }).join("");
+  return `<section class="hub-card hub-stats${dirty ? " is-dirty" : ""}" aria-label="Base stats">
+    <div class="hub-sec-head">
+      <h3>Base Stats</h3>
+      <span class="hub-sec-sub">BST <b class="num">${bst}</b>${diff === 0 ? "" : ` <small class="hub-stat-diff">(${diff > 0 ? "+" : ""}${diff})</small>`}</span>
+      <span class="hub-sec-tools">${runtimeForm ? "" : hubRevertBtn("stats", "base stats", dirty)}</span>
+    </div>
+    <div class="hub-stat-grid">${rows}</div>
+  </section>`;
+}
+
 function hubAbilHtml(s, sug, runtimeForm) {
   const cur = abil.current[s.const] || EMPTY_ABIL;
   const base = abil.baseline[s.const] || EMPTY_ABIL;
@@ -15690,6 +15753,15 @@ function hubOnClick(e) {
   }
   const revert = t.closest("[data-hub-revert]");
   if (revert) {
+    if (revert.dataset.hubRevert === "stats") {
+      const c = pdSelected;
+      if (c && sp.baseline[c]?.baseStats) {
+        sp.current[c] = { ...(sp.current[c] || {}), baseStats: sp.baseline[c].baseStats.slice() };
+        refreshChrome();
+        render();
+      }
+      return;
+    }
     hubRevert(revert.dataset.hubRevert);
     return;
   }
@@ -15738,6 +15810,33 @@ function hubOnChange(e) {
 
 function hubOnInput(e) {
   const el = e.target;
+  if (el.dataset.hubStat !== undefined) {
+    const idx = Number(el.dataset.hubStat);
+    const c = el.dataset.const || pdSelected;
+    if (c && Number.isInteger(idx) && idx >= 0 && idx < 6 && sp.current[c]?.baseStats) {
+      const raw = el.value.trim();
+      const num = raw === "" ? Number.NaN : Number(raw);
+      const next = sp.current[c].baseStats.slice();
+      next[idx] = Number.isFinite(num) ? num : raw;
+      sp.current[c] = { ...sp.current[c], baseStats: next };
+      const bad = !(Number.isInteger(num) && num >= 1 && num <= 255);
+      el.setAttribute("aria-invalid", bad ? "true" : "false");
+      el.closest(".hub-stat-cell")?.classList.toggle("is-invalid", bad);
+      const bv = sp.baseline[c]?.baseStats?.[idx];
+      el.closest(".hub-stat-cell")?.classList.toggle("is-dirty", next[idx] !== bv);
+      const pct = Math.min(100, Math.round(((Number.isFinite(num) ? num : 0) / 200) * 100));
+      const bar = el.closest(".hub-stat-cell")?.querySelector(".hub-stat-bar i");
+      if (bar) {
+        bar.style.width = `${pct}%`;
+      }
+      const bstEl = el.closest(".hub-stats")?.querySelector(".hub-sec-sub .num");
+      if (bstEl) {
+        bstEl.textContent = String(next.reduce((s2, v) => s2 + (Number.isFinite(v) ? v : 0), 0));
+      }
+      refreshChrome();
+    }
+    return;
+  }
   if (el.classList.contains("hub-egg-input") || el.classList.contains("hub-abil-input")) {
     el.closest(".hub-egg-row, .hub-abil-row")?.classList.add("is-editing");
     hubOpenMoveDrop(el);
@@ -15991,7 +16090,7 @@ function renderPokedexHub(root) {
     const runtimeForm = isRuntimeSpeciesForm(s);
     const sug = hubSugModel(s.const);
     // A bento review card is a full-width bento row under both cards: the two columns never reflow.
-    dossierHtml = `${hubHeroHtml(s, sug, runtimeForm)}<div class="hub-bento">${hubEggHtml(s, sug)}${hubAbilHtml(s, sug, runtimeForm)}${hubSugDrawerHtml(sug, "eggmoves", s)}${hubSugDrawerHtml(sug, "abilities", s)}</div>${hubMovesHtml(s, sug, runtimeForm)}`;
+    dossierHtml = `${hubHeroHtml(s, sug, runtimeForm)}<div class="hub-bento">${hubEggHtml(s, sug)}${hubAbilHtml(s, sug, runtimeForm)}${hubSugDrawerHtml(sug, "eggmoves", s)}${hubSugDrawerHtml(sug, "abilities", s)}</div>${hubBaseStatsHtml(s, runtimeForm)}${hubMovesHtml(s, sug, runtimeForm)}`;
   }
 
   const metaHtml = `<span class="hub-browser-count"><b>${visible.length.toLocaleString()}</b> of ${(query ? POKEDEX_SPECIES.length : SPECIES.length).toLocaleString()}</span>

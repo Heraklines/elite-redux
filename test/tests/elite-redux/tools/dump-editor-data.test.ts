@@ -307,6 +307,7 @@ describe("tools — dump editor SPA data", () => {
       id: number;
       dex: number | null;
       bst: number;
+      baseStats: number[];
     }[] = [];
     for (const sp of allSpecies) {
       const id = sp.speciesId;
@@ -322,6 +323,7 @@ describe("tools — dump editor SPA data", () => {
         dex: resolveDex(id, sp.name),
         // Base-stat total powers the Custom Trainers tab's BST warning (never a block).
         bst: sp.getBaseStatTotal(),
+        baseStats: [...sp.baseStats],
       });
     }
     allSpeciesIndex.sort((a, b) => a.name.localeCompare(b.name));

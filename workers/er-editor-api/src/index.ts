@@ -203,6 +203,17 @@ function validateSpeciesTuningDelta(delta: unknown): ValidationResult {
         if (value !== null && !(isFiniteNumber(value) && value >= 1 && value <= 50)) {
           return { ok: false, error: `${key}.cost: must be 1-50 or null` };
         }
+      } else if (field === "baseStats") {
+        if (
+          value !== null
+          && !(
+            Array.isArray(value)
+            && value.length === 6
+            && value.every(v => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 255)
+          )
+        ) {
+          return { ok: false, error: `${key}.baseStats: must be 6 integers 1-255 or null` };
+        }
       } else {
         return { ok: false, error: `${key}: unknown field "${field}"` };
       }
