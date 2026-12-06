@@ -80,7 +80,8 @@
   --bf-sh-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px rgba(0, 0, 0, 0.35);
   --bf-sh-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 6px 18px rgba(0, 0, 0, 0.38);
   --bf-sh-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--bf-line-gold-soft);
-  --bf-focus: 0 0 0 1px var(--bf-gold-hi), 0 0 12px rgba(245, 214, 131, 0.45);
+  /* Keyboard focus (V9): 2px obsidian gap, crisp gold ring, soft halo — reads on every surface. */
+  --bf-focus: 0 0 0 2px #06110f, 0 0 0 3.5px var(--bf-gold-hi), 0 0 14px rgba(245, 214, 131, 0.38);
 
   /* Motion */
   --bf-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -341,8 +342,11 @@
 
 /* Buttons — spec-09 state matrix:
    default dark · hover emerald · focus gold glow · active pressed emerald ·
-   dirty champagne + corner notch · error ruby · disabled flat grey. */
+   dirty champagne + corner notch · error ruby · disabled flat grey.
+   V9 craft: gold rim light on a softly domed face, -1px hover lift, a crisp 50ms press
+   detent that springs back on release; primary/gold faces add an antique-gold sheen. */
 .bf-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -351,25 +355,32 @@
   padding: 0 var(--bf-3);
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r);
-  background: var(--bf-s2);
+  background: linear-gradient(180deg, #18332d 0%, var(--bf-s2) 100%);
   color: var(--bf-text);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow:
+    var(--bf-rim),
+    0 1px 2px rgba(0, 0, 0, 0.35);
   transition:
     background-color var(--bf-dur-1) var(--bf-ease),
     border-color var(--bf-dur-1) var(--bf-ease),
     color var(--bf-dur-1) var(--bf-ease),
-    box-shadow var(--bf-dur-1) var(--bf-ease),
-    transform var(--bf-dur-1) var(--bf-ease);
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
 }
 .bf-btn:hover:not(:disabled) {
   background: #123a30;
   border-color: var(--bf-emerald-hi);
   color: #d6fff0;
+  transform: translateY(var(--bf-lift));
+  box-shadow:
+    var(--bf-rim),
+    0 4px 10px rgba(0, 0, 0, 0.42);
 }
-.bf-btn:focus-visible {
+.bf-btn:focus-visible,
+.bf-btn:focus-visible:hover:not(:disabled) {
   outline: none;
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
@@ -383,7 +394,24 @@
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
 }
 .bf-btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.98);
+  transition-duration: 50ms;
+}
+/* Antique-gold sheen sweep across filled faces on hover (clipped to the face). */
+.bf-btn:is(.is-primary, .is-gold) {
+  overflow: hidden;
+}
+.bf-btn:is(.is-primary, .is-gold)::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 248, 225, 0.38), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.bf-btn:is(.is-primary, .is-gold):hover:not(:disabled)::after {
+  animation: bf-sheen 760ms var(--bf-ease-out);
 }
 .bf-btn.is-dirty {
   border-color: var(--bf-champagne);
@@ -408,10 +436,22 @@
   padding: 0 var(--bf-2);
   font-size: var(--bf-fs-xs);
 }
+.bf-btn.is-md {
+  height: var(--bf-h-md);
+  padding: 0 14px;
+  font-size: var(--bf-fs-sm);
+}
 .bf-btn.is-lg {
   height: var(--bf-h-lg);
   padding: 0 var(--bf-4);
   font-size: var(--bf-fs-md);
+}
+.bf-btn.is-xl {
+  height: var(--bf-h-xl);
+  padding: 0 var(--bf-5);
+  border-radius: 10px;
+  font-size: var(--bf-fs-md);
+  letter-spacing: 0.01em;
 }
 .bf-btn.is-icon {
   width: var(--bf-h);
@@ -420,8 +460,14 @@
 .bf-btn.is-sm.is-icon {
   width: var(--bf-h-sm);
 }
+.bf-btn.is-md.is-icon {
+  width: var(--bf-h-md);
+}
 .bf-btn.is-lg.is-icon {
   width: var(--bf-h-lg);
+}
+.bf-btn.is-xl.is-icon {
+  width: var(--bf-h-xl);
 }
 .bf-btn.is-primary {
   border-color: #4fe3ae;
@@ -434,6 +480,9 @@
   border-color: var(--bf-emerald-hi);
   background: linear-gradient(180deg, #2cd096, #0e8a63);
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 4px 12px rgba(16, 185, 129, 0.32);
 }
 .bf-btn.is-primary:active:not(:disabled) {
   background: linear-gradient(180deg, #0b7a57, #0a6a4c);
@@ -449,6 +498,9 @@
   border-color: #ffffff;
   background: linear-gradient(180deg, #fff3d9, #e3c27c);
   color: #120c02;
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 4px 12px rgba(245, 214, 131, 0.3);
 }
 .bf-btn.is-gold:active:not(:disabled) {
   border-color: #e9cf91;
@@ -465,6 +517,8 @@
   border-color: var(--bf-line-2);
   background: var(--bf-s3);
   color: var(--bf-text);
+  transform: none;
+  box-shadow: none;
 }
 .bf-btn.is-danger {
   border-color: rgba(244, 63, 94, 0.55);
@@ -483,12 +537,14 @@
   text-shadow: none;
   box-shadow: none;
 }
-.bf-btn:is(.is-primary, .is-gold, .is-ghost, .is-danger):focus-visible {
+.bf-btn:is(.is-primary, .is-gold, .is-ghost, .is-danger):focus-visible,
+.bf-btn:is(.is-primary, .is-gold, .is-ghost, .is-danger):focus-visible:hover:not(:disabled) {
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
 }
 
-/* Inputs / selects / numbers */
+/* Inputs / selects / numbers — recessed wells (V9 --bf-well) that light emerald under the
+   pointer and take the gold focus ring on top of the well. */
 .bf-input,
 .bf-select {
   height: var(--bf-h);
@@ -499,11 +555,11 @@
   background: var(--bf-s0);
   color: var(--bf-text);
   font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--bf-well);
   transition:
     border-color var(--bf-dur-1) var(--bf-ease),
     background-color var(--bf-dur-1) var(--bf-ease),
-    box-shadow var(--bf-dur-1) var(--bf-ease);
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .bf-select {
   padding-right: 30px;
@@ -521,18 +577,38 @@
   padding-right: 26px;
   background-position: right 8px center;
 }
+.bf-input.is-md,
+.bf-select.is-md {
+  height: var(--bf-h-md);
+}
+.bf-input.is-xl,
+.bf-select.is-xl {
+  height: var(--bf-h-xl);
+  padding: 0 var(--bf-4);
+  border-radius: 10px;
+  font-size: var(--bf-fs-md);
+}
+.bf-select.is-xl {
+  padding-right: 36px;
+  background-position: right 14px center;
+}
 .bf-input::placeholder {
   color: var(--bf-text-3);
 }
 .bf-input:hover:not(:disabled),
 .bf-select:hover:not(:disabled) {
   border-color: var(--bf-emerald-hi);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px rgba(52, 211, 153, 0.12);
 }
 .bf-input:focus-visible,
-.bf-select:focus-visible {
+.bf-select:focus-visible,
+.bf-input:focus-visible:hover:not(:disabled),
+.bf-select:focus-visible:hover:not(:disabled) {
   outline: none;
   border-color: var(--bf-gold-hi);
-  box-shadow: var(--bf-focus);
+  box-shadow: var(--bf-focus), var(--bf-well);
 }
 .bf-input.is-num {
   font-family: var(--bf-font-num);
@@ -580,7 +656,7 @@
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r);
   background: var(--bf-s0);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--bf-well);
   transition:
     border-color var(--bf-dur-1) var(--bf-ease),
     box-shadow var(--bf-dur-1) var(--bf-ease);
@@ -603,6 +679,10 @@
   background: rgba(16, 185, 129, 0.16);
   color: var(--bf-emerald-hi);
 }
+.bf-stepper > button:active:not(:disabled) {
+  background: rgba(16, 185, 129, 0.28);
+  transform: scale(0.9);
+}
 .bf-stepper > .bf-input {
   width: 44px;
   height: 100%;
@@ -618,6 +698,7 @@
   appearance: none;
   margin: 0;
 }
+.bf-stepper > .bf-input:hover:not(:disabled),
 .bf-stepper > .bf-input:focus-visible {
   box-shadow: none;
 }
@@ -657,9 +738,14 @@ input[type="checkbox"].bf-toggle {
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-pill);
   background: #18302b;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
   vertical-align: middle;
   appearance: none;
   cursor: pointer;
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 input[type="checkbox"].bf-toggle::after {
   content: "";
@@ -670,9 +756,14 @@ input[type="checkbox"].bf-toggle::after {
   height: 14px;
   border-radius: 50%;
   background: var(--bf-text-3);
+  transform-origin: 7px 50%;
   transition:
-    transform var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring),
     background-color var(--bf-dur-1) var(--bf-ease);
+}
+/* Press: the knob stretches toward its destination (a tactile "squish"). */
+input[type="checkbox"].bf-toggle:active:not(:disabled)::after {
+  transform: scaleX(1.25);
 }
 input[type="checkbox"].bf-toggle:hover:not(:disabled) {
   border-color: var(--bf-emerald-hi);
@@ -684,7 +775,12 @@ input[type="checkbox"].bf-toggle:checked {
 input[type="checkbox"].bf-toggle:checked::after {
   transform: translateX(16px);
   background: #f2fff9;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+input[type="checkbox"].bf-toggle:checked:active:not(:disabled)::after {
+  transform: translateX(12.5px) scaleX(1.25);
 }
 input[type="checkbox"].bf-toggle:focus-visible {
   outline: none;
@@ -725,18 +821,25 @@ input[type="checkbox"].bf-toggle:disabled::after {
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   white-space: nowrap;
   cursor: pointer;
+  box-shadow: var(--bf-rim);
   transition:
     background-color var(--bf-dur-1) var(--bf-ease),
     border-color var(--bf-dur-1) var(--bf-ease),
     color var(--bf-dur-1) var(--bf-ease),
-    box-shadow var(--bf-dur-1) var(--bf-ease);
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
 }
 .bf-chip:hover:not(:disabled) {
   border-color: var(--bf-emerald-hi);
   background: var(--bf-s2);
   color: var(--bf-text);
 }
-.bf-chip:focus-visible {
+.bf-chip:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 50ms;
+}
+.bf-chip:focus-visible,
+.bf-chip:is([aria-pressed="true"], .is-on):focus-visible {
   outline: none;
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
@@ -746,6 +849,9 @@ input[type="checkbox"].bf-toggle:disabled::after {
   border-color: var(--bf-emerald-hi);
   background: rgba(16, 185, 129, 0.18);
   color: #d6fff0;
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 10px rgba(16, 185, 129, 0.22);
 }
 .bf-chip[aria-pressed="true"]:hover:not(:disabled),
 .bf-chip.is-on:hover:not(:disabled) {
@@ -825,7 +931,10 @@ input[type="checkbox"].bf-toggle:disabled::after {
   background: linear-gradient(180deg, #f8d878, #d99b26);
   color: #1d1505;
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.7),
+    0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 /* Dirty marker dot */
@@ -859,7 +968,9 @@ input[type="checkbox"].bf-toggle:disabled::after {
   border: 1px solid var(--bf-line-gold);
   border-radius: var(--bf-r);
   background: #0d1d1a;
-  box-shadow: var(--bf-sh-pop);
+  box-shadow: var(--bf-rim), var(--bf-sh-pop);
+  transform-origin: top right;
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-out);
 }
 .bf-menu > hr {
   height: 1px;
@@ -896,7 +1007,8 @@ input[type="checkbox"].bf-toggle:disabled::after {
   color: #ffd2da;
 }
 
-/* Empty / loading */
+/* Empty / loading: the empty-state emblem floats gently (restarting at rest on re-render,
+   so typing into a search never makes it jump). */
 .bf-empty {
   display: grid;
   place-items: center;
@@ -905,6 +1017,10 @@ input[type="checkbox"].bf-toggle:disabled::after {
   color: var(--bf-text-3);
   font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
   text-align: center;
+}
+.bf-empty > img:first-child {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 12px rgba(52, 211, 153, 0.18));
+  animation: bf-float 4.8s ease-in-out infinite;
 }
 .bf-skel {
   border-radius: var(--bf-r-sm);
@@ -918,7 +1034,9 @@ input[type="checkbox"].bf-toggle:disabled::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bf-skel {
+  .bf-skel,
+  .bf-menu,
+  .bf-empty > img:first-child {
     animation: none;
   }
 }
@@ -940,17 +1058,26 @@ input[type="checkbox"].bf-toggle:disabled::after {
   text-wrap: pretty;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(2px);
+  transform: translateY(3px) scale(0.97);
+  transform-origin: var(--bf-tip-a, 50%) 100%;
   transition:
-    opacity var(--bf-dur-1) var(--bf-ease),
-    transform var(--bf-dur-1) var(--bf-ease);
+    opacity 100ms var(--bf-ease),
+    transform 100ms var(--bf-ease);
+}
+#bf-tip[data-side="bottom"] {
+  transform: translateY(-3px) scale(0.97);
+  transform-origin: var(--bf-tip-a, 50%) 0;
 }
 #bf-tip[data-side="right"] {
-  transform: translateX(-2px);
+  transform: translateX(-3px) scale(0.97);
+  transform-origin: 0 var(--bf-tip-a, 50%);
 }
 #bf-tip.is-on {
   opacity: 1;
   transform: none;
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease-out),
+    transform var(--bf-dur-2) var(--bf-ease-spring);
 }
 #bf-tip b {
   display: block;
@@ -1065,24 +1192,51 @@ body.rail-compact {
   --rail-w: var(--bf-rail-w-compact);
 }
 
-/* Scrollbars: slim emerald thumb on a dark well, gold under the pointer. */
+/* Scrollbars: an emerald jewel thumb (specular top-left highlight) riding in an engraved
+   obsidian groove with a faint gold inner edge; antique gold under the pointer and while
+   dragged. Width stays 10px so no scroll container's layout changes. */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bf-s0);
+  background: #071311;
+  box-shadow:
+    inset 1px 0 0 rgba(245, 214, 131, 0.08),
+    inset 0 0 4px rgba(0, 0, 0, 0.6);
+}
+::-webkit-scrollbar-track:horizontal {
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.08),
+    inset 0 0 4px rgba(0, 0, 0, 0.6);
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a5348;
-  border: 3px solid var(--bf-s0);
+  border: 2px solid transparent;
   border-radius: var(--bf-r-pill);
+  background: linear-gradient(90deg, #3d8a72, #1f5546) padding-box;
+  box-shadow: inset 1px 1px 0 rgba(200, 255, 230, 0.22);
+}
+::-webkit-scrollbar-thumb:horizontal {
+  background: linear-gradient(180deg, #3d8a72, #1f5546) padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--bf-gold-lo);
+  background: linear-gradient(90deg, var(--bf-gold-hi), var(--bf-gold-lo)) padding-box;
+  box-shadow: inset 1px 1px 0 rgba(255, 246, 214, 0.5);
+}
+::-webkit-scrollbar-thumb:horizontal:hover {
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold-lo)) padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--bf-gold-hi) padding-box;
 }
 ::-webkit-scrollbar-corner {
-  background: var(--bf-s0);
+  background: #071311;
+}
+/* Engines without the WebKit pseudo-elements get the same palette via the standard API. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: #2f6b5a #071311;
+  }
 }
 
 /* ---- Bare controls --------------------------------------------------------- */
@@ -1141,6 +1295,7 @@ button:not(:disabled):hover {
 }
 button:not(:disabled):active {
   transform: translateY(1px);
+  transition-duration: 50ms;
 }
 button:disabled {
   opacity: 0.48;
@@ -1164,7 +1319,9 @@ button.primary:not(:disabled):hover {
     0 0 20px rgba(52, 211, 153, 0.5);
 }
 
-/* Checkbox + radio: 16px emerald marks with dirty (.is-dirty) and error (aria-invalid) states. */
+/* Checkbox + radio: 16px emerald marks with dirty (.is-dirty) and error (aria-invalid) states.
+   The check mark springs up from a 6px seed when ticked (a transition, so re-rendered boxes
+   never animate — only a real state change does). */
 input[type="checkbox"],
 input[type="radio"] {
   flex: none;
@@ -1175,10 +1332,19 @@ input[type="radio"] {
   padding: 0;
   border: 1.5px solid var(--bf-line-2);
   border-radius: var(--bf-r-xs);
-  background: var(--bf-s0) center / 14px no-repeat;
+  background: var(--bf-s0) center / 6px no-repeat;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
   vertical-align: middle;
   appearance: none;
   cursor: pointer;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    background-size var(--bf-dur-2) var(--bf-ease-spring),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+input[type="checkbox"]:checked {
+  background-size: 14px;
 }
 input[type="radio"] {
   border-radius: 50%;
@@ -1276,17 +1442,35 @@ body > header {
     ),
     url("../assets/ui/header-ribbon.webp") center / 100% 156% no-repeat,
     #0c2620;
+  /* Engraved double rule: gold line · obsidian groove · faint gold line (moodboard bevel). */
   box-shadow:
     inset 0 1px 0 rgba(245, 214, 131, 0.32),
     inset 0 -1px 0 var(--bf-gold),
+    inset 0 -3px 0 rgba(5, 14, 12, 0.9),
+    inset 0 -4px 0 rgba(245, 214, 131, 0.26),
     0 1px 0 rgba(0, 0, 0, 0.55),
     0 8px 24px rgba(0, 0, 0, 0.42);
+}
+/* A cut gold jewel where the brand column meets the engraved rule. */
+body > header::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: calc(var(--bf-rail-w) - 6px);
+  width: 12px;
+  height: 12px;
+  border: 1px solid #0b1a17;
+  background: linear-gradient(135deg, #fff3cf 0%, var(--bf-gold-hi) 35%, var(--bf-gold) 60%, var(--bf-gold-lo) 100%);
+  box-shadow: 0 0 10px rgba(245, 214, 131, 0.5);
+  transform: rotate(45deg) scale(0.78);
+  pointer-events: none;
 }
 body > header h1 {
   display: none;
 }
 /* The brand keeps the expanded rail's width in both rail modes: the header frame never moves. */
 .hdr-brand {
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
@@ -1297,17 +1481,66 @@ body > header h1 {
   border-right: 1px solid var(--bf-line-gold-soft);
   overflow: hidden;
 }
-.hdr-crest {
+/* Crest medallion: gold-ringed round seal on a breathing emerald halo, with a gleam that
+   crosses it every few seconds (all opacity/transform; ambient and quiet). */
+.hdr-brand::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--bf-4) + 18px);
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(52, 211, 153, 0.34) 0%,
+    rgba(245, 214, 131, 0.12) 42%,
+    rgba(52, 211, 153, 0) 70%
+  );
+  animation: bf-aura 5.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.hdr-crest-wrap {
+  position: relative;
+  z-index: 1;
   flex: none;
   width: 36px;
   height: 36px;
-  border: 1px solid var(--bf-gold-hi);
-  border-radius: var(--bf-r);
-  background: var(--bf-s0);
+  border-radius: 50%;
+  overflow: hidden;
   box-shadow:
-    0 0 12px rgba(245, 214, 131, 0.28),
-    0 2px 6px rgba(0, 0, 0, 0.5);
+    0 0 0 1px var(--bf-gold),
+    0 0 0 3px rgba(5, 14, 12, 0.92),
+    0 0 0 4px rgba(245, 214, 131, 0.38),
+    0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.hdr-crest-wrap::after {
+  content: "";
+  position: absolute;
+  inset: -4px auto -4px 0;
+  width: 14px;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 214, 0.7), transparent);
+  transform: translateX(-24px) skewX(-18deg);
+  animation: bf-crest-gleam 7.2s var(--bf-ease-out) 1.2s infinite;
+  pointer-events: none;
+}
+@keyframes bf-crest-gleam {
+  0%,
+  84% {
+    transform: translateX(-24px) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(48px) skewX(-18deg);
+  }
+}
+.hdr-crest {
+  display: block;
+  width: 36px;
+  height: 36px;
+  background: var(--bf-s0);
   object-fit: cover;
+  transform: scale(1.12);
 }
 .hdr-title-stack {
   display: flex;
@@ -1318,8 +1551,11 @@ body > header h1 {
 .hdr-title-main {
   font: 700 var(--bf-fs-xl) / 1 var(--bf-font-display);
   letter-spacing: 0.04em;
-  color: #f9ebc4;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  /* Gilded wordmark: struck-gold gradient through the glyphs. */
+  background: linear-gradient(180deg, #fff8e4 8%, #f7dc95 52%, #cf9f4a 100%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.75));
   white-space: nowrap;
 }
 .hdr-title-sub {
@@ -1373,11 +1609,28 @@ body > header .hdr-back[hidden] {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
 }
+/* Filigree lead-in: a hairline that ends in a gold diamond (wide screens only; below 1440px
+   the band belongs to the search field). */
+.hdr-page::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 8px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 8'%3E%3Cpath d='M0 4h13.5' stroke='%23d9b15c' stroke-opacity='.75'/%3E%3Cpath d='m17.5 .9 3.1 3.1-3.1 3.1L14.4 4z' fill='%23f5d683'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(245, 214, 131, 0.55));
+}
+@media (max-width: 1439px) {
+  .hdr-page::before {
+    display: none;
+  }
+}
 .hdr-page::after {
   content: "";
   width: 1px;
   height: 20px;
-  background: var(--bf-line-gold-soft);
+  background: linear-gradient(180deg, transparent, var(--bf-line-gold), transparent);
 }
 .hdr-search-wrap {
   position: relative;
@@ -1393,8 +1646,12 @@ body > header .hdr-back[hidden] {
   height: 16px;
   color: var(--bf-text-3);
   pointer-events: none;
-  transition: color var(--bf-dur-1) var(--bf-ease);
+  transition:
+    color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
 }
+/* Search: a recessed well; focus adds the gold ring plus the storyboard's emerald
+   "quick focus glow". */
 #search {
   width: 100%;
   height: var(--bf-h);
@@ -1404,6 +1661,11 @@ body > header .hdr-back[hidden] {
   background: rgba(5, 14, 12, 0.72);
   color: var(--bf-text);
   font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 #search::placeholder {
   color: var(--bf-text-3);
@@ -1414,10 +1676,14 @@ body > header .hdr-back[hidden] {
 #search:focus-visible {
   border-color: var(--bf-gold-hi);
   background: rgba(5, 14, 12, 0.9);
-  box-shadow: var(--bf-focus);
+  box-shadow:
+    var(--bf-focus),
+    0 0 22px rgba(52, 211, 153, 0.28),
+    var(--bf-well);
 }
 .hdr-search-wrap:focus-within svg {
   color: var(--bf-gold-hi);
+  transform: scale(1.1);
 }
 /* Tabs that ignore the global search (Ability Studio, Assets, …) drop it: the page title
    alone fills the band, as on the moodboards. Pillar sub-tabs that only pause it (Add a Mon)
@@ -1470,11 +1736,17 @@ body > header .hdr-back[hidden] {
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r);
   background: rgba(5, 14, 12, 0.72);
+  box-shadow: var(--bf-well);
   transition:
     border-color var(--bf-dur-1) var(--bf-ease),
-    box-shadow var(--bf-dur-1) var(--bf-ease);
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .hdr-sort > span {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  padding-right: var(--bf-2);
+  border-right: 1px solid var(--bf-line-gold-soft);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1485,7 +1757,7 @@ body > header .hdr-back[hidden] {
 }
 .hdr-sort:focus-within {
   border-color: var(--bf-gold-hi);
-  box-shadow: var(--bf-focus);
+  box-shadow: var(--bf-focus), var(--bf-well);
 }
 #sort {
   height: 30px;
@@ -1520,7 +1792,10 @@ body > header .hdr-back[hidden] {
   gap: var(--bf-2);
   margin-left: auto;
 }
+/* Header actions share the kit's craft: rim-lit faces, -1px lift, 50ms press detent with a
+   spring release, and a gold focus ring. */
 body > header button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1529,17 +1804,35 @@ body > header button {
   padding: 0 var(--bf-3);
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r);
-  background: rgba(5, 14, 12, 0.66);
+  background: linear-gradient(180deg, rgba(22, 46, 40, 0.82) 0%, rgba(5, 14, 12, 0.72) 100%);
   color: #f3e4bc;
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   white-space: nowrap;
+  box-shadow:
+    var(--bf-rim),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
 }
 body > header button:not(:disabled):hover {
   border-color: var(--bf-gold);
   background: rgba(26, 53, 48, 0.92);
   color: var(--bf-text);
+  transform: translateY(var(--bf-lift));
+  box-shadow:
+    inset 0 1px 0 rgba(238, 205, 126, 0.2),
+    0 4px 10px rgba(0, 0, 0, 0.45);
 }
-body > header button:focus-visible {
+body > header button:not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+  transition-duration: 50ms;
+}
+body > header button:focus-visible,
+body > header button:focus-visible:not(:disabled):hover {
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
 }
@@ -1551,7 +1844,7 @@ body > header #deploy:disabled {
   background: var(--bf-s1);
   color: var(--bf-text-dis);
   text-shadow: none;
-  box-shadow: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   cursor: not-allowed;
 }
 #undo::before,
@@ -1562,9 +1855,21 @@ body > header #deploy:disabled {
   height: 15px;
   background: currentColor;
   mask: var(--bf-ico) center / contain no-repeat;
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
 }
 #undo {
   --bf-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E");
+}
+/* Icon micro-motions: Undo's arrow winds back, Deploy's arrow lifts. */
+#undo:not(:disabled):hover::before {
+  transform: rotate(-28deg);
+}
+#deploy:not(:disabled):hover::before {
+  transform: translateY(-2px);
+}
+#save,
+#deploy {
+  overflow: hidden;
 }
 #save {
   min-width: 128px;
@@ -1583,7 +1888,53 @@ body > header #save:not(:disabled):hover {
   color: #ffffff;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 12px rgba(0, 0, 0, 0.4),
     0 0 20px rgba(52, 211, 153, 0.5);
+}
+/* Staged changes: the emerald Save wears the spec's champagne corner notch and a slow
+   champagne glow pulse; a single gold sheen crosses it the moment the first change lands. */
+body > header #save:not(:disabled):not([aria-invalid="true"]) {
+  border-color: #ffd98a;
+  background:
+    linear-gradient(225deg, var(--bf-champagne) 0 6px, transparent 6.5px),
+    linear-gradient(180deg, #19b884 0%, #0b7a57 100%);
+  animation: bf-save-dirty 2.4s ease-in-out infinite;
+}
+body > header #save:not(:disabled):not([aria-invalid="true"]):hover {
+  background:
+    linear-gradient(225deg, var(--bf-champagne) 0 6px, transparent 6.5px),
+    linear-gradient(180deg, #2cd096 0%, #0e8a63 100%);
+}
+#save::after,
+#deploy::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 250, 230, 0.5), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+body > header #save:not(:disabled):not([aria-invalid="true"])::after {
+  animation: bf-sheen 900ms var(--bf-ease-out) 120ms;
+}
+body > header #deploy:not(:disabled):hover::after {
+  animation: bf-sheen 760ms var(--bf-ease-out);
+}
+@keyframes bf-save-dirty {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 0 0 1px rgba(245, 185, 66, 0.35),
+      0 0 8px rgba(245, 185, 66, 0.18);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 0 0 1px rgba(245, 185, 66, 0.7),
+      0 0 18px rgba(245, 185, 66, 0.5);
+  }
 }
 /* Blocking issues: Save turns ruby ("N issues to fix"); a click jumps to the first one. */
 body > header #save[aria-invalid="true"] {
@@ -1597,15 +1948,17 @@ body > header #save[aria-invalid="true"]:not(:disabled):hover {
   border-color: #fb7185;
   background: rgba(244, 63, 94, 0.26);
   color: #ffe1e7;
-  box-shadow: none;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
 }
-/* The coloured Save / Deploy fills carry ID selectors, so their focus ring is restated here. */
+/* The coloured Save / Deploy fills carry ID selectors, so their focus ring is restated here
+   (and it outranks the dirty pulse while the keyboard is on Save). */
 body > header #save:not(:disabled):focus-visible,
 body > header #deploy:not(:disabled):focus-visible {
   border-color: var(--bf-gold-hi);
   box-shadow:
     var(--bf-focus),
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  animation: none;
 }
 #deploy {
   --bf-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3Cpath d='M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3'/%3E%3C/svg%3E");
@@ -1621,6 +1974,10 @@ body > header #deploy:not(:disabled):hover {
   border-color: #ffffff;
   background: linear-gradient(180deg, #fff3d9 0%, #e3c27c 100%);
   color: #120c02;
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    0 0 14px rgba(245, 214, 131, 0.3);
 }
 /* Ability Studio owns its Undo / Save / review path inside the studio toolbar. */
 body.studio-active #undo,
@@ -1640,9 +1997,19 @@ body.community-mode .staff-auth-wrap {
 #staff-auth-btn svg {
   flex: none;
   color: var(--bf-gold-hi);
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
 }
+#staff-auth-btn:not(:disabled):hover svg {
+  transform: scale(1.12);
+}
+/* The check is drawn on (stroke offset) when credentials become complete. */
 #staff-auth-btn .auth-check {
   opacity: 0;
+  stroke-dasharray: 10;
+  stroke-dashoffset: 10;
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease),
+    stroke-dashoffset var(--bf-dur-3) var(--bf-ease-out) 80ms;
 }
 #staff-auth-btn .auth-led {
   flex: none;
@@ -1672,16 +2039,25 @@ body > header #staff-auth-btn[aria-invalid="true"] {
 }
 #staff-auth-btn.authed .auth-check {
   opacity: 1;
+  stroke-dashoffset: 0;
 }
 #staff-auth-btn.authed .auth-led {
   background: var(--bf-emerald-hi);
   box-shadow: 0 0 6px var(--bf-emerald-hi);
+  animation: bf-led 2.8s ease-in-out infinite;
+}
+@keyframes bf-led {
+  50% {
+    opacity: 0.45;
+  }
 }
 #staff-auth-lbl {
   max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Staff Auth popover: springs open from its chip (origin at the arrow), fields cascade in
+   30ms apart; closes quicker (140ms) than it opens, like the storyboard's Esc fade-out. */
 #staff-auth-pop {
   position: absolute;
   top: calc(100% + 12px);
@@ -1697,15 +2073,17 @@ body > header #staff-auth-btn[aria-invalid="true"] {
   background: linear-gradient(180deg, #142c27 0%, #0d1d1a 100%);
   box-shadow:
     0 20px 48px rgba(0, 0, 0, 0.7),
-    inset 0 0 0 1px rgba(245, 214, 131, 0.1);
+    inset 0 1px 0 rgba(245, 214, 131, 0.16),
+    inset 0 0 0 1px rgba(245, 214, 131, 0.08);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(-4px);
+  transform: translateY(-6px) scale(0.96);
+  transform-origin: calc(100% - 33px) -6px;
   transition:
-    opacity var(--bf-dur-2) var(--bf-ease),
-    transform var(--bf-dur-2) var(--bf-ease),
-    visibility var(--bf-dur-2);
+    opacity 140ms var(--bf-ease),
+    transform 140ms var(--bf-ease),
+    visibility 140ms;
 }
 #staff-auth-pop::before {
   content: "";
@@ -1726,22 +2104,51 @@ body > header #staff-auth-btn[aria-invalid="true"] {
   pointer-events: auto;
   transform: none;
   transition:
-    opacity var(--bf-dur-2) var(--bf-ease),
-    transform var(--bf-dur-2) var(--bf-ease);
+    opacity var(--bf-dur-2) var(--bf-ease-out),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
 }
+#staff-auth-pop.open > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+#staff-auth-pop.open > :nth-child(2) {
+  animation-delay: 30ms;
+}
+#staff-auth-pop.open > :nth-child(3) {
+  animation-delay: 60ms;
+}
+#staff-auth-pop.open > :nth-child(4) {
+  animation-delay: 90ms;
+}
+.staff-auth-seal {
+  flex: none;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+/* Complete credentials re-strike the seal in emerald with a little stamp. */
+.staff-auth-wrap:has(#staff-auth-btn.authed) .staff-auth-seal {
+  content: url("../assets/ui/seal-emerald.webp");
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring);
+}
+/* Seal · title over its kicker (two rows beside the 28px seal). */
 .staff-auth-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--bf-2);
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
   padding-bottom: var(--bf-3);
   border-bottom: 1px solid var(--bf-line-gold-soft);
 }
+.staff-auth-head .staff-auth-seal {
+  grid-row: span 2;
+}
 .staff-auth-head strong {
-  font: 700 var(--bf-fs-lg) / 1.2 var(--bf-font-display);
+  font: 700 var(--bf-fs-lg) / 1.15 var(--bf-font-display);
   color: var(--bf-gold-hi);
 }
 .staff-auth-head small {
-  margin-left: auto;
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1761,9 +2168,14 @@ body > header #staff-auth-btn[aria-invalid="true"] {
   border-color: var(--bf-line-2);
   background: var(--bf-s0);
   font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  box-shadow: var(--bf-well);
 }
 #staff-auth-pop input:hover {
   border-color: var(--bf-line-gold);
+}
+#staff-auth-pop input:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus), var(--bf-well);
 }
 .staff-auth-hint {
   font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
@@ -1787,8 +2199,11 @@ nav.tabs {
   scrollbar-width: none;
 }
 .rail-section-lbl {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
+  gap: 10px;
   flex: none;
   height: 28px;
   padding: 0 var(--bf-3);
@@ -1798,11 +2213,19 @@ nav.tabs {
   color: #b79c63;
   white-space: nowrap;
 }
+/* Engraved hairline that trails each section label to the rail edge. */
+.rail-section-lbl::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(217, 177, 92, 0.42), rgba(217, 177, 92, 0));
+}
 .rail-section-lbl:not(:first-child) {
   margin-top: var(--bf-3);
 }
 nav.tabs button.pillar-btn {
   position: relative;
+  z-index: 1;
   flex: none;
   display: flex;
   align-items: center;
@@ -1818,6 +2241,14 @@ nav.tabs button.pillar-btn {
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    color var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+nav.tabs button.pillar-btn:not(:disabled):active {
+  transform: none;
 }
 nav.tabs button.pillar-btn .nav-ico {
   flex: none;
@@ -1825,7 +2256,7 @@ nav.tabs button.pillar-btn .nav-ico {
   place-items: center;
   width: 32px;
   height: 32px;
-  transition: transform var(--bf-dur-2) var(--bf-ease);
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
 }
 nav.tabs button.pillar-btn .nav-ico img {
   width: 28px;
@@ -1841,23 +2272,76 @@ nav.tabs button.pillar-btn:not(:disabled):hover {
   border-color: var(--bf-line-gold-soft);
   background: rgba(26, 53, 48, 0.72);
   color: var(--bf-text);
+  box-shadow: var(--bf-rim);
 }
 nav.tabs button.pillar-btn:hover .nav-ico {
-  transform: translateY(-1px) scale(1.06);
+  transform: translateY(-1px) scale(1.08);
 }
-nav.tabs button.pillar-btn:focus-visible {
+nav.tabs button.pillar-btn:active .nav-ico {
+  transform: scale(0.94);
+  transition-duration: 60ms;
+}
+nav.tabs button.pillar-btn:focus-visible,
+nav.tabs button.pillar-btn:focus-visible:not(:disabled):hover {
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
 }
-nav.tabs button.pillar-btn.active,
-nav.tabs button.pillar-btn.pillar-active,
-nav.tabs button.pillar-btn.active:not(:disabled):hover {
-  border-color: var(--bf-gold-hi);
+/* Active pillar without the glider (kit.js not loaded): the tile is painted on the button.
+   kit.js marks <html> with .bf-gliders before any render it could race, so a freshly rendered
+   active control is born transparent (no fade from the painted state). */
+:root:not(.bf-gliders) nav.tabs button.pillar-btn.active,
+:root:not(.bf-gliders) nav.tabs button.pillar-btn.pillar-active,
+:root:not(.bf-gliders) nav.tabs button.pillar-btn.active:not(:disabled):hover,
+.bf-rail-glider {
+  border: 1px solid var(--bf-gold-hi);
   background: linear-gradient(90deg, #1b654e 0%, #134537 62%, #0f3329 100%);
   color: #fef6df;
   box-shadow:
     inset 0 1px 0 rgba(255, 245, 200, 0.28),
     0 0 16px rgba(16, 185, 129, 0.26);
+}
+/* With kit.js, one illuminated tile (.bf-rail-glider) glides between pillars on a spring and
+   the active button itself stays transparent above it. */
+:root.bf-gliders nav.tabs button.pillar-btn:is(.active, .pillar-active),
+:root.bf-gliders nav.tabs button.pillar-btn:is(.active, .pillar-active):not(:disabled):hover {
+  border-color: transparent;
+  background: transparent;
+  color: #fef6df;
+  box-shadow: none;
+}
+:root.bf-gliders nav.tabs button.pillar-btn:is(.active, .pillar-active):focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+.bf-rail-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--bf-r);
+  pointer-events: none;
+}
+.bf-rail-glider[hidden] {
+  display: none;
+}
+nav.tabs.is-live .bf-rail-glider {
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+/* The tile's gold light bar on its leading edge. */
+.bf-rail-glider::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: -1px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #fff3cf, var(--bf-gold-hi) 50%, var(--bf-gold));
+  box-shadow: 0 0 10px rgba(245, 214, 131, 0.8);
+}
+body.rail-compact .bf-rail-glider::before {
+  top: 12px;
+  bottom: 12px;
 }
 nav.tabs button.nav-sub-hidden {
   display: none;
@@ -1874,6 +2358,8 @@ nav.tabs button.nav-sub-hidden {
   border: 2px solid #0b1a17;
   border-radius: 50%;
   background: var(--bf-champagne);
+  box-shadow: 0 0 8px rgba(245, 185, 66, 0.55);
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring);
 }
 nav.tabs button.pillar-btn .pillar-sug-badge,
 #suggestion-nav-count:not(:empty) {
@@ -1888,7 +2374,11 @@ nav.tabs button.pillar-btn .pillar-sug-badge,
   background: linear-gradient(180deg, #f8d878 0%, #d99b26 100%);
   color: #1d1505;
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.7),
+    0 1px 3px rgba(0, 0, 0, 0.45);
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring);
 }
 #suggestion-nav-count:empty {
   display: none;
@@ -1915,7 +2405,10 @@ body.rail-compact .rail-section-lbl::before {
   content: "";
   width: 20px;
   height: 1px;
-  background: var(--bf-line-gold);
+  background: linear-gradient(90deg, transparent, var(--bf-gold), transparent);
+}
+body.rail-compact .rail-section-lbl::after {
+  display: none;
 }
 body.rail-compact nav.tabs button.pillar-btn .pillar-sug-badge,
 body.rail-compact #suggestion-nav-count:not(:empty) {
@@ -2008,7 +2501,9 @@ main#content > .section {
   padding: 0 var(--bf-5);
   background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
   border-bottom: 1px solid var(--bf-line-gold-soft);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.06),
+    0 4px 12px rgba(0, 0, 0, 0.22);
 }
 .pillar-sub-extra {
   display: flex;
@@ -2033,41 +2528,97 @@ main#content > .section {
   background: var(--bf-s0);
   color: var(--bf-text-2);
   font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
-/* Sub-bar switcher: one 32px pill per sub-tab (moodboard "view switcher bar"). */
+/* Sub-bar switcher: one 32px pill per sub-tab (moodboard "view switcher bar"). With kit.js
+   the active pill is one .bf-sub-glider that glides between tabs (FLIP translate + scaleX)
+   and lights the sub-bar's gold rule beneath it; without it the button paints itself. */
 .pillar-subbar .pillar-seg {
+  position: relative;
   gap: var(--bf-2);
   padding: 0;
   border: 0;
   background: none;
 }
 .pillar-subbar .pillar-seg button {
+  position: relative;
+  z-index: 1;
   height: var(--bf-h);
   padding: 0 var(--bf-4);
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r);
   background: rgba(5, 14, 12, 0.55);
   color: var(--bf-text-2);
+  box-shadow: var(--bf-rim);
+  transition:
+    color var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .pillar-subbar .pillar-seg button:not(:disabled):hover {
   border-color: var(--bf-gold);
   background: rgba(26, 53, 48, 0.85);
   color: var(--bf-text);
 }
-.pillar-subbar .pillar-seg button.active,
-.pillar-subbar .pillar-seg button.active:not(:disabled):hover {
-  border-color: var(--bf-gold-hi);
+.pillar-subbar .pillar-seg button:not(:disabled):active {
+  transform: none;
+  background: rgba(16, 40, 35, 0.95);
+}
+:root:not(.bf-gliders) .pillar-subbar .pillar-seg button.active,
+:root:not(.bf-gliders) .pillar-subbar .pillar-seg button.active:not(:disabled):hover,
+.bf-sub-glider {
+  border: 1px solid var(--bf-gold-hi);
   background: linear-gradient(180deg, rgba(245, 214, 131, 0.22), rgba(217, 177, 92, 0.07));
   color: var(--bf-gold-hi);
   box-shadow:
+    inset 0 1px 0 rgba(255, 240, 195, 0.22),
     0 0 0 1px rgba(245, 214, 131, 0.18),
     0 0 12px rgba(245, 214, 131, 0.16);
 }
-.pillar-subbar .pillar-seg button:focus-visible {
+:root.bf-gliders .pillar-subbar .pillar-seg button.active,
+:root.bf-gliders .pillar-subbar .pillar-seg button.active:not(:disabled):hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--bf-gold-hi);
+  box-shadow: none;
+}
+.pillar-subbar .pillar-seg button:focus-visible,
+:root.bf-gliders .pillar-subbar .pillar-seg button.active:focus-visible {
   border-color: var(--bf-gold-hi);
   box-shadow: var(--bf-focus);
+}
+.bf-sub-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  height: var(--bf-h);
+  border-radius: var(--bf-r);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+/* The light it casts on the sub-bar's gold rule (sits exactly on the 1px rule: the pill is
+   centred in the 51px content box, so the rule is 10.5px below its padding box). */
+.bf-sub-glider::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 10.5px);
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(245, 214, 131, 0),
+    var(--bf-gold-hi) 25%,
+    #fff3cf 50%,
+    var(--bf-gold-hi) 75%,
+    rgba(245, 214, 131, 0)
+  );
+  box-shadow: 0 0 8px 1px rgba(245, 214, 131, 0.55);
 }
 
 /* Segmented control (pillar sub-tabs, Hub learnset/TM switch, …) */
@@ -2180,6 +2731,12 @@ main#content > .section {
   background: url("../assets/frontier-crest.webp") center / contain no-repeat;
   opacity: 0.45;
   filter: grayscale(0.5);
+  animation: bf-float 4.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty::before {
+    animation: none;
+  }
 }
 
 /* Small status labels + usage-tier badges */
@@ -2335,6 +2892,8 @@ main#content > .section {
 }
 
 /* ---- Dialogs (community login / reason; .bf-dialog for any surface) ------- */
+/* Rise in on a spring over a fading, blurring backdrop; sink out in 160ms. Exit uses
+   discrete transitions of display/overlay so the closing frame can animate. */
 dialog.community-dialog,
 dialog.bf-dialog {
   width: min(440px, calc(100vw - 32px));
@@ -2345,20 +2904,51 @@ dialog.bf-dialog {
   background: #0f241f padding-box;
   color: var(--bf-text);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  transition:
+    opacity 160ms var(--bf-ease),
+    transform 160ms var(--bf-ease),
+    overlay 160ms allow-discrete,
+    display 160ms allow-discrete;
 }
 dialog.community-dialog[open],
 dialog.bf-dialog[open] {
-  animation: bf-dialog-in var(--bf-dur-2) var(--bf-ease);
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease-out),
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    overlay var(--bf-dur-3) allow-discrete,
+    display var(--bf-dur-3) allow-discrete;
+}
+@starting-style {
+  dialog.community-dialog[open],
+  dialog.bf-dialog[open] {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
 }
 dialog.community-dialog::backdrop,
 dialog.bf-dialog::backdrop {
+  background: rgba(3, 9, 8, 0);
+  backdrop-filter: blur(0);
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    backdrop-filter var(--bf-dur-2) var(--bf-ease),
+    overlay var(--bf-dur-2) allow-discrete,
+    display var(--bf-dur-2) allow-discrete;
+}
+dialog.community-dialog[open]::backdrop,
+dialog.bf-dialog[open]::backdrop {
   background: rgba(3, 9, 8, 0.72);
   backdrop-filter: blur(2px);
 }
-@keyframes bf-dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
+@starting-style {
+  dialog.community-dialog[open]::backdrop,
+  dialog.bf-dialog[open]::backdrop {
+    background: rgba(3, 9, 8, 0);
+    backdrop-filter: blur(0);
   }
 }
 .community-dialog form {
@@ -2459,7 +3049,9 @@ body.community-mode nav.tabs [data-tab="stats"] {
 
 /* ---- Status toast (#status; app.js setStatus) ------------------------------ */
 /* Docked top-right inside the sub-bar row: it overlaps only the sub-bar meta chip, never a
-   sticky footer (Add a Mon save bar, Studio side panel, Items rows) or a working control. */
+   sticky footer (Add a Mon save bar, Studio side panel, Items rows) or a working control.
+   Drops in from under the header on a spring, leaves faster (160ms, drifting up); notices
+   that time out show their remaining life as a hairline (--bf-toast-life, set by setStatus). */
 #status {
   position: fixed;
   top: calc(var(--bf-header-h) + (var(--bf-subbar-h) - var(--bf-h-lg)) / 2);
@@ -2470,22 +3062,26 @@ body.community-mode nav.tabs [data-tab="stats"] {
   gap: var(--bf-3);
   max-width: min(480px, calc(100vw - 40px));
   padding: 10px var(--bf-4) 10px var(--bf-3);
+  overflow: hidden;
   border: 1px solid var(--bf-line-gold-soft);
   border-left: 3px solid var(--bf-tone, var(--bf-gold));
   border-radius: var(--bf-r);
-  background: #0d1d1a;
-  box-shadow: var(--bf-sh-pop);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--bf-tone, var(--bf-gold)) 12%, transparent), transparent 42%),
+    #0d1d1a;
+  box-shadow: var(--bf-rim), var(--bf-sh-pop);
   color: var(--bf-text);
   font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-8px);
+  transform: translateY(-8px) scale(0.98);
+  transform-origin: top right;
   pointer-events: none;
   cursor: pointer;
   transition:
-    opacity var(--bf-dur-2) var(--bf-ease),
-    transform var(--bf-dur-2) var(--bf-ease),
-    visibility var(--bf-dur-2);
+    opacity 160ms var(--bf-ease),
+    transform 160ms var(--bf-ease),
+    visibility 160ms;
 }
 #status::before {
   content: "";
@@ -2502,6 +3098,36 @@ body.community-mode nav.tabs [data-tab="stats"] {
   visibility: visible;
   transform: none;
   pointer-events: auto;
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease-out),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+#status.is-on:not(:empty):not([data-tone="busy"])::before {
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring) 60ms both;
+}
+/* Remaining-life hairline for notices that dismiss themselves (kit.js restarts it per message). */
+#status::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--bf-tone, var(--bf-gold)), transparent);
+  opacity: 0;
+  transform-origin: left;
+}
+#status.is-on:is([data-tone="info"], [data-tone="ok"])::after {
+  opacity: 0.7;
+  animation: bf-toast-life var(--bf-toast-life, 2500ms) linear both;
+}
+@keyframes bf-toast-life {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 #status[data-tone="ok"] {
   --bf-tone: var(--bf-emerald-hi);
@@ -2522,5 +3148,117 @@ body.community-mode nav.tabs [data-tab="stats"] {
 @keyframes bf-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* ---- Press ripple (kit.js: Undo / Revert / Reset / header actions) --------- */
+/* A fixed host clipped to the pressed button's box and radius, so no button needs
+   overflow:hidden (corner badges and dirty pips stay visible). */
+.bf-ripple-host {
+  position: fixed;
+  z-index: 9500;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bf-ripple-host > span {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 240, 196, 0.55) 0%,
+    rgba(245, 214, 131, 0.22) 45%,
+    rgba(245, 214, 131, 0) 70%
+  );
+}
+
+/* ---- Reduced motion: every V9 shell animation and transition is off -------- */
+@media (prefers-reduced-motion: reduce) {
+  .bf-btn,
+  .bf-chip,
+  .bf-input,
+  .bf-select,
+  .bf-stepper > button,
+  body > header button,
+  #undo::before,
+  #deploy::before,
+  #staff-auth-btn svg,
+  #staff-auth-btn .auth-check,
+  #staff-auth-pop,
+  #staff-auth-pop.open,
+  #search,
+  .hdr-search-wrap svg,
+  .hdr-sort,
+  nav.tabs button.pillar-btn,
+  nav.tabs button.pillar-btn .nav-ico,
+  nav.tabs.is-live .bf-rail-glider,
+  .pillar-subbar .pillar-seg button,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="checkbox"].bf-toggle,
+  input[type="checkbox"].bf-toggle::after,
+  #bf-tip,
+  #bf-tip.is-on,
+  #status,
+  #status.is-on:not(:empty),
+  dialog.community-dialog,
+  dialog.bf-dialog,
+  dialog.community-dialog[open],
+  dialog.bf-dialog[open],
+  dialog.community-dialog::backdrop,
+  dialog.bf-dialog::backdrop {
+    transition: none;
+  }
+  .hdr-brand::before,
+  .hdr-crest-wrap::after,
+  .bf-btn:is(.is-primary, .is-gold):hover:not(:disabled)::after,
+  body > header #save:not(:disabled):not([aria-invalid="true"]),
+  body > header #save:not(:disabled):not([aria-invalid="true"])::after,
+  body > header #deploy:not(:disabled):hover::after,
+  #staff-auth-btn.authed .auth-led,
+  #staff-auth-pop.open > *,
+  .staff-auth-wrap:has(#staff-auth-btn.authed) .staff-auth-seal,
+  .pillar-dirty-dot,
+  nav.tabs button.pillar-btn .pillar-sug-badge,
+  #suggestion-nav-count:not(:empty),
+  #status.is-on:not(:empty):not([data-tone="busy"])::before,
+  #status[data-tone="busy"]::before,
+  #status.is-on:is([data-tone="info"], [data-tone="ok"])::after {
+    animation: none;
+  }
+  /* Static stand-ins for the living details. */
+  body > header #save:not(:disabled):not([aria-invalid="true"]) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      var(--bf-glow-dirty);
+  }
+  #status.is-on:is([data-tone="info"], [data-tone="ok"])::after {
+    opacity: 0;
+  }
+  .bf-btn:hover:not(:disabled),
+  .bf-btn:active:not(:disabled),
+  .bf-chip:active:not(:disabled),
+  .bf-stepper > button:active:not(:disabled),
+  body > header button:not(:disabled):hover,
+  body > header button:not(:disabled):active,
+  button:not(:disabled):active,
+  #undo:not(:disabled):hover::before,
+  #deploy:not(:disabled):hover::before,
+  #staff-auth-btn:not(:disabled):hover svg,
+  nav.tabs button.pillar-btn:hover .nav-ico,
+  nav.tabs button.pillar-btn:active .nav-ico,
+  .hdr-search-wrap:focus-within svg,
+  input[type="checkbox"].bf-toggle:active:not(:disabled)::after {
+    transform: none;
+  }
+  input[type="checkbox"].bf-toggle:checked:active:not(:disabled)::after {
+    transform: translateX(16px);
+  }
+  #staff-auth-pop,
+  #status {
+    transform: none;
+  }
+  dialog.community-dialog,
+  dialog.bf-dialog {
+    transform: none;
   }
 }

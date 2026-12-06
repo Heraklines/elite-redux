@@ -4,6 +4,7 @@
 //    rail items whose tip only repeats their visible label). Fixed positioning keeps
 //    tooltips from being clipped by scrolling panels; the arrow tracks the anchor.
 // 2. .bf-stepper [data-step] buttons step their sibling number input and fire input/change.
+// 3. Shell motion layer (rail + sub-tab gliders, view transitions, ripple, toast life) below.
 (() => {
   const GAP = 8;
   const EDGE = 8;
@@ -126,4 +127,223 @@
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
   });
+})();
+
+// 3. Shell motion (GPU-only transform/opacity; nothing runs under prefers-reduced-motion):
+//    - .bf-rail-glider: one illuminated tile in the left rail that glides to the active
+//      pillar on a spring; the arriving icon answers with a small pop.
+//    - .bf-sub-glider: the pillar sub-bar's active pill, which glides between sub-tabs (FLIP:
+//      it is placed on the new tab, then animated from the old tab's offset and width).
+//    - View transition: when the pillar or sub-tab changes, the new workspace slides in from
+//      the direction of travel (down/up the rail, left/right along the sub-bar) and the
+//      header's page title rises in. Re-renders of the same view (typing, selecting a row,
+//      the Hub's in-place patches) never re-trigger it: the key is pillar + sub-tab.
+//    - Ripple: Undo / Revert / Reset buttons and the header actions answer a press.
+//    - Toast: each new #status message restarts its remaining-life hairline and tone pip.
+(() => {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = () => reduce.matches;
+  const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
+  const SPRING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
+  const nav = document.querySelector("nav.tabs");
+  const content = document.getElementById("content");
+  if (!nav || !content) {
+    return;
+  }
+
+  // ---- Rail glider ----
+  // Shown/hidden with the `hidden` attribute: the observer below watches class changes only,
+  // so placing the glider never re-triggers itself.
+  const railGlider = document.createElement("span");
+  railGlider.className = "bf-rail-glider";
+  railGlider.setAttribute("aria-hidden", "true");
+  railGlider.hidden = true;
+  nav.appendChild(railGlider);
+  // Before anything else renders: active rail / sub-bar buttons go transparent over gliders.
+  document.documentElement.classList.add("bf-gliders");
+  let railY = null;
+  function placeRail() {
+    const btn = nav.querySelector("button.pillar-btn.pillar-active") || nav.querySelector("button.pillar-btn.active");
+    railGlider.hidden = !btn?.offsetParent;
+    if (railGlider.hidden) {
+      return;
+    }
+    const y = btn.offsetTop;
+    railGlider.style.width = `${btn.offsetWidth}px`;
+    railGlider.style.height = `${btn.offsetHeight}px`;
+    railGlider.style.transform = `translate(${btn.offsetLeft}px, ${y}px)`;
+    if (railY !== null && railY !== y && !calm()) {
+      btn
+        .querySelector(".nav-ico")
+        ?.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)", offset: 0.45 }, { transform: "scale(1)" }], {
+          duration: 420,
+          delay: 120,
+          easing: SPRING,
+        });
+    }
+    railY = y;
+  }
+
+  // ---- Sub-bar glider ----
+  let subMemo = null;
+  function placeSub() {
+    const seg = content.querySelector(":scope > .pillar-subbar .pillar-seg");
+    const btn = seg?.querySelector("[data-sub-tab][aria-selected='true']");
+    if (!btn) {
+      return;
+    }
+    let g = seg.querySelector(":scope > .bf-sub-glider");
+    if (!g) {
+      g = document.createElement("span");
+      g.className = "bf-sub-glider";
+      g.setAttribute("aria-hidden", "true");
+      seg.appendChild(g);
+    }
+    const x = btn.offsetLeft;
+    const w = btn.offsetWidth;
+    g.style.width = `${w}px`;
+    g.style.transform = `translateX(${x}px)`;
+    const pillar = seg.getAttribute("aria-label");
+    if (subMemo && !calm()) {
+      if (subMemo.pillar === pillar && subMemo.tab !== btn.dataset.subTab) {
+        g.animate(
+          [{ transform: `translateX(${subMemo.x}px) scaleX(${subMemo.w / w})` }, { transform: `translateX(${x}px)` }],
+          {
+            duration: 340,
+            easing: EASE_OUT,
+          },
+        );
+      } else if (subMemo.pillar !== pillar) {
+        g.animate(
+          [
+            { opacity: 0, transform: `translateX(${x}px) scale(0.92)` },
+            { opacity: 1, transform: `translateX(${x}px)` },
+          ],
+          {
+            duration: 260,
+            delay: 60,
+            easing: EASE_OUT,
+            fill: "backwards",
+          },
+        );
+      }
+    }
+    subMemo = { pillar, tab: btn.dataset.subTab, x, w };
+  }
+
+  // ---- View transition ----
+  let viewKey = null;
+  let viewPillar = -1;
+  let viewSub = -1;
+  const rise = (el, from, opts) =>
+    el.animate(
+      [
+        { opacity: 0, transform: from },
+        { opacity: 1, transform: "none" },
+      ],
+      { easing: EASE_OUT, fill: "backwards", ...opts },
+    );
+  function viewTransition() {
+    const pIdx = [...nav.querySelectorAll("button.pillar-btn")].findIndex(b => b.classList.contains("pillar-active"));
+    const subs = [...content.querySelectorAll(":scope > .pillar-subbar [data-sub-tab]")];
+    const sIdx = subs.findIndex(b => b.getAttribute("aria-selected") === "true");
+    const key = `${pIdx}:${subs[sIdx]?.dataset.subTab || ""}`;
+    if (key === viewKey) {
+      return;
+    }
+    const first = viewKey === null;
+    const samePillar = pIdx === viewPillar;
+    const dir = (samePillar ? Math.sign(sIdx - viewSub) : Math.sign(pIdx - viewPillar)) || 1;
+    viewKey = key;
+    viewPillar = pIdx;
+    viewSub = sIdx;
+    if (first || calm()) {
+      return;
+    }
+    const from = samePillar ? `translateX(${dir * 18}px)` : `translateY(${dir * 14}px)`;
+    for (const el of content.children) {
+      if (!el.classList.contains("pillar-subbar")) {
+        rise(el, from, { duration: 280 });
+      }
+    }
+    if (!samePillar) {
+      const bar = content.querySelector(":scope > .pillar-subbar");
+      [...(bar?.children || [])].forEach((el, i) => rise(el, "translateY(-4px)", { duration: 240, delay: i * 22 }));
+      const title = document.getElementById("pillar-crumb-text");
+      if (title) {
+        rise(title, `translateY(${dir * 6}px)`, { duration: 300 });
+      }
+    }
+  }
+
+  let queued = false;
+  function sync() {
+    if (queued) {
+      return;
+    }
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      placeRail();
+      placeSub();
+      viewTransition();
+    });
+  }
+  new MutationObserver(sync).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(sync).observe(content, { childList: true });
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", sync);
+  // The rail width animates when it collapses: re-measure once it settles.
+  document.body.addEventListener("transitionend", e => {
+    if (e.target === document.body) {
+      sync();
+    }
+  });
+  sync();
+  // Transitions switch on after the first placement, so the glider never flies in from 0,0.
+  requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.add("is-live")));
+
+  // ---- Press ripple ----
+  const RIPPLE =
+    "#undo, #save, #deploy, #staff-auth-btn, button[class*='revert'], button[class*='reset'], [data-ripple]";
+  document.addEventListener("pointerdown", e => {
+    const btn = e.target instanceof Element ? e.target.closest(RIPPLE) : null;
+    if (!btn || btn.disabled || calm() || e.button !== 0) {
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    const d = Math.hypot(r.width, r.height) * 2;
+    const host = document.createElement("span");
+    host.className = "bf-ripple-host";
+    host.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(btn).borderRadius}`;
+    const dot = document.createElement("span");
+    dot.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    host.appendChild(dot);
+    document.body.appendChild(host);
+    dot
+      .animate(
+        [
+          { opacity: 0.9, transform: "scale(0.06)" },
+          { opacity: 0, transform: "scale(1)" },
+        ],
+        {
+          duration: 620,
+          easing: EASE_OUT,
+        },
+      )
+      .finished.then(() => host.remove());
+  });
+
+  // ---- Toast: restart the life hairline + tone pip for every new message ----
+  const status = document.getElementById("status");
+  if (status) {
+    new MutationObserver(() => {
+      for (const a of status.getAnimations({ subtree: true })) {
+        if (a.animationName === "bf-toast-life" || a.animationName === "bf-pop") {
+          a.cancel();
+          a.play();
+        }
+      }
+    }).observe(status, { childList: true });
+  }
 })();

@@ -229,7 +229,7 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 
 // The status line is a toast (#status, docked top-right under the header, clear of every
 // sticky footer): progress ("…") and errors stay until replaced or clicked; plain notices
-// fade after 2.5s, successes after 4s.
+// fade after 2.5s, successes after 4s (--bf-toast-life draws that countdown as a hairline).
 let statusTimer = 0;
 function setStatus(msg, color) {
   const tone = color === ERR ? "error" : color === "var(--ok)" ? "ok" : /(…|\.\.\.)$/.test(msg) ? "busy" : "info";
@@ -238,7 +238,9 @@ function setStatus(msg, color) {
   statusEl.classList.add("is-on");
   clearTimeout(statusTimer);
   if (tone === "info" || tone === "ok") {
-    statusTimer = setTimeout(clearStatus, tone === "ok" ? 4000 : 2500);
+    const life = tone === "ok" ? 4000 : 2500;
+    statusEl.style.setProperty("--bf-toast-life", `${life}ms`);
+    statusTimer = setTimeout(clearStatus, life);
   }
 }
 
