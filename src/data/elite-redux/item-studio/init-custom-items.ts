@@ -401,8 +401,8 @@ export class CustomHeldItemModifier extends PokemonHeldItemModifier {
 /**
  * Staff-authored Run-Wide / Party Passive Relic.
  * On acquisition (`apply`), installs its run-wide `passiveEffects` onto the run using real
- * PokÃ©Rogue persistent modifiers; while active in `globalScene.modifiers`, its `composition`
- * rules also fire as a Party-Wide Battle Aura for every player PokÃ©mon in battle!
+ * PokéRogue persistent modifiers; while active in `globalScene.modifiers`, its `composition`
+ * rules also fire as a Party-Wide Battle Aura for every player Pokémon in battle!
  */
 export class CustomPassiveItemModifier extends PersistentModifier {
   public readonly itemKey: string;

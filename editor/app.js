@@ -9483,7 +9483,7 @@ function renderAssets(root) {
           <img src="./assets/ui/nav-item-studio.webp" alt="" width="24" height="24" class="ops-card-ico" />
           <h2 class="bf-title">Custom Item Icons (er-assets)</h2>
           <span class="bf-count ops-count" id="asset-item-icon-count">${CUSTOM_ITEM_ICONS.length}</span>
-          <span class="ops-card-note">Published to Heraklines/er-assets/images/items/custom/ Â· reusable in Item Studio</span>
+          <span class="ops-card-note">er-assets/images/items/custom/ · reusable in Item Studio</span>
         </div>
         <div class="ops-grid2">
           ${assetsField("Icon key (slug)", '<input id="asset-item-key" class="bf-input" maxlength="64" placeholder="er_custom_ward_crystal" spellcheck="false" />')}
@@ -9542,7 +9542,7 @@ function renderAssets(root) {
 
 function customItemIconCatalogHtml() {
   if (CUSTOM_ITEM_ICONS.length === 0) {
-    return '<div class="ops-empty">No published er-assets custom item icons yet. Upload one above or from Item Studioâ€™s Icon &amp; Recolor modal.</div>';
+    return '<div class="ops-empty">No published er-assets custom item icons yet. Upload one above or from Item Studio’s Icon &amp; Recolor modal.</div>';
   }
   return CUSTOM_ITEM_ICONS.map(entry => {
     const clean = String(entry.file || "").replace(/^\/+/, "");
@@ -9617,7 +9617,7 @@ function bindCustomItemIconAssetCard(root) {
     const license = root.querySelector("#asset-item-license")?.value || "original";
     upBtn.disabled = true;
     if (statusEl) {
-      statusEl.textContent = "Uploading to Heraklines/er-assetsâ€¦";
+      statusEl.textContent = "Uploading to Heraklines/er-assets…";
     }
     try {
       const res = await fetch(`${WORKER_URL}/upload-item-icon`, {
@@ -9647,7 +9647,7 @@ function bindCustomItemIconAssetCard(root) {
         cnt.textContent = String(CUSTOM_ITEM_ICONS.length);
       }
       if (statusEl) {
-        statusEl.textContent = `âœ“ Published ${json.path} to er-assets`;
+        statusEl.textContent = `✓ Published ${json.path} to er-assets`;
       }
     } catch (err) {
       if (statusEl) {

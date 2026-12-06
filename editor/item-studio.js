@@ -1505,7 +1505,7 @@
           </div>
           <input type="search" class="is-pal-q" placeholder="Search sprites (e.g. orb, capsule, gem, berry, lens)…" value="${esc(iconQuery)}" data-is-iconq />
           <button type="button" class="bf-btn is-sm is-primary" data-is-act="trigger-upload">Upload PNG / WebP</button>
-          <button type="button" class="bf-btn is-sm" data-is-act="publish-er-asset"${iconUploadBusy || !(recolorState.previewDataUrl || cur.customIconDataUrl) ? " disabled" : ""}>${iconUploadBusy ? "Publishingâ€¦" : "Publish to er-assets"}</button>
+          <button type="button" class="bf-btn is-sm" data-is-act="publish-er-asset"${iconUploadBusy || !(recolorState.previewDataUrl || cur.customIconDataUrl) ? " disabled" : ""}>${iconUploadBusy ? "Publishing…" : "Publish to er-assets"}</button>
           ${iconUploadStatus ? `<span class="is-upload-stat">${esc(iconUploadStatus)}</span>` : ""}
           <input type="file" id="is-upload-file" accept="image/png,image/webp,image/gif" data-is-upload-icon style="display:none" />
         </div>
@@ -1973,7 +1973,7 @@
     const ch = cur.charges || null;
     const enabled = Boolean(ch && ch.maxCharges >= 1);
     const pill = enabled
-      ? `<span class="is-charge-pill">âš¡ ${ch.startCharges ?? ch.maxCharges}/${ch.maxCharges} charges${ch.rechargeWaves > 0 ? ` Â· refills /${ch.rechargeWaves}w` : ""}${ch.drainOnSteal ? " Â· drains on steal" : ""}</span>`
+      ? `<span class="is-charge-pill">⚡ ${ch.startCharges ?? ch.maxCharges}/${ch.maxCharges} charges${ch.rechargeWaves > 0 ? ` · refills /${ch.rechargeWaves}w` : ""}${ch.drainOnSteal ? " · drains on steal" : ""}</span>`
       : '<span class="is-charge-hint">Enable for Ward Stones, recharging shields, or conditional charge-buildup items</span>';
     return `<div class="is-charge-panel${enabled ? " on" : ""}">
       <div class="is-charge-head">
@@ -1993,7 +1993,7 @@
               <select class="is-mini-sel" data-is-charge="resetScope">${CHARGE_RESET_SCOPES.map(([v, l]) => `<option value="${v}"${(ch.resetScope || "never") === v ? " selected" : ""}>${l}</option>`).join("")}</select>
               ${
                 cur.kind === "held"
-                  ? `<label class="is-jtoggle${ch.drainOnSteal ? " on" : ""}" data-tip-title="Drain When Stolen" data-tip="When ON, stealing this item onto a player PokÃ©mon arrives at 0 charges (Ward Stone behavior)."><span>Drain on Steal</span><span class="is-sw${ch.drainOnSteal ? " on" : ""}"><input type="checkbox" data-is-charge="drainOnSteal"${ch.drainOnSteal ? " checked" : ""} /><i></i></span></label>`
+                  ? `<label class="is-jtoggle${ch.drainOnSteal ? " on" : ""}" data-tip-title="Drain When Stolen" data-tip="When ON, stealing this item onto a player Pokémon arrives at 0 charges (Ward Stone behavior)."><span>Drain on Steal</span><span class="is-sw${ch.drainOnSteal ? " on" : ""}"><input type="checkbox" data-is-charge="drainOnSteal"${ch.drainOnSteal ? " checked" : ""} /><i></i></span></label>`
                   : ""
               }
             </div>`
@@ -2488,7 +2488,7 @@
         .replace(/^_+|_+$/g, "");
       const key = rawKey.startsWith("er_custom_") ? rawKey : `er_custom_${rawKey || "item"}`;
       iconUploadBusy = true;
-      iconUploadStatus = "Uploading to Heraklines/er-assetsâ€¦";
+      iconUploadStatus = "Uploading to Heraklines/er-assets…";
       callbacks.render?.();
       fetch(`${workerUrl}/upload-item-icon`, {
         method: "POST",
@@ -2515,7 +2515,7 @@
           if (typeof onItemIconPublished === "function") {
             onItemIconPublished(json.entry);
           }
-          iconUploadStatus = `âœ“ Published ${json.path} to er-assets`;
+          iconUploadStatus = `✓ Published ${json.path} to er-assets`;
           callbacks.onChange?.();
         })
         .catch(err => {
