@@ -54,9 +54,11 @@ jobs:
       - name: Build clean editor deploy directory
         run: |
           rm -rf editor/_deploy
-          mkdir -p editor/_deploy/data
-          cp editor/index.html editor/app.js editor/community-mode.js editor/suggestions.js editor/ability-studio.js editor/ability-studio.css editor/_deploy/
-          cp editor/data/*.json editor/_deploy/data/
+          mkdir -p editor/_deploy/data editor/_deploy/ui editor/_deploy/assets
+          cp editor/*.html editor/*.js editor/*.css editor/_deploy/
+          cp -r editor/ui/. editor/_deploy/ui/
+          cp -r editor/assets/. editor/_deploy/assets/
+          find editor/data -maxdepth 1 -type f \( -name '*.json' -o -name '*.webp' \) -exec cp {} editor/_deploy/data/ \;
           printf '{"sourceSha":"%s"}\n' "$EDITOR_SOURCE_SHA" > editor/_deploy/version.json
           cat > editor/_deploy/_headers <<'EOF'
           /*

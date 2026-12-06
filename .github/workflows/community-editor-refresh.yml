@@ -50,10 +50,12 @@ jobs:
       - name: Build clean community editor directory
         run: |
           rm -rf community-editor/_deploy
-          mkdir -p community-editor/_deploy/data
-          cp editor/index.html editor/app.js editor/community-mode.js editor/suggestions.js editor/ability-studio.js editor/ability-studio.css community-editor/_deploy/
+          mkdir -p community-editor/_deploy/data community-editor/_deploy/ui community-editor/_deploy/assets
+          cp editor/*.html editor/*.js editor/*.css community-editor/_deploy/
+          cp -r editor/ui/. community-editor/_deploy/ui/
+          cp -r editor/assets/. community-editor/_deploy/assets/
           sed -i 's#<body>#<body><script>window.ER_EDITOR_MODE = "community";</script>#' community-editor/_deploy/index.html
-          cp editor/data/*.json community-editor/_deploy/data/
+          find editor/data -maxdepth 1 -type f \( -name '*.json' -o -name '*.webp' \) -exec cp {} community-editor/_deploy/data/ \;
           printf '{"sourceSha":"%s"}\n' "$EDITOR_SOURCE_SHA" > community-editor/_deploy/version.json
           cat > community-editor/_deploy/_headers <<'EOF'
           /*
