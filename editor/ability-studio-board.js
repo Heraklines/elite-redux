@@ -679,6 +679,35 @@
         if (!item || typeof item !== "object") {
           return String(item || "");
         }
+        if (item.when && Array.isArray(item.do)) {
+          const wLabel =
+            WHEN[item.when.block]?.label
+            || String(item.when.block || "")
+              .replace(/^event\./, "")
+              .replace(/-/g, " ");
+          const doStr = item.do
+            .map(d => {
+              const effName = String(d.block || "effect")
+                .replace(/^effect\./, "")
+                .replace(/-/g, " ");
+              const p = d.params || {};
+              const bits = Object.entries(p)
+                .filter(([, v]) => v !== false && v !== null && v !== undefined && v !== "")
+                .map(([k, v]) => `${k}: ${v}`);
+              return `${effName}${bits.length > 0 ? ` (${bits.join(", ")})` : ""}`;
+            })
+            .join(" · ");
+          return `${wLabel} → ${doStr}`;
+        }
+        if (item.hook && item.hook.attrType) {
+          const ov = Object.assign(
+            {},
+            item.hook.parameterOverrides || {},
+            ...(item.effects || []).map(e => e.parameterOverrides || {}),
+          );
+          const bits = Object.entries(ov).map(([k, v]) => `${k}=${v}`);
+          return `${item.hook.attrType}${bits.length > 0 ? ` (${bits.join(", ")})` : ""}`;
+        }
         const trig = item.trigger ? String(item.trigger).replace(/-/g, " ") : "";
         const eff = item.effect && typeof item.effect === "object" ? item.effect : null;
         if (eff) {
@@ -701,7 +730,7 @@
           }
           return `${trig ? `${trig}: ` : ""}${kind}${bits.length > 0 ? ` (${bits.join(" ")})` : ""}`;
         }
-        return item.label || item.name || item.kind || item.id || JSON.stringify(item).slice(0, 90);
+        return item.label || item.name || item.kind || item.id || item.key || "Custom blueprint rule";
       };
       const extraItems = a.extra
         ? [

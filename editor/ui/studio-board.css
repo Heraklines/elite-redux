@@ -3128,3 +3128,51 @@ body:has(.ers.dragging) #bf-tip {
   color: #e4f2ec;
   font-size: 12.5px;
 }
+
+/* Per-part selectable checkboxes in AI draft review card */
+.ers .rv-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0 10px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.ers .rv-part {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgba(8, 22, 19, 0.72);
+  border: 1px solid rgba(217, 177, 92, 0.28);
+  font-size: 12px;
+  line-height: 1.35;
+  color: #d7ebe3;
+  cursor: pointer;
+}
+.ers .rv-part.on {
+  border-color: rgba(245, 214, 131, 0.55);
+  background: rgba(16, 44, 36, 0.85);
+}
+.ers .rv-part.rem.on {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(64, 20, 24, 0.55);
+}
+.ers .rv-part input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: #34d399;
+  cursor: pointer;
+}
+.ers .rv-part b {
+  color: #f9e4ad;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ers .rv-part.rem b {
+  color: #fca5a5;
+}
+.ers .rv-part span {
+  flex: 1;
+  min-width: 0;
+}

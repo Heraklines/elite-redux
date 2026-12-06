@@ -944,7 +944,40 @@
       // Last: the rules in the AI's order.
       const order = new Map(res.rules.map((r, i) => [r.uid, i]));
       const real = steps.some(s => s.t !== "Reading");
-      const build = n => {
+      // Assign each actionable step a toggleable part index (steps affecting the ability)
+      const parts = [];
+      let curPart = null;
+      steps.forEach((s, idx) => {
+        if (s.t === "Reading" || s.t === "Check" || s.t === "Couldn’t build it") {
+          s.partId = null;
+          return;
+        }
+        // Group multi-step rule assembly (When/If/Chance/Effect for same uid) under one selectable part!
+        const uidKey = s.marks ? Object.keys(s.marks).find(k => k !== "text") : null;
+        if (uidKey && curPart && curPart.uidKey === uidKey) {
+          s.partId = curPart.id;
+          curPart.stepIdxs.push(idx);
+          if (s.t === "Effect" || s.t === "Changed") {
+            curPart.detail = s.d;
+          }
+          return;
+        }
+        const id = `p${parts.length}`;
+        const part = {
+          id,
+          uidKey: uidKey || null,
+          kind: s.t,
+          detail: s.d,
+          stepIdxs: [idx],
+          // Default checked, EXCEPT if AI wants to remove existing rules while adding 0 board rules,
+          // let user opt in explicitly so existing work isn't accidentally wiped!
+          checked: !(s.t === "Remove" && res.rules.length === 0),
+        };
+        parts.push(part);
+        curPart = part;
+        s.partId = id;
+      });
+      const build = (n, useSelection = false) => {
         const v = {
           id: a.id,
           isNew: a.isNew,
@@ -959,7 +992,13 @@
             rules: a.rules,
           }),
         };
-        steps.slice(0, n).forEach(s => s.fn(v));
+        const enabled = useSelection ? new Set(parts.filter(p => p.checked).map(p => p.id)) : null;
+        steps.slice(0, n).forEach(s => {
+          if (enabled && s.partId && !enabled.has(s.partId)) {
+            return;
+          }
+          s.fn(v);
+        });
         if (n >= steps.length) {
           v.rules.sort((x, y) => (order.get(x.uid) ?? 0) - (order.get(y.uid) ?? 0));
         }
@@ -976,7 +1015,7 @@
       } else {
         add("Couldn’t build it", "The AI’s answer changes nothing the studio can show. Try saying what should happen.");
       }
-      return { steps, ok: real, build };
+      return { steps, parts, ok: real, build };
     }
     let aiAbort = null;
     /** The last request's failure, in plain words (shown under the AI bar until the next request). */
@@ -1087,7 +1126,12 @@
       if (!d || d.waiting || d.done < d.steps.length) {
         return;
       }
-      const fin = d.build(d.steps.length);
+      const chosenCount = (d.parts || []).filter(p => p.checked).length;
+      if (d.ok && (d.parts || []).length > 0 && chosenCount === 0) {
+        S.toast("Select at least one part to apply.");
+        return;
+      }
+      const fin = d.build(d.steps.length, true);
       state.draft = null;
       state.hint = null;
       const aiInp = $(".ers-ai");
@@ -1101,7 +1145,13 @@
           a.extra = fin.extra || null;
           a.rules = fin.rules.map(({ building: _assembling, ...r }) => r);
         });
-        S.toast("Draft applied. It’s in your changes.", "Undo", () => S.undo());
+        S.toast(
+          chosenCount < (d.parts || []).length
+            ? `Applied ${chosenCount} of ${d.parts.length} parts. It’s in your changes.`
+            : "Draft applied. It’s in your changes.",
+          "Undo",
+          () => S.undo(),
+        );
       } else {
         S.emit();
       }
@@ -1775,6 +1825,11 @@
       `<svg class="so" viewBox="0 0 10 14" width="10" height="14" aria-hidden="true"><path d="M5 1.5L8.5 5.5h-7z" fill="currentColor" opacity="${on && dir > 0 ? 1 : 0.32}"/><path d="M5 12.5L1.5 8.5h7z" fill="currentColor" opacity="${on && dir < 0 ? 1 : 0.32}"/></svg>`;
     /** One row of the list: name with its moment dots and id, what players read, rules, holders, coverage. */
     const idxRow = (a, changed, first) => {
+      if (a._savedKey) {
+        const rulesN = a._ruleCount || 0;
+        return `<tr data-act="open" data-key="${esc(a._savedKey)}" tabindex="${first ? 0 : -1}"${changed ? ` class="is-chg"` : ""}><td class="c-ab"><div class="nm"><span class="nm-t">${esc(a.n)}</span>${changed ? `<i class="chg" data-tip="Changed, not saved yet"></i>` : ""}<small class="num ix-id">#${a.id}</small></div></td><td class="hide-s c-ds"><div class="ds"${a.d.length > 150 ? ` data-tip="${esc(a.d)}"` : ""}>${esc(a.d) || `<span class="dim">No text yet</span>`}</div></td>
+    <td class="r num c-n">${rulesN}</td><td class="r num c-pk"><span class="pk-n">0</span></td><td class="r hide-s c-cov"><span class="cov c-full"><i></i>Custom</span></td></tr>`;
+      }
       const m = rawMeta(a);
       const labels = a.r.map((r, i) => `${i + 1}. ${D.blocks[r.b]?.l || "Rule"}`);
       const rulesTip =
@@ -1889,7 +1944,7 @@
       const changed = new Set(S.changedIds());
       const k = S.norm(state.q).trim();
       const savedAll = env.savedBlueprints();
-      const counts = { all: D.abilities.length, changed: changed.size, saved: savedAll.length };
+      const counts = { all: D.abilities.length + savedAll.length, changed: changed.size, saved: savedAll.length };
       const was = ixBefore(el);
       const shown = root.getClientRects().length > 0;
       // The app draws home a few times while the Studio opens: draws during the arrival keep it (and ixPaint skips
@@ -1921,17 +1976,50 @@
         return;
       }
       const cov = state.homeBk || null;
-      const list = D.abilities.filter(
-        a =>
-          (!state.homeGroup || rawMeta(a).groups.includes(state.homeGroup))
-          && (!cov || rawMeta(a).cov === cov)
-          && (state.homeState !== "changed" || changed.has(a.id))
-          && (!k || S.norm(a.n).includes(k) || S.norm(a.d).includes(k)),
-      );
+      const savedRows =
+        state.homeState === "all" && !state.homeGroup && !cov
+          ? savedAll
+              .filter(([, e]) => !k || S.norm(e.name).includes(k) || S.norm(e.description).includes(k))
+              .map(([savedKey, e]) => ({
+                id: e.id,
+                n: e.name,
+                d: e.description || "",
+                r: [],
+                hn: 0,
+                h: [],
+                _savedKey: savedKey,
+                _ruleCount:
+                  (e.rules?.length || 0)
+                  + (e.componentRules?.length || 0)
+                  + (e.mechanics?.length || 0)
+                  + (e.includes?.length || 0)
+                  + (e.modifiers?.length || 0),
+              }))
+          : [];
+      const list = [
+        ...D.abilities.filter(
+          a =>
+            (!state.homeGroup || rawMeta(a).groups.includes(state.homeGroup))
+            && (!cov || rawMeta(a).cov === cov)
+            && (state.homeState !== "changed" || changed.has(a.id))
+            && (!k || S.norm(a.n).includes(k) || S.norm(a.d).includes(k)),
+        ),
+        ...savedRows,
+      ];
       const key = state.homeSort;
       const dir = state.homeDir;
       const val = a =>
-        key === "n" ? a.n.toLowerCase() : key === "r" ? a.r.length : key === "ready" ? rawMeta(a).ready : a.hn;
+        key === "n"
+          ? a.n.toLowerCase()
+          : key === "r"
+            ? a._savedKey
+              ? a._ruleCount
+              : a.r.length
+            : key === "ready"
+              ? a._savedKey
+                ? 1
+                : rawMeta(a).ready
+              : a.hn;
       // A search puts names that start with it first.
       const lead = a => (k && S.norm(a.n).startsWith(k) ? 0 : 1);
       list.sort(
@@ -1945,7 +2033,7 @@
         was,
         list.length,
         enter,
-        `${homeFilters(list.length, D.abilities.length, counts)}<div class="ix-tw"><span class="ix-ring" aria-hidden="true"></span>
+        `${homeFilters(list.length, counts.all, counts)}<div class="ix-tw"><span class="ix-ring" aria-hidden="true"></span>
   <table class="tbl idx${list.length === 0 ? " is-empty" : ""}"><colgroup><col class="w-ab"><col><col class="w-r"><col class="w-pk"><col class="w-cov"></colgroup><thead><tr>${th("n", k ? "Ability · name matches first" : "Ability", "c-ab")}<th class="hide-s c-ds">What players read</th>${th("r", "Rules", "r c-n")}${th("hn", "Pokémon", "r c-pk")}${th("ready", "Built from blocks", "r hide-s c-cov", esc(BUILT_TIP))}</tr></thead>${body}
   ${list
     .slice(0, state.homeLimit)
@@ -2034,7 +2122,19 @@
           : `${esc(s.slice(0, i))}<mark>${esc(s.slice(i, i + q.length))}</mark>${esc(s.slice(i + q.length))}`;
       };
       const abs = q ? S.searchAbilities(q, 6) : [];
+      const qn = S.norm(q);
+      const savedMatches = q
+        ? env
+            .savedBlueprints()
+            .filter(([, e]) => S.norm(e.name).includes(qn) || S.norm(e.description).includes(qn))
+            .slice(0, 4)
+        : [];
       items.push(
+        ...savedMatches.map(([savedKey, e]) => ({
+          g: "Abilities",
+          h: `<span class="t"><b>${hl(e.name)}</b><small>${esc((e.description || "").slice(0, 90))}</small></span><span class="r">Custom · #${e.id}</span>`,
+          go: () => env.openSaved(savedKey),
+        })),
         ...abs.map(x => ({
           g: "Abilities",
           h: `<span class="t"><b>${hl(x.n)}</b><small>${esc(S.raw(x.id).d.slice(0, 90))}</small></span><span class="r">${x.r} rule${x.r === 1 ? "" : "s"} · ${x.hn} Pokémon</span>`,
@@ -2629,11 +2729,33 @@
         tray.innerHTML = `<div class="tkr"><span class="spin"></span><div class="pls">${pills}</div><button type="button" class="btn sm" data-act="draft-discard">Stop</button></div><div class="tk-now k-${k[1]}">${d.done ? `<span class="pc-k">${esc(k[0])}</span><span class="pc-d">${cur.d}</span>` : `<span class="pc-d">Thinking about “${esc(d.q)}”…</span>`}</div>`;
         return;
       }
-      const lines = d.ok ? diffLines(a, d.build(d.steps.length), false) : [];
-      tray.innerHTML = `<div class="rv"><div class="rv-bg"><span class="no">✕ Discard</span><span class="yes">Apply ✓</span></div><div class="rv-card" tabindex="0" aria-label="AI draft. Swipe right or press Enter to apply, swipe left or press Escape to discard.">
-    <div class="tr-h"><b>${d.ok ? "Built: check the changes, then apply" : esc(d.steps.at(-1).t)}</b><div class="pls">${d.ok ? pills : ""}</div></div>
-    ${d.ok ? `<div class="diff rv-diff">${linesHtml(lines)}</div>` : `<p class="muted" style="margin:6px 0 12px">${d.steps.at(-1).d}</p>`}
-    <div class="rv-f"><button type="button" class="btn sm" data-act="draft-discard">${d.ok ? "Discard" : "Close"} <span class="kbd">Esc</span></button>${d.ok ? `<span class="grip">Changes are outlined in amber in the rules. You can also swipe the card.</span><button type="button" class="btn sm pri" data-act="draft-apply">Apply <span class="kbd">Enter</span></button>` : ""}</div></div></div>`;
+      const parts = d.parts || [];
+      const pickedN = parts.filter(p => p.checked).length;
+      const partsHtml =
+        parts.length > 0
+          ? `<div class="rv-parts" role="group" aria-label="Select parts to apply">${parts
+              .map(
+                p =>
+                  `<label class="rv-part${p.checked ? " on" : ""}${p.kind === "Remove" ? " rem" : ""}"><input type="checkbox" data-draft-part="${esc(p.id)}"${p.checked ? " checked" : ""}><b>${esc(p.kind)}</b><span>${p.detail}</span></label>`,
+              )
+              .join("")}</div>`
+          : "";
+      const applyLabel = parts.length > 0 && pickedN < parts.length ? `Apply ${pickedN}/${parts.length}` : "Apply";
+      tray.innerHTML = `<div class="rv"><div class="rv-bg"><span class="no">✕ Discard</span><span class="yes">Apply ✓</span></div><div class="rv-card" tabindex="0" aria-label="AI draft. Pick which parts to apply, then click Apply or press Enter.">
+    <div class="tr-h"><b>${d.ok ? "Built: pick the parts to apply" : esc(d.steps.at(-1).t)}</b><div class="pls">${d.ok ? pills : ""}</div></div>
+    ${d.ok ? partsHtml : `<p class="muted" style="margin:6px 0 12px">${d.steps.at(-1).d}</p>`}
+    <div class="rv-f"><button type="button" class="btn sm" data-act="draft-discard">${d.ok ? "Discard" : "Close"} <span class="kbd">Esc</span></button>${d.ok ? `<span class="grip">Uncheck any part you want to skip.</span><button type="button" class="btn sm pri" data-act="draft-apply"${parts.length > 0 && pickedN === 0 ? " disabled" : ""}>${applyLabel} <span class="kbd">Enter</span></button>` : ""}</div></div></div>`;
+      tray.querySelectorAll("input[data-draft-part]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const p = (d.parts || []).find(x => x.id === cb.dataset.draftPart);
+          if (p) {
+            p.checked = cb.checked;
+            d.view = d.build(d.steps.length, true);
+            composerKey = "";
+            S.emit();
+          }
+        });
+      });
       const card = $(".rv-card");
       if (!card || !d.ok) {
         return;
@@ -2646,7 +2768,7 @@
         rv.dataset.side = dx > 30 ? "yes" : dx < -30 ? "no" : "";
       };
       card.onpointerdown = e => {
-        if (e.target.closest("button")) {
+        if (e.target.closest("button, input, label")) {
           return;
         }
         x0 = e.clientX;

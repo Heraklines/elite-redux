@@ -754,7 +754,7 @@
         return rest;
       };
       if (
-        !same(hook, source.hook.source)
+        !same(plain(hook), source.hook.source)
         || !same(
           cr.conditions,
           source.conditions.map(condition => ({ ...condition.source, kind: condition.kind })),
@@ -771,8 +771,12 @@
       if (cr.chance !== 100 && (rule.chanceParam || rule.chance != null)) {
         return null;
       }
-      for (const [at, effect] of cr.effects.entries()) {
-        for (const [path, value] of Object.entries(effect.parameterOverrides || {})) {
+      const overrideSources = [
+        ...(hook.parameterOverrides ? [[0, hook.parameterOverrides]] : []),
+        ...cr.effects.map((e, i) => [i, e.parameterOverrides || {}]),
+      ];
+      for (const [at, overrides] of overrideSources) {
+        for (const [path, value] of Object.entries(overrides)) {
           const p = rule.params.find(item => item.path === path);
           const def = (source.parameters || []).find(item => (item.path || item.key) === path);
           if (!p || !def || overrideTarget(source, cr.effects, path) !== at) {

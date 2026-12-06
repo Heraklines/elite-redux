@@ -3585,10 +3585,28 @@
           ability.isNew = false;
         }
       }
+      callbacks.onCatalogChange?.(getCustomCatalog());
       if (flow) {
         flow.S.emit();
         flow.S.savedFlash?.();
       }
+    },
+    openAbility(id) {
+      const numId = Number(id);
+      if (!Number.isFinite(numId)) {
+        return false;
+      }
+      const { S } = ensureFlow();
+      const savedMatch = visibleEntries().find(([, entry]) => entry.id === numId);
+      if (savedMatch) {
+        openSavedInFlow(savedMatch[0]);
+        return true;
+      }
+      if (S.raw(numId)) {
+        S.openAbility(numId);
+        return true;
+      }
+      return false;
     },
     /** The Flow view's studio object (tests and debugging). */
     flowStudio: () => (flow ? flow.S : null),
