@@ -367,11 +367,13 @@
 }
 
 /* ---------------------------------------------------------------- boss card */
+/* Tactile plaque: gold rim, -1px lift with a gold sheen sweep (own clipped layer so the
+   suggestion badge can still overhang the corner), press detent, champagne pulse when dirty. */
 .ctr-workbench .ctr-open {
   position: relative;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  grid-template-rows: auto auto auto;
+  grid-template-rows: minmax(56px, auto) auto auto;
   column-gap: var(--bf-3);
   row-gap: var(--bf-2);
   align-items: start;
@@ -383,34 +385,94 @@
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r);
   background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow:
+    var(--bf-rim),
+    0 2px 6px rgba(0, 0, 0, 0.3);
   color: var(--bf-text);
   text-align: left;
   cursor: pointer;
   transition:
-    border-color var(--bf-dur-1) var(--bf-ease),
-    background-color var(--bf-dur-1) var(--bf-ease),
-    box-shadow var(--bf-dur-1) var(--bf-ease);
+    transform var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .ctr-workbench .ctr-open:hover {
   border-color: var(--bf-line-gold);
   background: linear-gradient(180deg, var(--bf-s3), var(--bf-s1));
+  box-shadow: var(--bf-sh-3);
+  transform: translateY(var(--bf-lift));
 }
 .ctr-workbench .ctr-open:active {
-  transform: none;
+  transform: translateY(0) scale(0.985);
 }
 .ctr-workbench .ctr-open:focus-visible {
   outline: none;
   box-shadow: var(--bf-focus);
 }
 .ctr-workbench .ctr-open.on {
+  margin-top: var(--bf-1);
   border-color: var(--bf-emerald-hi);
   background: linear-gradient(160deg, rgba(16, 185, 129, 0.22), var(--bf-s1) 70%);
-  box-shadow:
-    0 0 0 1px rgba(52, 211, 153, 0.35),
-    0 0 18px rgba(52, 211, 153, 0.18);
+  box-shadow: var(--bf-glow-emerald), var(--bf-sh-3);
+}
+.ctr-workbench .ctr-card-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ctr-workbench .ctr-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.16), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+}
+.ctr-workbench .ctr-open:hover .ctr-card-sheen::after {
+  animation: bf-sheen 700ms var(--bf-ease-out);
+}
+/* “Editing” tab on the open card (moodboard 15B ACTIVE tab) */
+.ctr-workbench .ctr-card-flag {
+  position: absolute;
+  z-index: 2;
+  top: -9px;
+  left: 50%;
+  height: 16px;
+  padding: 0 10px;
+  border: 1px solid var(--bf-emerald-hi);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, #0f5a43, #0a3d2e);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
+  color: #d6fff0;
+  font: 800 9px / 14px var(--bf-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+}
+/* portrait well: a spotlit stage behind the (self-sizing) trainer sprite */
+.ctr-workbench .ctr-open::before {
+  content: "";
+  position: absolute;
+  top: var(--bf-2);
+  left: var(--bf-2);
+  width: 48px;
+  height: 56px;
+  box-sizing: border-box;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-sm);
+  background:
+    linear-gradient(180deg, rgba(190, 255, 225, 0.16), transparent 45%),
+    radial-gradient(ellipse 80% 26% at 50% 100%, rgba(52, 211, 153, 0.5), transparent 72%), var(--bf-canvas);
+  box-shadow: var(--bf-well);
 }
 .ctr-workbench .ctr-card-sprite {
+  position: relative;
+  z-index: 1;
   grid-row: 1;
+  justify-self: center;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -418,15 +480,11 @@
   height: 56px;
   box-sizing: border-box;
   overflow: hidden;
-  border: 1px solid var(--bf-line-gold-soft);
-  border-radius: var(--bf-r-sm);
-  background: radial-gradient(ellipse 80% 40% at 50% 100%, rgba(52, 211, 153, 0.32), transparent 70%), var(--bf-s0);
-  background-repeat: no-repeat;
   color: var(--bf-text-dis);
   font-size: var(--bf-fs-micro);
 }
 .ctr-workbench .ctr-card-sprite[style*="background-image"] {
-  border-color: transparent;
+  margin-top: 2px;
 }
 .ctr-workbench .ctr-card-head {
   display: grid;
@@ -434,14 +492,13 @@
   column-gap: var(--bf-2);
   min-width: 0;
 }
+/* Class and name wrap rather than clip: “Sisters Baba and Yaga”, “Ancient One Məˈlɛvələns”. */
 .ctr-workbench .ctr-card-class {
-  overflow: hidden;
   color: var(--bf-text-3);
   font: 700 var(--bf-fs-micro) / 16px var(--bf-font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .ctr-workbench .ctr-card-head small {
   grid-column: 2;
@@ -449,14 +506,13 @@
   color: var(--bf-text-3);
   font: 500 var(--bf-fs-micro) / 16px var(--bf-font-num);
 }
-/* One line, full name in the tooltip; glyphs Cinzel lacks (IPA, accents) fall back per glyph. */
+/* Glyphs Cinzel lacks (IPA, accents) fall back per glyph. */
 .ctr-workbench .ctr-card-name {
   grid-column: 1 / -1;
-  overflow: hidden;
   color: var(--bf-gold-hi);
   font: 700 var(--bf-fs-lg) / 20px var(--bf-font-display);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 /* Suggestion badge appended into the head by suggestions.js: a corner bubble, no extra row. */
 .ctr-workbench .ctr-card-head > :not(.ctr-card-class, .ctr-card-name, small) {
@@ -467,6 +523,7 @@
 }
 .ctr-workbench .ctr-card-dirty {
   position: absolute;
+  z-index: 2;
   top: 6px;
   left: 48px;
   box-shadow:
@@ -474,8 +531,11 @@
     0 0 0 4px rgba(245, 185, 66, 0.3);
 }
 .ctr-workbench .ctr-open.dirty {
-  border-left: 3px solid var(--bf-champagne);
-  padding-left: 6px;
+  border-color: rgba(245, 185, 66, 0.7);
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
+}
+.ctr-workbench .ctr-open.on.dirty {
+  border-color: var(--bf-emerald-hi);
 }
 .ctr-workbench .ctr-card-meta {
   grid-column: 1 / -1;
@@ -544,10 +604,15 @@
   border-radius: var(--bf-r-xs);
   background: var(--bf-s0);
 }
+/* empty party slot = an unlit Poké Ball socket */
 .ctr-workbench .ctr-card-slot {
-  border-style: dashed;
-  background: transparent;
-  opacity: 0.6;
+  border: 1px dashed var(--bf-line-2);
+  border-radius: 50%;
+  background: linear-gradient(180deg, transparent 46%, var(--bf-line) 46% 54%, transparent 54%);
+  opacity: 0.55;
+}
+.ctr-workbench .ctr-card-mon {
+  box-shadow: var(--bf-well);
 }
 
 /* ---------------------------------------------------------------- stage + layout */
@@ -663,24 +728,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Stacked but still wide (≈1280px screens): the gates lay out in two columns so the
-   team starts sooner. */
-@container ctrmain (min-width: 520px) and (max-width: 680px) {
-  .ctr-workbench .ctr-sec-gates {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--bf-4);
-    align-items: start;
-  }
-  .ctr-workbench .ctr-sec-gates > .ctr-sec-h,
-  .ctr-workbench .ctr-sec-gates > .ctr-alerts {
-    grid-column: 1 / -1;
-  }
-  .ctr-workbench .ctr-sec-gates > .ctr-f-diffs,
-  .ctr-workbench .ctr-sec-gates > .ctr-gate-grid {
-    margin-bottom: 0;
-  }
-}
 
 /* identity: one 3-column grid so every right-hand control starts at the same x;
    the portrait well takes the 72px column beside name + class. */
@@ -729,44 +776,87 @@
 .ctr-workbench .ctr-f-bgm {
   grid-area: bgm;
 }
+/* portrait well = a miniature stadium: arena crop, breathing spotlight cone, floor glow */
 .ctr-workbench .ctr-id-portrait {
+  position: relative;
   grid-area: portrait;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   overflow: hidden;
-  border: 1px solid var(--bf-line-gold);
+  border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r);
   background:
-    radial-gradient(ellipse 90% 35% at 50% 100%, rgba(52, 211, 153, 0.35), transparent 70%),
-    url("../assets/frontier-arena.webp") center / cover,
-    var(--bf-s0);
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6);
+    radial-gradient(ellipse 70% 14% at 50% 92%, rgba(110, 231, 183, 0.55), transparent 72%),
+    linear-gradient(180deg, rgba(6, 17, 15, 0.2), rgba(6, 17, 15, 0.75)),
+    url("../assets/frontier-arena.webp") 50% 70% / 340px auto,
+    var(--bf-canvas);
+  box-shadow: var(--bf-well), var(--bf-rim);
+}
+.ctr-workbench .ctr-id-portrait::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 60px;
+  height: 120px;
+  margin-left: -30px;
+  background: linear-gradient(180deg, rgba(200, 255, 230, 0.38), transparent 85%);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  filter: blur(2px);
+  mix-blend-mode: screen;
+  animation: bf-aura 5s ease-in-out infinite;
+  pointer-events: none;
 }
 .ctr-workbench .ctr-portrait-frame {
-  margin-bottom: 4px;
+  position: relative;
+  margin-bottom: 6px;
+  animation: bf-float 4.2s ease-in-out infinite;
+}
+/* music deck: EQ meter in the label row, track picker + transport in one recessed well */
+.ctr-workbench .ctr-bgm-l {
+  display: flex;
+  justify-content: space-between;
+}
+.ctr-workbench .ctr-bgm-l > label {
+  cursor: default;
 }
 .ctr-workbench .ctr-bgm-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--bf-2);
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.42), var(--bf-s0));
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
-.ctr-workbench .ctr-bgm-sel {
-  position: relative;
-  display: block;
-  min-width: 0;
+.ctr-workbench.is-bgm-playing .ctr-bgm-row {
+  border-color: rgba(52, 211, 153, 0.5);
+  box-shadow:
+    var(--bf-well),
+    0 0 14px rgba(16, 185, 129, 0.18);
 }
-.ctr-workbench .ctr-bgm-sel > .bf-select {
+.ctr-workbench .ctr-bgm-row > .bf-select {
   width: 100%;
-  padding-left: 40px;
+  height: 30px;
+  padding-left: var(--bf-2);
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
 }
-.ctr-workbench .ctr-bgm-sel > .ctr-eq {
-  position: absolute;
-  top: 50%;
-  left: var(--bf-3);
-  transform: translateY(-50%);
-  pointer-events: none;
+.ctr-workbench .ctr-bgm-row > .bf-select:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+.ctr-workbench .ctr-bgm-row > .bf-select.is-dirty {
+  border-color: var(--bf-champagne);
+}
+.ctr-workbench .ctr-bgm-row > .bf-btn {
+  height: 30px;
 }
 .ctr-workbench .ctr-eq {
   display: inline-flex;
@@ -778,17 +868,18 @@
 .ctr-workbench .ctr-eq i {
   display: block;
   width: 3px;
-  height: 5px;
-  border-radius: 1px;
-  background: var(--bf-emerald-hi);
-  opacity: 0.45;
+  height: 6px;
+  border-radius: 1px 1px 0 0;
+  background: linear-gradient(180deg, #b6f7da, var(--bf-emerald-hi) 40%, var(--bf-emerald-lo));
+  opacity: 0.4;
   transform-origin: bottom;
+  transition: opacity var(--bf-dur-2) var(--bf-ease);
 }
 .ctr-workbench .ctr-eq i:nth-child(2) {
-  height: 10px;
+  height: 11px;
 }
 .ctr-workbench .ctr-eq i:nth-child(3) {
-  height: 7px;
+  height: 8px;
 }
 .ctr-workbench .ctr-eq i:nth-child(4) {
   height: 14px;
@@ -799,28 +890,55 @@
 .ctr-workbench .ctr-eq i:nth-child(6) {
   height: 12px;
 }
+.ctr-workbench .ctr-eq i:nth-child(7) {
+  height: 7px;
+}
+/* playing: every bar pumps on its own period so the meter never looks looped */
 .ctr-workbench.is-bgm-playing .ctr-eq i {
   opacity: 1;
-  animation: ctr-eq 0.9s var(--bf-ease) infinite alternate;
+  animation: bf-eq 0.82s ease-in-out infinite;
 }
-.ctr-workbench.is-bgm-playing .ctr-eq i:nth-child(even) {
-  animation-duration: 0.6s;
+.ctr-workbench.is-bgm-playing .ctr-eq i:nth-child(2) {
+  animation-duration: 0.64s;
+  animation-delay: -0.3s;
 }
-@keyframes ctr-eq {
-  from {
-    transform: scaleY(0.35);
-  }
-  to {
-    transform: scaleY(1);
-  }
+.ctr-workbench.is-bgm-playing .ctr-eq i:nth-child(3) {
+  animation-duration: 0.96s;
+  animation-delay: -0.5s;
+}
+.ctr-workbench.is-bgm-playing .ctr-eq i:nth-child(4) {
+  animation-duration: 0.72s;
+  animation-delay: -0.1s;
+}
+.ctr-workbench.is-bgm-playing .ctr-eq i:nth-child(5) {
+  animation-duration: 1.08s;
+  animation-delay: -0.7s;
+}
+.ctr-workbench.is-bgm-playing .ctr-eq i:nth-child(6) {
+  animation-duration: 0.58s;
+  animation-delay: -0.2s;
+}
+.ctr-workbench.is-bgm-playing .ctr-eq i:nth-child(7) {
+  animation-duration: 0.9s;
+  animation-delay: -0.45s;
 }
 .ctr-workbench #ctr-bgm-play {
-  min-width: 84px;
+  min-width: 76px;
+  border-color: rgba(52, 211, 153, 0.45);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.22), rgba(11, 122, 87, 0.12));
+  color: #d6fff0;
+}
+.ctr-workbench #ctr-bgm-play:hover:not(:disabled) {
+  border-color: var(--bf-emerald-hi);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.32), rgba(11, 122, 87, 0.2));
 }
 .ctr-workbench #ctr-bgm-play[aria-pressed="true"] {
   border-color: var(--bf-emerald-hi);
-  color: #d6fff0;
-  background: rgba(16, 185, 129, 0.18);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.4), rgba(11, 122, 87, 0.3));
+  box-shadow: var(--bf-glow-emerald);
+}
+.ctr-workbench #ctr-bgm-stop {
+  width: 30px;
 }
 
 /* dialogue */
@@ -888,7 +1006,7 @@
 /* spawn gates */
 .ctr-workbench .ctr-gate-tiles {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: var(--bf-2);
   margin-bottom: var(--bf-3);
 }
@@ -898,9 +1016,10 @@
   gap: var(--bf-2);
   min-width: 0;
   padding: var(--bf-2) var(--bf-3) var(--bf-3);
-  border: 1px solid var(--bf-line);
+  border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r);
-  background: var(--bf-s0);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-rim);
 }
 .ctr-workbench .ctr-tile-l {
   display: flex;
@@ -914,6 +1033,9 @@
 .ctr-workbench .ctr-tile .bf-input.is-num {
   min-width: 0;
   width: 100%;
+  padding: 0 var(--bf-2);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .ctr-workbench .ctr-dash {
   color: var(--bf-text-3);
@@ -921,6 +1043,8 @@
 .ctr-workbench .ctr-tile-foot {
   color: var(--bf-text-2);
   font: 600 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
 }
 .ctr-workbench .ctr-ruler {
   margin: 0 0 var(--bf-3);
@@ -940,14 +1064,17 @@
 .ctr-workbench .ctr-ruler-range.is-bad {
   color: #fecdd3;
 }
-/* A read-only gauge (not a slider): thin track, no thumb. */
+/* A read-only gauge (not a slider): recessed track, glowing window with gold diamond
+   markers at its first / last wave; the window sweeps in when a boss opens. */
 .ctr-workbench .ctr-ruler-track {
   position: relative;
-  height: 6px;
+  height: 10px;
   border-radius: var(--bf-r-pill);
   background:
     repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--bf-line) calc(25% - 1px) 25%), var(--bf-s0);
-  box-shadow: inset 0 0 0 1px var(--bf-line);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px var(--bf-line);
 }
 .ctr-workbench .ctr-ruler-fill {
   position: absolute;
@@ -955,7 +1082,32 @@
   bottom: 0;
   border-radius: var(--bf-r-pill);
   background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.45);
+  box-shadow:
+    0 0 10px rgba(52, 211, 153, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform-origin: left;
+}
+.ctr-workbench .ctr-form.bf-stagger .ctr-ruler-fill {
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) 200ms both;
+}
+.ctr-workbench .ctr-ruler-fill::before,
+.ctr-workbench .ctr-ruler-fill:not(.is-endless)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  box-sizing: border-box;
+  border: 1px solid var(--bf-gold-hi);
+  background: var(--bf-s0);
+  box-shadow: 0 0 6px rgba(245, 214, 131, 0.6);
+  transform: rotate(45deg);
+}
+.ctr-workbench .ctr-ruler-fill:not(.is-endless)::after {
+  left: auto;
+  right: -5px;
 }
 .ctr-workbench .ctr-ruler-fill.is-endless {
   background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi) 70%, rgba(52, 211, 153, 0.15));
@@ -990,7 +1142,7 @@
   gap: var(--bf-2);
   height: var(--bf-h-sm);
   margin: 0;
-  padding: 0 var(--bf-2);
+  padding: 0 var(--bf-2) 0 3px;
   box-sizing: border-box;
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-pill);
@@ -999,8 +1151,10 @@
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   cursor: pointer;
   transition:
+    transform var(--bf-dur-1) var(--bf-ease),
     border-color var(--bf-dur-1) var(--bf-ease),
-    background-color var(--bf-dur-1) var(--bf-ease);
+    background-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .ctr-workbench .ctr-diff-chip > input {
   position: absolute;
@@ -1012,6 +1166,10 @@
 .ctr-workbench .ctr-diff-chip:hover {
   border-color: var(--bf-gold);
   color: var(--bf-text);
+  transform: translateY(var(--bf-lift));
+}
+.ctr-workbench .ctr-diff-chip:active {
+  transform: scale(0.97);
 }
 .ctr-workbench .ctr-diff-chip:has(input:focus-visible) {
   box-shadow: var(--bf-focus);
@@ -1032,6 +1190,7 @@
 .ctr-workbench .ctr-diff-chip.is-on {
   color: var(--bf-text);
   background: var(--bf-s3);
+  box-shadow: var(--bf-rim);
 }
 .ctr-workbench .ctr-diff-chip.is-on[data-diff-tone="youngster"] {
   border-color: var(--bf-emerald-hi);
@@ -1125,18 +1284,59 @@
   gap: var(--bf-2);
 }
 .ctr-workbench .ctr-member {
+  position: relative;
   container: ctrmem / inline-size;
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r);
   background: var(--bf-s1);
-  transition: border-color var(--bf-dur-1) var(--bf-ease);
+  box-shadow: var(--bf-rim);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .ctr-workbench .ctr-member:hover {
   border-color: var(--bf-line-2);
 }
+/* a lifted slot keeps its "⋯" popover above the next slot */
+.ctr-workbench .ctr-member:is(:hover, :focus-within) {
+  z-index: 1;
+}
+.ctr-workbench .ctr-member:not(.open):hover {
+  box-shadow: var(--bf-sh-3);
+  transform: translateY(var(--bf-lift));
+}
 .ctr-workbench .ctr-member.open {
   border-color: var(--bf-line-gold-soft);
   background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1) 64px);
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
+}
+/* the slot standing in the stadium: emerald edge light + lit slot node (matches the lit belt ball) */
+.ctr-workbench .ctr-member.is-focus::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: -1px;
+  width: 3px;
+  height: 40px;
+  border-radius: 0 3px 3px 0;
+  background: var(--bf-emerald-hi);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+}
+.ctr-workbench .ctr-member.is-opening .ctr-mem-body {
+  animation: bf-slide-down var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.ctr-workbench .ctr-member.is-opening .ctr-mem-col > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ctr-workbench .ctr-member.is-opening .ctr-mem-col > :nth-child(2) {
+  animation-delay: var(--bf-stagger);
+}
+.ctr-workbench .ctr-member.is-opening .ctr-mem-col > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ctr-workbench .ctr-member.is-opening .ctr-mem-col > :nth-child(n + 4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
 }
 .ctr-workbench .ctr-member-h {
   display: flex;
@@ -1198,10 +1398,20 @@
   place-items: center;
   width: 20px;
   height: 20px;
+  box-sizing: border-box;
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: 50%;
   color: var(--bf-gold);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ctr-workbench .ctr-member.is-focus .ctr-mem-no {
+  border-color: var(--bf-emerald-hi);
+  background: var(--bf-emerald-lo);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.6);
+  color: #eafff6;
 }
 .ctr-workbench .ctr-mem-ico {
   flex: none;
@@ -1212,10 +1422,29 @@
   overflow: hidden;
   border-radius: var(--bf-r-sm);
   background: radial-gradient(ellipse 80% 40% at 50% 100%, rgba(52, 211, 153, 0.25), transparent 70%), var(--bf-s0);
+  box-shadow: var(--bf-well);
 }
+.ctr-workbench .ctr-member.is-focus .ctr-mem-ico {
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px rgba(52, 211, 153, 0.5);
+}
+/* Missing sprite: a quiet Battle Frontier Poké Ball emblem instead of a bare “?”. */
 .ctr-workbench .ctr-pokemon-missing {
-  color: var(--bf-text-dis);
-  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  display: block;
+  width: 70%;
+  max-width: 72px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--bf-s1) 0 17%, var(--bf-line-gold-soft) 17% 24%, transparent 24%),
+    linear-gradient(180deg, transparent 46%, var(--bf-line-gold-soft) 46% 54%, transparent 54%),
+    radial-gradient(circle at 35% 28%, rgba(245, 214, 131, 0.18), transparent 60%), var(--bf-s0);
+  box-shadow:
+    inset 0 0 0 1px var(--bf-line-gold-soft),
+    var(--bf-well);
+  font-size: 0;
+  opacity: 0.85;
 }
 .ctr-workbench .ctr-mem-title {
   display: flex;
@@ -1712,7 +1941,18 @@
   font-size: var(--bf-fs-sm);
 }
 .ctr-workbench .ctr-move-wrap .fx-move-meta {
+  gap: 4px;
   overflow: hidden;
+}
+.ctr-workbench .ctr-move-wrap .fx-sep {
+  display: none;
+}
+.ctr-workbench .ctr-move-wrap .fx-type {
+  padding: 0 4px;
+}
+.ctr-workbench .ctr-move-wrap .fx-num {
+  font-family: var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
 }
 .ctr-workbench .ctr-move-wrap:has(.ctr-move[style*="border-color"]) {
   border-color: var(--bf-ruby);
@@ -1809,35 +2049,95 @@
   margin: 0;
   line-height: 20px;
 }
+/* Vitamins: six bottles in a row; each tile fills with its bottle's colour up to count / 31. */
 .ctr-workbench .ctr-vitamin-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: var(--bf-2);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+@container ctrmem (max-width: 360px) {
+  .ctr-workbench .ctr-vitamin-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .ctr-workbench .ctr-vitamin {
+  --ctr-liq: 52, 211, 153;
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--bf-1) 6px;
+  justify-items: center;
+  gap: 4px;
   margin: 0;
-  padding: 6px;
+  padding: 6px 4px;
+  overflow: hidden;
   border: 1px solid var(--bf-line);
   border-radius: var(--bf-r-sm);
-  background: var(--bf-s1);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-rim);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease);
+}
+.ctr-workbench .ctr-vitamin::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-top: 1px solid rgba(var(--ctr-liq), 0.75);
+  background: linear-gradient(180deg, rgba(var(--ctr-liq), 0.26), rgba(var(--ctr-liq), 0.1));
+  transform: translateY(calc((1 - var(--ctr-vit, 0)) * 100%));
+  transition: transform var(--bf-dur-3) var(--bf-ease-out);
+}
+.ctr-workbench .ctr-vitamin:nth-child(1) {
+  --ctr-liq: 244, 63, 94;
+}
+.ctr-workbench .ctr-vitamin:nth-child(2) {
+  --ctr-liq: 245, 158, 11;
+}
+.ctr-workbench .ctr-vitamin:nth-child(3) {
+  --ctr-liq: 125, 160, 200;
+}
+.ctr-workbench .ctr-vitamin:nth-child(4) {
+  --ctr-liq: 167, 139, 250;
+}
+.ctr-workbench .ctr-vitamin:nth-child(5) {
+  --ctr-liq: 52, 211, 153;
+}
+.ctr-workbench .ctr-vitamin:nth-child(6) {
+  --ctr-liq: 34, 211, 238;
+}
+.ctr-workbench .ctr-vitamin:hover {
+  border-color: var(--bf-line-gold-soft);
+  transform: translateY(var(--bf-lift));
+}
+.ctr-workbench .ctr-vitamin:focus-within {
+  border-color: var(--bf-gold-hi);
 }
 .ctr-workbench .ctr-vit-img {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
 }
 .ctr-workbench .ctr-vit-tag {
   color: var(--bf-text-2);
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   white-space: nowrap;
 }
 .ctr-workbench .ctr-vitamin .bf-input {
-  grid-column: 1 / -1;
   width: 100%;
+  height: 26px;
+  padding: 0 2px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* centred values: the native spinner would push the digits off-centre (arrow keys still step) */
+.ctr-workbench :is(.ctr-vitamin, .ctr-tile) input[type="number"] {
+  appearance: textfield;
+}
+.ctr-workbench :is(.ctr-vitamin, .ctr-tile) input[type="number"]::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
 }
 .ctr-workbench .ctr-shiny-swatch {
   display: inline-flex;
@@ -1863,6 +2163,11 @@
 }
 
 /* ---------------------------------------------------------------- live battle preview */
+/* A Battle Frontier stadium diorama: living emerald spotlights, a glass GBA nameplate,
+   the Poké Ball belt (the lit socket glides to the focused slot), the classic GBA
+   dialogue box and a stadium-PA equalizer that only moves while the BGM plays.
+   Motion is gated by classes the render adds once: .is-enter (new trainer / mount)
+   and .is-swap (focused slot changed; --ctr-from → --ctr-to). */
 .ctr-workbench .ctr-preview-panel {
   position: sticky;
   top: 0;
@@ -1873,7 +2178,7 @@
   padding: var(--bf-2) var(--bf-2) var(--bf-3);
   border: 10px solid transparent;
   border-image: url("../assets/ui/frame-dark.webp") 118 fill / 16px stretch;
-  box-shadow: var(--bf-sh-2);
+  box-shadow: var(--bf-sh-3);
 }
 .ctr-workbench .ctr-pv-top {
   display: flex;
@@ -1887,6 +2192,7 @@
   color: var(--bf-gold-hi);
   font: 700 var(--bf-fs-xl) / 1 var(--bf-font-display);
   white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 }
 .ctr-workbench .ctr-pv-live {
   display: inline-flex;
@@ -1896,6 +2202,7 @@
   padding: 0 var(--bf-2);
   border: 1px solid rgba(52, 211, 153, 0.45);
   border-radius: var(--bf-r-pill);
+  background: rgba(16, 185, 129, 0.08);
   color: #a7f3d0;
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
@@ -1908,26 +2215,91 @@
   border-radius: 50%;
   background: var(--bf-emerald-hi);
   box-shadow: 0 0 6px var(--bf-emerald-hi);
+  animation: ctr-live 2.2s ease-in-out infinite;
 }
+@keyframes ctr-live {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+/* stadium */
 .ctr-workbench .ctr-pv-arena {
   position: relative;
-  height: 240px;
+  isolation: isolate;
+  height: 248px;
   overflow: hidden;
   border: 1px solid var(--bf-line-gold);
   border-radius: var(--bf-r);
   background:
-    radial-gradient(ellipse 30% 60% at 22% -10%, rgba(167, 243, 208, 0.28), transparent 70%),
-    radial-gradient(ellipse 30% 60% at 78% -10%, rgba(167, 243, 208, 0.28), transparent 70%),
-    radial-gradient(ellipse 70% 45% at 50% 88%, rgba(16, 185, 129, 0.4), transparent 72%),
+    radial-gradient(ellipse 70% 40% at 50% 84%, rgba(16, 185, 129, 0.34), transparent 72%),
+    linear-gradient(180deg, rgba(6, 17, 15, 0.35), transparent 40%),
     url("../assets/frontier-arena.webp") center 30% / cover,
-    var(--bf-s0);
-  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.6);
+    var(--bf-canvas);
+  box-shadow:
+    inset 0 0 28px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(238, 205, 126, 0.18);
 }
+.ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-arena {
+  animation: bf-fade var(--bf-dur-3) var(--bf-ease-out) both;
+}
+/* three emerald spotlights hung from the rig, swaying slowly toward the floor */
+.ctr-workbench .ctr-pv-beams {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.ctr-workbench .ctr-pv-beams i {
+  --ctr-r: 0deg;
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  width: 92px;
+  height: 300px;
+  margin-left: -46px;
+  background: linear-gradient(180deg, rgba(214, 255, 236, 0.55), rgba(52, 211, 153, 0.16) 52%, transparent 86%);
+  clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
+  filter: blur(2px);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  transform: rotate(var(--ctr-r));
+  transform-origin: 50% 0;
+  animation: ctr-beam 8s ease-in-out infinite alternate;
+}
+.ctr-workbench .ctr-pv-beams i:nth-child(1) {
+  --ctr-r: -26deg;
+  left: 16%;
+  animation-duration: 8.6s;
+}
+.ctr-workbench .ctr-pv-beams i:nth-child(2) {
+  opacity: 0.55;
+  animation-duration: 10.2s;
+  animation-delay: -4s;
+}
+.ctr-workbench .ctr-pv-beams i:nth-child(3) {
+  --ctr-r: 26deg;
+  left: 84%;
+  animation-delay: -6s;
+}
+@keyframes ctr-beam {
+  from {
+    opacity: 0.5;
+    transform: rotate(calc(var(--ctr-r) - 4deg));
+  }
+  to {
+    opacity: 0.95;
+    transform: rotate(calc(var(--ctr-r) + 4deg));
+  }
+}
+/* floor: glowing pool + a dashed ring that turns in perspective */
 .ctr-workbench .ctr-pv-floor {
   position: absolute;
+  z-index: 0;
   left: 6%;
   right: 6%;
-  bottom: 12px;
+  bottom: 22px;
   height: 52px;
   border: 1px solid rgba(110, 231, 183, 0.5);
   border-radius: 50%;
@@ -1936,61 +2308,140 @@
     0 0 18px rgba(52, 211, 153, 0.25),
     inset 0 0 14px rgba(52, 211, 153, 0.25);
 }
-.ctr-workbench .ctr-pv-slot-badge,
-.ctr-workbench .ctr-pv-lvl {
+.ctr-workbench .ctr-pv-floor::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200px;
+  height: 200px;
+  margin: -100px 0 0 -100px;
+  border: 2px dashed rgba(167, 243, 208, 0.42);
+  border-radius: 50%;
+  transform: scaleY(0.22);
+  animation: ctr-ring 28s linear infinite;
+}
+.ctr-workbench .ctr-pv-floor::after {
+  content: "";
+  position: absolute;
+  inset: -8px 54% -4px 4%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(167, 243, 208, 0.5), transparent);
+  animation: bf-aura 4.8s ease-in-out infinite;
+}
+@keyframes ctr-ring {
+  from {
+    transform: scaleY(0.22) rotate(0deg);
+  }
+  to {
+    transform: scaleY(0.22) rotate(360deg);
+  }
+}
+/* glass GBA nameplate: slot kicker, name, level and a full HP bar */
+.ctr-workbench .ctr-pv-slot-badge {
   position: absolute;
   z-index: 2;
   top: var(--bf-2);
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 var(--bf-2);
-  border: 1px solid var(--bf-line-gold-soft);
-  border-radius: var(--bf-r-pill);
-  background: rgba(6, 16, 15, 0.82);
-  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  left: var(--bf-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "k k"
+    "n l"
+    "hp hp";
+  align-items: baseline;
+  gap: 3px var(--bf-2);
+  min-width: 132px;
+  max-width: calc(100% - 16px);
+  padding: 6px var(--bf-2) 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, rgba(20, 42, 38, 0.94), rgba(6, 17, 15, 0.94));
+  box-shadow:
+    var(--bf-rim),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.ctr-workbench .ctr-pv-slot-badge small {
+  grid-area: k;
+  color: var(--bf-text-3);
+  font: 700 9px / 10px var(--bf-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ctr-workbench .ctr-pv-slot-badge b {
+  grid-area: n;
+  overflow: hidden;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-sm) / 16px var(--bf-font-ui);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ctr-workbench .ctr-pv-slot-badge em {
+  grid-area: l;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-micro) / 16px var(--bf-font-num);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.ctr-workbench .ctr-pv-slot-badge {
-  left: var(--bf-2);
-  max-width: calc(100% - 112px);
-  color: var(--bf-gold-hi);
-  letter-spacing: 0.02em;
+.ctr-workbench .ctr-pv-hp {
+  grid-area: hp;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--bf-r-pill);
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
-.ctr-workbench .ctr-pv-lvl {
-  right: var(--bf-2);
-  color: var(--bf-text-2);
-  font-family: var(--bf-font-num);
+.ctr-workbench .ctr-pv-hp i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi) 70%, #b6f7da);
+  transform-origin: left;
 }
-.ctr-workbench .ctr-preview-mon,
-.ctr-workbench .ctr-pv-arena .ctr-sprite-preview {
+.ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-slot-badge {
+  animation: bf-slide-down var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-hp i {
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) 160ms both;
+}
+/* stadium PA: the battle track along the floor; bars move only while it plays */
+.ctr-workbench .ctr-pv-bgm {
   position: absolute;
-  z-index: 1;
-  bottom: 26px;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
-  align-items: flex-end;
-  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.65));
+  align-items: center;
+  gap: var(--bf-2);
+  height: 22px;
+  padding: 0 var(--bf-2);
+  background: linear-gradient(0deg, rgba(4, 12, 10, 0.88), rgba(4, 12, 10, 0.4) 70%, transparent);
 }
-.ctr-workbench .ctr-preview-mon {
-  left: 10%;
+.ctr-workbench .ctr-pv-bgm .ctr-eq {
+  height: 11px;
 }
-/* Shiny: a colour approximation of the palette on the battle sprite (sparkles come from has-shiny). */
-.ctr-workbench .ctr-preview-mon.is-shiny .ctr-pokemon-frame {
-  filter: drop-shadow(0 0 6px var(--ctr-shine)) saturate(1.35);
+.ctr-workbench .ctr-pv-bgm .ctr-eq i {
+  width: 2px;
 }
-/* Fusion: the partner stands behind the base at reduced scale, plus a ribbon. */
-.ctr-workbench .ctr-pv-partner {
-  position: absolute;
-  z-index: 0;
-  bottom: 44px;
-  left: calc(10% + 64px);
-  opacity: 0.6;
-  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6));
+.ctr-workbench .ctr-pv-bgm-t {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color var(--bf-dur-2) var(--bf-ease);
+}
+.ctr-workbench.is-bgm-playing .ctr-pv-bgm-t {
+  color: #a7f3d0;
 }
 .ctr-workbench .ctr-pv-ribbon {
   position: absolute;
   z-index: 2;
-  top: 38px;
+  top: 60px;
   left: var(--bf-2);
   max-width: calc(100% - 16px);
   height: 20px;
@@ -2003,6 +2454,98 @@
   font: 700 var(--bf-fs-micro) / 18px var(--bf-font-ui);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* combatants: the focused Pokémon front-left, the trainer right; both breathe */
+.ctr-workbench .ctr-preview-mon,
+.ctr-workbench .ctr-pv-arena .ctr-sprite-preview {
+  position: absolute;
+  z-index: 1;
+  bottom: 32px;
+  display: flex;
+  align-items: flex-end;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.65));
+}
+.ctr-workbench .ctr-preview-mon {
+  left: 10%;
+  transform-origin: 50% 100%;
+}
+.ctr-workbench .ctr-preview-mon > :is(.ctr-pokemon-frame, .ctr-pokemon-missing),
+.ctr-workbench .ctr-pv-arena .ctr-sprite-preview > .ctr-sprite-frame {
+  animation: bf-float 3.8s ease-in-out infinite;
+}
+.ctr-workbench .ctr-pv-arena .ctr-sprite-preview > .ctr-sprite-frame {
+  animation-duration: 4.6s;
+  animation-delay: -2.1s;
+}
+.ctr-workbench .ctr-preview-mon > .ctr-pokemon-missing {
+  width: 56px;
+  margin: 0 20px 18px;
+  opacity: 0.7;
+}
+/* send-out: the Pokémon pops from its ball with an emerald burst ring */
+.ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-preview-mon {
+  animation: ctr-sendout 460ms var(--bf-ease-spring) 60ms both;
+}
+.ctr-workbench .ctr-pv-burst {
+  position: absolute;
+  z-index: 1;
+  left: calc(10% - 8px);
+  bottom: 30px;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(236, 255, 246, 0.9),
+    rgba(52, 211, 153, 0.45) 45%,
+    rgba(52, 211, 153, 0) 70%
+  );
+  box-shadow: 0 0 0 2px rgba(167, 243, 208, 0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+.ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-burst {
+  animation: ctr-burst 560ms var(--bf-ease-out) both;
+}
+.ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-arena .ctr-sprite-preview {
+  animation: bf-slide-r var(--bf-dur-3) var(--bf-ease-out) 120ms both;
+}
+@keyframes ctr-sendout {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.2);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ctr-burst {
+  from {
+    opacity: 0.95;
+    transform: scale(0.15);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+/* Shiny: a colour approximation of the palette on the battle sprite (sparkles come from has-shiny). */
+.ctr-workbench .ctr-preview-mon.is-shiny .ctr-pokemon-frame {
+  filter: drop-shadow(0 0 6px var(--ctr-shine)) saturate(1.35);
+}
+/* Fusion: the partner stands behind the base at reduced scale, plus a ribbon. */
+.ctr-workbench .ctr-pv-partner {
+  position: absolute;
+  z-index: 0;
+  bottom: 50px;
+  left: calc(10% + 64px);
+  opacity: 0.6;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6));
 }
 .ctr-workbench .ctr-preview-mon > .ctr-muted {
   display: grid;
@@ -2097,27 +2640,205 @@
   }
 }
 
-/* GBA dialogue box */
+/* Poké Ball belt: six sockets; the lit socket glides from the last focused slot, the
+   focused ball opens and its Pokémon rises out. */
+.ctr-workbench .ctr-pv-party {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.38), rgba(20, 42, 38, 0.55));
+  box-shadow:
+    var(--bf-well),
+    0 1px 0 rgba(238, 205, 126, 0.08);
+}
+.ctr-workbench .ctr-pv-party::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 6px;
+  bottom: 6px;
+  left: calc(6px + var(--ctr-to) * ((100% - 32px) / 6 + 4px));
+  width: calc((100% - 32px) / 6);
+  box-sizing: border-box;
+  border: 1px solid var(--bf-gold);
+  border-radius: var(--bf-r-sm);
+  background: radial-gradient(ellipse 80% 70% at 50% 40%, rgba(245, 214, 131, 0.22), transparent 70%), var(--bf-s2);
+  box-shadow: var(--bf-glow-gold);
+  pointer-events: none;
+}
+.ctr-workbench .ctr-preview-panel.is-swap .ctr-pv-party::after {
+  animation: ctr-glide var(--bf-dur-3) var(--bf-ease-out) both;
+}
+@keyframes ctr-glide {
+  from {
+    transform: translateX(calc((var(--ctr-from) - var(--ctr-to)) * (100% + 4px)));
+  }
+}
+.ctr-workbench .ctr-pv-mon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  height: 56px;
+  margin: 0;
+  padding: 4px 0 5px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--bf-r-sm);
+  background: none;
+  cursor: pointer;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease);
+}
+.ctr-workbench button.ctr-pv-mon:hover {
+  border-color: transparent;
+  background-color: rgba(245, 214, 131, 0.06);
+  transform: translateY(var(--bf-lift));
+}
+.ctr-workbench button.ctr-pv-mon:active {
+  transform: translateY(0) scale(0.96);
+}
+.ctr-workbench .ctr-pv-mon:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.ctr-workbench .ctr-pv-ball {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  background: url("../assets/ui/ball-poke.webp") center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+  transition:
+    transform var(--bf-dur-2) var(--bf-ease-spring),
+    opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ctr-workbench button.ctr-pv-mon:hover .ctr-pv-ball {
+  transform: rotate(-16deg);
+}
+.ctr-workbench .ctr-pv-mon-spr {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  opacity: 0;
+  transform: translateY(6px) scale(0.5);
+}
+.ctr-workbench .ctr-pv-mon.is-focus .ctr-pv-ball {
+  opacity: 0;
+  transform: translateY(6px) scale(0.4);
+}
+.ctr-workbench .ctr-pv-mon.is-focus .ctr-pv-mon-spr {
+  opacity: 1;
+  transform: none;
+}
+.ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-mon.is-focus .ctr-pv-ball {
+  animation: ctr-ball-open var(--bf-dur-2) var(--bf-ease) both;
+}
+.ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-mon.is-focus .ctr-pv-mon-spr {
+  animation: ctr-sendout 420ms var(--bf-ease-spring) 80ms both;
+}
+@keyframes ctr-ball-open {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  40% {
+    opacity: 1;
+    transform: rotate(-20deg);
+  }
+}
+.ctr-workbench .ctr-pv-mon-lv {
+  align-self: end;
+  color: var(--bf-text-3);
+  font: 600 9.5px / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.ctr-workbench .ctr-pv-mon.is-focus .ctr-pv-mon-lv {
+  color: var(--bf-gold-hi);
+}
+.ctr-workbench .ctr-pv-mon-shiny,
+.ctr-workbench .ctr-pv-mon-fus {
+  position: absolute;
+  z-index: 1;
+  top: 1px;
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  font-style: normal;
+}
+.ctr-workbench .ctr-pv-mon-shiny {
+  right: 3px;
+  color: var(--bf-gold-hi);
+}
+.ctr-workbench .ctr-pv-mon-fus {
+  left: 3px;
+  color: #bae6fd;
+}
+/* a slot without a species keeps an unlit ball in its lit socket */
+.ctr-workbench .ctr-pv-mon.is-blank.is-focus .ctr-pv-ball {
+  filter: grayscale(1) brightness(0.45);
+  opacity: 0.8;
+  transform: none;
+}
+.ctr-workbench .ctr-pv-mon.is-empty {
+  cursor: default;
+}
+.ctr-workbench .ctr-pv-mon.is-empty .ctr-pv-ball {
+  filter: grayscale(1) brightness(0.32);
+  opacity: 0.55;
+}
+
+/* GBA dialogue box: teal speaker tab on the frame, ivory page, red caret */
 .ctr-workbench .ctr-pv-gba-box {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--bf-2) var(--bf-3) var(--bf-3);
-  border: 3px solid #2f7a66;
-  border-radius: var(--bf-r);
-  background: linear-gradient(180deg, #fbf7ea, var(--bf-ivory));
+  margin-top: var(--bf-1);
+  padding: 14px var(--bf-3) var(--bf-3);
+  border: 3px solid #2f6f5e;
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, #fffdf4, var(--bf-ivory) 70%, var(--bf-ivory-2));
   box-shadow:
-    inset 0 0 0 2px #cfe9df,
+    inset 0 0 0 2px #fff,
+    inset 0 0 0 4px #a8dccb,
     0 0 0 1px var(--bf-gold-lo),
-    0 6px 14px rgba(0, 0, 0, 0.45);
+    0 8px 18px rgba(0, 0, 0, 0.5);
   color: var(--bf-ink);
+  transform-origin: 50% 100%;
+}
+.ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-gba-box {
+  animation: ctr-box-in 380ms var(--bf-ease-spring) 140ms both;
+}
+@keyframes ctr-box-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scaleY(0.6);
+  }
 }
 .ctr-workbench .ctr-pv-gba-speaker {
-  min-width: 0;
-  color: #2b5a4b;
+  position: absolute;
+  top: -11px;
+  left: 10px;
+  max-width: calc(100% - 20px);
+  height: 18px;
+  padding: 0 var(--bf-2);
+  box-sizing: border-box;
+  border: 1px solid var(--bf-gold-lo);
+  border-radius: var(--bf-r-xs);
+  background: linear-gradient(180deg, #2f7a66, #1b4a3e);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+  color: #eafff6;
   font: 700 var(--bf-fs-micro) / 16px var(--bf-font-ui);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   overflow: hidden;
   white-space: nowrap;
@@ -2144,6 +2865,7 @@
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-sm);
   background: var(--bf-s0);
+  box-shadow: var(--bf-well);
 }
 .ctr-workbench .ctr-pv-tab {
   height: var(--bf-h-xs);
@@ -2157,11 +2879,18 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-1) var(--bf-ease);
 }
 .ctr-workbench .ctr-pv-tab:hover {
   border: 0;
   background: var(--bf-s3);
   color: var(--bf-text);
+}
+.ctr-workbench .ctr-pv-tab:active {
+  transform: scale(0.96);
 }
 .ctr-workbench .ctr-pv-tab[aria-pressed="true"] {
   background: var(--bf-s4);
@@ -2173,9 +2902,11 @@
   box-shadow: var(--bf-focus);
 }
 .ctr-workbench .ctr-pv-gba-text {
+  position: relative;
   min-height: 40px;
   margin: 0;
   padding-right: var(--bf-4);
+  overflow: hidden;
   font: 500 15px / 20px var(--font-pixel, var(--bf-font-ui));
   overflow-wrap: anywhere;
 }
@@ -2183,7 +2914,37 @@
   color: var(--bf-ink-2);
   font: italic 500 var(--bf-fs-sm) / 20px var(--bf-font-ui);
 }
-.ctr-workbench .ctr-pv-gba-text::after {
+/* page turn: an ivory sheet slides off the line (new tab, new slot, new trainer) */
+.ctr-workbench .ctr-pv-gba-text::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--bf-ivory) 90%, rgba(246, 239, 221, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+/* backwards fill: at rest the sheet sits in place at opacity 0 (nothing overflows the line) */
+.ctr-workbench .ctr-pv-gba-box.is-turn .ctr-pv-gba-text::before,
+.ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-gba-text::before {
+  animation: ctr-wipe 560ms var(--bf-ease-out) backwards;
+}
+.ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-gba-text::before {
+  animation-delay: 300ms;
+}
+@keyframes ctr-wipe {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  99% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(101%);
+  }
+}
+.ctr-workbench .ctr-pv-gba-box::after {
   content: "";
   position: absolute;
   right: var(--bf-3);
@@ -2193,80 +2954,13 @@
   border-bottom: 0;
   animation: ctr-caret 0.8s ease-in-out infinite alternate;
 }
-.ctr-workbench .ctr-pv-gba-text.is-empty::after {
+.ctr-workbench .ctr-pv-gba-box:has(.ctr-pv-gba-text.is-empty)::after {
   display: none;
 }
 @keyframes ctr-caret {
   to {
     transform: translateY(3px);
   }
-}
-
-/* party strip: six tiles with the real mini sprite, level, shiny star and fusion mark */
-.ctr-workbench .ctr-pv-party {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--bf-1);
-}
-.ctr-workbench .ctr-pv-mon {
-  position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  place-items: center;
-  height: 52px;
-  margin: 0;
-  padding: 2px 0;
-  border: 1px solid var(--bf-line);
-  border-radius: var(--bf-r-sm);
-  background: radial-gradient(ellipse 80% 35% at 50% 78%, rgba(52, 211, 153, 0.22), transparent 70%), var(--bf-s0);
-  cursor: pointer;
-}
-.ctr-workbench button.ctr-pv-mon:hover {
-  border-color: var(--bf-line-gold);
-  background-color: var(--bf-s3);
-}
-.ctr-workbench .ctr-pv-mon:focus-visible {
-  outline: none;
-  box-shadow: var(--bf-focus);
-}
-.ctr-workbench .ctr-pv-mon.is-focus {
-  border-color: var(--bf-gold);
-  box-shadow: inset 0 -2px 0 var(--bf-gold-hi);
-}
-.ctr-workbench .ctr-pv-mon-spr {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-}
-.ctr-workbench .ctr-pv-mon-lv {
-  color: var(--bf-text-3);
-  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-num);
-}
-.ctr-workbench .ctr-pv-mon-shiny,
-.ctr-workbench .ctr-pv-mon-fus {
-  position: absolute;
-  top: 1px;
-  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  font-style: normal;
-}
-.ctr-workbench .ctr-pv-mon-shiny {
-  right: 3px;
-  color: var(--bf-gold-hi);
-}
-.ctr-workbench .ctr-pv-mon-fus {
-  left: 3px;
-  color: #bae6fd;
-}
-.ctr-workbench .ctr-pv-mon.is-blank .ctr-pv-mon-spr {
-  border: 1px dashed var(--bf-line-2);
-  border-radius: 50%;
-}
-.ctr-workbench .ctr-pv-mon.is-empty {
-  border-style: dashed;
-  background: transparent;
-  cursor: default;
-  opacity: 0.6;
 }
 
 /* preview meta rows */
@@ -2311,23 +3005,6 @@
 }
 .ctr-workbench .ctr-pv-specs .is-insanity dd {
   color: #fecdd3;
-}
-.ctr-workbench .ctr-preview-bgm .ctr-num {
-  font-size: var(--bf-fs-xs);
-}
-.ctr-workbench .ctr-bgm-live {
-  display: none;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: var(--bf-r-pill);
-  background: rgba(16, 185, 129, 0.2);
-  color: #a7f3d0;
-  font: 700 9.5px / 18px var(--bf-font-ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.ctr-workbench.is-bgm-playing .ctr-bgm-live {
-  display: inline-block;
 }
 
 /* ---------------------------------------------------------------- class-browse modal */
@@ -2467,12 +3144,56 @@
 }
 
 /* ---------------------------------------------------------------- reduced motion */
+/* Every loop and entrance is switched off (selectors mirror the motion rules so they win
+   at equal specificity); transitions already drop to 0ms with the shell's zeroed
+   --bf-dur-* tokens. The states the motion signals (focus socket, dirty glow, open ball)
+   stay visible statically. */
 @media (prefers-reduced-motion: reduce) {
-  .ctr-workbench .ctr-eq i,
+  .ctr-workbench.is-bgm-playing .ctr-eq i,
   .ctr-workbench .ctr-pv-arena.has-aura .ctr-sprite-preview::before,
   .ctr-workbench .ctr-pv-arena.has-shiny .ctr-preview-mon::before,
   .ctr-workbench .ctr-pv-arena.has-shiny .ctr-preview-mon::after,
-  .ctr-workbench .ctr-pv-gba-text::after {
+  .ctr-workbench .ctr-pv-gba-box::after,
+  .ctr-workbench .ctr-pv-live::before,
+  .ctr-workbench .ctr-pv-beams i,
+  .ctr-workbench .ctr-pv-floor::before,
+  .ctr-workbench .ctr-pv-floor::after,
+  .ctr-workbench .ctr-preview-mon > :is(.ctr-pokemon-frame, .ctr-pokemon-missing),
+  .ctr-workbench .ctr-pv-arena .ctr-sprite-preview > .ctr-sprite-frame,
+  .ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-arena,
+  .ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-arena .ctr-sprite-preview,
+  .ctr-workbench .ctr-preview-panel.is-enter .ctr-pv-gba-box,
+  .ctr-workbench .ctr-preview-panel.is-swap .ctr-pv-party::after,
+  .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-slot-badge,
+  .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-hp i,
+  .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-preview-mon,
+  .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-burst,
+  .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-mon.is-focus .ctr-pv-ball,
+  .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-mon.is-focus .ctr-pv-mon-spr,
+  .ctr-workbench .ctr-preview-panel:is(.is-enter, .is-swap) .ctr-pv-gba-text::before,
+  .ctr-workbench .ctr-pv-gba-box.is-turn .ctr-pv-gba-text::before,
+  .ctr-workbench .ctr-id-portrait::before,
+  .ctr-workbench .ctr-portrait-frame,
+  .ctr-workbench .ctr-open.dirty,
+  .ctr-workbench .ctr-open:hover .ctr-card-sheen::after,
+  .ctr-workbench .ctr-form.bf-stagger .ctr-ruler-fill,
+  .ctr-workbench .ctr-member.is-opening .ctr-mem-body,
+  .ctr-workbench .ctr-member.is-opening .ctr-mem-col > * {
     animation: none;
+  }
+  .ctr-workbench .ctr-open.dirty {
+    box-shadow: var(--bf-glow-dirty);
+  }
+  .ctr-workbench .ctr-open:hover,
+  .ctr-workbench .ctr-open:active,
+  .ctr-workbench .ctr-member:not(.open):hover,
+  .ctr-workbench .ctr-diff-chip:hover,
+  .ctr-workbench .ctr-diff-chip:active,
+  .ctr-workbench .ctr-vitamin:hover,
+  .ctr-workbench button.ctr-pv-mon:hover,
+  .ctr-workbench button.ctr-pv-mon:active,
+  .ctr-workbench button.ctr-pv-mon:hover .ctr-pv-ball,
+  .ctr-workbench .ctr-pv-tab:active {
+    transform: none;
   }
 }

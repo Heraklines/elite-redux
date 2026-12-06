@@ -6391,7 +6391,7 @@ function bgmStop() {
 }
 
 /** Reflect the shared preview Audio state on the Custom Trainers controls: the
- *  Play button label/pressed state and the workbench "playing" class (EQ + preview tag). */
+ *  Play button label/pressed state and the workbench "playing" class (both EQ meters pump). */
 function ctrSyncBgmUi() {
   const playing = Boolean(bgmPreviewKey && bgmPreviewAudio && !bgmPreviewAudio.paused);
   const btn = document.getElementById("ctr-bgm-play");
@@ -6804,6 +6804,8 @@ function ctrMemberHtml(m, i) {
   const selSet = ctrSetSel.has(i) ? ctrSetSel.get(i) : -1;
   const spName = m.species ? spByConst.get(m.species)?.name || m.species : "Empty slot";
   const teamSize = ctrCur()?.team.length || 1;
+  // The slot the stadium shows (linked to the lit belt ball) + a body that eases in once when just expanded.
+  const memCls = `${i === Math.min(ctrFocusIdx, teamSize - 1) ? " is-focus" : ""}${ctrJustOpenedIdx === i ? " is-opening" : ""}`;
   // Saved version of this slot: fields that differ get the champagne "unsaved" mark.
   const base = ctrSelected ? ctr.baseline[ctrSelected]?.team?.[i] : null;
   const dirty = (cur, was) => Boolean(base) && !jsonEq(cur, was);
@@ -6862,7 +6864,7 @@ function ctrMemberHtml(m, i) {
               .join(", "),
           )}">+${items.length - 2}</span>`
         : "";
-    return `<article class="ctr-member" data-idx="${i}">${head}<div class="ctr-mem-peek"><span class="ctr-peek-moves">${movePills || '<span class="ctr-muted">No moves set</span>'}</span>${items.length > 0 ? `<span class="ctr-peek-items">${itemChips}${more}</span>` : ""}</div></article>`;
+    return `<article class="ctr-member${memCls}" data-idx="${i}">${head}<div class="ctr-mem-peek"><span class="ctr-peek-moves">${movePills || '<span class="ctr-muted">No moves set</span>'}</span>${items.length > 0 ? `<span class="ctr-peek-items">${itemChips}${more}</span>` : ""}</div></article>`;
   }
   // Move-legality: enforce unless sanity is off. A per-member datalist always
   // offers the RLA/RLNA tokens FIRST, then the legal pool when we HAVE data (else
@@ -6914,7 +6916,7 @@ function ctrMemberHtml(m, i) {
   const vitTotal = CTR_VITAMIN_OPTIONS.reduce((sum, { key }) => sum + (Number(m.vitamins[key]) || 0), 0);
   const vitaminInputs = CTR_VITAMIN_OPTIONS.map(
     ({ key, item, stat }) =>
-      `<label class="ctr-vitamin" data-tip="${item} raises ${stat}; up to 31 per Pokémon.">
+      `<label class="ctr-vitamin" data-tip="${item} raises ${stat}; up to 31 per Pokémon." style="--ctr-vit:${(m.vitamins[key] / 31).toFixed(3)}">
         ${ctrVitaminIcon(key)}<span class="ctr-vit-tag">${item}</span>
         <input type="number" class="ctr-vitamin-count bf-input is-sm is-num" data-idx="${i}" data-stat="${key}" value="${m.vitamins[key]}" min="0" max="31" step="1" aria-label="${item} (${stat})" />
       </label>`,
@@ -6931,7 +6933,7 @@ function ctrMemberHtml(m, i) {
     const name = value ? spByConst.get(value)?.name || "" : "";
     return `<span class="ctr-species-combo ctr-face-wrap"><input class="${cls} bf-input is-sm${name ? " has-face" : ""}${dirty(value || "", wasValue || "") ? " is-dirty" : ""}" list="species-list" data-idx="${i}" value="${esc(value || "")}" placeholder="Search Pokémon" aria-label="${label}${name ? `: ${esc(name)}` : ""}" spellcheck="false" autocomplete="off" aria-autocomplete="list" />${ctrFaceHtml(name)}<span class="ctr-species-drop" role="listbox"></span></span>`;
   };
-  return `<article class="ctr-member open" data-idx="${i}">
+  return `<article class="ctr-member open${memCls}" data-idx="${i}">
     ${head}
     <div class="ctr-mem-body">
       <div class="ctr-mem-col">
@@ -7404,6 +7406,8 @@ function openTrainerClassModal() {
 
 let ctrPvLine = "intro"; // which dialogue line the preview's GBA box shows
 let ctrRailQuery = ""; // roster filter text (rail search)
+let ctrPvSeen = { key: null, focus: -1 }; // trainer + slot the preview last painted (gates its entrance/swap motion)
+let ctrJustOpenedIdx = -1; // team slot whose body was just expanded (eases in once)
 
 /** The text the preview's GBA dialogue box shows for one line kind. An empty intro
  *  falls back to the game's own encounter message; empty win/defeat lines say so. */
@@ -7436,16 +7440,23 @@ function ctrRefreshPreviewLine() {
   const p = box.querySelector(".ctr-pv-gba-text");
   p.textContent = text;
   p.classList.toggle("is-empty", empty);
+  // A new line kind turns the page once (classic GBA box); typing in place does not.
+  if (box.dataset.line !== ctrPvLine) {
+    box.dataset.line = ctrPvLine;
+    box.classList.remove("is-turn");
+    void box.offsetWidth;
+    box.classList.add("is-turn");
+  }
   for (const b of document.querySelectorAll(".ctr-pv-tabs [data-ctrpvline]")) {
     b.setAttribute("aria-pressed", String(b.dataset.ctrpvline === ctrPvLine));
   }
 }
 
 /** The sticky RIGHT-column preview panel: a stadium with the trainer sprite (selected
- *  gender variant, aura glow) facing the focused member's sprite (shiny sparkle), the
- *  GBA dialogue box with Intro / Wins / Defeated tabs, the six-ball party tray (click
- *  to focus a slot) and aura / shiny / fusion / music rows. The trainer sprite frame
- *  is painted after mount by updateCtrSpritePreview (reads #ctr-class). */
+ *  gender variant, aura glow) facing the focused member's sprite (shiny sparkle), a
+ *  glass nameplate, the battle-music strip, the six-ball party belt (click to focus a
+ *  slot), the GBA dialogue box with Intro / Wins / Defeated tabs and the slot / aura /
+ *  shiny rows. The trainer sprite frame is painted after mount by updateCtrSpritePreview. */
 function ctrPreviewPanelHtml(t) {
   const team = Array.isArray(t.team) ? t.team : [];
   const idx = Math.max(0, Math.min(ctrFocusIdx, team.length - 1));
@@ -7462,19 +7473,26 @@ function ctrPreviewPanelHtml(t) {
   const lvl = m ? (m.level === null ? "Wave-scaled" : `Lv ${m.level}`) : "";
   const bgmKey = t.battleBgm || "";
   const line = ctrPvLineText(t, ctrPvLine);
+  // Motion gates: a new trainer (or a fresh mount) plays the stadium entrance; a new
+  // focused slot sends the Pokémon out and glides the belt marker from the last slot.
+  const enter = ctrPvSeen.key !== ctrSelected;
+  const swap = !enter && ctrPvSeen.focus !== idx;
+  const fromIdx = swap ? ctrPvSeen.focus : idx;
+  ctrPvSeen = { key: ctrSelected, focus: idx };
   const tab = (kind, label) =>
     `<button type="button" class="ctr-pv-tab" data-ctrpvline="${kind}" aria-pressed="${ctrPvLine === kind}">${label}</button>`;
-  // Party strip: six tiles with the real mini sprite, level, shiny star and fusion mark.
+  // Party belt: six Poké Ball sockets with the real mini sprite, level, shiny star and fusion mark.
   const party = Array.from({ length: 6 }, (_, i) => {
     const s = team[i];
     if (!s) {
-      return '<span class="ctr-pv-mon is-empty" aria-hidden="true"></span>';
+      return '<span class="ctr-pv-mon is-empty" aria-hidden="true"><span class="ctr-pv-ball"></span></span>';
     }
     const nm = s.species ? spByConst.get(s.species)?.name || s.species : "Empty slot";
     const marks = `${ctrShinyActive(s.shiny) ? '<i class="ctr-pv-mon-shiny" aria-label="Shiny">★</i>' : ""}${s.fusion ? '<i class="ctr-pv-mon-fus" aria-label="Fusion">⚭</i>' : ""}`;
     return `<button type="button" class="ctr-pv-mon${i === idx ? " is-focus" : ""}${s.species ? "" : " is-blank"}" data-ctrfocus="${i}" aria-pressed="${i === idx}" aria-label="Preview slot ${i + 1}: ${esc(nm)}" data-tip="Slot ${i + 1} · ${esc(nm)}">
+      <span class="ctr-pv-ball" aria-hidden="true"></span>
       <span class="ctr-pv-mon-spr">${s.species ? ctrPokemonFrameHtml(s.species, 32) : ""}</span>
-      <span class="ctr-pv-mon-lv">${s.level === null ? "W" : `L${s.level}`}</span>${marks}
+      <span class="ctr-pv-mon-lv">${s.level === null ? "Wave" : `Lv ${s.level}`}</span>${marks}
     </button>`;
   }).join("");
   // Active slot spec list (ability, moves, item, fusion, insanity) for the focused member.
@@ -7501,23 +7519,25 @@ function ctrPreviewPanelHtml(t) {
           : "",
       ].join("")
     : "";
-  return `<aside class="ctr-preview-panel" aria-label="Live battle preview">
+  return `<aside class="ctr-preview-panel${enter ? " is-enter" : swap ? " is-swap" : ""}" aria-label="Live battle preview" style="--ctr-from:${fromIdx};--ctr-to:${idx}">
     <div class="ctr-pv-top">
       <h3 class="ctr-pv-title">Live Battle Preview</h3>
       <span class="ctr-pv-live" data-tip="Updates as you edit. Sprites are the real game assets; effects are approximations.">Live</span>
     </div>
     <div class="ctr-pv-arena${fx ? " has-aura" : ""}${shinyFx ? " has-shiny" : ""}"${fx || shinyFx ? ` style="${fx ? `--ctr-aura:${esc(fx.accent || "#ffd27a")};` : ""}${shinyFx ? `--ctr-shine:${esc(shinyFx.accent || "#ffd27a")}` : ""}"` : ""}>
-      <span class="ctr-pv-slot-badge ctr-preview-h">Slot ${idx + 1}: ${esc(spName)}</span>
-      ${lvl ? `<span class="ctr-pv-lvl">${esc(lvl)}</span>` : ""}
+      <span class="ctr-pv-beams" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="ctr-pv-slot-badge ctr-preview-h"><small>Slot ${idx + 1}</small><b>${esc(spName)}</b>${lvl ? `<em>${esc(lvl)}</em>` : ""}<span class="ctr-pv-hp" aria-hidden="true"><i></i></span></span>
       ${fusedName ? `<span class="ctr-pv-ribbon" data-tip="${esc(`${fusionPair[0].name} + ${fusionPair[1].name}`)}">Fusion · ${esc(fusedName)}</span>` : ""}
+      <span class="ctr-pv-bgm" data-tip="Battle music (the bars move while the preview plays)"><span class="ctr-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ctr-pv-bgm-t">${bgmKey ? esc(bgmKey) : "Class default theme"}</span></span>
       <span class="ctr-pv-floor" aria-hidden="true"></span>
       ${fusedName ? `<div class="ctr-pv-partner" aria-hidden="true">${ctrPokemonFrameHtml(m.fusion.species, 72)}</div>` : ""}
+      <span class="ctr-pv-burst" aria-hidden="true"></span>
       <div class="ctr-preview-mon${shinyFx ? " is-shiny" : ""}">${memberSprite}</div>
       <div id="ctr-sprite-preview" class="ctr-sprite-preview"></div>
     </div>
     <div class="ctr-pv-party" role="group" aria-label="Party">${party}</div>
     <div class="ctr-pv-lines"><span class="ctr-pv-lines-l">Dialogue</span><span class="ctr-pv-tabs" role="group" aria-label="Dialogue line">${tab("intro", "Intro")}${tab("defeat", "Wins")}${tab("victory", "Defeated")}</span></div>
-    <div class="ctr-pv-gba-box">
+    <div class="ctr-pv-gba-box" data-line="${ctrPvLine}">
       <span class="ctr-pv-gba-speaker">${esc(line.speaker)}</span>
       <p class="ctr-pv-gba-text${line.empty ? " is-empty" : ""}">${esc(line.text)}</p>
     </div>
@@ -7525,7 +7545,6 @@ function ctrPreviewPanelHtml(t) {
     <dl class="ctr-pv-meta">
       <div class="ctr-preview-sec"><dt class="ctr-preview-h">Aura</dt><dd class="ctr-preview-effect">${ctrEffectSwatchHtml(t.trainerEffect || "")}</dd></div>
       <div class="ctr-preview-sec"><dt class="ctr-preview-h">Shiny</dt><dd class="ctr-preview-shiny">${ctrShinySwatchHtml(shiny)}</dd></div>
-      <div class="ctr-preview-sec"><dt class="ctr-preview-h">Music</dt><dd class="ctr-preview-bgm">${bgmKey ? `<span class="ctr-num">${esc(bgmKey)}</span><span class="ctr-bgm-live">Playing</span>` : '<span class="ctr-muted">Class default theme</span>'}</dd></div>
     </dl>
   </aside>`;
 }
@@ -7581,6 +7600,7 @@ function ctrCardHtml(k) {
     .join(" ")
     .toLowerCase();
   return `<button type="button" class="ctr-open${k === ctrSelected ? " on" : ""}${dirty ? " dirty" : ""}${gateBad ? " is-bad" : ""}" data-ctropen="${esc(k)}" data-ctrhay="${esc(hay)}" aria-pressed="${k === ctrSelected}">
+    <span class="ctr-card-sheen" aria-hidden="true"></span>${k === ctrSelected ? '<span class="ctr-card-flag" aria-hidden="true">Editing</span>' : ""}
     <span class="ctr-card-sprite"${spriteFile ? ` data-ctrsprite="${esc(spriteFile)}"${spriteBase ? ` data-ctrsprite-base="${esc(spriteBase)}"` : ""}` : ""}></span>
     <span class="ctr-card-head"><span class="ctr-card-class">${esc(cls)}</span><span class="ctr-card-name"${t.name ? ` data-tip="${esc(t.name)}"` : ""}>${t.name ? esc(t.name) : '<span class="ctr-muted">Unnamed boss</span>'}</span><small>#${t.id}</small></span>
     ${dirty ? '<span class="bf-dirty-dot ctr-card-dirty" data-tip="Unsaved changes"></span>' : ""}
@@ -7658,6 +7678,9 @@ function renderCustomTrainers(root) {
   const sameTrainer = prevStage?.dataset.ctrkey === (ctrSelected || "");
   const railScroll = root.querySelector(".ctr-rail-list")?.scrollTop || 0;
   const stageScroll = sameTrainer ? prevStage.scrollTop : 0;
+  if (!prevStage) {
+    ctrPvSeen = { key: null, focus: -1 }; // fresh mount: the stadium plays its entrance again
+  }
   const keys = Object.keys(ctr.current)
     .filter(k => ctr.current[k])
     .sort();
@@ -7761,7 +7784,7 @@ function renderCustomTrainers(root) {
       )
       .join("");
     const nameBad = errAt.has("name");
-    form = `<div class="ctr-form">
+    form = `<div class="ctr-form${sameTrainer ? "" : " bf-stagger"}">
       <div class="ctr-config-h">
         <div class="ctr-config-title">
           <h2>Trainer Configuration</h2>
@@ -7785,9 +7808,9 @@ function renderCustomTrainers(root) {
             <label class="ctr-field ctr-f-art"><span class="ctr-field-l" data-tip="Optional uploaded appearance. Battle behaviour still comes from the battle class.">Uploaded art</span><select id="ctr-sprite" class="bf-select${dirtyCls("trainerSprite")}"><option value="">Class sprite</option>${spriteSel}</select></label>
             <label class="ctr-field ctr-f-btype"><span class="ctr-field-l" data-tip="Triple battles are pending #902 and currently run as doubles.">Battle type</span><select id="ctr-battletype" class="bf-select${dirtyCls("battleType")}">${battleSel}</select></label>
             <div class="ctr-field ctr-f-bgm">
-              <label class="ctr-field-l" for="ctr-bgm" data-tip="Plays for this boss's battle only (er-assets audio/bgm). “Class default theme” keeps the class music.">Battle music</label>
+              <div class="ctr-field-l ctr-bgm-l"><label for="ctr-bgm" data-tip="Plays for this boss's battle only (er-assets audio/bgm). “Class default theme” keeps the class music.">Battle music</label><span class="ctr-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
               <div class="ctr-bgm-row">
-                <span class="ctr-bgm-sel"><span class="ctr-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><select id="ctr-bgm" class="bf-select${dirtyCls("battleBgm")}">${bgmSel}</select></span>
+                <select id="ctr-bgm" class="bf-select${dirtyCls("battleBgm")}">${bgmSel}</select>
                 <button type="button" id="ctr-bgm-play" class="bf-btn" aria-pressed="false">▶ Play</button>
                 <button type="button" id="ctr-bgm-stop" class="bf-btn is-icon" aria-label="Stop preview" data-tip="Stop preview">■</button>
               </div>
@@ -7843,7 +7866,7 @@ function renderCustomTrainers(root) {
     <div class="ctr-workbench">
       <aside class="ctr-rail" aria-label="Custom Boss Trainers roster">
         <div class="ctr-rail-top">
-          <button type="button" id="ctr-new" class="bf-btn is-gold is-lg ctr-new-btn">＋ New Boss Trainer</button>
+          <button type="button" id="ctr-new" class="bf-btn is-gold is-lg bf-tactile ctr-new-btn">＋ New Boss Trainer</button>
           <fieldset class="ctr-density${cfgDirty ? " dirty" : ""}"><legend>${ctrIco("nav-trainers", 18)}Spawn Density${cfgDirty ? '<span class="bf-dirty-dot" data-tip="Unsaved change"></span>' : ""}</legend>
             <div class="ctr-density-row">
               <label class="ctr-field" data-tip="Chance (0–100%) that each spawn window fields a custom boss. 0% switches custom bosses off."><span class="ctr-field-l">Chance</span><span class="ctr-unit"><input type="number" id="ctr-density-chance" class="bf-input is-sm is-num" value="${normalizeCtrWindowChance(cfg.windowChancePct)}" min="0" max="100" step="1" /><i>%</i></span></label>
@@ -7854,7 +7877,7 @@ function renderCustomTrainers(root) {
           <div class="ctr-rail-h"><span class="bf-kicker">Roster</span><span class="ctr-rail-count">${keys.length} bosses</span></div>
           <input type="search" id="ctr-rail-filter" class="bf-input is-sm" placeholder="Filter by name, class or Pokémon" aria-label="Filter bosses" value="${esc(ctrRailQuery)}" autocomplete="off" spellcheck="false" />
         </div>
-        <div class="ctr-rail-list">${list || '<p class="ctr-muted ctr-rail-none">No custom bosses yet.</p>'}<p class="ctr-muted ctr-rail-empty" hidden>No boss matches this filter.</p></div>
+        <div class="ctr-rail-list${prevStage ? "" : " bf-stagger"}">${list || '<p class="ctr-muted ctr-rail-none">No custom bosses yet.</p>'}<p class="ctr-muted ctr-rail-empty" hidden>No boss matches this filter.</p></div>
       </aside>
       <div class="ctr-stage">
         <div class="ctr-layout${panel ? "" : " is-empty"}">
@@ -7890,6 +7913,7 @@ function renderCustomTrainers(root) {
     root.querySelector(".ctr-open.on")?.scrollIntoView?.({ block: "nearest" });
   }
   ctrSyncBgmUi();
+  ctrJustOpenedIdx = -1;
 }
 
 // ---- Custom Trainers: input + click handling -------------------------------
@@ -8066,6 +8090,12 @@ function onCustomTrainerInput(el) {
   } else if (el.classList.contains("ctr-vitamin-count") && m) {
     m.vitamins = ctrNormVitamins(m.vitamins);
     m.vitamins[el.dataset.stat] = el.value === "" ? 0 : clampCtrVitaminCount(el.value);
+    // Live liquid level + total while typing (the commit re-render follows on change).
+    el.closest(".ctr-vitamin")?.style.setProperty("--ctr-vit", (m.vitamins[el.dataset.stat] / 31).toFixed(3));
+    const vitAside = el.closest(".ctr-vitamins")?.querySelector(".ctr-blk-aside");
+    if (vitAside) {
+      vitAside.textContent = `${CTR_VITAMIN_OPTIONS.reduce((sum, { key }) => sum + (Number(m.vitamins[key]) || 0), 0)} total`;
+    }
   } else if (el.classList.contains("ctr-shiny-name") && m) {
     m.shiny = ctrNormShiny(m.shiny);
     m.shiny.name = el.value;
@@ -8443,6 +8473,7 @@ function onCustomTrainerClick(e) {
       ctrOpenMembers.delete(mi);
     } else {
       ctrOpenMembers.add(mi);
+      ctrJustOpenedIdx = mi;
     }
     render();
     return true;
