@@ -10531,6 +10531,13 @@ function readMonSpriteFile(input, key) {
 // ---- Delta building -----------------------------------------------------------------
 function buildDeltas() {
   const bad = [];
+  let firstIssue = null;
+  const addBad = (msg, target = null) => {
+    bad.push(msg);
+    if (!firstIssue && target) {
+      firstIssue = { ...target, message: msg };
+    }
+  };
   const deltas = {}; // file → delta object
 
   // Egg moves: only changed species, 1-4 valid move names.
@@ -10541,12 +10548,12 @@ function buildDeltas() {
     }
     const moves = (egg.current[s.const] || []).map(m => (m || "").trim().toUpperCase()).filter(Boolean);
     if (moves.length === 0) {
-      bad.push(`${s.name}: needs at least 1 egg move`);
+      addBad(`${s.name}: needs at least 1 egg move`, { tab: "pokedex", speciesConst: s.const });
       continue;
     }
     for (const m of moves) {
       if (!MOVE_SET.has(m)) {
-        bad.push(`${s.name}: unknown move "${m}"`);
+        addBad(`${s.name}: unknown move "${m}"`, { tab: "pokedex", speciesConst: s.const });
       }
     }
     eggDelta[s.const] = moves;
@@ -10569,7 +10576,7 @@ function buildDeltas() {
     }
     if (cur.cost !== base.cost) {
       if (!(typeof cur.cost === "number" && cur.cost >= 1 && cur.cost <= 50)) {
-        bad.push(`${s.name}: cost must be 1-50`);
+        addBad(`${s.name}: cost must be 1-50`, { tab: "pokedex", speciesConst: s.const });
         continue;
       }
       entry.cost = cur.cost;
@@ -10599,13 +10606,13 @@ function buildDeltas() {
         if (it.weight === null) {
           entry.weight = null; // back to the dynamic weight
         } else {
-          bad.push(`${itemsLabel(it.key)}: weight must be 0-1000`);
+          addBad(`${itemsLabel(it.key)}: weight must be 0-1000`, { tab: "items", itemKey: it.key });
           continue;
         }
       } else if (typeof cur.weight === "number" && cur.weight >= 0 && cur.weight <= 1000) {
         entry.weight = cur.weight;
       } else {
-        bad.push(`${itemsLabel(it.key)}: weight must be 0-1000`);
+        addBad(`${itemsLabel(it.key)}: weight must be 0-1000`, { tab: "items", itemKey: it.key });
         continue;
       }
     }
@@ -10613,7 +10620,7 @@ function buildDeltas() {
       if (Number.isInteger(cur.maxStack) && cur.maxStack >= 1 && cur.maxStack <= 99) {
         entry.maxStack = cur.maxStack;
       } else {
-        bad.push(`${itemsLabel(it.key)}: max stack must be 1-99`);
+        addBad(`${itemsLabel(it.key)}: max stack must be 1-99`, { tab: "items", itemKey: it.key });
         continue;
       }
     }
@@ -10678,13 +10685,13 @@ function buildDeltas() {
       for (const set of cur) {
         const moves = set.moves.map(m => (m || "").trim().toUpperCase()).filter(Boolean);
         if (moves.length === 0) {
-          bad.push(`${c.replace(/^SPECIES_/, "")}: a factory set needs at least 1 move`);
+          addBad(`${c.replace(/^SPECIES_/, "")}: a factory set needs at least 1 move`, { tab: "trainers" });
           setBad = true;
           break;
         }
         for (const m of moves) {
           if (!MOVE_SET.has(m)) {
-            bad.push(`${c.replace(/^SPECIES_/, "")}: unknown move "${m}"`);
+            addBad(`${c.replace(/^SPECIES_/, "")}: unknown move "${m}"`, { tab: "trainers" });
             setBad = true;
           }
         }
@@ -10715,7 +10722,7 @@ function buildDeltas() {
       continue;
     }
     if (cur && cur.__invalid !== undefined) {
-      bad.push(`${knob.label}: could not read the value`);
+      addBad(`${knob.label}: could not read the value`, { tab: "game", knobKey: knob.key });
       continue;
     }
     if (knob.kind === "map") {
@@ -10730,7 +10737,7 @@ function buildDeltas() {
           ),
       );
       if (err) {
-        bad.push(`${knob.label}: every value must be ${knob.min}-${knob.max}`);
+        addBad(`${knob.label}: every value must be ${knob.min}-${knob.max}`, { tab: "game", knobKey: knob.key });
         continue;
       }
       // Per-entry delta: overridden entries + null for entries the baseline had.
@@ -10745,7 +10752,7 @@ function buildDeltas() {
     }
     const err = knobValueError(knob, cur);
     if (err) {
-      bad.push(`${knob.label}: ${err}`);
+      addBad(`${knob.label}: ${err}`, { tab: "game", knobKey: knob.key });
       continue;
     }
     balDelta[knob.key] = cur;
@@ -10765,10 +10772,18 @@ function buildDeltas() {
     let ok = true;
     for (const [lvl, mv] of pairs) {
       if (!(Number.isInteger(lvl) && lvl >= 1 && lvl <= 100)) {
-        bad.push(`${s.name}: learnset level must be 1-100`);
+        addBad(`${s.name}: learnset level must be 1-100`, {
+          tab: "pokedex",
+          speciesConst: s.const,
+          moveTab: "learnsets",
+        });
         ok = false;
       } else if (!moveById.has(mv)) {
-        bad.push(`${s.name}: unknown learnset move id ${mv}`);
+        addBad(`${s.name}: unknown learnset move id ${mv}`, {
+          tab: "pokedex",
+          speciesConst: s.const,
+          moveTab: "learnsets",
+        });
         ok = false;
       }
     }
@@ -10790,7 +10805,7 @@ function buildDeltas() {
     if (ids.every(id => moveById.has(id))) {
       tmDelta[s.const] = ids.sort((a, b) => a - b);
     } else {
-      bad.push(`${s.name}: unknown TM move id`);
+      addBad(`${s.name}: unknown TM move id`, { tab: "pokedex", speciesConst: s.const, moveTab: "tms" });
     }
   }
   if (Object.keys(tmDelta).length > 0) {
@@ -10833,7 +10848,7 @@ function buildDeltas() {
     if (ids.every(id => id === 0 || abilById.has(id))) {
       abDelta[s.const] = entry;
     } else {
-      bad.push(`${s.name}: unknown ability id`);
+      addBad(`${s.name}: unknown ability id`, { tab: "pokedex", speciesConst: s.const });
     }
   }
   if (Object.keys(abDelta).length > 0) {
@@ -10853,25 +10868,27 @@ function buildDeltas() {
       continue;
     }
     if (!t.name || t.name.trim() === "") {
-      bad.push(`${key}: trainer needs a name`);
+      addBad(`${key}: trainer needs a name`, { tab: "customtrainers", trainerKey: key });
       continue;
     }
     if (!t.trainerClass) {
-      bad.push(`${key}: trainer needs a sprite/class`);
+      addBad(`${key}: trainer needs a sprite/class`, { tab: "customtrainers", trainerKey: key });
       continue;
     }
     if (!trainerClassByName.has(t.trainerClass.trim().toUpperCase())) {
-      bad.push(`${t.name}: unknown trainer class "${t.trainerClass}"`);
+      addBad(`${t.name}: unknown trainer class "${t.trainerClass}"`, { tab: "customtrainers", trainerKey: key });
       continue;
     }
     if (!Array.isArray(t.team) || t.team.length === 0 || t.team.length > 6) {
-      bad.push(`${t.name}: team must have 1-6 members`);
+      addBad(`${t.name}: team must have 1-6 members`, { tab: "customtrainers", trainerKey: key });
       continue;
     }
     // Spawn gates that can never fire (inverted wave window, no difficulty) block the save.
     const gateErrors = ctrGateErrors(t).filter(err => err.field !== "name");
     if (gateErrors.length > 0) {
-      bad.push(...gateErrors.map(err => `${t.name}: ${err.text}`));
+      for (const err of gateErrors) {
+        addBad(`${t.name}: ${err.text}`, { tab: "customtrainers", trainerKey: key });
+      }
       continue;
     }
     let memberBad = false;
@@ -10882,7 +10899,7 @@ function buildDeltas() {
     const buildPossibility = m => {
       const id = spByConst.get(m.species)?.id;
       if (typeof id !== "number") {
-        bad.push(`${t.name}: unknown species "${m.species}"`);
+        addBad(`${t.name}: unknown species "${m.species}"`, { tab: "customtrainers", trainerKey: key });
         memberBad = true;
         return null;
       }
@@ -10890,7 +10907,7 @@ function buildDeltas() {
       for (const mv of moves) {
         // RLA/RLNA tokens are legal move NAMEs (resolved in-game); not "unknown".
         if (!ctrIsMoveToken(mv) && !MOVE_SET.has(mv)) {
-          bad.push(`${t.name}: unknown move "${mv}"`);
+          addBad(`${t.name}: unknown move "${mv}"`, { tab: "customtrainers", trainerKey: key });
           memberBad = true;
         }
       }
@@ -10918,7 +10935,7 @@ function buildDeltas() {
         if (typeof fid === "number") {
           out.fusion = { species: fid, formIndex: m.fusion.formIndex || 0, abilitySlot: m.fusion.abilitySlot || 0 };
         } else {
-          bad.push(`${t.name}: unknown fusion species "${m.fusion.species}"`);
+          addBad(`${t.name}: unknown fusion species "${m.fusion.species}"`, { tab: "customtrainers", trainerKey: key });
           memberBad = true;
         }
       }
@@ -10927,14 +10944,17 @@ function buildDeltas() {
         const abilityName = ins.ability.trim();
         const activeId = ctrAbilityId(abilityName);
         if (abilityName && activeId === null) {
-          bad.push(`${t.name}: unknown Insanity ability "${abilityName}"`);
+          addBad(`${t.name}: unknown Insanity ability "${abilityName}"`, { tab: "customtrainers", trainerKey: key });
           memberBad = true;
         }
         const innateIds = ins.innates.map((name, slot) => {
           const trimmed = name.trim();
           const abilityId = ctrAbilityId(trimmed);
           if (trimmed && abilityId === null) {
-            bad.push(`${t.name}: unknown Insanity innate ${slot + 1} "${trimmed}"`);
+            addBad(`${t.name}: unknown Insanity innate ${slot + 1} "${trimmed}"`, {
+              tab: "customtrainers",
+              trainerKey: key,
+            });
             memberBad = true;
           }
           return abilityId;
@@ -11066,10 +11086,12 @@ function buildDeltas() {
     if (Object.keys(studioResult.delta).length > 0) {
       deltas["custom-abilities"] = studioResult.delta;
     }
-    bad.push(...studioResult.errors);
+    for (const err of studioResult.errors) {
+      addBad(err, { tab: "abilities", studio: true });
+    }
   }
 
-  return { deltas, bad };
+  return { deltas, bad, firstIssue };
 }
 
 // ---- Bridge for the community suggestion review UI (editor/suggestions.js) ---
@@ -11446,9 +11468,10 @@ function markCommunitySuggested(files, deltas) {
 }
 
 async function submitCommunitySuggestion() {
-  const { deltas, bad } = buildDeltas();
+  const { deltas, bad, firstIssue } = buildDeltas();
   if (bad.length > 0) {
     setStatus(`Fix ${bad.length} issue(s): ${bad.slice(0, 3).join("; ")}${bad.length > 3 ? "..." : ""}`, ERR);
+    focusFirstInvalidField(firstIssue);
     return;
   }
   const files = Object.keys(deltas);
@@ -11491,12 +11514,61 @@ async function submitCommunitySuggestion() {
 
 // ---- Save / deploy --------------------------------------------------------------------
 /** Scrolls the first field marked aria-invalid in the open view into the centre and focuses it. */
-function focusFirstInvalidField() {
-  const field = document.querySelector('#content [aria-invalid="true"]');
-  if (field) {
-    field.scrollIntoView({ block: "center", behavior: "smooth" });
-    field.focus({ preventScroll: true });
+function focusFirstInvalidField(issue = null) {
+  const scrollAndFocus = () => {
+    const field = document.querySelector('#content [aria-invalid="true"], #content .is-invalid, #content .is-bad');
+    if (field) {
+      field.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (typeof field.focus === "function") {
+        field.focus({ preventScroll: true });
+      }
+      return true;
+    }
+    return false;
+  };
+  if (issue?.tab) {
+    const needsSwitch =
+      activeTab !== issue.tab
+      || (issue.speciesConst && pdSelected !== issue.speciesConst)
+      || (issue.moveTab && hubMoveTab !== issue.moveTab)
+      || (issue.trainerKey && ctrSelected !== issue.trainerKey);
+    if (needsSwitch || !scrollAndFocus()) {
+      if (issue.speciesConst) {
+        pdSelected = issue.speciesConst;
+        if (issue.moveTab) {
+          hubMoveTab = issue.moveTab;
+        }
+      }
+      if (issue.trainerKey) {
+        ctrSelected = issue.trainerKey;
+      }
+      if (activeTab === issue.tab) {
+        render();
+      } else {
+        switchEditorTab(issue.tab);
+      }
+      if (issue.studio) {
+        window.erAbilityStudio?.setMode?.("studio");
+        const S = window.erAbilityStudio?.flowStudio?.();
+        const badAb = S?.changedIds?.().find(id => S.saveProblems?.(S.get(id))?.length > 0);
+        if (badAb !== undefined) {
+          S.openAbility(badAb);
+        }
+      }
+      requestAnimationFrame(() => {
+        if (!scrollAndFocus() && issue.itemKey) {
+          const row = document.querySelector(`#content [data-item="${CSS.escape(issue.itemKey)}"]`);
+          row?.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+        if (issue.knobKey) {
+          const knobEl = document.querySelector(`#content [data-knob="${CSS.escape(issue.knobKey)}"]`);
+          knobEl?.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+      });
+      return;
+    }
   }
+  scrollAndFocus();
 }
 
 async function commit({ deploy }) {
@@ -11505,7 +11577,7 @@ async function commit({ deploy }) {
     return;
   }
   // Problems first (they need edits, not credentials), then the password.
-  const { deltas, bad } = buildDeltas();
+  const { deltas, bad, firstIssue } = buildDeltas();
   window.communitySuggestions?.mergeStagedDeltas?.(deltas);
   if (bad.length > 0 || saveBtn.getAttribute("aria-invalid") === "true") {
     setStatus(
@@ -11514,7 +11586,7 @@ async function commit({ deploy }) {
         : "Fix the fields outlined in red before saving.",
       ERR,
     );
-    focusFirstInvalidField();
+    focusFirstInvalidField(firstIssue);
     return;
   }
   // Trim: pasted / autofilled passwords often carry a stray space that would 401.
