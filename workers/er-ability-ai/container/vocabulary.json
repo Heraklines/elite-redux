@@ -8614,7 +8614,7 @@
         }
       ],
       "modifies": "damage",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "extra damage",
         "flat damage",
@@ -8644,7 +8644,7 @@
         }
       ],
       "modifies": "damage",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "damage cap",
         "limit damage",
@@ -8664,7 +8664,7 @@
       "requires": [],
       "params": [],
       "modifies": "cancelled",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "immune",
         "prevent",
@@ -8685,7 +8685,7 @@
       "requires": [],
       "params": [],
       "modifies": "blockCrit",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "no crits",
         "crit immunity",
@@ -8717,7 +8717,7 @@
         }
       ],
       "modifies": "rollMultiplier",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "lowest damage roll",
         "minimum damage roll",
@@ -8787,7 +8787,7 @@
         }
       ],
       "modifies": "moveType",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "aerilate",
         "pixilate",
@@ -8818,7 +8818,7 @@
         }
       ],
       "modifies": "stab",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "stab",
         "adaptability",
@@ -8848,7 +8848,7 @@
         }
       ],
       "modifies": "stab",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "adaptability",
         "stronger stab",
@@ -8868,7 +8868,7 @@
       "requires": [],
       "params": [],
       "modifies": "damage",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "sturdy",
         "endure",
@@ -8888,7 +8888,7 @@
       "requires": [],
       "params": [],
       "modifies": "chance",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "more double battles",
         "arena trap",
@@ -9002,7 +9002,7 @@
       "requires": [],
       "params": [],
       "modifies": "priority",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "cancel slow moves",
         "no negative priority",
@@ -9023,7 +9023,7 @@
       "requires": [],
       "params": [],
       "modifies": "accuracy",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "no guard",
         "never miss",
@@ -9042,7 +9042,7 @@
       "requires": [],
       "params": [],
       "modifies": "isCritical",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "always crit",
         "guaranteed crit",
@@ -9626,7 +9626,7 @@
           "default": "Taunt"
         }
       ],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "taunt",
         "confuse",
@@ -9673,7 +9673,7 @@
           "default": "Taunt"
         }
       ],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "cleanse tag",
         "remove volatile",
@@ -9704,7 +9704,7 @@
           "integer": true
         }
       ],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "recoil",
         "self damage",
@@ -9735,7 +9735,7 @@
           "integer": true
         }
       ],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "lifesteal",
         "drain",
@@ -9777,7 +9777,7 @@
           }
         }
       ],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "set hazard",
         "tailwind",
@@ -10012,7 +10012,7 @@
           }
         }
       ],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "knock off",
         "remove held item",
@@ -10067,7 +10067,7 @@
       "label": "Use my held item now",
       "requires": [],
       "params": [],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "eat berry",
         "consume item",
@@ -10360,7 +10360,7 @@
         }
       ],
       "modifies": "damage",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "friend guard",
         "protect allies",
@@ -10392,7 +10392,7 @@
         }
       ],
       "modifies": "typeMultiplier",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "tera shell",
         "resist everything",
@@ -10424,7 +10424,7 @@
         }
       ],
       "modifies": "typeMultiplier",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "scrappy",
         "hit ghost types",
@@ -10445,7 +10445,7 @@
       "requires": [],
       "params": [],
       "modifies": "ignored",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "unaware",
         "ignore boosts",
@@ -10466,7 +10466,7 @@
       "requires": [],
       "params": [],
       "modifies": "cancelled",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "scrappy",
         "hit ghost types",
@@ -10487,7 +10487,7 @@
       "requires": [],
       "params": [],
       "modifies": "cancelled",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "corrosion",
         "poison steel types",
@@ -10507,7 +10507,7 @@
       "requires": [],
       "params": [],
       "modifies": "bypassed",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "infiltrator",
         "ignore screens",
@@ -10528,7 +10528,7 @@
       "requires": [],
       "params": [],
       "modifies": "reflected",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "magic bounce",
         "reflect status",
@@ -10551,7 +10551,7 @@
       ],
       "params": [],
       "modifies": "cancelled",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "mold breaker",
         "teravolt",
@@ -10583,7 +10583,7 @@
         }
       ],
       "modifies": "weight",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "heavy metal",
         "light metal",
@@ -10604,7 +10604,7 @@
       "requires": [],
       "params": [],
       "modifies": "hpRatioRequired",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "gluttony",
         "eat berry earlier",
@@ -10642,7 +10642,7 @@
         }
       ],
       "modifies": "burnDamage",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "heatproof",
         "burn resist",
@@ -10674,7 +10674,7 @@
         }
       ],
       "modifies": "effectValue",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "ripen",
         "double berry",
@@ -10706,7 +10706,7 @@
         }
       ],
       "modifies": "numStages",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "simple",
         "contrary",
@@ -10740,7 +10740,7 @@
         }
       ],
       "modifies": "duration",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "early bird",
         "shorter sleep",
@@ -10775,7 +10775,7 @@
         }
       ],
       "modifies": "priority",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "move last",
         "move first",
@@ -10798,7 +10798,7 @@
       ],
       "params": [],
       "modifies": "hitCount",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "multi hit",
         "random strikes",
@@ -10832,7 +10832,7 @@
         }
       ],
       "modifies": "accuracy",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "wonder skin",
         "evasion",
@@ -10867,7 +10867,7 @@
         }
       ],
       "modifies": "accuracy",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "accuracy floor",
         "never miss as much",
@@ -10901,7 +10901,7 @@
         }
       ],
       "modifies": "power",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "fixed power",
         "base power",
@@ -10939,7 +10939,7 @@
         }
       ],
       "modifies": "moveCategory",
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "physical or special",
         "switch category",
@@ -11181,7 +11181,7 @@
       "feasibility": [
         "Does nothing to a Terastallized Pokemon or one that already has the type"
       ],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "extra type",
         "add a type",
@@ -11410,7 +11410,7 @@
       "label": "Show the items the foes are holding",
       "requires": [],
       "params": [],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "frisk",
         "see items",
@@ -11430,7 +11430,7 @@
       "label": "Bring back a berry I ate earlier",
       "requires": [],
       "params": [],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "harvest",
         "pickup berry",
@@ -11450,7 +11450,7 @@
       "label": "Take the same nature as the wild Pokemon",
       "requires": [],
       "params": [],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "synchronize",
         "same nature",
@@ -11470,7 +11470,7 @@
       "label": "Make me faint",
       "requires": [],
       "params": [],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "self destruct",
         "sacrifice",
@@ -11492,7 +11492,7 @@
         "other"
       ],
       "params": [],
-      "implemented": false,
+      "implemented": true,
       "synonyms": [
         "take down with me",
         "destiny bond",
@@ -13013,5 +13013,5 @@
       "category": "Switching"
     }
   ],
-  "hash": "1589bf3b4887b1"
+  "hash": "111484f8223788"
 }

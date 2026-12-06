@@ -36,6 +36,7 @@ import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { HitResult } from "#enums/hit-result";
+import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
 import { MoveUseMode } from "#enums/move-use-mode";
 import { PokemonType } from "#enums/pokemon-type";
@@ -1206,6 +1207,378 @@ const COMPLETION_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   },
 };
 
+/** Generalized Family 1 (all remaining calc mutators) & Family 2 (battle event primitives). */
+const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
+  "effect.add-damage": v => {
+    const amount = Number(v.amount);
+    return context => {
+      const d = holderField<NumberHolderLike>(context, "damage");
+      d.value = Math.max(0, d.value + amount);
+    };
+  },
+  "effect.cap-damage": v => {
+    const maxPct = Number(v.maxPct);
+    return context => {
+      const d = holderField<NumberHolderLike>(context, "damage");
+      const cap = Math.max(1, toDmgValue(context.frame.holder.getMaxHp() * (maxPct / 100)));
+      if (d.value > cap) {
+        d.value = cap;
+      }
+    };
+  },
+  "effect.survive-lethal-hit": () => context => {
+    const d = holderField<NumberHolderLike>(context, "damage");
+    const hp = context.frame.holder.hp;
+    if (hp > 1 && d.value >= hp) {
+      d.value = hp - 1;
+    }
+  },
+  "effect.multiply-ally-damage-taken": v => {
+    const mult = Number(v.multiplier);
+    return context => {
+      const d = holderField<NumberHolderLike>(context, "damage");
+      d.value = toDmgValue(d.value * mult);
+    };
+  },
+  "effect.negate": () => context => {
+    holderField<{ value: boolean }>(context, "cancelled").value = true;
+  },
+  "effect.ignore-type-immunity": () => context => {
+    holderField<{ value: boolean }>(context, "cancelled").value = true;
+  },
+  "effect.ignore-status-type-immunity": () => context => {
+    holderField<{ value: boolean }>(context, "cancelled").value = true;
+  },
+  "effect.ignore-target-abilities": () => context => {
+    holderField<{ value: boolean }>(context, "cancelled").value = true;
+  },
+  "effect.block-crit": () => context => {
+    holderField<{ value: boolean }>(context, "blockCrit").value = true;
+  },
+  "effect.force-crit": () => context => {
+    holderField<{ value: boolean }>(context, "isCritical").value = true;
+  },
+  "effect.bypass-protections": () => context => {
+    holderField<{ value: boolean }>(context, "bypassed").value = true;
+  },
+  "effect.reflect-move": () => context => {
+    holderField<{ value: boolean }>(context, "reflected").value = true;
+  },
+  "effect.ignore-stat-changes": () => context => {
+    holderField<{ value: boolean }>(context, "ignored").value = true;
+  },
+  "effect.set-damage-roll": v => {
+    const roll = Number(v.rollPercent) / 100;
+    return context => {
+      holderField<NumberHolderLike>(context, "rollMultiplier").value = roll;
+    };
+  },
+  "effect.change-move-type": v => {
+    const wanted = PokemonType[String(v.type) as keyof typeof PokemonType];
+    return context => {
+      if (wanted !== undefined) {
+        holderField<NumberHolderLike>(context, "moveType").value = wanted;
+      }
+    };
+  },
+  "effect.change-move-category": v => {
+    const wanted = MoveCategory[String(v.category) as keyof typeof MoveCategory];
+    return context => {
+      if (wanted !== undefined) {
+        holderField<NumberHolderLike>(context, "moveCategory").value = wanted;
+      }
+    };
+  },
+  "effect.grant-stab": v => {
+    const mult = Number(v.multiplier);
+    return context => {
+      const h = holderField<NumberHolderLike>(context, "multiplier");
+      if (h.value < mult) {
+        h.value = mult;
+      }
+    };
+  },
+  "effect.add-stab-bonus": v => {
+    const bonus = Number(v.bonus);
+    return context => {
+      holderField<NumberHolderLike>(context, "multiplier").value += bonus;
+    };
+  },
+  "effect.more-double-battles": () => context => {
+    holderField<NumberHolderLike>(context, "chance").value /= 4;
+  },
+  "effect.lift-slow-move-priority": () => context => {
+    const p = holderField<NumberHolderLike>(context, "priority");
+    if (p.value < 0) {
+      p.value = 0;
+    }
+  },
+  "effect.set-turn-order-place": v => {
+    const pos = String(v.position);
+    return context => {
+      const p = holderField<NumberHolderLike>(context, "priority");
+      p.value += pos === "First" ? 1 : -1;
+    };
+  },
+  "effect.always-hit": () => context => {
+    holderField<NumberHolderLike>(context, "accuracy").value = -1;
+  },
+  "effect.multiply-accuracy-against-me": v => {
+    const mult = Number(v.multiplier);
+    return context => {
+      const a = holderField<NumberHolderLike>(context, "accuracy");
+      if (a.value > 0) {
+        a.value *= mult;
+      }
+    };
+  },
+  "effect.raise-base-accuracy": v => {
+    const acc = Number(v.accuracy);
+    return context => {
+      const a = holderField<NumberHolderLike>(context, "accuracy");
+      if (a.value > 0 && a.value < acc) {
+        a.value = acc;
+      }
+    };
+  },
+  "effect.set-power": v => {
+    const pwr = Number(v.power);
+    return context => {
+      holderField<NumberHolderLike>(context, "power").value = pwr;
+    };
+  },
+  "effect.cap-type-matchup": v => {
+    const ceiling = Number(v.ceiling);
+    return context => {
+      const m = holderField<NumberHolderLike>(context, "typeMultiplier");
+      if (m.value > ceiling) {
+        m.value = ceiling;
+      }
+    };
+  },
+  "effect.set-matchup": v => {
+    const matchup = Number(v.matchup);
+    return context => {
+      holderField<NumberHolderLike>(context, "typeMultiplier").value = matchup;
+    };
+  },
+  "effect.multiply-weight": v => {
+    const mult = Number(v.multiplier);
+    return context => {
+      holderField<NumberHolderLike>(context, "weight").value *= mult;
+    };
+  },
+  "effect.raise-berry-threshold": () => context => {
+    const h = holderField<NumberHolderLike>(context, "hpRatioReq");
+    h.value = Math.min(1, h.value * 2);
+  },
+  "effect.multiply-burn-damage": v => {
+    const ratio = Number(v.ratio);
+    const atLeastOne = v.atLeastOne !== false;
+    return context => {
+      const b = holderField<NumberHolderLike>(context, "burnDamage");
+      const next = toDmgValue(b.value * ratio);
+      b.value = atLeastOne ? Math.max(1, next) : next;
+    };
+  },
+  "effect.multiply-berry-effect": v => {
+    const mult = Number(v.multiplier);
+    return context => {
+      const e = holderField<NumberHolderLike>(context, "effectValue");
+      e.value = Math.round(e.value * mult);
+    };
+  },
+  "effect.multiply-stat-changes": v => {
+    const mult = Number(v.multiplier);
+    return context => {
+      const s = holderField<NumberHolderLike>(context, "numStages");
+      s.value = Math.round(s.value * mult);
+    };
+  },
+  "effect.change-status-duration": v => {
+    const turns = Number(v.turns);
+    return context => {
+      const d = holderField<NumberHolderLike>(context, "duration");
+      d.value = Math.max(1, d.value + turns);
+    };
+  },
+  "effect.hit-random-times": () => context => {
+    const h = holderField<NumberHolderLike>(context, "hitCount");
+    const rolled = 2 + Math.floor(Math.random() * 4);
+    if (h.value < rolled) {
+      h.value = rolled;
+    }
+  },
+};
+
+const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
+  "effect.apply-tag": v => {
+    const target = String(v.target) as AbilityStudioTarget;
+    const rawTag = constantName(String(v.tag));
+    const tagType = BattlerTagType[rawTag as keyof typeof BattlerTagType];
+    return ({ frame }) => {
+      if (frame.simulated || tagType === undefined) {
+        return;
+      }
+      for (const mon of resolveTargets(target, ruleContext(frame))) {
+        if (!mon.isFainted()) {
+          mon.addTag(tagType, 3);
+        }
+      }
+    };
+  },
+  "effect.remove-tag": v => {
+    const target = String(v.target) as AbilityStudioTarget;
+    const rawTag = constantName(String(v.tag));
+    const tagType = BattlerTagType[rawTag as keyof typeof BattlerTagType];
+    return ({ frame }) => {
+      if (frame.simulated || tagType === undefined) {
+        return;
+      }
+      for (const mon of resolveTargets(target, ruleContext(frame))) {
+        mon.removeTag(tagType);
+      }
+    };
+  },
+  "effect.recoil": v => {
+    const percent = Number(v.percent);
+    return ({ frame }) => {
+      if (frame.simulated || frame.holder.isFainted()) {
+        return;
+      }
+      runChipDamage(() => {
+        const dmg = Math.max(1, toDmgValue(frame.holder.getMaxHp() * (percent / 100)));
+        frame.holder.damageAndUpdate(dmg, { result: HitResult.INDIRECT });
+      });
+    };
+  },
+  "effect.drain": v => {
+    const percent = Number(v.percent);
+    return ({ frame }) => {
+      if (frame.simulated || frame.holder.isFainted()) {
+        return;
+      }
+      const base = frame.damage && frame.damage > 0 ? frame.damage : frame.holder.getMaxHp();
+      const amount = Math.max(1, toDmgValue(base * (percent / 100)));
+      frame.holder.heal(amount);
+      frame.holder.updateInfo();
+    };
+  },
+  "effect.arena-tag": v => {
+    const rawTag = constantName(String(v.tag));
+    const tagType = ArenaTagType[rawTag as keyof typeof ArenaTagType];
+    const sideSel = String(v.side);
+    return ({ frame }) => {
+      if (frame.simulated || tagType === undefined) {
+        return;
+      }
+      const isPlayer = frame.holder.isPlayer();
+      const side =
+        sideSel === "both"
+          ? ArenaTagSide.BOTH
+          : sideSel === "opposing-side"
+            ? isPlayer
+              ? ArenaTagSide.ENEMY
+              : ArenaTagSide.PLAYER
+            : isPlayer
+              ? ArenaTagSide.PLAYER
+              : ArenaTagSide.ENEMY;
+      globalScene.arena.addTag(tagType, 5, undefined, frame.holder.id, side);
+    };
+  },
+  "effect.add-type": v => {
+    const target = String(v.target) as AbilityStudioTarget;
+    const wanted = PokemonType[String(v.type) as keyof typeof PokemonType];
+    return ({ frame }) => {
+      if (frame.simulated || wanted === undefined) {
+        return;
+      }
+      for (const mon of resolveTargets(target, ruleContext(frame))) {
+        if (!mon.isFainted() && !mon.isOfType(wanted)) {
+          mon.summonData.addedType = wanted;
+        }
+      }
+    };
+  },
+  "effect.remove-item": v => {
+    const target = String(v.target) as AbilityStudioTarget;
+    return ({ frame }) => {
+      if (frame.simulated) {
+        return;
+      }
+      for (const mon of resolveTargets(target, ruleContext(frame))) {
+        const items = heldItemsOf(mon);
+        if (items.length > 0) {
+          globalScene.removeModifier(items[0], mon.isPlayer());
+        }
+      }
+    };
+  },
+  "effect.use-item":
+    () =>
+    ({ frame }) => {
+      if (frame.simulated || frame.holder.isFainted()) {
+        return;
+      }
+      const maybe = frame.holder as unknown as { tryUseHeldBerry?: () => void };
+      maybe.tryUseHeldBerry?.();
+    },
+  "effect.reveal-held-items":
+    () =>
+    ({ frame }) => {
+      if (frame.simulated) {
+        return;
+      }
+      for (const foe of frame.holder.getOpponents()) {
+        const items = heldItemsOf(foe);
+        if (items.length > 0) {
+          globalScene.queueMessage(
+            `${getPokemonNameWithAffix(frame.holder)} frisked ${getPokemonNameWithAffix(foe)} and found ${items[0].type.name}!`,
+          );
+        }
+      }
+    },
+  "effect.restore-eaten-berry":
+    () =>
+    ({ frame }) => {
+      if (frame.simulated || frame.holder.isFainted()) {
+        return;
+      }
+      const consumed = (frame.holder.battleData as unknown as { consumedBerry?: PokemonHeldItemModifier })
+        .consumedBerry;
+      if (consumed) {
+        globalScene.addModifier(consumed, true, false, false, true);
+      }
+    },
+  "effect.copy-nature":
+    () =>
+    ({ frame }) => {
+      if (frame.simulated || !frame.other) {
+        return;
+      }
+      const targetNature = (frame.other as unknown as { nature?: number }).nature;
+      if (targetNature !== undefined) {
+        (frame.holder as unknown as { nature?: number }).nature = targetNature;
+      }
+    },
+  "effect.faint-self":
+    () =>
+    ({ frame }) => {
+      if (frame.simulated || frame.holder.isFainted()) {
+        return;
+      }
+      frame.holder.damageAndUpdate(frame.holder.hp, { result: HitResult.INDIRECT });
+    },
+  "effect.faint-other":
+    () =>
+    ({ frame }) => {
+      if (frame.simulated || !frame.other || frame.other.isFainted()) {
+        return;
+      }
+      frame.other.damageAndUpdate(frame.other.hp, { result: HitResult.INDIRECT });
+    },
+};
+
 const FACTORIES: Readonly<Record<string, EffectFactory>> = {
   // Calc effects: same arithmetic and rounding as the original attrs.
   "effect.multiply-power": v => context => {
@@ -1445,6 +1818,8 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
   },
   ...COMPLETION_CALC_FACTORIES,
   ...COMPLETION_EVENT_FACTORIES,
+  ...GENERALIZED_CALC_FACTORIES,
+  ...GENERALIZED_EVENT_FACTORIES,
 };
 
 export function compileEffect(ref: BlockRef): CompiledEffect {

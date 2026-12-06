@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "vocabularyHash": "1589bf3b4887b1",
-  "hash": "197b575a1e9397",
+  "vocabularyHash": "111484f8223788",
+  "hash": "0d906680337ea1",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -9235,7 +9235,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 15
+      "uses": 16
     },
     {
       "id": "block.conditional-damage",
@@ -21380,7 +21380,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 31
+      "uses": 33
     },
     {
       "id": "block.hit-multiplier-power",
@@ -21468,7 +21468,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 25
+      "uses": 26
     },
     {
       "id": "block.holder-and-allies-recovery",
@@ -38262,7 +38262,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.post-summon-stat-stage-change",
@@ -44199,7 +44199,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 64
+      "uses": 65
     },
     {
       "id": "block.received-type-damage-multiplier",
@@ -44871,7 +44871,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.reflect-status-move",
@@ -48948,7 +48948,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 4
+      "uses": 5
     },
     {
       "id": "block.stab-suppress-aura",
