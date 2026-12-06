@@ -1805,6 +1805,12 @@ let factoryFilter = "all"; // all | in | out | edited
 let factorySort = "name"; // name | bst | sets
 let factorySelected = null; // species CONST open in the set editor (auto-picks the first species shown)
 let fxPacingOpen = false; // the full pacing table is expanded under the strip
+// One-shot motion cues for the next render. renderTrainers consumes them, so plain re-renders
+// (typing in the search, a dirty-state refresh) never replay an entrance or a flip.
+const fxCue = { list: false, pacing: false, flip: new Set(), tick: null, ripple: "", added: "", lastSel: null };
+const fxReduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Signed difference from the game default, e.g. "+1" / "−5". */
+const fxDelta = k => `${k.val > k.def ? "+" : "−"}${Math.abs(k.val - k.def)}`;
 
 const FX_KNOBS = {
   trainerCadence: {
@@ -1826,8 +1832,14 @@ const FX_DIFFS = [
   { diff: "elite", title: "Elite", crest: "nav-trainers.webp" },
   { diff: "hell", title: "Hell", crest: "bal-curves.webp" },
 ];
-const FX_FACTS =
-  "Every factory Pokémon: level follows the wave · IVs 31 · no EVs · random nature · held item from the normal trainer roll.";
+// What every factory Pokémon gets regardless of its set (the game has no item/nature/EV fields per set).
+const FX_FACTS = [
+  ["Level", "follows the wave"],
+  ["IVs", "31"],
+  ["EVs", "none"],
+  ["Nature", "random"],
+  ["Held item", "trainer roll"],
+];
 const FX_ABIL_SLOTS = ["Ability 1", "Ability 2", "Hidden"];
 
 /** One pacing knob: effective value, default, override + dirty + validity. */
@@ -1853,7 +1865,9 @@ function fxKnobHtml(diff, knob) {
   const attrs = `data-diff="${diff}" data-knob="${knob}"`;
   const name = `${diff === "hell" ? "Hell" : "Elite"} ${meta.label.toLowerCase()}`;
   const describedBy = knob === "factoryTeamPct" ? `fx-meter-${diff}` : `fx-waves-${diff}`;
-  return `<div class="fx-knob${k.dirty ? " is-dirty" : ""}${k.bad ? " is-bad" : ""}">
+  const tick = fxCue.tick?.id === `${diff}:${knob}` ? (fxCue.tick.dir > 0 ? " is-tick-up" : " is-tick-down") : "";
+  const ripple = fxCue.ripple === `${diff}:${knob}` ? " is-reset" : "";
+  return `<div class="fx-knob${k.dirty ? " is-dirty" : ""}${k.bad ? " is-bad" : ""}${tick}${ripple}">
     <div class="fx-stepper">
       <button type="button" class="fx-step" data-fx-step="-1" ${attrs} aria-label="${esc(`Decrease ${name}`)}"${!k.bad && k.val <= meta.min ? " disabled" : ""}>−</button>
       <input type="number" class="tr-knob fx-knob-in" ${attrs} min="${meta.min}" max="${meta.max}" step="1" value="${esc(k.val)}" aria-label="${esc(`${name} (${meta.unit})`)}" aria-describedby="${describedBy}"${k.bad ? ' aria-invalid="true"' : ""} />
@@ -1862,7 +1876,7 @@ function fxKnobHtml(diff, knob) {
     <span class="fx-knob-unit">${meta.unit}</span>
     ${
       k.ov
-        ? `<button type="button" class="tr-reset fx-reset" ${attrs} data-tip="Custom value (game default ${k.def}${unit}). Click to go back to the default.">↺ Default ${k.def}${unit}</button>`
+        ? `<button type="button" class="tr-reset fx-reset" ${attrs} data-tip="Custom value (game default ${k.def}${unit}). Click to go back to the default.">${k.bad ? "" : `<b class="fx-delta fx-num">${fxDelta(k)}</b>`}<span class="fx-reset-ico" aria-hidden="true">↺</span>Default ${k.def}${unit}</button>`
         : `<span class="fx-default" data-tip="Using the game default. Change the number to override it.">Default</span>`
     }
   </div>`;
@@ -1875,13 +1889,16 @@ function fxWaveStripHtml(diff) {
   const ok = !k.bad && Number.isInteger(n);
   let pips = "";
   const forced = [];
+  // After a stepper tick, the waves that just became forced pop in.
+  const from = fxCue.tick?.id === `${diff}:trainerCadence` ? fxCue.tick.from : null;
+  const was = w => Number.isInteger(from) && from >= 1 && w % from === 0;
   for (let w = 1; w <= 30; w++) {
     const boss = w % 10 === 0;
     const on = ok && !boss && w % n === 0;
     if (on) {
       forced.push(w);
     }
-    pips += `<i class="fx-pip${boss ? " is-boss" : on ? " is-on" : ""}"></i>`;
+    pips += `<i class="fx-pip${boss ? " is-boss" : on ? ` is-on${from !== null && !was(w) ? " is-new" : ""}` : ""}"></i>`;
   }
   const tip = ok
     ? `Forced trainer waves in 1–30: ${forced.join(", ") || "none"}. Every 10th wave is a boss and keeps its own battle.`
@@ -1909,7 +1926,9 @@ function fxChanceText(pct) {
 function fxChanceMeterHtml(diff) {
   const k = fxKnob(diff, "factoryTeamPct");
   const w = k.bad ? 0 : Math.max(0, Math.min(100, k.val));
-  return `<div class="fx-meter${k.bad ? " is-bad" : ""}"><span class="fx-meter-bar"><i style="width:${w}%"></i></span><span class="fx-meter-txt" id="fx-meter-${diff}"${k.bad ? ' role="alert"' : ""}>${fxChanceText(k.bad ? Number.NaN : k.val)}</span></div>`;
+  const from = fxCue.tick?.id === `${diff}:factoryTeamPct` ? fxCue.tick.from : null;
+  const p0 = typeof from === "number" && from >= 0 && from <= 100 ? `;--p0:${from / 100}` : "";
+  return `<div class="fx-meter${k.bad ? " is-bad" : ""}${p0 ? " is-moved" : ""}" style="--p:${w / 100}${p0}"><span class="fx-meter-bar"><i></i></span><span class="fx-meter-txt" id="fx-meter-${diff}"${k.bad ? ' role="alert"' : ""}>${fxChanceText(k.bad ? Number.NaN : k.val)}</span></div>`;
 }
 
 // Move catalog for the set editor: MOVE_SET keys (what the game resolves) with the
@@ -1999,21 +2018,23 @@ function fxRow(s, excluded) {
 const fxPlural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 
 function fxSwitchHtml(r, withLabel = false) {
-  return `<button type="button" class="fx-switch${r.out ? "" : " is-on"}" role="switch" aria-checked="${!r.out}" data-facconst="${r.s.const}"
+  const flip = fxCue.flip.has(r.s.const) ? " is-flip" : "";
+  return `<button type="button" class="fx-switch${r.out ? "" : " is-on"}${flip}" role="switch" aria-checked="${!r.out}" data-facconst="${r.s.const}"
     aria-label="${esc(`${r.s.name} in the factory pool`)}" data-tip="${r.out ? "Excluded: its sets never appear on factory teams. Click to put it back." : "In pool: its sets can appear on factory teams. Click to exclude it."}">
     <span class="fx-switch-track"><span class="fx-switch-knob"></span></span>${withLabel ? `<span class="fx-switch-lbl">${r.out ? "Excluded" : "In pool"}</span>` : ""}
   </button>`;
 }
 
+/** Sprite on a recessed pedestal; a missing sprite leaves the pedestal's Poké Ball emblem. */
 function fxSpriteHtml(r, size) {
   return r.sprite
-    ? `<img class="fx-spr" src="${r.sprite}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.style.visibility='hidden'" />`
-    : `<span class="fx-spr"></span>`;
+    ? `<span class="fx-ped"><img class="fx-spr" src="${r.sprite}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.parentNode.classList.add('is-missing')" /></span>`
+    : `<span class="fx-ped is-missing"><span class="fx-spr"></span></span>`;
 }
 
 function fxTileHtml(r) {
   const sel = factorySelected === r.s.const;
-  const cls = `factory-item fx-tile${r.out ? " is-out" : ""}${r.dirty ? " is-dirty" : ""}${sel ? " is-sel" : ""}`;
+  const cls = `factory-item fx-tile${r.out ? " is-out" : ""}${r.dirty ? " is-dirty" : ""}${sel ? " is-sel" : ""}${fxCue.flip.has(r.s.const) ? " is-flip" : ""}`;
   const setsTxt = r.sets.length === 0 ? "No sets" : fxPlural(r.sets.length, "set");
   return `<div class="${cls}">
     <button type="button" class="fx-open" data-facopen="${r.s.const}" aria-pressed="${sel}" aria-label="${esc(`Edit ${r.s.name} sets`)}">
@@ -2027,20 +2048,36 @@ function fxTileHtml(r) {
   </div>`;
 }
 
+// Move category glyphs (the games' physical burst / special rings / status split disc).
+const FX_CAT_ICO = {
+  physical:
+    '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 .8l1.3 3 3.1-1-1.4 2.9 2.2 1.3-3.2.6.3 3.2L6 8.6l-2.3 2.2.3-3.2-3.2-.6L3 5.7 1.6 2.8l3.1 1z" fill="currentColor"/></svg>',
+  special:
+    '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.9" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="6" r="2.1" fill="currentColor"/></svg>',
+  status:
+    '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.9" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 1.1a4.9 4.9 0 0 1 0 9.8z" fill="currentColor"/></svg>',
+};
+const FX_CREST =
+  '<svg class="fx-crest" viewBox="0 0 10 12" width="10" height="12" aria-hidden="true"><path d="M5 .6l4.2 1.6v3.6c0 2.7-1.8 4.6-4.2 5.6C2.6 10.4.8 8.5.8 5.8V2.2z" fill="currentColor"/><path d="M5 2.3l2.6 1v2.4c0 1.6-1 2.8-2.6 3.5z" fill="#fff" opacity=".35"/></svg>';
+
 function fxMoveFieldHtml(sc, i, slot, key, dirty = false) {
   const info = key ? fxMoveCatalog().info.get(key) : null;
   const bad = key !== "" && !MOVE_SET.has(key);
   const type = (info?.type || "").toLowerCase();
-  const cat = info?.category ? info.category.charAt(0) + info.category.slice(1).toLowerCase() : "";
+  const catKey = (info?.category || "").toLowerCase();
+  const cat = catKey ? catKey.charAt(0).toUpperCase() + catKey.slice(1) : "";
   const desc = key && !bad ? moveDescFor(key, info?.name) : "";
+  const bp = info
+    ? `<span class="fx-bp fx-num${info.power > 0 ? "" : " is-none"}">${info.power > 0 ? `${info.power}<small>BP</small>` : "—"}</span>`
+    : "";
   const meta = bad
     ? '<span class="fx-move-err">Unknown move</span>'
     : info
-      ? `${info.type ? `<span class="fx-type">${esc(info.type)}</span>` : ""}<span>${esc(cat)}</span><span class="fx-sep">·</span><span class="fx-num">${info.power > 0 ? `${info.power} BP` : "—"}</span>`
+      ? `${info.type ? `<span class="fx-type">${FX_CREST}${esc(info.type)}</span>` : ""}${cat ? `<span class="fx-cat is-${catKey}" role="img" aria-label="${cat}">${FX_CAT_ICO[catKey] || ""}</span>` : ""}${bp}`
       : '<span class="fx-move-empty">Empty slot</span>';
   return `<div class="fx-move${bad ? " is-bad" : ""}${key ? "" : " is-empty"}${type && !bad ? " is-typed" : ""}${dirty ? " is-dirty" : ""}"${type ? ` style="--fx-type:var(--bf-t-${type})"` : ""}>
     <input class="set-move fx-move-in" list="fx-moves-list" data-setconst="${sc}" data-setidx="${i}" data-slot="${slot}" value="${esc(fxMoveLabel(key))}" placeholder="Move ${slot + 1}" spellcheck="false" autocomplete="off" aria-label="Set ${i + 1}, move ${slot + 1}${dirty ? " (unsaved)" : ""}"${bad ? ' aria-invalid="true"' : ""} />
-    <span class="fx-move-meta"${desc ? ` data-tip-title="${esc(info?.name || "")}" data-tip="${esc(desc)}"` : bad ? ' data-tip="The game doesn\'t know this move. Pick one from the suggestions while typing."' : ""}>${meta}</span>
+    <span class="fx-move-meta"${desc ? ` data-tip-title="${esc(`${info?.name || ""}${cat ? ` · ${cat}` : ""}`)}" data-tip="${esc(desc)}"` : bad ? ' data-tip="The game doesn\'t know this move. Pick one from the suggestions while typing."' : ""}>${meta}</span>
     ${dirty ? '<span class="bf-dirty-dot fx-move-dot" role="img" aria-label="Unsaved change"></span>' : ""}
   </div>`;
 }
@@ -2057,10 +2094,11 @@ function fxSetHtml(s, set, i, base) {
       { moves: base.moves, abilitySlot: base.abilitySlot },
     );
   const abDirty = !base || base.abilitySlot !== set.abilitySlot;
-  return `<div class="fx-set${filled === 0 ? " is-bad" : ""}${setDirty ? " is-dirty" : ""}" data-setidx="${i}">
+  const added = fxCue.added === `${sc}:${i}` ? " is-added" : "";
+  return `<div class="fx-set${filled === 0 ? " is-bad" : ""}${setDirty ? " is-dirty" : ""}${added}" data-setidx="${i}">
     <div class="fx-set-head">
       <span class="fx-set-n">Set ${i + 1}${setDirty ? '<span class="bf-dirty-dot" role="img" aria-label="Unsaved changes"></span>' : ""}</span>
-      <label class="fx-abil"><span class="fx-abil-lbl">Ability</span>
+      <label class="fx-abil${set.abilitySlot === 2 ? " is-hidden" : ""}"><img class="fx-abil-seal" src="./assets/ui/seal-${set.abilitySlot === 2 ? "amethyst" : "emerald"}.webp" alt="" width="20" height="20" /><span class="fx-abil-lbl">Ability</span>
         <select class="set-slot fx-abil-sel${abDirty ? " is-dirty" : ""}" data-setconst="${sc}" data-setidx="${i}" aria-label="Set ${i + 1} ability">
           ${[0, 1, 2].map(a => `<option value="${a}"${set.abilitySlot === a ? " selected" : ""}>${esc(fxAbility(sc, a).name)} (${FX_ABIL_SLOTS[a]})</option>`).join("")}
         </select>
@@ -2074,7 +2112,7 @@ function fxSetHtml(s, set, i, base) {
 }
 
 /** The set editor for one species (`.set-panel` is an E2E contract). */
-function setPanelHtml(r, hidden = false) {
+function setPanelHtml(r, hidden = false, arriving = false) {
   const { s, sets, edited, out } = r;
   const saved = trSets.baseline[s.const] ?? s.setsDetail ?? [];
   const banners = [];
@@ -2097,7 +2135,7 @@ function setPanelHtml(r, hidden = false) {
       `<div class="fx-banner is-warn"><b>No sets.</b> ${esc(s.name)} can't appear on factory teams until it has at least one set.</div>`,
     );
   }
-  return `<section class="set-panel fx-editor${out ? " is-out" : ""}${hidden ? " is-hidden-sel" : ""}" aria-label="${esc(`${s.name} factory sets`)}">
+  return `<section class="set-panel fx-editor${out ? " is-out" : ""}${hidden ? " is-hidden-sel" : ""}${arriving ? " is-arriving" : ""}" aria-label="${esc(`${s.name} factory sets`)}">
     <header class="fx-ed-head">
       ${fxSpriteHtml(r, 64)}
       <div class="fx-ed-id">
@@ -2117,7 +2155,7 @@ function setPanelHtml(r, hidden = false) {
     </header>
     ${banners.join("")}
     ${sets.length > 0 ? `<div class="fx-sets">${sets.map((set, i) => fxSetHtml(s, set, i, saved[i])).join("")}</div>` : ""}
-    <footer class="fx-ed-foot">${FX_FACTS}</footer>
+    <footer class="fx-ed-foot"><span class="bf-kicker">Every factory Pokémon</span><ul class="fx-facts">${FX_FACTS.map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`).join("")}</ul></footer>
     ${fxMovesDatalistHtml()}
   </section>`;
 }
@@ -2130,59 +2168,69 @@ const FX_STEPS = [
   [
     "pacing",
     "Pacing",
+    "how often",
     "1 · Set the pacing",
     "How often Elite & Hell force a trainer battle, and what share of those trainers field a factory team.",
   ],
-  ["pool", "Pool", "2 · Curate the pool", "Switch species in or out. Excluded species never appear on factory teams."],
-  ["sets", "Sets", "3 · Edit the sets", "Pick a species, then edit its sets: 4 moves and 1 ability each."],
+  [
+    "pool",
+    "Pool",
+    "who appears",
+    "2 · Curate the pool",
+    "Switch species in or out. Excluded species never appear on factory teams.",
+  ],
+  [
+    "sets",
+    "Sets",
+    "moves & ability",
+    "3 · Edit the sets",
+    "Pick a species, then edit its sets: 4 moves and 1 ability each.",
+  ],
 ];
 
-/** One difficulty's pacing as a compact readout (the steppers live in the expandable table). */
+/** One difficulty's pacing as a gauntlet card: the read-out doubles as the toggle of the pacing table. */
 function fxPaceSumHtml(d) {
   const c = fxKnob(d.diff, "trainerCadence");
   const p = fxKnob(d.diff, "factoryTeamPct");
   const v = (k, txt, bad) => (k.bad ? `<b class="fx-pace-bad">${bad}</b>` : txt);
+  const delta = k => (k.ov && !k.bad ? `<i class="fx-delta fx-num">${fxDelta(k)}</i>` : "");
   const tip = `${c.bad ? "Trainer cadence needs a whole number from 1 to 50." : `A trainer battle is forced every ${c.val} waves.`} ${p.bad ? "Factory team chance needs 0–100%." : `${fxChanceText(p.val)} field a factory team.`}`;
-  const state =
-    c.dirty || p.dirty
-      ? '<span class="bf-dirty-dot" role="img" aria-label="Unsaved pacing change"></span>'
-      : c.ov || p.ov
-        ? '<span class="fx-ov-dot" role="img" aria-label="Custom value, saved"></span>'
-        : "";
-  return `<span class="fx-pace t-${d.diff}${c.bad || p.bad ? " is-bad" : ""}" tabindex="0" data-tip-title="${d.title} pacing" data-tip="${esc(tip)}">
-    <img src="./assets/ui/${d.crest}" alt="" width="20" height="20" /><span class="fx-pace-name">${d.title}</span>
-    <span class="fx-pace-v">${v(c, `every <b class="fx-num">${c.val}</b> waves`, "cadence invalid")}</span><span class="fx-sep">·</span><span class="fx-pace-v">${v(p, `<b class="fx-num">${p.val}%</b> factory`, "chance invalid")}</span>${state}
-  </span>`;
+  // Overrides show as delta badges; unsaved edits make the whole card glow champagne.
+  const state = c.dirty || p.dirty ? " Unsaved change." : c.ov || p.ov ? " Custom values, saved." : "";
+  const act = fxPacingOpen ? "Click to hide the pacing table." : "Click to edit.";
+  return `<button type="button" class="fx-pace t-${d.diff}${c.bad || p.bad ? " is-bad" : ""}${c.dirty || p.dirty ? " is-dirty" : ""}" data-fx-pacing="${d.diff}" aria-expanded="${fxPacingOpen}" aria-controls="fx-pacing" aria-label="${esc(`${d.title} pacing. ${tip}${state} ${act}`)}" data-tip-title="${d.title} pacing" data-tip="${esc(`${tip}${state} ${act}`)}">
+    <img src="./assets/ui/${d.crest}" alt="" width="24" height="24" /><span class="fx-pace-name">${d.title}</span>
+    <span class="fx-pace-v">${v(c, `<small>every</small><b class="fx-num">${c.val}</b><small>waves</small>${delta(c)}`, "cadence invalid")}</span><span class="fx-pace-v">${v(p, `<b class="fx-num">${p.val}%</b><small>factory</small>${delta(p)}`, "chance invalid")}</span><span class="fx-chev" aria-hidden="true"></span>
+  </button>`;
 }
 
 /** Orientation (3 steps, details on hover) + pacing summary in one compact strip. */
 function fxStripHtml() {
   const steps = FX_STEPS.map(
-    ([jump, short, title, tip], i) =>
-      `<li><button type="button" class="fx-step-chip" data-fx-jump="${jump}" data-tip-title="${title}" data-tip="${esc(tip)}"${jump === "pacing" ? ` aria-expanded="${fxPacingOpen}" aria-controls="fx-pacing"` : ""}><span class="fx-sec-n">${i + 1}</span>${short}</button></li>`,
+    ([jump, short, cap, title, tip], i) =>
+      `<li><button type="button" class="fx-step-chip" data-fx-jump="${jump}" data-tip-title="${title}" data-tip="${esc(tip)}"${jump === "pacing" ? ` aria-expanded="${fxPacingOpen}" aria-controls="fx-pacing"` : ""}><span class="fx-sec-n">${i + 1}</span><span class="fx-step-txt"><b>${short}</b><small>${cap}</small></span></button></li>`,
   ).join("");
   return `<section class="fx-strip" aria-label="Battle Factory">
-    <span class="fx-howto" tabindex="0" data-tip-title="How the Battle Factory works" data-tip="${esc(FX_INTRO)}"><span class="bf-kicker">How it works</span><i class="fx-qm" aria-hidden="true">?</i></span>
+    <span class="fx-howto" tabindex="0" role="note" aria-label="${esc(`How it works: ${FX_INTRO}`)}" data-tip-title="How the Battle Factory works" data-tip="${esc(FX_INTRO)}"><i class="fx-howto-coin" aria-hidden="true">?</i></span>
     <ol class="fx-steps">${steps}</ol>
     <span class="fx-grow"></span>
     <div class="fx-pace-sum" role="group" aria-label="Encounter pacing, Elite and Hell">${FX_DIFFS.map(fxPaceSumHtml).join("")}</div>
-    <button type="button" class="fx-btn is-sm fx-pace-toggle" data-fx-pacing aria-expanded="${fxPacingOpen}" aria-controls="fx-pacing">${fxPacingOpen ? "Hide pacing" : "Edit pacing"}<span class="fx-chev" aria-hidden="true"></span></button>
   </section>`;
 }
 
-function fxPacingHtml() {
+/** The expanded pacing editor: one rim-lit gauntlet card per difficulty. */
+function fxPacingHtml(opening = false) {
   const lbl = knob =>
     `<span class="fx-knob-lbl" tabindex="0" data-tip-title="${FX_KNOBS[knob].label}" data-tip="${esc(FX_KNOBS[knob].tip)}">${FX_KNOBS[knob].label}<i class="fx-qm" aria-hidden="true">?</i></span>`;
-  return `<section class="fx-sec fx-pacing" id="fx-pacing">
-    <header class="fx-sec-head"><h2 class="fx-sec-title"><span class="fx-sec-n">1</span>Encounter pacing</h2><span class="fx-sec-sub">Elite &amp; Hell only · Youngster and Ace keep standard pacing and never field factory teams</span></header>
-    <div class="fx-matrix" role="table" aria-label="Encounter pacing">
-      <div class="fx-mx-row is-head" role="row"><span role="columnheader">Difficulty</span><span role="columnheader">${lbl("trainerCadence")}</span><span role="columnheader">${lbl("factoryTeamPct")}</span></div>
+  return `<section class="fx-sec fx-pacing${opening ? " is-opening" : ""}" id="fx-pacing">
+    <header class="fx-sec-head"><h2 class="fx-sec-title"><span class="fx-sec-n">1</span>Encounter pacing</h2><span class="fx-sec-sub">Elite &amp; Hell only · Youngster and Ace keep standard pacing and never field factory teams</span><span class="fx-grow"></span><button type="button" class="fx-btn is-sm is-ghost fx-pace-hide" data-fx-pacing aria-expanded="true" aria-controls="fx-pacing">Hide<span class="fx-chev" aria-hidden="true"></span></button></header>
+    <div class="fx-gauntlets">
       ${FX_DIFFS.map(d => {
         const dirty = fxKnob(d.diff, "trainerCadence").dirty || fxKnob(d.diff, "factoryTeamPct").dirty;
-        return `<div class="fx-mx-row t-${d.diff}" role="row">
-        <span class="fx-diff" role="rowheader"><img src="./assets/ui/${d.crest}" alt="" width="24" height="24" />${d.title}${dirty ? '<span class="bf-dirty-dot" role="img" aria-label="Unsaved changes"></span>' : ""}</span>
-        <span class="fx-mx-cell" role="cell">${fxKnobHtml(d.diff, "trainerCadence")}${fxWaveStripHtml(d.diff)}</span>
-        <span class="fx-mx-cell" role="cell">${fxKnobHtml(d.diff, "factoryTeamPct")}${fxChanceMeterHtml(d.diff)}</span>
+        return `<div class="fx-gauntlet t-${d.diff}" role="group" aria-label="${d.title} pacing">
+        <h3 class="fx-diff"><img src="./assets/ui/${d.crest}" alt="" width="28" height="28" />${d.title}${dirty ? '<span class="bf-dirty-dot" role="img" aria-label="Unsaved changes"></span>' : ""}</h3>
+        <div class="fx-gauntlet-knob">${lbl("trainerCadence")}${fxKnobHtml(d.diff, "trainerCadence")}${fxWaveStripHtml(d.diff)}</div>
+        <div class="fx-gauntlet-knob">${lbl("factoryTeamPct")}${fxKnobHtml(d.diff, "factoryTeamPct")}${fxChanceMeterHtml(d.diff)}</div>
       </div>`;
       }).join("")}
     </div>
@@ -2220,8 +2268,8 @@ function fxListHeadHtml(ctx) {
     ${
       shown > 0
         ? `<div class="fx-bulk" role="group" aria-label="Bulk actions on the ${shown} species shown">
-      <button type="button" class="fx-btn is-sm" data-fx-bulk="in"${canIn ? "" : " disabled"} data-tip="Put every species shown in the list back into the pool">Include all<span class="fx-btn-n">${canIn}</span></button>
-      <button type="button" class="fx-btn is-sm is-danger" data-fx-bulk="out"${canOut ? "" : " disabled"} data-tip="Exclude every species shown in the list">Exclude all<span class="fx-btn-n">${canOut}</span></button>
+      <button type="button" class="fx-btn is-sm is-include" data-fx-bulk="in"${canIn ? "" : " disabled"} data-tip="Put every species shown in the list back into the pool"><svg class="fx-bulk-ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Include all<span class="fx-btn-n fx-num">${canIn}</span></button>
+      <button type="button" class="fx-btn is-sm is-danger" data-fx-bulk="out"${canOut ? "" : " disabled"} data-tip="Exclude every species shown in the list"><svg class="fx-bulk-ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Exclude all<span class="fx-btn-n fx-num">${canOut}</span></button>
     </div>`
         : ""
     }
@@ -2281,18 +2329,26 @@ function renderTrainers(root) {
   };
   const filterName = { in: "In pool", out: "Excluded", edited: "Edited sets" }[factoryFilter];
   const empty = `<div class="bf-empty fx-empty"><img src="./assets/ui/nav-trainers.webp" alt="" width="40" height="40" /><b>No species match${query ? ` “${esc(query)}”` : ""}${filterName ? ` in ${filterName}` : ""}</b><span>Try another name, or show every species again.</span><button type="button" class="bf-btn is-sm" data-fx-clear>Clear search &amp; filter</button></div>`;
-  // Keep the list / editor scroll positions across re-renders.
+  // Motion: entering the view plays the full entrance; switching species slides the editor in;
+  // filter/sort changes re-cascade the list. Other re-renders stay still.
+  const entering = !root.querySelector(".fx");
+  const selChanged = factorySelected !== fxCue.lastSel;
+  const listAnim = entering || fxCue.list;
+  const pacingAnim = fxCue.pacing && fxPacingOpen;
+  const prevSel = root.querySelector(".fx-tile.is-sel")?.getBoundingClientRect().top;
+  const prevSeg = root.querySelector('.fx-seg-btn[aria-pressed="true"]')?.getBoundingClientRect();
+  // Keep the list / editor scroll positions across re-renders (a newly opened species starts at its top).
   const listTop = root.querySelector(".fx-list-body")?.scrollTop || 0;
-  const edTop = root.querySelector(".fx-detail")?.scrollTop || 0;
+  const edTop = selChanged ? 0 : root.querySelector(".fx-detail")?.scrollTop || 0;
   root.innerHTML = `${pillarSubbarHtml("trainers")}
-    <div class="fx">
+    <div class="fx${entering ? " is-entering" : ""}">
       ${fxStripHtml()}
-      ${fxPacingOpen ? fxPacingHtml() : ""}
+      ${fxPacingOpen ? fxPacingHtml(pacingAnim) : ""}
       <section class="fx-work bf-frame" id="fx-pool" aria-label="Species pool and sets">
         ${fxToolbarHtml(ctx)}
         <div class="fx-panes">
-          <div class="fx-list" role="group" aria-label="Factory species (${visible.length} shown)">${narrowed ? fxListHeadHtml(ctx) : ""}<div class="fx-list-body">${visible.map(fxTileHtml).join("") || empty}</div></div>
-          <div class="fx-detail">${selRow ? setPanelHtml(selRow, !visible.includes(selRow)) : '<div class="bf-empty fx-ed-none"><b>No species to edit</b></div>'}</div>
+          <div class="fx-list" role="group" aria-label="Factory species (${visible.length} shown)">${narrowed ? fxListHeadHtml(ctx) : ""}<div class="fx-list-body${listAnim ? " is-cascade" : ""}">${visible.map(fxTileHtml).join("") || empty}</div></div>
+          <div class="fx-detail">${selRow ? setPanelHtml(selRow, !visible.includes(selRow), entering || selChanged) : '<div class="bf-empty fx-ed-none"><b>No species to edit</b></div>'}</div>
         </div>
       </section>
     </div>`;
@@ -2303,6 +2359,42 @@ function renderTrainers(root) {
   const detail = root.querySelector(".fx-detail");
   if (detail) {
     detail.scrollTop = edTop;
+  }
+  // The strip drops its step captions, then the step names, only when the live read-outs need the room.
+  const strip = root.querySelector(".fx-strip");
+  for (const tight of ["is-tight", "is-tighter"]) {
+    if (!strip || strip.scrollWidth <= strip.clientWidth) {
+      break;
+    }
+    strip.classList.add(tight);
+  }
+  // FLIP glides: the gold selection rail slides from the old tile to the new one, and the filter
+  // thumb from the old segment to the new one (transform only, on their ::before).
+  if (!entering) {
+    const sel = root.querySelector(".fx-tile.is-sel");
+    const dy = prevSel === undefined || !sel ? 0 : prevSel - sel.getBoundingClientRect().top;
+    if (selChanged && dy && Math.abs(dy) < (list?.clientHeight || 0)) {
+      fxGlide(sel, [{ transform: `translateY(${dy}px)` }, { transform: "none" }]);
+    }
+    const seg = root.querySelector('.fx-seg-btn[aria-pressed="true"]');
+    const now = seg?.getBoundingClientRect();
+    if (prevSeg && now && Math.abs(prevSeg.left - now.left) > 1) {
+      const sx = prevSeg.width / now.width;
+      fxGlide(seg, [{ transform: `translateX(${prevSeg.left - now.left}px) scaleX(${sx})` }, { transform: "none" }]);
+    }
+  }
+  fxCue.lastSel = factorySelected;
+  fxCue.list = false;
+  fxCue.pacing = false;
+  fxCue.flip.clear();
+  fxCue.tick = null;
+  fxCue.ripple = "";
+  fxCue.added = "";
+}
+
+function fxGlide(el, frames) {
+  if (typeof el.animate === "function" && !fxReduced()) {
+    el.animate(frames, { duration: 300, easing: "cubic-bezier(0.16, 1, 0.3, 1)", pseudoElement: "::before" });
   }
 }
 
@@ -2399,6 +2491,7 @@ function onFactoryClick(e) {
   if (sw) {
     const c = sw.dataset.facconst;
     fxSetExcluded([c], !tr.current.excluded.includes(c));
+    fxCue.flip.add(c);
     render();
     return true;
   }
@@ -2425,6 +2518,7 @@ function onFactoryClick(e) {
   if (setAdd) {
     const sets = ensureSetOverride(setAdd.dataset.setconst);
     sets.push({ moves: ["", "", "", ""], abilitySlot: 0 });
+    fxCue.added = `${setAdd.dataset.setconst}:${sets.length - 1}`;
     render();
     document.querySelector(`.fx .set-move[data-setidx="${sets.length - 1}"][data-slot="0"]`)?.focus();
     return true;
@@ -2451,17 +2545,20 @@ function onFactoryClick(e) {
     const base = Number.isFinite(k.val) ? Math.round(k.val) : k.def;
     const v = Math.max(min, Math.min(max, base + Number(step.dataset.fxStep)));
     tr.current.freq[diff][knob] = v === k.def ? "" : v;
+    fxCue.tick = { id: `${diff}:${knob}`, dir: Math.sign(v - base), from: base };
     fxRenderKeepFocus();
     return true;
   }
   const reset = t.closest(".tr-reset");
   if (reset) {
     tr.current.freq[reset.dataset.diff][reset.dataset.knob] = "";
+    fxCue.ripple = `${reset.dataset.diff}:${reset.dataset.knob}`;
     render();
     return true;
   }
   const filter = t.closest("[data-facfilter]");
   if (filter) {
+    fxCue.list = factoryFilter !== filter.dataset.facfilter;
     factoryFilter = filter.dataset.facfilter;
     render();
     return true;
@@ -2482,6 +2579,12 @@ function onFactoryClick(e) {
         return true;
       }
     }
+    const was = new Set(tr.current.excluded);
+    for (const c of consts) {
+      if (was.has(c) !== out) {
+        fxCue.flip.add(c);
+      }
+    }
     fxSetExcluded(consts, out);
     render();
     return true;
@@ -2497,16 +2600,20 @@ function onFactoryClick(e) {
     render();
     return true;
   }
-  if (t.closest("[data-fx-pacing]")) {
+  const pacing = t.closest("[data-fx-pacing]");
+  if (pacing) {
     fxPacingOpen = !fxPacingOpen;
+    fxCue.pacing = fxPacingOpen;
     render();
-    document.querySelector(".fx [data-fx-pacing]")?.focus();
+    // Focus stays on the gauntlet card that was used (the Hide button hands focus to the Elite card).
+    document.querySelector(`.fx .fx-pace[data-fx-pacing="${pacing.dataset.fxPacing || "elite"}"]`)?.focus();
     return true;
   }
   const jump = t.closest("[data-fx-jump]");
   if (jump) {
     const to = jump.dataset.fxJump;
     if (to === "pacing") {
+      fxCue.pacing = !fxPacingOpen;
       fxPacingOpen = true;
       render();
       document.querySelector(".fx .fx-knob-in")?.focus();
@@ -9553,6 +9660,7 @@ function onInput(e) {
   } else if (el.id === "fx-sort") {
     // Factory toolbar: the list is searched from the header #search (one search field).
     factorySort = el.value;
+    fxCue.list = true;
     render();
     return;
   } else if (el.classList.contains("set-move") || el.classList.contains("set-slot")) {

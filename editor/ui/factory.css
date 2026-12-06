@@ -10,6 +10,7 @@
   overflow: hidden;
 }
 .fx {
+  --fx-ease: var(--bf-ease-out);
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -48,24 +49,48 @@
   font: 700 var(--bf-fs-lg) / 1.2 var(--bf-font-display);
   letter-spacing: 0.03em;
   color: var(--bf-gold-hi);
-}
-.fx-sec-title img {
-  width: 24px;
-  height: 24px;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(245, 214, 131, 0.18);
 }
 .fx-sec-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--bf-text-3);
   font-size: var(--bf-fs-xs);
+  font-variant-numeric: tabular-nums;
 }
+.fx-sec-sub b {
+  color: var(--bf-text);
+  font-weight: 600;
+}
+
+/* Numbered medallion: a minted gold coin set in a dark bezel with a fine gold outer ring. */
 .fx-sec-n {
+  flex: none;
   display: inline-grid;
   place-items: center;
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--bf-gold);
-  color: #1d1505;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #fff4cc 0,
+    var(--bf-gold-hi) 24%,
+    var(--bf-gold) 58%,
+    var(--bf-gold-lo) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 241, 204, 0.45),
+    inset 0 -2px 3px rgba(84, 52, 8, 0.45),
+    0 0 0 2px var(--bf-s0),
+    0 0 0 3px var(--bf-line-gold),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  color: #2a1c04;
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55);
 }
 .fx-num {
   font-family: var(--bf-font-num);
@@ -88,6 +113,9 @@
   color: var(--bf-text-3);
   font: 700 10px / 1 var(--bf-font-ui);
   font-style: normal;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
 }
 .fx-tag {
   display: inline-flex;
@@ -98,7 +126,7 @@
   border-radius: var(--bf-r-xs);
   color: var(--bf-text-2);
   font: 700 10px / 1 var(--bf-font-ui);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -111,15 +139,19 @@
 /* ---------- Buttons ---------- */
 .fx-btn,
 .fx-icon-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--bf-2);
+  gap: 6px;
   height: var(--bf-h);
   padding: 0 var(--bf-3);
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r);
-  background: var(--bf-s2);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s2));
+  box-shadow:
+    var(--bf-rim),
+    0 1px 2px rgba(0, 0, 0, 0.35);
   color: var(--bf-text);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   white-space: nowrap;
@@ -127,7 +159,9 @@
   transition:
     background-color var(--bf-dur-1) var(--bf-ease),
     border-color var(--bf-dur-1) var(--bf-ease),
-    color var(--bf-dur-1) var(--bf-ease);
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
 .fx-icon-btn {
   width: var(--bf-h-sm);
@@ -135,6 +169,7 @@
   padding: 0;
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   color: var(--bf-text-3);
   font-size: var(--bf-fs-sm);
 }
@@ -143,10 +178,24 @@
   padding: 0 var(--bf-2);
   font-size: var(--bf-fs-xs);
 }
-.fx-btn:hover:not(:disabled),
-.fx-icon-btn:hover:not(:disabled) {
-  background: var(--bf-s3);
+.fx .fx-btn:hover:not(:disabled) {
   border-color: var(--bf-gold);
+  background: linear-gradient(180deg, #1f3f38, var(--bf-s3));
+  box-shadow:
+    var(--bf-rim),
+    0 0 0 1px rgba(245, 214, 131, 0.12),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+  color: var(--bf-text);
+  transform: translateY(var(--bf-lift));
+}
+.fx .fx-btn:active:not(:disabled),
+.fx .fx-icon-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: var(--bf-well);
+}
+.fx .fx-icon-btn:hover:not(:disabled) {
+  background: var(--bf-s3);
+  border-color: var(--bf-line-2);
   color: var(--bf-text);
 }
 .fx-btn:focus-visible,
@@ -155,41 +204,55 @@
   box-shadow: var(--bf-focus);
 }
 .fx-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
+  box-shadow: none;
   cursor: not-allowed;
 }
 .fx-btn.is-primary {
-  background: linear-gradient(180deg, #14a374, var(--bf-emerald-lo));
   border-color: #3fd9a4;
+  background: linear-gradient(180deg, #1bbd88, #0d8a62 55%, var(--bf-emerald-lo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 0 14px rgba(16, 185, 129, 0.25);
   color: #f2fff9;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
 }
-.fx-btn.is-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #19b884, #0e8a63);
+.fx .fx-btn.is-primary:hover:not(:disabled) {
   border-color: var(--bf-emerald-hi);
+  background: linear-gradient(180deg, #26d398, #0f9a6d 55%, #0b7a57);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    var(--bf-glow-emerald);
 }
 .fx-btn.is-ghost {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   color: var(--bf-text-2);
 }
 .fx-btn.is-danger {
   border-color: rgba(244, 63, 94, 0.45);
   color: #ffc2cd;
 }
-.fx-btn.is-danger:hover:not(:disabled) {
-  background: rgba(244, 63, 94, 0.14);
+.fx .fx-btn.is-danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.22), rgba(244, 63, 94, 0.1));
   border-color: var(--bf-ruby);
+  box-shadow:
+    0 0 0 1px rgba(244, 63, 94, 0.25),
+    0 4px 14px rgba(244, 63, 94, 0.2);
 }
-.fx-icon-btn.is-danger:hover {
+.fx .fx-icon-btn.is-danger:hover {
   background: rgba(244, 63, 94, 0.14);
   border-color: rgba(244, 63, 94, 0.55);
   color: #ffc2cd;
 }
 .fx-btn-n {
-  min-width: 18px;
-  padding: 0 4px;
+  min-width: 20px;
+  padding: 0 5px;
   border-radius: var(--bf-r-pill);
   background: var(--bf-s0);
+  box-shadow: var(--bf-well);
   color: var(--bf-text-2);
   font: 600 10px / 16px var(--bf-font-num);
   text-align: center;
@@ -197,49 +260,71 @@
 
 /* ---------- Pacing knob (stepper) ---------- */
 .fx-knob {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--bf-2);
   min-width: 0;
 }
 .fx-stepper {
+  position: relative;
   display: inline-flex;
   align-items: stretch;
   height: var(--bf-h);
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r);
   background: var(--bf-s0);
-  overflow: hidden;
-  transition: border-color var(--bf-dur-1) var(--bf-ease);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .fx-stepper:hover {
   border-color: var(--bf-line-gold);
 }
 .fx-stepper:focus-within {
   border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.16);
 }
 .fx-knob.is-dirty .fx-stepper {
   border-color: var(--bf-champagne);
-  background: rgba(245, 185, 66, 0.08);
+  background: rgba(245, 185, 66, 0.07);
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
 }
 .fx-knob:has([aria-invalid="true"]) .fx-stepper {
   border-color: var(--bf-ruby);
   background: rgba(244, 63, 94, 0.08);
+  animation: none;
 }
 .fx-step {
   width: var(--bf-h-sm);
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--bf-s2);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s2));
   color: var(--bf-text-2);
   font: 600 var(--bf-fs-lg) / 1 var(--bf-font-ui);
   cursor: pointer;
 }
-.fx-step:hover:not(:disabled) {
-  background: var(--bf-s3);
+.fx-step:first-child {
+  border-radius: 7px 0 0 7px;
+  box-shadow: inset -1px 0 0 var(--bf-line);
+}
+.fx-step:last-child {
+  border-radius: 0 7px 7px 0;
+  box-shadow: inset 1px 0 0 var(--bf-line);
+}
+.fx .fx-step:hover:not(:disabled) {
+  border-color: transparent;
+  background: linear-gradient(180deg, #23463f, var(--bf-s3));
   color: var(--bf-gold-hi);
+}
+.fx .fx-step:active:not(:disabled) {
+  transform: none;
+  background: var(--bf-s1);
+  box-shadow: var(--bf-well);
 }
 .fx-step:focus-visible {
   outline: none;
@@ -258,6 +343,7 @@
   background: transparent;
   color: var(--bf-text);
   font: 600 var(--bf-fs-lg) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
   text-align: center;
   appearance: textfield;
   -moz-appearance: textfield;
@@ -271,6 +357,48 @@
 .fx-knob-in:focus-visible {
   outline: none;
   box-shadow: none;
+}
+/* Value tick: the number rolls in from the direction it moved. */
+.fx-knob.is-tick-up .fx-knob-in {
+  animation: fx-roll-up var(--bf-dur-2) var(--fx-ease) both;
+}
+.fx-knob.is-tick-down .fx-knob-in {
+  animation: fx-roll-down var(--bf-dur-2) var(--fx-ease) both;
+}
+@keyframes fx-roll-up {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@keyframes fx-roll-down {
+  from {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+}
+/* Reset to default: a gold ring ripples off the stepper and the Default label settles in. */
+.fx-knob.is-reset .fx-stepper::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--bf-gold-hi);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: fx-ring var(--bf-dur-4) var(--fx-ease) both;
+}
+.fx-knob.is-reset .fx-default {
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+@keyframes fx-ring {
+  from {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.18, 1.5);
+  }
 }
 .fx-knob-unit {
   color: var(--bf-text-2);
@@ -292,28 +420,54 @@
   border: 1px solid transparent;
   color: var(--bf-text-3);
 }
-/* Saved custom value: neutral pill + small gold dot (champagne is reserved for unsaved). */
+/* Saved custom value: a delta badge + "↺ Default n" (champagne is reserved for unsaved). */
 .fx-reset {
+  padding-left: 3px;
   border: 1px solid var(--bf-line-2);
-  background: transparent;
+  background: var(--bf-s1);
+  box-shadow: var(--bf-rim);
   color: var(--bf-text-2);
   cursor: pointer;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
-.fx-reset::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--bf-gold);
+.fx-reset-ico {
+  display: inline-block;
+  color: var(--bf-gold);
+  transition: transform var(--bf-dur-3) var(--fx-ease);
 }
 .fx .fx-reset:hover {
   border-color: var(--bf-gold);
   background: var(--bf-s2);
   color: var(--bf-text);
+  transform: translateY(var(--bf-lift));
+}
+.fx .fx-reset:hover .fx-reset-ico {
+  transform: rotate(-200deg);
+}
+.fx .fx-reset:active {
+  transform: scale(0.96);
 }
 .fx-reset:focus-visible {
   outline: none;
   box-shadow: var(--bf-focus);
+}
+/* Signed difference from the game default. */
+.fx-delta {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, rgba(245, 214, 131, 0.22), rgba(245, 214, 131, 0.08));
+  color: var(--bf-gold-hi);
+  font: 700 10px / 1 var(--bf-font-num);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
 }
 .fx-knob-lbl {
   display: inline-flex;
@@ -321,6 +475,15 @@
   color: var(--bf-text-2);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   cursor: help;
+}
+.fx-knob-lbl:hover .fx-qm,
+.fx-knob-lbl:focus-visible .fx-qm,
+.fx-howto:hover .fx-qm,
+.fx-howto:focus-visible .fx-qm,
+.fx-ed-kick:hover .fx-qm,
+.fx-ed-kick:focus-visible .fx-qm {
+  border-color: var(--bf-gold);
+  color: var(--bf-gold-hi);
 }
 
 /* Waves 1–30 strip + chance meter */
@@ -338,17 +501,36 @@
   grid-template-columns: repeat(30, minmax(3px, 1fr));
   gap: 2px;
 }
+.fx-pips {
+  padding: 3px;
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-s0);
+  box-shadow: var(--bf-well);
+}
 .fx-pip {
   height: 12px;
   border-radius: 2px;
   background: var(--bf-s3);
+  transform-origin: 50% 100%;
 }
 .fx-pip.is-on {
-  background: var(--bf-emerald-hi);
-  box-shadow: 0 0 6px rgba(52, 211, 153, 0.45);
+  background: linear-gradient(180deg, #6ff0bf, var(--bf-emerald));
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.5);
 }
 .fx-pip.is-boss {
-  background: var(--bf-gold-lo);
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold-lo));
+}
+.fx-pip.is-new {
+  animation: fx-pip-pop var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+@keyframes fx-pip-pop {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+.fx-waves-axis {
+  padding: 0 3px;
 }
 .fx-waves-axis span {
   justify-self: center;
@@ -372,10 +554,15 @@
   min-width: 136px;
 }
 .fx-meter-bar {
+  position: relative;
   display: block;
-  height: 6px;
+  height: 8px;
+  padding: 1px;
   border-radius: var(--bf-r-pill);
-  background: var(--bf-s3);
+  background: var(--bf-s0);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px var(--bf-line);
   overflow: hidden;
 }
 .fx-meter-bar i {
@@ -383,10 +570,22 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--bf-gold-lo), var(--bf-gold-hi));
+  box-shadow: 0 0 8px rgba(245, 214, 131, 0.45);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+}
+.fx-meter.is-moved .fx-meter-bar i {
+  animation: fx-meter-from var(--bf-dur-3) var(--fx-ease) both;
+}
+@keyframes fx-meter-from {
+  from {
+    transform: scaleX(var(--p0, 0));
+  }
 }
 .fx-meter-txt {
   color: var(--bf-text-2);
   font-size: var(--bf-fs-xs);
+  font-variant-numeric: tabular-nums;
 }
 .fx-waves.is-bad .fx-pip {
   background: var(--bf-s2);
@@ -416,14 +615,16 @@
 }
 .fx-switch-track {
   position: relative;
-  width: 34px;
+  width: 36px;
   height: 20px;
   border: 1px solid rgba(244, 63, 94, 0.5);
   border-radius: var(--bf-r-pill);
-  background: rgba(244, 63, 94, 0.14);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(244, 63, 94, 0.16));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
   transition:
     background-color var(--bf-dur-2) var(--bf-ease),
-    border-color var(--bf-dur-2) var(--bf-ease);
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .fx-switch-knob {
   position: absolute;
@@ -432,23 +633,33 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #ffc2cd;
-  transition: transform var(--bf-dur-2) var(--bf-ease);
+  background: radial-gradient(circle at 35% 30%, #fff, #ffc2cd 70%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  transition: transform var(--bf-dur-2) var(--bf-ease-spring);
 }
 .fx-switch.is-on .fx-switch-track {
   border-color: var(--bf-emerald-hi);
-  background: var(--bf-emerald-lo);
+  background: linear-gradient(180deg, #0a5c43, var(--bf-emerald));
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.4),
+    0 0 10px rgba(16, 185, 129, 0.3);
 }
 .fx-switch.is-on .fx-switch-knob {
-  background: #eafff6;
-  transform: translateX(14px);
+  background: radial-gradient(circle at 35% 30%, #fff, #d9fff0 70%);
+  transform: translateX(16px);
 }
-.fx-switch:hover .fx-switch-track {
+.fx .fx-switch:hover .fx-switch-track {
   border-color: var(--bf-gold-hi);
 }
 .fx .fx-switch:hover,
 .fx .fx-open:hover {
   background: transparent;
+}
+.fx .fx-switch:active:not(:disabled) {
+  transform: none;
+}
+.fx .fx-switch:active .fx-switch-knob {
+  width: 17px;
 }
 .fx-switch:focus-visible {
   outline: none;
@@ -463,17 +674,50 @@
 .fx-switch.is-on .fx-switch-lbl {
   color: #a7f3d0;
 }
+/* Just toggled: the knob travels from its old side and a ring ripples off the track. */
+.fx-switch.is-flip.is-on .fx-switch-knob {
+  animation: fx-knob-on var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+.fx-switch.is-flip:not(.is-on) .fx-switch-knob {
+  animation: fx-knob-off var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+.fx-switch.is-flip .fx-switch-track::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid #fda4af;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: fx-ring var(--bf-dur-4) var(--fx-ease) both;
+}
+.fx-switch.is-flip.is-on .fx-switch-track::after {
+  border-color: var(--bf-emerald-hi);
+}
+@keyframes fx-knob-on {
+  from {
+    transform: translateX(0);
+  }
+}
+@keyframes fx-knob-off {
+  from {
+    transform: translateX(16px);
+  }
+}
 
 /* ---------- Filter / sort / bulk ---------- */
+/* Own stacking context, so the gliding thumb (z-index −1) passes under every label, not just its own. */
 .fx-seg {
+  isolation: isolate;
   display: inline-flex;
   gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--bf-line-2);
+  padding: 3px;
+  border: 1px solid var(--bf-line);
   border-radius: var(--bf-r);
   background: var(--bf-s0);
+  box-shadow: var(--bf-well);
 }
 .fx-seg-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -489,12 +733,28 @@
 }
 .fx .fx-seg-btn:hover {
   border-color: transparent;
-  background: var(--bf-s2);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--bf-text);
 }
+.fx .fx-seg-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+/* The selected segment's thumb: a raised gold-rimmed plate that glides between options (JS FLIP). */
+.fx-seg-btn[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid var(--bf-line-gold);
+  border-radius: inherit;
+  background: linear-gradient(180deg, #2a5047, var(--bf-s4));
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  transform-origin: 0 50%;
+}
 .fx .fx-seg-btn[aria-pressed="true"] {
-  border-color: var(--bf-line-gold);
-  background: var(--bf-s4);
+  background: transparent;
   color: var(--bf-gold-hi);
 }
 .fx-seg-btn:focus-visible {
@@ -504,6 +764,7 @@
 .fx-seg-n {
   color: var(--bf-text-3);
   font: 600 10px / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
 }
 .fx-seg-btn[aria-pressed="true"] .fx-seg-n {
   color: var(--bf-gold);
@@ -520,35 +781,77 @@
   padding: 0 var(--bf-6) 0 var(--bf-2);
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-sm);
-  background-color: var(--bf-s0);
+  background: var(--bf-s0) var(--bf-chevron) right 8px center / 12px no-repeat;
+  box-shadow: var(--bf-well);
   color: var(--bf-text);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  appearance: none;
+  cursor: pointer;
+}
+.fx-select:hover {
+  border-color: var(--bf-line-gold);
 }
 .fx-select:focus-visible {
   outline: none;
   border-color: var(--bf-gold-hi);
 }
+/* State dots on the filters, matching the tile states (emerald in, ruby out, champagne edited). */
+.fx-seg-btn:is([data-facfilter="in"], [data-facfilter="out"], [data-facfilter="edited"])::after {
+  content: "";
+  order: -1;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bf-emerald-hi);
+  box-shadow: 0 0 5px rgba(52, 211, 153, 0.55);
+}
+.fx-seg-btn[data-facfilter="out"]::after {
+  background: var(--bf-ruby);
+  box-shadow: 0 0 5px rgba(244, 63, 94, 0.55);
+}
+.fx-seg-btn[data-facfilter="edited"]::after {
+  background: var(--bf-champagne);
+  box-shadow: 0 0 5px rgba(245, 185, 66, 0.55);
+}
 .fx-bulk {
   display: inline-flex;
   gap: var(--bf-2);
+}
+.fx-bulk-ico {
+  flex: none;
+}
+.fx-btn.is-include {
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #b7f5dc;
+}
+.fx .fx-btn.is-include:hover:not(:disabled) {
+  border-color: var(--bf-emerald-hi);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.24), rgba(16, 185, 129, 0.1));
+  box-shadow: var(--bf-glow-emerald);
 }
 .fx-query {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   height: var(--bf-h-sm);
   padding: 0 2px 0 var(--bf-3);
   border: 1px solid var(--bf-line-gold);
   border-radius: var(--bf-r-pill);
   background: var(--bf-s2);
+  box-shadow: var(--bf-rim);
   color: var(--bf-text-3);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   white-space: nowrap;
 }
 .fx-query b {
+  overflow: hidden;
   color: var(--bf-gold-hi);
+  text-overflow: ellipsis;
 }
 .fx-query-x {
+  flex: none;
   display: inline-grid;
   place-items: center;
   width: 22px;
@@ -562,6 +865,7 @@
   cursor: pointer;
 }
 .fx .fx-query-x:hover {
+  border-color: transparent;
   background: var(--bf-s4);
   color: var(--bf-text);
 }
@@ -578,23 +882,43 @@
   gap: var(--bf-2);
   min-width: 0;
   padding-right: var(--bf-2);
-  border: 1px solid var(--bf-line);
+  border: 1px solid transparent;
   border-radius: var(--bf-r);
-  background: var(--bf-s1);
+  background: transparent;
   transition:
     background-color var(--bf-dur-1) var(--bf-ease),
-    border-color var(--bf-dur-1) var(--bf-ease);
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
 .fx-tile:hover {
-  border-color: var(--bf-line-gold);
-  background: var(--bf-s2);
+  border-color: var(--bf-line-2);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s2));
+  box-shadow:
+    var(--bf-rim),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+  transform: translateY(var(--bf-lift));
 }
 .fx-tile.is-sel {
-  border-color: var(--bf-gold);
-  background: var(--bf-s4);
-  box-shadow: inset 3px 0 0 var(--bf-gold-hi);
+  border-color: var(--bf-line-gold);
+  background:
+    linear-gradient(90deg, rgba(245, 214, 131, 0.1), transparent 55%), linear-gradient(180deg, #24493f, var(--bf-s4));
+  box-shadow: var(--bf-sh-3);
+}
+/* Gold selection rail (glides between tiles via a JS FLIP on ::before). */
+.fx-tile.is-sel::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: -1px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #fff1c2, var(--bf-gold-hi) 40%, var(--bf-gold));
+  box-shadow: 0 0 8px rgba(245, 214, 131, 0.7);
 }
 .fx-open {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--bf-3);
@@ -607,20 +931,67 @@
   background: transparent;
   color: inherit;
   text-align: left;
+  overflow: hidden;
   cursor: pointer;
+}
+/* Antique-gold sheen sweeping across the tile on hover. */
+.fx-open::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.1), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.fx-tile:hover .fx-open::after {
+  animation: bf-sheen 700ms var(--fx-ease);
+}
+.fx .fx-open:active:not(:disabled) {
+  transform: scale(0.99);
 }
 .fx-open:focus-visible {
   outline: none;
   box-shadow: var(--bf-focus);
 }
-.fx-spr {
+/* Recessed sprite pedestal with an emerald under-glow; a missing sprite shows a Poké Ball emblem. */
+.fx-ped {
+  position: relative;
   flex: none;
+  display: grid;
+  place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--bf-r-sm);
-  background: radial-gradient(circle at 50% 60%, rgba(52, 211, 153, 0.14), transparent 70%);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 60% 22% at 50% 84%, rgba(52, 211, 153, 0.32), transparent 70%),
+    radial-gradient(circle at 50% 40%, var(--bf-s2), var(--bf-s0) 72%);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px var(--bf-line);
+}
+.fx-spr {
+  width: 40px;
+  height: 40px;
   image-rendering: pixelated;
   object-fit: contain;
+  transition:
+    transform var(--bf-dur-2) var(--bf-ease-spring),
+    opacity var(--bf-dur-2) var(--bf-ease);
+}
+.fx-tile:hover .fx-spr {
+  transform: translateY(-2px) scale(1.06);
+}
+.fx-ped.is-missing .fx-spr {
+  visibility: hidden;
+}
+.fx-ped.is-missing::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  background: url("../assets/ui/ball-poke.webp") center / contain no-repeat;
+  opacity: 0.55;
+  filter: grayscale(0.6);
 }
 .fx-tile-txt {
   display: grid;
@@ -637,6 +1008,9 @@
   font: 600 var(--bf-fs-sm) / 1.25 var(--bf-font-ui);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.fx-tile.is-sel .fx-tile-name {
+  color: var(--bf-gold-hi);
 }
 .fx-edited-ico {
   flex: none;
@@ -657,13 +1031,52 @@
 }
 .fx-tile.is-out .fx-spr {
   filter: grayscale(1);
-  opacity: 0.5;
+  opacity: 0.45;
+}
+.fx-tile.is-out .fx-ped {
+  background: radial-gradient(circle at 50% 40%, #1a1a1d, var(--bf-s0) 72%);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px rgba(244, 63, 94, 0.3);
 }
 .fx-tile.is-out .fx-tile-name {
   color: var(--bf-text-3);
 }
 .fx-tile.is-out {
-  background: rgba(244, 63, 94, 0.05);
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.07), transparent 70%);
+}
+.fx-out-lbl {
+  color: #fda4af;
+  font-weight: 700;
+}
+/* Just switched in/out: a short wash of the new state colour, the sprite settles. */
+.fx-tile.is-flip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.28), transparent 75%);
+  pointer-events: none;
+  animation: fx-wash var(--bf-dur-4) var(--fx-ease) both;
+}
+.fx-tile.is-flip.is-out::after {
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.28), transparent 75%);
+}
+.fx-tile.is-flip .fx-spr {
+  animation: fx-settle var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+@keyframes fx-wash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fx-settle {
+  from {
+    transform: scale(0.82);
+  }
 }
 
 /* ---------- Set editor ---------- */
@@ -674,38 +1087,83 @@
   flex-direction: column;
   gap: var(--bf-3);
   min-width: 0;
-  padding: var(--bf-3) var(--bf-1) 0 var(--bf-4);
+  padding: var(--bf-3) var(--bf-1) var(--bf-3) var(--bf-4);
   container-type: inline-size;
 }
 .fx-ed-head {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--bf-3);
+  gap: var(--bf-4);
   padding-bottom: var(--bf-3);
-  border-bottom: 1px solid var(--bf-line-gold-soft);
+}
+/* Gold hairline with a centre jewel under the editor head. */
+.fx-ed-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='9' viewBox='0 0 40 9'%3E%3Ccircle cx='8' cy='4.5' r='1.1' fill='%23d9b15c'/%3E%3Ccircle cx='32' cy='4.5' r='1.1' fill='%23d9b15c'/%3E%3Cpath d='M20 .8l3.7 3.7L20 8.2l-3.7-3.7z' fill='%230f1f1c' stroke='%23f5d683' stroke-width='.9'/%3E%3Cpath d='M20 3l1.5 1.5L20 6l-1.5-1.5z' fill='%23d9b15c'/%3E%3C/svg%3E")
+    50% 50% / 40px 9px no-repeat,
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--bf-line-gold) 18%,
+      var(--bf-line-gold) 46%,
+      transparent 46%,
+      transparent 54%,
+      var(--bf-line-gold) 54%,
+      var(--bf-line-gold) 82%,
+      transparent
+    )
+    50% 50% / 100% 1px no-repeat;
+  transform: translateY(50%);
+}
+.fx-ed-head .fx-ped {
+  width: 72px;
+  height: 72px;
+  background:
+    radial-gradient(ellipse 58% 20% at 50% 84%, rgba(52, 211, 153, 0.42), transparent 72%),
+    radial-gradient(circle at 50% 38%, #1d3a34, var(--bf-s0) 74%);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px var(--bf-line-gold-soft),
+    0 0 0 3px var(--bf-s1),
+    0 0 0 4px var(--bf-line-gold-soft),
+    0 0 22px rgba(16, 185, 129, 0.18);
 }
 .fx-ed-head .fx-spr {
   width: 64px;
   height: 64px;
-  border: 1px solid var(--bf-line-gold-soft);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 65%, rgba(52, 211, 153, 0.22), var(--bf-s0) 72%);
 }
 .fx-editor.is-out .fx-ed-head .fx-spr {
   filter: grayscale(1);
-  opacity: 0.6;
+  opacity: 0.55;
+}
+.fx-editor.is-out .fx-ed-head .fx-ped {
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px rgba(244, 63, 94, 0.35),
+    0 0 0 3px var(--bf-s1),
+    0 0 0 4px rgba(244, 63, 94, 0.25);
 }
 .fx-ed-id {
   display: grid;
-  gap: var(--bf-1);
+  gap: 5px;
   flex: 1;
   min-width: 0;
 }
 .fx-ed-name {
   margin: 0;
   color: var(--bf-gold-hi);
-  font: 700 var(--bf-fs-xl) / 1.15 var(--bf-font-display);
-  letter-spacing: 0.02em;
+  font: 700 var(--bf-fs-xl) / 1.1 var(--bf-font-display);
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(245, 214, 131, 0.2);
 }
 .fx-ed-meta {
   display: flex;
@@ -730,80 +1188,160 @@
 }
 .fx-banner.is-out {
   border-color: rgba(244, 63, 94, 0.45);
-  background: rgba(244, 63, 94, 0.08);
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.13), rgba(244, 63, 94, 0.04));
   color: #fecdd3;
 }
 .fx-banner.is-warn {
   border-color: rgba(245, 185, 66, 0.5);
-  background: rgba(245, 185, 66, 0.08);
+  background: linear-gradient(90deg, rgba(245, 185, 66, 0.13), rgba(245, 185, 66, 0.04));
   color: #fde3a7;
+}
+.fx-banner.is-note {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  border-color: var(--bf-line-2);
+  background: var(--bf-s2);
+  color: var(--bf-text-2);
+}
+.fx-banner.is-note b {
+  color: var(--bf-text);
+}
+.fx-banner.is-note .fx-btn {
+  margin-left: auto;
 }
 .fx-sets {
   display: grid;
-  gap: var(--bf-2);
+  gap: var(--bf-3);
 }
+/* Set card: rim-lit primary card. */
 .fx-set {
+  position: relative;
   display: grid;
-  gap: var(--bf-2);
-  padding: var(--bf-3);
+  gap: 10px;
+  padding: 10px var(--bf-3) var(--bf-3);
   border: 1px solid var(--bf-line);
-  border-radius: var(--bf-r);
-  background: var(--bf-s1);
+  border-radius: var(--bf-r-lg);
+  background: linear-gradient(180deg, #13271f 0, var(--bf-s1) 46px);
+  box-shadow:
+    var(--bf-rim),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .fx-set:hover {
   border-color: var(--bf-line-2);
+}
+.fx-set.is-dirty {
+  border-color: rgba(245, 185, 66, 0.55);
+  box-shadow:
+    var(--bf-rim),
+    0 0 0 1px rgba(245, 185, 66, 0.18),
+    0 2px 10px rgba(245, 185, 66, 0.08);
+}
+.fx-set.is-added {
+  animation: fx-set-in var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+@keyframes fx-set-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
 }
 .fx-set-head {
   display: flex;
   align-items: center;
   gap: var(--bf-3);
+  min-height: var(--bf-h);
 }
 .fx-set-n {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-width: 52px;
+  min-width: 58px;
   color: var(--bf-gold);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
 }
-.fx-set.is-dirty {
-  box-shadow: inset 3px 0 0 var(--bf-champagne);
+.fx-set-n::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--bf-gold);
+  background: rgba(245, 214, 131, 0.25);
+  transform: rotate(45deg);
 }
-.fx-abil-sel.is-dirty {
-  border-color: var(--bf-champagne);
-}
+/* Ability badge: seal + caps label + the select, in one pill. */
 .fx-abil {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--bf-2);
+  gap: 6px;
   min-width: 0;
+  height: var(--bf-h);
+  padding: 0 4px 0 5px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.12), rgba(16, 185, 129, 0.03)), var(--bf-s0);
+  box-shadow: var(--bf-rim);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.fx-abil.is-hidden {
+  border-color: rgba(167, 139, 250, 0.45);
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.16), rgba(167, 139, 250, 0.04)), var(--bf-s0);
+}
+.fx-abil:hover {
+  border-color: var(--bf-gold);
+  transform: translateY(var(--bf-lift));
+  box-shadow:
+    var(--bf-rim),
+    0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.fx-abil:focus-within {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+.fx-abil-seal {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
 }
 .fx-abil-lbl {
   color: var(--bf-text-3);
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
-  cursor: help;
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-.fx-abil-sel {
-  height: var(--bf-h-sm);
+.fx .fx-abil-sel {
+  height: 24px;
   min-width: 0;
-  max-width: 260px;
-  padding: 0 var(--bf-6) 0 var(--bf-2);
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r-sm);
-  background-color: var(--bf-s0);
+  max-width: 280px;
+  padding: 0 22px 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--bf-r-pill);
+  background: transparent var(--bf-chevron) right 6px center / 11px no-repeat;
+  box-shadow: none;
   color: var(--bf-text);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  appearance: none;
+  cursor: pointer;
 }
-.fx-abil-sel:hover {
-  border-color: var(--bf-line-gold);
-}
-.fx-abil-sel:focus-visible {
+.fx .fx-abil-sel:focus-visible {
   outline: none;
-  border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  border-color: transparent;
+  box-shadow: none;
+}
+.fx .fx-abil-sel.is-dirty {
+  border-color: var(--bf-champagne);
+  background-color: rgba(245, 185, 66, 0.1);
 }
 .fx-set-head .set-del {
   margin-left: auto;
@@ -812,11 +1350,19 @@
   color: #fde3a7;
   font-size: var(--bf-fs-xs);
 }
-.fx-moves {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--bf-2);
+.fx-icon-btn.is-armed {
+  width: auto;
+  padding: 0 var(--bf-2);
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.14);
+  color: #ffc2cd;
+  font-size: var(--bf-fs-xs);
+  font-weight: 700;
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring) both;
 }
+
+/* Shared move card base: the Custom Boss Trainers move slots (.ctr-move-wrap) reuse these
+   unscoped rules, so they stay as V8 shipped them. The factory's V9 card is layered below under .fx. */
 .fx-move {
   --fx-type: var(--bf-line-2);
   position: relative;
@@ -908,38 +1454,204 @@
 .fx-move-empty {
   color: var(--bf-text-dis);
 }
-.fx-ed-foot {
-  margin-top: auto;
-  padding: var(--bf-3) 0;
-  border-top: 1px solid var(--bf-line);
+
+/* Factory move cards: type-tinted wells with a type-coloured top rim, a type crest badge,
+   category glyph and base power. */
+.fx-moves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--bf-2);
+}
+.fx .fx-move {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 8px 11px;
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+  box-shadow: var(--bf-well);
+  overflow: hidden;
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.fx .fx-move.is-typed {
+  border-color: color-mix(in oklab, var(--fx-type) 42%, var(--bf-line));
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--fx-type) 20%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in oklab, var(--fx-type) 9%, var(--bf-s1)), var(--bf-s0));
+  box-shadow:
+    inset 0 2px 0 color-mix(in oklab, var(--fx-type) 75%, transparent),
+    inset 0 3px 8px -4px color-mix(in oklab, var(--fx-type) 50%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+}
+/* Antique-gold sheen sweeping across the card on hover. */
+.fx .fx-move::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.12), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.fx .fx-move.is-typed:hover {
+  border-color: color-mix(in oklab, var(--fx-type) 70%, var(--bf-gold));
+  transform: translateY(var(--bf-lift));
+  box-shadow:
+    inset 0 2px 0 var(--fx-type),
+    inset 0 3px 10px -4px color-mix(in oklab, var(--fx-type) 60%, transparent),
+    0 6px 14px rgba(0, 0, 0, 0.4);
+}
+.fx .fx-move.is-typed:hover::after {
+  animation: bf-sheen 700ms var(--fx-ease);
+}
+.fx .fx-move:focus-within {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+  transform: none;
+}
+.fx .fx-move.is-dirty {
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
+}
+.fx .fx-move-dot {
+  top: 5px;
+  right: 5px;
+}
+.fx .fx-move.is-bad,
+.fx .fx-move:has([aria-invalid="true"]) {
+  border-color: var(--bf-ruby);
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.12), rgba(244, 63, 94, 0.04));
+  box-shadow: inset 0 2px 0 var(--bf-ruby);
+}
+.fx .fx-move.is-empty {
+  border-color: var(--bf-line-2);
+}
+.fx .fx-move-in {
+  height: 22px;
+  text-overflow: ellipsis;
+}
+.fx .fx-move.is-dirty .fx-move-in {
+  padding-right: 10px;
+}
+/* The (invisible) datalist arrow would still reserve ~13 px of the name; suggestions open while typing. */
+.fx .fx-move-in::-webkit-calendar-picker-indicator {
+  width: 0;
+  margin: 0;
+  padding: 0;
+}
+.fx .fx-move-in:hover {
+  border-color: transparent;
+}
+/* Base power sits at the right end of the meta row, so the move name keeps the full card width. */
+.fx .fx-bp {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: 4px;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-num);
+}
+.fx .fx-bp small {
   color: var(--bf-text-3);
+  font: 600 9px / 1 var(--bf-font-ui);
+  letter-spacing: 0.06em;
+}
+.fx .fx-bp.is-none {
+  color: var(--bf-text-dis);
+}
+.fx .fx-move-meta {
+  grid-column: 1 / -1;
+  height: 18px;
+  line-height: 18px;
+}
+/* Type crest badge (design-system type pill: shield crest + caps name). */
+.fx .fx-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 18px;
+  padding: 0 6px 0 4px;
+  border: 1px solid color-mix(in oklab, var(--fx-type) 70%, transparent);
+  background: color-mix(in oklab, var(--fx-type) 20%, rgba(0, 0, 0, 0.3));
+  color: color-mix(in oklab, var(--fx-type) 45%, #fff);
+  font: 800 9.5px / 1 var(--bf-font-ui);
+  letter-spacing: 0.07em;
+}
+.fx .fx-crest {
+  flex: none;
+  color: var(--fx-type);
+  filter: drop-shadow(0 0 2px color-mix(in oklab, var(--fx-type) 60%, transparent));
+}
+.fx .fx-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--bf-text-2);
+}
+.fx .fx-cat svg {
+  flex: none;
+}
+.fx .fx-cat.is-physical svg {
+  color: #f59a5b;
+}
+.fx .fx-cat.is-special svg {
+  color: #7cc4ff;
+}
+.fx .fx-cat.is-status svg {
+  color: var(--bf-text-3);
+}
+
+/* What every factory Pokémon gets: fact chips under the sets. */
+.fx-ed-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bf-2) var(--bf-3);
+  padding: var(--bf-3) var(--bf-1) 0;
+  border-top: 1px solid var(--bf-line);
+}
+.fx-ed-foot .bf-kicker {
+  color: var(--bf-text-3);
+}
+.fx-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fx-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  box-shadow: var(--bf-well);
   font-size: var(--bf-fs-xs);
+  white-space: nowrap;
+}
+.fx-facts span {
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fx-facts b {
+  color: var(--bf-text-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .fx-empty b {
   color: var(--bf-text-2);
-}
-.fx-banner.is-note {
-  display: flex;
-  align-items: center;
-  gap: var(--bf-3);
-  border-color: var(--bf-line-2);
-  background: var(--bf-s2);
-  color: var(--bf-text-2);
-}
-.fx-banner.is-note b {
-  color: var(--bf-text);
-}
-.fx-banner.is-note .fx-btn {
-  margin-left: auto;
-}
-.fx-icon-btn.is-armed {
-  width: auto;
-  padding: 0 var(--bf-2);
-  border-color: var(--bf-ruby);
-  background: rgba(244, 63, 94, 0.14);
-  color: #ffc2cd;
-  font-size: var(--bf-fs-xs);
-  font-weight: 700;
 }
 
 /* ---------- Strip: how it works (3 steps) + pacing summary ---------- */
@@ -947,23 +1659,61 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--bf-3);
-  min-height: var(--bf-h-lg);
-  padding: 0 var(--bf-1);
+  gap: 10px;
+  min-height: var(--bf-h-md);
+  padding: 2px var(--bf-1);
   border: 14px solid transparent;
   border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
 }
+/* "How it works" opens the chain: an emerald coin (gold is for the numbered steps). */
 .fx-howto {
+  flex: none;
   display: inline-flex;
   align-items: center;
+  border-radius: 50%;
   cursor: help;
 }
-.fx-howto .bf-kicker {
-  color: var(--bf-gold);
-  white-space: nowrap;
+.fx-howto-coin {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #b9ffe2 0,
+    var(--bf-emerald-hi) 26%,
+    var(--bf-emerald) 56%,
+    var(--bf-emerald-lo) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 255, 238, 0.45),
+    inset 0 -2px 3px rgba(2, 48, 34, 0.5),
+    0 0 0 2px var(--bf-s0),
+    0 0 0 3px var(--bf-line-gold-soft);
+  color: #032a1e;
+  font: 800 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  font-style: normal;
+  text-shadow: 0 1px 0 rgba(214, 255, 238, 0.5);
+  transition:
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-spring);
+}
+.fx-howto:hover .fx-howto-coin,
+.fx-howto:focus-visible .fx-howto-coin {
+  transform: scale(1.08);
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 255, 238, 0.55),
+    inset 0 -2px 3px rgba(2, 48, 34, 0.5),
+    0 0 0 2px var(--bf-s0),
+    0 0 0 3px var(--bf-emerald-hi),
+    0 0 14px rgba(52, 211, 153, 0.5);
 }
 .fx-howto:focus-visible,
-.fx-pace:focus-visible,
+.fx-pace:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
 .fx-ed-kick:focus-visible {
   outline: none;
   border-radius: var(--bf-r-xs);
@@ -972,170 +1722,293 @@
 .fx-steps {
   display: flex;
   align-items: center;
-  gap: var(--bf-1);
-  margin: 0;
+  margin: 0 0 0 calc(var(--bf-3) * -1);
   padding: 0;
   list-style: none;
 }
 .fx-steps li {
   display: flex;
   align-items: center;
-  gap: var(--bf-1);
 }
-.fx-steps li + li::before {
-  content: "›";
-  color: var(--bf-text-dis);
-  font-size: var(--bf-fs-lg);
-  line-height: 1;
+/* Connective filigree between the coins: hairline, two pearls and a centre lozenge. */
+.fx-steps li::before {
+  content: "";
+  flex: none;
+  width: 26px;
+  height: 10px;
+  margin: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='10' viewBox='0 0 36 10'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23d9b15c' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23d9b15c'/%3E%3Cstop offset='1' stop-color='%23d9b15c' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 5h36' stroke='url(%23g)'/%3E%3Ccircle cx='9.5' cy='5' r='1.1' fill='%23d9b15c'/%3E%3Ccircle cx='26.5' cy='5' r='1.1' fill='%23d9b15c'/%3E%3Cpath d='M18 1.4L21.6 5 18 8.6 14.4 5z' fill='%230a1413' stroke='%23f5d683' stroke-width='.9'/%3E%3C/svg%3E")
+    center / 36px 10px no-repeat;
+  transform-origin: 0 50%;
+}
+.fx-steps li:first-child::before {
+  width: 22px;
 }
 .fx-step-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: var(--bf-h-sm);
-  padding: 0 var(--bf-3) 0 var(--bf-1);
-  border: 1px solid var(--bf-line-2);
+  height: var(--bf-h-md);
+  padding: 0 var(--bf-2) 0 4px;
+  border: 1px solid transparent;
   border-radius: var(--bf-r-pill);
-  background: var(--bf-s0);
+  background: transparent;
   color: var(--bf-text);
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  text-align: left;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--bf-dur-1) var(--bf-ease);
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
 .fx-step-chip .fx-sec-n {
-  width: 20px;
-  height: 20px;
-  font-size: 10px;
+  width: 26px;
+  height: 26px;
+  font-size: var(--bf-fs-sm);
+  transition:
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-spring);
+}
+.fx-step-txt {
+  display: grid;
+  gap: 2px;
+}
+.fx-step-txt b {
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.fx-step-txt small {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-micro) / 1 var(--bf-font-ui);
 }
 .fx .fx-step-chip:hover {
-  border-color: var(--bf-gold);
-  background: var(--bf-s2);
+  border-color: var(--bf-line-gold-soft);
+  background: rgba(245, 214, 131, 0.05);
+  transform: translateY(var(--bf-lift));
+}
+.fx .fx-step-chip:hover .fx-sec-n {
+  transform: rotate(-8deg) scale(1.06);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 241, 204, 0.55),
+    inset 0 -2px 3px rgba(84, 52, 8, 0.45),
+    0 0 0 2px var(--bf-s0),
+    0 0 0 3px var(--bf-gold-hi),
+    0 0 14px rgba(245, 214, 131, 0.55);
+}
+.fx .fx-step-chip:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .fx-step-chip:focus-visible {
   outline: none;
   box-shadow: var(--bf-focus);
 }
+
+/* Elite / Hell gauntlet cards (read-outs; the steppers live in the expandable pacing table). */
 .fx-pace-sum {
   display: flex;
   align-items: center;
   gap: var(--bf-2);
 }
 .fx-pace {
+  --fx-acc: var(--bf-gold);
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: var(--bf-h-sm);
-  padding: 0 var(--bf-3) 0 var(--bf-2);
-  border: 1px solid var(--bf-line);
+  height: var(--bf-h-md);
+  padding: 0 10px 0 4px;
+  border: 1px solid color-mix(in oklab, var(--fx-acc) 45%, transparent);
   border-radius: var(--bf-r-pill);
-  background: var(--bf-s0);
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--fx-acc) 12%, transparent), transparent 70%), var(--bf-s1);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--fx-acc) 30%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.35);
   color: var(--bf-text-3);
   font-size: var(--bf-fs-xs);
   white-space: nowrap;
-  cursor: help;
+  cursor: pointer;
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.fx-pace.t-hell {
+  --fx-acc: #fb7185;
+}
+.fx .fx-pace:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--fx-acc) 80%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--fx-acc) 18%, transparent), transparent 70%), var(--bf-s2);
+  transform: translateY(var(--bf-lift));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--fx-acc) 40%, transparent),
+    0 0 14px color-mix(in oklab, var(--fx-acc) 22%, transparent);
+}
+.fx .fx-pace:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.fx-pace[aria-expanded="true"] {
+  border-color: color-mix(in oklab, var(--fx-acc) 75%, transparent);
+}
+.fx-pace.is-dirty {
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
 }
 .fx-pace.is-bad {
   border-color: var(--bf-ruby);
+  animation: none;
+}
+.fx-pace img {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, var(--bf-s2), var(--bf-s0) 75%);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px color-mix(in oklab, var(--fx-acc) 40%, transparent);
+  object-fit: contain;
 }
 .fx-pace-name {
   color: var(--bf-gold-hi);
   font: 700 var(--bf-fs-sm) / 1 var(--bf-font-display);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 .fx-pace.t-hell .fx-pace-name {
   color: #fda4af;
 }
+.fx-pace-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.fx-pace-v + .fx-pace-v {
+  padding-left: 7px;
+  border-left: 1px solid var(--bf-line);
+}
+.fx-pace-v small {
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-xs);
+}
 .fx-pace b {
   color: var(--bf-text);
-  font-weight: 600;
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
 }
 .fx-pace .fx-pace-bad {
   color: #fecdd3;
-  font-family: var(--bf-font-ui);
-}
-.fx-ov-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--bf-gold);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
 }
 .fx-chev {
+  flex: none;
   width: 12px;
   height: 12px;
   background: var(--bf-chevron) center / 12px no-repeat;
-  transition: transform var(--bf-dur-2) var(--bf-ease);
+  opacity: 0.8;
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
 }
-.fx-pace-toggle[aria-expanded="true"] .fx-chev {
+.fx-pace[aria-expanded="true"] .fx-chev,
+.fx-pace-hide .fx-chev {
   transform: rotate(180deg);
 }
-@container fxpage (max-width: 1060px) {
-  .fx-howto .bf-kicker {
-    display: none;
-  }
+/* Tight strip (set by renderTrainers only when the live read-outs need the room): captions go first,
+   then the step names; the coins keep their tooltips and the numbers repeat on the section titles. */
+.fx-strip.is-tight .fx-step-txt small {
+  display: none;
+}
+.fx-strip.is-tighter .fx-step-txt {
+  display: none;
+}
+.fx-strip.is-tighter .fx-step-chip {
+  padding-right: 4px;
+}
+.fx-strip.is-tighter .fx-steps li + li::before {
+  width: 22px;
 }
 
-/* ---------- Pacing matrix ---------- */
-.fx-matrix {
+/* ---------- Pacing editor (expanded): twin gauntlet cards ---------- */
+.fx-gauntlets {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bf-3);
 }
-.fx-mx-row {
+/* Rim-lit card: accent-tinted top light, gold (Elite) or rose (Hell). */
+.fx-gauntlet {
+  --fx-acc: var(--bf-gold);
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr) minmax(0, 1fr);
+  align-content: start;
+  gap: var(--bf-3);
+  min-width: 0;
+  padding: var(--bf-3) var(--bf-4) var(--bf-4);
+  border: 1px solid color-mix(in oklab, var(--fx-acc) 40%, transparent);
+  border-radius: var(--bf-r-lg);
+  background:
+    radial-gradient(90% 60% at 0% 0%, color-mix(in oklab, var(--fx-acc) 10%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--fx-acc) 30%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.fx-gauntlet.t-hell {
+  --fx-acc: #fb7185;
+}
+.fx-gauntlet-knob {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--bf-5);
-  min-height: 56px;
-  border-top: 1px solid var(--bf-line);
+  gap: 6px var(--bf-4);
+  min-width: 0;
 }
-.fx-mx-row.is-head {
-  min-height: var(--bf-h-sm);
-  border-top: 0;
+.fx-gauntlet-knob > .fx-knob-lbl {
+  grid-column: 1 / -1;
+  justify-self: start;
   color: var(--bf-text-3);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.fx-mx-row.is-head .fx-knob-lbl {
-  font: inherit;
-  letter-spacing: inherit;
+.fx-gauntlet .fx-waves,
+.fx-gauntlet .fx-meter {
+  max-width: none;
 }
 .fx-knob-lbl:focus-visible {
   outline: none;
   border-radius: var(--bf-r-xs);
   box-shadow: var(--bf-focus);
 }
-.fx-mx-cell {
+.fx-diff {
   display: flex;
   align-items: center;
-  gap: var(--bf-4);
-  min-width: 0;
-}
-.fx-mx-cell .fx-knob {
-  flex: none;
-}
-.fx-mx-cell .fx-default,
-.fx-mx-cell .fx-reset {
-  min-width: 96px;
-  justify-content: center;
-}
-.fx-diff {
-  display: inline-flex;
-  align-items: center;
   gap: var(--bf-2);
+  margin: 0;
   color: var(--bf-gold-hi);
   font: 700 var(--bf-fs-lg) / 1 var(--bf-font-display);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 }
-.fx-mx-row.t-hell .fx-diff {
+.fx-diff img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, var(--bf-s2), var(--bf-s0) 75%);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px color-mix(in oklab, var(--fx-acc) 45%, transparent);
+}
+.fx-gauntlet.t-hell .fx-diff {
   color: #fda4af;
+}
+.fx-pacing.is-opening {
+  animation: bf-slide-down var(--bf-dur-3) var(--fx-ease) both;
 }
 
 /* ---------- Workspace: one frame, toolbar on top, list | editor below ---------- */
-.fx-sec-sub b {
-  color: var(--bf-text);
-  font-weight: 600;
-}
 .fx-work {
   flex: 1 1 auto;
   display: flex;
@@ -1143,13 +2016,22 @@
   min-height: 440px;
 }
 .fx-work-bar {
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--bf-2) var(--bf-3);
   padding: 0 var(--bf-1) var(--bf-3);
-  border-bottom: 1px solid var(--bf-line-gold-soft);
+}
+.fx-work-bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--bf-line-gold), var(--bf-line-gold-soft) 60%, transparent);
 }
 .fx-work-bar .fx-sec-sub {
   white-space: nowrap;
@@ -1172,6 +2054,7 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: thin;
 }
 .fx-list-head {
@@ -1183,6 +2066,7 @@
 }
 .fx-list-head .fx-query {
   justify-self: start;
+  max-width: 100%;
 }
 .fx-list-n {
   color: var(--bf-text-3);
@@ -1210,24 +2094,9 @@
 .fx-list-body:has(> .fx-empty) {
   align-content: center;
 }
-.fx-list-body .fx-tile {
-  border-color: transparent;
-  background: transparent;
-}
-.fx-list-body .fx-tile:hover {
-  border-color: var(--bf-line-2);
-  background: var(--bf-s2);
-}
-.fx-list-body .fx-tile.is-sel {
-  border-color: var(--bf-gold);
-  background: var(--bf-s4);
-}
-.fx-out-lbl {
-  color: #fda4af;
-  font-weight: 700;
-}
 .fx-empty {
   text-align: center;
+  animation: bf-fade var(--bf-dur-3) var(--fx-ease) both;
 }
 .fx-empty img {
   opacity: 0.7;
@@ -1245,6 +2114,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--bf-2);
+  justify-self: start;
 }
 .fx-ed-kick .fx-sec-n {
   width: 18px;
@@ -1270,5 +2140,142 @@
   }
   .fx-ed-head {
     flex-wrap: wrap;
+  }
+}
+
+/* ---------- Entrance choreography (one-shot classes set by renderTrainers) ---------- */
+/* View entry: strip steps pop in along a drawn filigree, gauntlet cards and workspace rise. */
+.fx.is-entering .fx-step-chip .fx-sec-n {
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+.fx.is-entering .fx-steps li + li::before {
+  animation: bf-fill-x var(--bf-dur-3) var(--fx-ease) both;
+}
+.fx.is-entering .fx-step-txt {
+  animation: bf-fade var(--bf-dur-3) var(--fx-ease) both;
+}
+.fx.is-entering .fx-steps li:nth-child(2) :is(.fx-sec-n, .fx-step-txt),
+.fx.is-entering .fx-steps li:nth-child(2)::before {
+  animation-delay: 60ms;
+}
+.fx.is-entering .fx-steps li:nth-child(3) :is(.fx-sec-n, .fx-step-txt),
+.fx.is-entering .fx-steps li:nth-child(3)::before {
+  animation-delay: 120ms;
+}
+.fx.is-entering .fx-pace {
+  animation: bf-rise var(--bf-dur-3) var(--fx-ease) both;
+  animation-delay: 140ms;
+}
+.fx.is-entering .fx-pace + .fx-pace {
+  animation-delay: 162ms;
+}
+.fx.is-entering .fx-work {
+  animation: bf-fade var(--bf-dur-3) var(--fx-ease) both;
+  animation-delay: 60ms;
+}
+.fx.is-entering .fx-meter-bar i,
+.fx-pacing.is-opening .fx-meter-bar i {
+  animation: bf-fill-x var(--bf-dur-4) var(--fx-ease) both;
+  animation-delay: 160ms;
+}
+.fx-pacing.is-opening .fx-gauntlet {
+  animation: bf-rise var(--bf-dur-3) var(--fx-ease) both;
+}
+.fx-pacing.is-opening .fx-gauntlet + .fx-gauntlet {
+  animation-delay: var(--bf-stagger);
+}
+/* List cascade (view entry, filter or sort change): first visible tiles rise 22ms apart. */
+.fx-list-body.is-cascade > .fx-tile:nth-child(-n + 14) {
+  animation: bf-rise var(--bf-dur-2) var(--fx-ease) both;
+}
+.fx-list-body.is-cascade > .fx-tile:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.fx-list-body.is-cascade > .fx-tile:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.fx-list-body.is-cascade > .fx-tile:nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.fx-list-body.is-cascade > .fx-tile:nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.fx-list-body.is-cascade > .fx-tile:nth-child(6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+.fx-list-body.is-cascade > .fx-tile:nth-child(7) {
+  animation-delay: calc(var(--bf-stagger) * 6);
+}
+.fx-list-body.is-cascade > .fx-tile:nth-child(n + 8):nth-child(-n + 14) {
+  animation-delay: calc(var(--bf-stagger) * 7);
+}
+/* Set editor arrival (view entry or another species): head slides in, sets rise in sequence. */
+.set-panel.is-arriving .fx-ed-head {
+  animation: bf-slide-r var(--bf-dur-3) var(--fx-ease) both;
+}
+.set-panel.is-arriving .fx-ed-head .fx-spr {
+  animation: fx-spr-in var(--bf-dur-4) var(--bf-ease-spring) both;
+  animation-delay: 40ms;
+}
+@keyframes fx-spr-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+}
+.set-panel.is-arriving .fx-set:nth-child(-n + 8) {
+  animation: bf-rise var(--bf-dur-3) var(--fx-ease) both;
+  animation-delay: calc(40ms + var(--bf-stagger) * 1);
+}
+.set-panel.is-arriving .fx-set:nth-child(2) {
+  animation-delay: calc(40ms + var(--bf-stagger) * 2);
+}
+.set-panel.is-arriving .fx-set:nth-child(3) {
+  animation-delay: calc(40ms + var(--bf-stagger) * 3);
+}
+.set-panel.is-arriving .fx-set:nth-child(4) {
+  animation-delay: calc(40ms + var(--bf-stagger) * 4);
+}
+.set-panel.is-arriving .fx-set:nth-child(5) {
+  animation-delay: calc(40ms + var(--bf-stagger) * 5);
+}
+.set-panel.is-arriving .fx-set:nth-child(6) {
+  animation-delay: calc(40ms + var(--bf-stagger) * 6);
+}
+.set-panel.is-arriving .fx-set:nth-child(n + 7):nth-child(-n + 8) {
+  animation-delay: calc(40ms + var(--bf-stagger) * 7);
+}
+.set-panel.is-arriving .fx-ed-foot {
+  animation: bf-fade var(--bf-dur-3) var(--fx-ease) both;
+  animation-delay: 200ms;
+}
+
+/* ---------- Reduced motion: every factory animation off, hover lifts flattened ---------- */
+@media (prefers-reduced-motion: reduce) {
+  /* #content outranks every one-shot animation selector above. */
+  #content .fx *,
+  #content .fx *::before,
+  #content .fx *::after {
+    animation: none;
+  }
+  .fx-tile:hover,
+  .fx .fx-btn:hover:not(:disabled),
+  .fx .fx-step-chip:hover,
+  .fx .fx-step-chip:hover .fx-sec-n,
+  .fx .fx-pace:hover:not(:disabled),
+  .fx-abil:hover,
+  .fx .fx-move.is-typed:hover,
+  .fx .fx-reset:hover,
+  .fx .fx-reset:hover .fx-reset-ico,
+  .fx-howto:hover .fx-howto-coin,
+  .fx-howto:focus-visible .fx-howto-coin,
+  .fx-tile:hover .fx-spr {
+    transform: none;
+  }
+  /* Staged edits keep a steady champagne glow instead of the pulse. */
+  .fx .fx-knob.is-dirty .fx-stepper,
+  .fx .fx-move.is-dirty,
+  .fx .fx-pace.is-dirty {
+    box-shadow: var(--bf-glow-dirty);
   }
 }
