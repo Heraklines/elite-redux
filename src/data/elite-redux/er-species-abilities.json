@@ -504,6 +504,14 @@
     "ability2": 192,
     "hidden": 118
   },
+  "SPECIES_SKULBERUS": {
+    "hidden": 23,
+    "innates": [
+      5044,
+      173,
+      5085
+    ]
+  },
   "SPECIES_SLOWKING_MEGA": {
     "ability1": 20020,
     "ability2": 20020,
