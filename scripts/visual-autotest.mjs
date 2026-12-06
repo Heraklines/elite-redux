@@ -268,6 +268,175 @@ async function openScene(page, sceneName) {
       return true;
     });
   }
+  if (sceneName === "starter-tier-solrock" || sceneName === "starter-tier-sobble") {
+    return await page.evaluate(async name => {
+      const s = globalThis.dev.scene;
+      const { SpeciesId } = await import("/src/enums/species-id.ts");
+      const { DexAttr } = await import("/src/enums/dex-attr.ts");
+      const target = name === "starter-tier-solrock" ? SpeciesId.SOLROCK : SpeciesId.SOBBLE;
+      s.enableTutorials = false;
+      if (s.gameData?.dexData?.[target]) {
+        s.gameData.dexData[target].caughtAttr |= DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_VARIANT | DexAttr.DEFAULT_FORM;
+      }
+      globalThis.dev.starterSelect();
+      await new Promise(r => setTimeout(r, 800));
+      const h = s.ui.getHandler();
+      const idx = h?.filteredStarterContainers?.findIndex(c => c.species.speciesId === target) ?? -1;
+      if (idx >= 0) {
+        h.setCursor(idx); // slot on the visible page (both targets are on page 1)
+      }
+      await new Promise(r => setTimeout(r, 2500));
+      console.log(`[${name}] idx=${idx} tier=${h?.pokemonTierText?.text}`);
+      return true;
+    }, sceneName);
+  }
+  if (sceneName === "starter-scroll-timing" || sceneName === "starter-scroll-timing-shiny") {
+    // Moves the cursor across uncached starters and measures how long the big preview takes
+    // to show the newly selected species (texture key == requested key). The -shiny variant
+    // unlocks tier-3 shinies on every starter and clears cached pokemon textures first.
+    return await page.evaluate(async name => {
+      const s = globalThis.dev.scene;
+      s.enableTutorials = false;
+      const shiny = name.endsWith("-shiny");
+      if (shiny) {
+        const { DexAttr } = await import("/src/enums/dex-attr.ts");
+        for (const entry of Object.values(s.gameData.dexData)) {
+          if (entry?.caughtAttr) {
+            entry.caughtAttr |= DexAttr.SHINY | DexAttr.VARIANT_3;
+          }
+        }
+      }
+      globalThis.dev.starterSelect();
+      await new Promise(r => setTimeout(r, 300));
+      const h = s.ui.getHandler();
+      if (shiny) {
+        for (const key of s.textures.getTextureKeys().filter(k => k.startsWith("pkmn__"))) {
+          s.anims.remove(key);
+          s.textures.remove(key);
+        }
+      }
+      const results = [];
+      const n = Math.min(20, h.filteredStarterContainers.length);
+      for (let i = 1; i < n; i++) {
+        const t0 = performance.now();
+        h.setCursor(i);
+        let ms = -1;
+        while (performance.now() - t0 < 15000) {
+          const want = h.pokemonSprite?.pipelineData?.requestedTextureKey;
+          const have = h.pokemonSprite?.texture?.key;
+          if (want && have === want) {
+            ms = Math.round(performance.now() - t0);
+            break;
+          }
+          await new Promise(r => setTimeout(r, 16));
+        }
+        results.push({ i, key: h.pokemonSprite?.pipelineData?.requestedTextureKey, ms });
+        await new Promise(r => setTimeout(r, shiny ? 60 : 300)); // dwell: fast scroll for -shiny
+      }
+      const times = results.map(r => (r.ms < 0 ? 15000 : r.ms));
+      times.sort((a, b) => a - b);
+      console.log(`[starter-scroll-timing] n=${times.length} median=${times[Math.floor(times.length / 2)]}ms max=${times[times.length - 1]}ms timeouts=${results.filter(r => r.ms < 0).length}`);
+      for (const r of results) console.log(`[starter-scroll-timing] ${r.i} ${r.key} ${r.ms}ms`);
+      return true;
+    }, sceneName);
+  }
+  if (sceneName === "starter-stall-switch") {
+    // With Squirtle's sprite download stalled (VISUAL_TEST_STALL), select Squirtle, then move to
+    // Chikorita and time how long Chikorita takes to appear.
+    return await page.evaluate(async () => {
+      const s = globalThis.dev.scene;
+      const { SpeciesId } = await import("/src/enums/species-id.ts");
+      s.enableTutorials = false;
+      globalThis.dev.starterSelect();
+      await new Promise(r => setTimeout(r, 300));
+      const h = s.ui.getHandler();
+      for (const key of s.textures.getTextureKeys().filter(k => k.startsWith("pkmn__"))) {
+        if (key !== h.pokemonSprite?.texture?.key) {
+          s.anims.remove(key);
+          s.textures.remove(key);
+        }
+      }
+      const at = sp => h.filteredStarterContainers.findIndex(c => c.species.speciesId === sp);
+      h.setCursor(at(SpeciesId.SQUIRTLE));
+      await new Promise(r => setTimeout(r, 400));
+      const t0 = performance.now();
+      h.setCursor(at(SpeciesId.CHIKORITA));
+      let ms = -1;
+      while (performance.now() - t0 < 15000) {
+        const want = h.pokemonSprite?.pipelineData?.requestedTextureKey;
+        if (want && h.pokemonSprite?.texture?.key === want) {
+          ms = Math.round(performance.now() - t0);
+          break;
+        }
+        await new Promise(r => setTimeout(r, 16));
+      }
+      console.log(`[starter-stall-switch] chikorita shown after ${ms}ms (want=${h.pokemonSprite?.pipelineData?.requestedTextureKey} have=${h.pokemonSprite?.texture?.key})`);
+      return true;
+    });
+  }
+  if (sceneName === "run-start-timing-classic" || sceneName === "run-start-timing-fun") {
+    // Starts a real run from the title with 6 preset starters and measures the time until the
+    // wave-1 command menu, plus the game's own hitch records in that window.
+    return await page.evaluate(async name => {
+      const s = globalThis.dev.scene;
+      const { SpeciesId } = await import("/src/enums/species-id.ts");
+      const { UiMode } = await import("/src/enums/ui-mode.ts");
+      const { GameModes } = await import("/src/enums/game-modes.ts");
+      const { setPendingDevStarters } = await import("/src/dev-tools/registry.ts");
+      const perf = await import("/src/utils/perf-diagnostics.ts");
+      const fun = name.endsWith("-fun");
+      if (fun) {
+        const fm = await import("/src/data/elite-redux/er-fun-mode.ts");
+        fm.setFunModeConfig({ ...fm.DEFAULT_FUN_MODE_CONFIG, randomizePokemon: true, randomizeTypes: true, randomizeAbilities: true });
+      }
+      s.enableTutorials = false;
+      const ids = [SpeciesId.BULBASAUR, SpeciesId.CHARMANDER, SpeciesId.SQUIRTLE, SpeciesId.PIKACHU, SpeciesId.EEVEE, SpeciesId.MACHOP];
+      setPendingDevStarters(ids.map(speciesId => ({ speciesId, shiny: false, variant: 0, formIndex: 0, abilityIndex: 0, passive: false, nature: 0, pokerus: false, ivs: [31, 31, 31, 31, 31, 31] })));
+      const before = perf.getHitchSnapshot().length;
+      const tp = s.phaseManager.getCurrentPhase();
+      tp.gameMode = fun ? GameModes.FUN : GameModes.CLASSIC;
+      s.ui.setMode(UiMode.MESSAGE);
+      s.ui.clearText();
+      let t0 = performance.now();
+      tp.end();
+      if (fun) {
+        // Fun runs pass through the Fun Mode menu: press START there and time from that press.
+        const { Button } = await import("/src/enums/buttons.ts");
+        while (performance.now() - t0 < 15000 && s.ui.getMode() !== UiMode.FUN_MODE_SELECT) {
+          await new Promise(r => setTimeout(r, 20));
+        }
+        const h = s.ui.getHandler();
+        h.processInput(Button.SUBMIT); // focus START
+        t0 = performance.now();
+        h.processInput(Button.ACTION);
+      }
+      // Battle is ready at the command menu or at the "Will you switch?" prompt (Switch battle style).
+      const ready = () => {
+        const ph = s.phaseManager.getCurrentPhase()?.phaseName;
+        return s.ui.getMode() === UiMode.COMMAND || ph === "CommandPhase" || ph === "CheckSwitchPhase";
+      };
+      let reviewed = false;
+      while (performance.now() - t0 < 60000 && !ready()) {
+        if (!reviewed && s.ui.getMode() === UiMode.FUN_ABILITY_REVIEW) {
+          // Abilities randomizer review screen: cursor starts on REROLL ALL; RIGHT moves to START.
+          const { Button } = await import("/src/enums/buttons.ts");
+          const rh = s.ui.getHandler();
+          rh.processInput(Button.RIGHT);
+          reviewed = true;
+          t0 = performance.now(); // time from the player's last press
+          rh.processInput(Button.ACTION);
+        }
+        await new Promise(r => setTimeout(r, 20));
+      }
+      const ms = Math.round(performance.now() - t0);
+      const hitches = perf.getHitchSnapshot().slice(before);
+      console.log(`[${name}] start->command ${ms}ms (mode=${s.ui.getMode()}) hitches=${hitches.length}`);
+      for (const h of hitches.sort((a, b) => b.durationMs - a.durationMs).slice(0, 12)) {
+        console.log(`[${name}]   ${h.kind} ${Math.round(h.durationMs)}ms ${h.label} phase=${h.phase} spans=${(h.activeSpans || []).join(",").slice(0, 160)} loader=${h.loaderPending}/${h.loaderInflight}`);
+      }
+      return true;
+    }, sceneName);
+  }
   if (sceneName === "settings-gamepad") {
     return await page.evaluate(async () => {
       const s = globalThis.dev.scene;
@@ -484,6 +653,11 @@ try {
   const page = await browser.newPage();
   const pageErrors = [];
   page.on("pageerror", e => pageErrors.push(e.message));
+  // Forward scene logs (lines starting with "[") so scene measurements reach the terminal.
+  page.on("console", m => {
+    const t = m.text();
+    if (t.startsWith("[")) console.log("  page:", t);
+  });
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.waitForFunction(() => document.querySelector("canvas")?.width > 0, { timeout: 60000 });
   await page.waitForFunction(
@@ -503,6 +677,26 @@ try {
 
   for (const sc of scenes) {
     console.log(`\n=== SCENE: ${sc} ===`);
+    // VISUAL_TEST_THROTTLE=slow emulates a slow connection (CDN-like latency) after boot, so only
+    // in-scene asset downloads are slowed (a throttled dev-server boot takes minutes).
+    if (process.env.VISUAL_TEST_THROTTLE === "slow") {
+      await page.emulateNetworkConditions({ download: (1.5 * 1024 * 1024) / 8, upload: (750 * 1024) / 8, latency: 300 });
+    }
+    // VISUAL_TEST_STALL=<url fragment> holds matching requests for 10s, to reproduce a stalled
+    // sprite download (e.g. "pokemon/7." for Squirtle).
+    if (process.env.VISUAL_TEST_STALL && !page.__stallInstalled) {
+      page.__stallInstalled = true;
+      const frag = process.env.VISUAL_TEST_STALL;
+      await page.setRequestInterception(true);
+      page.on("request", r => {
+        if (r.isInterceptResolutionHandled()) return;
+        if (r.url().includes(frag)) {
+          setTimeout(() => r.continue().catch(() => {}), 10000);
+        } else {
+          r.continue().catch(() => {});
+        }
+      });
+    }
     try {
       await openScene(page, sc);
       await new Promise(r => setTimeout(r, 700));

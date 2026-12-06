@@ -507,7 +507,10 @@ export class FunModeSelectUiHandler extends UiHandler {
     if (button === Button.ACTION) {
       return this.confirmCurrentSelection();
     }
-    return button === Button.CYCLE_SHINY && this.applyLastSetup();
+    // R (CYCLE_SHINY) used to apply Last Setup here. It was unreachable until this screen joined
+    // the cycle-key whitelist for [F] Filter, and it silently replaced every choice, so it is gone;
+    // Last Setup has its own button.
+    return false;
   }
 
   private moveCursorUp(): boolean {

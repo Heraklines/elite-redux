@@ -3,7 +3,6 @@ import { AES } from "crypto-js";
 import { saveKey } from "#app/constants";
 import { setBypassLoginForTesting } from "#constants/app-constants";
 import { coopServerBase, isCoopNetworkingConfigured } from "#data/elite-redux/coop/coop-webrtc-connect";
-import { preloadErUsageTiers } from "#data/elite-redux/er-usage-tiers";
 import {
   SaveDecodeError,
   backupLocalStorageBeforeImport,
@@ -120,15 +119,53 @@ describe("PRR+ Guest v1 save import & leak guards", () => {
     expect(isCoopNetworkingConfigured()).toBe(true);
   });
 
-  it("does not fetch remote usage-tiers.json in guest mode (bypassLogin)", () => {
-    setBypassLoginForTesting(true);
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+  it("guest mode reads only the bundled usage-tiers.json and redraws listeners when it arrives", async () => {
+    // Guest/local builds bundle usage-tiers.json; reading it gives real tiers (Solrock PU, not the
+    // egg-gate NU fallback) without contacting any external host.
+    const tiers = await import("#data/elite-redux/er-usage-tiers");
+    const constants = await import("#constants/app-constants");
+    tiers.resetErUsageTiersForTesting();
+    constants.setBypassLoginForTesting(true);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ generatedAt: "t", windowDays: 30, lines: {} }), { status: 200 }),
+    );
+    const listener = vi.fn();
+    const unsub = tiers.onErUsageTiersLoaded(listener);
     try {
-      preloadErUsageTiers();
-      expect(fetchSpy).not.toHaveBeenCalled();
+      tiers.preloadErUsageTiers();
+      await vi.waitFor(() => expect(listener).toHaveBeenCalled());
+      // Other tests in this worker may have tier fetches in flight; check only tier URLs.
+      const tierUrls = fetchSpy.mock.calls.map(c => String(c[0])).filter(u => u.includes("usage-tiers"));
+      expect(tierUrls).toContain("./usage-tiers.json");
+      expect(tierUrls.some(u => u.startsWith("http")), "no external host in guest mode").toBe(false);
+      expect(tiers.hasErUsageTierData()).toBe(true);
+    } finally {
+      unsub();
+      fetchSpy.mockRestore();
+      constants.setBypassLoginForTesting(null);
+      tiers.resetErUsageTiersForTesting();
+    }
+  });
+
+  it("hosted mode prefers the nightly file and falls back to the bundled copy", async () => {
+    const tiers = await import("#data/elite-redux/er-usage-tiers");
+    const constants = await import("#constants/app-constants");
+    tiers.resetErUsageTiersForTesting();
+    constants.setBypassLoginForTesting(false);
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ generatedAt: "t", windowDays: 30, lines: {} }), { status: 200 }));
+    try {
+      tiers.preloadErUsageTiers();
+      await vi.waitFor(() => expect(tiers.hasErUsageTierData()).toBe(true));
+      const tierUrls = fetchSpy.mock.calls.map(c => String(c[0])).filter(u => u.includes("usage-tiers"));
+      expect(tierUrls[0]).toContain("raw.githubusercontent.com/Heraklines/er-assets");
+      expect(tierUrls[1]).toBe("./usage-tiers.json");
     } finally {
       fetchSpy.mockRestore();
-      setBypassLoginForTesting(null);
+      constants.setBypassLoginForTesting(null);
+      tiers.resetErUsageTiersForTesting();
     }
   });
 });

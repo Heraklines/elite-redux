@@ -953,6 +953,8 @@ export class GameData {
 
   /** Cached last system JSON written to localStorage to skip redundant synchronous LZ/AES re-encryption. */
   private lastLocalSystemJson: string | null = null;
+  /** The exact encrypted text last written, so a skip requires storage to still hold it. */
+  private lastLocalSystemStored: string | null = null;
   private lastLocalSystemKey: string | null = null;
 
   public async saveSystem(forceSync = false): Promise<boolean> {
@@ -970,7 +972,10 @@ export class GameData {
     const data = this.getSystemSaveData();
 
     const maxIntAttrValue = 0x80000000;
-    const systemData = JSON.stringify(data, (_k: any, v: any) =>
+    // The save timestamp goes first so the fingerprint below can strip exactly it; nested data
+    // (eggs, unlocks) carries its own "timestamp" fields that must stay part of the fingerprint.
+    const { timestamp: saveTimestamp, ...dataWithoutTimestamp } = data;
+    const systemData = JSON.stringify({ timestamp: saveTimestamp, ...dataWithoutTimestamp }, (_k: any, v: any) =>
       typeof v === "bigint" ? (v <= maxIntAttrValue ? Number(v) : v.toString()) : v,
     );
 
@@ -995,16 +1000,21 @@ export class GameData {
 
     // Strip the volatile save timestamp when checking whether the actual system
     // payload changed, avoiding redundant synchronous LZ+AES encryption on back-to-back saves.
-    const systemFingerprint = systemData.replace(/"timestamp":\d+/, '"timestamp":0');
+    const systemFingerprint = systemData.replace(/^\{"timestamp":\d+/, '{"timestamp":0');
+    // Skip only when storage still holds exactly what this instance last wrote: an import,
+    // a backup restore or another tab may have replaced it since.
     const localUnchanged =
       this.lastLocalSystemKey === systemLocalKey
       && this.lastLocalSystemJson === systemFingerprint
       && existingLocal != null
-      && existingLocal.length > 0;
-    const localSaved = localUnchanged || trySetLocalStorageItem(systemLocalKey, encrypt(systemData, bypassLogin));
+      && existingLocal.length > 0
+      && existingLocal === this.lastLocalSystemStored;
+    const encryptedSystem = localUnchanged ? existingLocal : encrypt(systemData, bypassLogin);
+    const localSaved = localUnchanged || trySetLocalStorageItem(systemLocalKey, encryptedSystem);
     if (localSaved) {
       this.lastLocalSystemKey = systemLocalKey;
       this.lastLocalSystemJson = systemFingerprint;
+      this.lastLocalSystemStored = encryptedSystem;
       // This instance is now the source of truth for local bytes; later saves may overwrite.
       this.systemDataLoaded = true;
       this.warnedLocalStorageFull = false;

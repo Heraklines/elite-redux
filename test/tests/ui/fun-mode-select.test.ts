@@ -108,4 +108,28 @@ describe("UI - Fun Mode select", () => {
     expect(loadLastFunModeConfig()?.debugMode).toBe(false);
     expect(loadLastFunModeConfig()?.randomizePokemon).toBe(true);
   });
+
+  it("[F] Filter reaches the screen through the real key dispatcher, and Stats steps back", () => {
+    // F arrives as CYCLE_FORM, which ui-inputs swallowed unless the active screen is whitelisted.
+    const handler = game.scene.ui.getHandler<FunModeSelectUiHandler>();
+    const state = handler as unknown as { activeCategory: string };
+    expect(state.activeCategory).toBe("all");
+
+    game.scene.uiInputs.buttonCycleOption(Button.CYCLE_FORM);
+    const afterForward = state.activeCategory;
+    expect(afterForward, "F moves to the next filter category").not.toBe("all");
+
+    game.scene.uiInputs.buttonGoToFilter(Button.STATS);
+    expect(state.activeCategory, "Stats steps back to the previous category").toBe("all");
+  });
+
+  it("R does not silently replace the current choices with the last setup", () => {
+    // Joining the cycle-key whitelist made R reach this screen; it must not apply Last Setup.
+    saveLastFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, randomizePokemon: true });
+    const handler = game.scene.ui.getHandler<FunModeSelectUiHandler>();
+    const state = handler as unknown as { config: FunModeConfig };
+    const before = { ...state.config };
+    game.scene.uiInputs.buttonCycleOption(Button.CYCLE_SHINY);
+    expect(state.config).toEqual(before);
+  });
 });

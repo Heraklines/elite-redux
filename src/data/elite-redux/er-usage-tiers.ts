@@ -96,32 +96,74 @@ interface UsageTierData {
 // collapsed their NU pool). A per-day query buster guarantees the freshest nightly file.
 const TIER_DATA_URL = "https://raw.githubusercontent.com/Heraklines/er-assets/main/usage-tiers.json";
 
+/** The copy of the same file bundled with every build (served from the game's own origin). */
+const LOCAL_TIER_DATA_URL = "./usage-tiers.json";
+
 let tierData: UsageTierData | null = null;
 let fetchStarted = false;
 /** Lazily-built {root line id -> tier index 0..4}; invalidated when data arrives. */
 let tierMap: Map<number, number> | null = null;
+const tierDataListeners = new Set<() => void>();
+
+/**
+ * Run `listener` whenever tier data arrives, so screens showing a tier can redraw instead of
+ * keeping the egg-gate fallback until the next cursor move. Returns an unsubscribe function.
+ */
+export function onErUsageTiersLoaded(listener: () => void): () => void {
+  tierDataListeners.add(listener);
+  return () => tierDataListeners.delete(listener);
+}
+
+function acceptTierData(data: unknown): boolean {
+  if (!data || typeof data !== "object" || !(data as UsageTierData).lines) {
+    return false;
+  }
+  tierData = data as UsageTierData;
+  tierMap = null; // rebuild lazily on next query
+  for (const listener of tierDataListeners) {
+    try {
+      listener();
+    } catch (e) {
+      console.warn("[er-usage-tiers] listener failed", e);
+    }
+  }
+  return true;
+}
 
 /**
  * Kick off the one-per-session tier-data fetch (idempotent, fire-and-forget).
- * Call from the challenge screen; until/unless it resolves, only the local egg
- * gates apply.
+ * Guest/local play reads the bundled copy only (no external call). Hosted play prefers
+ * the nightly file for freshness and falls back to the bundled copy if it is unreachable.
+ * Until/unless one resolves, only the local egg gates apply.
  */
 export function preloadErUsageTiers(): void {
-  if (bypassLogin || fetchStarted) {
+  if (fetchStarted) {
     return;
   }
   fetchStarted = true;
-  fetch(`${TIER_DATA_URL}?d=${new Date().toISOString().slice(0, 10)}`)
-    .then(res => (res.ok ? res.json() : null))
-    .then(data => {
-      if (data && typeof data === "object" && data.lines) {
-        tierData = data as UsageTierData;
-        tierMap = null; // rebuild lazily on next query
+  const sources = bypassLogin
+    ? [LOCAL_TIER_DATA_URL]
+    : [`${TIER_DATA_URL}?d=${new Date().toISOString().slice(0, 10)}`, LOCAL_TIER_DATA_URL];
+  void (async () => {
+    for (const url of sources) {
+      try {
+        const res = await fetch(url);
+        if (res.ok && acceptTierData(await res.json())) {
+          return;
+        }
+      } catch {
+        // Offline / CDN hiccup: try the next source; egg gates still apply if none load.
       }
-    })
-    .catch(() => {
-      // Offline / CDN hiccup: egg gates still apply; retry next session.
-    });
+    }
+  })();
+}
+
+/** Test seam: forget loaded data so the next preloadErUsageTiers() fetches again. */
+export function resetErUsageTiersForTesting(): void {
+  tierData = null;
+  tierMap = null;
+  fetchStarted = false;
+  tierDataListeners.clear();
 }
 
 /** Whether real usage data is loaded (vs egg-gates-only fallback). */

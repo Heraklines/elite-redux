@@ -8,6 +8,7 @@ import { Setting, SettingKeys, settingIndex } from "#system/settings";
 import { CommandUiHandler } from "#ui/command-ui-handler";
 import { openErMapOverlay } from "#ui/er-map-ui-handler";
 import { FightUiHandler } from "#ui/fight-ui-handler";
+import { FunModeSelectUiHandler } from "#ui/fun-mode-select-ui-handler";
 import { LearnMoveBatchUiHandler } from "#ui/learn-move-batch-ui-handler";
 import type { MessageUiHandler } from "#ui/message-ui-handler";
 import { MoodyLedgerUiHandler } from "#ui/moody-ledger-ui-handler";
@@ -190,6 +191,8 @@ export class UiInputs {
       FightUiHandler,
       // SummaryUiHandler: the info key cycles move-detail pages on the Moves page.
       SummaryUiHandler,
+      // Fun Mode select: Stats steps the advertised [F] Filter category backwards.
+      FunModeSelectUiHandler,
     ];
     const uiHandler = globalScene.ui?.getHandler();
     if (whitelist.some(handler => uiHandler instanceof handler)) {
@@ -335,6 +338,8 @@ export class UiInputs {
       SettingsAudioUiHandler,
       SettingsGamepadUiHandler,
       SettingsKeyboardUiHandler,
+      // Fun Mode select advertises "[F] Filter" (CYCLE_FORM); without this entry F was swallowed here.
+      FunModeSelectUiHandler,
     ];
     if (whitelist.some(handler => uiHandler instanceof handler)) {
       globalScene.ui.processInput(button);

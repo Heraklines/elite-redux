@@ -84,6 +84,7 @@ import { resetErTrainingCacheState } from "#data/elite-redux/er-training-cache";
 import {
   ER_USAGE_TIER_COLORS,
   getErEffectiveLineTierLabel,
+  onErUsageTiersLoaded,
   preloadErUsageTiers,
 } from "#data/elite-redux/er-usage-tiers";
 import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
@@ -550,6 +551,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private pokemonLuckLabelText: Phaser.GameObjects.Text;
   private pokemonLuckText: Phaser.GameObjects.Text;
   private pokemonTierText: Phaser.GameObjects.Text;
+  private tierDataUnsub: (() => void) | null = null;
   private pokemonGenderText: Phaser.GameObjects.Text;
   private pokemonUncaughtText: Phaser.GameObjects.Text;
   private pokemonAbilityLabelText: Phaser.GameObjects.Text;
@@ -706,8 +708,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * loadAssets runs at a time; when it finishes we re-drive to wherever the
    * cursor is NOW (latest-wins). The dev server degrades sharply under concurrent
    * sprite loads (measured: ~20ms solo vs ~2000ms with a dozen in flight), so
-   * uncapped per-selection loads pile up and freeze the preview — this caps it. */
-  private spriteLoadInFlight = false;
+   * uncapped per-selection loads pile up and freeze the preview — this caps it.
+   * Key -> start time. A second load may start only once the running one is older than
+   * SPRITE_LOAD_STALE_MS, so a stalled download for a previous selection can't hold the
+   * newly selected sprite until loadAssets' 10s backstop (at most 2 run at once). */
+  private spriteLoadsInFlight = new Map<string, number>();
+  private static readonly SPRITE_LOAD_STALE_MS = 300;
+  private spriteLoadRetryTimer: Phaser.Time.TimerEvent | null = null;
   /** ER: failed-load attempt count per sprite key. Some sprites never land their
    * texture (e.g. a dev-server request that stalls/errors); without a cap the
    * single-flight re-drive retries the SAME key forever, freezing the preview on
@@ -1325,8 +1332,6 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     this.pokemonTierText = addTextObject(85, 76, "", TextStyle.WINDOW_ALT, {
       fontSize: "42px",
-      backgroundColor: "#242434",
-      padding: { left: 3, right: 3, top: 1, bottom: 0 },
     })
       .setOrigin(0.5, 0)
       .setVisible(false);
@@ -1749,6 +1754,14 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       this.rosterConfirm = rosterOpts?.onRosterConfirm ?? null;
 
       this.starterSelectContainer.setVisible(true);
+      // Redraw the tier of the highlighted mon once real usage data arrives (it loads async).
+      this.tierDataUnsub?.();
+      this.tierDataUnsub = onErUsageTiersLoaded(() => {
+        // Only refresh a badge already shown; unseen ("???") entries keep it hidden.
+        if (this.pokemonTierText?.visible) {
+          this.updateTierBadge(this.lastSpecies ?? null);
+        }
+      });
       preloadErUsageTiers();
       // Co-op (#633): subscribe the partner-status banner to the live session.
       this.coopStatusUnsub?.();
@@ -6763,10 +6776,25 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     if ((this.spriteLoadAttempts.get(spriteKey) ?? 0) >= StarterSelectUiHandler.MAX_SPRITE_LOAD_ATTEMPTS) {
       return; // this sprite won't load — stop retrying so the preview doesn't freeze
     }
-    if (this.spriteLoadInFlight) {
-      return; // a load is running; its completion re-drives to the current cursor
+    if (this.spriteLoadsInFlight.has(spriteKey)) {
+      return; // this sprite is already loading; its completion re-drives to the current cursor
     }
-    this.spriteLoadInFlight = true;
+    const now = globalScene.time.now;
+    const freshLoad = [...this.spriteLoadsInFlight.values()].some(
+      start => now - start < StarterSelectUiHandler.SPRITE_LOAD_STALE_MS,
+    );
+    if (this.spriteLoadsInFlight.size >= 2 || freshLoad) {
+      // Capped (fast scroll). The running load's completion re-drives to the current cursor; also
+      // retry once it turns stale, in case it is stalled and would otherwise hold this sprite.
+      if (freshLoad && !this.spriteLoadRetryTimer) {
+        this.spriteLoadRetryTimer = globalScene.time.delayedCall(StarterSelectUiHandler.SPRITE_LOAD_STALE_MS, () => {
+          this.spriteLoadRetryTimer = null;
+          this.refreshPreviewSprite();
+        });
+      }
+      return;
+    }
+    this.spriteLoadsInFlight.set(spriteKey, now);
     this.spriteLoadAttempts.set(spriteKey, (this.spriteLoadAttempts.get(spriteKey) ?? 0) + 1);
     const loadPromise = blackSource
       ? this.loadBlackShinyPreviewAtlas(blackSource.key, blackSource.atlasPath)
@@ -6776,7 +6804,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     loadPromise
       .catch(() => {})
       .then(() => {
-        this.spriteLoadInFlight = false;
+        this.spriteLoadsInFlight.delete(spriteKey);
         const labCacheKey = labPaletteId
           ? ensureErShinyLabPaletteVariantCache(spriteKey, labPaletteId, labPaletteVariant)
           : null;
@@ -6815,9 +6843,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * Background pre-warmer: while the cursor is idle, load ONE uncached visible-grid
    * preview sprite into the texture cache so that scrolling onto it later is an
    * instant cache hit (the big vanilla animation atlases otherwise cost 1–3s on
-   * first encounter on the dev server). Shares {@link spriteLoadInFlight} with the
-   * cursor load, so it never runs concurrently with — or delays — the cursor's own
-   * sprite, and the idle gate means it never fires mid-scroll. Runs one sprite per
+   * first encounter on the dev server). Uses its own slot, separate from the cursor's
+   * {@link spriteLoadsInFlight}, so it never delays the cursor's own sprite, and the
+   * idle gate means it never fires mid-scroll. Runs one sprite per
    * tick; its completion re-drives {@link refreshPreviewSprite} so the cursor keeps
    * priority.
    */
@@ -8367,6 +8395,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
   clear(): void {
     super.clear();
+    this.tierDataUnsub?.();
+    this.tierDataUnsub = null;
+    this.spriteLoadRetryTimer?.remove();
+    this.spriteLoadRetryTimer = null;
     this.showdownSeedGeneration++;
     this.showdownSeedInFlight = null;
     this.setErLinksVisible(false); // hide the Discord/GitHub corner links off the starter screen
