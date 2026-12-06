@@ -2736,7 +2736,8 @@ function knobValueError(knob, value) {
 // hidden `.bal-text`, which the shared input handler parses); pair ladders use chip
 // cells synced the same way; maps keep one `.bal-map` input per entry.
 let balFilter = "all"; // all | overridden | unsaved | advanced
-let balSpy = null; // { scroller, onScroll } that keeps the section rail in sync with scrolling
+let balSpy = null; // { scroller, onScroll, lockUntil } that keeps the section rail in sync with scrolling
+let balFlash = null; // { key, entry } of the knob just reset; renderGame plays the reset ripple on it once
 
 function balIsOverridden(knob) {
   const cur = bal.current[knob.key];
@@ -3065,13 +3066,13 @@ function balRowHtml(knob, opts = {}) {
   let viz = "";
   if (matrix) {
     body = `<div class="bk-cells bal-matrix-row">${balCellsHtml(knob, { matrix: true, blockMax: opts.blockMax })}</div>`;
-    viz = balSparklineSvg(balEffective(knob), knob.default);
+    viz = balSparklineSvg(balEffective(knob), knob.default, balSparkMeta(knob));
   } else if (kind === "scalar" || kind === "switch") {
     body = balScalarCtlHtml(knob);
     viz = kind === "switch" ? "" : balGaugeHtml(knob);
   } else if (kind === "array") {
     body = `<div class="bk-body"><div class="bk-cells bal-matrix-row" style="--cells:${knob.default.length}">${balCellsHtml(knob)}</div></div>`;
-    viz = balSparklineSvg(balEffective(knob), knob.default);
+    viz = balSparklineSvg(balEffective(knob), knob.default, balSparkMeta(knob));
   } else if (kind === "map") {
     body = balMapHtml(knob);
   } else {
@@ -3207,6 +3208,7 @@ function renderGame(root) {
   const firstVisible = visible[0];
   const rail = `<aside class="bal-jump" aria-label="Balance knob sections">
       <div class="bal-jump-head"><span class="bf-kicker">Sections</span><span class="bal-jump-total">${visible.length}</span></div>
+      <span class="bal-jump-ind" aria-hidden="true"></span>
       ${order
         .map(name => {
           const knobs = groups.get(name) || [];
@@ -3254,11 +3256,25 @@ function renderGame(root) {
     visible.length > 0
       ? ""
       : `<div class="bf-empty bk-empty"><img src="./assets/ui/nav-balance.webp" alt="" width="40" height="40" /><span>${emptyMsg}</span>${f ? '<span class="bk-empty-hint">Search covers knob names, keys, sections and descriptions.</span>' : `<button type="button" class="bf-btn is-sm" data-bal-filter="all">Show all ${KNOBS.length} knobs</button>`}</div>`;
-  root.innerHTML = `${pillarSubbarHtml("game")}<div class="bal-shell">
+  // Entrance motion (row cascade, chart draw) plays once per arrival on the tab, never on in-place re-renders.
+  const entering = !root.querySelector(".bal-shell");
+  root.innerHTML = `${pillarSubbarHtml("game")}<div class="bal-shell${entering ? " bk-enter" : ""}">
+    ${BAL_SVG_DEFS}
     ${rail}
     <div class="bal-deck">${toolbar}${sections}${empty}</div>
   </div>`;
   const shell = root.querySelector(".bal-shell");
+  if (entering) {
+    setTimeout(() => shell.classList.remove("bk-enter"), 1400);
+  }
+  if (balFlash) {
+    const row = shell.querySelector(`[data-bk-key="${CSS.escape(balFlash.key)}"]`);
+    const target = balFlash.entry
+      ? row?.querySelector(`[data-entry="${CSS.escape(balFlash.entry)}"]`)?.closest(".bk-entry")
+      : row;
+    target?.classList.add("bk-flash");
+    balFlash = null;
+  }
   shell.addEventListener("click", balOnClick);
   shell.addEventListener("input", balOnInput);
   // Header Undo: one entry per committed field edit, restoring the value the knob had when the field took focus.
@@ -3353,6 +3369,12 @@ function balRefreshRow(row) {
 
 function balOnClick(e) {
   const t = e.target;
+  const reset = t.closest(".bal-reset, .bal-map-reset");
+  if (reset) {
+    // The content-level handler performs the reset and re-renders; mark the row so the ripple plays there.
+    balFlash = { key: reset.dataset.balkey, entry: reset.dataset.entry || "" };
+    return;
+  }
   const filter = t.closest("[data-bal-filter]");
   if (filter) {
     balFilter = filter.dataset.balFilter;
@@ -3415,18 +3437,47 @@ function balOnClick(e) {
   }
 }
 
-/** Keep the sticky section rail's active item in step with the scroll position. */
+/** Glide the rail's indicator onto the active section button. */
+function balPlaceJumpInd(rail) {
+  const btn = rail?.querySelector(".bal-jump-btn.active");
+  if (!btn) {
+    return;
+  }
+  rail.style.setProperty("--bal-ind-y", `${btn.offsetTop}px`);
+  rail.style.setProperty("--bal-ind-h", `${btn.offsetHeight}px`);
+}
+
+/** Keep the sticky section rail's active item (and its gliding indicator) in step with the scroll position. */
 function balWatchSections(root) {
   const scroller = document.querySelector("main#content");
   if (balSpy) {
     balSpy.scroller.removeEventListener("scroll", balSpy.onScroll);
+    balSpy.scroller.removeEventListener("scrollend", balSpy.onEnd);
     balSpy = null;
   }
-  if (!scroller) {
+  const rail = root.querySelector(".bal-jump");
+  if (!scroller || !rail) {
     return;
   }
   const sections = [...root.querySelectorAll(".bk-sec")];
   let frame = 0;
+  const sync = () => {
+    const top = scroller.getBoundingClientRect().top + 120;
+    const atEnd = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
+    const current = atEnd
+      ? sections.at(-1)
+      : sections.filter(s => s.getBoundingClientRect().top <= top).at(-1) || sections[0];
+    rail
+      .querySelectorAll(".bal-jump-btn")
+      .forEach(b => b.classList.toggle("active", b.dataset.balJump === current?.id));
+    balPlaceJumpInd(rail);
+  };
+  // A rail click owns the indicator until its smooth scroll lands (scrollend clears the lock).
+  const onEnd = () => {
+    if (balSpy?.onEnd === onEnd) {
+      balSpy.lockUntil = 0;
+    }
+  };
   const onScroll = () => {
     if (frame) {
       return;
@@ -3435,20 +3486,21 @@ function balWatchSections(root) {
       frame = 0;
       if (!sections[0]?.isConnected) {
         scroller.removeEventListener("scroll", onScroll);
+        scroller.removeEventListener("scrollend", onEnd);
         return;
       }
-      const top = scroller.getBoundingClientRect().top + 120;
-      const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
-      const current = atEnd
-        ? sections.at(-1)
-        : sections.filter(s => s.getBoundingClientRect().top <= top).at(-1) || sections[0];
-      root
-        .querySelectorAll(".bal-jump-btn")
-        .forEach(b => b.classList.toggle("active", b.dataset.balJump === current?.id));
+      if (performance.now() >= (balSpy?.lockUntil || 0)) {
+        sync();
+      }
     });
   };
+  if (sections.length > 0) {
+    sync();
+  }
+  requestAnimationFrame(() => rail.classList.add("is-live"));
   scroller.addEventListener("scroll", onScroll, { passive: true });
-  balSpy = { scroller, onScroll };
+  scroller.addEventListener("scrollend", onEnd, { passive: true });
+  balSpy = { scroller, onScroll, onEnd, lockUntil: 0 };
 }
 
 function statsCount(value) {
@@ -3457,6 +3509,31 @@ function statsCount(value) {
 
 function statsPercent(value) {
   return Number.isFinite(Number(value)) ? `${(Number(value) * 100).toFixed(1)}%` : "-";
+}
+
+/** Percentage cell with an in-cell magnitude bar (share / win-rate columns). */
+function statsShare(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) {
+    return "-";
+  }
+  return `<span class="st-share" style="--v:${Math.max(0, Math.min(100, n * 100)).toFixed(1)}%"><i aria-hidden="true"></i>${statsPercent(n)}</span>`;
+}
+
+const STATS_TOKEN = /('[^']*'|"[^"]*")|(\d+(?:\.\d+)?)|([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)|([-+*/%<>=!?:&|^~]+)/g;
+
+/** Formula expression with light syntax tint: strings, numbers, helper calls, identifiers, operators. */
+function statsCodeHtml(expr) {
+  const src = String(expr ?? "");
+  let out = "";
+  let last = 0;
+  for (const m of src.matchAll(STATS_TOKEN)) {
+    const end = m.index + m[0].length;
+    const kind = m[1] ? "str" : m[2] ? "num" : m[3] ? (/^\s*\(/.test(src.slice(end)) ? "fn" : "id") : "op";
+    out += `${esc(src.slice(last, m.index))}<span class="st-tk-${kind}">${esc(m[0])}</span>`;
+    last = end;
+  }
+  return out + esc(src.slice(last));
 }
 
 function statsDate(value) {
@@ -3557,7 +3634,7 @@ function renderObservedStats() {
           statsCount(row.runs),
           statsCount(row.players),
           statsCount(row.victories),
-          statsPercent(row.winRate),
+          statsShare(row.winRate),
           statsCount(row.medianWave),
           Number.isFinite(Number(row.averageWave)) ? Number(row.averageWave).toFixed(1) : "-",
         ]),
@@ -3574,7 +3651,7 @@ function renderObservedStats() {
           statsDiff(row.difficulty ?? "unknown"),
           `${statsCount(row.waveStart)}-${statsCount(row.waveEnd)}`,
           statsCount(row.defeats),
-          statsPercent(row.share),
+          statsShare(row.share),
         ]),
         [1, 2, 3],
       ),
@@ -3589,7 +3666,7 @@ function renderObservedStats() {
           esc(row.to ?? "unknown"),
           statsCount(row.count),
           Number.isFinite(Number(row.averageWavesSpent)) ? Number(row.averageWavesSpent).toFixed(1) : "-",
-          statsPercent(row.shareFromSource),
+          statsShare(row.shareFromSource),
         ]),
         [2, 3, 4],
       ),
@@ -3603,7 +3680,7 @@ function renderObservedStats() {
           esc(row.biome ?? "unknown"),
           esc(row.action ?? "unknown"),
           statsCount(row.count),
-          statsPercent(row.share),
+          statsShare(row.share),
           statsDiff(row.difficulty ?? "all"),
         ]),
         [2, 3],
@@ -3618,7 +3695,7 @@ function renderObservedStats() {
           statsCount(row.encounterType),
           statsCount(row.optionIndex),
           statsCount(row.count),
-          statsPercent(row.share),
+          statsShare(row.share),
           statsDiff(row.difficulty ?? "all"),
         ]),
         [0, 1, 2, 3],
@@ -3692,7 +3769,7 @@ function renderFormulaCatalog() {
                 formula.knobs?.length > 0
                   ? `<span class="bf-badge is-gold" data-tip="Its constants are validated knobs you can change in Balance Knobs">Tunable</span>`
                   : '<span class="bf-badge" data-tip="Changing this needs a code change">Code only</span>'
-              }</header><code>${esc(formula.expression)}</code><dl><dt>Inputs</dt><dd>${(formula.variables ?? []).map(v => `<span>${esc(v)}</span>`).join("")}</dd><dt>Source</dt><dd class="st-src">${esc(formula.source)}</dd></dl>${
+              }</header><code>${statsCodeHtml(formula.expression)}</code><dl><dt>Inputs</dt><dd>${(formula.variables ?? []).map(v => `<span>${esc(v)}</span>`).join("")}</dd><dt>Source</dt><dd class="st-src">${esc(formula.source)}</dd></dl>${
                 formula.note ? `<p class="st-note">${esc(formula.note)}</p>` : ""
               }${formula.knobs?.length > 0 ? `<div class="formula-knobs">${formula.knobs.map(statsKnobChip).join("")}</div>` : ""}</article>`,
           )
@@ -9999,7 +10076,12 @@ function onClick(e) {
   if (balJump) {
     const target = document.getElementById(balJump.dataset.balJump);
     document.querySelectorAll(".bal-jump-btn").forEach(b => b.classList.toggle("active", b === balJump));
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    balPlaceJumpInd(balJump.closest(".bal-jump"));
+    if (balSpy) {
+      balSpy.lockUntil = performance.now() + 2500; // released early by scrollend
+    }
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     return;
   }
   const abilityMode = e.target.closest("[data-ability-mode]");
@@ -12287,9 +12369,21 @@ function tourListHtml() {
           ${tourStateBadge(t.state)}
         </button>`;
       })
-      .join("")}</div>`;
+      .join("")}</div>${tourSeasonHtml(list)}`;
   }
   return `<section class="tr-card tr-list-card"><header class="tr-card-h"><h3>Tournaments</h3>${count}</header>${body}</section>`;
+}
+
+/** Footer tally under the list: tournaments per state and entrants across the board. */
+function tourSeasonHtml(list) {
+  const entrants = list.reduce((n, t) => n + (Number(t.entrantCount) || 0), 0);
+  const stats = Object.entries(TOUR_STATES)
+    .map(([state, [label, cls]]) => {
+      const n = list.filter(t => t.state === state).length;
+      return n ? `<span class="tr-season-stat ${cls}"><b>${n}</b>${tEsc(label)}</span>` : "";
+    })
+    .join("");
+  return `<footer class="tr-season" aria-label="Tournament summary">${stats}<span class="tr-season-stat is-total"><b>${entrants.toLocaleString()}</b>entrants</span></footer>`;
 }
 
 /** Preview of what a tournament card holds, shown while there are none (values "—", actions disabled). */
@@ -13157,8 +13251,24 @@ function balKindGlyph(kind) {
   return `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${paths[kind] || paths.scalar}</svg>`;
 }
 
-/** Trend line of a list knob; the dashed line is the default when the list is overridden. */
-function balSparklineSvg(vals, defVals) {
+/** Shared gradients for the knob charts (one copy per Balance render; referenced from balance.css). */
+const BAL_SVG_DEFS = `<svg class="bk-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="bk-g-em" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity="0.42"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient>
+  <linearGradient id="bk-g-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5b942" stop-opacity="0.45"/><stop offset="1" stop-color="#f5b942" stop-opacity="0"/></linearGradient>
+</defs></svg>`;
+
+/** Axis labels + unit for a list knob's chart callouts. */
+function balSparkMeta(knob) {
+  const ax = balAxis(knob);
+  return { title: ax.title, labels: ax.labels, unit: balUnit(knob) };
+}
+
+function balUnitText(u, v) {
+  return `${u.pre ? `${u.pre} ` : ""}${balFmt(v)}${u.u ? ` ${u.u}` : ""}`;
+}
+
+/** Trend line of a list knob with a soft area fill and a callout per point; the dashed line is the default when overridden. */
+function balSparklineSvg(vals, defVals, meta = {}) {
   const nums = (vals || []).map(Number);
   if (nums.length < 2 || !nums.every(Number.isFinite)) {
     return "";
@@ -13170,10 +13280,20 @@ function balSparklineSvg(vals, defVals) {
   const max = Math.max(...pool);
   const W = 64;
   const H = 24;
-  const y = v => (max === min ? H / 2 : H - 3 - ((v - min) / (max - min)) * (H - 6));
-  const pts = list =>
-    list.map((v, i) => `${((i / (list.length - 1)) * (W - 4) + 2).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  return `<svg class="bal-spark${changed ? " is-chg" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${changed ? `<polyline class="bk-spark-def" points="${pts(def)}"/>` : ""}<polyline class="bk-spark-cur" points="${pts(nums)}"/></svg>`;
+  const x = i => (i / (nums.length - 1)) * (W - 6) + 3;
+  const y = v => (max === min ? H / 2 : H - 4 - ((v - min) / (max - min)) * (H - 8));
+  const line = list => list.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const u = meta.unit || { u: "" };
+  const step = (W - 6) / (nums.length - 1);
+  const hits = nums
+    .map((v, i) => {
+      const label = meta.labels?.[i] ?? String(i + 1);
+      const was = changed && def[i] !== v ? ` · default ${balUnitText(u, def[i])} (${balSigned(v - def[i])})` : "";
+      return `<g class="bk-spark-hit" data-tip-title="${esc(`${meta.title || "Slot"} ${label}`)}" data-tip="${esc(`${balUnitText(u, v)}${was}`)}"><rect x="${(x(i) - step / 2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${H}"/><line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="2" y2="${H}"/><circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6"/></g>`;
+    })
+    .join("");
+  const last = nums.length - 1;
+  return `<svg class="bal-spark${changed ? " is-chg" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path class="bk-spark-area" d="${line(nums)}L${x(last).toFixed(1)},${H}L${x(0).toFixed(1)},${H}Z"/>${changed ? `<path class="bk-spark-def" d="${line(def)}"/>` : ""}<path class="bk-spark-cur" pathLength="1" d="${line(nums)}"/><circle class="bk-spark-end" cx="${x(last).toFixed(1)}" cy="${y(nums[last]).toFixed(1)}" r="2.2"/>${hits}</svg>`;
 }
 
 function balShort(v) {
@@ -13271,7 +13391,24 @@ function balStepChartSvg(knob) {
   const pts = cur
     .map(p => `<circle class="bk-step-pt" cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="3"/>`)
     .join("");
-  return `<svg class="bk-step" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(knob.label)}: ${esc(fmtPairs(cur))}">${grid}<line class="bk-step-axis" x1="${L}" x2="${endX.toFixed(1)}" y1="${sy(minY).toFixed(1)}" y2="${sy(minY).toFixed(1)}"/><path class="bk-step-area" d="${area}"/>${changed ? `<path class="bk-step-def" d="${path(def)}"/>` : ""}<path class="bk-step-line" d="${line}"/>${pts}${xl}</svg>`;
+  // Hover callouts: one hit column per breakpoint with a guide line, halo and the before/after in the tooltip.
+  const xs = cur.map(p => sx(p[0]));
+  const hits = cur
+    .map((p, i) => {
+      const a = i === 0 ? L : (xs[i - 1] + xs[i]) / 2;
+      const b = i === cur.length - 1 ? W - R : (xs[i] + xs[i + 1]) / 2;
+      const d = def[i];
+      const was = changed
+        ? d
+          ? d[0] !== p[0] || d[1] !== p[1]
+            ? ` · default ${d[0]} → ${d[1]}`
+            : " · default"
+          : " · new breakpoint"
+        : "";
+      return `<g class="bk-step-hit" data-tip-title="${esc(`${u.x.charAt(0).toUpperCase()}${u.x.slice(1)} ${p[0]}`)}" data-tip="${esc(`${u.y}: ${balFmt(p[1])}${was}`)}"><rect x="${a.toFixed(1)}" y="${T}" width="${(b - a).toFixed(1)}" height="${H - T - B}"/><line x1="${xs[i].toFixed(1)}" x2="${xs[i].toFixed(1)}" y1="${T}" y2="${sy(minY).toFixed(1)}"/><circle cx="${xs[i].toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="6"/></g>`;
+    })
+    .join("");
+  return `<svg class="bk-step${changed ? " is-chg" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(knob.label)}: ${esc(fmtPairs(cur))}">${grid}<line class="bk-step-axis" x1="${L}" x2="${endX.toFixed(1)}" y1="${sy(minY).toFixed(1)}" y2="${sy(minY).toFixed(1)}"/><path class="bk-step-area" d="${area}"/>${changed ? `<path class="bk-step-def" d="${path(def)}"/>` : ""}<path class="bk-step-line" pathLength="1" d="${line}"/>${pts}${xl}${hits}</svg>`;
 }
 
 /* Screen 15 Hand-Painted Glass Vitamin Bottle WebPs (keys match CTR_VITAMIN_OPTIONS). */

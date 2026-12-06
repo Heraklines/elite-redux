@@ -23,17 +23,6 @@
   gap: var(--bf-4);
   min-width: 0;
 }
-/* The legacy layer styles every <header> as a sticky toolbar; this surface's headers are plain blocks. */
-.bal-shell header,
-.tour-wrap header,
-.stats-shell header {
-  position: static;
-  z-index: auto;
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-}
 .stats-shell code,
 .tour-wrap code {
   font-variant-ligatures: none;
@@ -103,20 +92,9 @@
   outline: none;
   box-shadow: var(--bf-focus);
 }
+/* The active row's plate is the gliding .bal-jump-ind (V9 layer); the row itself only lights its text. */
 .bal-shell .bal-jump-btn.active {
-  background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), rgba(16, 185, 129, 0.04));
-  border-color: var(--bf-line-gold);
   color: var(--bf-gold-hi);
-}
-.bal-shell .bal-jump-btn.active::before {
-  content: "";
-  position: absolute;
-  left: -1px;
-  top: var(--bf-2);
-  bottom: var(--bf-2);
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--bf-gold);
 }
 .bal-shell .bal-jump-ico {
   display: grid;
@@ -258,12 +236,6 @@
   gap: 2px;
   min-width: 0;
 }
-.bal-shell .bk-sec-kicker {
-  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bf-text-3);
-}
 .bal-shell .bk-sec-title {
   display: flex;
   align-items: center;
@@ -286,20 +258,27 @@
 }
 .bal-shell .bk-sec-body {
   /* One column grid for every wide knob kind: kind · label · chart · values · status. */
-  --bk-cols: 24px minmax(232px, 1fr) 64px minmax(0, 460px) 88px;
+  --bk-cols: 24px minmax(232px, 1fr) 64px minmax(0, 460px) 112px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-3);
+  padding-top: var(--bf-2);
+}
+
+/* =========================================================================
+   Knob rows (shared grid). Every knob in a ledger is a tile: gradient card, gold
+   specular rim, 8px gutters; state shows as a 3px edge (gold overridden, champagne
+   unsaved, ruby invalid).
+   ========================================================================= */
+.bal-shell .bk-ledger {
+  /* ledger values never need the matrix's 10-cell width: ≤5 cells × 64px, so the name column breathes */
+  --bk-cols: 24px minmax(232px, 1fr) 64px minmax(0, 352px) 112px;
   display: flex;
   flex-direction: column;
   gap: var(--bf-2);
 }
-
-/* =========================================================================
-   Knob rows (shared grid)
-   ========================================================================= */
-.bal-shell .bk-ledger {
-  display: flex;
-  flex-direction: column;
-}
 .bal-shell .bk-row {
+  position: relative;
   display: grid;
   grid-template-columns: var(--bk-cols);
   grid-template-areas:
@@ -307,57 +286,107 @@
     ".    err   err err err";
   align-items: center;
   column-gap: var(--bf-2);
-  padding: var(--bf-2) var(--bf-2);
-  border: 0;
-  border-bottom: 1px solid var(--bf-line);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: inset 2px 0 0 transparent;
   flex-wrap: nowrap;
-  transition: background-color var(--bf-dur-1) var(--bf-ease);
 }
-.bal-shell .bk-ledger > .bk-row:last-child {
-  border-bottom: 0;
-}
-.bal-shell .bk-row:hover {
-  background: rgba(26, 53, 48, 0.45);
-}
-.bal-shell .bk-row.is-over {
-  box-shadow: inset 2px 0 0 var(--bf-gold);
-}
-.bal-shell .bk-row.dirty {
-  background: rgba(245, 185, 66, 0.06);
-  box-shadow: inset 2px 0 0 var(--bf-champagne);
-}
-.bal-shell .bk-row.is-err {
-  background: rgba(244, 63, 94, 0.06);
-  box-shadow: inset 2px 0 0 var(--bf-ruby);
-}
-.bal-shell .bk-row.sug-land {
+.bal-shell .bk-ledger > .bk-row {
+  --bk-edge: transparent;
+  --bk-depth: var(--bf-sh-1);
+  padding: var(--bf-3);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
   box-shadow:
-    inset 2px 0 0 var(--bf-gold-hi),
-    0 0 0 1px var(--bf-line-gold);
+    inset 3px 0 0 var(--bk-edge),
+    var(--bf-rim),
+    var(--bk-depth);
+  overflow: hidden;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease);
+}
+/* antique-gold sheen that sweeps once across a card on hover */
+.bal-shell .bk-ledger > .bk-row::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.07), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.bal-shell .bk-ledger > .bk-row:hover {
+  --bk-depth: var(--bf-sh-2);
+  border-color: var(--bf-line-gold-soft);
+}
+.bal-shell .bk-ledger > .bk-row:hover::after {
+  animation: bf-sheen 900ms var(--bf-ease-out);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row:hover {
+  --bk-depth: var(--bf-sh-3);
+  transform: translateY(var(--bf-lift));
+}
+.bal-shell .bk-ledger > .bk-row.is-over {
+  --bk-edge: var(--bf-gold);
+}
+.bal-shell .bk-ledger > .bk-row.dirty {
+  --bk-edge: var(--bf-champagne);
+  border-color: rgba(245, 185, 66, 0.45);
+  background:
+    linear-gradient(180deg, rgba(245, 185, 66, 0.07), rgba(245, 185, 66, 0.02)),
+    linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+}
+.bal-shell .bk-ledger > .bk-row.is-err {
+  --bk-edge: var(--bf-ruby);
+  border-color: rgba(244, 63, 94, 0.5);
+  background:
+    linear-gradient(180deg, rgba(244, 63, 94, 0.08), rgba(244, 63, 94, 0.02)),
+    linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+}
+.bal-shell .bk-ledger > .bk-row.sug-land {
+  --bk-edge: var(--bf-gold-hi);
+  --bk-depth: var(--bf-glow-gold);
+  border-color: var(--bf-gold);
 }
 .bal-shell .bk-row > .bk-body {
   grid-area: val;
   align-self: start;
 }
-/* keyed tables and curves have no mini chart: they take the chart + values columns */
-.bal-shell .bk-row.bk-k-pairs > .bk-body {
-  grid-area: auto;
-  grid-column: 3 / 5;
-  grid-row: 1;
-}
-/* keyed tables run full width under their label: two columns that read top-to-bottom */
-.bal-shell .bk-row.bk-k-map {
+/* Keyed tables, curves and lists of 6+ values: the name line spans the card, values run full width beneath. */
+.bal-shell .bk-row.bk-k-map,
+.bal-shell .bk-row.bk-k-pairs,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) {
   row-gap: var(--bf-2);
 }
-.bal-shell .bk-row.bk-k-map > .bk-body {
+.bal-shell .bk-row.bk-k-map > .klabel,
+.bal-shell .bk-row.bk-k-pairs > .klabel,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .klabel {
+  grid-column: 2 / 5;
+}
+.bal-shell .bk-row.bk-k-map > .bk-body,
+.bal-shell .bk-row.bk-k-pairs > .bk-body {
   grid-area: auto;
   grid-column: 2 / -1;
   grid-row: 2;
 }
-.bal-shell .bk-row.bk-k-map > .bk-err {
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .bk-body {
+  grid-area: auto;
+  grid-column: 2 / 5;
+  grid-row: 2;
+}
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .bk-viz {
+  grid-area: auto;
+  grid-column: 5;
+  grid-row: 2;
+  align-self: end;
+  height: var(--bf-h);
+}
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) .bk-cells.bal-matrix-row {
+  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+}
+.bal-shell .bk-row.bk-k-map > .bk-err,
+.bal-shell .bk-row.bk-k-pairs > .bk-err,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .bk-err {
   grid-row: 3;
 }
 .bal-shell .bk-row.bk-k-map > .bk-viz,
@@ -368,37 +397,15 @@
   grid-column: 1 / -1;
 }
 
-/* Single values and switches: two knob cards per row (moodboard console density). */
+/* Single values and switches: two knob cards per row (moodboard console density); card anatomy in the V9 layer. */
 .bal-shell .bk-ledger.is-duo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--bf-5);
 }
 .bal-shell .bk-ledger.is-duo:has(> .bk-row:only-child) {
   grid-template-columns: minmax(0, 1fr);
 }
-.bal-shell .bk-ledger.is-duo > .bk-row {
-  grid-template-columns: 24px minmax(0, 1fr) 112px auto;
-  grid-template-areas:
-    "kind label ctl status"
-    "kind label viz status"
-    ".    err   err err";
-  row-gap: var(--bf-1);
-}
-.bal-shell .bk-ledger.is-duo > .bk-row:nth-last-child(2):nth-child(odd) {
-  border-bottom: 0;
-}
-.bal-shell .bk-ledger.is-duo > .bk-k-switch {
-  grid-template-areas:
-    "kind label ctl status"
-    ".    err   err err";
-}
-.bal-shell .bk-ledger.is-duo > .bk-row > .bk-viz {
-  align-self: start;
-}
-.bal-shell .bk-ledger.is-duo > .bk-row > .bk-ctl {
-  align-self: end;
-}
+/* kind tile: a small round jewel (scalar gauge, list bars, keyed rows, curve steps) */
 .bal-shell .bk-kind {
   grid-area: kind;
   align-self: start;
@@ -406,10 +413,12 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  margin-top: 1px;
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r-xs);
-  background: var(--bf-s2);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--bf-s4), var(--bf-s1) 72%);
+  box-shadow:
+    var(--bf-rim),
+    0 2px 4px rgba(0, 0, 0, 0.45);
   color: var(--bf-text-3);
   cursor: help;
 }
@@ -462,6 +471,11 @@
 }
 .bal-shell .bk-dot .bf-dirty-dot {
   pointer-events: auto;
+}
+.bal-shell .bk-mxrow .bk-dot {
+  top: 50%;
+  left: -14px;
+  margin-top: -4px;
 }
 .bal-shell .bk-mxrow .bk-name {
   white-space: nowrap;
@@ -582,22 +596,38 @@
   height: 24px;
   overflow: visible;
 }
-.bal-shell .bal-spark polyline {
+.bal-shell .bal-spark path {
   fill: none;
-  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
 }
 .bal-shell .bk-spark-cur {
   stroke: var(--bf-emerald-hi);
+  stroke-width: 1.75;
+  filter: drop-shadow(0 0 3px rgba(52, 211, 153, 0.7));
 }
 .bal-shell .bal-spark.is-chg .bk-spark-cur {
   stroke: var(--bf-champagne);
+  filter: drop-shadow(0 0 3px rgba(245, 185, 66, 0.7));
 }
 .bal-shell .bk-spark-def {
-  stroke: var(--bf-text-dis);
-  stroke-dasharray: 3 3;
+  stroke: var(--bf-text-3);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 2.5;
+}
+.bal-shell .bk-spark-area {
+  fill: url(#bk-g-em);
+}
+.bal-shell .bal-spark.is-chg .bk-spark-area {
+  fill: url(#bk-g-gold);
+}
+.bal-shell .bk-spark-end {
+  fill: var(--bf-emerald-hi);
+  filter: drop-shadow(0 0 2px rgba(52, 211, 153, 0.9));
+}
+.bal-shell .bal-spark.is-chg .bk-spark-end {
+  fill: var(--bf-champagne);
+  filter: drop-shadow(0 0 2px rgba(245, 185, 66, 0.9));
 }
 .bal-shell .bk-gauge {
   display: grid;
@@ -608,9 +638,10 @@
 .bal-shell .bk-gauge-track {
   position: relative;
   height: 6px;
-  border: 1px solid var(--bf-line);
+  border: 1px solid rgba(0, 0, 0, 0.5);
   border-radius: var(--bf-r-pill);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
 }
 .bal-shell .bk-gauge-fill {
   position: absolute;
@@ -619,6 +650,7 @@
   min-width: 2px;
   border-radius: var(--bf-r-pill);
   background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.45);
 }
 .bal-shell .bk-gauge.is-over .bk-gauge-fill {
   background: linear-gradient(90deg, var(--bf-gold-lo), var(--bf-champagne));
@@ -648,14 +680,19 @@
   justify-content: flex-end;
   min-width: 0;
 }
+/* value field: a recessed well; overridden fields carry the spec-09 folded champagne corner */
 .bal-shell .bk-field {
+  position: relative;
   display: inline-flex;
   align-items: stretch;
   width: 100%;
-  height: var(--bf-h-sm);
-  border: 1px solid var(--bf-line-2);
+  height: var(--bf-h);
+  border: 1px solid rgba(0, 0, 0, 0.55);
   border-radius: var(--bf-r-sm);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    0 1px 0 rgba(255, 255, 255, 0.05);
   overflow: hidden;
   transition:
     border-color var(--bf-dur-1) var(--bf-ease),
@@ -666,15 +703,31 @@
 }
 .bal-shell .bk-field:focus-within {
   border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.18),
+    0 0 12px rgba(245, 214, 131, 0.25);
+}
+.bal-shell .bk-row.is-over > .bk-ctl .bk-field::after,
+.bal-shell .bk-entry.is-over .bk-field::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: 4px solid transparent;
+  border-top-color: var(--bf-champagne);
+  border-right-color: var(--bf-champagne);
+  pointer-events: none;
 }
 .bal-shell .bk-field.is-dirty {
   border-color: var(--bf-champagne);
   background: rgba(245, 185, 66, 0.08);
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
 }
 .bal-shell .bk-field.is-err {
   border-color: var(--bf-ruby);
   background: rgba(244, 63, 94, 0.1);
+  animation: none;
 }
 .bal-shell .bk-in {
   flex: 1;
@@ -798,8 +851,10 @@
   min-width: 0;
   text-align: right;
 }
+/* delta badge: ▲/▼ + signed delta in a tactile champagne pill, "was X" beneath */
 .bal-shell .bk-st b {
   font: 700 var(--bf-fs-sm) / 1.1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
   color: var(--bf-gold-hi);
   white-space: nowrap;
 }
@@ -818,6 +873,38 @@
 .bal-shell .bk-st.is-over {
   cursor: help;
 }
+.bal-shell .bk-st.is-over b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid rgba(245, 185, 66, 0.6);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, rgba(245, 185, 66, 0.26), rgba(156, 122, 53, 0.14));
+  box-shadow:
+    var(--bf-rim),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+  font-size: var(--bf-fs-xs);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.bal-shell .bk-st.is-over:hover b {
+  transform: translateY(var(--bf-lift));
+  box-shadow: var(--bf-glow-dirty);
+}
+.bal-shell .bk-st.is-up b::before,
+.bal-shell .bk-st.is-down b::before {
+  content: "";
+  border: 4px solid transparent;
+  border-top-width: 0;
+  border-bottom: 5px solid currentColor;
+}
+.bal-shell .bk-st.is-down b::before {
+  border-top: 5px solid currentColor;
+  border-bottom-width: 0;
+}
 .bal-shell .bk-reset,
 .bal-shell .bk-mini-reset {
   display: inline-grid;
@@ -832,6 +919,17 @@
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+/* the knob reset is a round coin that winds back on hover and presses in */
+.bal-shell .bk-reset {
+  width: var(--bf-h-xs);
+  padding: 0;
+  border-radius: 50%;
 }
 .bal-shell .bk-reset:hover:not(:disabled),
 .bal-shell .bk-mini-reset:hover:not(:disabled) {
@@ -839,9 +937,15 @@
   background: var(--bf-s3);
   color: var(--bf-gold-hi);
 }
-.bal-shell .bk-reset:active:not(:disabled),
+.bal-shell .bk-reset:hover:not(:disabled) {
+  transform: rotate(-180deg);
+}
+.bal-shell .bk-reset:active:not(:disabled) {
+  transform: rotate(-180deg) scale(0.9);
+  background: var(--bf-s4);
+}
 .bal-shell .bk-mini-reset:active:not(:disabled) {
-  transform: none;
+  transform: scale(0.95);
   background: var(--bf-s4);
 }
 .bal-shell .bk-reset:focus-visible,
@@ -959,36 +1063,82 @@
 .bal-shell .bk-mxrow > .sug-ctx {
   grid-row: 3;
 }
+/* I–X cells are faceted gems: specular top, shadowed base; the body saturates with the
+   block-relative value (--heat), overridden tiers turn topaz, invalid ones ruby. */
 .bal-shell .bk-cin {
   width: 100%;
   min-width: 0;
-  height: var(--bf-h-sm);
+  height: var(--bf-h);
   padding: 0 2px;
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r-xs);
-  background: var(--bf-s0);
-  color: var(--bf-text);
+  border: 1px solid color-mix(in srgb, var(--bf-emerald-hi) calc(var(--heat, 0) * 55%), rgba(255, 255, 255, 0.08));
+  border-radius: var(--bf-r-sm);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.09),
+      rgba(255, 255, 255, 0) 46%,
+      rgba(0, 0, 0, 0.18) 54%,
+      rgba(0, 0, 0, 0.28)
+    ),
+    color-mix(in srgb, #0f5e47 calc(var(--heat, 0) * 100%), #0a1b18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+  color: #ecfdf5;
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
   font-variant-numeric: tabular-nums;
   text-align: center;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+  transition:
+    transform var(--bf-dur-2) var(--bf-ease-spring),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease);
 }
 .bal-shell .bk-cin:hover {
+  transform: translateY(var(--bf-lift));
   border-color: var(--bf-line-gold);
 }
 .bal-shell .bk-cin:focus-visible {
   outline: none;
+  transform: scale(1.08);
   border-color: var(--bf-gold-hi);
-  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 0 2px rgba(245, 214, 131, 0.35),
+    0 0 14px rgba(245, 214, 131, 0.45);
 }
 .bal-shell .bk-cin.is-chg {
-  border-color: var(--bf-champagne);
-  background: rgba(245, 185, 66, 0.12);
-  color: var(--bf-gold-hi);
+  border-color: #f8d27a;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22),
+      rgba(255, 255, 255, 0) 46%,
+      rgba(0, 0, 0, 0.12) 54%,
+      rgba(0, 0, 0, 0.24)
+    ),
+    linear-gradient(180deg, #c98f26, #8a5a12);
+  color: #fff8e6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 10px rgba(245, 185, 66, 0.35);
 }
 .bal-shell .bk-cin.is-bad {
-  border-color: var(--bf-ruby);
-  background: rgba(244, 63, 94, 0.12);
-  color: #fecdd3;
+  border-color: #fb7185;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.16),
+      rgba(255, 255, 255, 0) 46%,
+      rgba(0, 0, 0, 0.14) 54%,
+      rgba(0, 0, 0, 0.26)
+    ),
+    linear-gradient(180deg, #be123c, #7f1d32);
+  color: #fff1f2;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0 10px rgba(244, 63, 94, 0.4);
 }
 
 /* =========================================================================
@@ -1002,16 +1152,6 @@
   grid-template-columns: repeat(var(--cells), minmax(48px, 64px));
   align-items: end;
   gap: var(--bf-1);
-}
-.bal-shell .bk-axis {
-  align-self: end;
-  height: var(--bf-h-sm);
-  display: flex;
-  align-items: center;
-  color: var(--bf-text-3);
-  font: 700 var(--bf-fs-micro) / 1.1 var(--bf-font-ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .bal-shell .bk-cell {
   display: grid;
@@ -1060,13 +1200,12 @@
   object-fit: contain;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
 }
+/* keys wrap rather than ellipsise (long challenge / biome names at 1280) */
 .bal-shell .bk-entry-k {
   min-width: 0;
-  overflow: hidden;
   color: var(--bf-text-2);
   font: 500 var(--bf-fs-sm) / 1.25 var(--bf-font-ui);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: help;
 }
 .bal-shell .bk-bar {
@@ -1229,65 +1368,20 @@
   outline: none;
   box-shadow: var(--bf-focus);
 }
-/* pairs v2: table */
-.bal-shell .bk-pairs.is-table {
-  display: grid;
-  gap: 2px;
-}
-.bal-shell .bk-prow {
-  display: grid;
-  grid-template-columns: 24px 72px 72px minmax(0, 1fr) 24px;
-  align-items: center;
-  gap: var(--bf-2);
-  min-height: var(--bf-h-sm);
-}
-.bal-shell .bk-prow.is-head {
-  color: var(--bf-text-3);
-  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.bal-shell .bk-prow .bk-pair-cell {
-  width: 100%;
-  height: var(--bf-h-sm);
-  border: 1px solid var(--bf-line-2);
-  background: var(--bf-s0);
-}
-.bal-shell .bk-prow.is-chg .bk-pair-cell {
-  border-color: var(--bf-champagne);
-}
-.bal-shell .bk-prow-n,
-.bal-shell .bk-prow-def {
-  color: var(--bf-text-3);
-  font: 500 var(--bf-fs-xs) / 1.2 var(--bf-font-num);
-}
-/* pairs v3: raw text */
-.bal-shell .bk-pairs.is-text {
-  flex-direction: column;
-  align-items: stretch;
-  flex-wrap: nowrap;
-}
-.bal-shell .bk-text {
-  height: var(--bf-h-sm);
-  padding: 0 var(--bf-2);
-  border: 1px solid var(--bf-line-2);
-  border-radius: var(--bf-r-sm);
-  background: var(--bf-s0);
-  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
-}
-.bal-shell .bk-pairs-hint {
-  color: var(--bf-text-3);
-  font-size: var(--bf-fs-xs);
-}
-/* step chart */
+/* step chart: a recessed well with an emerald dome light; the curve glows, the default ladder is dashed gold */
 .bal-shell .bk-chart {
   padding: var(--bf-1);
-  border: 1px solid var(--bf-line);
+  border: 1px solid rgba(0, 0, 0, 0.5);
   border-radius: var(--bf-r);
-  background: var(--bf-s0);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(16, 185, 129, 0.08), transparent 60%), var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .bal-shell .bk-step {
   display: block;
+  width: 100%;
+  height: auto;
   overflow: visible;
 }
 .bal-shell .bk-step-grid {
@@ -1300,13 +1394,14 @@
   stroke-width: 1;
 }
 .bal-shell .bk-step-area {
-  fill: rgba(16, 185, 129, 0.16);
+  fill: url(#bk-g-em);
 }
 .bal-shell .bk-step-line {
   fill: none;
   stroke: var(--bf-emerald-hi);
   stroke-width: 2;
   stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgba(52, 211, 153, 0.75));
 }
 .bal-shell .bk-step-def {
   fill: none;
@@ -1316,13 +1411,14 @@
   opacity: 0.8;
 }
 .bal-shell .bk-step-pt {
-  fill: var(--bf-s0);
+  fill: var(--bf-canvas);
   stroke: var(--bf-emerald-hi);
   stroke-width: 1.5;
 }
 .bal-shell .bk-step-tx {
   fill: var(--bf-text-3);
   font: 500 10px var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
 }
 
 /* empty state */
@@ -1484,9 +1580,6 @@
   justify-content: space-between;
   color: var(--bf-text-2);
   font: 700 var(--bf-fs-md) / 1.2 var(--bf-font-display);
-}
-.tour-wrap .tr-ghost .tr-facts > div {
-  display: contents;
 }
 .tour-wrap .tr-grid {
   display: grid;
@@ -1745,7 +1838,8 @@
 }
 .tour-wrap .tour-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 200px auto;
+  /* fixed badge column so every entrant meter starts on the same x */
+  grid-template-columns: minmax(0, 1fr) 200px 104px;
   align-items: center;
   gap: var(--bf-4);
   width: 100%;
@@ -2328,21 +2422,8 @@
   .bal-shell {
     grid-template-columns: 200px minmax(0, 1fr);
   }
-  .bal-shell .bk-row {
-    grid-template-columns: 24px minmax(0, 1fr) 96px 144px 104px;
-  }
-  .bal-shell .bk-matrix {
-    --bk-mx-cols: 104px 64px repeat(10, minmax(32px, 1fr)) 104px;
-  }
   .bal-shell .bk-pairs-body {
-    grid-template-columns: minmax(0, 1fr) 312px;
-  }
-  .bal-shell .bk-step {
-    width: 100%;
-    height: auto;
-  }
-  .bal-shell .bk-map {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: minmax(0, 1fr) 280px;
   }
   .stats-shell .st-formulas {
     grid-template-columns: 184px minmax(0, 1fr);
@@ -2351,7 +2432,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 456px);
   }
   .tour-wrap .tour-item {
-    grid-template-columns: minmax(0, 1fr) 152px auto;
+    grid-template-columns: minmax(0, 1fr) 152px 104px;
     gap: var(--bf-3);
   }
   .tour-wrap .tr-create .tr-card-h .tr-hint {
@@ -2367,13 +2448,767 @@
   font-size: var(--bf-fs-sm);
 }
 
-/* Compact desktop: the section rail names wrap instead of running under their counts, and the
-   label column gives tier-matrix cells room (10 cells ≥ 32px at 1280). */
+/* Compact desktop: the section rail names wrap instead of running under their counts, the
+   label column gives tier-matrix cells room (10 cells ≥ 32px at 1280), and the toolbar keeps
+   its filter chips on one line while a search echo drops to a second line. */
 @media (max-width: 1365px) {
   .bal-shell .bal-jump-name {
     white-space: normal;
   }
   .bal-shell .bk-sec-body {
-    --bk-cols: 24px minmax(168px, 1fr) 64px minmax(0, 460px) 88px;
+    --bk-cols: 24px minmax(168px, 1fr) 64px minmax(0, 460px) 112px;
+  }
+  .bal-shell .bk-ledger {
+    --bk-cols: 24px minmax(168px, 1fr) 64px minmax(0, 352px) 112px;
+  }
+  .bal-shell .bk-toolbar {
+    flex-wrap: wrap;
+  }
+  .bal-shell .bk-filters {
+    flex-wrap: nowrap;
+  }
+}
+
+/* =========================================================================
+   V9 — craft & motion layer
+   ========================================================================= */
+.bal-shell .bk-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ---- Jump rail: gliding indicator -------------------------------------- */
+.bal-shell .bal-jump-btn {
+  z-index: 1;
+}
+.bal-shell .bal-jump-ind {
+  position: absolute;
+  top: 0;
+  left: var(--bf-2);
+  right: var(--bf-2);
+  height: var(--bal-ind-h, 0);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.24), rgba(16, 185, 129, 0.05) 70%), var(--bf-s2);
+  box-shadow:
+    var(--bf-rim),
+    0 0 14px rgba(245, 214, 131, 0.16),
+    0 4px 10px rgba(0, 0, 0, 0.35);
+  transform: translateY(var(--bal-ind-y, 0));
+  pointer-events: none;
+}
+/* gold edge jewel */
+.bal-shell .bal-jump-ind::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold));
+  box-shadow: 0 0 8px rgba(245, 214, 131, 0.8);
+}
+.bal-shell .bal-jump:not(:has(.bal-jump-btn.active)) .bal-jump-ind {
+  opacity: 0;
+}
+.bal-shell .bal-jump.is-live .bal-jump-ind {
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+
+/* ---- Duo knob cards ------------------------------------------------------
+   Name across the top; spec left, field + gauge right in a fixed 112px column so every
+   card's field lines up; the delta strip (was · pill · reset) only appears when overridden */
+.bal-shell .bk-ledger.is-duo > .bk-row {
+  grid-template-columns: 24px minmax(0, 1fr) 112px;
+  grid-template-areas:
+    "kind name   name"
+    ".    meta   ctl"
+    ".    meta   viz"
+    ".    status status"
+    ".    err    err";
+  row-gap: 2px;
+  align-content: start;
+}
+.bal-shell .bk-ledger.is-duo > .bk-k-switch {
+  grid-template-areas:
+    "kind name   name"
+    ".    meta   ctl"
+    ".    status status"
+    ".    err    err";
+}
+.bal-shell .bk-ledger.is-duo > .bk-row > .klabel {
+  display: contents;
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-name {
+  grid-area: name;
+  align-self: center;
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-meta {
+  grid-area: meta;
+  align-self: start;
+  margin: 0;
+  padding-top: 7px;
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-dot {
+  top: 5px;
+  left: 3px;
+}
+.bal-shell .bk-ledger.is-duo > .bk-row > .bk-ctl {
+  align-self: start;
+  margin-top: var(--bf-1);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row > .bk-status:not(:empty) {
+  margin-top: var(--bf-2);
+  padding-top: var(--bf-2);
+  border-top: 1px dashed rgba(245, 185, 66, 0.22);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-st {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-st small {
+  font-size: var(--bf-fs-xs);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-st.is-bad {
+  flex-direction: row;
+}
+/* invalid reads as a ruby pill beside the same reset coin */
+.bal-shell .bk-st.is-bad b {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid rgba(244, 63, 94, 0.6);
+  border-radius: var(--bf-r-pill);
+  background: rgba(244, 63, 94, 0.16);
+  font-size: var(--bf-fs-xs);
+}
+
+/* ---- Suggestion card: never a half-width card beside an empty cell -------- */
+.bal-shell .bk-ledger.is-duo > .bk-row:has(> .sug-ctx) {
+  grid-column: 1 / -1;
+}
+/* the card drops in under its knob with a notch pointing back at it */
+.bal-shell .bk-row > .sug-ctx {
+  position: relative;
+  margin-top: var(--bf-3);
+  border-color: var(--bf-line-gold);
+  background: linear-gradient(180deg, rgba(217, 177, 92, 0.08), transparent 40%), var(--bf-s2);
+  box-shadow:
+    var(--bf-sh-3),
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+  transform-origin: top center;
+  animation: bf-slide-down var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.bal-shell .bk-row > .sug-ctx::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 28px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--bf-line-gold);
+  border-left: 1px solid var(--bf-line-gold);
+  background: #1d3a33;
+  transform: rotate(45deg);
+}
+.bal-shell .bk-row > .sug-ctx .sug-diff-field {
+  flex-basis: 100%;
+}
+/* in a knob card the review opens as the card's lower drawer: edge to edge across the whole grid */
+.bal-shell .bk-ledger > .bk-row:has(> .sug-ctx) {
+  padding-bottom: 0;
+  overflow: visible;
+}
+.bal-shell .bk-ledger > .bk-row:has(> .sug-ctx)::after {
+  content: none;
+}
+.bal-shell .bk-ledger > .bk-row > .sug-ctx {
+  margin: var(--bf-3) calc(-1 * var(--bf-3) - 1px) -1px;
+  border-radius: 0 0 var(--bf-r) var(--bf-r);
+}
+.bal-shell .bk-ledger > .bk-row > .sug-ctx::before {
+  left: 40px;
+}
+.bal-shell .bk-row > .sug-ctx .sug-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-areas:
+    "head head"
+    "diff reason"
+    "acts acts";
+  align-items: center;
+  gap: var(--bf-3) var(--bf-5);
+}
+.bal-shell .bk-row > .sug-ctx .sug-ctx-head {
+  grid-area: head;
+}
+.bal-shell .bk-row > .sug-ctx .sug-item > :nth-child(2) {
+  grid-area: diff;
+}
+.bal-shell .bk-row > .sug-ctx .sug-reason-line {
+  grid-area: reason;
+}
+.bal-shell .bk-row > .sug-ctx .sug-item-actions {
+  grid-area: acts;
+}
+
+/* ---- Reset ripple ------------------------------------------------------- */
+@keyframes bk-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.bal-shell .bk-row.bk-flash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 140% at 85% 50%, rgba(52, 211, 153, 0.22), rgba(52, 211, 153, 0.04) 70%);
+  pointer-events: none;
+  animation: bk-flash 900ms var(--bf-ease-out) both;
+}
+@keyframes bk-ring {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.16, 1.4);
+  }
+}
+@keyframes bk-cell-pop {
+  40% {
+    transform: scale(1.12);
+    border-color: var(--bf-emerald-hi);
+    box-shadow: var(--bf-glow-emerald);
+  }
+}
+@keyframes bk-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes bk-entry-flash {
+  from {
+    background-color: rgba(52, 211, 153, 0.2);
+  }
+}
+.bal-shell .bk-entry.bk-flash {
+  animation: bk-entry-flash 900ms var(--bf-ease-out);
+}
+.bal-shell .bk-flash .bk-ctl,
+.bal-shell .bk-entry.bk-flash .bk-field {
+  position: relative;
+}
+.bal-shell .bk-flash .bk-ctl::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--bf-emerald-hi);
+  border-radius: var(--bf-r);
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+  pointer-events: none;
+  animation: bk-ring 640ms var(--bf-ease-out) both;
+}
+.bal-shell .bk-entry.bk-flash .bk-field {
+  animation: bk-cell-pop 520ms var(--bf-ease-spring);
+}
+.bal-shell .bk-flash .bk-gauge-fill {
+  transform-origin: left center;
+  animation: bf-fill-x 520ms var(--bf-ease-out);
+}
+.bal-shell .bk-flash .bk-cin {
+  animation: bk-cell-pop 460ms var(--bf-ease-spring) both;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(2) {
+  animation-delay: 22ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(3) {
+  animation-delay: 44ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(4) {
+  animation-delay: 66ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(5) {
+  animation-delay: 88ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(6) {
+  animation-delay: 110ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(7) {
+  animation-delay: 132ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(n + 8) {
+  animation-delay: 154ms;
+}
+
+/* ---- Entrance (once per arrival on the tab) ------------------------------ */
+.bal-shell.bk-enter .bk-sec:nth-of-type(-n + 3) {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.bal-shell.bk-enter .bk-sec:nth-of-type(2) {
+  animation-delay: 60ms;
+}
+.bal-shell.bk-enter .bk-sec:nth-of-type(3) {
+  animation-delay: 120ms;
+}
+.bal-shell.bk-enter .bal-jump-btn {
+  animation: bf-slide-r var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(2) {
+  animation-delay: 22ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(3) {
+  animation-delay: 44ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(4) {
+  animation-delay: 66ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(5) {
+  animation-delay: 88ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(6) {
+  animation-delay: 110ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(7) {
+  animation-delay: 132ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(n + 8) {
+  animation-delay: 154ms;
+}
+.bal-shell.bk-enter .bk-spark-cur,
+.bal-shell.bk-enter .bk-step-line {
+  stroke-dasharray: 1;
+  animation: bk-draw 900ms var(--bf-ease-out) 160ms both;
+}
+.bal-shell.bk-enter .bk-spark-area,
+.bal-shell.bk-enter .bk-step-area,
+.bal-shell.bk-enter .bk-spark-end {
+  animation: bf-fade 600ms var(--bf-ease-out) 520ms both;
+}
+
+/* ---- Chart callouts (shared) --------------------------------------------- */
+.bal-shell .bk-spark-hit,
+.bal-shell .bk-step-hit {
+  cursor: crosshair;
+}
+.bal-shell .bk-spark-hit rect,
+.bal-shell .bk-step-hit rect {
+  fill: transparent;
+}
+.bal-shell .bk-spark-hit line,
+.bal-shell .bk-spark-hit circle,
+.bal-shell .bk-step-hit line,
+.bal-shell .bk-step-hit circle {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
+}
+.bal-shell .bk-spark-hit:hover line,
+.bal-shell .bk-spark-hit:hover circle,
+.bal-shell .bk-step-hit:hover line,
+.bal-shell .bk-step-hit:hover circle {
+  opacity: 1;
+}
+.bal-shell .bk-spark-hit line,
+.bal-shell .bk-step-hit line {
+  stroke: rgba(245, 214, 131, 0.45);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+.bal-shell .bk-spark-hit circle {
+  fill: var(--bf-gold-hi);
+  stroke: var(--bf-s0);
+  stroke-width: 1.5;
+}
+.bal-shell .bk-step-hit circle {
+  fill: rgba(245, 214, 131, 0.18);
+  stroke: var(--bf-gold-hi);
+  stroke-width: 1.5;
+}
+/* ---- Duo grid: a lone last card spans the row (no empty cell beside it) -- */
+.bal-shell .bk-ledger.is-duo > .bk-row:last-child:nth-child(odd),
+.bal-shell .bk-ledger.is-duo:has(> .bk-row > .sug-ctx) > .bk-row:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+.bal-shell .bk-ledger.is-duo:has(> .bk-row > .sug-ctx) > .bk-row:last-child:nth-child(odd):not(:has(> .sug-ctx)) {
+  grid-column: auto;
+}
+
+/* ---- Matrix: column band follows the hovered / focused tier -------------- */
+.bal-shell .bal-roman-shield {
+  transition:
+    transform var(--bf-dur-2) var(--bf-ease-spring),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    filter var(--bf-dur-2) var(--bf-ease);
+}
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(1):is(:hover, :focus)) .bal-roman-shield:nth-child(1),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(2):is(:hover, :focus)) .bal-roman-shield:nth-child(2),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(3):is(:hover, :focus)) .bal-roman-shield:nth-child(3),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(4):is(:hover, :focus)) .bal-roman-shield:nth-child(4),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(5):is(:hover, :focus)) .bal-roman-shield:nth-child(5),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(6):is(:hover, :focus)) .bal-roman-shield:nth-child(6),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(7):is(:hover, :focus)) .bal-roman-shield:nth-child(7),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(8):is(:hover, :focus)) .bal-roman-shield:nth-child(8),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(9):is(:hover, :focus)) .bal-roman-shield:nth-child(9),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(10):is(:hover, :focus)) .bal-roman-shield:nth-child(10) {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.4),
+    0 0 12px rgba(245, 214, 131, 0.55);
+}
+
+/* ---- Tournaments: tactile cards, live state pips, filigree hero ---------- */
+.tour-wrap .tr-card {
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+}
+.tour-wrap .tr-list-card {
+  display: flex;
+  flex-direction: column;
+}
+.tour-wrap .tour-item {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease);
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.tour-wrap .tour-item:nth-child(2) {
+  animation-delay: 22ms;
+}
+.tour-wrap .tour-item:nth-child(3) {
+  animation-delay: 44ms;
+}
+.tour-wrap .tour-item:nth-child(4) {
+  animation-delay: 66ms;
+}
+.tour-wrap .tour-item:nth-child(5) {
+  animation-delay: 88ms;
+}
+.tour-wrap .tour-item:nth-child(6) {
+  animation-delay: 110ms;
+}
+.tour-wrap .tour-item:nth-child(7) {
+  animation-delay: 132ms;
+}
+.tour-wrap .tour-item:nth-child(n + 8) {
+  animation-delay: 154ms;
+}
+.tour-wrap .tour-item::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.1), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.tour-wrap .tour-item:hover:not(:disabled) {
+  transform: translateY(var(--bf-lift));
+  border-color: var(--bf-line-gold);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s2));
+  box-shadow: var(--bf-sh-3);
+}
+.tour-wrap .tour-item:hover:not(:disabled)::after {
+  animation: bf-sheen 800ms var(--bf-ease-out);
+}
+.tour-wrap .tour-item:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+.tour-wrap .tr-meter {
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+}
+.tour-wrap .tr-meter i {
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.5);
+  transform-origin: left center;
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) 120ms both;
+}
+@keyframes bk-pip {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  50% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+.tour-wrap .tour-item > .tour-state {
+  justify-self: end;
+}
+/* live states carry a breathing pip */
+.tour-wrap .tour-state.is-ok::before,
+.tour-wrap .tour-state.is-warn::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: bk-pip 1.8s ease-in-out infinite;
+}
+.tour-wrap .tr-season {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bf-2) var(--bf-4);
+  margin-top: var(--bf-4);
+  padding: var(--bf-3) var(--bf-1) 0;
+  border-top: 1px solid var(--bf-line-gold-soft);
+}
+.tour-wrap .tr-list-card .tour-list {
+  margin-bottom: var(--bf-4);
+}
+.tour-wrap .tr-season-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+.tour-wrap .tr-season-stat b {
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-lg) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.tour-wrap .tr-season-stat.is-ok b {
+  color: #a7f3d0;
+}
+.tour-wrap .tr-season-stat.is-warn b {
+  color: #fde3a7;
+}
+.tour-wrap .tr-season-stat.is-total {
+  margin-left: auto;
+}
+.tour-wrap .tr-season-stat.is-total b {
+  color: var(--bf-gold-hi);
+}
+.tour-wrap .tr-hero {
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 / 22px stretch;
+  border-radius: 0;
+  background: var(--bf-s1) padding-box;
+  box-shadow: none;
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.tour-wrap .tr-hero .tr-facts > div {
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.tour-wrap .tr-hero .tr-facts dd {
+  font-variant-numeric: tabular-nums;
+}
+.tour-wrap .tr-disputed {
+  border-color: rgba(245, 185, 66, 0.55);
+  background: linear-gradient(180deg, rgba(245, 185, 66, 0.07), transparent 50%), var(--bf-s1);
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
+}
+
+/* ---- Stats & Formulas: console tiles, in-cell bars, tinted code ---------- */
+.stats-shell .st-panel {
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+}
+.stats-shell .stats-metric {
+  position: relative;
+  border-color: var(--bf-line);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.stats-shell .stats-metric:nth-child(2) {
+  animation-delay: 22ms;
+}
+.stats-shell .stats-metric:nth-child(3) {
+  animation-delay: 44ms;
+}
+.stats-shell .stats-metric:nth-child(4) {
+  animation-delay: 66ms;
+}
+.stats-shell .stats-metric:nth-child(5) {
+  animation-delay: 88ms;
+}
+.stats-shell .stats-metric:nth-child(6) {
+  animation-delay: 110ms;
+}
+/* gold hairline crown on every tile */
+.stats-shell .stats-metric::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: var(--bf-4);
+  right: var(--bf-4);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--bf-gold), transparent);
+}
+.stats-shell .stats-metric strong {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 18px rgba(245, 214, 131, 0.25);
+}
+.stats-shell .stats-metric.is-empty strong {
+  text-shadow: none;
+}
+.stats-shell .st-share {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--bf-2);
+}
+.stats-shell .st-share i {
+  position: relative;
+  width: 64px;
+  height: 6px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  overflow: hidden;
+}
+.stats-shell .st-share i::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--v);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.5);
+  transform-origin: left center;
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) 120ms both;
+}
+.stats-shell .formula-grid:has(> .formula-row:only-child) {
+  columns: 1;
+}
+.stats-shell .formula-row {
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease);
+}
+.stats-shell .formula-row:hover {
+  transform: translateY(var(--bf-lift));
+  border-color: var(--bf-line-gold-soft);
+  box-shadow: var(--bf-sh-3);
+}
+.stats-shell .formula-row code {
+  border-color: rgba(0, 0, 0, 0.45);
+  background: var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.stats-shell .st-gnav .bf-chip {
+  height: var(--bf-h-sm);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.stats-shell .st-gnav .bf-chip:hover {
+  transform: translateX(2px);
+  border-color: var(--bf-line-gold);
+  box-shadow: inset 2px 0 0 var(--bf-gold);
+}
+.stats-shell .formula-row code .st-tk-num {
+  color: #93c5fd;
+}
+.stats-shell .formula-row code .st-tk-str {
+  color: #86efac;
+}
+.stats-shell .formula-row code .st-tk-fn {
+  color: #c4b5fd;
+}
+.stats-shell .formula-row code .st-tk-op {
+  color: var(--bf-text-3);
+}
+.stats-shell .formula-row code .st-tk-id {
+  color: var(--bf-gold-hi);
+}
+
+/* ---- Reduced motion: every V9 animation and transition above is off --------- */
+@media (prefers-reduced-motion: reduce) {
+  .bal-shell .bal-jump.is-live .bal-jump-ind,
+  .bal-shell .bk-ledger > .bk-row,
+  .bal-shell .bk-cin,
+  .bal-shell .bal-roman-shield,
+  .bal-shell .bk-st.is-over b,
+  .bal-shell .bk-reset,
+  .bal-shell .bk-mini-reset,
+  .bal-shell .bk-spark-hit line,
+  .bal-shell .bk-spark-hit circle,
+  .bal-shell .bk-step-hit line,
+  .bal-shell .bk-step-hit circle,
+  .tour-wrap .tour-item,
+  .stats-shell .formula-row,
+  .stats-shell .st-gnav .bf-chip {
+    transition: none;
+  }
+  .bal-shell .bk-ledger > .bk-row:hover::after,
+  .bal-shell .bk-field.is-dirty,
+  .bal-shell .bk-row > .sug-ctx,
+  .bal-shell .bk-row.bk-flash::before,
+  .bal-shell .bk-entry.bk-flash,
+  .bal-shell .bk-entry.bk-flash .bk-field,
+  .bal-shell .bk-flash .bk-ctl::after,
+  .bal-shell .bk-flash .bk-gauge-fill,
+  .bal-shell .bk-flash .bk-cin,
+  .bal-shell.bk-enter .bk-sec:nth-of-type(-n + 3),
+  .bal-shell.bk-enter .bal-jump-btn,
+  .bal-shell.bk-enter .bk-spark-cur,
+  .bal-shell.bk-enter .bk-step-line,
+  .bal-shell.bk-enter .bk-spark-area,
+  .bal-shell.bk-enter .bk-step-area,
+  .bal-shell.bk-enter .bk-spark-end,
+  .tour-wrap .tour-item,
+  .tour-wrap .tour-item:hover::after,
+  .tour-wrap .tr-meter i,
+  .tour-wrap .tour-state.is-ok::before,
+  .tour-wrap .tour-state.is-warn::before,
+  .tour-wrap .tr-hero,
+  .tour-wrap .tr-disputed,
+  .stats-shell .stats-metric,
+  .stats-shell .st-share i::after {
+    animation: none;
+  }
+  .bal-shell .bk-flash .bk-ctl::after {
+    content: none;
+  }
+  .bal-shell .bk-ledger.is-duo > .bk-row:hover,
+  .bal-shell .bk-cin:hover,
+  .bal-shell .bk-cin:focus-visible,
+  .bal-shell .bk-st.is-over:hover b,
+  .bal-shell .bk-reset:hover:not(:disabled),
+  .bal-shell .bk-reset:active:not(:disabled),
+  .bal-shell .bk-mini-reset:active:not(:disabled),
+  .tour-wrap .tour-item:hover:not(:disabled),
+  .tour-wrap .tour-item:active:not(:disabled),
+  .stats-shell .formula-row:hover,
+  .stats-shell .st-gnav .bf-chip:hover {
+    transform: none;
+  }
+  .bal-shell .bk-field.is-dirty,
+  .tour-wrap .tr-disputed {
+    box-shadow: var(--bf-glow-dirty);
   }
 }
