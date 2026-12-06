@@ -1486,3 +1486,32 @@
   color: var(--bf-text-2);
   padding: 10px;
 }
+
+/* ---- Embedded Real Ability Studio Drag-and-Drop Board inside Item Studio ---- */
+.is-embedded-wrap {
+  position: relative;
+  padding: 18px 12px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(6, 22, 16, 0.92), rgba(3, 12, 9, 0.96));
+  border: 1px solid rgba(212, 175, 55, 0.48);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+}
+.is-embedded-flow-host {
+  width: 100%;
+  min-height: 620px;
+}
+.ers.is-embedded-flow {
+  min-height: 600px;
+  background: transparent;
+}
+/* Hide redundant Ability Studio top header & ability-only name/desc banner inside Item Studio */
+.ers.is-embedded-flow > header.sh,
+.ers.is-embedded-flow section.idt,
+.ers.is-embedded-flow .ab-hd,
+.ers.is-embedded-flow .ab-id,
+.ers.is-embedded-flow .composer {
+  display: none !important;
+}
+.ers.is-embedded-flow .ers-view {
+  padding-top: 0 !important;
+}

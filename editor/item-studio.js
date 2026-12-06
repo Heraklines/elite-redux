@@ -25,7 +25,7 @@
     ROGUE: "ball-rogue.webp",
     MASTER: "ball-master.webp",
   };
-  const STATIONS = [
+  const _STATIONS = [
     ["entry", "Entry", "#fbbf24"],
     ["turn", "Turn", "#34d399"],
     ["attack", "Attacking", "#f87171"],
@@ -142,17 +142,19 @@
   let abilityInstances = [];
   let abilityBlocksById = new Map();
   let movesList = [];
+  let flowInitOpts = null;
+  let itemFlow = null; // { S, root, keyToId: Map<string, number>, idToKey: Map<number, string>, nextId: number }
+  let syncingFromFlow = false;
   let callbacks = {};
   let view = "home"; // "home" | "editor"
   let selectedKey = null;
   let selectedRuleIdx = 0;
   let selectedChoiceIdx = 0;
-  let inspTab = "rule"; // "rule" | "checks"
   let homeFilter = "all"; // "all" | "held" | "consumable"
   let listQuery = "";
-  let palMode = "copy"; // "copy" | "blocks"
-  let palCat = "All";
-  let palQuery = "";
+  let _palMode = "copy"; // "copy" | "blocks"
+  let _palCat = "All";
+  let _palQuery = "";
   let copyQuery = "";
   let iconQuery = "";
   let iconTab = "atlas"; // "atlas" | "uploads"
@@ -182,7 +184,7 @@
     try {
       const raw = localStorage.getItem(ASSET_STORAGE_KEY);
       const arr = raw ? JSON.parse(raw) : [];
-      sharedAssets = Array.isArray(arr) ? arr.filter(a => a && a.dataUrl) : [];
+      sharedAssets = Array.isArray(arr) ? arr.filter(a => a?.dataUrl) : [];
     } catch {
       sharedAssets = [];
     }
@@ -233,7 +235,7 @@
     return list.length > 0 ? list : INSTANT_EFFECTS.filter(e => e[6].includes("none"));
   }
 
-  function skillIconFor(effectId) {
+  function _skillIconFor(effectId) {
     const id = String(effectId || "");
     if (id.includes("heal") || id.includes("cure") || id.includes("drain")) {
       return "skill-heal.webp";
@@ -262,7 +264,7 @@
     return "skill-bolt.webp";
   }
 
-  function stationOfWhen(blockId) {
+  function _stationOfWhen(blockId) {
     const id = String(blockId || "");
     if (id.includes("entry") || id.includes("summon") || id.includes("switch")) {
       return "entry";
@@ -394,6 +396,9 @@
         notFullyEvolved: Boolean(raw?.speciesFilter?.notFullyEvolved),
       };
       base.composition = Array.isArray(raw?.composition) ? clone(raw.composition) : [];
+      if (raw?.studioBlueprint && typeof raw.studioBlueprint === "object") {
+        base.studioBlueprint = clone(raw.studioBlueprint);
+      }
     } else {
       const lp = String(raw?.ui?.listPicker || "none");
       base.ui = {
@@ -435,10 +440,11 @@
       errs.push(`${item.name || key}: max stack must be 1-99`);
     }
     if (item.kind === "held") {
-      if (!Array.isArray(item.composition) || item.composition.length === 0) {
-        errs.push(
-          `${item.name || key}: held item needs at least 1 battle rule (copy from an ability or add an effect)`,
-        );
+      const hasRules =
+        (Array.isArray(item.composition) && item.composition.length > 0)
+        || (Array.isArray(item.studioBlueprint?.rules) && item.studioBlueprint.rules.length > 0);
+      if (!hasRules) {
+        errs.push(`${item.name || key}: drag or add at least 1 battle effect onto the board`);
       }
     } else if (item.ui?.listPicker === "custom-list" && item.ui.customOptions?.length === 0) {
       errs.push(`${item.name || key}: custom choice list needs at least 1 option`);
@@ -479,7 +485,7 @@
       let sel = null;
       let start = null;
       let end = null;
-      if (ae && ae.closest?.(".is-v9")) {
+      if (ae?.closest?.(".is-v9")) {
         const attrs = [
           "data-is-field",
           "data-is-search",
@@ -1010,7 +1016,7 @@
   }
 
   function loadAtlasImage() {
-    if (cachedAtlasImg && cachedAtlasImg.complete && cachedAtlasImg.naturalWidth > 0) {
+    if (cachedAtlasImg?.complete && cachedAtlasImg.naturalWidth > 0) {
       return Promise.resolve(cachedAtlasImg);
     }
     return new Promise((resolve, reject) => {
@@ -1146,7 +1152,7 @@
       .join(" · ");
   }
 
-  function renderParamControl(ruleIdx, part, partIdx, pDef, currentVal) {
+  function _renderParamControl(ruleIdx, part, partIdx, pDef, currentVal) {
     const val = currentVal ?? pDef.default ?? "";
     const attrs = `data-is-rparam="${ruleIdx}" data-part="${part}" data-pidx="${partIdx}" data-pid="${esc(pDef.id)}"`;
     const ctrl = pDef.control || pDef.type || "text";
@@ -1301,177 +1307,147 @@
     </div>`;
   }
 
-  function renderHeldWorkspace(cur, errs) {
-    const rules = cur.composition || [];
-    if (selectedRuleIdx >= rules.length) {
-      selectedRuleIdx = Math.max(0, rules.length - 1);
+  function ensureItemFlow() {
+    if (itemFlow) {
+      return itemFlow;
     }
-    const bySt = Object.fromEntries(STATIONS.map(([id]) => [id, []]));
-    rules.forEach((r, ri) => bySt[stationOfWhen(r.when?.block)]?.push([r, ri]));
-
-    const colTemplate = STATIONS.map(([id]) =>
-      bySt[id].length > 0 ? "minmax(210px, 1.85fr)" : "minmax(82px, 0.72fr)",
-    ).join(" ");
-
-    const track = `<nav class="is-track" aria-label="Turn phases">${STATIONS.map(([id, lbl, col]) => {
-      const n = bySt[id].length;
-      return `<div class="is-tnode${n > 0 ? " has" : ""}" style="--k:${col}"><b>${esc(lbl)}</b>${n > 0 ? `<em class="num">${n}</em>` : ""}</div>`;
-    }).join('<i class="is-tarrow" aria-hidden="true">›</i>')}</nav>`;
-
-    const lanes = `<div class="is-lanes" style="grid-template-columns:${colTemplate}">${STATIONS.map(
-      ([id, _lbl, col]) => {
-        const list = bySt[id];
-        return `<section class="is-lane${list.length > 0 ? " has" : ""}" style="--k:${col}">
-        ${
-          list.length > 0
-            ? list
-                .map(([r, ri]) => {
-                  const paramsChips = (r.do || [])
-                    .flatMap(d => Object.entries(d.params || {}).map(([k, v]) => `${k.replace(/^opts\./, "")}: ${v}`))
-                    .slice(0, 3);
-                  return `<article class="is-rcard${ri === selectedRuleIdx ? " sel" : ""}" data-is-sel-rule="${ri}">
-                    <header class="is-rc-h"><span class="is-rc-n">${ri + 1} ·</span><b>${esc(ruleCardTitle(r))}</b><button type="button" class="is-rc-x" data-is-act="rm-rule" data-ri="${ri}" title="Remove rule">×</button></header>
-                    <div class="is-rc-chips">${paramsChips.map(c => `<span class="is-jchip">${esc(c)}</span>`).join("")}${cur.consumable ? '<span class="is-jchip is-pop">Pop item after trigger</span>' : ""}</div>
-                  </article>`;
-                })
-                .join("")
-            : `<div class="is-lane-drop"><span>Empty</span></div>`
-        }
-      </section>`;
-      },
-    ).join("")}</div>`;
-
-    // Palette: Mode 1 = Copy from any Ability or Custom Item, Mode 2 = Add parameterized V2 Effect Block
-    const allEffs = effectOptions();
-    const categories = ["All", ...new Set(allEffs.map(e => e.category || "Other"))];
-    const pq = palQuery.trim().toLowerCase();
-    const effList = allEffs.filter(
-      e =>
-        (palCat === "All" || (e.category || "Other") === palCat)
-        && (!pq
-          || (e.label || "").toLowerCase().includes(pq)
-          || (e.summary || "").toLowerCase().includes(pq)
-          || e.id.toLowerCase().includes(pq)
-          || (e.synonyms || []).some(s => s.toLowerCase().includes(pq))),
+    if (
+      !flowInitOpts
+      || !window.erAbilityStudioModel
+      || !window.erAbilityStudioCore
+      || !window.erAbilityStudioBlueprint
+      || !window.erAbilityStudioShell
+      || !window.erAbilityStudioBoard
+      || !window.erCompositionBuilder
+    ) {
+      return null;
+    }
+    const moveNames = movesList.map(m => (typeof m === "string" ? m : m.name || m.const || "")).filter(Boolean);
+    const compModel = window.erCompositionBuilder.createModel(
+      flowInitOpts.vocabulary,
+      flowInitOpts.blocks,
+      flowInitOpts.gates,
+      { moveNames },
     );
+    const data = window.erAbilityStudioModel.build({
+      components: flowInitOpts.abilities || [],
+      instances: flowInitOpts.instances,
+      vocabulary: flowInitOpts.vocabulary,
+      blocks: flowInitOpts.blocks,
+      gates: flowInitOpts.gates,
+      speciesAbilities: flowInitOpts.speciesAbilities || {},
+      species: flowInitOpts.species || [],
+      stats: null,
+    });
+    let nextVirtualId = 90001;
+    const S = window.erAbilityStudioCore.create(data, { model: compModel, newId: () => nextVirtualId++ });
+    window.erAbilityStudioBlueprint.install(S, {
+      model: compModel,
+      components: flowInitOpts.abilities || [],
+      gates: flowInitOpts.gates,
+      blocks: flowInitOpts.blocks,
+      moves: movesList,
+    });
+    const flowRoot = document.createElement("div");
+    flowRoot.className = "ers is-embedded-flow";
+    itemFlow = {
+      S,
+      root: flowRoot,
+      keyToId: new Map(),
+      idToKey: new Map(),
+      nextId: () => nextVirtualId++,
+    };
+    window.erAbilityStudioShell.install(S, {
+      root: flowRoot,
+      model: compModel,
+      ai: null,
+      save: () => document.getElementById("save")?.click(),
+      deploy: () => document.getElementById("deploy")?.click(),
+      blueprintOf: () => null,
+      savedBlueprints: () => [],
+      openSaved: () => {},
+      icons: () => null,
+      savedKey: () => null,
+      deleteSaved: () => false,
+    });
+    window.erAbilityStudioBoard.install(S, { moves: () => moveNames });
+    S.on(() => syncItemFromFlow());
+    S.mount();
+    return itemFlow;
+  }
 
-    const copySources = palMode === "copy" ? searchCopyableSources(copyQuery) : [];
-
-    const palette = `<section class="is-palette">
-      <span class="is-legend-pill">Add Battle Rules · Copy from Abilities/Items or Pick Effect</span>
-      <div class="is-pal-modebar">
-        <div class="is-im-tabs">
-          <button type="button" class="is-qchip${palMode === "copy" ? " on" : ""}" data-is-palmode="copy">Copy from Ability / Item (${abilityComponents.length})</button>
-          <button type="button" class="is-qchip${palMode === "blocks" ? " on" : ""}" data-is-palmode="blocks">Effect Blocks (${allEffs.length})</button>
-        </div>
-        ${
-          palMode === "copy"
-            ? `<input type="search" class="is-pal-q" placeholder="Search any Ability or Custom Item (e.g. Intimidate, Technician, Speed Boost, Regenerator)…" value="${esc(copyQuery)}" data-is-copyq />`
-            : `<input type="search" class="is-pal-q" placeholder="Search effects by plain English (e.g. boost power, heal, force switch, burn, priority)…" value="${esc(palQuery)}" data-is-palq />`
-        }
-      </div>
-      ${
-        palMode === "copy"
-          ? `<div class="is-copy-grid">${
-              copySources.length > 0
-                ? copySources
-                    .map(
-                      src => `<div class="is-copy-card">
-                        <div class="is-copy-head">
-                          <b>${esc(src.name)}</b>
-                          <span class="is-tpl-badge">${src.sourceType === "item" ? "Custom Item" : "Ability"}</span>
-                        </div>
-                        <small class="is-copy-desc">${esc(src.desc || src.rules[0]?.summary || "")}</small>
-                        <div class="is-copy-acts">
-                          ${src.rules
-                            .slice(0, 2)
-                            .map(
-                              (r, ri) =>
-                                `<button type="button" class="is-copy-btn" data-is-copy-src="${esc(src.id)}" data-copy-idx="${ri}" data-tip="${esc(r.summary)}">+ Copy: ${esc(r.summary.slice(0, 48))}${r.summary.length > 48 ? "…" : ""}</button>`,
-                            )
-                            .join("")}
-                        </div>
-                      </div>`,
-                    )
-                    .join("")
-                : '<div class="is-im-empty">No abilities or items match that search.</div>'
-            }</div>`
-          : `<div class="is-cat-row">${categories
-              .map(
-                c =>
-                  `<button type="button" class="is-qchip${palCat === c ? " on" : ""}" data-is-palcat="${esc(c)}">${esc(c)}</button>`,
-              )
-              .join("")}</div>
-            <div class="is-pal-medallions">${effList
-              .slice(0, 12)
-              .map(
-                e =>
-                  `<button type="button" class="is-med-btn" data-is-add-eff="${esc(e.id)}" data-tip-title="${esc((e.label || e.id).replace(/\{[^}]+\}/g, "…"))}" data-tip="${esc(e.summary || e.examples?.[0] || e.id)}"><img src="./assets/ui/${skillIconFor(e.id)}" alt="" width="30" height="30" /><span>${esc((e.label || e.id).replace(/\{[^}]+\}/g, "…"))}</span></button>`,
-              )
-              .join("")}</div>`
+  function openItemInFlow(key, cur) {
+    const fl = ensureItemFlow();
+    if (!fl) {
+      return null;
+    }
+    const { S } = fl;
+    let vid = fl.keyToId.get(key);
+    if (!vid || !S.has(vid)) {
+      vid = fl.nextId();
+      fl.keyToId.set(key, vid);
+      fl.idToKey.set(vid, key);
+      const bp = cur.studioBlueprint
+        ? {
+            ...clone(cur.studioBlueprint),
+            id: vid,
+            name: cur.name || "New Held Item",
+            description: cur.description || "",
+          }
+        : {
+            id: vid,
+            name: cur.name || "New Held Item",
+            description: cur.description || "",
+            rules: [],
+            composition: Array.isArray(cur.composition) ? clone(cur.composition) : [],
+          };
+      const ab = S.fromBlueprint(bp);
+      ab.isNew = true;
+      S.remember(ab);
+    }
+    if (S.state.cur !== vid || S.state.view !== "ability") {
+      syncingFromFlow = true;
+      try {
+        S.openAbility(vid);
+      } finally {
+        syncingFromFlow = false;
       }
-    </section>`;
+    }
+    return fl;
+  }
 
-    const selRule = rules[selectedRuleIdx] || null;
-    const whens = whenOptions();
-    const conds = condOptions();
-    const effs = effectOptions();
+  function syncItemFromFlow() {
+    if (syncingFromFlow || !itemFlow || !selectedKey) {
+      return;
+    }
+    const cur = state[selectedKey];
+    if (!cur || cur.kind !== "held") {
+      return;
+    }
+    const vid = itemFlow.keyToId.get(selectedKey);
+    if (!vid || !itemFlow.S.has(vid)) {
+      return;
+    }
+    const ab = itemFlow.S.get(vid);
+    if (!ab) {
+      return;
+    }
+    try {
+      const { entry } = itemFlow.S.toBlueprint(ab, vid);
+      const nextComp = Array.isArray(entry?.composition) ? clone(entry.composition) : [];
+      const nextBp = entry ? clone(entry) : null;
+      const changed = !eq(cur.composition, nextComp) || !eq(cur.studioBlueprint || null, nextBp);
+      if (changed) {
+        cur.composition = nextComp;
+        cur.studioBlueprint = nextBp;
+        callbacks.onChange?.();
+      }
+    } catch {
+      // ignore transient invalid states while user is dragging/editing
+    }
+  }
 
-    const ruleInspHtml = selRule
-      ? `<div class="is-insp-rule">
-          <label class="is-iparam" data-tip="When in the turn this rule runs."><span>Trigger (WHEN)</span><select data-is-rwhen="${selectedRuleIdx}">${whens
-            .map(
-              w =>
-                `<option value="${esc(w.id)}"${selRule.when?.block === w.id ? " selected" : ""}>${esc(w.label || w.id)}</option>`,
-            )
-            .join("")}</select></label>
-          <label class="is-iparam" data-tip="Probability (1–100%) that this rule triggers when its condition is met."><span>Trigger Chance (%)</span><input type="number" min="1" max="100" value="${esc(selRule.chance ?? 100)}" data-is-rchance="${selectedRuleIdx}" /></label>
-
-          <div class="is-isec-h"><span>Conditions (IF)</span><button type="button" class="is-mini-add" data-is-act="add-if" data-ri="${selectedRuleIdx}">+ If</button></div>
-          ${(selRule.if || [])
-            .map((c, ci) => {
-              const cDef = conds.find(x => x.id === c.block);
-              return `<div class="is-iblock">
-                <div class="is-ib-row"><select data-is-rif="${selectedRuleIdx}" data-pidx="${ci}">${conds
-                  .map(
-                    o =>
-                      `<option value="${esc(o.id)}"${o.id === c.block ? " selected" : ""}>${esc(o.label || o.id)}</option>`,
-                  )
-                  .join(
-                    "",
-                  )}</select><button type="button" class="is-rc-x" data-is-act="rm-if" data-ri="${selectedRuleIdx}" data-pidx="${ci}">×</button></div>
-                ${cDef?.summary ? `<div class="is-ib-help">${esc(cDef.summary)}</div>` : ""}
-                ${(cDef?.params || []).map(p => renderParamControl(selectedRuleIdx, "if", ci, p, c.params?.[p.id])).join("")}
-              </div>`;
-            })
-            .join("")}
-
-          <div class="is-isec-h"><span>Effects (DO)</span><button type="button" class="is-mini-add" data-is-act="add-do" data-ri="${selectedRuleIdx}">+ Do</button></div>
-          ${(selRule.do || [])
-            .map((d, di) => {
-              const eDef = effs.find(x => x.id === d.block);
-              return `<div class="is-iblock">
-                <div class="is-ib-row"><select data-is-rdo="${selectedRuleIdx}" data-pidx="${di}">${effs
-                  .map(
-                    o =>
-                      `<option value="${esc(o.id)}"${o.id === d.block ? " selected" : ""}>${esc(o.label || o.id)}</option>`,
-                  )
-                  .join(
-                    "",
-                  )}</select><button type="button" class="is-rc-x" data-is-act="rm-do" data-ri="${selectedRuleIdx}" data-pidx="${di}">×</button></div>
-                ${eDef?.summary ? `<div class="is-ib-help">${esc(eDef.summary)}</div>` : ""}
-                ${(eDef?.params || []).map(p => renderParamControl(selectedRuleIdx, "do", di, p, d.params?.[p.id])).join("")}
-              </div>`;
-            })
-            .join("")}
-        </div>`
-      : '<div class="is-insp-empty">Copy a rule from any Ability/Item below or click an Effect Block to add your first rule and edit its parameters here.</div>';
-
-    const checksHtml =
-      errs.length === 0
-        ? '<div class="is-chk is-ok">✓ Validated — ready to save and deploy to beta.</div>'
-        : errs.map(e => `<div class="is-chk is-err">! ${esc(e)}</div>`).join("");
-
+  function renderHeldWorkspace(cur) {
     const odds = approxTierProbability(cur);
 
     return `<div class="is-top-strip">
@@ -1507,22 +1483,9 @@
         </div>
       </div>
     </div>
-    <div class="is-body-grid">
-      <div class="is-board-frame">
-        <span class="is-legend-pill">Turn-Phase Board</span>
-        ${track}
-        ${lanes}
-        ${palette}
-      </div>
-      <aside class="is-inspector">
-        <span class="is-legend-pill">Rule &amp; Item Inspector</span>
-        <nav class="is-itabs">
-          <button type="button" class="${inspTab === "rule" ? "on" : ""}" data-is-itab="rule">Rule</button>
-          <button type="button" class="${inspTab === "checks" ? "on" : ""}" data-is-itab="checks">Checks${errs.length > 0 ? ` (${errs.length})` : ""}</button>
-        </nav>
-        ${renderShopCard(cur)}
-        ${inspTab === "rule" ? ruleInspHtml : checksHtml}
-      </aside>
+    <div class="is-embedded-wrap">
+      <span class="is-legend-pill">Battle Effect Board &amp; Drag-and-Drop Library (Ability Studio Engine)</span>
+      <div id="is-embedded-flow-host" class="is-embedded-flow-host"></div>
     </div>`;
   }
 
@@ -1776,13 +1739,26 @@
           <button type="button" class="is-save-gold" data-is-act="trigger-save">Save item</button>
         </div>
       </header>
-      ${cur.kind === "held" ? renderHeldWorkspace(cur, errs) : renderConsumableWorkspace(cur, errs)}
+      ${cur.kind === "held" ? renderHeldWorkspace(cur) : renderConsumableWorkspace(cur, errs)}
       ${renderIconModal(cur)}
       ${movesDatalist}
     </div>`;
+
+    if (cur.kind === "held") {
+      const host = root.querySelector("#is-embedded-flow-host");
+      const fl = ensureItemFlow();
+      if (host && fl?.root) {
+        host.appendChild(fl.root);
+        openItemInFlow(selectedKey, cur);
+        fl.S.render?.();
+      }
+    }
   }
 
   function handleClick(e) {
+    if (e.target.closest?.(".ers.is-embedded-flow")) {
+      return false;
+    }
     // Never intercept native file input or color picker clicks
     if (e.target.tagName === "INPUT" && (e.target.type === "file" || e.target.type === "color")) {
       return false;
@@ -1897,12 +1873,12 @@
       return true;
     }
     if (t.dataset.isPalmode) {
-      palMode = t.dataset.isPalmode;
+      _palMode = t.dataset.isPalmode;
       callbacks.render?.();
       return true;
     }
     if (t.dataset.isPalcat) {
-      palCat = t.dataset.isPalcat;
+      _palCat = t.dataset.isPalcat;
       callbacks.render?.();
       return true;
     }
@@ -1917,7 +1893,6 @@
         cur.composition = cur.composition || [];
         cur.composition.push(v2Rule);
         selectedRuleIdx = cur.composition.length - 1;
-        inspTab = "rule";
         notify();
       }
       return true;
@@ -1936,12 +1911,6 @@
     }
     if (t.dataset.isSelRule !== undefined) {
       selectedRuleIdx = Number(t.dataset.isSelRule);
-      inspTab = "rule";
-      callbacks.render?.();
-      return true;
-    }
-    if (t.dataset.isItab) {
-      inspTab = t.dataset.isItab;
       callbacks.render?.();
       return true;
     }
@@ -1956,7 +1925,6 @@
         chance: 100,
       });
       selectedRuleIdx = cur.composition.length - 1;
-      inspTab = "rule";
       notify();
       return true;
     }
@@ -2074,6 +2042,9 @@
   }
 
   function handleInput(e) {
+    if (e.target.closest?.(".ers.is-embedded-flow")) {
+      return false;
+    }
     if (isRendering) {
       return true;
     }
@@ -2084,7 +2055,7 @@
       return true;
     }
     if (el.dataset.isPalq !== undefined) {
-      palQuery = el.value;
+      _palQuery = el.value;
       preserveFocusAndRender();
       return true;
     }
@@ -2248,6 +2219,8 @@
       abilityInstances = Array.isArray(opts.instances?.instances) ? opts.instances.instances : [];
       abilityBlocksById = new Map((opts.blocks?.blocks || []).map(b => [b.id, b]));
       movesList = Array.isArray(opts.moves) ? opts.moves : [];
+      flowInitOpts = opts;
+      itemFlow = null;
       callbacks = opts.callbacks || {};
       state = {};
       const src = opts.items && typeof opts.items === "object" ? opts.items : {};

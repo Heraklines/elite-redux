@@ -12121,8 +12121,11 @@ async function init() {
         vocabulary: abilityVocabularyData,
         abilities: abilityComponentsData,
         blocks: abilityBlocksData,
+        gates: abilityGatesData,
         instances: abilityInstancesData,
-        moves: MOVES,
+        speciesAbilities: abData,
+        species: POKEDEX_SPECIES,
+        moves: MOVES_RICH,
         items: customItemsLive,
         callbacks: {
           onChange: refreshChrome,
