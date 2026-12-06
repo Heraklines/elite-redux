@@ -33,10 +33,10 @@ const FUN_MODE_CATEGORIES: readonly { id: FunModeCategory; label: string }[] = [
 const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclude<FunModeCategory, "all">; description: string }[] = [
   {
     key: "debugMode",
-    label: "Debug",
+    label: "Sandbox",
     category: "chaos",
     description:
-      "Temporarily unlock every starter, form, ability, innate, nature, egg move, and shiny tier for this run. Team budget becomes 999. Debug runs grant no catches, candy, vouchers, achievements, ribbons, unlocks, or account progress.",
+      "Temporarily unlock every starter, form, ability, innate, nature, egg move, and shiny tier for this run. Team budget becomes 999. Sandbox runs grant no catches, candy, vouchers, achievements, ribbons, unlocks, or account progress.",
   },
   {
     key: "randomizePokemon",
