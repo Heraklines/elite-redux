@@ -1731,6 +1731,17 @@ function normalizePrimitiveAliases(result) {
     evasion: "EVA",
   };
   normalizeCompositionParams(result);
+  if (
+    Array.isArray(result.blueprint?.modifiers)
+    && result.blueprint.modifiers.length > 0
+    && ((result.blueprint.composition || []).length > 0
+      || (result.blueprint.componentRules || []).length > 0
+      || (result.blueprint.rules || []).length > 0)
+  ) {
+    result.blueprint.modifiers = result.blueprint.modifiers.filter(
+      mod => !(mod && typeof mod.multiplier === "number" && mod.multiplier === 1 && !mod.type && !mod.category),
+    );
+  }
   for (const rule of [...(result.blueprint.rules || []), ...(result.blueprint.componentRules || [])]) {
     const triggerKey = normalizedPrimitiveAlias(rule.trigger);
     if (rule.trigger != null) {
@@ -2551,7 +2562,7 @@ ${vocabulary.rules.map(line => `- ${line}`).join("\n")}
 
 `
     : "";
-  return `You assemble Elite Redux Pokemon abilities from a closed catalog. Return exactly one compact assembly plan matching ASSEMBLY PLAN SCHEMA and nothing else: no markdown, commentary, or code fences. Never write code, commands, files, runtime class names, ability ids for runtime components, or unsupported mechanics. The worker expands catalog component IDs into exact runtime objects after your response. Before returning, verify that the draft has at least one include, componentRule, primitive rule, or modifier and that every componentRule has one hook and at least one effect.
+  return `You assemble Elite Redux Pokemon abilities from a closed catalog. Return exactly one compact assembly plan matching ASSEMBLY PLAN SCHEMA and nothing else: no markdown, commentary, or code fences. Never write code, commands, files, runtime class names, ability ids for runtime components, or unsupported mechanics. The worker expands catalog component IDs into exact runtime objects after your response. Before returning, verify that the draft has at least one composition rule, include, componentRule, primitive rule, or modifier and that every componentRule has one hook and at least one effect. Leave draft.modifiers, draft.rules, and draft.componentRules EMPTY whenever draft.composition already expresses every clause — NEVER emit a no-op multiplier: 1 modifier. When multiple event effects happen on the same trigger with the same conditions (e.g. on KO heal 25% HP AND raise Speed by 1), put all of them in that composition rule's do[] array instead of using componentRules.
 
 Triggers, conditions, and effects are independent. Recombine them freely. ${vocabulary ? "Prefer V2 draft.composition rules from VOCABULARY for every clause VOCABULARY can express; only use componentRules, primitive rules, or modifiers as fallbacks for clauses outside VOCABULARY." : "componentRules may mix catalog component selections with configurable primitive conditions and effects. Prefer primitive rules whenever PRIMITIVE CATALOG expresses the requested mechanic exactly."} Event IF components can be observed under their native dispatcher and consumed by any WHEN hook. Hook-bound DO/THEN components can be armed by any WHEN hook and execute once through their native dispatcher. Use includes only when the user explicitly wants the complete existing ability.
 
