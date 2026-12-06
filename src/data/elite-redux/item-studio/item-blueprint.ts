@@ -61,6 +61,7 @@ export interface CustomItemBlueprint {
   maxStack: number;
   icon: string;
   iconTint?: string;
+  customIconDataUrl?: string;
   // Held battle items (reusing Ability Studio V2 composition vocabulary)
   consumable?: boolean;
   transferable?: boolean;
@@ -71,6 +72,7 @@ export interface CustomItemBlueprint {
   // Consumable / List-Picker UI items
   ui?: CustomItemSelectionUi;
   effect?: CustomItemInstantEffect;
+  chainedEffects?: CustomItemInstantEffect[];
 }
 
 export type CustomItemCatalog = Record<string, CustomItemBlueprint>;

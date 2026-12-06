@@ -6,6 +6,7 @@ import {
   canApplyErEndlessAvalancheTrigger,
   recordErEndlessAvalancheTrigger,
 } from "#data/elite-redux/er-endless-rift-runtime";
+import { dispatchCustomHeldItemAttrs } from "#data/elite-redux/item-studio/custom-item-hook";
 import type {
   AbAttrBaseParams,
   AbAttrMap,
@@ -238,6 +239,8 @@ function applyAbAttrsInternal<T extends CallableAbAttrString>(
       sourceIsEndlessAvalanche: source.endlessAvalanche === true,
     });
   }
+
+  dispatchCustomHeldItemAttrs(attrType, params, config.attrFilter, config.messages);
 
   // Restore passive/passiveSlot if they were undefined on entry to allow re-use of parameter objects
   params.passive = undefined;

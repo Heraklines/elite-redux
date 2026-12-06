@@ -56,6 +56,7 @@ import { initEliteReduxTmMoves } from "#data/elite-redux/init-elite-redux-tm-mov
 import { initEliteReduxTrainers } from "#data/elite-redux/init-elite-redux-trainers";
 import { initEliteReduxUnownSchool } from "#data/elite-redux/init-elite-redux-unown-school";
 import { initEliteReduxVanillaRebalance } from "#data/elite-redux/init-elite-redux-vanilla-rebalance";
+import { initCustomItems } from "#data/elite-redux/item-studio/init-custom-items";
 import { initPokemonForms } from "#data/pokemon-forms";
 import { initBiomeBgmLoopPoints } from "#init/init-biome-bgm-loop-points";
 import { initBiomeDepths } from "#init/init-biome-depths";
@@ -402,6 +403,7 @@ function initPhaseErTiersFinal(): void {
   // Elite Redux: editor-managed item tuning (reward-pool tier/weight + params)
   // from er-item-tuning.json, applied over the pools initModifierPools() built.
   const itemTuningResult = initEliteReduxItemTuning();
+  initCustomItems();
   console.info(
     `[er-item-tuning] moved ${itemTuningResult.tiersMoved} tiers, applied ${itemTuningResult.weightsApplied} weights + ${itemTuningResult.maxStacksApplied} stack caps (skipped ${itemTuningResult.skipped})`,
   );
