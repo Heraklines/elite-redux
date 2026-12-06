@@ -351,6 +351,11 @@
       10
     ]
   },
+  "SPECIES_LATIOS_MEGA": {
+    "ability1": 20024,
+    "ability2": 20024,
+    "hidden": 20024
+  },
   "SPECIES_LUCARIO_MEGA": {
     "ability1": 20008,
     "ability2": 20008,
