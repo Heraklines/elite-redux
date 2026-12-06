@@ -1,13 +1,10 @@
 /*
- * Elite Redux — Item Studio (V9 Battle Frontier Emerald).
- * - Held Battle Items: borrows Ability Studio's Turn-Phase Board, sunken Effects Palette,
- *   warm-ivory WHAT PLAYERS READ tablet, and right-hand Rule & Shop Card Inspector.
- * - Consumable / List-Picker UI Items: connected 3-Step Player UI Flow Canvas
- *   (Target Picker -> List Picker Modal -> Chained Execution & Consumption) with explicit
- *   output variable chaining (selectedMon -> chosenMove/chosenOption -> effects) and a live
- *   interactive In-Game Shop Card + List Modal Preview.
- * - Asset & Icon Picker: choose from existing/ER icons, upload custom PNG/WebP icons, and
- *   recolor live with hex/color tinting.
+ * Elite Redux — Item Studio (V9 Battle Frontier Emerald — Moodpic Polish).
+ * Uses real in-game pixel item sprites (BF_ITEM_ICONS / items.png atlas + er-assets),
+ * V9 art assets (pedestal.webp, frame-ivory.webp, frame-dark.webp, skill-*.webp, ball-*.webp),
+ * centered gold border-legend titles, animated emerald-gold ON/OFF switches, generous active
+ * Turn-Phase lanes, and a connected 3-Step Consumable / List-Picker UI Flow with explicit
+ * output variable chaining (selectedMon -> chosenMove/chosenOption -> chained effects).
  */
 (() => {
   const TIERS = ["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"];
@@ -34,9 +31,9 @@
     ["always", "Always on", "#2dd4bf"],
   ];
   const STACK_MODES = [
-    ["none", "No stack scaling"],
-    ["additive", "Additive per stack"],
-    ["multiplicative", "Multiplicative per stack"],
+    ["none", "Stack Scaling: None"],
+    ["additive", "Stack Scaling: Additive"],
+    ["multiplicative", "Stack Scaling: Multiplicative"],
   ];
   const PARTY_FILTERS = [
     ["any", "Any party Pokémon"],
@@ -90,41 +87,6 @@
     ["#c084fc", "Amethyst"],
     ["#f472b6", "Rose"],
   ];
-  const ICON_CATALOG = [
-    ["red_card", "Red Card", "RC"],
-    ["tm_case", "TM Case", "TM"],
-    ["leftovers", "Leftovers", "LO"],
-    ["life_orb", "Life Orb", "OR"],
-    ["choice_band", "Choice Band", "CB"],
-    ["choice_specs", "Choice Specs", "CS"],
-    ["choice_scarf", "Choice Scarf", "CF"],
-    ["focus_sash", "Focus Sash", "FS"],
-    ["assault_vest", "Assault Vest", "AV"],
-    ["rocky_helmet", "Rocky Helmet", "RH"],
-    ["eject_button", "Eject Button", "EB"],
-    ["eject_pack", "Eject Pack", "EP"],
-    ["weakness_policy", "Weakness Policy", "WP"],
-    ["booster_energy", "Booster Energy", "BE"],
-    ["clear_amulet", "Clear Amulet", "CA"],
-    ["covert_cloak", "Covert Cloak", "CC"],
-    ["loaded_dice", "Loaded Dice", "LD"],
-    ["punching_glove", "Punching Glove", "PG"],
-    ["heavy_duty_boots", "Heavy-Duty Boots", "HB"],
-    ["sitrus_berry", "Sitrus Berry", "SB"],
-    ["lum_berry", "Lum Berry", "LB"],
-    ["ability_capsule", "Ability Capsule", "AC"],
-    ["ability_patch", "Ability Patch", "AP"],
-    ["memory_mushroom", "Memory Mushroom", "MM"],
-    ["rare_candy", "Rare Candy", "CD"],
-    ["pp_up", "PP Up", "PP"],
-    ["mint", "Nature Mint", "MT"],
-    ["revive", "Revive", "RV"],
-    ["potion", "Potion", "PT"],
-    ["master_ball", "Master Ball", "MB"],
-    ["er_omni_gem", "Omni Gem (ER)", "OG"],
-    ["er_frostbite_orb", "Frostbite Orb (ER)", "FO"],
-  ];
-  const ITEM_SPRITE_BASE = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items";
 
   const TEMPLATES = [
     {
@@ -139,8 +101,8 @@
         tier: "GREAT",
         weight: 10,
         maxStack: 3,
-        icon: "red_card",
-        iconTint: "#f87171",
+        icon: "ER_EJECT_BUTTON",
+        iconTint: "",
         customIconDataUrl: "",
         consumable: true,
         transferable: true,
@@ -170,7 +132,7 @@
         tier: "ULTRA",
         weight: 8,
         maxStack: 1,
-        icon: "choice_specs",
+        icon: "WIDE_LENS",
         iconTint: "#60a5fa",
         customIconDataUrl: "",
         consumable: false,
@@ -201,7 +163,7 @@
         tier: "ULTRA",
         weight: 6,
         maxStack: 1,
-        icon: "tm_case",
+        icon: "TM_CASE",
         iconTint: "#34d399",
         customIconDataUrl: "",
         ui: {
@@ -246,7 +208,7 @@
         tier: "ULTRA",
         weight: 6,
         maxStack: 1,
-        icon: "memory_mushroom",
+        icon: "ER_LEARNERS_SHROOM",
         iconTint: "#fbbf24",
         customIconDataUrl: "",
         ui: {
@@ -272,7 +234,7 @@
         tier: "ROGUE",
         weight: 4,
         maxStack: 1,
-        icon: "ability_capsule",
+        icon: "ER_GREATER_ABILITY_CAPSULE",
         iconTint: "#c084fc",
         customIconDataUrl: "",
         ui: {
@@ -307,7 +269,6 @@
   let baseline = {};
   let vocab = null;
   let callbacks = {};
-  let mode = "pool"; // "pool" | "studio"
   let view = "home"; // "home" | "editor"
   let selectedKey = null;
   let selectedRuleIdx = 0;
@@ -316,11 +277,41 @@
   let homeFilter = "all"; // "all" | "held" | "consumable"
   let listQuery = "";
   let palQuery = "";
+  let iconQuery = "";
   let iconModalOpen = false;
 
   const whenOptions = () => (vocab?.whens || []).filter(w => w.implemented !== false);
   const condOptions = () => (vocab?.conditions || []).filter(c => c.implemented !== false);
   const effectOptions = () => (vocab?.effects || []).filter(e => e.implemented !== false);
+
+  function skillIconFor(effectId) {
+    const id = String(effectId || "");
+    if (id.includes("heal") || id.includes("cure") || id.includes("drain")) {
+      return "skill-heal.webp";
+    }
+    if (id.includes("stat") || id.includes("stage") || id.includes("crit")) {
+      return "skill-stat.webp";
+    }
+    if (id.includes("status") || id.includes("burn") || id.includes("poison") || id.includes("sleep")) {
+      return "skill-status.webp";
+    }
+    if (id.includes("damage") || id.includes("power") || id.includes("attack") || id.includes("move")) {
+      return "skill-sword.webp";
+    }
+    if (id.includes("immune") || id.includes("shield") || id.includes("protect") || id.includes("reduce")) {
+      return "skill-shield.webp";
+    }
+    if (id.includes("switch") || id.includes("force") || id.includes("priority") || id.includes("speed")) {
+      return "skill-wind.webp";
+    }
+    if (id.includes("weather") || id.includes("rain") || id.includes("water")) {
+      return "skill-water.webp";
+    }
+    if (id.includes("fire") || id.includes("sun")) {
+      return "skill-flame.webp";
+    }
+    return "skill-bolt.webp";
+  }
 
   function stationOfWhen(blockId) {
     const id = String(blockId || "");
@@ -373,6 +364,21 @@
     return `${base}-${Date.now()}`;
   }
 
+  function resolveIconKey(rawIcon) {
+    const icons = window.erGetItemIcons?.()?.items || {};
+    if (rawIcon && icons[rawIcon]) {
+      return rawIcon;
+    }
+    const upper = String(rawIcon || "").toUpperCase();
+    if (icons[upper]) {
+      return upper;
+    }
+    if (icons[`ER_${upper}`]) {
+      return `ER_${upper}`;
+    }
+    return Object.keys(icons)[0] || "LEFTOVERS";
+  }
+
   function normalizeItem(raw, key) {
     const kind = raw?.kind === "consumable" ? "consumable" : "held";
     const base = {
@@ -384,7 +390,7 @@
       tier: TIERS.includes(raw?.tier) ? raw.tier : "GREAT",
       weight: Number.isFinite(Number(raw?.weight)) ? Number(raw.weight) : 8,
       maxStack: Number.isFinite(Number(raw?.maxStack)) ? Number(raw.maxStack) : 1,
-      icon: String(raw?.icon || "red_card"),
+      icon: String(raw?.icon || "ER_EJECT_BUTTON"),
       iconTint: String(raw?.iconTint || ""),
       customIconDataUrl: String(raw?.customIconDataUrl || ""),
     };
@@ -478,19 +484,21 @@
     selectedChoiceIdx = 0;
     iconModalOpen = false;
     view = "editor";
-    mode = "studio";
     notify();
   }
 
-  function iconSpriteHtml(item, size = 40) {
+  /** Renders a real pixel-art game item sprite (from BF_ITEM_ICONS atlas/er-assets or uploaded PNG) with live tinting. */
+  function itemSpriteHtml(item, scale = 2) {
     const tint = item.iconTint ? `--is-tint:${esc(item.iconTint)};` : "";
-    const meta = ICON_CATALOG.find(x => x[0] === item.icon);
-    const abbr = meta ? meta[2] : (item.icon || "IT").slice(0, 2).toUpperCase();
-    const src = item.customIconDataUrl || `${ITEM_SPRITE_BASE}/${encodeURIComponent(item.icon || "red_card")}.png`;
-    return `<span class="is-spr${item.iconTint ? " has-tint" : ""}" style="width:${size}px;height:${size}px;${tint}">
-      <img src="${esc(src)}" alt="" width="${size}" height="${size}" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'" />
-      <span class="is-spr-fb" style="display:none">${esc(abbr)}</span>
-    </span>`;
+    if (item.customIconDataUrl) {
+      const px = Math.round(24 * scale);
+      return `<span class="is-spr-wrap${item.iconTint ? " has-tint" : ""}" style="${tint}"><img class="is-upload-spr" src="${esc(item.customIconDataUrl)}" alt="" width="${px}" height="${px}" /></span>`;
+    }
+    const key = resolveIconKey(item.icon);
+    const inner = window.erRealItemSpriteHtml
+      ? window.erRealItemSpriteHtml(key, item.tier, scale)
+      : `<img src="./assets/ui/${TIER_BALL[item.tier] || "ball-poke.webp"}" alt="" width="${24 * scale}" height="${24 * scale}" />`;
+    return `<span class="is-spr-wrap${item.iconTint ? " has-tint" : ""}" style="${tint}">${inner}</span>`;
   }
 
   function effectSummary(eff) {
@@ -538,7 +546,7 @@
       return `<label class="is-iparam"><span>${esc(pDef.label || pDef.id)}</span><select ${attrs}>${opts}</select></label>`;
     }
     if (pDef.type === "boolean") {
-      return `<label class="is-iparam is-bool"><input type="checkbox" ${attrs}${val ? " checked" : ""} /><span>${esc(pDef.label || pDef.id)}</span></label>`;
+      return `<label class="is-sw-row"><span>${esc(pDef.label || pDef.id)}</span><span class="is-sw${val ? " on" : ""}"><input type="checkbox" ${attrs}${val ? " checked" : ""} /><i></i></span></label>`;
     }
     if (pDef.type === "number" || pDef.type === "integer") {
       return `<label class="is-iparam"><span>${esc(pDef.label || pDef.id)}</span><input type="number" ${attrs} value="${esc(val)}"${pDef.min == null ? "" : ` min="${pDef.min}"`}${pDef.max == null ? "" : ` max="${pDef.max}"`}${pDef.step == null ? "" : ` step="${pDef.step}"`} /></label>`;
@@ -550,37 +558,45 @@
     if (!iconModalOpen) {
       return "";
     }
+    const iconsObj = window.erGetItemIcons?.()?.items || {};
+    const allKeys = Object.keys(iconsObj).sort();
+    const iq = iconQuery.trim().toLowerCase();
+    const shown = allKeys.filter(k => !iq || k.toLowerCase().includes(iq)).slice(0, 72);
     return `<div class="is-modal-backdrop" data-is-act="close-icon-modal">
       <div class="is-icon-modal" role="dialog" aria-label="Choose or upload item icon">
         <header class="is-im-head">
-          <div><b>Item Icon &amp; Recolor</b><small>Pick an existing sprite, upload a custom PNG/WebP, or tint it live.</small></div>
-          <button type="button" class="bf-btn is-sm is-ghost" data-is-act="close-icon-modal">Done</button>
+          <div><b>Item Icon &amp; Recolor Studio</b><small>Pick from ${allKeys.length} real in-game/ER sprites, upload a custom PNG/WebP, or recolor live.</small></div>
+          <button type="button" class="is-save-gold is-sm-gold" data-is-act="close-icon-modal">Done</button>
         </header>
         <div class="is-im-tools">
+          <input type="search" class="is-pal-q" placeholder="Search ${allKeys.length} sprites (e.g. card, orb, capsule, gem, berry)…" value="${esc(iconQuery)}" data-is-iconq />
           <label class="bf-btn is-sm is-primary is-upload-lbl">Upload PNG / WebP<input type="file" accept="image/png,image/webp,image/gif" data-is-upload-icon hidden /></label>
-          ${cur.customIconDataUrl ? '<button type="button" class="bf-btn is-sm is-ghost" data-is-act="clear-upload-icon">Use sprite icon</button>' : ""}
-          <label class="is-tint-ctl"><span>Recolor Tint</span><input type="color" value="${esc(cur.iconTint || "#34d399")}" data-is-field="iconTint" /></label>
+          ${cur.customIconDataUrl ? '<button type="button" class="bf-btn is-sm is-ghost" data-is-act="clear-upload-icon">Use atlas sprite</button>' : ""}
+        </div>
+        <div class="is-im-tools">
+          <label class="is-tint-ctl"><span>Live Recolor Tint</span><input type="color" value="${esc(cur.iconTint || "#34d399")}" data-is-field="iconTint" /></label>
           <div class="is-tint-swatches">${TINT_PRESETS.map(
             ([hex, lbl]) =>
               `<button type="button" class="is-swatch${(cur.iconTint || "") === hex ? " on" : ""}" data-is-tint="${esc(hex)}" title="${esc(lbl)}" style="--sw:${hex || "transparent"}">${hex ? "" : "×"}</button>`,
           ).join("")}</div>
         </div>
-        <div class="is-im-grid">${ICON_CATALOG.map(
-          ([id, label]) =>
-            `<button type="button" class="is-im-opt${!cur.customIconDataUrl && cur.icon === id ? " on" : ""}" data-is-pick-icon="${esc(id)}">${iconSpriteHtml({ ...cur, icon: id, customIconDataUrl: "" }, 32)}<span>${esc(label)}</span></button>`,
-        ).join("")}</div>
+        <div class="is-im-grid">${shown
+          .map(
+            id =>
+              `<button type="button" class="is-im-opt${!cur.customIconDataUrl && resolveIconKey(cur.icon) === id ? " on" : ""}" data-is-pick-icon="${esc(id)}">${itemSpriteHtml({ ...cur, icon: id, customIconDataUrl: "" }, 1.5)}<span>${esc(id.replace(/^ER_/, "").replace(/_/g, " "))}</span></button>`,
+          )
+          .join("")}</div>
       </div>
     </div>`;
   }
 
   function renderShopCard(cur) {
     return `<div class="is-shop-card" data-tier="${esc(cur.tier)}">
-      <div class="is-sc-art">${iconSpriteHtml(cur, 56)}</div>
-      <div class="is-sc-name">${esc(cur.name)}</div>
-      <div class="is-sc-badges">
-        <span class="is-sc-tier"><img src="./assets/ui/${TIER_BALL[cur.tier]}" alt="" width="14" height="14" />${esc(TIER_LABEL[cur.tier])}</span>
-        <span class="is-sc-kind">${cur.kind === "held" ? (cur.consumable ? "Held · Pop" : "Held") : "Picker UI"}</span>
+      <div class="is-sc-stage">
+        <div class="is-sc-glow"></div>
+        ${itemSpriteHtml(cur, 2.5)}
       </div>
+      <div class="is-sc-ribbon">${esc(cur.name)}</div>
       <div class="is-sc-parchment">${esc(cur.description || "Describe what players read when this item appears in the shop.")}</div>
     </div>`;
   }
@@ -593,31 +609,37 @@
     const bySt = Object.fromEntries(STATIONS.map(([id]) => [id, []]));
     rules.forEach((r, ri) => bySt[stationOfWhen(r.when?.block)]?.push([r, ri]));
 
+    const colTemplate = STATIONS.map(([id]) =>
+      bySt[id].length > 0 ? "minmax(210px, 1.85fr)" : "minmax(82px, 0.72fr)",
+    ).join(" ");
+
     const track = `<nav class="is-track" aria-label="Turn phases">${STATIONS.map(([id, lbl, col]) => {
       const n = bySt[id].length;
       return `<div class="is-tnode${n > 0 ? " has" : ""}" style="--k:${col}"><b>${esc(lbl)}</b>${n > 0 ? `<em class="num">${n}</em>` : ""}</div>`;
     }).join('<i class="is-tarrow" aria-hidden="true">›</i>')}</nav>`;
 
-    const lanes = `<div class="is-lanes">${STATIONS.map(([id, lbl, col]) => {
-      const list = bySt[id];
-      return `<section class="is-lane${list.length > 0 ? " has" : ""}" style="--k:${col}">
+    const lanes = `<div class="is-lanes" style="grid-template-columns:${colTemplate}">${STATIONS.map(
+      ([id, _lbl, col]) => {
+        const list = bySt[id];
+        return `<section class="is-lane${list.length > 0 ? " has" : ""}" style="--k:${col}">
         ${
           list.length > 0
             ? list
                 .map(([r, ri]) => {
                   const paramsChips = (r.do || [])
-                    .flatMap(d => Object.entries(d.params || {}).map(([k, v]) => `${k}: ${v}`))
+                    .flatMap(d => Object.entries(d.params || {}).map(([k, v]) => `${k.replace(/^opts\./, "")}: ${v}`))
                     .slice(0, 3);
                   return `<article class="is-rcard${ri === selectedRuleIdx ? " sel" : ""}" data-is-sel-rule="${ri}">
-                    <header class="is-rc-h"><span class="num">${ri + 1}</span><b>${esc(ruleCardTitle(r))}</b><button type="button" class="is-rc-x" data-is-act="rm-rule" data-ri="${ri}" title="Remove rule">×</button></header>
+                    <header class="is-rc-h"><span class="is-rc-n">${ri + 1} ·</span><b>${esc(ruleCardTitle(r))}</b><button type="button" class="is-rc-x" data-is-act="rm-rule" data-ri="${ri}" title="Remove rule">×</button></header>
                     <div class="is-rc-chips">${paramsChips.map(c => `<span class="is-jchip">${esc(c)}</span>`).join("")}${cur.consumable ? '<span class="is-jchip is-pop">Pop item after trigger</span>' : ""}</div>
                   </article>`;
                 })
                 .join("")
-            : `<div class="is-lane-drop"><span>${esc(lbl)}</span></div>`
+            : `<div class="is-lane-drop"><span>Drop slot</span></div>`
         }
       </section>`;
-    }).join("")}</div>`;
+      },
+    ).join("")}</div>`;
 
     const pq = palQuery.trim().toLowerCase();
     const effList = effectOptions().filter(
@@ -628,17 +650,20 @@
         || (e.synonyms || []).some(s => s.toLowerCase().includes(pq)),
     );
     const palette = `<section class="is-palette">
-      <div class="is-pal-head">
-        <span class="is-pal-title">Effects &amp; Item Blocks Palette</span>
-        <input type="search" class="is-pal-q" placeholder="Search 106 effects (e.g. force out, stat stage, heal, scripted move)…" value="${esc(palQuery)}" data-is-palq />
+      <span class="is-legend-pill">Effects &amp; Item Blocks Palette</span>
+      <div class="is-pal-row">
+        <div class="is-pal-medallions">${effList
+          .slice(0, 8)
+          .map(
+            e =>
+              `<button type="button" class="is-med-btn" data-is-add-eff="${esc(e.id)}" data-tip="${esc(e.label || e.id)}"><img src="./assets/ui/${skillIconFor(e.id)}" alt="" width="34" height="34" /><span>${esc((e.label || e.id).replace(/\{[^}]+\}/g, "…"))}</span></button>`,
+          )
+          .join("")}</div>
       </div>
-      <div class="is-pal-tiles">${effList
-        .slice(0, 18)
-        .map(
-          e =>
-            `<button type="button" class="is-medallion" data-is-add-eff="${esc(e.id)}" title="${esc(e.label || e.id)}"><span class="is-med-ico">✦</span><span class="is-med-lbl">${esc((e.label || e.id).replace(/\{[^}]+\}/g, "…").slice(0, 34))}</span></button>`,
-        )
-        .join("")}</div>
+      <div class="is-pal-search-bar">
+        <span class="is-pal-slabel">Search Effects</span>
+        <input type="search" class="is-pal-q" placeholder="Filter 106 V2 effects (e.g. force out, stat stage, heal, scripted move)…" value="${esc(palQuery)}" data-is-palq />
+      </div>
     </section>`;
 
     const selRule = rules[selectedRuleIdx] || null;
@@ -648,7 +673,7 @@
 
     const ruleInspHtml = selRule
       ? `<div class="is-insp-rule">
-          <label class="is-iparam"><span>Trigger (When)</span><select data-is-rwhen="${selectedRuleIdx}">${whens
+          <label class="is-iparam"><span>Trigger</span><select data-is-rwhen="${selectedRuleIdx}">${whens
             .map(
               w =>
                 `<option value="${esc(w.id)}"${w.id === selRule.when?.block ? " selected" : ""}>${esc(w.label || w.id)}</option>`,
@@ -666,7 +691,7 @@
                   )
                   .join(
                     "",
-                  )}</select><button type="button" class="bf-btn is-xs is-ghost" data-is-act="rm-if" data-ri="${selectedRuleIdx}" data-pidx="${ci}">×</button></div>${(def?.params || []).map(p => renderParamControl(selectedRuleIdx, "if", ci, p, c.params?.[p.id])).join("")}</div>`;
+                  )}</select><button type="button" class="is-rc-x" data-is-act="rm-if" data-ri="${selectedRuleIdx}" data-pidx="${ci}">×</button></div>${(def?.params || []).map(p => renderParamControl(selectedRuleIdx, "if", ci, p, c.params?.[p.id])).join("")}</div>`;
               })
               .join("")}
           </div>
@@ -682,16 +707,13 @@
                   )
                   .join(
                     "",
-                  )}</select>${(selRule.do || []).length > 1 ? `<button type="button" class="bf-btn is-xs is-ghost" data-is-act="rm-do" data-ri="${selectedRuleIdx}" data-pidx="${di}">×</button>` : ""}</div>${(def?.params || []).map(p => renderParamControl(selectedRuleIdx, "do", di, p, d.params?.[p.id])).join("")}</div>`;
+                  )}</select>${(selRule.do || []).length > 1 ? `<button type="button" class="is-rc-x" data-is-act="rm-do" data-ri="${selectedRuleIdx}" data-pidx="${di}">×</button>` : ""}</div>${(def?.params || []).map(p => renderParamControl(selectedRuleIdx, "do", di, p, d.params?.[p.id])).join("")}</div>`;
               })
               .join("")}
           </div>
-          <div class="is-ip-row">
-            <label class="is-iparam"><span>Chance %</span><input type="number" min="1" max="100" value="${esc(selRule.chance ?? 100)}" data-is-rchance="${selectedRuleIdx}" /></label>
-            <label class="is-iparam is-bool"><input type="checkbox" data-is-field="consumable"${cur.consumable ? " checked" : ""} /><span>Consume on Trigger</span></label>
-          </div>
+          <label class="is-sw-row"><span>Consume on Trigger</span><span class="is-sw${cur.consumable ? " on" : ""}"><input type="checkbox" data-is-field="consumable"${cur.consumable ? " checked" : ""} /><i></i></span></label>
         </div>`
-      : '<div class="is-insp-empty">Click any effect medallion below to add a battle rule, or select a card on the board.</div>';
+      : '<div class="is-insp-empty">Click any medallion in the Effects Palette to add a battle rule.</div>';
 
     const checksHtml =
       errs.length === 0
@@ -705,32 +727,35 @@
         <div class="is-budget"><i style="width:${Math.min(100, Math.round(((cur.description || "").length / 220) * 100))}%"></i></div>
       </div>
       <div class="is-pool-plaque">
-        <div class="is-pl-title">Shop Pool &amp; Held Behavior</div>
+        <span class="is-legend-pill">Shop Pool &amp; Held Behavior</span>
         <div class="is-pool-row">
-          <div class="is-tier-seg">${TIERS.map(
-            t =>
-              `<button type="button" class="is-tbtn${cur.tier === t ? " on" : ""}" data-is-tier="${t}"><img src="./assets/ui/${TIER_BALL[t]}" alt="" width="14" height="14" />${TIER_LABEL[t]}</button>`,
-          ).join("")}</div>
-          <label class="is-num-pill"><span>Weight</span><input type="number" min="0" max="1000" value="${esc(cur.weight)}" data-is-field="weight" /></label>
-          <label class="is-num-pill"><span>Max Stack</span><input type="number" min="1" max="99" value="${esc(cur.maxStack)}" data-is-field="maxStack" /></label>
+          <div class="is-pool-grp">
+            <span class="is-mini-lbl">Pokéball Tier</span>
+            <div class="is-tier-seg">${TIERS.map(
+              t =>
+                `<button type="button" class="is-tbtn${cur.tier === t ? " on" : ""}" data-is-tier="${t}"><img src="./assets/ui/${TIER_BALL[t]}" alt="" width="14" height="14" />${TIER_LABEL[t]}</button>`,
+            ).join("")}</div>
+          </div>
+          <label class="is-num-box"><span>Drop Weight</span><input type="number" min="0" max="1000" value="${esc(cur.weight)}" data-is-field="weight" /></label>
+          <label class="is-num-box"><span>Max Stack</span><input type="number" min="1" max="99" value="${esc(cur.maxStack)}" data-is-field="maxStack" /></label>
         </div>
         <div class="is-behavior-row">
-          <label class="is-jtoggle${cur.consumable ? " on" : ""}"><input type="checkbox" data-is-field="consumable"${cur.consumable ? " checked" : ""} /><span>Consumable · Pops on trigger</span></label>
-          <label class="is-jtoggle${cur.transferable ? " on" : ""}"><input type="checkbox" data-is-field="transferable"${cur.transferable ? " checked" : ""} /><span>Transferable</span></label>
-          <select class="is-mini-sel" data-is-field="stackMode" title="Stack Scaling">${STACK_MODES.map(([v, l]) => `<option value="${v}"${cur.stackMode === v ? " selected" : ""}>${l}</option>`).join("")}</select>
-          <label class="is-jtoggle${cur.speciesFilter?.notFullyEvolved ? " on" : ""}"><input type="checkbox" data-is-sfilter="notFullyEvolved"${cur.speciesFilter?.notFullyEvolved ? " checked" : ""} /><span>NFE Only</span></label>
+          <label class="is-jtoggle${cur.consumable ? " on" : ""}"><span>Consumable · Pops on trigger</span><span class="is-sw${cur.consumable ? " on" : ""}"><input type="checkbox" data-is-field="consumable"${cur.consumable ? " checked" : ""} /><i></i></span></label>
+          <label class="is-jtoggle${cur.transferable ? " on" : ""}"><span>Transferable</span><span class="is-sw${cur.transferable ? " on" : ""}"><input type="checkbox" data-is-field="transferable"${cur.transferable ? " checked" : ""} /><i></i></span></label>
+          <select class="is-mini-sel" data-is-field="stackMode">${STACK_MODES.map(([v, l]) => `<option value="${v}"${cur.stackMode === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+          <label class="is-jtoggle${cur.speciesFilter?.notFullyEvolved ? " on" : ""}"><span>NFE Only</span><span class="is-sw${cur.speciesFilter?.notFullyEvolved ? " on" : ""}"><input type="checkbox" data-is-sfilter="notFullyEvolved"${cur.speciesFilter?.notFullyEvolved ? " checked" : ""} /><i></i></span></label>
         </div>
       </div>
     </div>
     <div class="is-body-grid">
       <div class="is-board-frame">
-        <div class="is-frame-tag">Turn-Phase Board</div>
+        <span class="is-legend-pill">Turn-Phase Board</span>
         ${track}
         ${lanes}
         ${palette}
       </div>
       <aside class="is-inspector">
-        <div class="is-frame-tag">Rule &amp; Item Inspector</div>
+        <span class="is-legend-pill">Rule &amp; Item Inspector</span>
         <nav class="is-itabs">
           <button type="button" class="${inspTab === "rule" ? "on" : ""}" data-is-itab="rule">Rule</button>
           <button type="button" class="${inspTab === "checks" ? "on" : ""}" data-is-itab="checks">Checks${errs.length > 0 ? ` (${errs.length})` : ""}</button>
@@ -774,8 +799,8 @@
     const step3Summary =
       ui.listPicker === "custom-list"
         ? activeOpt
-          ? `Runs “${activeOpt.label}”: ${effectSummary(activeOpt.effect)}`
-          : "Runs the selected choice's effect"
+          ? `Apply “${activeOpt.label}”: ${effectSummary(activeOpt.effect)}`
+          : "Apply Chosen Effect"
         : effectSummary(cur.effect);
 
     return `<div class="is-top-strip is-strip-picker">
@@ -785,14 +810,15 @@
         <div class="is-budget"><i style="width:${Math.min(100, Math.round(((cur.description || "").length / 220) * 100))}%"></i></div>
       </div>
       <div class="is-pool-plaque">
-        <div class="is-pl-title">Shop Pool &amp; Icon</div>
+        <span class="is-legend-pill">Shop Pool &amp; Icon</span>
         <div class="is-pool-row">
           <div class="is-tier-seg">${TIERS.map(
             t =>
               `<button type="button" class="is-tbtn${cur.tier === t ? " on" : ""}" data-is-tier="${t}"><img src="./assets/ui/${TIER_BALL[t]}" alt="" width="14" height="14" />${TIER_LABEL[t]}</button>`,
           ).join("")}</div>
-          <label class="is-num-pill"><span>Weight</span><input type="number" min="0" max="1000" value="${esc(cur.weight)}" data-is-field="weight" /></label>
-          <button type="button" class="is-tint-btn" data-is-act="open-icon-modal" style="--sw:${esc(cur.iconTint || "#34d399")}">${esc(cur.iconTint || "Icon / Tint")}</button>
+          <label class="is-num-box"><span>Weight</span><input type="number" min="0" max="1000" value="${esc(cur.weight)}" data-is-field="weight" /></label>
+          <label class="is-num-box"><span>Max Stack</span><input type="number" min="1" max="99" value="${esc(cur.maxStack)}" data-is-field="maxStack" /></label>
+          <button type="button" class="is-tint-btn" data-is-act="open-icon-modal" style="--sw:${esc(cur.iconTint || "#34d399")}">Icon / Tint</button>
         </div>
       </div>
     </div>
@@ -800,11 +826,11 @@
       <div class="is-flow-canvas">
         <section class="is-fstep">
           <header class="is-fs-head">STEP 1 · TARGET PICKER</header>
-          <label class="is-jtoggle${ui.partyPicker === false ? "" : " on"}"><input type="checkbox" data-is-ui="partyPicker"${ui.partyPicker === false ? "" : " checked"} /><span>Party Pokémon Picker</span></label>
+          <label class="is-sw-row"><span>Party Pokémon Picker</span><span class="is-sw${ui.partyPicker === false ? "" : " on"}"><input type="checkbox" data-is-ui="partyPicker"${ui.partyPicker === false ? "" : " checked"} /><i></i></span></label>
           ${
             ui.partyPicker === false
               ? '<div class="is-out-pipe"><span>Runs immediately</span><code>playerRun</code></div>'
-              : `<div class="is-fs-sub">Eligibility Filter</div>
+              : `<div class="is-fs-sub">Quick Filter</div>
                  <div class="is-qchips">${PARTY_FILTERS.map(
                    ([v, l]) =>
                      `<button type="button" class="is-qchip${(ui.partyFilter || "any") === v ? " on" : ""}" data-is-pfilter="${v}">${esc(l)}</button>`,
@@ -834,9 +860,10 @@
                       oi,
                     ) => `<div class="is-copt-item${oi === selectedChoiceIdx ? " sel" : ""}" data-is-sel-copt="${oi}">
                       <div class="is-copt-top">
+                        <span class="is-copt-chk">✓</span>
                         <span class="is-copt-n">${oi + 1}.</span>
                         <input type="text" class="is-copt-in" value="${esc(opt.label)}" placeholder="Option label" data-is-copt="${oi}" data-cfield="label" />
-                        <input type="text" class="is-copt-sub" value="${esc(opt.description || "")}" placeholder="Badge hint" data-is-copt="${oi}" data-cfield="description" />
+                        <input type="text" class="is-copt-sub" value="${esc(opt.description || "")}" placeholder="Badge" data-is-copt="${oi}" data-cfield="description" />
                         <button type="button" class="is-rc-x" data-is-act="rm-copt" data-oi="${oi}" title="Remove choice">×</button>
                       </div>
                       ${renderEffectSelectRow(opt.effect, `data-is-copt="${oi}" data-ceff`)}
@@ -846,7 +873,7 @@
                   <button type="button" class="is-add-choice" data-is-act="add-copt">+ Add choice</button>
                 </div>`
               : ui.listPicker && ui.listPicker !== "none"
-                ? `<div class="is-auto-list-note">Reads <b>${esc(lpLabel)}</b> dynamically from <code>selectedMon</code> and passes <code>${esc(outVar)}</code> to Step 3.</div>`
+                ? `<div class="is-auto-list-note">Reads <b>${esc(lpLabel)}</b> from <code>selectedMon</code> and chains <code>${esc(outVar)}</code> into Step 3.</div>`
                 : ""
           }
         </section>
@@ -858,7 +885,7 @@
             ${
               ui.listPicker === "custom-list"
                 ? ""
-                : `<div class="is-iparam"><span>Primary Effect (uses ${esc(outVar || "selectedMon")})</span>${renderEffectSelectRow(cur.effect, "data-is-eff")}</div>`
+                : `<div class="is-iparam"><span>Primary Effect (${esc(outVar || "selectedMon")})</span>${renderEffectSelectRow(cur.effect, "data-is-eff")}</div>`
             }
             ${(cur.chainedEffects || [])
               .map(
@@ -866,14 +893,14 @@
                   `<div class="is-iparam"><span>Chained Follow-Up #${ci + 2}</span>${renderEffectSelectRow(ce, `data-is-chain="${ci}" data-cheff`, `<button type="button" class="is-rc-x" data-is-act="rm-chain" data-ci="${ci}">×</button>`)}</div>`,
               )
               .join("")}
-            <button type="button" class="bf-btn is-xs" data-is-act="add-chain">+ Chain follow-up effect</button>
+            <button type="button" class="is-add-choice" data-is-act="add-chain">+ Chain follow-up effect</button>
           </div>
-          <div class="is-chain-pill is-target">Target: ${ui.partyPicker === false ? "Player Run" : "selectedMon"}</div>
+          <div class="is-chain-pill is-target">Target ${ui.partyPicker === false ? "Player Run" : "Selected Party Mon"}</div>
           <div class="is-chain-pill is-consume">Consume 1× ${esc(cur.name)}</div>
         </section>
       </div>
       <aside class="is-inspector">
-        <div class="is-frame-tag">Live In-Game UI Preview</div>
+        <span class="is-legend-pill">Live In-Game UI Preview</span>
         ${renderShopCard(cur)}
         ${
           ui.listPicker && ui.listPicker !== "none"
@@ -906,7 +933,7 @@
         (homeFilter === "all" || v.kind === homeFilter)
         && (!q || v.name.toLowerCase().includes(q) || k.includes(q) || (v.description || "").toLowerCase().includes(q)),
     );
-    root.innerHTML = `<div class="is-home">
+    root.innerHTML = `<div class="is-v9 is-home">
       <div class="is-home-bar">
         <input type="search" class="is-home-q" placeholder="Search custom items by name or description…" value="${esc(listQuery)}" data-is-search />
         <div class="is-home-pills">
@@ -917,10 +944,10 @@
         <button type="button" class="is-save-gold" data-is-act="new">+ New item</button>
       </div>
       <section class="is-tpl-strip">
-        <div class="is-pl-title">Start from a Decomposed Template</div>
+        <span class="is-legend-pill">Start from a Decomposed Template</span>
         <div class="is-tpl-grid">${TEMPLATES.map(
           t => `<button type="button" class="is-tpl-card" data-is-tpl="${t.key}">
-            <span class="is-tpl-badge">${esc(t.badge)}</span>
+            <div class="is-tpl-top">${itemSpriteHtml(t.make(), 1.5)}<span class="is-tpl-badge">${esc(t.badge)}</span></div>
             <b>${esc(t.name)}</b>
             <small>${esc(t.summary)}</small>
           </button>`,
@@ -935,7 +962,7 @@
                 ? filtered
                     .map(
                       ([k, v]) => `<tr data-is-open="${esc(k)}">
-                        <td><div class="is-idx-nm">${iconSpriteHtml(v, 28)}<span><b>${esc(v.name)}</b><small>${esc(k)}</small></span></div></td>
+                        <td><div class="is-idx-nm">${itemSpriteHtml(v, 1.5)}<span><b>${esc(v.name)}</b><small>${esc(k)}</small></span></div></td>
                         <td><div class="is-idx-ds">${esc(v.description)}</div></td>
                         <td><span class="is-sc-kind">${v.kind === "held" ? "Held" : "Picker UI"}</span></td>
                         <td><span class="is-sc-tier"><img src="./assets/ui/${TIER_BALL[v.tier]}" alt="" width="14" height="14" />${esc(TIER_LABEL[v.tier])}</span></td>
@@ -963,9 +990,9 @@
 
     root.innerHTML = `<div class="is-v9">
       <header class="is-v9-head">
-        <button type="button" class="is-crumb" data-is-act="back-home">← ITEMS / ITEM STUDIO</button>
+        <button type="button" class="is-crumb" data-is-act="back-home">← ITEM STUDIO</button>
         <div class="is-hero-id">
-          <button type="button" class="is-pedestal" data-is-act="open-icon-modal" title="Change or upload item icon & recolor">${iconSpriteHtml(cur, 44)}</button>
+          <button type="button" class="is-pedestal" data-is-act="open-icon-modal" title="Change or upload item icon & recolor">${itemSpriteHtml(cur, 2)}</button>
           <input type="text" class="is-title-in" value="${esc(cur.name)}" data-is-field="name" maxlength="40" aria-label="Item name" />
           ${dirty ? '<span class="bf-dirty-dot" title="Unsaved changes"></span>' : ""}
         </div>
@@ -1217,6 +1244,11 @@
       callbacks.render?.();
       return true;
     }
+    if (el.dataset.isIconq !== undefined) {
+      iconQuery = el.value;
+      callbacks.render?.();
+      return true;
+    }
     const cur = selectedKey ? state[selectedKey] : null;
     if (!cur) {
       return false;
@@ -1330,11 +1362,6 @@
       baseline = clone(state);
       selectedKey = visibleEntries()[0]?.[0] || null;
       view = "home";
-    },
-    mode: () => mode,
-    setMode(v) {
-      mode = v === "studio" ? "studio" : "pool";
-      callbacks.render?.();
     },
     renderContent,
     handleClick,

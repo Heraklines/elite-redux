@@ -423,11 +423,11 @@ function dirtyCounts() {
   }
   const studioN = window.erAbilityStudio?.available?.() ? window.erAbilityStudio.dirtyCount() : 0;
   const itemStudioN = window.erItemStudio?.dirtyCount?.() || 0;
-  itemN += itemStudioN;
   return {
     eggN,
     spN,
     itemN,
+    itemStudioN,
     trN,
     balN,
     lsN,
@@ -435,7 +435,7 @@ function dirtyCounts() {
     abN,
     studioN,
     ctrN,
-    total: eggN + spN + itemN + trN + balN + lsN + tmN + abN + studioN + ctrN,
+    total: eggN + spN + itemN + itemStudioN + trN + balN + lsN + tmN + abN + studioN + ctrN,
   };
 }
 
@@ -445,7 +445,20 @@ let chromeDirtyCounts = null;
 
 function refreshChrome() {
   chromeDirtyCounts = dirtyCounts();
-  const { eggN, spN, itemN, trN, balN, lsN, tmN, abN, studioN, ctrN, total: localTotal } = chromeDirtyCounts;
+  const {
+    eggN,
+    spN,
+    itemN,
+    itemStudioN,
+    trN,
+    balN,
+    lsN,
+    tmN,
+    abN,
+    studioN,
+    ctrN,
+    total: localTotal,
+  } = chromeDirtyCounts;
   const stagedTotal = communityMode?.enabled ? 0 : window.communitySuggestions?.stagedCount?.() || 0;
   const total = localTotal + stagedTotal;
   // Issues that block a save (out-of-range fields, inverted boss gates, unknown moves…):
@@ -472,6 +485,7 @@ function refreshChrome() {
   const unsavedByPillar = [
     ["pokedex", eggN + spN + lsN + tmN],
     ["abilities", abN + studioN],
+    ["itemstudio", itemStudioN],
     ["items", itemN],
     ["trainers", trN + ctrN],
     ["game", balN],
@@ -493,6 +507,7 @@ function refreshChrome() {
     eggmoves: eggN,
     species: spN,
     items: itemN,
+    itemstudio: itemStudioN,
     trainers: trN,
     customtrainers: ctrN,
     game: balN,
@@ -503,6 +518,7 @@ function refreshChrome() {
   const pillarDots = {
     pokedex: eggN + spN + lsN + tmN,
     abilities: abN + studioN,
+    itemstudio: itemStudioN,
     items: itemN,
     trainers: trN + ctrN,
     game: balN,
@@ -1534,14 +1550,6 @@ function itemsRowHtml(it, st, f = "") {
 }
 
 function renderItems(root) {
-  const studioAvail = Boolean(window.erItemStudio);
-  const isStudioMode = studioAvail && window.erItemStudio.mode() === "studio";
-  if (isStudioMode) {
-    const modeBar = `<div class="is-mode-bar"><div class="is-mode-tabs"><button type="button" class="is-mode-btn" data-item-mode="pool">Pool &amp; Tuning</button><button type="button" class="is-mode-btn active" data-item-mode="studio">Item Studio</button></div><span class="is-sub">Create custom Held Battle Items (V2 blocks) or Consumable List-Picker UI Items.</span></div>`;
-    root.innerHTML = `${modeBar}<div id="item-studio-root"></div>`;
-    window.erItemStudio.renderContent(root.querySelector("#item-studio-root"));
-    return;
-  }
   const f = ($("#search").value || "").trim().toLowerCase();
   const stats = itemsTierStats();
   const counts = { all: ITEMS.length, dynamic: 0, modified: 0, off: 0 };
@@ -1589,10 +1597,7 @@ function renderItems(root) {
     const shown = f ? ITEMS.filter(it => searchHit(it) && pillHit(value, it)).length : n;
     return `<button type="button" class="tier-pill bf-chip${shown === 0 ? " is-zero" : ""}" data-item-tier="${value}" aria-pressed="${itemTierFilter === value}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${icon ? `<img class="tier-ball-img" src="./assets/ui/${icon}" alt="" width="16" height="16" />` : ""}${label}<span class="bf-chip-n">${shown}</span>${ITEM_TIERS.includes(value) ? `<span class="items-pill-meter" style="--p:${(n / ITEMS.length).toFixed(3)}"></span>` : ""}</button>`;
   };
-  const itemModeBar = studioAvail
-    ? `<div class="is-mode-bar"><div class="is-mode-tabs"><button type="button" class="is-mode-btn active" data-item-mode="pool">Pool &amp; Tuning</button><button type="button" class="is-mode-btn" data-item-mode="studio">Item Studio</button></div><button type="button" class="bf-btn is-primary is-sm" data-item-mode="studio">+ New custom item</button></div>`
-    : "";
-  const filterBar = `${itemModeBar}<div class="items-filter-bar" role="toolbar" aria-label="Filter and sort items">
+  const filterBar = `<div class="items-filter-bar" role="toolbar" aria-label="Filter and sort items">
     <div class="items-pills bf-seg" role="group" aria-label="Tier">
       ${pill("all", "All", counts.all, "nav-items.webp")}
       ${ITEM_TIERS.map(t => pill(t, prettify(t), counts[t], ITEMS_TIER_BALL[t], `${counts[t]} of ${ITEMS.length} items roll in the ${prettify(t)} tier.`)).join("")}
@@ -9960,6 +9965,8 @@ function render() {
     renderTMs(root);
   } else if (activeTab === "abilities") {
     renderAbilities(root);
+  } else if (activeTab === "itemstudio") {
+    window.erItemStudio?.renderContent?.(root);
   } else if (activeTab === "items") {
     renderItems(root);
   } else if (activeTab === "trainers") {
@@ -10031,7 +10038,7 @@ function onPokedexInput(el) {
 
 // ---- Input handlers -----------------------------------------------------------------
 function onInput(e) {
-  if (activeTab === "items" && window.erItemStudio?.mode?.() === "studio" && window.erItemStudio.handleInput(e)) {
+  if (activeTab === "itemstudio" && window.erItemStudio?.handleInput?.(e)) {
     return;
   }
   const el = e.target;
@@ -10298,12 +10305,7 @@ function onPokedexClick(e) {
 
 // Click targets on the Trainers tab (toggle cards, knob resets, filter chips).
 function onClick(e) {
-  const itemMode = e.target.closest("[data-item-mode]");
-  if (itemMode && window.erItemStudio) {
-    window.erItemStudio.setMode(itemMode.dataset.itemMode);
-    return;
-  }
-  if (activeTab === "items" && window.erItemStudio?.mode?.() === "studio" && window.erItemStudio.handleClick(e)) {
+  if (activeTab === "itemstudio" && window.erItemStudio?.handleClick?.(e)) {
     return;
   }
   const subBtn = e.target.closest("[data-sub-tab]");
@@ -11141,7 +11143,7 @@ function buildDeltas() {
       deltas["custom-items"] = itemStudioResult.delta;
     }
     for (const err of itemStudioResult.errors) {
-      addBad(err, { tab: "items", itemStudio: true });
+      addBad(err, { tab: "itemstudio" });
     }
   }
 
@@ -12335,7 +12337,7 @@ async function init() {
     // `change` fires once per completed edit (blur / pick from list) → one undo step,
     // and on the Trainers tab it refreshes the default/overridden badges.
     content.addEventListener("change", e => {
-      if (activeTab === "items" && window.erItemStudio?.mode?.() === "studio" && window.erItemStudio.handleInput(e)) {
+      if (activeTab === "itemstudio" && window.erItemStudio?.handleInput?.(e)) {
         return;
       }
       if (activeTab === "assets" && e.target.id === "asset-media-file") {
@@ -13189,6 +13191,7 @@ const TAB_TO_PILLAR = {
   tms: "pokedex",
   addmon: "pokedex",
   abilities: "abilities",
+  itemstudio: "itemstudio",
   items: "items",
   trainers: "trainers",
   customtrainers: "trainers",
@@ -13203,6 +13206,7 @@ const TAB_TO_PILLAR = {
 const PILLAR_TITLES = {
   pokedex: "Pok\u00e9dex Hub",
   abilities: "Ability Studio",
+  itemstudio: "Item Studio",
   items: "Reward Pool",
   trainers: "Trainer Workbench",
   game: "Game & Balance",
@@ -13386,7 +13390,7 @@ function loadBattleFrontierAssetMaps() {
     .then(d => {
       if (d && d.items) {
         BF_ITEM_ICONS = d;
-        if (activeTab === "items") {
+        if (activeTab === "items" || activeTab === "itemstudio") {
           render();
         }
       }
@@ -13406,6 +13410,9 @@ function loadBattleFrontierAssetMaps() {
 }
 
 /** In-game item sprite at an integer pixel scale: atlas frame (optionally tinted like the game's setTint) or a standalone er-assets image. scale "fit" = 2× for tiny trimmed frames (≤16px), else 1×. */
+window.erGetItemIcons = () => BF_ITEM_ICONS;
+window.erRealItemSpriteHtml = (itemKey, fallbackTier, scale = 1) => realItemSpriteHtml(itemKey, fallbackTier, scale);
+
 function realItemSpriteHtml(itemKey, fallbackTier, scale = 1) {
   const entry = BF_ITEM_ICONS.items?.[itemKey];
   if (scale === "fit") {
