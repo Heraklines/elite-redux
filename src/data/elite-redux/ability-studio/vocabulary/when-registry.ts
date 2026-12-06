@@ -142,6 +142,7 @@ const WHEN_BASE: readonly WhenBase[] = [
   event("event.switch-out", "PreSwitchOutAbAttr", [H, SIM], "When I switch out", "Entry and exit", {
     legacyHookId: "PreSwitchOutAbAttr",
     synonyms: ["recall", "withdraw"],
+    composable: true,
   }),
   event("event.leave-field", "PreLeaveFieldAbAttr", [H, SIM], "When I leave the field", "Entry and exit", {
     legacyHookId: "PreLeaveFieldAbAttr",
@@ -304,6 +305,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       legacyHookId: "PostStatStageChangeAbAttr",
       synonyms: ["stat boosted", "stat dropped", "stat stage"],
+      composable: true,
     },
   ),
   event(
@@ -381,10 +383,11 @@ const WHEN_BASE: readonly WhenBase[] = [
     "While the game rolls the chance of a double battle",
     "Move flow",
     "chance",
-    { synonyms: ["double battle", "wild double encounter", "encounter chance"] },
+    { synonyms: ["double battle", "wild double encounter", "encounter chance"], composable: true },
   ),
   calc("calc.weight", "WeightMultiplierAbAttr", [H], "While the game calculates my weight", "Move flow", "weight", {
     synonyms: ["heavy metal", "light metal"],
+    composable: true,
   }),
   calc(
     "calc.burn-damage",
@@ -393,6 +396,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "While the game calculates burn damage on me",
     "Move flow",
     "burnDamage",
+    { composable: true },
   ),
   calc(
     "cancel.burn-attack-cut",
@@ -414,6 +418,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "duration",
     {
       synonyms: ["early bird", "shorter sleep"],
+      composable: true,
     },
   ),
   calc(
@@ -425,6 +430,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "effectValue",
     {
       synonyms: ["ripen", "double berry"],
+      composable: true,
     },
   ),
   calc(
@@ -436,6 +442,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "hpRatioRequired",
     {
       synonyms: ["gluttony", "eat berry earlier"],
+      composable: true,
     },
   ),
 
@@ -495,6 +502,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "stab",
     {
       synonyms: ["stab", "same type bonus"],
+      composable: true,
     },
   ),
   calc(
@@ -522,6 +530,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "isCritical",
     {
       synonyms: ["always crit", "guaranteed crit"],
+      composable: true,
     },
   ),
   calc(
@@ -534,6 +543,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       alsoDispatchKeys: ["AllAttacksMultiHitAbAttr"],
       synonyms: ["multi hit", "extra strike", "parental bond", "hit twice"],
+      composable: true,
     },
   ),
   calc(
@@ -556,6 +566,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "accuracy",
     {
       synonyms: ["always hit", "no guard", "accuracy boost"],
+      composable: true,
     },
   ),
   calc(
@@ -567,6 +578,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "accuracy",
     {
       synonyms: ["evasion", "wonder skin"],
+      composable: true,
     },
   ),
   calc(
@@ -599,6 +611,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "While the game rolls the random damage spread",
     "Damage and power",
     "rollMultiplier",
+    { composable: true },
   ),
   calc(
     "calc.weather-type-debuff",
@@ -664,6 +677,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "ignored",
     {
       synonyms: ["unaware", "ignore boosts"],
+      composable: true,
     },
   ),
   calc(
@@ -686,7 +700,10 @@ const WHEN_BASE: readonly WhenBase[] = [
     "While the game decides if my move is physical or special",
     "Damage and power",
     "moveCategory",
-    { synonyms: ["physical or special", "move category", "change category", "use the other category", "subversion"] },
+    {
+      synonyms: ["physical or special", "move category", "change category", "use the other category", "subversion"],
+      composable: true,
+    },
   ),
   calc(
     "calc.my-attack-matchup",
@@ -699,6 +716,7 @@ const WHEN_BASE: readonly WhenBase[] = [
       alsoDispatchKeys: ["MiracleBladeTypeChartAbAttr", "WeatherGroundAirborneAbAttr"],
       baseClassOnly: true,
       synonyms: ["bone zone", "my type matchup", "immunity ignored", "resisted hits hit harder"],
+      composable: true,
     },
   ),
   calc(
@@ -711,6 +729,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       baseClassOnly: true,
       synonyms: ["never miss", "no guard", "sure hit", "perfect accuracy on", "cannot miss"],
+      composable: true,
     },
   ),
   calc(
@@ -741,6 +760,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "numStages",
     {
       synonyms: ["simple", "contrary", "double stat changes"],
+      composable: true,
     },
   ),
 
@@ -754,6 +774,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "moveType",
     {
       synonyms: ["aerilate", "pixilate", "change move type", "normalize"],
+      composable: true,
     },
   ),
   calc(
@@ -765,6 +786,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "typeMultiplier",
     {
       synonyms: ["resist type", "tera shell", "filter"],
+      composable: true,
     },
   ),
   calc(
@@ -790,6 +812,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["scrappy", "hit ghost types", "ignore immunity"],
+      composable: true,
     },
   ),
   calc(
@@ -812,6 +835,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["mold breaker", "ignore abilities"],
+      composable: true,
     },
   ),
 
@@ -1011,6 +1035,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "blockCrit",
     {
       synonyms: ["battle armor", "shell armor", "no crits"],
+      composable: true,
     },
   ),
   calc(
@@ -1089,6 +1114,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "reflected",
     {
       synonyms: ["magic bounce", "bounce"],
+      composable: true,
     },
   ),
   calc(
@@ -1100,6 +1126,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "bypassed",
     {
       synonyms: ["infiltrator", "ignore screens", "bypass substitute"],
+      composable: true,
     },
   ),
 
