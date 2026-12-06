@@ -1,10 +1,13 @@
 /*
- * Elite Redux — Item Studio (V9 Battle Frontier Emerald — Moodpic Polish).
- * Uses real in-game pixel item sprites (BF_ITEM_ICONS / items.png atlas + er-assets),
- * V9 art assets (pedestal.webp, frame-ivory.webp, frame-dark.webp, skill-*.webp, ball-*.webp),
- * centered gold border-legend titles, animated emerald-gold ON/OFF switches, generous active
- * Turn-Phase lanes, and a connected 3-Step Consumable / List-Picker UI Flow with explicit
- * output variable chaining (selectedMon -> chosenMove/chosenOption -> chained effects).
+ * Elite Redux — Item Studio (V9 Battle Frontier Emerald).
+ * - Clean blank-start item creation (no clutter templates).
+ * - Copy-paste decomposed rules from all 1,284 Elite Redux abilities or any custom item,
+ *   plus categorized V2 effect blocks with plain-English summaries and working parameterized controls.
+ * - Native V9 tooltips on every behavior toggle (Consumable, Transferable, Stack Scaling, NFE Only).
+ * - Live approximate Drop Probability % calculated against the actual Reward Pool tier total.
+ * - Real Canvas Pixel-Art Recolorer (per-color palette swap + Hue/Sat/Bright sliders + full color picker)
+ *   and working PNG/WebP upload saved into a reusable shared Custom Assets library.
+ * - Context-aware Step 3 effects strictly filtered by Step 2's chosen List Picker type.
  */
 (() => {
   const TIERS = ["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"];
@@ -60,194 +63,61 @@
     ["types", "Types", "chosenType", ["Fire", "Water", "Grass", "Electric", "Dragon", "Fairy"]],
     ["custom-list", "Custom Choice List", "chosenOption", []],
   ];
+
+  // Each effect lists which Step 2 listPickers it makes sense for (`scopes`).
+  // [id, label, paramKey, defaultVal, min, max, scopes]
   const INSTANT_EFFECTS = [
-    ["heal-hp-percent", "Heal HP (% of max)", "percent", 50, 1, 100],
-    ["revive-percent", "Revive fainted (% HP)", "percent", 50, 1, 100],
-    ["cure-status", "Cure all status conditions", null, null, null, null],
-    ["level-up", "Gain levels", "levels", 1, 1, 20],
-    ["set-nature", "Apply chosen Nature", null, null, null, null],
-    ["change-ability", "Apply chosen Ability", null, null, null, null],
-    ["unlock-innate", "Unlock / Swap chosen ER Innate", null, null, null, null],
-    ["teach-move", "Teach chosen Move", null, null, null, null],
-    ["pp-restore", "Restore PP on chosen Move", "amount", 10, 1, 64],
-    ["pp-up", "Raise Max PP on chosen Move", "amount", 1, 1, 3],
-    ["boost-base-stat", "Boost chosen Base Stat", "amount", 5, 1, 50],
-    ["boost-iv", "Boost chosen IV", "amount", 5, 1, 31],
-    ["change-tera-type", "Set Tera Type to chosen Type", null, null, null, null],
-    ["evolve-or-form", "Trigger Evolution / Form Change", null, null, null, null],
-    ["add-money", "Grant Pokédollars", "amount", 2500, 100, 100000],
-    ["add-pokeballs", "Grant Pokéballs", "amount", 5, 1, 25],
-  ];
-  const TINT_PRESETS = [
-    ["", "Original"],
-    ["#f87171", "Crimson"],
-    ["#fbbf24", "Gold"],
-    ["#34d399", "Emerald"],
-    ["#60a5fa", "Sapphire"],
-    ["#c084fc", "Amethyst"],
-    ["#f472b6", "Rose"],
+    // Instant / Party-only effects
+    ["heal-hp-percent", "Heal HP (% of max)", "percent", 50, 1, 100, ["none", "custom-list"]],
+    ["revive-percent", "Revive fainted (% HP)", "percent", 50, 1, 100, ["none", "custom-list"]],
+    ["cure-status", "Cure all status conditions", null, null, null, null, ["none", "custom-list"]],
+    ["level-up", "Gain levels", "levels", 1, 1, 20, ["none", "custom-list"]],
+    ["evolve-or-form", "Trigger Evolution / Form Change", null, null, null, null, ["none", "custom-list"]],
+    ["add-money", "Grant Pokédollars", "amount", 2500, 100, 100000, ["none", "custom-list"]],
+    ["add-pokeballs", "Grant Pokéballs", "amount", 5, 1, 25, ["none", "custom-list"]],
+    // Known Moves effects
+    ["pp-restore", "Restore PP on chosen Move", "amount", 10, 1, 64, ["known-moves"]],
+    ["pp-up", "Raise Max PP on chosen Move", "amount", 1, 1, 3, ["known-moves"]],
+    ["boost-move-power", "Boost chosen Move's Base Power (+BP)", "amount", 10, 5, 60, ["known-moves"]],
+    ["forget-move", "Forget / Clear chosen Move slot", null, null, null, null, ["known-moves"]],
+    // Learnable / TM Moves effects
+    ["teach-move", "Teach chosen Move to Pokémon", null, null, null, null, ["learnable-moves", "tm-moves"]],
+    // Abilities effects
+    ["change-ability", "Set Primary Ability to chosen Ability", null, null, null, null, ["abilities"]],
+    // ER Innates effects
+    ["unlock-innate", "Unlock / Swap chosen ER Innate", null, null, null, null, ["innates"]],
+    // Natures effects
+    ["set-nature", "Change Nature to chosen Nature", null, null, null, null, ["natures"]],
+    // Stats effects
+    ["boost-base-stat", "Boost chosen Base Stat (+N)", "amount", 5, 1, 50, ["stats", "custom-list"]],
+    ["boost-iv", "Boost chosen IV (+N)", "amount", 5, 1, 31, ["stats", "custom-list"]],
+    ["max-iv", "Maximize chosen IV to 31", null, null, null, null, ["stats"]],
+    // Types effects
+    ["change-tera-type", "Set Tera Type to chosen Type", null, null, null, null, ["types"]],
   ];
 
-  const TEMPLATES = [
-    {
-      key: "tpl-held-reactive",
-      badge: "Held · Consumable",
-      name: "Repel Charm",
-      summary: "Forces the opposing side to switch out on entry, then consumes itself.",
-      make: () => ({
-        name: "Repel Charm",
-        description: "On entry, forces the opposing side to switch out, then consumes itself.",
-        kind: "held",
-        tier: "GREAT",
-        weight: 10,
-        maxStack: 3,
-        icon: "ER_EJECT_BUTTON",
-        iconTint: "",
-        customIconDataUrl: "",
-        consumable: true,
-        transferable: true,
-        stackMode: "none",
-        lapsingWaves: 0,
-        speciesFilter: { species: [], types: [], notFullyEvolved: false },
-        composition: [
-          {
-            key: "entry-phaze",
-            when: { block: "event.on-entry" },
-            if: [],
-            do: [{ block: "effect.force-other-out", params: { target: "opposing-side" } }],
-            chance: 100,
-          },
-        ],
-      }),
-    },
-    {
-      key: "tpl-held-booster",
-      badge: "Held · Permanent",
-      name: "Arcane Lens",
-      summary: "Raises the holder's Sp. Atk by 1 stage on entry using V2 blocks.",
-      make: () => ({
-        name: "Arcane Lens",
-        description: "Raises the holder's Sp. Atk by 1 stage on entry.",
-        kind: "held",
-        tier: "ULTRA",
-        weight: 8,
-        maxStack: 1,
-        icon: "WIDE_LENS",
-        iconTint: "#60a5fa",
-        customIconDataUrl: "",
-        consumable: false,
-        transferable: true,
-        stackMode: "none",
-        lapsingWaves: 0,
-        speciesFilter: { species: [], types: [], notFullyEvolved: false },
-        composition: [
-          {
-            key: "entry-boost",
-            when: { block: "event.on-entry" },
-            if: [],
-            do: [{ block: "effect.stat-stage", params: { target: "holder", stat: "SPATK", stages: 1 } }],
-            chance: 100,
-          },
-        ],
-      }),
-    },
-    {
-      key: "tpl-picker-custom",
-      badge: "UI Picker · Custom Menu",
-      name: "Tactician's Kit",
-      summary: "Opens Party Picker → Custom Choice List Modal → runs the chosen option's effect.",
-      make: () => ({
-        name: "Tactician's Kit",
-        description: "Pick a party Pokémon, then choose a tactical upgrade from the menu.",
-        kind: "consumable",
-        tier: "ULTRA",
-        weight: 6,
-        maxStack: 1,
-        icon: "TM_CASE",
-        iconTint: "#34d399",
-        customIconDataUrl: "",
-        ui: {
-          partyPicker: true,
-          partyFilter: "any",
-          listPicker: "custom-list",
-          listTitle: "Choose a Tactical Upgrade",
-          customOptions: [
-            {
-              id: "opt-heal",
-              label: "Field Patch",
-              description: "Heal 100% HP",
-              effect: { kind: "heal-hp-percent", percent: 100 },
-            },
-            {
-              id: "opt-level",
-              label: "Combat Drill",
-              description: "+1 Level",
-              effect: { kind: "level-up", levels: 1 },
-            },
-            {
-              id: "opt-iv",
-              label: "Focus Tonic",
-              description: "Raise IVs +5",
-              effect: { kind: "boost-iv", amount: 5 },
-            },
-          ],
-        },
-        effect: { kind: "heal-hp-percent", percent: 100 },
-        chainedEffects: [],
-      }),
-    },
-    {
-      key: "tpl-picker-moves",
-      badge: "UI Picker · Moves",
-      name: "Frontier Scroll",
-      summary: "Party Picker → Learnable Moves modal → teaches chosenMove to selectedMon.",
-      make: () => ({
-        name: "Frontier Scroll",
-        description: "Pick a party Pokémon, then choose a learnable move from its list to teach immediately.",
-        kind: "consumable",
-        tier: "ULTRA",
-        weight: 6,
-        maxStack: 1,
-        icon: "ER_LEARNERS_SHROOM",
-        iconTint: "#fbbf24",
-        customIconDataUrl: "",
-        ui: {
-          partyPicker: true,
-          partyFilter: "any",
-          listPicker: "learnable-moves",
-          listTitle: "Choose a move to teach",
-          customOptions: [],
-        },
-        effect: { kind: "teach-move" },
-        chainedEffects: [],
-      }),
-    },
-    {
-      key: "tpl-picker-ability",
-      badge: "UI Picker · Innates",
-      name: "Prism Capsule",
-      summary: "Party Picker → ER Innates modal → unlocks or swaps chosenInnate.",
-      make: () => ({
-        name: "Prism Capsule",
-        description: "Pick a party Pokémon and choose an ER Innate from the list to unlock or swap.",
-        kind: "consumable",
-        tier: "ROGUE",
-        weight: 4,
-        maxStack: 1,
-        icon: "ER_GREATER_ABILITY_CAPSULE",
-        iconTint: "#c084fc",
-        customIconDataUrl: "",
-        ui: {
-          partyPicker: true,
-          partyFilter: "any",
-          listPicker: "innates",
-          listTitle: "Choose an ER Innate",
-          customOptions: [],
-        },
-        effect: { kind: "unlock-innate" },
-        chainedEffects: [],
-      }),
-    },
+  const ASSET_STORAGE_KEY = "er_custom_item_assets_v1";
+  const ITEM_ATLAS_CORS_URL = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items.png";
+  const FALLBACK_STATS = ["HP", "ATK", "DEF", "SPATK", "SPDEF", "SPD", "ACC", "EVA"];
+  const FALLBACK_TYPES = [
+    "NORMAL",
+    "FIRE",
+    "WATER",
+    "ELECTRIC",
+    "GRASS",
+    "ICE",
+    "FIGHTING",
+    "POISON",
+    "GROUND",
+    "FLYING",
+    "PSYCHIC",
+    "BUG",
+    "ROCK",
+    "GHOST",
+    "DRAGON",
+    "DARK",
+    "STEEL",
+    "FAIRY",
   ];
 
   const esc = s =>
@@ -268,6 +138,10 @@
   let state = {};
   let baseline = {};
   let vocab = null;
+  let abilityComponents = [];
+  let abilityInstances = [];
+  let abilityBlocksById = new Map();
+  let movesList = [];
   let callbacks = {};
   let view = "home"; // "home" | "editor"
   let selectedKey = null;
@@ -276,13 +150,88 @@
   let inspTab = "rule"; // "rule" | "checks"
   let homeFilter = "all"; // "all" | "held" | "consumable"
   let listQuery = "";
+  let palMode = "copy"; // "copy" | "blocks"
+  let palCat = "All";
   let palQuery = "";
+  let copyQuery = "";
   let iconQuery = "";
+  let iconTab = "atlas"; // "atlas" | "uploads"
   let iconModalOpen = false;
+  let isRendering = false;
+  let sharedAssets = []; // [{ id, name, dataUrl, createdAt }]
+
+  // Pixel-Art Recolor Studio state (for the currently open modal)
+  let recolorState = {
+    sourceKey: "",
+    sourceDataUrl: "",
+    width: 0,
+    height: 0,
+    origPixels: null, // Uint8ClampedArray
+    palette: [], // [{ hex, r, g, b, count }]
+    swaps: {}, // { origHex: newHex }
+    hue: 0,
+    sat: 100,
+    bright: 100,
+    previewDataUrl: "",
+    loading: false,
+    error: "",
+  };
+  let cachedAtlasImg = null;
+
+  function loadSharedAssets() {
+    try {
+      const raw = localStorage.getItem(ASSET_STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      sharedAssets = Array.isArray(arr) ? arr.filter(a => a && a.dataUrl) : [];
+    } catch {
+      sharedAssets = [];
+    }
+    // Also collect any custom uploaded/baked icons already saved in items
+    for (const [k, it] of Object.entries(state)) {
+      if (it?.customIconDataUrl && !sharedAssets.some(a => a.dataUrl === it.customIconDataUrl)) {
+        sharedAssets.push({
+          id: `item-${k}`,
+          name: `${it.name || k} Icon`,
+          dataUrl: it.customIconDataUrl,
+          createdAt: Date.now(),
+        });
+      }
+    }
+  }
+
+  function saveSharedAsset(name, dataUrl) {
+    if (!dataUrl) {
+      return;
+    }
+    if (!sharedAssets.some(a => a.dataUrl === dataUrl)) {
+      sharedAssets.unshift({
+        id: `asset-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: String(name || "Custom Icon")
+          .replace(/\.[^.]+$/, "")
+          .slice(0, 32),
+        dataUrl,
+        createdAt: Date.now(),
+      });
+      if (sharedAssets.length > 60) {
+        sharedAssets = sharedAssets.slice(0, 60);
+      }
+      try {
+        localStorage.setItem(ASSET_STORAGE_KEY, JSON.stringify(sharedAssets));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+  }
 
   const whenOptions = () => (vocab?.whens || []).filter(w => w.implemented !== false);
   const condOptions = () => (vocab?.conditions || []).filter(c => c.implemented !== false);
   const effectOptions = () => (vocab?.effects || []).filter(e => e.implemented !== false);
+
+  function effectsForPicker(listPicker) {
+    const scope = listPicker || "none";
+    const list = INSTANT_EFFECTS.filter(e => e[6].includes(scope));
+    return list.length > 0 ? list : INSTANT_EFFECTS.filter(e => e[6].includes("none"));
+  }
 
   function skillIconFor(effectId) {
     const id = String(effectId || "");
@@ -334,7 +283,31 @@
   }
 
   function defaultWhenForEffect(eff) {
-    const req = eff?.requires || [];
+    if (!eff) {
+      return "event.on-entry";
+    }
+    if (eff.kind === "calc") {
+      if (eff.modifies === "power") {
+        return "calc.move-power";
+      }
+      if (eff.modifies === "damage") {
+        return "calc.damage-dealt";
+      }
+      if (eff.modifies === "stat") {
+        return "calc.stat";
+      }
+      if (eff.modifies === "priority") {
+        return "calc.move-priority";
+      }
+      if (eff.modifies === "accuracy") {
+        return "calc.move-accuracy";
+      }
+      const calcWhen = whenOptions().find(w => w.kind === "calc");
+      if (calcWhen) {
+        return calcWhen.id;
+      }
+    }
+    const req = eff.requires || [];
     if (req.includes("move") || req.includes("damage")) {
       return "event.after-move-hit";
     }
@@ -342,6 +315,22 @@
       return "event.after-being-hit";
     }
     return "event.on-entry";
+  }
+
+  function defaultParamsFor(def) {
+    const params = {};
+    for (const p of def?.params || []) {
+      if (p.default !== undefined) {
+        params[p.id] = p.default;
+      } else if (Array.isArray(p.options) && p.options.length > 0) {
+        params[p.id] = typeof p.options[0] === "object" ? p.options[0].value : p.options[0];
+      } else if (p.control === "number") {
+        params[p.id] = p.min ?? 1;
+      } else if (p.control === "boolean") {
+        params[p.id] = false;
+      }
+    }
+    return params;
   }
 
   function visibleEntries() {
@@ -376,7 +365,7 @@
     if (icons[`ER_${upper}`]) {
       return `ER_${upper}`;
     }
-    return Object.keys(icons)[0] || "LEFTOVERS";
+    return icons.ER_EJECT_BUTTON ? "ER_EJECT_BUTTON" : Object.keys(icons)[0] || "POKEBALL";
   }
 
   function normalizeItem(raw, key) {
@@ -406,15 +395,23 @@
       };
       base.composition = Array.isArray(raw?.composition) ? clone(raw.composition) : [];
     } else {
+      const lp = String(raw?.ui?.listPicker || "none");
       base.ui = {
         partyPicker: raw?.ui?.partyPicker !== false,
         partyFilter: String(raw?.ui?.partyFilter || "any"),
-        listPicker: String(raw?.ui?.listPicker || "none"),
+        listPicker: lp,
         listTitle: String(raw?.ui?.listTitle || ""),
         customOptions: Array.isArray(raw?.ui?.customOptions) ? clone(raw.ui.customOptions) : [],
       };
-      base.effect =
-        raw?.effect && typeof raw.effect === "object" ? clone(raw.effect) : { kind: "heal-hp-percent", percent: 50 };
+      const validEffs = effectsForPicker(lp);
+      const rawEff = raw?.effect && typeof raw.effect === "object" ? clone(raw.effect) : null;
+      const isValid = rawEff && validEffs.some(e => e[0] === rawEff.kind);
+      if (isValid) {
+        base.effect = rawEff;
+      } else {
+        const first = validEffs[0];
+        base.effect = first[2] ? { kind: first[0], [first[2]]: first[3] } : { kind: first[0] };
+      }
       base.chainedEffects = Array.isArray(raw?.chainedEffects) ? clone(raw.chainedEffects) : [];
     }
     return base;
@@ -439,7 +436,9 @@
     }
     if (item.kind === "held") {
       if (!Array.isArray(item.composition) || item.composition.length === 0) {
-        errs.push(`${item.name || key}: held item needs at least 1 battle rule`);
+        errs.push(
+          `${item.name || key}: held item needs at least 1 battle rule (copy from an ability or add an effect)`,
+        );
       }
     } else if (item.ui?.listPicker === "custom-list" && item.ui.customOptions?.length === 0) {
       errs.push(`${item.name || key}: custom choice list needs at least 1 option`);
@@ -470,15 +469,100 @@
     return { delta, errors };
   }
 
-  function notify() {
-    callbacks.onChange?.();
-    callbacks.render?.();
+  function preserveFocusAndRender() {
+    if (isRendering) {
+      return;
+    }
+    isRendering = true;
+    try {
+      const ae = document.activeElement;
+      let sel = null;
+      let start = null;
+      let end = null;
+      if (ae && ae.closest?.(".is-v9")) {
+        const attrs = [
+          "data-is-field",
+          "data-is-search",
+          "data-is-palq",
+          "data-is-copyq",
+          "data-is-iconq",
+          "data-is-rwhen",
+          "data-is-rchance",
+          "data-is-rdo",
+          "data-is-rif",
+          "data-is-rparam",
+          "data-is-ui",
+          "data-is-eff",
+          "data-is-chain",
+          "data-is-copt",
+        ];
+        const parts = [];
+        for (const a of attrs) {
+          if (ae.hasAttribute(a)) {
+            parts.push(`[${a}="${CSS.escape(ae.getAttribute(a) || "")}"]`);
+          }
+        }
+        for (const extra of ["data-part", "data-pidx", "data-pid", "data-cfield", "data-ceff", "data-cheff"]) {
+          if (ae.hasAttribute(extra)) {
+            parts.push(`[${extra}="${CSS.escape(ae.getAttribute(extra) || "")}"]`);
+          }
+        }
+        if (parts.length > 0) {
+          sel = `.is-v9 ${parts.join("")}`;
+          try {
+            start = ae.selectionStart;
+            end = ae.selectionEnd;
+          } catch {
+            // number/select inputs don't support selectionStart
+          }
+        }
+      }
+      callbacks.onChange?.();
+      callbacks.render?.();
+      if (sel) {
+        const next = document.querySelector(sel);
+        if (next && typeof next.focus === "function") {
+          next.focus({ preventScroll: true });
+          if (start !== null && end !== null && typeof next.setSelectionRange === "function") {
+            try {
+              next.setSelectionRange(start, end);
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+    } finally {
+      isRendering = false;
+    }
   }
 
-  function createFromTemplate(tpl) {
-    const draft = tpl ? tpl.make() : TEMPLATES[0].make();
-    const key = uniqueKey(draft.name);
-    state[key] = normalizeItem({ ...draft, id: key }, key);
+  function notify() {
+    preserveFocusAndRender();
+  }
+
+  function createBlankItem(kind = "held") {
+    const name = kind === "consumable" ? "New Consumable" : "New Held Item";
+    const key = uniqueKey(name);
+    state[key] = normalizeItem(
+      {
+        id: key,
+        name,
+        description: "",
+        kind,
+        tier: "GREAT",
+        weight: 8,
+        maxStack: 1,
+        icon: kind === "consumable" ? "TM_CASE" : "ER_EJECT_BUTTON",
+        iconTint: "",
+        customIconDataUrl: "",
+        consumable: false,
+        transferable: true,
+        stackMode: "none",
+        composition: [],
+      },
+      key,
+    );
     selectedKey = key;
     selectedRuleIdx = 0;
     selectedChoiceIdx = 0;
@@ -487,18 +571,547 @@
     notify();
   }
 
-  /** Renders a real pixel-art game item sprite (from BF_ITEM_ICONS atlas/er-assets or uploaded PNG) with live tinting. */
+  // ---- Approximate Drop Probability % against real Reward Pool tier total ----
+  function approxTierProbability(cur) {
+    const w = Number.isFinite(Number(cur.weight)) ? Math.max(0, Number(cur.weight)) : 0;
+    if (w <= 0) {
+      return { pct: 0, label: "0% (Off)", total: 0 };
+    }
+    const tierTotal = Number(callbacks.getTierTotalWeight?.(cur.tier) || 0);
+    // tierTotal already includes custom items when Reward Pool stats run; if 0 fallback to w
+    const denom = Math.max(w, tierTotal);
+    const pct = denom > 0 ? (w / denom) * 100 : 100;
+    const fmt = pct >= 10 ? `${pct.toFixed(1)}%` : pct >= 1 ? `${pct.toFixed(2)}%` : `${pct.toFixed(2)}%`;
+    return {
+      pct,
+      label: `~${fmt} of ${TIER_LABEL[cur.tier] || cur.tier}`,
+      total: denom,
+    };
+  }
+
+  // ---- Decomposed Ability & Item Rule Converter (for Copy-Paste) ----
+  function convertDecomposedRuleToV2(compRule, sourceName) {
+    // Convert an ability-components.json rule or instance into a valid editable CompositionRuleV2
+    const effs = effectOptions();
+    const whens = whenOptions();
+    const conds = condOptions();
+
+    const kind = String(compRule?.kind || compRule?.block || "").toLowerCase();
+    const params = compRule?.params || {};
+    let whenBlock = "event.on-entry";
+    let doList = [];
+    const ifList = [];
+
+    // Direct V2 rule (e.g. copied from another custom item)
+    if (compRule?.when?.block && Array.isArray(compRule?.do)) {
+      return clone({
+        key: `copy-${Date.now().toString(36)}`,
+        when: compRule.when,
+        if: compRule.if || [],
+        do: compRule.do,
+        chance: compRule.chance ?? 100,
+      });
+    }
+
+    // Heuristic mapping from decomposed ability block / component rule to real implemented V2 blocks
+    const text = `${kind} ${compRule?.summary || ""} ${compRule?.label || ""} ${JSON.stringify(params)}`.toLowerCase();
+
+    if (kind.includes("power") || text.includes("move's power") || text.includes("base power")) {
+      const m = Number(params.multiplier ?? params.powerMultiplier ?? params.mult ?? 1.3);
+      whenBlock = whens.find(w => w.id === "calc.move-power")?.id || "calc.move-power";
+      doList = [{ block: "effect.multiply-power", params: { multiplier: Number.isFinite(m) ? m : 1.3 } }];
+    } else if (kind.includes("damage-taken") || text.includes("damage taken") || text.includes("damage i take")) {
+      const m = Number(params.multiplier ?? params.mult ?? 0.5);
+      whenBlock = whens.find(w => w.id === "calc.damage-taken")?.id || "calc.damage-taken";
+      doList = [{ block: "effect.multiply-damage-taken", params: { multiplier: Number.isFinite(m) ? m : 0.5 } }];
+    } else if (kind.includes("damage") && (text.includes("deal") || text.includes("boost"))) {
+      const m = Number(params.multiplier ?? params.mult ?? 1.3);
+      whenBlock = whens.find(w => w.id === "calc.damage-dealt")?.id || "calc.damage-dealt";
+      doList = [{ block: "effect.multiply-damage-dealt", params: { multiplier: Number.isFinite(m) ? m : 1.3 } }];
+    } else if (kind.includes("priority") || text.includes("priority")) {
+      const delta = Number(params.delta ?? params.priority ?? 1);
+      whenBlock = whens.find(w => w.id === "calc.move-priority")?.id || "calc.move-priority";
+      const prioEff = effs.find(e => e.id.includes("priority"));
+      doList = [
+        { block: prioEff?.id || "effect.change-priority", params: { delta: Number.isFinite(delta) ? delta : 1 } },
+      ];
+    } else if (kind.includes("stat-stage") || kind.includes("intimidate") || text.includes("stage")) {
+      const st = String(
+        params.stat || (text.includes("speed") ? "SPD" : text.includes("sp. atk") ? "SPATK" : "ATK"),
+      ).toUpperCase();
+      const stages = Number(
+        params.stages ?? params.delta ?? (text.includes("lower") || text.includes("drop") ? -1 : 1),
+      );
+      const target =
+        text.includes("foe") || text.includes("oppos") || text.includes("enemy") ? "opposing-side" : "holder";
+      whenBlock = text.includes("turn")
+        ? "event.on-turn-end"
+        : text.includes("hit")
+          ? "event.after-being-hit"
+          : "event.on-entry";
+      doList = [
+        { block: "effect.stat-stage", params: { target, stat: st, stages: Number.isFinite(stages) ? stages : 1 } },
+      ];
+    } else if (kind.includes("stat") && (text.includes("multiply") || text.includes("double") || params.multiplier)) {
+      const m = Number(params.multiplier ?? 1.5);
+      const st = String(
+        params.stat || (text.includes("speed") ? "SPD" : text.includes("attack") ? "ATK" : "SPATK"),
+      ).toUpperCase();
+      whenBlock = whens.find(w => w.id === "calc.stat")?.id || "calc.stat";
+      const statEff = effs.find(e => e.id.includes("multiply-stat") || e.modifies === "stat");
+      doList = [
+        {
+          block: statEff?.id || "effect.multiply-stat",
+          params: { stat: st, multiplier: Number.isFinite(m) ? m : 1.5 },
+        },
+      ];
+    } else if (kind.includes("heal") || text.includes("heal") || text.includes("restore") || text.includes("recover")) {
+      const frac = Number(params.fraction ?? params.percent ?? 0.125);
+      const healEff = effs.find(e => e.id.includes("heal"));
+      whenBlock = text.includes("switch")
+        ? "event.on-switch-out"
+        : text.includes("turn")
+          ? "event.on-turn-end"
+          : "event.on-entry";
+      doList = [{ block: healEff?.id || "effect.heal-hp", params: defaultParamsFor(healEff) }];
+      if (healEff?.params?.some(p => p.id === "fraction")) {
+        doList[0].params.fraction = frac;
+      }
+    } else if (
+      kind.includes("weather")
+      || text.includes("rain")
+      || text.includes("sun")
+      || text.includes("sand")
+      || text.includes("snow")
+    ) {
+      const wEff = effs.find(e => e.id.includes("weather"));
+      whenBlock = "event.on-entry";
+      doList = [
+        {
+          block: wEff?.id || "effect.set-weather",
+          params: { ...defaultParamsFor(wEff), ...(params.weather ? { weather: params.weather } : {}) },
+        },
+      ];
+    } else if (kind.includes("terrain") || text.includes("terrain")) {
+      const tEff = effs.find(e => e.id.includes("terrain"));
+      whenBlock = "event.on-entry";
+      doList = [
+        {
+          block: tEff?.id || "effect.set-terrain",
+          params: { ...defaultParamsFor(tEff), ...(params.terrain ? { terrain: params.terrain } : {}) },
+        },
+      ];
+    } else if (
+      kind.includes("status")
+      || text.includes("burn")
+      || text.includes("paraly")
+      || text.includes("poison")
+      || text.includes("sleep")
+    ) {
+      const sEff = effs.find(e => e.id.includes("status"));
+      whenBlock = text.includes("contact") || text.includes("hit") ? "event.after-being-hit" : "event.after-move-hit";
+      doList = [{ block: sEff?.id || "effect.apply-status", params: defaultParamsFor(sEff) }];
+    } else if (kind.includes("force") || text.includes("switch out") || text.includes("phaze")) {
+      whenBlock = "event.on-entry";
+      doList = [{ block: "effect.force-other-out", params: { target: "opposing-side" } }];
+    } else if (kind.includes("immune") || text.includes("immune")) {
+      const imEff = effs.find(e => e.id.includes("immune"));
+      whenBlock = defaultWhenForEffect(imEff);
+      doList = [{ block: imEff?.id || "effect.immune-move", params: defaultParamsFor(imEff) }];
+    } else {
+      // Fallback to first implemented stat-stage or power boost so the rule is immediately editable
+      const fallback = effs[0];
+      whenBlock = defaultWhenForEffect(fallback);
+      doList = [{ block: fallback?.id || "effect.multiply-power", params: defaultParamsFor(fallback) }];
+    }
+
+    // Add contact condition if the source rule mentions contact
+    if (text.includes("contact")) {
+      const c = conds.find(x => x.id.includes("contact"));
+      if (c) {
+        ifList.push({ block: c.id, params: defaultParamsFor(c) });
+      }
+    }
+    // Verify whenBlock exists in implemented whens
+    if (!whens.some(w => w.id === whenBlock)) {
+      whenBlock = whens[0]?.id || "event.on-entry";
+    }
+
+    return {
+      key: `copy-${slugify(sourceName)}-${Date.now().toString(36).slice(-3)}`,
+      when: { block: whenBlock },
+      if: ifList,
+      do: doList,
+      chance: Number(params.chance ?? 100) || 100,
+    };
+  }
+
+  function searchCopyableSources(q) {
+    const query = q.trim().toLowerCase();
+    const results = [];
+
+    // 1. Existing custom items first (exact 1:1 rule copy!)
+    for (const [k, it] of visibleEntries()) {
+      if (k === selectedKey || it.kind !== "held" || it.composition?.length === 0) {
+        continue;
+      }
+      if (!query || it.name.toLowerCase().includes(query) || (it.description || "").toLowerCase().includes(query)) {
+        results.push({
+          sourceType: "item",
+          id: `item:${k}`,
+          name: it.name,
+          desc: it.description || `${it.composition.length} custom battle rule(s)`,
+          rules: it.composition.map((r, i) => ({
+            summary: ruleCardTitle(r),
+            raw: r,
+            idx: i,
+          })),
+        });
+      }
+    }
+
+    // 2. Decomposed abilities from ability-components.json + instances.json
+    const instByAb = new Map();
+    for (const inst of abilityInstances) {
+      if (!instByAb.has(inst.abilityId)) {
+        instByAb.set(inst.abilityId, []);
+      }
+      instByAb.get(inst.abilityId).push(inst);
+    }
+
+    const featuredNames = [
+      "Intimidate",
+      "Technician",
+      "Tough Claws",
+      "Speed Boost",
+      "Huge Power",
+      "Multiscale",
+      "Regenerator",
+      "Adaptability",
+      "Drizzle",
+      "Drought",
+      "Prankster",
+      "Magic Guard",
+    ];
+    const pool = query
+      ? abilityComponents
+          .filter(
+            a =>
+              (a.name || "").toLowerCase().includes(query)
+              || (a.description || "").toLowerCase().includes(query)
+              || (instByAb.get(a.id) || []).some(i => (i.summary || "").toLowerCase().includes(query)),
+          )
+          .sort((a, b) => {
+            const an = (a.name || "").toLowerCase();
+            const bn = (b.name || "").toLowerCase();
+            const as = an === query ? 0 : an.startsWith(query) ? 1 : an.includes(query) ? 2 : 3;
+            const bs = bn === query ? 0 : bn.startsWith(query) ? 1 : bn.includes(query) ? 2 : 3;
+            return as - bs || an.localeCompare(bn);
+          })
+      : abilityComponents.filter(a => featuredNames.includes(a.name));
+
+    for (const a of pool.slice(0, 18)) {
+      const insts = instByAb.get(a.id) || [];
+      const rules =
+        insts.length > 0
+          ? insts.map((inst, i) => ({
+              summary: inst.summary || abilityBlocksById.get(inst.block)?.label || inst.block,
+              raw: { block: inst.block, params: inst.params || {}, summary: inst.summary || a.description || "" },
+              idx: i,
+            }))
+          : [
+              {
+                summary: a.description || a.name,
+                raw: { block: a.name, params: {}, summary: a.description || a.name },
+                idx: 0,
+              },
+            ];
+      results.push({
+        sourceType: "ability",
+        id: `ab:${a.id}`,
+        name: a.name,
+        desc: a.description || "",
+        rules,
+      });
+    }
+    return results;
+  }
+
+  // ---- Real Canvas Pixel-Art Palette Extractor & Recolorer ----
+  function rgbToHex(r, g, b) {
+    return `#${[r, g, b]
+      .map(v =>
+        Math.max(0, Math.min(255, Math.round(v)))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")}`;
+  }
+  function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ""));
+    if (!m) {
+      return [255, 255, 255];
+    }
+    return [Number.parseInt(m[1], 16), Number.parseInt(m[2], 16), Number.parseInt(m[3], 16)];
+  }
+  function rgbToHsl(r, g, b) {
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    let h = 0;
+    let s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) {
+        h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      } else if (max === g) {
+        h = ((b - r) / d + 2) / 6;
+      } else {
+        h = ((r - g) / d + 4) / 6;
+      }
+    }
+    return [h * 360, s * 100, l * 100];
+  }
+  function hslToRgb(h, s, l) {
+    h = (((h % 360) + 360) % 360) / 360;
+    s = Math.max(0, Math.min(100, s)) / 100;
+    l = Math.max(0, Math.min(100, l)) / 100;
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2rgb = t => {
+      if (t < 0) {
+        t += 1;
+      }
+      if (t > 1) {
+        t -= 1;
+      }
+      if (t < 1 / 6) {
+        return p + (q - p) * 6 * t;
+      }
+      if (t < 1 / 2) {
+        return q;
+      }
+      if (t < 2 / 3) {
+        return p + (q - p) * (2 / 3 - t) * 6;
+      }
+      return p;
+    };
+    return [Math.round(hue2rgb(h + 1 / 3) * 255), Math.round(hue2rgb(h) * 255), Math.round(hue2rgb(h - 1 / 3) * 255)];
+  }
+
+  function extractPaletteFromPixels(data) {
+    // Quantize pixels into distinct color buckets (step 24) and keep up to 8 most prominent colors
+    const buckets = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 40) {
+        continue;
+      }
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      // Skip near-pure black outlines so users recolor the actual sprite colors
+      if (r < 28 && g < 28 && b < 28) {
+        continue;
+      }
+      const qr = Math.round(r / 28) * 28;
+      const qg = Math.round(g / 28) * 28;
+      const qb = Math.round(b / 28) * 28;
+      const k = `${qr},${qg},${qb}`;
+      const entry = buckets.get(k) || { rSum: 0, gSum: 0, bSum: 0, count: 0 };
+      entry.rSum += r;
+      entry.gSum += g;
+      entry.bSum += b;
+      entry.count += 1;
+      buckets.set(k, entry);
+    }
+    return [...buckets.values()]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8)
+      .map(b => {
+        const r = Math.round(b.rSum / b.count);
+        const g = Math.round(b.gSum / b.count);
+        const bl = Math.round(b.bSum / b.count);
+        return { hex: rgbToHex(r, g, bl), r, g, b: bl, count: b.count };
+      });
+  }
+
+  function renderRecolorCanvas() {
+    if (!recolorState.origPixels || !recolorState.width || !recolorState.height) {
+      return "";
+    }
+    const { width, height, origPixels, palette, swaps, hue, sat, bright } = recolorState;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    const out = ctx.createImageData(width, height);
+    const dst = out.data;
+
+    // Precompute swapped palette entries
+    const swapEntries = palette
+      .filter(p => swaps[p.hex] && swaps[p.hex].toLowerCase() !== p.hex.toLowerCase())
+      .map(p => ({ orig: p, targetRgb: hexToRgb(swaps[p.hex]) }));
+
+    for (let i = 0; i < origPixels.length; i += 4) {
+      const a = origPixels[i + 3];
+      dst[i + 3] = a;
+      if (a < 10) {
+        dst[i] = 0;
+        dst[i + 1] = 0;
+        dst[i + 2] = 0;
+        continue;
+      }
+      let r = origPixels[i];
+      let g = origPixels[i + 1];
+      let b = origPixels[i + 2];
+
+      // 1. Per-color palette swap (nearest palette cluster within color distance 52)
+      if (swapEntries.length > 0 && !(r < 28 && g < 28 && b < 28)) {
+        let best = null;
+        let bestD = 56;
+        for (const se of swapEntries) {
+          const d = Math.hypot(r - se.orig.r, g - se.orig.g, b - se.orig.b);
+          if (d < bestD) {
+            bestD = d;
+            best = se;
+          }
+        }
+        if (best) {
+          // Preserve relative shading/luminance of the pixel!
+          const [, , origL] = rgbToHsl(best.orig.r, best.orig.g, best.orig.b);
+          const [, , pixL] = rgbToHsl(r, g, b);
+          const [tH, tS, tL] = rgbToHsl(best.targetRgb[0], best.targetRgb[1], best.targetRgb[2]);
+          const shiftedL = Math.max(8, Math.min(95, tL + (pixL - origL) * 0.85));
+          [r, g, b] = hslToRgb(tH, tS, shiftedL);
+        }
+      }
+
+      // 2. Global Hue / Saturation / Brightness adjustments
+      if (hue !== 0 || sat !== 100 || bright !== 100) {
+        const [h0, s0, l0] = rgbToHsl(r, g, b);
+        [r, g, b] = hslToRgb(h0 + hue, s0 * (sat / 100), l0 * (bright / 100));
+      }
+
+      dst[i] = r;
+      dst[i + 1] = g;
+      dst[i + 2] = b;
+    }
+    ctx.putImageData(out, 0, 0);
+    recolorState.previewDataUrl = canvas.toDataURL("image/png");
+    return recolorState.previewDataUrl;
+  }
+
+  function loadAtlasImage() {
+    if (cachedAtlasImg && cachedAtlasImg.complete && cachedAtlasImg.naturalWidth > 0) {
+      return Promise.resolve(cachedAtlasImg);
+    }
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        cachedAtlasImg = img;
+        resolve(img);
+      };
+      img.onerror = reject;
+      img.src = ITEM_ATLAS_CORS_URL;
+    });
+  }
+
+  async function initRecolorFromItem(cur) {
+    recolorState = {
+      sourceKey: resolveIconKey(cur.icon),
+      sourceDataUrl: cur.customIconDataUrl || "",
+      width: 0,
+      height: 0,
+      origPixels: null,
+      palette: [],
+      swaps: {},
+      hue: 0,
+      sat: 100,
+      bright: 100,
+      previewDataUrl: cur.customIconDataUrl || "",
+      loading: true,
+      error: "",
+    };
+    callbacks.render?.();
+
+    try {
+      const canvas = document.createElement("canvas");
+      if (cur.customIconDataUrl) {
+        const img = await new Promise((res, rej) => {
+          const i = new Image();
+          i.onload = () => res(i);
+          i.onerror = rej;
+          i.src = cur.customIconDataUrl;
+        });
+        const scale =
+          Math.max(img.naturalWidth, img.naturalHeight) > 64 ? 64 / Math.max(img.naturalWidth, img.naturalHeight) : 1;
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      } else {
+        const icons = window.erGetItemIcons?.()?.items || {};
+        const entry = icons[recolorState.sourceKey];
+        if (entry && typeof entry.x === "number") {
+          const atlas = await loadAtlasImage();
+          canvas.width = entry.w;
+          canvas.height = entry.h;
+          const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(atlas, entry.x, entry.y, entry.w, entry.h, 0, 0, entry.w, entry.h);
+        } else if (entry?.url) {
+          const img = await new Promise((res, rej) => {
+            const i = new Image();
+            i.crossOrigin = "anonymous";
+            i.onload = () => res(i);
+            i.onerror = rej;
+            i.src = entry.url;
+          });
+          canvas.width = img.naturalWidth || 32;
+          canvas.height = img.naturalHeight || 32;
+          const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, 0, 0);
+        }
+      }
+      if (canvas.width > 0 && canvas.height > 0) {
+        const ctx = canvas.getContext("2d");
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        recolorState.width = canvas.width;
+        recolorState.height = canvas.height;
+        recolorState.origPixels = new Uint8ClampedArray(imgData.data);
+        recolorState.palette = extractPaletteFromPixels(recolorState.origPixels);
+        recolorState.previewDataUrl = canvas.toDataURL("image/png");
+      }
+      recolorState.loading = false;
+    } catch {
+      recolorState.loading = false;
+      recolorState.error = "Could not sample sprite pixels (CORS); upload a PNG to recolor individual pixels.";
+    }
+    callbacks.render?.();
+  }
+
+  /** Renders a real pixel-art game item sprite (from BF_ITEM_ICONS atlas/er-assets or uploaded/recolored PNG). */
   function itemSpriteHtml(item, scale = 2) {
-    const tint = item.iconTint ? `--is-tint:${esc(item.iconTint)};` : "";
     if (item.customIconDataUrl) {
       const px = Math.round(24 * scale);
-      return `<span class="is-spr-wrap${item.iconTint ? " has-tint" : ""}" style="${tint}"><img class="is-upload-spr" src="${esc(item.customIconDataUrl)}" alt="" width="${px}" height="${px}" /></span>`;
+      return `<span class="is-spr-wrap"><img class="is-upload-spr" src="${esc(item.customIconDataUrl)}" alt="" width="${px}" height="${px}" /></span>`;
     }
     const key = resolveIconKey(item.icon);
     const inner = window.erRealItemSpriteHtml
       ? window.erRealItemSpriteHtml(key, item.tier, scale)
       : `<img src="./assets/ui/${TIER_BALL[item.tier] || "ball-poke.webp"}" alt="" width="${24 * scale}" height="${24 * scale}" />`;
-    return `<span class="is-spr-wrap${item.iconTint ? " has-tint" : ""}" style="${tint}">${inner}</span>`;
+    return `<span class="is-spr-wrap">${inner}</span>`;
   }
 
   function effectSummary(eff) {
@@ -525,7 +1138,8 @@
             .replace(/^effect\./, "")
             .replace(/-/g, " ");
         for (const [k, v] of Object.entries(d.params || {})) {
-          txt = txt.replace(`{${k}}`, String(v));
+          const prettyV = def?.params?.find(p => p.id === k)?.optionLabels?.[v] || v;
+          txt = txt.replace(`{${k}}`, String(prettyV));
         }
         return txt.replace(/\{[^}]+\}/g, "…");
       })
@@ -535,6 +1149,9 @@
   function renderParamControl(ruleIdx, part, partIdx, pDef, currentVal) {
     const val = currentVal ?? pDef.default ?? "";
     const attrs = `data-is-rparam="${ruleIdx}" data-part="${part}" data-pidx="${partIdx}" data-pid="${esc(pDef.id)}"`;
+    const ctrl = pDef.control || pDef.type || "text";
+    const tipAttr = pDef.summary || pDef.help ? ` data-tip="${esc(pDef.summary || pDef.help)}"` : "";
+
     if (Array.isArray(pDef.options) && pDef.options.length > 0) {
       const opts = pDef.options
         .map(o => {
@@ -543,15 +1160,30 @@
           return `<option value="${esc(ov)}"${String(ov) === String(val) ? " selected" : ""}>${esc(ol)}</option>`;
         })
         .join("");
-      return `<label class="is-iparam"><span>${esc(pDef.label || pDef.id)}</span><select ${attrs}>${opts}</select></label>`;
+      return `<label class="is-iparam"${tipAttr}><span>${esc(pDef.label || pDef.id)}</span><select ${attrs}>${opts}</select></label>`;
     }
-    if (pDef.type === "boolean") {
-      return `<label class="is-sw-row"><span>${esc(pDef.label || pDef.id)}</span><span class="is-sw${val ? " on" : ""}"><input type="checkbox" ${attrs}${val ? " checked" : ""} /><i></i></span></label>`;
+    if (ctrl === "stat") {
+      return `<label class="is-iparam"${tipAttr}><span>${esc(pDef.label || pDef.id)}</span><select ${attrs}>${FALLBACK_STATS.map(
+        s => `<option value="${s}"${String(val).toUpperCase() === s ? " selected" : ""}>${s}</option>`,
+      ).join("")}</select></label>`;
     }
-    if (pDef.type === "number" || pDef.type === "integer") {
-      return `<label class="is-iparam"><span>${esc(pDef.label || pDef.id)}</span><input type="number" ${attrs} value="${esc(val)}"${pDef.min == null ? "" : ` min="${pDef.min}"`}${pDef.max == null ? "" : ` max="${pDef.max}"`}${pDef.step == null ? "" : ` step="${pDef.step}"`} /></label>`;
+    if (ctrl === "type") {
+      return `<label class="is-iparam"${tipAttr}><span>${esc(pDef.label || pDef.id)}</span><select ${attrs}>${FALLBACK_TYPES.map(
+        t => `<option value="${t}"${String(val).toUpperCase() === t ? " selected" : ""}>${t}</option>`,
+      ).join("")}</select></label>`;
     }
-    return `<label class="is-iparam"><span>${esc(pDef.label || pDef.id)}</span><input type="text" ${attrs} value="${esc(val)}" /></label>`;
+    if (ctrl === "move") {
+      return `<label class="is-iparam"${tipAttr}><span>${esc(pDef.label || pDef.id)}</span><input type="text" list="is-moves-dl" ${attrs} value="${esc(val)}" placeholder="Search move (e.g. SCRATCH)…" /></label>`;
+    }
+    if (ctrl === "boolean") {
+      const checked = val === true || val === "true";
+      return `<label class="is-sw-row"${tipAttr}><span>${esc(pDef.label || pDef.id)}</span><span class="is-sw${checked ? " on" : ""}"><input type="checkbox" ${attrs}${checked ? " checked" : ""} /><i></i></span></label>`;
+    }
+    if (ctrl === "number" || ctrl === "integer") {
+      const step = pDef.step ?? (pDef.integer ? 1 : 0.05);
+      return `<label class="is-iparam"${tipAttr}><span>${esc(pDef.label || pDef.id)}</span><input type="number" ${attrs} value="${esc(val)}"${pDef.min == null ? "" : ` min="${pDef.min}"`}${pDef.max == null ? "" : ` max="${pDef.max}"`} step="${step}" /></label>`;
+    }
+    return `<label class="is-iparam"${tipAttr}><span>${esc(pDef.label || pDef.id)}</span><input type="text" ${attrs} value="${esc(val)}" /></label>`;
   }
 
   function renderIconModal(cur) {
@@ -562,30 +1194,98 @@
     const allKeys = Object.keys(iconsObj).sort();
     const iq = iconQuery.trim().toLowerCase();
     const shown = allKeys.filter(k => !iq || k.toLowerCase().includes(iq)).slice(0, 72);
+    const hasRecolorEdits =
+      Object.values(recolorState.swaps).some(Boolean)
+      || recolorState.hue !== 0
+      || recolorState.sat !== 100
+      || recolorState.bright !== 100;
+
     return `<div class="is-modal-backdrop" data-is-act="close-icon-modal">
-      <div class="is-icon-modal" role="dialog" aria-label="Choose or upload item icon">
+      <div class="is-icon-modal" role="dialog" aria-label="Item Icon & Pixel Recolor Studio">
         <header class="is-im-head">
-          <div><b>Item Icon &amp; Recolor Studio</b><small>Pick from ${allKeys.length} real in-game/ER sprites, upload a custom PNG/WebP, or recolor live.</small></div>
-          <button type="button" class="is-save-gold is-sm-gold" data-is-act="close-icon-modal">Done</button>
+          <div>
+            <b>Item Icon &amp; Pixel Recolor Studio</b>
+            <small>Recolor individual pixel colors on any sprite, adjust Hue/Sat/Brightness, or upload a reusable PNG/WebP icon.</small>
+          </div>
+          <div class="is-im-head-btns">
+            ${hasRecolorEdits ? '<button type="button" class="bf-btn is-sm is-ghost" data-is-act="reset-recolor">Reset Colors</button>' : ""}
+            <button type="button" class="is-save-gold is-sm-gold" data-is-act="apply-recolor">Apply &amp; Save Icon</button>
+            <button type="button" class="bf-btn is-sm is-ghost" data-is-act="close-icon-modal">Close</button>
+          </div>
         </header>
+
+        <section class="is-recolor-workbench">
+          <div class="is-rc-preview-box">
+            ${
+              recolorState.previewDataUrl
+                ? `<img class="is-rc-big-spr" src="${esc(recolorState.previewDataUrl)}" alt="Live recolored sprite preview" />`
+                : itemSpriteHtml(cur, 3)
+            }
+            <span class="is-rc-dim">${recolorState.width ? `${recolorState.width}×${recolorState.height}px` : "Sprite"}</span>
+          </div>
+          <div class="is-rc-controls">
+            <div class="is-rc-row">
+              <span class="is-rc-lbl">Sprite Colors (click any color to replace it directly)</span>
+              <div class="is-pal-swatches">
+                ${
+                  recolorState.loading
+                    ? '<span class="is-rc-hint">Sampling sprite pixels…</span>'
+                    : recolorState.palette.length > 0
+                      ? recolorState.palette
+                          .map(p => {
+                            const curHex = recolorState.swaps[p.hex] || p.hex;
+                            const changed = curHex.toLowerCase() !== p.hex.toLowerCase();
+                            return `<label class="is-px-swatch${changed ? " is-changed" : ""}" title="Replace ${p.hex} → ${curHex}">
+                              <span class="is-px-orig" style="background:${p.hex}"></span>
+                              <span class="is-px-arrow">→</span>
+                              <input type="color" class="is-px-color" value="${esc(curHex)}" data-is-swap-color="${esc(p.hex)}" />
+                            </label>`;
+                          })
+                          .join("")
+                      : `<span class="is-rc-hint">${esc(recolorState.error || "Pick a sprite or upload a PNG to edit its palette.")}</span>`
+                }
+              </div>
+            </div>
+            <div class="is-rc-sliders">
+              <label class="is-rc-sl"><span>Hue <b>${recolorState.hue}°</b></span><input type="range" min="-180" max="180" step="1" value="${recolorState.hue}" data-is-hsl="hue" /></label>
+              <label class="is-rc-sl"><span>Saturation <b>${recolorState.sat}%</b></span><input type="range" min="0" max="200" step="5" value="${recolorState.sat}" data-is-hsl="sat" /></label>
+              <label class="is-rc-sl"><span>Brightness <b>${recolorState.bright}%</b></span><input type="range" min="50" max="150" step="5" value="${recolorState.bright}" data-is-hsl="bright" /></label>
+            </div>
+          </div>
+        </section>
+
         <div class="is-im-tools">
-          <input type="search" class="is-pal-q" placeholder="Search ${allKeys.length} sprites (e.g. card, orb, capsule, gem, berry)…" value="${esc(iconQuery)}" data-is-iconq />
-          <label class="bf-btn is-sm is-primary is-upload-lbl">Upload PNG / WebP<input type="file" accept="image/png,image/webp,image/gif" data-is-upload-icon hidden /></label>
-          ${cur.customIconDataUrl ? '<button type="button" class="bf-btn is-sm is-ghost" data-is-act="clear-upload-icon">Use atlas sprite</button>' : ""}
+          <div class="is-im-tabs">
+            <button type="button" class="is-qchip${iconTab === "atlas" ? " on" : ""}" data-is-icontab="atlas">Game Sprites (${allKeys.length})</button>
+            <button type="button" class="is-qchip${iconTab === "uploads" ? " on" : ""}" data-is-icontab="uploads">My Uploaded &amp; Custom Assets (${sharedAssets.length})</button>
+          </div>
+          <input type="search" class="is-pal-q" placeholder="Search sprites (e.g. orb, capsule, gem, berry, lens)…" value="${esc(iconQuery)}" data-is-iconq />
+          <button type="button" class="bf-btn is-sm is-primary" data-is-act="trigger-upload">Upload PNG / WebP</button>
+          <input type="file" id="is-upload-file" accept="image/png,image/webp,image/gif" data-is-upload-icon style="display:none" />
         </div>
-        <div class="is-im-tools">
-          <label class="is-tint-ctl"><span>Live Recolor Tint</span><input type="color" value="${esc(cur.iconTint || "#34d399")}" data-is-field="iconTint" /></label>
-          <div class="is-tint-swatches">${TINT_PRESETS.map(
-            ([hex, lbl]) =>
-              `<button type="button" class="is-swatch${(cur.iconTint || "") === hex ? " on" : ""}" data-is-tint="${esc(hex)}" title="${esc(lbl)}" style="--sw:${hex || "transparent"}">${hex ? "" : "×"}</button>`,
-          ).join("")}</div>
-        </div>
-        <div class="is-im-grid">${shown
-          .map(
-            id =>
-              `<button type="button" class="is-im-opt${!cur.customIconDataUrl && resolveIconKey(cur.icon) === id ? " on" : ""}" data-is-pick-icon="${esc(id)}">${itemSpriteHtml({ ...cur, icon: id, customIconDataUrl: "" }, 1.5)}<span>${esc(id.replace(/^ER_/, "").replace(/_/g, " "))}</span></button>`,
-          )
-          .join("")}</div>
+
+        ${
+          iconTab === "uploads"
+            ? `<div class="is-im-grid">${
+                sharedAssets.length > 0
+                  ? sharedAssets
+                      .filter(a => !iq || a.name.toLowerCase().includes(iq))
+                      .map(
+                        a => `<button type="button" class="is-im-opt${cur.customIconDataUrl === a.dataUrl ? " on" : ""}" data-is-pick-asset="${esc(a.id)}">
+                          <img class="is-upload-spr" src="${esc(a.dataUrl)}" alt="" width="36" height="36" />
+                          <span>${esc(a.name)}</span>
+                        </button>`,
+                      )
+                      .join("")
+                  : '<div class="is-im-empty">No uploaded or custom-recolored icons yet. Click <b>Upload PNG / WebP</b> above (or recolor a sprite and click Apply) — it will be saved here for all items to reuse!</div>'
+              }</div>`
+            : `<div class="is-im-grid">${shown
+                .map(
+                  id =>
+                    `<button type="button" class="is-im-opt${!cur.customIconDataUrl && resolveIconKey(cur.icon) === id ? " on" : ""}" data-is-pick-icon="${esc(id)}">${window.erRealItemSpriteHtml ? window.erRealItemSpriteHtml(id, cur.tier, 1.5) : ""}<span>${esc(id.replace(/^ER_/, "").replace(/_/g, " "))}</span></button>`,
+                )
+                .join("")}</div>`
+        }
       </div>
     </div>`;
   }
@@ -635,35 +1335,81 @@
                   </article>`;
                 })
                 .join("")
-            : `<div class="is-lane-drop"><span>Drop slot</span></div>`
+            : `<div class="is-lane-drop"><span>Empty</span></div>`
         }
       </section>`;
       },
     ).join("")}</div>`;
 
+    // Palette: Mode 1 = Copy from any Ability or Custom Item, Mode 2 = Add parameterized V2 Effect Block
+    const allEffs = effectOptions();
+    const categories = ["All", ...new Set(allEffs.map(e => e.category || "Other"))];
     const pq = palQuery.trim().toLowerCase();
-    const effList = effectOptions().filter(
+    const effList = allEffs.filter(
       e =>
-        !pq
-        || (e.label || "").toLowerCase().includes(pq)
-        || e.id.toLowerCase().includes(pq)
-        || (e.synonyms || []).some(s => s.toLowerCase().includes(pq)),
+        (palCat === "All" || (e.category || "Other") === palCat)
+        && (!pq
+          || (e.label || "").toLowerCase().includes(pq)
+          || (e.summary || "").toLowerCase().includes(pq)
+          || e.id.toLowerCase().includes(pq)
+          || (e.synonyms || []).some(s => s.toLowerCase().includes(pq))),
     );
+
+    const copySources = palMode === "copy" ? searchCopyableSources(copyQuery) : [];
+
     const palette = `<section class="is-palette">
-      <span class="is-legend-pill">Effects &amp; Item Blocks Palette</span>
-      <div class="is-pal-row">
-        <div class="is-pal-medallions">${effList
-          .slice(0, 8)
-          .map(
-            e =>
-              `<button type="button" class="is-med-btn" data-is-add-eff="${esc(e.id)}" data-tip="${esc(e.label || e.id)}"><img src="./assets/ui/${skillIconFor(e.id)}" alt="" width="34" height="34" /><span>${esc((e.label || e.id).replace(/\{[^}]+\}/g, "…"))}</span></button>`,
-          )
-          .join("")}</div>
+      <span class="is-legend-pill">Add Battle Rules · Copy from Abilities/Items or Pick Effect</span>
+      <div class="is-pal-modebar">
+        <div class="is-im-tabs">
+          <button type="button" class="is-qchip${palMode === "copy" ? " on" : ""}" data-is-palmode="copy">Copy from Ability / Item (${abilityComponents.length})</button>
+          <button type="button" class="is-qchip${palMode === "blocks" ? " on" : ""}" data-is-palmode="blocks">Effect Blocks (${allEffs.length})</button>
+        </div>
+        ${
+          palMode === "copy"
+            ? `<input type="search" class="is-pal-q" placeholder="Search any Ability or Custom Item (e.g. Intimidate, Technician, Speed Boost, Regenerator)…" value="${esc(copyQuery)}" data-is-copyq />`
+            : `<input type="search" class="is-pal-q" placeholder="Search effects by plain English (e.g. boost power, heal, force switch, burn, priority)…" value="${esc(palQuery)}" data-is-palq />`
+        }
       </div>
-      <div class="is-pal-search-bar">
-        <span class="is-pal-slabel">Search Effects</span>
-        <input type="search" class="is-pal-q" placeholder="Filter 106 V2 effects (e.g. force out, stat stage, heal, scripted move)…" value="${esc(palQuery)}" data-is-palq />
-      </div>
+      ${
+        palMode === "copy"
+          ? `<div class="is-copy-grid">${
+              copySources.length > 0
+                ? copySources
+                    .map(
+                      src => `<div class="is-copy-card">
+                        <div class="is-copy-head">
+                          <b>${esc(src.name)}</b>
+                          <span class="is-tpl-badge">${src.sourceType === "item" ? "Custom Item" : "Ability"}</span>
+                        </div>
+                        <small class="is-copy-desc">${esc(src.desc || src.rules[0]?.summary || "")}</small>
+                        <div class="is-copy-acts">
+                          ${src.rules
+                            .slice(0, 2)
+                            .map(
+                              (r, ri) =>
+                                `<button type="button" class="is-copy-btn" data-is-copy-src="${esc(src.id)}" data-copy-idx="${ri}" data-tip="${esc(r.summary)}">+ Copy: ${esc(r.summary.slice(0, 48))}${r.summary.length > 48 ? "…" : ""}</button>`,
+                            )
+                            .join("")}
+                        </div>
+                      </div>`,
+                    )
+                    .join("")
+                : '<div class="is-im-empty">No abilities or items match that search.</div>'
+            }</div>`
+          : `<div class="is-cat-row">${categories
+              .map(
+                c =>
+                  `<button type="button" class="is-qchip${palCat === c ? " on" : ""}" data-is-palcat="${esc(c)}">${esc(c)}</button>`,
+              )
+              .join("")}</div>
+            <div class="is-pal-medallions">${effList
+              .slice(0, 12)
+              .map(
+                e =>
+                  `<button type="button" class="is-med-btn" data-is-add-eff="${esc(e.id)}" data-tip-title="${esc((e.label || e.id).replace(/\{[^}]+\}/g, "…"))}" data-tip="${esc(e.summary || e.examples?.[0] || e.id)}"><img src="./assets/ui/${skillIconFor(e.id)}" alt="" width="30" height="30" /><span>${esc((e.label || e.id).replace(/\{[^}]+\}/g, "…"))}</span></button>`,
+              )
+              .join("")}</div>`
+      }
     </section>`;
 
     const selRule = rules[selectedRuleIdx] || null;
@@ -673,52 +1419,60 @@
 
     const ruleInspHtml = selRule
       ? `<div class="is-insp-rule">
-          <label class="is-iparam"><span>Trigger</span><select data-is-rwhen="${selectedRuleIdx}">${whens
+          <label class="is-iparam" data-tip="When in the turn this rule runs."><span>Trigger (WHEN)</span><select data-is-rwhen="${selectedRuleIdx}">${whens
             .map(
               w =>
-                `<option value="${esc(w.id)}"${w.id === selRule.when?.block ? " selected" : ""}>${esc(w.label || w.id)}</option>`,
+                `<option value="${esc(w.id)}"${selRule.when?.block === w.id ? " selected" : ""}>${esc(w.label || w.id)}</option>`,
             )
             .join("")}</select></label>
-          <div class="is-ip-sec">
-            <div class="is-ip-sh"><span>Conditions (If)</span><button type="button" class="bf-btn is-xs" data-is-act="add-if" data-ri="${selectedRuleIdx}">+ If</button></div>
-            ${(selRule.if || [])
-              .map((c, ci) => {
-                const def = conds.find(x => x.id === c.block);
-                return `<div class="is-ip-box"><div class="is-ip-row"><select data-is-rif="${selectedRuleIdx}" data-pidx="${ci}">${conds
+          <label class="is-iparam" data-tip="Probability (1–100%) that this rule triggers when its condition is met."><span>Trigger Chance (%)</span><input type="number" min="1" max="100" value="${esc(selRule.chance ?? 100)}" data-is-rchance="${selectedRuleIdx}" /></label>
+
+          <div class="is-isec-h"><span>Conditions (IF)</span><button type="button" class="is-mini-add" data-is-act="add-if" data-ri="${selectedRuleIdx}">+ If</button></div>
+          ${(selRule.if || [])
+            .map((c, ci) => {
+              const cDef = conds.find(x => x.id === c.block);
+              return `<div class="is-iblock">
+                <div class="is-ib-row"><select data-is-rif="${selectedRuleIdx}" data-pidx="${ci}">${conds
                   .map(
-                    x =>
-                      `<option value="${esc(x.id)}"${x.id === c.block ? " selected" : ""}>${esc(x.label || x.id)}</option>`,
+                    o =>
+                      `<option value="${esc(o.id)}"${o.id === c.block ? " selected" : ""}>${esc(o.label || o.id)}</option>`,
                   )
                   .join(
                     "",
-                  )}</select><button type="button" class="is-rc-x" data-is-act="rm-if" data-ri="${selectedRuleIdx}" data-pidx="${ci}">×</button></div>${(def?.params || []).map(p => renderParamControl(selectedRuleIdx, "if", ci, p, c.params?.[p.id])).join("")}</div>`;
-              })
-              .join("")}
-          </div>
-          <div class="is-ip-sec">
-            <div class="is-ip-sh"><span>Effects (Do)</span><button type="button" class="bf-btn is-xs" data-is-act="add-do" data-ri="${selectedRuleIdx}">+ Do</button></div>
-            ${(selRule.do || [])
-              .map((d, di) => {
-                const def = effs.find(x => x.id === d.block);
-                return `<div class="is-ip-box"><div class="is-ip-row"><select data-is-rdo="${selectedRuleIdx}" data-pidx="${di}">${effs
+                  )}</select><button type="button" class="is-rc-x" data-is-act="rm-if" data-ri="${selectedRuleIdx}" data-pidx="${ci}">×</button></div>
+                ${cDef?.summary ? `<div class="is-ib-help">${esc(cDef.summary)}</div>` : ""}
+                ${(cDef?.params || []).map(p => renderParamControl(selectedRuleIdx, "if", ci, p, c.params?.[p.id])).join("")}
+              </div>`;
+            })
+            .join("")}
+
+          <div class="is-isec-h"><span>Effects (DO)</span><button type="button" class="is-mini-add" data-is-act="add-do" data-ri="${selectedRuleIdx}">+ Do</button></div>
+          ${(selRule.do || [])
+            .map((d, di) => {
+              const eDef = effs.find(x => x.id === d.block);
+              return `<div class="is-iblock">
+                <div class="is-ib-row"><select data-is-rdo="${selectedRuleIdx}" data-pidx="${di}">${effs
                   .map(
-                    x =>
-                      `<option value="${esc(x.id)}"${x.id === d.block ? " selected" : ""}>${esc(x.label || x.id)}</option>`,
+                    o =>
+                      `<option value="${esc(o.id)}"${o.id === d.block ? " selected" : ""}>${esc(o.label || o.id)}</option>`,
                   )
                   .join(
                     "",
-                  )}</select>${(selRule.do || []).length > 1 ? `<button type="button" class="is-rc-x" data-is-act="rm-do" data-ri="${selectedRuleIdx}" data-pidx="${di}">×</button>` : ""}</div>${(def?.params || []).map(p => renderParamControl(selectedRuleIdx, "do", di, p, d.params?.[p.id])).join("")}</div>`;
-              })
-              .join("")}
-          </div>
-          <label class="is-sw-row"><span>Consume on Trigger</span><span class="is-sw${cur.consumable ? " on" : ""}"><input type="checkbox" data-is-field="consumable"${cur.consumable ? " checked" : ""} /><i></i></span></label>
+                  )}</select><button type="button" class="is-rc-x" data-is-act="rm-do" data-ri="${selectedRuleIdx}" data-pidx="${di}">×</button></div>
+                ${eDef?.summary ? `<div class="is-ib-help">${esc(eDef.summary)}</div>` : ""}
+                ${(eDef?.params || []).map(p => renderParamControl(selectedRuleIdx, "do", di, p, d.params?.[p.id])).join("")}
+              </div>`;
+            })
+            .join("")}
         </div>`
-      : '<div class="is-insp-empty">Click any medallion in the Effects Palette to add a battle rule.</div>';
+      : '<div class="is-insp-empty">Copy a rule from any Ability/Item below or click an Effect Block to add your first rule and edit its parameters here.</div>';
 
     const checksHtml =
       errs.length === 0
         ? '<div class="is-chk is-ok">✓ Validated — ready to save and deploy to beta.</div>'
         : errs.map(e => `<div class="is-chk is-err">! ${esc(e)}</div>`).join("");
+
+    const odds = approxTierProbability(cur);
 
     return `<div class="is-top-strip">
       <div class="is-parchment-plaque">
@@ -733,17 +1487,23 @@
             <span class="is-mini-lbl">Pokéball Tier</span>
             <div class="is-tier-seg">${TIERS.map(
               t =>
-                `<button type="button" class="is-tbtn${cur.tier === t ? " on" : ""}" data-is-tier="${t}"><img src="./assets/ui/${TIER_BALL[t]}" alt="" width="14" height="14" />${TIER_LABEL[t]}</button>`,
+                `<button type="button" class="is-tbtn${cur.tier === t ? " on" : ""}" data-is-tier="${t}" data-tip="Roll in the ${TIER_LABEL[t]} reward tier."><img src="./assets/ui/${TIER_BALL[t]}" alt="" width="14" height="14" />${TIER_LABEL[t]}</button>`,
             ).join("")}</div>
           </div>
-          <label class="is-num-box"><span>Drop Weight</span><input type="number" min="0" max="1000" value="${esc(cur.weight)}" data-is-field="weight" /></label>
-          <label class="is-num-box"><span>Max Stack</span><input type="number" min="1" max="99" value="${esc(cur.maxStack)}" data-is-field="maxStack" /></label>
+          <label class="is-num-box" data-tip-title="Drop Weight & Roll Odds" data-tip="Relative weight in the ${TIER_LABEL[cur.tier]} reward pool (0 = never rolls). Live approximate roll chance: ${odds.label}.">
+            <span>Drop Weight</span>
+            <div class="is-wt-pair">
+              <input type="number" min="0" max="1000" value="${esc(cur.weight)}" data-is-field="weight" />
+              <span class="is-prob-pill num">${esc(odds.label)}</span>
+            </div>
+          </label>
+          <label class="is-num-box" data-tip-title="Max Stack" data-tip="Maximum copies of this item one Pokémon can hold at the same time (1–99)."><span>Max Stack</span><input type="number" min="1" max="99" value="${esc(cur.maxStack)}" data-is-field="maxStack" /></label>
         </div>
         <div class="is-behavior-row">
-          <label class="is-jtoggle${cur.consumable ? " on" : ""}"><span>Consumable · Pops on trigger</span><span class="is-sw${cur.consumable ? " on" : ""}"><input type="checkbox" data-is-field="consumable"${cur.consumable ? " checked" : ""} /><i></i></span></label>
-          <label class="is-jtoggle${cur.transferable ? " on" : ""}"><span>Transferable</span><span class="is-sw${cur.transferable ? " on" : ""}"><input type="checkbox" data-is-field="transferable"${cur.transferable ? " checked" : ""} /><i></i></span></label>
-          <select class="is-mini-sel" data-is-field="stackMode">${STACK_MODES.map(([v, l]) => `<option value="${v}"${cur.stackMode === v ? " selected" : ""}>${l}</option>`).join("")}</select>
-          <label class="is-jtoggle${cur.speciesFilter?.notFullyEvolved ? " on" : ""}"><span>NFE Only</span><span class="is-sw${cur.speciesFilter?.notFullyEvolved ? " on" : ""}"><input type="checkbox" data-is-sfilter="notFullyEvolved"${cur.speciesFilter?.notFullyEvolved ? " checked" : ""} /><i></i></span></label>
+          <label class="is-jtoggle${cur.consumable ? " on" : ""}" data-tip-title="Consumable · Pops on trigger" data-tip="Destroyed after its battle effect triggers once (like Red Card, Eject Button, or Focus Sash)."><span>Consumable · Pops on trigger</span><span class="is-sw${cur.consumable ? " on" : ""}"><input type="checkbox" data-is-field="consumable"${cur.consumable ? " checked" : ""} /><i></i></span></label>
+          <label class="is-jtoggle${cur.transferable ? " on" : ""}" data-tip-title="Transferable" data-tip="When ON, players can move this item between party Pokémon on the Transfer screen between waves. Turn OFF to lock it to the Pokémon that received it."><span>Transferable</span><span class="is-sw${cur.transferable ? " on" : ""}"><input type="checkbox" data-is-field="transferable"${cur.transferable ? " checked" : ""} /><i></i></span></label>
+          <select class="is-mini-sel" data-is-field="stackMode" data-tip-title="Stack Scaling" data-tip="How multiple copies scale numeric effects: None (only 1 copy applies), Additive (+100% per extra copy), or Multiplicative (compounds per copy).">${STACK_MODES.map(([v, l]) => `<option value="${v}"${cur.stackMode === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+          <label class="is-jtoggle${cur.speciesFilter?.notFullyEvolved ? " on" : ""}" data-tip-title="NFE Only" data-tip="Restricts this item so its battle effect only activates on Not-Fully-Evolved Pokémon (like Eviolite)."><span>NFE Only</span><span class="is-sw${cur.speciesFilter?.notFullyEvolved ? " on" : ""}"><input type="checkbox" data-is-sfilter="notFullyEvolved"${cur.speciesFilter?.notFullyEvolved ? " checked" : ""} /><i></i></span></label>
         </div>
       </div>
     </div>
@@ -766,12 +1526,13 @@
     </div>`;
   }
 
-  function renderEffectSelectRow(eff, prefixAttr, removeBtn = "") {
-    const kind = eff?.kind || "heal-hp-percent";
-    const meta = INSTANT_EFFECTS.find(e => e[0] === kind) || INSTANT_EFFECTS[0];
+  function renderEffectSelectRow(eff, prefixAttr, allowedEffects, removeBtn = "") {
+    const list = allowedEffects && allowedEffects.length > 0 ? allowedEffects : INSTANT_EFFECTS;
+    const kind = list.some(e => e[0] === eff?.kind) ? eff.kind : list[0][0];
+    const meta = list.find(e => e[0] === kind) || list[0];
     const [, , pKey, pDef, pMin, pMax] = meta;
     return `<div class="is-ceff-row">
-      <select ${prefixAttr}="kind">${INSTANT_EFFECTS.map(([k, l]) => `<option value="${k}"${k === kind ? " selected" : ""}>${l}</option>`).join("")}</select>
+      <select ${prefixAttr}="kind">${list.map(([k, l]) => `<option value="${k}"${k === kind ? " selected" : ""}>${l}</option>`).join("")}</select>
       ${pKey ? `<input type="number" class="is-ceff-num" ${prefixAttr}="${pKey}" min="${pMin}" max="${pMax}" value="${esc(eff?.[pKey] ?? pDef)}" />` : ""}
       ${removeBtn}
     </div>`;
@@ -779,15 +1540,20 @@
 
   function renderConsumableWorkspace(cur, errs) {
     const ui = cur.ui || {};
-    const lpMeta = LIST_PICKERS.find(x => x[0] === (ui.listPicker || "none")) || LIST_PICKERS[0];
+    const listPicker = ui.listPicker || "none";
+    const lpMeta = LIST_PICKERS.find(x => x[0] === listPicker) || LIST_PICKERS[0];
     const [, lpLabel, outVar, sampleRows] = lpMeta;
     const customOpts = ui.customOptions || [];
     if (selectedChoiceIdx >= customOpts.length) {
       selectedChoiceIdx = Math.max(0, customOpts.length - 1);
     }
 
+    const allowedPrimaryEffects = effectsForPicker(listPicker);
+    const allowedChainEffects = effectsForPicker("none");
+    const odds = approxTierProbability(cur);
+
     const modalPreviewRows =
-      ui.listPicker === "custom-list"
+      listPicker === "custom-list"
         ? customOpts.map((o, i) => ({
             label: o.label || `Option ${i + 1}`,
             badge: o.description || effectSummary(o.effect),
@@ -795,9 +1561,9 @@
           }))
         : sampleRows.map((s, i) => ({ label: s, badge: outVar || "", idx: i }));
 
-    const activeOpt = ui.listPicker === "custom-list" ? customOpts[selectedChoiceIdx] : null;
+    const activeOpt = listPicker === "custom-list" ? customOpts[selectedChoiceIdx] : null;
     const step3Summary =
-      ui.listPicker === "custom-list"
+      listPicker === "custom-list"
         ? activeOpt
           ? `Apply “${activeOpt.label}”: ${effectSummary(activeOpt.effect)}`
           : "Apply Chosen Effect"
@@ -816,9 +1582,15 @@
             t =>
               `<button type="button" class="is-tbtn${cur.tier === t ? " on" : ""}" data-is-tier="${t}"><img src="./assets/ui/${TIER_BALL[t]}" alt="" width="14" height="14" />${TIER_LABEL[t]}</button>`,
           ).join("")}</div>
-          <label class="is-num-box"><span>Weight</span><input type="number" min="0" max="1000" value="${esc(cur.weight)}" data-is-field="weight" /></label>
+          <label class="is-num-box" data-tip-title="Drop Weight & Roll Odds" data-tip="Approximate roll probability in the ${TIER_LABEL[cur.tier]} reward pool: ${odds.label}.">
+            <span>Weight</span>
+            <div class="is-wt-pair">
+              <input type="number" min="0" max="1000" value="${esc(cur.weight)}" data-is-field="weight" />
+              <span class="is-prob-pill num">${esc(odds.label)}</span>
+            </div>
+          </label>
           <label class="is-num-box"><span>Max Stack</span><input type="number" min="1" max="99" value="${esc(cur.maxStack)}" data-is-field="maxStack" /></label>
-          <button type="button" class="is-tint-btn" data-is-act="open-icon-modal" style="--sw:${esc(cur.iconTint || "#34d399")}">Icon / Tint</button>
+          <button type="button" class="is-tint-btn" data-is-act="open-icon-modal">Icon &amp; Recolor</button>
         </div>
       </div>
     </div>
@@ -826,7 +1598,7 @@
       <div class="is-flow-canvas">
         <section class="is-fstep">
           <header class="is-fs-head">STEP 1 · TARGET PICKER</header>
-          <label class="is-sw-row"><span>Party Pokémon Picker</span><span class="is-sw${ui.partyPicker === false ? "" : " on"}"><input type="checkbox" data-is-ui="partyPicker"${ui.partyPicker === false ? "" : " checked"} /><i></i></span></label>
+          <label class="is-sw-row" data-tip-title="Party Pokémon Picker" data-tip="When ON, players first pick a party Pokémon (selectedMon) before Step 2 opens."><span>Party Pokémon Picker</span><span class="is-sw${ui.partyPicker === false ? "" : " on"}"><input type="checkbox" data-is-ui="partyPicker"${ui.partyPicker === false ? "" : " checked"} /><i></i></span></label>
           ${
             ui.partyPicker === false
               ? '<div class="is-out-pipe"><span>Runs immediately</span><code>playerRun</code></div>'
@@ -843,16 +1615,16 @@
           <header class="is-fs-head">STEP 2 · LIST PICKER MODAL</header>
           <div class="is-qchips">${LIST_PICKERS.map(
             ([v, l]) =>
-              `<button type="button" class="is-qchip${(ui.listPicker || "none") === v ? " on" : ""}" data-is-lpicker="${v}">${esc(l)}</button>`,
+              `<button type="button" class="is-qchip${listPicker === v ? " on" : ""}" data-is-lpicker="${v}">${esc(l)}</button>`,
           ).join("")}</div>
           ${
-            ui.listPicker && ui.listPicker !== "none"
-              ? `<label class="is-iparam"><span>Modal Header</span><input type="text" value="${esc(ui.listTitle || "")}" placeholder="e.g. Choose a Tactical Upgrade" data-is-ui="listTitle" /></label>
+            listPicker === "none"
+              ? ""
+              : `<label class="is-iparam"><span>Modal Header</span><input type="text" value="${esc(ui.listTitle || "")}" placeholder="e.g. Choose a Move to Upgrade" data-is-ui="listTitle" /></label>
                  <div class="is-out-pipe"><span>Binds selection to</span><code>${esc(outVar)}</code></div>`
-              : ""
           }
           ${
-            ui.listPicker === "custom-list"
+            listPicker === "custom-list"
               ? `<div class="is-copt-list">${customOpts
                   .map(
                     (
@@ -866,15 +1638,15 @@
                         <input type="text" class="is-copt-sub" value="${esc(opt.description || "")}" placeholder="Badge" data-is-copt="${oi}" data-cfield="description" />
                         <button type="button" class="is-rc-x" data-is-act="rm-copt" data-oi="${oi}" title="Remove choice">×</button>
                       </div>
-                      ${renderEffectSelectRow(opt.effect, `data-is-copt="${oi}" data-ceff`)}
+                      ${renderEffectSelectRow(opt.effect, `data-is-copt="${oi}" data-ceff`, allowedPrimaryEffects)}
                     </div>`,
                   )
                   .join("")}
                   <button type="button" class="is-add-choice" data-is-act="add-copt">+ Add choice</button>
                 </div>`
-              : ui.listPicker && ui.listPicker !== "none"
-                ? `<div class="is-auto-list-note">Reads <b>${esc(lpLabel)}</b> from <code>selectedMon</code> and chains <code>${esc(outVar)}</code> into Step 3.</div>`
-                : ""
+              : listPicker === "none"
+                ? ""
+                : `<div class="is-auto-list-note">Reads <b>${esc(lpLabel)}</b> from <code>selectedMon</code> and chains <code>${esc(outVar)}</code> into Step 3 (only ${esc(lpLabel)}-compatible effects are shown in Step 3).</div>`
           }
         </section>
         <div class="is-farrow" aria-hidden="true">→</div>
@@ -883,17 +1655,17 @@
           <div class="is-chain-box">
             <div class="is-chain-pill is-ok">✓ ${esc(step3Summary)}</div>
             ${
-              ui.listPicker === "custom-list"
+              listPicker === "custom-list"
                 ? ""
-                : `<div class="is-iparam"><span>Primary Effect (${esc(outVar || "selectedMon")})</span>${renderEffectSelectRow(cur.effect, "data-is-eff")}</div>`
+                : `<div class="is-iparam"><span>Effect on ${esc(outVar || "selectedMon")}</span>${renderEffectSelectRow(cur.effect, "data-is-eff", allowedPrimaryEffects)}</div>`
             }
             ${(cur.chainedEffects || [])
               .map(
                 (ce, ci) =>
-                  `<div class="is-iparam"><span>Chained Follow-Up #${ci + 2}</span>${renderEffectSelectRow(ce, `data-is-chain="${ci}" data-cheff`, `<button type="button" class="is-rc-x" data-is-act="rm-chain" data-ci="${ci}">×</button>`)}</div>`,
+                  `<div class="is-iparam"><span>Chained Bonus #${ci + 2}</span>${renderEffectSelectRow(ce, `data-is-chain="${ci}" data-cheff`, allowedChainEffects, `<button type="button" class="is-rc-x" data-is-act="rm-chain" data-ci="${ci}">×</button>`)}</div>`,
               )
               .join("")}
-            <button type="button" class="is-add-choice" data-is-act="add-chain">+ Chain follow-up effect</button>
+            <button type="button" class="is-add-choice" data-is-act="add-chain">+ Chain follow-up bonus</button>
           </div>
           <div class="is-chain-pill is-target">Target ${ui.partyPicker === false ? "Player Run" : "Selected Party Mon"}</div>
           <div class="is-chain-pill is-consume">Consume 1× ${esc(cur.name)}</div>
@@ -903,18 +1675,17 @@
         <span class="is-legend-pill">Live In-Game UI Preview</span>
         ${renderShopCard(cur)}
         ${
-          ui.listPicker && ui.listPicker !== "none"
-            ? `<div class="is-modal-preview">
-                <div class="is-mp-head">${esc(ui.listTitle || `Choose ${lpLabel}`)}</div>
-                <div class="is-mp-rows">${modalPreviewRows
-                  .slice(0, 6)
+          listPicker === "none"
+            ? ""
+            : `<div class="is-game-modal">
+                <header class="is-gm-head">${esc(ui.listTitle || `Choose ${lpLabel}`)}</header>
+                <div class="is-gm-rows">${modalPreviewRows
                   .map(
                     r =>
-                      `<button type="button" class="is-mp-row${r.idx === selectedChoiceIdx ? " on" : ""}" data-is-sel-copt="${r.idx}"><span class="is-mp-cur">▸</span><b>${esc(r.label)}</b><small>${esc(r.badge)}</small></button>`,
+                      `<button type="button" class="is-gm-row${r.idx === selectedChoiceIdx ? " sel" : ""}" data-is-sel-copt="${r.idx}"><span class="is-gm-arrow">${r.idx === selectedChoiceIdx ? "▸" : ""}</span><b>${esc(r.label)}</b><small>${esc(r.badge)}</small></button>`,
                   )
                   .join("")}</div>
               </div>`
-            : ""
         }
         ${
           errs.length === 0
@@ -931,7 +1702,10 @@
     const filtered = entries.filter(
       ([k, v]) =>
         (homeFilter === "all" || v.kind === homeFilter)
-        && (!q || v.name.toLowerCase().includes(q) || k.includes(q) || (v.description || "").toLowerCase().includes(q)),
+        && (!q
+          || v.name.toLowerCase().includes(q)
+          || k.toLowerCase().includes(q)
+          || (v.description || "").toLowerCase().includes(q)),
     );
     root.innerHTML = `<div class="is-v9 is-home">
       <div class="is-home-bar">
@@ -941,36 +1715,28 @@
           <button type="button" class="is-qchip${homeFilter === "held" ? " on" : ""}" data-is-hfilter="held">Held Battle Items</button>
           <button type="button" class="is-qchip${homeFilter === "consumable" ? " on" : ""}" data-is-hfilter="consumable">Consumable / Picker UI</button>
         </div>
-        <button type="button" class="is-save-gold" data-is-act="new">+ New item</button>
+        <button type="button" class="is-save-gold" data-is-act="new-held">+ New Held Item</button>
+        <button type="button" class="bf-btn is-sm" data-is-act="new-consumable">+ New Consumable</button>
       </div>
-      <section class="is-tpl-strip">
-        <span class="is-legend-pill">Start from a Decomposed Template</span>
-        <div class="is-tpl-grid">${TEMPLATES.map(
-          t => `<button type="button" class="is-tpl-card" data-is-tpl="${t.key}">
-            <div class="is-tpl-top">${itemSpriteHtml(t.make(), 1.5)}<span class="is-tpl-badge">${esc(t.badge)}</span></div>
-            <b>${esc(t.name)}</b>
-            <small>${esc(t.summary)}</small>
-          </button>`,
-        ).join("")}</div>
-      </section>
       <section class="is-idx-wrap">
         <table class="is-idx">
-          <thead><tr><th>Custom Item</th><th>What players read</th><th>Kind</th><th>Tier</th><th>Weight</th></tr></thead>
+          <thead><tr><th>Custom Item</th><th>What players read</th><th>Kind</th><th>Tier</th><th>Drop Odds</th></tr></thead>
           <tbody>
             ${
               filtered.length > 0
                 ? filtered
-                    .map(
-                      ([k, v]) => `<tr data-is-open="${esc(k)}">
+                    .map(([k, v]) => {
+                      const odds = approxTierProbability(v);
+                      return `<tr data-is-open="${esc(k)}">
                         <td><div class="is-idx-nm">${itemSpriteHtml(v, 1.5)}<span><b>${esc(v.name)}</b><small>${esc(k)}</small></span></div></td>
                         <td><div class="is-idx-ds">${esc(v.description)}</div></td>
                         <td><span class="is-sc-kind">${v.kind === "held" ? "Held" : "Picker UI"}</span></td>
                         <td><span class="is-sc-tier"><img src="./assets/ui/${TIER_BALL[v.tier]}" alt="" width="14" height="14" />${esc(TIER_LABEL[v.tier])}</span></td>
-                        <td class="num">${v.weight}</td>
-                      </tr>`,
-                    )
+                        <td class="num">${esc(odds.label)}</td>
+                      </tr>`;
+                    })
                     .join("")
-                : '<tr><td colspan="5" class="is-idx-empty">No custom items saved yet. Pick any template above or click <b>+ New item</b> to craft one.</td></tr>'
+                : '<tr><td colspan="5" class="is-idx-empty">No custom items created yet. Click <b>+ New Held Item</b> or <b>+ New Consumable</b> above to craft one — it will also appear in Reward Pool automatically.</td></tr>'
             }
           </tbody>
         </table>
@@ -986,13 +1752,18 @@
     }
     const cur = state[selectedKey];
     const errs = validateItem(selectedKey, cur);
-    const dirty = !eq(state[selectedKey], baseline[selectedKey]);
+    const dirty = !eq(cur, baseline[selectedKey] || null);
+
+    const movesDatalist = `<datalist id="is-moves-dl">${movesList
+      .slice(0, 1200)
+      .map(m => `<option value="${esc(m.const || m.name || m)}">${esc(m.name || m)}</option>`)
+      .join("")}</datalist>`;
 
     root.innerHTML = `<div class="is-v9">
       <header class="is-v9-head">
         <button type="button" class="is-crumb" data-is-act="back-home">← ITEM STUDIO</button>
         <div class="is-hero-id">
-          <button type="button" class="is-pedestal" data-is-act="open-icon-modal" title="Change or upload item icon & recolor">${itemSpriteHtml(cur, 2)}</button>
+          <button type="button" class="is-pedestal" data-is-act="open-icon-modal" data-tip-title="Icon & Pixel Recolor Studio" data-tip="Click to pick from 128 sprites, swap individual pixel colors, adjust Hue/Sat/Brightness, or upload a reusable PNG/WebP icon.">${itemSpriteHtml(cur, 2)}</button>
           <input type="text" class="is-title-in" value="${esc(cur.name)}" data-is-field="name" maxlength="40" aria-label="Item name" />
           ${dirty ? '<span class="bf-dirty-dot" title="Unsaved changes"></span>' : ""}
         </div>
@@ -1007,16 +1778,22 @@
       </header>
       ${cur.kind === "held" ? renderHeldWorkspace(cur, errs) : renderConsumableWorkspace(cur, errs)}
       ${renderIconModal(cur)}
+      ${movesDatalist}
     </div>`;
   }
 
   function handleClick(e) {
+    // Never intercept native file input or color picker clicks
+    if (e.target.tagName === "INPUT" && (e.target.type === "file" || e.target.type === "color")) {
+      return false;
+    }
     const t = e.target.closest(
-      "[data-is-open],[data-is-hfilter],[data-is-tpl],[data-is-act],[data-is-kind],[data-is-tier],[data-is-sel-rule],[data-is-add-eff],[data-is-itab],[data-is-pfilter],[data-is-lpicker],[data-is-sel-copt],[data-is-pick-icon],[data-is-tint]",
+      "[data-is-open],[data-is-hfilter],[data-is-act],[data-is-kind],[data-is-tier],[data-is-sel-rule],[data-is-add-eff],[data-is-itab],[data-is-pfilter],[data-is-lpicker],[data-is-sel-copt],[data-is-pick-icon],[data-is-pick-asset],[data-is-icontab],[data-is-palmode],[data-is-palcat],[data-is-copy-src]",
     );
     if (!t) {
       return false;
     }
+
     if (t.dataset.isOpen) {
       selectedKey = t.dataset.isOpen;
       selectedRuleIdx = 0;
@@ -1030,13 +1807,13 @@
       callbacks.render?.();
       return true;
     }
-    if (t.dataset.isTpl) {
-      createFromTemplate(TEMPLATES.find(x => x.key === t.dataset.isTpl));
+    const act = t.dataset.isAct;
+    if (act === "new-held" || act === "new") {
+      createBlankItem("held");
       return true;
     }
-    const act = t.dataset.isAct;
-    if (act === "new") {
-      createFromTemplate(TEMPLATES[0]);
+    if (act === "new-consumable") {
+      createBlankItem("consumable");
       return true;
     }
     if (act === "back-home") {
@@ -1049,6 +1826,7 @@
       document.getElementById("save")?.click();
       return true;
     }
+
     const cur = selectedKey ? state[selectedKey] : null;
     if (!cur) {
       return false;
@@ -1056,7 +1834,7 @@
 
     if (act === "open-icon-modal") {
       iconModalOpen = true;
-      callbacks.render?.();
+      void initRecolorFromItem(cur);
       return true;
     }
     if (act === "close-icon-modal") {
@@ -1067,20 +1845,81 @@
       }
       return false;
     }
-    if (act === "clear-upload-icon") {
-      cur.customIconDataUrl = "";
+    if (act === "trigger-upload") {
+      document.getElementById("is-upload-file")?.click();
+      return true;
+    }
+    if (act === "reset-recolor") {
+      recolorState.swaps = {};
+      recolorState.hue = 0;
+      recolorState.sat = 100;
+      recolorState.bright = 100;
+      renderRecolorCanvas();
+      callbacks.render?.();
+      return true;
+    }
+    if (act === "apply-recolor") {
+      const hasEdits =
+        Object.values(recolorState.swaps).some(Boolean)
+        || recolorState.hue !== 0
+        || recolorState.sat !== 100
+        || recolorState.bright !== 100;
+      if (hasEdits && recolorState.previewDataUrl) {
+        cur.customIconDataUrl = recolorState.previewDataUrl;
+        cur.iconTint = "";
+        saveSharedAsset(`${cur.name || cur.icon} (Recolored)`, recolorState.previewDataUrl);
+      }
+      iconModalOpen = false;
       notify();
+      return true;
+    }
+    if (t.dataset.isIcontab) {
+      iconTab = t.dataset.isIcontab;
+      callbacks.render?.();
       return true;
     }
     if (t.dataset.isPickIcon) {
       cur.icon = t.dataset.isPickIcon;
       cur.customIconDataUrl = "";
-      notify();
+      cur.iconTint = "";
+      callbacks.onChange?.();
+      void initRecolorFromItem(cur);
       return true;
     }
-    if (t.dataset.isTint !== undefined) {
-      cur.iconTint = t.dataset.isTint;
-      notify();
+    if (t.dataset.isPickAsset) {
+      const asset = sharedAssets.find(a => a.id === t.dataset.isPickAsset);
+      if (asset) {
+        cur.customIconDataUrl = asset.dataUrl;
+        cur.iconTint = "";
+        callbacks.onChange?.();
+        void initRecolorFromItem(cur);
+      }
+      return true;
+    }
+    if (t.dataset.isPalmode) {
+      palMode = t.dataset.isPalmode;
+      callbacks.render?.();
+      return true;
+    }
+    if (t.dataset.isPalcat) {
+      palCat = t.dataset.isPalcat;
+      callbacks.render?.();
+      return true;
+    }
+    if (t.dataset.isCopySrc) {
+      const srcId = t.dataset.isCopySrc;
+      const rIdx = Number(t.dataset.copyIdx || 0);
+      const sources = searchCopyableSources(copyQuery);
+      const found = sources.find(s => s.id === srcId);
+      const picked = found?.rules?.[rIdx];
+      if (picked) {
+        const v2Rule = convertDecomposedRuleToV2(picked.raw, found.name);
+        cur.composition = cur.composition || [];
+        cur.composition.push(v2Rule);
+        selectedRuleIdx = cur.composition.length - 1;
+        inspTab = "rule";
+        notify();
+      }
       return true;
     }
     if (t.dataset.isKind) {
@@ -1108,18 +1947,12 @@
     }
     if (t.dataset.isAddEff) {
       const effDef = effectOptions().find(x => x.id === t.dataset.isAddEff);
-      const params = {};
-      for (const p of effDef?.params || []) {
-        if (p.default !== undefined) {
-          params[p.id] = p.default;
-        }
-      }
       cur.composition = cur.composition || [];
       cur.composition.push({
         key: `rule-${cur.composition.length + 1}`,
         when: { block: defaultWhenForEffect(effDef) },
         if: [],
-        do: [{ block: t.dataset.isAddEff, params }],
+        do: [{ block: t.dataset.isAddEff, params: defaultParamsFor(effDef) }],
         chance: 100,
       });
       selectedRuleIdx = cur.composition.length - 1;
@@ -1135,8 +1968,9 @@
     }
     if (t.dataset.isLpicker) {
       cur.ui = cur.ui || {};
-      cur.ui.listPicker = t.dataset.isLpicker;
-      if (t.dataset.isLpicker === "custom-list" && cur.ui.customOptions?.length === 0) {
+      const nextPicker = t.dataset.isLpicker;
+      cur.ui.listPicker = nextPicker;
+      if (nextPicker === "custom-list" && cur.ui.customOptions?.length === 0) {
         cur.ui.customOptions = [
           {
             id: "opt-1",
@@ -1145,6 +1979,12 @@
             effect: { kind: "heal-hp-percent", percent: 50 },
           },
         ];
+      }
+      // Auto-select the first context-appropriate effect for this list picker!
+      const valid = effectsForPicker(nextPicker);
+      if (!valid.some(x => x[0] === cur.effect?.kind)) {
+        const first = valid[0];
+        cur.effect = first[2] ? { kind: first[0], [first[2]]: first[3] } : { kind: first[0] };
       }
       notify();
       return true;
@@ -1176,7 +2016,7 @@
       const fc = condOptions()[0];
       if (r && fc) {
         r.if = r.if || [];
-        r.if.push({ block: fc.id, params: {} });
+        r.if.push({ block: fc.id, params: defaultParamsFor(fc) });
         notify();
       }
       return true;
@@ -1189,8 +2029,9 @@
     if (act === "add-do") {
       const r = cur.composition[Number(t.dataset.ri)];
       if (r) {
+        const def = effectOptions().find(x => x.id === "effect.stat-stage") || effectOptions()[0];
         r.do = r.do || [];
-        r.do.push({ block: "effect.stat-stage", params: { target: "holder", stat: "ATK", stages: 1 } });
+        r.do.push({ block: def.id, params: defaultParamsFor(def) });
         notify();
       }
       return true;
@@ -1233,22 +2074,53 @@
   }
 
   function handleInput(e) {
+    if (isRendering) {
+      return true;
+    }
     const el = e.target;
     if (el.dataset.isSearch !== undefined) {
       listQuery = el.value;
-      callbacks.render?.();
+      preserveFocusAndRender();
       return true;
     }
     if (el.dataset.isPalq !== undefined) {
       palQuery = el.value;
-      callbacks.render?.();
+      preserveFocusAndRender();
+      return true;
+    }
+    if (el.dataset.isCopyq !== undefined) {
+      copyQuery = el.value;
+      preserveFocusAndRender();
       return true;
     }
     if (el.dataset.isIconq !== undefined) {
       iconQuery = el.value;
-      callbacks.render?.();
+      preserveFocusAndRender();
       return true;
     }
+    if (el.dataset.isSwapColor) {
+      recolorState.swaps[el.dataset.isSwapColor] = el.value;
+      renderRecolorCanvas();
+      const img = document.querySelector(".is-rc-big-spr");
+      if (img && recolorState.previewDataUrl) {
+        img.src = recolorState.previewDataUrl;
+      }
+      return true;
+    }
+    if (el.dataset.isHsl) {
+      recolorState[el.dataset.isHsl] = Number(el.value);
+      renderRecolorCanvas();
+      const img = document.querySelector(".is-rc-big-spr");
+      if (img && recolorState.previewDataUrl) {
+        img.src = recolorState.previewDataUrl;
+      }
+      const b = el.closest(".is-rc-sl")?.querySelector("b");
+      if (b) {
+        b.textContent = el.dataset.isHsl === "hue" ? `${recolorState.hue}°` : `${recolorState[el.dataset.isHsl]}%`;
+      }
+      return true;
+    }
+
     const cur = selectedKey ? state[selectedKey] : null;
     if (!cur) {
       return false;
@@ -1258,8 +2130,16 @@
       const file = el.files[0];
       const reader = new FileReader();
       reader.onload = () => {
-        cur.customIconDataUrl = String(reader.result || "");
-        notify();
+        const dataUrl = String(reader.result || "");
+        if (!dataUrl) {
+          return;
+        }
+        cur.customIconDataUrl = dataUrl;
+        cur.iconTint = "";
+        saveSharedAsset(file.name, dataUrl);
+        iconTab = "uploads";
+        callbacks.onChange?.();
+        void initRecolorFromItem(cur);
       };
       reader.readAsDataURL(file);
       return true;
@@ -1293,12 +2173,20 @@
       return true;
     }
     if (el.dataset.isRdo !== undefined) {
-      cur.composition[Number(el.dataset.isRdo)].do[Number(el.dataset.pidx)] = { block: el.value, params: {} };
+      const def = effectOptions().find(x => x.id === el.value);
+      cur.composition[Number(el.dataset.isRdo)].do[Number(el.dataset.pidx)] = {
+        block: el.value,
+        params: defaultParamsFor(def),
+      };
       notify();
       return true;
     }
     if (el.dataset.isRif !== undefined) {
-      cur.composition[Number(el.dataset.isRif)].if[Number(el.dataset.pidx)] = { block: el.value, params: {} };
+      const def = condOptions().find(x => x.id === el.value);
+      cur.composition[Number(el.dataset.isRif)].if[Number(el.dataset.pidx)] = {
+        block: el.value,
+        params: defaultParamsFor(def),
+      };
       notify();
       return true;
     }
@@ -1320,7 +2208,12 @@
     }
     if (el.dataset.isEff) {
       cur.effect = cur.effect || {};
-      cur.effect[el.dataset.isEff] = el.type === "number" ? Number(el.value) : el.value;
+      if (el.dataset.isEff === "kind") {
+        const meta = INSTANT_EFFECTS.find(x => x[0] === el.value);
+        cur.effect = meta?.[2] ? { kind: el.value, [meta[2]]: meta[3] } : { kind: el.value };
+      } else {
+        cur.effect[el.dataset.isEff] = el.type === "number" ? Number(el.value) : el.value;
+      }
       notify();
       return true;
     }
@@ -1351,6 +2244,10 @@
   window.erItemStudio = {
     init(opts = {}) {
       vocab = opts.vocabulary || null;
+      abilityComponents = Array.isArray(opts.abilities) ? opts.abilities : [];
+      abilityInstances = Array.isArray(opts.instances?.instances) ? opts.instances.instances : [];
+      abilityBlocksById = new Map((opts.blocks?.blocks || []).map(b => [b.id, b]));
+      movesList = Array.isArray(opts.moves) ? opts.moves : [];
       callbacks = opts.callbacks || {};
       state = {};
       const src = opts.items && typeof opts.items === "object" ? opts.items : {};
@@ -1362,6 +2259,7 @@
       baseline = clone(state);
       selectedKey = visibleEntries()[0]?.[0] || null;
       view = "home";
+      loadSharedAssets();
     },
     renderContent,
     handleClick,

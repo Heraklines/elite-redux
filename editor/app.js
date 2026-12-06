@@ -12119,10 +12119,15 @@ async function init() {
     if (window.erItemStudio) {
       window.erItemStudio.init({
         vocabulary: abilityVocabularyData,
+        abilities: abilityComponentsData,
+        blocks: abilityBlocksData,
+        instances: abilityInstancesData,
+        moves: MOVES,
         items: customItemsLive,
         callbacks: {
           onChange: refreshChrome,
           render,
+          getTierTotalWeight: tier => itemsTierStats()[tier]?.total || 0,
         },
       });
     }
