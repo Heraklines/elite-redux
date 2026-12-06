@@ -1755,6 +1755,24 @@
       if (t.tagName === "INPUT" && handleExtraEdit(t)) {
         return;
       }
+      if (t.classList?.contains("ers-nm")) {
+        const v = t.value.trim().slice(0, 40);
+        if (v) {
+          if (state.draft) {
+            state.draft.customName = v;
+            if (state.draft.view) {
+              state.draft.view.name = v;
+            }
+          } else {
+            const real = S.realAb();
+            if (real && real.name !== v) {
+              real.name = v;
+              S.emit();
+            }
+          }
+        }
+        return;
+      }
       if (t.classList?.contains("ers-desc")) {
         fitText(t);
         clearTimeout(descTimer);
@@ -2569,6 +2587,10 @@
       const ids = S.changedIds();
       const blocked = ids.filter(id => S.saveProblems(S.get(id)).length > 0);
       root.classList.toggle("is-home", home);
+      const nmFocused = document.activeElement?.id === "ers-nm";
+      const nmSel = nmFocused
+        ? [document.activeElement.selectionStart, document.activeElement.selectionEnd, document.activeElement.value]
+        : null;
       const ask = $(".ers-ask");
       ask.placeholder = home
         ? `Search ${D.abilities.length.toLocaleString("en-US")} abilities by name or by what players read…`
@@ -2620,6 +2642,18 @@
       const opened = home ? null : S.realAb();
       const bpNow = opened && S.isChanged(opened) ? env.blueprintOf(opened) : null;
       drawSave(n, blocked.length, bpNow ? `Saves as ${bpNow.name} #${bpNow.id}. ` : "");
+      if (nmSel) {
+        const nextNm = $("#ers-nm");
+        if (nextNm) {
+          nextNm.value = nmSel[2];
+          nextNm.focus({ preventScroll: true });
+          if (nmSel[0] != null && nmSel[1] != null) {
+            try {
+              nextNm.setSelectionRange(nmSel[0], nmSel[1]);
+            } catch {}
+          }
+        }
+      }
     }
 
     /** A first draft of the in-game text, written from what the rules really do. */
@@ -3073,7 +3107,7 @@
       tray.innerHTML = `<div class="rv"><div class="rv-bg"><span class="no">✕ Discard</span><span class="yes">Apply ✓</span></div><div class="rv-card" tabindex="0" aria-label="AI draft. Pick which parts to apply, then click Apply or press Enter.">
     <div class="tr-h"><b>${d.ok ? "Built: pick the parts to apply" : esc(d.steps.at(-1).t)}</b><div class="pls">${d.ok ? pills : ""}</div></div>
     ${d.ok ? partsHtml : `<p class="muted" style="margin:6px 0 12px">${d.steps.at(-1).d}</p>`}
-    <div class="rv-f"><button type="button" class="btn sm" data-act="draft-discard">${d.ok ? "Discard" : "Close"} <span class="kbd">Esc</span></button>${d.ok ? `<span class="grip">Uncheck any part you want to skip.</span><button type="button" class="btn sm pri" data-act="draft-apply"${parts.length > 0 && pickedN === 0 ? " disabled" : ""}>${applyLabel} <span class="kbd">Enter</span></button>` : ""}</div></div></div>`;
+    <div class="rv-f"><button type="button" class="btn sm" data-act="draft-discard">${d.ok ? "Discard draft" : "Close"} <span class="kbd">Esc</span></button>${d.ok ? `<span class="grip">Uncheck any part you want to skip.</span><button type="button" class="btn sm pri" data-act="draft-apply"${parts.length > 0 && pickedN === 0 ? " disabled" : ""}>${applyLabel} <span class="kbd">Enter</span></button>` : ""}</div></div></div>`;
       tray.querySelectorAll("input[data-draft-part]").forEach(cb => {
         cb.addEventListener("change", () => {
           const p = (d.parts || []).find(x => x.id === cb.dataset.draftPart);

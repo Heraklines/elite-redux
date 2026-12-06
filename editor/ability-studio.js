@@ -2416,7 +2416,9 @@
     let touched = false;
     for (const ability of S.cached()) {
       let key = flow.keys.get(ability.id);
-      const wanted = S.isChanged(ability) && (!ability.isNew || ability.rules.length > 0 || ability.desc.trim() !== "");
+      const wanted =
+        S.isChanged(ability)
+        && (!ability.isNew || ability.rules.length > 0 || ability.desc.trim() !== "" || !!ability.extra?.count);
       if (!wanted) {
         if (key && !eq(state[key], baseline[key])) {
           if (baseline[key]) {
