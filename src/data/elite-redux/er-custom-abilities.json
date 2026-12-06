@@ -1,4 +1,154 @@
 {
+  "assault-wasp": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5096,
+            "attrIndex": 0,
+            "attrType": "HitMultiplierAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5096,
+            "attrIndex": 0,
+            "attrType": "HitMultiplierAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5096,
+          "attrIndex": 0,
+          "attrType": "HitMultiplierAbAttr"
+        },
+        "key": "a5096-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5096,
+            "attrIndex": 1,
+            "attrType": "HitMultiplierPowerAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5096,
+            "attrIndex": 1,
+            "attrType": "HitMultiplierPowerAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5096,
+          "attrIndex": 1,
+          "attrType": "HitMultiplierPowerAbAttr"
+        },
+        "key": "a5096-1",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5096,
+            "attrIndex": 2,
+            "attrType": "HitMultiplierAbAttr",
+            "kind": "holder"
+          },
+          {
+            "abilityId": 5096,
+            "attrIndex": 2,
+            "attrType": "HitMultiplierAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5096,
+            "attrIndex": 2,
+            "attrType": "HitMultiplierAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5096,
+          "attrIndex": 2,
+          "attrType": "HitMultiplierAbAttr"
+        },
+        "key": "a5096-2",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 91,
+            "attrIndex": 0,
+            "attrType": "StabBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 91,
+            "attrIndex": 0,
+            "attrType": "StabBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 91,
+          "attrIndex": 0,
+          "attrType": "StabBoostAbAttr"
+        },
+        "key": "a91-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 196,
+            "attrIndex": 0,
+            "attrType": "ConditionalCritAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 196,
+            "attrIndex": 0,
+            "attrType": "ConditionalCritAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 196,
+          "attrIndex": 0,
+          "attrType": "ConditionalCritAbAttr"
+        },
+        "key": "a196-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Hyper Aggressive + Adaptability + Merciless ",
+    "flags": {},
+    "generation": 9,
+    "id": 20026,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Hornet's Nest",
+    "rules": [],
+    "version": 1
+  },
   "eon-s-triumph": {
     "componentRules": [
       {
