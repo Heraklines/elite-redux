@@ -1381,9 +1381,10 @@
             label: "Heal 1/16 max HP at end of turn",
             moment: "at Turn end",
             comp: {
-              when: { block: "event.on-turn-end" },
+              key: "leftovers-heal",
+              when: { block: "event.end-of-turn" },
               if: [],
-              do: [{ block: "effect.heal-hp", params: { target: "holder", fraction: 0.0625 } }],
+              do: [{ block: "effect.heal-fraction-of-max-hp", params: { target: "holder", denominator: 16 } }],
               chance: 100,
             },
           },
@@ -1398,6 +1399,7 @@
             label: "Multiply move damage dealt by 1.3×",
             moment: "at Damage",
             comp: {
+              key: "life-orb-boost",
               when: { block: "calc.damage-dealt" },
               if: [],
               do: [{ block: "effect.multiply-damage-dealt", params: { multiplier: 1.3 } }],
@@ -1415,7 +1417,8 @@
             label: "Multiply Attack by 1.5×",
             moment: "at Damage",
             comp: {
-              when: { block: "calc.stat" },
+              key: "choice-band-atk",
+              when: { block: "calc.stat-value" },
               if: [],
               do: [{ block: "effect.multiply-stat", params: { stat: "ATK", multiplier: 1.5 } }],
               chance: 100,
@@ -1432,7 +1435,8 @@
             label: "Multiply Sp. Atk by 1.5×",
             moment: "at Damage",
             comp: {
-              when: { block: "calc.stat" },
+              key: "choice-specs-spatk",
+              when: { block: "calc.stat-value" },
               if: [],
               do: [{ block: "effect.multiply-stat", params: { stat: "SPATK", multiplier: 1.5 } }],
               chance: 100,
@@ -1449,7 +1453,8 @@
             label: "Multiply Speed by 1.5×",
             moment: "at Damage",
             comp: {
-              when: { block: "calc.stat" },
+              key: "choice-scarf-spd",
+              when: { block: "calc.stat-value" },
               if: [],
               do: [{ block: "effect.multiply-stat", params: { stat: "SPD", multiplier: 1.5 } }],
               chance: 100,
@@ -1466,8 +1471,9 @@
             label: "Multiply super-effective damage by 1.2×",
             moment: "at Damage",
             comp: {
+              key: "expert-belt-se",
               when: { block: "calc.damage-dealt" },
-              if: [],
+              if: [{ block: "hit.super-effective" }],
               do: [{ block: "effect.multiply-damage-dealt", params: { multiplier: 1.2 } }],
               chance: 100,
             },
@@ -1483,9 +1489,10 @@
             label: "Force holder to switch out after hit",
             moment: "at Hit",
             comp: {
-              when: { block: "event.after-being-hit" },
+              key: "eject-button-out",
+              when: { block: "event.after-hit" },
               if: [],
-              do: [{ block: "effect.force-other-out", params: { target: "holder" } }],
+              do: [{ block: "effect.force-switch-out" }],
               chance: 100,
             },
           },
@@ -1500,6 +1507,7 @@
             label: "Force opposing side to switch out on entry",
             moment: "at Enter",
             comp: {
+              key: "eject-pack-entry",
               when: { block: "event.on-entry" },
               if: [],
               do: [{ block: "effect.force-other-out", params: { target: "opposing-side" } }],
@@ -1517,8 +1525,9 @@
             label: "Lower attacker's Defense on contact",
             moment: "at Hit",
             comp: {
-              when: { block: "event.after-being-hit" },
-              if: [],
+              key: "rocky-helmet-contact",
+              when: { block: "event.after-hit" },
+              if: [{ block: "move.flag", params: { flag: "MAKES_CONTACT" } }],
               do: [{ block: "effect.stat-stage", params: { target: "other", stat: "DEF", stages: -1 } }],
               chance: 100,
             },
@@ -1534,7 +1543,8 @@
             label: "Multiply Sp. Def by 1.5×",
             moment: "at Damage",
             comp: {
-              when: { block: "calc.stat" },
+              key: "assault-vest-spdef",
+              when: { block: "calc.stat-value" },
               if: [],
               do: [{ block: "effect.multiply-stat", params: { stat: "SPDEF", multiplier: 1.5 } }],
               chance: 100,
@@ -1551,6 +1561,7 @@
             label: "Multiply damage taken by 0.67×",
             moment: "at Damage",
             comp: {
+              key: "eviolite-bulk",
               when: { block: "calc.damage-taken" },
               if: [],
               do: [{ block: "effect.multiply-damage-taken", params: { multiplier: 0.67 } }],
@@ -1658,7 +1669,30 @@
       const { entry } = itemFlow.S.toBlueprint(ab, vid);
       const nextComp = Array.isArray(entry?.composition) ? clone(entry.composition) : [];
       const nextBp = entry ? clone(entry) : null;
-      const changed = !eq(cur.composition, nextComp) || !eq(cur.studioBlueprint || null, nextBp);
+      let metaChanged = false;
+      const aiName = String(ab.name || "").trim();
+      const aiDesc = String(ab.desc || "").trim();
+      if (aiName && aiName !== "New Held Item" && (!cur.name || cur.name === "New Held Item")) {
+        cur.name = aiName.slice(0, 40);
+        const inp = document.querySelector('.is-v9 [data-is-field="name"]');
+        if (inp) {
+          inp.value = cur.name;
+        }
+        metaChanged = true;
+      }
+      if (aiDesc && !cur.description) {
+        cur.description = aiDesc.slice(0, 220);
+        const ta = document.querySelector('.is-v9 [data-is-field="description"]');
+        if (ta) {
+          ta.value = cur.description;
+        }
+        const cnt = document.querySelector(".is-v9 .is-parchment-plaque .is-pl-head .num");
+        if (cnt) {
+          cnt.textContent = `${cur.description.length}/220`;
+        }
+        metaChanged = true;
+      }
+      const changed = metaChanged || !eq(cur.composition, nextComp) || !eq(cur.studioBlueprint || null, nextBp);
       if (changed) {
         cur.composition = nextComp;
         cur.studioBlueprint = nextBp;
