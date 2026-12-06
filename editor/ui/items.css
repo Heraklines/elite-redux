@@ -1,5 +1,7 @@
 /* Battle Frontier Emerald: items surface. Loaded after the inline styles so it wins without !important.
-   Reward-pool ledger: tier groups → 2 or 3 ledger columns (container query) of 36px rows. */
+   Reward-pool ledger: tier groups → 2 or 3 ledger columns (container query) of 36px rows.
+   V9: jewel filter well with a gliding gold plate, filigree tier crests, animated share meters,
+   seated sprites, tactile Auto pills / delta chips, ruby shake, ivory item cards. */
 
 /* ---- Tier colours (game ball colours, mapped to tokens) ---- */
 .items-v8 [data-group-tier="COMMON"],
@@ -31,6 +33,9 @@
 .items-v8 {
   --it-c: var(--bf-gold);
   --it-row: 36px;
+  --items-lift: var(--bf-lift);
+  --items-press: 0.96;
+  --items-spin: -30deg;
   container: items / inline-size;
   display: flex;
   flex-direction: column;
@@ -62,16 +67,18 @@
   font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   cursor: help;
 }
+/* Same gold pill as the ledger's Auto weights */
 .items-legend .items-swatch-auto {
   display: inline-grid;
   place-items: center;
   height: 20px;
-  padding: 0 6px;
-  border: 1px dashed rgba(245, 185, 66, 0.6);
-  border-radius: var(--bf-r-sm);
-  background: rgba(245, 185, 66, 0.07);
+  padding: 0 8px;
+  border: 1px solid rgba(245, 185, 66, 0.5);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, rgba(245, 214, 131, 0.16), rgba(245, 185, 66, 0.05));
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.18);
   color: #fde3a7;
-  font: italic 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
 }
 
 /* ---- Sticky toolbar band (under the shell's sticky sub-bar) ---- */
@@ -87,56 +94,112 @@
   background: rgba(9, 19, 17, 0.86);
   backdrop-filter: blur(8px);
 }
-/* Tier heads stick right under the toolbar band (66px; 102px with the result line). */
+/* Tier heads stick right under the toolbar band (64px; 100px with the result line). */
 .items-v8 {
-  --items-sticky-h: 66px;
+  --items-sticky-h: 64px;
 }
 .items-v8:has(.items-result) {
-  --items-sticky-h: 102px;
+  --items-sticky-h: 100px;
 }
+
+/* ---- Filter bar: recessed jewel wells, the active filter rides a gliding gold plate ---- */
 .items-v8 .items-filter-bar {
+  position: relative;
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: var(--bf-2);
-  padding: var(--bf-2);
+  gap: var(--bf-3);
+  padding: 6px;
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r-lg);
-  background: var(--bf-s1);
-  box-shadow: var(--bf-sh-1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%), var(--bf-s1);
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
 }
 .items-v8 .items-pills {
   display: flex;
   align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
 }
-/* Segmented control: one 32px strip per group, shared borders. */
 .items-v8 .items-pills .tier-pill {
   position: relative;
-  height: var(--bf-h);
-  margin-left: -1px;
-  padding: 0 var(--bf-3);
-  border-radius: 0;
-  background: var(--bf-s0);
-}
-.items-v8 .items-pills .tier-pill:first-child {
-  margin-left: 0;
-  border-radius: var(--bf-r) 0 0 var(--bf-r);
-}
-.items-v8 .items-pills .tier-pill:last-child {
-  border-radius: 0 var(--bf-r) var(--bf-r) 0;
-}
-.items-v8 .items-pills .tier-pill:hover,
-.items-v8 .items-pills .tier-pill:focus-visible {
   z-index: 1;
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-3);
+  border: 0;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-text-2);
+  transition:
+    color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
-.items-v8 .items-pills .tier-pill[aria-pressed="true"] {
-  z-index: 2;
-  border-color: var(--bf-gold);
-  background: linear-gradient(180deg, rgba(245, 214, 131, 0.2), rgba(217, 177, 92, 0.1));
-  color: var(--bf-gold-hi);
+.items-v8 .items-pills .tier-pill:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--bf-text);
+}
+.items-v8 .items-pills .tier-pill:active {
+  transform: scale(var(--items-press));
+}
+/* Nothing to show in this filter (0, or 0 matches while searching) */
+.items-v8 .items-pills .tier-pill.is-zero:not([aria-pressed="true"]) {
+  color: var(--bf-text-dis);
+}
+.items-v8 .items-pills .tier-pill.is-zero:not([aria-pressed="true"]) .tier-ball-img {
+  opacity: 0.45;
+}
+.items-v8 .items-pills .tier-pill .bf-chip-n {
+  background: rgba(255, 255, 255, 0.05);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--bf-dur-2) var(--bf-ease);
+}
+.items-v8 .items-pills .tier-pill[aria-pressed="true"],
+.items-v8 .items-pills .tier-pill[aria-pressed="true"]:hover:not(:disabled) {
+  background: transparent;
+  color: var(--bf-ink);
 }
 .items-v8 .items-pills .tier-pill[aria-pressed="true"] .bf-chip-n {
-  color: var(--bf-gold);
+  background: rgba(28, 42, 37, 0.2);
+  color: var(--bf-ink);
+}
+/* While the plate is still gliding in, the new label fades from light to ink with it. */
+.items-v8 .items-filter-bar:has(.items-glide.is-gliding) .tier-pill[aria-pressed="true"],
+.items-v8 .items-filter-bar:has(.items-glide.is-gliding) .tier-pill[aria-pressed="true"] .bf-chip-n {
+  animation: items-ink-in var(--bf-dur-3) var(--bf-ease-out);
+}
+.items-v8 .items-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, #fbe7ac 0%, var(--bf-gold-hi) 38%, var(--bf-gold) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(120, 86, 24, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    0 0 14px rgba(245, 214, 131, 0.25);
+  transform: translate(var(--x), var(--y));
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.items-v8 .items-glide.is-gliding {
+  animation: items-glide var(--bf-dur-3) var(--bf-ease-out);
+}
+@keyframes items-glide {
+  from {
+    transform: translate(var(--x0), var(--y)) scaleX(var(--k0));
+  }
+}
+@keyframes items-ink-in {
+  from {
+    color: var(--bf-text-2);
+  }
 }
 .items-v8 .tier-pill .tier-ball-img {
   width: 16px;
@@ -144,29 +207,34 @@
   margin-left: -2px;
   object-fit: contain;
 }
-/* Tier-size meter under each tier segment (count / 128). */
+/* Tier-size meter inside each tier pill (count / 128) */
 .items-v8 .items-pill-meter {
   position: absolute;
   right: var(--bf-3);
-  bottom: 4px;
+  bottom: 3px;
   left: var(--bf-3);
   height: 2px;
   overflow: hidden;
   border-radius: 2px;
-  background: var(--bf-line);
+  background: rgba(255, 255, 255, 0.06);
 }
 .items-v8 .items-pill-meter::after {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--p);
+  inset: 0;
   background: var(--it-c);
+  transform: scaleX(var(--p));
+  transform-origin: left;
 }
+.items-v8 .tier-pill[aria-pressed="true"] .items-pill-meter {
+  background: rgba(28, 42, 37, 0.2);
+}
+.items-v8 .tier-pill[aria-pressed="true"] .items-pill-meter::after {
+  background: var(--bf-ink);
+}
+/* The two wells already separate tier and state filters */
 .items-v8 .items-sep {
-  width: 1px;
-  height: 20px;
-  margin: 0 var(--bf-1);
-  background: var(--bf-line-2);
+  display: none;
 }
 .items-v8 .items-sort {
   display: inline-flex;
@@ -181,11 +249,24 @@
 .items-v8 .items-sort .bf-select {
   width: 136px;
   height: var(--bf-h);
+  border-color: var(--bf-line);
+  background-color: var(--bf-canvas);
+  box-shadow: var(--bf-well);
   letter-spacing: 0;
   text-transform: none;
   font-weight: 600;
 }
+.items-v8 .items-sort .bf-select:hover {
+  border-color: var(--bf-line-gold);
+}
+.items-v8 .items-sort .bf-select:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-well), var(--bf-focus);
+}
 @container items (max-width: 1099px) {
+  .items-v8 .items-filter-bar {
+    gap: var(--bf-2);
+  }
   .items-v8 .items-pills .tier-pill {
     padding: 0 var(--bf-2);
   }
@@ -208,10 +289,12 @@
   padding: 0 var(--bf-2);
   color: var(--bf-text-2);
   font-size: var(--bf-fs-xs);
+  animation: bf-slide-down var(--bf-dur-2) var(--bf-ease-out);
 }
 .items-v8 .items-result b {
   color: var(--bf-gold-hi);
   font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- Tier groups ---- */
@@ -221,7 +304,7 @@
   gap: var(--bf-3);
   padding: 0;
 }
-/* Each tier is a dark 9-slice gold frame; the tier colour lives on the head's 2px underline. */
+/* Each tier is a dark 9-slice gold frame; the tier colour lives in the head's crest and filigree. */
 .items-v8 .items-group {
   border: 14px solid transparent;
   border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
@@ -232,72 +315,154 @@
   top: calc(var(--bf-subbar-h) + var(--items-sticky-h));
   z-index: 3;
   display: grid;
-  grid-template-columns: 20px auto auto auto minmax(120px, 1fr);
+  grid-template-columns: 30px auto auto auto minmax(120px, 1fr);
   align-items: center;
-  gap: var(--bf-2);
-  min-height: 44px;
+  gap: 10px;
+  min-height: 48px;
   padding: 0 var(--bf-3);
-  border-bottom: 2px solid var(--it-c);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 70%), var(--bf-s1);
+}
+/* Filigree hairline: tier colour → antique gold → tier colour, fading out at both ends, centre diamond */
+.items-v8 .items-group-head::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--it-c) 10%, var(--bf-gold) 50%, var(--it-c) 90%, transparent);
+  opacity: 0.8;
+}
+.items-v8 .items-group-head::before {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: calc(50% - 3.5px);
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--bf-gold);
   background: var(--bf-s1);
+  transform: rotate(45deg);
+}
+/* Crest: gold-ringed medallion with the tier ball on a tier-tinted glow */
+.items-v8 .items-crest {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--bf-line-gold);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 38%,
+    color-mix(in srgb, var(--it-c) 32%, transparent),
+    var(--bf-canvas) 72%
+  );
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.45),
+    0 0 12px color-mix(in srgb, var(--it-c) 22%, transparent);
 }
 .items-v8 .items-group-ball {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   object-fit: contain;
 }
 .items-v8 .items-group-title {
   margin: 0;
   color: var(--it-c);
-  font: 700 var(--bf-fs-md) / 1 var(--bf-font-display);
+  font: 700 var(--bf-fs-lg) / 1 var(--bf-font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+/* Count plaque: tabular figure in a recessed tag + caps unit */
+.items-v8 .items-group-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.items-v8 .items-group-n {
-  color: var(--bf-text-3);
+.items-v8 .items-group-n b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-canvas);
+  color: var(--bf-text);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
+/* Stats: caps label + tabular value, hairline separated */
 .items-v8 .items-group-meta {
   display: inline-flex;
   align-items: center;
-  gap: var(--bf-3);
-  margin-left: var(--bf-2);
-  color: var(--bf-text-3);
-  font-size: var(--bf-fs-xs);
+  margin-left: var(--bf-3);
   white-space: nowrap;
 }
-.items-v8 .items-group-meta > span + span::before {
-  content: "";
-  display: inline-block;
-  width: 3px;
-  height: 3px;
-  margin-right: var(--bf-3);
-  border-radius: 50%;
-  background: var(--bf-line-2);
-  vertical-align: middle;
+.items-v8 .items-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 var(--bf-3);
+  border-left: 1px solid var(--bf-line);
 }
-.items-v8 .items-group-meta b {
-  color: var(--bf-text);
-  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+.items-v8 .items-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
-.items-v8 .items-group-meta [data-tip] {
+.items-v8 .items-stat[data-tip] {
   cursor: help;
 }
-.items-v8 .items-group-meta .is-mod {
+.items-v8 .items-stat em {
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.items-v8 .items-stat b {
+  display: inline-block;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.items-v8 .items-stat b.is-tick {
+  animation: items-tick var(--bf-dur-3) var(--bf-ease-spring);
+}
+.items-v8 .items-stat.is-mod em,
+.items-v8 .items-stat.is-mod b {
   color: var(--bf-champagne);
 }
-/* Drop-rate strip: one segment per item that can roll, width ∝ share of the tier. */
+@keyframes items-tick {
+  40% {
+    color: var(--bf-gold-hi);
+    transform: translateY(-2px) scale(1.12);
+  }
+}
+/* Share meter: one segment per item that can roll (width ∝ share of the tier) in a recessed well */
 .items-v8 .items-dist {
+  position: relative;
   display: flex;
   gap: 1px;
   height: 8px;
   min-width: 0;
+  padding: 1px;
   overflow: hidden;
+  border: 1px solid var(--bf-line);
   border-radius: var(--bf-r-pill);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
 }
 .items-v8 .items-dist i {
   flex-basis: 0;
   min-width: 2px;
+  border-radius: 1px;
   background: var(--it-c);
   opacity: 0.85;
   transition: opacity var(--bf-dur-1) var(--bf-ease);
@@ -307,6 +472,79 @@
 }
 .items-v8 .items-dist i:hover {
   opacity: 1;
+}
+/* One soft light sweep after the fill */
+.items-v8 .items-dist::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+/* ---- Entrance (only when the view / filter / sort changes; class set by renderItems) ---- */
+.items-v8.is-enter .items-group {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.items-v8.is-enter .items-group:nth-child(2) {
+  animation-delay: 60ms;
+}
+.items-v8.is-enter .items-group:nth-child(n + 3) {
+  animation-delay: 120ms;
+}
+.items-v8.is-enter .items-group:first-child .items-row {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.items-v8.is-enter .items-group:first-child .items-row:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.items-v8.is-enter .items-group:first-child .items-row:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.items-v8.is-enter .items-group:first-child .items-row:nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.items-v8.is-enter .items-group:first-child .items-row:nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.items-v8.is-enter .items-group:first-child .items-row:nth-child(6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+.items-v8.is-enter .items-group:first-child .items-row:nth-child(7) {
+  animation-delay: calc(var(--bf-stagger) * 6);
+}
+.items-v8.is-enter .items-group:first-child .items-row:nth-child(n + 8) {
+  animation-delay: calc(var(--bf-stagger) * 7);
+}
+/* Meters fill left → right (transform only), then the head strip catches the light once */
+.items-v8.is-enter .items-dist {
+  transform-origin: left;
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) both;
+}
+.items-v8.is-enter .items-group:nth-child(2) .items-dist {
+  animation-delay: 80ms;
+}
+.items-v8.is-enter .items-group:nth-child(n + 3) .items-dist {
+  animation-delay: 160ms;
+}
+.items-v8.is-enter .items-dist::after {
+  animation: items-sheen 900ms var(--bf-ease-out) 420ms both;
+}
+.items-v8.is-enter .items-bar i,
+.items-v8.is-enter .items-pill-meter::after {
+  animation: items-fill var(--bf-dur-4) var(--bf-ease-out) 120ms both;
+}
+@keyframes items-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes items-sheen {
+  to {
+    transform: translateX(380%) skewX(-18deg);
+  }
 }
 
 /* ---- Ledger rows ---- */
@@ -319,8 +557,9 @@
   padding: var(--bf-1) var(--bf-3) var(--bf-2);
 }
 .items-v8 .items-row.card {
+  position: relative;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 64px 28px 56px 44px 22px;
+  grid-template-columns: 28px minmax(0, 1fr) 56px 28px 64px 44px 22px;
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
@@ -336,10 +575,32 @@
   break-inside: avoid;
   transition: background-color var(--bf-dur-1) var(--bf-ease);
 }
+/* Hover / focus: a gold notch grows on the left edge over a soft gold wash */
+.items-v8 .items-row.card::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--bf-gold-hi);
+  box-shadow: 0 0 8px rgba(245, 214, 131, 0.6);
+  opacity: 0;
+  transform: scaleY(0.3);
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.items-v8 .items-row.card:hover::before,
+.items-v8 .items-row.card:focus-within::before {
+  opacity: 1;
+  transform: none;
+}
 .items-v8 .items-row.card:hover,
 .items-v8 .items-row.card:focus-within {
   border-color: var(--bf-line);
-  background: var(--bf-s2);
+  background: linear-gradient(90deg, rgba(245, 214, 131, 0.07), rgba(255, 255, 255, 0.02) 40%, transparent);
 }
 .items-v8 .items-row img {
   width: auto;
@@ -349,12 +610,30 @@
   border-radius: 0;
   background: none;
 }
+/* Sprite seat: recessed medallion; the sprite floats up on row hover */
 .items-v8 .items-spr {
   position: relative;
   display: grid;
   place-items: center;
+  box-sizing: border-box;
   width: 28px;
   height: 28px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-sm);
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.06), var(--bf-canvas) 75%);
+  box-shadow: var(--bf-well);
+  transition: border-color var(--bf-dur-2) var(--bf-ease);
+}
+.items-v8 .items-row.card:hover .items-spr {
+  border-color: var(--bf-line-gold);
+}
+.items-v8 .items-spr .real-item-spr,
+.items-v8 .items-spr .real-item-img {
+  transition: transform var(--bf-dur-2) var(--bf-ease-spring);
+}
+.items-v8 .items-row.card:hover .items-spr .real-item-spr,
+.items-v8 .items-row.card:hover .items-spr .real-item-img {
+  transform: translateY(calc(2 * var(--items-lift)));
 }
 
 /* In-game sprites (atlas frame, optional game-style multiply tint, or er-assets image) */
@@ -382,6 +661,10 @@
   image-rendering: pixelated;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
 }
+.items-v8 .items-spr .real-item-img {
+  max-width: 26px;
+  max-height: 26px;
+}
 .items-v8 .real-item-img.is-ball {
   width: 20px;
   height: 20px;
@@ -405,9 +688,6 @@
   white-space: nowrap;
   cursor: default;
 }
-.items-v8 .items-row .name b[data-tip] {
-  cursor: help;
-}
 .items-v8 .items-row .name mark {
   border-radius: var(--bf-r-xs);
   background: rgba(245, 214, 131, 0.25);
@@ -417,12 +697,13 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  height: 16px;
+  height: 14px;
   padding: 0 4px;
   border: 1px solid var(--bf-line-gold);
   border-radius: var(--bf-r-xs);
   color: var(--bf-gold);
   font: 700 9px / 1 var(--bf-font-ui);
+  font-style: normal;
   letter-spacing: 0.06em;
   cursor: help;
 }
@@ -431,29 +712,29 @@
   flex: none;
   margin-left: 0;
 }
-/* Stack cap: its own track, "CAP" label + 32px field; empty for non-stackable items */
+/* Stack cap: its own track, "CAP" label + 30px field; empty for non-stackable items */
 .items-v8 .items-cap label {
   display: inline-flex;
   align-items: center;
   gap: var(--bf-1);
   color: var(--bf-text-3);
-  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  letter-spacing: 0.06em;
+  font: 700 9px / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: help;
 }
 .items-v8 .items-cap .bf-input {
-  width: 32px;
+  width: 30px;
   height: var(--bf-h-xs);
   padding: 0 var(--bf-1);
   text-align: center;
 }
 
-/* Revert: champagne badge on the sprite's top-left corner, only on modified rows */
+/* Revert: champagne badge on the sprite seat's top-left corner, only on modified rows */
 .items-v8 .items-revert {
   position: absolute;
-  top: -4px;
-  left: -4px;
+  top: -5px;
+  left: -5px;
   z-index: 1;
   display: grid;
   place-items: center;
@@ -463,11 +744,14 @@
   border: 1px solid rgba(245, 185, 66, 0.55);
   border-radius: 50%;
   background: var(--bf-s1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   color: var(--bf-champagne);
   cursor: pointer;
+  animation: items-chip-pop var(--bf-dur-3) var(--bf-ease-spring);
   transition:
     background-color var(--bf-dur-1) var(--bf-ease),
-    color var(--bf-dur-1) var(--bf-ease);
+    color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
 .items-v8 .items-revert svg {
   width: 10px;
@@ -479,14 +763,28 @@
 .items-v8 .items-revert:hover {
   background: var(--bf-champagne);
   color: var(--bf-ink);
+  transform: rotate(var(--items-spin));
+}
+.items-v8 .items-revert:active {
+  transform: rotate(var(--items-spin)) scale(var(--items-press));
 }
 .items-v8 .items-revert:focus-visible,
 .items-v8 .items-open:focus-visible {
   outline: none;
   box-shadow: var(--bf-focus);
 }
+@keyframes items-chip-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
 
 /* Tier: native select drawn as the tier's Poké Ball (keyboard + list stay native) */
+.items-v8 .items-tier {
+  position: relative;
+  display: block;
+}
 .items-v8 .items-row .it-tier {
   appearance: none;
   width: 100%;
@@ -494,16 +792,24 @@
   padding: 0;
   border-color: transparent;
   background: transparent center / 18px no-repeat;
+  box-shadow: none;
   color: transparent;
   cursor: pointer;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    background-size var(--bf-dur-2) var(--bf-ease-spring);
 }
 .items-v8 .items-row .it-tier:hover {
   border-color: var(--bf-line-gold);
-  background-color: var(--bf-s0);
+  background-color: var(--bf-canvas);
+  background-size: 20px;
+  box-shadow: var(--bf-well);
 }
 .items-v8 .items-row .it-tier:focus-visible {
   border-color: var(--bf-gold-hi);
-  background-color: var(--bf-s0);
+  background-color: var(--bf-canvas);
+  box-shadow: var(--bf-focus);
 }
 .items-v8 .items-row .it-tier option {
   background: var(--bf-s1);
@@ -524,20 +830,31 @@
 .items-v8 .items-row[data-it-tier="MASTER"] .it-tier {
   background-image: url("../assets/ui/ball-master.webp");
 }
-.items-v8 .items-row .it-tier.is-dirty {
-  border-color: var(--bf-champagne);
-  background-color: rgba(245, 185, 66, 0.12);
-}
 
-/* Weight */
+/* Weight: recessed well */
 .items-v8 .items-wt {
+  position: relative;
   display: block;
   min-width: 0;
+  border-radius: var(--bf-r);
+  transition: transform var(--bf-dur-1) var(--bf-ease);
+}
+.items-v8 .items-row .bf-input {
+  border-color: var(--bf-line);
+  background-color: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+}
+.items-v8 .items-row .bf-input:hover:not(:disabled) {
+  border-color: var(--bf-line-gold);
+}
+.items-v8 .items-row .bf-input:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-well), var(--bf-focus);
 }
 .items-v8 .items-row .it-weight {
   width: 100%;
   height: var(--bf-h-sm);
-  padding: 0 var(--bf-1) 0 var(--bf-2);
+  padding: 0 var(--bf-2) 0 var(--bf-2);
 }
 .items-v8 .items-row .bf-input.is-num::-webkit-inner-spin-button {
   display: none;
@@ -545,30 +862,201 @@
 .items-v8 .items-row .bf-input.is-num {
   appearance: textfield;
 }
-/* Auto (dynamic) weight: dashed champagne field, italic "Auto ≤peak" placeholder */
-.items-v8 .items-wt[data-dyn="auto"] .it-weight {
-  border-style: dashed;
-  border-color: rgba(245, 185, 66, 0.5);
-  background: rgba(245, 185, 66, 0.05);
-}
-.items-v8 .items-wt[data-dyn="auto"] .it-weight::placeholder {
-  color: #fde3a7;
-  font: italic 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
-  letter-spacing: 0;
-  opacity: 1;
-}
-.items-v8 .items-wt[data-dyn="auto"] .it-weight:focus-visible::placeholder {
-  opacity: 0.5;
-}
-/* Pinned dynamic weight: solid field with a champagne pin mark */
-.items-v8 .items-wt[data-dyn="pinned"] .it-weight {
-  background-image: radial-gradient(circle at 7px 50%, var(--bf-champagne) 2.5px, transparent 3px);
-}
 .items-v8 .items-wt[data-tip] {
   cursor: help;
 }
-.items-v8 .items-row .it-weight[aria-invalid="true"] {
-  border-style: solid;
+
+/* Auto (dynamic, empty field): a tactile gold pill "Auto ≤peak" drawn by the cell; on focus it melts back
+   into a plain field with a faint placeholder. Driven by :placeholder-shown so typed/invalid text never hides. */
+.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within) {
+  overflow: hidden;
+  border-radius: var(--bf-r-pill);
+}
+.items-v8 .items-wt[data-dyn="auto"] .it-weight:placeholder-shown:not(:focus) {
+  border-color: rgba(245, 185, 66, 0.5);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, rgba(245, 214, 131, 0.16), rgba(245, 185, 66, 0.05));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.items-v8 .items-wt[data-dyn="auto"] .it-weight:placeholder-shown:not(:focus)::placeholder {
+  color: transparent;
+}
+.items-v8 .items-wt[data-dyn="auto"] .it-weight::placeholder {
+  color: rgba(253, 227, 167, 0.45);
+  font: italic 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0;
+}
+.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within)::before {
+  content: "Auto " attr(data-peak);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: #fde3a7;
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.items-v8 .items-wt[data-dyn="auto"]:has(.items-delta):has(.it-weight:placeholder-shown)::before {
+  padding-left: 26px;
+}
+/* Gold sheen sweep across the pill on hover */
+.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within)::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 200, 0.28), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within):hover {
+  transform: translateY(var(--items-lift));
+}
+.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within):hover::after {
+  animation: bf-sheen 700ms var(--bf-ease-out);
+}
+.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within):hover .it-weight {
+  border-color: var(--bf-champagne);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.3),
+    inset 0 0 10px rgba(245, 185, 66, 0.22);
+}
+.items-v8 .items-wt[data-dyn="auto"]:has(.it-weight:placeholder-shown):not(:focus-within):active {
+  transform: scale(var(--items-press));
+}
+/* Pinned dynamic weight: solid field with a champagne pin mark */
+.items-v8 .items-wt[data-dyn="pinned"] .it-weight:not(.is-dirty) {
+  background-image: radial-gradient(circle at 8px 50%, var(--bf-champagne) 2.5px, transparent 3px);
+}
+
+/* Overridden values: champagne field, two glow pulses, then a steady soft glow */
+.items-v8 .items-row .bf-input.is-dirty,
+.items-v8 .items-row .it-tier.is-dirty {
+  border-color: var(--bf-champagne);
+  background-color: rgba(245, 185, 66, 0.1);
+  box-shadow:
+    0 0 0 1px rgba(245, 185, 66, 0.4),
+    0 0 8px rgba(245, 185, 66, 0.18);
+  animation: bf-dirty-pulse 2.4s ease-in-out 2;
+}
+.items-v8 .items-row .bf-input.is-dirty:focus-visible {
+  box-shadow: var(--bf-well), var(--bf-focus);
+}
+/* Delta chip inside the weight field ("+4", "−1", "Pin", "Auto"): springs in, lifts, presses, click reverts */
+.items-v8 .items-wt:has(.items-delta) .it-weight {
+  padding-left: 30px;
+}
+.items-v8 .items-delta {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid rgba(245, 185, 66, 0.85);
+  border-radius: var(--bf-r-xs);
+  background: linear-gradient(180deg, #ffe2a1, var(--bf-champagne));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+  color: var(--bf-ink);
+  font: 700 9.5px / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transform: translateY(-50%);
+  animation: items-delta-in var(--bf-dur-3) var(--bf-ease-spring);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-1) var(--bf-ease);
+}
+.items-v8 .items-delta:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    0 0 8px rgba(245, 185, 66, 0.45);
+  transform: translateY(calc(-50% + var(--items-lift)));
+}
+.items-v8 .items-delta:active {
+  transform: translateY(-50%) scale(var(--items-press));
+}
+.items-v8 .items-delta[data-dir="down"] {
+  border-color: rgba(236, 223, 192, 0.85);
+  background: linear-gradient(180deg, var(--bf-ivory), var(--bf-ivory-2));
+}
+.items-v8 .items-delta:is([data-dir="pin"], [data-dir="auto"]) {
+  background: rgba(245, 185, 66, 0.14);
+  box-shadow: none;
+  color: var(--bf-champagne);
+}
+/* Tier moved: ▲ rarer / ▼ commoner corner badge on the ball */
+.items-v8 .items-tier .items-delta {
+  top: -4px;
+  right: -6px;
+  left: auto;
+  min-width: 0;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 7px;
+  transform: none;
+  animation-name: items-chip-pop;
+}
+.items-v8 .items-tier .items-delta:hover {
+  transform: translateY(var(--items-lift));
+}
+.items-v8 .items-tier .items-delta:active {
+  transform: scale(var(--items-press));
+}
+@keyframes items-delta-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.4);
+  }
+}
+
+/* Invalid: ruby field + glow, short shake when it turns invalid; error beats dirty */
+.items-v8 .items-row .bf-input[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  border-radius: var(--bf-r);
+  background: rgba(244, 63, 94, 0.12);
+  box-shadow:
+    0 0 0 1px rgba(244, 63, 94, 0.45),
+    0 0 12px rgba(244, 63, 94, 0.35);
+  color: #ffd2da;
+  animation: none;
+}
+.items-v8 .items-row .bf-input.is-shake {
+  animation: items-shake 360ms var(--bf-ease);
+}
+@keyframes items-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-3px);
+  }
+  40% {
+    transform: translateX(3px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(1px);
+  }
 }
 
 /* Share of tier: % on the input's baseline over a 4px bar (same geometry for off / varies rows) */
@@ -591,18 +1079,25 @@
   height: 4px;
   overflow: hidden;
   border-radius: var(--bf-r-pill);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
   box-shadow: inset 0 0 0 1px var(--bf-line);
 }
 .items-v8 .items-bar i {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   border-radius: inherit;
-  background: var(--it-c);
-  transition: width var(--bf-dur-2) var(--bf-ease);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--it-c) 70%, #fff), var(--it-c));
+  transform: scaleX(var(--s));
+  transform-origin: left;
 }
-.items-v8 .items-legend .items-bar i {
-  background: var(--bf-gold);
+/* Live edit: every bar of the tier glides from its previous share to the new one */
+.items-v8 .items-bar i.is-moving {
+  animation: items-bar-move var(--bf-dur-3) var(--bf-ease-out);
+}
+@keyframes items-bar-move {
+  from {
+    transform: scaleX(var(--s0));
+  }
 }
 .items-v8 .items-pct {
   color: var(--bf-text);
@@ -641,14 +1136,21 @@
   background: transparent;
   color: var(--bf-text-3);
   cursor: pointer;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
 }
 .items-v8 .items-open:hover {
-  border-color: var(--bf-line-2);
+  border-color: var(--bf-line-gold-soft);
   background: var(--bf-s3);
-  color: var(--bf-text);
+  color: var(--bf-gold-hi);
+}
+.items-v8 .items-open:active {
+  transform: scale(var(--items-press));
 }
 .items-v8 .items-open svg {
-  transition: transform var(--bf-dur-2) var(--bf-ease);
+  transition: transform var(--bf-dur-2) var(--bf-ease-spring);
 }
 .items-v8 .items-row.is-open .items-open {
   border-color: var(--bf-line-gold-soft);
@@ -658,26 +1160,22 @@
   transform: rotate(180deg);
 }
 
-/* Modified rows: champagne edge + revert badge on the sprite (no layout shift) */
+/* Modified rows: champagne edge + tint (the revert badge sits on the sprite seat; no layout shift) */
 .items-v8 .items-row.card.dirty {
   box-shadow: inset 2px 0 0 var(--bf-champagne);
-  background: rgba(245, 185, 66, 0.06);
+  background: linear-gradient(90deg, rgba(245, 185, 66, 0.1), rgba(245, 185, 66, 0.04) 50%, rgba(245, 185, 66, 0.02));
 }
 .items-v8 .items-row.card.dirty:hover,
 .items-v8 .items-row.card.dirty:focus-within {
-  background: rgba(245, 185, 66, 0.1);
+  background: linear-gradient(90deg, rgba(245, 185, 66, 0.14), rgba(245, 185, 66, 0.06) 50%, rgba(245, 185, 66, 0.03));
 }
-/* Invalid rows: ruby edge + ruby field; error beats dirty */
+.items-v8 .items-row.card.dirty .items-spr {
+  border-color: rgba(245, 185, 66, 0.45);
+}
+/* Invalid rows: ruby edge + tint; error beats dirty */
 .items-v8 .items-row.card.is-invalid {
   box-shadow: inset 2px 0 0 var(--bf-ruby);
-  background: rgba(244, 63, 94, 0.06);
-}
-.items-v8 .items-row .bf-input[aria-invalid="true"],
-.items-v8 .items-wt[data-dyn] .it-weight[aria-invalid="true"] {
-  border-style: solid;
-  border-color: var(--bf-ruby);
-  background: rgba(244, 63, 94, 0.1);
-  color: #ffd2da;
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.1), rgba(244, 63, 94, 0.03) 50%, transparent);
 }
 /* "was …" summary under the name in the Modified filter */
 .items-v8 .items-was {
@@ -689,9 +1187,151 @@
   white-space: nowrap;
 }
 
+/* ---- Item card popover (ivory plaque) on a ledger name; placed by itemsPopShow ---- */
+.items-v8 .items-pop {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px var(--bf-3);
+  box-sizing: border-box;
+  width: 300px;
+  padding: var(--bf-3);
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-ivory), var(--bf-ivory-2));
+  box-shadow:
+    0 0 0 3px rgba(156, 122, 53, 0.22),
+    var(--bf-sh-pop);
+  color: var(--bf-ink);
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  transform-origin: 24px 0;
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-out);
+  pointer-events: none;
+}
+.items-v8 .items-pop[data-side="top"] {
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: 24px 100%;
+}
+.items-v8 .items-pop.is-on {
+  opacity: 1;
+  transform: none;
+}
+/* Arrow notch toward the name */
+.items-v8 .items-pop::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--bf-ivory-line);
+  background: var(--bf-ivory);
+}
+.items-v8 .items-pop[data-side="bottom"]::before {
+  top: -6px;
+  border-width: 1px 0 0 1px;
+  transform: rotate(45deg);
+}
+.items-v8 .items-pop[data-side="top"]::before {
+  bottom: -6px;
+  border-width: 0 1px 1px 0;
+  background: var(--bf-ivory-2);
+  transform: rotate(45deg);
+}
+.items-v8 .items-pop-spr {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: var(--bf-r-sm);
+  background: radial-gradient(circle at 50% 45%, #fffaf0, #e6d6b0 80%);
+  box-shadow: inset 0 1px 3px rgba(82, 96, 79, 0.25);
+}
+.items-v8 .items-pop .real-item-spr {
+  filter: drop-shadow(0 2px 1px rgba(28, 42, 37, 0.3));
+}
+.items-v8 .items-pop .real-item-img {
+  max-width: 48px;
+  max-height: 48px;
+  filter: drop-shadow(0 2px 1px rgba(28, 42, 37, 0.3));
+}
+.items-v8 .items-pop-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+.items-v8 .items-pop-head b {
+  color: #3b2f17;
+  font: 700 var(--bf-fs-lg) / 1.15 var(--bf-font-display);
+}
+.items-v8 .items-pop-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--bf-ink-2);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.items-v8 .items-pop-head img {
+  width: 14px;
+  height: 14px;
+}
+.items-v8 .items-pop-head .items-er {
+  margin-left: 2px;
+  border-color: var(--bf-gold-lo);
+  color: var(--bf-gold-lo);
+}
+.items-v8 .items-pop p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--bf-ink);
+  font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
+  text-wrap: pretty;
+}
+.items-v8 .items-pop dl {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--bf-ivory-line);
+}
+.items-v8 .items-pop dl div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(205, 185, 138, 0.6);
+}
+.items-v8 .items-pop dl div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.items-v8 .items-pop dt {
+  color: var(--bf-ink-2);
+  font: 700 9.5px / 1 var(--bf-font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.items-v8 .items-pop dd {
+  margin: 0;
+  color: var(--bf-ink);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* ---- Detail strip (spans every ledger column, right under its row) ---- */
 .items-v8 .items-detail {
-  grid-column: 1 / -1;
+  column-span: all;
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) auto auto;
   align-items: center;
@@ -701,20 +1341,9 @@
   border: 1px solid var(--bf-line-gold-soft);
   border-left: 3px solid var(--it-c);
   border-radius: var(--bf-r);
-  background: var(--bf-s2);
-  box-shadow: var(--bf-sh-2);
-  animation: items-detail-in var(--bf-dur-2) var(--bf-ease);
-}
-@keyframes items-detail-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .items-v8 .items-detail {
-    animation: none;
-  }
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 60%), var(--bf-s2);
+  box-shadow: var(--bf-sh-3);
+  animation: bf-slide-down var(--bf-dur-3) var(--bf-ease-out);
 }
 .items-v8 .items-detail-spr {
   display: grid;
@@ -723,7 +1352,12 @@
   height: 72px;
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r);
-  background: radial-gradient(circle at 50% 55%, rgba(255, 255, 255, 0.08), var(--bf-s0) 75%);
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--it-c) 22%, transparent),
+    var(--bf-canvas) 75%
+  );
+  box-shadow: var(--bf-well);
 }
 .items-v8 .items-detail-spr .real-item-img {
   max-width: 64px;
@@ -749,6 +1383,7 @@
   margin: 0;
   color: var(--bf-gold-hi);
   font: 700 var(--bf-fs-lg) / 1.2 var(--bf-font-display);
+  letter-spacing: 0.04em;
 }
 .items-v8 .items-detail-title code {
   color: var(--bf-text-3);
@@ -761,21 +1396,21 @@
   font-size: var(--bf-fs-sm);
   line-height: 1.5;
 }
-.items-v8 .items-detail-desc.is-muted {
-  color: var(--bf-text-3);
-  font-style: italic;
-}
 .items-v8 .items-detail-stats {
   display: grid;
   grid-auto-columns: minmax(80px, auto);
   grid-auto-flow: column;
-  gap: var(--bf-5);
   margin: 0;
 }
 .items-v8 .items-detail-stats div {
   display: flex;
   flex-direction: column;
-  gap: var(--bf-1);
+  gap: 6px;
+  padding: 0 var(--bf-4);
+  border-left: 1px solid var(--bf-line);
+}
+.items-v8 .items-detail-stats div:first-child {
+  border-left: 0;
 }
 .items-v8 .items-detail-stats dt {
   color: var(--bf-text-3);
@@ -786,14 +1421,14 @@
 .items-v8 .items-detail-stats dd {
   margin: 0;
   color: var(--bf-text);
-  font: 600 var(--bf-fs-sm) / 1.3 var(--bf-font-ui);
+  font: 600 var(--bf-fs-sm) / 1.3 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .items-v8 .items-detail-stats s {
   display: block;
   color: var(--bf-champagne);
-  font-size: var(--bf-fs-xs);
-  font-weight: 500;
+  font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
 }
 .items-v8 .items-detail-acts:empty {
   display: none;
@@ -816,10 +1451,27 @@
   border: 1px dashed var(--bf-line-2);
   border-radius: var(--bf-r-lg);
   background: var(--bf-s1);
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-out);
 }
 .items-v8 .items-empty img {
   width: 40px;
   height: 40px;
   object-fit: contain;
   opacity: 0.7;
+}
+
+/* ---- Reduced motion: every animation / transition in the ledger is off and hover / press offsets are
+   zeroed; states stay (static champagne / ruby glows). The id-scoped selector outranks the state rules. ---- */
+@media (prefers-reduced-motion: reduce) {
+  .items-v8 {
+    --items-lift: 0px;
+    --items-press: 1;
+    --items-spin: 0deg;
+  }
+  #content .items-v8 *,
+  #content .items-v8 *::before,
+  #content .items-v8 *::after {
+    animation: none;
+    transition: none;
+  }
 }
