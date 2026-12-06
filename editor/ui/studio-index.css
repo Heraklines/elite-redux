@@ -27,9 +27,7 @@
   border: 1px solid var(--bf-line-gold);
   border-radius: var(--bf-r-lg);
   background: linear-gradient(180deg, rgba(20, 42, 38, 0.92), rgba(15, 31, 28, 0.92));
-  box-shadow:
-    inset 0 1px 0 rgba(245, 214, 131, 0.1),
-    var(--bf-sh-1);
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
 }
 .ers .home .ix-f .fl-row {
   display: grid;
@@ -61,14 +59,15 @@
   padding: 0 10px;
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r-pill);
-  background: var(--bf-s1);
+  background: rgba(6, 17, 15, 0.35);
   color: var(--bf-text-2);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
   white-space: nowrap;
   transition:
     background-color var(--bf-dur-1) var(--bf-ease),
     border-color var(--bf-dur-1) var(--bf-ease),
-    color var(--bf-dur-1) var(--bf-ease);
+    color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
 .ers .home .ix-f .chip:hover {
   border-color: var(--bf-gold);
@@ -148,16 +147,25 @@
   --g: var(--bf-text-dis);
 }
 .ers .home .ix-bar {
+  position: relative;
   display: flex;
-  gap: 2px;
-  height: 8px;
+  gap: 3px;
+  height: 12px;
   min-width: 96px;
+  padding: 2px;
   border-radius: var(--bf-r-pill);
   overflow: hidden;
   background: var(--bf-s0);
+  box-shadow: var(--bf-well);
 }
 .ers .home .ix-bar i {
   min-width: 2px;
+  border-radius: var(--bf-r-pill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+  transform-origin: 0 50%;
+  transition: opacity var(--bf-dur-2) var(--bf-ease);
 }
 .ers .home .ix-bar .c-full {
   background: var(--bf-emerald);
@@ -209,10 +217,11 @@
 
 /* ================= home: table ================= */
 .ers .home .ix-tw {
+  position: relative;
   border: 1px solid var(--bf-line-gold);
   border-radius: var(--bf-r-lg);
   background: var(--bf-s1);
-  box-shadow: var(--bf-sh-2);
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
 }
 .ers .home .tbl.idx {
   width: 100%;
@@ -297,11 +306,15 @@
   border: 0;
   outline: none;
   cursor: pointer;
-  transition: background-color var(--bf-dur-1) var(--bf-ease);
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
+/* 56px rows whether the text takes one line or two: 7 + 2 × 20 + 8 + the 1px rule. */
 .ers .home .tbl.idx td {
   height: 56px;
-  padding: var(--bf-2) var(--bf-4);
+  padding: 7px var(--bf-4) 8px;
   border-bottom: 1px solid var(--bf-line);
   vertical-align: middle;
   color: var(--bf-text-2);
@@ -309,15 +322,8 @@
 .ers .home .tbl.idx tbody tr:last-child td {
   border-bottom: 0;
 }
-.ers .home .tbl.idx tbody tr:hover {
-  background: var(--bf-s2);
-}
 .ers .home .tbl.idx tbody tr:focus-visible {
   background: var(--bf-s3);
-}
-.ers .home .tbl.idx tbody tr:focus-visible td:first-child,
-.ers .home .tbl.idx tbody tr:hover td:first-child {
-  box-shadow: inset 3px 0 0 var(--bf-emerald-hi);
 }
 .ers .home .tbl.idx tbody tr:focus-visible td {
   border-bottom-color: var(--bf-line-2);
@@ -395,7 +401,10 @@
   margin-right: var(--bf-1);
   vertical-align: middle;
   opacity: 0;
-  transition: opacity var(--bf-dur-2) var(--bf-ease);
+  transform: translateX(8px);
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-out);
 }
 .ers .home .idx .c-pk .pk .pki.sm {
   width: 28px;
@@ -406,6 +415,7 @@
 .ers .home .idx tr:hover .pk,
 .ers .home .idx tr:focus-visible .pk {
   opacity: 1;
+  transform: none;
 }
 .ers .home .idx td.r .pk-n {
   display: inline-block;
@@ -423,9 +433,25 @@
 .ers.is-home .sh {
   padding-inline: max(var(--bf-5), calc((100% - 1320px) / 2 + var(--bf-6)));
 }
+/* The search: a recessed well, emerald glow on focus; "/" jumps here from anywhere on home. */
 .ers .sh .ers-ask {
   height: var(--bf-h);
+  padding-right: 34px;
+  border-color: var(--bf-line-2);
+  background: var(--bf-s0);
+  box-shadow: var(--bf-well);
   font-size: var(--bf-fs-md);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .sh .ers-ask:hover {
+  border-color: var(--bf-line-gold-soft);
+}
+.ers .sh .ers-ask:focus {
+  outline: none;
+  border-color: var(--bf-emerald-hi);
+  box-shadow: var(--bf-well), var(--bf-glow-emerald);
 }
 .ers .home .tbl.idx.is-empty thead {
   display: none;
@@ -534,6 +560,15 @@
   background: linear-gradient(180deg, #fbefcf, #e2c07a);
   border-color: #fff3d6;
   color: #1d1505;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 14px rgba(0, 0, 0, 0.4),
+    0 0 14px rgba(245, 214, 131, 0.3);
+}
+.ers .sh .sh-acts [data-act="new"]:active {
+  box-shadow:
+    inset 0 1px 3px rgba(80, 55, 10, 0.35),
+    0 1px 4px rgba(0, 0, 0, 0.35);
 }
 .ers .sh .sh-acts [data-act="more"] {
   width: var(--bf-h);
@@ -543,10 +578,19 @@
   background: var(--bf-s2);
   color: var(--bf-text-2);
   font-size: var(--bf-fs-lg);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
 }
 .ers .sh .sh-acts [data-act="more"]:hover {
   border-color: var(--bf-gold);
   color: var(--bf-text);
+  transform: translateY(var(--bf-lift));
+}
+.ers .sh .sh-acts [data-act="more"]:active,
+.ers .sh .sh-acts [data-act="more"][aria-expanded="true"] {
+  transform: scale(0.95);
 }
 .ers .sh .sh-acts [data-act="new"]:focus-visible,
 .ers .sh .sh-acts [data-act="more"]:focus-visible,
@@ -585,6 +629,12 @@
 .ers .sh .save.ready:hover:not(:disabled) {
   border-color: var(--bf-gold-hi);
   background-image: linear-gradient(var(--bf-gold-hi), var(--bf-gold));
+  box-shadow:
+    0 0 0 3px rgba(245, 214, 131, 0.24),
+    0 0 16px rgba(245, 214, 131, 0.3);
+}
+.ers .sh .save.ready:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .ers .sh .save:disabled .cnt {
   display: none;
@@ -624,8 +674,9 @@
   border: 1px solid var(--bf-line-gold);
   border-radius: var(--bf-r-lg);
   background: linear-gradient(180deg, #142d27, #0d1d1a);
-  box-shadow: var(--bf-sh-pop);
-  animation: ix-pop var(--bf-dur-2) var(--bf-ease);
+  box-shadow: var(--bf-rim), var(--bf-sh-pop);
+  transform-origin: 100% 0;
+  animation: ix-pop var(--bf-dur-2) var(--bf-ease-out);
 }
 .ers .ix-menu {
   min-width: 0;
@@ -641,6 +692,7 @@
   padding: var(--bf-2);
   border-radius: var(--bf-r);
   color: var(--bf-text);
+  transition: background-color var(--bf-dur-1) var(--bf-ease);
 }
 .ers .ix-menu .mi:hover,
 .ers .ix-menu .mi:focus-visible {
@@ -659,6 +711,18 @@
   border-radius: var(--bf-r);
   background: var(--bf-s1);
   color: var(--bf-gold-hi);
+  box-shadow: var(--bf-rim);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-spring);
+}
+.ers .ix-menu .mi:is(:hover, :focus-visible) .mi-i {
+  border-color: var(--bf-gold);
+  box-shadow:
+    var(--bf-rim),
+    0 0 12px rgba(245, 214, 131, 0.28);
+  transform: scale(1.06);
 }
 .ers .ix-menu .mi-t {
   display: flex;
@@ -718,6 +782,12 @@
   width: var(--bf-h-sm);
   height: var(--bf-h-sm);
   color: var(--bf-text-2);
+}
+.ers .side .side-h .btn.icon svg {
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .side .side-h .btn.icon:hover svg {
+  transform: rotate(90deg);
 }
 .ers .side .side-tabs {
   display: grid;
@@ -860,20 +930,46 @@
   color: var(--bf-text);
   font: 700 var(--bf-fs-lg) / 1.35 var(--bf-font-ui);
 }
+/* Rule Preview: the warm-ivory plaque card of the design system (gold hairline, parchment light from the top-left). */
 .ers .ins .in-pv {
+  position: relative;
   margin-top: var(--bf-3);
-  padding: var(--bf-1) 6px 2px;
-  border: 14px solid transparent;
-  border-image: url("../assets/ui/frame-ivory.webp") 116 fill / 22px stretch;
+  padding: var(--bf-3) var(--bf-4) 14px;
+  border: 1px solid #c9a45c;
+  border-radius: var(--bf-r-lg);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+    linear-gradient(180deg, #fbf3df, #efdfb9);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+    inset 0 -2px 6px rgba(150, 110, 40, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 8px 18px rgba(0, 0, 0, 0.42);
   color: var(--bf-ink);
 }
 .ers .ins .in-k {
-  display: block;
-  margin: 0 0 6px;
-  color: var(--bf-ink-2);
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin: 0 0 var(--bf-2);
+  color: #8a6420;
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.ers .ins .in-k::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: #b8862c;
+  transform: rotate(45deg);
+}
+.ers .ins .in-k::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(138, 100, 32, 0.5), transparent);
 }
 .ers .ins .in-s {
   margin: 0;
@@ -882,8 +978,8 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
-  color: var(--bf-ink);
-  font: 600 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+  color: #2a2113;
+  font: 500 var(--bf-fs-sm) / 1.55 var(--bf-font-ui);
 }
 .ers .ins .in-sec {
   margin-top: var(--bf-4);
@@ -918,6 +1014,9 @@
   white-space: normal;
   text-align: left;
   color: var(--bf-gold-hi);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease);
 }
 .ers .ins .in-when:hover {
   border-color: var(--bf-gold);
@@ -938,6 +1037,10 @@
 .ers .ins .in-when .dim {
   color: var(--bf-gold);
   font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .ins .in-when:hover .dim {
+  transform: translateX(3px);
 }
 .ers .ins .in-conds {
   flex-direction: row;
@@ -1080,6 +1183,9 @@
   height: var(--bf-h-sm);
   justify-content: center;
 }
+.ers .ins .rd-acts .btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
 .ers .ins .rd-acts .btn.icon {
   width: var(--bf-h-sm);
   padding: 0;
@@ -1095,7 +1201,7 @@
   border-left: 1px solid var(--bf-line-gold);
   background: linear-gradient(180deg, #102420, #0a1714);
   box-shadow: -24px 0 48px rgba(0, 0, 0, 0.45);
-  transition: transform var(--bf-dur-3) var(--bf-ease);
+  transition: transform var(--bf-dur-3) var(--bf-ease-out);
 }
 .ers .drawer .dhead {
   gap: var(--bf-3);
@@ -1222,7 +1328,7 @@
   transform: translateY(8px) scale(0.98);
   transition:
     opacity var(--bf-dur-2) var(--bf-ease),
-    transform var(--bf-dur-2) var(--bf-ease);
+    transform var(--bf-dur-3) var(--bf-ease-spring);
 }
 .ers .dlg-wrap.on .dlg-scrim,
 .ers .dlg-wrap.on .dlg {
@@ -1282,12 +1388,20 @@
 @keyframes ix-pop {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-6px) scale(0.98);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .ers .pop.pop-menu {
     animation: none;
+  }
+  .ers .side .side-h .btn.icon:hover svg,
+  .ers .ins .in-when:hover .dim,
+  .ers .ins .rd-acts .btn:active:not(:disabled),
+  .ers .sh .sh-acts [data-act="more"]:is(:hover, :active, [aria-expanded="true"]),
+  .ers .sh .save.ready:active:not(:disabled),
+  .ers .ix-menu .mi:is(:hover, :focus-visible) .mi-i {
+    transform: none;
   }
 }
 
@@ -1327,4 +1441,359 @@
 }
 .ers .pop .off-grp > summary::marker {
   color: var(--bf-gold);
+}
+
+/* ================= V9 motion & craft (every animation is off under prefers-reduced-motion, see the end) ========= */
+
+/* ---- home: arrival. The filter panel rises and the table fades in once per visit; the first eight rows rise in
+   22ms apart (tbody.bf-stagger, set only when home opens). A filter or a sort fades the list (tbody.ix-swap). ---- */
+.ers .home:has(tbody.bf-stagger) .ix-f {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.ers .home:has(tbody.bf-stagger) .ix-tw {
+  animation: bf-fade var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.ers .home tbody.ix-swap {
+  animation: bf-fade var(--bf-dur-2) var(--bf-ease-out);
+}
+
+/* ---- search: a recessed well with a "/" keycap; focus lights it emerald (motion board: quick-focus glow) ---- */
+.ers.is-home .ask svg {
+  transition:
+    color var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-spring);
+}
+.ers.is-home .ask:focus-within svg {
+  color: var(--bf-emerald-hi);
+  transform: scale(1.12);
+}
+.ers.is-home .ask::after {
+  content: "/";
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--bf-line-2);
+  border-bottom-width: 2px;
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-s2);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  pointer-events: none;
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.ers.is-home .ask:focus-within::after,
+.ers.is-home .ask:has(.ers-ask:not(:placeholder-shown))::after {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.ers.is-home .ers-ask:not(:placeholder-shown) {
+  padding-right: var(--bf-2);
+}
+.ers.is-home .ers-ask::-webkit-search-cancel-button {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-left: var(--bf-2);
+  background: var(--bf-text-3);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 0a8 8 0 110 16A8 8 0 018 0zm-2.6 4.3L4.3 5.4 6.9 8l-2.6 2.6 1.1 1.1L8 9.1l2.6 2.6 1.1-1.1L9.1 8l2.6-2.6-1.1-1.1L8 6.9z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  cursor: pointer;
+  transition: background-color var(--bf-dur-1) var(--bf-ease);
+}
+.ers.is-home .ers-ask::-webkit-search-cancel-button:hover {
+  background: var(--bf-gold-hi);
+}
+
+/* ---- filter chips: one emerald indicator per group glides from the chip that was on to the new one (positioned
+   by ixAfter in ability-studio-shell.js); the chip that just turned on pops its bead ---- */
+.ers .home .ix-chips {
+  position: relative;
+}
+.ers .home .ix-f .chip {
+  position: relative;
+  z-index: 1;
+}
+.ers .home .ix-f .chip:not(.on):hover {
+  transform: translateY(var(--bf-lift));
+}
+.ers .home .ix-f .chip:active {
+  transform: scale(0.96);
+}
+.ers .home .ix-ind {
+  position: absolute;
+  z-index: 0;
+  height: var(--bf-h-sm);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.42), rgba(11, 122, 87, 0.42));
+  box-shadow:
+    inset 0 0 0 1px var(--bf-emerald-hi),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 14px rgba(16, 185, 129, 0.35);
+  transform-origin: 0 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.ers .home .ix-ind.on {
+  opacity: 1;
+}
+.ers .home .ix-chips:has(> .ix-ind.on) .chip.on {
+  border-color: transparent;
+  background: transparent;
+}
+.ers .home .ix-f .chip.on i {
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.25),
+    0 0 8px var(--g, var(--bf-emerald-hi));
+}
+.ers .home .ix-f .chip.ix-just i {
+  animation: ix-bead var(--bf-dur-3) var(--bf-ease-spring);
+}
+@keyframes ix-bead {
+  from {
+    transform: scale(0.2);
+  }
+}
+.ers .home .ix-f .cntr b {
+  display: inline-block;
+}
+.ers .home .ix-f .cntr b.tick {
+  animation: ix-tick var(--bf-dur-2) var(--bf-ease-out);
+}
+@keyframes ix-tick {
+  from {
+    opacity: 0.35;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---- coverage legend: a jewel bar in a recessed well; its segments fill in on arrival and catch one gold sheen.
+   Hovering, focusing or choosing a state spotlights its segment. ---- */
+.ers .home:has(tbody.bf-stagger) .ix-bar i {
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) both;
+}
+.ers .home:has(tbody.bf-stagger) .ix-bar i:nth-child(2) {
+  animation-delay: 80ms;
+}
+.ers .home:has(tbody.bf-stagger) .ix-bar i:nth-child(3) {
+  animation-delay: 160ms;
+}
+.ers .home:has(tbody.bf-stagger) .ix-bar i:nth-child(4) {
+  animation-delay: 240ms;
+}
+.ers .home .ix-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 220, 0.45), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.ers .home:has(tbody.bf-stagger) .ix-bar::after {
+  animation: bf-sheen 1200ms var(--bf-ease-out) 560ms;
+}
+.ers .home .ix-cov:has(.cchip.c-full:is(:hover, :focus-visible, .on)) .ix-bar i:not(.c-full),
+.ers .home .ix-cov:has(.cchip.c-part:is(:hover, :focus-visible, .on)) .ix-bar i:not(.c-part),
+.ers .home .ix-cov:has(.cchip.c-one:is(:hover, :focus-visible, .on)) .ix-bar i:not(.c-one),
+.ers .home .ix-cov:has(.cchip.c-none:is(:hover, :focus-visible, .on)) .ix-bar i:not(.c-none) {
+  opacity: 0.22;
+}
+.ers .home .ix-why {
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.ers .home .ix-why:hover {
+  transform: translateY(var(--bf-lift));
+}
+.ers .home .ix-why:active {
+  transform: scale(0.97);
+}
+
+/* ---- rows: hover lifts the row 1px on a soft shadow (transform only: no layout shift), grows the emerald bar
+   and slides the holders in; keyboard focus is one gold ring that glides from row to row (ixRing) ---- */
+.ers .home .idx td.c-ab::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--bf-emerald-hi);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.55);
+  transform: scaleY(0);
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .home .idx tr:is(:hover, :focus-visible) .c-ab::before {
+  transform: none;
+}
+.ers .home .tbl.idx tbody tr:hover {
+  z-index: 1;
+  transform: translateY(var(--bf-lift));
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.1), var(--bf-s2) 30%);
+  box-shadow:
+    inset 0 1px 0 rgba(238, 205, 126, 0.12),
+    0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.ers .home .tbl.idx tbody tr:active {
+  transform: none;
+}
+.ers .home .ix-ring {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  right: 2px;
+  z-index: 2;
+  border: 1px solid var(--bf-gold-hi);
+  border-radius: var(--bf-r);
+  box-shadow:
+    0 0 0 3px rgba(245, 214, 131, 0.12),
+    0 0 18px rgba(245, 214, 131, 0.22),
+    inset 0 0 12px rgba(245, 214, 131, 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
+}
+.ers .home .ix-ring.on {
+  opacity: 1;
+}
+.ers .home .ix-ring.glide {
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-out);
+}
+
+/* ---- sorting: the sorted column carries a faint gold wash and a gold underline; its arrow pops when it changes ---- */
+.ers .home .idx th button:active {
+  transform: scale(0.97);
+}
+.ers .home .tbl.idx thead th[aria-sort] {
+  box-shadow: inset 0 -2px 0 var(--bf-gold);
+}
+.ers .home .idx:has(th.c-ab[aria-sort]) td.c-ab,
+.ers .home .idx:has(th.c-n[aria-sort]) td.c-n,
+.ers .home .idx:has(th.c-pk[aria-sort]) td.c-pk,
+.ers .home .idx:has(th.c-cov[aria-sort]) td.c-cov {
+  background: rgba(217, 177, 92, 0.045);
+}
+.ers .home .idx:has(tbody.ix-sort) th[aria-sort] .so {
+  animation: ix-bead var(--bf-dur-3) var(--bf-ease-spring);
+}
+
+/* ---- side panel: slides in on a spring, its body settles in again when another rule or tab is shown, and a
+   closing panel leaves as a copy that slides out over the board (sideLeave) ---- */
+.ers .side.enter .side-p {
+  animation: ix-side-in var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+@keyframes ix-side-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.ers .ws .side.leaving {
+  overflow: visible;
+}
+.ers .ws .side.leaving > .side-p {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  height: 100%;
+  border-left: 1px solid var(--bf-line-gold);
+  background: linear-gradient(180deg, #0f221e 0%, #0a1714 100%);
+  box-shadow: -16px 0 32px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  animation: ix-side-out var(--bf-dur-2) cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+/* The panel slides off solid first, then fades: a short trail, never a see-through double image. */
+@keyframes ix-side-out {
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+.ers .side.swap .side-b > :not(.ins),
+.ers .side.swap .ins > :not(.rd-acts) {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ers .side.swap .ins > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ers .side.swap .ins > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ers .side.swap .ins > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ers .side.swap .ins > :nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.ers .side.swap .ins > :nth-child(6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+.ers .side.swap .ins > :nth-child(7) {
+  animation-delay: calc(var(--bf-stagger) * 6);
+}
+.ers .side.swap .ins > :nth-child(n + 8) {
+  animation-delay: calc(var(--bf-stagger) * 7);
+}
+.ers .side.swap .ins .in-pv {
+  animation-name: ix-plaque;
+}
+@keyframes ix-plaque {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+/* ---- ⋯ menu: its choices drop in one after another ---- */
+.ers .pop.pop-menu .ix-menu > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ers .pop.pop-menu .ix-menu > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ers .pop.pop-menu .ix-menu > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ers .pop.pop-menu .ix-menu > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ers .pop.pop-menu .ix-menu > :nth-child(n + 5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ers .home:has(tbody.bf-stagger) :is(.ix-f, .ix-tw, .ix-bar i),
+  .ers .home:has(tbody.bf-stagger) .ix-bar::after,
+  .ers .home tbody.ix-swap,
+  .ers .home .ix-f :is(.chip.ix-just i, .cntr b.tick),
+  .ers .home .idx:has(tbody.ix-sort) th[aria-sort] .so,
+  .ers .side.enter .side-p,
+  .ers .ws .side.leaving > .side-p,
+  .ers .side.swap .side-b > :not(.ins),
+  .ers .side.swap .ins > :not(.rd-acts),
+  .ers .pop.pop-menu .ix-menu > * {
+    animation: none;
+  }
+  .ers .home .tbl.idx tbody tr:hover,
+  .ers .home .ix-f .chip:not(.on):hover,
+  .ers .home .ix-f .chip:active,
+  .ers .home .ix-why:is(:hover, :active),
+  .ers .home .idx th button:active,
+  .ers.is-home .ask:focus-within svg {
+    transform: none;
+  }
 }

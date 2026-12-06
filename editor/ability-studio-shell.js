@@ -1160,6 +1160,8 @@
       if (t.classList.contains("mi")) {
         closePop();
       }
+      // A filter or a sort on home fades the list in (see renderHome); typing doesn't.
+      ixFx = /^(sort|fgroup|fstate|fcov|fclear)$/.test(act) ? act : ixFx;
       switch (act) {
         case "param":
           editParam(
@@ -1748,22 +1750,136 @@
       return `<tr data-act="open" data-id="${a.id}" tabindex="${first ? 0 : -1}"${changed ? ` class="is-chg"` : ""}><td class="c-ab"><div class="nm"><span class="nm-t">${esc(a.n)}</span>${changed ? `<i class="chg" data-tip="Changed, not saved yet"></i>` : ""}</div><div class="gb">${m.groups.map(g => `<i style="--g:${GROUPS[g][1]}" data-tip="${esc(GROUP_WORD[g] || g)}"></i>`).join("")}</div><small class="num ix-id">#${a.id}</small></td><td class="hide-s c-ds"><div class="ds"${a.d.length > 150 ? ` data-tip="${esc(a.d)}"` : ""}>${esc(a.d) || `<span class="dim">No text yet</span>`}</div></td>
     <td class="r num c-n"${rulesTip ? ` data-tip-title="${esc(`${a.n} · ${a.r.length} rule${a.r.length === 1 ? "" : "s"}`)}" data-tip="${esc(rulesTip)}"` : ""}>${a.r.length}</td><td class="r num c-pk"><span class="pk">${mons}</span><span class="pk-n">${fmtN(a.hn)}</span></td>${readyCell(a, m)}</tr>`;
     };
+    /* Home motion: each filter group's indicator glides from the chip that was on, the counter ticks, and the first
+     * rows rise in once per visit, i.e. the first time home is drawn on screen after another view or after the Studio
+     * was hidden (a filter or sort fades the list instead; typing in the search never animates it). */
+    let ixFx = "";
+    let ixSeen = false;
+    let ixEnterAt = -1e9;
+    let ixHtml = "";
+    const IX_IND = `<span class="ix-ind" aria-hidden="true"></span>`;
+    let ixCount = null;
+    const ixChipAt = c => [c.offsetLeft, c.offsetTop, c.offsetWidth];
+    const ixBefore = el => {
+      const was = {};
+      $$(".ix-chips", el).forEach(g => {
+        const on = $(".chip.on", g);
+        if (on?.offsetWidth) {
+          was[g.getAttribute("aria-labelledby")] = ixChipAt(on);
+        }
+      });
+      return was;
+    };
+    const ixAfter = (el, was, n, enter) => {
+      const cs = getComputedStyle(root);
+      const dur = Number.parseFloat(cs.getPropertyValue("--bf-dur-2")) || 0;
+      const easing = cs.getPropertyValue("--bf-ease-out").trim() || "ease-out";
+      $$(".ix-chips", el).forEach(g => {
+        const ind = $(".ix-ind", g);
+        const on = $(".chip.on", g);
+        const old = was[g.getAttribute("aria-labelledby")];
+        const at = on ? ixChipAt(on) : old;
+        if (!ind || !at || !at[2]) {
+          return;
+        }
+        ind.style.cssText = `left:${at[0]}px;top:${at[1]}px;width:${at[2]}px`;
+        ind.classList.toggle("on", !!on);
+        if (on && !enter && (!old || old.join() !== at.join())) {
+          on.classList.add("ix-just");
+        }
+        if (!dur || !ind.animate || (on && old && old.join() === at.join())) {
+          return;
+        }
+        const frames = old
+          ? on
+            ? [
+                { transform: `translate(${old[0] - at[0]}px, ${old[1] - at[1]}px) scaleX(${old[2] / at[2]})` },
+                { transform: "none" },
+              ]
+            : [
+                { opacity: 1, transform: "none" },
+                { opacity: 0, transform: "scale(0.7)" },
+              ]
+          : [
+              { opacity: 0, transform: "scale(0.7)" },
+              { opacity: 1, transform: "none" },
+            ];
+        ind.animate(frames, { duration: dur * (on && old ? 1.2 : 1), easing, fill: on ? "none" : "forwards" });
+      });
+      const b = $(".cntr b", el);
+      if (b && ixCount != null && ixCount !== n && !enter) {
+        b.classList.add("tick");
+      }
+      ixCount = n;
+    };
+    /** Draws home unless it would draw exactly what is on screen (the arrival, the roving focus and the indicators
+     * then carry on undisturbed). A draw that changes something during the arrival (the sprites arrive) picks the
+     * arrival up where it was instead of starting it over. */
+    const ixPaint = (el, was, n, enter, html) => {
+      if (html === ixHtml && $(".ix-f", el)) {
+        return;
+      }
+      ixHtml = html;
+      el.innerHTML = html;
+      const t = performance.now() - ixEnterAt;
+      if (enter && t > 0) {
+        el.getAnimations({ subtree: true }).forEach(x => {
+          x.currentTime = t;
+        });
+      }
+      ixAfter(el, was, n, enter);
+    };
+    /** Home: one gold ring glides to the row that has keyboard focus (roving focus) and fades when focus leaves it. */
+    const ixRing = e => {
+      const row = x => (x?.matches?.(".home tbody tr[data-act='open']") ? x : null);
+      const tr = row(e.type === "focusin" ? e.target : e.relatedTarget);
+      const tw = $(".home .ix-tw");
+      const ring = tw && $(".ix-ring", tw);
+      if (!ring || (e.type === "focusout" && tr)) {
+        return;
+      }
+      if (!tr || !tr.matches(":focus-visible")) {
+        ring.classList.remove("on");
+        return;
+      }
+      ring.classList.toggle("glide", ring.classList.contains("on"));
+      ring.style.height = `${tr.offsetHeight}px`;
+      ring.style.transform = `translateY(${tr.getBoundingClientRect().top - tw.getBoundingClientRect().top}px)`;
+      ring.classList.add("on");
+    };
     function renderHome(el) {
       const changed = new Set(S.changedIds());
       const k = S.norm(state.q).trim();
       const savedAll = env.savedBlueprints();
       const counts = { all: D.abilities.length, changed: changed.size, saved: savedAll.length };
+      const was = ixBefore(el);
+      const shown = root.getClientRects().length > 0;
+      // The app draws home a few times while the Studio opens: draws during the arrival keep it (and ixPaint skips
+      // the identical ones, so it isn't cut short).
+      const enter = shown && (!ixSeen || lastView !== "home" || performance.now() - ixEnterAt < 600);
+      ixSeen = shown;
+      if (enter && performance.now() - ixEnterAt >= 600) {
+        ixEnterAt = performance.now();
+      }
+      const body = enter ? `<tbody class="bf-stagger">` : ixFx ? `<tbody class="ix-swap ix-${ixFx}">` : "<tbody>";
+      ixFx = "";
       el.className = "ers-view home";
       if (state.homeState === "saved") {
         const saved = savedAll.filter(([, e]) => !k || S.norm(e.name).includes(k) || S.norm(e.description).includes(k));
-        el.innerHTML = `${homeFilters(saved.length, savedAll.length, counts)}<div class="ix-tw"><table class="tbl idx sv"><colgroup><col class="w-ab"><col><col class="w-id"></colgroup><thead><tr><th class="c-ab">New ability</th><th class="hide-s c-ds">What players read</th><th class="r c-id">Id</th></tr></thead><tbody>${saved
-          .map(
-            ([key, e], i) =>
-              `<tr data-act="open" data-key="${esc(key)}" tabindex="${i === 0 ? 0 : -1}"><td class="c-ab"><div class="nm"><span class="nm-t">${esc(e.name)}</span></div></td><td class="hide-s c-ds"><div class="ds">${esc(e.description)}</div></td><td class="r c-id"><span class="num">#${e.id}</span></td></tr>`,
-          )
-          .join(
-            "",
-          )}</tbody></table>${saved.length > 0 ? "" : `<div class="ix-empty"><b>${savedAll.length > 0 ? "No saved new ability matches the search." : "No saved new abilities yet."}</b><span>${savedAll.length > 0 ? "Clear the search to see all of them." : "Change any ability and save it: it is saved as a new ability (id 20000 and up) and listed here."}</span></div>`}</div>`;
+        ixPaint(
+          el,
+          was,
+          saved.length,
+          enter,
+          `${homeFilters(saved.length, savedAll.length, counts)}<div class="ix-tw"><span class="ix-ring" aria-hidden="true"></span><table class="tbl idx sv"><colgroup><col class="w-ab"><col><col class="w-id"></colgroup><thead><tr><th class="c-ab">New ability</th><th class="hide-s c-ds">What players read</th><th class="r c-id">Id</th></tr></thead>${body}${saved
+            .map(
+              ([key, e], i) =>
+                `<tr data-act="open" data-key="${esc(key)}" tabindex="${i === 0 ? 0 : -1}"><td class="c-ab"><div class="nm"><span class="nm-t">${esc(e.name)}</span></div></td><td class="hide-s c-ds"><div class="ds">${esc(e.description)}</div></td><td class="r c-id"><span class="num">#${e.id}</span></td></tr>`,
+            )
+            .join(
+              "",
+            )}</tbody></table>${saved.length > 0 ? "" : `<div class="ix-empty"><b>${savedAll.length > 0 ? "No saved new ability matches the search." : "No saved new abilities yet."}</b><span>${savedAll.length > 0 ? "Clear the search to see all of them." : "Change any ability and save it: it is saved as a new ability (id 20000 and up) and listed here."}</span></div>`}</div>`,
+        );
         return;
       }
       const cov = state.homeBk || null;
@@ -1786,18 +1902,24 @@
       const th = (k2, label, cls = "", title = "") =>
         `<th class="${cls}"${key === k2 ? ` aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-act="sort" data-k="${k2}"${title ? ` title="${title}"` : ""}${key === k2 ? ` class="on"` : ""}><span>${label}</span>${idxSortIcon(key === k2, dir)}</button></th>`;
       const filtered = !!(k || cov || state.homeGroup || state.homeState === "changed");
-      el.innerHTML = `${homeFilters(list.length, D.abilities.length, counts)}<div class="ix-tw">
-  <table class="tbl idx${list.length === 0 ? " is-empty" : ""}"><colgroup><col class="w-ab"><col><col class="w-r"><col class="w-pk"><col class="w-cov"></colgroup><thead><tr>${th("n", k ? "Ability · name matches first" : "Ability", "c-ab")}<th class="hide-s c-ds">What players read</th>${th("r", "Rules", "r c-n")}${th("hn", "Pokémon", "r c-pk")}${th("ready", "Built from blocks", "r hide-s c-cov", esc(BUILT_TIP))}</tr></thead><tbody>
+      ixPaint(
+        el,
+        was,
+        list.length,
+        enter,
+        `${homeFilters(list.length, D.abilities.length, counts)}<div class="ix-tw"><span class="ix-ring" aria-hidden="true"></span>
+  <table class="tbl idx${list.length === 0 ? " is-empty" : ""}"><colgroup><col class="w-ab"><col><col class="w-r"><col class="w-pk"><col class="w-cov"></colgroup><thead><tr>${th("n", k ? "Ability · name matches first" : "Ability", "c-ab")}<th class="hide-s c-ds">What players read</th>${th("r", "Rules", "r c-n")}${th("hn", "Pokémon", "r c-pk")}${th("ready", "Built from blocks", "r hide-s c-cov", esc(BUILT_TIP))}</tr></thead>${body}
   ${list
     .slice(0, state.homeLimit)
     .map((a, i) => idxRow(a, changed.has(a.id), i === 0))
     .join(
       "",
-    )}</tbody></table>${list.length > state.homeLimit ? `<div class="ix-more"><span class="num">Showing ${fmtN(state.homeLimit)} of ${fmtN(list.length)}</span><button type="button" class="btn idx-more" data-act="more-rows">Show ${fmtN(Math.min(200, list.length - state.homeLimit))} more</button></div>` : ""}${
+    )}</tbody></table>${list.length > state.homeLimit ? `<div class="ix-more"><span class="num">Showing ${fmtN(state.homeLimit)} of ${fmtN(list.length)}</span><button type="button" class="btn idx-more bf-tactile" data-act="more-rows">Show ${fmtN(Math.min(200, list.length - state.homeLimit))} more</button></div>` : ""}${
     list.length > 0
       ? ""
       : `<div class="ix-empty"><b>${state.homeState === "changed" && changed.size === 0 ? "You haven’t changed any ability yet." : "No ability matches."}</b><span>${state.q ? `Nothing is called or reads “${esc(state.q)}”${cov || state.homeGroup || state.homeState === "changed" ? " with these filters" : ""}.` : state.homeState === "changed" && changed.size === 0 ? "Open any ability and change a value, a rule or its text: it shows up here." : "No ability has all of these filters."}</span>${filtered && !(state.homeState === "changed" && changed.size === 0 && !k) ? `<button type="button" class="btn sm" data-act="fclear">Clear search and filters</button>` : state.homeState === "changed" ? `<button type="button" class="btn sm" data-act="fclear">Show all abilities</button>` : ""}</div>`
-  }</div>`;
+  }</div>`,
+      );
     }
     const homeFilters = (n, of, counts) => {
       const st = idxCounts();
@@ -1805,7 +1927,7 @@
         `<button type="button" class="chip ${cls}${on ? " on" : ""}" ${attrs} aria-pressed="${on}"${extra}>${label}${count == null ? "" : `<span class="ix-cn num">${fmtN(count)}</span>`}</button>`;
       const why = `Partly means the values of its rules are blocks you can change here, while their fine print (who they can target, safety rules, built-in conditions) stays as the game has it. Only ${fmtN(st.cov.full)} abilities have no fine print at all.`;
       return `<section class="filters ix-f" aria-label="Filter the abilities">
-  <div class="fl-row"><span class="fl" id="ix-l-show">Show</span><div class="ix-chips" role="group" aria-labelledby="ix-l-show">${[
+  <div class="fl-row"><span class="fl" id="ix-l-show">Show</span><div class="ix-chips" role="group" aria-labelledby="ix-l-show">${IX_IND}${[
     ["all", "All abilities"],
     ["changed", "Changed by me"],
     ["saved", "Saved new abilities"],
@@ -1816,7 +1938,7 @@
     state.homeState === "saved"
       ? ""
       : `
-  <div class="fl-row"><span class="fl" id="ix-l-acts">Acts</span><div class="ix-chips" role="group" aria-labelledby="ix-l-acts">${S.GROUP_ORDER.slice(
+  <div class="fl-row"><span class="fl" id="ix-l-acts">Acts</span><div class="ix-chips" role="group" aria-labelledby="ix-l-acts">${IX_IND}${S.GROUP_ORDER.slice(
     0,
     12,
   )
@@ -1831,7 +1953,7 @@
       ),
     )
     .join("")}</div></div>
-  <div class="fl-row ix-cov"><span class="fl" id="ix-l-cov">Built</span><div class="ix-chips" role="group" aria-labelledby="ix-l-cov">${IDX_COV.map(
+  <div class="fl-row ix-cov"><span class="fl" id="ix-l-cov">Built</span><div class="ix-chips" role="group" aria-labelledby="ix-l-cov">${IX_IND}${IDX_COV.map(
     ([c, label]) =>
       chip(
         `cchip c-${c}`,
@@ -2210,7 +2332,7 @@
       const canUndo = !home && S.realAb()?._undo.length > 0;
       $(".sh-acts").innerHTML = `${pills}${
         home
-          ? `<button type="button" class="btn ghost" data-act="new">+ New ability</button>`
+          ? `<button type="button" class="btn ghost bf-tactile" data-act="new">+ New ability</button>`
           : `<button type="button" class="btn ghost" data-act="undo" data-tip="Undo (Ctrl+Z)"${canUndo ? "" : " disabled"}>${ICON.undo}<span>Undo</span></button>`
       }<button type="button" class="btn ghost" data-act="assign" data-tip="Give abilities to Pokémon (the editor’s Assignments)">Assignments</button><button type="button" class="btn ghost icon" data-act="more" aria-label="More" data-tip="More: review changes, blueprint editor">⋯</button>${
         n > 0 && home
@@ -2266,11 +2388,15 @@
         : tab === "mons"
           ? `Pokémon with ${a.name}`
           : "Checks";
-    /** The side panel: the inspector of the selected rule, who has the ability, or the checks. Closed: nothing. */
+    /** The side panel: the inspector of the selected rule, who has the ability, or the checks. Closed: nothing. It slides
+     * in when it opens, and its body settles in again only when another rule or tab is shown (not on every edit). */
     let panelWas = null;
+    let sideKey = "";
     function sideHtml(a) {
       const opened = !!ui.tab && !panelWas;
+      const swap = !opened && !!ui.tab && sideKey !== `${ui.tab}:${state.sel}`;
       panelWas = ui.tab;
+      sideKey = `${ui.tab}:${state.sel}`;
       if (!ui.tab) {
         return `<aside class="side" aria-label="Details"></aside>`;
       }
@@ -2293,8 +2419,27 @@
       const warns = S.checks(a).filter(c => c.level === "warn").length;
       const tab = (id, label, n, cls = "") =>
         `<button type="button" class="side-tab${cls}" role="tab" data-act="tab-to" data-tab="${id}" aria-selected="${ui.tab === id}" aria-controls="ers-sp-b">${label}${n == null ? "" : `<span class="num">${n}</span>`}</button>`;
-      return `<aside class="side open${opened ? " enter" : ""}" aria-label="Details"><section class="side-p" id="ers-sp" role="region" aria-label="${esc(sideTitle(ui.tab, a))}"><header class="side-h"><h3>${esc(sideTitle(ui.tab, a))}</h3><button type="button" class="btn ghost icon sm" data-act="tab-close" aria-label="Close the panel (Esc)">${IDX_ICON.close}</button></header><nav class="side-tabs" role="tablist" aria-label="Panel">${tab("rule", "Rules", a.rules.length)}${tab("mons", "Pokémon", a.holderCount)}${tab("checks", "Checks", warns > 0 ? warns : null, warns > 0 ? " warn" : "")}</nav><div class="side-b" id="ers-sp-b" role="tabpanel" data-scroll="side-${ui.tab}">${body}</div></section></aside>`;
+      return `<aside class="side open${opened ? " enter" : swap ? " swap" : ""}" aria-label="Details"><section class="side-p" id="ers-sp" role="region" aria-label="${esc(sideTitle(ui.tab, a))}"><header class="side-h"><h3>${esc(sideTitle(ui.tab, a))}</h3><button type="button" class="btn ghost icon sm" data-act="tab-close" aria-label="Close the panel (Esc)">${IDX_ICON.close}</button></header><nav class="side-tabs" role="tablist" aria-label="Panel">${tab("rule", "Rules", a.rules.length)}${tab("mons", "Pokémon", a.holderCount)}${tab("checks", "Checks", warns > 0 ? warns : null, warns > 0 ? " warn" : "")}</nav><div class="side-b" id="ers-sp-b" role="tabpanel" data-scroll="side-${ui.tab}">${body}</div></section></aside>`;
     }
+    /** The panel that just closed leaves as a fading copy over the board instead of vanishing (unless motion is off). */
+    const sideLeave = (side, p) => {
+      if (!side || !p) {
+        return;
+      }
+      [p, ...$$("[id]", p)].forEach(e => e.removeAttribute("id"));
+      p.inert = true;
+      side.classList.add("leaving");
+      side.append(p);
+      const end = () => {
+        p.remove();
+        side.classList.remove("leaving");
+      };
+      if (p.getAnimations?.().length > 0) {
+        p.addEventListener("animationend", e => e.target === p && end());
+      } else {
+        end();
+      }
+    };
     /** "Pokémon": who has it, by slot, and the lines that pick it in real runs (when run statistics are loaded). */
     S.h.whoPanel = a => {
       const use = S.usageOf(a);
@@ -2581,7 +2726,9 @@
         renderHome(view);
       } else {
         view.className = `ers-view ws${state.draft ? " drafting" : ""}${ui.tab ? " panel-open" : ""}`;
+        const leaving = ui.tab ? null : $(".side.open > .side-p", view);
         view.innerHTML = workspaceHtml(a);
+        sideLeave($(".side", view), leaving);
         $(".ai-slot", view).replaceWith(comp);
         $(".tray-slot", view).replaceWith(tray);
         $(".dock-slot", view).replaceWith(dock);
@@ -2814,6 +2961,8 @@
           place(popEl, popAnchor);
         }
       });
+      root.addEventListener("focusin", ixRing);
+      root.addEventListener("focusout", ixRing);
       S.on(render);
       render();
     };

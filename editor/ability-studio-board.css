@@ -1041,9 +1041,6 @@
   flex: none;
   border-right: 0;
 }
-.ers .side.enter .side-p {
-  animation: ers-slide 0.26s var(--ease);
-}
 .ers .side-b {
   padding: 12px 16px 24px;
 }
@@ -1535,12 +1532,6 @@
   from {
     transform: translate(calc(-1 * var(--gx)), calc(-1 * var(--gy))) scale(1);
     box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-  }
-}
-@keyframes ers-slide {
-  from {
-    transform: translateX(24px);
-    opacity: 0;
   }
 }
 @keyframes ers-pop {
