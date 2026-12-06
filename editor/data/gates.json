@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "vocabularyHash": "1f36ca450e1c6a",
+  "vocabularyHash": "1589bf3b4887b1",
   "gates": {
     "1:0": {
       "abilityId": 1,
@@ -27563,6 +27563,15 @@
       "className": "SpeedBonusToStatAbAttr",
       "when": "calc.stat-value",
       "effect": "effect.package",
+      "unpackable": false,
+      "reason": "its trigger or its effect is not wired into the block builder yet"
+    },
+    "20024:0": {
+      "abilityId": 20024,
+      "attrIndex": 0,
+      "className": "PostVictoryStatStageChangeAbAttr",
+      "when": "event.on-win",
+      "effect": "effect.stat-stage",
       "unpackable": false,
       "reason": "its trigger or its effect is not wired into the block builder yet"
     }

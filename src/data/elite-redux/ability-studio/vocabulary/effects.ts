@@ -466,7 +466,7 @@ const BASE_EFFECTS: readonly EffectBase[] = [
     id: "effect.scripted-move",
     kind: "event",
     label: "Use {moveId} with {power} power",
-    requires: ["other"],
+    requires: [],
     params: [
       textParam("moveId", "Which move (type its name)", "Steam Eruption"),
       numberParam("power", "Move power", 50, 1, 250, 1, true),

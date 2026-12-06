@@ -737,10 +737,10 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.force-other-out",
     kind: "event",
-    label: "Switch out the other Pokemon",
-    requires: ["other"],
-    params: [],
-    feasibility: ["The other Pokemon must be able to switch out"],
+    label: "Force {target} to switch out",
+    requires: [],
+    params: [TARGET("other")],
+    feasibility: ["At least one targeted Pokemon must be able to switch out"],
     implemented: true,
     synonyms: [
       "force out",
@@ -752,7 +752,10 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
       "roar",
       "whirlwind",
     ],
-    examples: ["The attacker is forced to switch out after hitting me"],
+    examples: [
+      "The attacker is forced to switch out after hitting me",
+      "Force the opposing side to switch out on entry",
+    ],
   },
   {
     id: "effect.set-marker",

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "vocabularyHash": "1f36ca450e1c6a",
-  "hash": "11d139cf98a7c2",
+  "vocabularyHash": "1589bf3b4887b1",
+  "hash": "197b575a1e9397",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -40344,7 +40344,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 12
+      "uses": 13
     },
     {
       "id": "block.post-weather-change-add-battler-tag",

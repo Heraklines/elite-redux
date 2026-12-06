@@ -621,7 +621,48 @@
     function board(el, a) {
       const problems = state.draft ? {} : S.ruleProblems(S.realAb());
       const by = Object.fromEntries(COLS.map(c => [c[0], []]));
+      const compBy = Object.fromEntries(COLS.map(c => [c[0], []]));
       a.rules.forEach((r, i) => by[stationOf(r)]?.push([r, i]));
+      const extraComps = Array.isArray(a.extra?.composition) ? a.extra.composition : [];
+      extraComps.forEach((comp, ci) => {
+        const w = WHEN[comp?.when?.block];
+        const st = w?.station && COL[w.station] ? w.station : "any";
+        compBy[st]?.push([comp, ci]);
+      });
+      const formatCompDo = d => {
+        const effName = String(d?.block || "effect")
+          .replace(/^effect\./, "")
+          .replace(/-/g, " ");
+        const entries = Object.entries(d?.params || {}).filter(
+          ([, val]) => val !== undefined && val !== null && val !== "",
+        );
+        return entries.length > 0
+          ? `${effName} (${entries.map(([k2, val]) => `${k2}: ${Array.isArray(val) ? val.join(", ") : val}`).join(", ")})`
+          : effName;
+      };
+      const compCard = (comp, ci, num) => {
+        const wLabel =
+          WHEN[comp?.when?.block]?.label
+          || String(comp?.when?.block || "Rule")
+            .replace(/^event\./, "")
+            .replace(/-/g, " ");
+        const doList = Array.isArray(comp?.do) ? comp.do : [];
+        const title = doList.length > 0 ? doList.map(formatCompDo).join(" · ") : comp?.key || "Composed rule";
+        const ifList = Array.isArray(comp?.if) ? comp.if : [];
+        const condLine =
+          ifList.length > 0
+            ? `<div class="cd-if"><small>If</small> ${esc(
+                ifList
+                  .map(c =>
+                    String(c?.block || "")
+                      .replace(/^cond\./, "")
+                      .replace(/-/g, " "),
+                  )
+                  .join(" & "),
+              )}</div>`
+            : "";
+        return `<article class="card is-comp" data-comp-idx="${ci}"><header class="cd-h"><span class="cd-n num">${num}</span><b class="cd-t">${esc(title)}</b><span class="cd-tag">Block</span><button type="button" class="cd-x" data-act="bd-rm-comp" data-comp-idx="${ci}" aria-label="Remove composed rule" data-tip="Remove this rule">${ic("x", 12)}</button></header><div class="cd-b"><div class="cd-w">${esc(wLabel)}</div>${condLine}</div></article>`;
+      };
       const sc = state.sc.on ? state.sc : null;
       const path = sc ? S.MOMENTS[sc.moment][1] : [];
       const fresh = !!(state.play && state.play.id !== lastPlay && sc);
@@ -632,11 +673,13 @@
       let k = 0;
       const cols = COLS.map(([id, label, color, short]) => {
         const list = by[id];
+        const clist = compBy[id];
+        const total = list.length + clist.length;
         const lit = path.includes(id) || (sc && id === "any");
         const order = k++;
-        return `<section class="bc${list.length > 0 ? " has" : ""}${lit ? " lit" : ""}${list.some(([r]) => sbRuleDirty(r)) ? " is-dirty" : ""}" data-station="${id}" style="--k:${color};--i:${order}" aria-label="${esc(label)}: ${list.length} rule${list.length === 1 ? "" : "s"}">
-  <header class="bc-h" data-tip="${esc(S.STATIONS.find(s => s.id === id)?.label || label)}"><span class="bc-ic">${ic(id, 14)}</span><b class="bc-n">${esc(label)}</b><b class="bc-s" aria-hidden="true">${esc(short)}</b>${list.length > 0 ? `<em class="num">${list.length}</em>` : ""}</header>
-  <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 16)}</span><span class="bc-why"></span></div></div>
+        return `<section class="bc${total > 0 ? " has" : ""}${lit ? " lit" : ""}${list.some(([r]) => sbRuleDirty(r)) ? " is-dirty" : ""}" data-station="${id}" style="--k:${color};--i:${order}" aria-label="${esc(label)}: ${total} rule${total === 1 ? "" : "s"}">
+  <header class="bc-h" data-tip="${esc(S.STATIONS.find(s => s.id === id)?.label || label)}"><span class="bc-ic">${ic(id, 14)}</span><b class="bc-n">${esc(label)}</b><b class="bc-s" aria-hidden="true">${esc(short)}</b>${total > 0 ? `<em class="num">${total}</em>` : ""}</header>
+  <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}${clist.map(([comp, ci]) => compCard(comp, ci, a.rules.length + ci + 1)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 16)}</span><span class="bc-why"></span></div></div>
 </section>`;
       }).join("");
       // The turn in order: every moment, the ones with rules lit with their count. A moment with rules jumps to its
@@ -645,7 +688,7 @@
       const selSt = selRule ? stationOf(selRule) : null;
       const track = `<nav class="bd-track" aria-label="The turn, in order">${COLS.map(
         ([id, label, color, short], i) => {
-          const n = by[id].length;
+          const n = by[id].length + compBy[id].length;
           const lit = path.includes(id) || (sc && id === "any");
           const tip =
             n > 0
@@ -738,17 +781,17 @@
             ...(a.extra.mechanics || []),
             ...(a.extra.modifiers || []),
             ...(a.extra.componentRules || []),
-            ...(a.extra.composition || []),
           ]
         : [];
-      const extra = a.extra?.count
-        ? `<section class="bd-extra-card" aria-label="Applied blueprint rules"><div class="bd-extra-h"><b>${a.extra.count} applied blueprint part${a.extra.count > 1 ? "s" : ""}</b><small>Saved with this ability</small></div><ul class="bd-extra-list">${extraItems
-            .slice(0, 8)
-            .map(it => `<li>${esc(describeExtraRule(it))}</li>`)
-            .join("")}</ul></section>`
-        : "";
+      const extra =
+        extraItems.length > 0
+          ? `<section class="bd-extra-card" aria-label="Applied blueprint rules"><div class="bd-extra-h"><b>${extraItems.length} additional blueprint part${extraItems.length > 1 ? "s" : ""}</b><small>Saved with this ability</small></div><ul class="bd-extra-list">${extraItems
+              .slice(0, 8)
+              .map(it => `<li>${esc(describeExtraRule(it))}</li>`)
+              .join("")}</ul></section>`
+          : "";
       const empty =
-        a.rules.length === 0 && !a.extra?.count
+        a.rules.length === 0 && extraComps.length === 0 && extraItems.length === 0
           ? `<div class="bd-empty"><b>This ability does nothing yet.</b> Drag an effect from the palette onto a moment of the turn (or anywhere here), click one and then a moment, or describe it to the AI above.</div>`
           : "";
       // The turn log sits under the lanes so trying a situation never pushes the rules down; the first rule that
@@ -1412,6 +1455,22 @@
       }
       const rule = t.dataset.rule ? S.findRule(t.dataset.rule) : null;
       switch (act) {
+        case "bd-rm-comp": {
+          const ci = Number(t.dataset.compIdx);
+          if (Number.isInteger(ci) && ci >= 0) {
+            S.edit(ab => {
+              if (!ab.extra || !Array.isArray(ab.extra.composition) || ci >= ab.extra.composition.length) {
+                return;
+              }
+              ab.extra.composition.splice(ci, 1);
+              ab.extra.count = Math.max(0, (ab.extra.count || 1) - 1);
+              if (ab.extra.count === 0) {
+                ab.extra = null;
+              }
+            });
+          }
+          return true;
+        }
         case "bd-node": {
           const col = $(`.bc[data-station="${t.dataset.station}"]`);
           if (!col?.classList.contains("has")) {

@@ -9823,9 +9823,7 @@
       "id": "effect.scripted-move",
       "kind": "event",
       "label": "Use {moveId} with {power} power",
-      "requires": [
-        "other"
-      ],
+      "requires": [],
       "params": [
         {
           "id": "moveId",
@@ -12229,13 +12227,30 @@
     {
       "id": "effect.force-other-out",
       "kind": "event",
-      "label": "Switch out the other Pokemon",
-      "requires": [
-        "other"
+      "label": "Force {target} to switch out",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "My side of the field",
+            "opposing-side": "The foes' side of the field"
+          }
+        }
       ],
-      "params": [],
       "feasibility": [
-        "The other Pokemon must be able to switch out"
+        "At least one targeted Pokemon must be able to switch out"
       ],
       "implemented": true,
       "synonyms": [
@@ -12249,7 +12264,8 @@
         "whirlwind"
       ],
       "examples": [
-        "The attacker is forced to switch out after hitting me"
+        "The attacker is forced to switch out after hitting me",
+        "Force the opposing side to switch out on entry"
       ],
       "summary": "Makes the other Pokemon switch out for a party member. Example: the attacker is dragged out after hitting me.",
       "category": "Switching"
@@ -12997,5 +13013,5 @@
       "category": "Switching"
     }
   ],
-  "hash": "1f36ca450e1c6a"
+  "hash": "1589bf3b4887b1"
 }

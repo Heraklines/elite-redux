@@ -668,20 +668,29 @@ const COMPLETION_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   },
   // PostDamageForceAttackerOutAbAttr residual and apply (post-damage-force-attacker-out.ts); its once-per-switch-in
   // memory is not part of this block.
-  "effect.force-other-out": () => {
+  "effect.force-other-out": v => {
     const helper = new ForceSwitchOutHelper(SwitchType.SWITCH);
+    const target = String(v.target || "other") as AbilityStudioTarget;
+    const pickTargets = (frame: Frame): Pokemon[] => {
+      if (target === "other") {
+        return frame.other ? [frame.other] : [];
+      }
+      return resolveTargets({ holder: frame.holder, attacker: frame.other, target: frame.other }, target);
+    };
     return {
       run: ({ frame }) => {
-        if (frame.simulated || !frame.other) {
+        if (frame.simulated) {
           return;
         }
-        helper.switchOutLogic(frame.other);
+        for (const mon of pickTargets(frame)) {
+          if (!mon.isFainted() && helper.getSwitchOutCondition(mon, frame.holder)) {
+            helper.switchOutLogic(mon);
+          }
+        }
       },
-      // The class's guard (post-damage-force-attacker-out.ts:57) also refuses a fainted attacker.
+      // The class's guard (post-damage-force-attacker-out.ts:57) also refuses a fainted target.
       feasible: ({ frame }) =>
-        frame.other !== undefined
-        && !frame.other.isFainted()
-        && helper.getSwitchOutCondition(frame.other, frame.holder),
+        pickTargets(frame).some(mon => !mon.isFainted() && helper.getSwitchOutCondition(mon, frame.holder)),
     };
   },
   // erAbilityProvenance markers (FPM:2154 push, innate-slot-suppression.ts:86-91 deduped claim).
@@ -1408,15 +1417,22 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
     // A vanilla move or an Elite Redux custom move (moveIdOf throws for an unknown name).
     const move = moveIdOf(String(v.moveId));
     const power = Number(v.power);
+    const pickTarget = (frame: Frame): Pokemon | undefined => {
+      if (frame.other && !frame.other.isFainted()) {
+        return frame.other;
+      }
+      return resolveTargets({ holder: frame.holder }, "opposing-side").find(mon => !mon.isFainted());
+    };
     return {
       run: ({ frame }) => {
-        if (frame.simulated || frame.other === undefined) {
+        const foe = pickTarget(frame);
+        if (frame.simulated || foe === undefined) {
           return;
         }
         globalScene.phaseManager.unshiftNew(
           "MovePhase",
           frame.holder,
-          [frame.other.getBattlerIndex()],
+          [foe.getBattlerIndex()],
           scriptedPokemonMove(move as MoveId, power),
           MoveUseMode.INDIRECT,
         );
@@ -1424,10 +1440,7 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
       // An indirect move (including this effect's own follow-up) never triggers another follow-up: without this a
       // Water follow-up would answer itself forever. Same rule as the counter-attack archetype.
       feasible: ({ frame, params }) =>
-        !frame.holder.isFainted()
-        && frame.other !== undefined
-        && !frame.other.isFainted()
-        && params.useMode !== MoveUseMode.INDIRECT,
+        !frame.holder.isFainted() && pickTarget(frame) !== undefined && params.useMode !== MoveUseMode.INDIRECT,
     };
   },
   ...COMPLETION_CALC_FACTORIES,
