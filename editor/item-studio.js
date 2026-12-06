@@ -164,7 +164,11 @@
   let iconTab = "atlas"; // "atlas" | "uploads"
   let iconModalOpen = false;
   let isRendering = false;
-  let sharedAssets = []; // [{ id, name, dataUrl, createdAt }]
+  let sharedAssets = []; // [{ id, name, dataUrl, customIconUrl?, erAssets?, key?, createdAt }]
+  let workerUrl = "";
+  let onItemIconPublished = null;
+  let iconUploadStatus = "";
+  let iconUploadBusy = false;
 
   // Pixel-Art Recolor Studio state (for the currently open modal)
   let recolorState = {
@@ -183,6 +187,35 @@
     error: "",
   };
   let cachedAtlasImg = null;
+
+  function mergeErAssetsIcons(entries) {
+    if (!Array.isArray(entries)) {
+      return;
+    }
+    for (const e of entries) {
+      if (!e || !e.file) {
+        continue;
+      }
+      const u = erAssetIconUrls(e.file);
+      const id = `er-asset-${e.key}`;
+      const existing = sharedAssets.find(a => a.id === id || a.customIconUrl === e.file);
+      const itemObj = {
+        id,
+        key: e.key,
+        name: e.label || e.key,
+        dataUrl: u.cdn,
+        rawUrl: u.raw,
+        customIconUrl: e.file,
+        erAssets: true,
+        createdAt: e.updatedAt || "",
+      };
+      if (existing) {
+        Object.assign(existing, itemObj);
+      } else {
+        sharedAssets.unshift(itemObj);
+      }
+    }
+  }
 
   function loadSharedAssets() {
     try {
@@ -483,12 +516,30 @@
       ),
       iconTint: String(raw?.iconTint || ""),
       customIconDataUrl: String(raw?.customIconDataUrl || ""),
+      customIconUrl: String(raw?.customIconUrl || ""),
     };
     if (kind === "held") {
       base.consumable = Boolean(raw?.consumable);
       base.transferable = raw?.transferable !== false;
       base.stackMode = ["none", "additive", "multiplicative"].includes(raw?.stackMode) ? raw.stackMode : "none";
       base.lapsingWaves = Number.isInteger(Number(raw?.lapsingWaves)) ? Math.max(0, Number(raw.lapsingWaves)) : 0;
+      if (raw?.charges && typeof raw.charges === "object" && Number(raw.charges.maxCharges) >= 1) {
+        const mc = Math.max(1, Math.min(99, Math.round(Number(raw.charges.maxCharges))));
+        const sc =
+          raw.charges.startCharges === undefined || raw.charges.startCharges === null
+            ? mc
+            : Math.max(0, Math.min(mc, Math.round(Number(raw.charges.startCharges))));
+        base.charges = {
+          maxCharges: mc,
+          startCharges: sc,
+          rechargeWaves: Math.max(0, Math.min(999, Math.round(Number(raw.charges.rechargeWaves ?? 0)))),
+          rechargeAmount: Math.max(0, Math.min(mc, Math.round(Number(raw.charges.rechargeAmount ?? 0)))),
+          drainOnSteal: Boolean(raw.charges.drainOnSteal),
+          resetScope: ["never", "battle", "wave", "switch"].includes(raw.charges.resetScope)
+            ? raw.charges.resetScope
+            : "never",
+        };
+      }
       base.speciesFilter = {
         species: Array.isArray(raw?.speciesFilter?.species) ? raw.speciesFilter.species.slice() : [],
         types: Array.isArray(raw?.speciesFilter?.types) ? raw.speciesFilter.types.slice() : [],
@@ -499,6 +550,23 @@
         base.studioBlueprint = clone(raw.studioBlueprint);
       }
     } else if (kind === "passive") {
+      if (raw?.charges && typeof raw.charges === "object" && Number(raw.charges.maxCharges) >= 1) {
+        const mc = Math.max(1, Math.min(99, Math.round(Number(raw.charges.maxCharges))));
+        const sc =
+          raw.charges.startCharges === undefined || raw.charges.startCharges === null
+            ? mc
+            : Math.max(0, Math.min(mc, Math.round(Number(raw.charges.startCharges))));
+        base.charges = {
+          maxCharges: mc,
+          startCharges: sc,
+          rechargeWaves: Math.max(0, Math.min(999, Math.round(Number(raw.charges.rechargeWaves ?? 0)))),
+          rechargeAmount: Math.max(0, Math.min(mc, Math.round(Number(raw.charges.rechargeAmount ?? 0)))),
+          drainOnSteal: Boolean(raw.charges.drainOnSteal),
+          resetScope: ["never", "battle", "wave", "switch"].includes(raw.charges.resetScope)
+            ? raw.charges.resetScope
+            : "never",
+        };
+      }
       base.stackMode = ["none", "additive", "multiplicative"].includes(raw?.stackMode) ? raw.stackMode : "none";
       base.passiveEffects = Array.isArray(raw?.passiveEffects) ? clone(raw.passiveEffects) : [];
       base.composition = Array.isArray(raw?.composition) ? clone(raw.composition) : [];
@@ -1265,10 +1333,23 @@
   }
 
   /** Renders a real pixel-art game item sprite (from BF_ITEM_ICONS atlas/er-assets or uploaded/recolored PNG). */
+  function erAssetIconUrls(relPath) {
+    const clean = String(relPath || "").replace(/^\/+/, "");
+    return {
+      cdn: `https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/${clean}`,
+      raw: `https://raw.githubusercontent.com/Heraklines/er-assets/main/${clean}`,
+    };
+  }
+
   function itemSpriteHtml(item, scale = 2) {
     if (item.customIconDataUrl) {
       const px = Math.round(24 * scale);
       return `<span class="is-spr-wrap"><img class="is-upload-spr" src="${esc(item.customIconDataUrl)}" alt="" width="${px}" height="${px}" /></span>`;
+    }
+    if (item.customIconUrl) {
+      const px = Math.round(24 * scale);
+      const u = erAssetIconUrls(item.customIconUrl);
+      return `<span class="is-spr-wrap"><img class="is-upload-spr" src="${esc(u.cdn)}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${esc(u.raw)}';}" alt="" width="${px}" height="${px}" /></span>`;
     }
     const key = resolveIconKey(item.icon);
     const inner = window.erRealItemSpriteHtml
@@ -1424,6 +1505,8 @@
           </div>
           <input type="search" class="is-pal-q" placeholder="Search sprites (e.g. orb, capsule, gem, berry, lens)…" value="${esc(iconQuery)}" data-is-iconq />
           <button type="button" class="bf-btn is-sm is-primary" data-is-act="trigger-upload">Upload PNG / WebP</button>
+          <button type="button" class="bf-btn is-sm" data-is-act="publish-er-asset"${iconUploadBusy || !(recolorState.previewDataUrl || cur.customIconDataUrl) ? " disabled" : ""}>${iconUploadBusy ? "Publishingâ€¦" : "Publish to er-assets"}</button>
+          ${iconUploadStatus ? `<span class="is-upload-stat">${esc(iconUploadStatus)}</span>` : ""}
           <input type="file" id="is-upload-file" accept="image/png,image/webp,image/gif" data-is-upload-icon style="display:none" />
         </div>
 
@@ -1769,6 +1852,7 @@
       }
       const applied = normalizeItem({ ...finalResult.item, id: selectedKey }, selectedKey);
       applied.customIconDataUrl = cur.customIconDataUrl || "";
+      applied.customIconUrl = cur.customIconUrl || "";
       state[selectedKey] = applied;
       resetItemFlowForKey(selectedKey);
       selectedRuleIdx = 0;
@@ -1878,6 +1962,46 @@
     </div>`;
   }
 
+  const CHARGE_RESET_SCOPES = [
+    ["never", "Reset: Never (persists across waves & saves)"],
+    ["battle", "Reset: Start of each battle"],
+    ["wave", "Reset: After each wave"],
+    ["switch", "Reset: When holder switches out"],
+  ];
+
+  function renderChargePoolPanel(cur) {
+    const ch = cur.charges || null;
+    const enabled = Boolean(ch && ch.maxCharges >= 1);
+    const pill = enabled
+      ? `<span class="is-charge-pill">âš¡ ${ch.startCharges ?? ch.maxCharges}/${ch.maxCharges} charges${ch.rechargeWaves > 0 ? ` Â· refills /${ch.rechargeWaves}w` : ""}${ch.drainOnSteal ? " Â· drains on steal" : ""}</span>`
+      : '<span class="is-charge-hint">Enable for Ward Stones, recharging shields, or conditional charge-buildup items</span>';
+    return `<div class="is-charge-panel${enabled ? " on" : ""}">
+      <div class="is-charge-head">
+        <label class="is-jtoggle${enabled ? " on" : ""}" data-tip-title="Persistent Charge Pool" data-tip="Gives this item a persistent charge counter (green/red icon badge, save persistence, wave recharge, and binding for charge.compare / effect.gain-charge / effect.spend-charge / effect.negate-with-charge).">
+          <span>Use Charges</span>
+          <span class="is-sw${enabled ? " on" : ""}"><input type="checkbox" data-is-charge="enabled"${enabled ? " checked" : ""} /><i></i></span>
+        </label>
+        ${pill}
+      </div>
+      ${
+        enabled
+          ? `<div class="is-charge-row">
+              <label class="is-num-box"><span>Max Charges</span><input type="number" min="1" max="99" value="${esc(ch.maxCharges)}" data-is-charge="maxCharges" /></label>
+              <label class="is-num-box"><span>Start Charges</span><input type="number" min="0" max="${esc(ch.maxCharges)}" value="${esc(ch.startCharges ?? ch.maxCharges)}" data-is-charge="startCharges" /></label>
+              <label class="is-num-box"><span>Recharge Waves</span><input type="number" min="0" max="999" value="${esc(ch.rechargeWaves ?? 0)}" data-is-charge="rechargeWaves" title="Won waves to recharge (0 = event-only)" /></label>
+              <label class="is-num-box"><span>Recharge Amt</span><input type="number" min="0" max="${esc(ch.maxCharges)}" value="${esc(ch.rechargeAmount ?? 0)}" data-is-charge="rechargeAmount" title="0 = full refill to maxCharges" /></label>
+              <select class="is-mini-sel" data-is-charge="resetScope">${CHARGE_RESET_SCOPES.map(([v, l]) => `<option value="${v}"${(ch.resetScope || "never") === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+              ${
+                cur.kind === "held"
+                  ? `<label class="is-jtoggle${ch.drainOnSteal ? " on" : ""}" data-tip-title="Drain When Stolen" data-tip="When ON, stealing this item onto a player PokÃ©mon arrives at 0 charges (Ward Stone behavior)."><span>Drain on Steal</span><span class="is-sw${ch.drainOnSteal ? " on" : ""}"><input type="checkbox" data-is-charge="drainOnSteal"${ch.drainOnSteal ? " checked" : ""} /><i></i></span></label>`
+                  : ""
+              }
+            </div>`
+          : ""
+      }
+    </div>`;
+  }
+
   function renderHeldWorkspace(cur) {
     const odds = approxTierProbability(cur);
     const spText = (cur.speciesFilter?.species || []).join(", ");
@@ -1918,10 +2042,11 @@
           <input type="text" class="is-species-in" data-is-sfilter="species" value="${esc(spText)}" placeholder="Species filter (optional, e.g. Pikachu, Raichu)" />
           <input type="text" class="is-species-in" data-is-sfilter="types" value="${esc(tyText)}" placeholder="Type filter (optional, e.g. FIRE, DRAGON)" />
         </div>
+        ${renderChargePoolPanel(cur)}
       </div>
     </div>
     <div class="is-embedded-wrap">
-      <span class="is-legend-pill">Battle Effect Board &amp; Drag-and-Drop Library (72 Decomposed Items + All Abilities)</span>
+      <span class="is-legend-pill">Battle Effect Board &amp; Drag-and-Drop Library (77 Decomposed Items + All Abilities)</span>
       <div id="is-embedded-flow-host" class="is-embedded-flow-host"></div>
     </div>`;
   }
@@ -1958,6 +2083,7 @@
           <select class="is-mini-sel" data-is-field="stackMode">${STACK_MODES.map(([v, l]) => `<option value="${v}"${cur.stackMode === v ? " selected" : ""}>${l}</option>`).join("")}</select>
           <button type="button" class="is-tint-btn" data-is-act="open-icon-modal">Icon &amp; Recolor</button>
         </div>
+        ${renderChargePoolPanel(cur)}
       </div>
     </div>
     <div class="is-body-grid">
@@ -2343,6 +2469,64 @@
       }
       return false;
     }
+    if (act === "publish-er-asset") {
+      const dataUrl = recolorState.previewDataUrl || cur.customIconDataUrl || "";
+      if (!dataUrl || !dataUrl.startsWith("data:image/")) {
+        iconUploadStatus = "Upload or recolor a PNG first.";
+        callbacks.render?.();
+        return true;
+      }
+      if (!workerUrl) {
+        iconUploadStatus = "Worker URL not configured.";
+        callbacks.render?.();
+        return true;
+      }
+      const pw = (document.getElementById("password")?.value || "").trim();
+      const rawKey = (cur.name || selectedKey || "custom_item")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+      const key = rawKey.startsWith("er_custom_") ? rawKey : `er_custom_${rawKey || "item"}`;
+      iconUploadBusy = true;
+      iconUploadStatus = "Uploading to Heraklines/er-assetsâ€¦";
+      callbacks.render?.();
+      fetch(`${workerUrl}/upload-item-icon`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          password: pw,
+          key,
+          label: cur.name || key,
+          pngBase64: dataUrl,
+          tags: [cur.kind, "item-studio"],
+          license: "original",
+          rightsConfirmed: true,
+        }),
+      })
+        .then(async res => {
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json.ok) {
+            throw new Error(json.error || `HTTP ${res.status}`);
+          }
+          cur.icon = json.key;
+          cur.customIconUrl = json.path;
+          cur.customIconDataUrl = "";
+          mergeErAssetsIcons([json.entry]);
+          if (typeof onItemIconPublished === "function") {
+            onItemIconPublished(json.entry);
+          }
+          iconUploadStatus = `âœ“ Published ${json.path} to er-assets`;
+          callbacks.onChange?.();
+        })
+        .catch(err => {
+          iconUploadStatus = `Upload failed: ${err.message || String(err)}`;
+        })
+        .finally(() => {
+          iconUploadBusy = false;
+          callbacks.render?.();
+        });
+      return true;
+    }
     if (act === "trigger-upload") {
       document.getElementById("is-upload-file")?.click();
       return true;
@@ -2379,6 +2563,7 @@
     if (t.dataset.isPickIcon) {
       cur.icon = t.dataset.isPickIcon;
       cur.customIconDataUrl = "";
+      cur.customIconUrl = "";
       cur.iconTint = "";
       callbacks.onChange?.();
       void initRecolorFromItem(cur);
@@ -2387,7 +2572,14 @@
     if (t.dataset.isPickAsset) {
       const asset = sharedAssets.find(a => a.id === t.dataset.isPickAsset);
       if (asset) {
-        cur.customIconDataUrl = asset.dataUrl;
+        if (asset.customIconUrl) {
+          cur.customIconUrl = asset.customIconUrl;
+          cur.icon = asset.key || cur.icon;
+          cur.customIconDataUrl = "";
+        } else {
+          cur.customIconDataUrl = asset.dataUrl;
+          cur.customIconUrl = "";
+        }
         cur.iconTint = "";
         callbacks.onChange?.();
         void initRecolorFromItem(cur);
@@ -2690,6 +2882,57 @@
       notify();
       return true;
     }
+    if (el.dataset.isCharge) {
+      const ck = el.dataset.isCharge;
+      if (ck === "enabled") {
+        if (el.checked) {
+          cur.charges = cur.charges || {
+            maxCharges: 3,
+            startCharges: 3,
+            rechargeWaves: 10,
+            rechargeAmount: 0,
+            drainOnSteal: false,
+            resetScope: "never",
+          };
+        } else {
+          cur.charges = undefined;
+        }
+        callbacks.onChange?.();
+        callbacks.render?.();
+        return;
+      }
+      if (!cur.charges) {
+        return;
+      }
+      if (ck === "drainOnSteal") {
+        cur.charges.drainOnSteal = el.checked;
+        callbacks.onChange?.();
+        callbacks.render?.();
+        return;
+      }
+      if (ck === "resetScope") {
+        cur.charges.resetScope = String(el.value || "never");
+        callbacks.onChange?.();
+        callbacks.render?.();
+        return;
+      }
+      const num = Math.round(Number(el.value || 0));
+      if (ck === "maxCharges") {
+        cur.charges.maxCharges = Math.max(1, Math.min(99, num || 1));
+        if ((cur.charges.startCharges ?? 0) > cur.charges.maxCharges) {
+          cur.charges.startCharges = cur.charges.maxCharges;
+        }
+      } else if (ck === "startCharges") {
+        cur.charges.startCharges = Math.max(0, Math.min(cur.charges.maxCharges, num));
+      } else if (ck === "rechargeWaves") {
+        cur.charges.rechargeWaves = Math.max(0, Math.min(999, num));
+      } else if (ck === "rechargeAmount") {
+        cur.charges.rechargeAmount = Math.max(0, Math.min(cur.charges.maxCharges, num));
+      }
+      callbacks.onChange?.();
+      callbacks.render?.();
+      return;
+    }
     if (el.dataset.isSfilter) {
       cur.speciesFilter = cur.speciesFilter || { species: [], types: [], notFullyEvolved: false };
       const k = el.dataset.isSfilter;
@@ -2816,8 +3059,16 @@
   });
 
   window.erItemStudio = {
+    mergeErAssetsIcons(entries) {
+      mergeErAssetsIcons(entries);
+    },
     init(opts = {}) {
       vocab = opts.vocabulary || null;
+      workerUrl = opts.workerUrl || workerUrl;
+      onItemIconPublished = opts.onItemIconPublished || onItemIconPublished;
+      if (Array.isArray(opts.erAssetsIcons)) {
+        mergeErAssetsIcons(opts.erAssetsIcons);
+      }
       itemVocab = opts.itemVocabulary || null;
       itemCatalog = Array.isArray(opts.itemCatalog?.items) ? opts.itemCatalog.items : [];
       aiEndpoint = String(opts.aiEndpoint || "");

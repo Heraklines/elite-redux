@@ -658,4 +658,18 @@ export const CONDITION_TEXTS: Readonly<Record<string, VocabularyText>> = {
       "Yes when the chosen Pokemon is affected by Taunt, Encore, Infatuation, Torment, Disable or Heal Block. Example: Mental Herb cures these effects.",
     category: "Status conditions",
   },
+  "charge.compare": {
+    summary:
+      "Compares stored charges on this held item, passive relic, or ability against a number or its maximum charge cap.",
+    category: "Items",
+  },
+  "status.incoming": {
+    summary: "Yes when an incoming status condition about to land matches the chosen status (or ANY non-faint status).",
+    category: "Status conditions",
+  },
+  "tag.incoming": {
+    summary:
+      "Yes when an incoming battle effect (such as Flinch, Confusion, Taunt, Encore, Frostbite, Bleed, or Fear via ANY_CC) matches.",
+    category: "Status conditions",
+  },
 };

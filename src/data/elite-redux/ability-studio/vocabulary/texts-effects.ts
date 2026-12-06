@@ -590,6 +590,44 @@ export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
       "Passes my held item to the other Pokemon or swaps held items with it when transferable. Example: Sticky Barb latching on contact.",
     category: "Items",
   },
+  "effect.gain-charge": {
+    summary:
+      "Adds charges to this item's persistent charge pool (or the Pokemon's named battle charge slot on an ability), up to its maximum.",
+    category: "Items",
+  },
+  "effect.spend-charge": {
+    summary:
+      "Atomically spends charges from this item or ability. If not enough charges are held, the entire rule does not trigger.",
+    category: "Items",
+  },
+  "effect.set-charge": {
+    summary:
+      "Sets the stored charge counter on this item or ability to an exact number (for example 0 to clear all charges).",
+    category: "Items",
+  },
+  "effect.multiply-power-per-charge": {
+    summary: "Scales move power by a percentage for each stored charge currently held on this item or ability.",
+    category: "Damage",
+  },
+  "effect.multiply-damage-per-charge": {
+    summary:
+      "Scales damage dealt or damage taken by a percentage for each stored charge (use negative percent to reduce damage taken per charge).",
+    category: "Damage",
+  },
+  "effect.multiply-stat-per-charge": {
+    summary: "Scales a battle stat by a percentage for each stored charge currently held on this item or ability.",
+    category: "Stats",
+  },
+  "effect.negate-with-charge": {
+    summary:
+      "Blocks an incoming status, crowd-control effect, OHKO, stat drop, weather damage, or indirect damage and atomically spends charges (never spends during preview). Example: Ward Stones.",
+    category: "Items",
+  },
+  "effect.block-crit-with-charge": {
+    summary:
+      "Blocks an incoming critical hit on cancel.crit and atomically spends charges (never spends during preview). Example: Aegis Ward Relic.",
+    category: "Items",
+  },
 };
 
 export const GUARD_TEXTS: Readonly<Record<string, VocabularyText>> = {

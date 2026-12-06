@@ -18,6 +18,7 @@ import { pokemonActedBefore } from "#data/elite-redux/abilities/relativity";
 import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { DAMAGING_HIT_RESULTS } from "#data/elite-redux/archetypes/chance-status-on-hit";
 import { ConditionalDamageAbAttr } from "#data/elite-redux/archetypes/conditional-damage";
+import { getChargeCount, getMaxChargeCount } from "#data/elite-redux/item-studio/custom-item-hook";
 import { Gender } from "#data/gender";
 import { noAbilityTypeOverrideMoves } from "#data/moves/invalid-moves";
 import { pokemonFormChanges } from "#data/pokemon-forms";
@@ -1117,6 +1118,102 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
         return false;
       }
       return MENTAL_TAGS.some(tag => mon.getTag(tag) !== undefined);
+    };
+  },
+  "charge.compare": p => {
+    const who = String(p.who);
+    const cmp = String(p.cmp);
+    const compareTo = String(p.compareTo ?? "number");
+    const n = Number(p.n ?? 1);
+    const slot = String(p.slot ?? "default").trim() || "default";
+    return frame => {
+      const mon = holderLikeOf(frame, who);
+      if (mon === undefined) {
+        return false;
+      }
+      const cur = getChargeCount(mon, slot);
+      const rhs = compareTo === "max" ? getMaxChargeCount(mon, slot) : n;
+      return compare(cur, cmp, rhs);
+    };
+  },
+  "status.incoming": p => {
+    const target = String(p.status ?? "ANY").toUpperCase();
+    return frame => {
+      const inc = frame.status;
+      if (inc === undefined || inc === StatusEffect.NONE || inc === StatusEffect.FAINT) {
+        return false;
+      }
+      if (target === "ANY") {
+        return true;
+      }
+      const want = (StatusEffect as unknown as Record<string, StatusEffect | undefined>)[target];
+      return want !== undefined && inc === want;
+    };
+  },
+  "tag.incoming": p => {
+    const raw = String(p.tags ?? "ANY_CC").trim();
+    const tokens = raw
+      .split(",")
+      .map(t =>
+        t
+          .trim()
+          .toUpperCase()
+          .replace(/[\s-]+/g, "_"),
+      )
+      .filter(Boolean);
+    const CC_TAGS = new Set<BattlerTagType>([
+      BattlerTagType.FLINCHED,
+      BattlerTagType.CONFUSED,
+      BattlerTagType.INFATUATED,
+      BattlerTagType.ENCORE,
+      BattlerTagType.TAUNT,
+      BattlerTagType.DISABLED,
+      BattlerTagType.TORMENT,
+      BattlerTagType.ER_FROSTBITE,
+      BattlerTagType.ER_BLEED,
+      BattlerTagType.ER_FEAR,
+    ]);
+    const ER_AILMENT_TAGS = new Set<BattlerTagType>([
+      BattlerTagType.ER_FROSTBITE,
+      BattlerTagType.ER_BLEED,
+      BattlerTagType.ER_FEAR,
+    ]);
+    const MENTAL_SET = new Set<BattlerTagType>(MENTAL_TAGS);
+    return frame => {
+      const tag = frame.tag;
+      if (!tag) {
+        return false;
+      }
+      const tt = tag.tagType;
+      for (const tok of tokens) {
+        if (tok === "ANY") {
+          return true;
+        }
+        if (tok === "ANY_CC" || tok === "CC" || tok === "WARD_STONE") {
+          if (CC_TAGS.has(tt)) {
+            return true;
+          }
+          continue;
+        }
+        if (tok === "ANY_MENTAL" || tok === "MENTAL") {
+          if (MENTAL_SET.has(tt)) {
+            return true;
+          }
+          continue;
+        }
+        if (tok === "ANY_ER_AILMENT" || tok === "ER_AILMENT") {
+          if (ER_AILMENT_TAGS.has(tt)) {
+            return true;
+          }
+          continue;
+        }
+        const enumMap = BattlerTagType as unknown as Record<string, BattlerTagType | undefined>;
+        const direct = enumMap[tok] ?? enumMap[`ER_${tok}`] ?? (tok === "FLINCH" ? BattlerTagType.FLINCHED : undefined);
+        if (direct !== undefined && tt === direct) {
+          return true;
+        }
+      }
+      return false;
     };
   },
 };

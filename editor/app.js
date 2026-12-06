@@ -18,6 +18,45 @@ const LOCAL_DEMO =
 const LIVE_BASE = LOCAL_DEMO ? "../src/data/elite-redux" : RAW_BASE;
 const SPRITE_BASE = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/pokemon/elite-redux";
 const TRAINER_SPRITE_BASE = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/trainer";
+const CUSTOM_ITEM_ICONS_MANIFEST_URLS = [
+  "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/custom/manifest.json",
+  "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/custom/manifest.json",
+];
+let CUSTOM_ITEM_ICONS = [];
+let preparedItemIcon = null; // { pngBase64, dataUrl, fileName }
+
+async function loadCustomItemIconsManifest() {
+  for (const url of CUSTOM_ITEM_ICONS_MANIFEST_URLS) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) {
+        continue;
+      }
+      const json = await res.json();
+      if (json && json.icons && typeof json.icons === "object") {
+        CUSTOM_ITEM_ICONS = Object.values(json.icons);
+        window.erItemStudio?.mergeErAssetsIcons?.(CUSTOM_ITEM_ICONS);
+        return CUSTOM_ITEM_ICONS;
+      }
+    } catch {
+      // try next mirror
+    }
+  }
+  return CUSTOM_ITEM_ICONS;
+}
+
+function upsertCustomItemIcon(entry) {
+  if (!entry || !entry.key) {
+    return;
+  }
+  const idx = CUSTOM_ITEM_ICONS.findIndex(x => x.key === entry.key);
+  if (idx >= 0) {
+    CUSTOM_ITEM_ICONS[idx] = entry;
+  } else {
+    CUSTOM_ITEM_ICONS.unshift(entry);
+  }
+  window.erItemStudio?.mergeErAssetsIcons?.([entry]);
+}
 const USAGE_TIERS_URL = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/usage-tiers.json";
 const BALANCE_OBSERVATIONS_URL = LOCAL_DEMO
   ? "../stats/data/balance-observations.json"
@@ -9439,6 +9478,34 @@ function renderAssets(root) {
         </div>
         <div class="asset-catalog ops-art-grid">${TRAINER_SPRITES.map(trainerSpriteCatalogHtml).join("") || '<div class="ops-empty">No uploaded trainer art yet. Processed uploads appear here.</div>'}</div>
       </div>
+      <div class="ops-card ops-item-icons" id="ops-custom-item-icons">
+        <div class="ops-card-head">
+          <img src="./assets/ui/nav-item-studio.webp" alt="" width="24" height="24" class="ops-card-ico" />
+          <h2 class="bf-title">Custom Item Icons (er-assets)</h2>
+          <span class="bf-count ops-count" id="asset-item-icon-count">${CUSTOM_ITEM_ICONS.length}</span>
+          <span class="ops-card-note">Published to Heraklines/er-assets/images/items/custom/ Â· reusable in Item Studio</span>
+        </div>
+        <div class="ops-grid2">
+          ${assetsField("Icon key (slug)", '<input id="asset-item-key" class="bf-input" maxlength="64" placeholder="er_custom_ward_crystal" spellcheck="false" />')}
+          ${assetsField("Display label", '<input id="asset-item-label" class="bf-input" maxlength="80" placeholder="Ward Crystal" />')}
+          ${assetsField("Tags (comma-separated)", '<input id="asset-item-tags" class="bf-input" maxlength="120" placeholder="held, ward, crystal" />')}
+          ${assetsField("License", `<select id="asset-item-license" class="bf-select">${assetsLicenseOptions(["original", "cc0", "cc-by", "permission", "unknown"])}</select>`)}
+        </div>
+        <div class="ops-file asset-upload-box" style="margin-top:8px">
+          <label class="bf-btn is-sm ops-file-btn" for="asset-item-file">Choose PNG / WebP</label>
+          <input id="asset-item-file" class="ops-file-input" type="file" accept="image/png,image/webp" />
+          <span id="asset-item-file-name" class="asset-upload-file">${preparedItemIcon ? esc(preparedItemIcon.fileName) : "No file selected"}</span>
+          <span id="asset-item-preview" style="display:inline-flex;align-items:center;margin-left:8px">${preparedItemIcon ? `<img src="${esc(preparedItemIcon.dataUrl)}" width="32" height="32" style="image-rendering:pixelated" alt="" />` : ""}</span>
+        </div>
+        <div class="ops-checks" style="margin-top:8px">
+          ${assetsCheck("asset-item-rights", "I confirm we may use and distribute this item icon.")}
+        </div>
+        <div class="ops-actions">
+          <button type="button" id="asset-upload-item-icon" class="bf-btn is-gold">Upload to er-assets</button>
+          <span id="asset-item-status" class="ops-card-note"></span>
+        </div>
+        <div class="asset-catalog ops-art-grid" id="asset-item-icon-grid" style="margin-top:10px">${customItemIconCatalogHtml()}</div>
+      </div>
     </section>
   </div>`;
   const search = root.querySelector("#asset-bgm-search");
@@ -9470,6 +9537,126 @@ function renderAssets(root) {
     shell?.addEventListener(type, () => assetsSyncActions(root));
   }
   assetsSyncActions(root);
+  bindCustomItemIconAssetCard(root);
+}
+
+function customItemIconCatalogHtml() {
+  if (CUSTOM_ITEM_ICONS.length === 0) {
+    return '<div class="ops-empty">No published er-assets custom item icons yet. Upload one above or from Item Studioâ€™s Icon &amp; Recolor modal.</div>';
+  }
+  return CUSTOM_ITEM_ICONS.map(entry => {
+    const clean = String(entry.file || "").replace(/^\/+/, "");
+    const cdn = `https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/${clean}`;
+    const raw = `https://raw.githubusercontent.com/Heraklines/er-assets/main/${clean}`;
+    return `<div class="ops-art-tile" data-item-icon-key="${esc(entry.key)}" style="display:flex;align-items:center;gap:8px;padding:8px">
+      <img src="${esc(cdn)}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${esc(raw)}';}" width="32" height="32" style="image-rendering:pixelated;flex:none" alt="" />
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(entry.label || entry.key)}</div>
+        <div style="font-size:10px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(entry.key)}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function bindCustomItemIconAssetCard(root) {
+  const fileIn = root.querySelector("#asset-item-file");
+  const upBtn = root.querySelector("#asset-upload-item-icon");
+  const statusEl = root.querySelector("#asset-item-status");
+  fileIn?.addEventListener("change", () => {
+    const f = fileIn.files?.[0];
+    if (!f) {
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      preparedItemIcon = { pngBase64: dataUrl, dataUrl, fileName: f.name };
+      const nm = root.querySelector("#asset-item-file-name");
+      if (nm) {
+        nm.textContent = f.name;
+      }
+      const pv = root.querySelector("#asset-item-preview");
+      if (pv) {
+        pv.innerHTML = `<img src="${esc(dataUrl)}" width="32" height="32" style="image-rendering:pixelated" alt="" />`;
+      }
+      const keyIn = root.querySelector("#asset-item-key");
+      const lblIn = root.querySelector("#asset-item-label");
+      const base = f.name.replace(/\.[^.]+$/, "");
+      if (keyIn && !keyIn.value.trim()) {
+        keyIn.value = `er_custom_${base
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_+|_+$/g, "")}`;
+      }
+      if (lblIn && !lblIn.value.trim()) {
+        lblIn.value = base.replace(/[_-]+/g, " ");
+      }
+    };
+    reader.readAsDataURL(f);
+  });
+  upBtn?.addEventListener("click", async () => {
+    if (!preparedItemIcon?.pngBase64) {
+      if (statusEl) {
+        statusEl.textContent = "Choose a PNG or WebP file first.";
+      }
+      return;
+    }
+    const rights = root.querySelector("#asset-item-rights")?.checked;
+    if (!rights) {
+      if (statusEl) {
+        statusEl.textContent = "Please confirm usage rights first.";
+      }
+      return;
+    }
+    const key = (root.querySelector("#asset-item-key")?.value || "").trim();
+    const label = (root.querySelector("#asset-item-label")?.value || "").trim();
+    const tags = (root.querySelector("#asset-item-tags")?.value || "")
+      .split(",")
+      .map(t => t.trim())
+      .filter(Boolean);
+    const license = root.querySelector("#asset-item-license")?.value || "original";
+    upBtn.disabled = true;
+    if (statusEl) {
+      statusEl.textContent = "Uploading to Heraklines/er-assetsâ€¦";
+    }
+    try {
+      const res = await fetch(`${WORKER_URL}/upload-item-icon`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          password: (document.getElementById("password")?.value || "").trim(),
+          key,
+          label,
+          pngBase64: preparedItemIcon.pngBase64,
+          tags,
+          license,
+          rightsConfirmed: true,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      upsertCustomItemIcon(json.entry);
+      const grid = root.querySelector("#asset-item-icon-grid");
+      if (grid) {
+        grid.innerHTML = customItemIconCatalogHtml();
+      }
+      const cnt = root.querySelector("#asset-item-icon-count");
+      if (cnt) {
+        cnt.textContent = String(CUSTOM_ITEM_ICONS.length);
+      }
+      if (statusEl) {
+        statusEl.textContent = `âœ“ Published ${json.path} to er-assets`;
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = `Failed: ${err.message || String(err)}`;
+      }
+    } finally {
+      upBtn.disabled = false;
+    }
+  });
 }
 
 function paintPreparedTrainerSprites() {
@@ -12111,6 +12298,9 @@ async function init() {
         stats: speciesStatsData,
         blueprints: mergeRecentCustomAbilities(customAbilitiesLive),
         aiEndpoint: ABILITY_AI_URL,
+        workerUrl: WORKER_URL,
+        erAssetsIcons: CUSTOM_ITEM_ICONS,
+        onItemIconPublished: entry => upsertCustomItemIcon(entry),
         loadSavedBlueprints: () => fetchJson(`${LIVE_BASE}/er-custom-abilities.json?t=${Date.now()}`, {}),
         community: communityMode?.enabled,
         callbacks: {
@@ -12121,6 +12311,7 @@ async function init() {
       });
     }
     if (window.erItemStudio) {
+      loadCustomItemIconsManifest();
       window.erItemStudio.init({
         vocabulary: abilityVocabularyData,
         itemVocabulary: itemVocabularyData,

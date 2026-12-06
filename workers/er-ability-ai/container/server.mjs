@@ -2004,7 +2004,7 @@ function scoreVocabularyEntry(index, entry, query) {
   return score;
 }
 
-const vocabularyResultLimits = { when: 120, condition: 160, effect: 130, block: 14, notBuildable: 6 };
+const vocabularyResultLimits = { when: 120, condition: 175, effect: 160, block: 14, notBuildable: 6 };
 
 /**
  * Ranks the vocabulary against a request. Blocks (whole-class declarations) are searched too, and what a
@@ -2557,6 +2557,9 @@ function modelPrompt(payload, searchContext = executeCatalogSearch(payload, null
   const vocabularyGuidance = vocabulary
     ? `
 VOCABULARY FIRST (MANDATORY): Build EVERY expressible clause as V2 draft.composition rules from VOCABULARY (do NOT put clauses in legacy draft.rules or draft.modifiers when VOCABULARY can express them — e.g. use calc.move-power + effect.multiply-power instead of modifiers, and event.* + effect.stat-stage / effect.cure-status / effect.heal-percent instead of draft.rules). Use draft.componentRules, rules, or modifiers ONLY for mechanics VOCABULARY genuinely cannot express, and never express the same clause twice. This applies identically to custom abilities AND custom held battle items (treat the item holder as holder).
+
+CHARGE & COUNTER MECHANICS (for abilities with stacks/charges/counters):
+- Use effect.gain-charge (on event.* triggers), charge.compare (in IF[]), effect.spend-charge (atomic cost in event.* DO[]), effect.set-charge, effect.multiply-power-per-charge / effect.multiply-damage-per-charge / effect.multiply-stat-per-charge (on calc.* triggers), and effect.negate-with-charge (on cancel.* triggers). Use slot="default" or any short slot name like "frost" or "soul".
 
 MULTI-CLAUSE COMPLETENESS (CRITICAL — NEVER DROP A CLAUSE): Before outputting JSON, list every distinct clause in the user's request (power/damage boosts, stat multipliers, priority, type conversion, accuracy/never-miss, crit force/block/stage/damage, STAB, protection bypass, Sturdy/endure, Unaware, Simple/Contrary, immunities, status/stat/heal/cure/recoil/drain, weather/terrain/screens/hazards, item removal/theft, forced switches, scripted moves) and emit a matching draft.composition rule for EVERY SINGLE ONE. Distinct triggers or distinct calc modifies targets MUST be separate composition rules:
 - Type conversion + power boost (e.g. Pixilate/Galvanize): 1 rule on calc.move-type (effect.change-move-type) + 1 separate rule on calc.move-power (effect.multiply-power, matching the converted or original move type).
@@ -3253,6 +3256,19 @@ function itemPlanSchemaFor(itemAssets, battleVocab) {
             },
             additionalProperties: false,
           },
+          charges: {
+            type: ["object", "null"],
+            properties: {
+              maxCharges: { type: "integer", minimum: 1, maximum: 99 },
+              startCharges: { type: ["integer", "null"], minimum: 0, maximum: 99 },
+              rechargeWaves: { type: ["integer", "null"], minimum: 0, maximum: 999 },
+              rechargeAmount: { type: ["integer", "null"], minimum: 0, maximum: 99 },
+              drainOnSteal: { type: ["boolean", "null"] },
+              resetScope: { enum: [null, "never", "battle", "wave", "switch"] },
+            },
+            required: ["maxCharges"],
+            additionalProperties: false,
+          },
           composition: comp.property,
           ui: {
             type: ["object", "null"],
@@ -3417,6 +3433,15 @@ CHOOSE THE RIGHT ITEM KIND${payload.kindHint === "auto" ? "" : ` (user selected 
    - For hybrid items that have a passive effect AND pop/consume on a specific trigger (like Air Balloon: Ground immunity + pops when hit), set consumable: false and put {"block": "effect.consume-held-item"} in the DO[] of ONLY the trigger that consumes it! For pure single-use items whose single rule consumes it, you may use {"block": "effect.consume-held-item"} (preferred) or consumable: true.
    - Use stackMode: "additive" or "multiplicative" whenever the prompt asks for stack scaling (e.g. "+10% per stack" -> maxStack > 1, stackMode: "additive"; "compounds per stack" -> stackMode: "multiplicative").
    - Use speciesFilter ({ species: [...], types: [...], notFullyEvolved: true }) when the item only works for specific species, types, or unevolved Pokemon (also include mon.not-fully-evolved / mon.species / mon.has-type in composition if desired).
+   - CHARGE SYSTEM (Ward Stones, rechargeable shields, kinetic batteries, buildup/discharge items â€” works on BOTH "held" AND "passive" items!):
+     * Configure item.charges = { maxCharges, startCharges, rechargeWaves, rechargeAmount, drainOnSteal, resetScope } whenever the item has charges!
+       - For Ward-Stone-style defensive items that start full and recharge over won waves: startCharges = maxCharges, rechargeWaves = N (e.g. 10/15/20), rechargeAmount = 0 (full refill) or k (+k per interval), drainOnSteal = true (if stolen stones arrive empty), resetScope = "never".
+       - For buildup items that earn charges during battle: startCharges = 0, rechargeWaves = 0, resetScope = "battle" (or "switch" or "never").
+     * To BLOCK an incoming status / CC / crit / OHKO / stat drop / indirect damage by spending charges: use cancel.status-immunity (+ status.incoming), cancel.battle-effect-immunity (+ tag.incoming with tags="ANY_CC" for flinch/confusion/infatuation/Encore/Taunt/Disable/Torment/Frostbite/Bleed/Fear, or specific tag names), cancel.one-hit-ko, cancel.stat-protect-field, cancel.weather-damage, or cancel.indirect-damage with DO: [{"block": "effect.negate-with-charge", "params": {"cost": 1, "ignoreSelf": true, "slot": "default"}}]; and on cancel.crit use {"block": "effect.block-crit-with-charge", "params": {"cost": 1, "slot": "default"}}!
+     * To GAIN charges on any condition (hit, attack, KO, end of turn, weather, move type, etc.): use {"block": "effect.gain-charge", "params": {"target": "holder", "amount": 1, "max": maxCharges, "slot": "default"}} on the matching event.* trigger.
+     * To CHECK charges in IF[]: use {"block": "charge.compare", "params": {"who": "holder", "cmp": "gte", "compareTo": "number"|"max", "n": k, "slot": "default"}}.
+     * To SPEND charges atomically on an event.* trigger (if not enough charges, the whole rule skips!): put {"block": "effect.spend-charge", "params": {"target": "holder", "amount": k, "all": false|true, "slot": "default"}} in DO[] alongside the payoff effects (heal, stat-stage, damage, status, etc.).
+     * To SCALE move power, damage dealt/taken, or stats by current stored charges: use effect.multiply-power-per-charge (calc.move-power), effect.multiply-damage-per-charge (calc.damage-dealt with +%, or calc.damage-taken with -%), or effect.multiply-stat-per-charge (calc.stat-value).
    - Leave ui, effects, passiveEffects absent/empty on held items.
 2. "consumable" (Consumable / Picker UI Item — used from the reward shop / bag with optional party picker and list picker):
    - Configure ui: { partyPicker, partyFilter, listPicker, listTitle, customOptions }.
@@ -3609,6 +3634,34 @@ function normalizeGeneratedItem(result, itemAssets, battleAssets) {
     item.composition = [];
   }
 
+  if (item.charges && typeof item.charges === "object" && (item.kind === "held" || item.kind === "passive")) {
+    const rawMax = Math.round(Number(item.charges.maxCharges ?? 0));
+    if (Number.isFinite(rawMax) && rawMax >= 1) {
+      const maxCharges = Math.max(1, Math.min(99, rawMax));
+      const rawStart =
+        item.charges.startCharges === null || item.charges.startCharges === undefined
+          ? maxCharges
+          : Math.round(Number(item.charges.startCharges));
+      const rawWaves = Math.round(Number(item.charges.rechargeWaves ?? 0));
+      const rawAmt = Math.round(Number(item.charges.rechargeAmount ?? 0));
+      const scope = ["never", "battle", "wave", "switch"].includes(String(item.charges.resetScope || ""))
+        ? String(item.charges.resetScope)
+        : "never";
+      item.charges = {
+        maxCharges,
+        startCharges: Math.max(0, Math.min(maxCharges, Number.isFinite(rawStart) ? rawStart : maxCharges)),
+        rechargeWaves: Math.max(0, Math.min(999, Number.isFinite(rawWaves) ? rawWaves : 0)),
+        rechargeAmount: Math.max(0, Math.min(maxCharges, Number.isFinite(rawAmt) ? rawAmt : 0)),
+        drainOnSteal: Boolean(item.charges.drainOnSteal),
+        resetScope: scope,
+      };
+    } else {
+      item.charges = undefined;
+    }
+  } else {
+    item.charges = undefined;
+  }
+
   if (item.kind === "held") {
     item.consumable = Boolean(item.consumable);
     item.transferable = item.transferable !== false;
@@ -3728,6 +3781,18 @@ function validateGeneratedItem(result, itemAssets, battleAssets) {
   }
   if (!item.description || item.description.length < 4) {
     errors.push("item.description is required");
+  }
+  if (item.charges !== undefined) {
+    const ch = item.charges;
+    if (!Number.isInteger(ch.maxCharges) || ch.maxCharges < 1 || ch.maxCharges > 99) {
+      errors.push("item.charges.maxCharges must be an integer 1..99");
+    }
+    if (
+      ch.startCharges !== undefined
+      && (!Number.isInteger(ch.startCharges) || ch.startCharges < 0 || ch.startCharges > ch.maxCharges)
+    ) {
+      errors.push("item.charges.startCharges must be 0..maxCharges");
+    }
   }
   if (item.kind === "held") {
     if (!Array.isArray(item.composition) || item.composition.length === 0) {

@@ -56,7 +56,14 @@ import { getMoveTargets } from "#moves/move-utils";
 import { resolveTargets } from "#phases/ability-studio-rule-effect-phase";
 import { BooleanHolder, toDmgValue } from "#utils/common";
 import i18next from "i18next";
-import { requestConsumeActiveHeldItem } from "../../../item-studio/custom-item-hook";
+import {
+  addChargeCount,
+  getActiveChargeOwnerLabel,
+  getChargeCount,
+  requestConsumeActiveHeldItem,
+  setChargeCount,
+  spendChargeCount,
+} from "../../../item-studio/custom-item-hook";
 import type { AbilityStudioEffect, AbilityStudioTarget } from "../../ability-blueprint";
 import { type AbilityStudioRuleContext, applyAbilityStudioEffects } from "../../rule-ab-attrs";
 import type { BlockRef } from "../composition-types";
@@ -1227,6 +1234,138 @@ const COMPLETION_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
 
 /** Generalized Family 1 (all remaining calc mutators) & Family 2 (battle event primitives). */
 const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
+  "effect.multiply-power-per-charge": v => {
+    const pct = Number(v.percentPerCharge ?? 10);
+    const cap = Number(v.maxBonusPercent ?? 200);
+    const slot = String(v.slot ?? "default").trim() || "default";
+    return context => {
+      const charges = getChargeCount(context.frame.holder, slot);
+      if (charges <= 0 || pct === 0) {
+        return;
+      }
+      const delta = Math.max(-90, Math.min(cap, charges * pct));
+      const mult = Math.max(0.1, 1 + delta / 100);
+      holderField<NumberHolderLike>(context, "power").value *= mult;
+    };
+  },
+  "effect.multiply-damage-per-charge": v => {
+    const pct = Number(v.percentPerCharge ?? 10);
+    const cap = Math.abs(Number(v.maxShiftPercent ?? 90));
+    const slot = String(v.slot ?? "default").trim() || "default";
+    return context => {
+      const charges = getChargeCount(context.frame.holder, slot);
+      if (charges <= 0 || pct === 0) {
+        return;
+      }
+      const delta = Math.max(-Math.min(90, cap), Math.min(cap, charges * pct));
+      const mult = Math.max(0.1, 1 + delta / 100);
+      const damage = holderField<NumberHolderLike>(context, "damage");
+      damage.value = toDmgValue(damage.value * mult);
+    };
+  },
+  "effect.multiply-stat-per-charge": v => {
+    const stat = String(v.stat ?? "current");
+    const pct = Number(v.percentPerCharge ?? 10);
+    const cap = Number(v.maxBonusPercent ?? 200);
+    const slot = String(v.slot ?? "default").trim() || "default";
+    const run: EffectRunner = context => {
+      const charges = getChargeCount(context.frame.holder, slot);
+      if (charges <= 0 || pct === 0) {
+        return;
+      }
+      const delta = Math.max(-90, Math.min(cap, charges * pct));
+      const mult = Math.max(0.1, 1 + delta / 100);
+      holderField<NumberHolderLike>(context, "statVal").value *= mult;
+      const hasApplied = context.params.hasApplied as { value: boolean } | undefined;
+      if (hasApplied && typeof hasApplied === "object" && "value" in hasApplied) {
+        hasApplied.value = true;
+      }
+    };
+    if (stat === "current") {
+      return run;
+    }
+    const want = Stat[stat as keyof typeof Stat];
+    return {
+      run,
+      feasible: ({ frame }) => frame.stat === want,
+    };
+  },
+  "effect.block-crit-with-charge": v => {
+    const cost = Math.max(1, Math.round(Number(v.cost ?? 1)));
+    const slot = String(v.slot ?? "default").trim() || "default";
+    return {
+      feasible: ({ frame }) => getChargeCount(frame.holder, slot) >= cost,
+      run: context => {
+        const { frame } = context;
+        holderField<{ value: boolean }>(context, "blockCrit").value = true;
+        if (frame.simulated) {
+          return;
+        }
+        if (!spendChargeCount(frame.holder, cost, slot)) {
+          return;
+        }
+        const remaining = getChargeCount(frame.holder, slot);
+        const ownerLabel = getActiveChargeOwnerLabel();
+        try {
+          const monName =
+            typeof frame.holder.getNameToRender === "function"
+              ? frame.holder.getNameToRender()
+              : frame.holder.name || "Pokemon";
+          const src = ownerLabel ? `${monName}'s ${ownerLabel}` : monName;
+          globalScene.phaseManager?.queueMessage?.(
+            `${src} blocked the critical hit! (${remaining} charge${remaining === 1 ? "" : "s"} left)`,
+          );
+        } catch {
+          // ignore
+        }
+      },
+    };
+  },
+  "effect.negate-with-charge": v => {
+    const cost = Math.max(1, Math.round(Number(v.cost ?? 1)));
+    const ignoreSelf = v.ignoreSelf !== false;
+    const slot = String(v.slot ?? "default").trim() || "default";
+    return {
+      feasible: ({ frame }) => {
+        if (frame.status === StatusEffect.FAINT) {
+          return false;
+        }
+        if (ignoreSelf) {
+          if (frame.other && frame.other === frame.holder) {
+            return false;
+          }
+          if (frame.tag && (frame.tag as { sourceId?: number }).sourceId === frame.holder.id) {
+            return false;
+          }
+        }
+        return getChargeCount(frame.holder, slot) >= cost;
+      },
+      run: context => {
+        const { frame } = context;
+        holderField<{ value: boolean }>(context, "cancelled").value = true;
+        if (frame.simulated) {
+          return;
+        }
+        if (!spendChargeCount(frame.holder, cost, slot)) {
+          return;
+        }
+        const remaining = getChargeCount(frame.holder, slot);
+        const ownerLabel = getActiveChargeOwnerLabel();
+        try {
+          const monName =
+            typeof frame.holder.getNameToRender === "function"
+              ? frame.holder.getNameToRender()
+              : frame.holder.name || "Pokemon";
+          const src = ownerLabel ? `${monName}'s ${ownerLabel}` : monName;
+          globalScene.phaseManager?.queueMessage?.(
+            `${src} blocked it! (${remaining} charge${remaining === 1 ? "" : "s"} left)`,
+          );
+        } catch {
+          // Messaging must never undo an already-applied block.
+        }
+      },
+    };
+  },
   "effect.add-damage": v => {
     const amount = Number(v.amount);
     return context => {
@@ -1464,6 +1603,60 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
 };
 
 const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
+  "effect.gain-charge": v => {
+    const targetWho = String(v.target ?? "holder");
+    const amount = Math.max(1, Math.round(Number(v.amount ?? 1)));
+    const max = Math.max(1, Math.round(Number(v.max ?? 10)));
+    const slot = String(v.slot ?? "default").trim() || "default";
+    return ({ frame }) => {
+      if (frame.simulated) {
+        return;
+      }
+      for (const mon of resolveTargets(targetWho, frame)) {
+        addChargeCount(mon, amount, max, slot);
+      }
+    };
+  },
+  "effect.spend-charge": v => {
+    const targetWho = String(v.target ?? "holder");
+    const amount = Math.max(1, Math.round(Number(v.amount ?? 1)));
+    const spendAll = v.all === true;
+    const slot = String(v.slot ?? "default").trim() || "default";
+    return {
+      feasible: ({ frame }) => {
+        const targets = resolveTargets(targetWho, frame);
+        if (targets.length === 0) {
+          return false;
+        }
+        const need = spendAll ? 1 : amount;
+        return targets.every(mon => getChargeCount(mon, slot) >= need);
+      },
+      run: ({ frame }) => {
+        if (frame.simulated) {
+          return;
+        }
+        for (const mon of resolveTargets(targetWho, frame)) {
+          const toSpend = spendAll ? getChargeCount(mon, slot) : amount;
+          if (toSpend > 0) {
+            spendChargeCount(mon, toSpend, slot);
+          }
+        }
+      },
+    };
+  },
+  "effect.set-charge": v => {
+    const targetWho = String(v.target ?? "holder");
+    const amount = Math.max(0, Math.round(Number(v.amount ?? 0)));
+    const slot = String(v.slot ?? "default").trim() || "default";
+    return ({ frame }) => {
+      if (frame.simulated) {
+        return;
+      }
+      for (const mon of resolveTargets(targetWho, frame)) {
+        setChargeCount(mon, amount, undefined, slot);
+      }
+    };
+  },
   "effect.apply-tag": v => {
     const target = String(v.target) as AbilityStudioTarget;
     const rawTag = constantName(String(v.tag));

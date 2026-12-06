@@ -6000,6 +6000,191 @@
       "category": "Status conditions"
     },
     {
+      "id": "charge.compare",
+      "group": "Items",
+      "label": "{who}'s charges ({slot}) are {cmp} {n}",
+      "requires": [],
+      "whoParam": "who",
+      "params": [
+        {
+          "id": "who",
+          "label": "Which Pokemon",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "ally"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "ally": "My ally"
+          }
+        },
+        {
+          "id": "cmp",
+          "label": "Comparison",
+          "control": "select",
+          "default": "gte",
+          "options": [
+            "lt",
+            "lte",
+            "eq",
+            "gte",
+            "gt"
+          ],
+          "optionLabels": {
+            "lt": "less than",
+            "lte": "at most",
+            "eq": "exactly",
+            "gte": "at least",
+            "gt": "more than"
+          }
+        },
+        {
+          "id": "compareTo",
+          "label": "Compare against",
+          "control": "select",
+          "default": "number",
+          "options": [
+            "number",
+            "max"
+          ],
+          "optionLabels": {
+            "number": "a specific number",
+            "max": "maximum charges"
+          }
+        },
+        {
+          "id": "n",
+          "label": "Charge count",
+          "control": "number",
+          "default": 1,
+          "min": 0,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "compare(getChargeCount(pokemon, slot), cmp, compareTo === 'max' ? getMaxChargeCount(pokemon, slot) : n)",
+        "source": "src/data/elite-redux/item-studio/custom-item-hook.ts"
+      },
+      "synonyms": [
+        "has charge",
+        "charges",
+        "ward stone charge",
+        "full charges",
+        "no charges",
+        "out of charges",
+        "counter",
+        "stacks"
+      ],
+      "examples": [
+        "Only trigger while the item or ability holds at least 1 charge",
+        "Unleash a bonus effect when charges reach maximum"
+      ],
+      "summary": "Compares stored charges on this held item, passive relic, or ability against a number or its maximum charge cap.",
+      "category": "Items"
+    },
+    {
+      "id": "status.incoming",
+      "group": "Status",
+      "label": "the incoming status is {status}",
+      "requires": [
+        "status"
+      ],
+      "params": [
+        {
+          "id": "status",
+          "label": "Which incoming status",
+          "control": "select",
+          "default": "ANY",
+          "options": [
+            "ANY",
+            "POISON",
+            "TOXIC",
+            "PARALYSIS",
+            "SLEEP",
+            "FREEZE",
+            "BURN"
+          ],
+          "optionLabels": {
+            "ANY": "Any",
+            "POISON": "Poison",
+            "TOXIC": "Toxic",
+            "PARALYSIS": "Paralysis",
+            "SLEEP": "Sleep",
+            "FREEZE": "Freeze",
+            "BURN": "Burn"
+          }
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "frame.status != null && frame.status !== FAINT && (status === 'ANY' || frame.status === StatusEffect[status])",
+        "source": "src/field/pokemon.ts canSetStatus"
+      },
+      "synonyms": [
+        "incoming status",
+        "about to be burned",
+        "about to be statused",
+        "status block",
+        "ward stone"
+      ],
+      "examples": [
+        "Block any incoming status condition with a Ward Stone charge",
+        "Only block incoming Burn or Paralysis"
+      ],
+      "summary": "Yes when an incoming status condition about to land matches the chosen status (or ANY non-faint status).",
+      "category": "Status conditions"
+    },
+    {
+      "id": "tag.incoming",
+      "group": "Status",
+      "label": "the incoming battle effect is {tags}",
+      "requires": [
+        "tag"
+      ],
+      "params": [
+        {
+          "id": "tags",
+          "label": "Incoming effect preset (ANY_CC, ANY_MENTAL, ANY_ER_AILMENT, ANY) or comma-separated names",
+          "control": "text",
+          "default": "ANY_CC"
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "matchesIncomingBattlerTag(frame.tag.tagType, tags)",
+        "source": "src/data/elite-redux/er-ward-stones.ts ER_WARD_BLOCKED_TAGS"
+      },
+      "synonyms": [
+        "incoming flinch",
+        "incoming confusion",
+        "incoming crowd control",
+        "ward stone",
+        "frostbite",
+        "bleed",
+        "fear",
+        "taunt",
+        "encore"
+      ],
+      "examples": [
+        "Block incoming crowd-control effects (flinch, confusion, infatuation, Encore, Taunt, Frostbite, Bleed, Fear) like a Ward Stone"
+      ],
+      "summary": "Yes when an incoming battle effect (such as Flinch, Confusion, Taunt, Encore, Frostbite, Bleed, or Fear via ANY_CC) matches.",
+      "category": "Status conditions"
+    },
+    {
       "id": "rng.chance",
       "group": "Chance",
       "label": "{pct}% chance",
@@ -13226,6 +13411,452 @@
       ],
       "summary": "Passes my held item to the other Pokemon or swaps held items with it when transferable. Example: Sticky Barb latching on contact.",
       "category": "Items"
+    },
+    {
+      "id": "effect.gain-charge",
+      "kind": "event",
+      "label": "Gain +{amount} charge(s) on {target} (slot {slot}, max {max})",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "My side of the field",
+            "opposing-side": "The foes' side of the field"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "Charges to add",
+          "control": "number",
+          "default": 1,
+          "min": 1,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "max",
+          "label": "Max charges (when not set by item config)",
+          "control": "number",
+          "default": 10,
+          "min": 1,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "implemented": true,
+      "synonyms": [
+        "gain charge",
+        "add charge",
+        "charge up",
+        "store charge",
+        "build stack",
+        "recharge",
+        "ward stone"
+      ],
+      "examples": [
+        "Gain +1 charge whenever hit by a Fire move or after scoring a KO",
+        "Recharge +1 charge at the end of each turn in sunlight"
+      ],
+      "summary": "Adds charges to this item's persistent charge pool (or the Pokemon's named battle charge slot on an ability), up to its maximum.",
+      "category": "Items"
+    },
+    {
+      "id": "effect.spend-charge",
+      "kind": "event",
+      "label": "Spend {amount} charge(s) from {target} (slot {slot})",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "My side of the field",
+            "opposing-side": "The foes' side of the field"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "Charges to spend",
+          "control": "number",
+          "default": 1,
+          "min": 1,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "all",
+          "label": "Spend ALL current charges instead (requires at least 1)",
+          "control": "boolean",
+          "default": false
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "feasibility": [
+        "The target must hold at least the required number of charges (aborts the rule if not)"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "spend charge",
+        "consume charge",
+        "use charge",
+        "discharge",
+        "expend charge"
+      ],
+      "examples": [
+        "Spend 3 charges after attacking to heal 50% max HP and raise Attack by +2",
+        "Spend 1 charge when hit to counter-boost Speed"
+      ],
+      "summary": "Atomically spends charges from this item or ability. If not enough charges are held, the entire rule does not trigger.",
+      "category": "Items"
+    },
+    {
+      "id": "effect.set-charge",
+      "kind": "event",
+      "label": "Set {target}'s charges ({slot}) to {amount}",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "My side of the field",
+            "opposing-side": "The foes' side of the field"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "Exact charge count to set",
+          "control": "number",
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "implemented": true,
+      "synonyms": [
+        "reset charges",
+        "clear charges",
+        "set charge",
+        "refill charges",
+        "empty charges"
+      ],
+      "examples": [
+        "Reset all stored charges to 0 when switching out"
+      ],
+      "summary": "Sets the stored charge counter on this item or ability to an exact number (for example 0 to clear all charges).",
+      "category": "Items"
+    },
+    {
+      "id": "effect.multiply-power-per-charge",
+      "kind": "calc",
+      "label": "Change move power by {percentPerCharge}% per stored charge ({slot})",
+      "requires": [],
+      "params": [
+        {
+          "id": "percentPerCharge",
+          "label": "Power change (%) per charge",
+          "control": "number",
+          "default": 10,
+          "min": -50,
+          "max": 200,
+          "step": 1,
+          "integer": false
+        },
+        {
+          "id": "maxBonusPercent",
+          "label": "Maximum total bonus (%)",
+          "control": "number",
+          "default": 200,
+          "min": 0,
+          "max": 500,
+          "step": 5,
+          "integer": false
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "modifies": "power",
+      "implemented": true,
+      "synonyms": [
+        "power per charge",
+        "scale power with charges",
+        "charged power boost",
+        "metronome"
+      ],
+      "examples": [
+        "Gain +15% move power per stored charge (up to +90%)"
+      ],
+      "summary": "Scales move power by a percentage for each stored charge currently held on this item or ability.",
+      "category": "Damage"
+    },
+    {
+      "id": "effect.multiply-damage-per-charge",
+      "kind": "calc",
+      "label": "Change damage by {percentPerCharge}% per stored charge ({slot})",
+      "requires": [],
+      "params": [
+        {
+          "id": "percentPerCharge",
+          "label": "Damage change (%) per charge (negative reduces damage taken)",
+          "control": "number",
+          "default": 10,
+          "min": -50,
+          "max": 200,
+          "step": 1,
+          "integer": false
+        },
+        {
+          "id": "maxShiftPercent",
+          "label": "Maximum total shift (%)",
+          "control": "number",
+          "default": 90,
+          "min": 0,
+          "max": 500,
+          "step": 5,
+          "integer": false
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "modifies": "damage",
+      "implemented": true,
+      "synonyms": [
+        "damage per charge",
+        "damage reduction per charge",
+        "shield per charge",
+        "scale damage with charges"
+      ],
+      "examples": [
+        "Deal +12% more damage per stored charge on calc.damage-dealt",
+        "Take -10% less damage per stored charge on calc.damage-taken"
+      ],
+      "summary": "Scales damage dealt or damage taken by a percentage for each stored charge (use negative percent to reduce damage taken per charge).",
+      "category": "Damage"
+    },
+    {
+      "id": "effect.multiply-stat-per-charge",
+      "kind": "calc",
+      "label": "Change {stat} by {percentPerCharge}% per stored charge ({slot})",
+      "requires": [
+        "stat"
+      ],
+      "params": [
+        {
+          "id": "stat",
+          "label": "Which stat",
+          "control": "select",
+          "default": "current",
+          "options": [
+            "current",
+            "ATK",
+            "DEF",
+            "SPATK",
+            "SPDEF",
+            "SPD",
+            "ACC",
+            "EVA"
+          ],
+          "optionLabels": {
+            "ATK": "Attack",
+            "DEF": "Defense",
+            "SPATK": "Sp. Atk",
+            "SPDEF": "Sp. Def",
+            "SPD": "Speed",
+            "ACC": "Accuracy",
+            "EVA": "Evasion"
+          }
+        },
+        {
+          "id": "percentPerCharge",
+          "label": "Stat change (%) per charge",
+          "control": "number",
+          "default": 10,
+          "min": -50,
+          "max": 200,
+          "step": 1,
+          "integer": false
+        },
+        {
+          "id": "maxBonusPercent",
+          "label": "Maximum total bonus (%)",
+          "control": "number",
+          "default": 200,
+          "min": 0,
+          "max": 500,
+          "step": 5,
+          "integer": false
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "modifies": "statValue",
+      "implemented": true,
+      "synonyms": [
+        "stat per charge",
+        "speed per charge",
+        "attack per charge",
+        "defense per charge"
+      ],
+      "examples": [
+        "Gain +15% Speed per stored charge"
+      ],
+      "summary": "Scales a battle stat by a percentage for each stored charge currently held on this item or ability.",
+      "category": "Stats"
+    },
+    {
+      "id": "effect.negate-with-charge",
+      "kind": "calc",
+      "label": "Block this and spend {cost} charge(s) ({slot})",
+      "requires": [],
+      "params": [
+        {
+          "id": "cost",
+          "label": "Charges spent per block",
+          "control": "number",
+          "default": 1,
+          "min": 1,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "ignoreSelf",
+          "label": "Do not block self-inflicted effects (e.g. Rest)",
+          "control": "boolean",
+          "default": true
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "modifies": "cancelled",
+      "feasibility": [
+        "The holder must have at least the required number of charges (never spends during preview)"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "ward stone",
+        "block with charge",
+        "spend charge to block",
+        "legendary resistance",
+        "shield charge",
+        "negate with charge"
+      ],
+      "examples": [
+        "Block an incoming status or CC effect by spending 1 charge (Ward Stone)",
+        "Block an OHKO or indirect damage by spending 1 charge"
+      ],
+      "summary": "Blocks an incoming status, crowd-control effect, OHKO, stat drop, weather damage, or indirect damage and atomically spends charges (never spends during preview). Example: Ward Stones.",
+      "category": "Items"
+    },
+    {
+      "id": "effect.block-crit-with-charge",
+      "kind": "calc",
+      "label": "Block a critical hit and spend {cost} charge(s) ({slot})",
+      "requires": [],
+      "params": [
+        {
+          "id": "cost",
+          "label": "Charges spent per blocked crit",
+          "control": "number",
+          "default": 1,
+          "min": 1,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "modifies": "blockCrit",
+      "feasibility": [
+        "The holder must have at least the required number of charges (never spends during preview)"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "block crit with charge",
+        "crit shield charge",
+        "spend charge block crit",
+        "aegis"
+      ],
+      "examples": [
+        "Block an incoming critical hit by spending 1 charge (Aegis Ward Relic)"
+      ],
+      "summary": "Blocks an incoming critical hit on cancel.crit and atomically spends charges (never spends during preview). Example: Aegis Ward Relic.",
+      "category": "Items"
     }
   ],
   "guards": [
@@ -13651,5 +14282,5 @@
       "category": "Switching"
     }
   ],
-  "hash": "1ad946132d9417"
+  "hash": "0d67f12e35d26a"
 }

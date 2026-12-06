@@ -56,6 +56,24 @@ export interface CustomItemSelectionUi {
   customOptions?: CustomItemChoiceOption[];
 }
 
+export type CustomChargeResetScope = "never" | "battle" | "wave" | "switch";
+
+/** Persistent or battle-scoped charge pool for Held Battle Items and Passive Relics. */
+export interface CustomItemChargeConfig {
+  /** Maximum charges this item can hold (1..99). */
+  maxCharges: number;
+  /** Starting charges when acquired (0..maxCharges; defaults to maxCharges). */
+  startCharges?: number;
+  /** Won waves required to recharge when below max (0 = manual/event charge gain only). */
+  rechargeWaves?: number;
+  /** Charges restored per recharge interval (0 or omitted = full refill to maxCharges). */
+  rechargeAmount?: number;
+  /** When true, transferring/stealing this item drains its charges to 0 (Ward Stone behavior). */
+  drainOnSteal?: boolean;
+  /** Automatic charge reset cadence ("never" persists across waves and saves). */
+  resetScope?: CustomChargeResetScope;
+}
+
 export interface CustomItemSpeciesFilter {
   species?: string[];
   types?: string[];
@@ -74,6 +92,10 @@ export interface CustomItemBlueprint {
   icon: string;
   iconTint?: string;
   customIconDataUrl?: string;
+  /** Published er-assets custom icon URL (e.g. images/items/custom/<key>.png on Heraklines/er-assets). */
+  customIconUrl?: string;
+  /** Optional charge pool config (Ward Stones, kinetic batteries, recharging shields, etc.). */
+  charges?: CustomItemChargeConfig;
   // Held battle items (and Party-Wide Battle Aura on `kind: "passive"`)
   consumable?: boolean;
   transferable?: boolean;

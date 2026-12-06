@@ -237,7 +237,7 @@ import {
   erWardStoneTagLabel,
   findErWardStone,
 } from "#data/elite-redux/er-ward-stones";
-import { getCustomHeldItemAttrs } from "#data/elite-redux/item-studio/custom-item-hook";
+import { getCustomHeldItemAttrs, onCustomItemPokemonSwitchOut } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
   absorbMoodyFormationBarrier,
   applyMoodyFormationLethalClamp,
@@ -7660,6 +7660,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // Category of the move applying the status (null for non-move sources). Lets
     // a status-move-only immunity bypass (ER Mycelium Might) gate on it.
     sourceMoveCategory: MoveCategory | null = null,
+    forApply = false,
   ): boolean {
     if (effect !== StatusEffect.FAINT) {
       // Status-overriding moves (i.e. Rest) fail if their respective status already exists;
@@ -7768,7 +7769,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
     // Check for cancellations from self/ally abilities
     const cancelled = new BooleanHolder(false);
-    applyAbAttrs("StatusEffectImmunityAbAttr", { pokemon: this, effect, cancelled, simulated: quiet });
+    applyAbAttrs("StatusEffectImmunityAbAttr", {
+      pokemon: this,
+      effect,
+      cancelled,
+      simulated: !forApply,
+      sourcePokemon: sourcePokemon ?? undefined,
+    } as unknown as Parameters<typeof applyAbAttrs<"StatusEffectImmunityAbAttr">>[1]);
     if (cancelled.value) {
       return false;
     }
@@ -7854,7 +7861,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
 
     if (
-      !this.canSetStatus(effect, quiet, overrideStatus, sourcePokemon, false, ignoreTypeImmunity, sourceMoveCategory)
+      !this.canSetStatus(
+        effect,
+        quiet,
+        overrideStatus,
+        sourcePokemon,
+        false,
+        ignoreTypeImmunity,
+        sourceMoveCategory,
+        true,
+      )
     ) {
       return false;
     }
@@ -8734,6 +8750,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     applyAbAttrs("PreLeaveFieldAbAttr", { pokemon: this });
     // ER Fault Current (5926): reset the consecutive-active-turn counter on exit.
     erFaultCurrentOnLeaveField(this);
+    onCustomItemPokemonSwitchOut(this);
     // ER Bad Splice (5932): when the holder leaves, restore each opponent's exact
     // prior typing by un-grafting only the types Bad Splice added.
     erBadSpliceOnLeaveField(this);

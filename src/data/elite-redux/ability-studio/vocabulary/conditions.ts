@@ -1061,6 +1061,88 @@ const BASE_CONDITIONS: readonly ConditionBase[] = [
     synonyms: ["mental herb", "taunted", "encored", "infatuated", "tormented", "disabled", "heal blocked"],
     examples: ["Cure Taunt or Encore and consume the item (Mental Herb)"],
   },
+  {
+    id: "charge.compare",
+    group: "Items",
+    label: "{who}'s charges ({slot}) are {cmp} {n}",
+    requires: [],
+    whoParam: "who",
+    params: [
+      WHO(),
+      selectParam("cmp", "Comparison", COMPARE_OPTIONS, "gte"),
+      selectParam("compareTo", "Compare against", ["number", "max"], "number", {
+        number: "a specific number",
+        max: "maximum charges",
+      }),
+      numberParam("n", "Charge count", 1, 0, 99, 1, true),
+      textParam("slot", "Charge slot (default = item's own charges)", "default"),
+    ],
+    pure: true,
+    formula: {
+      expr: "compare(getChargeCount(pokemon, slot), cmp, compareTo === 'max' ? getMaxChargeCount(pokemon, slot) : n)",
+      source: "src/data/elite-redux/item-studio/custom-item-hook.ts",
+    },
+    synonyms: [
+      "has charge",
+      "charges",
+      "ward stone charge",
+      "full charges",
+      "no charges",
+      "out of charges",
+      "counter",
+      "stacks",
+    ],
+    examples: [
+      "Only trigger while the item or ability holds at least 1 charge",
+      "Unleash a bonus effect when charges reach maximum",
+    ],
+  },
+  {
+    id: "status.incoming",
+    group: "Status",
+    label: "the incoming status is {status}",
+    requires: ["status"],
+    params: [selectParam("status", "Which incoming status", ["ANY", ...STATUS_OPTIONS], "ANY")],
+    pure: true,
+    formula: {
+      expr: "frame.status != null && frame.status !== FAINT && (status === 'ANY' || frame.status === StatusEffect[status])",
+      source: "src/field/pokemon.ts canSetStatus",
+    },
+    synonyms: ["incoming status", "about to be burned", "about to be statused", "status block", "ward stone"],
+    examples: ["Block any incoming status condition with a Ward Stone charge", "Only block incoming Burn or Paralysis"],
+  },
+  {
+    id: "tag.incoming",
+    group: "Status",
+    label: "the incoming battle effect is {tags}",
+    requires: ["tag"],
+    params: [
+      textParam(
+        "tags",
+        "Incoming effect preset (ANY_CC, ANY_MENTAL, ANY_ER_AILMENT, ANY) or comma-separated names",
+        "ANY_CC",
+      ),
+    ],
+    pure: true,
+    formula: {
+      expr: "matchesIncomingBattlerTag(frame.tag.tagType, tags)",
+      source: "src/data/elite-redux/er-ward-stones.ts ER_WARD_BLOCKED_TAGS",
+    },
+    synonyms: [
+      "incoming flinch",
+      "incoming confusion",
+      "incoming crowd control",
+      "ward stone",
+      "frostbite",
+      "bleed",
+      "fear",
+      "taunt",
+      "encore",
+    ],
+    examples: [
+      "Block incoming crowd-control effects (flinch, confusion, infatuation, Encore, Taunt, Frostbite, Bleed, Fear) like a Ward Stone",
+    ],
+  },
 
   // ---- RNG -----------------------------------------------------------------------------
   {

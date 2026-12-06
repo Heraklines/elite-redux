@@ -1829,3 +1829,47 @@
   font: 500 11px / 1.35 var(--bf-font-ui);
   color: rgba(214, 232, 224, 0.8);
 }
+
+.is-charge-panel {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(110, 231, 183, 0.22);
+  background: rgba(5, 19, 15, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.is-charge-panel.on {
+  border-color: rgba(110, 231, 183, 0.52);
+  background: rgba(9, 34, 27, 0.72);
+}
+.is-charge-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.is-charge-pill {
+  font: 700 11px / 1.2 var(--bf-font-ui);
+  color: #90f8a0;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(110, 231, 183, 0.4);
+  padding: 4px 9px;
+  border-radius: 99px;
+}
+.is-charge-hint {
+  font: 500 11px / 1.3 var(--bf-font-ui);
+  color: rgba(206, 224, 217, 0.65);
+}
+.is-charge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.is-upload-stat {
+  font: 600 11px / 1.3 var(--bf-font-ui);
+  color: #a7f3d0;
+  margin-left: 6px;
+}

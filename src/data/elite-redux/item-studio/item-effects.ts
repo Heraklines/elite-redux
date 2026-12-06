@@ -843,6 +843,45 @@ export function validateCustomItemBlueprint(bp: Partial<CustomItemBlueprint>): I
   if (!ITEM_TIERS.includes(bp.tier as (typeof ITEM_TIERS)[number])) {
     issues.push({ path: "tier", message: `tier must be one of ${ITEM_TIERS.join(", ")}` });
   }
+  if (bp.charges !== undefined) {
+    const ch = bp.charges;
+    if (!Number.isInteger(ch.maxCharges) || ch.maxCharges < 1 || ch.maxCharges > 99) {
+      issues.push({ path: "charges.maxCharges", message: "charges.maxCharges must be an integer between 1 and 99" });
+    }
+    if (
+      ch.startCharges !== undefined
+      && (!Number.isInteger(ch.startCharges) || ch.startCharges < 0 || ch.startCharges > (ch.maxCharges || 99))
+    ) {
+      issues.push({
+        path: "charges.startCharges",
+        message: "charges.startCharges must be an integer between 0 and maxCharges",
+      });
+    }
+    if (
+      ch.rechargeWaves !== undefined
+      && (!Number.isInteger(ch.rechargeWaves) || ch.rechargeWaves < 0 || ch.rechargeWaves > 999)
+    ) {
+      issues.push({
+        path: "charges.rechargeWaves",
+        message: "charges.rechargeWaves must be an integer between 0 and 999",
+      });
+    }
+    if (
+      ch.rechargeAmount !== undefined
+      && (!Number.isInteger(ch.rechargeAmount) || ch.rechargeAmount < 0 || ch.rechargeAmount > (ch.maxCharges || 99))
+    ) {
+      issues.push({
+        path: "charges.rechargeAmount",
+        message: "charges.rechargeAmount must be an integer between 0 and maxCharges",
+      });
+    }
+    if (ch.resetScope !== undefined && !["never", "battle", "wave", "switch"].includes(ch.resetScope)) {
+      issues.push({
+        path: "charges.resetScope",
+        message: "charges.resetScope must be one of never, battle, wave, switch",
+      });
+    }
+  }
   if (bp.kind === "held") {
     const hasComp = Array.isArray(bp.composition) && bp.composition.length > 0;
     const hasStudio = Boolean(

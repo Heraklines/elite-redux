@@ -10,6 +10,7 @@ import { getPokemonNameWithAffix } from "#app/messages";
 import { pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { erIsHeldItemDisabled } from "#data/battler-tags";
 import { allAbilities, modifierTypes } from "#data/data-lists";
+import { registerCustomItemIconDataUrl } from "#data/elite-redux/er-item-icon";
 import { ModifierTier } from "#enums/modifier-tier";
 import type { MoveId } from "#enums/move-id";
 import { Nature } from "#enums/nature";
@@ -65,8 +66,12 @@ import { abilityIdOf, moveIdOf, speciesIdOf } from "../ability-studio/vocabulary
 import customItemsJson from "../er-custom-items.json";
 import { clearErAilments } from "../er-status-cure";
 import {
+  type ActiveChargeOwner,
   registerCustomHeldItemAttrProvider,
   registerCustomHeldItemDispatcher,
+  registerCustomItemSwitchResetHook,
+  registerCustomItemWaveAdvanceHook,
+  runWithActiveChargeOwner,
   runWithActiveHeldItemConsumer,
 } from "./custom-item-hook";
 import type {
@@ -236,15 +241,77 @@ function applyAttrWithStackMode(
 /**
  * Staff-authored Held Battle Item running V2 Ability Studio composition / blueprint rules.
  */
+function defaultStartCharges(bp?: CustomItemBlueprint): number {
+  const ch = bp?.charges;
+  if (!ch || !Number.isFinite(ch.maxCharges) || ch.maxCharges <= 0) {
+    return 0;
+  }
+  const max = Math.max(1, Math.min(99, Math.round(ch.maxCharges)));
+  const start = ch.startCharges === undefined ? max : Math.round(ch.startCharges);
+  return Math.max(0, Math.min(max, start));
+}
+
+function advanceModifierWaveCharges(
+  mod: { charges: number; waveProgress: number; readonly itemKey: string },
+  bp: CustomItemBlueprint | undefined,
+  isPlayer: boolean,
+): boolean {
+  const ch = bp?.charges;
+  if (!ch || ch.maxCharges <= 0) {
+    return false;
+  }
+  const max = Math.max(1, Math.min(99, Math.round(ch.maxCharges)));
+  const scope = ch.resetScope ?? "never";
+  if (scope === "battle" || scope === "wave") {
+    const target = defaultStartCharges(bp);
+    const changed = mod.charges !== target || mod.waveProgress !== 0;
+    mod.charges = target;
+    mod.waveProgress = 0;
+    return changed;
+  }
+  const interval = Math.max(0, Math.round(ch.rechargeWaves ?? 0));
+  if (interval <= 0 || !isPlayer || mod.charges >= max) {
+    return false;
+  }
+  mod.waveProgress += 1;
+  if (mod.waveProgress >= interval) {
+    mod.waveProgress = 0;
+    const amt = Math.round(ch.rechargeAmount ?? 0);
+    mod.charges = amt > 0 ? Math.min(max, mod.charges + amt) : max;
+    return true;
+  }
+  return false;
+}
+
 export class CustomHeldItemModifier extends PokemonHeldItemModifier {
   public readonly itemKey: string;
+  public charges: number;
+  public waveProgress: number;
 
-  constructor(type: ModifierType, pokemonId: number, itemKey: string, stackCount?: number) {
+  constructor(
+    type: ModifierType,
+    pokemonId: number,
+    itemKey: string,
+    stackCount?: number,
+    charges?: number,
+    waveProgress?: number,
+  ) {
     super(type, pokemonId, stackCount);
     this.itemKey = itemKey;
+    const bp = CUSTOM_HELD_ITEMS.get(itemKey)?.blueprint;
+    this.charges =
+      typeof charges === "number" && Number.isFinite(charges)
+        ? Math.max(0, Math.round(charges))
+        : defaultStartCharges(bp);
+    this.waveProgress =
+      typeof waveProgress === "number" && Number.isFinite(waveProgress) ? Math.max(0, Math.round(waveProgress)) : 0;
   }
 
   override getArgs(): unknown[] {
+    const bp = CUSTOM_HELD_ITEMS.get(this.itemKey)?.blueprint;
+    if (bp?.charges) {
+      return [...super.getArgs(), this.itemKey, this.charges, this.waveProgress];
+    }
     return [...super.getArgs(), this.itemKey];
   }
 
@@ -253,7 +320,14 @@ export class CustomHeldItemModifier extends PokemonHeldItemModifier {
   }
 
   override clone(): CustomHeldItemModifier {
-    return new CustomHeldItemModifier(this.type, this.pokemonId, this.itemKey, this.stackCount);
+    return new CustomHeldItemModifier(
+      this.type,
+      this.pokemonId,
+      this.itemKey,
+      this.stackCount,
+      this.charges,
+      this.waveProgress,
+    );
   }
 
   override apply(): boolean {
@@ -267,23 +341,91 @@ export class CustomHeldItemModifier extends PokemonHeldItemModifier {
   override isTransferable(): boolean {
     return CUSTOM_HELD_ITEMS.get(this.itemKey)?.blueprint.transferable !== false;
   }
+
+  public shouldDrainOnSteal(): boolean {
+    return CUSTOM_HELD_ITEMS.get(this.itemKey)?.blueprint.charges?.drainOnSteal === true;
+  }
+
+  public drainCharges(): void {
+    this.charges = 0;
+    this.waveProgress = 0;
+  }
+
+  public resetCharges(): void {
+    const bp = CUSTOM_HELD_ITEMS.get(this.itemKey)?.blueprint;
+    this.charges = defaultStartCharges(bp);
+    this.waveProgress = 0;
+  }
+
+  public asChargeOwner(bp: CustomItemBlueprint, isPlayer: boolean): ActiveChargeOwner | undefined {
+    const ch = bp.charges;
+    if (!ch || ch.maxCharges <= 0) {
+      return;
+    }
+    const max = Math.max(1, Math.min(99, Math.round(ch.maxCharges)));
+    return {
+      label: bp.name,
+      getCharges: () => this.charges,
+      getMaxCharges: () => max,
+      setCharges: next => {
+        const clamped = Math.max(0, Math.min(max, Math.round(next)));
+        if (clamped !== this.charges) {
+          this.charges = clamped;
+          if (clamped >= max) {
+            this.waveProgress = 0;
+          }
+          try {
+            globalScene.updateModifiers?.(isPlayer);
+          } catch {
+            // UI refresh must never disrupt battle resolution.
+          }
+        }
+      },
+    };
+  }
+
+  override getIcon(forSummary?: boolean): Phaser.GameObjects.Container {
+    const container = super.getIcon(forSummary);
+    const bp = CUSTOM_HELD_ITEMS.get(this.itemKey)?.blueprint;
+    if (bp?.charges && !forSummary && globalScene?.add?.bitmapText) {
+      const chargeText = globalScene.add.bitmapText(10, 15, "item-count", `${this.charges}`, 11);
+      chargeText.letterSpacing = -0.5;
+      chargeText.setOrigin(0, 0);
+      chargeText.setTint(this.charges > 0 ? 0x90f8a0 : 0xf89890);
+      container.add(chargeText);
+    }
+    return container;
+  }
 }
 
 /**
  * Staff-authored Run-Wide / Party Passive Relic.
  * On acquisition (`apply`), installs its run-wide `passiveEffects` onto the run using real
- * PokéRogue persistent modifiers; while active in `globalScene.modifiers`, its `composition`
- * rules also fire as a Party-Wide Battle Aura for every player Pokémon in battle!
+ * PokÃ©Rogue persistent modifiers; while active in `globalScene.modifiers`, its `composition`
+ * rules also fire as a Party-Wide Battle Aura for every player PokÃ©mon in battle!
  */
 export class CustomPassiveItemModifier extends PersistentModifier {
   public readonly itemKey: string;
+  public charges: number;
+  public waveProgress: number;
 
-  constructor(type: ModifierType, itemKey: string, stackCount?: number) {
+  constructor(type: ModifierType, itemKey: string, stackCount?: number, charges?: number, waveProgress?: number) {
     super(type, stackCount);
     this.itemKey = itemKey;
+    const bp = CUSTOM_PASSIVE_ITEMS.get(itemKey)?.blueprint;
+    this.charges =
+      typeof charges === "number" && Number.isFinite(charges)
+        ? Math.max(0, Math.round(charges))
+        : defaultStartCharges(bp);
+    this.waveProgress =
+      typeof waveProgress === "number" && Number.isFinite(waveProgress) ? Math.max(0, Math.round(waveProgress)) : 0;
   }
 
   override getArgs(): unknown[] {
+    const bp = CUSTOM_PASSIVE_ITEMS.get(this.itemKey)?.blueprint;
+    if (bp?.charges) {
+      return [...super.getArgs(), this.itemKey, this.charges, this.waveProgress];
+    }
     return [...super.getArgs(), this.itemKey];
   }
 
@@ -292,11 +434,38 @@ export class CustomPassiveItemModifier extends PersistentModifier {
   }
 
   override clone(): CustomPassiveItemModifier {
-    return new CustomPassiveItemModifier(this.type, this.itemKey, this.stackCount);
+    return new CustomPassiveItemModifier(this.type, this.itemKey, this.stackCount, this.charges, this.waveProgress);
   }
 
   override getMaxStackCount(): number {
     return CUSTOM_PASSIVE_ITEMS.get(this.itemKey)?.blueprint.maxStack ?? 1;
+  }
+
+  public asChargeOwner(bp: CustomItemBlueprint): ActiveChargeOwner | undefined {
+    const ch = bp.charges;
+    if (!ch || ch.maxCharges <= 0) {
+      return;
+    }
+    const max = Math.max(1, Math.min(99, Math.round(ch.maxCharges)));
+    return {
+      label: bp.name,
+      getCharges: () => this.charges,
+      getMaxCharges: () => max,
+      setCharges: next => {
+        const clamped = Math.max(0, Math.min(max, Math.round(next)));
+        if (clamped !== this.charges) {
+          this.charges = clamped;
+          if (clamped >= max) {
+            this.waveProgress = 0;
+          }
+          try {
+            globalScene.updateModifiers?.(true);
+          } catch {
+            // UI refresh must never disrupt battle resolution.
+          }
+        }
+      },
+    };
   }
 
   override apply(): boolean {
@@ -311,6 +480,57 @@ export class CustomPassiveItemModifier extends PersistentModifier {
   }
 }
 
+/** Advance wave-based charge recharge & battle/wave charge resets for all active custom items. */
+export function advanceAllCustomItemCharges(): void {
+  if (!globalScene) {
+    return;
+  }
+  let playerChanged = false;
+  for (const mod of globalScene.modifiers ?? []) {
+    if (mod instanceof CustomHeldItemModifier) {
+      const bp = CUSTOM_HELD_ITEMS.get(mod.itemKey)?.blueprint;
+      if (advanceModifierWaveCharges(mod, bp, true)) {
+        playerChanged = true;
+      }
+    } else if (mod instanceof CustomPassiveItemModifier) {
+      const bp = CUSTOM_PASSIVE_ITEMS.get(mod.itemKey)?.blueprint;
+      if (advanceModifierWaveCharges(mod, bp, true)) {
+        playerChanged = true;
+      }
+    }
+  }
+  if (playerChanged) {
+    try {
+      globalScene.updateModifiers?.(true);
+    } catch {
+      // ignore UI errors in headless test environments
+    }
+  }
+}
+
+/** Reset custom held items whose charge `resetScope === "switch"` when `pokemon` leaves the field. */
+export function handleCustomItemPokemonSwitchOut(pokemon: Pokemon): void {
+  if (!globalScene?.modifiers || !pokemon) {
+    return;
+  }
+  let changed = false;
+  for (const mod of globalScene.modifiers) {
+    if (mod instanceof CustomHeldItemModifier && mod.pokemonId === pokemon.id) {
+      const bp = CUSTOM_HELD_ITEMS.get(mod.itemKey)?.blueprint;
+      if (bp?.charges?.resetScope === "switch") {
+        mod.resetCharges();
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    try {
+      globalScene.updateModifiers?.(pokemon.isPlayer());
+    } catch {
+      // ignore
+    }
+  }
+}
 function addCompanionModifier(mod: PersistentModifier): void {
   if (globalScene && typeof globalScene.addModifier === "function") {
     globalScene.addModifier(mod, true, false, false, true);
@@ -501,33 +721,36 @@ export function applyCustomHeldItemAttrs<T extends AbAttrString>(
     let fired = false;
     let consumeRequested = false;
 
-    runWithActiveHeldItemConsumer(
-      () => {
-        consumeRequested = true;
-      },
-      () => {
-        for (const attr of entry.attrs) {
-          if (!attr.is(attrType)) {
-            continue;
-          }
-          if (attrFilter && !attrFilter(attr as unknown as AbAttrMap[T])) {
-            continue;
-          }
-          const cond = attr.getCondition();
-          if ((cond && !cond(pokemon)) || !attr.canApply(params as any)) {
-            continue;
-          }
-          const msg = attr.getTriggerMessage(params as any, entry.blueprint.name);
-          if (msg) {
-            if (!simulated) {
-              globalScene.phaseManager.queueMessage(msg);
+    const chargeOwner = mod.asChargeOwner(entry.blueprint, pokemon.isPlayer());
+    runWithActiveChargeOwner(chargeOwner, () =>
+      runWithActiveHeldItemConsumer(
+        () => {
+          consumeRequested = true;
+        },
+        () => {
+          for (const attr of entry.attrs) {
+            if (!attr.is(attrType)) {
+              continue;
             }
-            messages?.push(msg);
+            if (attrFilter && !attrFilter(attr as unknown as AbAttrMap[T])) {
+              continue;
+            }
+            const cond = attr.getCondition();
+            if ((cond && !cond(pokemon)) || !attr.canApply(params as any)) {
+              continue;
+            }
+            const msg = attr.getTriggerMessage(params as any, entry.blueprint.name);
+            if (msg) {
+              if (!simulated) {
+                globalScene.phaseManager.queueMessage(msg);
+              }
+              messages?.push(msg);
+            }
+            applyAttrWithStackMode(attr, params as unknown as Record<string, unknown>, mod.stackCount, stackMode);
+            fired = true;
           }
-          applyAttrWithStackMode(attr, params as unknown as Record<string, unknown>, mod.stackCount, stackMode);
-          fired = true;
-        }
-      },
+        },
+      ),
     );
 
     if (!simulated && (consumeRequested || (fired && entry.blueprint.consumable)) && !isConsumableBlocked()) {
@@ -542,26 +765,29 @@ export function applyCustomHeldItemAttrs<T extends AbAttrString>(
       continue;
     }
     const stackMode: CustomItemStackMode = entry.blueprint.stackMode ?? "none";
-    for (const attr of entry.attrs) {
-      if (!attr.is(attrType)) {
-        continue;
-      }
-      if (attrFilter && !attrFilter(attr as unknown as AbAttrMap[T])) {
-        continue;
-      }
-      const cond = attr.getCondition();
-      if ((cond && !cond(pokemon)) || !attr.canApply(params as any)) {
-        continue;
-      }
-      const msg = attr.getTriggerMessage(params as any, entry.blueprint.name);
-      if (msg) {
-        if (!simulated) {
-          globalScene.phaseManager.queueMessage(msg);
+    const chargeOwner = mod.asChargeOwner(entry.blueprint);
+    runWithActiveChargeOwner(chargeOwner, () => {
+      for (const attr of entry.attrs) {
+        if (!attr.is(attrType)) {
+          continue;
         }
-        messages?.push(msg);
+        if (attrFilter && !attrFilter(attr as unknown as AbAttrMap[T])) {
+          continue;
+        }
+        const cond = attr.getCondition();
+        if ((cond && !cond(pokemon)) || !attr.canApply(params as any)) {
+          continue;
+        }
+        const msg = attr.getTriggerMessage(params as any, entry.blueprint.name);
+        if (msg) {
+          if (!simulated) {
+            globalScene.phaseManager.queueMessage(msg);
+          }
+          messages?.push(msg);
+        }
+        applyAttrWithStackMode(attr, params as unknown as Record<string, unknown>, mod.stackCount, stackMode);
       }
-      applyAttrWithStackMode(attr, params as unknown as Record<string, unknown>, mod.stackCount, stackMode);
-    }
+    });
   }
 }
 
@@ -1182,9 +1408,24 @@ export class CustomInstantItemModifier extends ConsumableModifier {
   }
 }
 
+/** Resolve the Phaser texture/frame key for a custom item, registering any inline data-URL fallback. */
+export function resolveCustomItemIconKey(key: string, bp: CustomItemBlueprint): string {
+  const url = (bp.customIconUrl || "").trim();
+  const urlMatch = url.match(/(?:^|\/)([a-z0-9_-]{2,64})\.(?:png|webp)$/i);
+  if (urlMatch) {
+    return urlMatch[1].toLowerCase();
+  }
+  if (bp.customIconDataUrl && bp.customIconDataUrl.startsWith("data:image/")) {
+    const inlineKey = `er_custom_inline_${key.toLowerCase().replace(/[^a-z0-9_]+/g, "_")}`;
+    registerCustomItemIconDataUrl(inlineKey, bp.customIconDataUrl);
+    return inlineKey;
+  }
+  return (bp.icon || "leftovers").trim().toLowerCase();
+}
+
 function makeModifierTypeForBlueprint(key: string, bp: CustomItemBlueprint): ModifierType {
   const tint = parseTint(bp.iconTint);
-  const iconKey = (bp.icon || "leftovers").trim().toLowerCase();
+  const iconKey = resolveCustomItemIconKey(key, bp);
   let mt: ModifierType;
   if (bp.kind === "held") {
     mt = new PokemonHeldItemModifierType(
@@ -1256,6 +1497,8 @@ export function initCustomItems(
   };
   registerCustomHeldItemDispatcher(applyCustomHeldItemAttrs);
   registerCustomHeldItemAttrProvider(getCustomHeldItemAttrsForPokemon);
+  registerCustomItemWaveAdvanceHook(advanceAllCustomItemCharges);
+  registerCustomItemSwitchResetHook(handleCustomItemPokemonSwitchOut);
   if (!catalog || typeof catalog !== "object") {
     return result;
   }

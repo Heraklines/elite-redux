@@ -76,6 +76,7 @@ function heldItem(
       stackMode: opts.stackMode ?? "none",
       ...(opts.iconTint ? { iconTint: opts.iconTint } : {}),
       ...(opts.speciesFilter ? { speciesFilter: opts.speciesFilter } : {}),
+      ...(opts.charges ? { charges: opts.charges } : {}),
       composition,
     },
   };
@@ -136,6 +137,7 @@ function passiveItem(
     kind: "passive",
     tier,
     icon,
+    ...(opts.iconTint ? { iconTint: opts.iconTint } : {}),
     category,
     tags,
     blueprint: {
@@ -148,6 +150,8 @@ function passiveItem(
       weight: opts.weight ?? 6,
       maxStack: opts.maxStack ?? 3,
       icon,
+      ...(opts.iconTint ? { iconTint: opts.iconTint } : {}),
+      ...(opts.charges ? { charges: opts.charges } : {}),
       passiveEffects,
       ...(opts.composition ? { composition: opts.composition } : {}),
     },
@@ -1302,6 +1306,205 @@ export function buildDecomposedItemCatalog(): DecomposedItemEntry[] {
       ["shop", "lock", "reroll"],
       [{ block: "passive.unlock-mechanic", params: { mechanic: "lock-capsule" } }],
       { maxStack: 1 },
+    ),
+    // =========================================================================
+    // CHARGE-BASED ITEMS (Ward Stones, Conditional Charge Buildup & Party Relic)
+    // =========================================================================
+    heldItem(
+      "minor-ward-stone",
+      "Minor Ward Stone",
+      "Holds 1 charge. Instantly blocks an incoming status or crowd-control effect (flinch, confusion, Taunt, Encore, Frostbite, Bleed, Fear), spending 1 charge. Recharges after 10 won waves; arrives empty if stolen.",
+      "absolite",
+      "ROGUE",
+      "Ward & Charges",
+      ["ward stone", "charges", "block status", "block flinch", "block confusion", "recharge", "crowd control"],
+      [
+        {
+          when: "cancel.status-immunity",
+          if: [{ block: "status.incoming", params: { status: "ANY" } }],
+          do: [{ block: "effect.negate-with-charge", params: { cost: 1, ignoreSelf: true, slot: "default" } }],
+        },
+        {
+          when: "cancel.battle-effect-immunity",
+          if: [{ block: "tag.incoming", params: { tags: "ANY_CC" } }],
+          do: [{ block: "effect.negate-with-charge", params: { cost: 1, ignoreSelf: true, slot: "default" } }],
+        },
+      ],
+      {
+        iconTint: "#BFE8FF",
+        transferable: true,
+        charges: {
+          maxCharges: 1,
+          startCharges: 1,
+          rechargeWaves: 10,
+          rechargeAmount: 0,
+          drainOnSteal: true,
+          resetScope: "never",
+        },
+      },
+    ),
+    heldItem(
+      "greater-ward-stone",
+      "Greater Ward Stone",
+      "Holds 2 charges. Instantly blocks incoming statuses and crowd-control effects by spending 1 charge each. Refills both charges after 15 won waves; arrives empty if stolen.",
+      "absolite",
+      "MASTER",
+      "Ward & Charges",
+      ["ward stone", "charges", "block status", "block cc", "recharge", "2 charges"],
+      [
+        {
+          when: "cancel.status-immunity",
+          if: [{ block: "status.incoming", params: { status: "ANY" } }],
+          do: [{ block: "effect.negate-with-charge", params: { cost: 1, ignoreSelf: true, slot: "default" } }],
+        },
+        {
+          when: "cancel.battle-effect-immunity",
+          if: [{ block: "tag.incoming", params: { tags: "ANY_CC" } }],
+          do: [{ block: "effect.negate-with-charge", params: { cost: 1, ignoreSelf: true, slot: "default" } }],
+        },
+      ],
+      {
+        iconTint: "#52E8FF",
+        transferable: true,
+        charges: {
+          maxCharges: 2,
+          startCharges: 2,
+          rechargeWaves: 15,
+          rechargeAmount: 0,
+          drainOnSteal: true,
+          resetScope: "never",
+        },
+      },
+    ),
+    heldItem(
+      "prime-ward-stone",
+      "Prime Ward Stone",
+      "Holds 3 charges and cannot be stolen. Instantly blocks incoming statuses and crowd-control effects by spending 1 charge each. Refills after 20 won waves.",
+      "absolite",
+      "MASTER",
+      "Ward & Charges",
+      ["ward stone", "charges", "prime", "unstealable", "legendary resistance", "3 charges"],
+      [
+        {
+          when: "cancel.status-immunity",
+          if: [{ block: "status.incoming", params: { status: "ANY" } }],
+          do: [{ block: "effect.negate-with-charge", params: { cost: 1, ignoreSelf: true, slot: "default" } }],
+        },
+        {
+          when: "cancel.battle-effect-immunity",
+          if: [{ block: "tag.incoming", params: { tags: "ANY_CC" } }],
+          do: [{ block: "effect.negate-with-charge", params: { cost: 1, ignoreSelf: true, slot: "default" } }],
+        },
+      ],
+      {
+        iconTint: "#FF2746",
+        transferable: false,
+        charges: {
+          maxCharges: 3,
+          startCharges: 3,
+          rechargeWaves: 20,
+          rechargeAmount: 0,
+          drainOnSteal: true,
+          resetScope: "never",
+        },
+      },
+    ),
+    heldItem(
+      "kinetic-capacitor",
+      "Kinetic Capacitor",
+      "Starts at 0 charges (max 5). Gains +1 charge when hit by a damaging attack. Deals +10% damage per charge. At 5 charges, attacking discharges all charges to heal 35% max HP and raise Speed by +2.",
+      "er_cell_battery",
+      "ULTRA",
+      "Ward & Charges",
+      ["charges", "gain charge", "spend charge", "scale damage", "counter", "buildup"],
+      [
+        {
+          when: "event.after-hit",
+          if: [{ block: "move.damaging" }],
+          do: [{ block: "effect.gain-charge", params: { target: "holder", amount: 1, max: 5, slot: "default" } }],
+        },
+        {
+          when: "calc.damage-dealt",
+          if: [{ block: "move.damaging" }],
+          do: [
+            {
+              block: "effect.multiply-damage-per-charge",
+              params: { percentPerCharge: 10, maxShiftPercent: 50, slot: "default" },
+            },
+          ],
+        },
+        {
+          when: "event.after-my-hit",
+          if: [
+            { block: "move.damaging" },
+            { block: "charge.compare", params: { who: "holder", cmp: "gte", compareTo: "max", n: 5, slot: "default" } },
+          ],
+          do: [
+            { block: "effect.spend-charge", params: { target: "holder", amount: 5, all: true, slot: "default" } },
+            { block: "effect.heal-percent", params: { target: "holder", percent: 35 } },
+            { block: "effect.stat-stage", params: { target: "holder", stat: "SPD", stages: 2 } },
+          ],
+        },
+      ],
+      {
+        iconTint: "#38D9A9",
+        charges: {
+          maxCharges: 5,
+          startCharges: 0,
+          rechargeWaves: 0,
+          rechargeAmount: 0,
+          drainOnSteal: false,
+          resetScope: "battle",
+        },
+      },
+    ),
+    passiveItem(
+      "aegis-ward-relic",
+      "Aegis Ward Relic",
+      "Permanent relic with 3 shared party charges (refills every 10 won waves) and +15% healing received. Spends 1 charge to block an incoming critical hit on any party Pokemon, and reduces party damage taken by 5% per remaining charge.",
+      "shiny_charm",
+      "MASTER",
+      "Ward & Charges",
+      ["passive relic", "charges", "party aura", "crit block", "damage reduction", "recharge"],
+      [{ block: "passive.healing-multiplier", params: { percent: 15 } }],
+      {
+        maxStack: 1,
+        iconTint: "#74C0FC",
+        charges: {
+          maxCharges: 3,
+          startCharges: 3,
+          rechargeWaves: 10,
+          rechargeAmount: 0,
+          drainOnSteal: false,
+          resetScope: "never",
+        },
+        composition: [
+          {
+            key: "aegis-ward-crit-block",
+            when: { block: "cancel.crit" },
+            if: [],
+            do: [{ block: "effect.block-crit-with-charge", params: { cost: 1, slot: "default" } }],
+            chance: 100,
+          },
+          {
+            key: "aegis-ward-shield",
+            when: { block: "calc.damage-taken" },
+            if: [
+              {
+                block: "charge.compare",
+                params: { who: "holder", cmp: "gte", compareTo: "number", n: 1, slot: "default" },
+              },
+            ],
+            do: [
+              {
+                block: "effect.multiply-damage-per-charge",
+                params: { percentPerCharge: -5, maxShiftPercent: 15, slot: "default" },
+              },
+            ],
+            chance: 100,
+          },
+        ],
+      },
     ),
   ];
 }

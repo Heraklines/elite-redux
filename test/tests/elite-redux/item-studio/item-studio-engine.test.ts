@@ -10,14 +10,17 @@ import { allMoves, modifierTypes } from "#data/data-lists";
 import { compileComposition } from "#data/elite-redux/ability-studio/vocabulary/evaluate/compile-composition";
 import { validateComposition } from "#data/elite-redux/ability-studio/vocabulary/validate-composition";
 import { resolveErModifierClass } from "#data/elite-redux/er-persistent-modifiers";
-import { getCustomHeldItemAttrs } from "#data/elite-redux/item-studio/custom-item-hook";
+import { getChargeCount, getCustomHeldItemAttrs } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
+  advanceAllCustomItemCharges,
   applyCustomHeldItemAttrs,
   applyItemEffectRef,
   CustomConsumableItemModifier,
   CustomHeldItemModifier,
   CustomPassiveItemModifier,
+  handleCustomItemPokemonSwitchOut,
   initCustomItems,
+  resolveCustomItemIconKey,
 } from "#data/elite-redux/item-studio/init-custom-items";
 import { buildDecomposedItemCatalog } from "#data/elite-redux/item-studio/item-catalog-builder";
 import {
@@ -48,7 +51,7 @@ import {
   TempStatStageBoosterModifier,
 } from "#modifiers/modifier";
 import { ModifierType } from "#modifiers/modifier-type";
-import { NumberHolder } from "#utils/common";
+import { BooleanHolder, NumberHolder } from "#utils/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 interface MockMonOpts {
@@ -764,5 +767,292 @@ describe("Item Studio Engine — Decoupled Vocabulary, Runtime & Persistence", (
       simulated: false,
     } as never);
     expect(enemyPow.value).toBe(100);
+  });
+
+  it("executes Ward-Stone-class persistent charges, atomic CC pre-blocks, wave recharge, drainOnSteal, and save persistence", () => {
+    const catalog = buildDecomposedItemCatalog();
+    const gws = catalog.find(e => e.id === "greater-ward-stone")!;
+    expect(gws).toBeDefined();
+    expect(gws.blueprint.charges?.maxCharges).toBe(2);
+    expect(gws.blueprint.charges?.rechargeWaves).toBe(15);
+
+    initCustomItems({ "greater-ward-stone": gws.blueprint });
+    const { mon: holder } = makeMockMon({ id: 701, name: "Garchomp", isPlayer: true });
+    const { mon: foe } = makeMockMon({ id: 702, name: "Gengar", isPlayer: false });
+    const mt = (modifierTypes as unknown as Record<string, () => ModifierType>).ER_CUSTOM_GREATER_WARD_STONE();
+    const mod = new CustomHeldItemModifier(mt, holder.id, "greater-ward-stone");
+    mockScene.modifiers.push(mod);
+
+    expect(mod.charges).toBe(2);
+    expect(mod.getArgs()).toEqual([holder.id, "greater-ward-stone", 2, 0]);
+    expect(mod.shouldDrainOnSteal()).toBe(true);
+
+    // 1. Simulated status check returns cancelled=true WITHOUT spending a charge!
+    const simCancelled = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("StatusEffectImmunityAbAttr", {
+      pokemon: holder,
+      effect: StatusEffect.BURN,
+      cancelled: simCancelled,
+      simulated: true,
+      sourcePokemon: foe,
+    } as never);
+    expect(simCancelled.value).toBe(true);
+    expect(mod.charges).toBe(2);
+
+    // 2. Self-inflicted status (e.g. Rest) is NOT blocked when ignoreSelf=true!
+    const selfCancelled = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("StatusEffectImmunityAbAttr", {
+      pokemon: holder,
+      effect: StatusEffect.SLEEP,
+      cancelled: selfCancelled,
+      simulated: false,
+      sourcePokemon: holder,
+    } as never);
+    expect(selfCancelled.value).toBe(false);
+    expect(mod.charges).toBe(2);
+
+    // 3. Live external Burn blocks and atomically spends 1 charge (2 -> 1)!
+    const liveBurn = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("StatusEffectImmunityAbAttr", {
+      pokemon: holder,
+      effect: StatusEffect.BURN,
+      cancelled: liveBurn,
+      simulated: false,
+      sourcePokemon: foe,
+    } as never);
+    expect(liveBurn.value).toBe(true);
+    expect(mod.charges).toBe(1);
+
+    // 4. Live external ER Frostbite CC tag blocks and spends the 2nd charge (1 -> 0)!
+    const liveFrost = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("BattlerTagImmunityAbAttr", {
+      pokemon: holder,
+      tag: { tagType: BattlerTagType.ER_FROSTBITE, sourceId: foe.id },
+      cancelled: liveFrost,
+      simulated: false,
+    } as never);
+    expect(liveFrost.value).toBe(true);
+    expect(mod.charges).toBe(0);
+
+    // 5. With 0 charges left, another Burn is NOT blocked!
+    const emptyBurn = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("StatusEffectImmunityAbAttr", {
+      pokemon: holder,
+      effect: StatusEffect.BURN,
+      cancelled: emptyBurn,
+      simulated: false,
+      sourcePokemon: foe,
+    } as never);
+    expect(emptyBurn.value).toBe(false);
+    expect(mod.charges).toBe(0);
+
+    // 6. Wave recharge: 14 won waves -> still 0; 15th won wave -> refills BOTH charges to 2!
+    for (let w = 0; w < 14; w++) {
+      advanceAllCustomItemCharges();
+    }
+    expect(mod.charges).toBe(0);
+    expect(mod.waveProgress).toBe(14);
+    advanceAllCustomItemCharges();
+    expect(mod.charges).toBe(2);
+    expect(mod.waveProgress).toBe(0);
+
+    // 7. Stealing drains charges to 0!
+    mod.drainCharges();
+    expect(mod.charges).toBe(0);
+  });
+
+  it("executes conditional charge buildup, charge-scaled damage, atomic spend-charge burst, party crit-charge relic, ability charges, and custom icon resolution", () => {
+    const catalog = buildDecomposedItemCatalog();
+    const cap = catalog.find(e => e.id === "kinetic-capacitor")!;
+    const aegis = catalog.find(e => e.id === "aegis-ward-relic")!;
+    expect(cap).toBeDefined();
+    expect(aegis).toBeDefined();
+
+    initCustomItems({
+      "kinetic-capacitor": cap.blueprint,
+      "aegis-ward-relic": aegis.blueprint,
+    });
+
+    const { mon: holder } = makeMockMon({ id: 801, name: "Electivire", hp: 100, maxHp: 200, isPlayer: true });
+    const { mon: foe } = makeMockMon({ id: 802, name: "Tyranitar", hp: 200, maxHp: 200, isPlayer: false });
+    const mtCap = (modifierTypes as unknown as Record<string, () => ModifierType>).ER_CUSTOM_KINETIC_CAPACITOR();
+    const modCap = new CustomHeldItemModifier(mtCap, holder.id, "kinetic-capacitor");
+    mockScene.modifiers.push(modCap);
+
+    // Starts at 0 charges
+    expect(modCap.charges).toBe(0);
+
+    const damagingMove = allMoves[MoveId.TACKLE];
+
+    // Hit holder 3 times -> gains 3 charges
+    for (let i = 0; i < 3; i++) {
+      applyCustomHeldItemAttrs("PostDefendAbAttr", {
+        pokemon: holder,
+        opponent: foe,
+        attacker: foe,
+        move: damagingMove,
+        damage: 20,
+        hitResult: HitResult.EFFECTIVE,
+        simulated: false,
+      } as never);
+    }
+    expect(modCap.charges).toBe(3);
+
+    // At 3 charges, calc.damage-dealt scales by +30% (100 -> 130)
+    const dmg3 = new NumberHolder(100);
+    applyCustomHeldItemAttrs("MoveDamageBoostAbAttr", {
+      pokemon: holder,
+      defender: foe,
+      move: damagingMove,
+      damage: dmg3,
+    } as never);
+    expect(dmg3.value).toBe(130);
+
+    // At 3 charges (< 5), atomic spend-charge payoff does NOT trigger
+    applyCustomHeldItemAttrs("PostAttackAbAttr", {
+      pokemon: holder,
+      opponent: foe,
+      defender: foe,
+      move: damagingMove,
+      damage: 20,
+      hitResult: HitResult.EFFECTIVE,
+      simulated: false,
+    } as never);
+    expect(modCap.charges).toBe(3);
+    expect(holder.hp).toBe(100);
+
+    // Hit 2 more times -> reaches 5 max charges -> attack discharges ALL 5 charges, heals 35% (70 HP) & +2 SPD!
+    for (let i = 0; i < 2; i++) {
+      applyCustomHeldItemAttrs("PostDefendAbAttr", {
+        pokemon: holder,
+        opponent: foe,
+        attacker: foe,
+        move: damagingMove,
+        damage: 20,
+        hitResult: HitResult.EFFECTIVE,
+        simulated: false,
+      } as never);
+    }
+    expect(modCap.charges).toBe(5);
+    applyCustomHeldItemAttrs("PostAttackAbAttr", {
+      pokemon: holder,
+      opponent: foe,
+      defender: foe,
+      move: damagingMove,
+      damage: 20,
+      hitResult: HitResult.EFFECTIVE,
+      simulated: false,
+    } as never);
+    expect(modCap.charges).toBe(0);
+    expect(mockScene.phaseManager.unshiftNew).toHaveBeenCalled();
+
+    // Party-wide Aegis Ward Relic: starts at 3 charges, blocks a live crit spending 1 charge (3 -> 2), and reduces damage taken by -10% at 2 charges!
+    const mtAegis = (modifierTypes as unknown as Record<string, () => ModifierType>).ER_CUSTOM_AEGIS_WARD_RELIC();
+    const modAegis = new CustomPassiveItemModifier(mtAegis, "aegis-ward-relic", 1);
+    mockScene.modifiers.push(modAegis);
+    expect(modAegis.charges).toBe(3);
+
+    const blockCrit = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("BlockCritAbAttr", {
+      pokemon: holder,
+      attacker: foe,
+      move: damagingMove,
+      blockCrit,
+      simulated: false,
+    } as never);
+    expect(blockCrit.value).toBe(true);
+    expect(modAegis.charges).toBe(2);
+
+    const dmgTaken = new NumberHolder(100);
+    applyCustomHeldItemAttrs("ReceivedMoveDamageMultiplierAbAttr", {
+      pokemon: holder,
+      attacker: foe,
+      move: damagingMove,
+      damage: dmgTaken,
+    } as never);
+    expect(dmgTaken.value).toBe(90);
+
+    // Standalone Ability using decoupled charge slot "frost" (works completely independently of any item!)
+    const abRules = compileComposition([
+      {
+        key: "frost-gain",
+        when: { block: "event.after-my-hit" },
+        if: [{ block: "move.damaging" }],
+        do: [{ block: "effect.gain-charge", params: { target: "holder", amount: 1, max: 4, slot: "frost" } }],
+        chance: 100,
+      },
+      {
+        key: "frost-power",
+        when: { block: "calc.move-power" },
+        if: [
+          { block: "charge.compare", params: { who: "holder", cmp: "gte", compareTo: "number", n: 1, slot: "frost" } },
+        ],
+        do: [
+          {
+            block: "effect.multiply-power-per-charge",
+            params: { percentPerCharge: 20, maxBonusPercent: 80, slot: "frost" },
+          },
+        ],
+        chance: 100,
+      },
+    ]);
+    expect(getChargeCount(holder, "frost")).toBe(0);
+    for (const a of abRules) {
+      const atkP = {
+        pokemon: holder,
+        opponent: foe,
+        defender: foe,
+        move: damagingMove,
+        damage: 20,
+        hitResult: HitResult.EFFECTIVE,
+        simulated: false,
+      } as never;
+      if (a.is("PostAttackAbAttr") && a.canApply(atkP)) {
+        a.apply(atkP);
+      }
+    }
+    expect(getChargeCount(holder, "frost")).toBe(1);
+    const pow = new NumberHolder(100);
+    for (const a of abRules) {
+      if (
+        a.is("MovePowerBoostAbAttr")
+        && a.canApply({ pokemon: holder, defender: foe, move: damagingMove, power: pow } as never)
+      ) {
+        a.apply({ pokemon: holder, defender: foe, move: damagingMove, power: pow } as never);
+      }
+    }
+    expect(pow.value).toBe(120);
+
+    // Switch-out reset scope verification
+    const swKey = "switch_reset_orb";
+    initCustomItems({
+      [swKey]: {
+        ...cap.blueprint,
+        id: swKey,
+        charges: { maxCharges: 4, startCharges: 0, rechargeWaves: 0, resetScope: "switch" },
+      },
+    });
+    const mtSw = (modifierTypes as unknown as Record<string, () => ModifierType>).ER_CUSTOM_SWITCH_RESET_ORB();
+    const modSw = new CustomHeldItemModifier(mtSw, holder.id, swKey, 1, 3, 0);
+    mockScene.modifiers.push(modSw);
+    expect(modSw.charges).toBe(3);
+    handleCustomItemPokemonSwitchOut(holder);
+    expect(modSw.charges).toBe(0);
+
+    // Custom icon resolution (er-assets URL, inline base64 fallback, and lowercase atlas)
+    expect(
+      resolveCustomItemIconKey("storm-orb", {
+        ...cap.blueprint,
+        customIconUrl: "images/items/custom/er_custom_storm_orb.png",
+      }),
+    ).toBe("er_custom_storm_orb");
+    expect(
+      resolveCustomItemIconKey("inline-orb", {
+        ...cap.blueprint,
+        customIconUrl: "",
+        customIconDataUrl:
+          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      }),
+    ).toBe("er_custom_inline_inline_orb");
   });
 });
