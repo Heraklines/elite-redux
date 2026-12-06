@@ -96,9 +96,10 @@ import {
   resetDevOverrides,
 } from "./scenarios";
 
-/** Optional remote log sink (`VITE_DEVLOG_SINK_URL`, disabled by default in forks). */
+/** er-editor-api Worker — the remote log sink (commits logs to the dev-logs branch). */
 const REMOTE_LOG_URL = (
-  (import.meta.env as unknown as Record<string, string | undefined>).VITE_DEVLOG_SINK_URL ?? ""
+  (import.meta.env as unknown as Record<string, string | undefined>).VITE_DEVLOG_SINK_URL
+  ?? "https://er-editor-api.heraklines.workers.dev/devlog"
 ).trim();
 
 /** Share code of the active BUILDER scenario (embedded in Send Logs captures). */

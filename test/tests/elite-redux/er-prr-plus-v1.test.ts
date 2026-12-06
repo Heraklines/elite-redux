@@ -115,9 +115,9 @@ describe("PRR+ Guest v1 save import & leak guards", () => {
     expect(backupLocalStorageBeforeImport("data_guest")).toEqual({ ok: false, backedUp: false });
   });
 
-  it("does not default co-op networking to an external worker when VITE_COOP_SERVER_URL is unset", () => {
-    expect(coopServerBase()).toBe("");
-    expect(isCoopNetworkingConfigured()).toBe(false);
+  it("defaults co-op networking to the official er-coop-api worker when VITE_COOP_SERVER_URL is unset", () => {
+    expect(coopServerBase()).toBe("https://er-coop-api.heraklines.workers.dev");
+    expect(isCoopNetworkingConfigured()).toBe(true);
   });
 
   it("does not fetch remote usage-tiers.json in guest mode (bypassLogin)", () => {

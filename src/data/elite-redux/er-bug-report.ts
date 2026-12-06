@@ -265,12 +265,17 @@ async function postReport(report: BugReport): Promise<boolean> {
 }
 
 /**
- * Optional remote devlog sink URL (`VITE_DEVLOG_SINK_URL`). Defaults to empty
- * (disabled) so forks never send player logs, seeds, or party state to an
- * upstream worker unless explicitly configured at build time.
+ * The same remote sink the dev-tools "Send Logs" button uses: the er-editor-api
+ * worker commits each report onto the repo's `dev-logs` branch, which the
+ * maintainer pulls with scripts/pull-dev-logs.mjs. Overridable via
+ * `VITE_DEVLOG_SINK_URL`.
  */
+const DEFAULT_DEVLOG_SINK_URL = "https://er-editor-api.heraklines.workers.dev/devlog";
+
 function getDevlogSinkUrl(): string {
-  return ((import.meta.env as unknown as Record<string, string | undefined>).VITE_DEVLOG_SINK_URL ?? "").trim();
+  return (
+    (import.meta.env as unknown as Record<string, string | undefined>).VITE_DEVLOG_SINK_URL ?? DEFAULT_DEVLOG_SINK_URL
+  ).trim();
 }
 
 /**

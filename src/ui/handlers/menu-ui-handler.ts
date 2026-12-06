@@ -23,6 +23,7 @@ import { addWindow, WindowVariant } from "#ui/ui-theme";
 import { fixedInt, sessionIdKey } from "#utils/common";
 import { getCookie } from "#utils/cookies";
 import { getEnumValues } from "#utils/enums";
+import { buildDiagnosticLogReport, saveLogReportToDisk } from "#utils/send-logs-button";
 import { toCamelCase } from "#utils/strings";
 import i18next from "i18next";
 
@@ -191,9 +192,9 @@ export class MenuUiHandler extends MessageUiHandler {
       o === MenuOptions.FORFEIT
         ? i18next.t("menuUiHandler:forfeit", { defaultValue: "Forfeit" })
         : o === MenuOptions.MOODY_LEDGER
-          ? "Moody Ledger"
+          ? "Boons & Curses"
           : o === MenuOptions.MOODY_ENEMY
-            ? "Enemy Mood"
+            ? "Enemy Boons"
             : o === MenuOptions.ENDLESS_RIFT_LEDGER
               ? "Rift Ledger"
               : i18next.t(`menuUiHandler:${toCamelCase(MenuOptions[o])}`),
@@ -630,6 +631,25 @@ export class MenuUiHandler extends MessageUiHandler {
       keepOpen: true,
     });
     communityOptions.push({
+      label: "Download Logs",
+      handler: () => {
+        const report = buildDiagnosticLogReport("");
+        void saveLogReportToDisk(report).then(result => {
+          const msg =
+            result === "picked" || result === "downloaded"
+              ? "Diagnostic logs saved."
+              : result === "cancelled"
+                ? ""
+                : "Could not save diagnostic logs.";
+          if (msg) {
+            globalScene.ui.showText(msg, null, () => globalScene.ui.showText("", 0), 1500);
+          }
+        });
+        return true;
+      },
+      keepOpen: true,
+    });
+    communityOptions.push({
       label: i18next.t("menuUiHandler:cancel"),
       handler: () => {
         globalScene.ui.revertMode();
@@ -638,6 +658,7 @@ export class MenuUiHandler extends MessageUiHandler {
     });
     this.communityConfig = {
       xOffset: 98,
+      maxOptions: 8,
       options: communityOptions,
     };
     this.setCursor(0);

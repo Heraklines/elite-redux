@@ -9,7 +9,6 @@ import { isBeta, isDev } from "#constants/app-constants";
 import { initBootDiagnostics } from "#data/elite-redux/er-boot-diagnostics";
 import { isIOSDevice } from "#data/elite-redux/er-ios";
 import { installPerfDiagnostics } from "#utils/perf-diagnostics";
-import { installSendLogsButton } from "#utils/send-logs-button";
 import { version } from "#package.json";
 import Phaser from "phaser";
 import BBCodeTextPlugin from "phaser3-rex-plugins/plugins/bbcodetext-plugin";
@@ -114,7 +113,6 @@ try {
 } finally {
   await startGame();
   installPerfDiagnostics();
-  installSendLogsButton();
   // Poll for new deploys so long-open tabs auto-reload onto the latest build
   // (no-op in dev/test/app). Saves live in localStorage, so reloads are safe.
   (await import("#init/init-update-checker")).startUpdateChecker();

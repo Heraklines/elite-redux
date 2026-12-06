@@ -63,7 +63,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
   private readonly notifEnabled = (key: string): boolean =>
     key === GHOST_NOTIF_SETTING_KEY ? globalScene.ghostNotifications !== false : true;
 
-  /** PRR+ drag-and-drop `.prsv` import overlay + window listeners. */
+  /** Drag-and-drop `.prsv` import overlay + window listeners. */
   private static readonly MAX_DROPPED_PRSV_BYTES = 5 * 1024 * 1024;
   private prsvDropOverlay?: Phaser.GameObjects.Container;
   private dragDepth = 0;
@@ -229,15 +229,6 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     this.appVersionText = addTextObject(logoX - 60, logoHeight + 4, "", TextStyle.MONEY, { fontSize: "54px" }) // formatting
       .setOrigin();
 
-    // PRR+ fork badge in top-left corner (Guest-only v1).
-    const prrBadgeBg = addWindow(4, 4, 58, 15).setOrigin(0, 0);
-    const prrBadgeLabel = addTextObject(10, 8, "PRR+", TextStyle.SUMMARY_HEADER, { fontSize: "42px" })
-      .setOrigin(0, 0)
-      .setColor("#f8d030");
-    const prrBadgeSub = addTextObject(34, 8, "v1.0", TextStyle.WINDOW, { fontSize: "36px" })
-      .setOrigin(0, 0)
-      .setColor("#a6b0cc");
-
     // Drag-and-drop `.prsv` import overlay (hidden until a file is dragged over the window).
     const dropOverlay = globalScene.add.container(0, 0).setVisible(false).setDepth(100);
     const dropDim = globalScene.add.rectangle(0, 0, scaledWidth, scaledHeight, 0x0a0e1a, 0.84).setOrigin(0, 0);
@@ -268,9 +259,6 @@ export class TitleUiHandler extends OptionSelectUiHandler {
 
     this.titleContainer.add([
       logo,
-      prrBadgeBg,
-      prrBadgeLabel,
-      prrBadgeSub,
       this.usernameLabel,
       this.playerCountLabel,
       this.splashMessageText,

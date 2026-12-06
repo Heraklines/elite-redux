@@ -11,7 +11,7 @@ import {
 } from "#data/elite-redux/coop/coop-session-binding";
 import type { CoopIdentityTicketResponse } from "#types/api";
 
-const COOP_DEFAULT_SERVER = "";
+const COOP_DEFAULT_SERVER = "https://er-coop-api.heraklines.workers.dev";
 
 function defaultServerBase(): string {
   return (

@@ -115,11 +115,12 @@ function env(key: string): string | undefined {
   return (import.meta.env as unknown as Record<string, string | undefined>)[key];
 }
 
-/** Co-op signaling worker URL (`VITE_COOP_SERVER_URL`). Defaults to empty (disabled)
- *  so forks never route traffic to an upstream signaling worker unless configured. */
-const COOP_DEFAULT_SERVER = "";
+/** The deployed er-coop-api signaling worker (#633, P6). A single shared
+ *  deployment used by every build; `VITE_COOP_SERVER_URL` overrides it. */
+const COOP_DEFAULT_SERVER = "https://er-coop-api.heraklines.workers.dev";
 
-/** Base URL of the er-coop-api signaling worker (`VITE_COOP_SERVER_URL`, else empty). */
+/** Base URL of the er-coop-api signaling worker (`VITE_COOP_SERVER_URL`, else the
+ *  deployed default). */
 export function coopServerBase(): string {
   return (env("VITE_COOP_SERVER_URL") ?? COOP_DEFAULT_SERVER).trim();
 }

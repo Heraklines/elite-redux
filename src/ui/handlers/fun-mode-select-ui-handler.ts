@@ -124,14 +124,14 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
     label: "Tier Shift",
     category: "modes",
     description:
-      "Uses PRR's built-in usage tiers to boost all base stats (OU: +0, UU: +15, RU: +20, PU: +25, NU: +30).",
+      "Uses the built-in usage tiers to boost all base stats (OU: +0, UU: +15, RU: +20, PU: +25, NU: +30).",
   },
   {
     key: "ultraLuck",
     label: "Ultra Luck",
     category: "modes",
     description:
-      "Uncaps party Luck past EX! Every party Pokemon gains +1 Luck every 10 waves after wave 60 (every 5 waves after wave 30 in Sprint).",
+      "Uncaps party Luck past EX. Every party Pokemon gains +1 Luck every 10 waves after wave 60 (every 5 waves after wave 30 in Sprint).",
   },
   {
     key: "trainerSwap",
