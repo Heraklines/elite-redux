@@ -24,8 +24,9 @@ import { EnemyPokemon } from "#field/pokemon";
 import { FormChangeItemModifierType } from "#modifiers/modifier-type";
 import { TrainerSwapPhase } from "#phases/trainer-swap-phase";
 import { variantColorCache, variantData } from "#sprites/variant";
-import { Setting } from "#system/settings/settings";
+import { Setting, SettingKeys, setSetting } from "#system/settings/settings";
 import { GameManager } from "#test/framework/game-manager";
+import type { BattleMessageUiHandler } from "#ui/battle-message-ui-handler";
 import type { GameChallengesUiHandler } from "#ui/challenges-select-ui-handler";
 import { FUN_MODE_OPTION_COUNT, type FunModeSelectUiHandler } from "#ui/fun-mode-select-ui-handler";
 import { MOODY_DRAFT_TITLE, type MoodyBoonSelectUiHandler } from "#ui/moody-boon-select-ui-handler";
@@ -58,6 +59,7 @@ describe("ER playtest regressions (ss1-ss14)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     delete (globalThis as { __prrHitchThresholdMs?: number }).__prrHitchThresholdMs;
+    setSetting(SettingKeys.Battle_Text_Box_Size, 0);
   });
 
   // ---------------------------------------------------------------------------
@@ -100,9 +102,27 @@ describe("ER playtest regressions (ss1-ss14)", () => {
     }
   });
 
-  // The compact battle box was removed: the arena pad art ends at the 48px box line.
-  it("ss1: there is no Battle Text Box Size setting", () => {
-    expect(Setting.some(s => s.label === "Battle Text Box Size")).toBe(false);
+  // ---------------------------------------------------------------------------
+  // ss1: Battle Text Box Size setting (Normal / Compact)
+  // ---------------------------------------------------------------------------
+  it("ss1: Battle Text Box Size setting toggles battle box height live between 48px and 36px", () => {
+    const setting = Setting.find(s => s.key === SettingKeys.Battle_Text_Box_Size);
+    expect(setting).toBeDefined();
+    expect(setting!.options.map(o => o.value)).toEqual(["Normal", "Compact"]);
+
+    const msgHandler = globalScene.ui.getMessageHandler() as BattleMessageUiHandler;
+    const scaleSpy = vi.spyOn(msgHandler.bg, "setScale");
+
+    expect(setSetting(SettingKeys.Battle_Text_Box_Size, 0)).toBe(true);
+    expect(globalScene.battleTextBoxSize).toBe(0);
+    expect(msgHandler.getBattleBoxHeight()).toBe(48);
+    expect(scaleSpy).toHaveBeenCalledWith(1, 1);
+
+    scaleSpy.mockClear();
+    expect(setSetting(SettingKeys.Battle_Text_Box_Size, 1)).toBe(true);
+    expect(globalScene.battleTextBoxSize).toBe(1);
+    expect(msgHandler.getBattleBoxHeight()).toBe(36);
+    expect(scaleSpy).toHaveBeenCalledWith(1, 0.75);
   });
 
   // ---------------------------------------------------------------------------

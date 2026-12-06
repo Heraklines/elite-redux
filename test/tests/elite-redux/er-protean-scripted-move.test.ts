@@ -35,7 +35,7 @@ describe("ER Protean — ignores ability-scripted moves", () => {
   });
 
   it("a scripted Heal Bell leaves the holder's type alone, a chosen Heal Bell changes it", async () => {
-    await game.classicMode.startBattle([SpeciesId.SPRIGATITO]);
+    await game.classicMode.startBattle(SpeciesId.SPRIGATITO);
     const player = game.field.getPlayerPokemon();
     // Struggle never triggers Protean, so only the scripted cast could change the type.
     const types = player.getTypes();
