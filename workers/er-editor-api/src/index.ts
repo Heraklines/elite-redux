@@ -1101,6 +1101,47 @@ export function validateCustomAbilitiesDelta(
   return { ok: true };
 }
 
+const CUSTOM_ITEM_TIERS = new Set(["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"]);
+function validateCustomItemsDelta(delta: unknown): ValidationResult {
+  if (!isPlainObject(delta)) {
+    return { ok: false, error: "delta must be an object" };
+  }
+  for (const [key, entry] of Object.entries(delta)) {
+    if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(key)) {
+      return { ok: false, error: `bad custom item key: ${key}` };
+    }
+    if (entry === null) {
+      continue;
+    }
+    if (!isPlainObject(entry)) {
+      return { ok: false, error: `${key}: must be an object or null` };
+    }
+    if (typeof entry.name !== "string" || entry.name.trim().length === 0 || entry.name.length > 48) {
+      return { ok: false, error: `${key}.name: required (1-48 chars)` };
+    }
+    if (
+      typeof entry.description !== "string"
+      || entry.description.trim().length === 0
+      || entry.description.length > 300
+    ) {
+      return { ok: false, error: `${key}.description: required (1-300 chars)` };
+    }
+    if (entry.kind !== "held" && entry.kind !== "consumable") {
+      return { ok: false, error: `${key}.kind: must be "held" or "consumable"` };
+    }
+    if (!CUSTOM_ITEM_TIERS.has(String(entry.tier))) {
+      return { ok: false, error: `${key}.tier: invalid tier` };
+    }
+    if (!(isFiniteNumber(entry.weight) && entry.weight >= 0 && entry.weight <= 1000)) {
+      return { ok: false, error: `${key}.weight: must be 0-1000` };
+    }
+    if (!(Number.isInteger(entry.maxStack) && (entry.maxStack as number) >= 1 && (entry.maxStack as number) <= 99)) {
+      return { ok: false, error: `${key}.maxStack: must be 1-99` };
+    }
+  }
+  return { ok: true };
+}
+
 /** The ONLY repo paths this Worker will ever write. */
 const EDITABLE_FILES: Record<string, EditableFile> = {
   "egg-moves": {
@@ -1157,6 +1198,11 @@ const EDITABLE_FILES: Record<string, EditableFile> = {
     path: "src/data/elite-redux/er-species-abilities.json",
     label: "species abilities",
     validate: validateSpeciesAbilitiesDelta,
+  },
+  "custom-items": {
+    path: "src/data/elite-redux/er-custom-items.json",
+    label: "custom items",
+    validate: validateCustomItemsDelta,
   },
   "custom-abilities": {
     path: "src/data/elite-redux/er-custom-abilities.json",

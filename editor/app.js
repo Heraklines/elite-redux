@@ -422,6 +422,8 @@ function dirtyCounts() {
     ctrN++;
   }
   const studioN = window.erAbilityStudio?.available?.() ? window.erAbilityStudio.dirtyCount() : 0;
+  const itemStudioN = window.erItemStudio?.dirtyCount?.() || 0;
+  itemN += itemStudioN;
   return {
     eggN,
     spN,
@@ -1532,6 +1534,14 @@ function itemsRowHtml(it, st, f = "") {
 }
 
 function renderItems(root) {
+  const studioAvail = Boolean(window.erItemStudio);
+  const isStudioMode = studioAvail && window.erItemStudio.mode() === "studio";
+  if (isStudioMode) {
+    const modeBar = `<div class="is-mode-bar"><div class="is-mode-tabs"><button type="button" class="is-mode-btn" data-item-mode="pool">Pool &amp; Tuning</button><button type="button" class="is-mode-btn active" data-item-mode="studio">Item Studio</button></div><span class="is-sub">Create custom Held Battle Items (V2 blocks) or Consumable List-Picker UI Items.</span></div>`;
+    root.innerHTML = `${modeBar}<div id="item-studio-root"></div>`;
+    window.erItemStudio.renderContent(root.querySelector("#item-studio-root"));
+    return;
+  }
   const f = ($("#search").value || "").trim().toLowerCase();
   const stats = itemsTierStats();
   const counts = { all: ITEMS.length, dynamic: 0, modified: 0, off: 0 };
@@ -1579,7 +1589,10 @@ function renderItems(root) {
     const shown = f ? ITEMS.filter(it => searchHit(it) && pillHit(value, it)).length : n;
     return `<button type="button" class="tier-pill bf-chip${shown === 0 ? " is-zero" : ""}" data-item-tier="${value}" aria-pressed="${itemTierFilter === value}"${tip ? ` data-tip="${esc(tip)}"` : ""}>${icon ? `<img class="tier-ball-img" src="./assets/ui/${icon}" alt="" width="16" height="16" />` : ""}${label}<span class="bf-chip-n">${shown}</span>${ITEM_TIERS.includes(value) ? `<span class="items-pill-meter" style="--p:${(n / ITEMS.length).toFixed(3)}"></span>` : ""}</button>`;
   };
-  const filterBar = `<div class="items-filter-bar" role="toolbar" aria-label="Filter and sort items">
+  const itemModeBar = studioAvail
+    ? `<div class="is-mode-bar"><div class="is-mode-tabs"><button type="button" class="is-mode-btn active" data-item-mode="pool">Pool &amp; Tuning</button><button type="button" class="is-mode-btn" data-item-mode="studio">Item Studio</button></div><button type="button" class="bf-btn is-primary is-sm" data-item-mode="studio">+ New custom item</button></div>`
+    : "";
+  const filterBar = `${itemModeBar}<div class="items-filter-bar" role="toolbar" aria-label="Filter and sort items">
     <div class="items-pills bf-seg" role="group" aria-label="Tier">
       ${pill("all", "All", counts.all, "nav-items.webp")}
       ${ITEM_TIERS.map(t => pill(t, prettify(t), counts[t], ITEMS_TIER_BALL[t], `${counts[t]} of ${ITEMS.length} items roll in the ${prettify(t)} tier.`)).join("")}
@@ -10018,6 +10031,9 @@ function onPokedexInput(el) {
 
 // ---- Input handlers -----------------------------------------------------------------
 function onInput(e) {
+  if (activeTab === "items" && window.erItemStudio?.mode?.() === "studio" && window.erItemStudio.handleInput(e)) {
+    return;
+  }
   const el = e.target;
   if (POKEDEX_TABS.has(activeTab) && onPokedexInput(el)) {
     return;
@@ -10282,6 +10298,14 @@ function onPokedexClick(e) {
 
 // Click targets on the Trainers tab (toggle cards, knob resets, filter chips).
 function onClick(e) {
+  const itemMode = e.target.closest("[data-item-mode]");
+  if (itemMode && window.erItemStudio) {
+    window.erItemStudio.setMode(itemMode.dataset.itemMode);
+    return;
+  }
+  if (activeTab === "items" && window.erItemStudio?.mode?.() === "studio" && window.erItemStudio.handleClick(e)) {
+    return;
+  }
   const subBtn = e.target.closest("[data-sub-tab]");
   if (subBtn) {
     switchEditorTab(subBtn.dataset.subTab);
@@ -11111,6 +11135,16 @@ function buildDeltas() {
     }
   }
 
+  if (window.erItemStudio) {
+    const itemStudioResult = window.erItemStudio.buildDelta();
+    if (Object.keys(itemStudioResult.delta).length > 0) {
+      deltas["custom-items"] = itemStudioResult.delta;
+    }
+    for (const err of itemStudioResult.errors) {
+      addBad(err, { tab: "items", itemStudio: true });
+    }
+  }
+
   return { deltas, bad, firstIssue };
 }
 
@@ -11737,6 +11771,8 @@ function markSaved(file) {
     abil.baseline = JSON.parse(JSON.stringify(abil.current));
   } else if (file === "custom-abilities") {
     window.erAbilityStudio?.markSaved?.();
+  } else if (file === "custom-items") {
+    window.erItemStudio?.markSaved?.();
   } else if (file === "custom-trainers-config") {
     ctrConfig.baseline = JSON.parse(JSON.stringify(ctrConfig.current));
   }
@@ -11859,6 +11895,7 @@ async function init() {
       abilityMechanicsData,
       abilityComponentsData,
       customAbilitiesLive,
+      customItemsLive,
       formulasData,
       observedData,
       abilityVocabularyData,
@@ -11917,6 +11954,7 @@ async function init() {
       fetchJson("./data/ability-mechanics.json", []),
       fetchJson("./data/ability-components.json", []),
       fetchJson(`${LIVE_BASE}/er-custom-abilities.json${bust}`, {}),
+      fetchJson(`${LIVE_BASE}/er-custom-items.json${bust}`, {}),
       fetchJson("./data/formulas.json", { operations: [], functions: [], formulas: [] }),
       fetchJson(BALANCE_OBSERVATIONS_URL, { windows: {} }),
       // Ability Studio block builder (generated from the game: triggers, conditions, effects, safety rules).
@@ -11993,6 +12031,16 @@ async function init() {
         callbacks: {
           onChange: refreshChrome,
           onCatalogChange: syncStudioAbilityCatalog,
+          render,
+        },
+      });
+    }
+    if (window.erItemStudio) {
+      window.erItemStudio.init({
+        vocabulary: abilityVocabularyData,
+        items: customItemsLive,
+        callbacks: {
+          onChange: refreshChrome,
           render,
         },
       });
@@ -12287,6 +12335,9 @@ async function init() {
     // `change` fires once per completed edit (blur / pick from list) → one undo step,
     // and on the Trainers tab it refreshes the default/overridden badges.
     content.addEventListener("change", e => {
+      if (activeTab === "items" && window.erItemStudio?.mode?.() === "studio" && window.erItemStudio.handleInput(e)) {
+        return;
+      }
       if (activeTab === "assets" && e.target.id === "asset-media-file") {
         onMediaFileChange(e.target);
         return;
