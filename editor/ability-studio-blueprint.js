@@ -753,12 +753,14 @@
         const { parameterOverrides: _drop, ...rest } = item;
         return rest;
       };
+      const expectedConds = source.conditions.map(condition => ({ ...condition.source, kind: condition.kind }));
+      const onlyDefaultEventGates =
+        cr.conditions.length === 0
+        && source.conditions.length > 0
+        && source.conditions.every(c => c.kind === "event" && same(c.source, source.hook.source));
       if (
         !same(plain(hook), source.hook.source)
-        || !same(
-          cr.conditions,
-          source.conditions.map(condition => ({ ...condition.source, kind: condition.kind })),
-        )
+        || (!onlyDefaultEventGates && !same(cr.conditions, expectedConds))
         || !same(
           cr.effects.map(plain),
           source.effects.map(effect => effect.source),
@@ -768,23 +770,29 @@
       }
       const rule = S.normRule(raw.r[index], ability.id, index);
       rule.inc = null;
-      if (cr.chance !== 100 && (rule.chanceParam || rule.chance != null)) {
+      const chance = cr.chance ?? 100;
+      if (chance !== 100 && (rule.chanceParam || rule.chance != null)) {
         return null;
       }
+      const mergedAt0 = { ...(hook.parameterOverrides || {}), ...(cr.effects[0]?.parameterOverrides || {}) };
       const overrideSources = [
-        ...(hook.parameterOverrides ? [[0, hook.parameterOverrides]] : []),
-        ...cr.effects.map((e, i) => [i, e.parameterOverrides || {}]),
+        [0, mergedAt0],
+        ...cr.effects.slice(1).map((e, i) => [i + 1, e.parameterOverrides || {}]),
       ];
       for (const [at, overrides] of overrideSources) {
         for (const [path, value] of Object.entries(overrides)) {
           const p = rule.params.find(item => item.path === path);
           const def = (source.parameters || []).find(item => (item.path || item.key) === path);
-          if (!p || !def || overrideTarget(source, cr.effects, path) !== at) {
+          if (!p || !def) {
+            return null;
+          }
+          const targetAt = overrideTarget(source, cr.effects, path);
+          if (targetAt >= 0 && targetAt !== at) {
             return null;
           }
           p.value = displayFromRaw(def, value, lookup);
           const back = rawFromDisplay(def, p.value, lookup);
-          if (!back.ok || !same(back.value, value) || p.value === p.base) {
+          if (!back.ok || !same(back.value, value)) {
             return null;
           }
           if (rule.chanceParam === path) {
@@ -792,8 +800,8 @@
           }
         }
       }
-      if (cr.chance !== 100) {
-        rule.chance = cr.chance;
+      if (chance !== 100) {
+        rule.chance = chance;
       }
       return rule;
     }

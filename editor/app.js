@@ -14314,13 +14314,42 @@ function hubTierCrestHtml(s, tier) {
   return `<span class="hub-crest" data-tip="${esc(tip)}" aria-label="Usage tier ${esc(tier)}"><img src="./assets/ui/crest-tier-shield.webp" alt="" width="44" height="44" /><b>${esc(tier)}</b></span>`;
 }
 
-/** Find the base form of a Mega / alternate form (same dex or SPECIES_<BASE>_* prefix). */
+const HUB_LINE_VARIANT_RE =
+  /(?:^SPECIES_|_)(REDUX_B|REDUX|ALOLAN?|GALAR(?:IAN)?|HISUI(?:AN)?|PALDEA(?:N)?|SEVII(?:AN)?|BLOODMOON|ETERNAL|PARTNER)(?:_|$)/;
+
+/** Regional / Redux variant tag for separating independent evo lines (e.g. Redux vs base, Alola vs base). */
+function hubLineVariant(s) {
+  const m = HUB_LINE_VARIANT_RE.exec(s?.const || "");
+  if (!m) {
+    return "";
+  }
+  const v = m[1];
+  if (v === "ALOLAN") {
+    return "ALOLA";
+  }
+  if (v === "GALARIAN") {
+    return "GALAR";
+  }
+  if (v === "HISUIAN") {
+    return "HISUI";
+  }
+  if (v === "PALDEAN") {
+    return "PALDEA";
+  }
+  if (v === "SEVIIAN") {
+    return "SEVII";
+  }
+  return v;
+}
+
+/** Find the base form of a Mega / alternate form within the SAME regional/Redux variant. */
 function hubFormParent(s) {
   if (!s) {
     return null;
   }
+  const variant = hubLineVariant(s);
   if (s.dex !== null && s.dex !== undefined) {
-    const sameDex = POKEDEX_SPECIES.filter(p => p.dex === s.dex);
+    const sameDex = POKEDEX_SPECIES.filter(p => p.dex === s.dex && hubLineVariant(p) === variant);
     const base =
       sameDex.find(p => EVOS[p.id]?.from?.length > 0 || EVOS[p.id]?.to?.length > 0)
       || sameDex.find(p => p.id === s.dex)
@@ -14329,10 +14358,15 @@ function hubFormParent(s) {
       return base;
     }
   }
-  // Custom ER Megas/forms with dex === null: match longest base const prefix (e.g. SPECIES_AMPHYBUZZ_MEGA -> SPECIES_AMPHYBUZZ).
+  // Custom ER Megas/forms with dex === null: match longest base const prefix with the same variant.
   let best = null;
   for (const cand of POKEDEX_SPECIES) {
-    if (cand.id !== s.id && s.const.startsWith(`${cand.const}_`) && (!best || cand.const.length > best.const.length)) {
+    if (
+      cand.id !== s.id
+      && hubLineVariant(cand) === variant
+      && s.const.startsWith(`${cand.const}_`)
+      && (!best || cand.const.length > best.const.length)
+    ) {
       best = cand;
     }
   }
@@ -14382,20 +14416,23 @@ function hubEvoHtml(s) {
     }
     level = next;
   }
-  // Append Mega and alternate forms sharing a dex number or SPECIES_<BASE>_* prefix with any species in the line.
+  // Append Mega and alternate forms that belong to the SAME regional/Redux variant as a species in this line.
   const lineMembers = stages
     .flat()
     .map(id => spById.get(id))
     .filter(Boolean);
-  const lineDexes = new Set(lineMembers.map(m => m.dex).filter(d => d !== null && d !== undefined));
-  const linePrefixes = lineMembers.map(m => `${m.const}_`);
+  const lineDexVariants = new Set(
+    lineMembers.filter(m => m.dex !== null && m.dex !== undefined).map(m => `${m.dex}|${hubLineVariant(m)}`),
+  );
+  const linePrefixEntries = lineMembers.map(m => ({ pre: `${m.const}_`, variant: hubLineVariant(m) }));
   const forms = [];
   for (const cand of POKEDEX_SPECIES) {
     if (seen.has(cand.id) || !spById.has(cand.id)) {
       continue;
     }
-    const byDex = cand.dex !== null && cand.dex !== undefined && lineDexes.has(cand.dex);
-    const byPrefix = !byDex && linePrefixes.some(pre => cand.const.startsWith(pre));
+    const candVariant = hubLineVariant(cand);
+    const byDex = cand.dex !== null && cand.dex !== undefined && lineDexVariants.has(`${cand.dex}|${candVariant}`);
+    const byPrefix = !byDex && linePrefixEntries.some(e => e.variant === candVariant && cand.const.startsWith(e.pre));
     if (byDex || byPrefix) {
       seen.add(cand.id);
       forms.push(cand.id);
@@ -15220,8 +15257,7 @@ function hubOpenMoveDrop(input) {
     total = list.length;
     rows = list.slice(0, 40).map(a => {
       const v = String(a.id);
-      const used = taken.has(v);
-      return `<button type="button" class="hub-move-opt is-abil${v === current ? " is-current" : ""}" role="option" aria-selected="false" data-hub-pick="${v}"${used ? " disabled" : ""}><b>${esc(a.name)}</b><small>${used ? takenMsg : esc(a.description || "No description recorded.")}</small></button>`;
+      return `<button type="button" class="hub-move-opt is-abil${v === current ? " is-current" : ""}" role="option" aria-selected="false" data-hub-pick="${v}"><b>${esc(a.name)}</b><small>${esc(a.description || "No description recorded.")}</small></button>`;
     });
   } else {
     const list = hubPickRank(hubMoveCatalog(), raw, m => m.name);
