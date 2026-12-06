@@ -17,8 +17,63 @@ function slug(value) {
     .replace(/^-|-$/g, "");
 }
 
+function convertMarkdownTables(text) {
+  const lines = text.split("\n");
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (
+      lines[i].trim().startsWith("|")
+      && i + 1 < lines.length
+      && /^\s*\|[\s:-]+\|/.test(lines[i + 1])
+    ) {
+      const headers = lines[i]
+        .split("|")
+        .map(s => s.trim())
+        .filter(Boolean);
+      i += 2; // skip header + separator
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        const cols = lines[i]
+          .split("|")
+          .map(s => s.trim())
+          .filter(Boolean);
+        if (cols.length >= 2) {
+          if (headers.length >= 3 && cols.length >= 3) {
+            rows.push(`- ${cols[0]}: ${cols[1]} (${cols[2]} ${headers[2]})`);
+          } else {
+            rows.push(`- ${cols[0]}: ${cols.slice(1).join(", ")}`);
+          }
+        }
+        i++;
+      }
+      out.push(...rows);
+      continue;
+    }
+    out.push(lines[i]);
+    i++;
+  }
+  return out.join("\n");
+}
+
 function clean(value) {
-  return value.replace(/^\s+|\s+$/g, "").replace(/\n{3,}/g, "\n\n");
+  let text = convertMarkdownTables(value)
+    // Strip markdown bold / italic / inline-code markers that Phaser renders literally.
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/`([^`\n]+)`/g, "$1")
+    // Convert markdown bullet lists `* item` to compact `- item` with no double blank lines between items.
+    .replace(/^\* /gm, "- ")
+    // Remove spec/design-doc commentary sentences that don't belong in player-facing text.
+    .replace(/\n*Because this choice happens only at a highly specific moment, it is acceptable despite minimizing routine battle pop-ups\./g, "")
+    .replace(/\n*Only Pokémon that can use all three move categories, or can realistically learn them, are eligible\./g, "")
+    // Tighten verbose repeated boilerplate while preserving grammatical English and exact numbers.
+    .replace(/The player receives a one-turn Reflect-like effect reducing physical damage by (\d+%)(\.?)/g, "-$1 physical damage taken for 1 turn$2")
+    .replace(/The player receives a one-turn Light Screen-like effect reducing special damage by (\d+%)(\.?)/g, "-$1 special damage taken for 1 turn$2")
+    .replace(/increases by (\d+) percentage points/g, "rises by $1%")
+    .replace(/:\n\n- /g, ":\n- ")
+    .replace(/^\s+|\s+$/g, "")
+    .replace(/\n{3,}/g, "\n\n");
+  return text;
 }
 
 function targetKind(scope) {
@@ -71,17 +126,21 @@ const boonMatches = [...boonSection.matchAll(boonHeading)];
 const boons = boonMatches.map((match, index) => {
   const bodyStart = match.index + match[0].length;
   const bodyEnd = index + 1 < boonMatches.length ? boonMatches[index + 1].index : boonSection.length;
-  const fullDescription = clean(boonSection.slice(bodyStart, bodyEnd).replace(/\n---[\s\S]*$/s, ""));
-  const rankIndex = fullDescription.indexOf("**Rank II:**");
-  const evolutionIndex = fullDescription.indexOf("**Evolution —");
-  const base = clean(fullDescription.slice("**Base:**".length, rankIndex));
-  const rankTwo = clean(fullDescription.slice(rankIndex + "**Rank II:**".length, evolutionIndex));
+  const rawBody = boonSection
+    .slice(bodyStart, bodyEnd)
+    .replace(/\n---[\s\S]*$/s, "")
+    .trim();
+  const rankIndex = rawBody.indexOf("**Rank II:**");
+  const evolutionIndex = rawBody.indexOf("**Evolution —");
+  const base = clean(rawBody.slice("**Base:**".length, rankIndex));
+  const rankTwo = clean(rawBody.slice(rankIndex + "**Rank II:**".length, evolutionIndex));
   const evolutionPattern = /\*\*Evolution — (.+?):\*\* ([\s\S]*?)(?=\n\n\*\*Evolution —|$)/g;
-  const evolutions = [...fullDescription.matchAll(evolutionPattern)].slice(0, 2).map(evolution => ({
+  const evolutions = [...rawBody.matchAll(evolutionPattern)].slice(0, 2).map(evolution => ({
     id: slug(evolution[1]),
     name: evolution[1],
     description: clean(evolution[2]),
   }));
+  const fullDescription = clean(rawBody);
   if (evolutions.length === 0 || evolutions.length > 2) {
     throw new Error(`Expected one or two evolutions for ${match[2]}, found ${evolutions.length}`);
   }

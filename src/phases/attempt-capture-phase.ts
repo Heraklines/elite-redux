@@ -491,6 +491,12 @@ export class AttemptCapturePhase extends PokemonPhase {
             });
             return;
           }
+          if (pokemon.moveset.length === 0) {
+            console.warn(
+              `[capture] wild ${pokemon.species.name} (lv=${pokemon.level}) had an empty moveset at capture; repopulating`,
+            );
+            pokemon.generateAndPopulateMoveset();
+          }
           if (partyFull) {
             const promptRelease = () => {
               globalScene.ui.showText(

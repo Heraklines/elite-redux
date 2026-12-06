@@ -11,11 +11,13 @@ import { UiMode } from "#enums/ui-mode";
 import { EggCountChangedEvent } from "#events/egg";
 import type { PlayerPokemon } from "#field/pokemon";
 import type { EggLapsePhase } from "#phases/egg-lapse-phase";
+import { populateVariantColors } from "#sprites/variant";
 import { achvs } from "#system/achv";
 import { EggCounterContainer } from "#ui/egg-counter-container";
 import type { EggHatchSceneUiHandler } from "#ui/egg-hatch-scene-ui-handler";
 import { PokemonInfoContainer } from "#ui/pokemon-info-container";
 import { fixedInt, getFrameMs, randInt } from "#utils/common";
+import { startAsyncSpan } from "#utils/perf-diagnostics";
 import { fadeOutSoundIfActive } from "#utils/sound-fade";
 import i18next from "i18next";
 
@@ -175,8 +177,16 @@ export class EggHatchPhase extends Phase {
 
       this.pokemon = pokemon;
 
+      const endHatchLoadSpan = startAsyncSpan(`eggHatch.loadAssets:${pokemon.species?.name ?? "?"}`);
       pokemon.loadAssets().then(() => {
-        this.canSkip = true;
+        endHatchLoadSpan();
+        // Arm skip only after a brief grace window so a button press buffered
+        // during load/transition cannot instantaneously skip the hatch animation.
+        globalScene.time.delayedCall(250, () => {
+          if (!this.hatched) {
+            this.canSkip = true;
+          }
+        });
 
         globalScene.time.delayedCall(1000, () => {
           if (!this.hatched) {
@@ -361,6 +371,9 @@ export class EggHatchPhase extends Phase {
     }
     this.eggContainer.setVisible(false);
     const spriteKey = this.pokemon.getSpriteKey(true);
+    if (isShiny) {
+      void populateVariantColors(this.pokemon, false, true).catch(() => {});
+    }
     // Regitube hatch scramble: a multi-frame packed ER atlas draws its raw
     // whole-sheet __BASE frame here without a frame pin + built anim. The shared
     // helper pins frame 0001 + gap-fills the anim before playing.

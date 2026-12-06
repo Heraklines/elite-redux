@@ -576,6 +576,12 @@ export class UI extends Phaser.GameObjects.Container {
     return this.handlers[UiMode.MESSAGE] as BattleMessageUiHandler;
   }
 
+  applyBattleTextBoxSize(): void {
+    (this.handlers[UiMode.MESSAGE] as { applyBattleTextBoxSize?: () => void } | undefined)?.applyBattleTextBoxSize?.();
+    (this.handlers[UiMode.COMMAND] as { applyBattleTextBoxSize?: () => void } | undefined)?.applyBattleTextBoxSize?.();
+    (this.handlers[UiMode.FIGHT] as { applyBattleTextBoxSize?: () => void } | undefined)?.applyBattleTextBoxSize?.();
+  }
+
   processInfoButton(pressed: boolean) {
     if (this.overlayActive) {
       return false;

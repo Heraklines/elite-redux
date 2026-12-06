@@ -228,6 +228,26 @@ export function getErLineTier(rootSpeciesId: number): number | undefined {
   return getTierMap().get(rootSpeciesId);
 }
 
+/** Display names for all 5 usage tiers indexed 0..4 (0=OU .. 4=NU). */
+export const ER_USAGE_TIER_LABELS = ["OU", "UU", "RU", "PU", "NU"] as const;
+
+export type ErUsageTierLabel = (typeof ER_USAGE_TIER_LABELS)[number];
+
+/** Display colors for each usage tier badge on Starter Select portrait cards. */
+export const ER_USAGE_TIER_COLORS: Record<ErUsageTierLabel, string> = {
+  OU: "#ffd866",
+  UU: "#6ec8ff",
+  RU: "#62e0b4",
+  PU: "#9ee878",
+  NU: "#c8c8d4",
+};
+
+/** Resolve a root line's effective tier label ("OU" | "UU" | "RU" | "PU" | "NU"). */
+export function getErEffectiveLineTierLabel(rootSpeciesId: number): ErUsageTierLabel {
+  const tier = getErEffectiveLineTier(rootSpeciesId);
+  return ER_USAGE_TIER_LABELS[Math.min(Math.max(tier, 0), ER_USAGE_TIER_LABELS.length - 1)] ?? "NU";
+}
+
 /**
  * Resolves a root line's effective tier index (0=OU, 1=UU, 2=RU, 3=PU, 4=NU),
  * using live usage-tier data when loaded and falling back to the local egg-tier

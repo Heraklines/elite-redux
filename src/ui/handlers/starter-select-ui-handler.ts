@@ -81,6 +81,11 @@ import {
 } from "#data/elite-redux/er-shiny-lab-renderer";
 import { resetErRunTrainerTracking } from "#data/elite-redux/er-trainer-runtime-hook";
 import { resetErTrainingCacheState } from "#data/elite-redux/er-training-cache";
+import {
+  ER_USAGE_TIER_COLORS,
+  getErEffectiveLineTierLabel,
+  preloadErUsageTiers,
+} from "#data/elite-redux/er-usage-tiers";
 import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
 import {
   formatStarterFormLabel,
@@ -151,6 +156,8 @@ import {
   getErShinyLabPaletteIdForSpecies,
   getVariantIcon,
   getVariantTint,
+  hasVariantPaletteSwap,
+  variantColorCache,
 } from "#sprites/variant";
 import { achvs } from "#system/achv";
 import { RibbonData } from "#system/ribbons/ribbon-data";
@@ -542,6 +549,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private extraTypeIcons: Phaser.GameObjects.Sprite[] = [];
   private pokemonLuckLabelText: Phaser.GameObjects.Text;
   private pokemonLuckText: Phaser.GameObjects.Text;
+  private pokemonTierText: Phaser.GameObjects.Text;
   private pokemonGenderText: Phaser.GameObjects.Text;
   private pokemonUncaughtText: Phaser.GameObjects.Text;
   private pokemonAbilityLabelText: Phaser.GameObjects.Text;
@@ -1315,6 +1323,14 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       { fontSize: "56px" },
     ).setOrigin(0);
 
+    this.pokemonTierText = addTextObject(85, 76, "", TextStyle.WINDOW_ALT, {
+      fontSize: "42px",
+      backgroundColor: "#242434",
+      padding: { left: 3, right: 3, top: 1, bottom: 0 },
+    })
+      .setOrigin(0.5, 0)
+      .setVisible(false);
+
     // Candy icon and count
     const isLegacyUi = globalScene.uiTheme === UiTheme.LEGACY;
     this.pokemonCandyContainer = globalScene.add
@@ -1677,6 +1693,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       this.pokemonCaughtHatchedContainer,
       this.pokemonMovesContainer,
       this.pokemonEggMovesContainer,
+      this.pokemonTierText,
       this.teraIcon,
       this.instructionsContainer,
       this.filterInstructionsContainer,
@@ -1732,6 +1749,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       this.rosterConfirm = rosterOpts?.onRosterConfirm ?? null;
 
       this.starterSelectContainer.setVisible(true);
+      preloadErUsageTiers();
       // Co-op (#633): subscribe the partner-status banner to the live session.
       this.coopStatusUnsub?.();
       this.coopStatusUnsub = null;
@@ -2173,9 +2191,27 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * @param startPaused Should this animation be paused after it is added?
    */
   setUpgradeAnimation(icon: Phaser.GameObjects.Sprite, species: PokemonSpecies, startPaused = false): void {
-    globalScene.tweens.killTweensOf(icon);
-    // Skip animations if they are disabled
-    if (globalScene.candyUpgradeDisplay === 0 || species.speciesId !== species.getRootSpeciesId(false)) {
+    const canBounce =
+      this.isUpgradeAnimationEnabled()
+      && species.speciesId === species.getRootSpeciesId(false)
+      && (this.isPassiveAvailable(species.speciesId)
+        || (globalScene.candyUpgradeNotification === 2
+          && (this.isValueReductionAvailable(species.speciesId) || this.isSameSpeciesEggAvailable(species.speciesId))));
+
+    if (!canBounce) {
+      globalScene.tweens.killTweensOf(icon);
+      icon.y = 2;
+      return;
+    }
+
+    const existingTweens = globalScene.tweens.getTweensOf(icon);
+    if (existingTweens.length > 0) {
+      if (startPaused) {
+        existingTweens.forEach(tween => tween.pause());
+        icon.y = 2;
+      } else {
+        existingTweens.forEach(tween => tween.play());
+      }
       return;
     }
 
@@ -2206,15 +2242,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       ],
     };
 
-    if (
-      this.isPassiveAvailable(species.speciesId)
-      || (globalScene.candyUpgradeNotification === 2
-        && (this.isValueReductionAvailable(species.speciesId) || this.isSameSpeciesEggAvailable(species.speciesId)))
-    ) {
-      const chain = globalScene.tweens.chain(tweenChain);
-      if (!startPaused) {
-        chain.play();
-      }
+    const chain = globalScene.tweens.chain(tweenChain);
+    if (!startPaused) {
+      chain?.play();
     }
   }
 
@@ -2260,10 +2290,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   updateCandyUpgradeDisplay(starterContainer: StarterContainer) {
     if (this.isUpgradeIconEnabled()) {
       this.setUpgradeIcon(starterContainer);
+    } else {
+      starterContainer.candyUpgradeIcon.setVisible(false);
+      starterContainer.candyUpgradeOverlayIcon.setVisible(false);
     }
-    if (this.isUpgradeAnimationEnabled()) {
-      this.setUpgradeAnimation(starterContainer.icon, this.lastSpecies, true);
-    }
+    this.setUpgradeAnimation(
+      starterContainer.icon,
+      starterContainer.species,
+      starterContainer.species === this.lastSpecies,
+    );
   }
 
   /**
@@ -2280,6 +2315,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     if (globalScene.candyUpgradeDisplay === 0) {
       this.filteredStarterContainers.forEach(starter => {
         this.setUpgradeIcon(starter);
+        this.setUpgradeAnimation(starter.icon, starter.species);
       });
 
       return;
@@ -2288,8 +2324,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // Loop through all animations when set to 'Animation' mode
     this.filteredStarterContainers.forEach((starter, s) => {
       const icon = this.filteredStarterContainers[s].icon;
-
-      this.setUpgradeAnimation(icon, starter.species);
+      starter.candyUpgradeIcon.setVisible(false);
+      starter.candyUpgradeOverlayIcon.setVisible(false);
+      this.setUpgradeAnimation(icon, starter.species, starter.species === this.lastSpecies);
     });
   }
 
@@ -5886,9 +5923,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         container.candyUpgradeOverlayIcon.setTint(argbFromRgba(rgbHexToRgba(starterColors[speciesId][1])));
 
         this.setUpgradeIcon(container);
+        this.setUpgradeAnimation(container.icon, container.species);
       } else if (globalScene.candyUpgradeDisplay === 1) {
         container.candyUpgradeIcon.setVisible(false);
         container.candyUpgradeOverlayIcon.setVisible(false);
+        this.setUpgradeAnimation(
+          container.icon,
+          container.species,
+          container.species === this.lastSpecies,
+        );
       }
     }
 
@@ -6079,6 +6122,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     if (species && (this.speciesStarterDexEntry?.seenAttr || this.speciesStarterDexEntry?.caughtAttr)) {
       this.pokemonNumberText.setText(padInt(getDexNumber(species.speciesId), 4));
+      this.updateTierBadge(species);
       if (starterAttributes?.nickname) {
         const name = decodeURIComponent(escape(atob(starterAttributes.nickname)));
         this.pokemonNameText.setText(name);
@@ -6313,6 +6357,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       }
     } else {
       this.pokemonNumberText.setText(padInt(0, 4));
+      this.updateTierBadge(null);
       this.pokemonNameText.setText(species ? "???" : "");
       this.shinyLabNameFx?.clear();
       this.pokemonGrowthRateText.setText("");
@@ -6666,16 +6711,23 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       ? ensureErShinyLabPaletteVariantCache(spriteKey, labPaletteId, labPaletteVariant)
       : null;
     const initialShaderSpriteKey = initialLabCacheKey ?? spriteKey;
+    const baseKeyForVariant = renderSpecies.getBaseSpriteKey(female, renderFormIndex);
+    const needsPaletteSwap =
+      props.shiny
+      && !labPaletteId
+      && !blackSource
+      && hasVariantPaletteSwap(baseKeyForVariant.replaceAll("__", "/"), props.variant)
+      && !Object.hasOwn(variantColorCache, spriteKey);
     const initialStateKey = hasExactLabFx
       ? this.shinyLabPreviewStateKey(spriteKey, labPreview?.loadout, labPreview?.params)
-      : `${spriteKey}|${initialShaderSpriteKey}|${labPaletteId ?? ""}|${props.shiny ? 1 : 0}|${props.variant}|${isBlackShiny ? 1 : 0}`;
+      : `${spriteKey}|${initialShaderSpriteKey}|${labPaletteId ?? ""}|${props.shiny ? 1 : 0}|${props.variant}|${isBlackShiny ? 1 : 0}|${needsPaletteSwap ? 0 : 1}`;
     if (
       this.pokemonSprite.pipelineData["previewStateKey"] === initialStateKey
       && (!hasExactLabFx || this.shinyLabFxSprite.visible)
     ) {
       return; // already showing the right sprite
     }
-    if (globalScene.textures.exists(spriteKey)) {
+    if (globalScene.textures.exists(spriteKey) && !needsPaletteSwap) {
       // ER: loadAssets' finalize can settle (via its safety backstop) BEFORE it
       // builds the single-frame anim for a redirected ER form sprite (mega/primal/
       // costume), leaving "Missing animation: pkmn__er__<slug>" and the BASE sprite
@@ -6718,7 +6770,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.spriteLoadAttempts.set(spriteKey, (this.spriteLoadAttempts.get(spriteKey) ?? 0) + 1);
     const loadPromise = blackSource
       ? this.loadBlackShinyPreviewAtlas(blackSource.key, blackSource.atlasPath)
-      : renderSpecies.loadAssets(female, renderFormIndex, textureShiny, textureVariant, true, false, true);
+      : globalScene.textures.exists(spriteKey) && needsPaletteSwap
+        ? renderSpecies.loadVariantColors(spriteKey, female, props.variant, false, renderFormIndex)
+        : renderSpecies.loadAssets(female, renderFormIndex, textureShiny, textureVariant, true, false, true);
     loadPromise
       .catch(() => {})
       .then(() => {
@@ -6730,6 +6784,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           globalScene.textures.exists(spriteKey)
           && globalScene.anims.exists(spriteKey)
           && (!labPaletteId || labCacheKey)
+          && (!needsPaletteSwap || Object.hasOwn(variantColorCache, spriteKey))
         ) {
           this.spriteLoadAttempts.delete(spriteKey); // landed — clear the counter
         }
@@ -6737,6 +6792,23 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         // the load for wherever the cursor has since moved (single-flight chain).
         this.refreshPreviewSprite();
       });
+  }
+
+  private updateTierBadge(species: PokemonSpecies | null): void {
+    if (!this.pokemonTierText) {
+      return;
+    }
+    if (!species) {
+      this.pokemonTierText.setVisible(false);
+      return;
+    }
+    const rootId = species.getRootSpeciesId(false);
+    const tier = getErEffectiveLineTierLabel(rootId);
+    this.pokemonTierText
+      .setText(`Tier: ${tier}`)
+      .setColor(ER_USAGE_TIER_COLORS[tier])
+      .setShadowColor("#101018")
+      .setVisible(true);
   }
 
   /**

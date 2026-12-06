@@ -951,6 +951,10 @@ export class GameData {
     }
   }
 
+  /** Cached last system JSON written to localStorage to skip redundant synchronous LZ/AES re-encryption. */
+  private lastLocalSystemJson: string | null = null;
+  private lastLocalSystemKey: string | null = null;
+
   public async saveSystem(forceSync = false): Promise<boolean> {
     // An armed Debug baseline isolates saves even after reset() has cleared gameMode.isFun.
     if (this.funDebugSystemBaseline != null || isFunDebugModeActive(globalScene.gameMode?.isFun)) {
@@ -989,8 +993,18 @@ export class GameData {
       return false;
     }
 
-    const localSaved = trySetLocalStorageItem(systemLocalKey, encrypt(systemData, bypassLogin));
+    // Strip the volatile save timestamp when checking whether the actual system
+    // payload changed, avoiding redundant synchronous LZ+AES encryption on back-to-back saves.
+    const systemFingerprint = systemData.replace(/"timestamp":\d+/, '"timestamp":0');
+    const localUnchanged =
+      this.lastLocalSystemKey === systemLocalKey
+      && this.lastLocalSystemJson === systemFingerprint
+      && existingLocal != null
+      && existingLocal.length > 0;
+    const localSaved = localUnchanged || trySetLocalStorageItem(systemLocalKey, encrypt(systemData, bypassLogin));
     if (localSaved) {
+      this.lastLocalSystemKey = systemLocalKey;
+      this.lastLocalSystemJson = systemFingerprint;
       // This instance is now the source of truth for local bytes; later saves may overwrite.
       this.systemDataLoaded = true;
       this.warnedLocalStorageFull = false;

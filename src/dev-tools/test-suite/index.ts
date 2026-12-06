@@ -77,6 +77,7 @@ import { GameModes } from "#enums/game-modes";
 import { UiMode } from "#enums/ui-mode";
 import { formatErBuildIdentity, getErBuildIdentity } from "#utils/build-identity";
 import { formatConsoleSnapshot } from "#utils/console-ring-buffer";
+import { installSendLogsButton, registerSendLogsContextProvider } from "#utils/send-logs-button";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { openScenarioBuilder } from "./builder";
 import {
@@ -236,88 +237,6 @@ async function sendRemoteLog(report: string, comment: string): Promise<boolean> 
   } catch {
     return false;
   }
-}
-
-async function sendLogs(button: HTMLButtonElement, comment?: string): Promise<void> {
-  const report = buildReport(comment);
-  // Mirror a lightweight entry to the shared ledger so the team sees the log
-  // (filed under the active scenario, or "no-scenario") even on the static
-  // staging site that has no local /__devlog dev server.
-  postEvent("LOG", activeScenarioLabel ?? "", comment ?? "");
-  const original = button.textContent;
-  let localOk = false;
-  try {
-    const res = await fetch("/__devlog", { method: "POST", body: report });
-    localOk = res.ok;
-  } catch {
-    localOk = false;
-  }
-  // The remote sink works from ANYWHERE (staging, a tester's laptop, a phone).
-  const remoteOk = await sendRemoteLog(report, comment ?? "");
-  // Always also copy to clipboard + download as an offline fallback.
-  try {
-    await navigator.clipboard?.writeText(report);
-  } catch {
-    /* clipboard may be blocked; ignore */
-  }
-  if (!localOk && !remoteOk) {
-    try {
-      const blob = new Blob([report], { type: "text/plain" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `er-log-${new Date().toISOString().replace(/[:.]/g, "-")}.txt`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    } catch {
-      /* download may fail in some contexts; ignore */
-    }
-  }
-  button.textContent = remoteOk
-    ? "Sent ✓ (remote + local)"
-    : localOk
-      ? "Sent ✓ (dev-logs/latest.log)"
-      : "Copied ✓ (offline fallback)";
-  setTimeout(() => {
-    button.textContent = original;
-  }, 1800);
-}
-
-function injectLogButton(): void {
-  if (typeof document === "undefined" || document.getElementById("er-dev-log-btn")) {
-    return;
-  }
-  const button = document.createElement("button");
-  button.id = "er-dev-log-btn";
-  button.textContent = "Send Logs";
-  Object.assign(button.style, {
-    position: "fixed",
-    top: "6px",
-    right: "6px",
-    zIndex: "99999",
-    padding: "6px 10px",
-    font: "12px/1.2 monospace",
-    color: "#fff",
-    background: "#b3245c",
-    border: "1px solid #fff",
-    borderRadius: "6px",
-    cursor: "pointer",
-    opacity: "0.85",
-  } satisfies Partial<CSSStyleDeclaration>);
-  // A focused <button> is activated by Space/Enter. Those are exactly the keys the
-  // player hammers in the biome market (and elsewhere) to confirm, so if this
-  // button ever holds focus it re-fires the comment prompt on every keypress (the
-  // reported "Send Logs triggers repeatedly"). Keep it OUT of the focus path:
-  // never tab to it, never take focus on click, and drop focus immediately after.
-  button.tabIndex = -1;
-  button.addEventListener("mousedown", e => e.preventDefault());
-  button.addEventListener("click", () => {
-    button.blur();
-    // Optional free-text comment captured into the report (Cancel = no comment,
-    // still sends). A simple prompt is reliable and dev-only.
-    const comment = window.prompt("Optional comment for this log (Cancel to skip):", "") ?? "";
-    sendLogs(button, comment).catch(() => {});
-  });
-  document.body.appendChild(button);
 }
 
 // ---------------------------------------------------------------------------
@@ -990,7 +909,15 @@ function launchCustomTrainer(ctx: DevMenuCtx, trainer: ErCustomTrainerResolved):
 // Boot: register everything on import.
 // ---------------------------------------------------------------------------
 
-injectLogButton();
+registerSendLogsContextProvider({
+  getScenarioLabel: () => activeScenarioLabel,
+  getShareCode: () => activeShareCode,
+  onSent: (report, comment) => {
+    postEvent("LOG", activeScenarioLabel ?? "", comment);
+    void sendRemoteLog(report, comment);
+  },
+});
+installSendLogsButton();
 
 // Pull the team's shared passed-set early so the picker hides already-done
 // scenarios as soon as the player opens the Dev Scenarios menu. Best-effort.

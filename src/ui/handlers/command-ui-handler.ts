@@ -19,6 +19,8 @@ import i18next from "i18next";
 
 export class CommandUiHandler extends UiHandler {
   private commandsContainer: Phaser.GameObjects.Container;
+  private commandTexts: Phaser.GameObjects.Text[] = [];
+  private resetText: Phaser.GameObjects.Text;
   private cursorObj: Phaser.GameObjects.Image | null;
 
   private teraButton: Phaser.GameObjects.Sprite;
@@ -71,6 +73,7 @@ export class CommandUiHandler extends UiHandler {
     });
     this.commandsContainer.add(this.teraButton);
 
+    this.commandTexts = [];
     for (let c = 0; c < commands.length; c++) {
       const commandText = addTextObject(
         c % 2 === 0 ? 0 : 55.8,
@@ -79,13 +82,14 @@ export class CommandUiHandler extends UiHandler {
         TextStyle.WINDOW_BATTLE_COMMAND,
       );
       commandText.setName(commands[c]);
+      this.commandTexts.push(commandText);
       this.commandsContainer.add(commandText);
     }
 
     // Reset reloads the current wave through the same path used by lose-and-retry.
-    const resetText = addTextObject(111.6, 8, i18next.t("commandUiHandler:reset"), TextStyle.WINDOW_BATTLE_COMMAND);
-    resetText.setName("reset-command");
-    this.commandsContainer.add(resetText);
+    this.resetText = addTextObject(111.6, 8, i18next.t("commandUiHandler:reset"), TextStyle.WINDOW_BATTLE_COMMAND);
+    this.resetText.setName("reset-command");
+    this.commandsContainer.add(this.resetText);
 
     // ER: "Info" hotkey hint — a key glyph + label above the command grid that
     // advertises the Battle Info screen (opened with the Stats key). The glyph
@@ -107,6 +111,28 @@ export class CommandUiHandler extends UiHandler {
       .setOrigin(1, 0)
       .setVisible(false);
     this.commandsContainer.add(this.showdownClockLabel);
+    this.applyBattleTextBoxSize();
+  }
+
+  public applyBattleTextBoxSize(): void {
+    const compact = globalScene.battleTextBoxSize === 1;
+    this.commandsContainer?.setY(compact ? -30.5 : -38.7);
+    this.teraButton?.setY(compact ? 11 : 15);
+    const rowSpacing = compact ? 12 : 16;
+    for (let c = 0; c < this.commandTexts.length; c++) {
+      this.commandTexts[c]?.setY(c < 2 ? 0 : rowSpacing);
+    }
+    this.resetText?.setY(compact ? 6 : 8);
+    this.infoHintIcon?.setY(compact ? -11 : -14);
+    this.infoHintLabel?.setY(compact ? -12 : -15);
+    this.showdownClockLabel?.setY(compact ? -12 : -15);
+    const messageHandler = this.getUi()?.getMessageHandler();
+    if (messageHandler?.commandWindow?.visible) {
+      messageHandler.commandWindow.setSize(175, messageHandler.getBattleBoxHeight());
+    }
+    if (this.cursorObj) {
+      this.setCursor(this.getCursor());
+    }
   }
 
   /**
@@ -198,10 +224,12 @@ export class CommandUiHandler extends UiHandler {
       commandPokemon?.getNameToRender({ prependFormName: false }) || commandPokemon?.species.getName() || "Pokémon";
     const messageHandler = this.getUi().getMessageHandler();
     messageHandler.bg.setVisible(true);
+    messageHandler.applyBattleTextBoxSize();
     messageHandler.commandWindow.setVisible(true);
     // The origin is bottom-left, so moving left keeps the wider window on-screen.
-    messageHandler.commandWindow.setSize(175, 48);
+    messageHandler.commandWindow.setSize(175, messageHandler.getBattleBoxHeight());
     messageHandler.commandWindow.setPosition(145, 0);
+    this.applyBattleTextBoxSize();
     messageHandler.movesWindowContainer.setVisible(false);
     messageHandler.message.setWordWrapWidth(this.canTera() ? 910 : 1110);
     messageHandler.showText(i18next.t("commandUiHandler:actionMessage", { pokemonName }), 0);
@@ -381,14 +409,17 @@ export class CommandUiHandler extends UiHandler {
       this.commandsContainer.add(this.cursorObj);
     }
 
+    const compact = globalScene.battleTextBoxSize === 1;
+    const rowSpacing = compact ? 12 : 16;
+    const baseCursorY = compact ? 6 : 8;
     if (cursor === Command.TERA) {
       this.cursorObj.setVisible(false);
     } else if (cursor === Command.RESET) {
       // 3rd-column Reset: right of Ball/Run, vertically centered between rows.
-      this.cursorObj.setPosition(106.6, 16);
+      this.cursorObj.setPosition(106.6, compact ? 12 : 16);
       this.cursorObj.setVisible(true);
     } else {
-      this.cursorObj.setPosition(-5 + (cursor % 2 === 1 ? 56 : 0), 8 + (cursor >= 2 ? 16 : 0));
+      this.cursorObj.setPosition(-5 + (cursor % 2 === 1 ? 56 : 0), baseCursorY + (cursor >= 2 ? rowSpacing : 0));
       this.cursorObj.setVisible(true);
     }
 

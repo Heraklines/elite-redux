@@ -47,6 +47,8 @@
   "default": "Default",
   "legacy": "Legacy",
   "windowType": "Window Type",
+  "battleTextBoxSize": "Battle Text Box Size",
+  "compact": "Compact",
   "moneyFormat": "Money Format",
   "damageNumbers": "Damage Numbers",
   "simple": "Simple",

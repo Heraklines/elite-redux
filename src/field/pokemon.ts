@@ -305,7 +305,8 @@ import {
 } from "#data/pokemon-data";
 import type { SpeciesFormChange } from "#data/pokemon-forms";
 import type { PokemonSpeciesForm } from "#data/pokemon-species";
-import { PokemonSpecies } from "#data/pokemon-species";
+import { collectAtlasFrameNames, inFlightAtlasLoads, PokemonSpecies } from "#data/pokemon-species";
+import { recordAssetDiag, startAsyncSpan } from "#utils/perf-diagnostics";
 import { getRandomStatus, getStatusEffectHealText, getStatusEffectOverlapText, Status } from "#data/status-effect";
 import { getTerrainBlockMessage, TerrainType } from "#data/terrain";
 import type { TypeDamageMultiplier } from "#data/type";
@@ -1078,13 +1079,27 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @returns A promise that resolves once all the corresponding assets have been loaded.
    */
   async loadAssets(ignoreOverride = true, useIllusion = false): Promise<void> {
+    const endSpan = startAsyncSpan(
+      `pokemon.loadAssets:${this.species?.name ?? "?"}`,
+      `back=${this.presentationIsBack()} shiny=${this.isShiny(true)}`,
+    );
     /** Promises that are loading assets and can be run concurrently. */
     const loadPromises: Promise<void>[] = [];
+    const requiredTextureKeys = new Set<string>();
+    const newlyQueuedAtlasKeys: string[] = [];
+
+    const queueAtlasOnce = (key: string, atlasPath: string): void => {
+      requiredTextureKeys.add(key);
+      if (globalScene.textures.exists(key) || inFlightAtlasLoads.has(key)) {
+        return;
+      }
+      inFlightAtlasLoads.add(key);
+      newlyQueuedAtlasKeys.push(key);
+      globalScene.loadPokemonAtlas(key, atlasPath);
+    };
+
     // Assets for moves — defend against id-map drift where a moveset entry
     // points to an invalid move (e.g. ER custom move that failed to init).
-    // We filter out undefined Move references rather than crash here, which
-    // would otherwise hang ShowTrainerPhase → NextEncounterPhase → loadAssets
-    // (user-visible "freeze when trainer loads").
     const moveIds = this.getMoveset()
       .map(m => m.getMove()?.id)
       .filter((id): id is MoveId => id !== undefined);
@@ -1099,6 +1114,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const hasAuthoredBlackAtlas =
       isErBlackShiny(this) && this.getBattleSpriteAtlasPath(false, ignoreOverride).startsWith("black/");
     const speciesForm = this.getSpeciesForm(false, useIllusion);
+    if (!hasAuthoredBlackAtlas) {
+      requiredTextureKeys.add(
+        speciesForm.getSpriteKey(
+          this.getGender(useIllusion) === Gender.FEMALE,
+          formIndex,
+          this.isShiny(useIllusion),
+          this.getVariant(useIllusion),
+        ),
+      );
+    }
     loadPromises.push(
       hasAuthoredBlackAtlas
         ? speciesForm.loadNonSpriteAssets(formIndex)
@@ -1110,31 +1135,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           ),
     );
 
-    // Showdown 1v1 (C5): the versus GUEST's OWN team (authoritatively ENEMY instances) renders BACK
-    // sprites via the perspective flip, so their back atlas MUST be preloaded here or they'd show a
-    // substitute placeholder. `presentationIsBack()` collapses to `isPlayer()` off the versus-guest
-    // path, so solo / co-op / host preload exactly as before (byte-identical). The host's team on the
-    // guest (Player instances flipped to FRONT) needs no back atlas - its front is loaded by the
-    // species-form loadAssets above.
     if (this.presentationIsBack() || this.getFusionSpeciesForm(false, useIllusion)) {
-      // Guard against re-issuing an already-loaded (or in-flight) atlas: a
-      // duplicate `loadPokemonAtlas` for the same key orphans files in Phaser's
-      // shared loader and can wedge ALL sprite loads (the species loader has the
-      // same guard). loadAssets is called repeatedly (illusion break, transform,
-      // form change), so this matters.
       const playerBattleKey = this.getBattleSpriteKey(true, ignoreOverride);
-      if (!globalScene.textures.exists(playerBattleKey)) {
-        globalScene.loadPokemonAtlas(playerBattleKey, this.getBattleSpriteAtlasPath(true, ignoreOverride));
-      }
+      queueAtlasOnce(playerBattleKey, this.getBattleSpriteAtlasPath(true, ignoreOverride));
     }
-    // ER Black Shinies (#349): the t4 FRONT atlas lives under its own
-    // `-erblack` key, which the species-form loadAssets above (vanilla keys
-    // only) never queues. Without this an ENEMY black shiny (wild upgrade,
-    // hell finale, dev scenarios) keys to a texture that was never loaded and
-    // renders blank.
     const erBlackFrontKey = this.getBattleSpriteKey(false, ignoreOverride);
-    if (erBlackFrontKey.endsWith("-erblack") && !globalScene.textures.exists(erBlackFrontKey)) {
-      globalScene.loadPokemonAtlas(erBlackFrontKey, this.getBattleSpriteAtlasPath(false, ignoreOverride));
+    if (erBlackFrontKey.endsWith("-erblack")) {
+      queueAtlasOnce(erBlackFrontKey, this.getBattleSpriteAtlasPath(false, ignoreOverride));
     }
     if (this.getFusionSpeciesForm()) {
       const { fusionFormIndex, fusionShiny, fusionVariant } = useIllusion ? illusion! : this;
@@ -1147,9 +1154,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         ),
       );
       const fusionBattleKey = this.getFusionBattleSpriteKey(true, ignoreOverride);
-      if (!globalScene.textures.exists(fusionBattleKey)) {
-        globalScene.loadPokemonAtlas(fusionBattleKey, this.getFusionBattleSpriteAtlasPath(true, ignoreOverride));
-      }
+      queueAtlasOnce(fusionBattleKey, this.getFusionBattleSpriteAtlasPath(true, ignoreOverride));
     }
 
     if (this.isShiny(true)) {
@@ -1158,7 +1163,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           populateErShinyLabPaletteVariantColors(this, false),
         ),
       );
-      if (this.isPlayer()) {
+      if (this.isPlayer() || this.presentationIsBack()) {
         loadPromises.push(
           populateVariantColors(this, true, ignoreOverride).then(() =>
             populateErShinyLabPaletteVariantColors(this, true),
@@ -1170,83 +1175,134 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const shinyLabLook = getErShinyLabSpriteFxLookForPokemon(this);
     if (shinyLabLook?.loadout.palette) {
       const frontSource = getErShinyLabPokemonBattleSource(this, false, ignoreOverride, shinyLabLook);
-      if (frontSource.atlasPath && !globalScene.textures.exists(frontSource.key)) {
-        globalScene.loadPokemonAtlas(frontSource.key, frontSource.atlasPath);
+      if (frontSource.atlasPath) {
+        queueAtlasOnce(frontSource.key, frontSource.atlasPath);
       }
-      if (this.isPlayer()) {
+      if (this.isPlayer() || this.presentationIsBack()) {
         const backSource = getErShinyLabPokemonBattleSource(this, true, ignoreOverride, shinyLabLook);
-        if (backSource.atlasPath && !globalScene.textures.exists(backSource.key)) {
-          globalScene.loadPokemonAtlas(backSource.key, backSource.atlasPath);
+        if (backSource.atlasPath) {
+          queueAtlasOnce(backSource.key, backSource.atlasPath);
         }
       }
     }
 
     await Promise.allSettled(loadPromises);
 
-    // Wait for any queued sprite/atlas loads to finish. Every `loadPokemonAtlas`
-    // above is guarded by `textures.exists(...)`, so on a cached load (save-load,
-    // repeat encounter, transform/illusion refresh on an already-loaded form)
-    // NOTHING gets queued. Calling `load.start()` on an empty/idle loader does
-    // NOT emit COMPLETE, so a bare `await once(COMPLETE)` would hang forever — the
-    // user-visible "mon shows a placeholder/substitute sprite and the game freezes
-    // when it attacks" (the attack phase awaits loadAssets). Guard against that by
-    // resolving immediately when, after `start()`, the loader is still idle (i.e.
-    // there was nothing to load). Uses only `isLoading()`/`start()` so it stays
-    // correct under the test harness's mocked loader too.
-    await new Promise<void>(resolve => {
-      const onComplete = () => resolve();
-      globalScene.load.once(Phaser.Loader.Events.COMPLETE, onComplete);
-      if (!globalScene.load.isLoading()) {
+    const allRequiredReady = (): boolean => {
+      for (const k of requiredTextureKeys) {
+        if (!globalScene.textures.exists(k)) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    const anyRequiredRetrying = (): boolean => {
+      if (typeof globalScene.isAtlasRetrying !== "function") {
+        return false;
+      }
+      for (const k of requiredTextureKeys) {
+        if (!globalScene.textures.exists(k) && globalScene.isAtlasRetrying(k)) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // Wait specifically for THIS Pokemon's required texture keys (or for the
+    // loader to finish cleanly with no retries in flight), so benched Pokemon
+    // never block lead summons and cache-bust retries are awaited instead of
+    // leaving a Substitute placeholder.
+    if (!allRequiredReady()) {
+      await new Promise<void>(resolve => {
+        let settled = false;
+        let safetyTimer: Phaser.Time.TimerEvent | null = null;
+        const cleanup = (): void => {
+          for (const k of requiredTextureKeys) {
+            globalScene.load.off(`filecomplete-atlasjson-${k}`, onKeyComplete);
+          }
+          globalScene.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
+          safetyTimer?.remove();
+          safetyTimer = null;
+          for (const k of newlyQueuedAtlasKeys) {
+            inFlightAtlasLoads.delete(k);
+          }
+        };
+        const done = (): void => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          resolve();
+        };
+        const onKeyComplete = (): void => {
+          if (allRequiredReady()) {
+            done();
+          }
+        };
+        const onComplete = (): void => {
+          if (allRequiredReady() || (!globalScene.load.isLoading() && !anyRequiredRetrying())) {
+            done();
+          }
+        };
+        for (const k of requiredTextureKeys) {
+          globalScene.load.on(`filecomplete-atlasjson-${k}`, onKeyComplete);
+        }
+        globalScene.load.on(Phaser.Loader.Events.COMPLETE, onComplete);
+
+        let polls = 0;
+        safetyTimer = globalScene.time.addEvent({
+          delay: 100,
+          loop: true,
+          callback: () => {
+            if (settled) {
+              return;
+            }
+            if (allRequiredReady()) {
+              done();
+            } else if (++polls >= 100) {
+              const missing = Array.from(requiredTextureKeys).filter(k => !globalScene.textures.exists(k));
+              recordAssetDiag("timeout", missing.join(","), `pokemon.loadAssets timed out species=${this.species?.name}`);
+              done();
+            }
+          },
+        });
+
+        if (!globalScene.load.isLoading()) {
+          globalScene.load.start();
+        }
+        if (allRequiredReady() || (!globalScene.load.isLoading() && !anyRequiredRetrying())) {
+          done();
+        }
+      });
+    } else {
+      for (const k of newlyQueuedAtlasKeys) {
+        inFlightAtlasLoads.delete(k);
+      }
+      // Sprite textures were already cached, but non-sprite assets (cries, newly
+      // learned move animations) may have been queued onto the loader — kick it
+      // asynchronously so they never sit stranded in load.list.
+      if (!globalScene.load.isLoading() && globalScene.load.list.size > 0) {
         globalScene.load.start();
       }
-      // If start() found nothing to load, the loader stays idle and COMPLETE
-      // will never fire — detach the listener and resolve now.
-      if (!globalScene.load.isLoading()) {
-        globalScene.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
-        resolve();
-      }
-    });
-
-    // With the sprites loaded, generate the animation frame information.
-    //
-    // Do this for BOTH the player and the enemy battle sprite. The enemy's
-    // front-sprite anim is normally built by the species-form `loadAssets` above,
-    // but that only builds it inside `finalize()` (which requires the atlas
-    // texture to be present): if that call settled via its ~10s safety-backstop
-    // on a slow/contended load (the common trigger is loading a save, where the
-    // whole party + both wild mons request atlases at once), the anim can be
-    // missing — leaving the mon stuck on a substitute placeholder and logging
-    // "Missing animation: pkmn__<id>". Rebuilding here closes that gap. It is
-    // strictly gap-filling: guarded by `textures.exists` (never build frames for
-    // an unloaded atlas) AND `!anims.exists` (never clobber an existing anim).
-    // ER Black Shinies (#349): also gap-fill the FRONT `-erblack` anim for
-    // PLAYER black shinies (summary screen / catch panel play the front key,
-    // which the back-keyed build below never covers).
-    const animKeys = new Set([this.getBattleSpriteKey(this.presentationIsBack(), ignoreOverride)]);
-    const erBlackFrontAnimKey = this.getBattleSpriteKey(false, ignoreOverride);
-    if (erBlackFrontAnimKey.endsWith("-erblack")) {
-      animKeys.add(erBlackFrontAnimKey);
     }
-    // ER (#396): also gap-fill the plain FRONT key - the evolution scene, egg
-    // hatch and summary play `getSpriteKey()` (no "back__"), which the keys
-    // above never cover for player mons. A redux shiny whose atlas finalize
-    // was skipped logged "Missing animation: pkmn__er__<form>_shiny3" and the
-    // evolution screen kept showing the PRE-evolution sprite.
-    animKeys.add(this.getSpriteKey(ignoreOverride));
-    for (const battleSpriteKey of animKeys) {
-      if (!globalScene.textures.exists(battleSpriteKey) || globalScene.anims.exists(battleSpriteKey)) {
-        continue;
+
+    const ensureAnim = (battleSpriteKey: string): void => {
+      if (!globalScene.textures.exists(battleSpriteKey)) {
+        return;
       }
-      const originalWarn = console.warn;
-      // Ignore warnings for missing frames, because there will be a lot
-      console.warn = () => {};
-      const battleFrameNames = globalScene.anims.generateFrameNames(battleSpriteKey, {
-        zeroPad: 4,
-        suffix: ".png",
-        start: 1,
-        end: 400,
-      });
-      console.warn = originalWarn;
+      const existing = globalScene.anims.exists(battleSpriteKey) ? globalScene.anims.get(battleSpriteKey) : null;
+      if (existing && existing.frames && existing.frames.length > 0) {
+        return;
+      }
+      if (existing) {
+        globalScene.anims.remove(battleSpriteKey);
+      }
+      const battleFrameNames = collectAtlasFrameNames(globalScene, battleSpriteKey, 400);
+      if (battleFrameNames.length === 0) {
+        return;
+      }
       globalScene.anims.create({
         key: battleSpriteKey,
         frames: battleFrameNames,
@@ -1255,12 +1311,41 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       });
       // ER: honour a multi-frame custom atlas's authored cadence (no-op otherwise).
       applyErAtlasFrameRate(globalScene.anims, battleSpriteKey, globalScene.textures.get(battleSpriteKey)?.customData);
+    };
+
+    const primaryBattleKey = this.getBattleSpriteKey(this.presentationIsBack(), ignoreOverride);
+    const animKeys = new Set([primaryBattleKey]);
+    const erBlackFrontAnimKey = this.getBattleSpriteKey(false, ignoreOverride);
+    if (erBlackFrontAnimKey.endsWith("-erblack")) {
+      animKeys.add(erBlackFrontAnimKey);
     }
+    animKeys.add(this.getSpriteKey(ignoreOverride));
+    for (const battleSpriteKey of animKeys) {
+      ensureAnim(battleSpriteKey);
+    }
+    endSpan(globalScene.textures.exists(primaryBattleKey) ? "ok" : `missing:${primaryBattleKey}`);
     // A bounded co-op encounter may legitimately retire this Pokemon while its atlas is still
     // completing. Cache construction above remains useful, but instance presentation must stop at
     // that lifecycle boundary: destroyed sprites/info text no longer own a Phaser canvas.
     if (!this.active) {
       return;
+    }
+
+    // Substitute-doll self-heal: if the battle atlas was still retrying when loadAssets settled,
+    // bind a one-shot late-landing listener so the Pokemon replaces its placeholder immediately
+    // once the atlas arrives instead of staying a Substitute doll for the whole battle.
+    if (!globalScene.textures.exists(primaryBattleKey)) {
+      recordAssetDiag(
+        "fallback",
+        primaryBattleKey,
+        `battle atlas missing after loadAssets (species=${this.species?.name}); listening for late arrival`,
+      );
+      globalScene.load.once(`filecomplete-atlasjson-${primaryBattleKey}`, () => {
+        ensureAnim(primaryBattleKey);
+        if (this.active) {
+          this.playAnim();
+        }
+      });
     }
 
     // With everything loaded, now begin playing the animation.
@@ -1784,7 +1869,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   }
 
   playAnim(): void {
-    if (this.tryPlaySprite(this.getSprite(), this.getTintSprite(), this.getBattleSpriteKey())) {
+    const key = this.getBattleSpriteKey();
+    if (this.isShiny(true) && !Object.hasOwn(variantColorCache, key)) {
+      const isBack = this.presentationIsBack();
+      void populateVariantColors(this, isBack, false)
+        .then(() => populateErShinyLabPaletteVariantColors(this, isBack))
+        .catch(() => {});
+    }
+    if (this.tryPlaySprite(this.getSprite(), this.getTintSprite(), key)) {
       this.scheduleErShinyLabBattleFxRefresh();
     }
   }
@@ -10994,6 +11086,12 @@ export class EnemyPokemon extends Pokemon {
         this.nature,
         this,
       );
+      if (newPokemon.moveset.length === 0) {
+        console.warn(
+          `[capture] caught ${newPokemon.species.name} (lv=${newPokemon.level}) had an empty moveset; repopulating`,
+        );
+        newPokemon.generateAndPopulateMoveset();
+      }
 
       // Co-op (#633, P1g): stamp the resolved owner on the newly added mon so the
       // per-player cap holds for this mon's whole life (incl. save/reload).

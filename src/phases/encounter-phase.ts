@@ -126,6 +126,7 @@ import { getGoldenBugNetSpecies } from "#mystery-encounters/encounter-pokemon-ut
 import { BattlePhase } from "#phases/battle-phase";
 import { achvs } from "#system/achv";
 import { randSeedInt, randSeedItem } from "#utils/common";
+import { startAsyncSpan } from "#utils/perf-diagnostics";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import i18next from "i18next";
 
@@ -1445,12 +1446,11 @@ export class EncounterPhase extends BattlePhase {
 
       totalBst += enemyPokemon.getSpeciesForm().baseTotal;
 
-      // Only block encounter start on lead enemy Pokemon; preload benched
-      // trainer mons in the background so 6-mon trainers don't hitch for seconds.
+      // Only block encounter start on lead enemy Pokemon; benched trainer mons
+      // are staggered AFTER leads + trainer finish loading so they never contend
+      // on Phaser's shared loader queue.
       if (e < battle.getBattlerCount()) {
         loadEnemyAssets.push(enemyPokemon.loadAssets());
-      } else {
-        void enemyPokemon.loadAssets();
       }
 
       const stats: string[] = [
@@ -1556,23 +1556,21 @@ export class EncounterPhase extends BattlePhase {
 
     applyErEndlessBattleStart();
     // Only block on lead player Pokemon (enemy leads are already queued above);
-    // preload benched party/enemy Pokemon asynchronously in the background.
+    // defer benched party/enemy preloads until after leads + trainer settle so
+    // they cannot delay encounter entry or trainer slides on the shared loader.
     const leadCount = battle.getBattlerCount();
     const playerParty = globalScene.getPlayerParty();
+    const benchedToPreload: Pokemon[] = [];
     for (let i = 0; i < playerParty.length; i++) {
       if (i < leadCount) {
         loadEnemyAssets.push(playerParty[i].loadAssets());
       } else {
-        void playerParty[i].loadAssets();
+        benchedToPreload.push(playerParty[i]);
       }
     }
     const enemyParty = globalScene.getEnemyParty();
-    for (let i = 0; i < enemyParty.length; i++) {
-      if (i < leadCount) {
-        loadEnemyAssets.push(enemyParty[i].loadAssets());
-      } else {
-        void enemyParty[i].loadAssets();
-      }
+    for (let i = leadCount; i < enemyParty.length; i++) {
+      benchedToPreload.push(enemyParty[i]);
     }
 
     // Co-op HOST (#633): the enemy party's IDENTITY is generated here, but its HELD ITEMS
@@ -1635,6 +1633,10 @@ export class EncounterPhase extends BattlePhase {
       }
     }
 
+    const endEncounterAssetsSpan = startAsyncSpan(
+      `encounter.assets:w${battle.waveIndex}`,
+      `type=${BattleType[battle.battleType]} leads=${loadEnemyAssets.length} bench=${benchedToPreload.length}`,
+    );
     const assetsReady = awaitCoopEncounterAssetsBounded(Promise.all(loadEnemyAssets), {
       // The captured scene owns this boundary. An ambient controller selector can be temporarily absent
       // during rejoin or a two-browser realm handoff; that must never silently turn a co-op asset wait back
@@ -1642,6 +1644,30 @@ export class EncounterPhase extends BattlePhase {
       enabled: encounterScene.gameMode.isCoop,
       wave: battle.waveIndex,
       remainsCurrent: encounterBoundaryIsLive,
+    }).finally(() => {
+      endEncounterAssetsSpan();
+      // Stagger benched mon preloads one-by-one AFTER leads + trainer have settled.
+      if (benchedToPreload.length > 0 && encounterBoundaryIsLive()) {
+        const preloadNextBench = (idx: number): void => {
+          if (idx >= benchedToPreload.length || !encounterBoundaryIsLive()) {
+            return;
+          }
+          const mon = benchedToPreload[idx];
+          if (!mon?.active) {
+            preloadNextBench(idx + 1);
+            return;
+          }
+          mon
+            .loadAssets()
+            .catch(() => {})
+            .then(() => {
+              if (idx + 1 < benchedToPreload.length && encounterBoundaryIsLive()) {
+                encounterScene.time.delayedCall(150, () => preloadNextBench(idx + 1));
+              }
+            });
+        };
+        encounterScene.time.delayedCall(250, () => preloadNextBench(0));
+      }
     });
 
     void assetsReady

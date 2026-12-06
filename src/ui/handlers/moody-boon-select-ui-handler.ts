@@ -113,8 +113,11 @@ const DESC_VISIBLE_H = 44;
 const VISIBLE_ROWS = 6;
 const ROW_STEP = 16;
 
+export const MOODY_DRAFT_TITLE = "BOONS & CURSES";
+
 export class MoodyBoonSelectUiHandler extends UiHandler {
   private container: Phaser.GameObjects.Container;
+  private titleText: Phaser.GameObjects.Text;
   /** "Current build: n / 12 lines · ranks r · next draft" in the top-right status window. */
   private buildStatsText: Phaser.GameObjects.Text;
   private buildSidebarText: Phaser.GameObjects.Text;
@@ -191,9 +194,9 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
     const headerWin = addWindow(4, 4, 118, 18);
     const statsWin = addWindow(126, 4, w - 130, 18);
     this.container.add([headerWin, statsWin]);
-    const header = addTextObject(10, 8, "MOODY DRAFT", TextStyle.HEADER_LABEL, { fontSize: "34px" });
-    header.setOrigin(0, 0);
-    this.container.add(header);
+    this.titleText = addTextObject(10, 8, MOODY_DRAFT_TITLE, TextStyle.HEADER_LABEL, { fontSize: "34px" });
+    this.titleText.setOrigin(0, 0);
+    this.container.add(this.titleText);
     this.buildStatsText = addTextObject(w - 10, 9, "", TextStyle.SETTINGS_LABEL, { fontSize: "26px" });
     this.buildStatsText.setOrigin(1, 0).setAlpha(0.9);
     this.container.add(this.buildStatsText);
@@ -472,9 +475,18 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
     return MOODY_BOON_BY_ID.get(offer.boonId);
   }
 
+  /** Strip any stray markdown markers before displaying text in Phaser. */
+  private formatPlainText(raw: string): string {
+    return raw
+      .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+      .replace(/^\* /gm, "- ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
   /** The effect text shown on a card: base text, or rank-up preview / evolve branch names. */
   private cardDescription(offer: MoodyBoonOffer, definition: MoodyBoonDefinition): string {
-    return [moodyOfferDescription(offer, definition), ...moodyOfferDeltaLines(offer, definition)].join("\n\n");
+    return this.formatPlainText([moodyOfferDescription(offer, definition), ...moodyOfferDeltaLines(offer, definition)].join("\n\n"));
   }
 
   private scopeLine(offer: MoodyBoonOffer, definition: MoodyBoonDefinition): string {

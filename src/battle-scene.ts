@@ -241,6 +241,7 @@ import { MysteryEncounter } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterSaveData } from "#mystery-encounters/mystery-encounter-save-data";
 import { allMysteryEncounters, mysteryEncountersByBiome } from "#mystery-encounters/mystery-encounters";
 import { dedicatedRetryKeys } from "#plugins/cache-busted-loader-plugin";
+import { recordAssetDiag } from "#utils/perf-diagnostics";
 import {
   applyErShinyLabSpriteFxTexture,
   clearErShinyLabSpriteFxTexture,
@@ -393,6 +394,7 @@ export class BattleScene extends SceneBase {
   // poisoned-cache cache-bust retry (see installErAtlasRetry / loadPokemonAtlas).
   private readonly erAtlasUrlsByKey = new Map<string, { png: string; json: string }>();
   private readonly erAtlasRetried = new Set<string>();
+  private readonly erAtlasRetrying = new Set<string>();
   private erAtlasRetryInstalled = false;
   public damageNumbersMode = 0;
   public reroll = false;
@@ -432,6 +434,12 @@ export class BattleScene extends SceneBase {
   public moneyFormat: MoneyFormat = MoneyFormat.NORMAL;
   public uiTheme: UiTheme = UiTheme.DEFAULT;
   public windowType = 0;
+  /**
+   * Controls the height of the in-battle text/command/move bar.
+   * - 0 = 'Normal' (48px)
+   * - 1 = 'Compact' (36px, uncovers small player sprites)
+   */
+  public battleTextBoxSize = 0;
   public experimentalSprites = false;
   public musicPreference: MusicPreference = MusicPreference.ALLGENS;
   public moveAnimations = true;
@@ -662,21 +670,45 @@ export class BattleScene extends SceneBase {
    * poisoned entry; the server serves it correctly. Capped at one retry per key
    * (and skipped once the texture exists) so it can never loop or wedge loads.
    */
+  /** Whether an ER atlas cache-bust retry is currently in flight for `key`. */
+  public isAtlasRetrying(key: string): boolean {
+    return this.erAtlasRetrying.has(key);
+  }
+
   private installErAtlasRetry(): void {
     if (this.erAtlasRetryInstalled) {
       return;
     }
     this.erAtlasRetryInstalled = true;
+    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string) => {
+      if (this.erAtlasRetrying.has(key) && this.textures.exists(key)) {
+        this.erAtlasRetrying.delete(key);
+      }
+    });
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
       const key = file.key;
       const urls = this.erAtlasUrlsByKey.get(key);
-      if (!urls || this.erAtlasRetried.has(key) || this.textures.exists(key)) {
+      if (!urls || this.textures.exists(key)) {
+        this.erAtlasRetrying.delete(key);
+        return;
+      }
+      const isRetriedFile = typeof file.url === "string" && file.url.includes("cb=");
+      if (this.erAtlasRetried.has(key)) {
+        // An atlas MultiFile emits FILE_LOAD_ERROR once per sub-file (image + json).
+        // Ignore the second failure from the already-superseded un-busted attempt so
+        // `erAtlasRetrying` stays armed until the cache-busted retry settles.
+        if (!isRetriedFile) {
+          return;
+        }
+        this.erAtlasRetrying.delete(key);
+        recordAssetDiag("error", key, `permanent atlas failure url=${urls.png}`);
         return;
       }
       this.erAtlasRetried.add(key);
+      this.erAtlasRetrying.add(key);
       const cb = `cb=${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
       const bust = (u: string) => `${u}${u.includes("?") ? "&" : "?"}${cb}`;
-      console.warn(`[er-atlas] load error for ${key}; retrying once with cache-buster (poisoned-cache bypass)`);
+      recordAssetDiag("retry", key, `cache-bust retry url=${urls.png}`);
       this.load.atlas(key, bust(urls.png), bust(urls.json));
       if (!this.load.isLoading()) {
         this.load.start();
@@ -3310,6 +3342,11 @@ export class BattleScene extends SceneBase {
     if (this.shopOverlayShown) {
       this.shopOverlay.setAlpha(this.shopOverlayOpacity);
     }
+  }
+
+  updateBattleTextBoxSize(value: number): void {
+    this.battleTextBoxSize = value;
+    this.ui?.applyBattleTextBoxSize();
   }
 
   showShopOverlay(duration: number): Promise<void> {

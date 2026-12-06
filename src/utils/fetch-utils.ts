@@ -1,4 +1,5 @@
 import { globalManifest } from "#app/global-manifest";
+import { recordAssetDiag } from "#utils/perf-diagnostics";
 
 export function getCachedUrl(url: string): string {
   const manifest = globalManifest;
@@ -14,13 +15,6 @@ export function getCachedUrl(url: string): string {
   return url;
 }
 
-/**
- * A hung asset fetch (the request stalls with NO response and NO error) must
- * never block the game: an awaited `cachedFetch` on the summon / animation path
- * would otherwise freeze the run forever. Each attempt is aborted after this, so
- * a stall is converted into a fast rejection that the retry + the caller's own
- * error handler can recover from gracefully.
- */
 const FETCH_TIMEOUT_MS = 8000;
 
 /** `fetch` that aborts (rejects) if it has not responded within `ms`. */
@@ -30,22 +24,28 @@ function fetchWithTimeout(url: string, init: RequestInit | undefined, ms: number
   return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
+function isRetryableHttpStatus(status: number): boolean {
+  return status === 403 || status === 408 || status === 429 || status >= 500;
+}
+
+function buildCacheBustedUrl(url: string): string {
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}cb=${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
+}
+
 export async function cachedFetch(url: string, init?: RequestInit): Promise<Response> {
   const cachedUrl = getCachedUrl(url);
+  let retryReason: string | null = null;
   try {
-    return await fetchWithTimeout(cachedUrl, init, FETCH_TIMEOUT_MS);
-  } catch (_err) {
-    // The request REJECTED (network / CORS error) OR timed out (a stalled
-    // request the timeout above aborted). The dominant rejection cause is a
-    // POISONED BROWSER CACHE: a transient CDN failure gets cached under
-    // jsDelivr's 7-day TTL, after which the browser keeps failing the CORS check
-    // on cache HITS even though the server now serves the file correctly. Retry
-    // ONCE, bypassing the cache entirely - a unique cache-buster forces a fresh
-    // URL and `cache: "reload"` skips the HTTP cache. The retry is ALSO bounded by
-    // the timeout, so a genuine outage rejects (instead of hanging) and the
-    // rejection propagates to the caller's own handler.
-    const sep = cachedUrl.includes("?") ? "&" : "?";
-    const bustUrl = `${cachedUrl}${sep}cb=${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
-    return fetchWithTimeout(bustUrl, { ...init, cache: "reload" }, FETCH_TIMEOUT_MS);
+    const res = await fetchWithTimeout(cachedUrl, init, FETCH_TIMEOUT_MS);
+    if (res.ok || !isRetryableHttpStatus(res.status)) {
+      return res;
+    }
+    retryReason = `status=${res.status}`;
+  } catch (err) {
+    retryReason = `err=${err instanceof Error ? err.message : String(err)}`;
   }
+  recordAssetDiag("retry", url, `${retryReason}; retrying with cache-buster`);
+  const bustUrl = buildCacheBustedUrl(cachedUrl);
+  return fetchWithTimeout(bustUrl, { ...init, cache: "reload" }, FETCH_TIMEOUT_MS);
 }

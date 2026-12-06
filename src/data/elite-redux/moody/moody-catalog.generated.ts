@@ -27,7 +27,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The occupant’s first damaging move each battle gains +1 priority.\n\n**Rank II:** If that move already has increased priority, it gains 20% power instead.\n\n**Evolution — Royal Vanguard:** The effect refreshes once after the occupant leaves the field and spends at least three complete turns benched.\n\n**Evolution — Ambush Doctrine:** Every occupied party slot receives a weaker version once per battle. Existing priority moves gain 15% power.",
+      "Base: The occupant’s first damaging move each battle gains +1 priority.\n\nRank II: If that move already has increased priority, it gains 20% power instead.\n\nEvolution — Royal Vanguard: The effect refreshes once after the occupant leaves the field and spends at least three complete turns benched.\n\nEvolution — Ambush Doctrine: Every occupied party slot receives a weaker version once per battle. Existing priority moves gain 15% power.",
   },
   {
     id: "bastion-seat",
@@ -51,7 +51,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** On its first entry each battle, the occupant gains a barrier equal to 20% of maximum HP.\n\n**Rank II:** Barrier becomes 30%.\n\n**Evolution — Citadel Seat:** After the occupant spends three turns benched, its next entry restores a 15% barrier.\n\n**Evolution — Bastion Doctrine:** Every party member gains a 12% barrier on its first entry.",
+      "Base: On its first entry each battle, the occupant gains a barrier equal to 20% of maximum HP.\n\nRank II: Barrier becomes 30%.\n\nEvolution — Citadel Seat: After the occupant spends three turns benched, its next entry restores a 15% barrier.\n\nEvolution — Bastion Doctrine: Every party member gains a 12% barrier on its first entry.",
   },
   {
     id: "relay-seat",
@@ -77,7 +77,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** When the occupant voluntarily switches out, the incoming Pokémon inherits one random positive stat stage from it.\n\n**Rank II:** It transfers up to two total stages, with no more than one stage from each stat.\n\n**Evolution — Perfect Handoff:** It transfers the two highest available stages and removes one negative stage from the incoming Pokémon.\n\n**Evolution — Momentum Relay:** Every voluntary switch by the team transfers one random positive stage, once per Pokémon per battle.",
+      "Base: When the occupant voluntarily switches out, the incoming Pokémon inherits one random positive stat stage from it.\n\nRank II: It transfers up to two total stages, with no more than one stage from each stat.\n\nEvolution — Perfect Handoff: It transfers the two highest available stages and removes one negative stage from the incoming Pokémon.\n\nEvolution — Momentum Relay: Every voluntary switch by the team transfers one random positive stage, once per Pokémon per battle.",
   },
   {
     id: "echo-seat",
@@ -101,7 +101,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The occupant’s first eligible damaging move each battle repeats at 25% power.\n\nThe echo consumes no PP and does not reproduce secondary effects, recoil, charge turns, multi-hit structure, self-KO effects, or other recursively triggerable components.\n\n**Rank II:** Echo power becomes 35%.\n\n**Evolution — Reverberant Seat:** The boon can trigger a second time after the occupant leaves and later re-enters.\n\n**Evolution — Echo Doctrine:** Every party member’s first eligible damaging move echoes at 15% power.",
+      "Base: The occupant’s first eligible damaging move each battle repeats at 25% power.\n\nThe echo consumes no PP and does not reproduce secondary effects, recoil, charge turns, multi-hit structure, self-KO effects, or other recursively triggerable components.\n\nRank II: Echo power becomes 35%.\n\nEvolution — Reverberant Seat: The boon can trigger a second time after the occupant leaves and later re-enters.\n\nEvolution — Echo Doctrine: Every party member’s first eligible damaging move echoes at 15% power.",
   },
   {
     id: "sanctuary-seat",
@@ -125,7 +125,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first major status or volatile condition directed at the occupant each battle is completely negated.\n\n**Rank II:** The first direct stat reduction is also negated, using a separate charge.\n\n**Evolution — Hallowed Seat:** The status/volatile protection refreshes once after the occupant re-enters.\n\n**Evolution — Sanctuary Doctrine:** The first two qualifying effects directed at anyone on the team are negated.",
+      "Base: The first major status or volatile condition directed at the occupant each battle is completely negated.\n\nRank II: The first direct stat reduction is also negated, using a separate charge.\n\nEvolution — Hallowed Seat: The status/volatile protection refreshes once after the occupant re-enters.\n\nEvolution — Sanctuary Doctrine: The first two qualifying effects directed at anyone on the team are negated.",
   },
   {
     id: "hungry-seat",
@@ -150,7 +150,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Every KO scored from this slot grants one Feast token, maximum three. At the beginning of the next battle, each token heals the occupant by 8% and restores 1 PP to its most depleted move.\n\n**Rank II:** Maximum four tokens; healing becomes 10%.\n\n**Evolution — Glutton’s Throne:** Excess healing becomes a barrier and Feast tokens are retained if the occupant begins at full HP and PP.\n\n**Evolution — Feast for All:** Half of the generated healing and PP recovery is redirected to the lowest-HP benched ally.",
+      "Base: Every KO scored from this slot grants one Feast token, maximum three. At the beginning of the next battle, each token heals the occupant by 8% and restores 1 PP to its most depleted move.\n\nRank II: Maximum four tokens; healing becomes 10%.\n\nEvolution — Glutton’s Throne: Excess healing becomes a barrier and Feast tokens are retained if the occupant begins at full HP and PP.\n\nEvolution — Feast for All: Half of the generated healing and PP recovery is redirected to the lowest-HP benched ally.",
   },
   {
     id: "twin-sigil",
@@ -174,7 +174,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Switching directly between the two marked slots heals the incoming Pokémon by 8%. If one occupant faints, the other gains +1 in its highest offensive stat.\n\n**Rank II:** Switch healing becomes 12%, and the incoming Pokémon clears one negative stat stage.\n\n**Evolution — Twin Engine:** Direct switches also transfer one random positive stat stage.\n\n**Evolution — Last Twin:** If one partner faints, the survivor gains +1 Attack, Special Attack, and Speed for three turns.",
+      "Base: Switching directly between the two marked slots heals the incoming Pokémon by 8%. If one occupant faints, the other gains +1 in its highest offensive stat.\n\nRank II: Switch healing becomes 12%, and the incoming Pokémon clears one negative stat stage.\n\nEvolution — Twin Engine: Direct switches also transfer one random positive stat stage.\n\nEvolution — Last Twin: If one partner faints, the survivor gains +1 Attack, Special Attack, and Speed for three turns.",
   },
   {
     id: "empty-throne",
@@ -199,7 +199,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Every truly unoccupied party slot grants all conscious Pokémon +10% maximum HP and damage. Every occupied but fainted slot grants +6%.\n\nEmpty and fainted slots are counted separately, with no cap.\n\n**Rank II:** Empty slots grant +12%; fainted slots grant +8%.\n\n**Evolution — Solitary Kingdom:** Each empty slot additionally grants +5% Speed.\n\n**Evolution — Court of Ashes:** Fainted slots grant the full 10% bonus, and becoming the final conscious Pokémon clears one major status and creates a 20% barrier.",
+      "Base: Every truly unoccupied party slot grants all conscious Pokémon +10% maximum HP and damage. Every occupied but fainted slot grants +6%.\n\nEmpty and fainted slots are counted separately, with no cap.\n\nRank II: Empty slots grant +12%; fainted slots grant +8%.\n\nEvolution — Solitary Kingdom: Each empty slot additionally grants +5% Speed.\n\nEvolution — Court of Ashes: Fainted slots grant the full 10% bonus, and becoming the final conscious Pokémon clears one major status and creates a 20% barrier.",
   },
   {
     id: "rotating-spotlight",
@@ -223,7 +223,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** One occupied slot becomes the Star each wave, following a deterministic seeded rotation. The Star gains 50% more experience and 20% power on its first damaging move.\n\n**Rank II:** Experience becomes +75%; first-move power becomes +30%.\n\n**Evolution — Encore:** If the Star scores a KO, it heals 10% and remains the Star for the following wave.\n\n**Evolution — Ensemble:** The two adjacent slots receive half of the Star’s combat bonus.",
+      "Base: One occupied slot becomes the Star each wave, following a deterministic seeded rotation. The Star gains 50% more experience and 20% power on its first damaging move.\n\nRank II: Experience becomes +75%; first-move power becomes +30%.\n\nEvolution — Encore: If the Star scores a KO, it heals 10% and remains the Star for the following wave.\n\nEvolution — Ensemble: The two adjacent slots receive half of the Star’s combat bonus.",
   },
   {
     id: "last-chair",
@@ -247,7 +247,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** When the occupant becomes the final conscious party member, it heals 25%, clears negative stat stages, and gains +1 Speed. Once per battle.\n\n**Rank II:** Healing becomes 35%, and volatile conditions are also cleared.\n\n**Evolution — Sole Survivor:** It additionally gains +1 in its highest offensive stat and 20% damage for three turns.\n\n**Evolution — Refusal to Fall:** It gains a 30% barrier and becomes immune to forced switching for the rest of the battle.",
+      "Base: When the occupant becomes the final conscious party member, it heals 25%, clears negative stat stages, and gains +1 Speed. Once per battle.\n\nRank II: Healing becomes 35%, and volatile conditions are also cleared.\n\nEvolution — Sole Survivor: It additionally gains +1 in its highest offensive stat and 20% damage for three turns.\n\nEvolution — Refusal to Fall: It gains a 30% barrier and becomes immune to forced switching for the rest of the battle.",
   },
   {
     id: "chosen-one",
@@ -273,7 +273,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first elite or boss KO scored by the selected Pokémon during each ten-wave segment grants one permanent Glory stack. Each stack grants 2% damage, maximum ten. Fainting removes one stack.\n\n**Rank II:** Maximum fifteen stacks; each stack also grants 0.5% damage reduction.\n\n**Evolution — Conqueror:** Glory grants 3% damage per stack, but only boss KOs and boss health-segment breaks create stacks.\n\n**Evolution — Living Legend:** Maximum twenty stacks and fainting no longer removes them, but ordinary elite KOs grant progress only every second time.",
+      "Base: The first elite or boss KO scored by the selected Pokémon during each ten-wave segment grants one permanent Glory stack. Each stack grants 2% damage, maximum ten. Fainting removes one stack.\n\nRank II: Maximum fifteen stacks; each stack also grants 0.5% damage reduction.\n\nEvolution — Conqueror: Glory grants 3% damage per stack, but only boss KOs and boss health-segment breaks create stacks.\n\nEvolution — Living Legend: Maximum twenty stacks and fainting no longer removes them, but ordinary elite KOs grant progress only every second time.",
   },
   {
     id: "scar-reader",
@@ -297,7 +297,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** After being damaged by an elemental type, the selected Pokémon takes 25% less damage from that type for the rest of the battle.\n\n**Rank II:** Reduction becomes 35%.\n\n**Evolution — Pattern Reader:** It can maintain resistance against the two most recent damaging types, each at 25%.\n\n**Evolution — Deep Scar:** The first resistance learned in a battle remains active for the first turn of the next battle.",
+      "Base: After being damaged by an elemental type, the selected Pokémon takes 25% less damage from that type for the rest of the battle.\n\nRank II: Reduction becomes 35%.\n\nEvolution — Pattern Reader: It can maintain resistance against the two most recent damaging types, each at 25%.\n\nEvolution — Deep Scar: The first resistance learned in a battle remains active for the first turn of the next battle.",
   },
   {
     id: "signature-technique",
@@ -322,7 +322,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Select one exact move. It gains 15% power, and every third use consumes no PP.\n\n**Rank II:** Power becomes 25%; every third use also gains increased secondary-effect probability where applicable.\n\n**Evolution — Masterpiece:** Power becomes 40%, and the move’s final PP guarantees one eligible secondary effect.\n\n**Evolution — School Founder:** The exact-move bonus becomes smaller, but all moves sharing one selected move tag—such as slicing, sound, punch, bite, hammer, bullet, dance, recoil, or multi-hit—gain 15% power.",
+      "Base: Select one exact move. It gains 15% power, and every third use consumes no PP.\n\nRank II: Power becomes 25%; every third use also gains increased secondary-effect probability where applicable.\n\nEvolution — Masterpiece: Power becomes 40%, and the move’s final PP guarantees one eligible secondary effect.\n\nEvolution — School Founder: The exact-move bonus becomes smaller, but all moves sharing one selected move tag—such as slicing, sound, punch, bite, hammer, bullet, dance, recoil, or multi-hit—gain 15% power.",
   },
   {
     id: "improviser",
@@ -347,7 +347,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** After the selected Pokémon uses four distinct move slots during one battle, it gains +1 in a random stat. Once per battle.\n\nAll four slots count, including on Pokémon that know more than four moves.\n\n**Rank II:** It can trigger twice per battle.\n\n**Evolution — Virtuoso:** It triggers after three distinct move slots and rolls two random stats.\n\n**Evolution — Improvisational Doctrine:** Every allied Pokémon can trigger a weaker one-stat version once per battle after using four distinct move slots.",
+      "Base: After the selected Pokémon uses four distinct move slots during one battle, it gains +1 in a random stat. Once per battle.\n\nAll four slots count, including on Pokémon that know more than four moves.\n\nRank II: It can trigger twice per battle.\n\nEvolution — Virtuoso: It triggers after three distinct move slots and rolls two random stats.\n\nEvolution — Improvisational Doctrine: Every allied Pokémon can trigger a weaker one-stat version once per battle after using four distinct move slots.",
   },
   {
     id: "blood-rival",
@@ -372,7 +372,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Select one enemy elemental type. The Pokémon deals 25% more damage to that type and heals 8% after defeating one.\n\n**Rank II:** Damage becomes 35%; healing becomes 12%.\n\n**Evolution — Slayer:** It also takes 20% less damage from the selected type.\n\n**Evolution — Obsession:** Every ten KOs against that type grants a permanent additional 2% damage against it, maximum ten stacks.",
+      "Base: Select one enemy elemental type. The Pokémon deals 25% more damage to that type and heals 8% after defeating one.\n\nRank II: Damage becomes 35%; healing becomes 12%.\n\nEvolution — Slayer: It also takes 20% less damage from the selected type.\n\nEvolution — Obsession: Every ten KOs against that type grants a permanent additional 2% damage against it, maximum ten stacks.",
   },
   {
     id: "survivor-s-pride",
@@ -397,7 +397,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Once per biome, if the selected Pokémon would faint from above 20% HP, it survives at 1 HP and gains +2 Speed.\n\n**Rank II:** It also clears negative stat stages and volatile conditions.\n\n**Evolution — Deathless Pride:** The trigger becomes once per boss battle.\n\n**Evolution — Last Laugh:** The next damaging move after surviving gains 100% power and cannot miss, but the trigger remains once per biome.",
+      "Base: Once per biome, if the selected Pokémon would faint from above 20% HP, it survives at 1 HP and gains +2 Speed.\n\nRank II: It also clears negative stat stages and volatile conditions.\n\nEvolution — Deathless Pride: The trigger becomes once per boss battle.\n\nEvolution — Last Laugh: The next damaging move after surviving gains 100% power and cannot miss, but the trigger remains once per biome.",
   },
   {
     id: "quiet-mentor",
@@ -422,7 +422,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** At battle start, the two party slots adjacent to the Mentor gain +1 in the Mentor’s highest non-HP stat for one turn.\n\n**Rank II:** Duration becomes two turns.\n\n**Evolution — Senior Mentor:** Every other occupied slot receives the one-turn bonus.\n\n**Evolution — Balanced Tutelage:** One adjacent slot receives the Mentor’s highest offensive stat; the other receives its highest defensive stat.",
+      "Base: At battle start, the two party slots adjacent to the Mentor gain +1 in the Mentor’s highest non-HP stat for one turn.\n\nRank II: Duration becomes two turns.\n\nEvolution — Senior Mentor: Every other occupied slot receives the one-turn bonus.\n\nEvolution — Balanced Tutelage: One adjacent slot receives the Mentor’s highest offensive stat; the other receives its highest defensive stat.",
   },
   {
     id: "copycat-heart",
@@ -446,7 +446,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first positive stat increase received by an enemy each battle is copied by the selected Pokémon.\n\n**Rank II:** The first two increases are copied.\n\n**Evolution — Better Than You:** Copied increases gain one additional stage, subject to the normal cap.\n\n**Evolution — Shared Inspiration:** The first copied boost is also granted to one random adjacent ally.",
+      "Base: The first positive stat increase received by an enemy each battle is copied by the selected Pokémon.\n\nRank II: The first two increases are copied.\n\nEvolution — Better Than You: Copied increases gain one additional stage, subject to the normal cap.\n\nEvolution — Shared Inspiration: The first copied boost is also granted to one random adjacent ally.",
   },
   {
     id: "mithridatism",
@@ -471,7 +471,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The Pokémon tracks every major status it suffers and subsequently cures. After curing the same status three times, it gains permanent Resistance I against that status: a 50% chance to prevent that status before it is applied. Burn, Poison, Toxic, Paralysis, Sleep, and Frostbite are tracked separately.\n\n**Rank II:** Every successful cure heals 10% HP.\n\nAfter six cures of the same status, choose an evolution:\n\n**Evolution — Acquired Immunity:** The Pokémon becomes immune to that status.\n\n**Evolution — Weaponized Affliction:** Resistance I becomes Resistance II, a 75% chance to prevent that status. If the status is applied, the Pokémon gains 25% damage plus 20% damage reduction while afflicted.",
+      "Base: The Pokémon tracks every major status it suffers and subsequently cures. After curing the same status three times, it gains permanent Resistance I against that status: a 50% chance to prevent that status before it is applied. Burn, Poison, Toxic, Paralysis, Sleep, and Frostbite are tracked separately.\n\nRank II: Every successful cure heals 10% HP.\n\nAfter six cures of the same status, choose an evolution:\n\nEvolution — Acquired Immunity: The Pokémon becomes immune to that status.\n\nEvolution — Weaponized Affliction: Resistance I becomes Resistance II, a 75% chance to prevent that status. If the status is applied, the Pokémon gains 25% damage plus 20% damage reduction while afflicted.",
   },
   {
     id: "heirloom-bearer",
@@ -495,7 +495,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Select one exact held-item stack. Its numerical or trigger-based effect becomes 25% stronger and it cannot be stolen or suppressed.\n\n**Rank II:** Amplification becomes 40%.\n\n**Evolution — Living Heirloom:** Its first eligible activation each battle triggers twice.\n\n**Evolution — Family Treasury:** A second selected item stack receives 20% amplification and suppression protection.",
+      "Base: Select one exact held-item stack. Its numerical or trigger-based effect becomes 25% stronger and it cannot be stolen or suppressed.\n\nRank II: Amplification becomes 40%.\n\nEvolution — Living Heirloom: Its first eligible activation each battle triggers twice.\n\nEvolution — Family Treasury: A second selected item stack receives 20% amplification and suppression protection.",
   },
   {
     id: "parting-gift",
@@ -519,7 +519,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first voluntary switch out of the marked slot each battle heals the incoming Pokémon by 10% and removes one volatile condition.\n\n**Rank II:** Healing becomes 15%, and one negative stat stage is removed.\n\n**Evolution — Keepsake:** The incoming Pokémon also inherits one random positive stat stage.\n\n**Evolution — Parting Doctrine:** The first voluntary switch by every party member heals the incoming Pokémon by 8%.",
+      "Base: The first voluntary switch out of the marked slot each battle heals the incoming Pokémon by 10% and removes one volatile condition.\n\nRank II: Healing becomes 15%, and one negative stat stage is removed.\n\nEvolution — Keepsake: The incoming Pokémon also inherits one random positive stat stage.\n\nEvolution — Parting Doctrine: The first voluntary switch by every party member heals the incoming Pokémon by 8%.",
   },
   {
     id: "counterrotation",
@@ -544,7 +544,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** When the marked slot receives a Pokémon after another ally was damaged earlier during the same turn, the incoming Pokémon takes 25% less damage until the turn ends.\n\n**Rank II:** Reduction becomes 40%.\n\n**Evolution — Perfect Counterstep:** Its next move also gains +1 priority.\n\n**Evolution — Counterrotation Doctrine:** Every ally can receive 20% same-turn damage reduction once per battle when switching in under those conditions.",
+      "Base: When the marked slot receives a Pokémon after another ally was damaged earlier during the same turn, the incoming Pokémon takes 25% less damage until the turn ends.\n\nRank II: Reduction becomes 40%.\n\nEvolution — Perfect Counterstep: Its next move also gains +1 priority.\n\nEvolution — Counterrotation Doctrine: Every ally can receive 20% same-turn damage reduction once per battle when switching in under those conditions.",
   },
   {
     id: "tag-combo",
@@ -553,7 +553,7 @@ export const MOODY_BOONS = [
     rarity: "rogue",
     scope: "Pokémon pair",
     targetKind: "pokemon-pair",
-    base: "Mark two Pokémon. When switching directly from one partner to the other, the incoming Pokémon’s next damaging move borrows one randomly selected eligible secondary effect from a damaging move known by the outgoing partner. That borrowed effect is guaranteed.\n\nRestrictions:\n\n* Status moves never contribute.\n* Only effects tagged as safely borrowable qualify.\n* Form changes, revival, one-hit-KO logic, omniboosts, and structural move effects are excluded.\n* If no eligible damaging move exists, the trigger remains unused.\n* Base version triggers once total per battle.",
+    base: "Mark two Pokémon. When switching directly from one partner to the other, the incoming Pokémon’s next damaging move borrows one randomly selected eligible secondary effect from a damaging move known by the outgoing partner. That borrowed effect is guaranteed.\n\nRestrictions:\n- Status moves never contribute.\n- Only effects tagged as safely borrowable qualify.\n- Form changes, revival, one-hit-KO logic, omniboosts, and structural move effects are excluded.\n- If no eligible damaging move exists, the trigger remains unused.\n- Base version triggers once total per battle.",
     rankTwo: "It can trigger once in each direction.",
     evolutions: [
       {
@@ -568,7 +568,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Mark two Pokémon. When switching directly from one partner to the other, the incoming Pokémon’s next damaging move borrows one randomly selected eligible secondary effect from a damaging move known by the outgoing partner. That borrowed effect is guaranteed.\n\nRestrictions:\n\n* Status moves never contribute.\n* Only effects tagged as safely borrowable qualify.\n* Form changes, revival, one-hit-KO logic, omniboosts, and structural move effects are excluded.\n* If no eligible damaging move exists, the trigger remains unused.\n* Base version triggers once total per battle.\n\n**Rank II:** It can trigger once in each direction.\n\n**Evolution — Relay Chemistry:** The borrowed secondary applies to the next two eligible damaging moves.\n\n**Evolution — Double Tag:** The incoming move also produces a 20% echo using the outgoing partner’s offensive stat.",
+      "Base: Mark two Pokémon. When switching directly from one partner to the other, the incoming Pokémon’s next damaging move borrows one randomly selected eligible secondary effect from a damaging move known by the outgoing partner. That borrowed effect is guaranteed.\n\nRestrictions:\n- Status moves never contribute.\n- Only effects tagged as safely borrowable qualify.\n- Form changes, revival, one-hit-KO logic, omniboosts, and structural move effects are excluded.\n- If no eligible damaging move exists, the trigger remains unused.\n- Base version triggers once total per battle.\n\nRank II: It can trigger once in each direction.\n\nEvolution — Relay Chemistry: The borrowed secondary applies to the next two eligible damaging moves.\n\nEvolution — Double Tag: The incoming move also produces a 20% echo using the outgoing partner’s offensive stat.",
   },
   {
     id: "hold-the-line",
@@ -592,7 +592,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** After remaining active for three complete turns, the Pokémon gains +1 Defense and Special Defense and becomes immune to forced switching until it leaves the field.\n\n**Rank II:** It activates after two complete turns.\n\n**Evolution — Entrenched:** The defensive bonuses become +2.\n\n**Evolution — Bulwark:** While entrenched, the first ally switching in behind it gains a 20% barrier.",
+      "Base: After remaining active for three complete turns, the Pokémon gains +1 Defense and Special Defense and becomes immune to forced switching until it leaves the field.\n\nRank II: It activates after two complete turns.\n\nEvolution — Entrenched: The defensive bonuses become +2.\n\nEvolution — Bulwark: While entrenched, the first ally switching in behind it gains a 20% barrier.",
   },
   {
     id: "revenge-entry",
@@ -616,7 +616,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Entering immediately after an ally faints grants +1 Speed and 20% move power for two turns.\n\n**Rank II:** It also grants +1 in the Pokémon’s highest offensive stat.\n\n**Evolution — Vengeful Sweep:** Scoring a KO during the window extends the effect by one turn.\n\n**Evolution — Protective Revenge:** The power bonus is replaced by a 30% barrier and a full volatile-condition cleanse.",
+      "Base: Entering immediately after an ally faints grants +1 Speed and 20% move power for two turns.\n\nRank II: It also grants +1 in the Pokémon’s highest offensive stat.\n\nEvolution — Vengeful Sweep: Scoring a KO during the window extends the effect by one turn.\n\nEvolution — Protective Revenge: The power bonus is replaced by a 30% barrier and a full volatile-condition cleanse.",
   },
   {
     id: "turntable",
@@ -625,7 +625,7 @@ export const MOODY_BOONS = [
     rarity: "rogue",
     scope: "team rhythm rule",
     targetKind: "rule",
-    base: "Turns alternate between:\n\n* **Offbeat:** 15% increased outgoing damage.\n* **Downbeat:** 15% reduced incoming damage.",
+    base: "Turns alternate between:\n- Offbeat: 15% increased outgoing damage.\n- Downbeat: 15% reduced incoming damage.",
     rankTwo: "Both modifiers become 20%.",
     evolutions: [
       {
@@ -641,7 +641,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Turns alternate between:\n\n* **Offbeat:** 15% increased outgoing damage.\n* **Downbeat:** 15% reduced incoming damage.\n\n**Rank II:** Both modifiers become 20%.\n\n**Evolution — Syncopation:** The first move used on Offbeat gains +1 priority; the first status received on Downbeat is negated.\n\n**Evolution — Double Time:** Each beat lasts two turns and provides a stronger 25% modifier.",
+      "Base: Turns alternate between:\n- Offbeat: 15% increased outgoing damage.\n- Downbeat: 15% reduced incoming damage.\n\nRank II: Both modifiers become 20%.\n\nEvolution — Syncopation: The first move used on Offbeat gains +1 priority; the first status received on Downbeat is negated.\n\nEvolution — Double Time: Each beat lasts two turns and provides a stronger 25% modifier.",
   },
   {
     id: "countermelody",
@@ -665,7 +665,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** When the opponent uses the same move twice consecutively, the selected Pokémon’s next different move gains +1 priority, cannot miss, and deals 20% more damage.\n\n**Rank II:** The trigger can occur twice per battle.\n\n**Evolution — Dissonance:** The repeated enemy move’s secondary effects are suppressed on its next use.\n\n**Evolution — Call and Response:** Every ally can trigger a weaker version once per battle.",
+      "Base: When the opponent uses the same move twice consecutively, the selected Pokémon’s next different move gains +1 priority, cannot miss, and deals 20% more damage.\n\nRank II: The trigger can occur twice per battle.\n\nEvolution — Dissonance: The repeated enemy move’s secondary effects are suppressed on its next use.\n\nEvolution — Call and Response: Every ally can trigger a weaker version once per battle.",
   },
   {
     id: "type-echo",
@@ -689,7 +689,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** If the previous allied damaging action came from a different Pokémon and used the same elemental type, the selected Pokémon’s next damaging move produces a 25% echo.\n\n**Rank II:** Echo becomes 35%.\n\n**Evolution — Resonant Pair:** Bind the effect to two Pokémon; either partner can trigger a 50% echo after the other.\n\n**Evolution — Type Choir:** The effect becomes team-wide at 20% echo power.",
+      "Base: If the previous allied damaging action came from a different Pokémon and used the same elemental type, the selected Pokémon’s next damaging move produces a 25% echo.\n\nRank II: Echo becomes 35%.\n\nEvolution — Resonant Pair: Bind the effect to two Pokémon; either partner can trigger a 50% echo after the other.\n\nEvolution — Type Choir: The effect becomes team-wide at 20% echo power.",
   },
   {
     id: "off-brand-genius",
@@ -713,7 +713,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Non-STAB damaging moves used by the selected Pokémon gain 20% power.\n\n**Rank II:** Bonus becomes 30%.\n\n**Evolution — Polymath:** Non-STAB moves also receive improved accuracy and secondary-effect probability.\n\n**Evolution — Off-Brand Doctrine:** Every ally receives a 15% non-STAB damage bonus.",
+      "Base: Non-STAB damaging moves used by the selected Pokémon gain 20% power.\n\nRank II: Bonus becomes 30%.\n\nEvolution — Polymath: Non-STAB moves also receive improved accuracy and secondary-effect probability.\n\nEvolution — Off-Brand Doctrine: Every ally receives a 15% non-STAB damage bonus.",
   },
   {
     id: "specialist-s-focus",
@@ -737,7 +737,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Select one elemental type. The Pokémon’s moves of that type gain 20% power; all of its other damaging move types lose 5%.\n\n**Rank II:** Selected type becomes +35%; other types become −10%.\n\n**Evolution — Fanatic:** Selected type becomes +55%; other types become −15%.\n\n**Evolution — Specialist Doctrine:** Every ally receives +15% for the selected type and −5% for other damaging types.",
+      "Base: Select one elemental type. The Pokémon’s moves of that type gain 20% power; all of its other damaging move types lose 5%.\n\nRank II: Selected type becomes +35%; other types become −10%.\n\nEvolution — Fanatic: Selected type becomes +55%; other types become −15%.\n\nEvolution — Specialist Doctrine: Every ally receives +15% for the selected type and −5% for other damaging types.",
   },
   {
     id: "conservation-law",
@@ -746,7 +746,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "Pokémon",
     targetKind: "pokemon",
-    base: "The Pokémon’s moves become stronger as their remaining PP decreases:\n\n* Below half PP: +8%\n* At or below one-quarter: +20%\n* Final PP: +35%",
+    base: "The Pokémon’s moves become stronger as their remaining PP decreases:\n- Below half PP: +8%\n- At or below one-quarter: +20%\n- Final PP: +35%",
     rankTwo: "Bonuses become +15%, +30%, and +50%.",
     evolutions: [
       {
@@ -761,7 +761,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The Pokémon’s moves become stronger as their remaining PP decreases:\n\n* Below half PP: +8%\n* At or below one-quarter: +20%\n* Final PP: +35%\n\n**Rank II:** Bonuses become +15%, +30%, and +50%.\n\n**Evolution — Final Reserve:** Final PP gains 100% power and guarantees one eligible secondary effect.\n\n**Evolution — Conservation Doctrine:** Every ally receives a weaker +5%, +15%, and +30% version.",
+      "Base: The Pokémon’s moves become stronger as their remaining PP decreases:\n- Below half PP: +8%\n- At or below one-quarter: +20%\n- Final PP: +35%\n\nRank II: Bonuses become +15%, +30%, and +50%.\n\nEvolution — Final Reserve: Final PP gains 100% power and guarantees one eligible secondary effect.\n\nEvolution — Conservation Doctrine: Every ally receives a weaker +5%, +15%, and +30% version.",
   },
   {
     id: "deep-reservoir",
@@ -785,7 +785,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The selected move gains 3 maximum PP. Every fifth use restores 1 PP to the Pokémon’s most depleted other move.\n\n**Rank II:** It gains 5 PP and triggers every fourth use.\n\n**Evolution — Artesian Move:** The restoration grants 1 PP to every depleted other move.\n\n**Evolution — Deep Wells:** Every move gains 2 maximum PP, while the selected move retains the restoration trigger.",
+      "Base: The selected move gains 3 maximum PP. Every fifth use restores 1 PP to the Pokémon’s most depleted other move.\n\nRank II: It gains 5 PP and triggers every fourth use.\n\nEvolution — Artesian Move: The restoration grants 1 PP to every depleted other move.\n\nEvolution — Deep Wells: Every move gains 2 maximum PP, while the selected move retains the restoration trigger.",
   },
   {
     id: "full-repertoire",
@@ -794,7 +794,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "Pokémon",
     targetKind: "pokemon",
-    base: "The first use each battle of a Physical, Special, and Status move rolls a non-repeating reward from a broad pool:\n\n* 20% barrier\n* Heal 20%\n* Restore 3 total PP\n* Remove one major status or volatile condition\n* +1 random stat\n* Next move gains +1 priority\n* Next damaging move guarantees an eligible secondary effect\n* Temporary resistance to the last damaging type received\n\nUsing all three categories triggers **Curtain Call**, rolling two additional rewards.\n\nOnly Pokémon that can use all three move categories, or can realistically learn them, are eligible.",
+    base: "The first use each battle of a Physical, Special, and Status move rolls a non-repeating reward from a broad pool:\n- 20% barrier\n- Heal 20%\n- Restore 3 total PP\n- Remove one major status or volatile condition\n- +1 random stat\n- Next move gains +1 priority\n- Next damaging move guarantees an eligible secondary effect\n- Temporary resistance to the last damaging type received\n\nUsing all three categories triggers Curtain Call, rolling two additional rewards.",
     rankTwo: "Reward magnitudes increase by approximately 25%.",
     evolutions: [
       {
@@ -810,7 +810,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first use each battle of a Physical, Special, and Status move rolls a non-repeating reward from a broad pool:\n\n* 20% barrier\n* Heal 20%\n* Restore 3 total PP\n* Remove one major status or volatile condition\n* +1 random stat\n* Next move gains +1 priority\n* Next damaging move guarantees an eligible secondary effect\n* Temporary resistance to the last damaging type received\n\nUsing all three categories triggers **Curtain Call**, rolling two additional rewards.\n\nOnly Pokémon that can use all three move categories, or can realistically learn them, are eligible.\n\n**Rank II:** Reward magnitudes increase by approximately 25%.\n\n**Evolution — Virtuoso:** Curtain Call triggers after two categories, while using all three grants another reward.\n\n**Evolution — Repertoire Doctrine:** Every party member receives a reduced version, but only one category reward per category per battle.",
+      "Base: The first use each battle of a Physical, Special, and Status move rolls a non-repeating reward from a broad pool:\n- 20% barrier\n- Heal 20%\n- Restore 3 total PP\n- Remove one major status or volatile condition\n- +1 random stat\n- Next move gains +1 priority\n- Next damaging move guarantees an eligible secondary effect\n- Temporary resistance to the last damaging type received\n\nUsing all three categories triggers Curtain Call, rolling two additional rewards.\n\nRank II: Reward magnitudes increase by approximately 25%.\n\nEvolution — Virtuoso: Curtain Call triggers after two categories, while using all three grants another reward.\n\nEvolution — Repertoire Doctrine: Every party member receives a reduced version, but only one category reward per category per battle.",
   },
   {
     id: "refrain",
@@ -819,7 +819,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "exact move",
     targetKind: "move",
-    base: "Consecutive use of the selected move escalates both power and PP cost:\n\n| Consecutive use | Power | PP cost |\n| --------------- | ----: | ------: |\n| First           |  100% |       1 |\n| Second          |  120% |       2 |\n| Third           |  145% |       3 |\n| Fourth+         |  175% |       4 |\n\nUsing another move, switching, missing, or failing resets the sequence.",
+    base: "Consecutive use of the selected move escalates both power and PP cost:\n- First: 100% (1 PP cost)\n- Second: 120% (2 PP cost)\n- Third: 145% (3 PP cost)\n- Fourth+: 175% (4 PP cost)\n\nUsing another move, switching, missing, or failing resets the sequence.",
     rankTwo: "Maximum power becomes 200%.",
     evolutions: [
       {
@@ -834,7 +834,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Consecutive use of the selected move escalates both power and PP cost:\n\n| Consecutive use | Power | PP cost |\n| --------------- | ----: | ------: |\n| First           |  100% |       1 |\n| Second          |  120% |       2 |\n| Third           |  145% |       3 |\n| Fourth+         |  175% |       4 |\n\nUsing another move, switching, missing, or failing resets the sequence.\n\n**Rank II:** Maximum power becomes 200%.\n\n**Evolution — Crescendo:** Later repetitions reach still higher power, with unchanged PP escalation.\n\n**Evolution — Efficient Refrain:** PP costs become 1/1/2/3, but maximum power remains 175%.",
+      "Base: Consecutive use of the selected move escalates both power and PP cost:\n- First: 100% (1 PP cost)\n- Second: 120% (2 PP cost)\n- Third: 145% (3 PP cost)\n- Fourth+: 175% (4 PP cost)\n\nUsing another move, switching, missing, or failing resets the sequence.\n\nRank II: Maximum power becomes 200%.\n\nEvolution — Crescendo: Later repetitions reach still higher power, with unchanged PP escalation.\n\nEvolution — Efficient Refrain: PP costs become 1/1/2/3, but maximum power remains 175%.",
   },
   {
     id: "failure-is-data",
@@ -858,7 +858,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first move each battle that misses, fails, or hits an immunity refunds its PP, grants +1 Speed, and makes the Pokémon’s next move unable to miss.\n\n**Rank II:** Two activations per battle.\n\n**Evolution — Scientific Method:** The next eligible secondary effect is also guaranteed.\n\n**Evolution — Team Research:** Every allied Pokémon can trigger the base effect once per battle.",
+      "Base: The first move each battle that misses, fails, or hits an immunity refunds its PP, grants +1 Speed, and makes the Pokémon’s next move unable to miss.\n\nRank II: Two activations per battle.\n\nEvolution — Scientific Method: The next eligible secondary effect is also guaranteed.\n\nEvolution — Team Research: Every allied Pokémon can trigger the base effect once per battle.",
   },
   {
     id: "overdraft",
@@ -882,7 +882,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The selected move may be used at zero PP once per battle by paying 20% maximum HP. The overdrawn use gains 30% power and guarantees one eligible secondary effect.\n\n**Rank II:** HP cost becomes 15%; power bonus becomes 45%.\n\n**Evolution — Blood Credit:** It may be overdrawn twice, but the second use costs 30% maximum HP.\n\n**Evolution — Emergency Funding:** Any move can be overdrawn once per battle, but the guaranteed secondary effect is removed.",
+      "Base: The selected move may be used at zero PP once per battle by paying 20% maximum HP. The overdrawn use gains 30% power and guarantees one eligible secondary effect.\n\nRank II: HP cost becomes 15%; power bonus becomes 45%.\n\nEvolution — Blood Credit: It may be overdrawn twice, but the second use costs 30% maximum HP.\n\nEvolution — Emergency Funding: Any move can be overdrawn once per battle, but the guaranteed secondary effect is removed.",
   },
   {
     id: "final-draft",
@@ -891,7 +891,7 @@ export const MOODY_BOONS = [
     rarity: "rogue",
     scope: "exact move",
     targetKind: "move",
-    base: "When the selected move reaches its final PP, choose one ending:\n\n* **Climax:** +100% power.\n* **Precision:** perfect accuracy and guaranteed eligible secondary effect.\n* **Revision:** normal use, then restore 2 PP by paying 15% maximum HP.\n\nBecause this choice happens only at a highly specific moment, it is acceptable despite minimizing routine battle pop-ups.",
+    base: "When the selected move reaches its final PP, choose one ending:\n- Climax: +100% power.\n- Precision: perfect accuracy and guaranteed eligible secondary effect.\n- Revision: normal use, then restore 2 PP by paying 15% maximum HP.",
     rankTwo: "Climax becomes +130%, Revision restores 3 PP, and Precision also gains 20% power.",
     evolutions: [
       {
@@ -906,7 +906,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** When the selected move reaches its final PP, choose one ending:\n\n* **Climax:** +100% power.\n* **Precision:** perfect accuracy and guaranteed eligible secondary effect.\n* **Revision:** normal use, then restore 2 PP by paying 15% maximum HP.\n\nBecause this choice happens only at a highly specific moment, it is acceptable despite minimizing routine battle pop-ups.\n\n**Rank II:** Climax becomes +130%, Revision restores 3 PP, and Precision also gains 20% power.\n\n**Evolution — Director’s Cut:** Choose two endings, but the move becomes unusable for the rest of that battle afterward.\n\n**Evolution — Collected Works:** Every move can trigger a weaker Final Draft once per battle.",
+      "Base: When the selected move reaches its final PP, choose one ending:\n- Climax: +100% power.\n- Precision: perfect accuracy and guaranteed eligible secondary effect.\n- Revision: normal use, then restore 2 PP by paying 15% maximum HP.\n\nRank II: Climax becomes +130%, Revision restores 3 PP, and Precision also gains 20% power.\n\nEvolution — Director’s Cut: Choose two endings, but the move becomes unusable for the rest of that battle afterward.\n\nEvolution — Collected Works: Every move can trigger a weaker Final Draft once per battle.",
   },
   {
     id: "prismatic-opening",
@@ -930,7 +930,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The selected Pokémon’s first damaging move each battle becomes the most effective legal elemental type against its target, but deals 30% less damage.\n\nExplicit type immunities still apply.\n\n**Rank II:** Penalty becomes 20%.\n\n**Evolution — Perfect Refraction:** The penalty is removed.\n\n**Evolution — Prismatic Doctrine:** Every allied Pokémon receives one use, but at a 35% penalty.",
+      "Base: The selected Pokémon’s first damaging move each battle becomes the most effective legal elemental type against its target, but deals 30% less damage.\n\nExplicit type immunities still apply.\n\nRank II: Penalty becomes 20%.\n\nEvolution — Perfect Refraction: The penalty is removed.\n\nEvolution — Prismatic Doctrine: Every allied Pokémon receives one use, but at a 35% penalty.",
   },
   {
     id: "elemental-dividend",
@@ -955,7 +955,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first time each allied Pokémon exploits an elemental weakness during a battle, it gains a 20% barrier. Exploiting a 4× weakness creates a 40% barrier.\n\n**Rank II:** Values become 25% and 50%.\n\n**Evolution — Diversified Portfolio:** The Pokémon may trigger again by exploiting a different weakness type.\n\n**Evolution — Compound Elements:** Barrier above 100% maximum HP converts into healing. Any amount left after reaching full HP grants the next damaging move up to 50% more power, at one percentage point per 1% maximum HP converted.",
+      "Base: The first time each allied Pokémon exploits an elemental weakness during a battle, it gains a 20% barrier. Exploiting a 4× weakness creates a 40% barrier.\n\nRank II: Values become 25% and 50%.\n\nEvolution — Diversified Portfolio: The Pokémon may trigger again by exploiting a different weakness type.\n\nEvolution — Compound Elements: Barrier above 100% maximum HP converts into healing. Any amount left after reaching full HP grants the next damaging move up to 50% more power, at one percentage point per 1% maximum HP converted.",
   },
   {
     id: "chromatic-relay",
@@ -964,7 +964,7 @@ export const MOODY_BOONS = [
     rarity: "rogue",
     scope: "team sequence",
     targetKind: "team",
-    base: "Consecutive allied damaging moves using distinct elemental types gain:\n\n* Second distinct type: +15%\n* Third: +40%\n* Fourth: +90%\n\nRepeating a type resets the chain. Switching does not.",
+    base: "Consecutive allied damaging moves using distinct elemental types gain:\n- Second distinct type: +15%\n- Third: +40%\n- Fourth: +90%\n\nRepeating a type resets the chain. Switching does not.",
     rankTwo: "Missing or failing no longer resets the chain; only repeating a type does.",
     evolutions: [
       {
@@ -980,7 +980,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Consecutive allied damaging moves using distinct elemental types gain:\n\n* Second distinct type: +15%\n* Third: +40%\n* Fourth: +90%\n\nRepeating a type resets the chain. Switching does not.\n\n**Rank II:** Missing or failing no longer resets the chain; only repeating a type does.\n\n**Evolution — Spectrum Break:** The fourth distinct move also ignores 25% of the target’s defenses and guarantees an eligible secondary effect.\n\n**Evolution — Endless Spectrum:** Every additional new type after the fourth remains at +90% and heals the acting Pokémon by 10%.",
+      "Base: Consecutive allied damaging moves using distinct elemental types gain:\n- Second distinct type: +15%\n- Third: +40%\n- Fourth: +90%\n\nRepeating a type resets the chain. Switching does not.\n\nRank II: Missing or failing no longer resets the chain; only repeating a type does.\n\nEvolution — Spectrum Break: The fourth distinct move also ignores 25% of the target’s defenses and guarantees an eligible secondary effect.\n\nEvolution — Endless Spectrum: Every additional new type after the fourth remains at +90% and heals the acting Pokémon by 10%.",
   },
   {
     id: "microclimate",
@@ -1005,7 +1005,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** On the marked slot’s first entry each battle, choose one of three seeded weather options. The selected weather lasts three turns.\n\n**Rank II:** Four weather options and four turns.\n\n**Evolution — Stormglass Heart:** All available weather conditions are offered and last five turns.\n\n**Evolution — Mobile Front:** The effect can activate a second time after the occupant leaves and re-enters, but each weather lasts only three turns.",
+      "Base: On the marked slot’s first entry each battle, choose one of three seeded weather options. The selected weather lasts three turns.\n\nRank II: Four weather options and four turns.\n\nEvolution — Stormglass Heart: All available weather conditions are offered and last five turns.\n\nEvolution — Mobile Front: The effect can activate a second time after the occupant leaves and re-enters, but each weather lasts only three turns.",
   },
   {
     id: "eye-of-the-storm",
@@ -1029,7 +1029,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Once per battle, when weather naturally ends or is replaced, the active Pokémon heals 30% and restores 5 total PP, distributed to its most depleted moves.\n\n**Rank II:** Healing becomes 40%; PP restoration becomes 8.\n\n**Evolution — Calm Center:** It also gains a 25% barrier.\n\n**Evolution — Storm Communion:** The effect can trigger twice, and the lowest-HP benched ally heals 15%.",
+      "Base: Once per battle, when weather naturally ends or is replaced, the active Pokémon heals 30% and restores 5 total PP, distributed to its most depleted moves.\n\nRank II: Healing becomes 40%; PP restoration becomes 8.\n\nEvolution — Calm Center: It also gains a 25% barrier.\n\nEvolution — Storm Communion: The effect can trigger twice, and the lowest-HP benched ally heals 15%.",
   },
   {
     id: "climate-contrarian",
@@ -1053,7 +1053,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Moves used by the selected Pokémon that would normally be weakened by the current weather ignore that penalty and instead gain 10% power.\n\n**Rank II:** Bonus becomes 20%.\n\n**Evolution — Perverse Climate:** These moves are treated as weather-boosted for relevant interactions and secondary mechanics.\n\n**Evolution — Contrarian Doctrine:** Every ally receives the 10% version.",
+      "Base: Moves used by the selected Pokémon that would normally be weakened by the current weather ignore that penalty and instead gain 10% power.\n\nRank II: Bonus becomes 20%.\n\nEvolution — Perverse Climate: These moves are treated as weather-boosted for relevant interactions and secondary mechanics.\n\nEvolution — Contrarian Doctrine: Every ally receives the 10% version.",
   },
   {
     id: "terrain-weaver",
@@ -1077,7 +1077,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** On the marked grounded slot’s first entry, choose one of three seeded terrain options. It lasts three turns.\n\n**Rank II:** Four turns and access to every normal terrain option.\n\n**Evolution — Landshaper:** It can activate a second time after re-entry.\n\n**Evolution — Territorial Claim:** Benefits provided by the chosen terrain are 25% stronger for the player’s side.",
+      "Base: On the marked grounded slot’s first entry, choose one of three seeded terrain options. It lasts three turns.\n\nRank II: Four turns and access to every normal terrain option.\n\nEvolution — Landshaper: It can activate a second time after re-entry.\n\nEvolution — Territorial Claim: Benefits provided by the chosen terrain are 25% stronger for the player’s side.",
   },
   {
     id: "four-seasons",
@@ -1102,7 +1102,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The battlefield cycles through Sun, Rain, Sand, and Snow every four turns, with a one-turn warning. Each transition heals the active Pokémon by 5%.\n\n**Rank II:** Transitions occur every three turns and heal 8%.\n\n**Evolution — Five Seasons:** Fog joins the cycle and every weather receives a distinct transition effect.\n\n**Evolution — Seasonal Memory:** For one turn after a transition, the active Pokémon retains the outgoing weather’s beneficial effects in addition to the new weather.",
+      "Base: The battlefield cycles through Sun, Rain, Sand, and Snow every four turns, with a one-turn warning. Each transition heals the active Pokémon by 5%.\n\nRank II: Transitions occur every three turns and heal 8%.\n\nEvolution — Five Seasons: Fog joins the cycle and every weather receives a distinct transition effect.\n\nEvolution — Seasonal Memory: For one turn after a transition, the active Pokémon retains the outgoing weather’s beneficial effects in addition to the new weather.",
   },
   {
     id: "battlefield-memory",
@@ -1126,7 +1126,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Permitted weather, terrain, hazards, and side conditions present at the end of a trainer battle persist for exactly one turn of the next trainer battle.\n\nEnemy setters can immediately replace them. Scripted biome weather, form-controller states, and explicitly nonpersistent effects are excluded.\n\n**Rank II:** Persistence becomes two turns.\n\n**Evolution — Home-Field Memory:** Carried beneficial effects operate 25% more strongly for the player.\n\n**Evolution — Selective Memory:** Harmful player-side hazards and conditions are not carried.",
+      "Base: Permitted weather, terrain, hazards, and side conditions present at the end of a trainer battle persist for exactly one turn of the next trainer battle.\n\nEnemy setters can immediately replace them. Scripted biome weather, form-controller states, and explicitly nonpersistent effects are excluded.\n\nRank II: Persistence becomes two turns.\n\nEvolution — Home-Field Memory: Carried beneficial effects operate 25% more strongly for the player.\n\nEvolution — Selective Memory: Harmful player-side hazards and conditions are not carried.",
   },
   {
     id: "weather-wake",
@@ -1135,7 +1135,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "weather transition",
     targetKind: "field",
-    base: "Replacing or ending weather creates a final aftereffect:\n\n* **Sun:** The next Fire move gains 30% power.\n* **Rain:** The active Pokémon heals 15%.\n* **Sand:** The player receives a one-turn Reflect-like effect reducing physical damage by 25%.\n* **Snow:** The player receives a one-turn Light Screen-like effect reducing special damage by 25%.\n* **Fog:** The active Pokémon gains +1 Accuracy, and its next eligible secondary-effect chance increases by 20 percentage points.\n\nThe Sand and Snow effects are temporary directional screens, not absorbable HP barriers.",
+    base: "Replacing or ending weather creates a final aftereffect:\n- Sun: The next Fire move gains 30% power.\n- Rain: The active Pokémon heals 15%.\n- Sand: -25% physical damage taken for 1 turn.\n- Snow: -25% special damage taken for 1 turn.\n- Fog: The active Pokémon gains +1 Accuracy, and its next eligible secondary-effect chance rises by 20%.\n\nThe Sand and Snow effects are temporary directional screens, not absorbable HP barriers.",
     rankTwo: "Power, healing, and mitigation increase by approximately one-third.",
     evolutions: [
       {
@@ -1145,7 +1145,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Replacing or ending weather creates a final aftereffect:\n\n* **Sun:** The next Fire move gains 30% power.\n* **Rain:** The active Pokémon heals 15%.\n* **Sand:** The player receives a one-turn Reflect-like effect reducing physical damage by 25%.\n* **Snow:** The player receives a one-turn Light Screen-like effect reducing special damage by 25%.\n* **Fog:** The active Pokémon gains +1 Accuracy, and its next eligible secondary-effect chance increases by 20 percentage points.\n\nThe Sand and Snow effects are temporary directional screens, not absorbable HP barriers.\n\n**Rank II:** Power, healing, and mitigation increase by approximately one-third.\n\n**Evolution — Lingering Wake:** The aftereffect lasts two turns.",
+      "Base: Replacing or ending weather creates a final aftereffect:\n- Sun: The next Fire move gains 30% power.\n- Rain: The active Pokémon heals 15%.\n- Sand: -25% physical damage taken for 1 turn.\n- Snow: -25% special damage taken for 1 turn.\n- Fog: The active Pokémon gains +1 Accuracy, and its next eligible secondary-effect chance rises by 20%.\n\nThe Sand and Snow effects are temporary directional screens, not absorbable HP barriers.\n\nRank II: Power, healing, and mitigation increase by approximately one-third.\n\nEvolution — Lingering Wake: The aftereffect lasts two turns.",
   },
   {
     id: "adrenal-condition",
@@ -1169,7 +1169,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first major status received each battle grants +1 Speed and 15% increased damage while the status remains.\n\n**Rank II:** It also grants +1 in the Pokémon’s highest offensive stat.\n\n**Evolution — Conditioned Athlete:** Every distinct major status can trigger once per battle.\n\n**Evolution — Adrenal Doctrine:** Every ally gains +1 Speed and 10% damage when first statused.",
+      "Base: The first major status received each battle grants +1 Speed and 15% increased damage while the status remains.\n\nRank II: It also grants +1 in the Pokémon’s highest offensive stat.\n\nEvolution — Conditioned Athlete: Every distinct major status can trigger once per battle.\n\nEvolution — Adrenal Doctrine: Every ally gains +1 Speed and 10% damage when first statused.",
   },
   {
     id: "burning-resolve",
@@ -1193,7 +1193,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Burn no longer reduces the selected Pokémon’s Attack. While burned, it gains 20% Special Defense.\n\n**Rank II:** It also gains 20% Attack.\n\n**Evolution — Cauterized:** Burn damage is halved, and dealing direct damage heals 5%.\n\n**Evolution — Burning Doctrine:** Every allied Pokémon ignores burn’s Attack reduction.",
+      "Base: Burn no longer reduces the selected Pokémon’s Attack. While burned, it gains 20% Special Defense.\n\nRank II: It also gains 20% Attack.\n\nEvolution — Cauterized: Burn damage is halved, and dealing direct damage heals 5%.\n\nEvolution — Burning Doctrine: Every allied Pokémon ignores burn’s Attack reduction.",
   },
   {
     id: "toxic-bloom",
@@ -1218,7 +1218,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Poison cannot directly reduce an allied Pokémon below 1 HP. Poisoned allies deal 25% more damage. Scoring a KO resets the toxic counter to its first stage.\n\nPoison damage still occurs normally and still escalates until reset.\n\n**Rank II:** Damage bonus becomes 35%.\n\n**Evolution — Venom Garden:** When a poisoned ally scores a KO, the replacement enemy becomes normally poisoned where legally possible.\n\n**Evolution — Toxic Renewal:** Half of poison damage suffered becomes a temporary barrier after the damage resolves.",
+      "Base: Poison cannot directly reduce an allied Pokémon below 1 HP. Poisoned allies deal 25% more damage. Scoring a KO resets the toxic counter to its first stage.\n\nPoison damage still occurs normally and still escalates until reset.\n\nRank II: Damage bonus becomes 35%.\n\nEvolution — Venom Garden: When a poisoned ally scores a KO, the replacement enemy becomes normally poisoned where legally possible.\n\nEvolution — Toxic Renewal: Half of poison damage suffered becomes a temporary barrier after the damage resolves.",
   },
   {
     id: "insomniac-dreams",
@@ -1243,7 +1243,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** While asleep, the selected Pokémon may continue using Status moves at −1 priority. Its maximum sleep duration is reduced by one turn.\n\n**Rank II:** Status moves operate at normal priority.\n\n**Evolution — Lucid Dreamer:** It may also use explicitly tagged dream, Psychic, or Ghost damaging moves at 50% power while asleep.\n\n**Evolution — Shared Dream:** Whenever it successfully acts while asleep, one adjacent ally gains +1 in a random stat.",
+      "Base: While asleep, the selected Pokémon may continue using Status moves at −1 priority. Its maximum sleep duration is reduced by one turn.\n\nRank II: Status moves operate at normal priority.\n\nEvolution — Lucid Dreamer: It may also use explicitly tagged dream, Psychic, or Ghost damaging moves at 50% power while asleep.\n\nEvolution — Shared Dream: Whenever it successfully acts while asleep, one adjacent ally gains +1 in a random stat.",
   },
   {
     id: "frostbound-time",
@@ -1268,7 +1268,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first time each battle the selected Pokémon receives Frostbite, the condition’s penalties are suppressed and it gains a 25% barrier. It still counts as Frostbitten for synergies. Frostbite is cured when the barrier breaks or after two turns.\n\n**Rank II:** Barrier becomes 35% and can last three turns.\n\n**Evolution — Permafrost Engine:** While the barrier remains, special damage increases by 25%.\n\n**Evolution — Thaw Burst:** When Frostbite is cured, the Pokémon heals 20% and its next move guarantees an eligible secondary effect.",
+      "Base: The first time each battle the selected Pokémon receives Frostbite, the condition’s penalties are suppressed and it gains a 25% barrier. It still counts as Frostbitten for synergies. Frostbite is cured when the barrier breaks or after two turns.\n\nRank II: Barrier becomes 35% and can last three turns.\n\nEvolution — Permafrost Engine: While the barrier remains, special damage increases by 25%.\n\nEvolution — Thaw Burst: When Frostbite is cured, the Pokémon heals 20% and its next move guarantees an eligible secondary effect.",
   },
   {
     id: "shared-antibodies",
@@ -1293,7 +1293,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** When any ally cures a major status, the entire team becomes immune to that status for three turns.\n\n**Rank II:** Immunity lasts five turns.\n\n**Evolution — Herd Immunity:** The initial cure also heals every conscious ally by 10%.\n\n**Evolution — Adaptive Serum:** The first attempted application of that status during the immunity window is reflected onto its source.",
+      "Base: When any ally cures a major status, the entire team becomes immune to that status for three turns.\n\nRank II: Immunity lasts five turns.\n\nEvolution — Herd Immunity: The initial cure also heals every conscious ally by 10%.\n\nEvolution — Adaptive Serum: The first attempted application of that status during the immunity window is reflected onto its source.",
   },
   {
     id: "status-bank",
@@ -1319,7 +1319,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first incoming major status each battle is stored rather than applied. The next damaging allied hit applies the stored status to its target where legal.\n\nIf the target is invalid, the status remains stored.\n\n**Rank II:** The bank can store two statuses in order.\n\n**Evolution — Interest-Bearing Status:** A status held for a full turn upgrades where applicable—for example, normal poison becomes toxic poison.\n\n**Evolution — Joint Account:** The first two incoming statuses are stored, and the next two valid damaging hits withdraw them separately.",
+      "Base: The first incoming major status each battle is stored rather than applied. The next damaging allied hit applies the stored status to its target where legal.\n\nIf the target is invalid, the status remains stored.\n\nRank II: The bank can store two statuses in order.\n\nEvolution — Interest-Bearing Status: A status held for a full turn upgrades where applicable—for example, normal poison becomes toxic poison.\n\nEvolution — Joint Account: The first two incoming statuses are stored, and the next two valid damaging hits withdraw them separately.",
   },
   {
     id: "misery-loves-company",
@@ -1343,7 +1343,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Statused allies take 15% less damage from unstatused enemies and use Status moves with +1 priority.\n\n**Rank II:** Damage reduction becomes 20%.\n\n**Evolution — Schadenfreude:** Statused allies also deal 20% more damage to unstatused enemies.\n\n**Evolution — Shared Misery:** When an ally first becomes statused, the lowest-HP other ally gains a 15% barrier.",
+      "Base: Statused allies take 15% less damage from unstatused enemies and use Status moves with +1 priority.\n\nRank II: Damage reduction becomes 20%.\n\nEvolution — Schadenfreude: Statused allies also deal 20% more damage to unstatused enemies.\n\nEvolution — Shared Misery: When an ally first becomes statused, the lowest-HP other ally gains a 15% barrier.",
   },
   {
     id: "volatile-memory",
@@ -1368,7 +1368,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** After the selected Pokémon suffers a particular volatile condition—confusion, Taunt, Encore, flinching, and similar—it cannot receive that same condition again for the remainder of the battle.\n\n**Rank II:** The initial volatile condition expires one turn earlier.\n\n**Evolution — Long Memory:** The acquired immunity persists through the following battle.\n\n**Evolution — Collective Memory:** Once one ally suffers a volatile condition, the entire team becomes immune to that condition for the remainder of the battle.",
+      "Base: After the selected Pokémon suffers a particular volatile condition—confusion, Taunt, Encore, flinching, and similar—it cannot receive that same condition again for the remainder of the battle.\n\nRank II: The initial volatile condition expires one turn earlier.\n\nEvolution — Long Memory: The acquired immunity persists through the following battle.\n\nEvolution — Collective Memory: Once one ally suffers a volatile condition, the entire team becomes immune to that condition for the remainder of the battle.",
   },
   {
     id: "purge-pulse",
@@ -1392,7 +1392,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Every fifth allied action removes one negative stat stage, major status, or volatile condition from the active Pokémon and inflicts minor typeless damage on the enemy.\n\n**Rank II:** Triggers every fourth action.\n\n**Evolution — Purifying Wave:** It removes every effect from one selected category: stages, status, or volatiles.\n\n**Evolution — Contaminant Burst:** Damage scales with the number and severity of effects removed.",
+      "Base: Every fifth allied action removes one negative stat stage, major status, or volatile condition from the active Pokémon and inflicts minor typeless damage on the enemy.\n\nRank II: Triggers every fourth action.\n\nEvolution — Purifying Wave: It removes every effect from one selected category: stages, status, or volatiles.\n\nEvolution — Contaminant Burst: Damage scales with the number and severity of effects removed.",
   },
   {
     id: "aftercare",
@@ -1401,7 +1401,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "Pokémon",
     targetKind: "pokemon",
-    base: "Curing a major status grants a status-specific rebound:\n\n* Burn: +1 Attack.\n* Poison/Toxic: heal 20%.\n* Paralysis: +1 Speed.\n* Sleep: next action gains +1 priority.\n* Frostbite: gain a 25% barrier.",
+    base: "Curing a major status grants a status-specific rebound:\n- Burn: +1 Attack.\n- Poison/Toxic: heal 20%.\n- Paralysis: +1 Speed.\n- Sleep: next action gains +1 priority.\n- Frostbite: gain a 25% barrier.",
     rankTwo:
       "Healing and barrier values increase, and stat rebounds last for the remainder of the current field appearance.",
     evolutions: [
@@ -1418,7 +1418,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Curing a major status grants a status-specific rebound:\n\n* Burn: +1 Attack.\n* Poison/Toxic: heal 20%.\n* Paralysis: +1 Speed.\n* Sleep: next action gains +1 priority.\n* Frostbite: gain a 25% barrier.\n\n**Rank II:** Healing and barrier values increase, and stat rebounds last for the remainder of the current field appearance.\n\n**Evolution — Rehabilitation:** Each distinct status can trigger its rebound once per battle.\n\n**Evolution — Community Care:** Adjacent active allies receive half of the healing or barrier rebound. Their Attack or Speed rebound lasts one turn; the Sleep rebound still applies only to their next action.",
+      "Base: Curing a major status grants a status-specific rebound:\n- Burn: +1 Attack.\n- Poison/Toxic: heal 20%.\n- Paralysis: +1 Speed.\n- Sleep: next action gains +1 priority.\n- Frostbite: gain a 25% barrier.\n\nRank II: Healing and barrier values increase, and stat rebounds last for the remainder of the current field appearance.\n\nEvolution — Rehabilitation: Each distinct status can trigger its rebound once per battle.\n\nEvolution — Community Care: Adjacent active allies receive half of the healing or barrier rebound. Their Attack or Speed rebound lasts one turn; the Sleep rebound still applies only to their next action.",
   },
   {
     id: "overflow-ward",
@@ -1442,7 +1442,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Excess healing received by the selected Pokémon becomes a barrier, maximum 25% of maximum HP.\n\n**Rank II:** Maximum barrier becomes 40%.\n\n**Evolution — Reservoir:** Barrier may reach 60%, but decays by 10% per turn above 40%.\n\n**Evolution — Overflow Doctrine:** Every ally receives the base effect with a 20% cap.",
+      "Base: Excess healing received by the selected Pokémon becomes a barrier, maximum 25% of maximum HP.\n\nRank II: Maximum barrier becomes 40%.\n\nEvolution — Reservoir: Barrier may reach 60%, but decays by 10% per turn above 40%.\n\nEvolution — Overflow Doctrine: Every ally receives the base effect with a 20% cap.",
   },
   {
     id: "shared-cup",
@@ -1466,7 +1466,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Half of all excess healing is redirected to the lowest-HP benched ally.\n\n**Rank II:** Redirected proportion becomes 75%.\n\n**Evolution — Communion:** Healing is distributed among all damaged benched allies.\n\n**Evolution — Overflow Vintage:** Excess redirected healing becomes barriers on the recipients.",
+      "Base: Half of all excess healing is redirected to the lowest-HP benched ally.\n\nRank II: Redirected proportion becomes 75%.\n\nEvolution — Communion: Healing is distributed among all damaged benched allies.\n\nEvolution — Overflow Vintage: Excess redirected healing becomes barriers on the recipients.",
   },
   {
     id: "damage-ceiling",
@@ -1490,7 +1490,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first hit each battle that would deal more than 60% of the occupant’s maximum HP is capped at 60%.\n\n**Rank II:** Cap becomes 50%.\n\n**Evolution — Shatterproof Seat:** The protection refreshes once after the occupant leaves and re-enters.\n\n**Evolution — Ceiling Doctrine:** Every ally’s first qualifying hit is capped at 70%.",
+      "Base: The first hit each battle that would deal more than 60% of the occupant’s maximum HP is capped at 60%.\n\nRank II: Cap becomes 50%.\n\nEvolution — Shatterproof Seat: The protection refreshes once after the occupant leaves and re-enters.\n\nEvolution — Ceiling Doctrine: Every ally’s first qualifying hit is capped at 70%.",
   },
   {
     id: "layered-armor",
@@ -1515,7 +1515,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Each additional hit from the same multi-hit move or same-turn attack sequence deals 20% less damage multiplicatively.\n\n**Rank II:** Reduction becomes 30%.\n\n**Evolution — Ablative Layers:** Echoes, follow-up attacks, and chained damage from the same originating action count as part of the sequence.\n\n**Evolution — Layered Doctrine:** Every ally receives a 15% reduction per subsequent hit.",
+      "Base: Each additional hit from the same multi-hit move or same-turn attack sequence deals 20% less damage multiplicatively.\n\nRank II: Reduction becomes 30%.\n\nEvolution — Ablative Layers: Echoes, follow-up attacks, and chained damage from the same originating action count as part of the sequence.\n\nEvolution — Layered Doctrine: Every ally receives a 15% reduction per subsequent hit.",
   },
   {
     id: "emergency-shell",
@@ -1539,7 +1539,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first time an ally falls below 25% HP, it clears negative stat stages and gains a 20% barrier.\n\n**Rank II:** Barrier becomes 30%, and volatile conditions are cleared.\n\n**Evolution — Emergency Protocol:** Every Pokémon can trigger the effect once per battle.\n\n**Evolution — Counter-Shell:** The protected Pokémon’s next damaging move gains 50% power.",
+      "Base: The first time an ally falls below 25% HP, it clears negative stat stages and gains a 20% barrier.\n\nRank II: Barrier becomes 30%, and volatile conditions are cleared.\n\nEvolution — Emergency Protocol: Every Pokémon can trigger the effect once per battle.\n\nEvolution — Counter-Shell: The protected Pokémon’s next damaging move gains 50% power.",
   },
   {
     id: "guarded-setup",
@@ -1563,7 +1563,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first non-damaging move used by each Pokémon each battle creates a 15% barrier before the move resolves.\n\n**Rank II:** Barrier becomes 25%.\n\n**Evolution — Safe Preparation:** The barrier also blocks the first incoming major status while it remains.\n\n**Evolution — Offensive Guard:** If the move raises stats, the user’s next damaging move gains 20% power.",
+      "Base: The first non-damaging move used by each Pokémon each battle creates a 15% barrier before the move resolves.\n\nRank II: Barrier becomes 25%.\n\nEvolution — Safe Preparation: The barrier also blocks the first incoming major status while it remains.\n\nEvolution — Offensive Guard: If the move raises stats, the user’s next damaging move gains 20% power.",
   },
   {
     id: "rest-cycle",
@@ -1587,7 +1587,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Pokémon that never enter the current battle recover 15% HP and 1 PP for every move before the next battle.\n\n**Rank II:** Recovery becomes 25% HP and 2 PP.\n\n**Evolution — Deep Rest:** Major statuses and volatile conditions are also cured.\n\n**Evolution — Rotation Plan:** After sitting out one battle, the Pokémon gains +1 in its highest stat on its next entry.",
+      "Base: Pokémon that never enter the current battle recover 15% HP and 1 PP for every move before the next battle.\n\nRank II: Recovery becomes 25% HP and 2 PP.\n\nEvolution — Deep Rest: Major statuses and volatile conditions are also cured.\n\nEvolution — Rotation Plan: After sitting out one battle, the Pokémon gains +1 in its highest stat on its next entry.",
   },
   {
     id: "last-rites",
@@ -1596,7 +1596,7 @@ export const MOODY_BOONS = [
     rarity: "rogue",
     scope: "team",
     targetKind: "team",
-    base: "When an ally faints, the next Pokémon entering gains one random eligible move known by the fallen ally as a temporary additional move with 1 PP.\n\n* It may become the fifth through eighth move.\n* A Pokémon already holding eight moves gains nothing.\n* The move disappears at battle end.\n* Signature structural moves, transformation moves, one-hit-KO moves, and other invalid moves are excluded.",
+    base: "When an ally faints, the next Pokémon entering gains one random eligible move known by the fallen ally as a temporary additional move with 1 PP.\n\n- It may become the fifth through eighth move.\n- A Pokémon already holding eight moves gains nothing.\n- The move disappears at battle end.\n- Signature structural moves, transformation moves, one-hit-KO moves, and other invalid moves are excluded.",
     rankTwo: "The temporary move gains 2 PP.",
     evolutions: [
       {
@@ -1611,7 +1611,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** When an ally faints, the next Pokémon entering gains one random eligible move known by the fallen ally as a temporary additional move with 1 PP.\n\n* It may become the fifth through eighth move.\n* A Pokémon already holding eight moves gains nothing.\n* The move disappears at battle end.\n* Signature structural moves, transformation moves, one-hit-KO moves, and other invalid moves are excluded.\n\n**Rank II:** The temporary move gains 2 PP.\n\n**Evolution — Inheritance:** Three eligible moves are pre-rolled and the player chooses one upon entry.\n\n**Evolution — Final Testament:** The entrant also gains one random compatible ability of the fallen Pokémon for one turn.",
+      "Base: When an ally faints, the next Pokémon entering gains one random eligible move known by the fallen ally as a temporary additional move with 1 PP.\n\n- It may become the fifth through eighth move.\n- A Pokémon already holding eight moves gains nothing.\n- The move disappears at battle end.\n- Signature structural moves, transformation moves, one-hit-KO moves, and other invalid moves are excluded.\n\nRank II: The temporary move gains 2 PP.\n\nEvolution — Inheritance: Three eligible moves are pre-rolled and the player chooses one upon entry.\n\nEvolution — Final Testament: The entrant also gains one random compatible ability of the fallen Pokémon for one turn.",
   },
   {
     id: "no-one-left-behind",
@@ -1635,7 +1635,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Winning with exactly one conscious Pokémon revives two random fainted allies at 25% HP. Once per ten-wave segment.\n\n**Rank II:** Revives three allies at 35%.\n\n**Evolution — Rally:** Revives every fainted ally at 25%.\n\n**Evolution — Chosen Rescue:** Revives two selected allies at 50%.",
+      "Base: Winning with exactly one conscious Pokémon revives two random fainted allies at 25% HP. Once per ten-wave segment.\n\nRank II: Revives three allies at 35%.\n\nEvolution — Rally: Revives every fainted ally at 25%.\n\nEvolution — Chosen Rescue: Revives two selected allies at 50%.",
   },
   {
     id: "phoenix-clause",
@@ -1659,7 +1659,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The selected Pokémon revives at 25% HP once per ten-wave segment.\n\n**Rank II:** Revival becomes 40% and clears statuses and negative stages.\n\n**Evolution — Eternal Ember:** It can trigger once per boss battle.\n\n**Evolution — Ashen Return:** It revives at 25% with +1 to all stats for three turns.",
+      "Base: The selected Pokémon revives at 25% HP once per ten-wave segment.\n\nRank II: Revival becomes 40% and clears statuses and negative stages.\n\nEvolution — Eternal Ember: It can trigger once per boss battle.\n\nEvolution — Ashen Return: It revives at 25% with +1 to all stats for three turns.",
   },
   {
     id: "dead-man-s-action",
@@ -1683,7 +1683,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** If the selected Pokémon has committed a damaging move but faints before acting, it performs that move at 50% power immediately before leaving the field.\n\n**Rank II:** Power becomes 75%.\n\n**Evolution — Last Word:** The move occurs at full power and retains eligible secondary effects.\n\n**Evolution — Posthumous Support:** Eligible Status moves can also resolve after the user faints.",
+      "Base: If the selected Pokémon has committed a damaging move but faints before acting, it performs that move at 50% power immediately before leaving the field.\n\nRank II: Power becomes 75%.\n\nEvolution — Last Word: The move occurs at full power and retains eligible secondary effects.\n\nEvolution — Posthumous Support: Eligible Status moves can also resolve after the user faints.",
   },
   {
     id: "glass-memory",
@@ -1707,7 +1707,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Damage absorbed by the selected Pokémon’s barriers is recorded. When the barrier breaks, its next damaging move adds typeless bonus damage equal to 50% of the recorded amount, capped at 50% of the user’s maximum HP.\n\n**Rank II:** Conversion becomes 75%, with a 75% maximum-HP cap.\n\n**Evolution — Shattered Retort:** In multi-target battles, the stored damage can strike every enemy at reduced strength.\n\n**Evolution — Tempered Glass:** If the barrier expires intact, the stored value converts into healing and PP instead.",
+      "Base: Damage absorbed by the selected Pokémon’s barriers is recorded. When the barrier breaks, its next damaging move adds typeless bonus damage equal to 50% of the recorded amount, capped at 50% of the user’s maximum HP.\n\nRank II: Conversion becomes 75%, with a 75% maximum-HP cap.\n\nEvolution — Shattered Retort: In multi-target battles, the stored damage can strike every enemy at reduced strength.\n\nEvolution — Tempered Glass: If the barrier expires intact, the stored value converts into healing and PP instead.",
   },
   {
     id: "deferred-pain",
@@ -1732,7 +1732,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The selected Pokémon receives 65% of incoming direct damage immediately. The remaining 35% becomes Damage Debt and is paid at the end of the following turn.\n\nHealing received before collection reduces the debt point-for-point. Debt follows the Pokémon through switching and can cause a faint. Total stored debt is capped at 50% maximum HP.\n\n**Rank II:** The split becomes 50/50.\n\n**Evolution — Debt Restructuring:** Barriers can absorb Damage Debt when it matures.\n\n**Evolution — Collection Notice:** If the debt is completely eliminated through healing or barriers, the next damaging move gains power based on the amount erased.",
+      "Base: The selected Pokémon receives 65% of incoming direct damage immediately. The remaining 35% becomes Damage Debt and is paid at the end of the following turn.\n\nHealing received before collection reduces the debt point-for-point. Debt follows the Pokémon through switching and can cause a faint. Total stored debt is capped at 50% maximum HP.\n\nRank II: The split becomes 50/50.\n\nEvolution — Debt Restructuring: Barriers can absorb Damage Debt when it matures.\n\nEvolution — Collection Notice: If the debt is completely eliminated through healing or barriers, the next damaging move gains power based on the amount erased.",
   },
   {
     id: "compound-interest",
@@ -1757,7 +1757,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** After every boss, gain 5% of your current unspent money. Total interest earned is capped at 25% of your current money.\n\n**Rank II:** Growth becomes 7.5%.\n\n**Evolution — Patient Capital:** The total-interest cap becomes 50% of current money. Each biome transition also pays 3% of current unspent money within that cap.\n\n**Evolution — Aggressive Investment:** Growth becomes 10%, but purchasing anything resets accumulated interest growth.",
+      "Base: After every boss, gain 5% of your current unspent money. Total interest earned is capped at 25% of your current money.\n\nRank II: Growth becomes 7.5%.\n\nEvolution — Patient Capital: The total-interest cap becomes 50% of current money. Each biome transition also pays 3% of current unspent money within that cap.\n\nEvolution — Aggressive Investment: Growth becomes 10%, but purchasing anything resets accumulated interest growth.",
   },
   {
     id: "warranty",
@@ -1782,7 +1782,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Select one consumable item stack. Its first activation each battle does not consume a stack.\n\n**Rank II:** Its first two activations do not consume stacks.\n\n**Evolution — Lifetime Warranty:** The first activation is doubled as well as preserved.\n\n**Evolution — Extended Warranty:** Every party member’s first consumable has a chance not to be consumed, but the selected stack retains guaranteed preservation.",
+      "Base: Select one consumable item stack. Its first activation each battle does not consume a stack.\n\nRank II: Its first two activations do not consume stacks.\n\nEvolution — Lifetime Warranty: The first activation is doubled as well as preserved.\n\nEvolution — Extended Warranty: Every party member’s first consumable has a chance not to be consumed, but the selected stack retains guaranteed preservation.",
   },
   {
     id: "recycler",
@@ -1807,7 +1807,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Once per reward screen, destroy one offered option to reroll the other two with improved base-rarity weighting.\n\n**Rank II:** Rerolled options cannot fall below their original base rarity.\n\n**Evolution — Closed Loop:** The destroyed item’s exact category is excluded from both rerolls.\n\n**Evolution — Upcycler:** Destroy two options to generate one item guaranteed to be at least one base tier higher before Luck.",
+      "Base: Once per reward screen, destroy one offered option to reroll the other two with improved base-rarity weighting.\n\nRank II: Rerolled options cannot fall below their original base rarity.\n\nEvolution — Closed Loop: The destroyed item’s exact category is excluded from both rerolls.\n\nEvolution — Upcycler: Destroy two options to generate one item guaranteed to be at least one base tier higher before Luck.",
   },
   {
     id: "set-collector",
@@ -1816,7 +1816,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "item and vitamin sets",
     targetKind: "item-stack",
-    base: "Three distinct items from a set activate its three-piece bonus; five activate its five-piece bonus. Duplicate stacks do not count. **Complete Nutrition** (HP Up, Protein, Iron, Calcium, Zinc, Carbos): all stats +5%/+10%. **Restoration Kit** (Leftovers, Shell Bell, Healing Charm, Berry Pouch, Reviver Seed): direct healing +15%/+25%, plus a 10% max-HP barrier on the first heal at five pieces. **Tactician's Tools** (Quick Claw, King's Rock, Wide Lens, Grip Claw, Baton): accuracy +10%, then also +1 priority and +10% power to the first move. **Volatile Core** (Toxic Orb, Flame Orb, Frostbite Orb, Focus Band, White Herb): damage +8%/+15%, then self-inflicted status damage is halved.",
+    base: "Three distinct items from a set activate its three-piece bonus; five activate its five-piece bonus. Duplicate stacks do not count. Complete Nutrition (HP Up, Protein, Iron, Calcium, Zinc, Carbos): all stats +5%/+10%. Restoration Kit (Leftovers, Shell Bell, Healing Charm, Berry Pouch, Reviver Seed): direct healing +15%/+25%, plus a 10% max-HP barrier on the first heal at five pieces. Tactician's Tools (Quick Claw, King's Rock, Wide Lens, Grip Claw, Baton): accuracy +10%, then also +1 priority and +10% power to the first move. Volatile Core (Toxic Orb, Flame Orb, Frostbite Orb, Focus Band, White Herb): damage +8%/+15%, then self-inflicted status damage is halved.",
     rankTwo: "One chosen set requires one fewer distinct item.",
     evolutions: [
       {
@@ -1832,7 +1832,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Three distinct items from a set activate its three-piece bonus; five activate its five-piece bonus. Duplicate stacks do not count. **Complete Nutrition** (HP Up, Protein, Iron, Calcium, Zinc, Carbos): all stats +5%/+10%. **Restoration Kit** (Leftovers, Shell Bell, Healing Charm, Berry Pouch, Reviver Seed): direct healing +15%/+25%, plus a 10% max-HP barrier on the first heal at five pieces. **Tactician's Tools** (Quick Claw, King's Rock, Wide Lens, Grip Claw, Baton): accuracy +10%, then also +1 priority and +10% power to the first move. **Volatile Core** (Toxic Orb, Flame Orb, Frostbite Orb, Focus Band, White Herb): damage +8%/+15%, then self-inflicted status damage is halved.\n\n**Rank II:** One chosen set requires one fewer distinct item.\n\n**Evolution — Curator:** Two different set bonuses can be active simultaneously without conflict.\n\n**Evolution — Complete Collection:** One chosen five-piece becomes stronger: Complete Nutrition +15% all stats; Restoration Kit +35% healing and a 15% barrier; Tactician's Tools +15% accuracy, +1 first-move priority, and +25% first-move power; Volatile Core +25% damage and 25% self-inflicted status damage.",
+      "Base: Three distinct items from a set activate its three-piece bonus; five activate its five-piece bonus. Duplicate stacks do not count. Complete Nutrition (HP Up, Protein, Iron, Calcium, Zinc, Carbos): all stats +5%/+10%. Restoration Kit (Leftovers, Shell Bell, Healing Charm, Berry Pouch, Reviver Seed): direct healing +15%/+25%, plus a 10% max-HP barrier on the first heal at five pieces. Tactician's Tools (Quick Claw, King's Rock, Wide Lens, Grip Claw, Baton): accuracy +10%, then also +1 priority and +10% power to the first move. Volatile Core (Toxic Orb, Flame Orb, Frostbite Orb, Focus Band, White Herb): damage +8%/+15%, then self-inflicted status damage is halved.\n\nRank II: One chosen set requires one fewer distinct item.\n\nEvolution — Curator: Two different set bonuses can be active simultaneously without conflict.\n\nEvolution — Complete Collection: One chosen five-piece becomes stronger: Complete Nutrition +15% all stats; Restoration Kit +35% healing and a 15% barrier; Tactician's Tools +15% accuracy, +1 first-move priority, and +25% first-move power; Volatile Core +25% damage and 25% self-inflicted status damage.",
   },
   {
     id: "blood-market",
@@ -1856,7 +1856,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** At a biome market, one item can be purchased through Blood Debt rather than money. The debt is placed on the most-used Pokémon from the preceding biome and reduces its maximum HP until the next biome transition.\n\nDebt scales with item tier. The player cannot dump the cost onto an irrelevant bench Pokémon.\n\n**Rank II:** Blood Debt is approximately 25% smaller.\n\n**Evolution — Split Bill:** Debt may be divided between the two most-used Pokémon.\n\n**Evolution — Blood Premium:** The purchased item receives an additional stack or enhanced effect, but the debt is increased.",
+      "Base: At a biome market, one item can be purchased through Blood Debt rather than money. The debt is placed on the most-used Pokémon from the preceding biome and reduces its maximum HP until the next biome transition.\n\nDebt scales with item tier. The player cannot dump the cost onto an irrelevant bench Pokémon.\n\nRank II: Blood Debt is approximately 25% smaller.\n\nEvolution — Split Bill: Debt may be divided between the two most-used Pokémon.\n\nEvolution — Blood Premium: The purchased item receives an additional stack or enhanced effect, but the debt is increased.",
   },
   {
     id: "bounty-board",
@@ -1865,7 +1865,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "ten-wave contract",
     targetKind: "contract",
-    base: "After a boss, accept one feasible optional objective for the following segment. Completion awards a high-tier item and a chance at a relic.\n\nPossible objective families include:\n\n* No allied faint.\n* No healing.\n* No consecutive move repetition.\n* Use at least five elemental types.\n* Every conscious party member must act.\n* Lowest-level Pokémon scores a KO.\n* Break a boss segment with a designated Pokémon.\n* Do not use super-effective attacks.\n* Inflict several distinct statuses.\n* Do not trigger consumables.\n* Switch a minimum number of times.\n* No Pokémon scores more than one KO.\n* Maintain a marked Pokémon above a health threshold.\n* Win under a designated weather.\n* Complete the boss under a turn limit.\n\nOnly objectives that the current party and moves can complete are offered.",
+    base: "After a boss, accept one feasible optional objective for the following segment. Completion awards a high-tier item and a chance at a relic.\n\nPossible objective families include:\n- No allied faint.\n- No healing.\n- No consecutive move repetition.\n- Use at least five elemental types.\n- Every conscious party member must act.\n- Lowest-level Pokémon scores a KO.\n- Break a boss segment with a designated Pokémon.\n- Do not use super-effective attacks.\n- Inflict several distinct statuses.\n- Do not trigger consumables.\n- Switch a minimum number of times.\n- No Pokémon scores more than one KO.\n- Maintain a marked Pokémon above a health threshold.\n- Win under a designated weather.\n- Complete the boss under a turn limit.\n\nOnly objectives that the current party and moves can complete are offered.",
     rankTwo: "Three feasible contracts are offered and reward quality improves.",
     evolutions: [
       {
@@ -1880,7 +1880,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** After a boss, accept one feasible optional objective for the following segment. Completion awards a high-tier item and a chance at a relic.\n\nPossible objective families include:\n\n* No allied faint.\n* No healing.\n* No consecutive move repetition.\n* Use at least five elemental types.\n* Every conscious party member must act.\n* Lowest-level Pokémon scores a KO.\n* Break a boss segment with a designated Pokémon.\n* Do not use super-effective attacks.\n* Inflict several distinct statuses.\n* Do not trigger consumables.\n* Switch a minimum number of times.\n* No Pokémon scores more than one KO.\n* Maintain a marked Pokémon above a health threshold.\n* Win under a designated weather.\n* Complete the boss under a turn limit.\n\nOnly objectives that the current party and moves can complete are offered.\n\n**Rank II:** Three feasible contracts are offered and reward quality improves.\n\n**Evolution — Master Contract:** A substantially harder objective guarantees a Master-tier reward.\n\n**Evolution — Relic Hunter:** Completing a two-segment contract chain guarantees a choice among relics.",
+      "Base: After a boss, accept one feasible optional objective for the following segment. Completion awards a high-tier item and a chance at a relic.\n\nPossible objective families include:\n- No allied faint.\n- No healing.\n- No consecutive move repetition.\n- Use at least five elemental types.\n- Every conscious party member must act.\n- Lowest-level Pokémon scores a KO.\n- Break a boss segment with a designated Pokémon.\n- Do not use super-effective attacks.\n- Inflict several distinct statuses.\n- Do not trigger consumables.\n- Switch a minimum number of times.\n- No Pokémon scores more than one KO.\n- Maintain a marked Pokémon above a health threshold.\n- Win under a designated weather.\n- Complete the boss under a turn limit.\n\nOnly objectives that the current party and moves can complete are offered.\n\nRank II: Three feasible contracts are offered and reward quality improves.\n\nEvolution — Master Contract: A substantially harder objective guarantees a Master-tier reward.\n\nEvolution — Relic Hunter: Completing a two-segment contract chain guarantees a choice among relics.",
   },
   {
     id: "recruiter-s-eye",
@@ -1889,7 +1889,7 @@ export const MOODY_BOONS = [
     rarity: "rogue",
     scope: "capture and collection",
     targetKind: "team",
-    base: "The first eligible wild encounter in each biome is generated with at least one collectible trait not yet owned for that species, where one exists.\n\nEligible missing traits include:\n\n* One of the catchable active abilities not yet obtained.\n* An egg move not yet obtained.\n* A nature not yet obtained.\n\nThe first capture attempt also reveals the target’s IVs and which guaranteed missing-trait category it carries.",
+    base: "The first eligible wild encounter in each biome is generated with at least one collectible trait not yet owned for that species, where one exists.\n\nEligible missing traits include:\n- One of the catchable active abilities not yet obtained.\n- An egg move not yet obtained.\n- A nature not yet obtained.\n\nThe first capture attempt also reveals the target’s IVs and which guaranteed missing-trait category it carries.",
     rankTwo: "It guarantees two different missing traits when possible.",
     evolutions: [
       {
@@ -1905,7 +1905,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first eligible wild encounter in each biome is generated with at least one collectible trait not yet owned for that species, where one exists.\n\nEligible missing traits include:\n\n* One of the catchable active abilities not yet obtained.\n* An egg move not yet obtained.\n* A nature not yet obtained.\n\nThe first capture attempt also reveals the target’s IVs and which guaranteed missing-trait category it carries.\n\n**Rank II:** It guarantees two different missing traits when possible.\n\n**Evolution — Ability Hunter:** Uncaught active abilities receive the highest priority.\n\n**Evolution — Completionist:** The generator prioritizes the rarest remaining missing trait and grants a modest catch-rate bonus against that target.\n\nNo hidden-form data or unnecessary move-pool information is added.",
+      "Base: The first eligible wild encounter in each biome is generated with at least one collectible trait not yet owned for that species, where one exists.\n\nEligible missing traits include:\n- One of the catchable active abilities not yet obtained.\n- An egg move not yet obtained.\n- A nature not yet obtained.\n\nThe first capture attempt also reveals the target’s IVs and which guaranteed missing-trait category it carries.\n\nRank II: It guarantees two different missing traits when possible.\n\nEvolution — Ability Hunter: Uncaught active abilities receive the highest priority.\n\nEvolution — Completionist: The generator prioritizes the rarest remaining missing trait and grants a modest catch-rate bonus against that target.\n\nNo hidden-form data or unnecessary move-pool information is added.",
   },
   {
     id: "contraband-slot",
@@ -1929,7 +1929,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Select one exact item stack. It ignores one normal compatibility or stack-cap restriction and cannot be suppressed.\n\n**Rank II:** It ignores both compatibility and cap restrictions and receives 25% effect amplification.\n\n**Evolution — Black-Market Arsenal:** A second stack receives the base effect.\n\n**Evolution — Smuggler King:** The selected stack may exceed its normal cap by two additional increments.",
+      "Base: Select one exact item stack. It ignores one normal compatibility or stack-cap restriction and cannot be suppressed.\n\nRank II: It ignores both compatibility and cap restrictions and receives 25% effect amplification.\n\nEvolution — Black-Market Arsenal: A second stack receives the base effect.\n\nEvolution — Smuggler King: The selected stack may exceed its normal cap by two additional increments.",
   },
   {
     id: "diversity-charter",
@@ -1938,7 +1938,7 @@ export const MOODY_BOONS = [
     rarity: "rogue",
     scope: "team composition",
     targetKind: "team",
-    base: "ry unique elemental type represented anywhere in the party exactly once. Dual- and triple-typed Pokémon may contribute multiple types, but duplicate types add nothing.\n\n**Base thresholds are cumulative:**\n\n* 4 unique types: +5% maximum HP.\n* 6 unique types: +10% damage.\n* 8 unique types: +8% damage reduction.\n* 10 unique types: +10% Speed.\n* 12 unique types: first damaging move by each Pokémon gains 15% power.",
+    base: "ry unique elemental type represented anywhere in the party exactly once. Dual- and triple-typed Pokémon may contribute multiple types, but duplicate types add nothing.\n\nBase thresholds are cumulative:\n- 4 unique types: +5% maximum HP.\n- 6 unique types: +10% damage.\n- 8 unique types: +8% damage reduction.\n- 10 unique types: +10% Speed.\n- 12 unique types: first damaging move by each Pokémon gains 15% power.",
     rankTwo: "Thresholds become 3/5/7/9/11.",
     evolutions: [
       {
@@ -1954,7 +1954,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "Count every unique elemental type represented anywhere in the party exactly once. Dual- and triple-typed Pokémon may contribute multiple types, but duplicate types add nothing.\n\n**Base thresholds are cumulative:**\n\n* 4 unique types: +5% maximum HP.\n* 6 unique types: +10% damage.\n* 8 unique types: +8% damage reduction.\n* 10 unique types: +10% Speed.\n* 12 unique types: first damaging move by each Pokémon gains 15% power.\n\n**Rank II:** Thresholds become 3/5/7/9/11.\n\n**Evolution — Cosmopolitan Team:** Every numerical bonus is multiplied by 1.5.\n\n**Evolution — Adaptive Charter:** At ten unique types, the first super-effective hit received by each Pokémon also creates a 15% barrier.",
+      "Count every unique elemental type represented anywhere in the party exactly once. Dual- and triple-typed Pokémon may contribute multiple types, but duplicate types add nothing.\n\nBase thresholds are cumulative:\n- 4 unique types: +5% maximum HP.\n- 6 unique types: +10% damage.\n- 8 unique types: +8% damage reduction.\n- 10 unique types: +10% Speed.\n- 12 unique types: first damaging move by each Pokémon gains 15% power.\n\nRank II: Thresholds become 3/5/7/9/11.\n\nEvolution — Cosmopolitan Team: Every numerical bonus is multiplied by 1.5.\n\nEvolution — Adaptive Charter: At ten unique types, the first super-effective hit received by each Pokémon also creates a 15% barrier.",
   },
   {
     id: "monotype-oath",
@@ -1979,7 +1979,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Select one elemental type. Every party member sharing that type grants all matching party members +4% damage with that type and +3% maximum HP, maximum six contributors.\n\n**Rank II:** Values become +5% and +4%.\n\n**Evolution — Pure Doctrine:** If every conscious party member shares the type, their first damaging move each battle gains +1 priority.\n\n**Evolution — Protective Oath:** Matching Pokémon also gain 5% resistance per contributor against attacks of the selected type.",
+      "Base: Select one elemental type. Every party member sharing that type grants all matching party members +4% damage with that type and +3% maximum HP, maximum six contributors.\n\nRank II: Values become +5% and +4%.\n\nEvolution — Pure Doctrine: If every conscious party member shares the type, their first damaging move each battle gains +1 priority.\n\nEvolution — Protective Oath: Matching Pokémon also gain 5% resistance per contributor against attacks of the selected type.",
   },
   {
     id: "underdog-dividend",
@@ -2003,7 +2003,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** A selected Pokémon at least five levels below the current party average gains 2% to non-HP stats per missing level, maximum 20%, and 50% increased experience.\n\nIf it is not fully evolved, both bonuses are multiplied by 1.25. Mega Evolution does not count as an ordinary evolution stage for this check.\n\n**Rank II:** Maximum stat compensation becomes 30%; experience becomes +75%.\n\n**Evolution — Giant Killer:** The temporary combat bonus doubles against enemies above its own level.\n\n**Evolution — Graduate:** When it catches up, it retains a permanent 5% stat bonus.",
+      "Base: A selected Pokémon at least five levels below the current party average gains 2% to non-HP stats per missing level, maximum 20%, and 50% increased experience.\n\nIf it is not fully evolved, both bonuses are multiplied by 1.25. Mega Evolution does not count as an ordinary evolution stage for this check.\n\nRank II: Maximum stat compensation becomes 30%; experience becomes +75%.\n\nEvolution — Giant Killer: The temporary combat bonus doubles against enemies above its own level.\n\nEvolution — Graduate: When it catches up, it retains a permanent 5% stat bonus.",
   },
   {
     id: "growth-ring",
@@ -2027,7 +2027,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** A Pokémon that is not fully evolved gains 20% to all stats. Mega Evolution is irrelevant to eligibility.\n\n**Rank II:** Bonus becomes 30%.\n\n**Evolution — Evergrowth:** When the Pokémon evolves, it permanently retains 10% and the Ring can be reassigned.\n\n**Evolution — Refusal to Grow:** The Pokémon remains eligible while unevolved and receives 40% stats plus 10% move power.",
+      "Base: A Pokémon that is not fully evolved gains 20% to all stats. Mega Evolution is irrelevant to eligibility.\n\nRank II: Bonus becomes 30%.\n\nEvolution — Evergrowth: When the Pokémon evolves, it permanently retains 10% and the Ring can be reassigned.\n\nEvolution — Refusal to Grow: The Pokémon remains eligible while unevolved and receives 40% stats plus 10% move power.",
   },
   {
     id: "flawless-ledger",
@@ -2036,7 +2036,7 @@ export const MOODY_BOONS = [
     rarity: "rogue",
     scope: "persistent reward progression",
     targetKind: "reward",
-    base: "Flawless waves build progress toward permanent Ledger marks. A wave is flawless when no allied Pokémon faints.\n\nMark requirements escalate:\n\n```text\nMark 1: 2 flawless waves\nMark 2: 2 more\nMark 3: 3 more\nMark 4: 3 more\nMark 5: 4 more\nMark 6: 4 more\n...and so forth\n```\n\nA nonflawless wave resets progress toward the next mark but does not remove earned marks.\n\nEvery two marks produce one permanent **pre-Luck rarity uplift**:\n\n* Two marks: one reward slot gains +1 base rarity.\n* Four marks: two reward slots gain +1.\n* Six marks: three reward slots gain +1.\n* Eight marks: one slot gains a second uplift.\n* Further pairs continue wrapping across available reward slots.\n\nLuck is applied only afterward.",
+    base: "Flawless waves build progress toward permanent Ledger marks. A wave is flawless when no allied Pokémon faints.\n\nMark requirements escalate:\n\n```text\nMark 1: 2 flawless waves\nMark 2: 2 more\nMark 3: 3 more\nMark 4: 3 more\nMark 5: 4 more\nMark 6: 4 more\n...and so forth\n```\n\nA nonflawless wave resets progress toward the next mark but does not remove earned marks.\n\nEvery two marks produce one permanent pre-Luck rarity uplift:\n- Two marks: one reward slot gains +1 base rarity.\n- Four marks: two reward slots gain +1.\n- Six marks: three reward slots gain +1.\n- Eight marks: one slot gains a second uplift.\n- Further pairs continue wrapping across available reward slots.\n\nLuck is applied only afterward.",
     rankTwo: "The first failed flawless streak in each biome does not reset current progress.",
     evolutions: [
       {
@@ -2051,7 +2051,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Flawless waves build progress toward permanent Ledger marks. A wave is flawless when no allied Pokémon faints.\n\nMark requirements escalate:\n\n```text\nMark 1: 2 flawless waves\nMark 2: 2 more\nMark 3: 3 more\nMark 4: 3 more\nMark 5: 4 more\nMark 6: 4 more\n...and so forth\n```\n\nA nonflawless wave resets progress toward the next mark but does not remove earned marks.\n\nEvery two marks produce one permanent **pre-Luck rarity uplift**:\n\n* Two marks: one reward slot gains +1 base rarity.\n* Four marks: two reward slots gain +1.\n* Six marks: three reward slots gain +1.\n* Eight marks: one slot gains a second uplift.\n* Further pairs continue wrapping across available reward slots.\n\nLuck is applied only afterward.\n\n**Rank II:** The first failed flawless streak in each biome does not reset current progress.\n\n**Evolution — Exact Accounting:** The player chooses which reward slots receive the uplifts.\n\n**Evolution — Compound Ledger:** Every third uplift also increases the quantity or stack size of one reward.",
+      "Base: Flawless waves build progress toward permanent Ledger marks. A wave is flawless when no allied Pokémon faints.\n\nMark requirements escalate:\n\n```text\nMark 1: 2 flawless waves\nMark 2: 2 more\nMark 3: 3 more\nMark 4: 3 more\nMark 5: 4 more\nMark 6: 4 more\n...and so forth\n```\n\nA nonflawless wave resets progress toward the next mark but does not remove earned marks.\n\nEvery two marks produce one permanent pre-Luck rarity uplift:\n- Two marks: one reward slot gains +1 base rarity.\n- Four marks: two reward slots gain +1.\n- Six marks: three reward slots gain +1.\n- Eight marks: one slot gains a second uplift.\n- Further pairs continue wrapping across available reward slots.\n\nLuck is applied only afterward.\n\nRank II: The first failed flawless streak in each biome does not reset current progress.\n\nEvolution — Exact Accounting: The player chooses which reward slots receive the uplifts.\n\nEvolution — Compound Ledger: Every third uplift also increases the quantity or stack size of one reward.",
   },
   {
     id: "hunter-s-mark",
@@ -2060,7 +2060,7 @@ export const MOODY_BOONS = [
     rarity: "great",
     scope: "elemental enemy type",
     targetKind: "enemy-type",
-    base: "Select one enemy type. Every ten KOs against that type grants a choice between:\n\n* +15% damage against it.\n* +15% resistance to its attacks.\n* +15% capture effectiveness against it.",
+    base: "Select one enemy type. Every ten KOs against that type grants a choice between:\n- +15% damage against it.\n- +15% resistance to its attacks.\n- +15% capture effectiveness against it.",
     rankTwo: "Threshold becomes eight KOs.",
     evolutions: [
       {
@@ -2075,7 +2075,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Select one enemy type. Every ten KOs against that type grants a choice between:\n\n* +15% damage against it.\n* +15% resistance to its attacks.\n* +15% capture effectiveness against it.\n\n**Rank II:** Threshold becomes eight KOs.\n\n**Evolution — Apex Hunter:** Boss health segments belonging to that type count as three KOs.\n\n**Evolution — Broad Hunt:** Select a second type, but both types receive only 75% of the accumulated bonuses.",
+      "Base: Select one enemy type. Every ten KOs against that type grants a choice between:\n- +15% damage against it.\n- +15% resistance to its attacks.\n- +15% capture effectiveness against it.\n\nRank II: Threshold becomes eight KOs.\n\nEvolution — Apex Hunter: Boss health segments belonging to that type count as three KOs.\n\nEvolution — Broad Hunt: Select a second type, but both types receive only 75% of the accumulated bonuses.",
   },
   {
     id: "pair-bond",
@@ -2100,7 +2100,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** While both marked Pokémon remain conscious, each deals 10% more damage. Directly switching between them heals the incoming partner by 8%. If one faints, the other gains +1 in its highest offensive stat for two turns.\n\n**Rank II:** Damage becomes 15%; switch healing becomes 12%.\n\n**Evolution — Soulmates:** Direct switching also transfers one random positive stat stage.\n\n**Evolution — Avenger Bond:** When one partner faints, the survivor gains +1 to all stats and temporarily borrows one eligible move from the fallen partner.",
+      "Base: While both marked Pokémon remain conscious, each deals 10% more damage. Directly switching between them heals the incoming partner by 8%. If one faints, the other gains +1 in its highest offensive stat for two turns.\n\nRank II: Damage becomes 15%; switch healing becomes 12%.\n\nEvolution — Soulmates: Direct switching also transfers one random positive stat stage.\n\nEvolution — Avenger Bond: When one partner faints, the survivor gains +1 to all stats and temporarily borrows one eligible move from the fallen partner.",
   },
   {
     id: "bench-academy",
@@ -2124,7 +2124,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The lowest-level party member receives double experience only while it is at least five levels below the party average.\n\nWhen it reaches within four levels, the Academy retargets. Each successful graduation grants the whole team a permanent 1% maximum-HP bonus, maximum ten graduations.\n\n**Rank II:** Experience becomes +150%.\n\n**Evolution — Elite Academy:** Graduation also transfers one selected vitamin stack from a donor at partial value.\n\n**Evolution — Peer Tutoring:** The second-lowest eligible Pokémon receives half of the experience bonus.",
+      "Base: The lowest-level party member receives double experience only while it is at least five levels below the party average.\n\nWhen it reaches within four levels, the Academy retargets. Each successful graduation grants the whole team a permanent 1% maximum-HP bonus, maximum ten graduations.\n\nRank II: Experience becomes +150%.\n\nEvolution — Elite Academy: Graduation also transfers one selected vitamin stack from a donor at partial value.\n\nEvolution — Peer Tutoring: The second-lowest eligible Pokémon receives half of the experience bonus.",
   },
   {
     id: "bossbreaker",
@@ -2149,7 +2149,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Whenever the selected Pokémon breaks a boss health segment, it heals 15% and gains 20% damage for two turns.\n\n**Rank II:** Healing becomes 25%; damage becomes 30%.\n\n**Evolution — Segment Eater:** It also restores 3 total PP.\n\n**Evolution — Veteran Breaker:** Every three segments broken grants a permanent 2% boss-damage bonus, maximum five stacks.\n\nOnly actual boss health segments count.",
+      "Base: Whenever the selected Pokémon breaks a boss health segment, it heals 15% and gains 20% damage for two turns.\n\nRank II: Healing becomes 25%; damage becomes 30%.\n\nEvolution — Segment Eater: It also restores 3 total PP.\n\nEvolution — Veteran Breaker: Every three segments broken grants a permanent 2% boss-damage bonus, maximum five stacks.\n\nOnly actual boss health segments count.",
   },
   {
     id: "legacy-slot",
@@ -2173,7 +2173,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** When the occupant is permanently replaced or released, select one compatible progression-based Pokémon boon it possessed. The slot stores 50% of its stacks or progression for the next occupant.\n\nEligible examples include Chosen One, Mithridatism, Hunter’s Mark, and Bossbreaker. Binary mythic effects are not eligible.\n\n**Rank II:** Inheritance becomes 75%.\n\n**Evolution — Dynasty:** The slot can preserve two separate progression imprints.\n\n**Evolution — Perfect Succession:** One imprint transfers at 100%, but the slot cannot store a second one.",
+      "Base: When the occupant is permanently replaced or released, select one compatible progression-based Pokémon boon it possessed. The slot stores 50% of its stacks or progression for the next occupant.\n\nEligible examples include Chosen One, Mithridatism, Hunter’s Mark, and Bossbreaker. Binary mythic effects are not eligible.\n\nRank II: Inheritance becomes 75%.\n\nEvolution — Dynasty: The slot can preserve two separate progression imprints.\n\nEvolution — Perfect Succession: One imprint transfers at 100%, but the slot cannot store a second one.",
   },
   {
     id: "time-loop",
@@ -2198,7 +2198,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Once per boss battle, when the first allied Pokémon would faint, combat rewinds to the beginning of that turn. The player may choose different actions.\n\nRepeating the same actions recreates the same outcome unless a changed action alters what happens next.\n\n**Rank II:** The player may decline the automatic rewind and save it for a later faint.\n\n**Evolution — Deja Vu:** After rewinding, the previously selected enemy actions remain visible before the player recommits.\n\n**Evolution — Second Timeline:** One non-boss battle per ten-wave segment can also be rewound.",
+      "Base: Once per boss battle, when the first allied Pokémon would faint, combat rewinds to the beginning of that turn. The player may choose different actions.\n\nRepeating the same actions recreates the same outcome unless a changed action alters what happens next.\n\nRank II: The player may decline the automatic rewind and save it for a later faint.\n\nEvolution — Deja Vu: After rewinding, the previously selected enemy actions remain visible before the player recommits.\n\nEvolution — Second Timeline: One non-boss battle per ten-wave segment can also be rewound.",
   },
   {
     id: "recapitulation",
@@ -2207,7 +2207,7 @@ export const MOODY_BOONS = [
     rarity: "master",
     scope: "team action history",
     targetKind: "team",
-    base: "Every third allied damaging action causes spectral versions of the two previous allied damaging moves to strike the current target at 33% power.\n\nEchoes:\n\n* Consume no PP.\n* Do not reproduce secondary effects.\n* Do not reproduce recoil, multi-hit logic, charge turns, self-KO, or recursive triggers.\n* Use their original attackers’ offensive stats.",
+    base: "Every third allied damaging action causes spectral versions of the two previous allied damaging moves to strike the current target at 33% power.\n\nEchoes:\n- Consume no PP.\n- Do not reproduce secondary effects.\n- Do not reproduce recoil, multi-hit logic, charge turns, self-KO, or recursive triggers.\n- Use their original attackers’ offensive stats.",
     rankTwo: "Echo power becomes 40%.",
     evolutions: [
       {
@@ -2222,7 +2222,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Every third allied damaging action causes spectral versions of the two previous allied damaging moves to strike the current target at 33% power.\n\nEchoes:\n\n* Consume no PP.\n* Do not reproduce secondary effects.\n* Do not reproduce recoil, multi-hit logic, charge turns, self-KO, or recursive triggers.\n* Use their original attackers’ offensive stats.\n\n**Rank II:** Echo power becomes 40%.\n\n**Evolution — Grand Recap:** The third move also echoes itself at 20% power.\n\n**Evolution — Extended History:** Every fourth action replays the previous three moves at 30% power.",
+      "Base: Every third allied damaging action causes spectral versions of the two previous allied damaging moves to strike the current target at 33% power.\n\nEchoes:\n- Consume no PP.\n- Do not reproduce secondary effects.\n- Do not reproduce recoil, multi-hit logic, charge turns, self-KO, or recursive triggers.\n- Use their original attackers’ offensive stats.\n\nRank II: Echo power becomes 40%.\n\nEvolution — Grand Recap: The third move also echoes itself at 20% power.\n\nEvolution — Extended History: Every fourth action replays the previous three moves at 30% power.",
   },
   {
     id: "pocket-turn",
@@ -2246,7 +2246,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Missing, hitting an immunity, or being completely blocked generates one Tempo, maximum three. At three Tempo, the next allied move gains +1 priority and produces a 50% echo.\n\n**Rank II:** Only two Tempo are required.\n\n**Evolution — Stored Tempo:** The team can bank enough Tempo for two Pocket Turns.\n\n**Evolution — Time Theft:** Consuming Tempo also reduces the target’s move priority by one for that action.",
+      "Base: Missing, hitting an immunity, or being completely blocked generates one Tempo, maximum three. At three Tempo, the next allied move gains +1 priority and produces a 50% echo.\n\nRank II: Only two Tempo are required.\n\nEvolution — Stored Tempo: The team can bank enough Tempo for two Pocket Turns.\n\nEvolution — Time Theft: Consuming Tempo also reduces the target’s move priority by one for that action.",
   },
   {
     id: "ability-carousel",
@@ -2255,7 +2255,7 @@ export const MOODY_BOONS = [
     rarity: "master",
     scope: "team formation",
     targetKind: "team",
-    base: "At battle start, every Pokémon temporarily gains one random compatible ability from the next occupied party slot in addition to its existing abilities.\n\n* It cannot borrow an ability it already has.\n* A Pokémon with four abilities can temporarily have a fifth.\n* The ability lasts one turn.\n* Form-controller, mutually exclusive, structurally invalid, and duplicate-prohibited abilities are filtered out.\n* There is no repeated player choice; selection is seeded and random.",
+    base: "At battle start, every Pokémon temporarily gains one random compatible ability from the next occupied party slot in addition to its existing abilities.\n\n- It cannot borrow an ability it already has.\n- A Pokémon with four abilities can temporarily have a fifth.\n- The ability lasts one turn.\n- Form-controller, mutually exclusive, structurally invalid, and duplicate-prohibited abilities are filtered out.\n- There is no repeated player choice; selection is seeded and random.",
     rankTwo: "Duration becomes two turns.",
     evolutions: [
       {
@@ -2270,7 +2270,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** At battle start, every Pokémon temporarily gains one random compatible ability from the next occupied party slot in addition to its existing abilities.\n\n* It cannot borrow an ability it already has.\n* A Pokémon with four abilities can temporarily have a fifth.\n* The ability lasts one turn.\n* Form-controller, mutually exclusive, structurally invalid, and duplicate-prohibited abilities are filtered out.\n* There is no repeated player choice; selection is seeded and random.\n\n**Rank II:** Duration becomes two turns.\n\n**Evolution — Fast Carousel:** The effect triggers again on the first direct switch between adjacent occupied slots.\n\n**Evolution — Grand Carousel:** The borrowed ability is drawn from either adjacent slot using compatibility and synergy weights.",
+      "Base: At battle start, every Pokémon temporarily gains one random compatible ability from the next occupied party slot in addition to its existing abilities.\n\n- It cannot borrow an ability it already has.\n- A Pokémon with four abilities can temporarily have a fifth.\n- The ability lasts one turn.\n- Form-controller, mutually exclusive, structurally invalid, and duplicate-prohibited abilities are filtered out.\n- There is no repeated player choice; selection is seeded and random.\n\nRank II: Duration becomes two turns.\n\nEvolution — Fast Carousel: The effect triggers again on the first direct switch between adjacent occupied slots.\n\nEvolution — Grand Carousel: The borrowed ability is drawn from either adjacent slot using compatibility and synergy weights.",
   },
   {
     id: "mirror-theft",
@@ -2294,7 +2294,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first enemy-created positive stat increase, weather, terrain, hazard, or side condition each battle is copied to the player’s side where logically possible.\n\n**Rank II:** The first two eligible effects are copied.\n\n**Evolution — Perfect Theft:** The copied effect is removed from the enemy after being stolen.\n\n**Evolution — Hall of Mirrors:** Each allied Pokémon may copy one enemy stat increase once per battle.",
+      "Base: The first enemy-created positive stat increase, weather, terrain, hazard, or side condition each battle is copied to the player’s side where logically possible.\n\nRank II: The first two eligible effects are copied.\n\nEvolution — Perfect Theft: The copied effect is removed from the enemy after being stolen.\n\nEvolution — Hall of Mirrors: Each allied Pokémon may copy one enemy stat increase once per battle.",
   },
   {
     id: "phase-shift",
@@ -2319,7 +2319,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Every fifth turn is visibly marked Ethereal. Direct damage dealt to the player’s side is reduced by 90% during that turn; Status, setup, field, and switching actions still function normally.\n\n**Rank II:** The Ethereal turn occurs every fourth turn.\n\n**Evolution — Ghost Turn:** Allied direct damage is increased by 25% during Ethereal turns.\n\n**Evolution — Stable Phase:** The protection remains until the first direct hit lands, ensuring at least one attack is heavily mitigated.",
+      "Base: Every fifth turn is visibly marked Ethereal. Direct damage dealt to the player’s side is reduced by 90% during that turn; Status, setup, field, and switching actions still function normally.\n\nRank II: The Ethereal turn occurs every fourth turn.\n\nEvolution — Ghost Turn: Allied direct damage is increased by 25% during Ethereal turns.\n\nEvolution — Stable Phase: The protection remains until the first direct hit lands, ensuring at least one attack is heavily mitigated.",
   },
   {
     id: "apex-plunder",
@@ -2343,7 +2343,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** After defeating a boss with additional health segments, select one Pokémon to steal a 25%-HP segment.\n\nWhen that Pokémon would faint, the segment breaks and restores it to 25% HP. The segment persists between battles until broken and is restored only by defeating another segmented boss.\n\n**Rank II:** Segment becomes 50%.\n\n**Evolution — Segment Hoard:** The Pokémon may store two separate 25% segments.\n\n**Evolution — Apex Heart:** A single 25% segment refreshes at every biome transition.",
+      "Base: After defeating a boss with additional health segments, select one Pokémon to steal a 25%-HP segment.\n\nWhen that Pokémon would faint, the segment breaks and restores it to 25% HP. The segment persists between battles until broken and is restored only by defeating another segmented boss.\n\nRank II: Segment becomes 50%.\n\nEvolution — Segment Hoard: The Pokémon may store two separate 25% segments.\n\nEvolution — Apex Heart: A single 25% segment refreshes at every biome transition.",
   },
   {
     id: "inversion-window",
@@ -2367,7 +2367,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** The first resisted allied attack each battle is treated as super-effective. The first super-effective attack received by the team is treated as resisted.\n\n**Rank II:** Each side of the effect gains a second activation.\n\n**Evolution — Reverse Polarity:** The first allied attack that would hit an elemental immunity is treated as neutral instead.\n\n**Evolution — Inversion Doctrine:** Every allied Pokémon receives one weaker offensive and defensive inversion window.",
+      "Base: The first resisted allied attack each battle is treated as super-effective. The first super-effective attack received by the team is treated as resisted.\n\nRank II: Each side of the effect gains a second activation.\n\nEvolution — Reverse Polarity: The first allied attack that would hit an elemental immunity is treated as neutral instead.\n\nEvolution — Inversion Doctrine: Every allied Pokémon receives one weaker offensive and defensive inversion window.",
   },
   {
     id: "borrowed-future",
@@ -2392,7 +2392,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Before battle:\n\n1. The enemy roster and lead are generated.\n2. The enemy commits its first action.\n3. The player sees the lead and committed action.\n4. The player may reorder the party once.\n5. The enemy cannot recalculate that committed action.\n\nThe revealed action is committed and cannot be recalculated.\n\n**Rank II:** The enemy lead’s complete visible moveset, abilities, and item stacks are also revealed.\n\n**Evolution — Parallel Futures:** In doubles or triples, the committed action of every currently active enemy is revealed.\n\n**Evolution — Contingency Plan:** The player may also change one selected move or held-item arrangement before locking the battle state.",
+      "Base: Before battle:\n\n1. The enemy roster and lead are generated.\n2. The enemy commits its first action.\n3. The player sees the lead and committed action.\n4. The player may reorder the party once.\n5. The enemy cannot recalculate that committed action.\n\nThe revealed action is committed and cannot be recalculated.\n\nRank II: The enemy lead’s complete visible moveset, abilities, and item stacks are also revealed.\n\nEvolution — Parallel Futures: In doubles or triples, the committed action of every currently active enemy is revealed.\n\nEvolution — Contingency Plan: The player may also change one selected move or held-item arrangement before locking the battle state.",
   },
   {
     id: "pressure-valve",
@@ -2401,7 +2401,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "Pokémon plus selected conversion",
     targetKind: "pokemon",
-    base: "Any attempted positive stat increase that would exceed the normal +6 cap is converted instead of being wasted.\n\nAt acquisition, choose one valve:\n\n* **Barrier valve:** 8% maximum-HP barrier per excess stage.\n* **Healing valve:** heal 6% per excess stage.\n* **PP valve:** restore 1 PP to the most depleted move per excess stage.\n\nOnly stat stages above the normal +6 cap are converted.",
+    base: "Any attempted positive stat increase that would exceed the normal +6 cap is converted instead of being wasted.\n\nAt acquisition, choose one valve:\n- Barrier valve: 8% maximum-HP barrier per excess stage.\n- Healing valve: heal 6% per excess stage.\n- PP valve: restore 1 PP to the most depleted move per excess stage.\n\nOnly stat stages above the normal +6 cap are converted.",
     rankTwo: "Values become 12% barrier, 10% healing, or 2 PP.",
     evolutions: [
       {
@@ -2416,7 +2416,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** Any attempted positive stat increase that would exceed the normal +6 cap is converted instead of being wasted.\n\nAt acquisition, choose one valve:\n\n* **Barrier valve:** 8% maximum-HP barrier per excess stage.\n* **Healing valve:** heal 6% per excess stage.\n* **PP valve:** restore 1 PP to the most depleted move per excess stage.\n\nOnly stat stages above the normal +6 cap are converted.\n\n**Rank II:** Values become 12% barrier, 10% healing, or 2 PP.\n\n**Evolution — Multi-Valve:** Overflow automatically chooses the currently most useful conversion.\n\n**Evolution — Overpressure:** Every three overflow stages also empower the next damaging move by 50%.",
+      "Base: Any attempted positive stat increase that would exceed the normal +6 cap is converted instead of being wasted.\n\nAt acquisition, choose one valve:\n- Barrier valve: 8% maximum-HP barrier per excess stage.\n- Healing valve: heal 6% per excess stage.\n- PP valve: restore 1 PP to the most depleted move per excess stage.\n\nOnly stat stages above the normal +6 cap are converted.\n\nRank II: Values become 12% barrier, 10% healing, or 2 PP.\n\nEvolution — Multi-Valve: Overflow automatically chooses the currently most useful conversion.\n\nEvolution — Overpressure: Every three overflow stages also empower the next damaging move by 50%.",
   },
   {
     id: "negative-space",
@@ -2425,7 +2425,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "Pokémon plus sealed moves",
     targetKind: "move",
-    base: "On acquisition, select one known move to **seal**. The move remains learned and visible but cannot be selected while the boon is active. The Pokémon gains 10% damage and 6% damage reduction.\n\nThe seal cannot remove its final damaging move or a structurally required move.",
+    base: "On acquisition, select one known move to seal. The move remains learned and visible but cannot be selected while the boon is active. The Pokémon gains 10% damage and 6% damage reduction.\n\nThe seal cannot remove its final damaging move or a structurally required move.",
     rankTwo: "A second move may be sealed; each sealed move grants the bonus separately.",
     evolutions: [
       {
@@ -2441,7 +2441,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "**Base:** On acquisition, select one known move to **seal**. The move remains learned and visible but cannot be selected while the boon is active. The Pokémon gains 10% damage and 6% damage reduction.\n\nThe seal cannot remove its final damaging move or a structurally required move.\n\n**Rank II:** A second move may be sealed; each sealed move grants the bonus separately.\n\n**Evolution — Void Specialist:** Up to three moves may be sealed, each granting 12% damage and 8% damage reduction.\n\n**Evolution — Open Form:** Only one move may be sealed, but the Pokémon’s first usable move each battle gains +1 priority and 25% power.\n\nSeals remain fixed until the boon is replaced, evolved, or explicitly retargeted at a biome transition. They cannot be toggled freely between battles.",
+      "Base: On acquisition, select one known move to seal. The move remains learned and visible but cannot be selected while the boon is active. The Pokémon gains 10% damage and 6% damage reduction.\n\nThe seal cannot remove its final damaging move or a structurally required move.\n\nRank II: A second move may be sealed; each sealed move grants the bonus separately.\n\nEvolution — Void Specialist: Up to three moves may be sealed, each granting 12% damage and 8% damage reduction.\n\nEvolution — Open Form: Only one move may be sealed, but the Pokémon’s first usable move each battle gains +1 priority and 25% power.\n\nSeals remain fixed until the boon is replaced, evolved, or explicitly retargeted at a biome transition. They cannot be toggled freely between battles.",
   },
 ] as const satisfies readonly MoodyBoonDefinition[];
 
@@ -2594,7 +2594,7 @@ export const MOODY_CURSES = [
     name: "Oathbound",
     dread: 2,
     description:
-      "Designate one Anchor Pokémon. If it faints:\n\n* Every other conscious ally loses 20% current HP.\n* The active enemy gains +1 Speed.\n\nThe Anchor is visibly marked throughout the run.",
+      "Designate one Anchor Pokémon. If it faints:\n- Every other conscious ally loses 20% current HP.\n- The active enemy gains +1 Speed.\n\nThe Anchor is visibly marked throughout the run.",
   },
   {
     id: "the-long-night",
@@ -2610,7 +2610,7 @@ export const MOODY_CURSES = [
     name: "Sweeper’s Tax",
     dread: 2,
     description:
-      "Track consecutive KOs by the same Pokémon within a battle:\n\n* First KO: 15% maximum-HP recoil.\n* Second KO: 30% recoil and −1 Speed.\n* Third KO: 45% recoil and another −1 Speed.\n* Later KOs: recoil rises by another 15%; Speed continues declining at defined thresholds.\n\nThe chain resets when another ally scores a KO or the battle ends. Switching does not reset it.",
+      "Track consecutive KOs by the same Pokémon within a battle:\n- First KO: 15% maximum-HP recoil.\n- Second KO: 30% recoil and −1 Speed.\n- Third KO: 45% recoil and another −1 Speed.\n- Later KOs: recoil rises by another 15%; Speed continues declining at defined thresholds.\n\nThe chain resets when another ally scores a KO or the battle ends. Switching does not reset it.",
   },
   {
     id: "public-enemy",
@@ -2618,7 +2618,7 @@ export const MOODY_CURSES = [
     name: "Public Enemy",
     dread: 3,
     description:
-      "Every trainer may generate seven or eight Pokémon. Extra roster slots use legal members from that trainer's normal generation pool.\n\nBoss trainers also gain **Second Act**: when their final Pokémon first faints, it revives at full HP with one additional full health segment and +1 to all stats. Boss trainers are encounters flagged by the game as bosses, including Gym Leaders, Elite Four, Champions, evil-team admins and leaders, major rivals, and equivalent named bosses.",
+      "Every trainer may generate seven or eight Pokémon. Extra roster slots use legal members from that trainer's normal generation pool.\n\nBoss trainers also gain Second Act: when their final Pokémon first faints, it revives at full HP with one additional full health segment and +1 to all stats. Boss trainers are encounters flagged by the game as bosses, including Gym Leaders, Elite Four, Champions, evil-team admins and leaders, major rivals, and equivalent named bosses.",
   },
   {
     id: "mood-swing",
@@ -2634,7 +2634,7 @@ export const MOODY_CURSES = [
     name: "Nemesis Protocol",
     dread: 3,
     description:
-      "Enemy-team boon generation heavily increases counter-weighting against the player’s highest recent Threat Score.\n\nBosses are especially likely to receive boons that pressure the carry’s:\n\n* Physical or special bias\n* Speed dependence\n* Repeated move\n* Setup reliance\n* Weather or terrain\n* Status strategy\n* Healing loop\n* Item concentration\n\nCounter-weighting applies when each new enemy team is generated.",
+      "Enemy-team boon generation heavily increases counter-weighting against the player’s highest recent Threat Score.\n\nBosses are especially likely to receive boons that pressure the carry’s:\n- Physical or special bias\n- Speed dependence\n- Repeated move\n- Setup reliance\n- Weather or terrain\n- Status strategy\n- Healing loop\n- Item concentration\n\nCounter-weighting applies when each new enemy team is generated.",
   },
   {
     id: "blood-moon",
@@ -2650,7 +2650,7 @@ export const MOODY_CURSES = [
     name: "Reverse Snowball",
     dread: 3,
     description:
-      "Every consecutive battle won without an allied faint grants future enemies 3% increased HP and other stats, up to +30% after ten flawless wins.\n\nThe bonus resets only when **more than half of the player’s current party faints during one battle**.",
+      "Every consecutive battle won without an allied faint grants future enemies 3% increased HP and other stats, up to +30% after ten flawless wins.\n\nThe bonus resets only when more than half of the player’s current party faints during one battle.",
   },
   {
     id: "cursed-draft",
@@ -2666,7 +2666,7 @@ export const MOODY_CURSES = [
     name: "Entropy",
     dread: 3,
     description:
-      "At every biome transition, one move on every party Pokémon is temporarily replaced until the following biome transition.\n\nReplacement rules:\n\n* Similar category and approximate power band.\n* Preserve at least one damaging move where possible.\n* Exclude form-controller, signature-structural, one-hit-KO, and required moves.\n* Reveal every replacement before the first battle.",
+      "At every biome transition, one move on every party Pokémon is temporarily replaced until the following biome transition.\n\nReplacement rules:\n- Similar category and approximate power band.\n- Preserve at least one damaging move where possible.\n- Exclude form-controller, signature-structural, one-hit-KO, and required moves.\n- Reveal every replacement before the first battle.",
   },
   {
     id: "feedback-loop",
@@ -2674,6 +2674,6 @@ export const MOODY_CURSES = [
     name: "Feedback Loop",
     dread: 3,
     description:
-      "Whenever one action activates multiple boon effects, the acting Pokémon suffers feedback damage for every triggered boon after the first:\n\n* Second boon: 4% maximum HP.\n* Third boon: another 6%.\n* Fourth and later: another 8% each.\n\nFeedback cannot directly reduce the Pokémon below 1 HP, but ordinary damage can still make it faint.",
+      "Whenever one action activates multiple boon effects, the acting Pokémon suffers feedback damage for every triggered boon after the first:\n- Second boon: 4% maximum HP.\n- Third boon: another 6%.\n- Fourth and later: another 8% each.\n\nFeedback cannot directly reduce the Pokémon below 1 HP, but ordinary damage can still make it faint.",
   },
 ] as const satisfies readonly MoodyCurseDefinition[];

@@ -439,7 +439,7 @@ export class GameChallengesUiHandler extends UiHandler {
       .setAlpha(alphaValue)
       .setPositionRelative(this.startBg, (this.startBg.width - this.startText.displayWidth) / 2, 4);
 
-    this.challengesContainer.update();
+    this.challengesContainer.update?.();
   }
 
   /** ER (#382): show/highlight the header Last Setup button. */
@@ -667,9 +667,21 @@ export class GameChallengesUiHandler extends UiHandler {
       }
       // LEFT/RIGHT do nothing up here.
     } else if (this.startCursor.visible && (button === Button.LEFT || button === Button.RIGHT)) {
-      // ER (#382): LEFT/RIGHT on the focused start bar toggles between
-      // "begin" and "reuse last setup".
-      if (loadLastChallenges()) {
+      if (button === Button.LEFT) {
+        if (this.startRegionOption === 1 && this.hasSelectedChallenge) {
+          this.startRegionOption = 0;
+          this.updateStartRegionText();
+          success = true;
+        } else {
+          // Pressing Left on START returns straight back to the challenge list.
+          this.startCursor.setVisible(false);
+          this.cursorObj?.setVisible(true);
+          this.updateChallengeArrowsTint(false);
+          success = true;
+        }
+      } else if (loadLastChallenges()) {
+        // ER (#382): RIGHT on the focused start bar toggles between
+        // "begin" and "reuse last setup".
         this.startRegionOption = this.startRegionOption === 0 ? 1 : 0;
         this.updateStartRegionText();
         success = true;
@@ -746,6 +758,14 @@ export class GameChallengesUiHandler extends UiHandler {
           if (success) {
             this.enforceFormatExclusivity(this.getActiveChallenge());
             this.updateText();
+          } else if (this.hasSelectedChallenge || loadLastChallenges()) {
+            // Already at max value (e.g. ON): pressing Right jumps straight to START.
+            this.startCursor.setVisible(true);
+            this.startRegionOption = this.hasSelectedChallenge ? 0 : 1;
+            this.updateStartRegionText();
+            this.cursorObj?.setVisible(false);
+            this.updateChallengeArrowsTint(this.startCursor.visible);
+            success = true;
           }
           break;
       }

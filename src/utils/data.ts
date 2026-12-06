@@ -4,6 +4,7 @@ import type { FunModeConfig } from "#data/elite-redux/er-fun-mode";
 import type { Starter, StarterAttributes } from "#types/save-data";
 import { AES, enc } from "crypto-js";
 import { compressToBase64, decompressFromBase64 } from "lz-string";
+import { measureSyncSpan } from "#utils/perf-diagnostics";
 
 /**
  * Marker prefixing a COMPRESSED save payload (#629/#631). The client used to
@@ -60,14 +61,20 @@ export function deepMergeSpriteData(dest: object, source: object) {
 }
 
 export function encrypt(data: string, bypassLogin: boolean): string {
-  // Compress the JSON first (huge for big saves), then apply the existing
-  // transport. The compressed payload is ASCII base64, safe through both btoa and
-  // crypto-js's UTF-8 AES.
-  const payload = SAVE_COMPRESS_PREFIX + compressToBase64(data);
-  if (bypassLogin) {
-    return payload;
-  }
-  return AES.encrypt(payload, saveKey).toString();
+  return measureSyncSpan(
+    bypassLogin ? "save:compress" : "save:compress+aes",
+    () => {
+      // Compress the JSON first (huge for big saves), then apply the existing
+      // transport. The compressed payload is ASCII base64, safe through both btoa and
+      // crypto-js's UTF-8 AES.
+      const payload = SAVE_COMPRESS_PREFIX + compressToBase64(data);
+      if (bypassLogin) {
+        return payload;
+      }
+      return AES.encrypt(payload, saveKey).toString();
+    },
+    `bytes=${data.length}`,
+  );
 }
 
 /**

@@ -1006,12 +1006,11 @@ export class PokedexUiHandler extends MessageUiHandler {
    */
   setUpgradeAnimation(icon: Phaser.GameObjects.Sprite, species: PokemonSpecies, startPaused = false): void {
     globalScene.tweens.killTweensOf(icon);
-    // Skip animations if they are disabled
-    if (globalScene.candyUpgradeDisplay === 0 || species.speciesId !== species.getRootSpeciesId(false)) {
+    icon.y = 2;
+    // Skip animations if notifications or animation display are disabled
+    if (!this.isUpgradeAnimationEnabled() || species.speciesId !== species.getRootSpeciesId(false)) {
       return;
     }
-
-    icon.y = 2;
 
     const tweenChain: Phaser.Types.Tweens.TweenChainBuilderConfig = {
       targets: icon,
@@ -1090,11 +1089,10 @@ export class PokedexUiHandler extends MessageUiHandler {
    * @param pokemonContainer the container for the Pokemon to update
    */
   updateCandyUpgradeDisplay(pokemonContainer: PokedexMonContainer) {
-    if (this.isUpgradeIconEnabled()) {
-      this.setUpgradeIcon(pokemonContainer);
-    }
-    if (this.isUpgradeAnimationEnabled()) {
-      this.setUpgradeAnimation(pokemonContainer.icon, this.lastSpecies, true);
+    this.setUpgradeIcon(pokemonContainer);
+    const targetSpecies = pokemonContainer.species ?? this.lastSpecies;
+    if (targetSpecies) {
+      this.setUpgradeAnimation(pokemonContainer.icon, targetSpecies, targetSpecies === this.lastSpecies);
     }
   }
 

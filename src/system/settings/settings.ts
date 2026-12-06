@@ -155,6 +155,7 @@ export const SettingKeys = {
   Language: "LANGUAGE",
   UI_Theme: "UI_THEME",
   Window_Type: "WINDOW_TYPE",
+  Battle_Text_Box_Size: "BATTLE_TEXT_BOX_SIZE",
   Money_Format: "MONEY_FORMAT",
   Damage_Numbers: "DAMAGE_NUMBERS",
   Move_Animations: "MOVE_ANIMATIONS",
@@ -459,6 +460,23 @@ export const Setting: Setting[] = [
     options: windowTypeOptions,
     default: 0,
     type: SettingType.DISPLAY,
+  },
+  {
+    key: SettingKeys.Battle_Text_Box_Size,
+    label: i18next.t("settings:battleTextBoxSize"),
+    options: [
+      {
+        value: "Normal",
+        label: i18next.t("settings:normal"),
+      },
+      {
+        value: "Compact",
+        label: i18next.t("settings:compact"),
+      },
+    ],
+    default: 0,
+    type: SettingType.DISPLAY,
+    requireReload: false,
   },
   {
     key: SettingKeys.Money_Format,
@@ -840,6 +858,9 @@ export function setSetting(setting: string, value: number): boolean {
       break;
     case SettingKeys.Window_Type:
       updateWindowType(Number.parseInt(Setting[index].options[value].value));
+      break;
+    case SettingKeys.Battle_Text_Box_Size:
+      globalScene.updateBattleTextBoxSize(value);
       break;
     case SettingKeys.Tutorials:
       globalScene.enableTutorials = Setting[index].options[value].value === "On";

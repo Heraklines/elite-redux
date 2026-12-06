@@ -151,7 +151,7 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
     label: "Colorful Mons",
     category: "modes",
     description:
-      "All 17 Plates appear in Master Ball tier and add their type to any holder (up to 6 types; Primal Regigigas uncapped). Every 10 floors, opponents gain a designated Plate type.",
+      "All 17 type Plates appear in Master Ball tier and add their type to any holder (up to 6 types). Opponents gain a bonus Plate type that changes every 10 waves.",
   },
 ];
 
@@ -187,6 +187,7 @@ export class FunModeSelectUiHandler extends UiHandler {
   private scrollDownArrow: Phaser.GameObjects.Image;
   private onHeaderButton = false;
   private startRegionOption: 0 | 1 = 0;
+  private lastOptionCursor = 0;
   private visibleStart = 0;
   private config: FunModeConfig = { ...DEFAULT_FUN_MODE_CONFIG };
 
@@ -465,14 +466,39 @@ export class FunModeSelectUiHandler extends UiHandler {
       return this.setCursor(this.cursor === startIndex ? 0 : this.cursor + 1);
     }
     if (button === Button.LEFT || button === Button.RIGHT) {
-      if (this.cursor === startIndex && loadLastFunModeConfig()) {
-        this.startRegionOption = this.startRegionOption === 0 ? 1 : 0;
-        return true;
+      if (this.cursor === startIndex) {
+        if (button === Button.LEFT) {
+          if (this.startRegionOption === 1) {
+            this.startRegionOption = 0;
+            return true;
+          }
+          // Return from START back to the last focused option row.
+          if (startIndex > 0) {
+            return this.setCursor(Math.min(this.lastOptionCursor, startIndex - 1));
+          }
+          return false;
+        }
+        if (loadLastFunModeConfig()) {
+          this.startRegionOption = this.startRegionOption === 0 ? 1 : 0;
+          return true;
+        }
+        return false;
       }
-      return this.setCurrentOption(button === Button.RIGHT);
+      if (button === Button.RIGHT) {
+        const changed = this.setCurrentOption(true);
+        if (changed) {
+          return true;
+        }
+        // Already at max value (ON / FULL): pressing Right jumps straight to START.
+        this.lastOptionCursor = this.cursor;
+        this.startRegionOption = 0;
+        return this.setCursor(startIndex);
+      }
+      return this.setCurrentOption(false);
     }
     if (button === Button.SUBMIT) {
       if (this.cursor < startIndex) {
+        this.lastOptionCursor = this.cursor;
         this.startRegionOption = 0;
         return this.setCursor(startIndex);
       }

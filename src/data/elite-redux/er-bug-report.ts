@@ -37,6 +37,7 @@ import {
   type ErBuildIdentityV1,
 } from "#utils/build-identity";
 import { formatConsoleSnapshot } from "#utils/console-ring-buffer";
+import { formatPerfDiagnosticsReport } from "#utils/perf-diagnostics";
 
 interface BugReportState {
   version: string;
@@ -307,6 +308,8 @@ export function buildDevLogText(report: BugReport): string {
     ...(report.coopCorrelation == null ? [] : [formatCoopReportCorrelation(report.coopCorrelation), ""]),
     // #diagnostics: the co-op control-plane block (omitted for a solo run / menu report, where it is "").
     ...(report.controlPlane ? [report.controlPlane, ""] : []),
+    formatPerfDiagnosticsReport(),
+    "",
     "----- CONSOLE -----",
     report.logs,
     "",

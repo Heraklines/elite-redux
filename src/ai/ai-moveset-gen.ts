@@ -81,7 +81,15 @@ function getAndWeightLevelMoves(pokemon: Pokemon): Map<MoveId, number> {
     allLevelMoves = pokemon.getLevelMoves(1, true, true, pokemon.hasTrainer());
   } catch (e) {
     console.warn("Error encountered trying to generate moveset for %s: %s", pokemon.species.name, e);
-    return movePool;
+    try {
+      // Fall back to direct species-form level moves rather than returning an empty pool.
+      allLevelMoves = pokemon
+        .getSpeciesForm(true)
+        .getLevelMoves()
+        .filter(lm => lm[0] > 0 && lm[0] <= pokemon.level);
+    } catch {
+      return movePool;
+    }
   }
 
   const level = pokemon.level;
@@ -1184,11 +1192,58 @@ export function generateMoveset(pokemon: Pokemon, forceRivalSignatures = false):
   // Note: To force a secondary stab, call `forceStabMove` a second time, and pass `false` for the last parameter
   // Should also tweak the function to skip the signature move forcing step
 
-  // Step 5: Fill in remaining slots
+  // Step 5: Fill in remaining slots.
+  // Check live `baseWeights.size > 0` (NOT a stale `remainingPool` snapshot) so
+  // `filterUselessMoves` never strips moves out of the moveset when no
+  // replacements remain, which could otherwise empty the entire moveset.
   const remainingPool = filterPool(baseWeights, (m: MoveId) => !pokemon.moveset.some(mo => m === mo.moveId));
+  let filterPasses = 0;
   do {
     fillInRemainingMovesetSlots(pokemon, tmPool, eggMovePool, tmCount, eggMoveCount, baseWeights, remainingPool);
-  } while (remainingPool.length > 0 && filterUselessMoves(pokemon, willTera));
+    if (baseWeights.size === 0 || pokemon.moveset.length <= 1 || filterPasses++ >= 8) {
+      break;
+    }
+  } while (filterUselessMoves(pokemon, willTera));
+
+  // Final guarantee: a generated Pokemon must never leave moveset generation
+  // with zero moves (e.g. if every move was stripped or the level-move query
+  // produced an empty pool). Fall back to unfiltered level moves, then Tackle.
+  if (pokemon.moveset.length === 0) {
+    const fallbackIds: MoveId[] = [];
+    for (const moveId of unfilteredMovePool.keys()) {
+      if (allMoves[moveId] && !allMoves[moveId].name.endsWith(" (N)") && !fallbackIds.includes(moveId)) {
+        fallbackIds.push(moveId);
+        if (fallbackIds.length >= 4) {
+          break;
+        }
+      }
+    }
+    if (fallbackIds.length === 0) {
+      const rawSpeciesMoves = pokemon.getSpeciesForm(true).getLevelMoves();
+      for (const [learnLevel, moveId] of rawSpeciesMoves) {
+        if (
+          learnLevel <= pokemon.level
+          && allMoves[moveId]
+          && !allMoves[moveId].name.endsWith(" (N)")
+          && !fallbackIds.includes(moveId)
+        ) {
+          fallbackIds.push(moveId);
+          if (fallbackIds.length >= 4) {
+            break;
+          }
+        }
+      }
+    }
+    if (fallbackIds.length === 0) {
+      fallbackIds.push(MoveId.TACKLE);
+    }
+    for (const moveId of fallbackIds) {
+      pokemon.moveset.push(new PokemonMove(moveId));
+    }
+    console.warn(
+      `[moveset-gen] repaired empty moveset for ${pokemon.species.name} (id=${pokemon.species.speciesId} form=${pokemon.formIndex} lv=${pokemon.level}) -> [${fallbackIds.map(id => allMoves[id]?.name ?? id).join(", ")}]`,
+    );
+  }
 
   globalScene.movesetGenInProgress = false;
 }

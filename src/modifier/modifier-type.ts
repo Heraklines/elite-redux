@@ -1820,7 +1820,7 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
         const typeName = PokemonType[plateType]
           ? PokemonType[plateType].charAt(0) + PokemonType[plateType].slice(1).toLowerCase()
           : "type";
-        return `Adds ${typeName} typing to the holder (max ${COLORFUL_MONS_MAX_TYPES} types; Primal Regigigas uncapped).`;
+        return `Adds ${typeName} typing to the holder (up to ${COLORFUL_MONS_MAX_TYPES} types).`;
       }
     }
     if (!globalScene.gameMode.isFun || !getFunModeConfig().megaMode) {

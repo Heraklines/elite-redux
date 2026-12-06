@@ -28,7 +28,7 @@
  * each entry is capped at {@linkcode MAX_LINE_CHARS} and lines are typically short, so the buffer is
  * well under a couple hundred KB even when full - it is never serialized except in a report.
  */
-const LIMIT = 2000;
+const LIMIT = 4000;
 
 /** Max characters kept per line, to bound a single huge log entry. */
 const MAX_LINE_CHARS = 2000;

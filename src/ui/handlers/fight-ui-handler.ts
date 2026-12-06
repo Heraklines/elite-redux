@@ -200,6 +200,29 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
     ui.add(this.moveInfoOverlay);
     // register the overlay to receive toggle events
     globalScene.addInfoToggle(this.moveInfoOverlay, this);
+    this.applyBattleTextBoxSize();
+  }
+
+  public applyBattleTextBoxSize(): void {
+    const compact = globalScene.battleTextBoxSize === 1;
+    this.movesContainer?.setY(compact ? -30.5 : -38.7);
+    this.typeIcon?.setY(compact ? -28 : -36).setScale(compact ? 0.85 : 1);
+    this.moveCategoryIcon?.setY(compact ? -28 : -36).setScale(compact ? 0.85 : 1);
+    this.panelCycleHint?.setY(compact ? -28 : -36);
+    this.dmgCalcHeader?.setY(compact ? -28 : -36);
+    this.dmgCalcBody?.setY(compact ? -23 : -30);
+    this.ppLabel?.setY(compact ? -19 : -26);
+    this.ppText?.setY(compact ? -19 : -26);
+    this.powerLabel?.setY(compact ? -13 : -18);
+    this.powerText?.setY(compact ? -13 : -18);
+    this.accuracyLabel?.setY(compact ? -7 : -10);
+    this.accuracyText?.setY(compact ? -7 : -10);
+    this.moodyMoveBindingText?.setY(compact ? -34 : -46);
+    this.moveInfoOverlay?.setY((compact ? -36 : -48) - MoveInfoOverlay.getHeight(true));
+    if (this.active) {
+      this.refreshMoves();
+      this.setCursor(this.getCursor());
+    }
   }
 
   override show(args: [number?, Command?]): boolean {
@@ -209,6 +232,8 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
     this.fromCommand = args[1] ?? Command.FIGHT;
 
     const messageHandler = this.getUi().getMessageHandler();
+    messageHandler.applyBattleTextBoxSize();
+    this.applyBattleTextBoxSize();
     messageHandler.bg.setVisible(false);
     messageHandler.commandWindow.setVisible(false);
     messageHandler.movesWindowContainer.setVisible(true);
@@ -385,6 +410,14 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
    */
   private getMoveGridMetrics(): { rowSpacing: number; yShift: number } {
     const count = this.getMoveCellCount();
+    const compact = globalScene.battleTextBoxSize === 1;
+    if (compact) {
+      return count > 6
+        ? { rowSpacing: 8, yShift: -6 }
+        : count > 4
+          ? { rowSpacing: 9, yShift: -4 }
+          : { rowSpacing: 12, yShift: 0 };
+    }
     return count > 6
       ? { rowSpacing: 10, yShift: -10 }
       : count > 4
@@ -586,9 +619,10 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
     }
 
     const { rowSpacing, yShift } = this.getMoveGridMetrics();
+    const baseCursorY = globalScene.battleTextBoxSize === 1 ? -23 : -31;
     this.cursorObj.setPosition(
       13 + (cursor % 2 === 1 ? 114 : 0),
-      -31 + yShift + Math.floor(cursor / 2) * (rowSpacing - 1),
+      baseCursorY + yShift + Math.floor(cursor / 2) * (rowSpacing - 1),
     );
 
     return changed;

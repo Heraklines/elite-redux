@@ -29,6 +29,7 @@ import type { TrainerConfig } from "#trainers/trainer-config";
 import { trainerConfigs } from "#trainers/trainer-config";
 import { TrainerPartyCompoundTemplate, TrainerPartyTemplate } from "#trainers/trainer-party-template";
 import { randSeedInt, randSeedItem } from "#utils/common";
+import { recordAssetDiag } from "#utils/perf-diagnostics";
 import { getRandomLocaleEntry } from "#utils/i18n";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { toCamelCase } from "#utils/strings";
@@ -871,8 +872,28 @@ export class Trainer extends Phaser.GameObjects.Container {
   }
 
   initSprite(): void {
-    this.getSprites().map((sprite, i) => sprite.setTexture(this.getKey(!!i)).setFrame(0));
-    this.getTintSprites().map((tintSprite, i) => tintSprite.setTexture(this.getKey(!!i)).setFrame(0));
+    const bindSlot = (sprite: Phaser.GameObjects.Sprite, tintSprite: Phaser.GameObjects.Sprite | undefined, i: number) => {
+      const key = this.getKey(!!i);
+      const apply = () => {
+        if (!this.active || !sprite.active) {
+          return;
+        }
+        sprite.setTexture(key).setFrame(0);
+        tintSprite?.setTexture(key).setFrame(0);
+      };
+      if (globalScene.textures.exists(key)) {
+        apply();
+      } else {
+        // Texture is still retrying or late-landing: bind immediately as fallback
+        // AND re-apply as soon as the atlas arrives so the trainer never stays invisible.
+        recordAssetDiag("fallback", key, "trainer texture missing at initSprite; listening for late load");
+        apply();
+        globalScene.load.once(`filecomplete-atlasjson-${key}`, apply);
+      }
+    };
+    const sprites = this.getSprites();
+    const tintSprites = this.getTintSprites();
+    sprites.forEach((sprite, i) => bindSlot(sprite, tintSprites[i], i));
   }
 
   /**
