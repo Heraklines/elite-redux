@@ -158,6 +158,7 @@ export const SettingKeys = {
   Language: "LANGUAGE",
   UI_Theme: "UI_THEME",
   Window_Type: "WINDOW_TYPE",
+  Battle_Text_Box_Size: "BATTLE_TEXT_BOX_SIZE",
   Money_Format: "MONEY_FORMAT",
   Damage_Numbers: "DAMAGE_NUMBERS",
   Move_Animations: "MOVE_ANIMATIONS",
@@ -252,7 +253,7 @@ export const Setting: Setting[] = [
     description: "Least time each battle message stays up, even at high Game Speed. Instant adds no wait.",
     options: [
       { value: "0", label: "Instant" },
-      { value: "500", label: "Short" },
+      { value: "300", label: "Short" },
       { value: "1000", label: "Normal" },
       { value: "1500", label: "Long" },
     ],
@@ -479,6 +480,24 @@ export const Setting: Setting[] = [
     type: SettingType.DISPLAY,
   },
   {
+    key: SettingKeys.Battle_Text_Box_Size,
+    label: i18next.t("settings:battleTextBoxSize"),
+    description: "Compact makes the bottom battle menu shorter, so more of your Pokémon is visible.",
+    options: [
+      {
+        value: "Normal",
+        label: i18next.t("settings:normal"),
+      },
+      {
+        value: "Compact",
+        label: i18next.t("settings:compact"),
+      },
+    ],
+    default: 0,
+    type: SettingType.DISPLAY,
+    requireReload: false,
+  },
+  {
     key: SettingKeys.Money_Format,
     label: i18next.t("settings:moneyFormat"),
     options: [
@@ -627,6 +646,7 @@ export const Setting: Setting[] = [
   {
     key: SettingKeys.Sprite_Set,
     label: i18next.t("settings:spriteSet"),
+    description: "Experimental animates newer Pokémon that only have a still sprite in Consistent.",
     options: [
       {
         value: "Consistent",
@@ -637,7 +657,8 @@ export const Setting: Setting[] = [
         label: i18next.t("settings:experimental"),
       },
     ],
-    default: 0,
+    // Experimental = the animated sprites for gen 6+ mons (assets/images/pokemon/exp); Consistent keeps them still.
+    default: 1,
     type: SettingType.DISPLAY,
     requireReload: true,
   },
@@ -861,6 +882,9 @@ export function setSetting(setting: string, value: number): boolean {
       break;
     case SettingKeys.Window_Type:
       updateWindowType(Number.parseInt(Setting[index].options[value].value));
+      break;
+    case SettingKeys.Battle_Text_Box_Size:
+      globalScene.updateBattleTextBoxSize(value);
       break;
     case SettingKeys.Tutorials:
       globalScene.enableTutorials = Setting[index].options[value].value === "On";

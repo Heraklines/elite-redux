@@ -127,7 +127,7 @@ export function buildMoodyBattleHudLines(
     ]),
   );
   lines.push(...model.feed.map(entry => ({ text: `NOW ${entry.label}`, color: "#c8c3d5" })));
-  return lines.length > 0 ? lines : [{ text: "No active Moody effects.", color: "#c8c3d5" }];
+  return lines.length > 0 ? lines : [{ text: "No active boons or curses.", color: "#c8c3d5" }];
 }
 
 export function getMoodyBattleHudWrapCharacters(width: number): number {

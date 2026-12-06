@@ -515,7 +515,7 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
       return `${name}${boon.rank > 1 ? ` ${boon.rank}` : ""} (${stateLabel})`;
     });
     const overflow = bindings.length > 2 ? ` +${bindings.length - 2}` : "";
-    this.moodyMoveBindingText.setText(`MOOD: ${[...labels, ...runtimeLabels].join(" / ")}${overflow}`).setVisible(true);
+    this.moodyMoveBindingText.setText(`BOON: ${[...labels, ...runtimeLabels].join(" / ")}${overflow}`).setVisible(true);
   }
 
   /**

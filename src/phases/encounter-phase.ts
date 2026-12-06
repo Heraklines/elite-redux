@@ -97,6 +97,7 @@ import {
   maybeBeginSinglePlayerReplayRecording,
   maybeCaptureReplayCheckpoint,
 } from "#data/elite-redux/replay-single-recording";
+import { replaceWonderGuardWall } from "#data/elite-redux/wonder-guard-wall";
 import { getNatureName } from "#data/nature";
 import { BattleType } from "#enums/battle-type";
 import { BiomeId } from "#enums/biome-id";
@@ -1389,6 +1390,14 @@ export class EncounterPhase extends BattlePhase {
             raidBoss.hp = raidBoss.getMaxHp();
             raidBoss.updateScale();
             raidBoss.setBoss(true, globalScene.getEncounterBossSegments(battle.waveIndex, level, enemySpecies, true));
+          }
+          if (!endlessRaid && !battle.isClassicFinalBoss) {
+            battle.enemyParty[e] = replaceWonderGuardWall(battle.enemyParty[e], excluded =>
+              globalScene.randomSpecies(battle.waveIndex, level, true, undefined, false, [
+                ...excludedWildSpecies,
+                ...excluded,
+              ]),
+            );
           }
           applyMoodyCoordinatorWildEncounter(battle.enemyParty[e]);
           if (globalScene.currentBattle.isClassicFinalBoss) {

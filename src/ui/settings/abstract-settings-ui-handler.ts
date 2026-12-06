@@ -161,11 +161,11 @@ export class AbstractSettingsUiHandler extends MessageUiHandler {
       .setName("settings-message-box")
       .setVisible(false);
 
-    const settingsMessageBox = addWindow(0, -1, globalScene.scaledCanvas.width - 2, 48);
+    const settingsMessageBox = addWindow(0, -1, globalScene.scaledCanvas.width - 2, 36);
     settingsMessageBox.setOrigin(0, 1);
     this.messageBoxContainer.add(settingsMessageBox);
 
-    const messageText = addTextObject(8, -40, "", TextStyle.WINDOW, { maxLines: 2 })
+    const messageText = addTextObject(8, -33, "", TextStyle.WINDOW, { maxLines: 2 })
       .setWordWrapWidth(globalScene.game.canvas.width - 60)
       .setName("settings-message")
       .setOrigin(0);

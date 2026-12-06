@@ -12,6 +12,7 @@ import {
   applyErRosterOverride,
 } from "#data/elite-redux/er-trainer-runtime-hook";
 import { applyShowdownOverride } from "#data/elite-redux/showdown/showdown-enemy-build";
+import { replaceWonderGuardWall } from "#data/elite-redux/wonder-guard-wall";
 import type { PokemonSpecies } from "#data/pokemon-species";
 import { ArenaTagSide } from "#enums/arena-tag-side";
 import { Challenges } from "#enums/challenges";
@@ -418,6 +419,8 @@ export class Trainer extends Phaser.GameObjects.Container {
     const level = battle.enemyLevels?.[index]!; // TODO: is this bang correct?
 
     let ret: EnemyPokemon;
+    // Teams built by other players (Showdown opponent, ER ghosts) are never altered locally.
+    let fromOtherPlayer = false;
 
     globalScene.executeWithSeedOffset(
       () => {
@@ -430,6 +433,7 @@ export class Trainer extends Phaser.GameObjects.Container {
         const showdown = applyShowdownOverride(this, index);
         if (showdown !== null) {
           ret = showdown;
+          fromOtherPlayer = true;
           return;
         }
 
@@ -439,6 +443,7 @@ export class Trainer extends Phaser.GameObjects.Container {
         const erGhost = applyErGhostOverride(this, index);
         if (erGhost !== null) {
           ret = erGhost;
+          fromOtherPlayer = true;
           return;
         }
 
@@ -600,6 +605,23 @@ export class Trainer extends Phaser.GameObjects.Container {
             + (this.config.getDerivedType() << 10)
             + (((this.config.useSameSeedForAllMembers ? 0 : index) + 1) << 8),
     );
+
+    if (!fromOtherPlayer) {
+      ret = replaceWonderGuardWall(ret!, excluded => {
+        const picked = this.genNewPartyMemberSpecies(level, this.getPartyTemplate().getStrength(index));
+        if (!excluded.includes(picked.speciesId)) {
+          return picked;
+        }
+        // Small pools (a Bug trainer's Nincada line) can roll the wall again: pick any other species at this level.
+        const other = globalScene.randomSpecies(
+          globalScene.currentBattle.waveIndex,
+          level,
+          false,
+          species => !excluded.includes(species.speciesId) && this.config.speciesFilter(species),
+        );
+        return getPokemonSpecies(other.getTrainerSpeciesForLevel(level, false));
+      });
+    }
 
     resetBattleResultForm(ret!);
 

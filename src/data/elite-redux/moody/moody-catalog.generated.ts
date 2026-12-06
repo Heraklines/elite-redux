@@ -1815,7 +1815,7 @@ export const MOODY_BOONS = [
     name: "Set Collector",
     rarity: "ultra",
     scope: "item and vitamin sets",
-    targetKind: "item-stack",
+    targetKind: "team",
     base: "Three distinct items from a set activate its three-piece bonus; five activate its five-piece bonus. Duplicate stacks do not count. Complete Nutrition (HP Up, Protein, Iron, Calcium, Zinc, Carbos): all stats +5%/+10%. Restoration Kit (Leftovers, Shell Bell, Healing Charm, Berry Pouch, Reviver Seed): direct healing +15%/+25%, plus a 10% max-HP barrier on the first heal at five pieces. Tactician's Tools (Quick Claw, King's Rock, Wide Lens, Grip Claw, Baton): accuracy +10%, then also +1 priority and +10% power to the first move. Volatile Core (Toxic Orb, Flame Orb, Frostbite Orb, Focus Band, White Herb): damage +8%/+15%, then self-inflicted status damage is halved.",
     rankTwo: "One chosen set requires one fewer distinct item.",
     evolutions: [

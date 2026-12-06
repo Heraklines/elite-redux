@@ -9,6 +9,15 @@ export class ArenaBase extends Phaser.GameObjects.Container {
   public biome: BiomeId;
   public propValue: number;
   public base: Phaser.GameObjects.Sprite;
+  /**
+   * Player pads only: the pad art stops at y 132 (the normal battle box line), so the bottom half
+   * of the pad does not exist. A vertically flipped copy drawn right below completes it, which lets
+   * a shorter battle box show the whole pad. The rest of the art is transparent, so only the pad shows.
+   */
+  public baseMirror: Phaser.GameObjects.Sprite | null = null;
+  /** The pad's last art row, stretched over a few px between the art and its mirror so the ends round off. */
+  public baseMiddle: Phaser.GameObjects.Sprite | null = null;
+  private static readonly PAD_MIDDLE_PX = 6;
   public props: Phaser.GameObjects.Sprite[];
 
   constructor(player: boolean) {
@@ -18,6 +27,10 @@ export class ArenaBase extends Phaser.GameObjects.Container {
 
     this.base = globalScene.addFieldSprite(0, 0, "plains_a", undefined, 1);
     this.base.setOrigin(0, 0);
+    if (player) {
+      this.baseMiddle = globalScene.addFieldSprite(0, 0, "plains_a", undefined, 1).setOrigin(0, 0);
+      this.baseMirror = globalScene.addFieldSprite(0, 0, "plains_a", undefined, 1).setOrigin(0, 0).setFlipY(true);
+    }
 
     this.props = [];
     if (!player) {
@@ -59,6 +72,21 @@ export class ArenaBase extends Phaser.GameObjects.Container {
       }
 
       this.add(this.base);
+      if (this.baseMirror && this.baseMiddle) {
+        const h = this.base.height;
+        const mid = ArenaBase.PAD_MIDDLE_PX;
+        this.baseMiddle.setTexture(baseKey).setScale(1, mid).setY(h - (h - 1) * mid);
+        this.baseMirror.setTexture(baseKey).setY(h + mid);
+        for (const s of [this.baseMiddle, this.baseMirror]) {
+          if (this.base.texture.frameTotal > 1) {
+            s.play(baseKey);
+          } else {
+            s.stop();
+          }
+        }
+        this.baseMiddle.setCrop(0, h - 1, this.base.width, 1);
+        this.add([this.baseMiddle, this.baseMirror]);
+      }
     }
 
     if (!this.player) {

@@ -879,6 +879,7 @@ export class BattleScene extends SceneBase {
       .setName("er-fog-overlay")
       .setOrigin(0)
       .setAlpha(0);
+    this.applyFieldOverlayHeight();
 
     this.modifiers = [];
     this.enemyModifiers = [];
@@ -3349,6 +3350,15 @@ export class BattleScene extends SceneBase {
   updateBattleTextBoxSize(value: number): void {
     this.battleTextBoxSize = value;
     this.ui?.applyBattleTextBoxSize();
+    this.applyFieldOverlayHeight();
+  }
+
+  /** Field dim, shop and fog overlays end where the battle box starts (shorter box in Compact). */
+  private applyFieldOverlayHeight(): void {
+    const height = this.scaledCanvas.height - (this.battleTextBoxSize === 1 ? 36 : 48);
+    for (const overlay of [this.fieldOverlay, this.shopOverlay, this.erFogOverlay]) {
+      overlay?.setSize(this.scaledCanvas.width, height);
+    }
   }
 
   showShopOverlay(duration: number): Promise<void> {

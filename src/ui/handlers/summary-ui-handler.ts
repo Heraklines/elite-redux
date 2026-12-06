@@ -1163,7 +1163,7 @@ export class SummaryUiHandler extends UiHandler {
         // asset, so we hide the tab sprite and show a text label instead.
         if ((this.cursor as Page) === Page.ABILITIES || (this.cursor as Page) === Page.MOOD) {
           this.tabSprite.setVisible(false);
-          this.abilitiesTabText.setText(this.cursor === Page.MOOD ? "MOOD" : i18next.t("pokemonSummary:abilities"));
+          this.abilitiesTabText.setText(this.cursor === Page.MOOD ? "BOONS" : i18next.t("pokemonSummary:abilities"));
           this.abilitiesTabText.setVisible(true);
         } else {
           this.abilitiesTabText.setVisible(false);
@@ -1892,7 +1892,7 @@ export class SummaryUiHandler extends UiHandler {
 
     const mood = globalScene.add.container(0, -pageBg.height);
     pageContainer.add(mood);
-    const title = addTextObject(7, 4, "MOODY ATTACHMENTS", TextStyle.SUMMARY_HEADER).setOrigin(0, 0);
+    const title = addTextObject(7, 4, "BOONS & CURSES", TextStyle.SUMMARY_HEADER).setOrigin(0, 0);
     const hint = addTextObject(207, 5, this.moodyInspectMode ? "A inspect / B back" : "A focus", TextStyle.SUMMARY)
       .setOrigin(1, 0)
       .setAlpha(0.75);
@@ -1900,7 +1900,7 @@ export class SummaryUiHandler extends UiHandler {
 
     if (rows.length === 0) {
       mood.add(
-        addTextObject(107, 72, "No Moody effects affect this Pokemon.", TextStyle.WINDOW_ALT, {
+        addTextObject(107, 72, "No boons or curses affect this Pokémon.", TextStyle.WINDOW_ALT, {
           align: "center",
           wordWrap: { width: 190 * 6, useAdvancedWrap: true },
         }).setOrigin(0.5),

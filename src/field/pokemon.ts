@@ -9521,8 +9521,14 @@ export class PlayerPokemon extends Pokemon {
       // rejected loadAssets (e.g. a missing ER-custom evolved-fusion atlas) leaves
       // this promise pending forever, and the evolution scene - which awaits it -
       // hangs on a black screen. Degrade to whatever sprite state `ret` has instead.
+      // One retry first: a dropped request (dev-server reload, flaky network) otherwise leaves the scene
+      // announcing the evolution over the pre-evolution's sprite.
       ret
         .loadAssets()
+        .catch((err: unknown) => {
+          console.warn("getPossibleEvolution: evolved sprite failed to load, retrying once", err);
+          return ret.loadAssets();
+        })
         .catch((err: unknown) => console.error("getPossibleEvolution: failed to load evolved sprite assets", err))
         .then(() => resolve(ret));
     });

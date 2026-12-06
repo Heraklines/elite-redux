@@ -90,6 +90,10 @@ function targetKind(scope) {
   if (normalized.includes("slot")) {
     return "slot";
   }
+  // Whole-inventory set bonuses (Set Collector) apply team-wide, with no held item to pick.
+  if (normalized.includes("sets")) {
+    return "team";
+  }
   if (normalized.includes("item") || normalized.includes("consumable")) {
     return "item-stack";
   }

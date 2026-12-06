@@ -453,6 +453,7 @@ export class MoodyRuntimeUi {
         (overlay?.barrier ?? 0) > 0 || (overlay?.damageDebt ?? 0) > 0 || (overlay?.revivalCharges ?? 0) > 0 ? 1 : 0;
       pokemon.getBattleInfo().setMoodyPresentation({
         effectCount: targetedBoons.length + targetedCurses.length + runtimeEffects,
+        boonCount: targetedBoons.length,
         curseCount: targetedCurses.length,
         barrier: overlay?.barrier ?? 0,
         maxHp: pokemon.getMaxHp(),

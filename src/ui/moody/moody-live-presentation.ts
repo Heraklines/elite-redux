@@ -300,7 +300,7 @@ export function buildMoodyMarkerSummaryRows(
       .filter(tracker => tracker.pokemonId === pokemonId)
       .map(tracker => ({
         label: `TRACKER / ${tracker.label}: ${tracker.value}`,
-        detail: tracker.detail ?? "Live Moody cadence counter.",
+        detail: tracker.detail ?? "Live boon counter.",
         tint: tracker.urgency === "critical" ? 0xdb4343 : tracker.urgency === "warning" ? 0xf8d038 : 0x66d9ef,
       })),
     ...(snapshot.curseMarkers ?? [])

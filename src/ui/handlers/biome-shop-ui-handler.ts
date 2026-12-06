@@ -545,7 +545,7 @@ export class BiomeShopUiHandler extends UiHandler {
       .join(" / ");
     const multiplierLabel = multiplier === 1 ? "" : `prices x${multiplier.toFixed(2)}`;
     const text = [names, multiplierLabel].filter(part => part.length > 0).join(" - ");
-    this.moodyMarketText.setText(text.length > 0 ? `MOOD: ${text}` : "").setVisible(text.length > 0);
+    this.moodyMarketText.setText(text.length > 0 ? `BOON: ${text}` : "").setVisible(text.length > 0);
   }
 
   /**

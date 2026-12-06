@@ -922,18 +922,24 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
         if (kind === "move") {
           if (this.prepareStepData(TargetStep.MOVE)) {
             this.openStep(TargetStep.MOVE);
+          } else {
+            this.getUi().playError(); // this Pokémon has nothing this boon can target
           }
           return;
         }
         if (kind === "item-stack") {
           if (this.prepareStepData(TargetStep.ITEM)) {
             this.openStep(TargetStep.ITEM);
+          } else {
+            this.getUi().playError(); // this Pokémon has nothing this boon can target
           }
           return;
         }
         if (kind === "pokemon-type") {
           if (this.prepareStepData(TargetStep.TYPE)) {
             this.openStep(TargetStep.TYPE);
+          } else {
+            this.getUi().playError(); // this Pokémon has nothing this boon can target
           }
           return;
         }
