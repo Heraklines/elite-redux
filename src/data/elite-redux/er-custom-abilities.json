@@ -1,4 +1,51 @@
 {
+  "eon-s-triumph": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 266,
+            "attrIndex": 2,
+            "attrType": "PostVictoryStatStageChangeAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 266,
+            "attrIndex": 2,
+            "attrType": "PostVictoryStatStageChangeAbAttr",
+            "parameterOverrides": {
+              "stats": [
+                3,
+                7,
+                5
+              ]
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 266,
+          "attrIndex": 2,
+          "attrType": "PostVictoryStatStageChangeAbAttr"
+        },
+        "key": "a266-2",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Raise Sp. Atk, Evasion, Speed by 1 stage upon KO of enemy Pokemon.",
+    "flags": {},
+    "generation": 9,
+    "id": 20024,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Eon's Triumph",
+    "rules": [],
+    "version": 1
+  },
   "new-ability": {
     "componentRules": [],
     "description": "Arcane Force + Psychic Surge (cannot be replaced)",
