@@ -9056,13 +9056,20 @@ function renderAssets(root) {
 
 function paintPreparedTrainerSprites() {
   const first = preparedTrainerSprites.single || preparedTrainerSprites.m;
-  const a = document.getElementById("asset-preview-a");
-  const b = document.getElementById("asset-preview-b");
-  if (a && first) {
-    a.innerHTML = `<img src="${first.dataUrl}" alt="Processed trainer sprite" />`;
-  }
-  if (b && preparedTrainerSprites.f) {
-    b.innerHTML = `<img src="${preparedTrainerSprites.f.dataUrl}" alt="Processed female trainer sprite" />`;
+  const slots = [
+    [document.getElementById("asset-preview-a"), first, "Processed trainer sprite"],
+    [document.getElementById("asset-preview-b"), preparedTrainerSprites.f, "Processed female trainer sprite"],
+  ].filter(([box, sprite]) => box && sprite);
+  // Whole-number zoom keeps every source pixel square; an M/F pair shares one zoom so the two read as a set.
+  const fit = ([box, sprite]) => {
+    const { w, h } = sprite.atlas.meta.size;
+    return Math.floor(Math.min((box.clientWidth || w * 2) / w, (box.clientHeight || h * 2) / h));
+  };
+  const zoom = Math.max(1, Math.min(...slots.map(fit)));
+  for (const [box, sprite, alt] of slots) {
+    const { w, h } = sprite.atlas.meta.size;
+    const dim = `<span class="ops-canvas-dim">${w}×${h} px · ${zoom}×</span>`;
+    box.innerHTML = `<img src="${sprite.dataUrl}" alt="${alt}" width="${w * zoom}" height="${h * zoom}" />${dim}`;
   }
 }
 
@@ -9200,9 +9207,10 @@ async function onAssetFileChange(input) {
   try {
     preparedTrainerSprites[variant] = await processTrainerSprite(file);
     paintPreparedTrainerSprites();
-    const size = preparedTrainerSprites[variant].atlas.meta.size;
     if (nameEl) {
-      nameEl.textContent = `${file.name} · ${size.w}×${size.h} px`;
+      nameEl.textContent = file.name;
+      // Long names ellipsize in the narrow pair slots; the full name stays one hover away.
+      nameEl.closest(".ops-slot-file")?.setAttribute("data-tip", file.name);
     }
     setStatus(`${file.name} is cropped and ready.`);
   } catch (error) {

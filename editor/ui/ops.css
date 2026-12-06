@@ -154,8 +154,10 @@
   white-space: nowrap;
 }
 
-/* Segmented YouTube | Upload file */
+/* Segmented YouTube | Upload file: one emerald thumb glides under the active half */
 .ops-assets .ops-seg {
+  position: relative;
+  isolation: isolate;
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -163,7 +165,26 @@
   padding: 1px;
   border: 1px solid var(--bf-line-2);
   border-radius: var(--bf-r);
-  background: var(--bf-s0);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+}
+.ops-assets .ops-seg::before {
+  content: "";
+  position: absolute;
+  inset: 1px auto 1px 1px;
+  z-index: -1;
+  width: calc(50% - 1px);
+  box-sizing: border-box;
+  border: 1px solid var(--bf-emerald-hi);
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, var(--bf-emerald-lo), #0a5f45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 12px rgba(16, 185, 129, 0.32);
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+.ops-assets .ops-seg:has([data-media-source="upload"].active)::before {
+  transform: translateX(100%);
 }
 .ops-assets .ops-seg button {
   height: var(--bf-h-sm);
@@ -174,16 +195,19 @@
   color: var(--bf-text-2);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   white-space: nowrap;
+  transition: color var(--bf-dur-2) var(--bf-ease);
 }
 .ops-assets .ops-seg button:hover:not(.active) {
-  background: var(--bf-s3);
+  background: transparent;
   border-color: transparent;
-  color: var(--bf-text);
+  color: var(--bf-gold-hi);
 }
-.ops-assets .ops-seg button.active {
-  background: linear-gradient(180deg, var(--bf-emerald-lo), #0a5f45);
-  border-color: var(--bf-emerald-hi);
+.ops-assets .ops-seg button.active,
+.ops-assets .ops-seg button.active:hover {
+  background: transparent;
+  border-color: transparent;
   color: #f2fff9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 .ops-assets .ops-seg button:focus-visible {
   outline: none;
@@ -387,15 +411,47 @@
   overflow-y: auto;
   border-top: 1px solid var(--bf-line);
 }
+/* Two-line ledger rows at every width: the title keeps the full row, its key sits underneath; while a track
+   plays, the progress line takes the key's place */
 .ops-assets .ops-track {
   display: grid;
-  grid-template-columns: var(--bf-h-sm) minmax(0, 1fr) auto auto auto;
+  grid-template-columns: var(--bf-h-sm) minmax(0, 1fr) auto auto;
+  grid-template-rows: 18px 14px;
+  align-content: center;
   align-items: center;
-  gap: var(--bf-3);
+  gap: 2px var(--bf-3);
   height: var(--bf-h-lg);
   padding: 0 var(--bf-2);
   border-bottom: 1px solid var(--bf-line);
   transition: background-color var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .ops-play,
+.ops-assets .ops-eq,
+.ops-assets .ops-track-tags {
+  grid-row: 1 / 3;
+}
+.ops-assets .ops-eq {
+  grid-column: 3;
+}
+.ops-assets .ops-track-tags {
+  grid-column: 4;
+}
+.ops-assets .ops-track-main {
+  grid-column: 2;
+  grid-row: 1;
+}
+.ops-assets .ops-track.is-playing .ops-track-main {
+  grid-row: 1 / 3;
+}
+.ops-assets .ops-track > .ops-track-key {
+  grid-column: 2;
+  grid-row: 2;
+  overflow: hidden;
+  font-size: var(--bf-fs-micro);
+  text-overflow: ellipsis;
+}
+.ops-assets .ops-track.is-playing > .ops-track-key {
+  display: none;
 }
 .ops-assets .ops-track[hidden] {
   display: none;
@@ -445,7 +501,10 @@
 .ops-assets .ops-track-src:hover {
   color: var(--bf-gold-hi);
 }
+/* Play disc: a gold-rimmed button that turns into a spinning grooved record while its track plays */
 .ops-assets .ops-play {
+  position: relative;
+  isolation: isolate;
   display: inline-grid;
   place-items: center;
   width: var(--bf-h-sm);
@@ -453,15 +512,44 @@
   padding: 0;
   border: 1px solid var(--bf-line-2);
   border-radius: 50%;
-  background: var(--bf-s1);
+  background: radial-gradient(circle at 50% 30%, var(--bf-s3), var(--bf-s1) 70%);
+  box-shadow: var(--bf-rim);
   color: var(--bf-gold-hi);
   transition:
-    background-color var(--bf-dur-1) var(--bf-ease),
-    border-color var(--bf-dur-1) var(--bf-ease);
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .ops-play::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      transparent 0 16%,
+      rgba(255, 255, 255, 0.24) 22%,
+      transparent 28% 64%,
+      rgba(245, 214, 131, 0.22) 70%,
+      transparent 76%
+    ),
+    repeating-radial-gradient(circle, #0a1d18 0 1px, #15392f 1.5px 2.5px);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
 }
 .ops-assets .ops-play:not(:disabled):hover {
   border-color: var(--bf-gold);
-  background: var(--bf-s3);
+  box-shadow:
+    var(--bf-rim),
+    0 0 10px rgba(245, 214, 131, 0.28);
+  transform: translateY(var(--bf-lift));
+}
+.ops-assets .ops-play:not(:disabled):active {
+  transform: scale(0.94);
 }
 .ops-assets .ops-play:focus-visible {
   outline: none;
@@ -470,28 +558,55 @@
 .ops-assets .ops-play-icon {
   display: grid;
   grid-area: 1 / 1;
+  place-items: center;
+  transition: transform var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .ops-play-icon.is-play {
+  transform: translateX(1px);
+}
+.ops-assets .ops-play:not(:disabled):hover .ops-play-icon.is-play {
+  transform: translateX(1px) scale(1.12);
 }
 .ops-assets .ops-play-icon.is-stop,
 .ops-assets .ops-track.is-playing .ops-play-icon.is-play {
   display: none;
 }
+/* Stop sits on the record's emerald centre label, so the disc reads as playing and as the stop control */
 .ops-assets .ops-track.is-playing .ops-play-icon.is-stop {
   display: grid;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--bf-emerald-hi), var(--bf-emerald-lo));
+  box-shadow: 0 0 0 1.5px rgba(242, 255, 249, 0.85);
+}
+.ops-assets .ops-play-icon.is-stop svg {
+  width: 7px;
+  height: 7px;
 }
 .ops-assets .ops-track.is-playing {
-  background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.04));
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), rgba(16, 185, 129, 0.03) 70%);
   box-shadow: inset 3px 0 var(--bf-emerald-hi);
 }
 .ops-assets .ops-track.is-playing .ops-play {
   border-color: var(--bf-emerald-hi);
-  background: var(--bf-emerald-lo);
+  background: #0b1f1a;
   color: #f2fff9;
+  box-shadow:
+    0 0 0 3px rgba(16, 185, 129, 0.16),
+    0 0 14px rgba(16, 185, 129, 0.42);
+}
+.ops-assets .ops-track.is-playing .ops-play::before {
+  opacity: 1;
+  transform: none;
+  animation: ops-spin 1.8s linear infinite;
 }
 .ops-assets .ops-track.is-loading .ops-play {
   border-color: var(--bf-gold);
   border-top-color: transparent;
   animation: ops-spin calc(var(--bf-dur-3) * 2) linear infinite;
 }
+/* Equalizer: five bars, each on its own tempo so they never march in step */
 .ops-assets .ops-eq {
   display: none;
   align-items: flex-end;
@@ -500,34 +615,32 @@
 }
 .ops-assets .ops-track.is-playing .ops-eq {
   display: inline-flex;
+  animation: bf-fade var(--bf-dur-2) var(--bf-ease);
 }
 .ops-assets .ops-eq i {
   width: 3px;
   height: 100%;
-  border-radius: 1px;
-  background: var(--bf-emerald-hi);
+  border-radius: 1.5px 1.5px 0 0;
+  background: linear-gradient(to top, var(--bf-emerald), var(--bf-emerald-hi) 55%, var(--bf-champagne));
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.35);
   transform-origin: bottom;
-  animation: ops-eq calc(var(--bf-dur-3) * 2.4) var(--bf-ease) infinite alternate;
+  animation: bf-eq 0.9s ease-in-out infinite;
 }
 .ops-assets .ops-eq i:nth-child(2) {
-  animation-delay: calc(var(--bf-dur-1) * -2);
+  animation-duration: 1.15s;
+  animation-delay: -0.4s;
 }
 .ops-assets .ops-eq i:nth-child(3) {
-  animation-delay: calc(var(--bf-dur-1) * -4);
+  animation-duration: 0.75s;
+  animation-delay: -0.2s;
 }
 .ops-assets .ops-eq i:nth-child(4) {
-  animation-delay: calc(var(--bf-dur-1) * -1);
+  animation-duration: 1.3s;
+  animation-delay: -0.7s;
 }
 .ops-assets .ops-eq i:nth-child(5) {
-  animation-delay: calc(var(--bf-dur-1) * -3);
-}
-@keyframes ops-eq {
-  from {
-    transform: scaleY(0.25);
-  }
-  to {
-    transform: scaleY(1);
-  }
+  animation-duration: 1s;
+  animation-delay: -0.5s;
 }
 @keyframes ops-spin {
   to {
@@ -536,11 +649,22 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ops-assets .ops-eq i,
+  .ops-assets .ops-track.is-playing .ops-eq,
+  .ops-assets .ops-track.is-playing .ops-play::before,
   .ops-assets .ops-track.is-loading .ops-play {
     animation: none;
   }
   .ops-assets .ops-eq i:nth-child(odd) {
     transform: scaleY(0.6);
+  }
+  .ops-assets .ops-play,
+  .ops-assets .ops-play::before,
+  .ops-assets .ops-play-icon {
+    transition: none;
+  }
+  .ops-assets .ops-play:not(:disabled):hover,
+  .ops-assets .ops-play:not(:disabled):active {
+    transform: none;
   }
 }
 .ops-assets .ops-empty {
@@ -640,40 +764,114 @@
   gap: var(--bf-2);
   min-width: 0;
 }
+/* Sprite canvas: a recessed transparency well framed by gold viewfinder brackets, lit from above, with an
+   emerald pedestal glow the sprite stands on */
 .ops-assets .ops-canvas {
   position: relative;
-  height: 168px;
+  height: 184px;
   border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r);
-  background: conic-gradient(var(--bf-s2) 25%, var(--bf-s1) 0 50%, var(--bf-s2) 0 75%, var(--bf-s1) 0) 0 0 / 16px 16px;
+  background:
+    radial-gradient(ellipse 34% 9% at 50% calc(100% - 14px), rgba(16, 185, 129, 0.42), transparent 72%),
+    radial-gradient(ellipse 70% 70% at 50% 0, rgba(245, 214, 131, 0.1), transparent 70%),
+    conic-gradient(var(--bf-s2) 25%, var(--bf-s1) 0 50%, var(--bf-s2) 0 75%, var(--bf-s1) 0) 0 0 / 12px 12px;
+  box-shadow: var(--bf-well);
   overflow: hidden;
+}
+.ops-assets .ops-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: 1;
+  background:
+    linear-gradient(var(--bf-gold), var(--bf-gold)) top left / 12px 1.5px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) top left / 1.5px 12px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) top right / 12px 1.5px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) top right / 1.5px 12px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) bottom left / 12px 1.5px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) bottom left / 1.5px 12px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) bottom right / 12px 1.5px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) bottom right / 1.5px 12px;
+  background-repeat: no-repeat;
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-canvas:has(img)::before {
+  opacity: 1;
 }
 .ops-assets .ops-canvas-tag {
   position: absolute;
-  top: var(--bf-2);
-  left: var(--bf-2);
-  z-index: 1;
-  padding: 3px 6px;
+  top: 12px;
+  left: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--bf-line-gold-soft);
   border-radius: var(--bf-r-xs);
-  background: rgba(10, 20, 19, 0.82);
+  background: rgba(6, 17, 15, 0.86);
   color: var(--bf-gold-hi);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* Gender medallions on the pair: sapphire ♂, ruby ♀ */
+.ops-uploader:has(#asset-sprite-gendered:checked) .ops-canvas-tag::before {
+  content: "♂";
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #7dd3fc, var(--bf-sapphire) 70%);
+  color: #03202e;
+  font: 800 11px / 1 var(--bf-font-ui);
+  letter-spacing: 0;
+}
+.ops-uploader:has(#asset-sprite-gendered:checked) .ops-slot-f .ops-canvas-tag::before {
+  content: "♀";
+  background: radial-gradient(circle at 40% 35%, #fda4af, #f43f5e 70%);
+  color: #2a0710;
+}
+/* The sprite stands on the pedestal; the box reaches up past the tag row so 64–74px sprites fit at 2× */
 .ops-assets .sprite-preview {
   position: absolute;
-  inset: var(--bf-8) var(--bf-4) var(--bf-3);
+  inset: var(--bf-2) var(--bf-4) var(--bf-3);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
 }
+.ops-assets .sprite-preview:not(:has(img)) {
+  align-items: center;
+}
+/* Whole-number zoom set by paintPreparedTrainerSprites; the cap only guards odd sizes */
 .ops-assets .sprite-preview img {
   display: block;
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.5));
+  transform-origin: 50% 100%;
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+.ops-assets .ops-canvas-dim {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  z-index: 2;
+  padding: 3px 6px;
+  border-radius: var(--bf-r-xs);
+  background: rgba(6, 17, 15, 0.86);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .ops-assets .ops-canvas-empty {
   max-width: 200px;
@@ -681,10 +879,8 @@
   font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
   text-align: center;
 }
-.ops-uploader:not(:has(#asset-sprite-gendered:checked)) .ops-slot-f .ops-canvas {
-  border-style: dashed;
-  border-color: var(--bf-line);
-  background: var(--bf-s0);
+.ops-uploader:has(#asset-sprite-gendered:checked) .ops-slot-f {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
 }
 .ops-assets .ops-slot-foot {
   display: flex;
@@ -845,30 +1041,60 @@
   border-bottom: 1px solid var(--bf-line);
 }
 .sug-shell .sug-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--bf-2);
   height: var(--bf-h-lg);
-  margin-bottom: -1px;
   padding: 0 var(--bf-3);
   border: 0;
-  border-bottom: 2px solid transparent;
   border-radius: 0;
   background: transparent;
   color: var(--bf-text-2);
   font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
   white-space: nowrap;
+  transition: color var(--bf-dur-2) var(--bf-ease);
+}
+/* Illuminated rule under each tab: full and glowing on the active one, a half-lit preview on hover */
+.sug-shell .sug-tab::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--bf-2) -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--bf-gold-hi) 18% 82%, transparent);
+  opacity: 0;
+  transform: scaleX(0.2);
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-out),
+    opacity var(--bf-dur-2) var(--bf-ease);
 }
 .sug-shell .sug-tab:not(:disabled):hover {
   border-color: transparent;
-  border-bottom-color: var(--bf-line-gold);
   background: transparent;
   color: var(--bf-text);
 }
+.sug-shell .sug-tab:not([aria-selected="true"]):hover::after {
+  opacity: 0.45;
+  transform: scaleX(0.5);
+}
 .sug-shell .sug-tab[aria-selected="true"],
 .sug-shell .sug-tab[aria-selected="true"]:not(:disabled):hover {
-  border-bottom-color: var(--bf-gold-hi);
   color: var(--bf-gold-hi);
+}
+.sug-shell .sug-tab[aria-selected="true"]::after {
+  opacity: 1;
+  transform: none;
+  box-shadow: 0 0 10px rgba(245, 214, 131, 0.55);
+}
+.sug-shell.is-fresh .sug-tab[aria-selected="true"]::after {
+  animation: sug-rule-in var(--bf-dur-3) var(--bf-ease-out) both;
+}
+@keyframes sug-rule-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
 }
 .sug-shell .sug-tab:focus-visible {
   outline: none;
@@ -885,10 +1111,17 @@
   background: var(--bf-s3);
   color: var(--bf-text-2);
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
 }
 .sug-shell .sug-tab[aria-selected="true"] .sug-tab-n {
-  background: var(--bf-gold);
+  background: radial-gradient(circle at 50% 30%, var(--bf-gold-hi), var(--bf-gold) 75%);
   color: #1d1505;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 0 10px rgba(245, 214, 131, 0.4);
 }
 .sug-shell .sug-filterrow {
   display: flex;
@@ -939,34 +1172,89 @@
   border-top: 1px solid var(--bf-line-gold-soft);
 }
 .sug-shell .sug-group-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--bf-2);
   width: 100%;
-  height: var(--bf-h);
+  height: var(--bf-h-md);
   padding: 0 var(--bf-3);
   border: 0;
   border-radius: 0;
-  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  background: linear-gradient(180deg, #17352e, var(--bf-s1));
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
   color: var(--bf-gold-hi);
   text-align: left;
+  overflow: hidden;
 }
 .sug-shell .sug-group-head:not(:disabled):hover {
   border: 0;
-  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s2));
+  background: linear-gradient(180deg, #1c3f37, var(--bf-s2));
 }
 .sug-shell .sug-group-head:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 2px rgba(245, 214, 131, 0.75);
 }
+/* A gold light sweeps the head whenever its group opens or folds */
+.sug-shell .sug-group:is(.is-opening, .is-closing) .sug-group-head::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.18), transparent);
+  pointer-events: none;
+  animation: bf-sheen 640ms var(--bf-ease-out) both;
+}
+/* Chevron medallion: springs a quarter turn between folded (→) and open (↓) */
 .sug-shell .sug-chevron {
   flex: none;
+  box-sizing: content-box;
+  padding: 3px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: 50%;
+  background: var(--bf-s0);
   color: var(--bf-gold);
   transform: rotate(90deg);
-  transition: transform var(--bf-dur-2) var(--bf-ease);
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.sug-shell .sug-group-head:hover .sug-chevron {
+  border-color: var(--bf-gold);
+  color: var(--bf-gold-hi);
 }
 .sug-shell .sug-group.is-collapsed .sug-chevron {
   transform: rotate(0deg);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.sug-shell .sug-group.is-closing .sug-rowitem {
+  animation: sug-fold var(--bf-dur-1) var(--bf-ease) both;
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(n + 6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+@keyframes sug-fold {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 .sug-shell .sug-ui-ico {
   flex: none;
@@ -1256,28 +1544,68 @@
   font: 600 var(--bf-fs-xs) / 16px var(--bf-font-ui);
 }
 .sug-diff .sug-arrow-ico {
-  color: var(--bf-text-3);
+  justify-self: center;
+  color: var(--bf-gold);
 }
+/* Diff chips: the old value sits recessed and struck through in ruby, the new value is a raised gold jewel */
 .sug-chip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  min-height: var(--bf-h-sm);
-  padding: var(--bf-1) var(--bf-2);
+  gap: 2px 6px;
+  min-height: var(--bf-h);
+  padding: var(--bf-1) var(--bf-3);
   box-sizing: border-box;
   border: 1px solid;
-  border-radius: var(--bf-r-sm);
+  border-radius: var(--bf-r);
   font: 700 var(--bf-fs-sm) / 1.35 var(--bf-font-ui);
-  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+.sug-chip-v {
+  min-width: 0;
 }
 .sug-chip.is-old {
-  border-color: rgba(244, 63, 94, 0.5);
-  background: rgba(244, 63, 94, 0.12);
-  color: #fecdd3;
+  border-color: var(--bf-line-2);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  color: var(--bf-text-3);
+  text-decoration: line-through 1.5px rgba(244, 63, 94, 0.75);
 }
 .sug-chip.is-new {
-  border-color: rgba(52, 211, 153, 0.55);
-  background: rgba(16, 185, 129, 0.16);
-  color: #bbf7d0;
+  border-color: var(--bf-gold);
+  background: linear-gradient(180deg, rgba(217, 177, 92, 0.24), rgba(156, 122, 53, 0.12));
+  box-shadow:
+    var(--bf-rim),
+    0 0 12px rgba(245, 214, 131, 0.16);
+  color: var(--bf-gold-hi);
+}
+/* Move type pill inside a chip (egg moves); inline-block so the old chip's strike skips it */
+.sug-type {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--sug-t, var(--bf-s3));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #fff;
+  font: 800 9.5px / 1 var(--bf-font-ui);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  text-transform: uppercase;
+}
+.sug-chip.is-old .sug-type {
+  opacity: 0.6;
+}
+/* Flex items inherit a parent's strike, so with a type pill only the value text is struck */
+.sug-chip.is-old:has(.sug-chip-v) {
+  text-decoration: none;
+}
+.sug-chip.is-old .sug-chip-v {
+  text-decoration: line-through 1.5px rgba(244, 63, 94, 0.75);
 }
 
 .sug-shell .sug-plaque,
@@ -1617,12 +1945,6 @@
     margin-inline: calc(var(--bf-4) * -1);
     padding-inline: var(--bf-4);
   }
-  .sug-shell .sug-rowitem {
-    grid-template-columns: 16px 32px minmax(0, 1fr) 112px 168px;
-  }
-  .sug-shell[data-status="all"] .sug-rowitem {
-    grid-template-columns: 16px 32px minmax(0, 1fr) 88px 112px 168px;
-  }
 }
 
 /* =========================================================================
@@ -1742,30 +2064,8 @@
   font: 700 var(--bf-fs-md) / 1.2 var(--bf-font-ui);
 }
 
-/* Narrow content (1280-wide viewports): track key moves under its title, tighter stat tiles */
+/* Narrow content (1280-wide viewports): tighter stat tiles */
 @media (max-width: 1360px) {
-  .ops-assets .ops-track {
-    grid-template-columns: var(--bf-h-sm) minmax(0, 1fr) auto auto;
-    grid-template-rows: 18px 14px;
-    row-gap: 2px;
-    align-content: center;
-  }
-  .ops-assets .ops-play {
-    grid-row: 1 / 3;
-  }
-  .ops-assets .ops-track-main {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .ops-assets .ops-track-key {
-    grid-column: 2;
-    grid-row: 2;
-    font-size: var(--bf-fs-micro);
-  }
-  .ops-assets .ops-eq,
-  .ops-assets .ops-track-tags {
-    grid-row: 1 / 3;
-  }
   .sug-shell .sug-stats {
     gap: var(--bf-1);
   }
@@ -1812,22 +2112,11 @@
   border-radius: var(--bf-r-pill);
   font-size: var(--bf-fs-sm);
 }
-.sug-ctx .sug-chip.is-old {
-  border-color: var(--bf-line);
-  background: transparent;
-  color: var(--bf-text-3);
-  text-decoration: line-through;
-  text-decoration-color: rgba(244, 63, 94, 0.7);
-}
-.sug-ctx .sug-chip.is-new {
-  border-color: var(--bf-gold);
-  background: linear-gradient(180deg, rgba(217, 177, 92, 0.22), rgba(156, 122, 53, 0.16));
-  color: var(--bf-gold-hi);
-}
 .sug-chip.is-new.is-bad,
 .sug-ctx .sug-chip.is-new.is-bad {
   border-color: var(--bf-ruby);
   background: rgba(244, 63, 94, 0.14);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.22);
   color: #fecdd3;
 }
 .sug-diff-err {
@@ -1886,10 +2175,6 @@
 .ops-assets .ops-track.is-playing .ops-track-play {
   display: flex;
 }
-.ops-assets .ops-track.is-playing {
-  height: auto;
-  min-height: var(--bf-h-lg);
-}
 .ops-assets .ops-track-prog {
   flex: 1;
   height: 4px;
@@ -1917,5 +2202,600 @@
   .ops-assets .ops-uploader .ops-checks {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* =========================================================================
+   V9 craft & motion: depth ladder, tactile controls, gated entrances and
+   review feedback. Every animation/transition here is off under reduced motion.
+   ========================================================================= */
+
+/* ---- Assets: card depth + one entrance cascade per visit ---- */
+.ops-assets .ops-card {
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.ops-assets .ops-uploader {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ops-assets .ops-catalog {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ops-assets .ops-gallery {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ops-assets .ops-card-ico {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+/* Inputs read as recessed wells; focus lights a gold halo */
+.ops-assets .bf-input,
+.ops-assets .bf-select {
+  background-color: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .bf-input:hover:not(:focus),
+.ops-assets .bf-select:hover:not(:focus) {
+  border-color: var(--bf-line-gold-soft);
+}
+.ops-assets .bf-input:focus,
+.ops-assets .bf-select:focus {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.16);
+}
+.ops-assets .ops-check input:checked {
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring);
+}
+
+/* Primary actions: lift + gold sheen on hover, crisp press detent */
+.ops-assets .ops-actions > .bf-btn,
+.sug-shell .sug-insp-actions .bf-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-actions > .bf-btn::after,
+.sug-shell .sug-insp-actions .bf-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 220, 0.3), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.ops-assets .ops-actions > .bf-btn:not(:disabled):hover,
+.sug-shell .sug-insp-actions .bf-btn:not(:disabled):hover {
+  transform: translateY(var(--bf-lift));
+}
+.ops-assets .ops-actions > .bf-btn:not(:disabled):hover::after,
+.sug-shell .sug-insp-actions .bf-btn:not(:disabled):hover::after {
+  animation: bf-sheen 700ms var(--bf-ease-out);
+}
+.ops-assets .ops-actions > .bf-btn.is-gold:not(:disabled):hover {
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 6px 16px rgba(217, 177, 92, 0.3);
+}
+.ops-assets .ops-actions > .bf-btn:not(:disabled):active,
+.sug-shell .sug-insp-actions .bf-btn:not(:disabled):active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* ---- Music import: pane cross-fade, consent bar, queue in a recessed tray ---- */
+.ops-assets .ops-importer .ops-pane:not([hidden]) {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out);
+}
+.ops-assets .ops-importer textarea.bf-input {
+  font-family: var(--bf-font-num);
+  font-size: var(--bf-fs-xs);
+  line-height: 1.6;
+}
+.ops-assets .ops-importer .ops-actions.is-consent {
+  margin-inline: calc(var(--bf-4) * -1);
+  padding-inline: var(--bf-4);
+}
+.ops-assets .ops-importer .ops-jobs {
+  margin: 0 calc(var(--bf-4) * -1) calc(var(--bf-4) * -1);
+  padding: var(--bf-3) var(--bf-4) var(--bf-4);
+  border-radius: 0 0 var(--bf-r-lg) var(--bf-r-lg);
+  background: rgba(6, 17, 15, 0.55);
+  box-shadow: var(--bf-well);
+}
+.ops-assets .ops-jobs-head .bf-btn svg {
+  transition: transform var(--bf-dur-3) var(--bf-ease-out);
+}
+.ops-assets .ops-jobs-head .bf-btn:not(:disabled):hover svg {
+  transform: rotate(180deg);
+}
+.ops-assets .asset-job {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ops-assets .asset-job:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ops-assets .asset-job:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ops-assets .asset-job:nth-child(n + 4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ops-assets .asset-job time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Music catalog: quiet unlicensed tags, glowing progress line ---- */
+.ops-assets .ops-track:hover .ops-play:not(:disabled) {
+  border-color: var(--bf-line-gold);
+}
+.ops-assets .ops-track-tags .license.unknown {
+  border-color: var(--bf-line-2);
+  background: transparent;
+  color: var(--bf-text-3);
+}
+.ops-assets .ops-track-prog {
+  box-shadow: var(--bf-well);
+}
+.ops-assets .ops-track-prog i {
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bf-emerald), var(--bf-emerald-hi));
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.6);
+}
+.ops-assets .ops-track-time,
+.ops-assets .ops-catalog .bf-chip-n {
+  font-variant-numeric: tabular-nums;
+}
+.ops-assets .ops-track.is-playing .ops-track-play {
+  animation: bf-fade var(--bf-dur-2) var(--bf-ease);
+}
+
+/* ---- Trainer sprite pair: spring switch knob ---- */
+.ops-assets .ops-switch-track::after {
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    background-color var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-switch input:checked + .ops-switch-track {
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+}
+
+/* ---- Uploaded art: pedestal thumbs, tactile Use ---- */
+.ops-assets .asset-sprite-thumbs {
+  background:
+    radial-gradient(ellipse 60% 14% at 50% calc(100% - 4px), rgba(16, 185, 129, 0.35), transparent 72%),
+    conic-gradient(var(--bf-s2) 25%, var(--bf-s0) 0 50%, var(--bf-s2) 0 75%, var(--bf-s0) 0) 0 0 / 8px 8px;
+  box-shadow: var(--bf-well);
+  transition: border-color var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .asset-sprite-track:hover .asset-sprite-thumbs {
+  border-color: var(--bf-line-gold);
+}
+.ops-assets .ops-art-grid > :nth-child(-n + 8) {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ops-assets .ops-art-grid > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ops-assets .ops-art-grid > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ops-assets .ops-art-grid > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ops-assets .ops-art-grid > :nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.ops-assets .ops-art-grid > :nth-child(n + 6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+.ops-assets .ops-use,
+.sug-shell .sug-goto,
+.sug-shell .sug-insp-goto {
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-use:not(:disabled):hover {
+  border-color: var(--bf-gold-hi);
+  background: linear-gradient(180deg, #f6e5bd, #d7b468);
+  color: #1d1505;
+}
+.ops-assets .ops-use .sug-arrow-ico,
+.sug-shell .sug-goto .sug-arrow-ico,
+.sug-shell .sug-insp-goto .sug-arrow-ico {
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ops-assets .ops-use:not(:disabled):hover .sug-arrow-ico,
+.sug-shell .sug-goto:not(:disabled):hover .sug-arrow-ico,
+.sug-shell .sug-insp-goto:not(:disabled):hover .sug-arrow-ico {
+  transform: translateX(3px);
+}
+.sug-shell .sug-goto:not(:disabled):hover,
+.sug-shell .sug-insp-goto:not(:disabled):hover {
+  box-shadow: 0 4px 12px rgba(217, 177, 92, 0.22);
+}
+
+/* ---- Suggestions toolbar: search well with gold focus halo ---- */
+.sug-shell .sug-search input {
+  background-color: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.sug-shell .sug-search input:focus {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.16);
+}
+.sug-shell .sug-search:focus-within svg {
+  color: var(--bf-gold-hi);
+}
+.sug-shell #sug-refresh:not(:disabled):hover svg {
+  transform: rotate(180deg);
+}
+.sug-shell #sug-refresh svg {
+  transition: transform var(--bf-dur-3) var(--bf-ease-out);
+}
+
+/* ---- Grouped ledger: rim light, one cascade per list (visit, status tab, first load) ---- */
+.sug-shell .sug-groups:has(.sug-group) {
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
+}
+.sug-shell.is-fresh .sug-group {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.sug-shell.is-fresh .sug-group:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.sug-shell.is-fresh .sug-group:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.sug-shell.is-fresh .sug-group:nth-child(n + 4) {
+  animation-delay: calc(var(--bf-stagger) * 6);
+}
+.sug-shell .sug-rowitem {
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.sug-shell .sug-radio {
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.sug-shell .sug-rowitem:hover .sug-radio {
+  transform: scale(1.08);
+}
+.sug-shell .sug-rowitem.active .sug-radio {
+  box-shadow: 0 0 8px rgba(245, 214, 131, 0.45);
+}
+/* The newly selected row's radio clicks in (only when the selection changes) */
+.sug-shell:has(.sug-inspector.is-swapping) .sug-rowitem.active .sug-radio {
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring);
+}
+.sug-shell .sug-art.is-mon img {
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.sug-shell .sug-rowitem:hover .sug-art.is-mon img {
+  transform: translateY(-2px);
+}
+
+/* ---- Detail panel: new card slides in with its sections cascading; the old card fades out on top ---- */
+.sug-shell .sug-inspector {
+  position: relative;
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > :nth-child(n + 5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) .sug-insp-head {
+  animation-name: bf-slide-r;
+}
+.sug-shell .sug-insp.is-leaving {
+  position: absolute;
+  inset: var(--bf-4) var(--bf-4) auto;
+  z-index: 1;
+  translate: 0 var(--sug-leave-y, 0);
+  pointer-events: none;
+  animation: sug-leave calc(var(--bf-dur-1) * 1.25) var(--bf-ease) both;
+}
+.sug-shell .sug-insp.is-leaving * {
+  animation: none;
+}
+@keyframes sug-leave {
+  to {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+.sug-shell .sug-insp-head .sug-art {
+  box-shadow:
+    var(--bf-rim),
+    inset 0 -10px 14px -8px rgba(16, 185, 129, 0.35);
+}
+/* Reasoning parchment unrolls from its top rod */
+.sug-shell .sug-inspector.is-swapping .sug-quote {
+  transform-origin: 50% 0;
+  animation: sug-unfurl var(--bf-dur-3) var(--bf-ease-out) calc(var(--bf-stagger) * 3) both;
+}
+@keyframes sug-unfurl {
+  from {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+}
+/* New values pop in after the arrow glides across */
+.sug-shell .sug-inspector.is-swapping .sug-diff .sug-arrow-ico {
+  animation: sug-arrow-in var(--bf-dur-2) var(--bf-ease-out) calc(var(--bf-stagger) * 3) both;
+}
+.sug-shell .sug-inspector.is-swapping .sug-chip.is-new {
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring) calc(var(--bf-stagger) * 5) both;
+}
+@keyframes sug-arrow-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+.sug-shell .sug-inspector.is-swapping .sug-meter span {
+  transform-origin: 0 50%;
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) calc(var(--bf-stagger) * 4) both;
+}
+.sug-shell .sug-stat {
+  box-shadow: var(--bf-well);
+}
+
+/* ---- Approve / dismiss feedback (classes set by reviewFeedback for ~380ms before the redraw) ---- */
+.sug-shell .sug-rowitem.is-approved {
+  animation: sug-row-approve 380ms var(--bf-ease-out) both;
+}
+.sug-shell .sug-rowitem.is-dismissed {
+  animation: sug-row-dismiss 380ms var(--bf-ease-out) both;
+}
+@keyframes sug-row-approve {
+  0% {
+    background-color: rgba(16, 185, 129, 0.45);
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(28px);
+    background-color: rgba(16, 185, 129, 0.12);
+  }
+}
+@keyframes sug-row-dismiss {
+  0% {
+    background-color: rgba(244, 63, 94, 0.32);
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-20px);
+    background-color: rgba(244, 63, 94, 0.08);
+  }
+}
+.sug-shell .sug-insp.is-approved .approve {
+  box-shadow: var(--bf-glow-emerald);
+}
+.sug-shell .sug-insp.is-approved .approve::before,
+.sug-shell .sug-insp.is-dismissed .dismiss::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 255, 249, 0.55), transparent 70%);
+  pointer-events: none;
+  animation: bf-ripple 420ms var(--bf-ease-out) both;
+}
+.sug-shell .sug-insp.is-dismissed .dismiss::before {
+  background: radial-gradient(circle, rgba(253, 164, 175, 0.5), transparent 70%);
+}
+.sug-shell .sug-insp.is-approved .approve svg {
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring);
+}
+/* Wax-seal stamp over the decided card */
+.sug-shell .sug-insp {
+  position: relative;
+}
+.sug-shell .sug-insp:is(.is-approved, .is-dismissed)::after {
+  position: absolute;
+  top: 128px;
+  left: 50%;
+  z-index: 2;
+  padding: var(--bf-2) var(--bf-4);
+  border: 2px solid currentColor;
+  border-radius: var(--bf-r);
+  background: rgba(6, 17, 15, 0.9);
+  box-shadow: var(--bf-sh-pop);
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: sug-stamp 300ms var(--bf-ease-spring) both;
+}
+.sug-shell .sug-insp.is-approved::after {
+  content: "Approved · staged";
+  color: var(--bf-emerald-hi);
+}
+.sug-shell .sug-insp.is-dismissed::after {
+  content: "Dismissed";
+  color: #fda4af;
+}
+@keyframes sug-stamp {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) rotate(-8deg) scale(1.5);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) rotate(-4deg);
+  }
+}
+.sug-ctx.is-approved {
+  box-shadow: var(--bf-glow-emerald);
+  animation: sug-ctx-out 380ms var(--bf-ease) both;
+}
+.sug-ctx.is-dismissed {
+  animation: sug-ctx-out 380ms var(--bf-ease) both;
+}
+@keyframes sug-ctx-out {
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.99);
+  }
+}
+
+/* ---- 1280-wide: author moves under the title so "Open in …" keeps its full label ---- */
+@media (max-width: 1360px) {
+  .sug-shell .sug-rowitem {
+    grid-template-columns: 16px 32px minmax(0, 1fr) 188px;
+    grid-template-rows: 20px 16px;
+    row-gap: 2px;
+    align-content: center;
+  }
+  /* All tab: the status badge rides on the author line instead of taking a column from the title */
+  .sug-shell[data-status="all"] .sug-rowitem {
+    grid-template-columns: 16px 32px minmax(0, 1fr) 188px;
+    grid-template-rows: 20px 18px;
+  }
+  .sug-shell[data-status="all"] .sug-rowitem .sug-status {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+    height: 18px;
+  }
+  .sug-shell[data-status="all"] .sug-by {
+    padding-right: 88px;
+  }
+  .sug-shell .sug-rowitem > :not(.sug-main, .sug-by) {
+    grid-row: 1 / 3;
+  }
+  .sug-shell .sug-main {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .sug-shell .sug-by {
+    grid-column: 3;
+    grid-row: 2;
+    gap: 6px;
+  }
+  .sug-shell .sug-by .sug-avatar.is-sm {
+    width: 14px;
+    height: 14px;
+    font-size: 8px;
+  }
+  .sug-shell .sug-by-name {
+    font-size: var(--bf-fs-xs);
+    color: var(--bf-text-3);
+  }
+}
+
+/* ---- Reduced motion: every V9 animation and transform transition above is off ---- */
+@media (prefers-reduced-motion: reduce) {
+  .ops-assets .ops-card,
+  .ops-assets .ops-importer .ops-pane:not([hidden]),
+  .ops-assets .asset-job,
+  .ops-assets .ops-art-grid > *,
+  .ops-assets .ops-track.is-playing .ops-track-play,
+  .ops-assets .sprite-preview img,
+  .ops-uploader:has(#asset-sprite-gendered:checked) .ops-slot-f,
+  .ops-assets .ops-check input:checked,
+  .ops-assets .ops-actions > .bf-btn:not(:disabled):hover::after,
+  .sug-shell .sug-insp-actions .bf-btn:not(:disabled):hover::after,
+  .sug-shell.is-fresh .sug-tab[aria-selected="true"]::after,
+  .sug-shell.is-fresh .sug-group,
+  .sug-shell .sug-group.is-opening .sug-rowitem,
+  .sug-shell .sug-group.is-closing .sug-rowitem,
+  .sug-shell .sug-group:is(.is-opening, .is-closing) .sug-group-head::after,
+  .sug-shell:has(.sug-inspector.is-swapping) .sug-rowitem.active .sug-radio,
+  .sug-shell .sug-inspector.is-swapping > .sug-insp > *,
+  .sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) .sug-insp-head,
+  .sug-shell .sug-inspector.is-swapping .sug-quote,
+  .sug-shell .sug-inspector.is-swapping .sug-diff .sug-arrow-ico,
+  .sug-shell .sug-inspector.is-swapping .sug-chip.is-new,
+  .sug-shell .sug-inspector.is-swapping .sug-meter span,
+  .sug-shell .sug-insp.is-leaving,
+  .sug-shell .sug-rowitem:is(.is-approved, .is-dismissed),
+  .sug-shell .sug-insp:is(.is-approved, .is-dismissed)::after,
+  .sug-shell .sug-insp:is(.is-approved, .is-dismissed) :is(.approve, .dismiss)::before,
+  .sug-shell .sug-insp.is-approved .approve svg,
+  .sug-ctx:is(.is-approved, .is-dismissed) {
+    animation: none;
+  }
+  .ops-assets .ops-seg::before,
+  .ops-assets .ops-seg button,
+  .ops-assets .ops-canvas::before,
+  .ops-assets .ops-switch-track::after,
+  .ops-assets .bf-input,
+  .ops-assets .bf-select,
+  .ops-assets .ops-actions > .bf-btn,
+  .ops-assets .ops-jobs-head .bf-btn svg,
+  .ops-assets .asset-sprite-thumbs,
+  .ops-assets .ops-use,
+  .ops-assets .ops-use .sug-arrow-ico,
+  .sug-shell .sug-tab,
+  .sug-shell .sug-tab::after,
+  .sug-shell .sug-tab-n,
+  .sug-shell .sug-chevron,
+  .sug-shell .sug-search input,
+  .sug-shell #sug-refresh svg,
+  .sug-shell .sug-rowitem,
+  .sug-shell .sug-radio,
+  .sug-shell .sug-art.is-mon img,
+  .sug-shell .sug-goto,
+  .sug-shell .sug-goto .sug-arrow-ico,
+  .sug-shell .sug-insp-goto,
+  .sug-shell .sug-insp-goto .sug-arrow-ico,
+  .sug-shell .sug-insp-actions .bf-btn {
+    transition: none;
+  }
+  .ops-assets .ops-actions > .bf-btn:not(:disabled):is(:hover, :active),
+  .ops-assets .ops-jobs-head .bf-btn:not(:disabled):hover svg,
+  .ops-assets .ops-use:not(:disabled):hover .sug-arrow-ico,
+  .sug-shell .sug-insp-actions .bf-btn:not(:disabled):is(:hover, :active),
+  .sug-shell #sug-refresh:not(:disabled):hover svg,
+  .sug-shell .sug-rowitem:hover .sug-radio,
+  .sug-shell .sug-rowitem:hover .sug-art.is-mon img,
+  .sug-shell .sug-goto:not(:disabled):hover .sug-arrow-ico,
+  .sug-shell .sug-insp-goto:not(:disabled):hover .sug-arrow-ico {
+    transform: none;
   }
 }

@@ -181,10 +181,12 @@
 
   /** Before → after chips; rows named in `bad` (label → message) get an invalid "after" chip and its reason. */
   function diffChipsHtml(rows, bad = new Map()) {
+    const type = value =>
+      value ? `<i class="sug-type" style="--sug-t:var(--bf-t-${value})">${esc(titleCase(value))}</i>` : "";
     return `<div class="sug-diff">${rows
       .map(row => {
         const issue = bad.get(row.label);
-        return `<div class="sug-diff-row${issue ? " is-bad" : ""}"><span class="sug-diff-field">${esc(row.label)}</span><span class="sug-chip is-old">${esc(dash(row.before))}</span>${ICON_ARROW}<span class="sug-chip is-new${issue ? " is-bad" : ""}"${issue ? ` data-tip="${esc(issue)}"` : ""}>${esc(dash(row.after))}</span>${issue ? `<p class="sug-diff-err" role="alert">${esc(issue)}</p>` : ""}</div>`;
+        return `<div class="sug-diff-row${issue ? " is-bad" : ""}"><span class="sug-diff-field">${esc(row.label)}</span><span class="sug-chip is-old">${type(row.beforeType)}<span class="sug-chip-v">${esc(dash(row.before))}</span></span>${ICON_ARROW}<span class="sug-chip is-new${issue ? " is-bad" : ""}"${issue ? ` data-tip="${esc(issue)}"` : ""}>${type(row.afterType)}<span class="sug-chip-v">${esc(dash(row.after))}</span></span>${issue ? `<p class="sug-diff-err" role="alert">${esc(issue)}</p>` : ""}</div>`;
       })
       .join("")}</div>`;
   }
@@ -653,6 +655,15 @@
       ? bridge()?.moveLabel?.(value) || `Move ${value}`
       : bridge()?.moveLabel?.(value) || titleCase(value);
   }
+  /** Lower-case move type ("fire") for a move id or constant, or "" when unknown. */
+  function moveType(value) {
+    if (value === undefined || value === null || value === "") {
+      return "";
+    }
+    const label = moveName(value);
+    const move = (bridge()?.catalogs?.().MOVES_RICH || []).find(entry => entry.id === value || entry.name === label);
+    return /^[a-z]+$/i.test(move?.type || "") ? move.type.toLowerCase() : "";
+  }
   function abilityName(value) {
     return value ? bridge()?.abilityLabel?.(value) || `Ability ${value}` : "None";
   }
@@ -775,6 +786,8 @@
             label: `Egg Move ${index + 1}`,
             before: formatValue(before[index], `${index}`, context),
             after: formatValue(after[index], `${index}`, context),
+            beforeType: moveType(before[index]),
+            afterType: moveType(after[index]),
           });
         }
       }
@@ -1165,7 +1178,13 @@
     }
     if (landPending) {
       landPending = false;
-      requestAnimationFrame(() => land(tab, root));
+      // Land once layout transitions (e.g. the rail folding to compact) settle; scrolling mid-transition misses the field.
+      requestAnimationFrame(() => {
+        const moving = (document.getAnimations?.() || []).filter(
+          animation => animation instanceof CSSTransition && animation.playState === "running",
+        );
+        void Promise.all(moving.map(animation => animation.finished.catch(() => {}))).then(() => land(tab, root));
+      });
     }
   }
 
@@ -1465,6 +1484,26 @@
     return result;
   }
 
+  function sugMotionOk() {
+    return typeof window.matchMedia === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  /** Approve/dismiss feedback: the reviewed row and its cards play a short exit before the view redraws. */
+  function reviewFeedback(id, outcome) {
+    if (!sugMotionOk()) {
+      return Promise.resolve();
+    }
+    const selector = `.sug-rowitem[data-suggestion="${CSS.escape(id)}"], #suggestion-review-${CSS.escape(id)}`;
+    const targets = [...document.querySelectorAll(selector)];
+    const inspector =
+      aggregateRoot?.isConnected && aggregateRoot.dataset.sugShown === id && aggregateRoot.querySelector(".sug-insp");
+    if (inspector) {
+      targets.push(inspector);
+    }
+    targets.forEach(element => element.classList.add(`is-${outcome}`));
+    return targets.length > 0 ? new Promise(resolve => setTimeout(resolve, 380)) : Promise.resolve();
+  }
+
   async function reviewById(id, action) {
     const item = items.find(entry => entry.id === id);
     if (!item || pendingReviews.has(id)) {
@@ -1515,6 +1554,7 @@
             : undefined,
         );
       }
+      await reviewFeedback(id, nextStatus);
     } catch (cause) {
       error =
         cause.name === "TimeoutError"
@@ -1682,7 +1722,7 @@
         : gotoLabel(context.tab)
       : "";
     return `<div class="sug-insp">
-      <div class="sug-insp-head">${artHtml(item, context, 48)}<div class="sug-insp-titles"><span class="bf-kicker">${esc([where, when].filter(Boolean).join(" · "))}</span><h3 class="sug-insp-title">${esc(entity)}${field ? `<span class="sug-insp-field">${esc(field)}</span>` : ""}</h3></div>${statusBadge(item.status)}</div>
+      <div class="sug-insp-head">${artHtml(item, context, 48)}<div class="sug-insp-titles"><span class="bf-kicker">${esc([where, when.replace(/ /g, "\u00a0")].filter(Boolean).join(" · "))}</span><h3 class="sug-insp-title">${esc(entity)}${field ? `<span class="sug-insp-field">${esc(field)}</span>` : ""}</h3></div>${statusBadge(item.status)}</div>
       <section class="sug-insp-sec"><h4 class="sug-insp-label">${isProposal ? "Proposal" : 'Before <span aria-hidden="true">→</span> After'}</h4>${bodies}</section>
       <section class="sug-insp-sec"><h4 class="sug-insp-label">Reasoning</h4><blockquote class="bf-plaque sug-quote">${esc(item.reason || "No reasoning was provided.")}</blockquote></section>
       ${reviewActions}
@@ -1748,16 +1788,35 @@
           .join(" · ")
       : "Loading community suggestions…";
     aggregateRoot.dataset.sugShown = selected?.id || "";
+    // Entrance motion is gated: the row cascade plays when the list itself changes (visit, status tab, first load),
+    // never on search keystrokes; the inspector cross-fades only when the selection changes.
+    const listKey = `${status}|${loaded}`;
+    const fresh = aggregateRoot.dataset.sugList !== listKey;
+    aggregateRoot.dataset.sugList = listKey;
+    const leaving = selectionChanged && !fresh && sugMotionOk() ? aggregateRoot.querySelector(".sug-insp") : null;
     // The shared pillar sub-bar carries the page title and summary; with nothing listed the inspector folds away.
     const subbar =
       typeof window.pillarSubbarHtml === "function" ? window.pillarSubbarHtml("suggestions", { meta: summary }) : "";
-    aggregateRoot.innerHTML = `${subbar}<div class="sug-shell${list.length === 0 ? " is-empty" : ""}" data-status="${esc(status)}"><section class="sug-index" aria-label="Suggestions Review Inbox">
+    aggregateRoot.innerHTML = `${subbar}<div class="sug-shell${list.length === 0 ? " is-empty" : ""}${fresh ? " is-fresh" : ""}" data-status="${esc(status)}"><section class="sug-index" aria-label="Suggestions Review Inbox">
       ${subbar ? "" : `<div class="sug-pagehead">${uiIcon("nav-suggestions.webp", 32)}<div><h2 class="sug-pagetitle">Suggestions Review Inbox</h2><p class="sug-pagesub">${esc(summary)}</p></div></div>`}
       ${toolbarHtml()}
       <div class="sug-groups">${reviewErrorHtml()}${renderAggregateRows(list)}</div>
-    </section><aside class="sug-inspector" aria-label="Suggestion details"${list.length === 0 ? " hidden" : ""}>${renderInspector(selected)}</aside></div>`;
+    </section><aside class="sug-inspector${selectionChanged ? " is-swapping" : ""}" aria-label="Suggestion details"${list.length === 0 ? " hidden" : ""}>${renderInspector(selected)}</aside></div>`;
     aggregateRoot.querySelector(".sug-index").scrollTop = listScroll;
-    aggregateRoot.querySelector(".sug-inspector").scrollTop = selectionChanged ? 0 : inspectorScroll;
+    const inspector = aggregateRoot.querySelector(".sug-inspector");
+    inspector.scrollTop = selectionChanged ? 0 : inspectorScroll;
+    if (leaving && list.length > 0) {
+      // The previous card fades out on top while the new one rises in underneath.
+      leaving.classList.add("is-leaving");
+      leaving.setAttribute("aria-hidden", "true");
+      leaving.inert = true;
+      leaving.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
+      leaving.style.setProperty("--sug-leave-y", `${-inspectorScroll}px`);
+      inspector.append(leaving);
+      const drop = () => leaving.remove();
+      leaving.addEventListener("animationend", event => event.target === leaving && drop());
+      setTimeout(drop, 500);
+    }
     if (rowFocused) {
       aggregateRoot.querySelector(".sug-rowitem.active")?.focus({ preventScroll: true });
     }
@@ -1849,9 +1908,25 @@
         } else {
           collapsedGroups.add(tab);
         }
+        const group = button.closest(".sug-group");
+        const body = button.nextElementSibling;
         button.setAttribute("aria-expanded", String(open));
-        button.closest(".sug-group")?.classList.toggle("is-collapsed", !open);
-        button.nextElementSibling.hidden = !open;
+        group?.classList.remove("is-opening", "is-closing");
+        group?.classList.toggle("is-collapsed", !open);
+        if (!sugMotionOk() || open) {
+          body.hidden = !open;
+        }
+        if (group && sugMotionOk()) {
+          // Rows fold away before the body hides; reopening cascades them back in.
+          void group.offsetWidth;
+          group.classList.add(open ? "is-opening" : "is-closing");
+          if (!open) {
+            setTimeout(() => {
+              group.classList.remove("is-closing");
+              body.hidden = collapsedGroups.has(tab);
+            }, 170);
+          }
+        }
       }),
     );
     aggregateRoot.querySelectorAll("[data-ignore]").forEach(button =>
@@ -1897,6 +1972,9 @@
     },
     render(container) {
       aggregateRoot = container;
+      // A fresh visit replays the list cascade and the inspector entrance once.
+      delete container.dataset.sugList;
+      delete container.dataset.sugShown;
       drawAggregate();
       void load();
     },
