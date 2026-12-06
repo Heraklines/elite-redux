@@ -5786,7 +5786,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     applyMoveAttrs("CombinedPledgeStabBoostAttr", source, this, move, stabMultiplier);
 
     if (!ignoreSourceAbility) {
-      applyAbAttrs("StabBoostAbAttr", { pokemon: source, simulated, multiplier: stabMultiplier });
+      applyAbAttrs("StabBoostAbAttr", { pokemon: source, opponent: this, move, simulated, multiplier: stabMultiplier });
     }
 
     if (source.isTerastallized) {
@@ -8097,7 +8097,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (globalScene.arena.getTagOnSide(ArenaTagType.SAFEGUARD, defendingSide)) {
       const bypassed = new BooleanHolder(false);
       if (attacker) {
-        applyAbAttrs("InfiltratorAbAttr", { pokemon: attacker, bypassed });
+        applyAbAttrs("InfiltratorAbAttr", { pokemon: attacker, opponent: this, bypassed });
       }
       return !bypassed.value;
     }

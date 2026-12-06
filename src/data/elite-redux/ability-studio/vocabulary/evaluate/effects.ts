@@ -9,7 +9,12 @@
 // passed in, with the same rounding the original attrs use (toDmgValue). Effects that are only
 // "planned" in the pure registry have no entry here, and composition validation rejects them.
 
-import { AttackTypeImmunityAbAttr, ForceSwitchOutHelper, type TypeMultiplierAbAttrParams } from "#abilities/ab-attrs";
+import {
+  AttackTypeImmunityAbAttr,
+  ForceSwitchOutHelper,
+  ReflectStatusMoveAbAttr,
+  type TypeMultiplierAbAttrParams,
+} from "#abilities/ab-attrs";
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
@@ -308,6 +313,10 @@ const COMPLETION_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     const stat = String(v.stat);
     const run: EffectRunner = context => {
       holderField<NumberHolderLike>(context, "statVal").value *= multiplier;
+      const hasApplied = context.params.hasApplied as { value: boolean } | undefined;
+      if (hasApplied && typeof hasApplied === "object" && "value" in hasApplied) {
+        hasApplied.value = true;
+      }
     };
     if (stat === "current") {
       return run;
@@ -676,7 +685,7 @@ const COMPLETION_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
       if (target === "other") {
         return frame.other ? [frame.other] : [];
       }
-      return resolveTargets({ holder: frame.holder, attacker: frame.other, target: frame.other }, target);
+      return resolveTargets(target, ruleContext(frame));
     };
     return {
       run: ({ frame }) => {
@@ -1262,7 +1271,13 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     holderField<{ value: boolean }>(context, "bypassed").value = true;
   },
   "effect.reflect-move": () => context => {
-    holderField<{ value: boolean }>(context, "reflected").value = true;
+    const reflected = context.params.reflected as { value: boolean } | undefined;
+    if (reflected && typeof reflected === "object" && "value" in reflected) {
+      reflected.value = true;
+    }
+    if (context.params.pokemon && context.params.opponent && context.params.move && !context.frame.simulated) {
+      ReflectStatusMoveAbAttr.prototype.apply.call(null, context.params as never);
+    }
   },
   "effect.ignore-stat-changes": () => context => {
     holderField<{ value: boolean }>(context, "ignored").value = true;
@@ -1399,7 +1414,7 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     const turns = Number(v.turns);
     return context => {
       const d = holderField<NumberHolderLike>(context, "duration");
-      d.value = Math.max(1, d.value + turns);
+      d.value = Math.max(0, d.value - turns);
     };
   },
   "effect.hit-random-times": () => context => {
@@ -1447,7 +1462,8 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
         return;
       }
       runChipDamage(() => {
-        const dmg = Math.max(1, toDmgValue(frame.holder.getMaxHp() * (percent / 100)));
+        const base = frame.damage && frame.damage > 0 ? frame.damage : frame.holder.getMaxHp();
+        const dmg = Math.max(1, toDmgValue(base * (percent / 100)));
         frame.holder.damageAndUpdate(dmg, { result: HitResult.INDIRECT });
       });
     };
@@ -1483,7 +1499,13 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
             : isPlayer
               ? ArenaTagSide.PLAYER
               : ArenaTagSide.ENEMY;
-      globalScene.arena.addTag(tagType, 5, undefined, frame.holder.id, side);
+      const isHazard =
+        tagType === ArenaTagType.SPIKES
+        || tagType === ArenaTagType.TOXIC_SPIKES
+        || tagType === ArenaTagType.STEALTH_ROCK
+        || tagType === ArenaTagType.STICKY_WEB;
+      const turns = isHazard ? 0 : tagType === ArenaTagType.TAILWIND ? 4 : 5;
+      globalScene.arena.addTag(tagType, turns, undefined, frame.holder.id, side);
     };
   },
   "effect.add-type": v => {
@@ -1794,7 +1816,7 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
       if (frame.other && !frame.other.isFainted()) {
         return frame.other;
       }
-      return resolveTargets({ holder: frame.holder }, "opposing-side").find(mon => !mon.isFainted());
+      return resolveTargets("opposing-side", ruleContext(frame)).find(mon => !mon.isFainted());
     };
     return {
       run: ({ frame }) => {

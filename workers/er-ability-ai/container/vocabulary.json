@@ -123,6 +123,7 @@
         "ally sent out",
         "ally revived"
       ],
+      "composable": true,
       "summary": "Runs when my partner comes onto the field or is revived. Example: Commander hops into an ally Dondozo's mouth the moment Dondozo arrives.",
       "category": "Switching",
       "station": "enter"
@@ -166,6 +167,7 @@
         "new wild pokemon",
         "wild spawn"
       ],
+      "composable": true,
       "summary": "Runs while a wild Pokemon is being made for an encounter, before any battle starts. Example: Synchronize gives the wild Pokemon my nature.",
       "category": "Other",
       "station": "enter"
@@ -200,6 +202,7 @@
       "label": "When I am about to enter the battle",
       "group": "Entry and exit",
       "legacyHookId": "PreSummonAbAttr",
+      "composable": true,
       "synonyms": [
         "before switch in",
         "pre entry",
@@ -227,6 +230,7 @@
         "first turn setup",
         "battle begins"
       ],
+      "composable": true,
       "summary": "Runs once when a new battle begins, before the first turn. Example: reset a form at the start of every battle.",
       "category": "Other",
       "station": "enter"
@@ -248,6 +252,7 @@
         "after the fight",
         "after the battle ends"
       ],
+      "composable": true,
       "summary": "Runs once when the battle is over. Example: Pickup-style abilities hand out loot after the win.",
       "category": "Other",
       "station": "leave"
@@ -289,6 +294,7 @@
         "flee",
         "faint or switch"
       ],
+      "composable": true,
       "summary": "Runs when this Pokemon leaves the field in any way: switching out, fainting or being forced out. Example: end a weather it created.",
       "category": "Switching",
       "station": "leave"
@@ -377,6 +383,7 @@
       "label": "When I wake up",
       "group": "Turn",
       "legacyHookId": "PostWakeUpAbAttr",
+      "composable": true,
       "synonyms": [
         "wake up",
         "stop sleeping",
@@ -397,6 +404,7 @@
       "label": "When I flinch",
       "group": "Turn",
       "legacyHookId": "FlinchEffectAbAttr",
+      "composable": true,
       "synonyms": [
         "flinch",
         "steadfast",
@@ -420,6 +428,7 @@
         "berry meal ends",
         "cud chew moment"
       ],
+      "composable": true,
       "summary": "Runs after the berries of the turn have been eaten. Example: Cud Chew eats last turn's berry again at this moment.",
       "category": "Items",
       "station": "end"
@@ -441,6 +450,7 @@
         "berry used",
         "after I eat a berry"
       ],
+      "composable": true,
       "summary": "Runs after this Pokemon eats a berry. Example: Cheek Pouch heals a third of max HP right after a berry.",
       "category": "Items",
       "station": "end"
@@ -465,6 +475,7 @@
         "libero protean",
         "just before I use a move"
       ],
+      "composable": true,
       "summary": "Runs just before this Pokemon uses a move, once the move is chosen. Example: change my type to match the move I am about to use.",
       "category": "Moves",
       "station": "use",
@@ -480,6 +491,7 @@
       ],
       "label": "When my chosen move starts",
       "group": "Attacking",
+      "composable": true,
       "synonyms": [
         "move begins",
         "move executes",
@@ -569,6 +581,7 @@
         "moxie",
         "made a Pokemon faint"
       ],
+      "composable": true,
       "summary": "Runs for the Pokemon whose attack just knocked another out, once per knockout. Example: +1 Attack after each knockout.",
       "category": "Moves",
       "station": "ko",
@@ -596,6 +609,7 @@
         "any move used",
         "after anyone uses a move"
       ],
+      "composable": true,
       "summary": "Runs after any Pokemon on the field uses a move. Example: Dancer copies a dance move that was just used.",
       "category": "Moves",
       "station": "land",
@@ -620,6 +634,7 @@
         "inflict status",
         "gave a status"
       ],
+      "composable": true,
       "summary": "Runs after this Pokemon gives a foe a status condition. Example: confuse a foe right after it gets burned.",
       "category": "Status conditions",
       "station": "land",
@@ -710,6 +725,7 @@
         "got crit",
         "anger point"
       ],
+      "composable": true,
       "summary": "Runs when a critical hit lands on this Pokemon. Example: Anger Point raises Attack to the maximum after a critical hit.",
       "category": "Damage",
       "station": "land",
@@ -728,6 +744,7 @@
       ],
       "label": "When a hit is about to land on me",
       "group": "Being hit",
+      "composable": true,
       "synonyms": [
         "incoming hit",
         "about to be hit",
@@ -759,6 +776,7 @@
         "burned",
         "paralyzed"
       ],
+      "composable": true,
       "summary": "Runs when this Pokemon gets a status condition. Example: Synchronize passes the burn back to whoever caused it.",
       "category": "Status conditions",
       "station": "land",
@@ -780,6 +798,7 @@
         "item knocked off",
         "item consumed"
       ],
+      "composable": true,
       "summary": "Runs when this Pokemon loses its held item. Example: use a free move when my item is knocked off.",
       "category": "Items",
       "station": "land",
@@ -804,6 +823,7 @@
         "scare",
         "attack drop on entry"
       ],
+      "composable": true,
       "summary": "Runs when a foe's Intimidate lands on this Pokemon. Example: Competitive raises Sp. Atk by 2 stages after an Intimidate.",
       "category": "Stats",
       "station": "enter",
@@ -821,6 +841,7 @@
       "label": "When the weather changes",
       "group": "Field",
       "legacyHookId": "PostWeatherChangeAbAttr",
+      "composable": true,
       "synonyms": [
         "weather change",
         "new weather",
@@ -842,6 +863,7 @@
       "label": "While a weather is on, every turn",
       "group": "Field",
       "legacyHookId": "PostWeatherLapseAbAttr",
+      "composable": true,
       "synonyms": [
         "each turn in weather",
         "weather tick",
@@ -867,6 +889,7 @@
         "TerrainEventTypeChangeAbAttr"
       ],
       "legacyHookId": "PostTerrainChangeAbAttr",
+      "composable": true,
       "synonyms": [
         "terrain change",
         "new terrain",
@@ -887,6 +910,7 @@
       "label": "When the biome changes",
       "group": "Field",
       "legacyHookId": "PostBiomeChangeAbAttr",
+      "composable": true,
       "synonyms": [
         "new area",
         "area change",
@@ -938,6 +962,7 @@
       "label": "When my ally's stat changes",
       "group": "Stat stages",
       "legacyHookId": "PostAllyStatStageChangeAbAttr",
+      "composable": true,
       "synonyms": [
         "partner stat change",
         "ally stat drop",
@@ -963,6 +988,7 @@
         "copy boost",
         "foe boosted"
       ],
+      "composable": true,
       "summary": "Runs when a foe raises one of its stats. Example: Opportunist copies the boost for myself.",
       "category": "Stats",
       "station": "land"
@@ -1059,6 +1085,7 @@
         "quick draw",
         "jump the queue"
       ],
+      "composable": true,
       "summary": "Runs while the game decides whether this Pokemon jumps the turn order. Example: Quick Claw sometimes lets me move first.",
       "category": "Moves",
       "station": "start",
@@ -1082,6 +1109,7 @@
         "trap",
         "stop switching"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether a foe may switch or run. Example: Arena Trap stops every foe from leaving.",
       "category": "Switching",
       "station": "start"
@@ -1185,6 +1213,7 @@
         "frostbite cut",
         "burn or frostbite weakens my attacks"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether burn halves my attacks. Example: Guts keeps full strength while burned.",
       "category": "Status conditions",
       "station": "calc"
@@ -1352,6 +1381,9 @@
       "dispatchKey": "StabBoostAbAttr",
       "provides": [
         "holder",
+        "other",
+        "move",
+        "moveUser",
         "simulated"
       ],
       "label": "While the game calculates same-type attack bonus",
@@ -1367,7 +1399,8 @@
       "summary": "Runs while the game works out the same-type attack bonus. Example: Adaptability makes the bonus 2x instead of 1.5x.",
       "category": "Damage",
       "station": "calc",
-      "lane": "me"
+      "lane": "me",
+      "moveUserIs": "holder"
     },
     {
       "id": "calc.crit-stage",
@@ -1379,6 +1412,7 @@
       "label": "While the game calculates critical hit stage",
       "group": "Damage and power",
       "modifies": "critStage",
+      "composable": true,
       "synonyms": [
         "crit rate",
         "crit level",
@@ -1400,6 +1434,7 @@
       "label": "While the game calculates critical hit damage",
       "group": "Damage and power",
       "modifies": "critMultiplier",
+      "composable": true,
       "synonyms": [
         "crit damage",
         "critical power",
@@ -1493,8 +1528,10 @@
       "dispatchKey": "SetMoveAccuracyAbAttr",
       "provides": [
         "holder",
+        "other",
         "move",
-        "moveUser"
+        "moveUser",
+        "simulated"
       ],
       "label": "While the game calculates my move's accuracy",
       "group": "Damage and power",
@@ -1551,6 +1588,7 @@
         "extra effect chance",
         "secondary chance"
       ],
+      "composable": true,
       "summary": "Runs while the game works out the chance of this Pokemon's move extra effect. Example: Serene Grace doubles it.",
       "category": "Moves",
       "station": "land",
@@ -1577,6 +1615,7 @@
         "block extra effects",
         "secondary effects against me"
       ],
+      "composable": true,
       "summary": "Runs while the game works out the chance of an extra effect against this Pokemon. Example: Shield Dust sets it to 0.",
       "category": "Moves",
       "station": "land",
@@ -1647,6 +1686,7 @@
         "swift swim",
         "huge power"
       ],
+      "composable": true,
       "summary": "Runs while the game works out one of this Pokemon's stats. Example: Huge Power doubles Attack.",
       "category": "Stats",
       "station": "calc"
@@ -1670,6 +1710,7 @@
         "lower foe speed",
         "enemy stat aura"
       ],
+      "composable": true,
       "summary": "Runs while the game works out a stat of a foe. Example: an aura that lowers every foe's Speed by 10%.",
       "category": "Stats",
       "station": "calc"
@@ -1791,7 +1832,6 @@
         "use the other category",
         "subversion"
       ],
-      "composable": true,
       "summary": "Runs while the game decides whether a move is physical or special. Example: use the higher of Attack and Sp. Atk to pick.",
       "category": "Moves",
       "station": "calc",
@@ -1825,7 +1865,6 @@
         "attack matchup",
         "effectiveness of my attack"
       ],
-      "composable": true,
       "summary": "Runs while the game rates how well my attack matches the target's types. Example: bone moves hit immune types for full damage.",
       "category": "Types & immunities",
       "station": "calc",
@@ -1853,7 +1892,6 @@
         "perfect accuracy on",
         "cannot miss"
       ],
-      "composable": true,
       "summary": "Runs while the game checks whether a move is allowed to miss. Example: No Guard makes every move hit.",
       "category": "Moves",
       "station": "use",
@@ -1894,6 +1932,7 @@
       "alsoDispatchKeys": [
         "LowerDefensiveStatVsStatusedFoeAbAttr"
       ],
+      "composable": true,
       "synonyms": [
         "foe's defense",
         "weaker defense",
@@ -2123,6 +2162,7 @@
         "big pecks",
         "stat protection"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether one of my stats is protected from a drop. Example: Keen Eye protects accuracy.",
       "category": "Stats",
       "station": "land",
@@ -2145,6 +2185,7 @@
         "partner stat protection",
         "side stat guard"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether a stat of my side is protected. Example: Flower Veil protects Grass-type partners.",
       "category": "Stats",
       "station": "land",
@@ -2169,6 +2210,7 @@
         "bounce stat drop",
         "reflect drop"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether a stat drop is bounced back. Example: Mirror Armor sends the drop to the attacker.",
       "category": "Stats",
       "station": "land",
@@ -2193,6 +2235,7 @@
         "oblivious",
         "scrappy"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether Intimidate lands on me. Example: Inner Focus blocks the Attack drop.",
       "category": "Stats",
       "station": "enter",
@@ -2238,6 +2281,7 @@
         "immune to poison",
         "immune to sleep"
       ],
+      "composable": true,
       "summary": "Runs while the game checks my immunity to chosen statuses. Example: Limber blocks paralysis.",
       "category": "Status conditions",
       "station": "land",
@@ -2260,6 +2304,7 @@
         "pastel veil",
         "ally status immunity"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether my side is immune to a status. Example: Sweet Veil keeps my partner awake.",
       "category": "Status conditions",
       "station": "land",
@@ -2282,6 +2327,7 @@
         "poison steel",
         "type status immunity"
       ],
+      "composable": true,
       "summary": "Runs while the game checks type-based status immunity. Example: Corrosion poisons Steel and Poison types.",
       "category": "Status conditions",
       "station": "land",
@@ -2330,6 +2376,7 @@
         "immune to infatuation",
         "oblivious"
       ],
+      "composable": true,
       "summary": "Runs while the game checks my immunity to chosen battle effects. Example: Oblivious blocks infatuation and taunt.",
       "category": "Status conditions",
       "station": "land",
@@ -2353,6 +2400,7 @@
         "partner effect immunity",
         "ally taunt guard"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether my side is immune to a battle effect. Example: Aroma Veil protects my partner from Taunt.",
       "category": "Status conditions",
       "station": "land",
@@ -2376,6 +2424,7 @@
         "overcoat",
         "weather immunity"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether weather damage hurts me. Example: Sand Veil takes no damage in a sandstorm.",
       "category": "Weather & terrain",
       "station": "end"
@@ -2419,6 +2468,7 @@
         "air lock",
         "no weather"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether the weather is switched off. Example: Cloud Nine cancels every weather effect.",
       "category": "Weather & terrain",
       "station": "any"
@@ -2481,6 +2531,7 @@
         "item lock",
         "keep my item"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether my held item can be taken. Example: Sticky Hold keeps the item.",
       "category": "Items",
       "station": "land",
@@ -2505,6 +2556,7 @@
         "rock head",
         "no recoil"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether indirect damage hurts me. Example: Magic Guard blocks poison, weather and recoil damage.",
       "category": "Damage",
       "station": "end"
@@ -2524,6 +2576,7 @@
         "ohko immunity",
         "fissure guard"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether a one-hit KO move works on me. Example: Sturdy makes Fissure fail.",
       "category": "Damage",
       "station": "calc",
@@ -2544,6 +2597,7 @@
         "anchor",
         "no phazing"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether I can be forced out. Example: Suction Cups ignores Roar and Whirlwind.",
       "category": "Switching",
       "station": "leave"
@@ -2564,6 +2618,7 @@
         "no explosions",
         "stop explosion"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether explosive moves are blocked. Example: Damp stops Explosion and Self-Destruct.",
       "category": "Moves",
       "station": "use"
@@ -2583,6 +2638,7 @@
         "block berries",
         "no berries"
       ],
+      "composable": true,
       "summary": "Runs while the game checks whether a berry may be eaten. Example: Unnerve stops the foes from eating berries.",
       "category": "Items",
       "station": "end"
@@ -2617,6 +2673,9 @@
       "dispatchKey": "InfiltratorAbAttr",
       "provides": [
         "holder",
+        "other",
+        "move",
+        "moveUser",
         "simulated"
       ],
       "label": "While the game checks if my move bypasses screens",
@@ -2631,7 +2690,8 @@
       "summary": "Runs while the game checks whether my move passes screens and Substitute. Example: Infiltrator ignores Reflect.",
       "category": "Moves",
       "station": "use",
-      "lane": "me"
+      "lane": "me",
+      "moveUserIs": "holder"
     },
     {
       "id": "calc.incoming-move",
@@ -13039,5 +13099,5 @@
       "category": "Switching"
     }
   ],
-  "hash": "15bd0fae486361"
+  "hash": "1f351994b13c39"
 }

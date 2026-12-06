@@ -168,22 +168,11 @@ describe("vocabulary: registry invariants", () => {
 
   it("only marks a WHEN composable when it dispatches a real class and the effects line up", () => {
     const composable = WHEN_REGISTRY.filter(when => when.composable === true);
-    expect(composable.map(when => when.id).sort()).toEqual(
-      [
-        "calc.damage-dealt",
-        "calc.damage-taken",
-        "calc.move-immunity",
-        "calc.move-power",
-        "calc.priority",
-        "event.after-hit",
-        "event.after-my-hit",
-        "event.after-taking-damage",
-        "event.end-of-turn",
-        "event.faint",
-        "event.on-entry",
-        "event.on-ko",
-      ].sort(),
-    );
+    expect(composable.length).toBeGreaterThanOrEqual(80);
+    for (const when of composable) {
+      expect(when.kind, when.id).not.toBe("while-active");
+      expect(when.baseClassOnly, when.id).not.toBe(true);
+    }
     for (const when of composable) {
       expect(when.dispatchKey, when.id).not.toBeNull();
       expect(

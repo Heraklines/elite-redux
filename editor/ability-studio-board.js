@@ -623,6 +623,7 @@
       const by = Object.fromEntries(COLS.map(c => [c[0], []]));
       const compBy = Object.fromEntries(COLS.map(c => [c[0], []]));
       const primBy = Object.fromEntries(COLS.map(c => [c[0], []]));
+      const modBy = Object.fromEntries(COLS.map(c => [c[0], []]));
       a.rules.forEach((r, i) => by[stationOf(r)]?.push([r, i]));
       const extraComps = Array.isArray(a.extra?.composition) ? a.extra.composition : [];
       extraComps.forEach((comp, ci) => {
@@ -660,6 +661,10 @@
         const st = primStation(pr);
         primBy[st]?.push([pr, pi]);
       });
+      const extraMods = Array.isArray(a.extra?.modifiers) ? a.extra.modifiers : [];
+      extraMods.forEach((md, mi) => {
+        modBy.calc?.push([md, mi]);
+      });
       const formatCompDo = d => {
         const effName = String(d?.block || "effect")
           .replace(/^effect\./, "")
@@ -679,19 +684,28 @@
             .replace(/-/g, " ");
         const doList = Array.isArray(comp?.do) ? comp.do : [];
         const title = doList.length > 0 ? doList.map(formatCompDo).join(" · ") : comp?.key || "Composed rule";
+        const fmtCondNode = c => {
+          if (!c || typeof c !== "object") {
+            return "";
+          }
+          if (Array.isArray(c.any)) {
+            return `(${c.any.map(fmtCondNode).filter(Boolean).join(" OR ")})`;
+          }
+          if (Array.isArray(c.all)) {
+            return c.all.map(fmtCondNode).filter(Boolean).join(" & ");
+          }
+          if (c.not) {
+            return `NOT ${fmtCondNode(c.not)}`;
+          }
+          const name = String(c.block || "")
+            .replace(/^cond\./, "")
+            .replace(/-/g, " ");
+          const vals = Object.values(c.params || {}).filter(v => v !== undefined && v !== null && v !== "");
+          return vals.length > 0 ? `${name} (${vals.join(", ")})` : name;
+        };
         const ifList = Array.isArray(comp?.if) ? comp.if : [];
-        const condLine =
-          ifList.length > 0
-            ? `<div class="cd-if"><small>If</small> ${esc(
-                ifList
-                  .map(c =>
-                    String(c?.block || "")
-                      .replace(/^cond\./, "")
-                      .replace(/-/g, " "),
-                  )
-                  .join(" & "),
-              )}</div>`
-            : "";
+        const condText = ifList.map(fmtCondNode).filter(Boolean).join(" & ");
+        const condLine = condText ? `<div class="cd-if"><small>If</small> ${esc(condText)}</div>` : "";
         const isSel = state.sel === `comp:${ci}`;
         return `<article class="card is-comp${isSel ? " sel" : ""}" data-act="bd-sel-comp" data-comp-idx="${ci}" tabindex="0"><header class="cd-h"><span class="cd-n num">${num}</span><b class="cd-t">${esc(title)}</b><span class="cd-tag">Edit</span><button type="button" class="cd-x" data-act="bd-rm-comp" data-comp-idx="${ci}" aria-label="Remove composed rule" data-tip="Remove this rule">${ic("x", 12)}</button></header><div class="cd-b"><div class="cd-w">${esc(wLabel)}</div>${condLine}</div></article>`;
       };
@@ -719,6 +733,27 @@
             : String(pr?.summary || pr?.label || trig);
         return `<article class="card is-comp is-prim${isSel ? " sel" : ""}" data-act="bd-sel-prim" data-prim-idx="${pi}" tabindex="0"><header class="cd-h"><span class="cd-n num">${num}</span><b class="cd-t">${esc(desc)}</b><span class="cd-tag">Edit</span><button type="button" class="cd-x" data-act="bd-rm-prim" data-prim-idx="${pi}" aria-label="Remove rule" data-tip="Remove this rule">${ic("x", 12)}</button></header><div class="cd-b"><div class="cd-w">${esc(trig)}</div></div></article>`;
       };
+      const modCard = (md, mi, num) => {
+        const isSel = state.sel === `mod:${mi}`;
+        const kind = String(md?.kind || "modifier").replace(/-/g, " ");
+        const bits = [];
+        if (md?.multiplier != null) {
+          bits.push(`×${md.multiplier}`);
+        }
+        if (md?.stat) {
+          bits.push(String(md.stat));
+        }
+        if (md?.type) {
+          bits.push(String(md.type));
+        }
+        if (md?.filter && typeof md.filter === "object") {
+          Object.entries(md.filter)
+            .filter(([, v]) => v !== undefined && v !== null && v !== "")
+            .forEach(([fk, fv]) => bits.push(`${fk}: ${fv}`));
+        }
+        const desc = bits.length > 0 ? `${kind} (${bits.join(", ")})` : kind;
+        return `<article class="card is-comp is-mod${isSel ? " sel" : ""}" data-act="bd-sel-mod" data-mod-idx="${mi}" tabindex="0"><header class="cd-h"><span class="cd-n num">${num}</span><b class="cd-t">${esc(desc)}</b><span class="cd-tag">Edit</span><button type="button" class="cd-x" data-act="bd-rm-mod" data-mod-idx="${mi}" aria-label="Remove modifier" data-tip="Remove this modifier">${ic("x", 12)}</button></header><div class="cd-b"><div class="cd-w">Modifier · During calculation</div></div></article>`;
+      };
       const sc = state.sc.on ? state.sc : null;
       const path = sc ? S.MOMENTS[sc.moment][1] : [];
       const fresh = !!(state.play && state.play.id !== lastPlay && sc);
@@ -731,12 +766,13 @@
         const list = by[id];
         const clist = compBy[id];
         const plist = primBy[id];
-        const total = list.length + clist.length + plist.length;
+        const mlist = modBy[id];
+        const total = list.length + clist.length + plist.length + mlist.length;
         const lit = path.includes(id) || (sc && id === "any");
         const order = k++;
         return `<section class="bc${total > 0 ? " has" : ""}${lit ? " lit" : ""}${list.some(([r]) => sbRuleDirty(r)) ? " is-dirty" : ""}" data-station="${id}" style="--k:${color};--i:${order}" aria-label="${esc(label)}: ${total} rule${total === 1 ? "" : "s"}">
   <header class="bc-h" data-tip="${esc(S.STATIONS.find(s => s.id === id)?.label || label)}"><span class="bc-ic">${ic(id, 14)}</span><b class="bc-n">${esc(label)}</b><b class="bc-s" aria-hidden="true">${esc(short)}</b>${total > 0 ? `<em class="num">${total}</em>` : ""}</header>
-  <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}${clist.map(([comp, ci]) => compCard(comp, ci, a.rules.length + ci + 1)).join("")}${plist.map(([pr, pi]) => primCard(pr, pi, a.rules.length + extraComps.length + pi + 1)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 16)}</span><span class="bc-why"></span></div></div>
+  <div class="bc-b">${list.map(([r, i]) => card(r, i, problems, sc ? S.evalRule(r, sc) : null)).join("")}${clist.map(([comp, ci]) => compCard(comp, ci, a.rules.length + ci + 1)).join("")}${plist.map(([pr, pi]) => primCard(pr, pi, a.rules.length + extraComps.length + pi + 1)).join("")}${mlist.map(([md, mi]) => modCard(md, mi, a.rules.length + extraComps.length + extraPrims.length + mi + 1)).join("")}<div class="bc-drop"><span class="bc-plus">${ic("plus", 16)}</span><span class="bc-why"></span></div></div>
 </section>`;
       }).join("");
       // The turn in order: every moment, the ones with rules lit with their count. A moment with rules jumps to its
@@ -745,7 +781,7 @@
       const selSt = selRule ? stationOf(selRule) : null;
       const track = `<nav class="bd-track" aria-label="The turn, in order">${COLS.map(
         ([id, label, color, short], i) => {
-          const n = by[id].length + compBy[id].length + primBy[id].length;
+          const n = by[id].length + compBy[id].length + primBy[id].length + modBy[id].length;
           const lit = path.includes(id) || (sc && id === "any");
           const tip =
             n > 0
@@ -1556,6 +1592,30 @@
                 return;
               }
               ab.extra.rules.splice(pi, 1);
+              ab.extra.count = Math.max(0, (ab.extra.count || 1) - 1);
+              if (ab.extra.count === 0) {
+                ab.extra = null;
+              }
+            });
+          }
+          return true;
+        }
+        case "bd-sel-mod": {
+          const mi = Number(t.dataset.modIdx);
+          if (Number.isInteger(mi) && mi >= 0) {
+            state.sel = `mod:${mi}`;
+            S.render();
+          }
+          return true;
+        }
+        case "bd-rm-mod": {
+          const mi = Number(t.dataset.modIdx);
+          if (Number.isInteger(mi) && mi >= 0) {
+            S.edit(ab => {
+              if (!ab.extra || !Array.isArray(ab.extra.modifiers) || mi >= ab.extra.modifiers.length) {
+                return;
+              }
+              ab.extra.modifiers.splice(mi, 1);
               ab.extra.count = Math.max(0, (ab.extra.count || 1) - 1);
               if (ab.extra.count === 0) {
                 ab.extra = null;

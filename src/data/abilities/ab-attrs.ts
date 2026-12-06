@@ -375,6 +375,10 @@ export class BlockItemTheftAbAttr extends CancelInteractionAbAttr {
 export interface StabBoostAbAttrParams extends AbAttrBaseParams {
   /** Holds the resolved STAB multiplier after ability application */
   multiplier: NumberHolder;
+  /** Optional move being evaluated for conditional STAB abilities */
+  move?: Move;
+  /** Optional target Pokemon being hit */
+  opponent?: Pokemon;
 }
 
 export class StabBoostAbAttr extends AbAttr {
@@ -5094,6 +5098,8 @@ export interface SetMoveAccuracyAbAttrParams extends AbAttrBaseParams {
   readonly move: Move;
   /** Holds the move's base accuracy (pre evasion/accuracy stages); overwritten in place. */
   readonly accuracy: NumberHolder;
+  /** Optional target Pokemon for conditional accuracy abilities. */
+  readonly opponent?: Pokemon;
 }
 
 /**
@@ -7420,6 +7426,10 @@ export class IgnoreProtectFirstTurnAbAttr extends AbAttr {
 export interface InfiltratorAbAttrParams extends AbAttrBaseParams {
   /** Holds a flag indicating that infiltrator's bypass is active */
   bypassed: BooleanHolder;
+  /** Optional move being evaluated for conditional protection bypass */
+  move?: Move;
+  /** Optional target Pokemon */
+  opponent?: Pokemon;
 }
 
 /**

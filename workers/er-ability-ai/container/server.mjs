@@ -376,6 +376,9 @@ function primitiveSchemasForCatalog(catalog) {
 }
 
 function isPrimitiveStatRuleRequest(payload) {
+  if (activeVocabularyAssets) {
+    return false;
+  }
   const prompt = normalizedSearchText(payload.prompt);
   const namesAbility = (payload.abilityIndex || []).some(ability => {
     const name = normalizedSearchText(ability.name);
@@ -1990,7 +1993,7 @@ function scoreVocabularyEntry(index, entry, query) {
   return score;
 }
 
-const vocabularyResultLimits = { when: 96, condition: 44, effect: 96, block: 12, notBuildable: 6 };
+const vocabularyResultLimits = { when: 112, condition: 128, effect: 112, block: 14, notBuildable: 6 };
 
 /**
  * Ranks the vocabulary against a request. Blocks (whole-class declarations) are searched too, and what a
@@ -2028,18 +2031,20 @@ function searchVocabulary(vocabulary, blocks, prompt) {
     [...scored.values()]
       .filter(hit => hit.entry.kind === kind && hit.score > 0)
       .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
-  const usable = kind => ranked(kind).filter(hit => hit.entry.usable);
   // Every buildable trigger and implemented effect is offered (ranked by relevance first), so natural-language
   // paraphrases ("can never miss", "doubles stat changes", "block crits") never miss a live effect or trigger.
   const everyUsableWhen = [...scored.values()]
     .filter(hit => hit.entry.kind === "when" && hit.entry.usable)
+    .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
+  const everyUsableCondition = [...scored.values()]
+    .filter(hit => hit.entry.kind === "condition" && hit.entry.usable)
     .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
   const everyUsableEffect = [...scored.values()]
     .filter(hit => hit.entry.kind === "effect" && hit.entry.usable)
     .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
   return {
     whens: everyUsableWhen.slice(0, vocabularyResultLimits.when),
-    conditions: usable("condition").slice(0, vocabularyResultLimits.condition),
+    conditions: everyUsableCondition.slice(0, vocabularyResultLimits.condition),
     effects: everyUsableEffect.slice(0, vocabularyResultLimits.effect),
     blocks: blockHits,
     notBuildable: ["when", "effect"]
@@ -2128,15 +2133,6 @@ function effectFitsWhen(effect, when) {
   return effect.kind === "event" && when.kind === "event";
 }
 
-function conditionFitsWhen(condition, when) {
-  if (!(condition.requires || []).every(slot => when.provides.includes(slot))) {
-    return false;
-  }
-  return (
-    when.kind !== "calc" || (condition.rollsDice !== true && !["time.once-per", "time.nth-use"].includes(condition.id))
-  );
-}
-
 /** The plain-language composition rules, derived from the vocabulary actually offered to the model. */
 function compositionRuleLines(cards) {
   const limits = activeVocabularyAssets?.limits || {
@@ -2154,11 +2150,19 @@ function compositionRuleLines(cards) {
     `Limits: ${limits.rules} rules, ${limits.conditionsPerRule} conditions per rule, ${limits.effectsPerRule} effects per rule, groups nested at most ${limits.groupDepth} deep. Distinct WHEN clauses need distinct rules.`,
     "Effects under notBuildableYet are listed so they can be named but cannot run. If the request needs one, build the closest safe composition and say what is missing in explanation.",
   ];
+  const eventEffects = cards.effects.filter(effect => effect.kind === "event").map(effect => effect.id);
+  lines.push(
+    `Event triggers (kind: event) accept any event effect whose requires is a subset of provides: ${eventEffects.join(", ")}`,
+  );
   for (const when of cards.whens) {
-    const effects = cards.effects.filter(effect => effectFitsWhen(effect, when)).map(effect => effect.id);
-    lines.push(
-      `${when.id} (${when.kind}${when.modifies ? `, changes ${when.modifies}` : ""}) provides ${when.provides.join(", ")}; effects: ${effects.join(", ") || "none offered"}`,
-    );
+    if (when.kind === "event") {
+      lines.push(`${when.id} (event) provides ${when.provides.join(", ")}`);
+    } else {
+      const effects = cards.effects.filter(effect => effectFitsWhen(effect, when)).map(effect => effect.id);
+      lines.push(
+        `${when.id} (calc, modifies ${when.modifies}) provides ${when.provides.join(", ")}; calc effects: ${effects.join(", ") || "none offered"}`,
+      );
+    }
   }
   return lines;
 }
@@ -2195,119 +2199,90 @@ function vocabularyContextFor(assets, prompt) {
   };
 }
 
-function sanitizedDefName(prefix, id) {
-  return `${prefix}_${id.replace(/[^A-Za-z0-9_]+/g, "_")}`;
-}
-
-function vocabularyParamSchema(param) {
-  switch (param.type) {
-    case "select":
-      return { enum: param.options };
-    case "boolean":
-      return { type: "boolean" };
-    case "text":
-      return { type: "string", maxLength: 120 };
-    default:
-      return {
-        type: param.type === "integer" ? "integer" : "number",
-        ...(typeof param.min === "number" ? { minimum: param.min } : {}),
-        ...(typeof param.max === "number" ? { maximum: param.max } : {}),
-      };
-  }
-}
-
-function vocabularyBlockSchema(card) {
-  return {
-    type: "object",
-    properties: {
-      block: { const: card.id },
-      params: {
-        type: "object",
-        properties: Object.fromEntries((card.params || []).map(param => [param.id, vocabularyParamSchema(param)])),
-        additionalProperties: false,
-      },
-    },
-    required: ["block"],
-    additionalProperties: false,
-  };
-}
-
 /**
  * The `composition` part of the assembly plan schema, built from the vocabulary cards: the trigger enum, and per
  * group of triggers that provide the same things, enums of the conditions and effects that can run there. Each block
  * has ONE definition (typed params with their enums and ranges) shared by every group.
  */
 function compositionSchemaFor(vocabularyContext) {
-  const defs = {};
-  const blockRef = (prefix, card) => {
-    const name = sanitizedDefName(prefix, card.id);
-    defs[name] = vocabularyBlockSchema(card);
-    return { $ref: `#/$defs/${name}` };
+  const whenIds = vocabularyContext.whens.map(when => when.id);
+  const conditionIds = vocabularyContext.conditions.map(card => card.id);
+  const effectIds = vocabularyContext.effects.map(card => card.id);
+  const nodeRef = { $ref: "#/$defs/compositionConditionNode" };
+  const paramMap = {
+    type: "object",
+    additionalProperties: { anyOf: [{ type: "string" }, { type: "number" }, { type: "boolean" }] },
   };
-  const groups = new Map();
-  for (const when of vocabularyContext.whens) {
-    const key = `${when.kind}|${when.modifies || ""}|${[...when.provides].sort().join(",")}`;
-    const group = groups.get(key) || { whens: [], sample: when };
-    group.whens.push(when);
-    groups.set(key, group);
-  }
-  const ruleVariants = [];
-  let groupNumber = 0;
-  for (const group of groups.values()) {
-    const conditions = vocabularyContext.conditions.filter(card => conditionFitsWhen(card, group.sample));
-    const effects = vocabularyContext.effects.filter(card => effectFitsWhen(card, group.sample));
-    if (effects.length === 0) {
-      continue;
-    }
-    groupNumber++;
-    const nodeName = `conditionNode_${groupNumber}`;
-    const node = { $ref: `#/$defs/${nodeName}` };
-    const variants = conditions.map(card => blockRef("condition", card));
-    variants.push(
-      {
-        type: "object",
-        properties: { all: { type: "array", items: node, minItems: 1, maxItems: 16 } },
-        required: ["all"],
-        additionalProperties: false,
-      },
-      {
-        type: "object",
-        properties: { any: { type: "array", items: node, minItems: 1, maxItems: 16 } },
-        required: ["any"],
-        additionalProperties: false,
-      },
-      { type: "object", properties: { not: node }, required: ["not"], additionalProperties: false },
-    );
-    defs[nodeName] = { anyOf: variants };
-    ruleVariants.push({
-      type: "object",
-      properties: {
-        key: { type: "string", pattern: "^[a-z0-9-]{2,48}$" },
-        when: {
+  const defs = {
+    compositionConditionNode: {
+      anyOf: [
+        {
           type: "object",
-          properties: { block: { enum: group.whens.map(when => when.id) } },
+          properties: {
+            block: { enum: conditionIds },
+            params: paramMap,
+          },
           required: ["block"],
           additionalProperties: false,
         },
-        if: { type: "array", items: node, maxItems: 16 },
-        do: {
-          type: "array",
-          items: { anyOf: effects.map(card => blockRef("effect", card)) },
-          minItems: 1,
-          maxItems: 8,
+        {
+          type: "object",
+          properties: { all: { type: "array", items: nodeRef, minItems: 1, maxItems: 16 } },
+          required: ["all"],
+          additionalProperties: false,
         },
-        chance:
-          group.sample.kind === "calc"
-            ? { type: "integer", enum: [100] }
-            : { type: "integer", minimum: 1, maximum: 100 },
+        {
+          type: "object",
+          properties: { any: { type: "array", items: nodeRef, minItems: 1, maxItems: 16 } },
+          required: ["any"],
+          additionalProperties: false,
+        },
+        {
+          type: "object",
+          properties: { not: nodeRef },
+          required: ["not"],
+          additionalProperties: false,
+        },
+      ],
+    },
+    compositionEffectBlock: {
+      type: "object",
+      properties: {
+        block: { enum: effectIds },
+        params: paramMap,
       },
-      required: ["key", "when", "if", "do", "chance"],
+      required: ["block"],
       additionalProperties: false,
-    });
-  }
+    },
+  };
+  const ruleItem =
+    whenIds.length > 0 && effectIds.length > 0
+      ? {
+          type: "object",
+          properties: {
+            key: { type: "string", pattern: "^[a-z0-9-]{2,48}$" },
+            when: {
+              type: "object",
+              properties: { block: { enum: whenIds } },
+              required: ["block"],
+              additionalProperties: false,
+            },
+            if: { type: "array", items: nodeRef, maxItems: 16 },
+            do: {
+              type: "array",
+              items: { $ref: "#/$defs/compositionEffectBlock" },
+              minItems: 1,
+              maxItems: 8,
+            },
+            chance: { type: "integer", minimum: 1, maximum: 100 },
+          },
+          required: ["key", "when", "if", "do", "chance"],
+          additionalProperties: false,
+        }
+      : { not: {} };
   return {
     defs,
-    property: { type: "array", maxItems: 32, items: ruleVariants.length > 0 ? { anyOf: ruleVariants } : { not: {} } },
+    property: { type: "array", maxItems: 32, items: ruleItem },
   };
 }
 
@@ -2362,14 +2337,79 @@ function normalizeCompositionParams(result) {
   if (!assets || !Array.isArray(result.blueprint?.composition)) {
     return;
   }
+  const whenDefs = new Map((assets.vocabulary.whens || []).map(def => [def.id, def]));
   const defs = new Map([...assets.vocabulary.conditions, ...assets.vocabulary.effects].map(def => [def.id, def]));
   const loose = value =>
     String(value)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "");
-  for (const rule of result.blueprint.composition) {
+  const selectAliases = {
+    sun: "SUNNY",
+    sunlight: "SUNNY",
+    harshsunlight: "SUNNY",
+    sunnyday: "SUNNY",
+    sand: "SANDSTORM",
+    raindance: "RAIN",
+    burned: "BURN",
+    paralyzed: "PARALYSIS",
+    para: "PARALYSIS",
+    poisoned: "POISON",
+    badlypoisoned: "TOXIC",
+    asleep: "SLEEP",
+    frozen: "FREEZE",
+    attack: "ATK",
+    defense: "DEF",
+    specialattack: "SPATK",
+    spattack: "SPATK",
+    specialdefense: "SPDEF",
+    spdefense: "SPDEF",
+    speed: "SPD",
+    accuracy: "ACC",
+    evasion: "EVA",
+    self: "holder",
+    user: "holder",
+    me: "holder",
+    foe: "other",
+    opponent: "other",
+    target: "other",
+    attacker: "other",
+    defender: "other",
+    allies: "holder-side",
+    team: "holder-side",
+    myside: "holder-side",
+    foes: "opposing-side",
+    opponents: "opposing-side",
+    enemyside: "opposing-side",
+  };
+  const usedKeys = new Set();
+  for (let idx = 0; idx < result.blueprint.composition.length; idx++) {
+    const rule = result.blueprint.composition[idx];
+    let baseKey =
+      String(rule.key || `rule-${idx + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || `rule-${idx + 1}`;
+    if (baseKey.length < 2) {
+      baseKey = `rule-${idx + 1}`;
+    }
+    let uniqueKey = baseKey;
+    let suffix = 2;
+    while (usedKeys.has(uniqueKey)) {
+      uniqueKey = `${baseKey.slice(0, 44)}-${suffix++}`;
+    }
+    usedKeys.add(uniqueKey);
+    rule.key = uniqueKey;
     if (typeof rule.when?.block === "string") {
-      rule.when.block = rule.when.block.trim().toLowerCase();
+      let wb = rule.when.block.trim().toLowerCase();
+      if (wb === "calc.always-hit-check") {
+        wb = "calc.accuracy";
+      }
+      rule.when.block = wb;
+      const wDef = whenDefs.get(wb);
+      if (wDef?.kind === "calc") {
+        rule.chance = 100;
+      }
     }
     for (const ref of [...(rule.if || []).flatMap(node => conditionBlockRefs(node)), ...(rule.do || [])]) {
       const def = defs.get(ref.block);
@@ -2378,16 +2418,32 @@ function normalizeCompositionParams(result) {
       }
       for (const param of def.params || []) {
         const value = ref.params[param.id];
-        if (typeof value !== "string") {
+        if (value === undefined || value === null) {
           continue;
         }
-        if (param.control === "select") {
-          const option = (param.options || []).find(candidate => loose(candidate) === loose(value));
+        if (param.control === "select" && typeof value === "string") {
+          const opts = param.options || [];
+          const key = loose(value);
+          const mapped = selectAliases[key];
+          const option =
+            opts.find(candidate => loose(candidate) === key)
+            || (mapped ? opts.find(candidate => loose(candidate) === loose(mapped)) : undefined);
           if (option !== undefined) {
             ref.params[param.id] = option;
           }
-        } else if (param.control === "text" && param.id === "moveId") {
+        } else if (param.control === "text" && param.id === "moveId" && typeof value === "string") {
           ref.params[param.id] = moveEnumName(value);
+        } else if ((param.control === "number" || param.control === "slider") && typeof value === "string") {
+          const parsed = Number(value);
+          if (Number.isFinite(parsed)) {
+            ref.params[param.id] = param.integer ? Math.round(parsed) : parsed;
+          }
+        } else if (param.control === "boolean" && typeof value === "string") {
+          if (value.toLowerCase() === "true") {
+            ref.params[param.id] = true;
+          } else if (value.toLowerCase() === "false") {
+            ref.params[param.id] = false;
+          }
         }
       }
     }
@@ -2469,7 +2525,22 @@ function modelPrompt(payload, searchContext = executeCatalogSearch(payload, null
   const { vocabulary, ...contextWithoutVocabulary } = searchContext;
   const vocabularyGuidance = vocabulary
     ? `
-VOCABULARY FIRST: the worker searched the ability vocabulary (triggers, conditions, effects, and the known recipes that use them) for this request. Build the ability as draft.composition rules from VOCABULARY whenever it can express a clause: set when.block to a trigger id, if[] to condition blocks, do[] to effect blocks, each as {"block": id, "params": {...}} with only advertised settings. Follow COMPOSITION RULES exactly. Use draft.componentRules (whole runtime components), primitive rules or modifiers only for clauses VOCABULARY cannot express, and never express the same clause twice. Compositions are checked by the same validator the game uses; a rejected block id, a setting out of range, or a block the trigger cannot provide comes back to you as plain-language feedback. For effect.scripted-move set moveId to the move's enumName from requestedMoves and power to the requested BP. "After a Fire or Water move" is ONE condition: {"any": [{"block": "move.type", "params": {"type": "FIRE"}}, {"block": "move.type", "params": {"type": "WATER"}}]}. Recipes show how known abilities are built; reuse their trigger and effect ids, never their names.`
+VOCABULARY FIRST (MANDATORY): Build EVERY expressible clause as V2 draft.composition rules from VOCABULARY (do NOT put clauses in legacy draft.rules or draft.modifiers when VOCABULARY can express them — e.g. use calc.move-power + effect.multiply-power instead of modifiers, and event.* + effect.stat-stage / effect.cure-status / effect.heal-percent instead of draft.rules). Use draft.componentRules, rules, or modifiers ONLY for mechanics VOCABULARY genuinely cannot express, and never express the same clause twice. This applies identically to custom abilities AND custom held battle items (treat the item holder as holder).
+
+MULTI-CLAUSE COMPLETENESS (CRITICAL — NEVER DROP A CLAUSE): Before outputting JSON, list every distinct clause in the user's request (power/damage boosts, stat multipliers, priority, type conversion, accuracy/never-miss, crit force/block/stage/damage, STAB, protection bypass, Sturdy/endure, Unaware, Simple/Contrary, immunities, status/stat/heal/cure/recoil/drain, weather/terrain/screens/hazards, item removal/theft, forced switches, scripted moves) and emit a matching draft.composition rule for EVERY SINGLE ONE. Distinct triggers or distinct calc modifies targets MUST be separate composition rules:
+- Type conversion + power boost (e.g. Pixilate/Galvanize): 1 rule on calc.move-type (effect.change-move-type) + 1 separate rule on calc.move-power (effect.multiply-power, matching the converted or original move type).
+- Weather-gated boost + priority + end-of-turn cure: 3 separate rules (calc.move-power with field.weather-in-effect + move.type, calc.priority with field.weather-in-effect + move.type + effect.change-priority, event.end-of-turn with effect.cure-status).
+- Never miss (optionally checking target status/HP/type): calc.accuracy (provides holder, other, move, moveUser, simulated) + effect.always-hit (or effect.set-accuracy / effect.raise-base-accuracy).
+- Always crit (optionally checking target status/HP): calc.crit-roll (provides holder, other, move, moveUser) + effect.force-crit. Block crits: cancel.crit + effect.block-crit.
+- Bypass Substitute/screens/Safeguard (optionally filtered by move type/flag): cancel.infiltrate (provides holder, other, move, moveUser, simulated) + effect.bypass-protections.
+- Unaware (ignore foe stat changes): calc.ignore-stat-stages + effect.ignore-stat-changes. Simple/Contrary: calc.stage-change-amount + effect.multiply-stat-changes.
+- Sturdy (survive lethal hit at 1 HP from full HP): calc.damage-taken + if:[hp.full] + effect.survive-lethal-hit.
+- Stat multipliers (Huge Power, Swift Swim, Fur Coat): calc.stat-value + effect.multiply-stat.
+- Status/stat-drop/indirect/OHKO/forced-switch/weather-damage immunity: the matching cancel.* trigger + effect.negate (or cancel.stat-reflect + effect.reflect-stat-drop; cancel.reflect-status-move + effect.reflect-move).
+- Drain/recoil on hit: event.after-my-hit (provides damage) + effect.drain / effect.recoil.
+- Scripted move (on entry or after hit): use effect.scripted-move (or effect.scripted-move-at) with moveId set to the move's enumName and power set to the requested BP.
+- OR conditions ("Ghost or Dark moves", "Fire or Water moves"): ONE condition {"any": [{"block": "move.type", "params": {"type": "GHOST"}}, {"block": "move.type", "params": {"type": "DARK"}}]}.
+- Check every condition's requires against its trigger's provides list, and every calc effect's modifies against its trigger's modifies. Calc rules always have chance: 100. Recipes show how known abilities are built; reuse their trigger and effect ids, never their names.`
     : "";
   const vocabularySections = vocabulary
     ? `VOCABULARY (ranked by the search; hash ${vocabulary.hash}):
@@ -2482,7 +2553,7 @@ ${vocabulary.rules.map(line => `- ${line}`).join("\n")}
     : "";
   return `You assemble Elite Redux Pokemon abilities from a closed catalog. Return exactly one compact assembly plan matching ASSEMBLY PLAN SCHEMA and nothing else: no markdown, commentary, or code fences. Never write code, commands, files, runtime class names, ability ids for runtime components, or unsupported mechanics. The worker expands catalog component IDs into exact runtime objects after your response. Before returning, verify that the draft has at least one include, componentRule, primitive rule, or modifier and that every componentRule has one hook and at least one effect.
 
-Triggers, conditions, and effects are independent. Recombine them freely. componentRules may mix catalog component selections with configurable primitive conditions and effects. Prefer primitive rules whenever PRIMITIVE CATALOG expresses the requested mechanic exactly. Event IF components can be observed under their native dispatcher and consumed by any WHEN hook. Hook-bound DO/THEN components can be armed by any WHEN hook and execute once through their native dispatcher. Use includes only when the user explicitly wants the complete existing ability.
+Triggers, conditions, and effects are independent. Recombine them freely. ${vocabulary ? "Prefer V2 draft.composition rules from VOCABULARY for every clause VOCABULARY can express; only use componentRules, primitive rules, or modifiers as fallbacks for clauses outside VOCABULARY." : "componentRules may mix catalog component selections with configurable primitive conditions and effects. Prefer primitive rules whenever PRIMITIVE CATALOG expresses the requested mechanic exactly."} Event IF components can be observed under their native dispatcher and consumed by any WHEN hook. Hook-bound DO/THEN components can be armed by any WHEN hook and execute once through their native dispatcher. Use includes only when the user explicitly wants the complete existing ability.
 
 The worker executed every requested search against the complete runtime catalog and expanded the exact matches below. Select a runtime hook, condition, or effect only by its componentId and selectableParts. A component is valid as a hook only when selectableParts.hook is true. A condition or effect partIndex must appear in selectableParts.conditionIndexes or selectableParts.effectIndexes for that role. For hooks set partIndex to null. Use parameterOverrides only with paths advertised by the selected component's parameters. An optionsRef points to the zero-based list in COMPONENT OPTION SETS; choose the option value, never its label. Move parameters must use an id from the move matches in CATALOG SEARCH RESULTS. Ability parameters must use an id from the ability matches in CATALOG SEARCH RESULTS. Leave optional parameters absent unless requested. A trigger's holder is the ability owner, not the move target. Damaging scripted moves normally target an opponent. Chance is 1-100 and defaults to 100 unless requested. Primitive conditions and effects must use PRIMITIVE CATALOG. If the request cannot be represented exactly, create the closest safe draft and state the limitation in explanation. Keep name and description player-facing and precise.
 
@@ -2879,40 +2950,38 @@ async function runNimModel(model, body, payload, searchContext, planSchema, emit
   const generationTimeout = model === "deepseek-ai/deepseek-v4-flash-0731" ? 25_000 : 60_000;
   const forceGuidedJson = model === "nvidia/nemotron-3-nano-30b-a3b" && isPrimitiveStatRuleRequest(payload);
   let plan = await requestNimJson(model, body, planSchema, "ability model", generationTimeout, forceGuidedJson);
-  let result;
-  try {
-    result = expandAssemblyPlan(plan, searchContext);
-    normalizePrimitiveAliases(result);
-    normalizeRuntimeSourceReferences(result, payload);
-    normalizeComponentRuleHooks(result);
-    normalizeScriptedMoveTargets(result, payload);
-    validateSources(result, payload);
-    validatePromptRequirements(result, payload);
-    return result;
-  } catch (error) {
-    emit({ type: "status", message: "Correcting a rejected draft" });
-    const repairBody = {
-      ...body,
-      messages: [
-        ...body.messages,
+  const history = [...body.messages];
+  const maxRepairs = 2;
+  for (let attempt = 0; attempt <= maxRepairs; attempt++) {
+    try {
+      const result = expandAssemblyPlan(plan, searchContext);
+      normalizePrimitiveAliases(result);
+      normalizeRuntimeSourceReferences(result, payload);
+      normalizeComponentRuleHooks(result);
+      normalizeScriptedMoveTargets(result, payload);
+      validateSources(result, payload);
+      validatePromptRequirements(result, payload);
+      return result;
+    } catch (error) {
+      if (attempt >= maxRepairs) {
+        throw error;
+      }
+      emit({ type: "status", message: `Correcting a rejected draft (${attempt + 1}/${maxRepairs})` });
+      history.push(
         { role: "assistant", content: JSON.stringify(plan) },
         {
           role: "user",
-          content: `The assembly plan was rejected by deterministic validation: ${error.message || String(error)}. Return a corrected complete assembly plan. Use only componentIds from the search results and only advertised parameter paths. Represent stat changes as a separate primitive rule unless the search results advertise an exact stat-change component. Preserve every requested clause.`,
+          content: `The assembly plan was rejected by deterministic validation: ${error.message || String(error)}. Return a corrected complete assembly plan preserving EVERY requested clause. For draft.composition: verify each trigger's provides list and modifies field in VOCABULARY; put conditions requiring other/move/damage only on triggers that provide those slots; split distinct calc effects (different modifies) or distinct WHEN moments into separate composition rules; use only advertised param names and option values; keep chance=100 on calc rules.`,
         },
-      ],
-      temperature: 0,
-    };
-    plan = await requestNimJson(model, repairBody, planSchema, "ability repair model", 45_000, forceGuidedJson);
-    result = expandAssemblyPlan(plan, searchContext);
-    normalizePrimitiveAliases(result);
+      );
+      const repairBody = {
+        ...body,
+        messages: [...history],
+        temperature: 0,
+      };
+      plan = await requestNimJson(model, repairBody, planSchema, "ability repair model", 45_000, forceGuidedJson);
+    }
   }
-  normalizeRuntimeSourceReferences(result, payload);
-  normalizeComponentRuleHooks(result);
-  normalizeScriptedMoveTargets(result, payload);
-  validateSources(result, payload);
-  validatePromptRequirements(result, payload);
-  return result;
 }
 
 async function runNim(payload, emit) {
@@ -2953,7 +3022,7 @@ async function runNim(payload, emit) {
       { role: "user", content: userContent },
     ],
     temperature: 0.1,
-    max_tokens: 3000,
+    max_tokens: 4500,
     stream: false,
   };
   let lastError = new Error("The ability builder is temporarily unavailable");

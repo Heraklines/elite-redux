@@ -579,7 +579,7 @@ export abstract class Move implements Localizable {
 
     const bypassed = new BooleanHolder(false);
     // TODO: Allow this to be simulated
-    applyAbAttrs("InfiltratorAbAttr", { pokemon: user, bypassed });
+    applyAbAttrs("InfiltratorAbAttr", { pokemon: user, opponent: target, move: this, bypassed });
 
     // Sound check is user-aware so ER move-flag injection (Musical Notes:
     // "status moves become sound-based") lets injected-sound moves bypass
@@ -1248,6 +1248,7 @@ export abstract class Move implements Localizable {
     // evasion/accuracy-stage multiplier, so stage modifiers still stack on top.
     applyAbAttrs("SetMoveAccuracyAbAttr", {
       pokemon: user,
+      opponent: target,
       simulated,
       move: this,
       accuracy: moveAccuracy,

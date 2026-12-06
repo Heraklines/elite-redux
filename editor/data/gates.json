@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "vocabularyHash": "15bd0fae486361",
+ "vocabularyHash": "1f351994b13c39",
  "gates": {
   "1:0": {
    "abilityId": 1,
@@ -29,7 +29,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "3:0": {
    "abilityId": 3,
@@ -95,7 +96,8 @@
    "when": "cancel.one-hit-ko",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when the move was already blocked by something earlier\", which the block does not bundle"
   },
   "6:0": {
    "abilityId": 6,
@@ -122,7 +124,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "7:1": {
    "abilityId": 7,
@@ -141,7 +144,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "7:3": {
    "abilityId": 7,
@@ -159,7 +163,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "8:1": {
    "abilityId": 8,
@@ -168,7 +172,7 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "9:0": {
    "abilityId": 9,
@@ -217,7 +221,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "12:1": {
    "abilityId": 12,
@@ -236,7 +241,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "12:3": {
    "abilityId": 12,
@@ -255,7 +261,8 @@
    "when": "cancel.weather-suppress",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"affectsImmutable\""
   },
   "13:1": {
    "abilityId": 13,
@@ -302,7 +309,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "15:0": {
    "abilityId": 15,
@@ -311,7 +319,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "15:1": {
    "abilityId": 15,
@@ -330,7 +339,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "15:3": {
    "abilityId": 15,
@@ -357,7 +367,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "17:1": {
    "abilityId": 17,
@@ -405,7 +416,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "20:1": {
    "abilityId": 20,
@@ -424,7 +436,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "21:0": {
    "abilityId": 21,
@@ -433,7 +446,8 @@
    "when": "cancel.forced-switch",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when the forced switch was already blocked by something earlier\", which the block does not bundle"
   },
   "22:0": {
    "abilityId": 22,
@@ -519,7 +533,8 @@
    "when": "event.got-status",
    "effect": "effect.inflict-status",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A Pokemon must have caused the status (weather and hazards do not count)\", which the block does not bundle; the class also requires \"It does not check that the other Pokemon can really receive the status: the ability still shows\", which the block does not bundle"
   },
   "29:0": {
    "abilityId": 29,
@@ -528,7 +543,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "29:1": {
    "abilityId": 29,
@@ -537,7 +553,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "30:0": {
    "abilityId": 30,
@@ -584,7 +601,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "34:0": {
    "abilityId": 34,
@@ -593,7 +610,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "35:0": {
    "abilityId": 35,
@@ -602,7 +619,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "35:1": {
    "abilityId": 35,
@@ -629,7 +647,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "38:0": {
    "abilityId": 38,
@@ -658,7 +677,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "39:1": {
    "abilityId": 39,
@@ -667,7 +687,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "39:2": {
    "abilityId": 39,
@@ -676,8 +697,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "40:0": {
    "abilityId": 40,
@@ -686,7 +706,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "40:1": {
    "abilityId": 40,
@@ -725,7 +746,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "41:1": {
    "abilityId": 41,
@@ -792,7 +814,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "46:1": {
    "abilityId": 46,
@@ -923,7 +946,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "51:1": {
    "abilityId": 51,
@@ -932,7 +956,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "52:0": {
    "abilityId": 52,
@@ -941,7 +966,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "52:1": {
    "abilityId": 52,
@@ -950,7 +976,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "52:2": {
    "abilityId": 52,
@@ -959,7 +986,8 @@
    "when": "calc.crit-stage",
    "effect": "effect.raise-crit-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "The engine calls this moment without a move, so the class's move filter never runs and the bonus applies to every move (suspected game bug). A rebuilt gate that tested the move would change the game, and calc.crit-stage provides no move slot yet (request R-B08-29)."
   },
   "53:0": {
    "abilityId": 53,
@@ -1025,7 +1053,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "56:0": {
    "abilityId": 56,
@@ -1093,7 +1122,8 @@
    "when": "cancel.item-theft",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when another ability already blocked this theft\", which the block does not bundle"
   },
   "61:0": {
    "abilityId": 61,
@@ -1120,7 +1150,8 @@
    "when": "cancel.burn-attack-cut",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only matters while I am burned (physical moves) or have frostbite (special moves)\", which the block does not bundle; the class also requires \"Not used while my ability is being ignored\", which the block does not bundle; the class also requires \"Does nothing when another effect already cancelled the halving\", which the block does not bundle"
   },
   "62:1": {
    "abilityId": 62,
@@ -1129,7 +1160,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "63:0": {
    "abilityId": 63,
@@ -1138,7 +1169,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "63:1": {
    "abilityId": 63,
@@ -1147,7 +1178,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"statuses\" (= \"POISON,TOXIC,BURN\") is neither a block setting nor written into the gate"
   },
   "64:0": {
    "abilityId": 64,
@@ -1241,7 +1273,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when another ability already blocked this recoil\", which the block does not bundle"
   },
   "70:0": {
    "abilityId": 70,
@@ -1260,7 +1293,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "71:0": {
    "abilityId": 71,
@@ -1288,7 +1322,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "72:1": {
    "abilityId": 72,
@@ -1307,7 +1342,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "72:3": {
    "abilityId": 72,
@@ -1326,7 +1362,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "74:0": {
    "abilityId": 74,
@@ -1335,7 +1372,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "75:0": {
    "abilityId": 75,
@@ -1381,7 +1419,8 @@
    "when": "cancel.weather-suppress",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"affectsImmutable\""
   },
   "76:1": {
    "abilityId": 76,
@@ -1492,7 +1531,8 @@
    "when": "event.flinched",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Each stat can only go up to +6 or down to -6; at the limit the stat change reports that it cannot go further\", which the block does not bundle; the class also requires \"Does nothing in a simulated preview\", which the block does not bundle"
   },
   "80:1": {
    "abilityId": 80,
@@ -1501,7 +1541,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "80:2": {
    "abilityId": 80,
@@ -1520,7 +1561,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "80:4": {
    "abilityId": 80,
@@ -1584,7 +1626,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.stat-stage: \"Number of stages (-6 to 6)\" must be at most 6"
   },
   "83:1": {
    "abilityId": 83,
@@ -1603,7 +1646,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "84:1": {
    "abilityId": 84,
@@ -1612,7 +1656,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "84:2": {
    "abilityId": 84,
@@ -1621,7 +1666,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "85:0": {
    "abilityId": 85,
@@ -1649,7 +1695,8 @@
    "when": "cancel.burn-attack-cut",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only matters while I am burned (physical moves) or have frostbite (special moves)\", which the block does not bundle; the class also requires \"Not used while my ability is being ignored\", which the block does not bundle; the class also requires \"Does nothing when another effect already cancelled the halving\", which the block does not bundle"
   },
   "86:0": {
    "abilityId": 86,
@@ -1714,7 +1761,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"statuses\" (= \"TOXIC,POISON\") is neither a block setting nor written into the gate"
   },
   "91:0": {
    "abilityId": 91,
@@ -1760,7 +1808,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "95:1": {
    "abilityId": 95,
@@ -1769,7 +1817,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "96:0": {
    "abilityId": 96,
@@ -1807,7 +1855,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "99:1": {
    "abilityId": 99,
@@ -1881,7 +1930,8 @@
    "when": "cancel.berry-use",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only the opposing side is stopped, never my own berries\", which the block does not bundle; the class also requires \"Does nothing when another effect already blocked this berry\", which the block does not bundle"
   },
   "104:0": {
    "abilityId": 104,
@@ -2060,7 +2110,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "114:0": {
    "abilityId": 114,
@@ -2088,7 +2139,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL\") is neither a block setting nor written into the gate"
   },
   "115:1": {
    "abilityId": 115,
@@ -2161,7 +2213,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "118:0": {
    "abilityId": 118,
@@ -2218,7 +2271,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "122:4": {
    "abilityId": 122,
@@ -2227,7 +2280,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "122:5": {
    "abilityId": 122,
@@ -2236,7 +2289,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "122:6": {
    "abilityId": 122,
@@ -2245,7 +2298,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "123:0": {
    "abilityId": 123,
@@ -2300,7 +2353,8 @@
    "when": "cancel.berry-use",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only the opposing side is stopped, never my own berries\", which the block does not bundle; the class also requires \"Does nothing when another effect already blocked this berry\", which the block does not bundle"
   },
   "128:0": {
    "abilityId": 128,
@@ -2319,7 +2373,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "129:1": {
    "abilityId": 129,
@@ -2328,7 +2382,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "129:2": {
    "abilityId": 129,
@@ -2474,7 +2528,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "136:0": {
    "abilityId": 136,
@@ -2527,7 +2582,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"statuses\" (= \"POISON,TOXIC\") is neither a block setting nor written into the gate"
   },
   "137:2": {
    "abilityId": 137,
@@ -2546,7 +2602,8 @@
    "when": "event.terrain-changed",
    "effect": "effect.inflict-status",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing happens if I have fainted or already have a status condition\", which the block does not bundle; the class also requires \"A Pokemon that cannot get the status (for example a Poison or Steel type for poison) stays unaffected\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "138:0": {
    "abilityId": 138,
@@ -2565,7 +2622,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"statuses\" (= \"BURN\") is neither a block setting nor written into the gate"
   },
   "138:2": {
    "abilityId": 138,
@@ -2584,7 +2642,8 @@
    "when": "event.weather-changed",
    "effect": "effect.inflict-status",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The new weather must be fog (Eerie Fog or normal fog)\", which the block does not bundle; the class also requires \"Fog must still be the weather when the burn is dealt\", which the block does not bundle; the class also requires \"I must not have fainted or already have a status\", which the block does not bundle; the class also requires \"My type must be able to be burned (a Fire type is not)\", which the block does not bundle; the class also requires \"Does nothing in a simulated preview\", which the block does not bundle"
   },
   "139:0": {
    "abilityId": 139,
@@ -2649,7 +2708,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"\") is neither a block setting nor written into the gate"
   },
   "142:1": {
    "abilityId": 142,
@@ -2742,7 +2802,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "146:1": {
    "abilityId": 146,
@@ -2751,7 +2811,7 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "148:0": {
    "abilityId": 148,
@@ -2853,7 +2913,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "155:0": {
    "abilityId": 155,
@@ -2872,7 +2933,8 @@
    "when": "event.intimidated",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "155:2": {
    "abilityId": 155,
@@ -2881,7 +2943,8 @@
    "when": "event.flinched",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Each stat can only go up to +6 or down to -6; at the limit the stat change reports that it cannot go further\", which the block does not bundle; the class also requires \"Does nothing in a simulated preview\", which the block does not bundle"
   },
   "155:3": {
    "abilityId": 155,
@@ -2969,7 +3032,7 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "159:1": {
    "abilityId": 159,
@@ -3023,7 +3086,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "162:1": {
    "abilityId": 162,
@@ -3032,7 +3096,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not; class param \"canBeIgnored\" (= false) is neither a block setting nor written into the gate"
   },
   "163:0": {
    "abilityId": 163,
@@ -3107,7 +3172,8 @@
    "when": "cancel.battle-effect-immunity-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "165:1": {
    "abilityId": 165,
@@ -3134,7 +3200,8 @@
    "when": "cancel.status-immunity-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "The closure is `!!source && target.id !== source.id && target.isOfType(GRASS, true, true)`: the Grass half is mon.has-type with originalIfStellar, but no atom reads 'another Pokemon caused the status' (the frame has no slot for the source); requested in requests/B04.md."
   },
   "166:1": {
    "abilityId": 166,
@@ -3143,7 +3210,8 @@
    "when": "cancel.battle-effect-immunity-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "166:2": {
    "abilityId": 166,
@@ -3152,7 +3220,8 @@
    "when": "cancel.stat-protect-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only stat drops that other Pokemon or field effects cause are checked (a drop from my own move is not)\", which the block does not bundle; the class also requires \"A drop that another ability or effect already blocked is left alone\", which the block does not bundle; the class also requires \"Every stat is protected; the block cannot be limited to one stat\", which the block does not bundle"
   },
   "168:0": {
    "abilityId": 168,
@@ -3273,7 +3342,8 @@
    "when": "cancel.status-immunity-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "175:1": {
    "abilityId": 175,
@@ -3292,7 +3362,8 @@
    "when": "cancel.battle-effect-immunity-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "175:3": {
    "abilityId": 175,
@@ -3362,7 +3433,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "181:0": {
    "abilityId": 181,
@@ -3564,7 +3635,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Harsh Sun, Heavy Rain or Strong Winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "189:2": {
    "abilityId": 189,
@@ -3592,7 +3664,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Harsh Sun, Heavy Rain or Strong Winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "190:2": {
    "abilityId": 190,
@@ -3620,7 +3693,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Harsh Sun, Heavy Rain or Strong Winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "191:2": {
    "abilityId": 191,
@@ -3648,7 +3722,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.stat-stage: \"Number of stages (-6 to 6)\" must be at most 6"
   },
   "193:0": {
    "abilityId": 193,
@@ -3768,7 +3843,7 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "197:4": {
    "abilityId": 197,
@@ -3777,7 +3852,7 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "198:0": {
    "abilityId": 198,
@@ -3816,7 +3891,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "199:3": {
    "abilityId": 199,
@@ -3872,7 +3948,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "202:1": {
    "abilityId": 202,
@@ -3881,7 +3957,7 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "203:1": {
    "abilityId": 203,
@@ -3980,7 +4056,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "208:0": {
    "abilityId": 208,
@@ -4097,7 +4173,7 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "211:0": {
    "abilityId": 211,
@@ -4151,7 +4227,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "213:1": {
    "abilityId": 213,
@@ -4160,7 +4237,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "214:0": {
    "abilityId": 214,
@@ -4286,7 +4364,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "220:0": {
    "abilityId": 220,
@@ -4343,7 +4422,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "225:1": {
    "abilityId": 225,
@@ -4381,7 +4461,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-terrain",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The terrain must differ from the one on the field right now\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "227:0": {
    "abilityId": 227,
@@ -4400,7 +4481,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-terrain",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The terrain must differ from the one on the field right now\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "228:0": {
    "abilityId": 228,
@@ -4419,7 +4501,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-terrain",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The terrain must differ from the one on the field right now\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "229:0": {
    "abilityId": 229,
@@ -4438,7 +4521,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-terrain",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The terrain must differ from the one on the field right now\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "230:0": {
    "abilityId": 230,
@@ -4447,7 +4531,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "230:1": {
    "abilityId": 230,
@@ -4456,7 +4541,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "231:0": {
    "abilityId": 231,
@@ -4661,7 +4747,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "240:0": {
    "abilityId": 240,
@@ -4960,7 +5047,8 @@
    "when": "event.my-move-starts",
    "effect": "effect.apply-tag",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class does not show the ability banner when it acts, the rule's carrier does (showAbility); the class also requires \"I am not already locked into a move\", which the block does not bundle; the class also requires \"I have already used a real move (not Struggle) that I can be locked into\", which the block does not bundle"
   },
   "256:0": {
    "abilityId": 256,
@@ -5054,7 +5142,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "265:0": {
    "abilityId": 265,
@@ -5063,7 +5152,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "266:0": {
    "abilityId": 266,
@@ -5096,7 +5186,8 @@
    "when": "cancel.berry-use",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only the opposing side is stopped, never my own berries\", which the block does not bundle; the class also requires \"Does nothing when another effect already blocked this berry\", which the block does not bundle"
   },
   "266:2": {
    "abilityId": 266,
@@ -5105,7 +5196,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "267:0": {
    "abilityId": 267,
@@ -5138,7 +5230,8 @@
    "when": "cancel.berry-use",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only the opposing side is stopped, never my own berries\", which the block does not bundle; the class also requires \"Does nothing when another effect already blocked this berry\", which the block does not bundle"
   },
   "267:2": {
    "abilityId": 267,
@@ -5147,7 +5240,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "268:0": {
    "abilityId": 268,
@@ -5205,7 +5299,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "270:2": {
    "abilityId": 270,
@@ -5242,7 +5337,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "272:1": {
    "abilityId": 272,
@@ -5299,7 +5395,8 @@
    "when": "event.intimidated",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "275:1": {
    "abilityId": 275,
@@ -5308,7 +5405,8 @@
    "when": "cancel.forced-switch",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when the forced switch was already blocked by something earlier\", which the block does not bundle"
   },
   "275:2": {
    "abilityId": 275,
@@ -5468,7 +5566,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself (me, or an ally with the same one) is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "284:1": {
    "abilityId": 284,
@@ -5501,7 +5600,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself (me, or an ally with the same one) is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "285:2": {
    "abilityId": 285,
@@ -5534,7 +5634,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself (me, or an ally with the same one) is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "286:1": {
    "abilityId": 286,
@@ -5567,7 +5668,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself (me, or an ally with the same one) is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "287:2": {
    "abilityId": 287,
@@ -5610,7 +5712,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "288:2": {
    "abilityId": 288,
@@ -5619,7 +5722,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "289:0": {
    "abilityId": 289,
@@ -5638,7 +5741,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-terrain",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The terrain must differ from the one on the field right now\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "289:3": {
    "abilityId": 289,
@@ -5647,7 +5751,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "290:0": {
    "abilityId": 290,
@@ -5800,7 +5904,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "300:0": {
    "abilityId": 300,
@@ -5809,7 +5914,8 @@
    "when": "cancel.item-theft",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when another ability already blocked this theft\", which the block does not bundle"
   },
   "300:1": {
    "abilityId": 300,
@@ -6063,7 +6169,8 @@
    "when": "cancel.berry-use",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only the opposing side is stopped, never my own berries\", which the block does not bundle; the class also requires \"Does nothing when another effect already blocked this berry\", which the block does not bundle"
   },
   "5004:2": {
    "abilityId": 5004,
@@ -6072,7 +6179,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5005:0": {
    "abilityId": 5005,
@@ -6081,7 +6189,8 @@
    "when": "cancel.berry-use",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only the opposing side is stopped, never my own berries\", which the block does not bundle; the class also requires \"Does nothing when another effect already blocked this berry\", which the block does not bundle"
   },
   "5005:2": {
    "abilityId": 5005,
@@ -6090,7 +6199,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5007:0": {
    "abilityId": 5007,
@@ -6108,7 +6218,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL,SNOW\") is neither a block setting nor written into the gate"
   },
   "5008:0": {
    "abilityId": 5008,
@@ -6345,7 +6456,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL,SNOW\") is neither a block setting nor written into the gate"
   },
   "5022:0": {
    "abilityId": 5022,
@@ -6382,7 +6494,8 @@
    "when": "calc.crit-stage",
    "effect": "effect.raise-crit-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "The engine calls this moment without a move, so the class's move filter never runs and the bonus applies to every move (suspected game bug). A rebuilt gate that tested the move would change the game, and calc.crit-stage provides no move slot yet (request R-B08-29)."
   },
   "5026:1": {
    "abilityId": 5026,
@@ -6457,8 +6570,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5030:0": {
    "abilityId": 5030,
@@ -6568,7 +6680,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5034:2": {
    "abilityId": 5034,
@@ -6645,7 +6758,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5039:0": {
    "abilityId": 5039,
@@ -6654,7 +6768,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5040:0": {
    "abilityId": 5040,
@@ -7069,7 +7184,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5059:2": {
    "abilityId": 5059,
@@ -7087,7 +7203,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5063:0": {
    "abilityId": 5063,
@@ -7116,7 +7233,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "5065:0": {
    "abilityId": 5065,
@@ -7134,7 +7252,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5067:0": {
    "abilityId": 5067,
@@ -7351,8 +7470,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5078:1": {
    "abilityId": 5078,
@@ -7371,8 +7489,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5078:3": {
    "abilityId": 5078,
@@ -7468,7 +7585,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL\") is neither a block setting nor written into the gate"
   },
   "5087:1": {
    "abilityId": 5087,
@@ -7486,7 +7604,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "no library atom says the holder has used no move since it came in (summonData.moveHistory is empty); time.first-turn is waveTurnCount === 1, a different test; request R-B09-06 (Violent Rush, Speed 1.5)"
   },
   "5088:1": {
    "abilityId": 5088,
@@ -7495,7 +7614,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "no library atom says the holder has used no move since it came in (summonData.moveHistory is empty); time.first-turn is waveTurnCount === 1, a different test; request R-B09-06 (Violent Rush, Attack 1.2)"
   },
   "5089:0": {
    "abilityId": 5089,
@@ -7550,7 +7670,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5090:1": {
    "abilityId": 5090,
@@ -7559,7 +7680,8 @@
    "when": "event.my-move-starts",
    "effect": "effect.apply-tag",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class does not show the ability banner when it acts, the rule's carrier does (showAbility); the class also requires \"I am not already locked into a move\", which the block does not bundle; the class also requires \"I have already used a real move (not Struggle) that I can be locked into\", which the block does not bundle"
   },
   "5091:0": {
    "abilityId": 5091,
@@ -7871,8 +7993,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5110:3": {
    "abilityId": 5110,
@@ -7891,7 +8012,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5111:2": {
    "abilityId": 5111,
@@ -7936,7 +8057,8 @@
    "when": "calc.crit-stage",
    "effect": "effect.raise-crit-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "The engine calls this moment without a move, so the class's move filter never runs and the bonus applies to every move (suspected game bug). A rebuilt gate that tested the move would change the game, and calc.crit-stage provides no move slot yet (request R-B08-29)."
   },
   "5112:1": {
    "abilityId": 5112,
@@ -7963,8 +8085,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5113:1": {
    "abilityId": 5113,
@@ -7973,8 +8094,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5113:2": {
    "abilityId": 5113,
@@ -7992,8 +8112,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5115:0": {
    "abilityId": 5115,
@@ -8180,7 +8299,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5125:2": {
    "abilityId": 5125,
@@ -8189,7 +8309,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "5126:0": {
    "abilityId": 5126,
@@ -8355,7 +8476,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when another ability already blocked this recoil\", which the block does not bundle"
   },
   "5134:0": {
    "abilityId": 5134,
@@ -8448,8 +8570,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5139:1": {
    "abilityId": 5139,
@@ -8571,7 +8692,8 @@
    "when": "event.ally-stat-changed",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5146:0": {
    "abilityId": 5146,
@@ -8590,7 +8712,8 @@
    "when": "event.ally-stat-changed",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5147:0": {
    "abilityId": 5147,
@@ -8608,7 +8731,8 @@
    "when": "cancel.status-immunity-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Fainting is never blocked\", which the block does not bundle; the class also requires \"Works for me and for my allies, not for the foes\", which the block does not bundle; class param \"blockedStatus\" (= \"ALL\") is neither a block setting nor written into the gate"
   },
   "5148:1": {
    "abilityId": 5148,
@@ -8617,7 +8741,8 @@
    "when": "calc.incoming-effect-chance",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: \"effect.negate\" changes cancelled, but \"While the game calculates effect chance against me\" lets you change effectChance"
   },
   "5149:0": {
    "abilityId": 5149,
@@ -8744,8 +8869,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5158:0": {
    "abilityId": 5158,
@@ -8784,8 +8908,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5159:1": {
    "abilityId": 5159,
@@ -8823,7 +8946,8 @@
    "when": "cancel.weather-suppress",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"affectsImmutable\""
   },
   "5163:0": {
    "abilityId": 5163,
@@ -9016,7 +9140,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5173:1": {
    "abilityId": 5173,
@@ -9045,8 +9170,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5175:2": {
    "abilityId": 5175,
@@ -9205,7 +9329,7 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5181:0": {
    "abilityId": 5181,
@@ -9544,7 +9668,8 @@
    "when": "cancel.status-immunity-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "The closure is `!!source && target.id !== source.id && target.isOfType(GRASS, true, true)`: the Grass half is mon.has-type with originalIfStellar, but no atom reads 'another Pokemon caused the status' (the frame has no slot for the source); requested in requests/B04.md."
   },
   "5194:1": {
    "abilityId": 5194,
@@ -9553,7 +9678,8 @@
    "when": "cancel.battle-effect-immunity-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "5194:2": {
    "abilityId": 5194,
@@ -9562,7 +9688,8 @@
    "when": "cancel.stat-protect-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only stat drops that other Pokemon or field effects cause are checked (a drop from my own move is not)\", which the block does not bundle; the class also requires \"A drop that another ability or effect already blocked is left alone\", which the block does not bundle; the class also requires \"Every stat is protected; the block cannot be limited to one stat\", which the block does not bundle"
   },
   "5194:3": {
    "abilityId": 5194,
@@ -9619,7 +9746,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5197:2": {
    "abilityId": 5197,
@@ -9628,7 +9756,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].if[0].any[0]: \"move.type\" needs the move user, but the trigger \"While the game calculates one of my stats\" does not provide it; composition[0].if[0].any[1]: \"move.type\" needs the move user, but the trigger \"While the game calculates one of my stats\" does not provide it"
   },
   "5198:0": {
    "abilityId": 5198,
@@ -9756,7 +9885,8 @@
    "when": "event.terrain-changed",
    "effect": "effect.apply-tag",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"I must be able to take the Charged state (it cannot be added twice)\", which the block does not bundle; the class also requires \"Never in a preview\", which the block does not bundle"
   },
   "5209:0": {
    "abilityId": 5209,
@@ -9824,7 +9954,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.stat-stage: \"Number of stages (-6 to 6)\" must be at most 6"
   },
   "5211:2": {
    "abilityId": 5211,
@@ -9993,7 +10124,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.stat-stage: \"Number of stages (-6 to 6)\" must be at most 6"
   },
   "5219:0": {
    "abilityId": 5219,
@@ -10022,7 +10154,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "5219:4": {
    "abilityId": 5219,
@@ -10031,7 +10164,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5219:5": {
    "abilityId": 5219,
@@ -10040,8 +10174,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5220:0": {
    "abilityId": 5220,
@@ -10317,7 +10450,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5229:2": {
    "abilityId": 5229,
@@ -10344,7 +10478,8 @@
    "when": "calc.crit-stage",
    "effect": "effect.raise-crit-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "class param \"filter\" (= \"Every move\") is neither a block setting nor written into the gate"
   },
   "5230:1": {
    "abilityId": 5230,
@@ -10372,7 +10507,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5231:2": {
    "abilityId": 5231,
@@ -10401,7 +10537,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "5232:3": {
    "abilityId": 5232,
@@ -10410,7 +10547,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5233:0": {
    "abilityId": 5233,
@@ -10457,7 +10594,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5236:1": {
    "abilityId": 5236,
@@ -10466,7 +10604,8 @@
    "when": "cancel.burn-attack-cut",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only matters while I am burned (physical moves) or have frostbite (special moves)\", which the block does not bundle; the class also requires \"Not used while my ability is being ignored\", which the block does not bundle; the class also requires \"Does nothing when another effect already cancelled the halving\", which the block does not bundle"
   },
   "5237:0": {
    "abilityId": 5237,
@@ -10629,7 +10768,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.stat-stage: \"Number of stages (-6 to 6)\" must be at most 6"
   },
   "5249:0": {
    "abilityId": 5249,
@@ -10877,7 +11017,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.stat-stage: \"Number of stages (-6 to 6)\" must be at most 6"
   },
   "5256:3": {
    "abilityId": 5256,
@@ -10941,7 +11082,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.stat-stage: \"Number of stages (-6 to 6)\" must be at most 6"
   },
   "5258:0": {
    "abilityId": 5258,
@@ -10970,7 +11112,8 @@
    "when": "cancel.berry-use",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only the opposing side is stopped, never my own berries\", which the block does not bundle; the class also requires \"Does nothing when another effect already blocked this berry\", which the block does not bundle"
   },
   "5259:2": {
    "abilityId": 5259,
@@ -10979,7 +11122,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5259:3": {
    "abilityId": 5259,
@@ -10988,7 +11132,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5260:0": {
    "abilityId": 5260,
@@ -11132,7 +11277,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5267:2": {
    "abilityId": 5267,
@@ -11189,7 +11335,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "no library atom says the holder has used no move since it came in (summonData.moveHistory is empty); time.first-turn is waveTurnCount === 1, a different test; request R-B09-06 (Showdown Mode, Speed 1.5)"
   },
   "5270:2": {
    "abilityId": 5270,
@@ -11198,7 +11345,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "no library atom says the holder has used no move since it came in (summonData.moveHistory is empty); time.first-turn is waveTurnCount === 1, a different test; request R-B09-06 (Showdown Mode, Attack 1.2)"
   },
   "5271:0": {
    "abilityId": 5271,
@@ -11514,7 +11662,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "no library atom says the holder has used no move since it came in (summonData.moveHistory is empty); time.first-turn is waveTurnCount === 1, a different test; request R-B09-06 (Rapid Response, Speed 1.5)"
   },
   "5288:1": {
    "abilityId": 5288,
@@ -11523,7 +11672,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "no library atom says the holder has used no move since it came in (summonData.moveHistory is empty); time.first-turn is waveTurnCount === 1, a different test; request R-B09-06 (Rapid Response, Sp. Atk 1.2)"
   },
   "5289:0": {
    "abilityId": 5289,
@@ -11692,8 +11842,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5297:2": {
    "abilityId": 5297,
@@ -11808,7 +11957,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5306:1": {
    "abilityId": 5306,
@@ -11894,7 +12044,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"SANDSTORM\") is neither a block setting nor written into the gate"
   },
   "5312:1": {
    "abilityId": 5312,
@@ -12017,7 +12168,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "5318:0": {
    "abilityId": 5318,
@@ -12229,7 +12381,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is changed; the game asks this block about every stat and it answers for one\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not; class param \"weathers\" (= \"Fog, Eerie fog\") is neither a block setting nor written into the gate"
   },
   "5332:0": {
    "abilityId": 5332,
@@ -12313,7 +12466,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5335:1": {
    "abilityId": 5335,
@@ -12322,8 +12476,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5336:0": {
    "abilityId": 5336,
@@ -12379,7 +12532,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "5340:1": {
    "abilityId": 5340,
@@ -12398,7 +12552,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "5342:1": {
    "abilityId": 5342,
@@ -12495,7 +12650,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL,SNOW\") is neither a block setting nor written into the gate"
   },
   "5349:0": {
    "abilityId": 5349,
@@ -12641,8 +12797,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5354:5": {
    "abilityId": 5354,
@@ -12771,7 +12926,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is changed; the game asks this block about every stat and it answers for one\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not; class param \"weathers\" (= \"Fog, Eerie fog\") is neither a block setting nor written into the gate"
   },
   "5360:0": {
    "abilityId": 5360,
@@ -12892,7 +13048,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "5365:1": {
    "abilityId": 5365,
@@ -12901,7 +13058,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5365:2": {
    "abilityId": 5365,
@@ -12910,8 +13068,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5365:3": {
    "abilityId": 5365,
@@ -12969,7 +13126,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5368:3": {
    "abilityId": 5368,
@@ -13232,7 +13390,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5378:1": {
    "abilityId": 5378,
@@ -13370,7 +13529,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "5383:1": {
    "abilityId": 5383,
@@ -13379,7 +13539,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5383:2": {
    "abilityId": 5383,
@@ -13388,8 +13549,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5383:3": {
    "abilityId": 5383,
@@ -13398,7 +13558,8 @@
    "when": "calc.crit-stage",
    "effect": "effect.raise-crit-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "The engine calls this moment without a move, so the class's move filter never runs and the bonus applies to every move (suspected game bug). A rebuilt gate that tested the move would change the game, and calc.crit-stage provides no move slot yet (request R-B08-29)."
   },
   "5383:4": {
    "abilityId": 5383,
@@ -13425,7 +13586,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5385:0": {
    "abilityId": 5385,
@@ -13463,7 +13624,8 @@
    "when": "cancel.burn-attack-cut",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only matters while I am burned (physical moves) or have frostbite (special moves)\", which the block does not bundle; the class also requires \"Not used while my ability is being ignored\", which the block does not bundle; the class also requires \"Does nothing when another effect already cancelled the halving\", which the block does not bundle"
   },
   "5386:3": {
    "abilityId": 5386,
@@ -13481,7 +13643,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5386:5": {
    "abilityId": 5386,
@@ -13499,7 +13662,8 @@
    "when": "cancel.burn-attack-cut",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only matters while I am burned (physical moves) or have frostbite (special moves)\", which the block does not bundle; the class also requires \"Not used while my ability is being ignored\", which the block does not bundle; the class also requires \"Does nothing when another effect already cancelled the halving\", which the block does not bundle"
   },
   "5387:0": {
    "abilityId": 5387,
@@ -13527,8 +13691,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5388:2": {
    "abilityId": 5388,
@@ -13615,7 +13778,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself (me, or an ally with the same one) is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5392:3": {
    "abilityId": 5392,
@@ -13749,7 +13913,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5397:2": {
    "abilityId": 5397,
@@ -13839,8 +14004,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5402:0": {
    "abilityId": 5402,
@@ -13859,7 +14023,8 @@
    "when": "event.terrain-changed",
    "effect": "effect.apply-tag",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"I must be able to take the Charged state (it cannot be added twice)\", which the block does not bundle; the class also requires \"Never in a preview\", which the block does not bundle"
   },
   "5402:2": {
    "abilityId": 5402,
@@ -13868,7 +14033,8 @@
    "when": "event.on-win",
    "effect": "effect.apply-tag",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"I must be able to take the Charged state (it cannot be added twice)\", which the block does not bundle; the class also requires \"Never in a preview\", which the block does not bundle"
   },
   "5403:0": {
    "abilityId": 5403,
@@ -13956,7 +14122,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5406:1": {
    "abilityId": 5406,
@@ -13965,7 +14132,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5406:2": {
    "abilityId": 5406,
@@ -13974,7 +14142,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The stat must be able to move: a stat already at +6 cannot rise further\", which the block does not bundle"
   },
   "5406:3": {
    "abilityId": 5406,
@@ -13983,7 +14152,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The stat must be able to move: a stat already at +6 cannot rise further\", which the block does not bundle"
   },
   "5406:4": {
    "abilityId": 5406,
@@ -13992,7 +14162,8 @@
    "when": "cancel.burn-attack-cut",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only matters while I am burned (physical moves) or have frostbite (special moves)\", which the block does not bundle; the class also requires \"Not used while my ability is being ignored\", which the block does not bundle; the class also requires \"Does nothing when another effect already cancelled the halving\", which the block does not bundle"
   },
   "5408:0": {
    "abilityId": 5408,
@@ -14035,7 +14206,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5409:0": {
    "abilityId": 5409,
@@ -14352,7 +14524,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "5426:1": {
    "abilityId": 5426,
@@ -14607,7 +14780,7 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5440:1": {
    "abilityId": 5440,
@@ -14616,7 +14789,8 @@
    "when": "event.wake-up",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "Rude Awakening wake-up boost: the gate reads battleData.rudeAwakeningTriggered, which the library once-per atom (its own WeakMap) neither reads nor writes; needs an atom that reads this named battle flag (request R-B12-33)"
   },
   "5441:0": {
    "abilityId": 5441,
@@ -14635,7 +14809,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5442:1": {
    "abilityId": 5442,
@@ -14728,7 +14902,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "5445:2": {
    "abilityId": 5445,
@@ -14737,7 +14912,7 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5445:3": {
    "abilityId": 5445,
@@ -14774,7 +14949,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Harsh Sun, Heavy Rain or Strong Winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "5447:2": {
    "abilityId": 5447,
@@ -15057,7 +15233,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when another ability already blocked this recoil\", which the block does not bundle"
   },
   "5459:1": {
    "abilityId": 5459,
@@ -15214,7 +15391,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5464:0": {
    "abilityId": 5464,
@@ -15223,7 +15401,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "5464:1": {
    "abilityId": 5464,
@@ -15340,7 +15519,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "no library atom says the holder has used no move since it came in (summonData.moveHistory is empty); time.first-turn is waveTurnCount === 1, a different test; request R-B09-06 (Champion's Entrance, Speed 1.5)"
   },
   "5467:2": {
    "abilityId": 5467,
@@ -15349,7 +15529,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "no library atom says the holder has used no move since it came in (summonData.moveHistory is empty); time.first-turn is waveTurnCount === 1, a different test; request R-B09-06 (Champion's Entrance, Attack 1.2)"
   },
   "5468:0": {
    "abilityId": 5468,
@@ -15537,8 +15718,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5479:0": {
    "abilityId": 5479,
@@ -15680,8 +15860,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5482:2": {
    "abilityId": 5482,
@@ -15690,8 +15869,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5482:3": {
    "abilityId": 5482,
@@ -15756,8 +15934,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5485:3": {
    "abilityId": 5485,
@@ -15892,7 +16069,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "5490:1": {
    "abilityId": 5490,
@@ -15911,7 +16089,8 @@
    "when": "cancel.one-hit-ko",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when the move was already blocked by something earlier\", which the block does not bundle"
   },
   "5491:0": {
    "abilityId": 5491,
@@ -15998,8 +16177,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5495:1": {
    "abilityId": 5495,
@@ -16065,7 +16243,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is changed; the game asks this block about every stat and it answers for one\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not; class param \"weathers\" (= \"Sun, Extremely harsh sunlight\") is neither a block setting nor written into the gate"
   },
   "5503:1": {
    "abilityId": 5503,
@@ -16193,7 +16372,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"SANDSTORM\") is neither a block setting nor written into the gate"
   },
   "5507:0": {
    "abilityId": 5507,
@@ -16322,7 +16502,7 @@
    "when": "calc.crit-stage",
    "effect": "effect.raise-crit-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5515:1": {
    "abilityId": 5515,
@@ -16341,7 +16521,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5518:0": {
    "abilityId": 5518,
@@ -16393,7 +16574,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when another ability already blocked this recoil\", which the block does not bundle"
   },
   "5518:2": {
    "abilityId": 5518,
@@ -16614,7 +16796,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5526:1": {
    "abilityId": 5526,
@@ -16623,7 +16805,7 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5526:2": {
    "abilityId": 5526,
@@ -16765,7 +16947,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5537:0": {
    "abilityId": 5537,
@@ -16774,7 +16956,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5538:0": {
    "abilityId": 5538,
@@ -16829,7 +17011,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"SANDSTORM,HAIL,SNOW\") is neither a block setting nor written into the gate"
   },
   "5539:2": {
    "abilityId": 5539,
@@ -16994,7 +17177,8 @@
    "when": "event.flinched",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Each stat can only go up to +6 or down to -6; at the limit the stat change reports that it cannot go further\", which the block does not bundle; the class also requires \"Does nothing in a simulated preview\", which the block does not bundle"
   },
   "5549:1": {
    "abilityId": 5549,
@@ -17003,7 +17187,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5549:2": {
    "abilityId": 5549,
@@ -17022,7 +17207,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "5549:4": {
    "abilityId": 5549,
@@ -17101,7 +17287,8 @@
    "when": "cancel.forced-switch",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when the forced switch was already blocked by something earlier\", which the block does not bundle"
   },
   "5550:0": {
    "abilityId": 5550,
@@ -17237,7 +17424,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5556:1": {
    "abilityId": 5556,
@@ -17341,7 +17529,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5560:1": {
    "abilityId": 5560,
@@ -17350,7 +17539,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "5560:2": {
    "abilityId": 5560,
@@ -17445,7 +17635,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is changed; the game asks this block about every stat and it answers for one\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not; class param \"weathers\" (= \"Sun, Extremely harsh sunlight, Hail, Snow\") is neither a block setting nor written into the gate"
   },
   "5563:1": {
    "abilityId": 5563,
@@ -17454,7 +17645,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL,SNOW\") is neither a block setting nor written into the gate"
   },
   "5564:0": {
    "abilityId": 5564,
@@ -17539,7 +17731,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "5569:0": {
    "abilityId": 5569,
@@ -17568,7 +17761,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Harsh Sun, Heavy Rain or Strong Winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "5570:2": {
    "abilityId": 5570,
@@ -17634,7 +17828,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Harsh Sun, Heavy Rain or Strong Winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "5572:2": {
    "abilityId": 5572,
@@ -17661,7 +17856,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5573:2": {
    "abilityId": 5573,
@@ -17670,7 +17866,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL\") is neither a block setting nor written into the gate"
   },
   "5574:0": {
    "abilityId": 5574,
@@ -18047,7 +18244,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5591:0": {
    "abilityId": 5591,
@@ -18172,7 +18370,7 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5601:1": {
    "abilityId": 5601,
@@ -18275,7 +18473,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.stat-stage: \"Number of stages (-6 to 6)\" must be at most 6"
   },
   "5603:0": {
    "abilityId": 5603,
@@ -18294,7 +18493,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5603:2": {
    "abilityId": 5603,
@@ -18312,7 +18512,8 @@
    "when": "cancel.status-immunity-field",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Fainting is never blocked\", which the block does not bundle; the class also requires \"Works for me and for my allies, not for the foes\", which the block does not bundle; class param \"blockedStatus\" (= \"ALL\") is neither a block setting nor written into the gate"
   },
   "5604:1": {
    "abilityId": 5604,
@@ -18321,7 +18522,8 @@
    "when": "calc.incoming-effect-chance",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: \"effect.negate\" changes cancelled, but \"While the game calculates effect chance against me\" lets you change effectChance"
   },
   "5604:2": {
    "abilityId": 5604,
@@ -18430,7 +18632,8 @@
    "when": "cancel.forced-switch",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when the forced switch was already blocked by something earlier\", which the block does not bundle"
   },
   "5606:0": {
    "abilityId": 5606,
@@ -18469,7 +18672,8 @@
    "when": "event.item-lost",
    "effect": "effect.scripted-move",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.scripted-move: \"Move power\" must be at least 1"
   },
   "5610:1": {
    "abilityId": 5610,
@@ -18604,8 +18808,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5622:1": {
    "abilityId": 5622,
@@ -18867,7 +19070,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "5632:3": {
    "abilityId": 5632,
@@ -18876,7 +19080,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL\") is neither a block setting nor written into the gate"
   },
   "5632:4": {
    "abilityId": 5632,
@@ -18914,7 +19119,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5633:2": {
    "abilityId": 5633,
@@ -18923,7 +19128,7 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5634:0": {
    "abilityId": 5634,
@@ -18952,8 +19157,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5635:1": {
    "abilityId": 5635,
@@ -19007,7 +19211,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5637:2": {
    "abilityId": 5637,
@@ -19055,7 +19260,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "5640:1": {
    "abilityId": 5640,
@@ -19193,8 +19399,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5647:0": {
    "abilityId": 5647,
@@ -19368,8 +19573,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5654:1": {
    "abilityId": 5654,
@@ -19452,7 +19656,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "5657:1": {
    "abilityId": 5657,
@@ -19501,7 +19706,8 @@
    "when": "calc.crit-stage",
    "effect": "effect.raise-crit-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "The engine calls this moment without a move, so the class's move filter never runs and the bonus applies to every move (suspected game bug). A rebuilt gate that tested the move would change the game, and calc.crit-stage provides no move slot yet (request R-B08-29)."
   },
   "5660:0": {
    "abilityId": 5660,
@@ -19726,7 +19932,8 @@
    "when": "event.ally-stat-changed",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5664:2": {
    "abilityId": 5664,
@@ -19772,7 +19979,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5665:1": {
    "abilityId": 5665,
@@ -20033,7 +20241,8 @@
    "when": "event.ally-stat-changed",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5671:2": {
    "abilityId": 5671,
@@ -20052,7 +20261,8 @@
    "when": "event.ally-stat-changed",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5672:0": {
    "abilityId": 5672,
@@ -20170,7 +20380,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only Pokemon on the other side that are in a Mega or Primal form are affected (not me, not my allies, not ordinary forms)\", which the block does not bundle; the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5678:1": {
    "abilityId": 5678,
@@ -20179,7 +20390,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only Pokemon on the other side that are in a Mega or Primal form are affected (not me, not my allies, not ordinary forms)\", which the block does not bundle; the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5678:2": {
    "abilityId": 5678,
@@ -20188,7 +20400,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only Pokemon on the other side that are in a Mega or Primal form are affected (not me, not my allies, not ordinary forms)\", which the block does not bundle; the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5678:3": {
    "abilityId": 5678,
@@ -20197,7 +20410,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only Pokemon on the other side that are in a Mega or Primal form are affected (not me, not my allies, not ordinary forms)\", which the block does not bundle; the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5678:4": {
    "abilityId": 5678,
@@ -20206,7 +20420,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only Pokemon on the other side that are in a Mega or Primal form are affected (not me, not my allies, not ordinary forms)\", which the block does not bundle; the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5679:0": {
    "abilityId": 5679,
@@ -20300,7 +20515,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5684:0": {
    "abilityId": 5684,
@@ -20383,7 +20598,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5686:3": {
    "abilityId": 5686,
@@ -21092,7 +21308,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "5705:0": {
    "abilityId": 5705,
@@ -21292,7 +21509,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5711:2": {
    "abilityId": 5711,
@@ -21330,7 +21548,8 @@
    "when": "cancel.burn-attack-cut",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only matters while I am burned (physical moves) or have frostbite (special moves)\", which the block does not bundle; the class also requires \"Not used while my ability is being ignored\", which the block does not bundle; the class also requires \"Does nothing when another effect already cancelled the halving\", which the block does not bundle"
   },
   "5712:0": {
    "abilityId": 5712,
@@ -21448,7 +21667,8 @@
    "when": "cancel.burn-attack-cut",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only matters while I am burned (physical moves) or have frostbite (special moves)\", which the block does not bundle; the class also requires \"Not used while my ability is being ignored\", which the block does not bundle; the class also requires \"Does nothing when another effect already cancelled the halving\", which the block does not bundle"
   },
   "5716:3": {
    "abilityId": 5716,
@@ -21524,7 +21744,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is changed; the game asks this block about every stat and it answers for one\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not; class param \"weathers\" (= \"Hail, Snow\") is neither a block setting nor written into the gate"
   },
   "5720:0": {
    "abilityId": 5720,
@@ -21687,7 +21908,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5729:0": {
    "abilityId": 5729,
@@ -21901,7 +22123,8 @@
    "when": "cancel.item-theft",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when another ability already blocked this theft\", which the block does not bundle"
   },
   "5734:1": {
    "abilityId": 5734,
@@ -22260,7 +22483,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "5934:1": {
    "abilityId": 5934,
@@ -22353,7 +22577,8 @@
    "when": "event.after-any-move",
    "effect": "effect.set-terrain",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A terrain that is already active is left alone\", which the block does not bundle; the class also requires \"It does nothing in a preview\", which the block does not bundle"
   },
   "5938:0": {
    "abilityId": 5938,
@@ -22434,7 +22659,8 @@
    "when": "event.ally-stat-changed",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "5940:0": {
    "abilityId": 5940,
@@ -22463,7 +22689,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5940:4": {
    "abilityId": 5940,
@@ -22482,7 +22709,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "5940:6": {
    "abilityId": 5940,
@@ -22500,7 +22728,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5941:1": {
    "abilityId": 5941,
@@ -22659,8 +22888,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "5943:0": {
    "abilityId": 5943,
@@ -22669,7 +22897,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5943:1": {
    "abilityId": 5943,
@@ -22678,7 +22906,7 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
   "5943:2": {
    "abilityId": 5943,
@@ -22687,7 +22915,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"statuses\" (= \"POISON,TOXIC,BURN\") is neither a block setting nor written into the gate"
   },
   "5945:0": {
    "abilityId": 5945,
@@ -22804,7 +23033,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "5947:1": {
    "abilityId": 5947,
@@ -22906,7 +23136,8 @@
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL\") is neither a block setting nor written into the gate"
   },
   "5953:1": {
    "abilityId": 5953,
@@ -23187,7 +23418,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5960:3": {
    "abilityId": 5960,
@@ -23294,7 +23526,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "5962:1": {
    "abilityId": 5962,
@@ -23303,7 +23536,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "5962:2": {
    "abilityId": 5962,
@@ -23312,7 +23546,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "5962:3": {
    "abilityId": 5962,
@@ -23587,7 +23822,8 @@
    "when": "cancel.forced-switch",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Does nothing when the forced switch was already blocked by something earlier\", which the block does not bundle"
   },
   "5975:1": {
    "abilityId": 5975,
@@ -24218,7 +24454,8 @@
    "when": "event.after-crit-taken",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability's settings do not fit the block's choices yet",
+   "detail": "composition[0].do[0]: effect.stat-stage: \"Number of stages (-6 to 6)\" must be at most 6"
   },
   "6002:2": {
    "abilityId": 6002,
@@ -24491,7 +24728,8 @@
    "when": "calc.crit-stage",
    "effect": "effect.raise-crit-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "a condition of this ability has not been rebuilt from blocks yet",
+   "detail": "The engine calls this moment without a move, so the class's move filter never runs and the bonus applies to every move (suspected game bug). A rebuilt gate that tested the move would change the game, and calc.crit-stage provides no move slot yet (request R-B08-29)."
   },
   "6016:0": {
    "abilityId": 6016,
@@ -24605,7 +24843,8 @@
    "when": "cancel.weather-suppress",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"affectsImmutable\""
   },
   "6020:2": {
    "abilityId": 6020,
@@ -24652,7 +24891,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when another ability already blocked this recoil\", which the block does not bundle"
   },
   "6021:1": {
    "abilityId": 6021,
@@ -24726,7 +24966,8 @@
    "when": "calc.foe-stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only one aura of the same kind counts: once one has applied, the others are skipped\", which the block does not bundle; the class also requires \"A Pokemon that has an aura of the same stat itself (me, or an ally with the same one) is not affected\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "6023:2": {
    "abilityId": 6023,
@@ -24857,7 +25098,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-weather",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
   "6028:3": {
    "abilityId": 6028,
@@ -24894,7 +25136,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "6029:1": {
    "abilityId": 6029,
@@ -25392,7 +25635,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"statuses\" (= \"POISON,TOXIC\") is neither a block setting nor written into the gate"
   },
   "6053:0": {
    "abilityId": 6053,
@@ -25441,7 +25685,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-terrain",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The terrain must differ from the one on the field right now\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "6055:0": {
    "abilityId": 6055,
@@ -25468,7 +25713,8 @@
    "when": "cancel.status-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"statuses\""
   },
   "6057:1": {
    "abilityId": 6057,
@@ -25477,7 +25723,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "6057:2": {
    "abilityId": 6057,
@@ -25505,7 +25752,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is multiplied; every other stat is left alone\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "6059:1": {
    "abilityId": 6059,
@@ -25514,7 +25762,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is multiplied; every other stat is left alone\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "6059:2": {
    "abilityId": 6059,
@@ -25541,7 +25790,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is multiplied; every other stat is left alone\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "6060:1": {
    "abilityId": 6060,
@@ -25550,7 +25800,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is multiplied; every other stat is left alone\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "6060:2": {
    "abilityId": 6060,
@@ -25587,7 +25838,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-terrain",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The terrain must differ from the one on the field right now\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "6061:2": {
    "abilityId": 6061,
@@ -25596,7 +25848,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Only the chosen stat is multiplied; every other stat is left alone\", which the block does not bundle; the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "6062:0": {
    "abilityId": 6062,
@@ -25820,7 +26073,8 @@
    "when": "event.item-lost",
    "effect": "effect.apply-tag",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Somebody else must have caused the loss (an item I used up or ate myself does nothing), and the game must not be only previewing\", which the block does not bundle; the class also requires \"While I have this ability, I heal half of any damage the cursed foe takes (built in, not a setting)\", which the block does not bundle"
   },
   "6069:0": {
    "abilityId": 6069,
@@ -26274,7 +26528,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "6083:1": {
    "abilityId": 6083,
@@ -26283,7 +26538,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "6083:2": {
    "abilityId": 6083,
@@ -26292,8 +26548,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "6083:4": {
    "abilityId": 6083,
@@ -26428,7 +26683,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "6088:0": {
    "abilityId": 6088,
@@ -26447,8 +26703,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "6089:1": {
    "abilityId": 6089,
@@ -26637,7 +26892,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "6098:3": {
    "abilityId": 6098,
@@ -26646,7 +26902,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "6098:4": {
    "abilityId": 6098,
@@ -26655,7 +26912,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "6099:0": {
    "abilityId": 6099,
@@ -26684,7 +26942,8 @@
    "when": "cancel.berry-use",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only the opposing side is stopped, never my own berries\", which the block does not bundle; the class also requires \"Does nothing when another effect already blocked this berry\", which the block does not bundle"
   },
   "6101:2": {
    "abilityId": 6101,
@@ -26962,7 +27221,8 @@
    "when": "cancel.stat-protect",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
   "20000:0": {
    "abilityId": 20000,
@@ -27001,7 +27261,8 @@
    "when": "event.biome-changed",
    "effect": "effect.set-terrain",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The terrain must differ from the one on the field right now\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
   },
   "20001:0": {
    "abilityId": 20001,
@@ -27384,7 +27645,8 @@
    "when": "cancel.battle-effect-immunity",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
   "20008:1": {
    "abilityId": 20008,
@@ -27393,7 +27655,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "20008:2": {
    "abilityId": 20008,
@@ -27402,8 +27665,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "20008:3": {
    "abilityId": 20008,
@@ -27441,7 +27703,8 @@
    "when": "cancel.intimidate",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "20008:7": {
    "abilityId": 20008,
@@ -27450,8 +27713,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "20008:8": {
    "abilityId": 20008,
@@ -27470,8 +27732,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "20008:10": {
    "abilityId": 20008,
@@ -27490,7 +27751,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "20009:3": {
    "abilityId": 20009,
@@ -27548,8 +27810,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "20011:5": {
    "abilityId": 20011,
@@ -27558,8 +27819,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "20011:6": {
    "abilityId": 20011,
@@ -27630,7 +27890,8 @@
    "when": "cancel.indirect-damage",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle"
   },
   "20015:0": {
    "abilityId": 20015,
@@ -27787,7 +28048,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "20019:1": {
    "abilityId": 20019,
@@ -27816,7 +28078,8 @@
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
   "20020:2": {
    "abilityId": 20020,
@@ -27855,8 +28118,7 @@
    "when": "calc.always-hit-check",
    "effect": "effect.always-hit",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].when: \"While the game checks whether my move can miss\" is a legacy grouping that the game never fires on its own; pick a specific trigger"
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "20021:0": {
    "abilityId": 20021,
@@ -27932,7 +28194,8 @@
    "when": "cancel.berry-use",
    "effect": "effect.negate",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only the opposing side is stopped, never my own berries\", which the block does not bundle; the class also requires \"Does nothing when another effect already blocked this berry\", which the block does not bundle"
   },
   "20023:0": {
    "abilityId": 20023,
@@ -27995,7 +28258,8 @@
    "when": "event.on-win",
    "effect": "effect.stat-stage",
    "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
   },
   "20025:0": {
    "abilityId": 20025,

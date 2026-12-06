@@ -112,7 +112,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     [H, A, SIM],
     "When an ally enters the battle or is revived",
     "Entry and exit",
-    { synonyms: ["ally switch in", "partner arrives", "ally sent out", "ally revived"] },
+    { synonyms: ["ally switch in", "partner arrives", "ally sent out", "ally revived"], composable: true },
   ),
   event("event.foe-enters", "MudballReactiveAbAttr", [H, O, SIM], "When a foe enters the field", "Entry and exit", {
     synonyms: ["foe switches in", "enemy sent out", "opponent arrives", "when the foe appears"],
@@ -123,21 +123,27 @@ const WHEN_BASE: readonly WhenBase[] = [
     [H, O],
     "When a wild Pokemon is created for an encounter",
     "Entry and exit",
-    { synonyms: ["wild encounter", "wild pokemon appears", "encounter start", "synchronize", "new wild pokemon"] },
+    {
+      synonyms: ["wild encounter", "wild pokemon appears", "encounter start", "synchronize", "new wild pokemon"],
+      composable: true,
+    },
   ),
   event("event.ability-lost", "IllusionBreakAbAttr", [H], "When my ability is lost or switched off", "Entry and exit", {
     synonyms: ["ability suppressed", "ability replaced", "gastro acid", "neutralizing gas", "skill swap"],
   }),
   event("event.before-entry", "PreSummonAbAttr", [H], "When I am about to enter the battle", "Entry and exit", {
     legacyHookId: "PreSummonAbAttr",
+    composable: true,
   }),
   event("event.battle-start", "PostBattleInitAbAttr", [H], "When a battle begins", "Entry and exit", {
     legacyHookId: "PostBattleInitAbAttr",
     synonyms: ["start of battle", "battle init"],
+    composable: true,
   }),
   event("event.after-battle", "PostBattleAbAttr", [H], "When the battle ends", "Entry and exit", {
     legacyHookId: "PostBattleAbAttr",
     synonyms: ["end of battle", "post battle"],
+    composable: true,
   }),
   event("event.switch-out", "PreSwitchOutAbAttr", [H, SIM], "When I switch out", "Entry and exit", {
     legacyHookId: "PreSwitchOutAbAttr",
@@ -147,6 +153,7 @@ const WHEN_BASE: readonly WhenBase[] = [
   event("event.leave-field", "PreLeaveFieldAbAttr", [H, SIM], "When I leave the field", "Entry and exit", {
     legacyHookId: "PreLeaveFieldAbAttr",
     synonyms: ["leave battle", "flee", "faint or switch"],
+    composable: true,
   }),
   event("event.faint", "PostFaintAbAttr", [H, O, M, MU, HR, SIM], "When I faint", "Entry and exit", {
     legacyHookId: "PostFaintAbAttr",
@@ -165,9 +172,13 @@ const WHEN_BASE: readonly WhenBase[] = [
   event("event.turn-start", "PreemptivePriorityCounterAbAttr", [H], "When a turn starts, before anyone moves", "Turn", {
     synonyms: ["start of turn", "turn begins", "before moves", "after commands are chosen", "surprise"],
   }),
-  event("event.wake-up", "PostWakeUpAbAttr", [H], "When I wake up", "Turn", { legacyHookId: "PostWakeUpAbAttr" }),
+  event("event.wake-up", "PostWakeUpAbAttr", [H], "When I wake up", "Turn", {
+    legacyHookId: "PostWakeUpAbAttr",
+    composable: true,
+  }),
   event("event.flinched", "FlinchEffectAbAttr", [H, SIM], "When I flinch", "Turn", {
     legacyHookId: "FlinchEffectAbAttr",
+    composable: true,
   }),
   event(
     "event.berry-phase-end",
@@ -177,10 +188,12 @@ const WHEN_BASE: readonly WhenBase[] = [
     "Turn",
     {
       synonyms: ["after berry phase", "berry meal ends", "cud chew moment"],
+      composable: true,
     },
   ),
   event("event.berry-eaten", "HealFromBerryUseAbAttr", [H], "When I eat a berry", "Turn", {
     synonyms: ["berry consumed", "nom"],
+    composable: true,
   }),
 
   // ---- Attacking ------------------------------------------------------------------------
@@ -192,9 +205,12 @@ const WHEN_BASE: readonly WhenBase[] = [
     "Attacking",
     {
       synonyms: ["move starts", "before attacking"],
+      composable: true,
     },
   ),
-  event("event.my-move-starts", "ExecutedMoveAbAttr", [H], "When my chosen move starts", "Attacking"),
+  event("event.my-move-starts", "ExecutedMoveAbAttr", [H], "When my chosen move starts", "Attacking", {
+    composable: true,
+  }),
   event("event.after-my-hit", "PostAttackAbAttr", [H, O, M, MU, D, HR, SIM], "When my attack lands", "Attacking", {
     legacyHookId: "PostAttackAbAttr",
     synonyms: ["on hit", "after attacking", "after damaging", "when I hit"],
@@ -210,10 +226,12 @@ const WHEN_BASE: readonly WhenBase[] = [
   event("event.on-win", "PostVictoryAbAttr", [H, SIM], "When my attack makes a Pokemon faint", "Attacking", {
     legacyHookId: "PostVictoryAbAttr",
     synonyms: ["knock out", "made it faint"],
+    composable: true,
   }),
   event("event.after-any-move", "PostMoveUsedAbAttr", [H, O, M, MU, SIM], "When anyone uses a move", "Attacking", {
     legacyHookId: "PostMoveUsedAbAttr",
     synonyms: ["any move", "after a move"],
+    composable: true,
   }),
   event(
     "event.after-inflicting-status",
@@ -223,6 +241,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "Attacking",
     {
       synonyms: ["status landed", "after poisoning", "after burning"],
+      composable: true,
     },
   ),
 
@@ -245,7 +264,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     [H, O, M, MU, D, HR, SIM],
     "When I take a critical hit",
     "Being hit",
-    { synonyms: ["crit received", "struck by a crit"] },
+    { synonyms: ["crit received", "struck by a crit"], composable: true },
   ),
   event(
     "event.before-hit-lands",
@@ -253,14 +272,17 @@ const WHEN_BASE: readonly WhenBase[] = [
     [H, O, M, MU],
     "When a hit is about to land on me",
     "Being hit",
+    { composable: true },
   ),
   event("event.got-status", "PostSetStatusAbAttr", [H, O, S, SIM], "When I get a status condition", "Being hit", {
     legacyHookId: "PostSetStatusAbAttr",
     synonyms: ["afflicted", "poisoned", "burned", "paralyzed"],
+    composable: true,
   }),
   event("event.item-lost", "PostItemLostAbAttr", [H, O], "When I lose my held item", "Being hit", {
     legacyHookId: "PostItemLostAbAttr",
     synonyms: ["item stolen", "item knocked off", "item consumed"],
+    composable: true,
   }),
   event(
     "event.intimidated",
@@ -270,12 +292,14 @@ const WHEN_BASE: readonly WhenBase[] = [
     "Being hit",
     {
       synonyms: ["scared", "intimidate reaction"],
+      composable: true,
     },
   ),
 
   // ---- Field ----------------------------------------------------------------------------
   event("event.weather-changed", "PostWeatherChangeAbAttr", [H, W, SIM], "When the weather changes", "Field", {
     legacyHookId: "PostWeatherChangeAbAttr",
+    composable: true,
   }),
   event(
     "event.weather-each-turn",
@@ -285,14 +309,17 @@ const WHEN_BASE: readonly WhenBase[] = [
     "Field",
     {
       legacyHookId: "PostWeatherLapseAbAttr",
+      composable: true,
     },
   ),
   event("event.terrain-changed", "PostTerrainChangeAbAttr", [H, T, SIM], "When the terrain changes", "Field", {
     alsoDispatchKeys: ["TerrainEventTypeChangeAbAttr"],
     legacyHookId: "PostTerrainChangeAbAttr",
+    composable: true,
   }),
   event("event.biome-changed", "PostBiomeChangeAbAttr", [H, SIM], "When the biome changes", "Field", {
     legacyHookId: "PostBiomeChangeAbAttr",
+    composable: true,
   }),
 
   // ---- Stat stages ----------------------------------------------------------------------
@@ -316,10 +343,12 @@ const WHEN_BASE: readonly WhenBase[] = [
     "Stat stages",
     {
       legacyHookId: "PostAllyStatStageChangeAbAttr",
+      composable: true,
     },
   ),
   event("event.foe-raised-stat", "StatStageChangeCopyAbAttr", [H, ST, SG], "When a foe raises a stat", "Stat stages", {
     synonyms: ["opportunist", "copy boost", "foe boosted"],
+    composable: true,
   }),
   event("event.foe-switches-out", "OnOpponentSwitchOutAbAttr", [H, O], "When a foe switches out", "Entry and exit", {
     synonyms: ["pursuit", "foe leaves the field", "opponent withdraws", "punish switching", "tag"],
@@ -362,6 +391,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       alsoDispatchKeys: ["PreventBypassSpeedChanceAbAttr"],
       synonyms: ["quick claw", "quick draw"],
+      composable: true,
     },
   ),
   calc(
@@ -373,6 +403,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "trapped",
     {
       synonyms: ["shadow tag", "arena trap", "magnet pull", "trap"],
+      composable: true,
     },
   ),
   calc("calc.run-chance", "RunSuccessAbAttr", [H], "While the game rolls my chance to run away", "Move flow", "chance"),
@@ -407,6 +438,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["guts", "rage point", "burn attack drop", "ignore burn"],
+      composable: true,
     },
   ),
   calc(
@@ -496,7 +528,7 @@ const WHEN_BASE: readonly WhenBase[] = [
   calc(
     "calc.stab",
     "StabBoostAbAttr",
-    [H, SIM],
+    [H, O, M, MU, SIM],
     "While the game calculates same-type attack bonus",
     "Damage and power",
     "stab",
@@ -512,6 +544,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "While the game calculates critical hit stage",
     "Damage and power",
     "critStage",
+    { composable: true },
   ),
   calc(
     "calc.crit-multiplier",
@@ -520,6 +553,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "While the game calculates critical hit damage",
     "Damage and power",
     "critMultiplier",
+    { composable: true },
   ),
   calc(
     "calc.crit-roll",
@@ -560,7 +594,7 @@ const WHEN_BASE: readonly WhenBase[] = [
   calc(
     "calc.accuracy",
     "SetMoveAccuracyAbAttr",
-    [H, M, MU],
+    [H, O, M, MU, SIM],
     "While the game calculates my move's accuracy",
     "Damage and power",
     "accuracy",
@@ -590,6 +624,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "effectChance",
     {
       synonyms: ["serene grace", "secondary effect chance"],
+      composable: true,
     },
   ),
   calc(
@@ -602,6 +637,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       alsoDispatchKeys: ["UserFieldIgnoreMoveEffectsAbAttr"],
       synonyms: ["shield dust", "block secondary effects"],
+      composable: true,
     },
   ),
   calc(
@@ -633,6 +669,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       alsoDispatchKeys: ["AllyStatMultiplierAbAttr"],
       synonyms: ["stat boost", "attack up", "speed up", "defense up"],
+      composable: true,
     },
   ),
   calc(
@@ -644,6 +681,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "statValue",
     {
       synonyms: ["lower foe stat", "aura"],
+      composable: true,
     },
   ),
   calc(
@@ -702,7 +740,6 @@ const WHEN_BASE: readonly WhenBase[] = [
     "moveCategory",
     {
       synonyms: ["physical or special", "move category", "change category", "use the other category", "subversion"],
-      composable: true,
     },
   ),
   calc(
@@ -716,7 +753,6 @@ const WHEN_BASE: readonly WhenBase[] = [
       alsoDispatchKeys: ["MiracleBladeTypeChartAbAttr", "WeatherGroundAirborneAbAttr"],
       baseClassOnly: true,
       synonyms: ["bone zone", "my type matchup", "immunity ignored", "resisted hits hit harder"],
-      composable: true,
     },
   ),
   calc(
@@ -729,7 +765,6 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       baseClassOnly: true,
       synonyms: ["never miss", "no guard", "sure hit", "perfect accuracy on", "cannot miss"],
-      composable: true,
     },
   ),
   calc(
@@ -749,6 +784,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "statValue",
     {
       alsoDispatchKeys: ["LowerDefensiveStatVsStatusedFoeAbAttr"],
+      composable: true,
     },
   ),
   calc(
@@ -863,6 +899,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       alsoDispatchKeys: ["SelfStatDropImmunityAbAttr", "UserFieldSelfStatDropImmunityAbAttr"],
       synonyms: ["keen eye", "big pecks", "stat protection"],
+      composable: true,
     },
   ),
   calc(
@@ -874,6 +911,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["flower veil", "side protection"],
+      composable: true,
     },
   ),
   calc(
@@ -885,6 +923,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["mirror armor", "reflect stat drop"],
+      composable: true,
     },
   ),
   calc(
@@ -896,6 +935,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["inner focus", "own tempo", "oblivious", "scrappy"],
+      composable: true,
     },
   ),
   calc(
@@ -920,6 +960,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["immune to burn", "immune to poison", "immune to sleep"],
+      composable: true,
     },
   ),
   calc(
@@ -931,6 +972,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["sweet veil", "pastel veil", "ally status immunity"],
+      composable: true,
     },
   ),
   calc(
@@ -942,6 +984,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["corrosion", "poison steel types"],
+      composable: true,
     },
   ),
   calc(
@@ -966,6 +1009,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["immune to confusion", "immune to infatuation", "oblivious"],
+      composable: true,
     },
   ),
   calc(
@@ -977,6 +1021,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["aroma veil", "ally effect immunity"],
+      composable: true,
     },
   ),
   calc(
@@ -989,6 +1034,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       legacyHookId: "PreWeatherDamageAbAttr",
       synonyms: ["sand veil", "magic guard", "overcoat", "weather immunity"],
+      composable: true,
     },
   ),
   calc(
@@ -1012,6 +1058,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["cloud nine", "air lock"],
+      composable: true,
     },
   ),
   calc(
@@ -1047,6 +1094,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["sticky hold", "item lock"],
+      composable: true,
     },
   ),
   calc(
@@ -1059,6 +1107,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     {
       alsoDispatchKeys: ["BlockRecoilDamageAttr", "BlockStatusDamageAbAttr"],
       synonyms: ["magic guard", "rock head", "no recoil"],
+      composable: true,
     },
   ),
   calc(
@@ -1070,6 +1119,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["sturdy", "ohko immunity"],
+      composable: true,
     },
   ),
   calc(
@@ -1081,6 +1131,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["suction cups", "anchor", "no phazing"],
+      composable: true,
     },
   ),
   calc(
@@ -1092,6 +1143,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["damp", "no explosions"],
+      composable: true,
     },
   ),
   calc(
@@ -1103,6 +1155,7 @@ const WHEN_BASE: readonly WhenBase[] = [
     "cancelled",
     {
       synonyms: ["unnerve", "block berries"],
+      composable: true,
     },
   ),
   calc(
@@ -1120,7 +1173,7 @@ const WHEN_BASE: readonly WhenBase[] = [
   calc(
     "cancel.infiltrate",
     "InfiltratorAbAttr",
-    [H, SIM],
+    [H, O, M, MU, SIM],
     "While the game checks if my move bypasses screens",
     "Cancel checks",
     "bypassed",
@@ -1305,4 +1358,6 @@ export const WHEN_MOVE_USER: Readonly<Record<string, "holder" | "other">> = {
   // The only dispatches pass the move's user as `pokemon` (move.ts getMoveChance; move.ts doesFlagEffectApply).
   "calc.effect-chance": "holder",
   "calc.ability-bypass": "holder",
+  "calc.stab": "holder",
+  "cancel.infiltrate": "holder",
 };

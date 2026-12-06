@@ -2796,7 +2796,7 @@
     "id": 380,
     "dex": 380,
     "eggTier": 2,
-    "cost": 6
+    "cost": 5
   },
   {
     "const": "SPECIES_LATIOS",
@@ -2805,7 +2805,7 @@
     "id": 381,
     "dex": 381,
     "eggTier": 2,
-    "cost": 6
+    "cost": 5
   },
   {
     "const": "SPECIES_LECHONK",

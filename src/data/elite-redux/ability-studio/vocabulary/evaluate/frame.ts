@@ -8,6 +8,7 @@
 // The pure registries (../*.ts) only name slots; this file fills them from real engine parameters.
 
 import { effectiveDamageAfterMultiHit } from "#abilities/ab-attrs";
+import { globalScene } from "#app/global-scene";
 import type { BattlerTag } from "#data/battler-tags";
 import type { TerrainType } from "#data/terrain";
 import type { HitResult } from "#enums/hit-result";
@@ -91,12 +92,23 @@ export function frameFromAttrParams(whenId: string, params: object): Frame {
   const raw = params as Record<string, unknown>;
   const holder = raw.pokemon as Pokemon;
   // calc.defensive-stat-pick passes the foe as `defender`; only that WHEN reads it, so no other frame changes.
-  const other =
+  let other =
     whenId === "calc.defensive-stat-pick"
       ? (raw.defender as Pokemon | undefined)
       : firstPokemon(raw.opponent, raw.attacker, raw.victim, raw.target, raw.sourcePokemon, raw.source);
   const rawMove = raw.move as (Move & { getMove?: () => Move }) | undefined;
-  const move = rawMove !== undefined && typeof rawMove.getMove === "function" ? rawMove.getMove() : rawMove;
+  let move = rawMove !== undefined && typeof rawMove.getMove === "function" ? rawMove.getMove() : rawMove;
+  if ((move === undefined || other === undefined) && (whenId === "cancel.infiltrate" || whenId === "calc.stab")) {
+    const phase = globalScene?.phaseManager?.getCurrentPhase?.();
+    if (phase?.is("MoveEffectPhase") && phase.getUserPokemon() === holder) {
+      if (move === undefined) {
+        move = phase.move;
+      }
+      if (other === undefined) {
+        other = phase.getTargets?.()?.[0];
+      }
+    }
+  }
   const moveUserIs = WHEN_MOVE_USER[whenId];
   const stats = (raw.stats ?? raw.incomingStats) as readonly number[] | undefined;
   const weatherRaw = raw.weather as { weatherType?: WeatherType } | WeatherType | null | undefined;

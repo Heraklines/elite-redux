@@ -1721,6 +1721,23 @@
         });
         return true;
       }
+      if (t.dataset?.modEdit !== undefined) {
+        const mi = Number(t.dataset.modEdit);
+        const mk = t.dataset.mk;
+        S.edit(ab => {
+          const md = ab.extra?.modifiers?.[mi];
+          if (md && mk) {
+            const val = t.type === "checkbox" ? t.checked : t.type === "number" ? Number(t.value) : t.value;
+            if (mk.startsWith("filter.")) {
+              md.filter = md.filter || {};
+              md.filter[mk.slice(7)] = val;
+            } else {
+              md[mk] = val;
+            }
+          }
+        });
+        return true;
+      }
       return false;
     };
     root.addEventListener("change", e => {
@@ -2648,9 +2665,12 @@
     let sideKey = "";
     function extraRuleInspectorHtml(a, selId) {
       const vocab = env.vocabulary || env.model?.vocabulary || D.vocabulary || {};
-      const whens = (vocab.whens || []).filter(w => w.implemented !== false);
-      const conds = (vocab.conditions || []).filter(c => c.implemented !== false);
-      const effs = (vocab.effects || []).filter(e => e.implemented !== false);
+      const allWhens = vocab.whens || [];
+      const whens = allWhens.some(w => w.composable === true)
+        ? allWhens.filter(w => w.composable === true)
+        : allWhens.filter(w => w.implemented !== false);
+      const conds = (vocab.conditions || []).filter(c => c.implemented !== false && c.escapeHatch !== true);
+      const effs = (vocab.effects || []).filter(e => e.implemented !== false && e.kind !== "package");
       const STATS = ["HP", "ATK", "DEF", "SPATK", "SPDEF", "SPD", "ACC", "EVA"];
       const TYPES = [
         "NORMAL",
@@ -2720,6 +2740,25 @@
           <div class="er-ci-sec"><b>Conditions (IF)</b><button type="button" class="btn sm ghost" data-act="comp-add-if" data-ci="${ci}">+ If</button></div>
           ${(comp.if || [])
             .map((c, idx) => {
+              if (!c?.block && (c?.any || c?.all || c?.not)) {
+                const descNode = n =>
+                  n
+                    ? Array.isArray(n.any)
+                      ? `(${n.any.map(descNode).join(" OR ")})`
+                      : Array.isArray(n.all)
+                        ? `(${n.all.map(descNode).join(" AND ")})`
+                        : n.not
+                          ? `NOT ${descNode(n.not)}`
+                          : `${n.block}${
+                              n.params
+                                ? `(${Object.entries(n.params)
+                                    .map(([k, v]) => `${k}=${v}`)
+                                    .join(", ")})`
+                                : ""
+                            }`
+                    : "";
+                return `<div class="er-ci-blk"><div class="er-ci-row"><span class="er-ci-grp">${esc(descNode(c))}</span><button type="button" class="btn sm ghost" data-act="comp-rm-if" data-ci="${ci}" data-pidx="${idx}">×</button></div></div>`;
+              }
               const cDef = conds.find(x => x.id === c.block);
               return `<div class="er-ci-blk"><div class="er-ci-row"><select data-comp-if="${ci}" data-pidx="${idx}">${conds
                 .map(
@@ -2773,6 +2812,37 @@
             .join("")}
         </div>`;
       }
+      if (selId.startsWith("mod:")) {
+        const mi = Number(selId.slice(4));
+        const md = a.extra?.modifiers?.[mi];
+        if (!md) {
+          return `<p class="muted">Modifier not found.</p>`;
+        }
+        const flat = [];
+        for (const [k, v] of Object.entries(md)) {
+          if (k === "filter" && v && typeof v === "object") {
+            for (const [fk, fv] of Object.entries(v)) {
+              if (typeof fv !== "object" || fv === null) {
+                flat.push([`filter.${fk}`, fv]);
+              }
+            }
+          } else if (typeof v !== "object" || v === null) {
+            flat.push([k, v]);
+          }
+        }
+        return `<div class="er-ci-wrap">
+          <div class="er-ci-sec"><b>Modifier Parameters</b></div>
+          ${flat
+            .map(([k, v]) => {
+              const typ = typeof v === "number" ? "number" : typeof v === "boolean" ? "checkbox" : "text";
+              if (typ === "checkbox") {
+                return `<label class="er-ci-chk"><input type="checkbox" data-mod-edit="${mi}" data-mk="${esc(k)}"${v ? " checked" : ""} /><span>${esc(k)}</span></label>`;
+              }
+              return `<label class="er-ci-fld"><span>${esc(k)}</span><input type="${typ}"${typ === "number" ? ' step="0.05"' : ""} data-mod-edit="${mi}" data-mk="${esc(k)}" value="${esc(v ?? "")}" /></label>`;
+            })
+            .join("")}
+        </div>`;
+      }
       return "";
     }
 
@@ -2786,7 +2856,9 @@
       }
       const sel = state.sel ? S.findRule(state.sel) : null;
       const isExtra =
-        !sel && typeof state.sel === "string" && (state.sel.startsWith("comp:") || state.sel.startsWith("prim:"));
+        !sel
+        && typeof state.sel === "string"
+        && (state.sel.startsWith("comp:") || state.sel.startsWith("prim:") || state.sel.startsWith("mod:"));
       const body =
         ui.tab === "rule"
           ? sel
@@ -2807,7 +2879,7 @@
       const warns = S.checks(a).filter(c => c.level === "warn").length;
       const tab = (id, label, n, cls = "") =>
         `<button type="button" class="side-tab${cls}" role="tab" data-act="tab-to" data-tab="${id}" aria-selected="${ui.tab === id}" aria-controls="ers-sp-b">${label}${n == null ? "" : `<span class="num">${n}</span>`}</button>`;
-      return `<aside class="side open${opened ? " enter" : swap ? " swap" : ""}" aria-label="Details"><section class="side-p" id="ers-sp" role="region" aria-label="${esc(sideTitle(ui.tab, a))}"><header class="side-h"><h3>${esc(sideTitle(ui.tab, a))}</h3><button type="button" class="btn ghost icon sm" data-act="tab-close" aria-label="Close the panel (Esc)">${IDX_ICON.close}</button></header><nav class="side-tabs" role="tablist" aria-label="Panel">${tab("rule", "Rules", a.rules.length)}${tab("mons", "Pokémon", a.holderCount)}${tab("checks", "Checks", warns > 0 ? warns : null, warns > 0 ? " warn" : "")}</nav><div class="side-b" id="ers-sp-b" role="tabpanel" data-scroll="side-${ui.tab}">${body}</div></section></aside>`;
+      return `<aside class="side open${opened ? " enter" : swap ? " swap" : ""}" aria-label="Details"><section class="side-p" id="ers-sp" role="region" aria-label="${esc(sideTitle(ui.tab, a))}"><header class="side-h"><h3>${esc(sideTitle(ui.tab, a))}</h3><button type="button" class="btn ghost icon sm" data-act="tab-close" aria-label="Close the panel (Esc)">${IDX_ICON.close}</button></header><nav class="side-tabs" role="tablist" aria-label="Panel">${tab("rule", "Rules", a.rules.length + (a.extra?.composition?.length || 0) + (a.extra?.rules?.length || 0) + (a.extra?.modifiers?.length || 0))}${tab("mons", "Pokémon", a.holderCount)}${tab("checks", "Checks", warns > 0 ? warns : null, warns > 0 ? " warn" : "")}</nav><div class="side-b" id="ers-sp-b" role="tabpanel" data-scroll="side-${ui.tab}">${body}</div></section></aside>`;
     }
     /** The panel that just closed leaves as a fading copy over the board instead of vanishing (unless motion is off). */
     const sideLeave = (side, p) => {
