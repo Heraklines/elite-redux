@@ -1517,6 +1517,33 @@
 .ers.is-embedded-flow .ers-view {
   padding-top: 0 !important;
 }
+.ers.is-embedded-flow .ers-view.ws {
+  height: clamp(640px, 78vh, 860px) !important;
+  min-height: 640px !important;
+}
+.ers.is-embedded-flow .dock {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+.ers.is-embedded-flow .dock .dk-abs {
+  flex: 0 1 auto;
+  max-height: 210px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 4px;
+}
+.ers.is-embedded-flow .dock .dk-grid {
+  flex: 1 1 auto !important;
+  min-height: 160px !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+  padding-bottom: 16px;
+}
+.ers .dock .ef.rule {
+  padding-right: 34px;
+}
 
 /* ---- Unified AI Item Composer Bar (Held / Consumable / Passive) ---- */
 .is-ai-bar {

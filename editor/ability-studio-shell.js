@@ -1140,7 +1140,7 @@
       }
       if (d.ok) {
         S.edit(a => {
-          a.name = fin.name;
+          a.name = d.customName || fin.name;
           a.desc = fin.desc;
           a.extra = fin.extra || null;
           a.rules = fin.rules.map(({ building: _assembling, ...r }) => r);
@@ -1610,9 +1610,16 @@
     root.addEventListener("change", e => {
       const t = e.target;
       if (t.classList.contains("ers-nm")) {
-        const v = t.value.trim();
+        const v = t.value.trim().slice(0, 40);
         if (v) {
-          S.ops.setName(v.slice(0, 40));
+          if (state.draft) {
+            state.draft.customName = v;
+            if (state.draft.view) {
+              state.draft.view.name = v;
+            }
+          } else {
+            S.ops.setName(v);
+          }
         }
         S.endEditRun();
       } else if (t.classList.contains("ers-desc")) {
@@ -1760,7 +1767,7 @@
 
     /* ================= shared panels ================= */
     S.h.head = a =>
-      `<label class="sr" for="ers-nm">Ability name</label><input id="ers-nm" class="nm ers-nm" maxlength="40" value="${esc(a.name)}" ${state.draft ? "readonly" : ""} spellcheck="false" title="Rename it: the new ability is saved under this name">`;
+      `<label class="sr" for="ers-nm">Ability name</label><input id="ers-nm" class="nm ers-nm" maxlength="40" value="${esc(a.name)}" ${state.draft?.waiting ? "readonly" : ""} spellcheck="false" title="Rename it: the new ability is saved under this name">`;
     S.h.textPanel = a =>
       `<div class="idt-box"><div class="idt-mir" aria-hidden="true">${mirror(a.desc)}\n</div><textarea id="ers-desc" rows="1" maxlength="500" class="ers-desc${state.draft?.textNew ? " new" : ""}" placeholder="What players read on the summary screen" ${state.draft ? "readonly" : ""} spellcheck="true">${esc(a.desc)}</textarea></div>`;
     /** The rules read back as plain sentences (the decomposition's own wording), to compare with the in-game text. */

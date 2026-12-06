@@ -1658,7 +1658,7 @@
         rules: compRules,
       });
     }
-    return returnAll ? out : out.slice(0, lq ? 16 : 8);
+    return returnAll ? out : out.slice(0, lq ? 48 : 80);
   }
 
   function openItemInFlow(key, cur) {
@@ -1721,30 +1721,7 @@
       const { entry } = itemFlow.S.toBlueprint(ab, vid);
       const nextComp = Array.isArray(entry?.composition) ? clone(entry.composition) : [];
       const nextBp = entry ? clone(entry) : null;
-      let metaChanged = false;
-      const aiName = String(ab.name || "").trim();
-      const aiDesc = String(ab.desc || "").trim();
-      if (aiName && aiName !== "New Held Item" && (!cur.name || cur.name === "New Held Item")) {
-        cur.name = aiName.slice(0, 40);
-        const inp = document.querySelector('.is-v9 [data-is-field="name"]');
-        if (inp) {
-          inp.value = cur.name;
-        }
-        metaChanged = true;
-      }
-      if (aiDesc && !cur.description) {
-        cur.description = aiDesc.slice(0, 220);
-        const ta = document.querySelector('.is-v9 [data-is-field="description"]');
-        if (ta) {
-          ta.value = cur.description;
-        }
-        const cnt = document.querySelector(".is-v9 .is-parchment-plaque .is-pl-head .num");
-        if (cnt) {
-          cnt.textContent = `${cur.description.length}/220`;
-        }
-        metaChanged = true;
-      }
-      const changed = metaChanged || !eq(cur.composition, nextComp) || !eq(cur.studioBlueprint || null, nextBp);
+      const changed = !eq(cur.composition, nextComp) || !eq(cur.studioBlueprint || null, nextBp);
       if (changed) {
         cur.composition = nextComp;
         cur.studioBlueprint = nextBp;
