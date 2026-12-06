@@ -559,5 +559,103 @@
     "name": "Heartless Style",
     "rules": [],
     "version": 1
+  },
+  "speed-boost-edited": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 240,
+            "attrIndex": 0,
+            "attrType": "ReflectStatStageChangeAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 240,
+            "attrIndex": 0,
+            "attrType": "ReflectStatStageChangeAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 240,
+          "attrIndex": 0,
+          "attrType": "ReflectStatStageChangeAbAttr"
+        },
+        "key": "a240-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5944,
+            "attrIndex": 1,
+            "attrType": "PostSummonStackSetEffectsAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5944,
+            "attrIndex": 1,
+            "attrType": "PostSummonStackSetEffectsAbAttr",
+            "parameterOverrides": {
+              "opts.tags.0.turns": 3,
+              "opts.tags.0.type": "LIGHT_SCREEN",
+              "opts.terrain": 0
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5944,
+          "attrIndex": 1,
+          "attrType": "PostSummonStackSetEffectsAbAttr"
+        },
+        "key": "a5944-1",
+        "prerequisiteHooks": []
+      }
+    ],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-taken",
+            "params": {
+              "affectsFixedDamage": false,
+              "multiplier": 0.65
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.effectiveness",
+            "params": {
+              "cmp": "gte",
+              "n": 2
+            }
+          }
+        ],
+        "key": "a232-0",
+        "when": {
+          "block": "calc.damage-taken"
+        }
+      }
+    ],
+    "description": "Set light screen on entry for 3 turns, Instead of being affected by stat-lowering effects, the Pokémon bounces them back at whichever Pokémon caused them. Reduces damage from super- effective attacks by 35%. Multiplicative with other sources of damage reduction.",
+    "flags": {},
+    "generation": 9,
+    "id": 20025,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Eon's Mirage",
+    "rules": [],
+    "version": 2
   }
 }
