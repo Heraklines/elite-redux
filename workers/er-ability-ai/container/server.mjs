@@ -1990,7 +1990,7 @@ function scoreVocabularyEntry(index, entry, query) {
   return score;
 }
 
-const vocabularyResultLimits = { when: 16, condition: 24, effect: 16, block: 10, notBuildable: 6 };
+const vocabularyResultLimits = { when: 96, condition: 44, effect: 96, block: 12, notBuildable: 6 };
 
 /**
  * Ranks the vocabulary against a request. Blocks (whole-class declarations) are searched too, and what a
@@ -2029,15 +2029,18 @@ function searchVocabulary(vocabulary, blocks, prompt) {
       .filter(hit => hit.entry.kind === kind && hit.score > 0)
       .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
   const usable = kind => ranked(kind).filter(hit => hit.entry.usable);
-  // Every buildable trigger is offered (there are few, and "reduce damage" does not name its trigger); the
-  // ranking only decides the order and which ones survive the cap.
+  // Every buildable trigger and implemented effect is offered (ranked by relevance first), so natural-language
+  // paraphrases ("can never miss", "doubles stat changes", "block crits") never miss a live effect or trigger.
   const everyUsableWhen = [...scored.values()]
     .filter(hit => hit.entry.kind === "when" && hit.entry.usable)
+    .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
+  const everyUsableEffect = [...scored.values()]
+    .filter(hit => hit.entry.kind === "effect" && hit.entry.usable)
     .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
   return {
     whens: everyUsableWhen.slice(0, vocabularyResultLimits.when),
     conditions: usable("condition").slice(0, vocabularyResultLimits.condition),
-    effects: usable("effect").slice(0, vocabularyResultLimits.effect),
+    effects: everyUsableEffect.slice(0, vocabularyResultLimits.effect),
     blocks: blockHits,
     notBuildable: ["when", "effect"]
       .flatMap(kind =>
