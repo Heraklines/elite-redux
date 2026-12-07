@@ -807,5 +807,277 @@
     "name": "Eon's Mirage",
     "rules": [],
     "version": 2
+  },
+  "tyrant-king": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "block": "side.is",
+            "params": {
+              "kind": "foe"
+            }
+          },
+          {
+            "block": "move.effective-priority",
+            "params": {
+              "cmp": "gt",
+              "n": 0
+            }
+          }
+        ],
+        "key": "priority-guard",
+        "when": {
+          "block": "calc.move-immunity"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "ATK"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stat.is",
+            "params": {
+              "stats": "Attack"
+            }
+          }
+        ],
+        "key": "mirror-attack",
+        "when": {
+          "block": "event.foe-raised-stat"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "DEF"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stat.is",
+            "params": {
+              "stats": "Defense"
+            }
+          }
+        ],
+        "key": "mirror-defense",
+        "when": {
+          "block": "event.foe-raised-stat"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPATK"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stat.is",
+            "params": {
+              "stats": "Sp. Atk"
+            }
+          }
+        ],
+        "key": "mirror-special-attack",
+        "when": {
+          "block": "event.foe-raised-stat"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPDEF"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stat.is",
+            "params": {
+              "stats": "Sp. Def"
+            }
+          }
+        ],
+        "key": "mirror-special-defense",
+        "when": {
+          "block": "event.foe-raised-stat"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPD"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stat.is",
+            "params": {
+              "stats": "Speed"
+            }
+          }
+        ],
+        "key": "mirror-speed",
+        "when": {
+          "block": "event.foe-raised-stat"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "ACC"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stat.is",
+            "params": {
+              "stats": "Accuracy"
+            }
+          }
+        ],
+        "key": "mirror-accuracy",
+        "when": {
+          "block": "event.foe-raised-stat"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "EVA"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stat.is",
+            "params": {
+              "stats": "Evasion"
+            }
+          }
+        ],
+        "key": "mirror-evasion",
+        "when": {
+          "block": "event.foe-raised-stat"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "ATK"
+            }
+          },
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "DEF"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stage.just-changed",
+            "params": {
+              "direction": "lowered"
+            }
+          }
+        ],
+        "key": "own-stat-lowered",
+        "when": {
+          "block": "event.stat-changed"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "ATK"
+            }
+          },
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "DEF"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stage.just-changed",
+            "params": {
+              "direction": "lowered"
+            }
+          }
+        ],
+        "key": "ally-stat-lowered",
+        "when": {
+          "block": "event.ally-stat-changed"
+        }
+      }
+    ],
+    "description": "Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+    "flags": {},
+    "generation": 9,
+    "id": 20027,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Tyrant King",
+    "rules": [],
+    "version": 2
   }
 }
