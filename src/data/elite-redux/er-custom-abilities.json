@@ -710,6 +710,134 @@
     "rules": [],
     "version": 1
   },
+  "queen-s-sanctuary": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "block": "side.is",
+            "params": {
+              "kind": "foe"
+            }
+          },
+          {
+            "block": "move.effective-priority",
+            "params": {
+              "cmp": "gt",
+              "n": 0
+            }
+          }
+        ],
+        "key": "priority-guard",
+        "when": {
+          "block": "calc.move-immunity"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-ally-damage-taken",
+            "params": {
+              "multiplier": 0.5
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "party.doubles"
+          }
+        ],
+        "key": "ally-damage-reduction",
+        "when": {
+          "block": "calc.damage-taken"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPATK",
+              "target": "holder"
+            }
+          },
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPDEF",
+              "target": "holder"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stage.just-changed",
+            "params": {
+              "direction": "lowered"
+            }
+          }
+        ],
+        "key": "holder-stat-lowered",
+        "when": {
+          "block": "event.stat-changed"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPATK",
+              "target": "holder"
+            }
+          },
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPDEF",
+              "target": "holder"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "stage.just-changed",
+            "params": {
+              "direction": "lowered"
+            }
+          }
+        ],
+        "key": "ally-stat-lowered",
+        "when": {
+          "block": "event.ally-stat-changed"
+        }
+      }
+    ],
+    "description": "Blocks foes' priority moves against the holder and its ally. In doubles, the ally takes half damage. Each stat lowered on the holder's side raises the holder's Sp. Atk and Sp. Def by one stage.",
+    "flags": {},
+    "generation": 9,
+    "id": 20028,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Queen's Sanctuary",
+    "rules": [],
+    "version": 2
+  },
   "speed-boost-edited": {
     "componentRules": [
       {
