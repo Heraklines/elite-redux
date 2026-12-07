@@ -271,6 +271,98 @@
     "rules": [],
     "version": 1
   },
+  "convergence": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 233,
+            "attrIndex": 0,
+            "attrType": "MovePowerBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 233,
+            "attrIndex": 0,
+            "attrType": "MovePowerBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 233,
+          "attrIndex": 0,
+          "attrType": "MovePowerBoostAbAttr"
+        },
+        "key": "a233-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5025,
+            "attrIndex": 0,
+            "attrType": "StabAddAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5025,
+            "attrIndex": 0,
+            "attrType": "StabAddAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5025,
+          "attrIndex": 0,
+          "attrType": "StabAddAbAttr"
+        },
+        "key": "a5025-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 178,
+            "attrIndex": 0,
+            "attrType": "MovePowerBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 178,
+            "attrIndex": 0,
+            "attrType": "MovePowerBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 178,
+          "attrIndex": 0,
+          "attrType": "MovePowerBoostAbAttr"
+        },
+        "key": "a178-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Super effective attacks are boosted by 35%, All moves gain the 1.5x power boost from STAB, Boosts pulse, beam, ball, and aura moves by 30%.",
+    "flags": {},
+    "generation": 9,
+    "id": 20032,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Convergence",
+    "rules": [],
+    "version": 1
+  },
   "eon-s-triumph": {
     "componentRules": [
       {
