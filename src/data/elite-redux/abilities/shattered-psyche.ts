@@ -332,7 +332,7 @@ export function erShatteredPsycheMaybeFuse(): void {
  * back to each constituent PROPORTIONALLY, restore its own max HP, and clear the
  * blended look. The absorbed constituent is not re-summoned.
  */
-export function erShatteredPsycheOnLeaveField(pokemon: Pokemon): void {
+export function erShatteredPsycheOnLeaveField(pokemon: Pokemon, battleOver = false): void {
   const rec = shatteredPsycheLedger.get(pokemon.id);
   if (!rec) {
     return;
@@ -352,6 +352,11 @@ export function erShatteredPsycheOnLeaveField(pokemon: Pokemon): void {
     rec.constituent.getSprite()?.setVisible(true);
     rec.constituent.showInfo();
     rec.constituent.updateInfo(true);
+    // Its share of a knocked-out fusion is 0 HP. Without its own faint it stood on the field at 0 HP:
+    // a wild battle never ended and a trainer never refilled the slot (the "No Target" soft-lock).
+    if (rec.constituent.hp <= 0 && !battleOver) {
+      globalScene.phaseManager.unshiftNew("FaintPhase", rec.constituent.getBattlerIndex());
+    }
   }
   pokemon.updateInfo(true);
 }
@@ -360,7 +365,7 @@ export function erShatteredPsycheOnLeaveField(pokemon: Pokemon): void {
 export function erShatteredPsycheEndBattle(): void {
   for (const [primaryId, rec] of [...shatteredPsycheLedger.entries()]) {
     if (rec.primary.active) {
-      erShatteredPsycheOnLeaveField(rec.primary);
+      erShatteredPsycheOnLeaveField(rec.primary, true);
       continue;
     }
     shatteredPsycheAbsorbed.delete(rec.constituent);
