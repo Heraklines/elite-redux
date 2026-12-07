@@ -1,0 +1,896 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:f7f71133f2baaa11a0f5953c4ae1702d9bd0dbda:run-47814215972.1
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+platform: Win32
+screen:   1366x768 @1x  devmem:4 GB
+boot:     boot-start@0ms -> loading-complete@54279ms -> title-shown@65703ms
+lastSess: ok (reached title)
+mode:     0  diff:youngster  wave:?  phase:TitlePhase
+seed:     6vpaYCLy6cDg5NcQE8zV87Va
+party:    
+enemy:    
+
+----- COMMENT -----
+Sawk and Throh redux forms doest want appearing in starter menu selection (also i lost my black shiny Sawk Redux)
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:f7f71133f2baaa11a0f5953c4ae1702d9bd0dbda:run-47814215972.1","source":"github","sha":"f7f71133f2baaa11a0f5953c4ae1702d9bd0dbda","workflow":{"provider":"github-actions","runId":"47814215972","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=17473 hitches=96 worstFrame=13575.7ms assetEvents=72
+Recent hitches:
+  [21:00:22.652] frame 133.4ms raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 loader=(idle p=0 i=0)
+  [21:00:22.899] frame 116.8ms raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 loader=(idle p=0 i=0)
+  [21:00:30.286] sync-span 130.0ms save:compress+aes phase=EncounterPhase ui=MESSAGE wave=185 biome=5 loader=(busy p=0 i=1) detail=bytes=423081
+  [21:00:30.320] frame 1116.0ms raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=185 biome=5 loader=(busy p=0 i=1)
+  [21:00:43.308] frame 100.0ms raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=185 biome=5 loader=(idle p=0 i=0)
+  [21:00:48.492] frame 233.0ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=186 biome=5 loader=(busy p=0 i=2) spans=[trainer.loadAssets:flint(9ms), encounter.assets:w186(5ms)]
+  [21:00:48.611] frame 100.0ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=186 biome=5 loader=(busy p=0 i=2) spans=[trainer.loadAssets:flint(127ms), encounter.assets:w186(123ms)]
+  [21:00:49.348] frame 216.3ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=186 biome=5 loader=(idle p=0 i=0)
+  [21:01:04.813] frame 10716.0ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=5 loader=(busy p=0 i=2)
+  [21:01:07.606] sync-span 182.6ms save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=5 loader=(idle p=0 i=0) detail=bytes=423083
+  [21:01:07.739] frame 2549.9ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=5 loader=(idle p=0 i=0)
+  [21:01:07.860] frame 783.3ms raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=5 loader=(idle p=0 i=0)
+  [21:01:07.909] frame 100.0ms raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=5 loader=(idle p=0 i=0)
+  [21:01:10.501] frame 416.2ms raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 loader=(idle p=0 i=0)
+  [21:01:15.285] frame 1566.4ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__1(107ms)]
+  [21:01:28.162] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=6) spans=[species.loadAssets:pkmn__304(494ms), species.loadAssets:pkmn__453(427ms), species.loadAssets:pkmn__483(87ms)]
+  [21:01:28.720] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=5) spans=[species.loadAssets:pkmn__483(645ms), species.loadAssets:pkmn__336(366ms), species.loadAssets:pkmn__492-land(75ms)]
+  [21:01:29.363] frame 133.4ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=4) spans=[species.loadAssets:pkmn__492-land(719ms), species.loadAssets:pkmn__351(459ms), species.loadAssets:pkmn__494(103ms)]
+  [21:01:29.894] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=4) spans=[species.loadAssets:pkmn__494(633ms), species.loadAssets:pkmn__515(325ms), species.loadAssets:pkmn__366(260ms)]
+  [21:01:30.386] frame 116.6ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=6) spans=[species.loadAssets:pkmn__535(366ms), species.loadAssets:pkmn__shiny__381(153ms), species.loadAssets:pkmn__554(5ms)]
+  [21:01:41.097] frame 150.3ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=0) spans=[species.loadAssets:pkmn__50(672ms)]
+  [21:02:11.931] frame 132.9ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__158(550ms)]
+  [21:02:13.281] frame 133.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__shiny__174(550ms), species.loadAssets:pkmn__300(99ms)]
+  [21:02:15.204] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__133(730ms), species.loadAssets:pkmn__shiny__206(523ms), species.loadAssets:pkmn__235(364ms)]
+  [21:02:29.868] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) spans=[species.loadAssets:pkmn__676(413ms)]
+  [21:02:35.509] frame 116.6ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__shiny__759(294ms)]
+  [21:02:36.217] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__765(435ms)]
+  [21:02:36.444] frame 116.5ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) spans=[species.loadAssets:pkmn__765(662ms)]
+  [21:02:36.787] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:02:37.006] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:02:37.409] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:02:59.472] frame 133.4ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:03:00.172] frame 116.7ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:03:00.913] frame 116.9ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:03:01.067] frame 233.1ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__493-normal(151ms)]
+  [21:03:01.198] frame 150.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__493-normal(282ms)]
+  [21:03:01.249] frame 133.3ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__493-normal(333ms)]
+  [21:03:02.177] frame 150.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:03:03.009] frame 133.3ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:03:03.066] frame 150.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:03:03.508] frame 116.6ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:03:08.348] frame 3866.3ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:03:11.598] frame 216.6ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:03:11.770] frame 3266.6ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__976_3(164ms)]
+  [21:03:11.798] frame 133.3ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__976_3(191ms)]
+  [21:03:12.763] frame 499.9ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) spans=[species.loadAssets:pkmn__976_3(1156ms)]
+  [21:03:12.848] async-span 1240.4ms species.loadAssets:pkmn__976_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=complete
+  [21:05:43.393] frame 466.6ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:05:43.438] frame 416.7ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [21:05:45.435] frame 230.5ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(idle p=0 i=0)
+Recent asset events:
+  [20:57:23.315] retry key=./battle-anims/common-bind.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.316] retry key=./battle-anims/common-wrap.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.318] retry key=./battle-anims/common-curse-no-ghost.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.320] retry key=./battle-anims/common-leech-seed.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.321] retry key=./battle-anims/common-fire-spin.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.324] retry key=./battle-anims/common-protect.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.326] retry key=./battle-anims/common-covet.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.329] retry key=./battle-anims/common-whirlpool.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.331] retry key=./battle-anims/common-bide.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.333] retry key=./battle-anims/common-sand-tomb.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.335] retry key=./battle-anims/common-quick-guard.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.336] retry key=./battle-anims/common-wide-guard.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.337] retry key=./battle-anims/common-curse.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.338] retry key=./battle-anims/common-magma-storm.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.340] retry key=./battle-anims/common-clamp.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.341] retry key=./battle-anims/common-snap-trap.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.343] retry key=./battle-anims/common-thunder-cage.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.344] retry key=./battle-anims/common-infestation.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.345] retry key=./battle-anims/common-order-up-curly.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.346] retry key=./battle-anims/common-order-up-droopy.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.347] retry key=./battle-anims/common-order-up-stretchy.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.349] retry key=./battle-anims/common-raging-bull-fire.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.350] retry key=./battle-anims/common-raging-bull-water.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.351] retry key=./battle-anims/common-salt-cure.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.353] retry key=./battle-anims/common-powder.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.354] retry key=./battle-anims/common-sunny.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.356] retry key=./battle-anims/common-rain.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.358] retry key=./battle-anims/common-sandstorm.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.360] retry key=./battle-anims/common-hail.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.361] retry key=./battle-anims/common-snow.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.363] retry key=./battle-anims/common-wind.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.365] retry key=./battle-anims/common-heavy-rain.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.366] retry key=./battle-anims/common-harsh-sun.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.368] retry key=./battle-anims/common-strong-winds.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.370] retry key=./battle-anims-er/eerie-fog.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.372] retry key=./battle-anims/common-misty-terrain.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.374] retry key=./battle-anims/common-electric-terrain.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.376] retry key=./battle-anims/common-grassy-terrain.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.377] retry key=./battle-anims/common-psychic-terrain.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.389] retry key=./battle-anims/common-lock-on.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.397] retry key=./battle-anims/tackle.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.405] retry key=./battle-anims/tail-whip.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.412] retry key=./battle-anims/focus-energy.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.416] retry key=./battle-anims/struggle.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.421] retry key=./starter-colors.json err=signal is aborted without reason; retrying with cache-buster
+  [20:57:23.426] retry key=./exp-sprites.json err=signal is aborted without reason; retrying with cache-buster
+  [21:00:03.064] retry key=./images/pokemon/variant/_masterlist.json err=Failed to fetch; retrying with cache-buster
+  [21:01:21.068] timeout key=pkmn__114 species loadAssets timed out after 10s atlas=114
+  [21:01:21.142] timeout key=pkmn__114 species loadAssets timed out after 10s atlas=114
+  [21:01:25.169] timeout key=pkmn__shiny__369 species loadAssets timed out after 10s atlas=shiny/369
+  [21:01:25.209] timeout key=pkmn__shiny__369 species loadAssets timed out after 10s atlas=shiny/369
+  [21:01:25.727] timeout key=pkmn__382 species loadAssets timed out after 10s atlas=382
+  [21:01:25.762] timeout key=pkmn__382 species loadAssets timed out after 10s atlas=382
+  [21:01:25.984] timeout key=pkmn__263 species loadAssets timed out after 10s atlas=263
+  [21:01:26.021] timeout key=pkmn__263 species loadAssets timed out after 10s atlas=263
+  [21:01:26.270] timeout key=pkmn__399 species loadAssets timed out after 10s atlas=399
+  [21:02:16.217] timeout key=pkmn__335 species loadAssets timed out after 10s atlas=335
+  [21:02:16.282] timeout key=pkmn__335 species loadAssets timed out after 10s atlas=335
+  [21:02:32.253] timeout key=pkmn__er__iron_palette_shiny2 species loadAssets timed out after 10s atlas=elite-redux/iron_palette/shiny-2
+  [21:02:32.288] timeout key=pkmn__er__iron_palette_shiny2 species loadAssets timed out after 10s atlas=elite-redux/iron_palette/shiny-2
+
+----- CONSOLE -----
+[20:56:22.043] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[20:56:23.308] WARN: [hitch:frame] 1216.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=254.4MB
+[20:56:23.311] LOG: [ER] build {"version":1,"id":"github:f7f71133f2baaa11a0f5953c4ae1702d9bd0dbda:run-47814215972.1","source":"github","sha":"f7f71133f2baaa11a0f5953c4ae1702d9bd0dbda","workflow":{"provider":"github-actions","runId":"47814215972","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[20:56:23.400] LOG: [dev-tools] loaded — 12 picker scenarios + Send Logs button
+[20:56:24.112] LOG: [hitch:frame] 116.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=255.3MB
+[20:56:24.670] WARN: [hitch:frame] 533.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=255.4MB
+[20:56:24.930] WARN: [hitch:frame] 268.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=255.4MB
+[20:57:10.268] LOG: [hitch:frame] 133.4ms label=raf:none/none phase=none ui=none wave=- biome=none heap=98.2MB
+[20:57:13.827] DEBUG: Destroying loading scene
+[20:57:13.828] DEBUG: Destroyed loading scene
+[20:57:14.496] LOG: Seed: bZo64fnvakrsnILyoQAgkAcZ
+[20:57:14.497] LOG: Wave Seed: bZo64fnvakrsnILyoQAgkAcZ 0
+[20:57:23.089] LOG: %cStart Phase LoginPhase color:green;
+[20:57:23.196] WARN: [hitch:frame] 9399.6ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=9 inflight=0) heap=141.5MB
+[20:57:23.290] LOG: [asset:retry] key=./images/pokemon/variant/_masterlist.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.293] LOG: [asset:retry] key=./battle-anims/common-use-item.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.294] LOG: [asset:retry] key=./battle-anims/common-health-up.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.297] LOG: [asset:retry] key=./battle-anims/common-terastallize.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.298] LOG: [asset:retry] key=./battle-anims/common-poison.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.302] LOG: [asset:retry] key=./battle-anims/common-toxic.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.304] LOG: [asset:retry] key=./battle-anims/common-paralysis.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.305] LOG: [asset:retry] key=./battle-anims/common-sleep.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.308] LOG: [asset:retry] key=./battle-anims/common-frozen.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.310] LOG: [asset:retry] key=./battle-anims/common-burn.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.311] LOG: [asset:retry] key=./battle-anims/common-confusion.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.312] LOG: [asset:retry] key=./battle-anims/common-attract.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.315] LOG: [asset:retry] key=./battle-anims/common-bind.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.316] LOG: [asset:retry] key=./battle-anims/common-wrap.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.318] LOG: [asset:retry] key=./battle-anims/common-curse-no-ghost.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.320] LOG: [asset:retry] key=./battle-anims/common-leech-seed.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.321] LOG: [asset:retry] key=./battle-anims/common-fire-spin.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.324] LOG: [asset:retry] key=./battle-anims/common-protect.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.326] LOG: [asset:retry] key=./battle-anims/common-covet.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.329] LOG: [asset:retry] key=./battle-anims/common-whirlpool.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.331] LOG: [asset:retry] key=./battle-anims/common-bide.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.333] LOG: [asset:retry] key=./battle-anims/common-sand-tomb.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.335] LOG: [asset:retry] key=./battle-anims/common-quick-guard.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.336] LOG: [asset:retry] key=./battle-anims/common-wide-guard.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.337] LOG: [asset:retry] key=./battle-anims/common-curse.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.338] LOG: [asset:retry] key=./battle-anims/common-magma-storm.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.340] LOG: [asset:retry] key=./battle-anims/common-clamp.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.341] LOG: [asset:retry] key=./battle-anims/common-snap-trap.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.343] LOG: [asset:retry] key=./battle-anims/common-thunder-cage.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.344] LOG: [asset:retry] key=./battle-anims/common-infestation.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.345] LOG: [asset:retry] key=./battle-anims/common-order-up-curly.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.346] LOG: [asset:retry] key=./battle-anims/common-order-up-droopy.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.347] LOG: [asset:retry] key=./battle-anims/common-order-up-stretchy.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.349] LOG: [asset:retry] key=./battle-anims/common-raging-bull-fire.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.350] LOG: [asset:retry] key=./battle-anims/common-raging-bull-water.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.351] LOG: [asset:retry] key=./battle-anims/common-salt-cure.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.353] LOG: [asset:retry] key=./battle-anims/common-powder.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.354] LOG: [asset:retry] key=./battle-anims/common-sunny.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.356] LOG: [asset:retry] key=./battle-anims/common-rain.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.358] LOG: [asset:retry] key=./battle-anims/common-sandstorm.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.360] LOG: [asset:retry] key=./battle-anims/common-hail.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.361] LOG: [asset:retry] key=./battle-anims/common-snow.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.363] LOG: [asset:retry] key=./battle-anims/common-wind.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.365] LOG: [asset:retry] key=./battle-anims/common-heavy-rain.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.366] LOG: [asset:retry] key=./battle-anims/common-harsh-sun.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.368] LOG: [asset:retry] key=./battle-anims/common-strong-winds.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.370] LOG: [asset:retry] key=./battle-anims-er/eerie-fog.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.372] LOG: [asset:retry] key=./battle-anims/common-misty-terrain.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.374] LOG: [asset:retry] key=./battle-anims/common-electric-terrain.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.376] LOG: [asset:retry] key=./battle-anims/common-grassy-terrain.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.377] LOG: [asset:retry] key=./battle-anims/common-psychic-terrain.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.389] LOG: [asset:retry] key=./battle-anims/common-lock-on.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.397] LOG: [asset:retry] key=./battle-anims/tackle.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.405] LOG: [asset:retry] key=./battle-anims/tail-whip.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.412] LOG: [asset:retry] key=./battle-anims/focus-energy.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.417] LOG: [asset:retry] key=./battle-anims/struggle.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.421] LOG: [asset:retry] key=./starter-colors.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:23.426] LOG: [asset:retry] key=./exp-sprites.json err=signal is aborted without reason; retrying with cache-buster
+[20:57:24.005] WARN: Could not load animation file for move 'struggle' 200 
+[20:57:24.006] WARN: Could not load animation file for move 'focus-energy' 200 
+[20:57:24.007] WARN: Could not load animation file for move 'tail-whip' 200 
+[20:57:24.059] WARN: Could not load animation file for move 'tackle' 200 
+[20:57:24.118] LOG: Client Session: DCnbmRd6Xzz8ZB1Cfdn4mVbbJpOl7If3
+[20:57:24.986] DEBUG: Using cached system data
+[20:57:25.164] LOG: [hitch:sync-span] 176.5ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=76 inflight=0) heap=134.7MB detail=bytes=423001
+[20:57:25.207] LOG: %cStart Phase TitlePhase color:green;
+[20:57:25.235] LOG: use seasonal splash messages true
+[20:57:25.236] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[20:57:25.513] WARN: [hitch:frame] 2383.2ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=77 inflight=0) heap=136.3MB
+[20:57:48.307] LOG: [hitch:frame] 116.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=121.8MB
+[20:57:53.998] LOG: [hitch:frame] 166.7ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=122.9MB
+[20:58:12.738] LOG: [hitch:frame] 116.9ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=123.5MB
+[20:58:21.947] LOG: [hitch:frame] 133.9ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=123.5MB
+[20:58:22.155] LOG: [hitch:frame] 116.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=123.6MB
+[20:58:23.005] LOG: [hitch:frame] 133.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=124.2MB
+[20:58:33.756] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=125MB
+[20:58:34.773] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=124.6MB
+[20:58:35.590] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=124.9MB
+[20:58:36.987] LOG: [hitch:frame] 100.8ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=124.7MB
+[20:58:42.294] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=124.8MB
+[20:58:43.775] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=124.6MB
+[20:58:44.697] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=125MB
+[20:58:45.520] LOG: [hitch:frame] 116.8ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=124.6MB
+[20:58:45.822] LOG: [hitch:frame] 116.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=124.7MB
+[20:58:59.489] LOG: [hitch:frame] 116.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=125.3MB
+[20:59:16.258] LOG: %cStart Phase SelectStarterPhase color:green;
+[20:59:16.345] LOG: Wave Seed: ěēĨïíğħįĚĤīĬħĂąĲĨĊúĠĤúĜē 185
+[20:59:16.353] LOG: %cStart Phase EncounterPhase color:green;
+[20:59:16.373] LOG: Starting species pool tier: COMMON
+[20:59:16.376] LOG: Replaced NYMBLE with LOKIX
+[20:59:16.442] LOG: Pokemon: Wild Sawk Redux | Species ID: 10670 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[20:59:16.442] LOG: Stats (IVs): HP: 268 (4), Atk: 171 (21), Def: 145 (10), Spatk: 57 (0), Spdef: 145 (10), Spd: 203 (14)
+[20:59:16.443] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[20:59:16.443] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[20:59:16.443] LOG: Starting species pool tier: UNCOMMON
+[20:59:16.445] LOG: Replaced ROSELIA with ROSERADE
+[20:59:16.492] LOG: Pokemon: Wild Sawk Redux | Species ID: 10670 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[20:59:16.492] LOG: Stats (IVs): HP: 269 (5), Atk: 175 (27), Def: 143 (7), Spatk: 63 (6), Spdef: 159 (25), Spd: 207 (18)
+[20:59:16.493] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[20:59:16.493] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[20:59:16.513] WARN: [hitch:frame] 266.8ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=185 biome=5 spans=[pokemon.loadAssets:Raichu(211ms), species.loadAssets:pkmn__26(207ms), pokemon.loadAssets:Sawk Redux(76ms), species.loadAssets:pkmn__er__sawk_redux_shiny(73ms), pokemon.loadAssets:Sawk Redux(21ms), species.loadAssets:pkmn__er__sawk_redux_shiny(21ms), pokemon.loadAssets:Raichu(20ms), species.loadAssets:pkmn__26(20ms), encounter.assets:w185(17ms)] loader=(loading=false pending=10 inflight=0) heap=124.7MB
+[20:59:16.975] WARN: Could not load animation file for move 'thunder-punch' 200 
+[20:59:16.980] WARN: Could not load animation file for move 'scratch' 200 
+[20:59:16.981] WARN: Could not load animation file for move 'false-swipe' 200 
+[20:59:17.013] WARN: Could not load animation file for move 'quick-attack' 200 
+[20:59:17.014] WARN: Could not load animation file for move 'double-slap' 200 
+[20:59:17.463] LOG: Battle Seed: hGu6KMOKlFPTxaBx
+[20:59:17.770] LOG: [hitch:sync-span] 187.4ms label=save:compress+aes phase=EncounterPhase ui=MESSAGE wave=185 biome=5 loader=(loading=true pending=0 inflight=0) heap=132.2MB detail=bytes=423001
+[20:59:17.799] WARN: [hitch:frame] 333.2ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=185 biome=5 loader=(loading=true pending=0 inflight=0) heap=132.2MB
+[20:59:17.809] DEBUG: Session data saved to slot 4!
+[20:59:17.816] LOG: Wave Seed: ěēĨïíğħįĚĤīĬħĂąĲĨĊúĠĤúĜē 185
+[20:59:18.343] LOG: %cStart Phase ShinySparklePhase color:green;
+[20:59:18.435] LOG: %cStart Phase ShinySparklePhase color:green;
+[20:59:18.535] LOG: %cStart Phase SummonPhase color:green;
+[20:59:18.857] LOG: %cStart Phase InitEncounterPhase color:green;
+[20:59:18.874] LOG: %cStart Phase PostSummonPhase color:green;
+[20:59:18.874] LOG: Ran PSP for: Raichu
+[20:59:18.879] LOG: %cStart Phase PostSummonPhase color:green;
+[20:59:18.879] LOG: Ran PSP for: Sawk Redux
+[20:59:18.884] LOG: %cStart Phase PostSummonPhase color:green;
+[20:59:18.884] LOG: Ran PSP for: Sawk Redux
+[20:59:18.888] LOG: %cStart Phase TurnInitPhase color:green;
+[20:59:18.892] LOG: %cStart Phase CommandPhase color:green;
+[20:59:20.633] LOG: [hitch:frame] 133.3ms label=raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=185 biome=5 heap=132.9MB
+[20:59:21.528] LOG: Move: THUNDER_PUNCH Move targets: {"targets":[2,3],"multiple":false} 
+Player Pokemon: Raichu
+[20:59:21.542] LOG: %cStart Phase SelectTargetPhase color:green;
+[20:59:21.863] LOG: %cStart Phase EnemyCommandPhase color:green;
+[20:59:21.885] LOG: %cStart Phase EnemyCommandPhase color:green;
+[20:59:21.889] LOG: %cStart Phase TurnStartPhase color:green;
+[20:59:21.891] LOG: %cStart Phase MovePhase color:green;
+[20:59:21.891] LOG: %cUser: Sawk Redux
+Move: QUICK_ATTACK
+Use Mode: NORMAL color:orchid
+[20:59:21.894] LOG: %cStart Phase MessagePhase color:green;
+[20:59:22.110] LOG: %cStart Phase CommonAnimPhase color:green;
+[20:59:22.453] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:22.463] LOG: %cStart Phase MovePhase color:green;
+[20:59:22.463] LOG: %cUser: Raichu
+Move: THUNDER_PUNCH
+Use Mode: NORMAL color:orchid
+[20:59:22.480] LOG: %cStart Phase MessagePhase color:green;
+[20:59:22.590] LOG: %cStart Phase MoveEffectPhase color:green;
+[20:59:22.650] LOG: Move: Thunder Punch | Base damage: 129.6336551724138 | Power: 102 | Source attack: 216 | Target defense: 145
+[20:59:22.653] LOG: Move: Thunder Punch | Attack damage: 150
+[20:59:22.663] LOG: %cStart Phase DamageAnimPhase color:green;
+[20:59:22.696] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:22.697] LOG: %cStart Phase MovePhase color:green;
+[20:59:22.697] LOG: %cUser: Sawk Redux
+Move: DOUBLE_SLAP
+Use Mode: NORMAL color:orchid
+[20:59:22.698] LOG: %cStart Phase MessagePhase color:green;
+[20:59:22.935] LOG: %cStart Phase CommonAnimPhase color:green;
+[20:59:23.270] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:23.272] LOG: %cStart Phase CheckInterludePhase color:green;
+[20:59:23.273] LOG: %cStart Phase WeatherEffectPhase color:green;
+[20:59:23.273] LOG: %cStart Phase PositionalTagPhase color:green;
+[20:59:23.273] LOG: %cStart Phase BerryPhase color:green;
+[20:59:23.289] LOG: Applied Lum Berry (enemy)
+[20:59:23.310] LOG: Applied Lum Berry (enemy)
+[20:59:23.316] LOG: %cStart Phase CommonAnimPhase color:green;
+[20:59:23.633] LOG: %cStart Phase MessagePhase color:green;
+[20:59:23.863] LOG: %cStart Phase ResetStatusPhase color:green;
+[20:59:23.875] LOG: %cStart Phase CommonAnimPhase color:green;
+[20:59:24.204] LOG: %cStart Phase MessagePhase color:green;
+[20:59:24.431] LOG: %cStart Phase ResetStatusPhase color:green;
+[20:59:24.436] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[20:59:24.458] LOG: %cStart Phase TurnEndPhase color:green;
+[20:59:24.466] LOG: %cStart Phase TurnInitPhase color:green;
+[20:59:24.467] LOG: %cStart Phase CommandPhase color:green;
+[20:59:24.656] LOG: [hitch:frame] 116.7ms label=raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=185 biome=5 heap=132.9MB
+[20:59:24.877] LOG: [hitch:frame] 199.9ms label=raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=185 biome=5 heap=133.3MB
+[20:59:25.211] LOG: Move: THUNDER_PUNCH Move targets: {"targets":[2,3],"multiple":false} 
+Player Pokemon: Raichu
+[20:59:25.223] LOG: %cStart Phase SelectTargetPhase color:green;
+[20:59:25.397] LOG: %cStart Phase EnemyCommandPhase color:green;
+[20:59:25.407] LOG: Battle Seed: hGu6KMOKlFPTxaBx
+[20:59:25.412] LOG: %cStart Phase EnemyCommandPhase color:green;
+[20:59:25.416] LOG: %cStart Phase TurnStartPhase color:green;
+[20:59:25.418] LOG: %cStart Phase MovePhase color:green;
+[20:59:25.418] LOG: %cUser: Raichu
+Move: THUNDER_PUNCH
+Use Mode: NORMAL color:orchid
+[20:59:25.420] LOG: %cStart Phase MessagePhase color:green;
+[20:59:25.540] LOG: %cStart Phase MoveEffectPhase color:green;
+[20:59:25.597] LOG: Move: Thunder Punch | Base damage: 129.6336551724138 | Power: 102 | Source attack: 216 | Target defense: 145
+[20:59:25.600] LOG: Move: Thunder Punch | Attack damage: 142
+[20:59:25.606] LOG: %cStart Phase DamageAnimPhase color:green;
+[20:59:25.620] LOG: %cStart Phase FaintPhase color:green;
+[20:59:25.701] LOG: %cStart Phase MessagePhase color:green;
+[20:59:26.055] LOG: %cStart Phase VictoryPhase color:green;
+[20:59:26.056] LOG: %cStart Phase ExpPhase color:green;
+[20:59:26.295] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:26.297] LOG: %cStart Phase MovePhase color:green;
+[20:59:26.297] LOG: %cUser: Sawk Redux
+Move: SCRATCH
+Use Mode: NORMAL color:orchid
+[20:59:26.306] LOG: %cStart Phase MessagePhase color:green;
+[20:59:26.423] LOG: %cStart Phase MoveEffectPhase color:green;
+[20:59:26.489] LOG: Move: Scratch | Base damage: 45.82465753424657 | Power: 40 | Source attack: 215 | Target defense: 146
+[20:59:26.491] LOG: Move: Scratch | Attack damage: 61
+[20:59:26.499] LOG: %cStart Phase DamageAnimPhase color:green;
+[20:59:26.530] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:26.530] LOG: %cStart Phase MovePhase color:green;
+[20:59:26.530] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:26.531] LOG: %cStart Phase CheckInterludePhase color:green;
+[20:59:26.531] LOG: %cStart Phase WeatherEffectPhase color:green;
+[20:59:26.531] LOG: %cStart Phase PositionalTagPhase color:green;
+[20:59:26.531] LOG: %cStart Phase BerryPhase color:green;
+[20:59:26.534] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[20:59:26.535] LOG: %cStart Phase TurnEndPhase color:green;
+[20:59:26.538] LOG: %cStart Phase TurnInitPhase color:green;
+[20:59:26.539] LOG: %cStart Phase CommandPhase color:green;
+[20:59:27.387] LOG: Move: THUNDER_PUNCH Move targets: {"targets":[3],"multiple":false} 
+Player Pokemon: Raichu
+[20:59:27.403] LOG: %cStart Phase EnemyCommandPhase color:green;
+[20:59:27.407] LOG: Battle Seed: hGu6KMOKlFPTxaBx
+[20:59:27.408] LOG: %cStart Phase TurnStartPhase color:green;
+[20:59:27.411] LOG: %cStart Phase MovePhase color:green;
+[20:59:27.411] LOG: %cUser: Raichu
+Move: THUNDER_PUNCH
+Use Mode: NORMAL color:orchid
+[20:59:27.413] LOG: %cStart Phase MessagePhase color:green;
+[20:59:27.532] LOG: %cStart Phase MoveEffectPhase color:green;
+[20:59:27.576] LOG: Move: Thunder Punch | Base damage: 131.41874125874128 | Power: 102 | Source attack: 216 | Target defense: 143
+[20:59:27.578] LOG: Move: Thunder Punch | Attack damage: 136
+[20:59:27.584] LOG: %cStart Phase DamageAnimPhase color:green;
+[20:59:27.613] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:27.614] LOG: %cStart Phase MovePhase color:green;
+[20:59:27.614] LOG: %cUser: Sawk Redux
+Move: DOUBLE_SLAP
+Use Mode: NORMAL color:orchid
+[20:59:27.622] LOG: %cStart Phase MessagePhase color:green;
+[20:59:27.752] LOG: %cStart Phase MoveEffectPhase color:green;
+[20:59:27.819] LOG: Move: Double Slap | Base damage: 29.390410958904113 | Power: 25 | Source attack: 215 | Target defense: 146
+[20:59:27.821] LOG: Move: Double Slap | Attack damage: 43
+[20:59:27.825] LOG: %cStart Phase DamageAnimPhase color:green;
+[20:59:27.850] LOG: %cStart Phase MoveEffectPhase color:green;
+[20:59:27.891] LOG: Move: Double Slap | Base damage: 29.390410958904113 | Power: 25 | Source attack: 215 | Target defense: 146
+[20:59:27.894] LOG: Move: Double Slap | Attack damage: 42
+[20:59:27.902] LOG: %cStart Phase DamageAnimPhase color:green;
+[20:59:27.931] LOG: %cStart Phase ObtainStatusEffectPhase color:green;
+[20:59:28.222] LOG: %cStart Phase MessagePhase color:green;
+[20:59:28.517] LOG: %cStart Phase MoveEffectPhase color:green;
+[20:59:28.558] LOG: Move: Double Slap | Base damage: 29.390410958904113 | Power: 25 | Source attack: 215 | Target defense: 146
+[20:59:28.566] LOG: Move: Double Slap | Attack damage: 40
+[20:59:28.573] LOG: %cStart Phase DamageAnimPhase color:green;
+[20:59:28.604] LOG: %cStart Phase MessagePhase color:green;
+[20:59:28.782] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:28.788] LOG: %cStart Phase CheckInterludePhase color:green;
+[20:59:28.789] LOG: %cStart Phase WeatherEffectPhase color:green;
+[20:59:28.789] LOG: %cStart Phase PositionalTagPhase color:green;
+[20:59:28.789] LOG: %cStart Phase BerryPhase color:green;
+[20:59:28.795] LOG: Applied Sitrus Berry (enemy)
+[20:59:28.797] LOG: %cStart Phase CommonAnimPhase color:green;
+[20:59:29.132] LOG: %cStart Phase PokemonHealPhase color:green;
+[20:59:29.362] LOG: %cStart Phase MessagePhase color:green;
+[20:59:29.678] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[20:59:29.693] LOG: %cStart Phase TurnEndPhase color:green;
+[20:59:29.700] LOG: %cStart Phase TurnInitPhase color:green;
+[20:59:29.701] LOG: %cStart Phase CommandPhase color:green;
+[20:59:30.349] LOG: Move: FALSE_SWIPE Move targets: {"targets":[3],"multiple":false} 
+Player Pokemon: Raichu
+[20:59:30.362] LOG: %cStart Phase EnemyCommandPhase color:green;
+[20:59:30.366] LOG: Battle Seed: hGu6KMOKlFPTxaBx
+[20:59:30.367] LOG: %cStart Phase TurnStartPhase color:green;
+[20:59:30.368] LOG: %cStart Phase MovePhase color:green;
+[20:59:30.369] LOG: %cUser: Raichu
+Move: FALSE_SWIPE
+Use Mode: NORMAL color:orchid
+[20:59:30.370] LOG: %cStart Phase MessagePhase color:green;
+[20:59:30.469] LOG: %cStart Phase MoveEffectPhase color:green;
+[20:59:30.519] LOG: Move: False Swipe | Base damage: 154.25734265734266 | Power: 120 | Source attack: 216 | Target defense: 143
+[20:59:30.521] LOG: Move: False Swipe | Attack damage: 109
+[20:59:30.524] LOG: %cStart Phase DamageAnimPhase color:green;
+[20:59:30.549] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:30.553] LOG: %cStart Phase MovePhase color:green;
+[20:59:30.553] LOG: %cUser: Sawk Redux
+Move: DOUBLE_SLAP
+Use Mode: NORMAL color:orchid
+[20:59:30.554] LOG: %cStart Phase MessagePhase color:green;
+[20:59:30.819] LOG: %cStart Phase CommonAnimPhase color:green;
+[20:59:31.100] LOG: %cStart Phase MoveEndPhase color:green;
+[20:59:31.105] LOG: %cStart Phase CheckInterludePhase color:green;
+[20:59:31.105] LOG: %cStart Phase WeatherEffectPhase color:green;
+[20:59:31.106] LOG: %cStart Phase PositionalTagPhase color:green;
+[20:59:31.106] LOG: %cStart Phase BerryPhase color:green;
+[20:59:31.108] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[20:59:31.112] LOG: %cStart Phase TurnEndPhase color:green;
+[20:59:31.113] LOG: %cStart Phase TurnInitPhase color:green;
+[20:59:31.113] LOG: %cStart Phase CommandPhase color:green;
+[20:59:32.562] LOG: %cStart Phase EnemyCommandPhase color:green;
+[20:59:32.566] LOG: Battle Seed: hGu6KMOKlFPTxaBx
+[20:59:32.567] LOG: %cStart Phase TurnStartPhase color:green;
+[20:59:32.568] LOG: %cStart Phase AttemptCapturePhase color:green;
+[20:59:38.530] LOG: [coop:account] account-write scope OPEN (own-catch) depth=1
+[20:59:39.263] LOG: %cStart Phase VictoryPhase color:green;
+[20:59:39.265] LOG: %cStart Phase ExpPhase color:green;
+[20:59:39.911] LOG: %cStart Phase TurnInitPhase color:green;
+[20:59:39.912] LOG: %cStart Phase CheckInterludePhase color:green;
+[20:59:39.912] LOG: %cStart Phase WeatherEffectPhase color:green;
+[20:59:39.912] LOG: %cStart Phase PositionalTagPhase color:green;
+[20:59:39.912] LOG: %cStart Phase BerryPhase color:green;
+[20:59:39.916] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[20:59:39.918] LOG: %cStart Phase TurnEndPhase color:green;
+[20:59:39.920] LOG: %cStart Phase BattleEndPhase color:green;
+[20:59:39.921] LOG: Battle Score: 38 (5 Turns x0.41)
+[20:59:39.921] LOG: Total Score: 38
+[20:59:39.941] LOG: %cStart Phase EggLapsePhase color:green;
+[20:59:39.941] LOG: %cStart Phase SelectModifierPhase color:green;
+[20:59:39.941] LOG: Wave Seed: ěēĨïíğħįĚĤīĬħĂąĲĨĊúĠĤúĜē 185
+[20:59:40.053] LOG: [hitch:frame] 150.0ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=185 biome=5 heap=137.2MB
+[20:59:41.534] LOG: %cStart Phase NewBattlePhase color:green;
+[20:59:41.535] LOG: Wave Seed: ĜĔĩðîĠĨİěĥĬĭĨăĆĳĩċûġĥûĝĔ 186
+[20:59:41.554] LOG: %cStart Phase ReturnPhase color:green;
+[20:59:41.726] LOG: %cStart Phase ShowTrainerPhase color:green;
+[20:59:41.840] LOG: %cStart Phase NextEncounterPhase color:green;
+[20:59:41.910] LOG: Pokemon: Foe Sawk Redux | Species ID: 10670 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[20:59:41.910] LOG: Stats (IVs): HP: 272 (22), Atk: 188 (31), Def: 149 (18), Spatk: 66 (30), Spdef: 141 (20), Spd: 201 (25)
+[20:59:41.911] LOG: Ability: Normalize | Passive Ability: Super Luck 
+[20:59:41.911] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[20:59:41.978] LOG: Pokemon: Foe Sawk Redux | Species ID: 10670 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[20:59:41.979] LOG: Stats (IVs): HP: 280 (23), Atk: 176 (29), Def: 125 (22), Spatk: 68 (27), Spdef: 164 (20), Spd: 175 (20)
+[20:59:41.979] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[20:59:41.980] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[20:59:42.038] LOG: Pokemon: Foe Sawk Redux | Species ID: 10670 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[20:59:42.039] LOG: Stats (IVs): HP: 266 (28), Atk: 177 (19), Def: 142 (18), Spatk: 60 (25), Spdef: 143 (20), Spd: 210 (26)
+[20:59:42.040] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[20:59:42.040] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[20:59:42.098] LOG: Pokemon: Foe Sawk Redux | Species ID: 10670 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[20:59:42.098] LOG: Stats (IVs): HP: 270 (24), Atk: 207 (20), Def: 142 (29), Spatk: 65 (29), Spdef: 157 (29), Spd: 178 (27)
+[20:59:42.098] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[20:59:42.099] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[20:59:42.176] LOG: Pokemon: Foe Sawk Redux | Species ID: 10670 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[20:59:42.176] LOG: Stats (IVs): HP: 287 (27), Atk: 188 (28), Def: 163 (31), Spatk: 80 (26), Spdef: 134 (24), Spd: 182 (20)
+[20:59:42.176] LOG: Ability: Battle Armor | Passive Ability: Super Luck | Boss Bars: 2
+[20:59:42.176] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[20:59:42.183] LOG: Lopunny
+[20:59:42.233] LOG: Pokemon: Foe Sawk Redux | Species ID: 10670 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[20:59:42.233] LOG: Stats (IVs): HP: 290 (19), Atk: 157 (22), Def: 138 (19), Spatk: 82 (19), Spdef: 153 (25), Spd: 186 (18)
+[20:59:42.233] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[20:59:42.233] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[20:59:42.247] WARN: [hitch:frame] 399.7ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=186 biome=5 spans=[trainer.loadAssets:bea(12ms), encounter.assets:w186(8ms)] loader=(loading=true pending=0 inflight=2) heap=124.3MB
+[20:59:42.956] LOG: Battle Seed: HcVEEg4Aw5F939oe
+[20:59:42.960] LOG: Applied Protein (enemy)
+[20:59:42.960] LOG: Applied Carbos (enemy)
+[20:59:42.962] LOG: Applied HP Up (enemy)
+[20:59:42.962] LOG: Applied Iron (enemy)
+[20:59:42.962] LOG: Applied Protein (enemy)
+[20:59:42.962] LOG: Applied Calcium (enemy)
+[20:59:42.964] LOG: Applied Zinc (enemy)
+[20:59:42.965] LOG: Applied Calcium (enemy)
+[20:59:42.966] LOG: Applied Zinc (enemy)
+[20:59:42.966] LOG: Applied Carbos (enemy)
+[20:59:42.966] LOG: Applied Protein (enemy)
+[20:59:42.968] LOG: Applied Zinc (enemy)
+[20:59:42.968] LOG: Applied HP Up (enemy)
+[20:59:42.969] LOG: Applied Iron (enemy)
+[20:59:42.969] LOG: Applied Carbos (enemy)
+[20:59:42.969] LOG: Applied Protein (enemy)
+[20:59:42.969] LOG: Applied Calcium (enemy)
+[20:59:42.971] LOG: Applied Zinc (enemy)
+[20:59:42.971] LOG: Applied Iron (enemy)
+[20:59:42.971] LOG: Applied HP Up (enemy)
+[20:59:42.971] LOG: Applied Carbos (enemy)
+[20:59:42.973] LOG: Generated AI funcs
+[20:59:43.174] LOG: [hitch:sync-span] 170.6ms label=save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=186 biome=5 heap=125.9MB detail=bytes=423081
+[20:59:43.192] LOG: [hitch:frame] 233.4ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=186 biome=5 heap=125.9MB
+[20:59:43.205] DEBUG: Session data saved to slot 4!
+[20:59:43.211] LOG: Applied Protein (enemy)
+[20:59:43.211] LOG: Applied Carbos (enemy)
+[20:59:43.217] LOG: Applied HP Up (enemy)
+[20:59:43.217] LOG: Applied Iron (enemy)
+[20:59:43.218] LOG: Applied Protein (enemy)
+[20:59:43.218] LOG: Applied Calcium (enemy)
+[20:59:43.220] LOG: Applied Zinc (enemy)
+[20:59:43.220] LOG: Applied Calcium (enemy)
+[20:59:43.221] LOG: Applied Zinc (enemy)
+[20:59:43.221] LOG: Applied Carbos (enemy)
+[20:59:43.221] LOG: Applied Protein (enemy)
+[20:59:43.222] LOG: Applied Zinc (enemy)
+[20:59:43.222] LOG: Applied HP Up (enemy)
+[20:59:43.222] LOG: Applied Iron (enemy)
+[20:59:43.223] LOG: Applied Carbos (enemy)
+[20:59:43.223] LOG: Applied Protein (enemy)
+[20:59:43.223] LOG: Applied Calcium (enemy)
+[20:59:43.225] LOG: Applied Zinc (enemy)
+[20:59:43.225] LOG: Applied Iron (enemy)
+[20:59:43.225] LOG: Applied HP Up (enemy)
+[20:59:43.225] LOG: Applied Carbos (enemy)
+[20:59:43.227] LOG: Wave Seed: ĜĔĩðîĠĨİěĥĬĭĨăĆĳĩċûġĥûĝĔ 186
+[20:59:43.439] LOG: Elite Four Bea
+[20:59:43.797] LOG: Dialogue saved as seen: dialogue:beaElite.encounter.2
+[20:59:43.843] LOG: Elite Four Bea
+[20:59:44.175] LOG: %cStart Phase SummonPhase color:green;
+[20:59:44.177] LOG: Bea
+[20:59:44.313] LOG: Applied Protein (enemy)
+[20:59:44.313] LOG: Applied Carbos (enemy)
+[20:59:44.316] LOG: Applied HP Up (enemy)
+[20:59:44.316] LOG: Applied Iron (enemy)
+[20:59:44.316] LOG: Applied Protein (enemy)
+[20:59:44.316] LOG: Applied Calcium (enemy)
+[20:59:44.318] LOG: Applied Zinc (enemy)
+[20:59:44.318] LOG: Applied Calcium (enemy)
+[20:59:44.319] LOG: Applied Zinc (enemy)
+[20:59:44.319] LOG: Applied Carbos (enemy)
+[20:59:44.320] LOG: Applied Protein (enemy)
+[20:59:44.321] LOG: Applied Zinc (enemy)
+[20:59:44.321] LOG: Applied HP Up (enemy)
+[20:59:44.321] LOG: Applied Iron (enemy)
+[20:59:44.321] LOG: Applied Carbos (enemy)
+[20:59:44.321] LOG: Applied Protein (enemy)
+[20:59:44.321] LOG: Applied Calcium (enemy)
+[20:59:44.323] LOG: Applied Zinc (enemy)
+[20:59:44.323] LOG: Applied Iron (enemy)
+[20:59:44.324] LOG: Applied HP Up (enemy)
+[20:59:44.324] LOG: Applied Carbos (enemy)
+[20:59:44.437] LOG: %cStart Phase ShinySparklePhase color:green;
+[20:59:44.532] LOG: %cStart Phase ShinySparklePhase color:green;
+[20:59:44.648] LOG: %cStart Phase SummonPhase color:green;
+[20:59:44.966] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[20:59:44.975] LOG: %cStart Phase InitEncounterPhase color:green;
+[20:59:44.977] LOG: %cStart Phase PostSummonPhase color:green;
+[20:59:44.978] LOG: Ran PSP for: Raichu
+[20:59:44.979] LOG: %cStart Phase PostSummonPhase color:green;
+[20:59:44.979] LOG: Ran PSP for: Sawk Redux
+[20:59:44.982] LOG: %cStart Phase TurnInitPhase color:green;
+[20:59:44.982] LOG: %cStart Phase CommandPhase color:green;
+[20:59:49.187] LOG: Seed: xXLfzPRIz15luJjMydv3Iu1k
+[20:59:49.187] LOG: Wave Seed: xXLfzPRIz15luJjMydv3Iu1k 0
+[20:59:51.962] WARN: AnimationManager key already exists: prompt
+[20:59:51.963] WARN: AnimationManager key already exists: tera_sparkle
+[20:59:51.963] LOG: Seed: 42bExCSiKfnIFL4sQfWHpJxp
+[20:59:51.963] LOG: Wave Seed: 42bExCSiKfnIFL4sQfWHpJxp 0
+[20:59:59.335] WARN: Texture "%s" has no frame "%s" pokemon_icons_1v 13_3
+[20:59:59.335] LOG: Weedle's variant icon does not exist. Replacing with default.
+[20:59:59.397] WARN: Texture "%s" has no frame "%s" pokemon_icons_1v 27_2
+[20:59:59.397] LOG: Sandshrew's variant icon does not exist. Replacing with default.
+[21:00:02.801] LOG: %cStart Phase LoginPhase color:green;
+[21:00:03.032] WARN: [hitch:frame] 13575.7ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=5 loader=(loading=true pending=0 inflight=2) heap=172.9MB
+[21:00:03.064] LOG: [asset:retry] key=./images/pokemon/variant/_masterlist.json err=Failed to fetch; retrying with cache-buster
+[21:00:04.799] LOG: Client Session: DCnbmRd6Xzz8ZB1Cfdn4mVbbJpOl7If3
+[21:00:05.556] WARN: [hitch:frame] 2666.5ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=5 heap=119.5MB
+[21:00:06.257] DEBUG: Using cached system data
+[21:00:06.609] WARN: [hitch:sync-span] 350.1ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=5 heap=148.5MB detail=bytes=423081
+[21:00:06.688] LOG: %cStart Phase TitlePhase color:green;
+[21:00:06.788] LOG: use seasonal splash messages true
+[21:00:06.792] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[21:00:06.872] WARN: [hitch:frame] 865.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=5 heap=149.8MB
+[21:00:07.093] LOG: [hitch:frame] 118.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=150.3MB
+[21:00:12.515] WARN: [hitch:frame] 400.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=125.4MB
+[21:00:12.622] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=125.4MB
+[21:00:12.637] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=125.4MB
+[21:00:21.017] LOG: [hitch:frame] 116.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=130.7MB
+[21:00:22.129] LOG: [hitch:frame] 116.9ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=131.2MB
+[21:00:22.517] LOG: [hitch:frame] 166.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=131.3MB
+[21:00:22.647] LOG: [hitch:frame] 150.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=131.3MB
+[21:00:22.652] LOG: [hitch:frame] 133.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=131.3MB
+[21:00:22.899] LOG: [hitch:frame] 116.8ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=131.5MB
+[21:00:29.218] LOG: %cStart Phase SelectStarterPhase color:green;
+[21:00:29.549] LOG: Wave Seed: íëěþıüČĢĄğħĂÿąíĬĊğĐāĩăıĩ 185
+[21:00:29.563] LOG: %cStart Phase EncounterPhase color:green;
+[21:00:29.609] LOG: Starting species pool tier: COMMON
+[21:00:30.110] LOG: Pokemon: Wild Sawk | Species ID: 539 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[21:00:30.111] LOG: Stats (IVs): HP: 256 (30), Atk: 226 (31), Def: 137 (1), Spatk: 62 (5), Spdef: 163 (13), Spd: 180 (29)
+[21:00:30.111] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[21:00:30.111] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[21:00:30.121] LOG: Battle Seed: B5TmMTwt4knpWqak
+[21:00:30.286] LOG: [hitch:sync-span] 130.0ms label=save:compress+aes phase=EncounterPhase ui=MESSAGE wave=185 biome=5 loader=(loading=true pending=0 inflight=1) heap=127MB detail=bytes=423081
+[21:00:30.320] WARN: [hitch:frame] 1116.0ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=185 biome=5 loader=(loading=true pending=0 inflight=1) heap=127MB
+[21:00:30.344] DEBUG: Session data saved to slot 4!
+[21:00:30.348] LOG: Wave Seed: íëěþıüČĢĄğħĂÿąíĬĊğĐāĩăıĩ 185
+[21:00:30.790] LOG: %cStart Phase ShinySparklePhase color:green;
+[21:00:30.897] LOG: %cStart Phase SummonPhase color:green;
+[21:00:31.220] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[21:00:31.230] LOG: %cStart Phase InitEncounterPhase color:green;
+[21:00:31.234] LOG: %cStart Phase PostSummonPhase color:green;
+[21:00:31.234] LOG: Ran PSP for: Raichu
+[21:00:31.236] LOG: %cStart Phase PostSummonPhase color:green;
+[21:00:31.236] LOG: Ran PSP for: Sawk
+[21:00:31.237] LOG: %cStart Phase TurnInitPhase color:green;
+[21:00:31.239] LOG: %cStart Phase CommandPhase color:green;
+[21:00:33.019] LOG: Move: THUNDER_PUNCH Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Raichu
+[21:00:33.033] LOG: %cStart Phase EnemyCommandPhase color:green;
+[21:00:33.037] LOG: %cStart Phase TurnStartPhase color:green;
+[21:00:33.040] LOG: %cStart Phase MovePhase color:green;
+[21:00:33.040] LOG: %cUser: Sawk
+Move: QUICK_ATTACK
+Use Mode: NORMAL color:orchid
+[21:00:33.041] LOG: %cStart Phase MessagePhase color:green;
+[21:00:33.240] LOG: %cStart Phase CommonAnimPhase color:green;
+[21:00:33.570] LOG: %cStart Phase MoveEndPhase color:green;
+[21:00:33.571] LOG: %cStart Phase MovePhase color:green;
+[21:00:33.571] LOG: %cUser: Raichu
+Move: THUNDER_PUNCH
+Use Mode: NORMAL color:orchid
+[21:00:33.595] LOG: %cStart Phase MessagePhase color:green;
+[21:00:33.697] LOG: %cStart Phase MoveEffectPhase color:green;
+[21:00:33.773] LOG: Move: Thunder Punch | Base damage: 137.08671532846716 | Power: 102 | Source attack: 216 | Target defense: 137
+[21:00:33.775] LOG: Move: Thunder Punch | Attack damage: 148
+[21:00:33.780] LOG: %cStart Phase DamageAnimPhase color:green;
+[21:00:33.814] LOG: %cStart Phase MoveEndPhase color:green;
+[21:00:33.819] LOG: %cStart Phase CheckInterludePhase color:green;
+[21:00:33.820] LOG: %cStart Phase WeatherEffectPhase color:green;
+[21:00:33.820] LOG: %cStart Phase PositionalTagPhase color:green;
+[21:00:33.820] LOG: %cStart Phase BerryPhase color:green;
+[21:00:33.822] LOG: Applied Sitrus Berry (enemy)
+[21:00:33.824] LOG: %cStart Phase CommonAnimPhase color:green;
+[21:00:34.164] LOG: %cStart Phase PokemonHealPhase color:green;
+[21:00:34.396] LOG: %cStart Phase MessagePhase color:green;
+[21:00:34.667] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[21:00:34.671] LOG: %cStart Phase TurnEndPhase color:green;
+[21:00:34.687] LOG: %cStart Phase TurnInitPhase color:green;
+[21:00:34.689] LOG: %cStart Phase CommandPhase color:green;
+[21:00:35.799] LOG: Move: THUNDER_PUNCH Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Raichu
+[21:00:35.810] LOG: %cStart Phase EnemyCommandPhase color:green;
+[21:00:35.814] LOG: Battle Seed: B5TmMTwt4knpWqak
+[21:00:35.815] LOG: %cStart Phase TurnStartPhase color:green;
+[21:00:35.816] LOG: %cStart Phase MovePhase color:green;
+[21:00:35.816] LOG: %cUser: Raichu
+Move: THUNDER_PUNCH
+Use Mode: NORMAL color:orchid
+[21:00:35.818] LOG: %cStart Phase MessagePhase color:green;
+[21:00:35.916] LOG: %cStart Phase MoveEffectPhase color:green;
+[21:00:35.972] LOG: Move: Thunder Punch | Base damage: 137.08671532846716 | Power: 102 | Source attack: 216 | Target defense: 137
+[21:00:35.975] LOG: Move: Thunder Punch | Attack damage: 160
+[21:00:35.986] LOG: %cStart Phase DamageAnimPhase color:green;
+[21:00:36.006] LOG: %cStart Phase MoveEndPhase color:green;
+[21:00:36.011] LOG: %cStart Phase MovePhase color:green;
+[21:00:36.012] LOG: %cUser: Sawk
+Move: DOUBLE_SLAP
+Use Mode: NORMAL color:orchid
+[21:00:36.021] LOG: %cStart Phase MessagePhase color:green;
+[21:00:36.220] LOG: %cStart Phase CommonAnimPhase color:green;
+[21:00:36.569] LOG: %cStart Phase MoveEndPhase color:green;
+[21:00:36.570] LOG: %cStart Phase CheckInterludePhase color:green;
+[21:00:36.570] LOG: %cStart Phase WeatherEffectPhase color:green;
+[21:00:36.570] LOG: %cStart Phase PositionalTagPhase color:green;
+[21:00:36.570] LOG: %cStart Phase BerryPhase color:green;
+[21:00:36.576] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[21:00:36.577] LOG: %cStart Phase TurnEndPhase color:green;
+[21:00:36.586] LOG: %cStart Phase TurnInitPhase color:green;
+[21:00:36.587] LOG: %cStart Phase CommandPhase color:green;
+[21:00:38.311] LOG: %cStart Phase EnemyCommandPhase color:green;
+[21:00:38.315] LOG: Battle Seed: B5TmMTwt4knpWqak
+[21:00:38.316] LOG: %cStart Phase TurnStartPhase color:green;
+[21:00:38.317] LOG: %cStart Phase AttemptCapturePhase color:green;
+[21:00:42.447] LOG: [coop:account] account-write scope OPEN (own-catch) depth=1
+[21:00:42.580] LOG: %cStart Phase VictoryPhase color:green;
+[21:00:42.581] LOG: %cStart Phase ExpPhase color:green;
+[21:00:43.205] LOG: %cStart Phase TurnInitPhase color:green;
+[21:00:43.207] LOG: %cStart Phase CheckInterludePhase color:green;
+[21:00:43.208] LOG: %cStart Phase WeatherEffectPhase color:green;
+[21:00:43.209] LOG: %cStart Phase PositionalTagPhase color:green;
+[21:00:43.209] LOG: %cStart Phase BerryPhase color:green;
+[21:00:43.209] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[21:00:43.209] LOG: %cStart Phase TurnEndPhase color:green;
+[21:00:43.210] LOG: %cStart Phase BattleEndPhase color:green;
+[21:00:43.210] LOG: Battle Score: 55 (3 Turns x0.69)
+[21:00:43.210] LOG: Total Score: 55
+[21:00:43.223] LOG: %cStart Phase EggLapsePhase color:green;
+[21:00:43.223] LOG: %cStart Phase SelectModifierPhase color:green;
+[21:00:43.223] LOG: Wave Seed: íëěþıüČĢĄğħĂÿąíĬĊğĐāĩăıĩ 185
+[21:00:43.308] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=185 biome=5 heap=127.3MB
+[21:00:48.012] LOG: %cStart Phase NewBattlePhase color:green;
+[21:00:48.012] LOG: Wave Seed: îìĜÿĲýčģąĠĨăĀĆîĭċĠđĂĪĄĲĪ 186
+[21:00:48.013] LOG: %cStart Phase ReturnPhase color:green;
+[21:00:48.137] LOG: %cStart Phase ShowTrainerPhase color:green;
+[21:00:48.254] LOG: %cStart Phase NextEncounterPhase color:green;
+[21:00:48.306] LOG: Pokemon: Foe Sawk | Species ID: 539 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[21:00:48.306] LOG: Stats (IVs): HP: 250 (26), Atk: 225 (29), Def: 157 (29), Spatk: 76 (26), Spdef: 129 (31), Spd: 163 (20)
+[21:00:48.306] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[21:00:48.306] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[21:00:48.345] LOG: Pokemon: Foe Sawk | Species ID: 539 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[21:00:48.345] LOG: Stats (IVs): HP: 236 (24), Atk: 240 (26), Def: 179 (29), Spatk: 78 (25), Spdef: 133 (18), Spd: 171 (23)
+[21:00:48.346] LOG: Ability: Normalize | Passive Ability: Super Luck 
+[21:00:48.346] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[21:00:48.381] LOG: Pokemon: Foe Sawk | Species ID: 539 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[21:00:48.381] LOG: Stats (IVs): HP: 242 (18), Atk: 232 (30), Def: 130 (31), Spatk: 57 (27), Spdef: 167 (26), Spd: 177 (19)
+[21:00:48.381] LOG: Ability: Normalize | Passive Ability: Super Luck 
+[21:00:48.381] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[21:00:48.412] LOG: Pokemon: Foe Sawk | Species ID: 539 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[21:00:48.412] LOG: Stats (IVs): HP: 252 (29), Atk: 215 (27), Def: 142 (21), Spatk: 68 (21), Spdef: 155 (21), Spd: 168 (19)
+[21:00:48.412] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[21:00:48.412] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[21:00:48.446] LOG: Pokemon: Foe Sawk | Species ID: 539 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[21:00:48.446] LOG: Stats (IVs): HP: 238 (20), Atk: 227 (25), Def: 151 (26), Spatk: 72 (22), Spdef: 140 (23), Spd: 156 (23)
+[21:00:48.446] LOG: Ability: Battle Armor | Passive Ability: Super Luck | Boss Bars: 2
+[21:00:48.446] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[21:00:48.448] LOG: Talonflame Mega
+[21:00:48.482] LOG: Pokemon: Foe Sawk | Species ID: 539 | Level: 88 | Nature: Brave (+Atk/-Spd)
+[21:00:48.483] LOG: Stats (IVs): HP: 233 (20), Atk: 235 (20), Def: 147 (31), Spatk: 82 (21), Spdef: 146 (24), Spd: 159 (29)
+[21:00:48.483] LOG: Ability: Battle Armor | Passive Ability: Super Luck 
+[21:00:48.483] LOG: Moveset: ["Quick Attack","Scratch","Double Slap"]
+[21:00:48.492] LOG: [hitch:frame] 233.0ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=186 biome=5 spans=[trainer.loadAssets:flint(9ms), encounter.assets:w186(5ms)] loader=(loading=true pending=0 inflight=2) heap=127.4MB
+[21:00:48.613] LOG: [hitch:frame] 100.0ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=186 biome=5 spans=[trainer.loadAssets:flint(127ms), encounter.assets:w186(123ms)] loader=(loading=true pending=0 inflight=2) heap=127.5MB
+[21:00:49.149] LOG: Battle Seed: KBHBidJmDdTWaY0Z
+[21:00:49.157] LOG: Applied Carbos (enemy)
+[21:00:49.157] LOG: Applied Iron (enemy)
+[21:00:49.157] LOG: Applied HP Up (enemy)
+[21:00:49.163] LOG: Applied Protein (enemy)
+[21:00:49.169] LOG: Applied Calcium (enemy)
+[21:00:49.181] LOG: Applied Carbos (enemy)
+[21:00:49.182] LOG: Applied Zinc (enemy)
+[21:00:49.182] LOG: Applied Calcium (enemy)
+[21:00:49.182] LOG: Applied Iron (enemy)
+[21:00:49.182] LOG: Applied Protein (enemy)
+[21:00:49.188] LOG: Applied Iron (enemy)
+[21:00:49.188] LOG: Applied Carbos (enemy)
+[21:00:49.214] LOG: Applied Protein (enemy)
+[21:00:49.216] LOG: Applied Zinc (enemy)
+[21:00:49.216] LOG: Applied Carbos (enemy)
+[21:00:49.217] LOG: Applied Zinc (enemy)
+[21:00:49.218] LOG: Generated AI funcs
+[21:00:49.349] LOG: [hitch:frame] 216.3ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=186 biome=5 heap=129.4MB
+[21:00:49.352] DEBUG: Session data saved to slot 4!
+[21:00:49.358] LOG: Applied Carbos (enemy)
+[21:00:49.358] LOG: Applied Iron (enemy)
+[21:00:49.358] LOG: Applied HP Up (enemy)
+[21:00:49.360] LOG: Applied Protein (enemy)
+[21:00:49.360] LOG: Applied Calcium (enemy)
+[21:00:49.365] LOG: Applied Carbos (enemy)
+[21:00:49.365] LOG: Applied Zinc (enemy)
+[21:00:49.365] LOG: Applied Calcium (enemy)
+[21:00:49.365] LOG: Applied Iron (enemy)
+[21:00:49.365] LOG: Applied Protein (enemy)
+[21:00:49.366] LOG: Applied Iron (enemy)
+[21:00:49.366] LOG: Applied Carbos (enemy)
+[21:00:49.366] LOG: Applied Protein (enemy)
+[21:00:49.367] LOG: Applied Zinc (enemy)
+[21:00:49.367] LOG: Applied Carbos (enemy)
+[21:00:49.368] LOG: Applied Zinc (enemy)
+[21:00:49.370] LOG: Wave Seed: îìĜÿĲýčģąĠĨăĀĆîĭċĠđĂĪĄĲĪ 186
+[21:00:49.585] LOG: Elite Four Flint
+[21:00:49.948] LOG: Dialogue saved as seen: dialogue:flint.encounter.1
+[21:00:49.996] LOG: Elite Four Flint
+[21:00:50.320] LOG: %cStart Phase SummonPhase color:green;
+[21:00:50.322] LOG: Flint
+[21:00:50.471] LOG: Applied Carbos (enemy)
+[21:00:50.471] LOG: Applied Iron (enemy)
+[21:00:50.473] LOG: Applied HP Up (enemy)
+[21:00:50.475] LOG: Applied Protein (enemy)
+[21:00:50.475] LOG: Applied Calcium (enemy)
+[21:00:50.477] LOG: Applied Carbos (enemy)
+[21:00:50.477] LOG: Applied Zinc (enemy)
+[21:00:50.477] LOG: Applied Calcium (enemy)
+[21:00:50.477] LOG: Applied Iron (enemy)
+[21:00:50.477] LOG: Applied Protein (enemy)
+[21:00:50.480] LOG: Applied Iron (enemy)
+[21:00:50.480] LOG: Applied Carbos (enemy)
+[21:00:50.480] LOG: Applied Protein (enemy)
+[21:00:50.481] LOG: Applied Zinc (enemy)
+[21:00:50.481] LOG: Applied Carbos (enemy)
+[21:00:50.482] LOG: Applied Zinc (enemy)
+[21:00:50.586] LOG: %cStart Phase ShinySparklePhase color:green;
+[21:00:50.696] LOG: %cStart Phase ShinySparklePhase color:green;
+[21:00:50.819] LOG: %cStart Phase SummonPhase color:green;
+[21:00:51.115] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[21:00:51.124] LOG: %cStart Phase InitEncounterPhase color:green;
+[21:00:51.126] LOG: %cStart Phase PostSummonPhase color:green;
+[21:00:51.126] LOG: Ran PSP for: Raichu
+[21:00:51.127] LOG: %cStart Phase PostSummonPhase color:green;
+[21:00:51.127] LOG: Ran PSP for: Sawk
+[21:00:51.127] LOG: %cStart Phase TurnInitPhase color:green;
+[21:00:51.129] LOG: %cStart Phase CommandPhase color:green;
+[21:00:53.674] LOG: Seed: pS8zDQIiQtDRDdHeGhEn1kG1
+[21:00:53.674] LOG: Wave Seed: pS8zDQIiQtDRDdHeGhEn1kG1 0
+[21:00:55.491] WARN: AnimationManager key already exists: prompt
+[21:00:55.492] WARN: AnimationManager key already exists: tera_sparkle
+[21:00:55.492] LOG: Seed: 6vpaYCLy6cDg5NcQE8zV87Va
+[21:00:55.492] LOG: Wave Seed: 6vpaYCLy6cDg5NcQE8zV87Va 0
+[21:01:01.544] WARN: Texture "%s" has no frame "%s" pokemon_icons_1v 13_3
+[21:01:01.544] LOG: Weedle's variant icon does not exist. Replacing with default.
+[21:01:01.604] WARN: Texture "%s" has no frame "%s" pokemon_icons_1v 27_2
+[21:01:01.604] LOG: Sandshrew's variant icon does not exist. Replacing with default.
+[21:01:04.384] LOG: %cStart Phase LoginPhase color:green;
+[21:01:04.815] WARN: [hitch:frame] 10716.0ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=5 loader=(loading=true pending=0 inflight=2) heap=169.6MB
+[21:01:05.239] LOG: Client Session: DCnbmRd6Xzz8ZB1Cfdn4mVbbJpOl7If3
+[21:01:07.417] DEBUG: Using cached system data
+[21:01:07.608] LOG: [hitch:sync-span] 182.6ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=5 heap=147.5MB detail=bytes=423083
+[21:01:07.647] LOG: %cStart Phase TitlePhase color:green;
+[21:01:07.701] LOG: use seasonal splash messages true
+[21:01:07.703] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[21:01:07.739] WARN: [hitch:frame] 2549.9ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=5 heap=148.7MB
+[21:01:07.860] WARN: [hitch:frame] 783.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=5 heap=148.7MB
+[21:01:07.909] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=5 heap=148.7MB
+[21:01:10.503] WARN: [hitch:frame] 416.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=5 heap=151MB
+[21:01:11.476] LOG: %cStart Phase TitlePhase color:green;
+[21:01:11.493] LOG: use seasonal splash messages true
+[21:01:11.494] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[21:01:13.640] LOG: %cStart Phase SelectStarterPhase color:green;
+[21:01:15.285] WARN: [hitch:frame] 1566.4ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1(107ms)] loader=(loading=true pending=0 inflight=2) heap=147.8MB
+[21:01:21.068] WARN: [asset:timeout] key=pkmn__114 species loadAssets timed out after 10s atlas=114
+[21:01:21.142] WARN: [asset:timeout] key=pkmn__114 species loadAssets timed out after 10s atlas=114
+[21:01:25.169] WARN: [asset:timeout] key=pkmn__shiny__369 species loadAssets timed out after 10s atlas=shiny/369
+[21:01:25.209] WARN: [asset:timeout] key=pkmn__shiny__369 species loadAssets timed out after 10s atlas=shiny/369
+[21:01:25.727] WARN: [asset:timeout] key=pkmn__382 species loadAssets timed out after 10s atlas=382
+[21:01:25.762] WARN: [asset:timeout] key=pkmn__382 species loadAssets timed out after 10s atlas=382
+[21:01:25.984] WARN: [asset:timeout] key=pkmn__263 species loadAssets timed out after 10s atlas=263
+[21:01:26.021] WARN: [asset:timeout] key=pkmn__263 species loadAssets timed out after 10s atlas=263
+[21:01:26.270] WARN: [asset:timeout] key=pkmn__399 species loadAssets timed out after 10s atlas=399
+[21:01:28.162] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__304(494ms), species.loadAssets:pkmn__453(427ms), species.loadAssets:pkmn__483(87ms)] loader=(loading=true pending=0 inflight=6) heap=152.9MB
+[21:01:28.720] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__483(645ms), species.loadAssets:pkmn__336(366ms), species.loadAssets:pkmn__492-land(75ms)] loader=(loading=true pending=0 inflight=5) heap=169.9MB
+[21:01:29.363] LOG: [hitch:frame] 133.4ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__492-land(719ms), species.loadAssets:pkmn__351(459ms), species.loadAssets:pkmn__494(103ms)] loader=(loading=true pending=0 inflight=4) heap=156.7MB
+[21:01:29.894] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__494(633ms), species.loadAssets:pkmn__515(325ms), species.loadAssets:pkmn__366(260ms)] loader=(loading=true pending=0 inflight=4) heap=172.1MB
+[21:01:30.386] LOG: [hitch:frame] 116.6ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__535(366ms), species.loadAssets:pkmn__shiny__381(153ms), species.loadAssets:pkmn__554(5ms)] loader=(loading=true pending=0 inflight=6) heap=155.4MB
+[21:01:41.097] LOG: [hitch:frame] 150.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__50(672ms)] loader=(loading=true pending=0 inflight=0) heap=175.1MB
+[21:02:11.931] LOG: [hitch:frame] 132.9ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__158(550ms)] loader=(loading=true pending=0 inflight=2) heap=181.1MB
+[21:02:13.281] LOG: [hitch:frame] 133.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__shiny__174(550ms), species.loadAssets:pkmn__300(99ms)] loader=(loading=true pending=0 inflight=3) heap=196.7MB
+[21:02:15.205] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__133(730ms), species.loadAssets:pkmn__shiny__206(523ms), species.loadAssets:pkmn__235(364ms)] loader=(loading=true pending=0 inflight=3) heap=190.9MB
+[21:02:16.217] WARN: [asset:timeout] key=pkmn__335 species loadAssets timed out after 10s atlas=335
+[21:02:16.282] WARN: [asset:timeout] key=pkmn__335 species loadAssets timed out after 10s atlas=335
+[21:02:29.870] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__676(413ms)] loader=(loading=true pending=0 inflight=1) heap=200.8MB
+[21:02:32.253] WARN: [asset:timeout] key=pkmn__er__iron_palette_shiny2 species loadAssets timed out after 10s atlas=elite-redux/iron_palette/shiny-2
+[21:02:32.288] WARN: [asset:timeout] key=pkmn__er__iron_palette_shiny2 species loadAssets timed out after 10s atlas=elite-redux/iron_palette/shiny-2
+[21:02:35.509] LOG: [hitch:frame] 116.6ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__shiny__759(294ms)] loader=(loading=true pending=0 inflight=2) heap=224.3MB
+[21:02:36.217] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__765(435ms)] loader=(loading=true pending=0 inflight=2) heap=212.8MB
+[21:02:36.444] LOG: [hitch:frame] 116.5ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__765(662ms)] loader=(loading=true pending=0 inflight=1) heap=219.2MB
+[21:02:36.787] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=229.4MB
+[21:02:37.006] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=234.8MB
+[21:02:37.409] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=215.4MB
+[21:02:59.472] LOG: [hitch:frame] 133.4ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=246.9MB
+[21:03:00.172] LOG: [hitch:frame] 116.7ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=248.9MB
+[21:03:00.913] LOG: [hitch:frame] 116.9ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=264.9MB
+[21:03:01.067] LOG: [hitch:frame] 233.1ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__493-normal(151ms)] loader=(loading=true pending=0 inflight=2) heap=274.6MB
+[21:03:01.198] LOG: [hitch:frame] 150.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__493-normal(282ms)] loader=(loading=true pending=0 inflight=2) heap=252.2MB
+[21:03:01.251] LOG: [hitch:frame] 133.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__493-normal(333ms)] loader=(loading=true pending=0 inflight=2) heap=254MB
+[21:03:02.177] LOG: [hitch:frame] 150.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=263.7MB
+[21:03:03.009] LOG: [hitch:frame] 133.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=277.5MB
+[21:03:03.066] LOG: [hitch:frame] 150.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=279.9MB
+[21:03:03.508] LOG: [hitch:frame] 116.6ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=275.1MB
+[21:03:08.350] WARN: [hitch:frame] 3866.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=281.8MB
+[21:03:11.599] LOG: [hitch:frame] 216.6ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=144.8MB
+[21:03:11.771] WARN: [hitch:frame] 3266.6ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__976_3(164ms)] loader=(loading=true pending=0 inflight=2) heap=144.8MB
+[21:03:11.798] LOG: [hitch:frame] 133.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__976_3(191ms)] loader=(loading=true pending=0 inflight=2) heap=144.8MB
+[21:03:12.763] WARN: [hitch:frame] 499.9ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__976_3(1156ms)] loader=(loading=true pending=0 inflight=1) heap=144MB
+[21:03:12.848] WARN: [hitch:async-span] 1240.4ms label=species.loadAssets:pkmn__976_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=144.1MB detail=complete
+[21:05:43.394] WARN: [hitch:frame] 466.6ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=141.3MB
+[21:05:43.438] WARN: [hitch:frame] 416.7ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=141.3MB
+[21:05:45.289] LOG: %cStart Phase TitlePhase color:green;
+[21:05:45.353] LOG: use seasonal splash messages true
+[21:05:45.353] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[21:05:45.435] LOG: [hitch:frame] 230.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=141.9MB
+
+----- REPLAY TRACE (JSON) -----
+{"version":2,"seed":"42bExCSiKfnIFL4sQfWHpJxp","gameModeId":0,"difficulty":"youngster","challenges":[],"roster":[{"id":4159481259,"player":true,"species":26,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":100,"exp":1000000,"levelExp":0,"gender":0,"hp":261,"stats":[261,216,146,216,196,266],"ivs":[31,31,31,31,31,31],"nature":0,"moveset":[{"moveId":206,"ppUsed":0,"ppUp":0},{"moveId":9,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":100,"metBiome":-1,"metSpecies":26,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":12,"isTerastallized":false,"stellarTypesBoosted":[12],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":9,"targets":[2],"result":1,"useMode":1},{"move":9,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"events":[{"type":"command","wave":185,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":1,"target":2}},{"type":"command","wave":185,"turn":2,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":1,"target":2}},{"type":"command","wave":185,"turn":3,"slotFieldIndex":0,"command":{"kind":"ball","ballIndex":0}},{"type":"interaction","seq":0,"kind":"reward","choice":2},{"type":"interaction","seq":1,"kind":"reward","choice":0}],"endState":{"waveIndex":0,"money":0,"party":[]},"checkpoint":{"wave":185,"seed":"42bExCSiKfnIFL4sQfWHpJxp","party":[{"id":4159481259,"player":true,"species":26,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":100,"exp":1000000,"levelExp":0,"gender":0,"hp":261,"stats":[261,216,146,216,196,266],"ivs":[31,31,31,31,31,31],"nature":0,"moveset":[{"moveId":206,"ppUsed":0,"ppUp":0},{"moveId":9,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":100,"metBiome":-1,"metSpecies":26,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":12,"isTerastallized":false,"stellarTypesBoosted":[12],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":9,"targets":[2],"result":1,"useMode":1},{"move":9,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"modifiers":[{"player":true,"typeId":"MAP","args":[],"stackCount":1,"className":"MapModifier"}],"money":55555555,"pokeballCounts":{"0":5,"1":0,"2":0,"3":0,"4":0}}}
