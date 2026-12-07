@@ -120,7 +120,7 @@
     "id": 70002,
     "maxWave": 30,
     "minWave": 15,
-    "name": "Loser",
+    "name": "Brock",
     "team": [
       {
         "variants": [
@@ -456,7 +456,7 @@
     "id": 70004,
     "maxWave": 50,
     "minWave": 30,
-    "name": "Leader",
+    "name": "Misty",
     "team": [
       {
         "abilitySlot": 2,
@@ -564,7 +564,7 @@
     "introDialogue": "bla bla bla, back in my days bla bla bla great pokemon war bla bla bla...",
     "maxWave": 70,
     "minWave": 50,
-    "name": "Leader",
+    "name": "Lt. Surge",
     "team": [
       {
         "abilitySlot": 0,
@@ -641,7 +641,7 @@
     "id": 70006,
     "maxWave": 90,
     "minWave": 70,
-    "name": "Leader",
+    "name": "Erika",
     "team": [
       {
         "abilitySlot": 1,
@@ -796,7 +796,7 @@
     "id": 70007,
     "maxWave": 110,
     "minWave": 95,
-    "name": "Leader",
+    "name": "Koga",
     "team": [
       {
         "abilitySlot": 0,
@@ -942,7 +942,7 @@
     "id": 70008,
     "maxWave": 120,
     "minWave": 110,
-    "name": "Leader",
+    "name": "Sabrina",
     "team": [
       {
         "abilitySlot": 0,
@@ -1055,7 +1055,7 @@
     "id": 70009,
     "maxWave": 135,
     "minWave": 125,
-    "name": "Leader",
+    "name": "Blaine",
     "team": [
       {
         "variants": [
@@ -1280,7 +1280,7 @@
     "introDialogue": "I hope you dont get unlucky and recive full hard mode for this battle",
     "maxWave": 160,
     "minWave": 150,
-    "name": "Crime Leader",
+    "name": "Giovanni",
     "team": [
       {
         "abilitySlot": 0,
@@ -1717,7 +1717,7 @@
     "introDialogue": "You look like you have a lot of zip! That's a good thing. Wahahahaha!",
     "maxWave": 199,
     "minWave": 190,
-    "name": "Leader",
+    "name": "Wattson",
     "team": [
       {
         "abilitySlot": 0,
@@ -4881,7 +4881,7 @@
     "id": 70028,
     "maxWave": 30,
     "minWave": 15,
-    "name": "Leader",
+    "name": "Falkner",
     "team": [
       {
         "variants": [
@@ -5005,7 +5005,7 @@
     "id": 70029,
     "maxWave": 50,
     "minWave": 30,
-    "name": "Leader",
+    "name": "Bugsy",
     "team": [
       {
         "abilitySlot": 1,
@@ -5112,7 +5112,7 @@
     "id": 70030,
     "maxWave": 70,
     "minWave": 50,
-    "name": "Leader",
+    "name": "Whiteny",
     "team": [
       {
         "abilitySlot": 2,
@@ -5260,7 +5260,7 @@
     "id": 70031,
     "maxWave": 90,
     "minWave": 70,
-    "name": "Leader",
+    "name": "Morty",
     "team": [
       {
         "abilitySlot": 2,
@@ -5408,7 +5408,7 @@
     "id": 70032,
     "maxWave": 110,
     "minWave": 95,
-    "name": "Leader",
+    "name": "Chuck",
     "team": [
       {
         "abilitySlot": 0,
@@ -5559,7 +5559,7 @@
     "id": 70033,
     "maxWave": 120,
     "minWave": 110,
-    "name": "Leader",
+    "name": "Jasmine",
     "team": [
       {
         "abilitySlot": 1,
@@ -5694,7 +5694,7 @@
     "id": 70034,
     "maxWave": 135,
     "minWave": 125,
-    "name": "Leader",
+    "name": "Pryce",
     "team": [
       {
         "abilitySlot": 1,
@@ -5879,7 +5879,7 @@
     "id": 70035,
     "maxWave": 160,
     "minWave": 150,
-    "name": "Leader",
+    "name": "Clair",
     "team": [
       {
         "abilitySlot": 1,
@@ -6512,7 +6512,7 @@
     "id": 70038,
     "maxWave": 170,
     "minWave": 165,
-    "name": "E4",
+    "name": "Lorelei",
     "team": [
       {
         "abilitySlot": 1,
@@ -6747,7 +6747,7 @@
     "id": 70039,
     "maxWave": 180,
     "minWave": 175,
-    "name": "E4",
+    "name": "Bruno",
     "team": [
       {
         "abilitySlot": 0,
