@@ -1122,6 +1122,41 @@
     "rules": [],
     "version": 1
   },
+  "pinnacle-blade-edited": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 5157,
+            "attrIndex": 1,
+            "attrType": "SpreadTargetByFlagAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5157,
+          "attrIndex": 1,
+          "attrType": "SpreadTargetByFlagAbAttr"
+        },
+        "key": "a5157-1",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Slashing moves always hit and break protection and barriers.",
+    "flags": {},
+    "generation": 9,
+    "id": 20034,
+    "includes": [
+      5401
+    ],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Pinnacle Blade (edited)",
+    "rules": [],
+    "version": 1
+  },
   "queen-s-sanctuary": {
     "componentRules": [],
     "composition": [
