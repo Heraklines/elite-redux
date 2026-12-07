@@ -463,12 +463,14 @@ function dirtyCounts() {
   const studioN = window.erAbilityStudio?.available?.() ? window.erAbilityStudio.dirtyCount() : 0;
   const itemStudioN = window.erItemStudio?.dirtyCount?.() || 0;
   const encounterStudioN = window.erEncounterStudio?.dirtyCount?.() || 0;
+  const moveStudioN = window.erMoveStudio?.dirtyCount?.() || 0;
   return {
     eggN,
     spN,
     itemN,
     itemStudioN,
     encounterStudioN,
+    moveStudioN,
     trN,
     balN,
     lsN,
@@ -476,7 +478,8 @@ function dirtyCounts() {
     abN,
     studioN,
     ctrN,
-    total: eggN + spN + itemN + itemStudioN + encounterStudioN + trN + balN + lsN + tmN + abN + studioN + ctrN,
+    total:
+      eggN + spN + itemN + itemStudioN + encounterStudioN + moveStudioN + trN + balN + lsN + tmN + abN + studioN + ctrN,
   };
 }
 
@@ -492,6 +495,7 @@ function refreshChrome() {
     itemN,
     itemStudioN,
     encounterStudioN,
+    moveStudioN,
     trN,
     balN,
     lsN,
@@ -529,6 +533,7 @@ function refreshChrome() {
     ["abilities", abN + studioN],
     ["itemstudio", itemStudioN],
     ["encounters", encounterStudioN],
+    ["movestudio", moveStudioN],
     ["items", itemN],
     ["trainers", trN + ctrN],
     ["game", balN],
@@ -552,6 +557,7 @@ function refreshChrome() {
     items: itemN,
     itemstudio: itemStudioN,
     encounters: encounterStudioN,
+    movestudio: moveStudioN,
     trainers: trN,
     customtrainers: ctrN,
     game: balN,
@@ -564,6 +570,7 @@ function refreshChrome() {
     abilities: abN + studioN,
     itemstudio: itemStudioN,
     encounters: encounterStudioN,
+    movestudio: moveStudioN,
     items: itemN,
     trainers: trN + ctrN,
     game: balN,
@@ -4331,8 +4338,8 @@ function renderAddMon(root) {
           </div>
         </div>
         <div class="pbk-am-typing">
-          <div class="pbk-am-sub"><span class="bf-kicker" id="pbk-types-l">Typing <i aria-hidden="true">*</i></span><span class="pbk-am-hint">First pick is the primary type, second the secondary</span><span class="pbk-am-types-now" id="pbk-am-types-now"></span></div>
-          <input type="hidden" id="mon-type1" value="" /><input type="hidden" id="mon-type2" value="" />
+          <div class="pbk-am-sub"><span class="bf-kicker" id="pbk-types-l">Typing <i aria-hidden="true">*</i></span><span class="pbk-am-hint">Pick as many types as you want in order (click again to remove)</span><span class="pbk-am-types-now" id="pbk-am-types-now"></span></div>
+          <input type="hidden" id="mon-types" value="[]" />
           <div class="pbk-type-grid" id="pbk-types" role="group" aria-labelledby="pbk-types-l">${typeChips}</div>
           <span class="pbk-err" data-err="pbk-types"></span>
         </div>
@@ -4439,7 +4446,7 @@ function pbkAmValues() {
     catchRate: val("mon-catch"),
     eggTier: document.querySelector(".pbk-am-tier:checked")?.value ?? "0",
     cost: val("mon-cost"),
-    types: [val("mon-type1"), val("mon-type2")],
+    types: pbkAmGetTypes(),
     stats: [...document.querySelectorAll(".mon-stat")].map(i => i.value),
     abilities: [1, 2, 3].map(i => val(`mon-ab${i}`)),
     innates: [1, 2, 3].map(i => val(`mon-in${i}`)),
@@ -4685,47 +4692,62 @@ function pbkAmRefresh() {
   }
 }
 
+function pbkAmGetTypes() {
+  const raw = $("#mon-types")?.value || "[]";
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(t => typeof t === "string" && t.length > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+function pbkAmSetTypes(list) {
+  const el = $("#mon-types");
+  if (!el) {
+    return;
+  }
+  const cleaned = [];
+  for (const t of list || []) {
+    if (typeof t === "string" && t.length > 0 && !cleaned.includes(t)) {
+      cleaned.push(t);
+    }
+  }
+  el.value = JSON.stringify(cleaned);
+}
+
 function pbkAmSyncTypes() {
-  const t1 = $("#mon-type1")?.value || "";
-  const t2 = $("#mon-type2")?.value || "";
+  const picked = pbkAmGetTypes();
   const buttons = [...document.querySelectorAll("[data-pbk-type]")];
   for (const b of buttons) {
     const t = b.dataset.pbkType;
-    const slot = t === t1 ? "1" : t === t2 ? "2" : "";
-    b.setAttribute("aria-pressed", String(slot !== ""));
+    const idx = picked.indexOf(t);
+    const slot = idx >= 0 ? String(idx + 1) : "";
+    b.setAttribute("aria-pressed", String(idx >= 0));
     b.querySelector(".pbk-type-slot").textContent = slot;
   }
   // Roving tab stop: one Tab into the grid, arrows move inside it.
   if (!buttons.some(b => b.tabIndex === 0 && b === document.activeElement)) {
-    const anchor = buttons.find(b => b.dataset.pbkType === t1) || buttons[0];
+    const anchor = buttons.find(b => b.dataset.pbkType === picked[0]) || buttons[0];
     buttons.forEach(b => {
       b.tabIndex = b === anchor ? 0 : -1;
     });
   }
   const now = $("#pbk-am-types-now");
   if (now) {
-    now.innerHTML = [t1, t2]
-      .filter(Boolean)
-      .map(t => pbkAmTypeChip(t))
-      .join("");
+    now.innerHTML = picked.map(t => pbkAmTypeChip(t)).join("");
   }
 }
 
 function pbkAmPickType(t) {
-  const a = $("#mon-type1");
-  const b = $("#mon-type2");
-  if (a.value === t) {
-    if (b.value) {
-      a.value = b.value;
-      b.value = "";
-    }
-  } else if (b.value === t) {
-    b.value = "";
-  } else if (a.value) {
-    b.value = t;
+  const picked = pbkAmGetTypes();
+  const idx = picked.indexOf(t);
+  if (idx >= 0) {
+    picked.splice(idx, 1);
   } else {
-    a.value = t;
+    picked.push(t);
   }
+  pbkAmSetTypes(picked);
   pbkAmSyncTypes();
 }
 
@@ -5230,8 +5252,8 @@ function loadMonIntoForm(speciesConst) {
   $("#mon-name").value = m.name;
   $("#mon-id").value = m.id;
   $("#mon-slug").value = m.slug;
-  $("#mon-type1").value = m.types?.[0] ?? "NORMAL";
-  $("#mon-type2").value = m.types?.[1] ?? "";
+  const loadedTypes = Array.isArray(m.types) ? m.types.filter(Boolean) : [];
+  pbkAmSetTypes(loadedTypes.length > 0 ? loadedTypes : ["NORMAL"]);
   $("#mon-catch").value = m.catchRate ?? 45;
   document.querySelectorAll(".mon-stat").forEach((inp, i) => {
     inp.value = m.baseStats?.[i] ?? 50;
@@ -5314,7 +5336,7 @@ async function saveMon() {
     id: isUpdate ? MONS_LIVE[speciesConst].id : Number($("#mon-id").value) || monNextId(),
     name,
     slug,
-    types: [v.types[0] || "NORMAL", v.types[1] || null],
+    types: v.types.length <= 1 ? [v.types[0] || "NORMAL", null] : v.types,
     baseStats: v.stats.map(Number),
     abilities: v.abilities.map(canonicalAbility),
     innates: v.innates.map(canonicalAbility),
@@ -10220,6 +10242,8 @@ function render() {
     window.erItemStudio?.renderContent?.(root);
   } else if (activeTab === "encounters") {
     window.erEncounterStudio?.renderContent?.(root);
+  } else if (activeTab === "movestudio") {
+    window.erMoveStudio?.renderContent?.(root);
   } else if (activeTab === "items") {
     renderItems(root);
   } else if (activeTab === "trainers") {
@@ -10295,6 +10319,9 @@ function onInput(e) {
     return;
   }
   if (activeTab === "encounters" && window.erEncounterStudio?.handleInput?.(e)) {
+    return;
+  }
+  if (activeTab === "movestudio" && window.erMoveStudio?.handleInput?.(e)) {
     return;
   }
   if (e.target.dataset?.customKey && window.erItemStudio?.updatePoolField) {
@@ -10580,6 +10607,9 @@ function onClick(e) {
     return;
   }
   if (activeTab === "encounters" && window.erEncounterStudio?.handleClick?.(e)) {
+    return;
+  }
+  if (activeTab === "movestudio" && window.erMoveStudio?.handleClick?.(e)) {
     return;
   }
   const openCustomBtn = e.target.closest("[data-open-custom-item]");
@@ -11436,6 +11466,15 @@ function buildDeltas() {
       addBad(err, { tab: "encounters" });
     }
   }
+  if (window.erMoveStudio) {
+    const mvResult = window.erMoveStudio.buildDelta();
+    if (Object.keys(mvResult.delta).length > 0) {
+      deltas["custom-moves"] = mvResult.delta;
+    }
+    for (const err of mvResult.errors) {
+      addBad(err, { tab: "movestudio" });
+    }
+  }
 
   return { deltas, bad, firstIssue };
 }
@@ -12067,6 +12106,8 @@ function markSaved(file) {
     window.erItemStudio?.markSaved?.();
   } else if (file === "custom-encounters") {
     window.erEncounterStudio?.markSaved?.();
+  } else if (file === "custom-moves") {
+    window.erMoveStudio?.markSaved?.();
   } else if (file === "custom-trainers-config") {
     ctrConfig.baseline = JSON.parse(JSON.stringify(ctrConfig.current));
   }
@@ -12201,6 +12242,9 @@ async function init() {
       speciesStatsData,
       encounterCatalogData,
       customEncountersLive,
+      moveVocabData,
+      moveMechanicsData,
+      customMovesLive,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
       fetch("./data/moves.json").then(r => r.json()),
@@ -12266,6 +12310,9 @@ async function init() {
       fetchJson(SPECIES_STATS_URL, null),
       fetchJson("./data/encounter-catalog.json", null),
       fetchJson(`${LIVE_BASE}/er-custom-encounters.json${bust}`, {}),
+      fetchJson("./data/move-vocabulary.json", null),
+      fetchJson("./data/move-mechanics.json", null),
+      fetchJson(`${LIVE_BASE}/er-custom-moves.json${bust}`, {}),
     ]);
     SPECIES = species;
     MOVES = moves;
@@ -12388,6 +12435,19 @@ async function init() {
           onChange: refreshChrome,
           render,
         },
+      });
+    }
+    if (window.erMoveStudio) {
+      window.erMoveStudio.init({
+        moveVocab: moveVocabData,
+        moveMechanics: moveMechanicsData,
+        liveCustomMoves: customMovesLive,
+        species: POKEDEX_SPECIES,
+        abilityVocab: abilityVocabularyData,
+        abilityMechanics: abilityMechanicsData,
+        itemVocab: itemVocabularyData,
+        itemCatalog: itemCatalogData,
+        onDirtyChange: refreshChrome,
       });
     }
     spByConst.clear();
@@ -12684,6 +12744,9 @@ async function init() {
         return;
       }
       if (activeTab === "encounters" && window.erEncounterStudio?.handleInput?.(e)) {
+        return;
+      }
+      if (activeTab === "movestudio" && window.erMoveStudio?.handleInput?.(e)) {
         return;
       }
       if (activeTab === "assets" && e.target.id === "asset-media-file") {
@@ -13539,6 +13602,7 @@ const TAB_TO_PILLAR = {
   abilities: "abilities",
   itemstudio: "itemstudio",
   encounters: "encounters",
+  movestudio: "movestudio",
   items: "items",
   trainers: "trainers",
   customtrainers: "trainers",
@@ -13555,6 +13619,7 @@ const PILLAR_TITLES = {
   abilities: "Ability Studio",
   itemstudio: "Item Studio",
   encounters: "Encounter Studio",
+  movestudio: "Move Studio",
   items: "Reward Pool",
   trainers: "Trainer Workbench",
   game: "Game & Balance",
@@ -13587,7 +13652,8 @@ function switchEditorTab(tab) {
 function syncBodyModes() {
   const isStudio = activeTab === "abilities" && window.erAbilityStudio?.mode?.() === "studio";
   document.body.classList.toggle("studio-active", Boolean(isStudio));
-  const autoCompact = isStudio || activeTab === "customtrainers" || activeTab === "encounters";
+  const autoCompact =
+    isStudio || activeTab === "customtrainers" || activeTab === "encounters" || activeTab === "movestudio";
   const compact = Boolean(userRailPref === null ? autoCompact : userRailPref);
   document.body.classList.toggle("rail-compact", compact);
   const railToggle = document.getElementById("rail-toggle");

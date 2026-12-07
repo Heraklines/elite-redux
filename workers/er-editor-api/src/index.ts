@@ -48,6 +48,7 @@ import { validateCompositionWith } from "../../../src/data/elite-redux/ability-s
 import type { VocabularyJson } from "../../../src/data/elite-redux/ability-studio/vocabulary/vocabulary-json";
 import type { CustomEncountersFile } from "../../../src/data/elite-redux/encounter-studio/encounter-blueprint";
 import { validateCustomEncountersDelta } from "../../../src/data/elite-redux/encounter-studio/validate-encounter";
+import { validateCustomMovesDelta } from "../../../src/data/elite-redux/move-studio/validate-move";
 import {
   type CustomTrainerConflict,
   commitCustomTrainersWithRetry,
@@ -1243,6 +1244,11 @@ const EDITABLE_FILES: Record<string, EditableFile> = {
     label: "custom encounters",
     validate: delta => validateCustomEncountersDelta(delta),
   },
+  "custom-moves": {
+    path: "src/data/elite-redux/er-custom-moves.json",
+    label: "custom moves",
+    validate: delta => validateCustomMovesDelta(delta),
+  },
 };
 
 /** speciesConst → editor-created mon entry (null deletes the mon). */
@@ -1278,11 +1284,22 @@ function validateCustomMonsDelta(delta: unknown): ValidationResult {
     ) {
       return { ok: false, error: `${key}: baseStats must be 6 integers 1-255` };
     }
-    if (!Array.isArray(m.types) || m.types.length !== 2 || !isName(m.types[0])) {
-      return { ok: false, error: `${key}: types must be [PRIMARY, SECONDARY|null]` };
+    if (!Array.isArray(m.types) || m.types.length === 0 || m.types.length > 18 || !isName(m.types[0])) {
+      return { ok: false, error: `${key}: types must be 1-18 type names` };
     }
-    if (m.types[1] !== null && !isName(m.types[1])) {
-      return { ok: false, error: `${key}: secondary type must be a type name or null` };
+    const seenTypes = new Set<string>([m.types[0] as string]);
+    for (let i = 1; i < m.types.length; i++) {
+      const t = m.types[i];
+      if (t === null && m.types.length === 2) {
+        continue;
+      }
+      if (!isName(t)) {
+        return { ok: false, error: `${key}: type at index ${i} must be a valid type name` };
+      }
+      if (seenTypes.has(t as string)) {
+        return { ok: false, error: `${key}: duplicate type "${t}"` };
+      }
+      seenTypes.add(t as string);
     }
     for (const field of ["abilities", "innates"]) {
       if (m[field] !== undefined) {

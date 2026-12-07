@@ -8,6 +8,7 @@ import {
 } from "#data/elite-redux/er-endless-rift-runtime";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { dispatchCustomHeldItemAttrs } from "#data/elite-redux/item-studio/custom-item-hook";
+import { dispatchCustomMoveAuraAttrs } from "#data/elite-redux/move-studio/move-runtime-hooks";
 import type {
   AbAttrBaseParams,
   AbAttrMap,
@@ -245,6 +246,7 @@ function applyAbAttrsInternal<T extends CallableAbAttrString>(
   }
 
   dispatchCustomHeldItemAttrs(attrType, params, config.attrFilter, config.messages);
+  dispatchCustomMoveAuraAttrs(attrType, params, config.attrFilter, config.messages);
 
   // Restore passive/passiveSlot if they were undefined on entry to allow re-use of parameter objects
   params.passive = undefined;

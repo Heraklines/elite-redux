@@ -52,7 +52,7 @@ export interface ErCustomMonEntry {
   id: number;
   name: string;
   slug: string;
-  /** [primary, secondary|null] — kept loose: the JSON is editor-written. */
+  /** Ordered list of 1..18 types (backwards-compatible with [primary, secondary|null]). */
   types: readonly (string | null)[];
   baseStats: readonly number[];
   abilities?: readonly string[];
@@ -135,8 +135,23 @@ function validEntry(speciesConst: string, entry: ErCustomMonEntry): string | nul
   ) {
     return "baseStats must be 6 integers 1-255";
   }
-  if (!Array.isArray(entry.types) || entry.types.length === 0 || typeof entry.types[0] !== "string") {
-    return "types must be [primary, secondary|null]";
+  if (
+    !Array.isArray(entry.types)
+    || entry.types.length === 0
+    || entry.types.length > 18
+    || typeof entry.types[0] !== "string"
+    || entry.types[0].trim().length === 0
+  ) {
+    return "types must be 1-18 type names";
+  }
+  for (let i = 1; i < entry.types.length; i++) {
+    const t = entry.types[i];
+    if (t === null) {
+      continue;
+    }
+    if (typeof t !== "string" || t.trim().length === 0) {
+      return `invalid type at index ${i}`;
+    }
   }
   return null;
 }
@@ -175,21 +190,39 @@ export function applyErCustomMons(mons: ErCustomMons = customMonsJson as ErCusto
       result.skippedInvalid++;
       continue;
     }
-    const type1 = typeByName[(entry.types[0] ?? "").toUpperCase()];
-    const type2Name = entry.types[1];
-    const type2 = type2Name == null ? null : (typeByName[type2Name.toUpperCase()] ?? null);
-    if (typeof type1 !== "number") {
-      console.warn(`[er-custom-mons] skipping ${speciesConst}: unknown primary type "${entry.types[0]}"`);
+    const resolvedTypes: PokemonType[] = [];
+    const seenTypes = new Set<PokemonType>();
+    let badTypeName: string | null = null;
+    for (const rawType of entry.types) {
+      if (rawType == null || rawType.trim() === "") {
+        continue;
+      }
+      const num = typeByName[rawType.trim().toUpperCase()];
+      if (typeof num !== "number") {
+        badTypeName = rawType;
+        break;
+      }
+      if (!seenTypes.has(num as PokemonType)) {
+        seenTypes.add(num as PokemonType);
+        resolvedTypes.push(num as PokemonType);
+      }
+    }
+    if (badTypeName !== null || resolvedTypes.length === 0) {
+      console.warn(`[er-custom-mons] skipping ${speciesConst}: unknown type "${badTypeName ?? entry.types[0]}"`);
       result.skippedInvalid++;
       continue;
     }
+    const type1 = resolvedTypes[0];
+    const type2 = resolvedTypes[1] ?? null;
+    const extraTypes = resolvedTypes.slice(2);
 
     const added = registerErEditorMon({
       speciesId: entry.id,
       name: entry.name.trim(),
       slug: entry.slug,
-      type1: type1 as PokemonType,
-      type2: type2 as PokemonType | null,
+      type1,
+      type2,
+      extraTypes: extraTypes.length > 0 ? extraTypes : undefined,
       baseStats: entry.baseStats as unknown as readonly [number, number, number, number, number, number],
       abilities: abilityTriple(entry.abilities),
       innates: abilityTriple(entry.innates),

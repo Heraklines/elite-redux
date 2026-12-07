@@ -133,4 +133,34 @@ describe("ER editor custom mons (er-custom-mons.json loader)", () => {
     expect(result.registered).toBe(1);
     expect((pokemonSpeciesLevelMoves as Record<number, [number, number][]>)[60045]).toEqual([[1, MoveId.TACKLE]]);
   });
+
+  it("supports arbitrary N-type custom mons (3+ types wired via setExtraTypes) and skips unknown extra types", () => {
+    const result = applyErCustomMons({
+      SPECIES_EDITOR_QUADTYPE: {
+        id: 60047,
+        name: "Quadtype",
+        slug: "editor-quadtype",
+        types: ["FIRE", "DRAGON", "STEEL", "FAIRY", "FIRE"],
+        baseStats: [80, 90, 80, 100, 80, 90],
+      },
+      SPECIES_EDITOR_BAD_EXTRA_TYPE: {
+        id: 60048,
+        name: "Badextra",
+        slug: "editor-badextra",
+        types: ["FIRE", "DRAGON", "FAKE_TYPE"],
+        baseStats: [80, 90, 80, 100, 80, 90],
+      },
+    });
+    expect(result.registered).toBe(1);
+    expect(result.skippedInvalid).toBe(1);
+    const species = getPokemonSpecies(60047 as SpeciesId);
+    expect(species).toBeDefined();
+    expect(species?.type1).toBe(PokemonType.FIRE);
+    expect(species?.type2).toBe(PokemonType.DRAGON);
+    expect(species?.getExtraTypes()).toEqual([PokemonType.STEEL, PokemonType.FAIRY]);
+    expect(species?.isOfType(PokemonType.STEEL)).toBe(true);
+    expect(species?.isOfType(PokemonType.FAIRY)).toBe(true);
+    expect(species?.isOfType(PokemonType.WATER)).toBe(false);
+    expect(getPokemonSpecies(60048 as SpeciesId)).toBeUndefined();
+  });
 });

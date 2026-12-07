@@ -7457,7 +7457,7 @@ export class CombinedPledgeTypeAttr extends VariableMoveTypeAttr {
 /**
  * Attribute for moves which have a custom type chart interaction.
  */
-abstract class MoveTypeChartOverrideAttr extends MoveAttr {
+export abstract class MoveTypeChartOverrideAttr extends MoveAttr {
   /**
    * Apply the attribute to change the move's type effectiveness multiplier.
    * @param user - The {@linkcode Pokemon} using the move
@@ -7476,8 +7476,6 @@ abstract class MoveTypeChartOverrideAttr extends MoveAttr {
     args: [multiplier: NumberHolder, types: readonly PokemonType[], moveType: PokemonType],
   ): boolean;
 }
-
-export type { MoveTypeChartOverrideAttr };
 
 /**
  * Attribute to implement {@link https://bulbapedia.bulbagarden.net/wiki/Freeze-Dry_(move) | Freeze Dry}'s

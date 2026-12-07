@@ -18,6 +18,7 @@ import { erGauntletActive, erGauntletWaveKind } from "#data/elite-redux/er-myste
 import { startMoodyFormationBattle } from "#data/elite-redux/moody/moody-formation-game-adapter";
 import { notifyMoodyRuntimeBiomeTransition } from "#data/elite-redux/moody/moody-runtime-field-engine";
 import { shouldMoodyCoordinatorForceElitePursuit } from "#data/elite-redux/moody/moody-runtime-game-adapter";
+import { getStagingTestMoveId } from "#data/elite-redux/move-studio/init-custom-moves";
 import { BattleType } from "#enums/battle-type";
 import type { BiomeId } from "#enums/biome-id";
 import { GameModes } from "#enums/game-modes";
@@ -587,6 +588,13 @@ export class NewBattlePhase extends BattlePhase {
     // Runs after newBattle() has built the wave but before EncounterPhase's
     // genPartyMember, so we can convert the wave into the authored trainer.
     installErCustomTrainerForCurrentWave();
+    if ((globalScene.currentBattle?.waveIndex ?? 0) === 1) {
+      const testMoveId = getStagingTestMoveId();
+      const lead = globalScene.getPlayerParty?.()?.[0];
+      if (testMoveId !== null && lead && !lead.moveset.some(m => m.moveId === testMoveId)) {
+        lead.moveset[0] = new PokemonMove(testMoveId);
+      }
+    }
     const moodyWave = globalScene.currentBattle?.waveIndex ?? 0;
     if (
       globalScene.currentBattle?.battleType === BattleType.WILD

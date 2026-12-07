@@ -1,5 +1,6 @@
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
+import { getCustomMoveAnimSource } from "#data/elite-redux/move-studio/move-runtime-hooks";
 import type { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { EncounterAnim } from "#enums/encounter-anims";
@@ -445,6 +446,10 @@ const ER_ANIMS_SUBDIR = "./battle-anims-er";
  * @internal Exported only for tests.
  */
 export function getMoveAnimUrl(move: MoveId): string | null {
+  const customAnimSource = getCustomMoveAnimSource(move);
+  if (customAnimSource !== undefined && customAnimSource !== move) {
+    return getMoveAnimUrl(customAnimSource as MoveId);
+  }
   // Manual signature move: reuse the shipped Bone Rush animation until it has
   // dedicated art instead of probing a guaranteed-missing custom atlas.
   if (move === MoveId.IVORY_IMPACT) {

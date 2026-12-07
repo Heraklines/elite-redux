@@ -17,6 +17,7 @@ import { erApplyStickyBarbTurnEnd } from "#data/elite-redux/er-tactical-items";
 import { completeMoodyFormationTurn } from "#data/elite-redux/moody/moody-formation-game-adapter";
 import { notifyMoodyRuntimeTurnEnd } from "#data/elite-redux/moody/moody-runtime-field-engine";
 import { consumeMoodyDeferredDamage } from "#data/elite-redux/moody/moody-scene-adapter";
+import { tickMoveAurasOnTurnEnd } from "#data/elite-redux/move-studio/move-runtime-hooks";
 import { TerrainType } from "#data/terrain";
 import { BattlerTagLapseType } from "#enums/battler-tag-lapse-type";
 import { HitResult } from "#enums/hit-result";
@@ -52,6 +53,7 @@ export class TurnEndPhase extends FieldPhase {
 
     completeMoodyFormationTurn();
     notifyMoodyRuntimeTurnEnd();
+    tickMoveAurasOnTurnEnd(globalScene.getField(true));
     globalScene.currentBattle.incrementTurn();
     globalScene.eventTarget.dispatchEvent(new TurnEndEvent(globalScene.currentBattle.turn));
     globalScene.phaseManager.dynamicQueueManager.clearLastTurnOrder();

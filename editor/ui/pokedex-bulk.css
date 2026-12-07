@@ -1654,6 +1654,8 @@ main#content > .pbk {
 /* Typing */
 .pbk-am-types-now {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--bf-1);
   margin-left: auto;
 }

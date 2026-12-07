@@ -42,6 +42,7 @@ import { advanceCustomItemCharges } from "#data/elite-redux/item-studio/custom-i
 import { endMoodyFormationBattle } from "#data/elite-redux/moody/moody-formation-game-adapter";
 import { notifyMoodyRuntimeBattleEnd } from "#data/elite-redux/moody/moody-runtime-field-engine";
 import { notifyMoodyCoordinatorBattleEnd } from "#data/elite-redux/moody/moody-runtime-game-adapter";
+import { clearAllBattleMoveAuras } from "#data/elite-redux/move-studio/move-runtime-hooks";
 import { LapsingPersistentModifier, LapsingPokemonHeldItemModifier } from "#modifiers/modifier";
 import { BattlePhase } from "#phases/battle-phase";
 import { removeQueuedPostVictoryCombatPhases } from "#phases/post-victory-queue-cleanup";
@@ -247,6 +248,7 @@ export class BattleEndPhase extends BattlePhase {
       // ER Ward Stones (#358): player-held stones charge up over won waves.
       advanceErWardStoneCharges();
       advanceCustomItemCharges();
+      clearAllBattleMoveAuras([...globalScene.getPlayerParty(), ...globalScene.getEnemyParty()]);
       erAdvanceCommunityItemCharges();
       // ER Booster Energy: a spent charge recharges after 10 won waves.
       erAdvanceTacticalRecharges();

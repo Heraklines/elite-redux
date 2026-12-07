@@ -59,6 +59,8 @@ import { ER_SPRITE_MANIFEST } from "#data/elite-redux/er-sprite-manifest";
 import { ER_FACTORY_TEAM_CHANCE_PCT } from "#data/elite-redux/er-trainer-runtime-hook";
 import { buildDecomposedItemCatalog } from "#data/elite-redux/item-studio/item-catalog-builder";
 import { exportItemVocabulary, validateCustomItemBlueprint } from "#data/elite-redux/item-studio/item-effects";
+import { deconstructAllMoves } from "#data/elite-redux/move-studio/move-deconstructor";
+import { exportMoveVocabulary } from "#data/elite-redux/move-studio/move-vocabulary";
 import type { AbilityId } from "#enums/ability-id";
 import type { EggTier } from "#enums/egg-type";
 import { ModifierTier } from "#enums/modifier-tier";
@@ -712,6 +714,18 @@ describe("tools — dump editor SPA data", () => {
     writeFileSync("editor/data/item-catalog.json", itemCatalogJson, "utf8");
     writeFileSync("workers/er-ability-ai/container/item-catalog.json", itemCatalogJson, "utf8");
     expect(itemCatalog.length).toBeGreaterThanOrEqual(65);
+
+    // ---- move-vocabulary.json / move-mechanics.json (Move Studio v1 — all 1,100+ moves deconstructed) --
+    const moveVocab = exportMoveVocabulary();
+    const moveCatalog = deconstructAllMoves();
+    // eslint-disable-next-line no-console
+    console.log(
+      `[move-studio] deconstructed ${moveCatalog.stats.totalMoves} moves (${moveCatalog.stats.totalAttrs} attrs: ${moveCatalog.stats.tier1MappedAttrs} Tier-1 blocks, ${moveCatalog.stats.tier2OnlyAttrs} Tier-2 borrowable across ${moveCatalog.stats.distinctAttrClasses} classes)`,
+    );
+    expect(moveCatalog.stats.totalMoves).toBeGreaterThanOrEqual(1050);
+    expect(moveVocab.blocks.length).toBeGreaterThanOrEqual(55);
+    writeFileSync("editor/data/move-vocabulary.json", `${JSON.stringify(moveVocab, null, 2)}\n`, "utf8");
+    writeFileSync("editor/data/move-mechanics.json", `${JSON.stringify(moveCatalog)}\n`, "utf8");
 
     // Sanity: the roster covers every starter-cost entry that is a real species,
     // includes vanilla + ER customs, and lost nobody to a missing const key.

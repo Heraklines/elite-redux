@@ -62,6 +62,7 @@ import { initEliteReduxTrainers } from "#data/elite-redux/init-elite-redux-train
 import { initEliteReduxUnownSchool } from "#data/elite-redux/init-elite-redux-unown-school";
 import { initEliteReduxVanillaRebalance } from "#data/elite-redux/init-elite-redux-vanilla-rebalance";
 import { initCustomItems } from "#data/elite-redux/item-studio/init-custom-items";
+import { applyCustomMoveLearnsets, initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
 import { initPokemonForms } from "#data/pokemon-forms";
 import { initBiomeBgmLoopPoints } from "#init/init-biome-bgm-loop-points";
 import { initBiomeDepths } from "#init/init-biome-depths";
@@ -298,6 +299,15 @@ function initPhaseErSpritesRebalance(): void {
     console.warn("[er-editor-abilities] issues:", editorAbilityResult.errors);
   }
   console.info(`[er-editor-abilities] registered ${editorAbilityResult.registered} staff-authored abilities`);
+  const customMoveResult = initCustomMoves();
+  if (customMoveResult.errors.length > 0) {
+    console.warn("[move-studio] issues:", customMoveResult.errors);
+  }
+  if (customMoveResult.registered + customMoveResult.overridden > 0) {
+    console.info(
+      `[move-studio] registered ${customMoveResult.registered} custom + ${customMoveResult.overridden} patched moves`,
+    );
+  }
 }
 
 function initPhaseErTrainersForms(): void {
@@ -442,6 +452,12 @@ function initPhaseErTiersFinal(): void {
   // Elite Redux: extend TM-learnable pool with each species's tutor moves.
   // Must run AFTER move/species init so id lookups resolve.
   const tmResult = initEliteReduxTmMoves();
+  const customMoveLearnsets = applyCustomMoveLearnsets();
+  if (customMoveLearnsets.levelUp + customMoveLearnsets.eggMoves + customMoveLearnsets.tms > 0) {
+    console.info(
+      `[move-studio] applied learnsets: ${customMoveLearnsets.levelUp} level-up, ${customMoveLearnsets.eggMoves} egg, ${customMoveLearnsets.tms} TM`,
+    );
+  }
   console.info(
     `[er-tm] added ${tmResult.pairsAdded} (species, move) pairs to TM-learnable pool (${tmResult.movesAddedToPool} new moves added to drop pool; skipped ${tmResult.pairsSkippedDup} duplicates + ${tmResult.pairsSkippedUnmapped} unmapped)`,
   );

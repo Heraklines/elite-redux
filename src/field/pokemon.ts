@@ -150,14 +150,6 @@ import {
   erHasShiningGlasses,
   erTryApplyOmniGem,
 } from "#data/elite-redux/er-community-items";
-import {
-  getMagicRunAccuracyMultiplier,
-  getMagicRunCritBonus,
-  getMagicRunIncomingDamageMultiplier,
-  getMagicRunOutgoingDamageMultiplier,
-  getMagicRunStatMultiplier,
-} from "#data/elite-redux/er-magic-run";
-import { getErEffectiveLineTier } from "#data/elite-redux/er-usage-tiers";
 import { erTryApplyGem } from "#data/elite-redux/er-elemental-gems";
 import {
   getErEndlessEnemyAvalancheCount,
@@ -205,6 +197,7 @@ import {
   shuffleFunStats,
 } from "#data/elite-redux/er-fun-mega-mode";
 import {
+  applyFunTierShift,
   COLORFUL_MONS_MAX_TYPES,
   extendEndlessAbilityAvalancheIds,
   getColorfulMonsFloorPlate,
@@ -216,12 +209,18 @@ import {
   getFunRandomAbilityId,
   getFunRandomLevelMoves,
   getFunRandomTypes,
+  getFunUltraLuckBonusPerPokemon,
   isColorfulMonsUncapped,
   isFunDebugModeActive,
-  applyFunTierShift,
-  getFunUltraLuckBonusPerPokemon,
   rollFunRandomSpecies,
 } from "#data/elite-redux/er-fun-mode";
+import {
+  getMagicRunAccuracyMultiplier,
+  getMagicRunCritBonus,
+  getMagicRunIncomingDamageMultiplier,
+  getMagicRunOutgoingDamageMultiplier,
+  getMagicRunStatMultiplier,
+} from "#data/elite-redux/er-magic-run";
 import {
   erBloodPactDealMultiplier,
   erBloodPactTakeMultiplier,
@@ -251,6 +250,7 @@ import {
   erUmbrellaWeather,
 } from "#data/elite-redux/er-tactical-items";
 import { enforceErEliteBstCurve } from "#data/elite-redux/er-trainer-runtime-hook";
+import { getErEffectiveLineTier } from "#data/elite-redux/er-usage-tiers";
 import {
   applyErWardStoneBlock,
   ER_WARD_BLOCKED_TAGS,
@@ -291,6 +291,7 @@ import {
   getMoodyStatMultiplier,
   grantMoodyItemSetHealingBarrier,
 } from "#data/elite-redux/moody/moody-scene-adapter";
+import { onMoveAuraPokemonSwitchOut } from "#data/elite-redux/move-studio/move-runtime-hooks";
 import { getLevelTotalExp } from "#data/exp";
 import {
   SpeciesFormChangeActiveTrigger,
@@ -311,7 +312,6 @@ import {
 import type { SpeciesFormChange } from "#data/pokemon-forms";
 import type { PokemonSpeciesForm } from "#data/pokemon-species";
 import { collectAtlasFrameNames, inFlightAtlasLoads, PokemonSpecies } from "#data/pokemon-species";
-import { recordAssetDiag, startAsyncSpan } from "#utils/perf-diagnostics";
 import { getRandomStatus, getStatusEffectHealText, getStatusEffectOverlapText, Status } from "#data/status-effect";
 import { getTerrainBlockMessage, TerrainType } from "#data/terrain";
 import type { TypeDamageMultiplier } from "#data/type";
@@ -442,6 +442,7 @@ import { calculateBossSegmentDamage } from "#utils/damage";
 import { getEnumValues } from "#utils/enums";
 import { cachedFetch } from "#utils/fetch-utils";
 import { isSlotActive } from "#utils/passive-utils";
+import { recordAssetDiag, startAsyncSpan } from "#utils/perf-diagnostics";
 import { decodeNickname, getFusedSpeciesName, getPokemonSpecies, getPokemonSpeciesForm } from "#utils/pokemon-utils";
 import { inSpeedOrder } from "#utils/speed-order-generator";
 import { QuantizerCelebi } from "@material/material-color-utilities";
@@ -1236,7 +1237,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // loader to finish cleanly with no retries in flight), so benched Pokemon
     // never block lead summons and cache-bust retries are awaited instead of
     // leaving a Substitute placeholder.
-    if (!allRequiredReady()) {
+    if (allRequiredReady()) {
+      for (const k of newlyQueuedAtlasKeys) {
+        inFlightAtlasLoads.delete(k);
+      }
+      // Sprite textures were already cached, but non-sprite assets (cries, newly
+      // learned move animations) may have been queued onto the loader — kick it
+      // asynchronously so they never sit stranded in load.list.
+      if (!globalScene.load.isLoading() && globalScene.load.list.size > 0) {
+        globalScene.load.start();
+      }
+    } else {
       await new Promise<void>(resolve => {
         let settled = false;
         let safetyTimer: Phaser.Time.TimerEvent | null = null;
@@ -1286,7 +1297,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
               done();
             } else if (++polls >= 100) {
               const missing = Array.from(requiredTextureKeys).filter(k => !globalScene.textures.exists(k));
-              recordAssetDiag("timeout", missing.join(","), `pokemon.loadAssets timed out species=${this.species?.name}`);
+              recordAssetDiag(
+                "timeout",
+                missing.join(","),
+                `pokemon.loadAssets timed out species=${this.species?.name}`,
+              );
               done();
             }
           },
@@ -1299,16 +1314,6 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           done();
         }
       });
-    } else {
-      for (const k of newlyQueuedAtlasKeys) {
-        inFlightAtlasLoads.delete(k);
-      }
-      // Sprite textures were already cached, but non-sprite assets (cries, newly
-      // learned move animations) may have been queued onto the loader — kick it
-      // asynchronously so they never sit stranded in load.list.
-      if (!globalScene.load.isLoading() && globalScene.load.list.size > 0) {
-        globalScene.load.start();
-      }
     }
 
     const ensureAnim = (battleSpriteKey: string): void => {
@@ -3068,7 +3073,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     ignoreOverride = false,
     ignoreEndlessTypeFlux = false,
   ): boolean {
-    return this.getTypes(includeTeraType, returnOriginalTypesIfStellar, ignoreOverride, false, ignoreEndlessTypeFlux).includes(type);
+    return this.getTypes(
+      includeTeraType,
+      returnOriginalTypesIfStellar,
+      ignoreOverride,
+      false,
+      ignoreEndlessTypeFlux,
+    ).includes(type);
   }
 
   /**
@@ -3581,10 +3592,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return [];
     }
     const result: AbAttrMap[AbAttrString][] = [];
-    for (let i = 0; i < sources.length; i++) {
-      const attrs = sources[i].ability.attrs;
-      for (let j = 0; j < attrs.length; j++) {
-        const attr = attrs[j];
+    for (const source of sources) {
+      for (const attr of source.ability.attrs) {
         if (abilityStudioRuntimeComponentIsActive(attr, this)) {
           result.push(attr);
         }
@@ -9112,6 +9121,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // ER Fault Current (5926): reset the consecutive-active-turn counter on exit.
     erFaultCurrentOnLeaveField(this);
     onCustomItemPokemonSwitchOut(this);
+    onMoveAuraPokemonSwitchOut(this);
     // ER Bad Splice (5932): when the holder leaves, restore each opponent's exact
     // prior typing by un-grafting only the types Bad Splice added.
     erBadSpliceOnLeaveField(this);

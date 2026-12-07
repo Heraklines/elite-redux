@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const dataDir = resolve(process.argv[2] ?? "editor/data");
@@ -374,6 +374,19 @@ if (componentRuleCount !== mechanicCount) {
 }
 if (componentPackageCount < 1 || componentPackageCount > 100) {
   failures.push(`ability-components.json: unexpected direct-engine package count ${componentPackageCount}`);
+}
+
+if (existsSync(join(dataDir, "move-vocabulary.json")) && existsSync(join(dataDir, "move-mechanics.json"))) {
+  const mvVocab = readJson("move-vocabulary.json");
+  const mvMech = readJson("move-mechanics.json");
+  if (!Array.isArray(mvVocab?.blocks) || mvVocab.blocks.length < 55) {
+    failures.push("move-vocabulary.json: expected at least 55 move blocks");
+  }
+  if (!Array.isArray(mvMech?.moves) || mvMech.moves.length < 1050) {
+    failures.push(
+      `move-mechanics.json: expected at least 1050 deconstructed moves, found ${mvMech?.moves?.length ?? 0}`,
+    );
+  }
 }
 
 if (failures.length > 0) {

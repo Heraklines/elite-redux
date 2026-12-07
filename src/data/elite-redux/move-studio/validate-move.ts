@@ -1,0 +1,364 @@
+/*
+ * SPDX-FileCopyrightText: 2024-2026 Pagefault Games
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import {
+  ALL_BATTLE_SAFE_ITEM_EFFECT_IDS,
+  CUSTOM_MOVE_ID_MAX,
+  CUSTOM_MOVE_ID_MIN,
+  type CustomMoveBlueprintV1,
+  MOVE_ABILITY_MOMENTS,
+  MOVE_AURA_DURATIONS,
+  MOVE_AURA_TARGETS,
+  MOVE_CATEGORY_NAMES,
+  MOVE_CLASS_NAMES,
+  MOVE_FLAG_NAMES,
+  MOVE_ITEM_TARGETS,
+  MOVE_ITEM_TRIGGERS,
+  MOVE_TARGET_NAMES,
+  MOVE_TYPE_NAMES,
+} from "./move-blueprint";
+import { MOVE_BLOCK_BY_ID } from "./move-vocabulary";
+
+export interface MoveValidationResult {
+  ok: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
+export type WorkerValidationResult = { ok: true } | { ok: false; error: string };
+
+const SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,47}$/;
+const TYPE_SET = new Set<string>(MOVE_TYPE_NAMES);
+const CATEGORY_SET = new Set<string>(MOVE_CATEGORY_NAMES);
+const CLASS_SET = new Set<string>(MOVE_CLASS_NAMES);
+const TARGET_SET = new Set<string>(MOVE_TARGET_NAMES);
+const FLAG_SET = new Set<string>(MOVE_FLAG_NAMES);
+const MOMENT_SET = new Set<string>(MOVE_ABILITY_MOMENTS);
+const AURA_TARGET_SET = new Set<string>(MOVE_AURA_TARGETS);
+const AURA_DURATION_SET = new Set<string>(MOVE_AURA_DURATIONS);
+const ITEM_TRIGGER_SET = new Set<string>(MOVE_ITEM_TRIGGERS);
+const ITEM_TARGET_SET = new Set<string>(MOVE_ITEM_TARGETS);
+const SAFE_ITEM_EFFECT_SET = new Set<string>(ALL_BATTLE_SAFE_ITEM_EFFECT_IDS);
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+export function validateCustomMoveBlueprint(bp: unknown, slugKey?: string): MoveValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  if (!isPlainObject(bp)) {
+    return { ok: false, errors: ["Move blueprint must be an object"], warnings };
+  }
+  const m = bp as Partial<CustomMoveBlueprintV1>;
+
+  if (m.version !== 1) {
+    errors.push("version must be 1");
+  }
+  const slug = typeof m.slug === "string" ? m.slug : (slugKey ?? "");
+  if (!SLUG_RE.test(slug)) {
+    errors.push(`invalid slug "${slug}" (use 2-48 lowercase letters, digits, underscores, or hyphens)`);
+  }
+  if (slugKey && m.slug && slugKey !== m.slug) {
+    errors.push(`slug "${m.slug}" must match map key "${slugKey}"`);
+  }
+  if (m.mode !== "custom" && m.mode !== "override") {
+    errors.push('mode must be "custom" or "override"');
+  }
+  if (!Number.isInteger(m.id)) {
+    errors.push("id must be an integer");
+  } else if (m.mode === "custom" && ((m.id as number) < CUSTOM_MOVE_ID_MIN || (m.id as number) > CUSTOM_MOVE_ID_MAX)) {
+    errors.push(`custom move id must be ${CUSTOM_MOVE_ID_MIN}-${CUSTOM_MOVE_ID_MAX}`);
+  } else if (m.mode === "override" && ((m.id as number) < 1 || (m.id as number) >= CUSTOM_MOVE_ID_MIN)) {
+    errors.push(`override move id must be 1-${CUSTOM_MOVE_ID_MIN - 1}`);
+  }
+
+  if (typeof m.name !== "string" || m.name.trim().length === 0 || m.name.length > 40) {
+    errors.push("name must be 1-40 characters");
+  }
+  if (typeof m.description !== "string" || m.description.length > 320) {
+    errors.push("description must be a string up to 320 characters");
+  }
+  if (!CLASS_SET.has(String(m.moveClass))) {
+    errors.push(`invalid moveClass "${String(m.moveClass)}"`);
+  }
+  if (!TYPE_SET.has(String(m.type))) {
+    errors.push(`invalid type "${String(m.type)}"`);
+  }
+  if (!CATEGORY_SET.has(String(m.category))) {
+    errors.push(`invalid category "${String(m.category)}"`);
+  }
+  if (!TARGET_SET.has(String(m.target))) {
+    errors.push(`invalid target "${String(m.target)}"`);
+  }
+  if (typeof m.power !== "number" || !Number.isInteger(m.power) || m.power < -1 || m.power > 500) {
+    errors.push("power must be an integer -1..500");
+  }
+  if (typeof m.accuracy !== "number" || !Number.isInteger(m.accuracy) || m.accuracy < -1 || m.accuracy > 100) {
+    errors.push("accuracy must be an integer -1 (never-miss) or 1..100");
+  }
+  if (typeof m.pp !== "number" || !Number.isInteger(m.pp) || m.pp < 1 || m.pp > 64) {
+    errors.push("pp must be an integer 1..64");
+  }
+  if (typeof m.priority !== "number" || !Number.isInteger(m.priority) || m.priority < -7 || m.priority > 6) {
+    errors.push("priority must be an integer -7..6");
+  }
+  if (typeof m.chance !== "number" || !Number.isInteger(m.chance) || m.chance < -1 || m.chance > 100) {
+    errors.push("chance must be an integer -1..100");
+  }
+
+  if (!Array.isArray(m.flags) || m.flags.length > 32) {
+    errors.push("flags must be an array");
+  } else {
+    for (const f of m.flags) {
+      if (!FLAG_SET.has(String(f))) {
+        errors.push(`unknown MoveFlag "${String(f)}"`);
+      }
+    }
+  }
+
+  if (
+    m.animSourceMoveId !== undefined
+    && (!Number.isInteger(m.animSourceMoveId) || m.animSourceMoveId < 1 || m.animSourceMoveId >= CUSTOM_MOVE_ID_MIN)
+  ) {
+    errors.push("animSourceMoveId must reference an existing built-in move id");
+  }
+  if (
+    m.chargeAnimSourceMoveId !== undefined
+    && (!Number.isInteger(m.chargeAnimSourceMoveId)
+      || m.chargeAnimSourceMoveId < 1
+      || m.chargeAnimSourceMoveId >= CUSTOM_MOVE_ID_MIN)
+  ) {
+    errors.push("chargeAnimSourceMoveId must reference an existing built-in move id");
+  }
+  if (m.chargeText !== undefined && (typeof m.chargeText !== "string" || m.chargeText.length > 160)) {
+    errors.push("chargeText must be a string up to 160 chars");
+  }
+
+  // Layer 1: nativeBlocks
+  if (m.nativeBlocks !== undefined) {
+    if (!Array.isArray(m.nativeBlocks) || m.nativeBlocks.length > 20) {
+      errors.push("nativeBlocks must be an array of up to 20 blocks");
+    } else {
+      for (let i = 0; i < m.nativeBlocks.length; i++) {
+        const b = m.nativeBlocks[i];
+        if (!isPlainObject(b) || typeof b.block !== "string" || !MOVE_BLOCK_BY_ID.has(b.block)) {
+          errors.push(`nativeBlocks[${i}]: unknown move block "${String((b as { block?: unknown })?.block)}"`);
+        }
+      }
+    }
+  }
+
+  // Layer 2: borrowedAttrs
+  if (m.borrowedAttrs !== undefined) {
+    if (!Array.isArray(m.borrowedAttrs) || m.borrowedAttrs.length > 16) {
+      errors.push("borrowedAttrs must be an array of up to 16 entries");
+    } else {
+      for (let i = 0; i < m.borrowedAttrs.length; i++) {
+        const ref = m.borrowedAttrs[i];
+        if (
+          !isPlainObject(ref)
+          || !Number.isInteger(ref.sourceMoveId)
+          || (ref.sourceMoveId as number) < 1
+          || (ref.sourceMoveId as number) >= CUSTOM_MOVE_ID_MIN
+          || !Number.isInteger(ref.attrIndex)
+          || (ref.attrIndex as number) < 0
+          || (ref.attrIndex as number) > 64
+        ) {
+          errors.push(`borrowedAttrs[${i}]: invalid sourceMoveId or attrIndex`);
+        }
+      }
+    }
+  }
+
+  // Layer 3: abilityHooks
+  if (m.abilityHooks !== undefined) {
+    if (!Array.isArray(m.abilityHooks) || m.abilityHooks.length > 16) {
+      errors.push("abilityHooks must be an array of up to 16 hooks");
+    } else {
+      for (let i = 0; i < m.abilityHooks.length; i++) {
+        const h = m.abilityHooks[i];
+        if (!isPlainObject(h) || !MOMENT_SET.has(String(h.moment))) {
+          errors.push(`abilityHooks[${i}]: invalid moment "${String((h as { moment?: unknown })?.moment)}"`);
+          continue;
+        }
+        if (h.chance !== undefined && (!Number.isInteger(h.chance) || h.chance < 1 || h.chance > 100)) {
+          errors.push(`abilityHooks[${i}]: chance must be 1..100`);
+        }
+        if (
+          h.powerMultiplier !== undefined
+          && (typeof h.powerMultiplier !== "number" || h.powerMultiplier < 0.1 || h.powerMultiplier > 10)
+        ) {
+          errors.push(`abilityHooks[${i}]: powerMultiplier must be 0.1..10`);
+        }
+        if (
+          h.priorityDelta !== undefined
+          && (!Number.isInteger(h.priorityDelta) || h.priorityDelta < -6 || h.priorityDelta > 6)
+        ) {
+          errors.push(`abilityHooks[${i}]: priorityDelta must be -6..6`);
+        }
+      }
+    }
+  }
+
+  // Layer 4: auras
+  if (m.auras !== undefined) {
+    if (!Array.isArray(m.auras) || m.auras.length > 8) {
+      errors.push("auras must be an array of up to 8 auras");
+    } else {
+      for (let i = 0; i < m.auras.length; i++) {
+        const a = m.auras[i];
+        if (!isPlainObject(a)) {
+          errors.push(`auras[${i}]: must be an object`);
+          continue;
+        }
+        if (typeof a.name !== "string" || a.name.trim().length === 0 || a.name.length > 48) {
+          errors.push(`auras[${i}]: name must be 1-48 chars`);
+        }
+        if (!AURA_TARGET_SET.has(String(a.target))) {
+          errors.push(`auras[${i}]: invalid target "${String(a.target)}"`);
+        }
+        if (!AURA_DURATION_SET.has(String(a.duration))) {
+          errors.push(`auras[${i}]: invalid duration "${String(a.duration)}"`);
+        }
+        if (!ITEM_TRIGGER_SET.has(String(a.trigger))) {
+          errors.push(`auras[${i}]: invalid trigger "${String(a.trigger)}"`);
+        }
+        if (!Array.isArray(a.rules) || a.rules.length === 0 || a.rules.length > 12) {
+          errors.push(`auras[${i}]: must contain 1..12 Ability/Item composition rules`);
+        }
+      }
+    }
+  }
+
+  // Layer 5: itemEffects
+  if (m.itemEffects !== undefined) {
+    if (!Array.isArray(m.itemEffects) || m.itemEffects.length > 12) {
+      errors.push("itemEffects must be an array of up to 12 effects");
+    } else {
+      for (let i = 0; i < m.itemEffects.length; i++) {
+        const ie = m.itemEffects[i];
+        if (!isPlainObject(ie)) {
+          errors.push(`itemEffects[${i}]: must be an object`);
+          continue;
+        }
+        if (!ITEM_TRIGGER_SET.has(String(ie.trigger))) {
+          errors.push(`itemEffects[${i}]: invalid trigger`);
+        }
+        if (!ITEM_TARGET_SET.has(String(ie.target))) {
+          errors.push(`itemEffects[${i}]: invalid target`);
+        }
+        if (
+          !isPlainObject(ie.effect)
+          || typeof ie.effect.block !== "string"
+          || !SAFE_ITEM_EFFECT_SET.has(ie.effect.block)
+        ) {
+          errors.push(
+            `itemEffects[${i}]: item effect "${String((ie.effect as { block?: unknown })?.block)}" is not in the battle-safe allowlist`,
+          );
+        }
+      }
+    }
+  }
+
+  // Optional learnsets
+  if (m.learnsetAssignments !== undefined) {
+    if (isPlainObject(m.learnsetAssignments)) {
+      const la = m.learnsetAssignments;
+      if (la.levelUp !== undefined) {
+        if (!Array.isArray(la.levelUp) || la.levelUp.length > 200) {
+          errors.push("learnsetAssignments.levelUp must be up to 200 entries");
+        } else {
+          for (const row of la.levelUp) {
+            if (
+              !isPlainObject(row)
+              || !Number.isInteger(row.speciesId)
+              || !Number.isInteger(row.level)
+              || (row.level as number) < 1
+              || (row.level as number) > 100
+            ) {
+              errors.push("learnsetAssignments.levelUp entries need integer speciesId and level 1..100");
+              break;
+            }
+          }
+        }
+      }
+      if (
+        la.eggMoves !== undefined
+        && (!Array.isArray(la.eggMoves) || la.eggMoves.length > 200 || la.eggMoves.some(id => !Number.isInteger(id)))
+      ) {
+        errors.push("learnsetAssignments.eggMoves must be up to 200 integer speciesIds");
+      }
+      if (
+        la.tmCompatible !== undefined
+        && (!Array.isArray(la.tmCompatible)
+          || la.tmCompatible.length > 500
+          || la.tmCompatible.some(id => !Number.isInteger(id)))
+      ) {
+        errors.push("learnsetAssignments.tmCompatible must be up to 500 integer speciesIds");
+      }
+    } else {
+      errors.push("learnsetAssignments must be an object");
+    }
+  }
+
+  // Non-blocking design lints
+  if (m.category !== "STATUS" && m.power === -1) {
+    const hasDamageBlock = (m.nativeBlocks ?? []).some(b =>
+      [
+        "move.fixed-damage",
+        "move.level-damage",
+        "move.target-half-hp",
+        "move.match-hp",
+        "move.user-hp-damage",
+        "move.ohko",
+        "move.user-hp-power",
+        "move.target-hp-power",
+        "move.weight-power",
+        "move.compare-weight-power",
+        "move.gyro-ball-power",
+        "move.electro-ball-power",
+      ].includes(b.block),
+    );
+    if (!hasDamageBlock && (m.borrowedAttrs?.length ?? 0) === 0) {
+      warnings.push("Attacking move has variable (-1) power without a fixed/variable damage block.");
+    }
+  }
+  if (m.category === "STATUS" && (m.power ?? -1) > 0) {
+    warnings.push("Status move has positive Base Power — power is ignored for STATUS moves.");
+  }
+  if ((m.moveClass === "ChargingAttackMove" || m.moveClass === "ChargingSelfStatusMove") && !m.chargeText?.trim()) {
+    warnings.push("Charging move has no custom charge message (will use a generic default).");
+  }
+
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+export function validateCustomMovesDelta(delta: unknown): WorkerValidationResult {
+  if (!isPlainObject(delta)) {
+    return { ok: false, error: "delta must be an object" };
+  }
+  const seenIds = new Map<number, string>();
+  for (const [key, value] of Object.entries(delta)) {
+    if (!SLUG_RE.test(key)) {
+      return { ok: false, error: `bad move slug key "${key}"` };
+    }
+    if (value === null) {
+      continue;
+    }
+    const res = validateCustomMoveBlueprint(value, key);
+    if (!res.ok) {
+      return { ok: false, error: `${key}: ${res.errors[0]}` };
+    }
+    const id = (value as CustomMoveBlueprintV1).id;
+    const prev = seenIds.get(id);
+    if (prev !== undefined) {
+      return { ok: false, error: `duplicate move id ${id} on "${prev}" and "${key}"` };
+    }
+    seenIds.set(id, key);
+  }
+  return { ok: true };
+}
