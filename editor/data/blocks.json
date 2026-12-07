@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "vocabularyHash": "0344b662499480",
-  "hash": "0f6f6622aa4155",
+  "hash": "1cd46b95500c0f",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -248,7 +248,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 43
+      "uses": 67
     },
     {
       "id": "block.absorbant",
@@ -669,7 +669,7 @@
       },
       "packageReason": "Exempt: the AI moveset moment stays unexposed (UNEXPOSED_DISPATCH_KEYS, LIBRARY-DECISIONS section 5), and no library context or effect fits a (params) closure that writes AI ratings (R-B07-15: 'multiply the AI's power rating', 'multiply the AI's accuracy rating', 'treat the move as never missing', 'treat the move as always hitting its maximum', 'treat the move as charging instantly'). EVERY closure is a legacy closure, bound by hand in decl/B07/bindings.ts with its exact formula. Users, 43 (live dump of ability id, attr index): Drizzle 2/2, Damp 6/1, Compound Eyes 14/1, Huge Power 37/1, Hustle 55/2, Drought 70/2, Pure Power 74/1, Skill Link 92/1, Sniper 97/1, Snow Warning 117/2, Analytic 148/1, Victory Star 162/2, Parental Bond 185/2, Primordial Sea 189/3, Desolate Land 190/3, Dazzling 219/2, Misty Surge 228/2, Intrepid Sword 234/1, Dauntless Shield 235/1, Gorilla Tactics 255/1, Sword of Ruin 285/1, Beads of Ruin 287/1, Orichalcum Pulse 288/3, Hadron Engine 289/2, Ninja's Blade 5191/2, Seaborne 5232/2, Crowned Sword 5256/1, Crowned Shield 5257/1, Sword of Damnation 5392/2, Desolate Sun 5447/3, Calculative 5494/1, Super Sniper 5507/1, Haste Makes Waste 5561/2, Supercell 5568/2, Fire Aspect 5570/3, Blistering Sun 5572/3, Sundae 5632/2, Lucha Libre 5686/2, Sword's Nature 6023/1, Solar Panel 6028/2, Fourth Degree 6107/1, Kagutsuchi 6109/3, Radiant Jewel 20019/4 (a composed ability that includes the class's accuracy closure). Subclasses are their own declarations: AlwaysHitAbAttr (live), SummonTerrainAiMovegenMoveStatsAbAttr (parked: R-B07-16, its constructor arguments are not stored on the instance) and the archetype PerMoveAlwaysHitAbAttr (another batch). The closure's source mixes the moves' own attrs (hasAttr('ThunderAccuracyAttr'), 'CritOnlyAttr', 'DefAtkAttr') with fixed move ids and types, which is why no single atom set covers all of them. SUSPECTED ODDITIES (not fixed): the comment inside the Desolate Land, Desolate Sun, Fire Aspect and Blistering Sun closures (copied from Primordial Sea) says 'fire type move has 0 power' but the code tests the WATER type (the harsh sun rule; Primordial Sea itself tests FIRE, the heavy rain rule), so the comment misleads; Misty Surge is a plain AiMovegenMoveStatsAbAttr with an inline closure while the other three terrain surges use the subclass, and its Dragon x0.5 check runs BEFORE the flying/levitate early return while the subclass's boost does not.",
       "rng": "none",
-      "uses": 43
+      "uses": 42
     },
     {
       "id": "block.all-attacks-multi-hit",
@@ -7251,7 +7251,7 @@
         "do": true
       },
       "rng": "canApply",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.chance-status-on-attack",
@@ -7455,7 +7455,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 43
+      "uses": 44
     },
     {
       "id": "block.chance-status-on-hit",
@@ -16468,7 +16468,7 @@
         "do": true
       },
       "rng": "apply",
-      "uses": 67
+      "uses": 66
     },
     {
       "id": "block.entry-hazard-immunity",
@@ -17497,7 +17497,7 @@
       },
       "packageReason": "Package for the effect only, justified in the header (request R-B18-29); the trigger is a separate block and the class owns no condition. Tier C: nothing to bind (the parent gets no closure). Users (2 attrs, both in Avenger 5030): attr 3 Attack and attr 4 Sp. Atk, each 0.05 (5%). The share is stored as a fraction (0.05) and shown to staff as a whole percent (5) through fractionAsPercentCodec; 5 / 100 is exactly the literal 0.05, so a rebuild is identical. Oddities, not fixed: (a) the parent `multiplier` stays 1, so code that reads it (the studio's reflection) sees 1, not the formula; (b) the multiplier is applied on every stat query including previews and the AI, and the party is read live each time; (c) the count is not capped (a full party of 5 fainted allies gives x1.25); (d) a party of the enemy side counts the enemy party, including benched members; (e) the class declares only the offensive stats in its type, but any stat would work.",
       "rng": "none",
-      "uses": 2
+      "uses": 4
     },
     {
       "id": "block.fan-favorite-accuracy",
@@ -22972,7 +22972,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 15
+      "uses": 16
     },
     {
       "id": "block.intimidate-immunity-ab-attr-er",
@@ -27168,7 +27168,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.on-faint-effect",
@@ -30409,7 +30409,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 2
     },
     {
       "id": "block.phoenix-foliage-hit-form-change",
@@ -32843,7 +32843,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 5
     },
     {
       "id": "block.post-damage-force-attacker-out",
@@ -38892,7 +38892,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 7
+      "uses": 6
     },
     {
       "id": "block.post-summon-weather-suppressed-form-change",
@@ -41237,7 +41237,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 5
     },
     {
       "id": "block.pre-leave-field-remove-linked-tailwind",
@@ -44289,7 +44289,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 42
+      "uses": 43
     },
     {
       "id": "block.recharge-charged-on-electric-ko",
@@ -46556,7 +46556,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 11
+      "uses": 10
     },
     {
       "id": "block.self-persistent-bleed",
@@ -52964,7 +52964,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.type-absorb-highest-attack-stat-boost",

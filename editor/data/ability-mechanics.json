@@ -8,7 +8,7 @@
         "index": 0,
         "type": "ErMultiHeadedAbAttr",
         "label": "Repeat attacks for additional heads",
-        "summary": "Repeat attacks for additional heads. From 3 > 1: Multi-Headed + Riptide",
+        "summary": "Repeat attacks for additional heads. Configured as Strikes To Add: 1. From 3 > 1: Multi-Headed + Riptide",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
@@ -16,11 +16,14 @@
             "key": "strikesToAdd",
             "path": "strikesToAdd",
             "label": "Strikes To Add",
-            "value": "No",
-            "control": "boolean",
+            "value": "1",
+            "control": "number",
             "editable": true,
             "optional": false,
-            "rawValue": false
+            "min": 0,
+            "max": 99,
+            "step": 1,
+            "rawValue": 1
           }
         ],
         "trigger": "Before attacking",
@@ -2288,6 +2291,17 @@
       },
       {
         "index": 2,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Aerialist direct engine integration",
+        "summary": "Reuse every direct engine check tied to Aerialist. Levitate + Flock.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Levitate",
+        "conditioned": false
+      },
+      {
+        "index": 3,
         "type": "TypeDamageBoostAbAttr",
         "label": "Multiply typed move power",
         "summary": "Multiply typed move power. Configured as Power Multiplier: 1.2x; Type: FLYING; High HP Multiplier: 1.2x; Low HP Multiplier: 1.5x; Low HP threshold: 33.33%. Keeps the source-specific eligibility logic. From Aerialist: Levitate + Flock.",
@@ -2507,7 +2521,7 @@
         "conditioned": false
       },
       {
-        "index": 3,
+        "index": 4,
         "type": "MoveTypePowerBoostAbAttr",
         "label": "Multiply matching move-type power",
         "summary": "Multiply matching move-type power. Configured as Power Multiplier: 1.25x. Keeps the source-specific eligibility logic. From Aerialist: Levitate + Flock.",
@@ -27498,29 +27512,298 @@
     "mechanics": [
       {
         "index": 0,
-        "type": "DamageReductionAbAttr",
-        "label": "Reduce matching incoming damage",
-        "summary": "Reduce matching incoming damage. Configured as Incoming damage multiplier: 0.5x; Damage filter: category; Category: SPECIAL. Keeps the source-specific eligibility logic. From Aurora's Gale: Majestic Bird + North Wind.",
+        "type": "StatMultiplierAbAttr",
+        "label": "Multiply a calculated stat",
+        "summary": "Multiply a calculated stat. Configured as Stat: SPATK; Multiplier: 1.5x. From Aurora's Gale: Majestic Bird + North Wind.",
         "scope": "primitive",
-        "sourceSpecific": true,
+        "sourceSpecific": false,
         "parameters": [
           {
-            "key": "damageMultiplier",
-            "path": "damageMultiplier",
-            "label": "Incoming damage multiplier",
-            "value": "0.5x",
+            "key": "stat",
+            "path": "stat",
+            "label": "Stat",
+            "value": "SPATK",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": 0,
+                "label": "HP"
+              },
+              {
+                "value": 1,
+                "label": "ATK"
+              },
+              {
+                "value": 2,
+                "label": "DEF"
+              },
+              {
+                "value": 3,
+                "label": "SPATK"
+              },
+              {
+                "value": 4,
+                "label": "SPDEF"
+              },
+              {
+                "value": 5,
+                "label": "SPD"
+              },
+              {
+                "value": 6,
+                "label": "ACC"
+              },
+              {
+                "value": 7,
+                "label": "EVA"
+              }
+            ],
+            "rawValue": 3
+          },
+          {
+            "key": "multiplier",
+            "path": "multiplier",
+            "label": "Multiplier",
+            "value": "1.5x",
             "control": "number",
             "editable": true,
             "optional": false,
             "min": 0,
             "max": 10,
             "step": 0.05,
-            "rawValue": 0.5
+            "rawValue": 1.5
+          }
+        ],
+        "trigger": "While applying Stat Multiplier",
+        "conditioned": false
+      },
+      {
+        "index": 1,
+        "type": "EntryEffectAbAttr",
+        "label": "On entry: Set screen or room",
+        "summary": "On entry: Set screen or room. Configured as Also trigger when gained: Yes; Effect: set screen or room; Field effect: AURORA VEIL; Turns: 3. From Aurora's Gale: Majestic Bird + North Wind.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "activateOnGain",
+            "path": "activateOnGain",
+            "label": "Also trigger when gained",
+            "value": "Yes",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": true
           },
           {
-            "key": "affectsFixedDamage",
-            "path": "affectsFixedDamage",
-            "label": "Affects Fixed Damage",
+            "key": "effect.kind",
+            "path": "effect.kind",
+            "label": "Effect",
+            "value": "set screen or room",
+            "control": "fixed",
+            "editable": false,
+            "optional": false,
+            "rawValue": "set-screen-or-room"
+          },
+          {
+            "key": "effect.tag",
+            "path": "effect.tag",
+            "label": "Field effect",
+            "value": "AURORA VEIL",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": "NONE",
+                "label": "NONE"
+              },
+              {
+                "value": "MUD_SPORT",
+                "label": "MUD SPORT"
+              },
+              {
+                "value": "WATER_SPORT",
+                "label": "WATER SPORT"
+              },
+              {
+                "value": "SPIKES",
+                "label": "SPIKES"
+              },
+              {
+                "value": "TOXIC_SPIKES",
+                "label": "TOXIC SPIKES"
+              },
+              {
+                "value": "MIST",
+                "label": "MIST"
+              },
+              {
+                "value": "ER_SMOKESCREEN",
+                "label": "ER SMOKESCREEN"
+              },
+              {
+                "value": "STEALTH_ROCK",
+                "label": "STEALTH ROCK"
+              },
+              {
+                "value": "STICKY_WEB",
+                "label": "STICKY WEB"
+              },
+              {
+                "value": "TRICK_ROOM",
+                "label": "TRICK ROOM"
+              },
+              {
+                "value": "INVERSE_ROOM",
+                "label": "INVERSE ROOM"
+              },
+              {
+                "value": "MAGIC_ROOM",
+                "label": "MAGIC ROOM"
+              },
+              {
+                "value": "WONDER_ROOM",
+                "label": "WONDER ROOM"
+              },
+              {
+                "value": "SWIRLY_ROOM",
+                "label": "SWIRLY ROOM"
+              },
+              {
+                "value": "GRAVITY",
+                "label": "GRAVITY"
+              },
+              {
+                "value": "REFLECT",
+                "label": "REFLECT"
+              },
+              {
+                "value": "LIGHT_SCREEN",
+                "label": "LIGHT SCREEN"
+              },
+              {
+                "value": "AURORA_VEIL",
+                "label": "AURORA VEIL"
+              },
+              {
+                "value": "QUICK_GUARD",
+                "label": "QUICK GUARD"
+              },
+              {
+                "value": "WIDE_GUARD",
+                "label": "WIDE GUARD"
+              },
+              {
+                "value": "MAT_BLOCK",
+                "label": "MAT BLOCK"
+              },
+              {
+                "value": "CRAFTY_SHIELD",
+                "label": "CRAFTY SHIELD"
+              },
+              {
+                "value": "TAILWIND",
+                "label": "TAILWIND"
+              },
+              {
+                "value": "HAPPY_HOUR",
+                "label": "HAPPY HOUR"
+              },
+              {
+                "value": "SAFEGUARD",
+                "label": "SAFEGUARD"
+              },
+              {
+                "value": "NO_CRIT",
+                "label": "NO CRIT"
+              },
+              {
+                "value": "IMPRISON",
+                "label": "IMPRISON"
+              },
+              {
+                "value": "ION_DELUGE",
+                "label": "ION DELUGE"
+              },
+              {
+                "value": "FIRE_GRASS_PLEDGE",
+                "label": "FIRE GRASS PLEDGE"
+              },
+              {
+                "value": "WATER_FIRE_PLEDGE",
+                "label": "WATER FIRE PLEDGE"
+              },
+              {
+                "value": "GRASS_WATER_PLEDGE",
+                "label": "GRASS WATER PLEDGE"
+              },
+              {
+                "value": "FAIRY_LOCK",
+                "label": "FAIRY LOCK"
+              },
+              {
+                "value": "NEUTRALIZING_GAS",
+                "label": "NEUTRALIZING GAS"
+              },
+              {
+                "value": "PENDING_HEAL",
+                "label": "PENDING HEAL"
+              },
+              {
+                "value": "HOT_COALS",
+                "label": "HOT COALS"
+              },
+              {
+                "value": "FOAMY_WEB",
+                "label": "FOAMY WEB"
+              },
+              {
+                "value": "CREEPING_THORNS",
+                "label": "CREEPING THORNS"
+              },
+              {
+                "value": "ER_WEATHER_LOCK",
+                "label": "ER WEATHER LOCK"
+              },
+              {
+                "value": "ER_INFESTATION_TRAP",
+                "label": "ER INFESTATION TRAP"
+              },
+              {
+                "value": "SEDIMENT_BLOOM",
+                "label": "SEDIMENT BLOOM"
+              },
+              {
+                "value": "GRAVE_MARKER",
+                "label": "GRAVE MARKER"
+              },
+              {
+                "value": "ER_DRILL_BITS",
+                "label": "ER DRILL BITS"
+              }
+            ],
+            "rawValue": "AURORA_VEIL"
+          },
+          {
+            "key": "effect.turns",
+            "path": "effect.turns",
+            "label": "Turns",
+            "value": "3",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 99,
+            "step": 1,
+            "rawValue": 3
+          },
+          {
+            "key": "once",
+            "path": "once",
+            "label": "Once",
             "value": "No",
             "control": "boolean",
             "editable": true,
@@ -27528,41 +27811,287 @@
             "rawValue": false
           },
           {
-            "key": "filterSpec.kind",
-            "path": "filterSpec.kind",
-            "label": "Damage filter",
-            "value": "category",
-            "control": "fixed",
-            "editable": false,
-            "optional": false,
-            "rawValue": "category"
+            "key": "effect.hazard",
+            "path": "effect.hazard",
+            "label": "Hazard",
+            "value": "Optional; uses the source setting",
+            "control": "select",
+            "editable": true,
+            "optional": true,
+            "options": [
+              {
+                "value": "NONE",
+                "label": "NONE"
+              },
+              {
+                "value": "MUD_SPORT",
+                "label": "MUD SPORT"
+              },
+              {
+                "value": "WATER_SPORT",
+                "label": "WATER SPORT"
+              },
+              {
+                "value": "SPIKES",
+                "label": "SPIKES"
+              },
+              {
+                "value": "TOXIC_SPIKES",
+                "label": "TOXIC SPIKES"
+              },
+              {
+                "value": "MIST",
+                "label": "MIST"
+              },
+              {
+                "value": "ER_SMOKESCREEN",
+                "label": "ER SMOKESCREEN"
+              },
+              {
+                "value": "STEALTH_ROCK",
+                "label": "STEALTH ROCK"
+              },
+              {
+                "value": "STICKY_WEB",
+                "label": "STICKY WEB"
+              },
+              {
+                "value": "TRICK_ROOM",
+                "label": "TRICK ROOM"
+              },
+              {
+                "value": "INVERSE_ROOM",
+                "label": "INVERSE ROOM"
+              },
+              {
+                "value": "MAGIC_ROOM",
+                "label": "MAGIC ROOM"
+              },
+              {
+                "value": "WONDER_ROOM",
+                "label": "WONDER ROOM"
+              },
+              {
+                "value": "SWIRLY_ROOM",
+                "label": "SWIRLY ROOM"
+              },
+              {
+                "value": "GRAVITY",
+                "label": "GRAVITY"
+              },
+              {
+                "value": "REFLECT",
+                "label": "REFLECT"
+              },
+              {
+                "value": "LIGHT_SCREEN",
+                "label": "LIGHT SCREEN"
+              },
+              {
+                "value": "AURORA_VEIL",
+                "label": "AURORA VEIL"
+              },
+              {
+                "value": "QUICK_GUARD",
+                "label": "QUICK GUARD"
+              },
+              {
+                "value": "WIDE_GUARD",
+                "label": "WIDE GUARD"
+              },
+              {
+                "value": "MAT_BLOCK",
+                "label": "MAT BLOCK"
+              },
+              {
+                "value": "CRAFTY_SHIELD",
+                "label": "CRAFTY SHIELD"
+              },
+              {
+                "value": "TAILWIND",
+                "label": "TAILWIND"
+              },
+              {
+                "value": "HAPPY_HOUR",
+                "label": "HAPPY HOUR"
+              },
+              {
+                "value": "SAFEGUARD",
+                "label": "SAFEGUARD"
+              },
+              {
+                "value": "NO_CRIT",
+                "label": "NO CRIT"
+              },
+              {
+                "value": "IMPRISON",
+                "label": "IMPRISON"
+              },
+              {
+                "value": "ION_DELUGE",
+                "label": "ION DELUGE"
+              },
+              {
+                "value": "FIRE_GRASS_PLEDGE",
+                "label": "FIRE GRASS PLEDGE"
+              },
+              {
+                "value": "WATER_FIRE_PLEDGE",
+                "label": "WATER FIRE PLEDGE"
+              },
+              {
+                "value": "GRASS_WATER_PLEDGE",
+                "label": "GRASS WATER PLEDGE"
+              },
+              {
+                "value": "FAIRY_LOCK",
+                "label": "FAIRY LOCK"
+              },
+              {
+                "value": "NEUTRALIZING_GAS",
+                "label": "NEUTRALIZING GAS"
+              },
+              {
+                "value": "PENDING_HEAL",
+                "label": "PENDING HEAL"
+              },
+              {
+                "value": "HOT_COALS",
+                "label": "HOT COALS"
+              },
+              {
+                "value": "FOAMY_WEB",
+                "label": "FOAMY WEB"
+              },
+              {
+                "value": "CREEPING_THORNS",
+                "label": "CREEPING THORNS"
+              },
+              {
+                "value": "ER_WEATHER_LOCK",
+                "label": "ER WEATHER LOCK"
+              },
+              {
+                "value": "ER_INFESTATION_TRAP",
+                "label": "ER INFESTATION TRAP"
+              },
+              {
+                "value": "SEDIMENT_BLOOM",
+                "label": "SEDIMENT BLOOM"
+              },
+              {
+                "value": "GRAVE_MARKER",
+                "label": "GRAVE MARKER"
+              },
+              {
+                "value": "ER_DRILL_BITS",
+                "label": "ER DRILL BITS"
+              }
+            ]
           },
           {
-            "key": "filterSpec.category",
-            "path": "filterSpec.category",
-            "label": "Category",
-            "value": "SPECIAL",
+            "key": "effect.side",
+            "path": "effect.side",
+            "label": "Target side",
+            "value": "Optional; uses the source setting",
             "control": "select",
+            "editable": true,
+            "optional": true,
+            "options": [
+              {
+                "value": "foe",
+                "label": "Foe"
+              },
+              {
+                "value": "self",
+                "label": "Self"
+              },
+              {
+                "value": "both",
+                "label": "Both"
+              }
+            ]
+          }
+        ],
+        "trigger": "On entry",
+        "conditioned": false
+      },
+      {
+        "index": 2,
+        "type": "BlockWeatherDamageAttr",
+        "label": "Prevent matching weather damage",
+        "summary": "Prevent matching weather damage. Configured as Weather Types: HAIL. From Aurora's Gale: Majestic Bird + North Wind.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "weatherTypes",
+            "path": "weatherTypes",
+            "label": "Weather Types",
+            "value": "HAIL",
+            "control": "multi-select",
             "editable": true,
             "optional": false,
             "options": [
               {
                 "value": 0,
-                "label": "PHYSICAL"
+                "label": "NONE"
               },
               {
                 "value": 1,
-                "label": "SPECIAL"
+                "label": "SUNNY"
               },
               {
                 "value": 2,
-                "label": "STATUS"
+                "label": "RAIN"
+              },
+              {
+                "value": 3,
+                "label": "SANDSTORM"
+              },
+              {
+                "value": 4,
+                "label": "HAIL"
+              },
+              {
+                "value": 5,
+                "label": "SNOW"
+              },
+              {
+                "value": 6,
+                "label": "FOG"
+              },
+              {
+                "value": 7,
+                "label": "HEAVY RAIN"
+              },
+              {
+                "value": 8,
+                "label": "HARSH SUN"
+              },
+              {
+                "value": 9,
+                "label": "STRONG WINDS"
+              },
+              {
+                "value": 10,
+                "label": "TEMPEST STORM"
+              },
+              {
+                "value": 11,
+                "label": "SNOWY WRATH"
+              },
+              {
+                "value": 12,
+                "label": "EERIE FOG"
               }
             ],
-            "rawValue": 1
+            "rawValue": [
+              4
+            ]
           }
         ],
-        "trigger": "Before taking a hit",
+        "trigger": "Before weather damage",
         "conditioned": false
       }
     ]
@@ -36028,131 +36557,13 @@
       },
       {
         "index": 4,
-        "type": "SelfHighestStatMultiplierAbAttr",
-        "label": "Multiply the holder's highest calculated stat",
-        "summary": "Multiply the holder's highest calculated stat. Configured as Stat: ATK; Multiplier: 1.5x; Candidates: ATK, SPATK; Mult: 1.5x. Keeps the source-specific eligibility logic. From Big Leaves: Chloroplast + Chlorophyll + Leaf Guard + Harvest + Solar Power.",
-        "scope": "primitive",
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Big Leaves direct engine integration",
+        "summary": "Reuse every direct engine check tied to Big Leaves. Chloroplast + Chlorophyll + Leaf Guard + Harvest + Solar Power.",
+        "scope": "package",
         "sourceSpecific": true,
-        "parameters": [
-          {
-            "key": "stat",
-            "path": "stat",
-            "label": "Stat",
-            "value": "ATK",
-            "control": "select",
-            "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": 0,
-                "label": "HP"
-              },
-              {
-                "value": 1,
-                "label": "ATK"
-              },
-              {
-                "value": 2,
-                "label": "DEF"
-              },
-              {
-                "value": 3,
-                "label": "SPATK"
-              },
-              {
-                "value": 4,
-                "label": "SPDEF"
-              },
-              {
-                "value": 5,
-                "label": "SPD"
-              },
-              {
-                "value": 6,
-                "label": "ACC"
-              },
-              {
-                "value": 7,
-                "label": "EVA"
-              }
-            ],
-            "rawValue": 1
-          },
-          {
-            "key": "multiplier",
-            "path": "multiplier",
-            "label": "Multiplier",
-            "value": "1.5x",
-            "control": "number",
-            "editable": true,
-            "optional": false,
-            "min": 0,
-            "max": 10,
-            "step": 0.05,
-            "rawValue": 1.5
-          },
-          {
-            "key": "candidates",
-            "path": "candidates",
-            "label": "Candidates",
-            "value": "ATK, SPATK",
-            "control": "multi-select",
-            "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": 0,
-                "label": "HP"
-              },
-              {
-                "value": 1,
-                "label": "ATK"
-              },
-              {
-                "value": 2,
-                "label": "DEF"
-              },
-              {
-                "value": 3,
-                "label": "SPATK"
-              },
-              {
-                "value": 4,
-                "label": "SPDEF"
-              },
-              {
-                "value": 5,
-                "label": "SPD"
-              },
-              {
-                "value": 6,
-                "label": "ACC"
-              },
-              {
-                "value": 7,
-                "label": "EVA"
-              }
-            ],
-            "rawValue": [
-              1,
-              3
-            ]
-          },
-          {
-            "key": "mult",
-            "path": "mult",
-            "label": "Mult",
-            "value": "1.5x",
-            "control": "number",
-            "editable": true,
-            "optional": false,
-            "min": 0,
-            "max": 10,
-            "step": 0.05,
-            "rawValue": 1.5
-          }
-        ],
-        "trigger": "While applying Self Highest Stat Multiplier",
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Solar Power",
         "conditioned": true
       },
       {
@@ -47669,7 +48080,7 @@
         "index": 0,
         "type": "ErMultiHeadedAbAttr",
         "label": "Repeat attacks for additional heads",
-        "summary": "Repeat attacks for additional heads. From Bodhisattva: Hand Barnacles + Brain Over Brawn.",
+        "summary": "Repeat attacks for additional heads. Configured as Strikes To Add: 1. From Bodhisattva: Hand Barnacles + Brain Over Brawn.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
@@ -47677,11 +48088,14 @@
             "key": "strikesToAdd",
             "path": "strikesToAdd",
             "label": "Strikes To Add",
-            "value": "No",
-            "control": "boolean",
+            "value": "1",
+            "control": "number",
             "editable": true,
             "optional": false,
-            "rawValue": false
+            "min": 0,
+            "max": 99,
+            "step": 1,
+            "rawValue": 1
           }
         ],
         "trigger": "Before attacking",
@@ -54692,9 +55106,9 @@
         "index": 1,
         "type": "AttackTypeImmunityAbAttr",
         "label": "Negate matching attack types",
-        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. From Celestial Bow: Deadeye + Hover + Archer",
+        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. Keeps the source-specific eligibility logic. From Celestial Bow: Deadeye + Hover + Archer",
         "scope": "primitive",
-        "sourceSpecific": false,
+        "sourceSpecific": true,
         "parameters": [
           {
             "key": "immuneType",
@@ -54790,7 +55204,7 @@
           }
         ],
         "trigger": "Before taking a hit",
-        "conditioned": false
+        "conditioned": true
       },
       {
         "index": 2,
@@ -56075,6 +56489,17 @@
       },
       {
         "index": 2,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Chandelier direct engine integration",
+        "summary": "Reuse every direct engine check tied to Chandelier. Illuminate + Pyromancy.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Illuminate",
+        "conditioned": false
+      },
+      {
+        "index": 3,
         "type": "StatusChanceMultiplierAbAttr",
         "label": "Status Chance Multiplier",
         "summary": "Status Chance Multiplier. Configured as Chance Multiplier: 5x; Status: BURN. From Chandelier: Illuminate + Pyromancy.",
@@ -66257,13 +66682,13 @@
   {
     "id": 5165,
     "name": "Coward",
-    "description": "Retains its retreat trigger and guarantees escape from wild battles.",
+    "description": "Automatically sets up Protect once per battle on switch-in and guarantees escape from wild battles.",
     "mechanics": [
       {
         "index": 0,
         "type": "CowardOnceProtectAbAttr",
         "label": "Coward Once Protect",
-        "summary": "Coward Once Protect. Configured as Also trigger when gained: Yes. From Coward: Retains its retreat trigger and guarantees escape from wild battles.",
+        "summary": "Coward Once Protect. Configured as Also trigger when gained: Yes. From Coward: Automatically sets up Protect once per battle on switch-in and guarantees escape from wild battles.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
@@ -66285,7 +66710,7 @@
         "index": 1,
         "type": "RunSuccessAbAttr",
         "label": "Run Success",
-        "summary": "Run Success. From Coward: Retains its retreat trigger and guarantees escape from wild battles.",
+        "summary": "Run Success. From Coward: Automatically sets up Protect once per battle on switch-in and guarantees escape from wild battles.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [],
@@ -66296,7 +66721,7 @@
         "index": 2,
         "type": "StatTriggerOnStatLoweredAbAttr",
         "label": "Stat Trigger On Stat Lowered",
-        "summary": "Stat Trigger On Stat Lowered. Configured as Trigger: on stat lowered; Stat 1: SPD; Stages 1: +2; Affected scope: Self. From Coward: Retains its retreat trigger and guarantees escape from wild battles.",
+        "summary": "Stat Trigger On Stat Lowered. Configured as Trigger: on stat lowered; Stat 1: SPD; Stages 1: +2; Affected scope: Self. From Coward: Automatically sets up Protect once per battle on switch-in and guarantees escape from wild battles.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
@@ -79797,6 +80222,28 @@
       },
       {
         "index": 1,
+        "type": "OnDirectFaintRetaliationAbAttr",
+        "label": "On Direct Faint Retaliation",
+        "summary": "On Direct Faint Retaliation. Configured as Move: TORMENT. From Cursed Spirit: Ill Will + Avenger.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "moveId",
+            "path": "moveId",
+            "label": "Move",
+            "value": "TORMENT",
+            "control": "move",
+            "editable": true,
+            "optional": false,
+            "rawValue": 259
+          }
+        ],
+        "trigger": "After fainting",
+        "conditioned": false
+      },
+      {
+        "index": 2,
         "type": "AllyFaintPowerBoostTriggerAbAttr",
         "label": "Ally Faint Power Boost Trigger",
         "summary": "Ally Faint Power Boost Trigger. Configured as Duration (turns): 2. From Cursed Spirit: Ill Will + Avenger.",
@@ -79821,7 +80268,7 @@
         "conditioned": false
       },
       {
-        "index": 2,
+        "index": 3,
         "type": "AllyFaintPowerBoostAbAttr",
         "label": "Ally Faint Power Boost",
         "summary": "Ally Faint Power Boost. Configured as Power Multiplier: 1.5x. Keeps the source-specific eligibility logic. From Cursed Spirit: Ill Will + Avenger.",
@@ -79846,7 +80293,7 @@
         "conditioned": false
       },
       {
-        "index": 3,
+        "index": 4,
         "type": "AllyFaintPowerBoostExpireAbAttr",
         "label": "Ally Faint Power Boost Expire",
         "summary": "Ally Faint Power Boost Expire. From Cursed Spirit: Ill Will + Avenger.",
@@ -79854,6 +80301,170 @@
         "sourceSpecific": false,
         "parameters": [],
         "trigger": "At the end of each turn",
+        "conditioned": false
+      },
+      {
+        "index": 5,
+        "type": "FaintedAllyStatMultiplierAbAttr",
+        "label": "Fainted Ally Stat Multiplier",
+        "summary": "Fainted Ally Stat Multiplier. Configured as Stat: ATK; Multiplier: 1x; Per Fainted Ally: 0.05. From Cursed Spirit: Ill Will + Avenger.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "stat",
+            "path": "stat",
+            "label": "Stat",
+            "value": "ATK",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": 0,
+                "label": "HP"
+              },
+              {
+                "value": 1,
+                "label": "ATK"
+              },
+              {
+                "value": 2,
+                "label": "DEF"
+              },
+              {
+                "value": 3,
+                "label": "SPATK"
+              },
+              {
+                "value": 4,
+                "label": "SPDEF"
+              },
+              {
+                "value": 5,
+                "label": "SPD"
+              },
+              {
+                "value": 6,
+                "label": "ACC"
+              },
+              {
+                "value": 7,
+                "label": "EVA"
+              }
+            ],
+            "rawValue": 1
+          },
+          {
+            "key": "multiplier",
+            "path": "multiplier",
+            "label": "Multiplier",
+            "value": "1x",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 10,
+            "step": 0.05,
+            "rawValue": 1
+          },
+          {
+            "key": "perFaintedAlly",
+            "path": "perFaintedAlly",
+            "label": "Per Fainted Ally",
+            "value": "0.05",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": -100,
+            "max": 999,
+            "step": 0.01,
+            "rawValue": 0.05
+          }
+        ],
+        "trigger": "While applying Fainted Ally Stat Multiplier",
+        "conditioned": false
+      },
+      {
+        "index": 6,
+        "type": "FaintedAllyStatMultiplierAbAttr",
+        "label": "Fainted Ally Stat Multiplier",
+        "summary": "Fainted Ally Stat Multiplier. Configured as Stat: SPATK; Multiplier: 1x; Per Fainted Ally: 0.05. From Cursed Spirit: Ill Will + Avenger.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "stat",
+            "path": "stat",
+            "label": "Stat",
+            "value": "SPATK",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": 0,
+                "label": "HP"
+              },
+              {
+                "value": 1,
+                "label": "ATK"
+              },
+              {
+                "value": 2,
+                "label": "DEF"
+              },
+              {
+                "value": 3,
+                "label": "SPATK"
+              },
+              {
+                "value": 4,
+                "label": "SPDEF"
+              },
+              {
+                "value": 5,
+                "label": "SPD"
+              },
+              {
+                "value": 6,
+                "label": "ACC"
+              },
+              {
+                "value": 7,
+                "label": "EVA"
+              }
+            ],
+            "rawValue": 3
+          },
+          {
+            "key": "multiplier",
+            "path": "multiplier",
+            "label": "Multiplier",
+            "value": "1x",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 10,
+            "step": 0.05,
+            "rawValue": 1
+          },
+          {
+            "key": "perFaintedAlly",
+            "path": "perFaintedAlly",
+            "label": "Per Fainted Ally",
+            "value": "0.05",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": -100,
+            "max": 999,
+            "step": 0.01,
+            "rawValue": 0.05
+          }
+        ],
+        "trigger": "While applying Fainted Ally Stat Multiplier",
         "conditioned": false
       }
     ]
@@ -92023,6 +92634,17 @@
         ],
         "trigger": "After landing a move",
         "conditioned": false
+      },
+      {
+        "index": 3,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Depth Explorer direct engine integration",
+        "summary": "Reuse every direct engine check tied to Depth Explorer. Field Explorer + Illuminate.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Illuminate",
+        "conditioned": false
       }
     ]
   },
@@ -99703,9 +100325,9 @@
         "index": 1,
         "type": "AttackTypeImmunityAbAttr",
         "label": "Negate matching attack types",
-        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. From Dragonfly: Adds Dragon type on entry. Avoids Ground attacks.",
+        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. Keeps the source-specific eligibility logic. From Dragonfly: Adds Dragon type on entry. Avoids Ground attacks.",
         "scope": "primitive",
-        "sourceSpecific": false,
+        "sourceSpecific": true,
         "parameters": [
           {
             "key": "immuneType",
@@ -99801,7 +100423,7 @@
           }
         ],
         "trigger": "Before taking a hit",
-        "conditioned": false
+        "conditioned": true
       },
       {
         "index": 2,
@@ -102932,6 +103554,17 @@
       },
       {
         "index": 2,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Dreamscape direct engine integration",
+        "summary": "Reuse every direct engine check tied to Dreamscape. Comatose + Dreamcatcher + Deal 20% more damage.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Comatose",
+        "conditioned": false
+      },
+      {
+        "index": 3,
         "type": "ConditionalDamageAbAttr",
         "label": "Conditional Damage",
         "summary": "Conditional Damage. Configured as Power Multiplier: 2x; Damage condition: any active asleep; Incoming damage multiplier: 2x. Keeps the source-specific eligibility logic. From Dreamscape: Comatose + Dreamcatcher + Deal 20% more damage.",
@@ -102979,7 +103612,7 @@
         "conditioned": false
       },
       {
-        "index": 3,
+        "index": 4,
         "type": "MovePowerBoostAbAttr",
         "label": "Multiply matching move power",
         "summary": "Multiply matching move power. Configured as Power Multiplier: 1.2x. Keeps the source-specific eligibility logic. From Dreamscape: Comatose + Dreamcatcher + Deal 20% more damage.",
@@ -125832,6 +126465,17 @@
         ],
         "trigger": "Before stats change",
         "conditioned": false
+      },
+      {
+        "index": 5,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Exosuit direct engine integration",
+        "summary": "Reuse every direct engine check tied to Exosuit. Battle Armor + Unburden.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Unburden",
+        "conditioned": false
       }
     ]
   },
@@ -142504,9 +143148,9 @@
         "index": 1,
         "type": "AttackTypeImmunityAbAttr",
         "label": "Negate matching attack types",
-        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. From Fey Flight: Adds Fairy-type and levitates.",
+        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. Keeps the source-specific eligibility logic. From Fey Flight: Adds Fairy-type and levitates.",
         "scope": "primitive",
-        "sourceSpecific": false,
+        "sourceSpecific": true,
         "parameters": [
           {
             "key": "immuneType",
@@ -142602,7 +143246,7 @@
           }
         ],
         "trigger": "Before taking a hit",
-        "conditioned": false
+        "conditioned": true
       },
       {
         "index": 2,
@@ -144676,769 +145320,829 @@
     "mechanics": [
       {
         "index": 0,
-        "type": "PostSummonWeatherChangeAbAttr",
-        "label": "Set weather on entry",
-        "summary": "Set weather on entry. Configured as Also trigger when gained: Yes; Weather Type: HARSH SUN. From Fire Aspect: Absorbs fire moves and always burns with fire.",
+        "type": "TypeAbsorbHealAbAttr",
+        "label": "Type Absorb Heal",
+        "summary": "Type Absorb Heal. Configured as Immune Type: FIRE; Heal Share: 0.25; Max HP healing fraction: 25%. From Fire Aspect: Absorbs fire moves and always burns with fire.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
           {
-            "key": "activateOnGain",
-            "path": "activateOnGain",
-            "label": "Also trigger when gained",
-            "value": "Yes",
-            "control": "boolean",
-            "editable": true,
-            "optional": false,
-            "rawValue": true
-          },
-          {
-            "key": "weatherType",
-            "path": "weatherType",
-            "label": "Weather Type",
-            "value": "HARSH SUN",
+            "key": "immuneType",
+            "path": "immuneType",
+            "label": "Immune Type",
+            "value": "FIRE",
             "control": "select",
             "editable": true,
             "optional": false,
             "options": [
               {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
                 "value": 0,
-                "label": "NONE"
+                "label": "NORMAL"
               },
               {
                 "value": 1,
-                "label": "SUNNY"
+                "label": "FIGHTING"
               },
               {
                 "value": 2,
-                "label": "RAIN"
+                "label": "FLYING"
               },
               {
                 "value": 3,
-                "label": "SANDSTORM"
+                "label": "POISON"
               },
               {
                 "value": 4,
-                "label": "HAIL"
+                "label": "GROUND"
               },
               {
                 "value": 5,
-                "label": "SNOW"
+                "label": "ROCK"
               },
               {
                 "value": 6,
-                "label": "FOG"
+                "label": "BUG"
               },
               {
                 "value": 7,
-                "label": "HEAVY RAIN"
+                "label": "GHOST"
               },
               {
                 "value": 8,
-                "label": "HARSH SUN"
+                "label": "STEEL"
               },
               {
                 "value": 9,
-                "label": "STRONG WINDS"
+                "label": "FIRE"
               },
               {
                 "value": 10,
-                "label": "TEMPEST STORM"
+                "label": "WATER"
               },
               {
                 "value": 11,
-                "label": "SNOWY WRATH"
+                "label": "GRASS"
               },
               {
                 "value": 12,
-                "label": "EERIE FOG"
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
               }
             ],
-            "rawValue": 8
-          }
-        ],
-        "trigger": "On entry",
-        "conditioned": false
-      },
-      {
-        "index": 1,
-        "type": "PostBiomeChangeWeatherChangeAbAttr",
-        "label": "Weather Change",
-        "summary": "Weather Change. Configured as Weather Type: HARSH SUN. From Fire Aspect: Absorbs fire moves and always burns with fire.",
-        "scope": "primitive",
-        "sourceSpecific": false,
-        "parameters": [
-          {
-            "key": "weatherType",
-            "path": "weatherType",
-            "label": "Weather Type",
-            "value": "HARSH SUN",
-            "control": "select",
-            "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": 0,
-                "label": "NONE"
-              },
-              {
-                "value": 1,
-                "label": "SUNNY"
-              },
-              {
-                "value": 2,
-                "label": "RAIN"
-              },
-              {
-                "value": 3,
-                "label": "SANDSTORM"
-              },
-              {
-                "value": 4,
-                "label": "HAIL"
-              },
-              {
-                "value": 5,
-                "label": "SNOW"
-              },
-              {
-                "value": 6,
-                "label": "FOG"
-              },
-              {
-                "value": 7,
-                "label": "HEAVY RAIN"
-              },
-              {
-                "value": 8,
-                "label": "HARSH SUN"
-              },
-              {
-                "value": 9,
-                "label": "STRONG WINDS"
-              },
-              {
-                "value": 10,
-                "label": "TEMPEST STORM"
-              },
-              {
-                "value": 11,
-                "label": "SNOWY WRATH"
-              },
-              {
-                "value": 12,
-                "label": "EERIE FOG"
-              }
-            ],
-            "rawValue": 8
-          }
-        ],
-        "trigger": "After changing biome",
-        "conditioned": false
-      },
-      {
-        "index": 2,
-        "type": "PreLeaveFieldClearWeatherAbAttr",
-        "label": "Clear Weather",
-        "summary": "Clear Weather. Configured as Weather Type: HARSH SUN. From Fire Aspect: Absorbs fire moves and always burns with fire.",
-        "scope": "primitive",
-        "sourceSpecific": false,
-        "parameters": [
-          {
-            "key": "weatherType",
-            "path": "weatherType",
-            "label": "Weather Type",
-            "value": "HARSH SUN",
-            "control": "select",
-            "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": 0,
-                "label": "NONE"
-              },
-              {
-                "value": 1,
-                "label": "SUNNY"
-              },
-              {
-                "value": 2,
-                "label": "RAIN"
-              },
-              {
-                "value": 3,
-                "label": "SANDSTORM"
-              },
-              {
-                "value": 4,
-                "label": "HAIL"
-              },
-              {
-                "value": 5,
-                "label": "SNOW"
-              },
-              {
-                "value": 6,
-                "label": "FOG"
-              },
-              {
-                "value": 7,
-                "label": "HEAVY RAIN"
-              },
-              {
-                "value": 8,
-                "label": "HARSH SUN"
-              },
-              {
-                "value": 9,
-                "label": "STRONG WINDS"
-              },
-              {
-                "value": 10,
-                "label": "TEMPEST STORM"
-              },
-              {
-                "value": 11,
-                "label": "SNOWY WRATH"
-              },
-              {
-                "value": 12,
-                "label": "EERIE FOG"
-              }
-            ],
-            "rawValue": 8
-          }
-        ],
-        "trigger": "Before leaving the field",
-        "conditioned": false
-      },
-      {
-        "index": 3,
-        "type": "AiMovegenMoveStatsAbAttr",
-        "label": "Adjust AI-generated move scoring",
-        "summary": "Adjust AI-generated move scoring. Keeps the source-specific eligibility logic. From Fire Aspect: Absorbs fire moves and always burns with fire.",
-        "scope": "primitive",
-        "sourceSpecific": true,
-        "parameters": [],
-        "trigger": "While applying AI Movegen Move Stats",
-        "conditioned": false
-      },
-      {
-        "index": 4,
-        "type": "EntryEffectAbAttr",
-        "label": "On entry: Set screen or room",
-        "summary": "On entry: Set screen or room. Configured as Also trigger when gained: Yes; Effect: set screen or room; Field effect: TAILWIND; Turns: 3. From Fire Aspect: Absorbs fire moves and always burns with fire.",
-        "scope": "primitive",
-        "sourceSpecific": false,
-        "parameters": [
-          {
-            "key": "activateOnGain",
-            "path": "activateOnGain",
-            "label": "Also trigger when gained",
-            "value": "Yes",
-            "control": "boolean",
-            "editable": true,
-            "optional": false,
-            "rawValue": true
+            "rawValue": 9
           },
           {
-            "key": "effect.kind",
-            "path": "effect.kind",
-            "label": "Effect",
-            "value": "set screen or room",
-            "control": "fixed",
-            "editable": false,
-            "optional": false,
-            "rawValue": "set-screen-or-room"
-          },
-          {
-            "key": "effect.tag",
-            "path": "effect.tag",
-            "label": "Field effect",
-            "value": "TAILWIND",
-            "control": "select",
+            "key": "healShare",
+            "path": "healShare",
+            "label": "Heal Share",
+            "value": "0.25",
+            "control": "number",
             "editable": true,
             "optional": false,
-            "options": [
-              {
-                "value": "NONE",
-                "label": "NONE"
-              },
-              {
-                "value": "MUD_SPORT",
-                "label": "MUD SPORT"
-              },
-              {
-                "value": "WATER_SPORT",
-                "label": "WATER SPORT"
-              },
-              {
-                "value": "SPIKES",
-                "label": "SPIKES"
-              },
-              {
-                "value": "TOXIC_SPIKES",
-                "label": "TOXIC SPIKES"
-              },
-              {
-                "value": "MIST",
-                "label": "MIST"
-              },
-              {
-                "value": "ER_SMOKESCREEN",
-                "label": "ER SMOKESCREEN"
-              },
-              {
-                "value": "STEALTH_ROCK",
-                "label": "STEALTH ROCK"
-              },
-              {
-                "value": "STICKY_WEB",
-                "label": "STICKY WEB"
-              },
-              {
-                "value": "TRICK_ROOM",
-                "label": "TRICK ROOM"
-              },
-              {
-                "value": "INVERSE_ROOM",
-                "label": "INVERSE ROOM"
-              },
-              {
-                "value": "MAGIC_ROOM",
-                "label": "MAGIC ROOM"
-              },
-              {
-                "value": "WONDER_ROOM",
-                "label": "WONDER ROOM"
-              },
-              {
-                "value": "SWIRLY_ROOM",
-                "label": "SWIRLY ROOM"
-              },
-              {
-                "value": "GRAVITY",
-                "label": "GRAVITY"
-              },
-              {
-                "value": "REFLECT",
-                "label": "REFLECT"
-              },
-              {
-                "value": "LIGHT_SCREEN",
-                "label": "LIGHT SCREEN"
-              },
-              {
-                "value": "AURORA_VEIL",
-                "label": "AURORA VEIL"
-              },
-              {
-                "value": "QUICK_GUARD",
-                "label": "QUICK GUARD"
-              },
-              {
-                "value": "WIDE_GUARD",
-                "label": "WIDE GUARD"
-              },
-              {
-                "value": "MAT_BLOCK",
-                "label": "MAT BLOCK"
-              },
-              {
-                "value": "CRAFTY_SHIELD",
-                "label": "CRAFTY SHIELD"
-              },
-              {
-                "value": "TAILWIND",
-                "label": "TAILWIND"
-              },
-              {
-                "value": "HAPPY_HOUR",
-                "label": "HAPPY HOUR"
-              },
-              {
-                "value": "SAFEGUARD",
-                "label": "SAFEGUARD"
-              },
-              {
-                "value": "NO_CRIT",
-                "label": "NO CRIT"
-              },
-              {
-                "value": "IMPRISON",
-                "label": "IMPRISON"
-              },
-              {
-                "value": "ION_DELUGE",
-                "label": "ION DELUGE"
-              },
-              {
-                "value": "FIRE_GRASS_PLEDGE",
-                "label": "FIRE GRASS PLEDGE"
-              },
-              {
-                "value": "WATER_FIRE_PLEDGE",
-                "label": "WATER FIRE PLEDGE"
-              },
-              {
-                "value": "GRASS_WATER_PLEDGE",
-                "label": "GRASS WATER PLEDGE"
-              },
-              {
-                "value": "FAIRY_LOCK",
-                "label": "FAIRY LOCK"
-              },
-              {
-                "value": "NEUTRALIZING_GAS",
-                "label": "NEUTRALIZING GAS"
-              },
-              {
-                "value": "PENDING_HEAL",
-                "label": "PENDING HEAL"
-              },
-              {
-                "value": "HOT_COALS",
-                "label": "HOT COALS"
-              },
-              {
-                "value": "FOAMY_WEB",
-                "label": "FOAMY WEB"
-              },
-              {
-                "value": "CREEPING_THORNS",
-                "label": "CREEPING THORNS"
-              },
-              {
-                "value": "ER_WEATHER_LOCK",
-                "label": "ER WEATHER LOCK"
-              },
-              {
-                "value": "ER_INFESTATION_TRAP",
-                "label": "ER INFESTATION TRAP"
-              },
-              {
-                "value": "SEDIMENT_BLOOM",
-                "label": "SEDIMENT BLOOM"
-              },
-              {
-                "value": "GRAVE_MARKER",
-                "label": "GRAVE MARKER"
-              },
-              {
-                "value": "ER_DRILL_BITS",
-                "label": "ER DRILL BITS"
-              }
-            ],
-            "rawValue": "TAILWIND"
+            "min": -100,
+            "max": 999,
+            "step": 0.01,
+            "rawValue": 0.25
           },
           {
-            "key": "effect.turns",
-            "path": "effect.turns",
-            "label": "Turns",
-            "value": "3",
+            "key": "healFraction",
+            "path": "healFraction",
+            "label": "Max HP healing fraction",
+            "value": "25%",
             "control": "number",
             "editable": true,
             "optional": false,
             "min": 0,
-            "max": 99,
-            "step": 1,
-            "rawValue": 3
-          },
-          {
-            "key": "once",
-            "path": "once",
-            "label": "Once",
-            "value": "No",
-            "control": "boolean",
-            "editable": true,
-            "optional": false,
-            "rawValue": false
-          },
-          {
-            "key": "effect.hazard",
-            "path": "effect.hazard",
-            "label": "Hazard",
-            "value": "Optional; uses the source setting",
-            "control": "select",
-            "editable": true,
-            "optional": true,
-            "options": [
-              {
-                "value": "NONE",
-                "label": "NONE"
-              },
-              {
-                "value": "MUD_SPORT",
-                "label": "MUD SPORT"
-              },
-              {
-                "value": "WATER_SPORT",
-                "label": "WATER SPORT"
-              },
-              {
-                "value": "SPIKES",
-                "label": "SPIKES"
-              },
-              {
-                "value": "TOXIC_SPIKES",
-                "label": "TOXIC SPIKES"
-              },
-              {
-                "value": "MIST",
-                "label": "MIST"
-              },
-              {
-                "value": "ER_SMOKESCREEN",
-                "label": "ER SMOKESCREEN"
-              },
-              {
-                "value": "STEALTH_ROCK",
-                "label": "STEALTH ROCK"
-              },
-              {
-                "value": "STICKY_WEB",
-                "label": "STICKY WEB"
-              },
-              {
-                "value": "TRICK_ROOM",
-                "label": "TRICK ROOM"
-              },
-              {
-                "value": "INVERSE_ROOM",
-                "label": "INVERSE ROOM"
-              },
-              {
-                "value": "MAGIC_ROOM",
-                "label": "MAGIC ROOM"
-              },
-              {
-                "value": "WONDER_ROOM",
-                "label": "WONDER ROOM"
-              },
-              {
-                "value": "SWIRLY_ROOM",
-                "label": "SWIRLY ROOM"
-              },
-              {
-                "value": "GRAVITY",
-                "label": "GRAVITY"
-              },
-              {
-                "value": "REFLECT",
-                "label": "REFLECT"
-              },
-              {
-                "value": "LIGHT_SCREEN",
-                "label": "LIGHT SCREEN"
-              },
-              {
-                "value": "AURORA_VEIL",
-                "label": "AURORA VEIL"
-              },
-              {
-                "value": "QUICK_GUARD",
-                "label": "QUICK GUARD"
-              },
-              {
-                "value": "WIDE_GUARD",
-                "label": "WIDE GUARD"
-              },
-              {
-                "value": "MAT_BLOCK",
-                "label": "MAT BLOCK"
-              },
-              {
-                "value": "CRAFTY_SHIELD",
-                "label": "CRAFTY SHIELD"
-              },
-              {
-                "value": "TAILWIND",
-                "label": "TAILWIND"
-              },
-              {
-                "value": "HAPPY_HOUR",
-                "label": "HAPPY HOUR"
-              },
-              {
-                "value": "SAFEGUARD",
-                "label": "SAFEGUARD"
-              },
-              {
-                "value": "NO_CRIT",
-                "label": "NO CRIT"
-              },
-              {
-                "value": "IMPRISON",
-                "label": "IMPRISON"
-              },
-              {
-                "value": "ION_DELUGE",
-                "label": "ION DELUGE"
-              },
-              {
-                "value": "FIRE_GRASS_PLEDGE",
-                "label": "FIRE GRASS PLEDGE"
-              },
-              {
-                "value": "WATER_FIRE_PLEDGE",
-                "label": "WATER FIRE PLEDGE"
-              },
-              {
-                "value": "GRASS_WATER_PLEDGE",
-                "label": "GRASS WATER PLEDGE"
-              },
-              {
-                "value": "FAIRY_LOCK",
-                "label": "FAIRY LOCK"
-              },
-              {
-                "value": "NEUTRALIZING_GAS",
-                "label": "NEUTRALIZING GAS"
-              },
-              {
-                "value": "PENDING_HEAL",
-                "label": "PENDING HEAL"
-              },
-              {
-                "value": "HOT_COALS",
-                "label": "HOT COALS"
-              },
-              {
-                "value": "FOAMY_WEB",
-                "label": "FOAMY WEB"
-              },
-              {
-                "value": "CREEPING_THORNS",
-                "label": "CREEPING THORNS"
-              },
-              {
-                "value": "ER_WEATHER_LOCK",
-                "label": "ER WEATHER LOCK"
-              },
-              {
-                "value": "ER_INFESTATION_TRAP",
-                "label": "ER INFESTATION TRAP"
-              },
-              {
-                "value": "SEDIMENT_BLOOM",
-                "label": "SEDIMENT BLOOM"
-              },
-              {
-                "value": "GRAVE_MARKER",
-                "label": "GRAVE MARKER"
-              },
-              {
-                "value": "ER_DRILL_BITS",
-                "label": "ER DRILL BITS"
-              }
-            ]
-          },
-          {
-            "key": "effect.side",
-            "path": "effect.side",
-            "label": "Target side",
-            "value": "Optional; uses the source setting",
-            "control": "select",
-            "editable": true,
-            "optional": true,
-            "options": [
-              {
-                "value": "foe",
-                "label": "Foe"
-              },
-              {
-                "value": "self",
-                "label": "Self"
-              },
-              {
-                "value": "both",
-                "label": "Both"
-              }
-            ]
+            "max": 1,
+            "step": 0.01,
+            "rawValue": 0.25
           }
         ],
-        "trigger": "On entry",
+        "trigger": "Before taking a hit",
         "conditioned": false
       },
       {
-        "index": 5,
-        "type": "PersistentFieldAuraAbAttr",
-        "label": "Persistent Field Aura",
-        "summary": "Persistent Field Aura. Configured as Stats: SPD; Multiplier: 2x. Keeps the source-specific eligibility logic. From Fire Aspect: Absorbs fire moves and always burns with fire.",
+        "index": 1,
+        "type": "ChanceStatusOnAttackAbAttr",
+        "label": "Chance to inflict status after attacking",
+        "summary": "Chance to inflict status after attacking. Configured as Activation chance (%): 100%; Status outcomes: BURN; Type: FIRE. Keeps the source-specific eligibility logic. From Fire Aspect: Absorbs fire moves and always burns with fire.",
         "scope": "primitive",
         "sourceSpecific": true,
         "parameters": [
           {
-            "key": "stats",
-            "path": "stats",
-            "label": "Stats",
-            "value": "SPD",
+            "key": "chance",
+            "path": "chance",
+            "label": "Activation chance (%)",
+            "value": "100%",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "rawValue": 100
+          },
+          {
+            "key": "effects",
+            "path": "effects",
+            "label": "Status outcomes",
+            "value": "BURN",
             "control": "multi-select",
             "editable": true,
             "optional": false,
             "options": [
               {
                 "value": 0,
-                "label": "HP"
+                "label": "NONE"
               },
               {
                 "value": 1,
-                "label": "ATK"
+                "label": "POISON"
               },
               {
                 "value": 2,
-                "label": "DEF"
+                "label": "TOXIC"
               },
               {
                 "value": 3,
-                "label": "SPATK"
+                "label": "PARALYSIS"
               },
               {
                 "value": 4,
-                "label": "SPDEF"
+                "label": "SLEEP"
               },
               {
                 "value": 5,
-                "label": "SPD"
+                "label": "FREEZE"
               },
               {
                 "value": 6,
-                "label": "ACC"
+                "label": "BURN"
               },
               {
                 "value": 7,
-                "label": "EVA"
+                "label": "FAINT"
               }
             ],
             "rawValue": [
-              5
+              6
             ]
           },
           {
-            "key": "multiplier",
-            "path": "multiplier",
-            "label": "Multiplier",
-            "value": "2x",
-            "control": "number",
-            "editable": true,
-            "optional": false,
-            "min": 0,
-            "max": 10,
-            "step": 0.05,
-            "rawValue": 2
-          },
-          {
-            "key": "includeSelf",
-            "path": "includeSelf",
-            "label": "Include Self",
+            "key": "contactRequired",
+            "path": "contactRequired",
+            "label": "Require contact",
             "value": "No",
             "control": "boolean",
             "editable": true,
             "optional": false,
             "rawValue": false
+          },
+          {
+            "key": "contactExcluded",
+            "path": "contactExcluded",
+            "label": "Only non-contact moves",
+            "value": "No",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": false
+          },
+          {
+            "key": "filter.type",
+            "path": "filter.type",
+            "label": "Type",
+            "value": "FIRE",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
+                "value": 0,
+                "label": "NORMAL"
+              },
+              {
+                "value": 1,
+                "label": "FIGHTING"
+              },
+              {
+                "value": 2,
+                "label": "FLYING"
+              },
+              {
+                "value": 3,
+                "label": "POISON"
+              },
+              {
+                "value": 4,
+                "label": "GROUND"
+              },
+              {
+                "value": 5,
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
+              }
+            ],
+            "rawValue": 9
+          },
+          {
+            "key": "critRequired",
+            "path": "critRequired",
+            "label": "Require a critical hit",
+            "value": "No",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": false
+          },
+          {
+            "key": "tags",
+            "path": "tags",
+            "label": "Volatile-effect outcomes",
+            "value": "None",
+            "control": "multi-select",
+            "editable": true,
+            "optional": true,
+            "options": [
+              {
+                "value": "RECHARGING",
+                "label": "RECHARGING"
+              },
+              {
+                "value": "FLINCHED",
+                "label": "FLINCHED"
+              },
+              {
+                "value": "INTERRUPTED",
+                "label": "INTERRUPTED"
+              },
+              {
+                "value": "SKY_DROP",
+                "label": "SKY DROP"
+              },
+              {
+                "value": "CONFUSED",
+                "label": "CONFUSED"
+              },
+              {
+                "value": "INFATUATED",
+                "label": "INFATUATED"
+              },
+              {
+                "value": "SEEDED",
+                "label": "SEEDED"
+              },
+              {
+                "value": "NIGHTMARE",
+                "label": "NIGHTMARE"
+              },
+              {
+                "value": "FRENZY",
+                "label": "FRENZY"
+              },
+              {
+                "value": "CHARGING",
+                "label": "CHARGING"
+              },
+              {
+                "value": "ENCORE",
+                "label": "ENCORE"
+              },
+              {
+                "value": "HELPING_HAND",
+                "label": "HELPING HAND"
+              },
+              {
+                "value": "INGRAIN",
+                "label": "INGRAIN"
+              },
+              {
+                "value": "OCTOLOCK",
+                "label": "OCTOLOCK"
+              },
+              {
+                "value": "AQUA_RING",
+                "label": "AQUA RING"
+              },
+              {
+                "value": "DROWSY",
+                "label": "DROWSY"
+              },
+              {
+                "value": "TRAPPED",
+                "label": "TRAPPED"
+              },
+              {
+                "value": "BIND",
+                "label": "BIND"
+              },
+              {
+                "value": "WRAP",
+                "label": "WRAP"
+              },
+              {
+                "value": "FIRE_SPIN",
+                "label": "FIRE SPIN"
+              },
+              {
+                "value": "WHIRLPOOL",
+                "label": "WHIRLPOOL"
+              },
+              {
+                "value": "CLAMP",
+                "label": "CLAMP"
+              },
+              {
+                "value": "SAND_TOMB",
+                "label": "SAND TOMB"
+              },
+              {
+                "value": "MAGMA_STORM",
+                "label": "MAGMA STORM"
+              },
+              {
+                "value": "SNAP_TRAP",
+                "label": "SNAP TRAP"
+              },
+              {
+                "value": "THUNDER_CAGE",
+                "label": "THUNDER CAGE"
+              },
+              {
+                "value": "INFESTATION",
+                "label": "INFESTATION"
+              },
+              {
+                "value": "PROTECTED",
+                "label": "PROTECTED"
+              },
+              {
+                "value": "SPIKY_SHIELD",
+                "label": "SPIKY SHIELD"
+              },
+              {
+                "value": "KINGS_SHIELD",
+                "label": "KINGS SHIELD"
+              },
+              {
+                "value": "OBSTRUCT",
+                "label": "OBSTRUCT"
+              },
+              {
+                "value": "SILK_TRAP",
+                "label": "SILK TRAP"
+              },
+              {
+                "value": "MIND_READER",
+                "label": "MIND READER"
+              },
+              {
+                "value": "BANEFUL_BUNKER",
+                "label": "BANEFUL BUNKER"
+              },
+              {
+                "value": "BURNING_BULWARK",
+                "label": "BURNING BULWARK"
+              },
+              {
+                "value": "ER_PARALYZING_SHIELD",
+                "label": "ER PARALYZING SHIELD"
+              },
+              {
+                "value": "ER_TANGLING_HUSK",
+                "label": "ER TANGLING HUSK"
+              },
+              {
+                "value": "ENDURING",
+                "label": "ENDURING"
+              },
+              {
+                "value": "STURDY",
+                "label": "STURDY"
+              },
+              {
+                "value": "PERISH_SONG",
+                "label": "PERISH SONG"
+              },
+              {
+                "value": "TRUANT",
+                "label": "TRUANT"
+              },
+              {
+                "value": "SLOW_START",
+                "label": "SLOW START"
+              },
+              {
+                "value": "PROTOSYNTHESIS",
+                "label": "PROTOSYNTHESIS"
+              },
+              {
+                "value": "QUARK_DRIVE",
+                "label": "QUARK DRIVE"
+              },
+              {
+                "value": "FLYING",
+                "label": "FLYING"
+              },
+              {
+                "value": "UNDERGROUND",
+                "label": "UNDERGROUND"
+              },
+              {
+                "value": "UNDERWATER",
+                "label": "UNDERWATER"
+              },
+              {
+                "value": "HIDDEN",
+                "label": "HIDDEN"
+              },
+              {
+                "value": "FIRE_BOOST",
+                "label": "FIRE BOOST"
+              },
+              {
+                "value": "CRIT_BOOST",
+                "label": "CRIT BOOST"
+              },
+              {
+                "value": "ALWAYS_CRIT",
+                "label": "ALWAYS CRIT"
+              },
+              {
+                "value": "IGNORE_ACCURACY",
+                "label": "IGNORE ACCURACY"
+              },
+              {
+                "value": "IGNORE_FLYING",
+                "label": "IGNORE FLYING"
+              },
+              {
+                "value": "SALT_CURED",
+                "label": "SALT CURED"
+              },
+              {
+                "value": "CURSED",
+                "label": "CURSED"
+              },
+              {
+                "value": "ER_SLAB_CURSE",
+                "label": "ER SLAB CURSE"
+              },
+              {
+                "value": "CHARGED",
+                "label": "CHARGED"
+              },
+              {
+                "value": "ROOSTED",
+                "label": "ROOSTED"
+              },
+              {
+                "value": "FLOATING",
+                "label": "FLOATING"
+              },
+              {
+                "value": "MINIMIZED",
+                "label": "MINIMIZED"
+              },
+              {
+                "value": "DESTINY_BOND",
+                "label": "DESTINY BOND"
+              },
+              {
+                "value": "CENTER_OF_ATTENTION",
+                "label": "CENTER OF ATTENTION"
+              },
+              {
+                "value": "STOCKPILING",
+                "label": "STOCKPILING"
+              },
+              {
+                "value": "RECEIVE_DOUBLE_DAMAGE",
+                "label": "RECEIVE DOUBLE DAMAGE"
+              },
+              {
+                "value": "ALWAYS_GET_HIT",
+                "label": "ALWAYS GET HIT"
+              },
+              {
+                "value": "DISABLED",
+                "label": "DISABLED"
+              },
+              {
+                "value": "SUBSTITUTE",
+                "label": "SUBSTITUTE"
+              },
+              {
+                "value": "IGNORE_GHOST",
+                "label": "IGNORE GHOST"
+              },
+              {
+                "value": "IGNORE_DARK",
+                "label": "IGNORE DARK"
+              },
+              {
+                "value": "GULP_MISSILE_ARROKUDA",
+                "label": "GULP MISSILE ARROKUDA"
+              },
+              {
+                "value": "GULP_MISSILE_PIKACHU",
+                "label": "GULP MISSILE PIKACHU"
+              },
+              {
+                "value": "BEAK_BLAST_CHARGING",
+                "label": "BEAK BLAST CHARGING"
+              },
+              {
+                "value": "SHELL_TRAP",
+                "label": "SHELL TRAP"
+              },
+              {
+                "value": "DRAGON_CHEER",
+                "label": "DRAGON CHEER"
+              },
+              {
+                "value": "NO_RETREAT",
+                "label": "NO RETREAT"
+              },
+              {
+                "value": "GORILLA_TACTICS",
+                "label": "GORILLA TACTICS"
+              },
+              {
+                "value": "UNBURDEN",
+                "label": "UNBURDEN"
+              },
+              {
+                "value": "THROAT_CHOPPED",
+                "label": "THROAT CHOPPED"
+              },
+              {
+                "value": "TAR_SHOT",
+                "label": "TAR SHOT"
+              },
+              {
+                "value": "BURNED_UP",
+                "label": "BURNED UP"
+              },
+              {
+                "value": "DOUBLE_SHOCKED",
+                "label": "DOUBLE SHOCKED"
+              },
+              {
+                "value": "AUTOTOMIZED",
+                "label": "AUTOTOMIZED"
+              },
+              {
+                "value": "MYSTERY_ENCOUNTER_POST_SUMMON",
+                "label": "MYSTERY ENCOUNTER POST SUMMON"
+              },
+              {
+                "value": "POWER_TRICK",
+                "label": "POWER TRICK"
+              },
+              {
+                "value": "HEAL_BLOCK",
+                "label": "HEAL BLOCK"
+              },
+              {
+                "value": "TORMENT",
+                "label": "TORMENT"
+              },
+              {
+                "value": "TAUNT",
+                "label": "TAUNT"
+              },
+              {
+                "value": "IMPRISON",
+                "label": "IMPRISON"
+              },
+              {
+                "value": "SYRUP_BOMB",
+                "label": "SYRUP BOMB"
+              },
+              {
+                "value": "ELECTRIFIED",
+                "label": "ELECTRIFIED"
+              },
+              {
+                "value": "TELEKINESIS",
+                "label": "TELEKINESIS"
+              },
+              {
+                "value": "COMMANDED",
+                "label": "COMMANDED"
+              },
+              {
+                "value": "GRUDGE",
+                "label": "GRUDGE"
+              },
+              {
+                "value": "PSYCHO_SHIFT",
+                "label": "PSYCHO SHIFT"
+              },
+              {
+                "value": "ENDURE_TOKEN",
+                "label": "ENDURE TOKEN"
+              },
+              {
+                "value": "POWDER",
+                "label": "POWDER"
+              },
+              {
+                "value": "MAGIC_COAT",
+                "label": "MAGIC COAT"
+              },
+              {
+                "value": "SUPREME_OVERLORD",
+                "label": "SUPREME OVERLORD"
+              },
+              {
+                "value": "BYPASS_SPEED",
+                "label": "BYPASS SPEED"
+              },
+              {
+                "value": "SNATCH",
+                "label": "SNATCH"
+              },
+              {
+                "value": "ME_FIRST",
+                "label": "ME FIRST"
+              },
+              {
+                "value": "ER_BLEED",
+                "label": "ER BLEED"
+              },
+              {
+                "value": "ER_FROSTBITE",
+                "label": "ER FROSTBITE"
+              },
+              {
+                "value": "ER_FEAR",
+                "label": "ER FEAR"
+              },
+              {
+                "value": "ER_ITEM_DISABLED",
+                "label": "ER ITEM DISABLED"
+              },
+              {
+                "value": "ER_SILKEN_DECREE",
+                "label": "ER SILKEN DECREE"
+              },
+              {
+                "value": "ER_ICE_STATUE",
+                "label": "ER ICE STATUE"
+              },
+              {
+                "value": "ER_PARASITIC_SPORES",
+                "label": "ER PARASITIC SPORES"
+              },
+              {
+                "value": "ER_DESPAIR",
+                "label": "ER DESPAIR"
+              },
+              {
+                "value": "ER_DRENCHED",
+                "label": "ER DRENCHED"
+              },
+              {
+                "value": "ER_ENRAGE",
+                "label": "ER ENRAGE"
+              },
+              {
+                "value": "ER_QUASHED",
+                "label": "ER QUASHED"
+              },
+              {
+                "value": "ER_EMPOWERED_SWITCH_IN",
+                "label": "ER EMPOWERED SWITCH IN"
+              },
+              {
+                "value": "ER_COMMANDED",
+                "label": "ER COMMANDED"
+              },
+              {
+                "value": "ER_SAFE_PASSAGE",
+                "label": "ER SAFE PASSAGE"
+              },
+              {
+                "value": "ER_SAGE_POWER_LOCK",
+                "label": "ER SAGE POWER LOCK"
+              },
+              {
+                "value": "ER_BLIND_JUSTICE",
+                "label": "ER BLIND JUSTICE"
+              },
+              {
+                "value": "ER_CONFECTED",
+                "label": "ER CONFECTED"
+              },
+              {
+                "value": "ER_IRRADIATED_TOXIC",
+                "label": "ER IRRADIATED TOXIC"
+              },
+              {
+                "value": "ER_IRRADIATED_LOCK",
+                "label": "ER IRRADIATED LOCK"
+              },
+              {
+                "value": "ER_BREACHED",
+                "label": "ER BREACHED"
+              },
+              {
+                "value": "ER_EMBEDDED",
+                "label": "ER EMBEDDED"
+              },
+              {
+                "value": "ER_DECAY_POISON",
+                "label": "ER DECAY POISON"
+              }
+            ],
+            "rawValue": []
           }
         ],
-        "trigger": "While applying Persistent Field Aura",
+        "trigger": "After landing a move",
         "conditioned": false
       }
     ]
@@ -164037,6 +164741,17 @@
       },
       {
         "index": 3,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Free Climb direct engine integration",
+        "summary": "Reuse every direct engine check tied to Free Climb. Unburden + Mountaineer.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Unburden",
+        "conditioned": false
+      },
+      {
+        "index": 4,
         "type": "AttackTypeImmunityAbAttr",
         "label": "Negate matching attack types",
         "summary": "Negate matching attack types. Configured as Immune Type: ROCK. From Free Climb: Unburden + Mountaineer.",
@@ -164140,7 +164855,7 @@
         "conditioned": false
       },
       {
-        "index": 4,
+        "index": 5,
         "type": "StealthRockImmunityAbAttr",
         "label": "Stealth Rock Immunity",
         "summary": "Stealth Rock Immunity. From Free Climb: Unburden + Mountaineer.",
@@ -164309,6 +165024,17 @@
           }
         ],
         "trigger": "Before attacking",
+        "conditioned": false
+      },
+      {
+        "index": 3,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Free Spirit direct engine integration",
+        "summary": "Reuse every direct engine check tied to Free Spirit. Combines Serene Grace and Levitate.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Levitate",
         "conditioned": false
       }
     ]
@@ -167924,6 +168650,17 @@
       },
       {
         "index": 3,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Frenzied Phantom direct engine integration",
+        "summary": "Reuse every direct engine check tied to Frenzied Phantom. Hyper Aggressive + Shadow Tag.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Shadow Tag",
+        "conditioned": false
+      },
+      {
+        "index": 4,
         "type": "HitMultiplierAbAttr",
         "label": "Change the number of hits",
         "summary": "Change the number of hits. Configured as Strikes To Add: 1; Extra Strikes: 1. Keeps the source-specific eligibility logic. From Frenzied Phantom: Hyper Aggressive + Shadow Tag.",
@@ -179670,6 +180407,17 @@
       },
       {
         "index": 1,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Going Berserk direct engine integration",
+        "summary": "Reuse every direct engine check tied to Going Berserk. Berserk + Rampage",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Berserk",
+        "conditioned": true
+      },
+      {
+        "index": 2,
         "type": "PostVictoryClearRechargeAbAttr",
         "label": "Clear Recharge",
         "summary": "Clear Recharge. From Going Berserk: Berserk + Rampage",
@@ -190203,7 +190951,7 @@
         "index": 0,
         "type": "ErMultiHeadedAbAttr",
         "label": "Repeat attacks for additional heads",
-        "summary": "Repeat attacks for additional heads. From Hand Barnacles: Multi-Headed + Water STAB.",
+        "summary": "Repeat attacks for additional heads. Configured as Strikes To Add: 1. From Hand Barnacles: Multi-Headed + Water STAB.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
@@ -190211,11 +190959,14 @@
             "key": "strikesToAdd",
             "path": "strikesToAdd",
             "label": "Strikes To Add",
-            "value": "No",
-            "control": "boolean",
+            "value": "1",
+            "control": "number",
             "editable": true,
             "optional": false,
-            "rawValue": false
+            "min": 0,
+            "max": 99,
+            "step": 1,
+            "rawValue": 1
           }
         ],
         "trigger": "Before attacking",
@@ -200326,9 +201077,9 @@
         "index": 1,
         "type": "AttackTypeImmunityAbAttr",
         "label": "Negate matching attack types",
-        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. From Hover: Adds Psychic type to itself. Avoids Ground attacks.",
+        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. Keeps the source-specific eligibility logic. From Hover: Adds Psychic type to itself. Avoids Ground attacks.",
         "scope": "primitive",
-        "sourceSpecific": false,
+        "sourceSpecific": true,
         "parameters": [
           {
             "key": "immuneType",
@@ -200424,7 +201175,7 @@
           }
         ],
         "trigger": "Before taking a hit",
-        "conditioned": false
+        "conditioned": true
       },
       {
         "index": 2,
@@ -201557,7 +202308,7 @@
         "index": 0,
         "type": "ErMultiHeadedAbAttr",
         "label": "Repeat attacks for additional heads",
-        "summary": "Repeat attacks for additional heads. From Hydra: Multi-Headed + Hubris.",
+        "summary": "Repeat attacks for additional heads. Configured as Strikes To Add: 1. From Hydra: Multi-Headed + Hubris.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
@@ -201565,11 +202316,14 @@
             "key": "strikesToAdd",
             "path": "strikesToAdd",
             "label": "Strikes To Add",
-            "value": "No",
-            "control": "boolean",
+            "value": "1",
+            "control": "number",
             "editable": true,
             "optional": false,
-            "rawValue": false
+            "min": 0,
+            "max": 99,
+            "step": 1,
+            "rawValue": 1
           }
         ],
         "trigger": "Before attacking",
@@ -210068,417 +210822,71 @@
     "mechanics": [
       {
         "index": 0,
-        "type": "StatTriggerOnHitAbAttr",
-        "label": "Stat Trigger On Hit",
-        "summary": "Stat Trigger On Hit. Configured as Trigger: on hit; Stat 1: SPD; Stages 1: +2; Types: ROCK. From Ice Plumes: Halves damage taken by Special moves. Does NOT double SpDef.",
-        "scope": "primitive",
-        "sourceSpecific": false,
-        "parameters": [
-          {
-            "key": "event",
-            "path": "event",
-            "label": "Trigger",
-            "value": "on hit",
-            "control": "fixed",
-            "editable": false,
-            "optional": false,
-            "rawValue": "on-hit"
-          },
-          {
-            "key": "stats.0.stat",
-            "path": "stats.0.stat",
-            "label": "Stat 1",
-            "value": "SPD",
-            "control": "select",
-            "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": 0,
-                "label": "HP"
-              },
-              {
-                "value": 1,
-                "label": "ATK"
-              },
-              {
-                "value": 2,
-                "label": "DEF"
-              },
-              {
-                "value": 3,
-                "label": "SPATK"
-              },
-              {
-                "value": 4,
-                "label": "SPDEF"
-              },
-              {
-                "value": 5,
-                "label": "SPD"
-              },
-              {
-                "value": 6,
-                "label": "ACC"
-              },
-              {
-                "value": 7,
-                "label": "EVA"
-              }
-            ],
-            "rawValue": 5
-          },
-          {
-            "key": "stats.0.stages",
-            "path": "stats.0.stages",
-            "label": "Stages 1",
-            "value": "+2",
-            "control": "number",
-            "editable": true,
-            "optional": false,
-            "min": -12,
-            "max": 12,
-            "step": 1,
-            "rawValue": 2
-          },
-          {
-            "key": "filter.types",
-            "path": "filter.types",
-            "label": "Types",
-            "value": "ROCK",
-            "control": "multi-select",
-            "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": -1,
-                "label": "UNKNOWN"
-              },
-              {
-                "value": 0,
-                "label": "NORMAL"
-              },
-              {
-                "value": 1,
-                "label": "FIGHTING"
-              },
-              {
-                "value": 2,
-                "label": "FLYING"
-              },
-              {
-                "value": 3,
-                "label": "POISON"
-              },
-              {
-                "value": 4,
-                "label": "GROUND"
-              },
-              {
-                "value": 5,
-                "label": "ROCK"
-              },
-              {
-                "value": 6,
-                "label": "BUG"
-              },
-              {
-                "value": 7,
-                "label": "GHOST"
-              },
-              {
-                "value": 8,
-                "label": "STEEL"
-              },
-              {
-                "value": 9,
-                "label": "FIRE"
-              },
-              {
-                "value": 10,
-                "label": "WATER"
-              },
-              {
-                "value": 11,
-                "label": "GRASS"
-              },
-              {
-                "value": 12,
-                "label": "ELECTRIC"
-              },
-              {
-                "value": 13,
-                "label": "PSYCHIC"
-              },
-              {
-                "value": 14,
-                "label": "ICE"
-              },
-              {
-                "value": 15,
-                "label": "DRAGON"
-              },
-              {
-                "value": 16,
-                "label": "DARK"
-              },
-              {
-                "value": 17,
-                "label": "FAIRY"
-              },
-              {
-                "value": 18,
-                "label": "STELLAR"
-              }
-            ],
-            "rawValue": [
-              5
-            ]
-          }
-        ],
-        "trigger": "After being hit",
-        "conditioned": false
-      },
-      {
-        "index": 1,
-        "type": "PostSummonStatStageChangeAbAttr",
-        "label": "Change stat stages on entry",
-        "summary": "Change stat stages on entry. Configured as Also trigger when gained: Yes; Stats: SPD; Stages: +2; Self Target: Yes. Keeps the source-specific eligibility logic. From Ice Plumes: Halves damage taken by Special moves. Does NOT double SpDef.",
+        "type": "DamageReductionAbAttr",
+        "label": "Reduce matching incoming damage",
+        "summary": "Reduce matching incoming damage. Configured as Incoming damage multiplier: 0.5x; Damage filter: category; Category: SPECIAL. Keeps the source-specific eligibility logic. From Ice Plumes: Halves damage taken by Special moves. Does NOT double SpDef.",
         "scope": "primitive",
         "sourceSpecific": true,
         "parameters": [
           {
-            "key": "activateOnGain",
-            "path": "activateOnGain",
-            "label": "Also trigger when gained",
-            "value": "Yes",
-            "control": "boolean",
-            "editable": true,
-            "optional": false,
-            "rawValue": true
-          },
-          {
-            "key": "stats",
-            "path": "stats",
-            "label": "Stats",
-            "value": "SPD",
-            "control": "multi-select",
-            "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": 0,
-                "label": "HP"
-              },
-              {
-                "value": 1,
-                "label": "ATK"
-              },
-              {
-                "value": 2,
-                "label": "DEF"
-              },
-              {
-                "value": 3,
-                "label": "SPATK"
-              },
-              {
-                "value": 4,
-                "label": "SPDEF"
-              },
-              {
-                "value": 5,
-                "label": "SPD"
-              },
-              {
-                "value": 6,
-                "label": "ACC"
-              },
-              {
-                "value": 7,
-                "label": "EVA"
-              }
-            ],
-            "rawValue": [
-              5
-            ]
-          },
-          {
-            "key": "stages",
-            "path": "stages",
-            "label": "Stages",
-            "value": "+2",
+            "key": "damageMultiplier",
+            "path": "damageMultiplier",
+            "label": "Incoming damage multiplier",
+            "value": "0.5x",
             "control": "number",
             "editable": true,
             "optional": false,
-            "min": -12,
-            "max": 12,
-            "step": 1,
-            "rawValue": 2
+            "min": 0,
+            "max": 10,
+            "step": 0.05,
+            "rawValue": 0.5
           },
           {
-            "key": "selfTarget",
-            "path": "selfTarget",
-            "label": "Self Target",
-            "value": "Yes",
-            "control": "boolean",
-            "editable": true,
-            "optional": false,
-            "rawValue": true
-          },
-          {
-            "key": "intimidate",
-            "path": "intimidate",
-            "label": "Intimidate",
+            "key": "affectsFixedDamage",
+            "path": "affectsFixedDamage",
+            "label": "Affects Fixed Damage",
             "value": "No",
             "control": "boolean",
             "editable": true,
             "optional": false,
             "rawValue": false
-          }
-        ],
-        "trigger": "On entry",
-        "conditioned": true
-      },
-      {
-        "index": 2,
-        "type": "TypeAbsorbHealAbAttr",
-        "label": "Type Absorb Heal",
-        "summary": "Type Absorb Heal. Configured as Immune Type: ROCK; Heal Share: 0.25; Max HP healing fraction: 25%. From Ice Plumes: Halves damage taken by Special moves. Does NOT double SpDef.",
-        "scope": "primitive",
-        "sourceSpecific": false,
-        "parameters": [
+          },
           {
-            "key": "immuneType",
-            "path": "immuneType",
-            "label": "Immune Type",
-            "value": "ROCK",
+            "key": "filterSpec.kind",
+            "path": "filterSpec.kind",
+            "label": "Damage filter",
+            "value": "category",
+            "control": "fixed",
+            "editable": false,
+            "optional": false,
+            "rawValue": "category"
+          },
+          {
+            "key": "filterSpec.category",
+            "path": "filterSpec.category",
+            "label": "Category",
+            "value": "SPECIAL",
             "control": "select",
             "editable": true,
             "optional": false,
             "options": [
               {
-                "value": -1,
-                "label": "UNKNOWN"
-              },
-              {
                 "value": 0,
-                "label": "NORMAL"
+                "label": "PHYSICAL"
               },
               {
                 "value": 1,
-                "label": "FIGHTING"
+                "label": "SPECIAL"
               },
               {
                 "value": 2,
-                "label": "FLYING"
-              },
-              {
-                "value": 3,
-                "label": "POISON"
-              },
-              {
-                "value": 4,
-                "label": "GROUND"
-              },
-              {
-                "value": 5,
-                "label": "ROCK"
-              },
-              {
-                "value": 6,
-                "label": "BUG"
-              },
-              {
-                "value": 7,
-                "label": "GHOST"
-              },
-              {
-                "value": 8,
-                "label": "STEEL"
-              },
-              {
-                "value": 9,
-                "label": "FIRE"
-              },
-              {
-                "value": 10,
-                "label": "WATER"
-              },
-              {
-                "value": 11,
-                "label": "GRASS"
-              },
-              {
-                "value": 12,
-                "label": "ELECTRIC"
-              },
-              {
-                "value": 13,
-                "label": "PSYCHIC"
-              },
-              {
-                "value": 14,
-                "label": "ICE"
-              },
-              {
-                "value": 15,
-                "label": "DRAGON"
-              },
-              {
-                "value": 16,
-                "label": "DARK"
-              },
-              {
-                "value": 17,
-                "label": "FAIRY"
-              },
-              {
-                "value": 18,
-                "label": "STELLAR"
+                "label": "STATUS"
               }
             ],
-            "rawValue": 5
-          },
-          {
-            "key": "healShare",
-            "path": "healShare",
-            "label": "Heal Share",
-            "value": "0.25",
-            "control": "number",
-            "editable": true,
-            "optional": false,
-            "min": -100,
-            "max": 999,
-            "step": 0.01,
-            "rawValue": 0.25
-          },
-          {
-            "key": "healFraction",
-            "path": "healFraction",
-            "label": "Max HP healing fraction",
-            "value": "25%",
-            "control": "number",
-            "editable": true,
-            "optional": false,
-            "min": 0,
-            "max": 1,
-            "step": 0.01,
-            "rawValue": 0.25
+            "rawValue": 1
           }
         ],
         "trigger": "Before taking a hit",
-        "conditioned": false
-      },
-      {
-        "index": 3,
-        "type": "StealthRockImmunityAbAttr",
-        "label": "Stealth Rock Immunity",
-        "summary": "Stealth Rock Immunity. From Ice Plumes: Halves damage taken by Special moves. Does NOT double SpDef.",
-        "scope": "primitive",
-        "sourceSpecific": false,
-        "parameters": [],
-        "trigger": "While applying Stealth Rock Immunity",
         "conditioned": false
       }
     ]
@@ -214052,6 +214460,17 @@
       },
       {
         "index": 3,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Imposing Wings direct engine integration",
+        "summary": "Reuse every direct engine check tied to Imposing Wings. Giant Wings + Levitate.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Levitate",
+        "conditioned": false
+      },
+      {
+        "index": 4,
         "type": "TypeDamageBoostAbAttr",
         "label": "Multiply typed move power",
         "summary": "Multiply typed move power. Configured as Power Multiplier: 1.25x; Type: FLYING; High HP Multiplier: 1.25x; Low HP threshold: 33.33%. Keeps the source-specific eligibility logic. From Imposing Wings: Giant Wings + Levitate.",
@@ -234050,6 +234469,150 @@
         ],
         "trigger": "After being hit",
         "conditioned": false
+      },
+      {
+        "index": 1,
+        "type": "HpThresholdBattleInitRevertAbAttr",
+        "label": "HP Threshold Battle Init Revert",
+        "summary": "HP Threshold Battle Init Revert. Configured as Target form: hivemind. From Locust Swarm: Changes into Hivemind form until 1/4 HP or less.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "targetFormKey",
+            "path": "targetFormKey",
+            "label": "Target form",
+            "value": "hivemind",
+            "control": "fixed",
+            "editable": false,
+            "optional": false,
+            "rawValue": "hivemind"
+          }
+        ],
+        "trigger": "After battle initialization",
+        "conditioned": false
+      },
+      {
+        "index": 2,
+        "type": "HpThresholdSummonFormChangeAbAttr",
+        "label": "HP Threshold Summon Form Change",
+        "summary": "HP Threshold Summon Form Change. Configured as Also trigger when gained: Yes; Hp Threshold: 25%; Target Form Key: hivemind; Form Above Threshold: Yes. From Locust Swarm: Changes into Hivemind form until 1/4 HP or less.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "activateOnGain",
+            "path": "activateOnGain",
+            "label": "Also trigger when gained",
+            "value": "Yes",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": true
+          },
+          {
+            "key": "options.hpThreshold",
+            "path": "options.hpThreshold",
+            "label": "Hp Threshold",
+            "value": "25%",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "rawValue": 0.25
+          },
+          {
+            "key": "options.targetFormKey",
+            "path": "options.targetFormKey",
+            "label": "Target Form Key",
+            "value": "hivemind",
+            "control": "fixed",
+            "editable": false,
+            "optional": false,
+            "rawValue": "hivemind"
+          },
+          {
+            "key": "options.formAboveThreshold",
+            "path": "options.formAboveThreshold",
+            "label": "Form Above Threshold",
+            "value": "Yes",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": true
+          }
+        ],
+        "trigger": "On entry",
+        "conditioned": false
+      },
+      {
+        "index": 3,
+        "type": "HpThresholdTurnEndFormChangeAbAttr",
+        "label": "HP Threshold Turn End Form Change",
+        "summary": "HP Threshold Turn End Form Change. Configured as Hp Threshold: 25%; Target Form Key: hivemind; Form Above Threshold: Yes. From Locust Swarm: Changes into Hivemind form until 1/4 HP or less.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "options.hpThreshold",
+            "path": "options.hpThreshold",
+            "label": "Hp Threshold",
+            "value": "25%",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "rawValue": 0.25
+          },
+          {
+            "key": "options.targetFormKey",
+            "path": "options.targetFormKey",
+            "label": "Target Form Key",
+            "value": "hivemind",
+            "control": "fixed",
+            "editable": false,
+            "optional": false,
+            "rawValue": "hivemind"
+          },
+          {
+            "key": "options.formAboveThreshold",
+            "path": "options.formAboveThreshold",
+            "label": "Form Above Threshold",
+            "value": "Yes",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": true
+          }
+        ],
+        "trigger": "At the end of each turn",
+        "conditioned": false
+      },
+      {
+        "index": 4,
+        "type": "HpThresholdFaintRevertAbAttr",
+        "label": "HP Threshold Faint Revert",
+        "summary": "HP Threshold Faint Revert. Configured as Target form: hivemind. From Locust Swarm: Changes into Hivemind form until 1/4 HP or less.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "targetFormKey",
+            "path": "targetFormKey",
+            "label": "Target form",
+            "value": "hivemind",
+            "control": "fixed",
+            "editable": false,
+            "optional": false,
+            "rawValue": "hivemind"
+          }
+        ],
+        "trigger": "After fainting",
+        "conditioned": false
       }
     ]
   },
@@ -241434,6 +241997,17 @@
         "sourceSpecific": false,
         "parameters": [],
         "trigger": "While applying Overrule Crit",
+        "conditioned": false
+      },
+      {
+        "index": 2,
+        "type": "IntimidateImmunityAbAttr",
+        "label": "Intimidate Immunity",
+        "summary": "Intimidate Immunity. From Magistrate: Combines Equinox and Overrule.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [],
+        "trigger": "When blocking an interaction",
         "conditioned": false
       }
     ]
@@ -250963,6 +251537,17 @@
       },
       {
         "index": 1,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Mimicry direct engine integration",
+        "summary": "Reuse every direct engine check tied to Mimicry. Changes type with terrain. Terrain-based moves use the higher offense; Terrain Pulse gains STAB and chooses its strongest legal type.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Mimicry",
+        "conditioned": false
+      },
+      {
+        "index": 2,
         "type": "AttackStatSubstituteAbAttr",
         "label": "Attack Stat Substitute",
         "summary": "Attack Stat Substitute. Configured as Use Higher Offense: Yes; Move Ids: TERRAIN PULSE, EXPANDING FORCE, RISING VOLTAGE, MISTY EXPLOSION, GRASSY GLIDE, PSYBLADE. From Mimicry: Changes type with terrain. Terrain-based moves use the higher offense; Terrain Pulse gains STAB and chooses its strongest legal type.",
@@ -251021,7 +251606,7 @@
         "conditioned": false
       },
       {
-        "index": 2,
+        "index": 3,
         "type": "MovePowerBoostAbAttr",
         "label": "Multiply matching move power",
         "summary": "Multiply matching move power. Configured as Power Multiplier: 1.5x. Keeps the source-specific eligibility logic. From Mimicry: Changes type with terrain. Terrain-based moves use the higher offense; Terrain Pulse gains STAB and chooses its strongest legal type.",
@@ -251043,17 +251628,6 @@
           }
         ],
         "trigger": "Before attacking",
-        "conditioned": false
-      },
-      {
-        "index": 3,
-        "type": "AbilityStudioSourceAbilityAbAttr",
-        "label": "Mimicry direct engine integration",
-        "summary": "Reuse every direct engine check tied to Mimicry. Changes type with terrain. Terrain-based moves use the higher offense; Terrain Pulse gains STAB and chooses its strongest legal type.",
-        "scope": "package",
-        "sourceSpecific": true,
-        "parameters": [],
-        "trigger": "Whenever a game system checks for Mimicry",
         "conditioned": false
       }
     ]
@@ -252868,6 +253442,17 @@
       },
       {
         "index": 2,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Minigun direct engine integration",
+        "summary": "Reuse every direct engine check tied to Minigun. Quick Draw + Dual Wield.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Quick Draw",
+        "conditioned": false
+      },
+      {
+        "index": 3,
         "type": "HitMultiplierAbAttr",
         "label": "Change the number of hits",
         "summary": "Change the number of hits. Configured as Strikes To Add: 1; Extra Strikes: 1; Flag: PULSE MOVE, SLICING MOVE. From Minigun: Quick Draw + Dual Wield.",
@@ -253044,7 +253629,7 @@
         "conditioned": false
       },
       {
-        "index": 3,
+        "index": 4,
         "type": "HitMultiplierPowerAbAttr",
         "label": "Change multi-hit move power",
         "summary": "Change multi-hit move power. Configured as Incoming damage multiplier: 0.7x; Power Multiplier: 0.7x; Flag: PULSE MOVE, SLICING MOVE. Keeps the source-specific eligibility logic. From Minigun: Quick Draw + Dual Wield.",
@@ -258031,17 +258616,27 @@
     "mechanics": [
       {
         "index": 0,
-        "type": "StatMultiplierAbAttr",
-        "label": "Multiply a calculated stat",
-        "summary": "Multiply a calculated stat. Configured as Stat: SPATK; Multiplier: 1.5x. From Molten Core: Furnace + Absorbs Rock-moves/Stealth Rocks.",
+        "type": "StatTriggerOnHitAbAttr",
+        "label": "Stat Trigger On Hit",
+        "summary": "Stat Trigger On Hit. Configured as Trigger: on hit; Stat 1: SPD; Stages 1: +2; Types: ROCK. From Molten Core: Furnace + Absorbs Rock-moves/Stealth Rocks.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
           {
-            "key": "stat",
-            "path": "stat",
-            "label": "Stat",
-            "value": "SPATK",
+            "key": "event",
+            "path": "event",
+            "label": "Trigger",
+            "value": "on hit",
+            "control": "fixed",
+            "editable": false,
+            "optional": false,
+            "rawValue": "on-hit"
+          },
+          {
+            "key": "stats.0.stat",
+            "path": "stats.0.stat",
+            "label": "Stat 1",
+            "value": "SPD",
             "control": "select",
             "editable": true,
             "optional": false,
@@ -258079,32 +258674,126 @@
                 "label": "EVA"
               }
             ],
-            "rawValue": 3
+            "rawValue": 5
           },
           {
-            "key": "multiplier",
-            "path": "multiplier",
-            "label": "Multiplier",
-            "value": "1.5x",
+            "key": "stats.0.stages",
+            "path": "stats.0.stages",
+            "label": "Stages 1",
+            "value": "+2",
             "control": "number",
             "editable": true,
             "optional": false,
-            "min": 0,
-            "max": 10,
-            "step": 0.05,
-            "rawValue": 1.5
+            "min": -12,
+            "max": 12,
+            "step": 1,
+            "rawValue": 2
+          },
+          {
+            "key": "filter.types",
+            "path": "filter.types",
+            "label": "Types",
+            "value": "ROCK",
+            "control": "multi-select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
+                "value": 0,
+                "label": "NORMAL"
+              },
+              {
+                "value": 1,
+                "label": "FIGHTING"
+              },
+              {
+                "value": 2,
+                "label": "FLYING"
+              },
+              {
+                "value": 3,
+                "label": "POISON"
+              },
+              {
+                "value": 4,
+                "label": "GROUND"
+              },
+              {
+                "value": 5,
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
+              }
+            ],
+            "rawValue": [
+              5
+            ]
           }
         ],
-        "trigger": "While applying Stat Multiplier",
+        "trigger": "After being hit",
         "conditioned": false
       },
       {
         "index": 1,
-        "type": "EntryEffectAbAttr",
-        "label": "On entry: Set screen or room",
-        "summary": "On entry: Set screen or room. Configured as Also trigger when gained: Yes; Effect: set screen or room; Field effect: AURORA VEIL; Turns: 3. From Molten Core: Furnace + Absorbs Rock-moves/Stealth Rocks.",
+        "type": "PostSummonStatStageChangeAbAttr",
+        "label": "Change stat stages on entry",
+        "summary": "Change stat stages on entry. Configured as Also trigger when gained: Yes; Stats: SPD; Stages: +2; Self Target: Yes. Keeps the source-specific eligibility logic. From Molten Core: Furnace + Absorbs Rock-moves/Stealth Rocks.",
         "scope": "primitive",
-        "sourceSpecific": false,
+        "sourceSpecific": true,
         "parameters": [
           {
             "key": "activateOnGain",
@@ -258117,500 +258806,227 @@
             "rawValue": true
           },
           {
-            "key": "effect.kind",
-            "path": "effect.kind",
-            "label": "Effect",
-            "value": "set screen or room",
-            "control": "fixed",
-            "editable": false,
-            "optional": false,
-            "rawValue": "set-screen-or-room"
-          },
-          {
-            "key": "effect.tag",
-            "path": "effect.tag",
-            "label": "Field effect",
-            "value": "AURORA VEIL",
-            "control": "select",
-            "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": "NONE",
-                "label": "NONE"
-              },
-              {
-                "value": "MUD_SPORT",
-                "label": "MUD SPORT"
-              },
-              {
-                "value": "WATER_SPORT",
-                "label": "WATER SPORT"
-              },
-              {
-                "value": "SPIKES",
-                "label": "SPIKES"
-              },
-              {
-                "value": "TOXIC_SPIKES",
-                "label": "TOXIC SPIKES"
-              },
-              {
-                "value": "MIST",
-                "label": "MIST"
-              },
-              {
-                "value": "ER_SMOKESCREEN",
-                "label": "ER SMOKESCREEN"
-              },
-              {
-                "value": "STEALTH_ROCK",
-                "label": "STEALTH ROCK"
-              },
-              {
-                "value": "STICKY_WEB",
-                "label": "STICKY WEB"
-              },
-              {
-                "value": "TRICK_ROOM",
-                "label": "TRICK ROOM"
-              },
-              {
-                "value": "INVERSE_ROOM",
-                "label": "INVERSE ROOM"
-              },
-              {
-                "value": "MAGIC_ROOM",
-                "label": "MAGIC ROOM"
-              },
-              {
-                "value": "WONDER_ROOM",
-                "label": "WONDER ROOM"
-              },
-              {
-                "value": "SWIRLY_ROOM",
-                "label": "SWIRLY ROOM"
-              },
-              {
-                "value": "GRAVITY",
-                "label": "GRAVITY"
-              },
-              {
-                "value": "REFLECT",
-                "label": "REFLECT"
-              },
-              {
-                "value": "LIGHT_SCREEN",
-                "label": "LIGHT SCREEN"
-              },
-              {
-                "value": "AURORA_VEIL",
-                "label": "AURORA VEIL"
-              },
-              {
-                "value": "QUICK_GUARD",
-                "label": "QUICK GUARD"
-              },
-              {
-                "value": "WIDE_GUARD",
-                "label": "WIDE GUARD"
-              },
-              {
-                "value": "MAT_BLOCK",
-                "label": "MAT BLOCK"
-              },
-              {
-                "value": "CRAFTY_SHIELD",
-                "label": "CRAFTY SHIELD"
-              },
-              {
-                "value": "TAILWIND",
-                "label": "TAILWIND"
-              },
-              {
-                "value": "HAPPY_HOUR",
-                "label": "HAPPY HOUR"
-              },
-              {
-                "value": "SAFEGUARD",
-                "label": "SAFEGUARD"
-              },
-              {
-                "value": "NO_CRIT",
-                "label": "NO CRIT"
-              },
-              {
-                "value": "IMPRISON",
-                "label": "IMPRISON"
-              },
-              {
-                "value": "ION_DELUGE",
-                "label": "ION DELUGE"
-              },
-              {
-                "value": "FIRE_GRASS_PLEDGE",
-                "label": "FIRE GRASS PLEDGE"
-              },
-              {
-                "value": "WATER_FIRE_PLEDGE",
-                "label": "WATER FIRE PLEDGE"
-              },
-              {
-                "value": "GRASS_WATER_PLEDGE",
-                "label": "GRASS WATER PLEDGE"
-              },
-              {
-                "value": "FAIRY_LOCK",
-                "label": "FAIRY LOCK"
-              },
-              {
-                "value": "NEUTRALIZING_GAS",
-                "label": "NEUTRALIZING GAS"
-              },
-              {
-                "value": "PENDING_HEAL",
-                "label": "PENDING HEAL"
-              },
-              {
-                "value": "HOT_COALS",
-                "label": "HOT COALS"
-              },
-              {
-                "value": "FOAMY_WEB",
-                "label": "FOAMY WEB"
-              },
-              {
-                "value": "CREEPING_THORNS",
-                "label": "CREEPING THORNS"
-              },
-              {
-                "value": "ER_WEATHER_LOCK",
-                "label": "ER WEATHER LOCK"
-              },
-              {
-                "value": "ER_INFESTATION_TRAP",
-                "label": "ER INFESTATION TRAP"
-              },
-              {
-                "value": "SEDIMENT_BLOOM",
-                "label": "SEDIMENT BLOOM"
-              },
-              {
-                "value": "GRAVE_MARKER",
-                "label": "GRAVE MARKER"
-              },
-              {
-                "value": "ER_DRILL_BITS",
-                "label": "ER DRILL BITS"
-              }
-            ],
-            "rawValue": "AURORA_VEIL"
-          },
-          {
-            "key": "effect.turns",
-            "path": "effect.turns",
-            "label": "Turns",
-            "value": "3",
-            "control": "number",
-            "editable": true,
-            "optional": false,
-            "min": 0,
-            "max": 99,
-            "step": 1,
-            "rawValue": 3
-          },
-          {
-            "key": "once",
-            "path": "once",
-            "label": "Once",
-            "value": "No",
-            "control": "boolean",
-            "editable": true,
-            "optional": false,
-            "rawValue": false
-          },
-          {
-            "key": "effect.hazard",
-            "path": "effect.hazard",
-            "label": "Hazard",
-            "value": "Optional; uses the source setting",
-            "control": "select",
-            "editable": true,
-            "optional": true,
-            "options": [
-              {
-                "value": "NONE",
-                "label": "NONE"
-              },
-              {
-                "value": "MUD_SPORT",
-                "label": "MUD SPORT"
-              },
-              {
-                "value": "WATER_SPORT",
-                "label": "WATER SPORT"
-              },
-              {
-                "value": "SPIKES",
-                "label": "SPIKES"
-              },
-              {
-                "value": "TOXIC_SPIKES",
-                "label": "TOXIC SPIKES"
-              },
-              {
-                "value": "MIST",
-                "label": "MIST"
-              },
-              {
-                "value": "ER_SMOKESCREEN",
-                "label": "ER SMOKESCREEN"
-              },
-              {
-                "value": "STEALTH_ROCK",
-                "label": "STEALTH ROCK"
-              },
-              {
-                "value": "STICKY_WEB",
-                "label": "STICKY WEB"
-              },
-              {
-                "value": "TRICK_ROOM",
-                "label": "TRICK ROOM"
-              },
-              {
-                "value": "INVERSE_ROOM",
-                "label": "INVERSE ROOM"
-              },
-              {
-                "value": "MAGIC_ROOM",
-                "label": "MAGIC ROOM"
-              },
-              {
-                "value": "WONDER_ROOM",
-                "label": "WONDER ROOM"
-              },
-              {
-                "value": "SWIRLY_ROOM",
-                "label": "SWIRLY ROOM"
-              },
-              {
-                "value": "GRAVITY",
-                "label": "GRAVITY"
-              },
-              {
-                "value": "REFLECT",
-                "label": "REFLECT"
-              },
-              {
-                "value": "LIGHT_SCREEN",
-                "label": "LIGHT SCREEN"
-              },
-              {
-                "value": "AURORA_VEIL",
-                "label": "AURORA VEIL"
-              },
-              {
-                "value": "QUICK_GUARD",
-                "label": "QUICK GUARD"
-              },
-              {
-                "value": "WIDE_GUARD",
-                "label": "WIDE GUARD"
-              },
-              {
-                "value": "MAT_BLOCK",
-                "label": "MAT BLOCK"
-              },
-              {
-                "value": "CRAFTY_SHIELD",
-                "label": "CRAFTY SHIELD"
-              },
-              {
-                "value": "TAILWIND",
-                "label": "TAILWIND"
-              },
-              {
-                "value": "HAPPY_HOUR",
-                "label": "HAPPY HOUR"
-              },
-              {
-                "value": "SAFEGUARD",
-                "label": "SAFEGUARD"
-              },
-              {
-                "value": "NO_CRIT",
-                "label": "NO CRIT"
-              },
-              {
-                "value": "IMPRISON",
-                "label": "IMPRISON"
-              },
-              {
-                "value": "ION_DELUGE",
-                "label": "ION DELUGE"
-              },
-              {
-                "value": "FIRE_GRASS_PLEDGE",
-                "label": "FIRE GRASS PLEDGE"
-              },
-              {
-                "value": "WATER_FIRE_PLEDGE",
-                "label": "WATER FIRE PLEDGE"
-              },
-              {
-                "value": "GRASS_WATER_PLEDGE",
-                "label": "GRASS WATER PLEDGE"
-              },
-              {
-                "value": "FAIRY_LOCK",
-                "label": "FAIRY LOCK"
-              },
-              {
-                "value": "NEUTRALIZING_GAS",
-                "label": "NEUTRALIZING GAS"
-              },
-              {
-                "value": "PENDING_HEAL",
-                "label": "PENDING HEAL"
-              },
-              {
-                "value": "HOT_COALS",
-                "label": "HOT COALS"
-              },
-              {
-                "value": "FOAMY_WEB",
-                "label": "FOAMY WEB"
-              },
-              {
-                "value": "CREEPING_THORNS",
-                "label": "CREEPING THORNS"
-              },
-              {
-                "value": "ER_WEATHER_LOCK",
-                "label": "ER WEATHER LOCK"
-              },
-              {
-                "value": "ER_INFESTATION_TRAP",
-                "label": "ER INFESTATION TRAP"
-              },
-              {
-                "value": "SEDIMENT_BLOOM",
-                "label": "SEDIMENT BLOOM"
-              },
-              {
-                "value": "GRAVE_MARKER",
-                "label": "GRAVE MARKER"
-              },
-              {
-                "value": "ER_DRILL_BITS",
-                "label": "ER DRILL BITS"
-              }
-            ]
-          },
-          {
-            "key": "effect.side",
-            "path": "effect.side",
-            "label": "Target side",
-            "value": "Optional; uses the source setting",
-            "control": "select",
-            "editable": true,
-            "optional": true,
-            "options": [
-              {
-                "value": "foe",
-                "label": "Foe"
-              },
-              {
-                "value": "self",
-                "label": "Self"
-              },
-              {
-                "value": "both",
-                "label": "Both"
-              }
-            ]
-          }
-        ],
-        "trigger": "On entry",
-        "conditioned": false
-      },
-      {
-        "index": 2,
-        "type": "BlockWeatherDamageAttr",
-        "label": "Prevent matching weather damage",
-        "summary": "Prevent matching weather damage. Configured as Weather Types: HAIL. From Molten Core: Furnace + Absorbs Rock-moves/Stealth Rocks.",
-        "scope": "primitive",
-        "sourceSpecific": false,
-        "parameters": [
-          {
-            "key": "weatherTypes",
-            "path": "weatherTypes",
-            "label": "Weather Types",
-            "value": "HAIL",
+            "key": "stats",
+            "path": "stats",
+            "label": "Stats",
+            "value": "SPD",
             "control": "multi-select",
             "editable": true,
             "optional": false,
             "options": [
               {
                 "value": 0,
-                "label": "NONE"
+                "label": "HP"
               },
               {
                 "value": 1,
-                "label": "SUNNY"
+                "label": "ATK"
               },
               {
                 "value": 2,
-                "label": "RAIN"
+                "label": "DEF"
               },
               {
                 "value": 3,
-                "label": "SANDSTORM"
+                "label": "SPATK"
               },
               {
                 "value": 4,
-                "label": "HAIL"
+                "label": "SPDEF"
               },
               {
                 "value": 5,
-                "label": "SNOW"
+                "label": "SPD"
               },
               {
                 "value": 6,
-                "label": "FOG"
+                "label": "ACC"
               },
               {
                 "value": 7,
-                "label": "HEAVY RAIN"
-              },
-              {
-                "value": 8,
-                "label": "HARSH SUN"
-              },
-              {
-                "value": 9,
-                "label": "STRONG WINDS"
-              },
-              {
-                "value": 10,
-                "label": "TEMPEST STORM"
-              },
-              {
-                "value": 11,
-                "label": "SNOWY WRATH"
-              },
-              {
-                "value": 12,
-                "label": "EERIE FOG"
+                "label": "EVA"
               }
             ],
             "rawValue": [
-              4
+              5
             ]
+          },
+          {
+            "key": "stages",
+            "path": "stages",
+            "label": "Stages",
+            "value": "+2",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": -12,
+            "max": 12,
+            "step": 1,
+            "rawValue": 2
+          },
+          {
+            "key": "selfTarget",
+            "path": "selfTarget",
+            "label": "Self Target",
+            "value": "Yes",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": true
+          },
+          {
+            "key": "intimidate",
+            "path": "intimidate",
+            "label": "Intimidate",
+            "value": "No",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": false
           }
         ],
-        "trigger": "Before weather damage",
+        "trigger": "On entry",
+        "conditioned": true
+      },
+      {
+        "index": 2,
+        "type": "TypeAbsorbHealAbAttr",
+        "label": "Type Absorb Heal",
+        "summary": "Type Absorb Heal. Configured as Immune Type: ROCK; Heal Share: 0.25; Max HP healing fraction: 25%. From Molten Core: Furnace + Absorbs Rock-moves/Stealth Rocks.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [
+          {
+            "key": "immuneType",
+            "path": "immuneType",
+            "label": "Immune Type",
+            "value": "ROCK",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
+                "value": 0,
+                "label": "NORMAL"
+              },
+              {
+                "value": 1,
+                "label": "FIGHTING"
+              },
+              {
+                "value": 2,
+                "label": "FLYING"
+              },
+              {
+                "value": 3,
+                "label": "POISON"
+              },
+              {
+                "value": 4,
+                "label": "GROUND"
+              },
+              {
+                "value": 5,
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
+              }
+            ],
+            "rawValue": 5
+          },
+          {
+            "key": "healShare",
+            "path": "healShare",
+            "label": "Heal Share",
+            "value": "0.25",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": -100,
+            "max": 999,
+            "step": 0.01,
+            "rawValue": 0.25
+          },
+          {
+            "key": "healFraction",
+            "path": "healFraction",
+            "label": "Max HP healing fraction",
+            "value": "25%",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "rawValue": 0.25
+          }
+        ],
+        "trigger": "Before taking a hit",
+        "conditioned": false
+      },
+      {
+        "index": 3,
+        "type": "StealthRockImmunityAbAttr",
+        "label": "Stealth Rock Immunity",
+        "summary": "Stealth Rock Immunity. From Molten Core: Furnace + Absorbs Rock-moves/Stealth Rocks.",
+        "scope": "primitive",
+        "sourceSpecific": false,
+        "parameters": [],
+        "trigger": "While applying Stealth Rock Immunity",
         "conditioned": false
       }
     ]
@@ -260924,6 +261340,133 @@
         "parameters": [],
         "trigger": "When using Moonlight",
         "conditioned": false
+      },
+      {
+        "index": 4,
+        "type": "ReceivedTypeDamageMultiplierAbAttr",
+        "label": "Multiply incoming typed damage",
+        "summary": "Multiply incoming typed damage. Configured as Incoming damage multiplier: 0.5x; Move Type: WATER. Keeps the source-specific eligibility logic. From Moonarch: Queenly Majesty + Moon Spirit.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "damageMultiplier",
+            "path": "damageMultiplier",
+            "label": "Incoming damage multiplier",
+            "value": "0.5x",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 10,
+            "step": 0.05,
+            "rawValue": 0.5
+          },
+          {
+            "key": "affectsFixedDamage",
+            "path": "affectsFixedDamage",
+            "label": "Affects Fixed Damage",
+            "value": "No",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": false
+          },
+          {
+            "key": "moveType",
+            "path": "moveType",
+            "label": "Move Type",
+            "value": "WATER",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
+                "value": 0,
+                "label": "NORMAL"
+              },
+              {
+                "value": 1,
+                "label": "FIGHTING"
+              },
+              {
+                "value": 2,
+                "label": "FLYING"
+              },
+              {
+                "value": 3,
+                "label": "POISON"
+              },
+              {
+                "value": 4,
+                "label": "GROUND"
+              },
+              {
+                "value": 5,
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
+              }
+            ],
+            "rawValue": 10
+          }
+        ],
+        "trigger": "Before taking a hit",
+        "conditioned": false
       }
     ]
   },
@@ -262469,7 +263012,7 @@
         "index": 0,
         "type": "ErMultiHeadedAbAttr",
         "label": "Repeat attacks for additional heads",
-        "summary": "Repeat attacks for additional heads. From Multi-Headed: Hits as many times, as it has heads.",
+        "summary": "Repeat attacks for additional heads. Configured as Strikes To Add: 1. From Multi-Headed: Hits as many times, as it has heads.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
@@ -262477,11 +263020,14 @@
             "key": "strikesToAdd",
             "path": "strikesToAdd",
             "label": "Strikes To Add",
-            "value": "No",
-            "control": "boolean",
+            "value": "1",
+            "control": "number",
             "editable": true,
             "optional": false,
-            "rawValue": false
+            "min": 0,
+            "max": 99,
+            "step": 1,
+            "rawValue": 1
           }
         ],
         "trigger": "Before attacking",
@@ -265012,6 +265558,17 @@
       },
       {
         "index": 3,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Nihil Blaster direct engine integration",
+        "summary": "Reuse every direct engine check tied to Nihil Blaster. Aura Break + Mega Launcher.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Aura Break",
+        "conditioned": false
+      },
+      {
+        "index": 4,
         "type": "MovePowerBoostAbAttr",
         "label": "Multiply matching move power",
         "summary": "Multiply matching move power. Configured as Power Multiplier: 1.3x. Keeps the source-specific eligibility logic. From Nihil Blaster: Aura Break + Mega Launcher.",
@@ -282447,6 +283004,17 @@
       },
       {
         "index": 1,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Photovoltaic direct engine integration",
+        "summary": "Reuse every direct engine check tied to Photovoltaic. Combines Solar Power with a native Electric type.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Solar Power",
+        "conditioned": true
+      },
+      {
+        "index": 2,
         "type": "PhotovoltaicTypeAbAttr",
         "label": "Photovoltaic Type",
         "summary": "Photovoltaic Type. Configured as Also trigger when gained: Yes; Type: ELECTRIC. From Photovoltaic: Combines Solar Power with a native Electric type.",
@@ -300443,6 +301011,17 @@
       },
       {
         "index": 1,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Pungency direct engine integration",
+        "summary": "Reuse every direct engine check tied to Pungency. Stench + Aftermath.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Stench",
+        "conditioned": false
+      },
+      {
+        "index": 2,
         "type": "PostFaintDetonateAbAttr",
         "label": "Detonate",
         "summary": "Detonate. Configured as Base power: 100; Flinch: Yes; Type: NORMAL. From Pungency: Stench + Aftermath.",
@@ -300709,6 +301288,17 @@
       },
       {
         "index": 2,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Pure Good direct engine integration",
+        "summary": "Reuse every direct engine check tied to Pure Good. Fairy Aura + Soul-Heart.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Fairy Aura",
+        "conditioned": false
+      },
+      {
+        "index": 3,
         "type": "PostKnockOutStatStageChangeAbAttr",
         "label": "Stat Stage Change",
         "summary": "Stat Stage Change. Configured as Stat: SPATK; Stages: +1. From Pure Good: Fairy Aura + Soul-Heart.",
@@ -317513,6 +318103,17 @@
       },
       {
         "index": 3,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Refrigerator direct engine integration",
+        "summary": "Reuse every direct engine check tied to Refrigerator. Filter + Illuminate.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Illuminate",
+        "conditioned": false
+      },
+      {
+        "index": 4,
         "type": "PostAttackRemoveTargetTypeAbAttr",
         "label": "Remove Target Type",
         "summary": "Remove Target Type. Configured as Strip Type: GHOST. Keeps the source-specific eligibility logic. From Refrigerator: Filter + Illuminate.",
@@ -325471,6 +326072,17 @@
         ],
         "trigger": "While applying Self Highest Stat Multiplier",
         "conditioned": true
+      },
+      {
+        "index": 4,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Sand Bender direct engine integration",
+        "summary": "Reuse every direct engine check tied to Sand Bender. Sand Stream + Sand Force.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Sand Force",
+        "conditioned": true
       }
     ]
   },
@@ -325688,6 +326300,17 @@
       },
       {
         "index": 2,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Sand Fiend direct engine integration",
+        "summary": "Reuse every direct engine check tied to Sand Fiend. Sand Force + Sand Guard.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Sand Force",
+        "conditioned": true
+      },
+      {
+        "index": 3,
         "type": "DamageReductionAbAttr",
         "label": "Reduce matching incoming damage",
         "summary": "Reduce matching incoming damage. Configured as Incoming damage multiplier: 0.5x; Damage filter: category in weather; Category: SPECIAL; Weather: SANDSTORM. Keeps the source-specific eligibility logic. From Sand Fiend: Sand Force + Sand Guard.",
@@ -325820,7 +326443,7 @@
         "conditioned": false
       },
       {
-        "index": 3,
+        "index": 4,
         "type": "FieldPriorityMoveImmunityAbAttr",
         "label": "Field Priority Move Immunity",
         "summary": "Field Priority Move Immunity. Keeps the source-specific eligibility logic. From Sand Fiend: Sand Force + Sand Guard.",
@@ -350841,6 +351464,17 @@
       },
       {
         "index": 2,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Spectacle direct engine integration",
+        "summary": "Reuse every direct engine check tied to Spectacle. Levitate + Illuminate.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Levitate",
+        "conditioned": false
+      },
+      {
+        "index": 3,
         "type": "StatMultiplierAbAttr",
         "label": "Multiply a calculated stat",
         "summary": "Multiply a calculated stat. Configured as Stat: ACC; Multiplier: 1.2x. From Spectacle: Levitate + Illuminate.",
@@ -350909,7 +351543,7 @@
         "conditioned": false
       },
       {
-        "index": 3,
+        "index": 4,
         "type": "PostAttackRemoveTargetTypeAbAttr",
         "label": "Remove Target Type",
         "summary": "Remove Target Type. Configured as Removed Type: GHOST. Keeps the source-specific eligibility logic. From Spectacle: Levitate + Illuminate.",
@@ -351010,6 +351644,17 @@
           }
         ],
         "trigger": "After landing a move",
+        "conditioned": false
+      },
+      {
+        "index": 5,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Spectacle direct engine integration",
+        "summary": "Reuse every direct engine check tied to Spectacle. Levitate + Illuminate.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Illuminate",
         "conditioned": false
       }
     ]
@@ -364919,7 +365564,7 @@
         "index": 0,
         "type": "ErMultiHeadedAbAttr",
         "label": "Repeat attacks for additional heads",
-        "summary": "Repeat attacks for additional heads. From Strong-Headed: Multi-Headed + Moxie.",
+        "summary": "Repeat attacks for additional heads. Configured as Strikes To Add: 1. From Strong-Headed: Multi-Headed + Moxie.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
@@ -364927,11 +365572,14 @@
             "key": "strikesToAdd",
             "path": "strikesToAdd",
             "label": "Strikes To Add",
-            "value": "No",
-            "control": "boolean",
+            "value": "1",
+            "control": "number",
             "editable": true,
             "optional": false,
-            "rawValue": false
+            "min": 0,
+            "max": 99,
+            "step": 1,
+            "rawValue": 1
           }
         ],
         "trigger": "Before attacking",
@@ -367082,6 +367730,17 @@
       },
       {
         "index": 3,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Sundae direct engine integration",
+        "summary": "Reuse every direct engine check tied to Sundae. Snow Warning + Ice Body.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Snow Warning",
+        "conditioned": false
+      },
+      {
+        "index": 4,
         "type": "BlockWeatherDamageAttr",
         "label": "Prevent matching weather damage",
         "summary": "Prevent matching weather damage. Configured as Weather Types: HAIL. From Sundae: Snow Warning + Ice Body.",
@@ -367159,7 +367818,7 @@
         "conditioned": false
       },
       {
-        "index": 4,
+        "index": 5,
         "type": "PostWeatherLapseHealAbAttr",
         "label": "Heal",
         "summary": "Heal. Configured as Weather Types: HAIL, SNOW; Heal Factor: 2. From Sundae: Snow Warning + Ice Body.",
@@ -367251,7 +367910,7 @@
         "conditioned": true
       },
       {
-        "index": 5,
+        "index": 6,
         "type": "PostDefendContactApplyTagChanceAbAttr",
         "label": "Contact Apply Tag Chance",
         "summary": "Contact Apply Tag Chance. Configured as Activation chance (%): 10%; Tag Type: ER FROSTBITE. From Sundae: Snow Warning + Ice Body.",
@@ -370862,6 +371521,17 @@
       },
       {
         "index": 7,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Superheavy direct engine integration",
+        "summary": "Reuse every direct engine check tied to Superheavy. Steadfast, blocks phasing moves, and gains Heavy Metal, including halved sound damage.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Heavy Metal",
+        "conditioned": false
+      },
+      {
+        "index": 8,
         "type": "ForceSwitchOutImmunityAbAttr",
         "label": "Force Switch Out Immunity",
         "summary": "Force Switch Out Immunity. From Superheavy: Steadfast, blocks phasing moves, and gains Heavy Metal, including halved sound damage.",
@@ -401470,6 +402140,17 @@
         "parameters": [],
         "trigger": "After being hit",
         "conditioned": true
+      },
+      {
+        "index": 4,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Unlocked Potential direct engine integration",
+        "summary": "Reuse every direct engine check tied to Unlocked Potential. Inner Focus + Berserk.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Berserk",
+        "conditioned": true
       }
     ]
   },
@@ -410940,6 +411621,60 @@
           }
         ],
         "trigger": "While applying Heal From Berry Use",
+        "conditioned": false
+      },
+      {
+        "index": 4,
+        "type": "ChancePostAttackStealHeldItemAbAttr",
+        "label": "Chance Post Attack Steal Held Item",
+        "summary": "Chance Post Attack Steal Held Item. Configured as Chance: 30%; Berry Only: Yes; Contact Required: Yes. Keeps the source-specific eligibility logic. From Voracity: Unnerve + Gluttony.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "options.chance",
+            "path": "options.chance",
+            "label": "Chance",
+            "value": "30%",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "rawValue": 30
+          },
+          {
+            "key": "options.berryOnly",
+            "path": "options.berryOnly",
+            "label": "Berry Only",
+            "value": "Yes",
+            "control": "boolean",
+            "editable": true,
+            "optional": true,
+            "rawValue": true
+          },
+          {
+            "key": "options.contactRequired",
+            "path": "options.contactRequired",
+            "label": "Contact Required",
+            "value": "Yes",
+            "control": "boolean",
+            "editable": true,
+            "optional": true,
+            "rawValue": true
+          },
+          {
+            "key": "options.moveIds",
+            "path": "options.moveIds",
+            "label": "Move Ids",
+            "value": "Optional; uses the source setting",
+            "control": "move-list",
+            "editable": true,
+            "optional": true
+          }
+        ],
+        "trigger": "After landing a move",
         "conditioned": false
       }
     ]
@@ -425541,9 +426276,9 @@
         "index": 3,
         "type": "AttackTypeImmunityAbAttr",
         "label": "Negate matching attack types",
-        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. From Witch Broom: Hyper Aggressive + Hover.",
+        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. Keeps the source-specific eligibility logic. From Witch Broom: Hyper Aggressive + Hover.",
         "scope": "primitive",
-        "sourceSpecific": false,
+        "sourceSpecific": true,
         "parameters": [
           {
             "key": "immuneType",
@@ -425639,7 +426374,7 @@
           }
         ],
         "trigger": "Before taking a hit",
-        "conditioned": false
+        "conditioned": true
       },
       {
         "index": 4,

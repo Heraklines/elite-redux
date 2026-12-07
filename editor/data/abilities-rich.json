@@ -1705,7 +1705,7 @@
   {
     "id": 5165,
     "name": "Coward",
-    "description": "Retains its retreat trigger and guarantees escape from wild battles."
+    "description": "Automatically sets up Protect once per battle on switch-in and guarantees escape from wild battles."
   },
   { "id": 5166, "name": "Volt Rush", "description": "At full HP, gives +1 priority to its Electric-type moves." },
   { "id": 5167, "name": "Dune Terror", "description": "Sand reduces damage by 35%. Boosts Ground moves by 20%." },

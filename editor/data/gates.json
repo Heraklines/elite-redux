@@ -2429,7 +2429,7 @@
    "effect": "effect.multiply-damage-taken",
    "unpackable": false,
    "reason": "the ability has a detail this block does not carry yet",
-   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only works when more than one Pokemon is on each side (doubles or bigger)\", which the block does not bundle; the class also requires \"Every ally with this ability reduces the damage, so two of them stack\", which the block does not bundle; the class also requires \"Ignored when the attacker's move ignores abilities (Mold Breaker style)\", which the block does not bundle"
+   "detail": "the class also requires \"Only works when more than one Pokemon is on each side (doubles or bigger)\", which the block does not bundle; the class also requires \"Every ally with this ability reduces the damage, so two of them stack\", which the block does not bundle; the class also requires \"Ignored when the attacker's move ignores abilities (Mold Breaker style)\", which the block does not bundle"
   },
   "133:0": {
    "abilityId": 133,
@@ -4965,24 +4965,24 @@
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
   },
-  "250:1": {
+  "250:2": {
    "abilityId": 250,
-   "attrIndex": 1,
+   "attrIndex": 2,
    "className": "AttackStatSubstituteAbAttr",
    "when": "calc.attack-stat",
    "effect": "effect.package",
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
   },
-  "250:2": {
+  "250:3": {
    "abilityId": 250,
-   "attrIndex": 2,
+   "attrIndex": 3,
    "className": "MovePowerBoostAbAttr",
    "when": "calc.move-power",
    "effect": "effect.multiply-power",
    "unpackable": false,
-   "reason": "a condition of this ability has not been rebuilt from blocks yet",
-   "detail": "Closure `move.id === TERRAIN_PULSE && target !== null && !user.isOfType(resolveRequestedMoveType(user, target, move, user.getMoveType(move)))`: the requested-type resolver and 'the move's type is not one of my types' have no atom (request B02-31 in requests/B02.md)"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Moves that deal a fixed amount of damage are not changed\", which the block does not bundle"
   },
   "251:0": {
    "abilityId": 251,
@@ -8032,15 +8032,6 @@
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
   },
-  "5111:4": {
-   "abilityId": 5111,
-   "attrIndex": 4,
-   "className": "SelfHighestStatMultiplierAbAttr",
-   "when": "calc.stat-value",
-   "effect": "effect.package",
-   "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
-  },
   "5111:5": {
    "abilityId": 5111,
    "attrIndex": 5,
@@ -10462,9 +10453,9 @@
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
   },
-  "5229:3": {
+  "5229:4": {
    "abilityId": 5229,
-   "attrIndex": 3,
+   "attrIndex": 4,
    "className": "PostAttackRemoveTargetTypeAbAttr",
    "when": "event.after-my-hit",
    "effect": "effect.package",
@@ -12077,9 +12068,9 @@
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the class also requires \"Moves that deal a fixed amount of damage are not changed\", which the block does not bundle; class param \"type\" (= \"FLYING\") is neither a block setting nor written into the gate; class param \"skipDuringMovesetGen\" (= false) is neither a block setting nor written into the gate"
   },
-  "5313:3": {
+  "5313:4": {
    "abilityId": 5313,
-   "attrIndex": 3,
+   "attrIndex": 4,
    "className": "MoveTypePowerBoostAbAttr",
    "when": "calc.move-power",
    "effect": "effect.multiply-power",
@@ -15916,7 +15907,7 @@
    "effect": "effect.multiply-damage-taken",
    "unpackable": false,
    "reason": "the ability has a detail this block does not carry yet",
-   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only works when more than one Pokemon is on each side (doubles or bigger)\", which the block does not bundle; the class also requires \"Every ally with this ability reduces the damage, so two of them stack\", which the block does not bundle; the class also requires \"Ignored when the attacker's move ignores abilities (Mold Breaker style)\", which the block does not bundle"
+   "detail": "the class also requires \"Only works when more than one Pokemon is on each side (doubles or bigger)\", which the block does not bundle; the class also requires \"Every ally with this ability reduces the damage, so two of them stack\", which the block does not bundle; the class also requires \"Ignored when the attacker's move ignores abilities (Mold Breaker style)\", which the block does not bundle"
   },
   "5485:0": {
    "abilityId": 5485,
@@ -16121,9 +16112,9 @@
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
   },
-  "5491:3": {
+  "5491:4": {
    "abilityId": 5491,
-   "attrIndex": 3,
+   "attrIndex": 4,
    "className": "HitMultiplierAbAttr",
    "when": "calc.hit-count",
    "effect": "effect.hit-n-times",
@@ -17280,9 +17271,9 @@
     "affectsFixedDamage": "affectsFixedDamage"
    }
   },
-  "5549:7": {
+  "5549:8": {
    "abilityId": 5549,
-   "attrIndex": 7,
+   "attrIndex": 8,
    "className": "ForceSwitchOutImmunityAbAttr",
    "when": "cancel.forced-switch",
    "effect": "effect.negate",
@@ -17542,9 +17533,9 @@
    "reason": "this ability uses settings the block does not have yet",
    "detail": "composition[0].do[0]: effect.negate has no setting called \"effects\""
   },
-  "5560:2": {
+  "5560:3": {
    "abilityId": 5560,
-   "attrIndex": 2,
+   "attrIndex": 3,
    "className": "ConditionalDamageAbAttr",
    "when": "calc.move-power",
    "effect": "effect.multiply-power",
@@ -17552,9 +17543,9 @@
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the class also requires \"There must be a target Pokemon\", which the block does not bundle; class param \"situation\" (= \"A Pokemon on the field is asleep\") is neither a block setting nor written into the gate"
   },
-  "5560:3": {
+  "5560:4": {
    "abilityId": 5560,
-   "attrIndex": 3,
+   "attrIndex": 4,
    "className": "MovePowerBoostAbAttr",
    "when": "calc.move-power",
    "effect": "effect.multiply-power",
@@ -17747,69 +17738,32 @@
   "5570:0": {
    "abilityId": 5570,
    "attrIndex": 0,
-   "className": "PostSummonWeatherChangeAbAttr",
-   "when": "event.on-entry",
-   "effect": "effect.set-weather",
-   "unpackable": false,
-   "reason": "the ability has a detail this block does not carry yet",
-   "detail": "the class also requires \"The weather must be replaceable: a primal weather (Heavy Rain, Harsh Sun, Strong Winds) cannot be overwritten by an ordinary one\", which the block does not bundle; the class also requires \"The arena must accept this weather (it is not already active)\", which the block does not bundle"
-  },
-  "5570:1": {
-   "abilityId": 5570,
-   "attrIndex": 1,
-   "className": "PostBiomeChangeWeatherChangeAbAttr",
-   "when": "event.biome-changed",
-   "effect": "effect.set-weather",
-   "unpackable": false,
-   "reason": "the ability has a detail this block does not carry yet",
-   "detail": "the class also requires \"A lasting weather (Harsh Sun, Heavy Rain or Strong Winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"Nothing happens when the game only previews the move\", which the block does not bundle"
-  },
-  "5570:2": {
-   "abilityId": 5570,
-   "attrIndex": 2,
-   "className": "PreLeaveFieldClearWeatherAbAttr",
-   "when": "event.leave-field",
-   "effect": "effect.package",
-   "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
-  },
-  "5570:5": {
-   "abilityId": 5570,
-   "attrIndex": 5,
-   "className": "PersistentFieldAuraAbAttr",
-   "when": "calc.ally-stat-aura",
-   "effect": "effect.package",
-   "unpackable": false,
-   "reason": "its trigger or its effect is not wired into the block builder yet"
-  },
-  "5571:0": {
-   "abilityId": 5571,
-   "attrIndex": 0,
-   "className": "StatTriggerOnHitAbAttr",
-   "when": "event.after-hit",
-   "effect": "effect.stat-stage",
-   "unpackable": false,
-   "reason": "this ability uses settings the block does not have yet",
-   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
-  },
-  "5571:1": {
-   "abilityId": 5571,
-   "attrIndex": 1,
-   "className": "PostSummonStatStageChangeAbAttr",
-   "when": "event.on-entry",
-   "effect": "effect.stat-stages",
-   "unpackable": false,
-   "reason": "the ability also has a condition of its own that blocks cannot express yet"
-  },
-  "5571:2": {
-   "abilityId": 5571,
-   "attrIndex": 2,
    "className": "TypeAbsorbHealAbAttr",
    "when": "calc.move-immunity",
    "effect": "effect.immune-to-type",
    "unpackable": false,
    "reason": "this ability uses settings the block does not have yet",
    "detail": "composition[0].do[0]: effect.immune-to-type has no setting called \"healPercent\""
+  },
+  "5570:1": {
+   "abilityId": 5570,
+   "attrIndex": 1,
+   "className": "ChanceStatusOnAttackAbAttr",
+   "when": "event.after-my-hit",
+   "effect": "effect.inflict-status",
+   "unpackable": false,
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.inflict-status has no setting called \"statuses\"; composition[0].do[0]: effect.inflict-status has no setting called \"tags\""
+  },
+  "5571:0": {
+   "abilityId": 5571,
+   "attrIndex": 0,
+   "className": "DamageReductionAbAttr",
+   "when": "calc.damage-taken",
+   "effect": "effect.multiply-damage-taken",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "class param \"situation\" (= \"Special moves\") is neither a block setting nor written into the gate"
   },
   "5572:0": {
    "abilityId": 5572,
@@ -17852,6 +17806,35 @@
   "5573:0": {
    "abilityId": 5573,
    "attrIndex": 0,
+   "className": "StatTriggerOnHitAbAttr",
+   "when": "event.after-hit",
+   "effect": "effect.stat-stage",
+   "unpackable": false,
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.stat-stage has no setting called \"stats\""
+  },
+  "5573:1": {
+   "abilityId": 5573,
+   "attrIndex": 1,
+   "className": "PostSummonStatStageChangeAbAttr",
+   "when": "event.on-entry",
+   "effect": "effect.stat-stages",
+   "unpackable": false,
+   "reason": "the ability also has a condition of its own that blocks cannot express yet"
+  },
+  "5573:2": {
+   "abilityId": 5573,
+   "attrIndex": 2,
+   "className": "TypeAbsorbHealAbAttr",
+   "when": "calc.move-immunity",
+   "effect": "effect.immune-to-type",
+   "unpackable": false,
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.immune-to-type has no setting called \"healPercent\""
+  },
+  "5574:0": {
+   "abilityId": 5574,
+   "attrIndex": 0,
    "className": "StatMultiplierAbAttr",
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
@@ -17859,8 +17842,8 @@
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
-  "5573:2": {
-   "abilityId": 5573,
+  "5574:2": {
+   "abilityId": 5574,
    "attrIndex": 2,
    "className": "BlockWeatherDamageAttr",
    "when": "cancel.weather-damage",
@@ -17868,42 +17851,6 @@
    "unpackable": false,
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL\") is neither a block setting nor written into the gate"
-  },
-  "5574:0": {
-   "abilityId": 5574,
-   "attrIndex": 0,
-   "className": "DamageReductionAbAttr",
-   "when": "calc.damage-taken",
-   "effect": "effect.multiply-damage-taken",
-   "unpackable": true,
-   "if": [
-    {
-     "block": "move.category",
-     "params": {
-      "category": "SPECIAL"
-     }
-    }
-   ],
-   "do": [
-    {
-     "block": "effect.multiply-damage-taken",
-     "params": {
-      "multiplier": 0.5,
-      "affectsFixedDamage": false
-     }
-    }
-   ],
-   "guards": [],
-   "params": {
-    "reduction": 0.5,
-    "affectsFixedDamage": false,
-    "situation": "Special moves"
-   },
-   "paramPaths": {
-    "reduction": "reductionAmount",
-    "affectsFixedDamage": "affectsFixedDamage",
-    "situation": "filterSpec"
-   }
   },
   "5575:0": {
    "abilityId": 5575,
@@ -18313,7 +18260,7 @@
    "effect": "effect.multiply-damage-taken",
    "unpackable": false,
    "reason": "the ability has a detail this block does not carry yet",
-   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility); the class also requires \"Only works when more than one Pokemon is on each side (doubles or bigger)\", which the block does not bundle; the class also requires \"Every ally with this ability reduces the damage, so two of them stack\", which the block does not bundle; the class also requires \"Ignored when the attacker's move ignores abilities (Mold Breaker style)\", which the block does not bundle"
+   "detail": "the class also requires \"Only works when more than one Pokemon is on each side (doubles or bigger)\", which the block does not bundle; the class also requires \"Every ally with this ability reduces the damage, so two of them stack\", which the block does not bundle; the class also requires \"Ignored when the attacker's move ignores abilities (Mold Breaker style)\", which the block does not bundle"
   },
   "5596:0": {
    "abilityId": 5596,
@@ -18381,55 +18328,19 @@
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
   },
-  "5601:2": {
-   "abilityId": 5601,
-   "attrIndex": 2,
-   "className": "DamageReductionAbAttr",
-   "when": "calc.damage-taken",
-   "effect": "effect.multiply-damage-taken",
-   "unpackable": true,
-   "if": [
-    {
-     "all": [
-      {
-       "block": "move.category",
-       "params": {
-        "category": "SPECIAL"
-       }
-      },
-      {
-       "block": "field.weather",
-       "params": {
-        "weather": "SANDSTORM"
-       }
-      }
-     ]
-    }
-   ],
-   "do": [
-    {
-     "block": "effect.multiply-damage-taken",
-     "params": {
-      "multiplier": 0.5,
-      "affectsFixedDamage": false
-     }
-    }
-   ],
-   "guards": [],
-   "params": {
-    "reduction": 0.5,
-    "affectsFixedDamage": false,
-    "situation": "Special moves while the weather is sandstorm"
-   },
-   "paramPaths": {
-    "reduction": "reductionAmount",
-    "affectsFixedDamage": "affectsFixedDamage",
-    "situation": "filterSpec"
-   }
-  },
   "5601:3": {
    "abilityId": 5601,
    "attrIndex": 3,
+   "className": "DamageReductionAbAttr",
+   "when": "calc.damage-taken",
+   "effect": "effect.multiply-damage-taken",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "class param \"situation\" (= \"Special moves while the weather is sandstorm\") is neither a block setting nor written into the gate"
+  },
+  "5601:4": {
+   "abilityId": 5601,
+   "attrIndex": 4,
    "className": "FieldPriorityMoveImmunityAbAttr",
    "when": "calc.move-immunity",
    "effect": "effect.negate",
@@ -19073,9 +18984,9 @@
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the class also requires \"A lasting weather (Extremely harsh sunlight, Heavy rain or Strong winds) must be active when the area changes\", which the block does not bundle; the class also requires \"The weather must differ from the current one, and no weather lock may be up\", which the block does not bundle; the class also requires \"The new length is written to whatever weather is active afterwards, if it has turns left\", which the block does not bundle; the class also requires \"Nothing happens while the game only previews the move\", which the block does not bundle"
   },
-  "5632:3": {
+  "5632:4": {
    "abilityId": 5632,
-   "attrIndex": 3,
+   "attrIndex": 4,
    "className": "BlockWeatherDamageAttr",
    "when": "cancel.weather-damage",
    "effect": "effect.negate",
@@ -19083,18 +18994,18 @@
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the class also requires \"Does nothing when there is no weather\", which the block does not bundle; the class also requires \"Does nothing when the damage was already blocked by something earlier\", which the block does not bundle; class param \"weathers\" (= \"HAIL\") is neither a block setting nor written into the gate"
   },
-  "5632:4": {
+  "5632:5": {
    "abilityId": 5632,
-   "attrIndex": 4,
+   "attrIndex": 5,
    "className": "PostWeatherLapseHealAbAttr",
    "when": "event.weather-each-turn",
    "effect": "effect.package",
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
   },
-  "5632:5": {
+  "5632:6": {
    "abilityId": 5632,
-   "attrIndex": 5,
+   "attrIndex": 6,
    "className": "PostDefendContactApplyTagChanceAbAttr",
    "when": "event.after-hit",
    "effect": "effect.apply-tag",
@@ -19991,9 +19902,9 @@
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
   },
-  "5665:2": {
+  "5665:3": {
    "abilityId": 5665,
-   "attrIndex": 2,
+   "attrIndex": 3,
    "className": "StatusChanceMultiplierAbAttr",
    "when": "calc.effect-chance",
    "effect": "effect.package",
@@ -20450,9 +20361,9 @@
    "unpackable": false,
    "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
-  "5679:3": {
+  "5679:4": {
    "abilityId": 5679,
-   "attrIndex": 3,
+   "attrIndex": 4,
    "className": "MovePowerBoostAbAttr",
    "when": "calc.move-power",
    "effect": "effect.multiply-power",
@@ -20777,9 +20688,9 @@
    "unpackable": false,
    "reason": "the ability also has a condition of its own that blocks cannot express yet"
   },
-  "5693:1": {
+  "5693:2": {
    "abilityId": 5693,
-   "attrIndex": 1,
+   "attrIndex": 2,
    "className": "PostVictoryClearRechargeAbAttr",
    "when": "event.on-win",
    "effect": "effect.package",
@@ -22530,9 +22441,9 @@
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the class also requires \"Affects every Pokemon on the field, not only me\", which the block does not bundle; the class also requires \"Does nothing while the move user's own ability is being ignored\", which the block does not bundle; class param \"type\" (= \"FAIRY\") is neither a block setting nor written into the gate"
   },
-  "5935:2": {
+  "5935:3": {
    "abilityId": 5935,
-   "attrIndex": 2,
+   "attrIndex": 3,
    "className": "PostKnockOutStatStageChangeAbAttr",
    "when": "event.on-ko",
    "effect": "effect.stat-stage",
@@ -23411,9 +23322,9 @@
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the class also requires \"Moves that deal a fixed amount of damage are not changed\", which the block does not bundle; class param \"type\" (= \"FLYING\") is neither a block setting nor written into the gate; class param \"skipDuringMovesetGen\" (= false) is neither a block setting nor written into the gate"
   },
-  "5960:2": {
+  "5960:3": {
    "abilityId": 5960,
-   "attrIndex": 2,
+   "attrIndex": 3,
    "className": "StatMultiplierAbAttr",
    "when": "calc.stat-value",
    "effect": "effect.multiply-stat",
@@ -23421,9 +23332,9 @@
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the block also requires \"Only changes the chosen stat (any stat when it is the stat being calculated)\", which the class does not"
   },
-  "5960:3": {
+  "5960:4": {
    "abilityId": 5960,
-   "attrIndex": 3,
+   "attrIndex": 4,
    "className": "PostAttackRemoveTargetTypeAbAttr",
    "when": "event.after-my-hit",
    "effect": "effect.package",
@@ -23549,9 +23460,9 @@
    "reason": "this ability uses settings the block does not have yet",
    "detail": "composition[0].do[0]: effect.negate has no setting called \"stat\""
   },
-  "5962:3": {
+  "5962:4": {
    "abilityId": 5962,
-   "attrIndex": 3,
+   "attrIndex": 4,
    "className": "AttackTypeImmunityAbAttr",
    "when": "calc.move-immunity",
    "effect": "effect.immune-to-type",
@@ -24269,9 +24180,9 @@
    "reason": "a condition of this ability has not been rebuilt from blocks yet",
    "detail": "Closure reads the command-ability markers 'quick-draw:proc' / 'quick-claw:proc' (time.marker-set, turn scope) AND abilityQuery(target, QUICK_DRAW_TARGET), the engine query over the target's abilities; no atom asks that query (request B02-32 in requests/B02.md)"
   },
-  "5996:2": {
+  "5996:3": {
    "abilityId": 5996,
-   "attrIndex": 2,
+   "attrIndex": 3,
    "className": "HitMultiplierAbAttr",
    "when": "calc.hit-count",
    "effect": "effect.hit-n-times",
@@ -24279,15 +24190,15 @@
    "reason": "a condition of this ability has not been rebuilt from blocks yet",
    "detail": "the filter is ONE combined flag mask (Pulse | Slicing) tested with a single doesFlagEffectApply call, and flag injectors compare the flag by equality (Rapier turns horn into slicing), so two move.flag atoms in an any would differ when such an injector is on the holder; no library atom tests a combined mask; request R-B09-12 (Minigun, Pulse or Slicing)"
   },
-  "5996:3": {
+  "5996:4": {
    "abilityId": 5996,
-   "attrIndex": 3,
+   "attrIndex": 4,
    "className": "HitMultiplierPowerAbAttr",
    "when": "calc.damage-dealt",
    "effect": "effect.multiply-damage-dealt",
    "unpackable": false,
-   "reason": "a condition of this ability has not been rebuilt from blocks yet",
-   "detail": "the filter is ONE combined flag mask (Pulse | Slicing) tested with a single doesFlagEffectApply call, and flag injectors compare the flag by equality (Rapier turns horn into slicing), so two move.flag atoms in an any would differ when such an injector is on the holder; no library atom tests a combined mask; request R-B09-12 (Minigun, Pulse or Slicing)"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"When only the extra hits are weaker, the hit being dealt must be the 2nd or a later one of the move\", which the block does not bundle; the class also requires \"The multiplier cannot be above 1: this block only makes hits weaker\", which the block does not bundle; class param \"extraStrikesOnly\" (= false) is neither a block setting nor written into the gate; class param \"filter\" (= \"flag=PULSE_MOVE|SLICING_MOVE\") is neither a block setting nor written into the gate"
   },
   "5997:0": {
    "abilityId": 5997,
@@ -24645,6 +24556,16 @@
    "effect": "effect.package",
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
+  },
+  "6010:2": {
+   "abilityId": 6010,
+   "attrIndex": 2,
+   "className": "IntimidateImmunityAbAttr",
+   "when": "cancel.intimidate",
+   "effect": "effect.negate",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Nothing else has already blocked the same Intimidate\", which the block does not bundle"
   },
   "6012:0": {
    "abilityId": 6012,
@@ -25166,9 +25087,9 @@
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
   },
-  "6030:1": {
+  "6030:2": {
    "abilityId": 6030,
-   "attrIndex": 1,
+   "attrIndex": 2,
    "className": "PhotovoltaicTypeAbAttr",
    "when": "event.on-entry",
    "effect": "effect.package",
@@ -26405,6 +26326,16 @@
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the class also requires \"The type is the move's type after abilities such as Aerilate have changed it\", which the block does not bundle; the class also requires \"My own types are counted without a Tera type, so a Terastallized Pokemon still counts as its normal types here\", which the block does not bundle; class param \"targetType\" (= \"Dark\") is neither a block setting nor written into the gate"
   },
+  "6074:4": {
+   "abilityId": 6074,
+   "attrIndex": 4,
+   "className": "ReceivedTypeDamageMultiplierAbAttr",
+   "when": "calc.damage-taken",
+   "effect": "effect.multiply-damage-taken",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Ignored when the attacker's move ignores abilities (Mold Breaker style)\", which the block does not bundle; class param \"type\" (= \"WATER\") is neither a block setting nor written into the gate"
+  },
   "6075:0": {
    "abilityId": 6075,
    "attrIndex": 0,
@@ -26628,9 +26559,9 @@
    "reason": "this ability uses settings the block does not have yet",
    "detail": "composition[0].do[0]: effect.apply-tag has no setting called \"effects\""
   },
-  "6085:1": {
+  "6085:2": {
    "abilityId": 6085,
-   "attrIndex": 1,
+   "attrIndex": 2,
    "className": "PostFaintDetonateAbAttr",
    "when": "calc.damage-taken",
    "effect": "effect.package",
@@ -26796,8 +26727,8 @@
   "6095:1": {
    "abilityId": 6095,
    "attrIndex": 1,
-   "className": "AllyFaintPowerBoostTriggerAbAttr",
-   "when": "event.on-ko",
+   "className": "OnDirectFaintRetaliationAbAttr",
+   "when": "event.faint",
    "effect": "effect.package",
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
@@ -26805,18 +26736,45 @@
   "6095:2": {
    "abilityId": 6095,
    "attrIndex": 2,
-   "className": "AllyFaintPowerBoostAbAttr",
-   "when": "calc.move-power",
-   "effect": "effect.multiply-power",
+   "className": "AllyFaintPowerBoostTriggerAbAttr",
+   "when": "event.on-ko",
+   "effect": "effect.package",
    "unpackable": false,
-   "reason": "a condition of this ability has not been rebuilt from blocks yet",
-   "detail": "The condition is 'the holder's teammate-faint boost timer is running', a private per-Pokemon Symbol number armed by the trigger attr. No library atom can read a timed effect. Needs an atom 'my timed effect is running' with the matching arm and tick-down effects (R-B11-C1-09, R-B11-C1-10, R-B11-C1-11)."
+   "reason": "its trigger or its effect is not wired into the block builder yet"
   },
   "6095:3": {
    "abilityId": 6095,
    "attrIndex": 3,
+   "className": "AllyFaintPowerBoostAbAttr",
+   "when": "calc.move-power",
+   "effect": "effect.multiply-power",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class shows the ability banner when it acts, the rule's carrier does not (showAbility)"
+  },
+  "6095:4": {
+   "abilityId": 6095,
+   "attrIndex": 4,
    "className": "AllyFaintPowerBoostExpireAbAttr",
    "when": "event.end-of-turn",
+   "effect": "effect.package",
+   "unpackable": false,
+   "reason": "its trigger or its effect is not wired into the block builder yet"
+  },
+  "6095:5": {
+   "abilityId": 6095,
+   "attrIndex": 5,
+   "className": "FaintedAllyStatMultiplierAbAttr",
+   "when": "calc.stat-value",
+   "effect": "effect.package",
+   "unpackable": false,
+   "reason": "its trigger or its effect is not wired into the block builder yet"
+  },
+  "6095:6": {
+   "abilityId": 6095,
+   "attrIndex": 6,
+   "className": "FaintedAllyStatMultiplierAbAttr",
+   "when": "calc.stat-value",
    "effect": "effect.package",
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
@@ -26962,6 +26920,16 @@
    "effect": "effect.package",
    "unpackable": false,
    "reason": "its trigger or its effect is not wired into the block builder yet"
+  },
+  "6101:4": {
+   "abilityId": 6101,
+   "attrIndex": 4,
+   "className": "ChancePostAttackStealHeldItemAbAttr",
+   "when": "event.after-my-hit",
+   "effect": "effect.steal-item",
+   "unpackable": false,
+   "reason": "this ability uses settings the block does not have yet",
+   "detail": "composition[0].do[0]: effect.steal-item has no setting called \"berryOnly\""
   },
   "6102:0": {
    "abilityId": 6102,

@@ -258,6 +258,18 @@
     "maxWeight": 0
   },
   {
+    "key": "TRIPLE_LURE",
+    "tier": "ULTRA",
+    "weight": null,
+    "maxWeight": 2
+  },
+  {
+    "key": "TRIPLE_CHARM",
+    "tier": "ULTRA",
+    "weight": null,
+    "maxWeight": 1
+  },
+  {
     "key": "BIG_NUGGET",
     "tier": "ULTRA",
     "weight": null,
@@ -448,6 +460,18 @@
     "tier": "ULTRA",
     "weight": 4,
     "maxWeight": 4
+  },
+  {
+    "key": "ER_CHECK_IN_KEY",
+    "tier": "ULTRA",
+    "weight": 3,
+    "maxWeight": 3
+  },
+  {
+    "key": "ER_STONE_OF_EVOLUTION",
+    "tier": "ULTRA",
+    "weight": null,
+    "maxWeight": 0
   },
   {
     "key": "ER_LEARNERS_SHROOM",
@@ -660,6 +684,30 @@
     "maxWeight": 3
   },
   {
+    "key": "ER_LIFE_ORB",
+    "tier": "ROGUE",
+    "weight": 4,
+    "maxWeight": 4
+  },
+  {
+    "key": "ER_ANTI_THEFT_LOCK",
+    "tier": "ROGUE",
+    "weight": 3,
+    "maxWeight": 3
+  },
+  {
+    "key": "ER_DUSK_MASK",
+    "tier": "ROGUE",
+    "weight": 3,
+    "maxWeight": 3
+  },
+  {
+    "key": "ER_SHINING_GLASSES",
+    "tier": "ROGUE",
+    "weight": 3,
+    "maxWeight": 3
+  },
+  {
     "key": "ER_METRONOME_ITEM",
     "tier": "ROGUE",
     "weight": 3,
@@ -732,6 +780,12 @@
     "maxWeight": 24
   },
   {
+    "key": "COLORFUL_PLATE",
+    "tier": "MASTER",
+    "weight": null,
+    "maxWeight": 18
+  },
+  {
     "key": "SHINY_CHARM",
     "tier": "MASTER",
     "weight": 14,
@@ -766,5 +820,41 @@
     "tier": "MASTER",
     "weight": 2,
     "maxWeight": 2
+  },
+  {
+    "key": "ER_LUCKY_CLOVER",
+    "tier": "MASTER",
+    "weight": 2,
+    "maxWeight": 2
+  },
+  {
+    "key": "ER_MEGA_STONE_CHUNK",
+    "tier": "MASTER",
+    "weight": null,
+    "maxWeight": 0
+  },
+  {
+    "key": "ER_PRIMAL_ORB",
+    "tier": "MASTER",
+    "weight": null,
+    "maxWeight": 0
+  },
+  {
+    "key": "ER_PRODIGAL_ABILITY_CAPSULE",
+    "tier": "MASTER",
+    "weight": null,
+    "maxWeight": 0
+  },
+  {
+    "key": "ER_ULTIMATE_ABILITY_CAPSULE",
+    "tier": "MASTER",
+    "weight": null,
+    "maxWeight": 0
+  },
+  {
+    "key": "ER_EVO_SPLICER",
+    "tier": "MASTER",
+    "weight": null,
+    "maxWeight": 0
   }
 ]

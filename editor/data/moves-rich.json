@@ -2801,7 +2801,7 @@
     "pp": 10
   },
   { "id": 850, "name": "Take Heart", "type": "PSYCHIC", "category": "STATUS", "power": -1, "accuracy": -1, "pp": 5 },
-  { "id": 851, "name": "Tera Blast", "type": "NORMAL", "category": "SPECIAL", "power": 80, "accuracy": 100, "pp": 10 },
+  { "id": 851, "name": "Tera Blast", "type": "NORMAL", "category": "SPECIAL", "power": 90, "accuracy": 100, "pp": 10 },
   { "id": 852, "name": "Silk Trap", "type": "BUG", "category": "STATUS", "power": -1, "accuracy": -1, "pp": 10 },
   { "id": 853, "name": "Axe Kick", "type": "DARK", "category": "PHYSICAL", "power": 120, "accuracy": 90, "pp": 10 },
   {
