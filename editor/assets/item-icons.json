@@ -1,169 +1,5592 @@
 {
-  "_atlas": { "w": 491, "h": 767 },
+  "_atlas": {
+    "w": 491,
+    "h": 767
+  },
   "items": {
-    "POKEBALL": { "f": "pb", "x": 360, "y": 399, "w": 20, "h": 20 },
-    "RARE_CANDY": { "f": "rare_candy", "x": 229, "y": 400, "w": 23, "h": 23 },
-    "POTION": { "f": "potion", "x": 218, "y": 169, "w": 17, "h": 23 },
-    "SUPER_POTION": { "f": "super_potion", "x": 234, "y": 192, "w": 17, "h": 23 },
-    "ETHER": { "f": "ether", "x": 85, "y": 192, "w": 18, "h": 24 },
-    "MAX_ETHER": { "f": "max_ether", "x": 113, "y": 285, "w": 18, "h": 24 },
-    "LURE": { "f": "lure", "x": 107, "y": 237, "w": 17, "h": 24 },
-    "TEMP_STAT_STAGE_BOOSTER": { "f": "x_attack", "x": 324, "y": 256, "w": 22, "h": 22 },
-    "BERRY": { "f": "sitrus_berry", "x": 323, "y": 168, "w": 20, "h": 22 },
-    "TM_CASE": { "f": "tm_case", "x": 0, "y": 735, "w": 32, "h": 32 },
-    "GREAT_BALL": { "f": "gb", "x": 398, "y": 85, "w": 20, "h": 20 },
-    "PP_UP": { "f": "pp_up", "x": 159, "y": 151, "w": 16, "h": 24 },
-    "FULL_HEAL": { "f": "full_heal", "x": 200, "y": 331, "w": 15, "h": 23 },
-    "REVIVE": { "f": "revive", "x": 479, "y": 54, "w": 12, "h": 17 },
-    "MAX_REVIVE": { "f": "max_revive", "x": 114, "y": 357, "w": 22, "h": 24 },
-    "SACRED_ASH": { "f": "sacred_ash", "x": 322, "y": 21, "w": 24, "h": 20 },
-    "HYPER_POTION": { "f": "hyper_potion", "x": 215, "y": 331, "w": 17, "h": 23 },
-    "MAX_POTION": { "f": "max_potion", "x": 114, "y": 333, "w": 18, "h": 24 },
-    "FULL_RESTORE": { "f": "full_restore", "x": 85, "y": 216, "w": 18, "h": 24 },
-    "ELIXIR": { "f": "elixir", "x": 77, "y": 168, "w": 18, "h": 24 },
-    "MAX_ELIXIR": { "f": "max_elixir", "x": 109, "y": 261, "w": 18, "h": 24 },
-    "DIRE_HIT": { "f": "dire_hit", "x": 263, "y": 303, "w": 22, "h": 22 },
-    "SUPER_LURE": { "f": "super_lure", "x": 175, "y": 307, "w": 17, "h": 24 },
-    "NUGGET": { "f": "nugget", "x": 451, "y": 351, "w": 16, "h": 16 },
-    "EVOLUTION_ITEM": { "f": "fire_stone", "x": 173, "y": 284, "w": 22, "h": 23 },
-    "ER_UPGRADED_MAP": { "f": "map", "x": 208, "y": 0, "w": 27, "h": 22 },
-    "SOOTHE_BELL": { "f": "soothe_bell", "x": 322, "y": 234, "w": 17, "h": 22 },
-    "MEMORY_MUSHROOM": { "f": "big_mushroom", "x": 336, "y": 343, "w": 19, "h": 19 },
-    "ER_ABILITY_CAPSULE": { "f": "ability_capsule", "x": 102, "y": 151, "w": 24, "h": 14 },
+    "POKEBALL": {
+      "f": "pb",
+      "x": 360,
+      "y": 399,
+      "w": 20,
+      "h": 20
+    },
+    "RARE_CANDY": {
+      "f": "rare_candy",
+      "x": 229,
+      "y": 400,
+      "w": 23,
+      "h": 23
+    },
+    "POTION": {
+      "f": "potion",
+      "x": 218,
+      "y": 169,
+      "w": 17,
+      "h": 23
+    },
+    "SUPER_POTION": {
+      "f": "super_potion",
+      "x": 234,
+      "y": 192,
+      "w": 17,
+      "h": 23
+    },
+    "ETHER": {
+      "f": "ether",
+      "x": 85,
+      "y": 192,
+      "w": 18,
+      "h": 24
+    },
+    "MAX_ETHER": {
+      "f": "max_ether",
+      "x": 113,
+      "y": 285,
+      "w": 18,
+      "h": 24
+    },
+    "LURE": {
+      "f": "lure",
+      "x": 107,
+      "y": 237,
+      "w": 17,
+      "h": 24
+    },
+    "TEMP_STAT_STAGE_BOOSTER": {
+      "f": "x_attack",
+      "x": 324,
+      "y": 256,
+      "w": 22,
+      "h": 22
+    },
+    "BERRY": {
+      "f": "sitrus_berry",
+      "x": 323,
+      "y": 168,
+      "w": 20,
+      "h": 22
+    },
+    "TM_CASE": {
+      "f": "tm_case",
+      "x": 0,
+      "y": 735,
+      "w": 32,
+      "h": 32
+    },
+    "GREAT_BALL": {
+      "f": "gb",
+      "x": 398,
+      "y": 85,
+      "w": 20,
+      "h": 20
+    },
+    "PP_UP": {
+      "f": "pp_up",
+      "x": 159,
+      "y": 151,
+      "w": 16,
+      "h": 24
+    },
+    "FULL_HEAL": {
+      "f": "full_heal",
+      "x": 200,
+      "y": 331,
+      "w": 15,
+      "h": 23
+    },
+    "REVIVE": {
+      "f": "revive",
+      "x": 479,
+      "y": 54,
+      "w": 12,
+      "h": 17
+    },
+    "MAX_REVIVE": {
+      "f": "max_revive",
+      "x": 114,
+      "y": 357,
+      "w": 22,
+      "h": 24
+    },
+    "SACRED_ASH": {
+      "f": "sacred_ash",
+      "x": 322,
+      "y": 21,
+      "w": 24,
+      "h": 20
+    },
+    "HYPER_POTION": {
+      "f": "hyper_potion",
+      "x": 215,
+      "y": 331,
+      "w": 17,
+      "h": 23
+    },
+    "MAX_POTION": {
+      "f": "max_potion",
+      "x": 114,
+      "y": 333,
+      "w": 18,
+      "h": 24
+    },
+    "FULL_RESTORE": {
+      "f": "full_restore",
+      "x": 85,
+      "y": 216,
+      "w": 18,
+      "h": 24
+    },
+    "ELIXIR": {
+      "f": "elixir",
+      "x": 77,
+      "y": 168,
+      "w": 18,
+      "h": 24
+    },
+    "MAX_ELIXIR": {
+      "f": "max_elixir",
+      "x": 109,
+      "y": 261,
+      "w": 18,
+      "h": 24
+    },
+    "DIRE_HIT": {
+      "f": "dire_hit",
+      "x": 263,
+      "y": 303,
+      "w": 22,
+      "h": 22
+    },
+    "SUPER_LURE": {
+      "f": "super_lure",
+      "x": 175,
+      "y": 307,
+      "w": 17,
+      "h": 24
+    },
+    "NUGGET": {
+      "f": "nugget",
+      "x": 451,
+      "y": 351,
+      "w": 16,
+      "h": 16
+    },
+    "EVOLUTION_ITEM": {
+      "f": "fire_stone",
+      "x": 173,
+      "y": 284,
+      "w": 22,
+      "h": 23
+    },
+    "ER_UPGRADED_MAP": {
+      "f": "map",
+      "x": 208,
+      "y": 0,
+      "w": 27,
+      "h": 22
+    },
+    "SOOTHE_BELL": {
+      "f": "soothe_bell",
+      "x": 322,
+      "y": 234,
+      "w": 17,
+      "h": 22
+    },
+    "MEMORY_MUSHROOM": {
+      "f": "big_mushroom",
+      "x": 336,
+      "y": 343,
+      "w": 19,
+      "h": 19
+    },
+    "ER_ABILITY_CAPSULE": {
+      "f": "ability_capsule",
+      "x": 102,
+      "y": 151,
+      "w": 24,
+      "h": 14
+    },
     "ER_EJECT_BUTTON": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_eject_button.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_eject_button.png"
     },
     "ER_EJECT_PACK": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_eject_pack.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_eject_pack.png"
     },
-    "ER_SHED_SHELL": { "f": "shed_shell", "x": 453, "y": 20, "w": 22, "h": 22 },
+    "ER_SHED_SHELL": {
+      "f": "shed_shell",
+      "x": 453,
+      "y": 20,
+      "w": 22,
+      "h": 22
+    },
     "ER_ADRENALINE_ORB": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_adrenaline_orb.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_adrenaline_orb.png"
     },
     "ER_ROOM_SERVICE": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_room_service.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_room_service.png"
     },
     "ER_MENTAL_HERB": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_mental_herb.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_mental_herb.png"
     },
-    "ER_BLUNDER_POLICY": { "f": "blunder_policy", "x": 327, "y": 106, "w": 22, "h": 19 },
+    "ER_BLUNDER_POLICY": {
+      "f": "blunder_policy",
+      "x": 327,
+      "y": 106,
+      "w": 22,
+      "h": 19
+    },
     "ER_STICKY_BARB": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_sticky_barb.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_sticky_barb.png"
     },
-    "BASE_STAT_BOOSTER": { "f": "protein", "x": 165, "y": 175, "w": 16, "h": 24 },
-    "TERA_SHARD": { "f": "bug_tera_shard", "x": 174, "y": 452, "w": 22, "h": 23 },
-    "ULTRA_BALL": { "f": "ub", "x": 343, "y": 165, "w": 20, "h": 20 },
-    "MAX_LURE": { "f": "max_lure", "x": 114, "y": 309, "w": 17, "h": 24 },
-    "BIG_NUGGET": { "f": "big_nugget", "x": 232, "y": 22, "w": 20, "h": 20 },
-    "PP_MAX": { "f": "pp_max", "x": 150, "y": 127, "w": 16, "h": 24 },
-    "FORM_CHANGE_ITEM": { "f": "abomasite", "x": 67, "y": 475, "w": 16, "h": 16 },
-    "AMULET_COIN": { "f": "amulet_coin", "x": 67, "y": 432, "w": 23, "h": 21 },
-    "EVIOLITE": { "f": "eviolite", "x": 143, "y": 222, "w": 15, "h": 15 },
-    "LEEK": { "f": "leek", "x": 206, "y": 400, "w": 23, "h": 23 },
-    "TOXIC_ORB": { "f": "toxic_orb", "x": 387, "y": 212, "w": 18, "h": 18 },
-    "FLAME_ORB": { "f": "flame_orb", "x": 367, "y": 270, "w": 18, "h": 18 },
-    "FROSTBITE_ORB": { "f": "frostbite_orb", "x": 0, "y": 555, "w": 32, "h": 32 },
-    "MYSTICAL_ROCK": { "f": "mystical_rock", "x": 134, "y": 429, "w": 25, "h": 23 },
-    "REVIVER_SEED": { "f": "reviver_seed", "x": 353, "y": 85, "w": 23, "h": 20 },
-    "CANDY_JAR": { "f": "candy_jar", "x": 289, "y": 86, "w": 19, "h": 20 },
-    "ATTACK_TYPE_BOOSTER": { "f": "charcoal", "x": 129, "y": 453, "w": 22, "h": 22 },
-    "RARER_CANDY": { "f": "rarer_candy", "x": 229, "y": 423, "w": 23, "h": 23 },
-    "GOLDEN_PUNCH": { "f": "golden_punch", "x": 66, "y": 289, "w": 24, "h": 24 },
-    "EXP_CHARM": { "f": "exp_charm", "x": 22, "y": 176, "w": 17, "h": 31 },
-    "EXP_SHARE": { "f": "exp_share", "x": 211, "y": 469, "w": 24, "h": 22 },
-    "TERA_ORB": { "f": "tera_orb", "x": 296, "y": 381, "w": 22, "h": 20 },
-    "QUICK_CLAW": { "f": "quick_claw", "x": 334, "y": 322, "w": 19, "h": 21 },
-    "WIDE_LENS": { "f": "wide_lens", "x": 238, "y": 284, "w": 22, "h": 23 },
-    "ER_CHILI_SAMPLE": { "f": "charcoal", "x": 129, "y": 453, "w": 22, "h": 22, "tint": "#ff5533" },
-    "ER_COPPER_ROD": { "f": "quick_claw", "x": 334, "y": 322, "w": 19, "h": 21, "tint": "#d98850" },
-    "ER_RUSTY_CLAW": { "f": "quick_claw", "x": 334, "y": 322, "w": 19, "h": 21, "tint": "#9a5b33" },
-    "ER_SPIKED_KNUCKLES": { "f": "quick_claw", "x": 334, "y": 322, "w": 19, "h": 21, "tint": "#b8c0c8" },
-    "ER_LOADED_DICE": { "f": "loaded_dice", "x": 196, "y": 446, "w": 24, "h": 23 },
-    "ER_LUCKY_HEART": { "f": "healing_charm", "x": 85, "y": 240, "w": 22, "h": 24, "tint": "#ff7faa" },
-    "ER_DEX_NAV": { "f": "dex_nav", "x": 0, "y": 587, "w": 32, "h": 32 },
-    "ER_POWER_HERB": { "f": "power_herb", "x": 0, "y": 651, "w": 32, "h": 32 },
-    "ER_LEARNERS_SHROOM": { "f": "learners_shroom", "x": 0, "y": 683, "w": 32, "h": 32 },
-    "ER_GREATER_ABILITY_CAPSULE": { "f": "ability_capsule", "x": 102, "y": 151, "w": 24, "h": 14, "tint": "#9a4ce0" },
-    "MOVE_RANDOMIZER": { "f": "move_randomizer", "x": 32, "y": 491, "w": 32, "h": 32 },
-    "ER_EXPERT_BELT": { "f": "expert_belt", "x": 143, "y": 199, "w": 24, "h": 23 },
+    "BASE_STAT_BOOSTER": {
+      "f": "protein",
+      "x": 165,
+      "y": 175,
+      "w": 16,
+      "h": 24
+    },
+    "TERA_SHARD": {
+      "f": "bug_tera_shard",
+      "x": 174,
+      "y": 452,
+      "w": 22,
+      "h": 23
+    },
+    "ULTRA_BALL": {
+      "f": "ub",
+      "x": 343,
+      "y": 165,
+      "w": 20,
+      "h": 20
+    },
+    "MAX_LURE": {
+      "f": "max_lure",
+      "x": 114,
+      "y": 309,
+      "w": 17,
+      "h": 24
+    },
+    "BIG_NUGGET": {
+      "f": "big_nugget",
+      "x": 232,
+      "y": 22,
+      "w": 20,
+      "h": 20
+    },
+    "PP_MAX": {
+      "f": "pp_max",
+      "x": 150,
+      "y": 127,
+      "w": 16,
+      "h": 24
+    },
+    "FORM_CHANGE_ITEM": {
+      "f": "abomasite",
+      "x": 67,
+      "y": 475,
+      "w": 16,
+      "h": 16
+    },
+    "AMULET_COIN": {
+      "f": "amulet_coin",
+      "x": 67,
+      "y": 432,
+      "w": 23,
+      "h": 21
+    },
+    "EVIOLITE": {
+      "f": "eviolite",
+      "x": 143,
+      "y": 222,
+      "w": 15,
+      "h": 15
+    },
+    "LEEK": {
+      "f": "leek",
+      "x": 206,
+      "y": 400,
+      "w": 23,
+      "h": 23
+    },
+    "TOXIC_ORB": {
+      "f": "toxic_orb",
+      "x": 387,
+      "y": 212,
+      "w": 18,
+      "h": 18
+    },
+    "FLAME_ORB": {
+      "f": "flame_orb",
+      "x": 367,
+      "y": 270,
+      "w": 18,
+      "h": 18
+    },
+    "FROSTBITE_ORB": {
+      "f": "frostbite_orb",
+      "x": 0,
+      "y": 555,
+      "w": 32,
+      "h": 32
+    },
+    "MYSTICAL_ROCK": {
+      "f": "mystical_rock",
+      "x": 134,
+      "y": 429,
+      "w": 25,
+      "h": 23
+    },
+    "REVIVER_SEED": {
+      "f": "reviver_seed",
+      "x": 353,
+      "y": 85,
+      "w": 23,
+      "h": 20
+    },
+    "CANDY_JAR": {
+      "f": "candy_jar",
+      "x": 289,
+      "y": 86,
+      "w": 19,
+      "h": 20
+    },
+    "ATTACK_TYPE_BOOSTER": {
+      "f": "charcoal",
+      "x": 129,
+      "y": 453,
+      "w": 22,
+      "h": 22
+    },
+    "RARER_CANDY": {
+      "f": "rarer_candy",
+      "x": 229,
+      "y": 423,
+      "w": 23,
+      "h": 23
+    },
+    "GOLDEN_PUNCH": {
+      "f": "golden_punch",
+      "x": 66,
+      "y": 289,
+      "w": 24,
+      "h": 24
+    },
+    "EXP_CHARM": {
+      "f": "exp_charm",
+      "x": 22,
+      "y": 176,
+      "w": 17,
+      "h": 31
+    },
+    "EXP_SHARE": {
+      "f": "exp_share",
+      "x": 211,
+      "y": 469,
+      "w": 24,
+      "h": 22
+    },
+    "TERA_ORB": {
+      "f": "tera_orb",
+      "x": 296,
+      "y": 381,
+      "w": 22,
+      "h": 20
+    },
+    "QUICK_CLAW": {
+      "f": "quick_claw",
+      "x": 334,
+      "y": 322,
+      "w": 19,
+      "h": 21
+    },
+    "WIDE_LENS": {
+      "f": "wide_lens",
+      "x": 238,
+      "y": 284,
+      "w": 22,
+      "h": 23
+    },
+    "ER_CHILI_SAMPLE": {
+      "f": "charcoal",
+      "x": 129,
+      "y": 453,
+      "w": 22,
+      "h": 22,
+      "tint": "#ff5533"
+    },
+    "ER_COPPER_ROD": {
+      "f": "quick_claw",
+      "x": 334,
+      "y": 322,
+      "w": 19,
+      "h": 21,
+      "tint": "#d98850"
+    },
+    "ER_RUSTY_CLAW": {
+      "f": "quick_claw",
+      "x": 334,
+      "y": 322,
+      "w": 19,
+      "h": 21,
+      "tint": "#9a5b33"
+    },
+    "ER_SPIKED_KNUCKLES": {
+      "f": "quick_claw",
+      "x": 334,
+      "y": 322,
+      "w": 19,
+      "h": 21,
+      "tint": "#b8c0c8"
+    },
+    "ER_LOADED_DICE": {
+      "f": "loaded_dice",
+      "x": 196,
+      "y": 446,
+      "w": 24,
+      "h": 23
+    },
+    "ER_LUCKY_HEART": {
+      "f": "healing_charm",
+      "x": 85,
+      "y": 240,
+      "w": 22,
+      "h": 24,
+      "tint": "#ff7faa"
+    },
+    "ER_DEX_NAV": {
+      "f": "dex_nav",
+      "x": 0,
+      "y": 587,
+      "w": 32,
+      "h": 32
+    },
+    "ER_POWER_HERB": {
+      "f": "power_herb",
+      "x": 0,
+      "y": 651,
+      "w": 32,
+      "h": 32
+    },
+    "ER_LEARNERS_SHROOM": {
+      "f": "learners_shroom",
+      "x": 0,
+      "y": 683,
+      "w": 32,
+      "h": 32
+    },
+    "ER_GREATER_ABILITY_CAPSULE": {
+      "f": "ability_capsule",
+      "x": 102,
+      "y": 151,
+      "w": 24,
+      "h": 14,
+      "tint": "#9a4ce0"
+    },
+    "MOVE_RANDOMIZER": {
+      "f": "move_randomizer",
+      "x": 32,
+      "y": 491,
+      "w": 32,
+      "h": 32
+    },
+    "ER_EXPERT_BELT": {
+      "f": "expert_belt",
+      "x": 143,
+      "y": 199,
+      "w": 24,
+      "h": 23
+    },
     "ER_HEAVY_DUTY_BOOTS": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_heavy_duty_boots.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_heavy_duty_boots.png"
     },
     "ER_AIR_BALLOON": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_air_balloon.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_air_balloon.png"
     },
     "ER_SAFETY_GOGGLES": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_safety_goggles.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_safety_goggles.png"
     },
     "ER_COVERT_CLOAK": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_covert_cloak.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_covert_cloak.png"
     },
     "ER_CLEAR_AMULET": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_clear_amulet.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_clear_amulet.png"
     },
     "ER_ABILITY_SHIELD": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_ability_shield.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_ability_shield.png"
     },
     "ER_THROAT_SPRAY": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_throat_spray.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_throat_spray.png"
     },
     "ER_PUNCHING_GLOVE": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_punching_glove.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_punching_glove.png"
     },
-    "ER_MUSCLE_BAND": { "f": "muscle_band", "x": 119, "y": 213, "w": 24, "h": 24 },
-    "ER_WISE_GLASSES": { "f": "wise_glasses", "x": 282, "y": 474, "w": 23, "h": 17 },
-    "ER_ZOOM_LENS": { "f": "zoom_lens", "x": 351, "y": 298, "w": 21, "h": 21 },
-    "ER_IRON_BALL": { "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_iron_ball.png" },
+    "ER_MUSCLE_BAND": {
+      "f": "muscle_band",
+      "x": 119,
+      "y": 213,
+      "w": 24,
+      "h": 24
+    },
+    "ER_WISE_GLASSES": {
+      "f": "wise_glasses",
+      "x": 282,
+      "y": 474,
+      "w": 23,
+      "h": 17
+    },
+    "ER_ZOOM_LENS": {
+      "f": "zoom_lens",
+      "x": 351,
+      "y": 298,
+      "w": 21,
+      "h": 21
+    },
+    "ER_IRON_BALL": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_iron_ball.png"
+    },
     "ER_FLOAT_STONE": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_float_stone.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_float_stone.png"
     },
     "ER_SMOKE_BALL": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_smoke_ball.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_smoke_ball.png"
     },
     "ER_UTILITY_UMBRELLA": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_utility_umbrella.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_utility_umbrella.png"
     },
-    "ABILITY_RANDOMIZER": { "f": "ability_randomizer", "x": 0, "y": 523, "w": 32, "h": 32 },
-    "BERRY_POUCH": { "f": "berry_pouch", "x": 151, "y": 452, "w": 23, "h": 23 },
-    "DNA_SPLICERS": { "f": "dna_splicers", "x": 248, "y": 353, "w": 22, "h": 22 },
-    "ROGUE_BALL": { "f": "rb", "x": 326, "y": 440, "w": 20, "h": 20 },
-    "RELIC_GOLD": { "f": "relic_gold", "x": 325, "y": 479, "w": 15, "h": 11 },
-    "LEFTOVERS": { "f": "leftovers", "x": 394, "y": 21, "w": 15, "h": 22 },
-    "SHELL_BELL": { "f": "shell_bell", "x": 416, "y": 64, "w": 23, "h": 20 },
-    "GRIP_CLAW": { "f": "grip_claw", "x": 66, "y": 337, "w": 24, "h": 24 },
-    "SCOPE_LENS": { "f": "scope_lens", "x": 166, "y": 123, "w": 24, "h": 23 },
-    "BATON": { "f": "baton", "x": 215, "y": 103, "w": 20, "h": 20 },
-    "SOUL_DEW": { "f": "soul_dew", "x": 402, "y": 440, "w": 16, "h": 16 },
-    "CATCHING_CHARM": { "f": "catching_charm", "x": 167, "y": 199, "w": 21, "h": 23 },
-    "ABILITY_CHARM": { "f": "ability_charm", "x": 22, "y": 449, "w": 23, "h": 26 },
-    "MOVE_SLOT_EXPANDER": { "f": "move_slot_expander", "x": 0, "y": 491, "w": 32, "h": 32 },
-    "ER_GREATER_MOVE_RANDOMIZER": { "f": "move_randomizer", "x": 32, "y": 491, "w": 32, "h": 32 },
-    "ER_OMNI_GEM": { "f": "omni_gem", "x": 0, "y": 619, "w": 32, "h": 32 },
+    "ABILITY_RANDOMIZER": {
+      "f": "ability_randomizer",
+      "x": 0,
+      "y": 523,
+      "w": 32,
+      "h": 32
+    },
+    "BERRY_POUCH": {
+      "f": "berry_pouch",
+      "x": 151,
+      "y": 452,
+      "w": 23,
+      "h": 23
+    },
+    "DNA_SPLICERS": {
+      "f": "dna_splicers",
+      "x": 248,
+      "y": 353,
+      "w": 22,
+      "h": 22
+    },
+    "ROGUE_BALL": {
+      "f": "rb",
+      "x": 326,
+      "y": 440,
+      "w": 20,
+      "h": 20
+    },
+    "RELIC_GOLD": {
+      "f": "relic_gold",
+      "x": 325,
+      "y": 479,
+      "w": 15,
+      "h": 11
+    },
+    "LEFTOVERS": {
+      "f": "leftovers",
+      "x": 394,
+      "y": 21,
+      "w": 15,
+      "h": 22
+    },
+    "SHELL_BELL": {
+      "f": "shell_bell",
+      "x": 416,
+      "y": 64,
+      "w": 23,
+      "h": 20
+    },
+    "GRIP_CLAW": {
+      "f": "grip_claw",
+      "x": 66,
+      "y": 337,
+      "w": 24,
+      "h": 24
+    },
+    "SCOPE_LENS": {
+      "f": "scope_lens",
+      "x": 166,
+      "y": 123,
+      "w": 24,
+      "h": 23
+    },
+    "BATON": {
+      "f": "baton",
+      "x": 215,
+      "y": 103,
+      "w": 20,
+      "h": 20
+    },
+    "SOUL_DEW": {
+      "f": "soul_dew",
+      "x": 402,
+      "y": 440,
+      "w": 16,
+      "h": 16
+    },
+    "CATCHING_CHARM": {
+      "f": "catching_charm",
+      "x": 167,
+      "y": 199,
+      "w": 21,
+      "h": 23
+    },
+    "ABILITY_CHARM": {
+      "f": "ability_charm",
+      "x": 22,
+      "y": 449,
+      "w": 23,
+      "h": 26
+    },
+    "MOVE_SLOT_EXPANDER": {
+      "f": "move_slot_expander",
+      "x": 0,
+      "y": 491,
+      "w": 32,
+      "h": 32
+    },
+    "ER_GREATER_MOVE_RANDOMIZER": {
+      "f": "move_randomizer",
+      "x": 32,
+      "y": 491,
+      "w": 32,
+      "h": 32
+    },
+    "ER_OMNI_GEM": {
+      "f": "omni_gem",
+      "x": 0,
+      "y": 619,
+      "w": 32,
+      "h": 32
+    },
     "ER_METRONOME_ITEM": {
-      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_metronome.png"
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_metronome.png"
     },
-    "ER_BOOSTER_ENERGY": { "f": "booster_energy", "x": 45, "y": 449, "w": 20, "h": 26 },
-    "FOCUS_BAND": { "f": "focus_band", "x": 61, "y": 265, "w": 24, "h": 24 },
-    "KINGS_ROCK": { "f": "kings_rock", "x": 90, "y": 288, "w": 23, "h": 24 },
-    "LOCK_CAPSULE": { "f": "lock_capsule", "x": 460, "y": 57, "w": 19, "h": 22 },
-    "SUPER_EXP_CHARM": { "f": "super_exp_charm", "x": 22, "y": 238, "w": 17, "h": 31 },
-    "RARE_FORM_CHANGE_ITEM": { "f": "abomasite", "x": 67, "y": 475, "w": 16, "h": 16 },
-    "MEGA_BRACELET": { "f": "mega_bracelet", "x": 30, "y": 475, "w": 20, "h": 16 },
-    "DYNAMAX_BAND": { "f": "dynamax_band", "x": 160, "y": 354, "w": 23, "h": 23 },
-    "MASTER_BALL": { "f": "mb", "x": 360, "y": 379, "w": 20, "h": 20 },
-    "SHINY_CHARM": { "f": "shiny_charm", "x": 151, "y": 261, "w": 21, "h": 24 },
-    "HEALING_CHARM": { "f": "healing_charm", "x": 85, "y": 240, "w": 22, "h": 24 },
-    "MULTI_LENS": { "f": "multi_lens", "x": 176, "y": 24, "w": 25, "h": 18 },
-    "MINI_BLACK_HOLE": { "f": "mini_black_hole", "x": 176, "y": 0, "w": 32, "h": 24 },
-    "ER_GREATER_ABILITY_RANDOMIZER": { "f": "ability_randomizer", "x": 0, "y": 523, "w": 32, "h": 32 },
-    "MINT": { "f": "mint_atk", "x": 235, "y": 0, "w": 28, "h": 21 },
-    "SPECIES_STAT_BOOSTER": { "f": "protein", "x": 165, "y": 175, "w": 16, "h": 24 },
-    "RARE_SPECIES_STAT_BOOSTER": { "f": "calcium", "x": 86, "y": 139, "w": 16, "h": 24 },
-    "RARE_EVOLUTION_ITEM": { "f": "dawn_stone", "x": 192, "y": 240, "w": 20, "h": 21 },
-    "IV_SCANNER": { "f": "scanner", "x": 136, "y": 357, "w": 24, "h": 24 },
-    "DAMAGE_CALCULATOR": { "f": "scanner", "x": 136, "y": 357, "w": 24, "h": 24 },
-    "VOUCHER": { "f": "coupon", "x": 235, "y": 106, "w": 23, "h": 19 },
-    "VOUCHER_PLUS": { "f": "pair_of_tickets", "x": 304, "y": 106, "w": 23, "h": 19 },
-    "VOUCHER_PREMIUM": { "f": "mystic_ticket", "x": 281, "y": 106, "w": 23, "h": 19 }
+    "ER_BOOSTER_ENERGY": {
+      "f": "booster_energy",
+      "x": 45,
+      "y": 449,
+      "w": 20,
+      "h": 26
+    },
+    "FOCUS_BAND": {
+      "f": "focus_band",
+      "x": 61,
+      "y": 265,
+      "w": 24,
+      "h": 24
+    },
+    "KINGS_ROCK": {
+      "f": "kings_rock",
+      "x": 90,
+      "y": 288,
+      "w": 23,
+      "h": 24
+    },
+    "LOCK_CAPSULE": {
+      "f": "lock_capsule",
+      "x": 460,
+      "y": 57,
+      "w": 19,
+      "h": 22
+    },
+    "SUPER_EXP_CHARM": {
+      "f": "super_exp_charm",
+      "x": 22,
+      "y": 238,
+      "w": 17,
+      "h": 31
+    },
+    "RARE_FORM_CHANGE_ITEM": {
+      "f": "abomasite",
+      "x": 67,
+      "y": 475,
+      "w": 16,
+      "h": 16
+    },
+    "MEGA_BRACELET": {
+      "f": "mega_bracelet",
+      "x": 30,
+      "y": 475,
+      "w": 20,
+      "h": 16
+    },
+    "DYNAMAX_BAND": {
+      "f": "dynamax_band",
+      "x": 160,
+      "y": 354,
+      "w": 23,
+      "h": 23
+    },
+    "MASTER_BALL": {
+      "f": "mb",
+      "x": 360,
+      "y": 379,
+      "w": 20,
+      "h": 20
+    },
+    "SHINY_CHARM": {
+      "f": "shiny_charm",
+      "x": 151,
+      "y": 261,
+      "w": 21,
+      "h": 24
+    },
+    "HEALING_CHARM": {
+      "f": "healing_charm",
+      "x": 85,
+      "y": 240,
+      "w": 22,
+      "h": 24
+    },
+    "MULTI_LENS": {
+      "f": "multi_lens",
+      "x": 176,
+      "y": 24,
+      "w": 25,
+      "h": 18
+    },
+    "MINI_BLACK_HOLE": {
+      "f": "mini_black_hole",
+      "x": 176,
+      "y": 0,
+      "w": 32,
+      "h": 24
+    },
+    "ER_GREATER_ABILITY_RANDOMIZER": {
+      "f": "ability_randomizer",
+      "x": 0,
+      "y": 523,
+      "w": 32,
+      "h": 32
+    },
+    "MINT": {
+      "f": "mint_atk",
+      "x": 235,
+      "y": 0,
+      "w": 28,
+      "h": 21
+    },
+    "SPECIES_STAT_BOOSTER": {
+      "f": "protein",
+      "x": 165,
+      "y": 175,
+      "w": 16,
+      "h": 24
+    },
+    "RARE_SPECIES_STAT_BOOSTER": {
+      "f": "calcium",
+      "x": 86,
+      "y": 139,
+      "w": 16,
+      "h": 24
+    },
+    "RARE_EVOLUTION_ITEM": {
+      "f": "dawn_stone",
+      "x": 192,
+      "y": 240,
+      "w": 20,
+      "h": 21
+    },
+    "IV_SCANNER": {
+      "f": "scanner",
+      "x": 136,
+      "y": 357,
+      "w": 24,
+      "h": 24
+    },
+    "DAMAGE_CALCULATOR": {
+      "f": "scanner",
+      "x": 136,
+      "y": 357,
+      "w": 24,
+      "h": 24
+    },
+    "VOUCHER": {
+      "f": "coupon",
+      "x": 235,
+      "y": 106,
+      "w": 23,
+      "h": 19
+    },
+    "VOUCHER_PLUS": {
+      "f": "pair_of_tickets",
+      "x": 304,
+      "y": 106,
+      "w": 23,
+      "h": 19
+    },
+    "VOUCHER_PREMIUM": {
+      "f": "mystic_ticket",
+      "x": 281,
+      "y": 106,
+      "w": 23,
+      "h": 19
+    },
+    "ER_ABSORB_BULB": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_absorb_bulb.png"
+    },
+    "ER_ASSAULT_VEST": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_assault_vest.png"
+    },
+    "ER_BLOOD_PACT": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_blood_pact.png"
+    },
+    "ER_BUG_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_bug_gem.png"
+    },
+    "ER_CARTOGRAPHERS_LENS": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_cartographers_lens.png"
+    },
+    "ER_CELL_BATTERY": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_cell_battery.png"
+    },
+    "ER_DARK_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_dark_gem.png"
+    },
+    "ER_DRAGON_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_dragon_gem.png"
+    },
+    "ER_ELECTRIC_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_electric_gem.png"
+    },
+    "ER_ELECTRIC_SEED": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_electric_seed.png"
+    },
+    "ER_FAIRY_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_fairy_gem.png"
+    },
+    "ER_FIELD_MEDIC": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_field_medic.png"
+    },
+    "ER_FIGHTING_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_fighting_gem.png"
+    },
+    "ER_FIRE_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_fire_gem.png"
+    },
+    "ER_FLYING_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_flying_gem.png"
+    },
+    "ER_GAMBLERS_COIN": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_gamblers_coin.png"
+    },
+    "ER_GHOST_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_ghost_gem.png"
+    },
+    "ER_GRASS_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_grass_gem.png"
+    },
+    "ER_GRASSY_SEED": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_grassy_seed.png"
+    },
+    "ER_GROUND_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_ground_gem.png"
+    },
+    "ER_ICE_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_ice_gem.png"
+    },
+    "ER_LIFE_ORB": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_life_orb.png"
+    },
+    "ER_LUMINOUS_MOSS": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_luminous_moss.png"
+    },
+    "ER_MERCHANTS_SEAL": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_merchants_seal.png"
+    },
+    "ER_METRONOME": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_metronome.png"
+    },
+    "ER_MISTY_SEED": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_misty_seed.png"
+    },
+    "ER_MOMENTUM_ENGINE": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_momentum_engine.png"
+    },
+    "ER_NORMAL_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_normal_gem.png"
+    },
+    "ER_POISON_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_poison_gem.png"
+    },
+    "ER_PSYCHIC_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_psychic_gem.png"
+    },
+    "ER_PSYCHIC_SEED": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_psychic_seed.png"
+    },
+    "ER_RED_CARD": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_red_card.png"
+    },
+    "ER_ROCK_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_rock_gem.png"
+    },
+    "ER_ROCKY_HELMET": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_rocky_helmet.png"
+    },
+    "ER_SNOWBALL": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_snowball.png"
+    },
+    "ER_STEEL_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_steel_gem.png"
+    },
+    "ER_STORMGLASS": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_stormglass.png"
+    },
+    "ER_TRAILBLAZERS_MARK": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_trailblazers_mark.png"
+    },
+    "ER_WARM_INCUBATOR": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_warm_incubator.png"
+    },
+    "ER_WATER_GEM": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_water_gem.png"
+    },
+    "ER_WEAKNESS_POLICY": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_weakness_policy.png"
+    },
+    "TRIPLE_LURE": {
+      "f": "super_lure",
+      "x": 175,
+      "y": 307,
+      "w": 17,
+      "h": 24
+    },
+    "TRIPLE_CHARM": {
+      "f": "max_lure",
+      "x": 114,
+      "y": 309,
+      "w": 17,
+      "h": 24
+    },
+    "COLORFUL_PLATE": {
+      "f": "legend_plate",
+      "x": 455,
+      "y": 0,
+      "w": 25,
+      "h": 20
+    },
+    "ER_ANTI_THEFT_LOCK": {
+      "f": "lock_capsule",
+      "x": 460,
+      "y": 57,
+      "w": 19,
+      "h": 22,
+      "tint": "#90a4ae"
+    },
+    "ER_DUSK_MASK": {
+      "f": "black_glasses",
+      "x": 44,
+      "y": 432,
+      "w": 23,
+      "h": 17,
+      "tint": "#6a1b9a"
+    },
+    "ER_CHECK_IN_KEY": {
+      "f": "relic_gold",
+      "x": 325,
+      "y": 479,
+      "w": 15,
+      "h": 11,
+      "tint": "#ffd54f"
+    },
+    "ER_LUCKY_CLOVER": {
+      "f": "miracle_seed",
+      "x": 349,
+      "y": 106,
+      "w": 19,
+      "h": 19,
+      "tint": "#4caf50"
+    },
+    "ER_SHINING_GLASSES": {
+      "f": "wide_lens",
+      "x": 238,
+      "y": 284,
+      "w": 22,
+      "h": 23,
+      "tint": "#fff176"
+    },
+    "ER_STONE_OF_EVOLUTION": {
+      "f": "rare_candy",
+      "x": 229,
+      "y": 400,
+      "w": 23,
+      "h": 23,
+      "tint": "#64b5f6"
+    },
+    "ER_MEGA_STONE_CHUNK": {
+      "f": "mega_bracelet",
+      "x": 30,
+      "y": 475,
+      "w": 20,
+      "h": 16,
+      "tint": "#ce93d8"
+    },
+    "ER_PRIMAL_ORB": {
+      "f": "red_orb",
+      "x": 131,
+      "y": 285,
+      "w": 20,
+      "h": 24,
+      "tint": "#ff7043"
+    },
+    "ER_PRODIGAL_ABILITY_CAPSULE": {
+      "f": "ability_capsule",
+      "x": 102,
+      "y": 151,
+      "w": 24,
+      "h": 14,
+      "tint": "#26c6da"
+    },
+    "ER_ULTIMATE_ABILITY_CAPSULE": {
+      "f": "ability_capsule",
+      "x": 102,
+      "y": 151,
+      "w": 24,
+      "h": 14,
+      "tint": "#ffca28"
+    },
+    "ER_EVO_SPLICER": {
+      "f": "dna_splicers",
+      "x": 248,
+      "y": 353,
+      "w": 22,
+      "h": 22,
+      "tint": "#ec407a"
+    },
+    "GOLDEN_POKEBALL": {
+      "f": "pb_gold",
+      "x": 306,
+      "y": 440,
+      "w": 20,
+      "h": 20
+    }
+  },
+  "sprites": {
+    "er_assault_vest": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_assault_vest.png",
+      "c": "held"
+    },
+    "er_life_orb": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_life_orb.png",
+      "c": "held"
+    },
+    "er_rocky_helmet": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_rocky_helmet.png",
+      "c": "held"
+    },
+    "er_heavy_duty_boots": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_heavy_duty_boots.png",
+      "c": "held",
+      "n": "Heavy-Duty Boots"
+    },
+    "leftovers": {
+      "f": "leftovers",
+      "x": 394,
+      "y": 21,
+      "w": 15,
+      "h": 22,
+      "c": "held"
+    },
+    "eviolite": {
+      "f": "eviolite",
+      "x": 143,
+      "y": 222,
+      "w": 15,
+      "h": 15,
+      "c": "held"
+    },
+    "choice_scarf": {
+      "f": "choice_scarf",
+      "x": 100,
+      "y": 58,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "choice_specs": {
+      "f": "choice_specs",
+      "x": 176,
+      "y": 42,
+      "w": 24,
+      "h": 18,
+      "c": "held"
+    },
+    "focus_sash": {
+      "f": "focus_sash",
+      "x": 184,
+      "y": 377,
+      "w": 22,
+      "h": 23,
+      "c": "held"
+    },
+    "focus_band": {
+      "f": "focus_band",
+      "x": 61,
+      "y": 265,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "weakness_policy": {
+      "f": "weakness_policy",
+      "x": 337,
+      "y": 419,
+      "w": 22,
+      "h": 19,
+      "c": "held"
+    },
+    "expert_belt": {
+      "f": "expert_belt",
+      "x": 143,
+      "y": 199,
+      "w": 24,
+      "h": 23,
+      "c": "held"
+    },
+    "muscle_band": {
+      "f": "muscle_band",
+      "x": 119,
+      "y": 213,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "wise_glasses": {
+      "f": "wise_glasses",
+      "x": 282,
+      "y": 474,
+      "w": 23,
+      "h": 17,
+      "c": "held"
+    },
+    "shell_bell": {
+      "f": "shell_bell",
+      "x": 416,
+      "y": 64,
+      "w": 23,
+      "h": 20,
+      "c": "held"
+    },
+    "black_sludge": {
+      "f": "black_sludge",
+      "x": 154,
+      "y": 69,
+      "w": 22,
+      "h": 19,
+      "c": "held"
+    },
+    "flame_orb": {
+      "f": "flame_orb",
+      "x": 367,
+      "y": 270,
+      "w": 18,
+      "h": 18,
+      "c": "held"
+    },
+    "toxic_orb": {
+      "f": "toxic_orb",
+      "x": 387,
+      "y": 212,
+      "w": 18,
+      "h": 18,
+      "c": "held"
+    },
+    "frostbite_orb": {
+      "f": "frostbite_orb",
+      "x": 0,
+      "y": 555,
+      "w": 32,
+      "h": 32,
+      "c": "held"
+    },
+    "er_red_card": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_red_card.png",
+      "c": "held"
+    },
+    "er_eject_button": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_eject_button.png",
+      "c": "held"
+    },
+    "er_eject_pack": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_eject_pack.png",
+      "c": "held"
+    },
+    "shed_shell": {
+      "f": "shed_shell",
+      "x": 453,
+      "y": 20,
+      "w": 22,
+      "h": 22,
+      "c": "held"
+    },
+    "er_air_balloon": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_air_balloon.png",
+      "c": "held"
+    },
+    "er_safety_goggles": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_safety_goggles.png",
+      "c": "held"
+    },
+    "er_covert_cloak": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_covert_cloak.png",
+      "c": "held"
+    },
+    "er_clear_amulet": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_clear_amulet.png",
+      "c": "held"
+    },
+    "er_ability_shield": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_ability_shield.png",
+      "c": "held"
+    },
+    "er_throat_spray": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_throat_spray.png",
+      "c": "held"
+    },
+    "er_punching_glove": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_punching_glove.png",
+      "c": "held"
+    },
+    "booster_energy": {
+      "f": "booster_energy",
+      "x": 45,
+      "y": 449,
+      "w": 20,
+      "h": 26,
+      "c": "held"
+    },
+    "loaded_dice": {
+      "f": "loaded_dice",
+      "x": 196,
+      "y": 446,
+      "w": 24,
+      "h": 23,
+      "c": "held"
+    },
+    "metronome": {
+      "f": "metronome",
+      "x": 317,
+      "y": 322,
+      "w": 17,
+      "h": 22,
+      "c": "held"
+    },
+    "white_herb": {
+      "f": "white_herb",
+      "x": 325,
+      "y": 460,
+      "w": 21,
+      "h": 19,
+      "c": "held"
+    },
+    "power_herb": {
+      "f": "power_herb",
+      "x": 0,
+      "y": 651,
+      "w": 32,
+      "h": 32,
+      "c": "held"
+    },
+    "mirror_herb": {
+      "f": "mirror_herb",
+      "x": 119,
+      "y": 189,
+      "w": 22,
+      "h": 24,
+      "c": "held"
+    },
+    "er_mental_herb": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_mental_herb.png",
+      "c": "held"
+    },
+    "multi_lens": {
+      "f": "multi_lens",
+      "x": 176,
+      "y": 24,
+      "w": 25,
+      "h": 18,
+      "c": "held"
+    },
+    "er_absorb_bulb": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_absorb_bulb.png",
+      "c": "held"
+    },
+    "er_adrenaline_orb": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_adrenaline_orb.png",
+      "c": "held"
+    },
+    "amulet_coin": {
+      "f": "amulet_coin",
+      "x": 67,
+      "y": 432,
+      "w": 23,
+      "h": 21,
+      "c": "held"
+    },
+    "baton": {
+      "f": "baton",
+      "x": 215,
+      "y": 103,
+      "w": 20,
+      "h": 20,
+      "c": "held"
+    },
+    "big_root": {
+      "f": "big_root",
+      "x": 77,
+      "y": 115,
+      "w": 23,
+      "h": 24,
+      "c": "held"
+    },
+    "binding_band": {
+      "f": "binding_band",
+      "x": 246,
+      "y": 86,
+      "w": 23,
+      "h": 20,
+      "c": "held"
+    },
+    "black_belt": {
+      "f": "black_belt",
+      "x": 159,
+      "y": 429,
+      "w": 22,
+      "h": 23,
+      "c": "held"
+    },
+    "black_glasses": {
+      "f": "black_glasses",
+      "x": 44,
+      "y": 432,
+      "w": 23,
+      "h": 17,
+      "c": "held"
+    },
+    "blunder_policy": {
+      "f": "blunder_policy",
+      "x": 327,
+      "y": 106,
+      "w": 22,
+      "h": 19,
+      "c": "held"
+    },
+    "er_cell_battery": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_cell_battery.png",
+      "c": "held"
+    },
+    "charcoal": {
+      "f": "charcoal",
+      "x": 129,
+      "y": 453,
+      "w": 22,
+      "h": 22,
+      "c": "held"
+    },
+    "deep_sea_scale": {
+      "f": "deep_sea_scale",
+      "x": 376,
+      "y": 85,
+      "w": 22,
+      "h": 20,
+      "c": "held"
+    },
+    "deep_sea_tooth": {
+      "f": "deep_sea_tooth",
+      "x": 212,
+      "y": 240,
+      "w": 22,
+      "h": 21,
+      "c": "held"
+    },
+    "diffusion_lens": {
+      "f": "diffusion_lens",
+      "x": 76,
+      "y": 82,
+      "w": 25,
+      "h": 18,
+      "c": "held"
+    },
+    "dragon_fang": {
+      "f": "dragon_fang",
+      "x": 154,
+      "y": 308,
+      "w": 21,
+      "h": 23,
+      "c": "held"
+    },
+    "er_electric_seed": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_electric_seed.png",
+      "c": "held"
+    },
+    "everstone": {
+      "f": "everstone",
+      "x": 386,
+      "y": 474,
+      "w": 20,
+      "h": 17,
+      "c": "held"
+    },
+    "fairy_feather": {
+      "f": "fairy_feather",
+      "x": 394,
+      "y": 43,
+      "w": 22,
+      "h": 20,
+      "c": "held"
+    },
+    "er_float_stone": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_float_stone.png",
+      "c": "held"
+    },
+    "golden_punch": {
+      "f": "golden_punch",
+      "x": 66,
+      "y": 289,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "er_grassy_seed": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_grassy_seed.png",
+      "c": "held"
+    },
+    "grip_claw": {
+      "f": "grip_claw",
+      "x": 66,
+      "y": 337,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "hard_stone": {
+      "f": "hard_stone",
+      "x": 353,
+      "y": 319,
+      "w": 19,
+      "h": 20,
+      "c": "held"
+    },
+    "er_iron_ball": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_iron_ball.png",
+      "c": "held"
+    },
+    "kings_rock": {
+      "f": "kings_rock",
+      "x": 90,
+      "y": 288,
+      "w": 23,
+      "h": 24,
+      "c": "held",
+      "n": "King's Rock"
+    },
+    "leek": {
+      "f": "leek",
+      "x": 206,
+      "y": 400,
+      "w": 23,
+      "h": 23,
+      "c": "held"
+    },
+    "light_ball": {
+      "f": "light_ball",
+      "x": 444,
+      "y": 141,
+      "w": 18,
+      "h": 18,
+      "c": "held"
+    },
+    "lucky_punch": {
+      "f": "lucky_punch",
+      "x": 90,
+      "y": 312,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "lucky_punch_great": {
+      "f": "lucky_punch_great",
+      "x": 90,
+      "y": 336,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "lucky_punch_master": {
+      "f": "lucky_punch_master",
+      "x": 90,
+      "y": 360,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "lucky_punch_ultra": {
+      "f": "lucky_punch_ultra",
+      "x": 90,
+      "y": 384,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "er_luminous_moss": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_luminous_moss.png",
+      "c": "held"
+    },
+    "macho_brace": {
+      "f": "macho_brace",
+      "x": 229,
+      "y": 377,
+      "w": 23,
+      "h": 23,
+      "c": "held"
+    },
+    "magnet": {
+      "f": "magnet",
+      "x": 355,
+      "y": 359,
+      "w": 20,
+      "h": 20,
+      "c": "held"
+    },
+    "metal_coat": {
+      "f": "metal_coat",
+      "x": 461,
+      "y": 79,
+      "w": 19,
+      "h": 22,
+      "c": "held"
+    },
+    "metal_powder": {
+      "f": "metal_powder",
+      "x": 172,
+      "y": 103,
+      "w": 24,
+      "h": 20,
+      "c": "held"
+    },
+    "miracle_seed": {
+      "f": "miracle_seed",
+      "x": 349,
+      "y": 106,
+      "w": 19,
+      "h": 19,
+      "c": "held"
+    },
+    "er_misty_seed": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_misty_seed.png",
+      "c": "held"
+    },
+    "mystic_water": {
+      "f": "mystic_water",
+      "x": 242,
+      "y": 446,
+      "w": 20,
+      "h": 23,
+      "c": "held"
+    },
+    "mystical_rock": {
+      "f": "mystical_rock",
+      "x": 134,
+      "y": 429,
+      "w": 25,
+      "h": 23,
+      "c": "held"
+    },
+    "never_melt_ice": {
+      "f": "never_melt_ice",
+      "x": 190,
+      "y": 123,
+      "w": 22,
+      "h": 23,
+      "c": "held",
+      "n": "Never-Melt Ice"
+    },
+    "poison_barb": {
+      "f": "poison_barb",
+      "x": 322,
+      "y": 125,
+      "w": 21,
+      "h": 21,
+      "c": "held"
+    },
+    "er_psychic_seed": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_psychic_seed.png",
+      "c": "held"
+    },
+    "quick_claw": {
+      "f": "quick_claw",
+      "x": 334,
+      "y": 322,
+      "w": 19,
+      "h": 21,
+      "c": "held"
+    },
+    "quick_powder": {
+      "f": "quick_powder",
+      "x": 208,
+      "y": 22,
+      "w": 24,
+      "h": 20,
+      "c": "held"
+    },
+    "razor_claw": {
+      "f": "razor_claw",
+      "x": 471,
+      "y": 101,
+      "w": 20,
+      "h": 19,
+      "c": "held"
+    },
+    "razor_fang": {
+      "f": "razor_fang",
+      "x": 318,
+      "y": 361,
+      "w": 18,
+      "h": 20,
+      "c": "held"
+    },
+    "reviver_seed": {
+      "f": "reviver_seed",
+      "x": 353,
+      "y": 85,
+      "w": 23,
+      "h": 20,
+      "c": "held"
+    },
+    "er_room_service": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_room_service.png",
+      "c": "held"
+    },
+    "scope_lens": {
+      "f": "scope_lens",
+      "x": 166,
+      "y": 123,
+      "w": 24,
+      "h": 23,
+      "c": "held"
+    },
+    "sharp_beak": {
+      "f": "sharp_beak",
+      "x": 222,
+      "y": 215,
+      "w": 21,
+      "h": 23,
+      "c": "held"
+    },
+    "silk_scarf": {
+      "f": "silk_scarf",
+      "x": 138,
+      "y": 381,
+      "w": 24,
+      "h": 24,
+      "c": "held"
+    },
+    "silver_powder": {
+      "f": "silver_powder",
+      "x": 75,
+      "y": 100,
+      "w": 24,
+      "h": 15,
+      "c": "held"
+    },
+    "er_smoke_ball": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_smoke_ball.png",
+      "c": "held"
+    },
+    "er_snowball": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_snowball.png",
+      "c": "held"
+    },
+    "soft_sand": {
+      "f": "soft_sand",
+      "x": 370,
+      "y": 21,
+      "w": 24,
+      "h": 20,
+      "c": "held"
+    },
+    "soothe_bell": {
+      "f": "soothe_bell",
+      "x": 322,
+      "y": 234,
+      "w": 17,
+      "h": 22,
+      "c": "held"
+    },
+    "soul_dew": {
+      "f": "soul_dew",
+      "x": 402,
+      "y": 440,
+      "w": 16,
+      "h": 16,
+      "c": "held"
+    },
+    "spell_tag": {
+      "f": "spell_tag",
+      "x": 348,
+      "y": 277,
+      "w": 19,
+      "h": 21,
+      "c": "held"
+    },
+    "er_sticky_barb": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_sticky_barb.png",
+      "c": "held"
+    },
+    "thick_club": {
+      "f": "thick_club",
+      "x": 257,
+      "y": 146,
+      "w": 22,
+      "h": 22,
+      "c": "held"
+    },
+    "twisted_spoon": {
+      "f": "twisted_spoon",
+      "x": 210,
+      "y": 192,
+      "w": 24,
+      "h": 23,
+      "c": "held"
+    },
+    "er_utility_umbrella": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_utility_umbrella.png",
+      "c": "held"
+    },
+    "wide_lens": {
+      "f": "wide_lens",
+      "x": 238,
+      "y": 284,
+      "w": 22,
+      "h": 23,
+      "c": "held"
+    },
+    "zoom_lens": {
+      "f": "zoom_lens",
+      "x": 351,
+      "y": 298,
+      "w": 21,
+      "h": 21,
+      "c": "held"
+    },
+    "er_blood_pact": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_blood_pact.png",
+      "c": "relic"
+    },
+    "er_momentum_engine": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_momentum_engine.png",
+      "c": "relic"
+    },
+    "er_stormglass": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_stormglass.png",
+      "c": "relic"
+    },
+    "er_field_medic": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_field_medic.png",
+      "c": "relic"
+    },
+    "er_warm_incubator": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_warm_incubator.png",
+      "c": "relic"
+    },
+    "er_cartographers_lens": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_cartographers_lens.png",
+      "c": "relic",
+      "n": "Cartographer's Lens"
+    },
+    "er_trailblazers_mark": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_trailblazers_mark.png",
+      "c": "relic",
+      "n": "Trailblazer's Mark"
+    },
+    "er_merchants_seal": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_merchants_seal.png",
+      "c": "relic",
+      "n": "Merchant's Seal"
+    },
+    "er_gamblers_coin": {
+      "url": "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/er/er_gamblers_coin.png",
+      "c": "relic",
+      "n": "Gambler's Coin"
+    },
+    "omni_gem": {
+      "f": "omni_gem",
+      "x": 0,
+      "y": 619,
+      "w": 32,
+      "h": 32,
+      "c": "relic"
+    },
+    "mini_black_hole": {
+      "f": "mini_black_hole",
+      "x": 176,
+      "y": 0,
+      "w": 32,
+      "h": 24,
+      "c": "relic"
+    },
+    "ability_charm": {
+      "f": "ability_charm",
+      "x": 22,
+      "y": 449,
+      "w": 23,
+      "h": 26,
+      "c": "relic"
+    },
+    "ability_randomizer": {
+      "f": "ability_randomizer",
+      "x": 0,
+      "y": 523,
+      "w": 32,
+      "h": 32,
+      "c": "relic"
+    },
+    "berry_pot": {
+      "f": "berry_pot",
+      "x": 89,
+      "y": 453,
+      "w": 18,
+      "h": 22,
+      "c": "relic"
+    },
+    "berry_pouch": {
+      "f": "berry_pouch",
+      "x": 151,
+      "y": 452,
+      "w": 23,
+      "h": 23,
+      "c": "relic"
+    },
+    "big_nugget": {
+      "f": "big_nugget",
+      "x": 232,
+      "y": 22,
+      "w": 20,
+      "h": 20,
+      "c": "relic"
+    },
+    "boss_mini_black_hole": {
+      "f": "boss_mini_black_hole",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 30,
+      "c": "relic"
+    },
+    "calendar": {
+      "f": "calendar",
+      "x": 0,
+      "y": 30,
+      "w": 32,
+      "h": 29,
+      "c": "relic"
+    },
+    "candy_jar": {
+      "f": "candy_jar",
+      "x": 289,
+      "y": 86,
+      "w": 19,
+      "h": 20,
+      "c": "relic"
+    },
+    "catching_charm": {
+      "f": "catching_charm",
+      "x": 167,
+      "y": 199,
+      "w": 21,
+      "h": 23,
+      "c": "relic"
+    },
+    "coin_case": {
+      "f": "coin_case",
+      "x": 176,
+      "y": 60,
+      "w": 24,
+      "h": 23,
+      "c": "relic"
+    },
+    "coupon": {
+      "f": "coupon",
+      "x": 235,
+      "y": 106,
+      "w": 23,
+      "h": 19,
+      "c": "relic"
+    },
+    "dex_nav": {
+      "f": "dex_nav",
+      "x": 0,
+      "y": 587,
+      "w": 32,
+      "h": 32,
+      "c": "relic",
+      "n": "DexNav"
+    },
+    "dynamax_band": {
+      "f": "dynamax_band",
+      "x": 160,
+      "y": 354,
+      "w": 23,
+      "h": 23,
+      "c": "relic"
+    },
+    "exp_balance": {
+      "f": "exp_balance",
+      "x": 65,
+      "y": 453,
+      "w": 24,
+      "h": 22,
+      "c": "relic",
+      "n": "Exp. Balance"
+    },
+    "exp_charm": {
+      "f": "exp_charm",
+      "x": 22,
+      "y": 176,
+      "w": 17,
+      "h": 31,
+      "c": "relic",
+      "n": "Exp. Charm"
+    },
+    "exp_share": {
+      "f": "exp_share",
+      "x": 211,
+      "y": 469,
+      "w": 24,
+      "h": 22,
+      "c": "relic",
+      "n": "Exp. Share"
+    },
+    "golden_exp_charm": {
+      "f": "golden_exp_charm",
+      "x": 22,
+      "y": 207,
+      "w": 17,
+      "h": 31,
+      "c": "relic",
+      "n": "Golden Exp. Charm"
+    },
+    "golden_mystic_ticket": {
+      "f": "golden_mystic_ticket",
+      "x": 258,
+      "y": 106,
+      "w": 23,
+      "h": 19,
+      "c": "relic"
+    },
+    "golden_net": {
+      "f": "golden_net",
+      "x": 28,
+      "y": 59,
+      "w": 30,
+      "h": 28,
+      "c": "relic"
+    },
+    "healing_charm": {
+      "f": "healing_charm",
+      "x": 85,
+      "y": 240,
+      "w": 22,
+      "h": 24,
+      "c": "relic"
+    },
+    "inverse": {
+      "f": "inverse",
+      "x": 28,
+      "y": 141,
+      "w": 22,
+      "h": 30,
+      "c": "relic"
+    },
+    "lock_capsule": {
+      "f": "lock_capsule",
+      "x": 460,
+      "y": 57,
+      "w": 19,
+      "h": 22,
+      "c": "relic"
+    },
+    "map": {
+      "f": "map",
+      "x": 208,
+      "y": 0,
+      "w": 27,
+      "h": 22,
+      "c": "relic"
+    },
+    "mega_bracelet": {
+      "f": "mega_bracelet",
+      "x": 30,
+      "y": 475,
+      "w": 20,
+      "h": 16,
+      "c": "relic"
+    },
+    "move_randomizer": {
+      "f": "move_randomizer",
+      "x": 32,
+      "y": 491,
+      "w": 32,
+      "h": 32,
+      "c": "relic"
+    },
+    "move_slot_expander": {
+      "f": "move_slot_expander",
+      "x": 0,
+      "y": 491,
+      "w": 32,
+      "h": 32,
+      "c": "relic"
+    },
+    "mystic_ticket": {
+      "f": "mystic_ticket",
+      "x": 281,
+      "y": 106,
+      "w": 23,
+      "h": 19,
+      "c": "relic"
+    },
+    "nugget": {
+      "f": "nugget",
+      "x": 451,
+      "y": 351,
+      "w": 16,
+      "h": 16,
+      "c": "relic"
+    },
+    "oval_charm": {
+      "f": "oval_charm",
+      "x": 197,
+      "y": 169,
+      "w": 21,
+      "h": 23,
+      "c": "relic"
+    },
+    "pair_of_tickets": {
+      "f": "pair_of_tickets",
+      "x": 304,
+      "y": 106,
+      "w": 23,
+      "h": 19,
+      "c": "relic"
+    },
+    "relic_band": {
+      "f": "relic_band",
+      "x": 50,
+      "y": 475,
+      "w": 17,
+      "h": 16,
+      "c": "relic"
+    },
+    "relic_crown": {
+      "f": "relic_crown",
+      "x": 318,
+      "y": 381,
+      "w": 23,
+      "h": 18,
+      "c": "relic"
+    },
+    "relic_gold": {
+      "f": "relic_gold",
+      "x": 325,
+      "y": 479,
+      "w": 15,
+      "h": 11,
+      "c": "relic"
+    },
+    "scanner": {
+      "f": "scanner",
+      "x": 136,
+      "y": 357,
+      "w": 24,
+      "h": 24,
+      "c": "relic"
+    },
+    "shiny_charm": {
+      "f": "shiny_charm",
+      "x": 151,
+      "y": 261,
+      "w": 21,
+      "h": 24,
+      "c": "relic"
+    },
+    "super_exp_charm": {
+      "f": "super_exp_charm",
+      "x": 22,
+      "y": 238,
+      "w": 17,
+      "h": 31,
+      "c": "relic",
+      "n": "Super Exp. Charm"
+    },
+    "tera_orb": {
+      "f": "tera_orb",
+      "x": 296,
+      "y": 381,
+      "w": 22,
+      "h": 20,
+      "c": "relic"
+    },
+    "tm_case": {
+      "f": "tm_case",
+      "x": 0,
+      "y": 735,
+      "w": 32,
+      "h": 32,
+      "c": "relic",
+      "n": "TM Case"
+    },
+    "ability_capsule": {
+      "f": "ability_capsule",
+      "x": 102,
+      "y": 151,
+      "w": 24,
+      "h": 14,
+      "c": "consumable"
+    },
+    "big_mushroom": {
+      "f": "big_mushroom",
+      "x": 336,
+      "y": 343,
+      "w": 19,
+      "h": 19,
+      "c": "consumable"
+    },
+    "calcium": {
+      "f": "calcium",
+      "x": 86,
+      "y": 139,
+      "w": 16,
+      "h": 24,
+      "c": "consumable"
+    },
+    "candy": {
+      "f": "candy",
+      "x": 182,
+      "y": 222,
+      "w": 18,
+      "h": 18,
+      "c": "consumable"
+    },
+    "carbos": {
+      "f": "carbos",
+      "x": 61,
+      "y": 169,
+      "w": 16,
+      "h": 24,
+      "c": "consumable"
+    },
+    "clefairy_doll": {
+      "f": "clefairy_doll",
+      "x": 66,
+      "y": 409,
+      "w": 24,
+      "h": 23,
+      "c": "consumable"
+    },
+    "dire_hit": {
+      "f": "dire_hit",
+      "x": 263,
+      "y": 303,
+      "w": 22,
+      "h": 22,
+      "c": "consumable"
+    },
+    "elixir": {
+      "f": "elixir",
+      "x": 77,
+      "y": 168,
+      "w": 18,
+      "h": 24,
+      "c": "consumable"
+    },
+    "ether": {
+      "f": "ether",
+      "x": 85,
+      "y": 192,
+      "w": 18,
+      "h": 24,
+      "c": "consumable"
+    },
+    "full_heal": {
+      "f": "full_heal",
+      "x": 200,
+      "y": 331,
+      "w": 15,
+      "h": 23,
+      "c": "consumable"
+    },
+    "full_restore": {
+      "f": "full_restore",
+      "x": 85,
+      "y": 216,
+      "w": 18,
+      "h": 24,
+      "c": "consumable"
+    },
+    "guard_spec": {
+      "f": "guard_spec",
+      "x": 222,
+      "y": 64,
+      "w": 22,
+      "h": 22,
+      "c": "consumable"
+    },
+    "hp_up": {
+      "f": "hp_up",
+      "x": 103,
+      "y": 189,
+      "w": 16,
+      "h": 24,
+      "c": "consumable",
+      "n": "HP Up"
+    },
+    "hyper_potion": {
+      "f": "hyper_potion",
+      "x": 215,
+      "y": 331,
+      "w": 17,
+      "h": 23,
+      "c": "consumable"
+    },
+    "iron": {
+      "f": "iron",
+      "x": 103,
+      "y": 213,
+      "w": 16,
+      "h": 24,
+      "c": "consumable"
+    },
+    "learners_shroom": {
+      "f": "learners_shroom",
+      "x": 0,
+      "y": 683,
+      "w": 32,
+      "h": 32,
+      "c": "consumable",
+      "n": "Learner's Shroom"
+    },
+    "lure": {
+      "f": "lure",
+      "x": 107,
+      "y": 237,
+      "w": 17,
+      "h": 24,
+      "c": "consumable"
+    },
+    "max_elixir": {
+      "f": "max_elixir",
+      "x": 109,
+      "y": 261,
+      "w": 18,
+      "h": 24,
+      "c": "consumable"
+    },
+    "max_ether": {
+      "f": "max_ether",
+      "x": 113,
+      "y": 285,
+      "w": 18,
+      "h": 24,
+      "c": "consumable"
+    },
+    "max_lure": {
+      "f": "max_lure",
+      "x": 114,
+      "y": 309,
+      "w": 17,
+      "h": 24,
+      "c": "consumable"
+    },
+    "max_mushrooms": {
+      "f": "max_mushrooms",
+      "x": 28,
+      "y": 87,
+      "w": 29,
+      "h": 28,
+      "c": "consumable"
+    },
+    "max_potion": {
+      "f": "max_potion",
+      "x": 114,
+      "y": 333,
+      "w": 18,
+      "h": 24,
+      "c": "consumable"
+    },
+    "max_repel": {
+      "f": "max_repel",
+      "x": 119,
+      "y": 165,
+      "w": 16,
+      "h": 24,
+      "c": "consumable"
+    },
+    "max_revive": {
+      "f": "max_revive",
+      "x": 114,
+      "y": 357,
+      "w": 22,
+      "h": 24,
+      "c": "consumable"
+    },
+    "mint_atk": {
+      "f": "mint_atk",
+      "x": 235,
+      "y": 0,
+      "w": 28,
+      "h": 21,
+      "c": "consumable",
+      "n": "Mint (Attack)"
+    },
+    "mint_def": {
+      "f": "mint_def",
+      "x": 263,
+      "y": 0,
+      "w": 28,
+      "h": 21,
+      "c": "consumable",
+      "n": "Mint (Defense)"
+    },
+    "mint_neutral": {
+      "f": "mint_neutral",
+      "x": 291,
+      "y": 0,
+      "w": 28,
+      "h": 21,
+      "c": "consumable",
+      "n": "Mint (Neutral)"
+    },
+    "mint_spatk": {
+      "f": "mint_spatk",
+      "x": 319,
+      "y": 0,
+      "w": 28,
+      "h": 21,
+      "c": "consumable",
+      "n": "Mint (Sp. Atk)"
+    },
+    "mint_spdef": {
+      "f": "mint_spdef",
+      "x": 375,
+      "y": 0,
+      "w": 28,
+      "h": 21,
+      "c": "consumable",
+      "n": "Mint (Sp. Def)"
+    },
+    "mint_spd": {
+      "f": "mint_spd",
+      "x": 347,
+      "y": 0,
+      "w": 28,
+      "h": 21,
+      "c": "consumable",
+      "n": "Mint (Speed)"
+    },
+    "old_gateau": {
+      "f": "old_gateau",
+      "x": 411,
+      "y": 105,
+      "w": 21,
+      "h": 18,
+      "c": "consumable"
+    },
+    "potion": {
+      "f": "potion",
+      "x": 218,
+      "y": 169,
+      "w": 17,
+      "h": 23,
+      "c": "consumable"
+    },
+    "pp_max": {
+      "f": "pp_max",
+      "x": 150,
+      "y": 127,
+      "w": 16,
+      "h": 24,
+      "c": "consumable",
+      "n": "PP Max"
+    },
+    "pp_up": {
+      "f": "pp_up",
+      "x": 159,
+      "y": 151,
+      "w": 16,
+      "h": 24,
+      "c": "consumable",
+      "n": "PP Up"
+    },
+    "protein": {
+      "f": "protein",
+      "x": 165,
+      "y": 175,
+      "w": 16,
+      "h": 24,
+      "c": "consumable"
+    },
+    "rare_candy": {
+      "f": "rare_candy",
+      "x": 229,
+      "y": 400,
+      "w": 23,
+      "h": 23,
+      "c": "consumable"
+    },
+    "rarer_candy": {
+      "f": "rarer_candy",
+      "x": 229,
+      "y": 423,
+      "w": 23,
+      "h": 23,
+      "c": "consumable"
+    },
+    "repel": {
+      "f": "repel",
+      "x": 192,
+      "y": 307,
+      "w": 16,
+      "h": 24,
+      "c": "consumable"
+    },
+    "revive": {
+      "f": "revive",
+      "x": 479,
+      "y": 54,
+      "w": 12,
+      "h": 17,
+      "c": "consumable"
+    },
+    "sacred_ash": {
+      "f": "sacred_ash",
+      "x": 322,
+      "y": 21,
+      "w": 24,
+      "h": 20,
+      "c": "consumable"
+    },
+    "super_lure": {
+      "f": "super_lure",
+      "x": 175,
+      "y": 307,
+      "w": 17,
+      "h": 24,
+      "c": "consumable"
+    },
+    "super_potion": {
+      "f": "super_potion",
+      "x": 234,
+      "y": 192,
+      "w": 17,
+      "h": 23,
+      "c": "consumable"
+    },
+    "super_repel": {
+      "f": "super_repel",
+      "x": 208,
+      "y": 307,
+      "w": 16,
+      "h": 24,
+      "c": "consumable"
+    },
+    "tm_bug": {
+      "f": "tm_bug",
+      "x": 279,
+      "y": 146,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Bug)"
+    },
+    "tm_dark": {
+      "f": "tm_dark",
+      "x": 279,
+      "y": 168,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Dark)"
+    },
+    "tm_dragon": {
+      "f": "tm_dragon",
+      "x": 301,
+      "y": 146,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Dragon)"
+    },
+    "tm_electric": {
+      "f": "tm_electric",
+      "x": 301,
+      "y": 168,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Electric)"
+    },
+    "tm_fairy": {
+      "f": "tm_fairy",
+      "x": 251,
+      "y": 190,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Fairy)"
+    },
+    "tm_fighting": {
+      "f": "tm_fighting",
+      "x": 273,
+      "y": 190,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Fighting)"
+    },
+    "tm_fire": {
+      "f": "tm_fire",
+      "x": 295,
+      "y": 190,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Fire)"
+    },
+    "tm_flying": {
+      "f": "tm_flying",
+      "x": 317,
+      "y": 190,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Flying)"
+    },
+    "tm_ghost": {
+      "f": "tm_ghost",
+      "x": 264,
+      "y": 212,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Ghost)"
+    },
+    "tm_grass": {
+      "f": "tm_grass",
+      "x": 286,
+      "y": 212,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Grass)"
+    },
+    "tm_ground": {
+      "f": "tm_ground",
+      "x": 308,
+      "y": 212,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Ground)"
+    },
+    "tm_ice": {
+      "f": "tm_ice",
+      "x": 278,
+      "y": 234,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Ice)"
+    },
+    "tm_normal": {
+      "f": "tm_normal",
+      "x": 300,
+      "y": 234,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Normal)"
+    },
+    "tm_poison": {
+      "f": "tm_poison",
+      "x": 280,
+      "y": 256,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Poison)"
+    },
+    "tm_psychic": {
+      "f": "tm_psychic",
+      "x": 302,
+      "y": 256,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Psychic)"
+    },
+    "tm_rock": {
+      "f": "tm_rock",
+      "x": 282,
+      "y": 278,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Rock)"
+    },
+    "tm_steel": {
+      "f": "tm_steel",
+      "x": 304,
+      "y": 278,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Steel)"
+    },
+    "tm_water": {
+      "f": "tm_water",
+      "x": 285,
+      "y": 300,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "TM (Water)"
+    },
+    "x_sp_atk": {
+      "f": "x_sp_atk",
+      "x": 329,
+      "y": 300,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "X Sp. Atk"
+    },
+    "x_sp_def": {
+      "f": "x_sp_def",
+      "x": 339,
+      "y": 234,
+      "w": 22,
+      "h": 22,
+      "c": "consumable",
+      "n": "X Sp. Def"
+    },
+    "x_accuracy": {
+      "f": "x_accuracy",
+      "x": 330,
+      "y": 212,
+      "w": 22,
+      "h": 22,
+      "c": "consumable"
+    },
+    "x_attack": {
+      "f": "x_attack",
+      "x": 324,
+      "y": 256,
+      "w": 22,
+      "h": 22,
+      "c": "consumable"
+    },
+    "x_defense": {
+      "f": "x_defense",
+      "x": 326,
+      "y": 278,
+      "w": 22,
+      "h": 22,
+      "c": "consumable"
+    },
+    "x_speed": {
+      "f": "x_speed",
+      "x": 339,
+      "y": 190,
+      "w": 22,
+      "h": 22,
+      "c": "consumable"
+    },
+    "zinc": {
+      "f": "zinc",
+      "x": 181,
+      "y": 170,
+      "w": 16,
+      "h": 24,
+      "c": "consumable"
+    },
+    "apicot_berry": {
+      "f": "apicot_berry",
+      "x": 196,
+      "y": 103,
+      "w": 19,
+      "h": 20,
+      "c": "berry"
+    },
+    "babiri_berry": {
+      "f": "babiri_berry",
+      "x": 113,
+      "y": 432,
+      "w": 21,
+      "h": 21,
+      "c": "berry"
+    },
+    "berry_juice_bad": {
+      "f": "berry_juice_bad",
+      "x": 154,
+      "y": 27,
+      "w": 22,
+      "h": 21,
+      "c": "berry"
+    },
+    "berry_juice_good": {
+      "f": "berry_juice_good",
+      "x": 154,
+      "y": 48,
+      "w": 22,
+      "h": 21,
+      "c": "berry"
+    },
+    "charti_berry": {
+      "f": "charti_berry",
+      "x": 336,
+      "y": 362,
+      "w": 19,
+      "h": 19,
+      "c": "berry"
+    },
+    "chilan_berry": {
+      "f": "chilan_berry",
+      "x": 254,
+      "y": 330,
+      "w": 21,
+      "h": 22,
+      "c": "berry"
+    },
+    "chople_berry": {
+      "f": "chople_berry",
+      "x": 243,
+      "y": 215,
+      "w": 21,
+      "h": 22,
+      "c": "berry"
+    },
+    "coba_berry": {
+      "f": "coba_berry",
+      "x": 171,
+      "y": 240,
+      "w": 21,
+      "h": 21,
+      "c": "berry"
+    },
+    "colbur_berry": {
+      "f": "colbur_berry",
+      "x": 256,
+      "y": 237,
+      "w": 22,
+      "h": 22,
+      "c": "berry"
+    },
+    "enigma_berry": {
+      "f": "enigma_berry",
+      "x": 262,
+      "y": 441,
+      "w": 22,
+      "h": 22,
+      "c": "berry"
+    },
+    "ganlon_berry": {
+      "f": "ganlon_berry",
+      "x": 284,
+      "y": 440,
+      "w": 22,
+      "h": 22,
+      "c": "berry"
+    },
+    "haban_berry": {
+      "f": "haban_berry",
+      "x": 244,
+      "y": 42,
+      "w": 22,
+      "h": 22,
+      "c": "berry"
+    },
+    "kasib_berry": {
+      "f": "kasib_berry",
+      "x": 85,
+      "y": 264,
+      "w": 24,
+      "h": 24,
+      "c": "berry"
+    },
+    "kebia_berry": {
+      "f": "kebia_berry",
+      "x": 418,
+      "y": 84,
+      "w": 21,
+      "h": 21,
+      "c": "berry"
+    },
+    "lansat_berry": {
+      "f": "lansat_berry",
+      "x": 195,
+      "y": 284,
+      "w": 21,
+      "h": 23,
+      "c": "berry"
+    },
+    "leppa_berry": {
+      "f": "leppa_berry",
+      "x": 205,
+      "y": 423,
+      "w": 24,
+      "h": 23,
+      "c": "berry"
+    },
+    "liechi_berry": {
+      "f": "liechi_berry",
+      "x": 331,
+      "y": 85,
+      "w": 22,
+      "h": 21,
+      "c": "berry"
+    },
+    "lum_berry": {
+      "f": "lum_berry",
+      "x": 340,
+      "y": 400,
+      "w": 20,
+      "h": 19,
+      "c": "berry"
+    },
+    "occa_berry": {
+      "f": "occa_berry",
+      "x": 361,
+      "y": 232,
+      "w": 19,
+      "h": 19,
+      "c": "berry"
+    },
+    "oran_berry": {
+      "f": "oran_berry",
+      "x": 296,
+      "y": 420,
+      "w": 21,
+      "h": 20,
+      "c": "berry"
+    },
+    "passho_berry": {
+      "f": "passho_berry",
+      "x": 296,
+      "y": 361,
+      "w": 22,
+      "h": 20,
+      "c": "berry"
+    },
+    "payapa_berry": {
+      "f": "payapa_berry",
+      "x": 124,
+      "y": 237,
+      "w": 24,
+      "h": 24,
+      "c": "berry"
+    },
+    "petaya_berry": {
+      "f": "petaya_berry",
+      "x": 212,
+      "y": 123,
+      "w": 22,
+      "h": 23,
+      "c": "berry"
+    },
+    "rindo_berry": {
+      "f": "rindo_berry",
+      "x": 374,
+      "y": 63,
+      "w": 21,
+      "h": 22,
+      "c": "berry"
+    },
+    "salac_berry": {
+      "f": "salac_berry",
+      "x": 132,
+      "y": 333,
+      "w": 24,
+      "h": 24,
+      "c": "berry"
+    },
+    "shuca_berry": {
+      "f": "shuca_berry",
+      "x": 395,
+      "y": 63,
+      "w": 21,
+      "h": 22,
+      "c": "berry"
+    },
+    "sitrus_berry": {
+      "f": "sitrus_berry",
+      "x": 323,
+      "y": 168,
+      "w": 20,
+      "h": 22,
+      "c": "berry"
+    },
+    "starf_berry": {
+      "f": "starf_berry",
+      "x": 416,
+      "y": 42,
+      "w": 22,
+      "h": 22,
+      "c": "berry"
+    },
+    "tanga_berry": {
+      "f": "tanga_berry",
+      "x": 235,
+      "y": 168,
+      "w": 22,
+      "h": 22,
+      "c": "berry"
+    },
+    "wacan_berry": {
+      "f": "wacan_berry",
+      "x": 300,
+      "y": 125,
+      "w": 22,
+      "h": 21,
+      "c": "berry"
+    },
+    "yache_berry": {
+      "f": "yache_berry",
+      "x": 232,
+      "y": 330,
+      "w": 22,
+      "h": 23,
+      "c": "berry"
+    },
+    "auspicious_armor": {
+      "f": "auspicious_armor",
+      "x": 90,
+      "y": 432,
+      "w": 23,
+      "h": 21,
+      "c": "ball_evo"
+    },
+    "berry_sweet": {
+      "f": "berry_sweet",
+      "x": 318,
+      "y": 344,
+      "w": 18,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "pb_black": {
+      "f": "pb_black",
+      "x": 0,
+      "y": 715,
+      "w": 20,
+      "h": 20,
+      "c": "ball_evo",
+      "n": "Black Poké Ball"
+    },
+    "black_augurite": {
+      "f": "black_augurite",
+      "x": 55,
+      "y": 115,
+      "w": 22,
+      "h": 25,
+      "c": "ball_evo"
+    },
+    "bug_gem": {
+      "f": "bug_gem",
+      "x": 305,
+      "y": 474,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "bug_memory": {
+      "f": "bug_memory",
+      "x": 107,
+      "y": 453,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "bug_tera_shard": {
+      "f": "bug_tera_shard",
+      "x": 174,
+      "y": 452,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "burn_drive": {
+      "f": "burn_drive",
+      "x": 200,
+      "y": 86,
+      "w": 23,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "chill_drive": {
+      "f": "chill_drive",
+      "x": 223,
+      "y": 86,
+      "w": 23,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "chipped_pot": {
+      "f": "chipped_pot",
+      "x": 403,
+      "y": 0,
+      "w": 26,
+      "h": 20,
+      "c": "ball_evo"
+    },
+    "clover_sweet": {
+      "f": "clover_sweet",
+      "x": 341,
+      "y": 381,
+      "w": 19,
+      "h": 19,
+      "c": "ball_evo"
+    },
+    "cracked_pot": {
+      "f": "cracked_pot",
+      "x": 429,
+      "y": 0,
+      "w": 26,
+      "h": 20,
+      "c": "ball_evo"
+    },
+    "dark_gem": {
+      "f": "dark_gem",
+      "x": 346,
+      "y": 474,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "dark_memory": {
+      "f": "dark_memory",
+      "x": 260,
+      "y": 281,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "dark_stone": {
+      "f": "dark_stone",
+      "x": 453,
+      "y": 105,
+      "w": 18,
+      "h": 18,
+      "c": "ball_evo"
+    },
+    "dark_tera_shard": {
+      "f": "dark_tera_shard",
+      "x": 151,
+      "y": 285,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "dawn_stone": {
+      "f": "dawn_stone",
+      "x": 192,
+      "y": 240,
+      "w": 20,
+      "h": 21,
+      "c": "ball_evo"
+    },
+    "douse_drive": {
+      "f": "douse_drive",
+      "x": 295,
+      "y": 344,
+      "w": 23,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "dragon_gem": {
+      "f": "dragon_gem",
+      "x": 366,
+      "y": 474,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "dragon_memory": {
+      "f": "dragon_memory",
+      "x": 252,
+      "y": 375,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "dragon_scale": {
+      "f": "dragon_scale",
+      "x": 158,
+      "y": 222,
+      "w": 24,
+      "h": 18,
+      "c": "ball_evo"
+    },
+    "dragon_tera_shard": {
+      "f": "dragon_tera_shard",
+      "x": 156,
+      "y": 331,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "dubious_disc": {
+      "f": "dubious_disc",
+      "x": 296,
+      "y": 401,
+      "w": 22,
+      "h": 19,
+      "c": "ball_evo"
+    },
+    "dusk_stone": {
+      "f": "dusk_stone",
+      "x": 439,
+      "y": 64,
+      "w": 21,
+      "h": 21,
+      "c": "ball_evo"
+    },
+    "electirizer": {
+      "f": "electirizer",
+      "x": 252,
+      "y": 397,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "electric_gem": {
+      "f": "electric_gem",
+      "x": 369,
+      "y": 457,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "electric_memory": {
+      "f": "electric_memory",
+      "x": 252,
+      "y": 419,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "electric_tera_shard": {
+      "f": "electric_tera_shard",
+      "x": 162,
+      "y": 377,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "fairy_gem": {
+      "f": "fairy_gem",
+      "x": 363,
+      "y": 179,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "fairy_memory": {
+      "f": "fairy_memory",
+      "x": 270,
+      "y": 352,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "fairy_tera_shard": {
+      "f": "fairy_tera_shard",
+      "x": 162,
+      "y": 400,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "fighting_gem": {
+      "f": "fighting_gem",
+      "x": 385,
+      "y": 284,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "fighting_memory": {
+      "f": "fighting_memory",
+      "x": 274,
+      "y": 374,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "fighting_tera_shard": {
+      "f": "fighting_tera_shard",
+      "x": 172,
+      "y": 261,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "fire_gem": {
+      "f": "fire_gem",
+      "x": 405,
+      "y": 284,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "fire_memory": {
+      "f": "fire_memory",
+      "x": 274,
+      "y": 396,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "fire_stone": {
+      "f": "fire_stone",
+      "x": 173,
+      "y": 284,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "fire_tera_shard": {
+      "f": "fire_tera_shard",
+      "x": 178,
+      "y": 331,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "flower_sweet": {
+      "f": "flower_sweet",
+      "x": 363,
+      "y": 125,
+      "w": 19,
+      "h": 18,
+      "c": "ball_evo"
+    },
+    "flying_gem": {
+      "f": "flying_gem",
+      "x": 380,
+      "y": 391,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "flying_memory": {
+      "f": "flying_memory",
+      "x": 274,
+      "y": 418,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "flying_tera_shard": {
+      "f": "flying_tera_shard",
+      "x": 183,
+      "y": 354,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "galarica_cuff": {
+      "f": "galarica_cuff",
+      "x": 88,
+      "y": 0,
+      "w": 29,
+      "h": 30,
+      "c": "ball_evo"
+    },
+    "galarica_wreath": {
+      "f": "galarica_wreath",
+      "x": 32,
+      "y": 32,
+      "w": 32,
+      "h": 27,
+      "c": "ball_evo"
+    },
+    "ghost_gem": {
+      "f": "ghost_gem",
+      "x": 380,
+      "y": 408,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "ghost_memory": {
+      "f": "ghost_memory",
+      "x": 200,
+      "y": 42,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "ghost_tera_shard": {
+      "f": "ghost_tera_shard",
+      "x": 184,
+      "y": 400,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "pb_gold": {
+      "f": "pb_gold",
+      "x": 306,
+      "y": 440,
+      "w": 20,
+      "h": 20,
+      "c": "ball_evo",
+      "n": "Golden Poké Ball"
+    },
+    "grass_gem": {
+      "f": "grass_gem",
+      "x": 400,
+      "y": 373,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "grass_memory": {
+      "f": "grass_memory",
+      "x": 200,
+      "y": 64,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "grass_tera_shard": {
+      "f": "grass_tera_shard",
+      "x": 205,
+      "y": 354,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "gb": {
+      "f": "gb",
+      "x": 398,
+      "y": 85,
+      "w": 20,
+      "h": 20,
+      "c": "ball_evo",
+      "n": "Great Ball"
+    },
+    "ground_gem": {
+      "f": "ground_gem",
+      "x": 400,
+      "y": 390,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "ground_memory": {
+      "f": "ground_memory",
+      "x": 222,
+      "y": 42,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "ground_tera_shard": {
+      "f": "ground_tera_shard",
+      "x": 220,
+      "y": 446,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "ice_gem": {
+      "f": "ice_gem",
+      "x": 400,
+      "y": 407,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "ice_memory": {
+      "f": "ice_memory",
+      "x": 244,
+      "y": 64,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "ice_stone": {
+      "f": "ice_stone",
+      "x": 266,
+      "y": 42,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "ice_tera_shard": {
+      "f": "ice_tera_shard",
+      "x": 194,
+      "y": 261,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "leaders_crest": {
+      "f": "leaders_crest",
+      "x": 147,
+      "y": 0,
+      "w": 29,
+      "h": 27,
+      "c": "ball_evo",
+      "n": "Leader's Crest"
+    },
+    "leaf_stone": {
+      "f": "leaf_stone",
+      "x": 227,
+      "y": 354,
+      "w": 21,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "light_stone": {
+      "f": "light_stone",
+      "x": 369,
+      "y": 212,
+      "w": 18,
+      "h": 18,
+      "c": "ball_evo"
+    },
+    "linking_cord": {
+      "f": "linking_cord",
+      "x": 28,
+      "y": 115,
+      "w": 27,
+      "h": 26,
+      "c": "ball_evo"
+    },
+    "love_sweet": {
+      "f": "love_sweet",
+      "x": 367,
+      "y": 438,
+      "w": 19,
+      "h": 19,
+      "c": "ball_evo"
+    },
+    "magmarizer": {
+      "f": "magmarizer",
+      "x": 266,
+      "y": 64,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "malicious_armor": {
+      "f": "malicious_armor",
+      "x": 439,
+      "y": 85,
+      "w": 22,
+      "h": 20,
+      "c": "ball_evo"
+    },
+    "mb": {
+      "f": "mb",
+      "x": 360,
+      "y": 379,
+      "w": 20,
+      "h": 20,
+      "c": "ball_evo",
+      "n": "Master Ball"
+    },
+    "masterpiece_teacup": {
+      "f": "masterpiece_teacup",
+      "x": 390,
+      "y": 105,
+      "w": 21,
+      "h": 18,
+      "c": "ball_evo"
+    },
+    "metal_alloy": {
+      "f": "metal_alloy",
+      "x": 359,
+      "y": 419,
+      "w": 21,
+      "h": 19,
+      "c": "ball_evo"
+    },
+    "moon_stone": {
+      "f": "moon_stone",
+      "x": 148,
+      "y": 240,
+      "w": 23,
+      "h": 21,
+      "c": "ball_evo"
+    },
+    "normal_gem": {
+      "f": "normal_gem",
+      "x": 412,
+      "y": 301,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "normal_memory": {
+      "f": "normal_memory",
+      "x": 308,
+      "y": 63,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "normal_tera_shard": {
+      "f": "normal_tera_shard",
+      "x": 191,
+      "y": 146,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "oval_stone": {
+      "f": "oval_stone",
+      "x": 367,
+      "y": 251,
+      "w": 18,
+      "h": 19,
+      "c": "ball_evo"
+    },
+    "peat_block": {
+      "f": "peat_block",
+      "x": 235,
+      "y": 469,
+      "w": 24,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "poison_gem": {
+      "f": "poison_gem",
+      "x": 412,
+      "y": 318,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "poison_memory": {
+      "f": "poison_memory",
+      "x": 330,
+      "y": 41,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "poison_tera_shard": {
+      "f": "poison_tera_shard",
+      "x": 213,
+      "y": 146,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "pb": {
+      "f": "pb",
+      "x": 360,
+      "y": 399,
+      "w": 20,
+      "h": 20,
+      "c": "ball_evo",
+      "n": "Poké Ball"
+    },
+    "prism_scale": {
+      "f": "prism_scale",
+      "x": 460,
+      "y": 42,
+      "w": 15,
+      "h": 15,
+      "c": "ball_evo"
+    },
+    "protector": {
+      "f": "protector",
+      "x": 330,
+      "y": 63,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "psychic_gem": {
+      "f": "psychic_gem",
+      "x": 412,
+      "y": 335,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "psychic_memory": {
+      "f": "psychic_memory",
+      "x": 352,
+      "y": 41,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "psychic_tera_shard": {
+      "f": "psychic_tera_shard",
+      "x": 188,
+      "y": 194,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "reaper_cloth": {
+      "f": "reaper_cloth",
+      "x": 200,
+      "y": 217,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "ribbon_sweet": {
+      "f": "ribbon_sweet",
+      "x": 368,
+      "y": 105,
+      "w": 22,
+      "h": 18,
+      "c": "ball_evo"
+    },
+    "rock_gem": {
+      "f": "rock_gem",
+      "x": 415,
+      "y": 352,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "rock_memory": {
+      "f": "rock_memory",
+      "x": 352,
+      "y": 63,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "rock_tera_shard": {
+      "f": "rock_tera_shard",
+      "x": 216,
+      "y": 261,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "rb": {
+      "f": "rb",
+      "x": 326,
+      "y": 440,
+      "w": 20,
+      "h": 20,
+      "c": "ball_evo",
+      "n": "Rogue Ball"
+    },
+    "sachet": {
+      "f": "sachet",
+      "x": 224,
+      "y": 307,
+      "w": 18,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "scroll_of_darkness": {
+      "f": "scroll_of_darkness",
+      "x": 409,
+      "y": 20,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "scroll_of_waters": {
+      "f": "scroll_of_waters",
+      "x": 431,
+      "y": 20,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "shiny_stone": {
+      "f": "shiny_stone",
+      "x": 346,
+      "y": 256,
+      "w": 21,
+      "h": 21,
+      "c": "ball_evo"
+    },
+    "shock_drive": {
+      "f": "shock_drive",
+      "x": 346,
+      "y": 457,
+      "w": 23,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "pb_silver": {
+      "f": "pb_silver",
+      "x": 317,
+      "y": 420,
+      "w": 20,
+      "h": 20,
+      "c": "ball_evo",
+      "n": "Silver Poké Ball"
+    },
+    "star_sweet": {
+      "f": "star_sweet",
+      "x": 471,
+      "y": 120,
+      "w": 20,
+      "h": 19,
+      "c": "ball_evo"
+    },
+    "steel_gem": {
+      "f": "steel_gem",
+      "x": 420,
+      "y": 369,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "steel_memory": {
+      "f": "steel_memory",
+      "x": 438,
+      "y": 42,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "steel_tera_shard": {
+      "f": "steel_tera_shard",
+      "x": 216,
+      "y": 284,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "stellar_tera_shard": {
+      "f": "stellar_tera_shard",
+      "x": 234,
+      "y": 238,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "strange_ball": {
+      "f": "strange_ball",
+      "x": 343,
+      "y": 145,
+      "w": 20,
+      "h": 20,
+      "c": "ball_evo"
+    },
+    "strawberry_sweet": {
+      "f": "strawberry_sweet",
+      "x": 405,
+      "y": 456,
+      "w": 16,
+      "h": 16,
+      "c": "ball_evo"
+    },
+    "sun_stone": {
+      "f": "sun_stone",
+      "x": 148,
+      "y": 88,
+      "w": 24,
+      "h": 24,
+      "c": "ball_evo"
+    },
+    "sweet_apple": {
+      "f": "sweet_apple",
+      "x": 234,
+      "y": 125,
+      "w": 22,
+      "h": 21,
+      "c": "ball_evo"
+    },
+    "syrupy_apple": {
+      "f": "syrupy_apple",
+      "x": 256,
+      "y": 125,
+      "w": 22,
+      "h": 21,
+      "c": "ball_evo"
+    },
+    "tart_apple": {
+      "f": "tart_apple",
+      "x": 278,
+      "y": 125,
+      "w": 22,
+      "h": 21,
+      "c": "ball_evo"
+    },
+    "thunder_stone": {
+      "f": "thunder_stone",
+      "x": 257,
+      "y": 168,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "ub": {
+      "f": "ub",
+      "x": 343,
+      "y": 165,
+      "w": 20,
+      "h": 20,
+      "c": "ball_evo",
+      "n": "Ultra Ball"
+    },
+    "unremarkable_teacup": {
+      "f": "unremarkable_teacup",
+      "x": 363,
+      "y": 143,
+      "w": 21,
+      "h": 18,
+      "c": "ball_evo"
+    },
+    "upgrade": {
+      "f": "upgrade",
+      "x": 318,
+      "y": 399,
+      "w": 22,
+      "h": 19,
+      "c": "ball_evo"
+    },
+    "water_gem": {
+      "f": "water_gem",
+      "x": 420,
+      "y": 386,
+      "w": 20,
+      "h": 17,
+      "c": "ball_evo"
+    },
+    "water_memory": {
+      "f": "water_memory",
+      "x": 307,
+      "y": 300,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "water_stone": {
+      "f": "water_stone",
+      "x": 295,
+      "y": 322,
+      "w": 22,
+      "h": 22,
+      "c": "ball_evo"
+    },
+    "water_tera_shard": {
+      "f": "water_tera_shard",
+      "x": 238,
+      "y": 261,
+      "w": 22,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "whipped_dream": {
+      "f": "whipped_dream",
+      "x": 242,
+      "y": 307,
+      "w": 21,
+      "h": 23,
+      "c": "ball_evo"
+    },
+    "abomasite": {
+      "f": "abomasite",
+      "x": 67,
+      "y": 475,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "absolite": {
+      "f": "absolite",
+      "x": 83,
+      "y": 475,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "absolite_z": {
+      "f": "absolite_z",
+      "x": 99,
+      "y": 475,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "adamant_crystal": {
+      "f": "adamant_crystal",
+      "x": 101,
+      "y": 82,
+      "w": 23,
+      "h": 21,
+      "c": "mega"
+    },
+    "aerodactylite": {
+      "f": "aerodactylite",
+      "x": 115,
+      "y": 475,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "aggronite": {
+      "f": "aggronite",
+      "x": 131,
+      "y": 475,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "alakazite": {
+      "f": "alakazite",
+      "x": 147,
+      "y": 475,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "altarianite": {
+      "f": "altarianite",
+      "x": 163,
+      "y": 475,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "ampharosite": {
+      "f": "ampharosite",
+      "x": 179,
+      "y": 475,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "audinite": {
+      "f": "audinite",
+      "x": 195,
+      "y": 475,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "banettite": {
+      "f": "banettite",
+      "x": 475,
+      "y": 38,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "barbaracite": {
+      "f": "barbaracite",
+      "x": 361,
+      "y": 196,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "baxcalibrite": {
+      "f": "baxcalibrite",
+      "x": 377,
+      "y": 196,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "beedrillite": {
+      "f": "beedrillite",
+      "x": 420,
+      "y": 403,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "blank_plate": {
+      "f": "blank_plate",
+      "x": 76,
+      "y": 58,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "blastoisinite": {
+      "f": "blastoisinite",
+      "x": 420,
+      "y": 419,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "blazikenite": {
+      "f": "blazikenite",
+      "x": 436,
+      "y": 403,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "blue_orb": {
+      "f": "blue_orb",
+      "x": 269,
+      "y": 86,
+      "w": 20,
+      "h": 20,
+      "c": "mega"
+    },
+    "cameruptite": {
+      "f": "cameruptite",
+      "x": 436,
+      "y": 419,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "chandelurite": {
+      "f": "chandelurite",
+      "x": 462,
+      "y": 157,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "charizardite_x": {
+      "f": "charizardite_x",
+      "x": 384,
+      "y": 159,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "charizardite_y": {
+      "f": "charizardite_y",
+      "x": 400,
+      "y": 159,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "chesnaughtite": {
+      "f": "chesnaughtite",
+      "x": 416,
+      "y": 159,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "chimechite": {
+      "f": "chimechite",
+      "x": 432,
+      "y": 159,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "clefablite": {
+      "f": "clefablite",
+      "x": 383,
+      "y": 175,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "cornerstone_mask": {
+      "f": "cornerstone_mask",
+      "x": 64,
+      "y": 32,
+      "w": 24,
+      "h": 26,
+      "c": "mega"
+    },
+    "crabominite": {
+      "f": "crabominite",
+      "x": 399,
+      "y": 175,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "dakranite": {
+      "f": "dakranite",
+      "x": 415,
+      "y": 175,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "delphoxite": {
+      "f": "delphoxite",
+      "x": 431,
+      "y": 175,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "diancite": {
+      "f": "diancite",
+      "x": 393,
+      "y": 191,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "dna_splicers": {
+      "f": "dna_splicers",
+      "x": 248,
+      "y": 353,
+      "w": 22,
+      "h": 22,
+      "c": "mega",
+      "n": "DNA Splicers"
+    },
+    "draco_plate": {
+      "f": "draco_plate",
+      "x": 100,
+      "y": 103,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "dragalgite": {
+      "f": "dragalgite",
+      "x": 409,
+      "y": 191,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "dragoninite": {
+      "f": "dragoninite",
+      "x": 425,
+      "y": 191,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "drampanite": {
+      "f": "drampanite",
+      "x": 405,
+      "y": 207,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "dread_plate": {
+      "f": "dread_plate",
+      "x": 102,
+      "y": 127,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "earth_plate": {
+      "f": "earth_plate",
+      "x": 61,
+      "y": 193,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "eelektrossite": {
+      "f": "eelektrossite",
+      "x": 421,
+      "y": 207,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "emboarite": {
+      "f": "emboarite",
+      "x": 420,
+      "y": 223,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "excadrite": {
+      "f": "excadrite",
+      "x": 441,
+      "y": 191,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "falinksite": {
+      "f": "falinksite",
+      "x": 437,
+      "y": 207,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "feraligite": {
+      "f": "feraligite",
+      "x": 436,
+      "y": 223,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "fist_plate": {
+      "f": "fist_plate",
+      "x": 61,
+      "y": 217,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "flame_plate": {
+      "f": "flame_plate",
+      "x": 61,
+      "y": 241,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "floettite": {
+      "f": "floettite",
+      "x": 447,
+      "y": 175,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "froslassite": {
+      "f": "froslassite",
+      "x": 463,
+      "y": 173,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "galladite": {
+      "f": "galladite",
+      "x": 425,
+      "y": 239,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "garchompite": {
+      "f": "garchompite",
+      "x": 425,
+      "y": 255,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "garchompite_z": {
+      "f": "garchompite_z",
+      "x": 425,
+      "y": 271,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "gardevoirite": {
+      "f": "gardevoirite",
+      "x": 441,
+      "y": 239,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "gengarite": {
+      "f": "gengarite",
+      "x": 441,
+      "y": 255,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "glalitite": {
+      "f": "glalitite",
+      "x": 441,
+      "y": 271,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "glimmoranite": {
+      "f": "glimmoranite",
+      "x": 457,
+      "y": 191,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "golisopite": {
+      "f": "golisopite",
+      "x": 453,
+      "y": 207,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "golurkite": {
+      "f": "golurkite",
+      "x": 452,
+      "y": 223,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "gracidea": {
+      "f": "gracidea",
+      "x": 66,
+      "y": 313,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "greninjite": {
+      "f": "greninjite",
+      "x": 457,
+      "y": 239,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "griseous_core": {
+      "f": "griseous_core",
+      "x": 206,
+      "y": 377,
+      "w": 23,
+      "h": 23,
+      "c": "mega"
+    },
+    "gyaradosite": {
+      "f": "gyaradosite",
+      "x": 457,
+      "y": 255,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "hard_meteorite": {
+      "f": "hard_meteorite",
+      "x": 288,
+      "y": 42,
+      "w": 20,
+      "h": 22,
+      "c": "mega"
+    },
+    "hawluchanite": {
+      "f": "hawluchanite",
+      "x": 457,
+      "y": 271,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "hearthflame_mask": {
+      "f": "hearthflame_mask",
+      "x": 181,
+      "y": 423,
+      "w": 24,
+      "h": 23,
+      "c": "mega"
+    },
+    "heatranite": {
+      "f": "heatranite",
+      "x": 468,
+      "y": 223,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "heracronite": {
+      "f": "heracronite",
+      "x": 469,
+      "y": 207,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "houndoominite": {
+      "f": "houndoominite",
+      "x": 473,
+      "y": 239,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "icicle_plate": {
+      "f": "icicle_plate",
+      "x": 66,
+      "y": 361,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "icy_reins_of_unity": {
+      "f": "icy_reins_of_unity",
+      "x": 176,
+      "y": 83,
+      "w": 24,
+      "h": 20,
+      "c": "mega"
+    },
+    "insect_plate": {
+      "f": "insect_plate",
+      "x": 66,
+      "y": 385,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "iron_plate": {
+      "f": "iron_plate",
+      "x": 95,
+      "y": 165,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "kangaskhanite": {
+      "f": "kangaskhanite",
+      "x": 473,
+      "y": 255,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "latiasite": {
+      "f": "latiasite",
+      "x": 473,
+      "y": 271,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "latiosite": {
+      "f": "latiosite",
+      "x": 473,
+      "y": 189,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "legend_plate": {
+      "f": "legend_plate",
+      "x": 455,
+      "y": 0,
+      "w": 25,
+      "h": 20,
+      "c": "mega"
+    },
+    "lopunnite": {
+      "f": "lopunnite",
+      "x": 432,
+      "y": 287,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "lucarionite": {
+      "f": "lucarionite",
+      "x": 432,
+      "y": 303,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "lucarionite_z": {
+      "f": "lucarionite_z",
+      "x": 448,
+      "y": 287,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "lustrous_globe": {
+      "f": "lustrous_globe",
+      "x": 90,
+      "y": 408,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "magearnite": {
+      "f": "magearnite",
+      "x": 432,
+      "y": 319,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "malamarite": {
+      "f": "malamarite",
+      "x": 464,
+      "y": 287,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "manectite": {
+      "f": "manectite",
+      "x": 448,
+      "y": 303,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "mawilite": {
+      "f": "mawilite",
+      "x": 432,
+      "y": 335,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "meadow_plate": {
+      "f": "meadow_plate",
+      "x": 114,
+      "y": 381,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "medichamite": {
+      "f": "medichamite",
+      "x": 464,
+      "y": 303,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "meganiumite": {
+      "f": "meganiumite",
+      "x": 448,
+      "y": 319,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "meowsticite": {
+      "f": "meowsticite",
+      "x": 464,
+      "y": 319,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "metagrossite": {
+      "f": "metagrossite",
+      "x": 448,
+      "y": 335,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "mewtwonite_x": {
+      "f": "mewtwonite_x",
+      "x": 464,
+      "y": 335,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "mewtwonite_y": {
+      "f": "mewtwonite_y",
+      "x": 435,
+      "y": 351,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "mind_plate": {
+      "f": "mind_plate",
+      "x": 114,
+      "y": 405,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "moon_flute": {
+      "f": "moon_flute",
+      "x": 308,
+      "y": 41,
+      "w": 22,
+      "h": 22,
+      "c": "mega"
+    },
+    "n_lunarizer": {
+      "f": "n_lunarizer",
+      "x": 252,
+      "y": 21,
+      "w": 23,
+      "h": 21,
+      "c": "mega",
+      "n": "N-Lunarizer"
+    },
+    "n_solarizer": {
+      "f": "n_solarizer",
+      "x": 275,
+      "y": 21,
+      "w": 23,
+      "h": 21,
+      "c": "mega",
+      "n": "N-Solarizer"
+    },
+    "pidgeotite": {
+      "f": "pidgeotite",
+      "x": 440,
+      "y": 367,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "pinsirite": {
+      "f": "pinsirite",
+      "x": 440,
+      "y": 383,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "pixie_plate": {
+      "f": "pixie_plate",
+      "x": 127,
+      "y": 261,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "prison_bottle": {
+      "f": "prison_bottle",
+      "x": 22,
+      "y": 269,
+      "w": 17,
+      "h": 30,
+      "c": "mega"
+    },
+    "pyorarite": {
+      "f": "pyorarite",
+      "x": 467,
+      "y": 351,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "raichunite_x": {
+      "f": "raichunite_x",
+      "x": 456,
+      "y": 367,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "raichunite_y": {
+      "f": "raichunite_y",
+      "x": 456,
+      "y": 383,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "rayquazite": {
+      "f": "rayquazite",
+      "x": 452,
+      "y": 399,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "red_orb": {
+      "f": "red_orb",
+      "x": 131,
+      "y": 285,
+      "w": 20,
+      "h": 24,
+      "c": "mega"
+    },
+    "reveal_glass": {
+      "f": "reveal_glass",
+      "x": 131,
+      "y": 309,
+      "w": 23,
+      "h": 24,
+      "c": "mega"
+    },
+    "rusted_shield": {
+      "f": "rusted_shield",
+      "x": 298,
+      "y": 21,
+      "w": 24,
+      "h": 20,
+      "c": "mega"
+    },
+    "rusted_sword": {
+      "f": "rusted_sword",
+      "x": 259,
+      "y": 469,
+      "w": 23,
+      "h": 22,
+      "c": "mega"
+    },
+    "sablenite": {
+      "f": "sablenite",
+      "x": 452,
+      "y": 415,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "salamencite": {
+      "f": "salamencite",
+      "x": 472,
+      "y": 367,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "sceptilite": {
+      "f": "sceptilite",
+      "x": 472,
+      "y": 383,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "scizorite": {
+      "f": "scizorite",
+      "x": 468,
+      "y": 399,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "scolipite": {
+      "f": "scolipite",
+      "x": 468,
+      "y": 415,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "scovillainite": {
+      "f": "scovillainite",
+      "x": 452,
+      "y": 431,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "scraftinite": {
+      "f": "scraftinite",
+      "x": 468,
+      "y": 431,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "shadow_reins_of_unity": {
+      "f": "shadow_reins_of_unity",
+      "x": 346,
+      "y": 21,
+      "w": 24,
+      "h": 20,
+      "c": "mega"
+    },
+    "sharp_meteorite": {
+      "f": "sharp_meteorite",
+      "x": 432,
+      "y": 105,
+      "w": 21,
+      "h": 18,
+      "c": "mega"
+    },
+    "sharpedonite": {
+      "f": "sharpedonite",
+      "x": 386,
+      "y": 425,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "skarmorite": {
+      "f": "skarmorite",
+      "x": 386,
+      "y": 441,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "sky_plate": {
+      "f": "sky_plate",
+      "x": 138,
+      "y": 405,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "slowbronite": {
+      "f": "slowbronite",
+      "x": 402,
+      "y": 424,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "smooth_meteorite": {
+      "f": "smooth_meteorite",
+      "x": 343,
+      "y": 125,
+      "w": 20,
+      "h": 20,
+      "c": "mega"
+    },
+    "splash_plate": {
+      "f": "splash_plate",
+      "x": 124,
+      "y": 79,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "spooky_plate": {
+      "f": "spooky_plate",
+      "x": 124,
+      "y": 103,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "staraptite": {
+      "f": "staraptite",
+      "x": 418,
+      "y": 435,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "starminite": {
+      "f": "starminite",
+      "x": 434,
+      "y": 435,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "steelixite": {
+      "f": "steelixite",
+      "x": 389,
+      "y": 457,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "stone_plate": {
+      "f": "stone_plate",
+      "x": 126,
+      "y": 127,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "sun_flute": {
+      "f": "sun_flute",
+      "x": 235,
+      "y": 146,
+      "w": 22,
+      "h": 22,
+      "c": "mega"
+    },
+    "swampertite": {
+      "f": "swampertite",
+      "x": 406,
+      "y": 472,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "tatsugirinite": {
+      "f": "tatsugirinite",
+      "x": 421,
+      "y": 451,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "toxic_plate": {
+      "f": "toxic_plate",
+      "x": 135,
+      "y": 151,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "tyranitarite": {
+      "f": "tyranitarite",
+      "x": 437,
+      "y": 451,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "ultranecrozium_z": {
+      "f": "ultranecrozium_z",
+      "x": 0,
+      "y": 476,
+      "w": 30,
+      "h": 15,
+      "c": "mega",
+      "n": "Ultranecrozium Z"
+    },
+    "venusaurite": {
+      "f": "venusaurite",
+      "x": 453,
+      "y": 447,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "victreebelite": {
+      "f": "victreebelite",
+      "x": 469,
+      "y": 447,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "wellspring_mask": {
+      "f": "wellspring_mask",
+      "x": 308,
+      "y": 85,
+      "w": 23,
+      "h": 21,
+      "c": "mega"
+    },
+    "zap_plate": {
+      "f": "zap_plate",
+      "x": 141,
+      "y": 175,
+      "w": 24,
+      "h": 24,
+      "c": "mega"
+    },
+    "zeraorite": {
+      "f": "zeraorite",
+      "x": 422,
+      "y": 467,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "zygardite": {
+      "f": "zygardite",
+      "x": 438,
+      "y": 467,
+      "w": 16,
+      "h": 16,
+      "c": "mega"
+    },
+    "classic_ribbon_10": {
+      "f": "classic_ribbon_10",
+      "x": 0,
+      "y": 59,
+      "w": 28,
+      "h": 32,
+      "c": "misc"
+    },
+    "classic_ribbon_15": {
+      "f": "classic_ribbon_15",
+      "x": 60,
+      "y": 0,
+      "w": 28,
+      "h": 32,
+      "c": "misc"
+    },
+    "classic_ribbon_5": {
+      "f": "classic_ribbon_5",
+      "x": 32,
+      "y": 0,
+      "w": 28,
+      "h": 32,
+      "c": "misc"
+    },
+    "classic_ribbon_default": {
+      "f": "classic_ribbon_default",
+      "x": 0,
+      "y": 91,
+      "w": 28,
+      "h": 32,
+      "c": "misc"
+    },
+    "common_egg": {
+      "f": "common_egg",
+      "x": 260,
+      "y": 259,
+      "w": 20,
+      "h": 22,
+      "c": "misc"
+    },
+    "common_ribbon": {
+      "f": "common_ribbon",
+      "x": 110,
+      "y": 30,
+      "w": 18,
+      "h": 28,
+      "c": "misc"
+    },
+    "epic_egg": {
+      "f": "epic_egg",
+      "x": 275,
+      "y": 325,
+      "w": 20,
+      "h": 22,
+      "c": "misc"
+    },
+    "golden_egg": {
+      "f": "golden_egg",
+      "x": 352,
+      "y": 212,
+      "w": 17,
+      "h": 20,
+      "c": "misc"
+    },
+    "great_ribbon": {
+      "f": "great_ribbon",
+      "x": 128,
+      "y": 28,
+      "w": 18,
+      "h": 28,
+      "c": "misc"
+    },
+    "legendary_egg": {
+      "f": "legendary_egg",
+      "x": 288,
+      "y": 64,
+      "w": 20,
+      "h": 22,
+      "c": "misc"
+    },
+    "lucky_egg": {
+      "f": "lucky_egg",
+      "x": 355,
+      "y": 339,
+      "w": 17,
+      "h": 20,
+      "c": "misc"
+    },
+    "manaphy_egg": {
+      "f": "manaphy_egg",
+      "x": 135,
+      "y": 56,
+      "w": 19,
+      "h": 23,
+      "c": "misc"
+    },
+    "master_ribbon": {
+      "f": "master_ribbon",
+      "x": 58,
+      "y": 59,
+      "w": 18,
+      "h": 28,
+      "c": "misc"
+    },
+    "mystery_egg": {
+      "f": "mystery_egg",
+      "x": 475,
+      "y": 20,
+      "w": 16,
+      "h": 18,
+      "c": "misc"
+    },
+    "rare_egg": {
+      "f": "rare_egg",
+      "x": 374,
+      "y": 41,
+      "w": 20,
+      "h": 22,
+      "c": "misc"
+    },
+    "ribbon_bug": {
+      "f": "ribbon_bug",
+      "x": 0,
+      "y": 176,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_dark": {
+      "f": "ribbon_dark",
+      "x": 0,
+      "y": 206,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_dragon": {
+      "f": "ribbon_dragon",
+      "x": 0,
+      "y": 236,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_electric": {
+      "f": "ribbon_electric",
+      "x": 0,
+      "y": 266,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_fairy": {
+      "f": "ribbon_fairy",
+      "x": 0,
+      "y": 296,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_fighting": {
+      "f": "ribbon_fighting",
+      "x": 0,
+      "y": 326,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_fire": {
+      "f": "ribbon_fire",
+      "x": 0,
+      "y": 356,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_flying": {
+      "f": "ribbon_flying",
+      "x": 0,
+      "y": 386,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_friendship": {
+      "f": "ribbon_friendship",
+      "x": 0,
+      "y": 151,
+      "w": 28,
+      "h": 25,
+      "c": "misc"
+    },
+    "ribbon_gen1": {
+      "f": "ribbon_gen1",
+      "x": 88,
+      "y": 30,
+      "w": 22,
+      "h": 28,
+      "c": "misc"
+    },
+    "ribbon_gen2": {
+      "f": "ribbon_gen2",
+      "x": 0,
+      "y": 123,
+      "w": 28,
+      "h": 28,
+      "c": "misc"
+    },
+    "ribbon_gen3": {
+      "f": "ribbon_gen3",
+      "x": 39,
+      "y": 261,
+      "w": 22,
+      "h": 29,
+      "c": "misc"
+    },
+    "ribbon_gen4": {
+      "f": "ribbon_gen4",
+      "x": 117,
+      "y": 0,
+      "w": 30,
+      "h": 28,
+      "c": "misc"
+    },
+    "ribbon_gen5": {
+      "f": "ribbon_gen5",
+      "x": 44,
+      "y": 348,
+      "w": 22,
+      "h": 28,
+      "c": "misc"
+    },
+    "ribbon_gen6": {
+      "f": "ribbon_gen6",
+      "x": 44,
+      "y": 376,
+      "w": 22,
+      "h": 28,
+      "c": "misc"
+    },
+    "ribbon_gen7": {
+      "f": "ribbon_gen7",
+      "x": 44,
+      "y": 290,
+      "w": 22,
+      "h": 29,
+      "c": "misc"
+    },
+    "ribbon_gen8": {
+      "f": "ribbon_gen8",
+      "x": 44,
+      "y": 404,
+      "w": 22,
+      "h": 28,
+      "c": "misc"
+    },
+    "ribbon_gen9": {
+      "f": "ribbon_gen9",
+      "x": 44,
+      "y": 319,
+      "w": 22,
+      "h": 29,
+      "c": "misc"
+    },
+    "ribbon_ghost": {
+      "f": "ribbon_ghost",
+      "x": 0,
+      "y": 416,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_grass": {
+      "f": "ribbon_grass",
+      "x": 0,
+      "y": 446,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_ground": {
+      "f": "ribbon_ground",
+      "x": 22,
+      "y": 299,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_ice": {
+      "f": "ribbon_ice",
+      "x": 22,
+      "y": 329,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_normal": {
+      "f": "ribbon_normal",
+      "x": 22,
+      "y": 359,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_poison": {
+      "f": "ribbon_poison",
+      "x": 22,
+      "y": 389,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_psychic": {
+      "f": "ribbon_psychic",
+      "x": 22,
+      "y": 419,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_rock": {
+      "f": "ribbon_rock",
+      "x": 39,
+      "y": 171,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_steel": {
+      "f": "ribbon_steel",
+      "x": 39,
+      "y": 201,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "ribbon_typeless": {
+      "f": "ribbon_typeless",
+      "x": 57,
+      "y": 87,
+      "w": 18,
+      "h": 28,
+      "c": "misc"
+    },
+    "ribbon_water": {
+      "f": "ribbon_water",
+      "x": 39,
+      "y": 231,
+      "w": 22,
+      "h": 30,
+      "c": "misc"
+    },
+    "rogue_egg": {
+      "f": "rogue_egg",
+      "x": 323,
+      "y": 146,
+      "w": 20,
+      "h": 22,
+      "c": "misc"
+    },
+    "rogue_ribbon": {
+      "f": "rogue_ribbon",
+      "x": 50,
+      "y": 141,
+      "w": 18,
+      "h": 28,
+      "c": "misc"
+    },
+    "ultra_ribbon": {
+      "f": "ultra_ribbon",
+      "x": 68,
+      "y": 140,
+      "w": 18,
+      "h": 28,
+      "c": "misc"
+    },
+    "wl_ability_urge": {
+      "f": "wl_ability_urge",
+      "x": 363,
+      "y": 161,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Ability Urge"
+    },
+    "wl_antidote": {
+      "f": "wl_antidote",
+      "x": 382,
+      "y": 123,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Antidote"
+    },
+    "wl_awakening": {
+      "f": "wl_awakening",
+      "x": 402,
+      "y": 123,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Awakening"
+    },
+    "wl_burn_heal": {
+      "f": "wl_burn_heal",
+      "x": 422,
+      "y": 123,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Burn Heal"
+    },
+    "wl_custom_spliced": {
+      "f": "wl_custom_spliced",
+      "x": 442,
+      "y": 123,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Custom Spliced"
+    },
+    "wl_custom_thief": {
+      "f": "wl_custom_thief",
+      "x": 384,
+      "y": 141,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Custom Thief"
+    },
+    "wl_elixir": {
+      "f": "wl_elixir",
+      "x": 404,
+      "y": 141,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Elixir"
+    },
+    "wl_ether": {
+      "f": "wl_ether",
+      "x": 424,
+      "y": 141,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Ether"
+    },
+    "wl_full_heal": {
+      "f": "wl_full_heal",
+      "x": 462,
+      "y": 139,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Full Heal"
+    },
+    "wl_full_restore": {
+      "f": "wl_full_restore",
+      "x": 380,
+      "y": 230,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Full Restore"
+    },
+    "wl_guard_spec": {
+      "f": "wl_guard_spec",
+      "x": 385,
+      "y": 248,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Guard Spec"
+    },
+    "wl_hyper_potion": {
+      "f": "wl_hyper_potion",
+      "x": 385,
+      "y": 266,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Hyper Potion"
+    },
+    "wl_ice_heal": {
+      "f": "wl_ice_heal",
+      "x": 400,
+      "y": 230,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Ice Heal"
+    },
+    "wl_item_drop": {
+      "f": "wl_item_drop",
+      "x": 405,
+      "y": 248,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Item Drop"
+    },
+    "wl_item_urge": {
+      "f": "wl_item_urge",
+      "x": 405,
+      "y": 266,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Item Urge"
+    },
+    "wl_max_elixir": {
+      "f": "wl_max_elixir",
+      "x": 372,
+      "y": 301,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Max Elixir"
+    },
+    "wl_max_ether": {
+      "f": "wl_max_ether",
+      "x": 372,
+      "y": 319,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Max Ether"
+    },
+    "wl_max_potion": {
+      "f": "wl_max_potion",
+      "x": 392,
+      "y": 301,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Max Potion"
+    },
+    "wl_max_revive": {
+      "f": "wl_max_revive",
+      "x": 372,
+      "y": 337,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Max Revive"
+    },
+    "wl_paralyze_heal": {
+      "f": "wl_paralyze_heal",
+      "x": 392,
+      "y": 319,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Paralyze Heal"
+    },
+    "wl_potion": {
+      "f": "wl_potion",
+      "x": 392,
+      "y": 337,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Potion"
+    },
+    "wl_reset_urge": {
+      "f": "wl_reset_urge",
+      "x": 375,
+      "y": 355,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Reset Urge"
+    },
+    "wl_revive": {
+      "f": "wl_revive",
+      "x": 395,
+      "y": 355,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Revive"
+    },
+    "wl_super_potion": {
+      "f": "wl_super_potion",
+      "x": 380,
+      "y": 373,
+      "w": 20,
+      "h": 18,
+      "c": "misc",
+      "n": "Wonderlocke Super Potion"
+    }
   }
 }

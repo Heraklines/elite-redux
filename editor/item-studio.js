@@ -84,7 +84,7 @@
     {
       kind: "consumable",
       accent: "emerald",
-      icon: "TM_CASE",
+      icon: "tm_case",
       tier: "GREAT",
       title: "Forge a Consumable or Shrine",
       text: "A one-use item with an optional Pokémon pick and choice menu, like potions, mints or shrines.",
@@ -92,15 +92,26 @@
     {
       kind: "passive",
       accent: "amethyst",
-      icon: "SHINY_CHARM",
+      icon: "shiny_charm",
       tier: "MASTER",
       title: "Forge a Run or Party Relic",
       text: "Run-wide perks from the bag, plus an optional battle aura for your whole party.",
     },
   ];
 
+  const SPRITE_CATS = [
+    ["all", "All"],
+    ["held", "Held & Battle"],
+    ["relic", "ER Relics"],
+    ["consumable", "Consumables"],
+    ["berry", "Berries"],
+    ["ball_evo", "Balls & Stones"],
+    ["mega", "Mega & Forms"],
+    ["misc", "More"],
+  ];
+
   const ASSET_STORAGE_KEY = "er_custom_item_assets_v1";
-  const ITEM_ATLAS_CORS_URL = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items.png";
+  const ITEM_ATLAS_CORS_URL = "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items.png";
   const FALLBACK_TYPES = [
     "NORMAL",
     "FIRE",
@@ -166,6 +177,7 @@
   let toast = null; // { message, title, undo }
   let toastTimer = 0;
   let iconQuery = "";
+  let iconCat = "all";
   let iconTab = "atlas"; // "atlas" | "library" | "upload" | "recolor"
   let atelierBg = "shop"; // "shop" | "battle" | "bag"
   let atelierCharge = true;
@@ -383,19 +395,66 @@
     return `${base}-${Date.now()}`;
   }
 
+  function getGameSpritesMap() {
+    const data = window.erGetItemIcons?.();
+    if (data?.sprites && Object.keys(data.sprites).length > 0) {
+      return data.sprites;
+    }
+    return data?.items || {};
+  }
+
   function resolveIconKey(rawIcon) {
-    const icons = window.erGetItemIcons?.()?.items || {};
-    if (rawIcon && icons[rawIcon]) {
-      return rawIcon;
+    const data = window.erGetItemIcons?.() || {};
+    const sprites = data.sprites || {};
+    const items = data.items || {};
+    const raw = String(rawIcon || "").trim();
+    if (raw) {
+      if (sprites[raw]) {
+        return raw;
+      }
+      const low = raw.toLowerCase();
+      if (sprites[low]) {
+        return low;
+      }
+      if (sprites[`er_${low}`]) {
+        return `er_${low}`;
+      }
+      const bare = low.replace(/^er_/, "");
+      const up = raw.toUpperCase();
+      const itemEntry = items[raw] || items[up] || items[`ER_${up}`];
+      if (itemEntry?.f && sprites[itemEntry.f]) {
+        return itemEntry.f;
+      }
+      if (itemEntry?.url) {
+        const m = String(itemEntry.url).match(/\/([a-z0-9_-]+)\.(?:png|webp)$/i);
+        if (m) {
+          const fname = m[1].toLowerCase();
+          if (sprites[fname]) {
+            return fname;
+          }
+          const fb = fname.replace(/^er_/, "");
+          if (sprites[fb]) {
+            return fb;
+          }
+        }
+      }
+      if (sprites[bare]) {
+        return bare;
+      }
+      if (items[raw]) {
+        return raw;
+      }
+      if (items[up]) {
+        return up;
+      }
+      if (items[`ER_${up}`]) {
+        return `ER_${up}`;
+      }
     }
-    const upper = String(rawIcon || "").toUpperCase();
-    if (icons[upper]) {
-      return upper;
+    if (sprites.er_eject_button) {
+      return "er_eject_button";
     }
-    if (icons[`ER_${upper}`]) {
-      return `ER_${upper}`;
-    }
-    return icons.ER_EJECT_BUTTON ? "ER_EJECT_BUTTON" : Object.keys(icons)[0] || "POKEBALL";
+    return Object.keys(sprites)[0] || (items.ER_EJECT_BUTTON ? "ER_EJECT_BUTTON" : Object.keys(items)[0] || "pb");
   }
 
   function normalizeItem(raw, key) {
@@ -410,7 +469,7 @@
       weight: Number.isFinite(Number(raw?.weight)) ? Number(raw.weight) : 8,
       maxStack: Number.isFinite(Number(raw?.maxStack)) ? Number(raw.maxStack) : 1,
       icon: String(
-        raw?.icon || (kind === "passive" ? "SHINY_CHARM" : kind === "consumable" ? "TM_CASE" : "ER_EJECT_BUTTON"),
+        raw?.icon || (kind === "passive" ? "shiny_charm" : kind === "consumable" ? "tm_case" : "er_eject_button"),
       ),
       iconTint: String(raw?.iconTint || ""),
       customIconDataUrl: String(raw?.customIconDataUrl || ""),
@@ -1065,9 +1124,27 @@
         const ctx = canvas.getContext("2d");
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      } else if (cur.customIconUrl) {
+        const u = erAssetIconUrls(cur.customIconUrl);
+        const img = await new Promise((res, rej) => {
+          const i = new Image();
+          i.crossOrigin = "anonymous";
+          i.onload = () => res(i);
+          i.onerror = rej;
+          i.src = u.raw;
+        });
+        const scale =
+          Math.max(img.naturalWidth, img.naturalHeight) > 64 ? 64 / Math.max(img.naturalWidth, img.naturalHeight) : 1;
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       } else {
-        const icons = window.erGetItemIcons?.()?.items || {};
-        const entry = icons[recolorState.sourceKey];
+        const entry =
+          window.erResolveItemIcon?.(recolorState.sourceKey)
+          || getGameSpritesMap()[recolorState.sourceKey]
+          || window.erGetItemIcons?.()?.items?.[recolorState.sourceKey];
         if (entry && typeof entry.x === "number") {
           const atlas = await loadAtlasImage();
           canvas.width = entry.w;
@@ -1076,12 +1153,16 @@
           ctx.imageSmoothingEnabled = false;
           ctx.drawImage(atlas, entry.x, entry.y, entry.w, entry.h, 0, 0, entry.w, entry.h);
         } else if (entry?.url) {
+          const rawUrl = entry.url.replace(
+            "cdn.jsdelivr.net/gh/Heraklines/er-assets@main",
+            "raw.githubusercontent.com/Heraklines/er-assets/main",
+          );
           const img = await new Promise((res, rej) => {
             const i = new Image();
             i.crossOrigin = "anonymous";
             i.onload = () => res(i);
             i.onerror = rej;
-            i.src = entry.url;
+            i.src = rawUrl;
           });
           canvas.width = img.naturalWidth || 32;
           canvas.height = img.naturalHeight || 32;
@@ -1124,11 +1205,11 @@
     if (item.customIconUrl) {
       const px = Math.round(24 * scale);
       const u = erAssetIconUrls(item.customIconUrl);
-      return `<span class="is-spr-wrap"><img class="is-upload-spr" src="${esc(u.cdn)}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${esc(u.raw)}';}" alt="" width="${px}" height="${px}" /></span>`;
+      return `<span class="is-spr-wrap"><img class="is-upload-spr" src="${esc(u.raw)}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${esc(u.cdn)}';}" alt="" width="${px}" height="${px}" /></span>`;
     }
     const key = resolveIconKey(item.icon);
     const inner = window.erRealItemSpriteHtml
-      ? window.erRealItemSpriteHtml(key, item.tier, scale)
+      ? window.erRealItemSpriteHtml(key, item.tier, scale, item.iconTint || "")
       : `<img src="./assets/ui/${TIER_BALL[item.tier] || "ball-poke.webp"}" alt="" width="${24 * scale}" height="${24 * scale}" />`;
     return `<span class="is-spr-wrap">${inner}</span>`;
   }
@@ -1143,6 +1224,10 @@
   }
 
   function prettyIconName(id) {
+    const sp = getGameSpritesMap()[id];
+    if (sp?.n) {
+      return sp.n;
+    }
     return String(id || "")
       .replace(/^ER_/i, "")
       .replace(/_/g, " ")
@@ -1222,25 +1307,65 @@
         ${recolorHasEdits() ? '<button type="button" class="isx-btn" data-is-act="reset-recolor">Reset colours</button>' : ""}
       </div>`;
     }
-    const iconsObj = window.erGetItemIcons?.()?.items || {};
-    const keys = Object.keys(iconsObj)
-      .sort()
-      .filter(k => !iq || k.toLowerCase().includes(iq) || prettyIconName(k).toLowerCase().includes(iq))
-      .slice(0, 120);
+    const spritesObj = getGameSpritesMap();
+    const allKeys = Object.keys(spritesObj);
+    const catCounts = { all: allKeys.length };
+    for (const k of allKeys) {
+      const c = spritesObj[k]?.c || "misc";
+      catCounts[c] = (catCounts[c] || 0) + 1;
+    }
+    const catLabelById = Object.fromEntries(SPRITE_CATS);
+    const norm = s =>
+      String(s || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    const iqNorm = norm(iq);
+    const keys = allKeys.filter(k => {
+      const entry = spritesObj[k] || {};
+      const cat = entry.c || "misc";
+      if (!iqNorm && iconCat !== "all" && cat !== iconCat) {
+        return false;
+      }
+      if (!iqNorm) {
+        return true;
+      }
+      const label = norm(prettyIconName(k));
+      const catLabel = norm(catLabelById[cat] || "");
+      const hay = `${k.toLowerCase()} ${k.toLowerCase().replace(/_/g, " ")} ${label} ${label.replace(/[^a-z0-9]+/g, "")} ${catLabel}`;
+      return iqNorm.split(/\s+/).every(tok => !tok || hay.includes(tok));
+    });
     const curKey = cur.customIconDataUrl || cur.customIconUrl ? "" : resolveIconKey(cur.icon);
-    return `${search("Search sprites: orb, gem, berry, lens…")}<div class="isx-at-grid">${keys
+    const catsHtml = `<div class="isx-at-cats" role="tablist" aria-label="Sprite categories">${SPRITE_CATS.filter(
+      ([cid]) => cid === "all" || (catCounts[cid] || 0) > 0,
+    )
       .map(
-        id =>
-          `<button type="button" class="isx-at-opt${curKey === id ? " on" : ""}" data-is-pick-icon="${esc(id)}" aria-pressed="${curKey === id}">${window.erRealItemSpriteHtml ? window.erRealItemSpriteHtml(id, cur.tier, 1.5) : ""}<span>${esc(prettyIconName(id))}</span></button>`,
+        ([cid, label]) =>
+          `<button type="button" role="tab" aria-selected="${!iqNorm && iconCat === cid}" class="isx-at-cat${!iqNorm && iconCat === cid ? " on" : ""}" data-is-iconcat="${cid}">${esc(label)} <span class="num">${catCounts[cid] || 0}</span></button>`,
       )
       .join("")}</div>`;
+    const metaBar = `<div class="isx-at-metabar"><span>${
+      iqNorm
+        ? `<b class="num">${keys.length}</b> ${keys.length === 1 ? "sprite" : "sprites"} matching &ldquo;${esc(iconQuery.trim())}&rdquo; across all ${allKeys.length} in-game sprites`
+        : `Showing <b class="num">${keys.length}</b> ${iconCat === "all" ? "in-game sprites" : `${esc(catLabelById[iconCat] || iconCat)} sprites`}`
+    }</span>${iqNorm ? '<button type="button" class="isx-at-clear" data-is-act="clear-iconq">Clear search</button>' : ""}</div>`;
+    return `${search(`Search all ${allKeys.length} sprites: assault vest, life orb, berry, ball…`)}${catsHtml}${metaBar}<div class="isx-at-grid">${
+      keys.length > 0
+        ? keys
+            .map(
+              id =>
+                `<button type="button" class="isx-at-opt${curKey === id ? " on" : ""}" data-is-pick-icon="${esc(id)}" aria-pressed="${curKey === id}">${window.erRealItemSpriteHtml ? window.erRealItemSpriteHtml(id, cur.tier, 1.5) : ""}<span>${esc(prettyIconName(id))}</span></button>`,
+            )
+            .join("")
+        : '<p class="isx-at-empty">No game sprites match that search. Try &ldquo;vest&rdquo;, &ldquo;orb&rdquo;, &ldquo;berry&rdquo;, &ldquo;ball&rdquo;, or &ldquo;gem&rdquo;.</p>'
+    }</div>`;
   }
 
   function renderAtelier(cur) {
     if (!iconModalOpen) {
       return "";
     }
-    const iconsObj = window.erGetItemIcons?.()?.items || {};
+    const spritesObj = getGameSpritesMap();
     const ch = cur.charges;
     const hasEdits = recolorHasEdits();
     const preview =
@@ -1248,7 +1373,7 @@
         ? `<img class="isx-at-img" src="${esc(recolorState.previewDataUrl)}" alt="Icon preview" style="width:${recolorState.width * 4}px;height:${recolorState.height * 4}px" />`
         : itemSpriteHtml(cur, 4);
     const tabs = [
-      ["atlas", "Game sprites", Object.keys(iconsObj).length],
+      ["atlas", "Game sprites", Object.keys(spritesObj).length],
       ["library", "Custom er-assets library", sharedAssets.length],
       ["upload", "Upload", null],
       ["recolor", "Recolor", null],
@@ -1677,7 +1802,7 @@
     aiState = { prompt, busy: true, step: 0, status: "", error: "" };
     callbacks.render?.();
     try {
-      const iconsObj = window.erGetItemIcons?.()?.items || {};
+      const spritesObj = getGameSpritesMap();
       const resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1685,9 +1810,9 @@
           prompt,
           kindHint: cur.kind,
           currentItem: cur,
-          availableIcons: Object.keys(iconsObj)
+          availableIcons: Object.keys(spritesObj)
             .map(k => k.toLowerCase())
-            .slice(0, 120),
+            .slice(0, 200),
         }),
       });
       if (!resp.ok) {
@@ -2502,7 +2627,7 @@
       return true;
     }
     const t = e.target.closest(
-      "[data-is-open],[data-is-hfilter],[data-is-vmode],[data-is-vcat],[data-is-clone],[data-is-act],[data-is-kind],[data-is-tier],[data-is-toggle],[data-is-stack],[data-is-step],[data-is-type],[data-is-pfilter],[data-is-lpicker],[data-is-ui-set],[data-is-sel-copt],[data-is-pick-icon],[data-is-pick-asset],[data-is-icontab],[data-is-atbg],[data-is-dock],[data-is-paltarget],[data-is-fix]",
+      "[data-is-open],[data-is-hfilter],[data-is-vmode],[data-is-vcat],[data-is-clone],[data-is-act],[data-is-kind],[data-is-tier],[data-is-toggle],[data-is-stack],[data-is-step],[data-is-type],[data-is-pfilter],[data-is-lpicker],[data-is-ui-set],[data-is-sel-copt],[data-is-pick-icon],[data-is-pick-asset],[data-is-icontab],[data-is-iconcat],[data-is-atbg],[data-is-dock],[data-is-paltarget],[data-is-fix]",
     );
     if (!t) {
       return false;
@@ -2685,6 +2810,17 @@
     }
     if (t.dataset.isIcontab) {
       iconTab = t.dataset.isIcontab;
+      callbacks.render?.();
+      return true;
+    }
+    if (t.dataset.isIconcat) {
+      iconCat = t.dataset.isIconcat;
+      iconQuery = "";
+      callbacks.render?.();
+      return true;
+    }
+    if (act === "clear-iconq") {
+      iconQuery = "";
       callbacks.render?.();
       return true;
     }

@@ -3,6 +3,7 @@ import {
   CustomConsumableItemModifier,
   CustomHeldItemModifier,
   initCustomItems,
+  resolveCustomItemIconKey,
 } from "#data/elite-redux/item-studio/init-custom-items";
 import { describe, expect, it } from "vitest";
 
@@ -75,5 +76,31 @@ describe("Item Studio runtime (initCustomItems)", () => {
 
     const consMod = reg.ER_CUSTOM_TACTICIANS_KIT().newModifier({ id: 42 });
     expect(consMod).toBeInstanceOf(CustomConsumableItemModifier);
+  });
+
+  it("resolves canonical in-game item sprites and legacy modifier-pool icon aliases", () => {
+    const base = {
+      version: 1 as const,
+      id: "test-icon",
+      name: "Test Icon",
+      description: "",
+      kind: "held" as const,
+      tier: "GREAT" as const,
+      weight: 5,
+      maxStack: 1,
+      icon: "leftovers",
+    };
+
+    expect(resolveCustomItemIconKey("a", { ...base, icon: "er_assault_vest" })).toBe("er_assault_vest");
+    expect(resolveCustomItemIconKey("b", { ...base, icon: "er_life_orb" })).toBe("er_life_orb");
+    expect(resolveCustomItemIconKey("c", { ...base, icon: "choice_scarf" })).toBe("choice_scarf");
+    expect(resolveCustomItemIconKey("d", { ...base, icon: "pb" })).toBe("pb");
+    expect(resolveCustomItemIconKey("e", { ...base, icon: "POKEBALL" })).toBe("pb");
+    expect(resolveCustomItemIconKey("f", { ...base, icon: "BERRY" })).toBe("sitrus_berry");
+    expect(resolveCustomItemIconKey("g", { ...base, icon: "ER_METRONOME_ITEM" })).toBe("er_metronome");
+    expect(resolveCustomItemIconKey("h", { ...base, icon: "ER_OMNI_GEM" })).toBe("omni_gem");
+    expect(resolveCustomItemIconKey("i", { ...base, icon: "MINT" })).toBe("mint_atk");
+    expect(resolveCustomItemIconKey("j", { ...base, icon: "MEMORY_MUSHROOM" })).toBe("big_mushroom");
+    expect(resolveCustomItemIconKey("k", { ...base, icon: "GOLDEN_POKEBALL" })).toBe("pb_gold");
   });
 });

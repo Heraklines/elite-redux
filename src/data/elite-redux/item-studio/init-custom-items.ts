@@ -1785,6 +1785,50 @@ export class CustomInstantItemModifier extends ConsumableModifier {
   }
 }
 
+/** Legacy modifier-pool keys saved by earlier Item Studio versions -> real Phaser frame/texture keys. */
+const LEGACY_MODIFIER_ICON_ALIASES: Record<string, string> = {
+  pokeball: "pb",
+  great_ball: "gb",
+  ultra_ball: "ub",
+  rogue_ball: "rb",
+  master_ball: "mb",
+  golden_pokeball: "pb_gold",
+  berry: "sitrus_berry",
+  temp_stat_stage_booster: "x_attack",
+  evolution_item: "fire_stone",
+  rare_evolution_item: "dawn_stone",
+  base_stat_booster: "protein",
+  species_stat_booster: "protein",
+  rare_species_stat_booster: "calcium",
+  attack_type_booster: "charcoal",
+  tera_shard: "bug_tera_shard",
+  form_change_item: "abomasite",
+  rare_form_change_item: "abomasite",
+  memory_mushroom: "big_mushroom",
+  mint: "mint_atk",
+  iv_scanner: "scanner",
+  damage_calculator: "scanner",
+  voucher: "coupon",
+  voucher_plus: "pair_of_tickets",
+  voucher_premium: "mystic_ticket",
+  er_upgraded_map: "map",
+  er_ability_capsule: "ability_capsule",
+  er_greater_ability_capsule: "ability_capsule",
+  er_greater_move_randomizer: "move_randomizer",
+  er_greater_ability_randomizer: "ability_randomizer",
+  er_metronome_item: "er_metronome",
+  er_omni_gem: "omni_gem",
+  er_power_herb: "power_herb",
+  er_dex_nav: "dex_nav",
+  er_learners_shroom: "learners_shroom",
+  er_loaded_dice: "loaded_dice",
+  er_chili_sample: "charcoal",
+  er_copper_rod: "quick_claw",
+  er_rusty_claw: "quick_claw",
+  er_spiked_knuckles: "quick_claw",
+  er_lucky_heart: "healing_charm",
+};
+
 /** Resolve the Phaser texture/frame key for a custom item, registering any inline data-URL fallback. */
 export function resolveCustomItemIconKey(key: string, bp: CustomItemBlueprint): string {
   const url = (bp.customIconUrl || "").trim();
@@ -1797,7 +1841,8 @@ export function resolveCustomItemIconKey(key: string, bp: CustomItemBlueprint): 
     registerCustomItemIconDataUrl(inlineKey, bp.customIconDataUrl);
     return inlineKey;
   }
-  return (bp.icon || "leftovers").trim().toLowerCase();
+  const raw = (bp.icon || "leftovers").trim().toLowerCase();
+  return LEGACY_MODIFIER_ICON_ALIASES[raw] ?? raw;
 }
 
 function makeModifierTypeForBlueprint(key: string, bp: CustomItemBlueprint): ModifierType {

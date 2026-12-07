@@ -203,7 +203,11 @@
       }
     }
     const icons = window.erGetItemIcons?.();
-    const entry = icons?.items?.[clean] || icons?.items?.[clean.toUpperCase()];
+    const entry =
+      window.erResolveItemIcon?.(clean)
+      || icons?.items?.[clean]
+      || icons?.sprites?.[clean.toLowerCase()]
+      || icons?.items?.[clean.toUpperCase()];
     if (entry && typeof entry.x === "number") {
       const atlas = icons._atlas || { w: 491, h: 767 };
       const s = Math.max(1, scale);

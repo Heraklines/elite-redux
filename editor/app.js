@@ -13781,8 +13781,8 @@ function syncPillarChrome() {
 window.erSyncPillarChrome = syncPillarChrome;
 
 let BF_MOVE_DESCS = {};
-let BF_ITEM_ICONS = { _atlas: { w: 491, h: 767 }, items: {} };
-const ITEM_ATLAS_URL = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items.png";
+let BF_ITEM_ICONS = { _atlas: { w: 491, h: 767 }, items: {}, sprites: {} };
+const ITEM_ATLAS_URL = "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items.png";
 
 function loadBattleFrontierAssetMaps() {
   if (typeof fetch !== "function") {
@@ -13799,7 +13799,7 @@ function loadBattleFrontierAssetMaps() {
       }
     })
     .catch(() => {});
-  fetch("./assets/item-icons.json")
+  fetch("./assets/item-icons.json?v=20261207-sprites1")
     .then(r => (r.ok ? r.json() : null))
     .then(d => {
       if (d && d.items) {
@@ -13823,27 +13823,69 @@ function loadBattleFrontierAssetMaps() {
     .catch(() => {});
 }
 
+/** Resolve an item icon entry by modifier key OR canonical Phaser frame/texture key. */
+function resolveItemIconEntry(itemKey) {
+  if (!itemKey) {
+    return null;
+  }
+  const key = String(itemKey).trim();
+  const items = BF_ITEM_ICONS.items || {};
+  const sprites = BF_ITEM_ICONS.sprites || {};
+  if (items[key]) {
+    return items[key];
+  }
+  if (sprites[key]) {
+    return sprites[key];
+  }
+  const low = key.toLowerCase();
+  if (sprites[low]) {
+    return sprites[low];
+  }
+  const up = key.toUpperCase();
+  if (items[up]) {
+    return items[up];
+  }
+  if (sprites[`er_${low}`]) {
+    return sprites[`er_${low}`];
+  }
+  if (items[`ER_${up}`]) {
+    return items[`ER_${up}`];
+  }
+  const bare = low.replace(/^er_/, "");
+  if (sprites[bare]) {
+    return sprites[bare];
+  }
+  return null;
+}
+
 /** In-game item sprite at an integer pixel scale: atlas frame (optionally tinted like the game's setTint) or a standalone er-assets image. scale "fit" = 2× for tiny trimmed frames (≤16px), else 1×. */
 window.erGetItemIcons = () => BF_ITEM_ICONS;
-window.erRealItemSpriteHtml = (itemKey, fallbackTier, scale = 1) => realItemSpriteHtml(itemKey, fallbackTier, scale);
+window.erResolveItemIcon = itemKey => resolveItemIconEntry(itemKey);
+window.erRealItemSpriteHtml = (itemKey, fallbackTier, scale = 1, tintOverride = "") =>
+  realItemSpriteHtml(itemKey, fallbackTier, scale, tintOverride);
 
-function realItemSpriteHtml(itemKey, fallbackTier, scale = 1) {
-  const entry = BF_ITEM_ICONS.items?.[itemKey];
+function realItemSpriteHtml(itemKey, fallbackTier, scale = 1, tintOverride = "") {
+  const entry = resolveItemIconEntry(itemKey);
   if (scale === "fit") {
     scale = entry && typeof entry.x === "number" && Math.max(entry.w, entry.h) <= 16 ? 2 : 1;
   }
   if (entry && typeof entry.x === "number") {
     const atlas = BF_ITEM_ICONS._atlas || { w: 491, h: 767 };
+    const tint = tintOverride || entry.tint || "";
     const vars = `--spr-img:url('${ITEM_ATLAS_URL}');--spr-size:${atlas.w * scale}px ${atlas.h * scale}px;--spr-pos:-${entry.x * scale}px -${entry.y * scale}px`;
-    return `<span class="real-item-spr${entry.tint ? " is-tinted" : ""}" style="width:${entry.w * scale}px;height:${entry.h * scale}px;${vars}${entry.tint ? `;--spr-tint:${esc(entry.tint)}` : ""}" aria-hidden="true"></span>`;
+    return `<span class="real-item-spr${tint ? " is-tinted" : ""}" style="width:${entry.w * scale}px;height:${entry.h * scale}px;${vars}${tint ? `;--spr-tint:${esc(tint)}` : ""}" aria-hidden="true"></span>`;
   }
   if (entry && entry.url) {
-    // jsDelivr occasionally refuses single files; GitHub raw serves the same er-assets file.
     const raw = entry.url.replace(
       "cdn.jsdelivr.net/gh/Heraklines/er-assets@main",
       "raw.githubusercontent.com/Heraklines/er-assets/main",
     );
-    return `<img class="real-item-img" src="${esc(entry.url)}" data-alt="${esc(raw)}" alt="" style="zoom:${scale}" loading="lazy" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.onerror=null;this.src='./assets/ui/ball-poke.webp'}" />`;
+    const cdn = raw.replace(
+      "raw.githubusercontent.com/Heraklines/er-assets/main",
+      "cdn.jsdelivr.net/gh/Heraklines/er-assets@main",
+    );
+    const alt = cdn === raw ? "" : cdn;
+    return `<img class="real-item-img" src="${esc(raw)}"${alt ? ` data-alt="${esc(alt)}"` : ""} alt="" style="zoom:${scale}" loading="lazy" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.onerror=null;this.src='./assets/ui/ball-poke.webp'}" />`;
   }
   return `<img class="real-item-img is-ball" src="./assets/ui/${ITEMS_TIER_BALL[fallbackTier] || "ball-poke.webp"}" alt="" width="${20 * scale}" height="${20 * scale}" />`;
 }
