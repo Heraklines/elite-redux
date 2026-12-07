@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "vocabularyHash": "0344b662499480",
-  "hash": "0d906680337ea1",
+  "hash": "0f6f6622aa4155",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -248,7 +248,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 42
+      "uses": 43
     },
     {
       "id": "block.absorbant",
@@ -1467,7 +1467,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 5
+      "uses": 6
     },
     {
       "id": "block.amaterasu-marker",
@@ -3120,7 +3120,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 21
+      "uses": 22
     },
     {
       "id": "block.attacker-type-damage-reduction",
@@ -7143,7 +7143,7 @@
       },
       "packageReason": "EXEMPT UNTIL THE OWNER DECIDES (request R-B08-10b, dispatch): the declaration below is faithful to the class and now recomposable (Tier B: guards stay in the class, the gate is the single-target group then the chance roll, bound for Ole! in bindings.ts), but L2 cannot evaluate the attr in a battle because nothing dispatches it, so it is NOT claimed as decomposed and verified. The B08 test (test/tests/elite-redux/decomp/B08/chance-dodge.test.ts) drives canApply and apply on the original and the rebuild draw for draw, and proves with a spy that a real battle never calls the attr. Once the engine dispatches PreDefendAbAttr (or scans for the class), set the status back to decomposed and run L2. SUSPECTED GAME BUG, NOT FIXED: nothing ever dispatches this class. PreDefendAbAttr is excluded from the callable attr strings (@types/ability-types.ts) and no engine site scans for ChanceDodgeAbAttr by name, so Ole! (5304) has no effect in battle; the dispatcher comment says the primitive 'does the correct thing', which holds only if it were called. A spy in the B08 test confirms zero canApply calls over a real battle. SECOND ODDITY, NOT FIXED: the class's own single-target set contains ENEMY_SIDE and lacks RANDOM_NEAR_ENEMY (Outrage, Thrash and Petal Dance), unlike the library atom `move.target-kind single`; the new atom move.aimed-at reproduces the class set exactly. Differences between the library chance atom and the class that no live user reaches: the atom answers true without a draw when simulated and at 100 percent, while the class draws then (Ole! is 20 percent and canApply is never reached with a simulated call). `simulated`: canApply rolls even for a simulated call and apply ignores it. User: Ole! (5304, attr 0), bound.",
       "rng": "canApply",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.chance-post-attack-steal-held-item",
@@ -25522,7 +25522,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 109
+      "uses": 111
     },
     {
       "id": "block.move-type-change",
@@ -41166,7 +41166,7 @@
       },
       "packageReason": "Package for the effect, justified in the header; the trigger (Just before a hit lands on me) and both conditions are separate blocks. Users (2 attrs): Color Change (16 attr 0, installed by the ER rebalance patcher in place of the vanilla after-hit version) and Prismatic Fur (5176 attr 0). Dispatched from move-effect-phase.ts:612 before the type-effectiveness check. Oddity (not fixed): the holder's type is compared against its first type only, so a dual-typed holder can be 'improved' to a single type that is worse overall than its current pair.",
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.pre-leave-field-clear-weather",
@@ -44199,7 +44199,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 65
+      "uses": 67
     },
     {
       "id": "block.received-type-damage-multiplier",
@@ -44871,7 +44871,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 4
+      "uses": 6
     },
     {
       "id": "block.reflect-status-move",
@@ -48889,7 +48889,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 59
+      "uses": 60
     },
     {
       "id": "block.stab-boost",
@@ -53831,7 +53831,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 4
     },
     {
       "id": "block.type-immunity-add-battler-tag",
@@ -54071,7 +54071,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 9
+      "uses": 12
     },
     {
       "id": "block.type-immunity-higher-defense-stat-raise",

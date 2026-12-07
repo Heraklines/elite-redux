@@ -1662,6 +1662,79 @@
     ]
   },
   {
+    "id": 20029,
+    "name": "Advent Horizon",
+    "description": "Blocks weather-based moves and raises Sp. Atk by 1 when a foe's weather-based move is about to hit. Traps eligible foes, clears weather and terrain on entry, and restores 1/16 max HP each turn.",
+    "mechanics": [
+      {
+        "index": 0,
+        "type": "TypeImmunityAbAttr",
+        "label": "Type Immunity",
+        "summary": "Type Immunity. Keeps the source-specific eligibility logic. From Advent Horizon: Blocks weather-based moves and raises Sp. Atk by 1 when a foe's weather-based move is about to hit. Traps eligible foes, clears weather and terrain on entry, and restores 1/16 max HP each turn.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Before taking a hit",
+        "conditioned": true
+      },
+      {
+        "index": 1,
+        "type": "PreHitResistTypeChangeAbAttr",
+        "label": "Pre Hit Resist Type Change",
+        "summary": "Pre Hit Resist Type Change. Keeps the source-specific eligibility logic. From Advent Horizon: Blocks weather-based moves and raises Sp. Atk by 1 when a foe's weather-based move is about to hit. Traps eligible foes, clears weather and terrain on entry, and restores 1/16 max HP each turn.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Pre Hit Resist Type Change",
+        "conditioned": false
+      },
+      {
+        "index": 2,
+        "type": "CheckTrappedAbAttr",
+        "label": "Check Trapped",
+        "summary": "Check Trapped. Keeps the source-specific eligibility logic. From Advent Horizon: Blocks weather-based moves and raises Sp. Atk by 1 when a foe's weather-based move is about to hit. Traps eligible foes, clears weather and terrain on entry, and restores 1/16 max HP each turn.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Check Trapped",
+        "conditioned": false
+      },
+      {
+        "index": 3,
+        "type": "PostSummonAbAttr",
+        "label": "Post Summon",
+        "summary": "Post Summon. Configured as Also trigger when gained: Yes. Keeps the source-specific eligibility logic. From Advent Horizon: Blocks weather-based moves and raises Sp. Atk by 1 when a foe's weather-based move is about to hit. Traps eligible foes, clears weather and terrain on entry, and restores 1/16 max HP each turn.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "activateOnGain",
+            "path": "activateOnGain",
+            "label": "Also trigger when gained",
+            "value": "Yes",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": true
+          }
+        ],
+        "trigger": "On entry",
+        "conditioned": false
+      },
+      {
+        "index": 4,
+        "type": "PostTurnAbAttr",
+        "label": "Post Turn",
+        "summary": "Post Turn. Keeps the source-specific eligibility logic. From Advent Horizon: Blocks weather-based moves and raises Sp. Atk by 1 when a foe's weather-based move is about to hit. Traps eligible foes, clears weather and terrain on entry, and restores 1/16 max HP each turn.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "At the end of each turn",
+        "conditioned": false
+      }
+    ]
+  },
+  {
     "id": 5697,
     "name": "Aegis Ward",
     "description": "Takes 1/2 damage from Dark, Ghost and Psychic-type attacks.",
@@ -63232,6 +63305,193 @@
           }
         ],
         "trigger": "While applying Stat Stage Change Multiplier",
+        "conditioned": false
+      }
+    ]
+  },
+  {
+    "id": 20032,
+    "name": "Convergence",
+    "description": "Super effective attacks are boosted by 35%, All moves gain the 1.5x power boost from STAB, Boosts pulse, beam, ball, and aura moves by 30%.",
+    "mechanics": [
+      {
+        "index": 0,
+        "type": "MovePowerBoostAbAttr",
+        "label": "Multiply matching move power",
+        "summary": "Multiply matching move power. Configured as Power Multiplier: 1.35x. Keeps the source-specific eligibility logic. From Convergence: Super effective attacks are boosted by 35%, All moves gain the 1.5x power boost from STAB, Boosts pulse, beam, ball, and aura moves by 30%.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "powerMultiplier",
+            "path": "powerMultiplier",
+            "label": "Power Multiplier",
+            "value": "1.35x",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 10,
+            "step": 0.05,
+            "rawValue": 1.35
+          }
+        ],
+        "trigger": "Before attacking",
+        "conditioned": false
+      },
+      {
+        "index": 1,
+        "type": "StabAddAbAttr",
+        "label": "Add same-type attack bonus for another type",
+        "summary": "Add same-type attack bonus for another type. Configured as Power Multiplier: 1.5x; Multiplier: 1.5x. Keeps the source-specific eligibility logic. From Convergence: Super effective attacks are boosted by 35%, All moves gain the 1.5x power boost from STAB, Boosts pulse, beam, ball, and aura moves by 30%.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "powerMultiplier",
+            "path": "powerMultiplier",
+            "label": "Power Multiplier",
+            "value": "1.5x",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 10,
+            "step": 0.05,
+            "rawValue": 1.5
+          },
+          {
+            "key": "targetType",
+            "path": "targetType",
+            "label": "Target Type",
+            "value": "None",
+            "control": "select",
+            "editable": true,
+            "optional": true,
+            "options": [
+              {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
+                "value": 0,
+                "label": "NORMAL"
+              },
+              {
+                "value": 1,
+                "label": "FIGHTING"
+              },
+              {
+                "value": 2,
+                "label": "FLYING"
+              },
+              {
+                "value": 3,
+                "label": "POISON"
+              },
+              {
+                "value": 4,
+                "label": "GROUND"
+              },
+              {
+                "value": 5,
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
+              }
+            ],
+            "rawValue": null
+          },
+          {
+            "key": "multiplier",
+            "path": "multiplier",
+            "label": "Multiplier",
+            "value": "1.5x",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 10,
+            "step": 0.05,
+            "rawValue": 1.5
+          }
+        ],
+        "trigger": "Before attacking",
+        "conditioned": false
+      },
+      {
+        "index": 2,
+        "type": "MovePowerBoostAbAttr",
+        "label": "Multiply matching move power",
+        "summary": "Multiply matching move power. Configured as Power Multiplier: 1.3x. Keeps the source-specific eligibility logic. From Convergence: Super effective attacks are boosted by 35%, All moves gain the 1.5x power boost from STAB, Boosts pulse, beam, ball, and aura moves by 30%.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "powerMultiplier",
+            "path": "powerMultiplier",
+            "label": "Power Multiplier",
+            "value": "1.3x",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 10,
+            "step": 0.05,
+            "rawValue": 1.3
+          }
+        ],
+        "trigger": "Before attacking",
         "conditioned": false
       }
     ]
@@ -170533,6 +170793,408 @@
         "summary": "Self Stat Drop Immunity. From Full Metal Body: Full Metal Body gives immunity to all stat reductions from moves and abilities. Includes self stat drops from moves like Overheat.",
         "scope": "primitive",
         "sourceSpecific": false,
+        "parameters": [],
+        "trigger": "Before stats change",
+        "conditioned": false
+      }
+    ]
+  },
+  {
+    "id": 20030,
+    "name": "Fundamental Aspect: Light Prism",
+    "description": "Absorbs Fire, Electric, and Fairy moves to heal 25% HP. Halves super-effective damage and reflects stat drops.",
+    "mechanics": [
+      {
+        "index": 0,
+        "type": "TypeImmunityHealAbAttr",
+        "label": "Type Immunity Heal",
+        "summary": "Type Immunity Heal. Configured as Immune Type: FIRE; Heal Share: 0.25. Keeps the source-specific eligibility logic. From Fundamental Aspect: Light Prism: Absorbs Fire, Electric, and Fairy moves to heal 25% HP. Halves super-effective damage and reflects stat drops.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "immuneType",
+            "path": "immuneType",
+            "label": "Immune Type",
+            "value": "FIRE",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
+                "value": 0,
+                "label": "NORMAL"
+              },
+              {
+                "value": 1,
+                "label": "FIGHTING"
+              },
+              {
+                "value": 2,
+                "label": "FLYING"
+              },
+              {
+                "value": 3,
+                "label": "POISON"
+              },
+              {
+                "value": 4,
+                "label": "GROUND"
+              },
+              {
+                "value": 5,
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
+              }
+            ],
+            "rawValue": 9
+          },
+          {
+            "key": "healShare",
+            "path": "healShare",
+            "label": "Heal Share",
+            "value": "0.25",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": -100,
+            "max": 999,
+            "step": 0.01,
+            "rawValue": 0.25
+          }
+        ],
+        "trigger": "Before taking a hit",
+        "conditioned": false
+      },
+      {
+        "index": 1,
+        "type": "TypeImmunityHealAbAttr",
+        "label": "Type Immunity Heal",
+        "summary": "Type Immunity Heal. Configured as Immune Type: ELECTRIC; Heal Share: 0.25. Keeps the source-specific eligibility logic. From Fundamental Aspect: Light Prism: Absorbs Fire, Electric, and Fairy moves to heal 25% HP. Halves super-effective damage and reflects stat drops.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "immuneType",
+            "path": "immuneType",
+            "label": "Immune Type",
+            "value": "ELECTRIC",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
+                "value": 0,
+                "label": "NORMAL"
+              },
+              {
+                "value": 1,
+                "label": "FIGHTING"
+              },
+              {
+                "value": 2,
+                "label": "FLYING"
+              },
+              {
+                "value": 3,
+                "label": "POISON"
+              },
+              {
+                "value": 4,
+                "label": "GROUND"
+              },
+              {
+                "value": 5,
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
+              }
+            ],
+            "rawValue": 12
+          },
+          {
+            "key": "healShare",
+            "path": "healShare",
+            "label": "Heal Share",
+            "value": "0.25",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": -100,
+            "max": 999,
+            "step": 0.01,
+            "rawValue": 0.25
+          }
+        ],
+        "trigger": "Before taking a hit",
+        "conditioned": false
+      },
+      {
+        "index": 2,
+        "type": "TypeImmunityHealAbAttr",
+        "label": "Type Immunity Heal",
+        "summary": "Type Immunity Heal. Configured as Immune Type: FAIRY; Heal Share: 0.25. Keeps the source-specific eligibility logic. From Fundamental Aspect: Light Prism: Absorbs Fire, Electric, and Fairy moves to heal 25% HP. Halves super-effective damage and reflects stat drops.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "immuneType",
+            "path": "immuneType",
+            "label": "Immune Type",
+            "value": "FAIRY",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
+                "value": 0,
+                "label": "NORMAL"
+              },
+              {
+                "value": 1,
+                "label": "FIGHTING"
+              },
+              {
+                "value": 2,
+                "label": "FLYING"
+              },
+              {
+                "value": 3,
+                "label": "POISON"
+              },
+              {
+                "value": 4,
+                "label": "GROUND"
+              },
+              {
+                "value": 5,
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
+              }
+            ],
+            "rawValue": 17
+          },
+          {
+            "key": "healShare",
+            "path": "healShare",
+            "label": "Heal Share",
+            "value": "0.25",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": -100,
+            "max": 999,
+            "step": 0.01,
+            "rawValue": 0.25
+          }
+        ],
+        "trigger": "Before taking a hit",
+        "conditioned": false
+      },
+      {
+        "index": 3,
+        "type": "ReflectStatStageChangeAbAttr",
+        "label": "Reflect Stat Stage Change",
+        "summary": "Reflect Stat Stage Change. Keeps the source-specific eligibility logic. From Fundamental Aspect: Light Prism: Absorbs Fire, Electric, and Fairy moves to heal 25% HP. Halves super-effective damage and reflects stat drops.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Before stats change",
+        "conditioned": false
+      },
+      {
+        "index": 4,
+        "type": "ReceivedMoveDamageMultiplierAbAttr",
+        "label": "Multiply matching incoming damage",
+        "summary": "Multiply matching incoming damage. Keeps the source-specific eligibility logic. From Fundamental Aspect: Light Prism: Absorbs Fire, Electric, and Fairy moves to heal 25% HP. Halves super-effective damage and reflects stat drops.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "affectsFixedDamage",
+            "path": "affectsFixedDamage",
+            "label": "Affects Fixed Damage",
+            "value": "No",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": false
+          }
+        ],
+        "trigger": "Before taking a hit",
+        "conditioned": false
+      },
+      {
+        "index": 5,
+        "type": "ReflectStatStageChangeAbAttr",
+        "label": "Reflect Stat Stage Change",
+        "summary": "Reflect Stat Stage Change. Keeps the source-specific eligibility logic. From Fundamental Aspect: Light Prism: Absorbs Fire, Electric, and Fairy moves to heal 25% HP. Halves super-effective damage and reflects stat drops.",
+        "scope": "primitive",
+        "sourceSpecific": true,
         "parameters": [],
         "trigger": "Before stats change",
         "conditioned": false
@@ -306792,6 +307454,68 @@
     ]
   },
   {
+    "id": 20028,
+    "name": "Queen's Sanctuary",
+    "description": "Blocks foes' priority moves against the holder and its ally. In doubles, the ally takes half damage. Each stat lowered on the holder's side raises the holder's Sp. Atk and Sp. Def by one stage.",
+    "mechanics": [
+      {
+        "index": 0,
+        "type": "TypeImmunityAbAttr",
+        "label": "Type Immunity",
+        "summary": "Type Immunity. Keeps the source-specific eligibility logic. From Queen's Sanctuary: Blocks foes' priority moves against the holder and its ally. In doubles, the ally takes half damage. Each stat lowered on the holder's side raises the holder's Sp. Atk and Sp. Def by one stage.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Before taking a hit",
+        "conditioned": true
+      },
+      {
+        "index": 1,
+        "type": "ReceivedMoveDamageMultiplierAbAttr",
+        "label": "Multiply matching incoming damage",
+        "summary": "Multiply matching incoming damage. Keeps the source-specific eligibility logic. From Queen's Sanctuary: Blocks foes' priority moves against the holder and its ally. In doubles, the ally takes half damage. Each stat lowered on the holder's side raises the holder's Sp. Atk and Sp. Def by one stage.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "affectsFixedDamage",
+            "path": "affectsFixedDamage",
+            "label": "Affects Fixed Damage",
+            "value": "No",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": false
+          }
+        ],
+        "trigger": "Before taking a hit",
+        "conditioned": false
+      },
+      {
+        "index": 2,
+        "type": "PostStatStageChangeAbAttr",
+        "label": "Post Stat Stage Change",
+        "summary": "Post Stat Stage Change. Keeps the source-specific eligibility logic. From Queen's Sanctuary: Blocks foes' priority moves against the holder and its ally. In doubles, the ally takes half damage. Each stat lowered on the holder's side raises the holder's Sp. Atk and Sp. Def by one stage.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "After holder stats change",
+        "conditioned": false
+      },
+      {
+        "index": 3,
+        "type": "PostAllyStatStageChangeAbAttr",
+        "label": "Post Ally Stat Stage Change",
+        "summary": "Post Ally Stat Stage Change. Keeps the source-specific eligibility logic. From Queen's Sanctuary: Blocks foes' priority moves against the holder and its ally. In doubles, the ally takes half damage. Each stat lowered on the holder's side raises the holder's Sp. Atk and Sp. Def by one stage.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "After ally stats change",
+        "conditioned": false
+      }
+    ]
+  },
+  {
     "id": 214,
     "name": "Queenly Majesty",
     "description": "The Pokémon’s majesty pressures opponents and makes them unable to use priority moves against the Pokémon or its allies next to it in battle.",
@@ -396584,6 +397308,123 @@
     ]
   },
   {
+    "id": 20027,
+    "name": "Tyrant King",
+    "description": "Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+    "mechanics": [
+      {
+        "index": 0,
+        "type": "TypeImmunityAbAttr",
+        "label": "Type Immunity",
+        "summary": "Type Immunity. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Before taking a hit",
+        "conditioned": true
+      },
+      {
+        "index": 1,
+        "type": "StatStageChangeCopyAbAttr",
+        "label": "Stat Stage Change Copy",
+        "summary": "Stat Stage Change Copy. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Stat Stage Change Copy",
+        "conditioned": false
+      },
+      {
+        "index": 2,
+        "type": "StatStageChangeCopyAbAttr",
+        "label": "Stat Stage Change Copy",
+        "summary": "Stat Stage Change Copy. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Stat Stage Change Copy",
+        "conditioned": false
+      },
+      {
+        "index": 3,
+        "type": "StatStageChangeCopyAbAttr",
+        "label": "Stat Stage Change Copy",
+        "summary": "Stat Stage Change Copy. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Stat Stage Change Copy",
+        "conditioned": false
+      },
+      {
+        "index": 4,
+        "type": "StatStageChangeCopyAbAttr",
+        "label": "Stat Stage Change Copy",
+        "summary": "Stat Stage Change Copy. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Stat Stage Change Copy",
+        "conditioned": false
+      },
+      {
+        "index": 5,
+        "type": "StatStageChangeCopyAbAttr",
+        "label": "Stat Stage Change Copy",
+        "summary": "Stat Stage Change Copy. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Stat Stage Change Copy",
+        "conditioned": false
+      },
+      {
+        "index": 6,
+        "type": "StatStageChangeCopyAbAttr",
+        "label": "Stat Stage Change Copy",
+        "summary": "Stat Stage Change Copy. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Stat Stage Change Copy",
+        "conditioned": false
+      },
+      {
+        "index": 7,
+        "type": "StatStageChangeCopyAbAttr",
+        "label": "Stat Stage Change Copy",
+        "summary": "Stat Stage Change Copy. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Stat Stage Change Copy",
+        "conditioned": false
+      },
+      {
+        "index": 8,
+        "type": "PostStatStageChangeAbAttr",
+        "label": "Post Stat Stage Change",
+        "summary": "Post Stat Stage Change. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "After holder stats change",
+        "conditioned": false
+      },
+      {
+        "index": 9,
+        "type": "PostAllyStatStageChangeAbAttr",
+        "label": "Post Ally Stat Stage Change",
+        "summary": "Post Ally Stat Stage Change. Keeps the source-specific eligibility logic. From Tyrant King: Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "After ally stats change",
+        "conditioned": false
+      }
+    ]
+  },
+  {
     "id": 5364,
     "name": "Ultra Instinct",
     "description": "Counters contact with 20BP Vacuum Wave. Takes .8x damage.",
@@ -396689,6 +397530,174 @@
           }
         ],
         "trigger": "Before taking a hit",
+        "conditioned": false
+      }
+    ]
+  },
+  {
+    "id": 20031,
+    "name": "Ultra Phase",
+    "description": "20% chance to evade single target attacks, Immune to ground type moves, Moves never miss.",
+    "mechanics": [
+      {
+        "index": 0,
+        "type": "ChanceDodgeAbAttr",
+        "label": "Chance Dodge",
+        "summary": "Chance Dodge. Configured as Activation chance (%): 20%; Single Target Only: Yes. Keeps the source-specific eligibility logic. From Ultra Phase: 20% chance to evade single target attacks, Immune to ground type moves, Moves never miss.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "chance",
+            "path": "chance",
+            "label": "Activation chance (%)",
+            "value": "20%",
+            "control": "number",
+            "editable": true,
+            "optional": false,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "rawValue": 20
+          },
+          {
+            "key": "singleTargetOnly",
+            "path": "singleTargetOnly",
+            "label": "Single Target Only",
+            "value": "Yes",
+            "control": "boolean",
+            "editable": true,
+            "optional": false,
+            "rawValue": true
+          }
+        ],
+        "trigger": "Before taking a hit",
+        "conditioned": false
+      },
+      {
+        "index": 1,
+        "type": "AttackTypeImmunityAbAttr",
+        "label": "Negate matching attack types",
+        "summary": "Negate matching attack types. Configured as Immune Type: GROUND. Keeps the source-specific eligibility logic. From Ultra Phase: 20% chance to evade single target attacks, Immune to ground type moves, Moves never miss.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [
+          {
+            "key": "immuneType",
+            "path": "immuneType",
+            "label": "Immune Type",
+            "value": "GROUND",
+            "control": "select",
+            "editable": true,
+            "optional": false,
+            "options": [
+              {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
+                "value": 0,
+                "label": "NORMAL"
+              },
+              {
+                "value": 1,
+                "label": "FIGHTING"
+              },
+              {
+                "value": 2,
+                "label": "FLYING"
+              },
+              {
+                "value": 3,
+                "label": "POISON"
+              },
+              {
+                "value": 4,
+                "label": "GROUND"
+              },
+              {
+                "value": 5,
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
+              }
+            ],
+            "rawValue": 4
+          }
+        ],
+        "trigger": "Before taking a hit",
+        "conditioned": false
+      },
+      {
+        "index": 2,
+        "type": "AbilityStudioSourceAbilityAbAttr",
+        "label": "Ultra Phase direct engine integration",
+        "summary": "Reuse every direct engine check tied to Ultra Phase. 20% chance to evade single target attacks, Immune to ground type moves, Moves never miss.",
+        "scope": "package",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "Whenever a game system checks for Levitate",
+        "conditioned": false
+      },
+      {
+        "index": 3,
+        "type": "AlwaysHitAbAttr",
+        "label": "Always Hit",
+        "summary": "Always Hit. Keeps the source-specific eligibility logic. From Ultra Phase: 20% chance to evade single target attacks, Immune to ground type moves, Moves never miss.",
+        "scope": "primitive",
+        "sourceSpecific": true,
+        "parameters": [],
+        "trigger": "While applying Always Hit",
         "conditioned": false
       }
     ]

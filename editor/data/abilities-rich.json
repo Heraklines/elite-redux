@@ -3341,5 +3341,35 @@
     "name": "Eon's Mirage",
     "description": "Set light screen on entry for 3 turns, Instead of being affected by stat-lowering effects, the Pokémon bounces them back at whichever Pokémon caused them. Reduces damage from super- effective attacks by 35%. Multiplicative with other sources of damage reduction."
   },
-  { "id": 20026, "name": "Hornet's Nest", "description": "Hyper Aggressive + Adaptability + Merciless " }
+  { "id": 20026, "name": "Hornet's Nest", "description": "Hyper Aggressive + Adaptability + Merciless " },
+  {
+    "id": 20027,
+    "name": "Tyrant King",
+    "description": "Blocks foes' priority moves against the holder and nearby allies. Raises the holder's matching stat by one stage when a foe raises a stat. Raises its Attack and Defense by one stage when its or an ally's stat is lowered."
+  },
+  {
+    "id": 20028,
+    "name": "Queen's Sanctuary",
+    "description": "Blocks foes' priority moves against the holder and its ally. In doubles, the ally takes half damage. Each stat lowered on the holder's side raises the holder's Sp. Atk and Sp. Def by one stage."
+  },
+  {
+    "id": 20029,
+    "name": "Advent Horizon",
+    "description": "Blocks weather-based moves and raises Sp. Atk by 1 when a foe's weather-based move is about to hit. Traps eligible foes, clears weather and terrain on entry, and restores 1/16 max HP each turn."
+  },
+  {
+    "id": 20030,
+    "name": "Fundamental Aspect: Light Prism",
+    "description": "Absorbs Fire, Electric, and Fairy moves to heal 25% HP. Halves super-effective damage and reflects stat drops."
+  },
+  {
+    "id": 20031,
+    "name": "Ultra Phase",
+    "description": "20% chance to evade single target attacks, Immune to ground type moves, Moves never miss."
+  },
+  {
+    "id": 20032,
+    "name": "Convergence",
+    "description": "Super effective attacks are boosted by 35%, All moves gain the 1.5x power boost from STAB, Boosts pulse, beam, ball, and aura moves by 30%."
+  }
 ]

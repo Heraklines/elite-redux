@@ -28328,6 +28328,132 @@
    "unpackable": false,
    "reason": "the ability has a detail this block does not carry yet",
    "detail": "the class also requires \"Does nothing when the hit is already guaranteed to be a critical hit\", which the block does not bundle; the class also requires \"A target that blocks critical hits (Battle Armor, Shell Armor) still stops it: this only sets the guarantee\", which the block does not bundle"
+  },
+  "20027:0": {
+   "abilityId": 20027,
+   "attrIndex": 0,
+   "className": "TypeImmunityAbAttr",
+   "when": "calc.move-immunity",
+   "effect": "effect.immune-to-type",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Moves that hit every Pokemon or a whole side (Spikes, Rain Dance) are never blocked\", which the block does not bundle; the class also requires \"A Pokemon never blocks its own move\", which the block does not bundle; the class also requires \"Moves that count as another type for this Pokemon's other abilities are blocked as well\", which the block does not bundle; the block also requires \"Does not block status moves or moves that treat Flying types neutrally (the same rule as Levitate)\", which the class does not; the block also requires \"Does not block moves that hit every Pokemon, or my own side\", which the class does not"
+  },
+  "20028:0": {
+   "abilityId": 20028,
+   "attrIndex": 0,
+   "className": "TypeImmunityAbAttr",
+   "when": "calc.move-immunity",
+   "effect": "effect.immune-to-type",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Moves that hit every Pokemon or a whole side (Spikes, Rain Dance) are never blocked\", which the block does not bundle; the class also requires \"A Pokemon never blocks its own move\", which the block does not bundle; the class also requires \"Moves that count as another type for this Pokemon's other abilities are blocked as well\", which the block does not bundle; the block also requires \"Does not block status moves or moves that treat Flying types neutrally (the same rule as Levitate)\", which the class does not; the block also requires \"Does not block moves that hit every Pokemon, or my own side\", which the class does not"
+  },
+  "20028:1": {
+   "abilityId": 20028,
+   "attrIndex": 1,
+   "className": "ReceivedMoveDamageMultiplierAbAttr",
+   "when": "calc.damage-taken",
+   "effect": "effect.multiply-damage-taken",
+   "unpackable": false,
+   "reason": "this rule has not been proven equal to the ability yet",
+   "detail": "no battle proof of this row: its key goes into the declaration's unpackRows once a test calling expectUnpackRowMatchesClass(\"20028:1\") passes"
+  },
+  "20029:0": {
+   "abilityId": 20029,
+   "attrIndex": 0,
+   "className": "TypeImmunityAbAttr",
+   "when": "calc.move-immunity",
+   "effect": "effect.immune-to-type",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Moves that hit every Pokemon or a whole side (Spikes, Rain Dance) are never blocked\", which the block does not bundle; the class also requires \"A Pokemon never blocks its own move\", which the block does not bundle; the class also requires \"Moves that count as another type for this Pokemon's other abilities are blocked as well\", which the block does not bundle; the block also requires \"Does not block status moves or moves that treat Flying types neutrally (the same rule as Levitate)\", which the class does not; the block also requires \"Does not block moves that hit every Pokemon, or my own side\", which the class does not"
+  },
+  "20029:1": {
+   "abilityId": 20029,
+   "attrIndex": 1,
+   "className": "PreHitResistTypeChangeAbAttr",
+   "when": "event.before-hit-lands",
+   "effect": "effect.package",
+   "unpackable": false,
+   "reason": "its trigger or its effect is not wired into the block builder yet"
+  },
+  "20030:3": {
+   "abilityId": 20030,
+   "attrIndex": 3,
+   "className": "ReflectStatStageChangeAbAttr",
+   "when": "cancel.stat-reflect",
+   "effect": "effect.package",
+   "unpackable": false,
+   "reason": "its trigger or its effect is not wired into the block builder yet"
+  },
+  "20030:4": {
+   "abilityId": 20030,
+   "attrIndex": 4,
+   "className": "ReceivedMoveDamageMultiplierAbAttr",
+   "when": "calc.damage-taken",
+   "effect": "effect.multiply-damage-taken",
+   "unpackable": false,
+   "reason": "this rule has not been proven equal to the ability yet",
+   "detail": "no battle proof of this row: its key goes into the declaration's unpackRows once a test calling expectUnpackRowMatchesClass(\"20030:4\") passes"
+  },
+  "20030:5": {
+   "abilityId": 20030,
+   "attrIndex": 5,
+   "className": "ReflectStatStageChangeAbAttr",
+   "when": "cancel.stat-reflect",
+   "effect": "effect.package",
+   "unpackable": false,
+   "reason": "its trigger or its effect is not wired into the block builder yet"
+  },
+  "20031:0": {
+   "abilityId": 20031,
+   "attrIndex": 0,
+   "className": "ChanceDodgeAbAttr",
+   "when": "calc.incoming-move",
+   "effect": "effect.negate",
+   "unpackable": false,
+   "reason": "its trigger or its effect is not wired into the block builder yet"
+  },
+  "20031:1": {
+   "abilityId": 20031,
+   "attrIndex": 1,
+   "className": "AttackTypeImmunityAbAttr",
+   "when": "calc.move-immunity",
+   "effect": "effect.immune-to-type",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Status moves and moves that treat Flying types neutrally (Thousand Arrows) are never blocked\", which the block does not bundle; the class also requires \"Moves that hit every Pokemon or a whole side (Spikes, Rain Dance) are never blocked\", which the block does not bundle; the class also requires \"A Pokemon never blocks its own move\", which the block does not bundle; the block also requires \"Does not block status moves or moves that treat Flying types neutrally (the same rule as Levitate)\", which the class does not; the block also requires \"Does not block moves that hit every Pokemon, or my own side\", which the class does not"
+  },
+  "20032:0": {
+   "abilityId": 20032,
+   "attrIndex": 0,
+   "className": "MovePowerBoostAbAttr",
+   "when": "calc.move-power",
+   "effect": "effect.multiply-power",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Moves that deal a fixed amount of damage are not changed\", which the block does not bundle"
+  },
+  "20032:1": {
+   "abilityId": 20032,
+   "attrIndex": 1,
+   "className": "StabAddAbAttr",
+   "when": "calc.move-power",
+   "effect": "effect.multiply-power",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"The type is the move's type after abilities such as Aerilate have changed it\", which the block does not bundle; the class also requires \"My own types are counted without a Tera type, so a Terastallized Pokemon still counts as its normal types here\", which the block does not bundle; class param \"targetType\" (= \"Any type\") is neither a block setting nor written into the gate"
+  },
+  "20032:2": {
+   "abilityId": 20032,
+   "attrIndex": 2,
+   "className": "MovePowerBoostAbAttr",
+   "when": "calc.move-power",
+   "effect": "effect.multiply-power",
+   "unpackable": false,
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"Moves that deal a fixed amount of damage are not changed\", which the block does not bundle"
   }
  }
 }

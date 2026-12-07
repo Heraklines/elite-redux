@@ -139,7 +139,8 @@ function operationLabel(type: string): string {
     /^(PostBattleInit|PostSummon|PreSummon|PostAttack|PreAttack|PostDefend|PreDefend|PostKnockOut|PostVictory|PostTurn|PostFaint|PostWeatherChange|PostWeatherLapse|PostTerrainChange|PostBiomeChange|PostMoveUsed|PostItemLost|PreSwitchOut|PreLeaveField|PreStatStageChange|PostStatStageChange|PostAllyStatStageChange|PreSetStatus|PostSetStatus|PreApplyBattlerTag|PreWeatherDamage|PreWeatherEffect)/,
     "",
   );
-  return words(stripped || type);
+  const base = type.replace(/AbAttr$/, "");
+  return words(stripped.replace(/AbAttr$/, "")) || words(base) || type;
 }
 
 function enumName(enumObject: object, value: number): string | undefined {
