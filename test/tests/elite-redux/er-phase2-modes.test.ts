@@ -20,7 +20,12 @@ import {
   setFunModeConfig,
   shouldGrantFunCaptureProgress,
 } from "#data/elite-redux/er-fun-mode";
-import { isErSprintRun, resetErRunPacing, supportsErSprintPacing } from "#data/elite-redux/er-run-pacing";
+import {
+  isErSprintRun,
+  resetErRunPacing,
+  setErRunPacing,
+  supportsErSprintPacing,
+} from "#data/elite-redux/er-run-pacing";
 import {
   drawMagicCardChoices,
   getMagicCardLevel,
@@ -171,5 +176,15 @@ describe("Phase 2 modes & mechanics", () => {
     expect(w1).not.toBeNull();
     expect(w1).toEqual(w10);
     expect(w11).not.toBeNull();
+
+    // Sprint: blocks are 5 floors, so floors 1 and 5 share a Plate and floor 6 starts a new block.
+    setErRunPacing("sprint");
+    try {
+      expect(getColorfulMonsFloorPlate(5, "seed-a")).toEqual(getColorfulMonsFloorPlate(1, "seed-a"));
+      const blocks = new Set([1, 6, 11, 16, 21, 26].map(w => getColorfulMonsFloorPlate(w, "seed-a")?.type));
+      expect(blocks.size).toBeGreaterThan(1);
+    } finally {
+      setErRunPacing("normal");
+    }
   });
 });

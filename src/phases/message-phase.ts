@@ -31,7 +31,8 @@ export class MessagePhase extends Phase {
 
     if (this.text.indexOf("$") > -1) {
       const pokename: string[] = [];
-      const repname = ["#POKEMON1", "#POKEMON2"];
+      // One placeholder per field slot: triples have 3, and a missing one made join(undefined) insert ",".
+      const repname = globalScene.getPlayerField().map((_, p) => `#POKEMON${p + 1}`);
       for (let p = 0; p < globalScene.getPlayerField().length; p++) {
         pokename.push(globalScene.getPlayerField()[p].getNameToRender());
         this.text = this.text.split(pokename[p]).join(repname[p]);

@@ -2638,7 +2638,7 @@ const modifierTypeInitObj = Object.freeze({
   ER_ULTIMATE_ABILITY_CAPSULE: () =>
     erCustomConsumableType(
       "Ultimate Ability Capsule",
-      "Replaces a Pokémon's primary ability with a top-tier ability (once per Pokémon).",
+      "Replaces a Pokémon's primary ability with a top-tier ability of your choice (once per Pokémon).",
       "ability_capsule",
       0xffca28,
       ModifierTier.MASTER,

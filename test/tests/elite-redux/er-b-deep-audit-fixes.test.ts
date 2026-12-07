@@ -18,6 +18,8 @@ import {
 import { FUSION_DEFAULT_POINT_BUDGET, evaluateFusionBudget } from "#data/elite-redux/er-fusion-budget";
 import {
   ER_ULTIMATE_CAPSULE_ABILITIES,
+  applyErUltimateAbility,
+  getErUltimateCapsuleChoices,
   ErUltimateAbilityCapsuleModifier,
 } from "#data/elite-redux/er-phase2-consumables";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
@@ -81,27 +83,31 @@ describe("Group B deep audit — B1, B2, B3, B5", () => {
     expect(applyFunTierShift([1, 90, 45, 30, 30, 40], 4)).toEqual([1, 120, 75, 60, 60, 70]);
   });
 
-  it("B1 Ultimate Ability Capsule uses seeded RNG, names gained ability, and enforces 1/mon cap", async () => {
+  it("B1 Ultimate Ability Capsule lets the player pick, names the gained ability, and enforces 1/mon cap", async () => {
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
     const mon = game.field.getPlayerPokemon();
     const msgSpy = vi.spyOn(game.scene.phaseManager, "queueMessage");
+    const unshift = vi.spyOn(game.scene.phaseManager, "unshiftNew");
 
     const modType = modifierTypes.ER_ULTIMATE_ABILITY_CAPSULE();
     const mod = modType.newModifier(mon) as ErUltimateAbilityCapsuleModifier;
 
-    const ok1 = mod.apply(mon);
-    expect(ok1).toBe(true);
-    const gained = mon.customPokemonData.ability as AbilityId;
-    expect(ER_ULTIMATE_CAPSULE_ABILITIES).toContain(gained);
+    // Using the item opens the picker instead of rolling at random.
+    expect(mod.apply(mon)).toBe(true);
+    expect(unshift).toHaveBeenCalledWith("ErUltimateAbilityCapsulePhase", 0);
 
-    const abilityName = allAbilities[gained]?.name ?? "";
+    const choices = getErUltimateCapsuleChoices(mon);
+    expect(choices).not.toContain(mon.getAbility().id);
+    expect(choices.every(id => ER_ULTIMATE_CAPSULE_ABILITIES.includes(id))).toBe(true);
+    const picked = choices.at(-1)!;
+    applyErUltimateAbility(mon, picked);
+    expect(mon.customPokemonData.ability).toBe(picked);
+    const abilityName = allAbilities[picked]?.name ?? "";
     expect(abilityName.length).toBeGreaterThan(0);
-    const queued = msgSpy.mock.calls.map(c => String(c[0]));
-    expect(queued.some(m => m.includes(abilityName))).toBe(true);
+    expect(msgSpy.mock.calls.some(c => String(c[0]).includes(abilityName))).toBe(true);
 
     // Second use on the same Pokemon must be rejected (1/mon cap).
-    const ok2 = mod.apply(mon);
-    expect(ok2).toBe(false);
+    expect(mod.apply(mon)).toBe(false);
   });
 
   it("B1 Lucky Clover enforces 1/mon maxStack and forces max damage roll (1.0x vs 0.85x)", async () => {
@@ -133,7 +139,10 @@ describe("Group B deep audit — B1, B2, B3, B5", () => {
 
   it("B2 verifies 1% base triple rarity, 5-round Triple Lure, and wild-caught innate unlock in Elite", async () => {
     expect(TRIPLE_BATTLE_RARITY).toBe(100);
-    const lure = modifierTypes.TRIPLE_LURE().withIdFromFunc(modifierTypes.TRIPLE_LURE).newModifier() as TripleBattleChanceBoosterModifier;
+    const lure = modifierTypes
+      .TRIPLE_LURE()
+      .withIdFromFunc(modifierTypes.TRIPLE_LURE)
+      .newModifier() as TripleBattleChanceBoosterModifier;
     expect(lure.getMaxBattles()).toBe(5);
 
     setErDifficulty("elite");

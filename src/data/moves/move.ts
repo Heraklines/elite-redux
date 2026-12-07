@@ -5133,7 +5133,7 @@ export class StatStageChangeAttr extends MoveEffectAttr {
           if (this.selfTarget) {
             noEffect = !user.getMoveset().find(m => {
               const mv = m.getMove();
-              return mv.is("AttackMove") && mv.category === MoveCategory.PHYSICAL;
+              return mv.is("AttackMove") && mv.category === MoveCategory.SPECIAL;
             });
           }
           break;
@@ -5141,12 +5141,13 @@ export class StatStageChangeAttr extends MoveEffectAttr {
           if (!this.selfTarget) {
             noEffect = !user.getMoveset().find(m => {
               const mv = m.getMove();
-              return mv.is("AttackMove") && mv.category === MoveCategory.PHYSICAL;
+              return mv.is("AttackMove") && mv.category === MoveCategory.SPECIAL;
             });
           }
           break;
       }
-      if (noEffect) {
+      // levels is 0 when the stat is already at +/-6: no gain, so no score (it used to add 2 forever).
+      if (noEffect || levels === 0) {
         continue;
       }
       ret += levels * 4 + (levels > 0 ? -2 : 2);

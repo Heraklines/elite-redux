@@ -617,6 +617,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
   /** The position of this Pokémon on the field */
   public fieldPosition: FieldPosition;
+  /** Side capacity the sprite's current offset was laid out for (offsets differ per battle format). */
+  private fieldLayoutCapacity: number | undefined;
 
   public maskEnabled: boolean;
   public maskSprite: Phaser.GameObjects.Sprite | null;
@@ -2009,6 +2011,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // a 3-wide side spreads + staggers so all three sprites stay separated). See battle-format.
     const arr = globalScene.currentBattle?.arrangement;
     const capacity = arr ? (this.isPlayer() ? arr.playerCapacity : arr.enemyCapacity) : 1;
+    // Callers place the sprite from this offset, so remember which format it was laid out for.
+    this.fieldLayoutCapacity = capacity;
     return fieldSpriteOffset(this.fieldPosition, capacity, this.isPlayer());
   }
 
@@ -2068,12 +2072,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // Triple+: thin the stacked bars and shift them off the sprites (player down, enemy up).
       this.battleInfo.applyTripleThin(sideCapacity, this.isPlayer());
 
-      if (fieldPosition === this.fieldPosition) {
+      // The sprite moves by a relative delta, so the old offset must use the format it was laid out
+      // for: a triple's LEFT lead entering a single otherwise moved only 32 of its 58 px and stayed off-centre.
+      const oldCapacity = this.fieldLayoutCapacity ?? sideCapacity;
+      if (fieldPosition === this.fieldPosition && oldCapacity === sideCapacity) {
         resolve();
         return;
       }
 
-      const initialOffset = this.getFieldPositionOffset();
+      const initialOffset = fieldSpriteOffset(this.fieldPosition, oldCapacity, this.isPlayer());
 
       this.fieldPosition = fieldPosition;
 
@@ -2105,6 +2112,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           subTag.sprite.x += relX;
           subTag.sprite.y += relY;
         }
+        resolve(); // the instant path never resolved, so awaiting it hung
       }
     });
   }

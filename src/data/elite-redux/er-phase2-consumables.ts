@@ -293,23 +293,39 @@ export class ErProdigalAbilityCapsuleModifier extends ConsumablePokemonModifier 
   }
 }
 
+/** The abilities the Ultimate Ability Capsule offers this Pokemon (the pool minus its current ability). */
+export function getErUltimateCapsuleChoices(pokemon: PlayerPokemon): AbilityId[] {
+  const current = pokemon.getAbility().id;
+  return ER_ULTIMATE_CAPSULE_ABILITIES.filter(a => a !== current);
+}
+
+/** Set the capsule's ability as the Pokemon's primary ability and mark the capsule used. */
+export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: AbilityId): void {
+  const custom = pokemon.customPokemonData as unknown as { ability?: AbilityId; erUltimateCapsuleUsed?: boolean };
+  custom.ability = abilityId;
+  custom.erUltimateCapsuleUsed = true;
+  const abilityName = allAbilities[abilityId]?.name ?? "a new ability";
+  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s ability became ${abilityName}!`);
+}
+
 export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier {
   override apply(playerPokemon: PlayerPokemon): boolean {
-    const custom = playerPokemon.customPokemonData as unknown as {
-      ability?: AbilityId;
-      erUltimateCapsuleUsed?: boolean;
-    };
+    const custom = playerPokemon.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean };
     if (custom.erUltimateCapsuleUsed) {
       return false;
     }
-    const current = playerPokemon.getAbility().id;
-    const pool = ER_ULTIMATE_CAPSULE_ABILITIES.filter(a => a !== current);
-    const chosen = pool.length > 0 ? pool[randSeedInt(pool.length)] : ER_ULTIMATE_CAPSULE_ABILITIES[0];
-    custom.ability = chosen;
-    custom.erUltimateCapsuleUsed = true;
-    const abilityName = allAbilities[chosen]?.name ?? "a new ability";
-    globalScene.phaseManager.queueMessage(
-      `${playerPokemon.getNameToRender()}'s ability became ${abilityName}!`,
+    const choices = getErUltimateCapsuleChoices(playerPokemon);
+    if (choices.length === 0) {
+      return false;
+    }
+    // shortcut: co-op keeps the old seeded random pick, because the picker is not relayed to the partner yet.
+    if (globalScene.gameMode.isCoop) {
+      applyErUltimateAbility(playerPokemon, choices[randSeedInt(choices.length)]);
+      return true;
+    }
+    globalScene.phaseManager.unshiftNew(
+      "ErUltimateAbilityCapsulePhase",
+      globalScene.getPlayerParty().indexOf(playerPokemon),
     );
     return true;
   }
