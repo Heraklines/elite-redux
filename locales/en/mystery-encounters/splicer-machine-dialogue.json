@@ -1,0 +1,25 @@
+{
+  "intro": "A researcher is standing next to a large machine.",
+  "title": "Splicer Machine",
+  "description": "The researcher offers to fuse two of your Pokemon with a prototype splicer. It has a bigger budget than a DNA Splicer.",
+  "query": "What will you do?",
+  "option": {
+    "1": {
+      "label": "Use the machine",
+      "tooltip": "(-) Pay {{money, money}}\n(+) Fuse two Pokemon with a 15-point builder",
+      "disabledTooltip": "Not enough money.",
+      "selected": "The researcher charges the machine and calls for two Pokemon."
+    },
+    "2": {
+      "label": "Ask for a part",
+      "tooltip": "(+) Get a Scrap Splicer (8-point builder) for free",
+      "disabledTooltip": "You can afford the machine.",
+      "selected": "The researcher sighs and hands over a spare part."
+    },
+    "3": {
+      "label": "Leave",
+      "tooltip": "(-) Nothing happens",
+      "selected": "You leave the researcher to the machine."
+    }
+  }
+}

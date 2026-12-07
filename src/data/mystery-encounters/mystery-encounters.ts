@@ -23,6 +23,7 @@ import { EchoChamberEncounter } from "#mystery-encounters/echo-chamber-encounter
 import { ExoticTraderEncounter } from "#mystery-encounters/exotic-trader-encounter";
 import { ExperimentEncounter } from "#mystery-encounters/experiment-encounter";
 import { FabricatorEncounter } from "#mystery-encounters/fabricator-encounter";
+import { SplicerMachineEncounter } from "#mystery-encounters/splicer-machine-encounter";
 import { FairysBoonEncounter } from "#mystery-encounters/fairys-boon-encounter";
 import { FieldTripEncounter } from "#mystery-encounters/field-trip-encounter";
 import { FieryFalloutEncounter } from "#mystery-encounters/fiery-fallout-encounter";
@@ -314,7 +315,14 @@ export const mysteryEncountersByBiome = new Map<BiomeId, MysteryEncounterType[]>
   ],
   [BiomeId.ICE_CAVE, [MysteryEncounterType.ER_FROZEN_SHAPES, MysteryEncounterType.ER_FROZEN_IN_TIME]],
   [BiomeId.MEADOW, [MysteryEncounterType.ER_PICNIC]],
-  [BiomeId.POWER_PLANT, [MysteryEncounterType.ER_OVERCHARGE_CORE, MysteryEncounterType.ER_REACTOR_MELTDOWN]],
+  [
+    BiomeId.POWER_PLANT,
+    [
+      MysteryEncounterType.ER_OVERCHARGE_CORE,
+      MysteryEncounterType.ER_REACTOR_MELTDOWN,
+      MysteryEncounterType.ER_SPLICER_MACHINE,
+    ],
+  ],
   [
     BiomeId.VOLCANO,
     [
@@ -327,7 +335,7 @@ export const mysteryEncountersByBiome = new Map<BiomeId, MysteryEncounterType[]>
   [BiomeId.GRAVEYARD, [MysteryEncounterType.ER_GRAVES_OF_THE_FALLEN, MysteryEncounterType.ER_UNFINISHED_BUSINESS]],
   [BiomeId.DOJO, [MysteryEncounterType.COLOSSEUM]],
   // #525: Salvage Yard reworked into the Fabricator (smelt/fabricate crafting).
-  [BiomeId.FACTORY, [MysteryEncounterType.ER_FABRICATOR]],
+  [BiomeId.FACTORY, [MysteryEncounterType.ER_FABRICATOR, MysteryEncounterType.ER_SPLICER_MACHINE]],
   [BiomeId.RUINS, [MysteryEncounterType.ER_SEALED_DOOR, MysteryEncounterType.ER_DORMANT_GUARDIAN]],
   [
     BiomeId.WASTELAND,
@@ -365,7 +373,7 @@ export const mysteryEncountersByBiome = new Map<BiomeId, MysteryEncounterType[]>
   [BiomeId.SNOWY_FOREST, [MysteryEncounterType.ER_AURORA, MysteryEncounterType.ER_TRACKS_IN_THE_SNOW]],
   // #526: Import Bazaar reworked into the Regional Emissary (regional-form home).
   [BiomeId.ISLAND, [MysteryEncounterType.ER_REGIONAL_EMISSARY, MysteryEncounterType.ER_TOTEM_TRIAL]],
-  [BiomeId.LABORATORY, [MysteryEncounterType.ER_EXPERIMENT]],
+  [BiomeId.LABORATORY, [MysteryEncounterType.ER_EXPERIMENT, MysteryEncounterType.ER_SPLICER_MACHINE]],
 ]);
 
 export function initMysteryEncounters() {
@@ -459,6 +467,7 @@ export function initMysteryEncounters() {
   allMysteryEncounters[MysteryEncounterType.ER_DORMANT_GUARDIAN] = DormantGuardianEncounter;
   allMysteryEncounters[MysteryEncounterType.ER_GREAT_FORGE] = GreatForgeEncounter;
   allMysteryEncounters[MysteryEncounterType.ER_FABRICATOR] = FabricatorEncounter;
+  allMysteryEncounters[MysteryEncounterType.ER_SPLICER_MACHINE] = SplicerMachineEncounter;
   allMysteryEncounters[MysteryEncounterType.ER_INNATE_SHRINE] = InnateShrineEncounter;
 
   // Add extreme encounters to biome map
