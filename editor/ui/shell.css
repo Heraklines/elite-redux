@@ -2086,10 +2086,9 @@ body > header #deploy:not(:disabled):hover {
     0 4px 12px rgba(0, 0, 0, 0.4),
     0 0 14px rgba(245, 214, 131, 0.3);
 }
-/* Ability Studio owns its Undo / Save / review path inside the studio toolbar. */
+/* Ability Studio owns its Undo / Save path inside the studio toolbar; keep Commit & Deploy visible in the top bar. */
 body.studio-active #undo,
-body.studio-active #save,
-body.studio-active #deploy {
+body.studio-active #save {
   display: none;
 }
 

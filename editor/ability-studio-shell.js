@@ -1599,9 +1599,23 @@
           env.save();
           break;
         }
-        case "deploy":
+        case "deploy": {
+          const blocked = S.changedIds().filter(id => S.saveProblems(S.get(id)).length > 0);
+          if (blocked.length > 0) {
+            if (state.view === "ability" && blocked.includes(state.cur)) {
+              setTab("checks");
+              S.emit();
+            } else {
+              openDrawer("changes");
+            }
+            S.toast(
+              `${blocked.length === 1 ? "One changed ability" : `${blocked.length} changed abilities`} can’t be deployed yet. The reason is shown in amber.`,
+            );
+            break;
+          }
           env.deploy();
           break;
+        }
         case "classic":
           env.classic();
           break;
@@ -2440,7 +2454,9 @@
       )}${ids.length > 0 ? "" : `<div class="ix-empty"><b>Nothing to review.</b><span>Change any value, add a rule, or ask the AI. Changes collect here, one card per ability.</span></div>`}</div>${
       ids.length > 0
         ? `<div class="dfoot">${blocked.length > 0 ? `<div class="chk warn"><i>!</i><span>${blocked.length} abilit${blocked.length > 1 ? "ies" : "y"} can’t be saved yet; fix the lines marked above.</span></div>` : ""}<div class="dacts"><button type="button" class="btn" data-act="save">Save as new ability</button><button type="button" class="btn pri" data-act="deploy">Commit &amp; deploy to beta</button></div><p class="muted">Save as new ability stores each change as its own ability; Commit &amp; deploy also puts the saved ones on the beta site. Your name and the editor password are in Staff Auth. To put a new ability on a Pokémon, use Assignments.</p></div>`
-        : ""
+        : document.body.classList.contains("community-mode")
+          ? ""
+          : `<div class="dfoot"><div class="dacts"><button type="button" class="btn pri" data-act="deploy">Deploy saved changes to beta</button></div><p class="muted">No unsaved local edits. Deploy rebuilds and publishes the latest saved changes on the branch to the beta site.</p></div>`
     }`;
       } else {
         const a = S.realAb();
