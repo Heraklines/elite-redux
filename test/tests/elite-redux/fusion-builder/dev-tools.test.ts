@@ -7,7 +7,7 @@ import { UiMode } from "#enums/ui-mode";
 import { GameManager } from "#test/framework/game-manager";
 import type { FusionBuilderUiHandler } from "#ui/handlers/fusion-builder-ui-handler";
 import Phaser from "phaser";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("Fusion Builder dev tools", () => {
   let phaserGame: Phaser.Game;
@@ -82,7 +82,7 @@ describe("Fusion Builder dev tools", () => {
     for (const budget of [8, 12, 15]) {
       await game.scene.ui.setMode(UiMode.MESSAGE);
       fusionDev.fuse(0, 1, budget);
-      await new Promise(r => setTimeout(r, 0));
+      await vi.waitFor(() => expect(game.scene.ui.getMode()).toBe(UiMode.FUSION_BUILDER));
       expect(game.scene.ui.getMode()).toBe(UiMode.FUSION_BUILDER);
       expect(game.scene.ui.getHandler<FusionBuilderUiHandler>().getSession()?.budget).toBe(budget);
     }

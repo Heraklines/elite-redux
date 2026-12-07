@@ -43,6 +43,12 @@ export function fusionItemForBudget(budget: number) {
   return { kind, func: ITEM_FUNCS[kind]() };
 }
 
+/** Close the in-run menu, the dev option list and their message box so nothing stays drawn over the next screen. */
+async function closeDevOverlays(): Promise<void> {
+  await globalScene.ui.revertModes();
+  globalScene.ui.clearText();
+}
+
 /** Leave the current battle the way fleeing does: end it, optional biome pick, queue `middle`, then the next wave. */
 function leaveBattleThen(middle: () => void): void {
   const pm = globalScene.phaseManager;
@@ -55,7 +61,9 @@ function leaveBattleThen(middle: () => void): void {
   }
   pm.pushNew("NewBattlePhase");
   // The menu may be open over the command screen: close it, then let the queue run.
-  void globalScene.ui.setMode(UiMode.MESSAGE).then(() => current?.end());
+  void closeDevOverlays()
+    .then(() => globalScene.ui.setMode(UiMode.MESSAGE))
+    .then(() => current?.end());
 }
 
 /** Reward screen offering only the chosen splicer, then the next wave. */
@@ -92,12 +100,14 @@ export function triggerSplicerMachineEvent(): void {
 
 /** Back to the command screen the menu was opened from. */
 function restoreCommandScreen(): void {
-  const phase = globalScene.phaseManager.getCurrentPhase();
-  if (phase?.phaseName === "CommandPhase") {
-    void globalScene.ui.setMode(UiMode.COMMAND, (phase as unknown as { fieldIndex: number }).fieldIndex);
-  } else {
-    void globalScene.ui.setMode(UiMode.MESSAGE);
-  }
+  void closeDevOverlays().then(() => {
+    const phase = globalScene.phaseManager.getCurrentPhase();
+    if (phase?.phaseName === "CommandPhase") {
+      void globalScene.ui.setMode(UiMode.COMMAND, (phase as unknown as { fieldIndex: number }).fieldIndex);
+    } else {
+      void globalScene.ui.setMode(UiMode.MESSAGE);
+    }
+  });
 }
 
 /** Open the builder now on two party mons with the budget's item rules; confirming applies the fusion the normal way. */
@@ -116,16 +126,18 @@ export function openFusionBuilder(slotA: number, slotB: number, budget: number):
       restoreCommandScreen();
     });
   };
-  void globalScene.ui.setMode(UiMode.FUSION_BUILDER, {
-    base,
-    partner,
-    item: kind,
-    itemName: type.name,
-    budget,
-    onConfirm: (build: ErFusionBuild, swapped: boolean) =>
-      swapped ? fuse(partner, base, build) : fuse(base, partner, build),
-    onCancel: restoreCommandScreen,
-  } satisfies FusionBuilderLaunch);
+  void closeDevOverlays().then(() =>
+    globalScene.ui.setMode(UiMode.FUSION_BUILDER, {
+      base,
+      partner,
+      item: kind,
+      itemName: type.name,
+      budget,
+      onConfirm: (build: ErFusionBuild, swapped: boolean) =>
+        swapped ? fuse(partner, base, build) : fuse(base, partner, build),
+      onCancel: restoreCommandScreen,
+    } satisfies FusionBuilderLaunch),
+  );
 }
 
 /** Party pick (two mons, as in the splice screen), then the builder. */
