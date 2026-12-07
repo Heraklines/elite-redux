@@ -1,0 +1,700 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:dbdb9f97458a59f922bfcaf9c0f48177310505ea:run-47736506344.1
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0
+platform: Win32
+screen:   2560x1440 @1.5x  devmem:?
+boot:     boot-start@0ms -> loading-complete@11666ms -> title-shown@16427ms
+lastSess: ok (reached title)
+mode:     0  diff:hell  wave:?  phase:TitlePhase
+seed:     fdovRgP0awFuDn5Q0NTuq3zC
+party:    
+enemy:    
+
+----- COMMENT -----
+Black Screen
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:dbdb9f97458a59f922bfcaf9c0f48177310505ea:run-47736506344.1","source":"github","sha":"dbdb9f97458a59f922bfcaf9c0f48177310505ea","workflow":{"provider":"github-actions","runId":"47736506344","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=69018 hitches=87 worstFrame=4297.3ms assetEvents=150
+Recent hitches:
+  [02:51:53.446] async-span 1680.0ms species.loadAssets:pkmn__679 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__679, species.loadAssets:pkmn__667] detail=complete
+  [02:51:53.447] async-span 1243.0ms species.loadAssets:pkmn__679 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__667] detail=complete
+  [02:51:56.041] async-span 1663.0ms species.loadAssets:pkmn__577 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) spans=[species.loadAssets:pkmn__574] detail=error
+  [02:51:56.300] async-span 1577.0ms species.loadAssets:pkmn__574 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__501] detail=complete
+  [02:51:58.119] async-span 1687.0ms species.loadAssets:pkmn__482 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) spans=[species.loadAssets:pkmn__480, species.loadAssets:pkmn__480] detail=complete
+  [02:51:58.294] async-span 1577.0ms species.loadAssets:pkmn__480 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__480, species.loadAssets:pkmn__339] detail=error
+  [02:51:58.294] async-span 1523.0ms species.loadAssets:pkmn__480 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__339] detail=error
+  [02:52:00.264] async-span 1662.0ms species.loadAssets:pkmn__293 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__165] detail=error
+  [02:52:01.562] async-span 1662.0ms species.loadAssets:pkmn__165 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) detail=error
+  [02:52:05.959] async-span 1690.0ms species.loadAssets:pkmn__48 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=error
+  [02:52:08.614] async-span 1801.0ms species.loadAssets:pkmn__60 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) detail=error
+  [02:52:11.057] async-span 1789.0ms species.loadAssets:pkmn__66 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=complete
+  [02:52:12.636] async-span 1567.0ms species.loadAssets:pkmn__69 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) detail=error
+  [02:52:16.424] async-span 1610.0ms species.loadAssets:pkmn__female__84 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=error
+  [02:52:19.495] async-span 1824.0ms species.loadAssets:pkmn__92 phase=SelectStarterPhase ui=CONFIRM wave=- biome=0 loader=(busy p=0 i=0) detail=error
+  [02:52:22.261] async-span 1645.0ms species.loadAssets:pkmn__104 phase=SelectChallengePhase ui=CHALLENGE_SELECT wave=- biome=0 loader=(busy p=0 i=1) detail=error
+  [02:52:33.223] frame 2800.2ms raf:LoginPhase/LOGIN_OR_REGISTER phase=LoginPhase ui=LOGIN_OR_REGISTER wave=- biome=0 loader=(idle p=2 i=0)
+  [02:52:48.710] frame 151.5ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=2 i=0)
+  [02:52:49.380] frame 157.6ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=2 i=0)
+  [02:52:54.033] frame 515.2ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [02:52:55.835] async-span 1768.0ms species.loadAssets:pkmn__shiny__21 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) detail=error
+  [02:53:02.589] async-span 1624.0ms species.loadAssets:pkmn__female__118 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=complete
+  [02:53:11.245] async-span 1631.0ms species.loadAssets:pkmn__155 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) detail=error
+  [02:53:14.690] async-span 1629.0ms species.loadAssets:pkmn__shiny__167 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) detail=error
+  [02:53:23.294] frame 4297.3ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [02:53:36.390] async-span 1671.0ms species.loadAssets:pkmn__6058 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) spans=[species.loadAssets:pkmn__6058] detail=complete
+  [02:53:36.391] async-span 1375.0ms species.loadAssets:pkmn__6058 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=complete
+  [02:53:44.880] async-span 1657.0ms species.loadAssets:pkmn__484 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__616] detail=error
+  [02:53:46.540] async-span 1738.0ms species.loadAssets:pkmn__616 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__631, species.loadAssets:pkmn__557] detail=error
+  [02:53:46.693] async-span 1598.0ms species.loadAssets:pkmn__631 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__718] detail=error
+  [02:53:50.534] async-span 1614.0ms species.loadAssets:pkmn__953 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__er__marbeep, species.loadAssets:pkmn__928] detail=complete
+  [02:53:51.588] async-span 1689.0ms species.loadAssets:pkmn__er__marbeep phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__948] detail=complete
+  [02:53:52.650] async-span 1579.0ms species.loadAssets:pkmn__948 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=complete
+  [02:53:55.761] async-span 1792.0ms species.loadAssets:pkmn__978-curly phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) spans=[species.loadAssets:pkmn__er__flygon_redux_b] detail=complete
+  [02:53:55.922] async-span 1594.0ms species.loadAssets:pkmn__er__flygon_redux_b phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) spans=[species.loadAssets:pkmn__shiny__991] detail=complete
+  [02:53:57.948] async-span 1881.0ms species.loadAssets:pkmn__shiny__1004 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__hippopotato, species.loadAssets:pkmn__er__blocli] detail=complete
+  [02:53:58.140] async-span 1643.0ms species.loadAssets:pkmn__er__hippopotato phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__er__blocli, species.loadAssets:pkmn__er__bubbleo] detail=error
+  [02:53:59.611] async-span 1767.0ms species.loadAssets:pkmn__er__blocli phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) spans=[species.loadAssets:pkmn__er__bubbleo] detail=error
+  [02:53:59.638] async-span 1518.0ms species.loadAssets:pkmn__er__bubbleo phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__blocli] detail=error
+  [02:54:02.213] async-span 1594.0ms species.loadAssets:pkmn__er__articuno_ex phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=error
+  [02:54:03.908] async-span 1586.0ms species.loadAssets:pkmn__er__spectrier_cloud phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=error
+  [02:54:06.328] async-span 1557.0ms species.loadAssets:pkmn__er__wigglytuff_apex phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0) detail=error
+  [02:54:10.278] async-span 1693.0ms species.loadAssets:pkmn__661 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=0) spans=[species.loadAssets:pkmn__661] detail=error
+  [02:54:10.278] async-span 1688.0ms species.loadAssets:pkmn__661 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=0) detail=error
+  [02:54:34.260] async-span 1664.0ms pokemon.loadAssets:Azurill phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=2 i=3) spans=[pokemon.loadAssets:Wimpod, pokemon.loadAssets:Ledyba, pokemon.loadAssets:Azurill, encounter.assets:w1] detail=ok
+  [02:54:34.287] async-span 1659.0ms pokemon.loadAssets:Azurill phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=0 i=5) spans=[pokemon.loadAssets:Wimpod, pokemon.loadAssets:Ledyba, encounter.assets:w1] detail=ok
+  [02:54:34.399] async-span 1772.0ms pokemon.loadAssets:Ledyba phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=7 i=6) spans=[pokemon.loadAssets:Wimpod, encounter.assets:w1] detail=ok
+  [02:54:34.399] async-span 1771.0ms encounter.assets:w1 phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=7 i=6) spans=[pokemon.loadAssets:Wimpod] detail=type=WILD leads=2 bench=3
+  [02:54:36.424] async-span 3823.0ms pokemon.loadAssets:Wimpod phase=SummonPhase ui=MESSAGE wave=1 biome=0 loader=(idle p=0 i=0) spans=[pokemon.loadAssets:Wimpod] detail=missing:pkmn__back__767
+  [02:54:36.425] async-span 1926.0ms pokemon.loadAssets:Wimpod phase=SummonPhase ui=MESSAGE wave=1 biome=0 loader=(idle p=0 i=0) detail=missing:pkmn__back__767
+Recent asset events:
+  [02:52:55.835] error key=pkmn__shiny__21 species loadAssets error atlas=shiny/21
+  [02:52:55.932] error key=pkmn__shiny__21 species loadAssets error atlas=shiny/21
+  [02:52:56.677] error key=pkmn__48 species loadAssets error atlas=48
+  [02:52:56.778] error key=pkmn__48 species loadAssets error atlas=48
+  [02:52:56.890] error key=pkmn__60 species loadAssets error atlas=60
+  [02:52:56.980] error key=pkmn__60 species loadAssets error atlas=60
+  [02:52:57.080] error key=pkmn__69 species loadAssets error atlas=69
+  [02:52:57.178] error key=pkmn__69 species loadAssets error atlas=69
+  [02:52:57.283] error key=pkmn__female__84 species loadAssets error atlas=female/84
+  [02:52:57.283] retry key=./images/pokemon/variant/female/84.json status=403; retrying with cache-buster
+  [02:52:57.344] error key=pkmn__female__84 variant json failed url=https://cdn.jsdelivr.net/gh/Heraklines/er-assets@7591133c6e542094340d638afbe7feaed47d764e/images/pokemon/variant/female/84.json?cb=mxcodttv-ghbxbr status=403
+  [02:52:57.380] error key=pkmn__female__84 species loadAssets error atlas=female/84
+  [02:52:57.482] error key=pkmn__92 species loadAssets error atlas=92
+  [02:52:57.583] error key=pkmn__92 species loadAssets error atlas=92
+  [02:52:58.300] error key=pkmn__104 species loadAssets error atlas=104
+  [02:52:58.390] error key=pkmn__104 species loadAssets error atlas=104
+  [02:53:11.174] retry key=pkmn__155 cache-bust retry url=images/pokemon/155.png
+  [02:53:11.245] error key=pkmn__155 permanent atlas failure url=images/pokemon/155.png
+  [02:53:11.245] error key=pkmn__155 species loadAssets error atlas=155
+  [02:53:11.338] error key=pkmn__155 species loadAssets error atlas=155
+  [02:53:14.622] retry key=pkmn__shiny__167 cache-bust retry url=images/pokemon/shiny/167.png
+  [02:53:14.690] error key=pkmn__shiny__167 permanent atlas failure url=images/pokemon/shiny/167.png
+  [02:53:14.690] error key=pkmn__shiny__167 species loadAssets error atlas=shiny/167
+  [02:53:14.781] error key=pkmn__shiny__167 species loadAssets error atlas=shiny/167
+  [02:53:41.442] retry key=pkmn__312 cache-bust retry url=images/pokemon/312.png
+  [02:53:41.505] error key=pkmn__312 permanent atlas failure url=images/pokemon/312.png
+  [02:53:41.505] error key=pkmn__312 species loadAssets error atlas=312
+  [02:53:41.574] error key=pkmn__312 species loadAssets error atlas=312
+  [02:53:44.814] retry key=pkmn__484 cache-bust retry url=images/pokemon/484.png
+  [02:53:44.879] error key=pkmn__484 permanent atlas failure url=images/pokemon/484.png
+  [02:53:44.880] error key=pkmn__484 species loadAssets error atlas=484
+  [02:53:46.475] retry key=pkmn__616 cache-bust retry url=images/pokemon/616.png
+  [02:53:46.539] error key=pkmn__616 permanent atlas failure url=images/pokemon/616.png
+  [02:53:46.540] error key=pkmn__616 species loadAssets error atlas=616
+  [02:53:46.606] retry key=pkmn__631 cache-bust retry url=images/pokemon/631.png
+  [02:53:46.693] error key=pkmn__631 permanent atlas failure url=images/pokemon/631.png
+  [02:53:46.693] error key=pkmn__631 species loadAssets error atlas=631
+  [02:53:58.140] error key=pkmn__er__hippopotato species loadAssets error atlas=elite-redux/hippopotato/front
+  [02:53:59.611] error key=pkmn__er__blocli species loadAssets error atlas=elite-redux/blocli/front
+  [02:53:59.638] error key=pkmn__er__bubbleo species loadAssets error atlas=elite-redux/bubbleo/front
+  [02:53:59.675] error key=pkmn__er__blocli species loadAssets error atlas=elite-redux/blocli/front
+  [02:53:59.730] error key=pkmn__er__bubbleo species loadAssets error atlas=elite-redux/bubbleo/front
+  [02:54:00.328] error key=pkmn__er__hippopotato species loadAssets error atlas=elite-redux/hippopotato/front
+  [02:54:02.213] error key=pkmn__er__articuno_ex species loadAssets error atlas=elite-redux/articuno_ex/front
+  [02:54:02.288] error key=pkmn__er__articuno_ex species loadAssets error atlas=elite-redux/articuno_ex/front
+  [02:54:03.908] error key=pkmn__er__spectrier_cloud species loadAssets error atlas=elite-redux/spectrier_cloud/front
+  [02:54:04.340] error key=pkmn__er__spectrier_cloud species loadAssets error atlas=elite-redux/spectrier_cloud/front
+  [02:54:06.328] error key=pkmn__er__wigglytuff_apex species loadAssets error atlas=elite-redux/wigglytuff_apex/front
+  [02:54:06.788] error key=pkmn__er__wigglytuff_apex species loadAssets error atlas=elite-redux/wigglytuff_apex/front
+  [02:54:10.209] retry key=pkmn__661 cache-bust retry url=images/pokemon/exp/661.png
+  [02:54:10.278] error key=pkmn__661 permanent atlas failure url=images/pokemon/exp/661.png
+  [02:54:10.278] error key=pkmn__661 species loadAssets error atlas=661
+  [02:54:10.278] error key=pkmn__661 species loadAssets error atlas=661
+  [02:54:10.342] error key=pkmn__661 species loadAssets error atlas=661
+  [02:54:34.199] retry key=./battle-anims/rollout.json status=403; retrying with cache-buster
+  [02:54:34.318] retry key=./battle-anims/dual-wingbeat.json status=403; retrying with cache-buster
+  [02:54:34.331] retry key=pkmn__back__767 cache-bust retry url=images/pokemon/exp/back/767.png
+  [02:54:34.465] error key=pkmn__back__767 permanent atlas failure url=images/pokemon/exp/back/767.png
+  [02:54:36.424] fallback key=pkmn__back__767 battle atlas missing after loadAssets (species=Wimpod); listening for late arrival
+  [02:54:36.425] fallback key=pkmn__back__767 battle atlas missing after loadAssets (species=Wimpod); listening for late arrival
+
+----- CONSOLE -----
+[02:48:45.739] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[02:48:46.389] WARN: [hitch:frame] 394.0ms label=raf:none/none phase=none ui=none wave=- biome=none
+[02:48:46.405] LOG: [ER] build {"version":1,"id":"github:dbdb9f97458a59f922bfcaf9c0f48177310505ea:run-47736506344.1","source":"github","sha":"dbdb9f97458a59f922bfcaf9c0f48177310505ea","workflow":{"provider":"github-actions","runId":"47736506344","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[02:48:46.407] WARN: [hitch:frame] 272.7ms label=raf:none/none phase=none ui=none wave=- biome=none
+[02:48:46.432] LOG: [dev-tools] loaded — 12 picker scenarios + Send Logs button
+[02:48:56.549] DEBUG: Destroying loading scene
+[02:48:56.550] DEBUG: Destroyed loading scene
+[02:48:56.803] LOG: Seed: V44LuxMK61KLmz3WKQUzfgrS
+[02:48:56.803] LOG: Wave Seed: V44LuxMK61KLmz3WKQUzfgrS 0
+[02:48:59.410] LOG: %cStart Phase LoginPhase color:green;
+[02:48:59.441] WARN: [hitch:frame] 2891.1ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=9 inflight=0)
+[02:48:59.863] LOG: Client Session: X3UkE1vymWuk3hcqDPwCbtgbHQBO15ZI
+[02:49:01.305] LOG: %cStart Phase TitlePhase color:green;
+[02:49:01.309] LOG: use seasonal splash messages true
+[02:49:01.309] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[02:49:04.083] LOG: [coop:lobby] start announce name=codydotpng protocol=p33
+[02:49:07.124] LOG: [coop:lobby] poll players=0
+[02:49:08.844] LOG: [coop:lobby] cancel (id=p33_knzP_O4B2LBrKc4A_qiLHzt4f95TppQS connecting=false)
+[02:49:08.844] LOG: [coop:launch] startLocalCoopSession username=codydotpng netcode=authoritative kind=coop
+[02:49:08.844] LOG: [coop:transport] state host connecting -> connected
+[02:49:08.844] LOG: [coop:transport] state guest connecting -> connected
+[02:49:08.845] LOG: [coop:stream] streamer CONSTRUCT timeout=1200000ms recoveryTimeout=12000ms onMessage registered
+[02:49:08.845] LOG: [coop:stream] guest REGISTER onGhostPool handler (bufferedEarly=false)
+[02:49:08.845] LOG: [coop:stream] host REGISTER onStateSyncRequest handler (was=false)
+[02:49:08.845] LOG: [coop:stream] host REGISTER onEnemyPartyRequest handler (was=false)
+[02:49:08.845] LOG: [coop:stream] guest REGISTER onWaveResolved handler (was=false)
+[02:49:08.845] LOG: [coop:stream] guest REGISTER onWaveEndState handler (was=false)
+[02:49:08.845] LOG: [coop:stream] watcher REGISTER onMeChecksum handler (was=false)
+[02:49:08.845] LOG: [coop:turn] host recorder: REGISTER live emitter (was=false)
+[02:49:08.845] LOG: [coop:session] coopAuthoritativeGuestPredicate INSTALLED
+[02:49:08.845] LOG: [coop:launch] local session ready role=host netcode=authoritative -> connecting
+[02:49:08.845] LOG: [coop:launch] session connect role=host partnerRole=guest netcode=authoritative username=codydotpng version=er-coop-62 tiebreak=0.9521493935264619
+[02:49:08.845] LOG: [coop:transport] send host t=hello role=host v=er-coop-62 epoch=1839730430816303 tiebreak=0.9521493935264619
+[02:49:08.876] LOG: [coop:checksum] dataFingerprint compute moveMap=e9b828360aafb9e2(1032) movesData=f7955842578fa3cc(1110) movesName=f598ffa73ec2caa3(1110) movesets=0512e187abde0524(1962) abilitiesData=de7fa5d578172242(1294) abilitiesName=285cdb8352482c36(1294)
+[02:49:08.876] LOG: [coop:transport] send host t=dataFingerprint fp
+[02:49:08.877] LOG: [coop-launch] title challenge-gate: role=host isCoopGuest=false -> SelectChallengePhase
+[02:49:08.877] LOG: %cStart Phase SelectChallengePhase color:green;
+[02:49:08.879] LOG: [coop:transport] recv guest t=hello role=host v=er-coop-62 epoch=1839730430816303 tiebreak=0.9521493935264619 handlers=2
+[02:49:08.879] LOG: [coop:transport] recv guest t=dataFingerprint fp handlers=2
+[02:49:13.845] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:49:13.845] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=- transport=connected journal=0/0 queue=0
+[02:49:16.414] LOG: %cStart Phase SelectStarterPhase color:green;
+[02:49:16.414] LOG: [coop-launch] startCoopSelect role=host partnerConnected=false partnerReady=false
+[02:49:16.414] LOG: [coop:ai] spoof connect role=guest username=Player 2 (CPU) version=mirror-host rosterSpecies=[1,4]
+[02:49:16.414] LOG: [coop:transport] send guest t=hello role=guest v=er-coop-62 epoch=1839730430816303 tiebreak=(none)
+[02:49:16.414] LOG: [coop:transport] send guest t=dataFingerprint fp
+[02:49:16.414] LOG: [coop:ai] spoof sendRoster ready=false count=2 role=guest
+[02:49:16.414] LOG: [coop:transport] send guest t=rosterSync role=guest entries=2 ready=false
+[02:49:16.414] LOG: [coop:ai] spoof sendRoster ready=true count=2 role=guest
+[02:49:16.414] LOG: [coop:transport] send guest t=rosterSync role=guest entries=2 ready=true
+[02:49:16.415] LOG: [coop:transport] recv host t=hello role=guest v=er-coop-62 epoch=1839730430816303 tiebreak=(none) handlers=9
+[02:49:16.415] LOG: [coop:launch] hello recv partner=Player 2 (CPU) partnerRole=guest (local role=host; no conflict)
+[02:49:16.415] LOG: [coop:session] capabilities NEGOTIATED local=[authority.v2interaction,authority.v2recovery,authority.v2replacement,authority.v2shadow,authority.v2turn,authority.v2wave,durability.journal,opSurface.abilityPicker,opSurface.bargain,opSurface.biome,opSurface.catchFull,opSurface.colosseum,opSurface.faintSwitch,opSurface.learnMove,opSurface.me.v2,opSurface.revival,opSurface.reward,opSurface.stormglass,opSurface.wave,renderer.allowlistEnforce] peer=[durability.journal,opSurface.abilityPicker,opSurface.bargain,opSurface.biome,opSurface.catchFull,opSurface.colosseum,opSurface.faintSwitch,opSurface.learnMove,opSurface.me.v2,opSurface.revival,opSurface.reward,opSurface.stormglass,opSurface.wave,renderer.allowlistEnforce] -> effective=[durability.journal,opSurface.abilityPicker,opSurface.bargain,opSurface.biome,opSurface.catchFull,opSurface.colosseum,opSurface.faintSwitch,opSurface.learnMove,opSurface.me.v2,opSurface.revival,opSurface.reward,opSurface.stormglass,opSurface.wave,renderer.allowlistEnforce]
+[02:49:16.415] WARN: [coop:session] capability "authority.v2interaction" advertised locally but NOT by peer -> surface disabled (fail-closed)
+[02:49:16.415] WARN: [coop:session] capability "authority.v2recovery" advertised locally but NOT by peer -> surface disabled (fail-closed)
+[02:49:16.415] WARN: [coop:session] capability "authority.v2replacement" advertised locally but NOT by peer -> surface disabled (fail-closed)
+[02:49:16.415] WARN: [coop:session] capability "authority.v2shadow" advertised locally but NOT by peer -> surface disabled (fail-closed)
+[02:49:16.415] WARN: [coop:session] capability "authority.v2turn" advertised locally but NOT by peer -> surface disabled (fail-closed)
+[02:49:16.415] WARN: [coop:session] capability "authority.v2wave" advertised locally but NOT by peer -> surface disabled (fail-closed)
+[02:49:16.415] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:16.415] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:16.415] LOG: [coop-launch] proceedIfReady launched=false localTeam=0 bothReady=false role=host partnerReady=false
+[02:49:16.415] LOG: [coop:transport] recv host t=dataFingerprint fp handlers=9
+[02:49:16.415] LOG: [coop:checksum] MATCH - data tables identical across clients
+[02:49:16.415] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:16.415] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:16.415] LOG: [coop-launch] proceedIfReady launched=false localTeam=0 bothReady=false role=host partnerReady=false
+[02:49:16.415] LOG: [coop:transport] recv host t=rosterSync role=guest entries=2 ready=false handlers=9
+[02:49:16.415] LOG: [coop:roster] add ACCEPT role=guest speciesId=1 cost=3 hasStarter=false -> count=1 spent=3 remaining=2
+[02:49:16.415] LOG: [coop:roster] add ACCEPT role=guest speciesId=4 cost=2 hasStarter=false -> count=2 spent=5 remaining=0
+[02:49:16.415] LOG: [coop:roster] replace role=guest requested=2 accepted=2 spent=5 species=[1,4]
+[02:49:16.415] LOG: [coop:roster] rosterSync RECV partner=guest entries=2 partnerReady=false partnerCount=2 -> bothReady=false (local role=host)
+[02:49:16.415] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:16.415] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:16.415] LOG: [coop-launch] proceedIfReady launched=false localTeam=0 bothReady=false role=host partnerReady=false
+[02:49:16.415] LOG: [coop:transport] recv host t=rosterSync role=guest entries=2 ready=true handlers=9
+[02:49:16.415] LOG: [coop:roster] add ACCEPT role=guest speciesId=1 cost=3 hasStarter=false -> count=1 spent=3 remaining=2
+[02:49:16.415] LOG: [coop:roster] add ACCEPT role=guest speciesId=4 cost=2 hasStarter=false -> count=2 spent=5 remaining=0
+[02:49:16.415] LOG: [coop:roster] replace role=guest requested=2 accepted=2 spent=5 species=[1,4]
+[02:49:16.415] LOG: [coop:roster] rosterSync RECV partner=guest entries=2 partnerReady=true partnerCount=2 -> bothReady=false (local role=host)
+[02:49:16.415] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:16.415] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:16.415] LOG: [coop-launch] proceedIfReady launched=false localTeam=0 bothReady=false role=host partnerReady=true
+[02:49:16.541] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:16.541] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:49:17.022] LOG: [hitch:frame] 236.4ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1(22ms)] loader=(loading=true pending=0 inflight=2)
+[02:49:17.029] LOG: [hitch:frame] 248.5ms label=raf:SelectStarterPhase/OPTION_SELECT phase=SelectStarterPhase ui=OPTION_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1(29ms)] loader=(loading=true pending=0 inflight=2)
+[02:49:21.974] WARN: [hitch:async-span] 1735.0ms label=species.loadAssets:pkmn__83 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__209] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:49:24.014] WARN: [hitch:async-span] 1764.0ms label=species.loadAssets:pkmn__223 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__328] loader=(loading=true pending=0 inflight=1) detail=complete
+[02:49:27.598] LOG: [asset:retry] key=pkmn__580 cache-bust retry url=images/pokemon/580.png
+[02:49:27.687] WARN: [asset:error] key=pkmn__580 permanent atlas failure url=images/pokemon/580.png
+[02:49:27.687] WARN: [asset:error] key=pkmn__580 species loadAssets error atlas=580
+[02:49:27.688] WARN: [hitch:async-span] 1871.0ms label=species.loadAssets:pkmn__580 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__618] loader=(loading=true pending=0 inflight=1) detail=error
+[02:49:27.837] LOG: [asset:retry] key=pkmn__618 cache-bust retry url=images/pokemon/618.png
+[02:49:27.905] WARN: [asset:error] key=pkmn__618 permanent atlas failure url=images/pokemon/618.png
+[02:49:27.905] WARN: [asset:error] key=pkmn__618 species loadAssets error atlas=618
+[02:49:27.905] WARN: [hitch:async-span] 1702.0ms label=species.loadAssets:pkmn__618 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__632] loader=(loading=true pending=0 inflight=2) detail=error
+[02:49:30.856] LOG: [asset:retry] key=pkmn__610 cache-bust retry url=images/pokemon/610.png
+[02:49:30.925] WARN: [asset:error] key=pkmn__610 permanent atlas failure url=images/pokemon/610.png
+[02:49:30.925] WARN: [asset:error] key=pkmn__610 species loadAssets error atlas=610
+[02:49:30.926] WARN: [hitch:async-span] 1608.0ms label=species.loadAssets:pkmn__610 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__821] loader=(loading=true pending=0 inflight=3) detail=error
+[02:49:34.710] WARN: [hitch:async-span] 1635.0ms label=species.loadAssets:pkmn__926 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__779, species.loadAssets:pkmn__2670] loader=(loading=true pending=0 inflight=3) detail=complete
+[02:49:34.997] WARN: [hitch:async-span] 1631.0ms label=species.loadAssets:pkmn__779 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__2670, species.loadAssets:pkmn__er__iron_palette] loader=(loading=true pending=0 inflight=4) detail=complete
+[02:49:36.175] WARN: [hitch:async-span] 1652.0ms label=species.loadAssets:pkmn__2670 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__webbed_bruiser, species.loadAssets:pkmn__955] loader=(loading=true pending=0 inflight=3) detail=complete
+[02:49:40.255] LOG: [asset:retry] key=pkmn__er__ribombee_redux cache-bust retry url=images/pokemon/elite-redux/ribombee_redux/front.png
+[02:49:40.322] WARN: [asset:error] key=pkmn__er__ribombee_redux permanent atlas failure url=images/pokemon/elite-redux/ribombee_redux/front.png
+[02:49:40.322] WARN: [asset:error] key=pkmn__er__ribombee_redux species loadAssets error atlas=elite-redux/ribombee_redux/front
+[02:49:40.322] WARN: [hitch:async-span] 1645.0ms label=species.loadAssets:pkmn__er__ribombee_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__968] loader=(loading=true pending=0 inflight=3) detail=error
+[02:49:42.374] LOG: [asset:retry] key=pkmn__er__spectrier_cloud cache-bust retry url=images/pokemon/elite-redux/spectrier_cloud/front.png
+[02:49:42.447] WARN: [asset:error] key=pkmn__er__spectrier_cloud permanent atlas failure url=images/pokemon/elite-redux/spectrier_cloud/front.png
+[02:49:42.448] WARN: [asset:error] key=pkmn__er__spectrier_cloud species loadAssets error atlas=elite-redux/spectrier_cloud/front
+[02:49:42.448] WARN: [hitch:async-span] 1630.0ms label=species.loadAssets:pkmn__er__spectrier_cloud phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__grotom, species.loadAssets:pkmn__974] loader=(loading=true pending=0 inflight=4) detail=error
+[02:49:43.541] WARN: [hitch:async-span] 1638.0ms label=species.loadAssets:pkmn__er__grotom phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__977] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:49:43.847] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:49:43.847] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=27s transport=connected journal=0/0 queue=0
+[02:49:45.665] LOG: [asset:retry] key=pkmn__978-curly cache-bust retry url=images/pokemon/978-curly.png
+[02:49:45.756] WARN: [asset:error] key=pkmn__978-curly permanent atlas failure url=images/pokemon/978-curly.png
+[02:49:45.756] WARN: [asset:error] key=pkmn__978-curly species loadAssets error atlas=978-curly
+[02:49:45.756] WARN: [hitch:async-span] 1741.0ms label=species.loadAssets:pkmn__978-curly phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:49:45.854] WARN: [asset:error] key=pkmn__978-curly species loadAssets error atlas=978-curly
+[02:49:50.727] WARN: [hitch:async-span] 1663.0ms label=species.loadAssets:pkmn__992 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__iron_carapace] loader=(loading=true pending=0 inflight=1) detail=complete
+[02:49:51.711] WARN: [hitch:async-span] 1699.0ms label=species.loadAssets:pkmn__er__iron_carapace phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__995] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:49:53.945] WARN: [hitch:async-span] 1723.0ms label=species.loadAssets:pkmn__996 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__marbeep] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:49:55.234] LOG: [asset:retry] key=pkmn__er__marbeep cache-bust retry url=images/pokemon/elite-redux/marbeep/front.png
+[02:49:55.298] WARN: [asset:error] key=pkmn__er__marbeep permanent atlas failure url=images/pokemon/elite-redux/marbeep/front.png
+[02:49:55.298] WARN: [asset:error] key=pkmn__er__marbeep species loadAssets error atlas=elite-redux/marbeep/front
+[02:49:55.298] WARN: [hitch:async-span] 1649.0ms label=species.loadAssets:pkmn__er__marbeep phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1003] loader=(loading=true pending=0 inflight=3) detail=error
+[02:49:55.366] WARN: [asset:error] key=pkmn__er__marbeep species loadAssets error atlas=elite-redux/marbeep/front
+[02:50:04.597] LOG: [asset:retry] key=pkmn__er__bubbleo cache-bust retry url=images/pokemon/elite-redux/bubbleo/front.png
+[02:50:04.668] WARN: [asset:error] key=pkmn__er__bubbleo permanent atlas failure url=images/pokemon/elite-redux/bubbleo/front.png
+[02:50:04.668] WARN: [asset:error] key=pkmn__er__bubbleo species loadAssets error atlas=elite-redux/bubbleo/front
+[02:50:04.668] WARN: [hitch:async-span] 1693.0ms label=species.loadAssets:pkmn__er__bubbleo phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=error
+[02:50:04.891] WARN: [asset:error] key=pkmn__er__bubbleo species loadAssets error atlas=elite-redux/bubbleo/front
+[02:50:07.079] LOG: [asset:retry] key=pkmn__er__blocli cache-bust retry url=images/pokemon/elite-redux/blocli/front.png
+[02:50:07.148] WARN: [asset:error] key=pkmn__er__blocli permanent atlas failure url=images/pokemon/elite-redux/blocli/front.png
+[02:50:07.148] WARN: [asset:error] key=pkmn__er__blocli species loadAssets error atlas=elite-redux/blocli/front
+[02:50:07.214] WARN: [asset:error] key=pkmn__er__blocli species loadAssets error atlas=elite-redux/blocli/front
+[02:50:07.754] LOG: [asset:retry] key=pkmn__er__jagged_chungulis cache-bust retry url=images/pokemon/elite-redux/jagged_chungulis/front.png
+[02:50:07.825] WARN: [asset:error] key=pkmn__er__jagged_chungulis permanent atlas failure url=images/pokemon/elite-redux/jagged_chungulis/front.png
+[02:50:07.825] WARN: [asset:error] key=pkmn__er__jagged_chungulis species loadAssets error atlas=elite-redux/jagged_chungulis/front
+[02:50:07.825] WARN: [hitch:async-span] 1801.0ms label=species.loadAssets:pkmn__er__jagged_chungulis phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=error
+[02:50:07.936] WARN: [asset:error] key=pkmn__er__jagged_chungulis species loadAssets error atlas=elite-redux/jagged_chungulis/front
+[02:50:10.706] LOG: [asset:retry] key=pkmn__er__hippopotato cache-bust retry url=images/pokemon/elite-redux/hippopotato/front.png
+[02:50:10.774] WARN: [asset:error] key=pkmn__er__hippopotato permanent atlas failure url=images/pokemon/elite-redux/hippopotato/front.png
+[02:50:10.774] WARN: [asset:error] key=pkmn__er__hippopotato species loadAssets error atlas=elite-redux/hippopotato/front
+[02:50:10.774] WARN: [hitch:async-span] 1598.0ms label=species.loadAssets:pkmn__er__hippopotato phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:50:10.795] WARN: [asset:error] key=pkmn__er__hippopotato species loadAssets error atlas=elite-redux/hippopotato/front
+[02:50:13.849] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:50:13.849] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=57s transport=connected journal=0/0 queue=0
+[02:50:15.760] LOG: [asset:retry] key=pkmn__er__articuno_ex cache-bust retry url=images/pokemon/elite-redux/articuno_ex/front.png
+[02:50:15.832] WARN: [asset:error] key=pkmn__er__articuno_ex permanent atlas failure url=images/pokemon/elite-redux/articuno_ex/front.png
+[02:50:15.832] WARN: [asset:error] key=pkmn__er__articuno_ex species loadAssets error atlas=elite-redux/articuno_ex/front
+[02:50:15.832] WARN: [hitch:async-span] 2256.0ms label=species.loadAssets:pkmn__er__articuno_ex phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:50:15.941] WARN: [asset:error] key=pkmn__er__articuno_ex species loadAssets error atlas=elite-redux/articuno_ex/front
+[02:50:17.616] WARN: [hitch:async-span] 1640.0ms label=species.loadAssets:pkmn__er__moltres_ex phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=complete
+[02:50:19.185] WARN: [hitch:async-span] 1560.0ms label=species.loadAssets:pkmn__er__ledian_paradox phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=complete
+[02:50:20.785] LOG: [asset:retry] key=pkmn__er__flygon_redux_b cache-bust retry url=images/pokemon/elite-redux/flygon_redux_b/front.png
+[02:50:20.863] WARN: [asset:error] key=pkmn__er__flygon_redux_b permanent atlas failure url=images/pokemon/elite-redux/flygon_redux_b/front.png
+[02:50:20.863] WARN: [asset:error] key=pkmn__er__flygon_redux_b species loadAssets error atlas=elite-redux/flygon_redux_b/front
+[02:50:20.863] WARN: [hitch:async-span] 1638.0ms label=species.loadAssets:pkmn__er__flygon_redux_b phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=error
+[02:50:20.941] WARN: [asset:error] key=pkmn__er__flygon_redux_b species loadAssets error atlas=elite-redux/flygon_redux_b/front
+[02:50:21.049] WARN: [asset:error] key=pkmn__er__ribombee_redux species loadAssets error atlas=elite-redux/ribombee_redux/front
+[02:50:21.142] WARN: [asset:error] key=pkmn__er__spectrier_cloud species loadAssets error atlas=elite-redux/spectrier_cloud/front
+[02:50:22.923] LOG: [asset:retry] key=pkmn__er__wigglytuff_apex cache-bust retry url=images/pokemon/elite-redux/wigglytuff_apex/front.png
+[02:50:22.992] WARN: [asset:error] key=pkmn__er__wigglytuff_apex permanent atlas failure url=images/pokemon/elite-redux/wigglytuff_apex/front.png
+[02:50:22.992] WARN: [asset:error] key=pkmn__er__wigglytuff_apex species loadAssets error atlas=elite-redux/wigglytuff_apex/front
+[02:50:22.992] WARN: [hitch:async-span] 1815.0ms label=species.loadAssets:pkmn__er__wigglytuff_apex phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=error
+[02:50:23.093] WARN: [asset:error] key=pkmn__er__wigglytuff_apex species loadAssets error atlas=elite-redux/wigglytuff_apex/front
+[02:50:24.729] LOG: [asset:retry] key=pkmn__er__mimikyu_apex cache-bust retry url=images/pokemon/elite-redux/mimikyu_apex/front.png
+[02:50:24.802] WARN: [asset:error] key=pkmn__er__mimikyu_apex permanent atlas failure url=images/pokemon/elite-redux/mimikyu_apex/front.png
+[02:50:24.802] WARN: [asset:error] key=pkmn__er__mimikyu_apex species loadAssets error atlas=elite-redux/mimikyu_apex/front
+[02:50:24.802] WARN: [hitch:async-span] 1678.0ms label=species.loadAssets:pkmn__er__mimikyu_apex phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:50:24.895] WARN: [asset:error] key=pkmn__er__mimikyu_apex species loadAssets error atlas=elite-redux/mimikyu_apex/front
+[02:50:43.852] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:50:43.852] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=87s transport=connected journal=0/0 queue=0
+[02:51:13.855] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:51:13.855] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=117s transport=connected journal=0/0 queue=0
+[02:51:43.612] LOG: [asset:retry] key=pkmn__932 cache-bust retry url=images/pokemon/932.png
+[02:51:43.682] WARN: [asset:error] key=pkmn__932 permanent atlas failure url=images/pokemon/932.png
+[02:51:43.682] WARN: [asset:error] key=pkmn__932 species loadAssets error atlas=932
+[02:51:43.682] WARN: [hitch:async-span] 1706.0ms label=species.loadAssets:pkmn__932 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__912] loader=(loading=true pending=0 inflight=2) detail=error
+[02:51:43.856] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:51:43.856] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=147s transport=connected journal=0/0 queue=0
+[02:51:43.977] WARN: [hitch:async-span] 1622.0ms label=species.loadAssets:pkmn__912 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__950] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:51:48.457] LOG: [asset:retry] key=pkmn__859 cache-bust retry url=images/pokemon/exp/859.png
+[02:51:48.530] WARN: [asset:error] key=pkmn__859 permanent atlas failure url=images/pokemon/exp/859.png
+[02:51:48.530] WARN: [asset:error] key=pkmn__859 species loadAssets error atlas=859
+[02:51:48.530] WARN: [hitch:async-span] 1851.0ms label=species.loadAssets:pkmn__859 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__795] loader=(loading=true pending=0 inflight=2) detail=error
+[02:51:50.031] LOG: [asset:retry] key=pkmn__795 cache-bust retry url=images/pokemon/exp/795.png
+[02:51:50.099] WARN: [asset:error] key=pkmn__795 permanent atlas failure url=images/pokemon/exp/795.png
+[02:51:50.099] WARN: [asset:error] key=pkmn__795 species loadAssets error atlas=795
+[02:51:50.099] WARN: [hitch:async-span] 1820.0ms label=species.loadAssets:pkmn__795 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__781] loader=(loading=true pending=0 inflight=1) detail=error
+[02:51:50.227] LOG: [asset:retry] key=pkmn__781 cache-bust retry url=images/pokemon/781.png
+[02:51:50.295] WARN: [asset:error] key=pkmn__781 permanent atlas failure url=images/pokemon/781.png
+[02:51:50.295] WARN: [asset:error] key=pkmn__781 species loadAssets error atlas=781
+[02:51:50.295] WARN: [hitch:async-span] 1663.0ms label=species.loadAssets:pkmn__781 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__747] loader=(loading=true pending=0 inflight=3) detail=error
+[02:51:51.744] LOG: [asset:retry] key=pkmn__747 cache-bust retry url=images/pokemon/exp/747.png
+[02:51:51.815] WARN: [asset:error] key=pkmn__747 permanent atlas failure url=images/pokemon/exp/747.png
+[02:51:51.815] WARN: [asset:error] key=pkmn__747 species loadAssets error atlas=747
+[02:51:51.815] WARN: [hitch:async-span] 1716.0ms label=species.loadAssets:pkmn__747 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__725, species.loadAssets:pkmn__679] loader=(loading=true pending=0 inflight=3) detail=error
+[02:51:52.186] LOG: [asset:retry] key=pkmn__725 cache-bust retry url=images/pokemon/exp/725.png
+[02:51:52.257] WARN: [asset:error] key=pkmn__725 permanent atlas failure url=images/pokemon/exp/725.png
+[02:51:52.257] WARN: [asset:error] key=pkmn__725 species loadAssets error atlas=725
+[02:51:52.257] WARN: [hitch:async-span] 1772.0ms label=species.loadAssets:pkmn__725 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__679, species.loadAssets:pkmn__679] loader=(loading=true pending=0 inflight=1) detail=error
+[02:51:53.446] WARN: [hitch:async-span] 1680.0ms label=species.loadAssets:pkmn__679 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__679, species.loadAssets:pkmn__667] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:51:53.447] WARN: [hitch:async-span] 1243.0ms label=species.loadAssets:pkmn__679 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__667] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:51:55.975] LOG: [asset:retry] key=pkmn__577 cache-bust retry url=images/pokemon/577.png
+[02:51:56.041] WARN: [asset:error] key=pkmn__577 permanent atlas failure url=images/pokemon/577.png
+[02:51:56.041] WARN: [asset:error] key=pkmn__577 species loadAssets error atlas=577
+[02:51:56.041] WARN: [hitch:async-span] 1663.0ms label=species.loadAssets:pkmn__577 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__574] loader=(loading=true pending=0 inflight=1) detail=error
+[02:51:56.300] WARN: [hitch:async-span] 1577.0ms label=species.loadAssets:pkmn__574 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__501] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:51:58.119] WARN: [hitch:async-span] 1687.0ms label=species.loadAssets:pkmn__482 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__480, species.loadAssets:pkmn__480] loader=(loading=true pending=0 inflight=1) detail=complete
+[02:51:58.230] LOG: [asset:retry] key=pkmn__480 cache-bust retry url=images/pokemon/480.png
+[02:51:58.293] WARN: [asset:error] key=pkmn__480 permanent atlas failure url=images/pokemon/480.png
+[02:51:58.294] WARN: [asset:error] key=pkmn__480 species loadAssets error atlas=480
+[02:51:58.294] WARN: [asset:error] key=pkmn__480 species loadAssets error atlas=480
+[02:51:58.294] WARN: [hitch:async-span] 1577.0ms label=species.loadAssets:pkmn__480 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__480, species.loadAssets:pkmn__339] loader=(loading=true pending=0 inflight=3) detail=error
+[02:51:58.294] WARN: [hitch:async-span] 1523.0ms label=species.loadAssets:pkmn__480 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__339] loader=(loading=true pending=0 inflight=3) detail=error
+[02:51:59.188] LOG: [asset:retry] key=pkmn__246 cache-bust retry url=images/pokemon/246.png
+[02:51:59.257] WARN: [asset:error] key=pkmn__246 permanent atlas failure url=images/pokemon/246.png
+[02:51:59.258] WARN: [asset:error] key=pkmn__246 species loadAssets error atlas=246
+[02:52:00.202] LOG: [asset:retry] key=pkmn__293 cache-bust retry url=images/pokemon/293.png
+[02:52:00.264] WARN: [asset:error] key=pkmn__293 permanent atlas failure url=images/pokemon/293.png
+[02:52:00.264] WARN: [asset:error] key=pkmn__293 species loadAssets error atlas=293
+[02:52:00.264] WARN: [hitch:async-span] 1662.0ms label=species.loadAssets:pkmn__293 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__165] loader=(loading=true pending=0 inflight=3) detail=error
+[02:52:01.499] LOG: [asset:retry] key=pkmn__165 cache-bust retry url=images/pokemon/165.png
+[02:52:01.562] WARN: [asset:error] key=pkmn__165 permanent atlas failure url=images/pokemon/165.png
+[02:52:01.562] WARN: [asset:error] key=pkmn__165 species loadAssets error atlas=165
+[02:52:01.562] WARN: [hitch:async-span] 1662.0ms label=species.loadAssets:pkmn__165 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:52:05.882] LOG: [asset:retry] key=pkmn__48 cache-bust retry url=images/pokemon/48.png
+[02:52:05.959] WARN: [asset:error] key=pkmn__48 permanent atlas failure url=images/pokemon/48.png
+[02:52:05.959] WARN: [asset:error] key=pkmn__48 species loadAssets error atlas=48
+[02:52:05.959] WARN: [hitch:async-span] 1690.0ms label=species.loadAssets:pkmn__48 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=error
+[02:52:06.076] WARN: [asset:error] key=pkmn__48 species loadAssets error atlas=48
+[02:52:08.546] LOG: [asset:retry] key=pkmn__60 cache-bust retry url=images/pokemon/60.png
+[02:52:08.614] WARN: [asset:error] key=pkmn__60 permanent atlas failure url=images/pokemon/60.png
+[02:52:08.614] WARN: [asset:error] key=pkmn__60 species loadAssets error atlas=60
+[02:52:08.614] WARN: [hitch:async-span] 1801.0ms label=species.loadAssets:pkmn__60 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:52:08.677] WARN: [asset:error] key=pkmn__60 species loadAssets error atlas=60
+[02:52:11.058] WARN: [hitch:async-span] 1789.0ms label=species.loadAssets:pkmn__66 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=complete
+[02:52:12.576] LOG: [asset:retry] key=pkmn__69 cache-bust retry url=images/pokemon/69.png
+[02:52:12.636] WARN: [asset:error] key=pkmn__69 permanent atlas failure url=images/pokemon/69.png
+[02:52:12.636] WARN: [asset:error] key=pkmn__69 species loadAssets error atlas=69
+[02:52:12.636] WARN: [hitch:async-span] 1567.0ms label=species.loadAssets:pkmn__69 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:52:13.076] WARN: [asset:error] key=pkmn__69 species loadAssets error atlas=69
+[02:52:13.858] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:52:13.858] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=177s transport=connected journal=0/0 queue=0
+[02:52:16.349] LOG: [asset:retry] key=pkmn__female__84 cache-bust retry url=images/pokemon/female/84.png
+[02:52:16.380] LOG: [asset:retry] key=./images/pokemon/variant/female/84.json status=403; retrying with cache-buster
+[02:52:16.424] WARN: [asset:error] key=pkmn__female__84 permanent atlas failure url=images/pokemon/female/84.png
+[02:52:16.424] WARN: [asset:error] key=pkmn__female__84 species loadAssets error atlas=female/84
+[02:52:16.424] WARN: [hitch:async-span] 1610.0ms label=species.loadAssets:pkmn__female__84 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=error
+[02:52:16.456] WARN: [asset:error] key=pkmn__female__84 variant json failed url=https://cdn.jsdelivr.net/gh/Heraklines/er-assets@7591133c6e542094340d638afbe7feaed47d764e/images/pokemon/variant/female/84.json?cb=mxcocy9o-1r99tv status=403
+[02:52:16.456] WARN: Could not load https://cdn.jsdelivr.net/gh/Heraklines/er-assets@7591133c6e542094340d638afbe7feaed47d764e/images/pokemon/variant/female/84.json?cb=mxcocy9o-1r99tv! 403 
+[02:52:16.533] LOG: [asset:retry] key=./images/pokemon/variant/female/84.json status=403; retrying with cache-buster
+[02:52:16.538] WARN: [asset:error] key=pkmn__female__84 species loadAssets error atlas=female/84
+[02:52:16.595] WARN: [asset:error] key=pkmn__female__84 variant json failed url=https://cdn.jsdelivr.net/gh/Heraklines/er-assets@7591133c6e542094340d638afbe7feaed47d764e/images/pokemon/variant/female/84.json?cb=mxcocydx-gix7qv status=403
+[02:52:16.595] WARN: Could not load https://cdn.jsdelivr.net/gh/Heraklines/er-assets@7591133c6e542094340d638afbe7feaed47d764e/images/pokemon/variant/female/84.json?cb=mxcocydx-gix7qv! 403 
+[02:52:19.423] LOG: [asset:retry] key=pkmn__92 cache-bust retry url=images/pokemon/92.png
+[02:52:19.495] WARN: [asset:error] key=pkmn__92 permanent atlas failure url=images/pokemon/92.png
+[02:52:19.495] WARN: [asset:error] key=pkmn__92 species loadAssets error atlas=92
+[02:52:19.495] WARN: [hitch:async-span] 1824.0ms label=species.loadAssets:pkmn__92 phase=SelectStarterPhase ui=CONFIRM wave=- biome=0 loader=(loading=true pending=0 inflight=0) detail=error
+[02:52:19.582] WARN: [asset:error] key=pkmn__92 species loadAssets error atlas=92
+[02:52:21.441] LOG: %cStart Phase SelectChallengePhase color:green;
+[02:52:22.189] LOG: [asset:retry] key=pkmn__104 cache-bust retry url=images/pokemon/104.png
+[02:52:22.260] WARN: [asset:error] key=pkmn__104 permanent atlas failure url=images/pokemon/104.png
+[02:52:22.261] WARN: [asset:error] key=pkmn__104 species loadAssets error atlas=104
+[02:52:22.261] WARN: [hitch:async-span] 1645.0ms label=species.loadAssets:pkmn__104 phase=SelectChallengePhase ui=CHALLENGE_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:52:22.270] LOG: %cStart Phase TitlePhase color:green;
+[02:52:22.277] LOG: use seasonal splash messages true
+[02:52:22.277] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[02:52:30.323] WARN: Could not get account info! 401 
+[02:52:30.329] LOG: Seed: SfHdasfes7Ott7u6BIqQ1t8X
+[02:52:30.330] LOG: Wave Seed: SfHdasfes7Ott7u6BIqQ1t8X 0
+[02:52:30.597] WARN: AnimationManager key already exists: prompt
+[02:52:30.597] WARN: AnimationManager key already exists: tera_sparkle
+[02:52:30.598] LOG: Seed: PwLLUwH61s8Hk1r5RT3FD0HR
+[02:52:30.598] LOG: Wave Seed: PwLLUwH61s8Hk1r5RT3FD0HR 0
+[02:52:33.192] LOG: %cStart Phase LoginPhase color:green;
+[02:52:33.223] WARN: [hitch:frame] 2800.2ms label=raf:LoginPhase/LOGIN_OR_REGISTER phase=LoginPhase ui=LOGIN_OR_REGISTER wave=- biome=0 loader=(loading=false pending=2 inflight=0)
+[02:52:43.861] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:52:43.861] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=207s transport=connected journal=0/0 queue=0
+[02:52:48.000] LOG: Client Session: X3UkE1vymWuk3hcqDPwCbtgbHQBO15ZI
+[02:52:48.237] WARN: Could not get system savedata! 404 Save data not found.
+[02:52:48.238] ERROR: [save] decrypt failed - corrupt or wrong-codec save payload: URIError: malformed URI sequence
+decrypt@https://elite-redux-staging.pages.dev/assets/battle-B2OC4W-I.js:1007:660224
+decryptImportableLocalSave@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:1150:5656
+findImportableLocalSystemCandidate@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:1150:5166
+findImportableLocalSaveBundle@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:1150:4674
+loadSystem@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:1150:4170
+
+[02:52:48.250] ERROR: [save] decrypt failed - corrupt or wrong-codec save payload: URIError: malformed URI sequence
+decrypt@https://elite-redux-staging.pages.dev/assets/battle-B2OC4W-I.js:1007:660224
+decryptImportableLocalSave@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:1150:5656
+findImportableLocalSystemCandidate@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:1150:5166
+findImportableLocalSaveBundle@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:1150:4674
+maybeOfferLocalSaveImport@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:459:11867
+registerButton@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:459:11644
+
+[02:52:48.710] LOG: [hitch:frame] 151.5ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=2 inflight=0)
+[02:52:49.380] LOG: [hitch:frame] 157.6ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=2 inflight=0)
+[02:52:50.515] LOG: %cStart Phase TitlePhase color:green;
+[02:52:50.518] LOG: use seasonal splash messages true
+[02:52:50.518] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[02:52:53.377] LOG: %cStart Phase SelectStarterPhase color:green;
+[02:52:54.033] WARN: [hitch:frame] 515.2ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0
+[02:52:55.771] LOG: [asset:retry] key=pkmn__shiny__21 cache-bust retry url=images/pokemon/shiny/21.png
+[02:52:55.835] WARN: [asset:error] key=pkmn__shiny__21 permanent atlas failure url=images/pokemon/shiny/21.png
+[02:52:55.835] WARN: [asset:error] key=pkmn__shiny__21 species loadAssets error atlas=shiny/21
+[02:52:55.835] WARN: [hitch:async-span] 1768.0ms label=species.loadAssets:pkmn__shiny__21 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:52:55.932] WARN: [asset:error] key=pkmn__shiny__21 species loadAssets error atlas=shiny/21
+[02:52:56.677] WARN: [asset:error] key=pkmn__48 species loadAssets error atlas=48
+[02:52:56.778] WARN: [asset:error] key=pkmn__48 species loadAssets error atlas=48
+[02:52:56.890] WARN: [asset:error] key=pkmn__60 species loadAssets error atlas=60
+[02:52:56.980] WARN: [asset:error] key=pkmn__60 species loadAssets error atlas=60
+[02:52:57.080] WARN: [asset:error] key=pkmn__69 species loadAssets error atlas=69
+[02:52:57.178] WARN: [asset:error] key=pkmn__69 species loadAssets error atlas=69
+[02:52:57.283] WARN: [asset:error] key=pkmn__female__84 species loadAssets error atlas=female/84
+[02:52:57.283] LOG: [asset:retry] key=./images/pokemon/variant/female/84.json status=403; retrying with cache-buster
+[02:52:57.344] WARN: [asset:error] key=pkmn__female__84 variant json failed url=https://cdn.jsdelivr.net/gh/Heraklines/er-assets@7591133c6e542094340d638afbe7feaed47d764e/images/pokemon/variant/female/84.json?cb=mxcodttv-ghbxbr status=403
+[02:52:57.344] WARN: Could not load https://cdn.jsdelivr.net/gh/Heraklines/er-assets@7591133c6e542094340d638afbe7feaed47d764e/images/pokemon/variant/female/84.json?cb=mxcodttv-ghbxbr! 403 
+[02:52:57.380] WARN: [asset:error] key=pkmn__female__84 species loadAssets error atlas=female/84
+[02:52:57.482] WARN: [asset:error] key=pkmn__92 species loadAssets error atlas=92
+[02:52:57.583] WARN: [asset:error] key=pkmn__92 species loadAssets error atlas=92
+[02:52:58.300] WARN: [asset:error] key=pkmn__104 species loadAssets error atlas=104
+[02:52:58.390] WARN: [asset:error] key=pkmn__104 species loadAssets error atlas=104
+[02:53:01.407] LOG: %cSaving starter preferences color: blue
+[02:53:01.780] LOG: %cSaving starter preferences color: blue
+[02:53:02.589] WARN: [hitch:async-span] 1624.0ms label=species.loadAssets:pkmn__female__118 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=complete
+[02:53:02.761] LOG: %cSaving starter preferences color: blue
+[02:53:03.155] LOG: %cSaving starter preferences color: blue
+[02:53:03.465] LOG: %cSaving starter preferences color: blue
+[02:53:04.204] LOG: %cSaving starter preferences color: blue
+[02:53:06.162] LOG: %cSaving starter preferences color: blue
+[02:53:07.464] LOG: %cSaving starter preferences color: blue
+[02:53:11.174] LOG: [asset:retry] key=pkmn__155 cache-bust retry url=images/pokemon/155.png
+[02:53:11.245] WARN: [asset:error] key=pkmn__155 permanent atlas failure url=images/pokemon/155.png
+[02:53:11.245] WARN: [asset:error] key=pkmn__155 species loadAssets error atlas=155
+[02:53:11.245] WARN: [hitch:async-span] 1631.0ms label=species.loadAssets:pkmn__155 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:53:11.338] WARN: [asset:error] key=pkmn__155 species loadAssets error atlas=155
+[02:53:14.029] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:53:14.029] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=238s transport=connected journal=0/0 queue=0
+[02:53:14.622] LOG: [asset:retry] key=pkmn__shiny__167 cache-bust retry url=images/pokemon/shiny/167.png
+[02:53:14.690] WARN: [asset:error] key=pkmn__shiny__167 permanent atlas failure url=images/pokemon/shiny/167.png
+[02:53:14.690] WARN: [asset:error] key=pkmn__shiny__167 species loadAssets error atlas=shiny/167
+[02:53:14.690] WARN: [hitch:async-span] 1629.0ms label=species.loadAssets:pkmn__shiny__167 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) detail=error
+[02:53:14.781] WARN: [asset:error] key=pkmn__shiny__167 species loadAssets error atlas=shiny/167
+[02:53:22.313] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:53:23.293] ERROR: [uncaught] TypeError: can't access property "drawImage", this.data is null @ https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:65:73479
+[02:53:23.294] WARN: [hitch:frame] 4297.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0
+[02:53:23.624] ERROR: Failed to fetch title stats:
+ TypeError: can't access property "drawImage", this.data is null
+updateUVs@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:65:73479
+setCutPosition@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:65:71288
+setSize@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:65:71451
+updateText@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:17:2887
+setText@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:15:51
+aie</updateTitleStats/<@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:1232:5965
+
+[02:53:27.647] LOG: %cSaving starter preferences color: blue
+[02:53:28.156] LOG: %cSaving starter preferences color: blue
+[02:53:36.390] WARN: [hitch:async-span] 1671.0ms label=species.loadAssets:pkmn__6058 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__6058] detail=complete
+[02:53:36.391] WARN: [hitch:async-span] 1375.0ms label=species.loadAssets:pkmn__6058 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=complete
+[02:53:41.442] LOG: [asset:retry] key=pkmn__312 cache-bust retry url=images/pokemon/312.png
+[02:53:41.505] WARN: [asset:error] key=pkmn__312 permanent atlas failure url=images/pokemon/312.png
+[02:53:41.505] WARN: [asset:error] key=pkmn__312 species loadAssets error atlas=312
+[02:53:41.574] WARN: [asset:error] key=pkmn__312 species loadAssets error atlas=312
+[02:53:44.814] LOG: [asset:retry] key=pkmn__484 cache-bust retry url=images/pokemon/484.png
+[02:53:44.879] WARN: [asset:error] key=pkmn__484 permanent atlas failure url=images/pokemon/484.png
+[02:53:44.880] WARN: [asset:error] key=pkmn__484 species loadAssets error atlas=484
+[02:53:44.880] WARN: [hitch:async-span] 1657.0ms label=species.loadAssets:pkmn__484 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__616] loader=(loading=true pending=0 inflight=3) detail=error
+[02:53:46.475] LOG: [asset:retry] key=pkmn__616 cache-bust retry url=images/pokemon/616.png
+[02:53:46.539] WARN: [asset:error] key=pkmn__616 permanent atlas failure url=images/pokemon/616.png
+[02:53:46.540] WARN: [asset:error] key=pkmn__616 species loadAssets error atlas=616
+[02:53:46.540] WARN: [hitch:async-span] 1738.0ms label=species.loadAssets:pkmn__616 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__631, species.loadAssets:pkmn__557] loader=(loading=true pending=0 inflight=3) detail=error
+[02:53:46.607] LOG: [asset:retry] key=pkmn__631 cache-bust retry url=images/pokemon/631.png
+[02:53:46.693] WARN: [asset:error] key=pkmn__631 permanent atlas failure url=images/pokemon/631.png
+[02:53:46.693] WARN: [asset:error] key=pkmn__631 species loadAssets error atlas=631
+[02:53:46.693] WARN: [hitch:async-span] 1598.0ms label=species.loadAssets:pkmn__631 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__718] loader=(loading=true pending=0 inflight=3) detail=error
+[02:53:48.294] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:53:48.294] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=272s transport=connected journal=0/0 queue=0
+[02:53:50.534] WARN: [hitch:async-span] 1614.0ms label=species.loadAssets:pkmn__953 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__marbeep, species.loadAssets:pkmn__928] loader=(loading=true pending=0 inflight=3) detail=complete
+[02:53:51.588] WARN: [hitch:async-span] 1689.0ms label=species.loadAssets:pkmn__er__marbeep phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__948] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:53:52.650] WARN: [hitch:async-span] 1579.0ms label=species.loadAssets:pkmn__948 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=complete
+[02:53:55.761] WARN: [hitch:async-span] 1792.0ms label=species.loadAssets:pkmn__978-curly phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__flygon_redux_b] loader=(loading=true pending=0 inflight=1) detail=complete
+[02:53:55.922] WARN: [hitch:async-span] 1594.0ms label=species.loadAssets:pkmn__er__flygon_redux_b phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__shiny__991] loader=(loading=true pending=0 inflight=1) detail=complete
+[02:53:57.948] WARN: [hitch:async-span] 1881.0ms label=species.loadAssets:pkmn__shiny__1004 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__hippopotato, species.loadAssets:pkmn__er__blocli] loader=(loading=true pending=0 inflight=2) detail=complete
+[02:53:58.140] WARN: [asset:error] key=pkmn__er__hippopotato species loadAssets error atlas=elite-redux/hippopotato/front
+[02:53:58.140] WARN: [hitch:async-span] 1643.0ms label=species.loadAssets:pkmn__er__hippopotato phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__blocli, species.loadAssets:pkmn__er__bubbleo] loader=(loading=true pending=0 inflight=3) detail=error
+[02:53:59.611] WARN: [asset:error] key=pkmn__er__blocli species loadAssets error atlas=elite-redux/blocli/front
+[02:53:59.611] WARN: [hitch:async-span] 1767.0ms label=species.loadAssets:pkmn__er__blocli phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__bubbleo] loader=(loading=true pending=0 inflight=1) detail=error
+[02:53:59.638] WARN: [asset:error] key=pkmn__er__bubbleo species loadAssets error atlas=elite-redux/bubbleo/front
+[02:53:59.638] WARN: [hitch:async-span] 1518.0ms label=species.loadAssets:pkmn__er__bubbleo phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__blocli] loader=(loading=true pending=0 inflight=2) detail=error
+[02:53:59.675] WARN: [asset:error] key=pkmn__er__blocli species loadAssets error atlas=elite-redux/blocli/front
+[02:53:59.730] WARN: [asset:error] key=pkmn__er__bubbleo species loadAssets error atlas=elite-redux/bubbleo/front
+[02:54:00.328] WARN: [asset:error] key=pkmn__er__hippopotato species loadAssets error atlas=elite-redux/hippopotato/front
+[02:54:02.213] WARN: [asset:error] key=pkmn__er__articuno_ex species loadAssets error atlas=elite-redux/articuno_ex/front
+[02:54:02.213] WARN: [hitch:async-span] 1594.0ms label=species.loadAssets:pkmn__er__articuno_ex phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=error
+[02:54:02.288] WARN: [asset:error] key=pkmn__er__articuno_ex species loadAssets error atlas=elite-redux/articuno_ex/front
+[02:54:03.908] WARN: [asset:error] key=pkmn__er__spectrier_cloud species loadAssets error atlas=elite-redux/spectrier_cloud/front
+[02:54:03.908] WARN: [hitch:async-span] 1586.0ms label=species.loadAssets:pkmn__er__spectrier_cloud phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=error
+[02:54:04.340] WARN: [asset:error] key=pkmn__er__spectrier_cloud species loadAssets error atlas=elite-redux/spectrier_cloud/front
+[02:54:06.328] WARN: [asset:error] key=pkmn__er__wigglytuff_apex species loadAssets error atlas=elite-redux/wigglytuff_apex/front
+[02:54:06.328] WARN: [hitch:async-span] 1557.0ms label=species.loadAssets:pkmn__er__wigglytuff_apex phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 detail=error
+[02:54:06.788] WARN: [asset:error] key=pkmn__er__wigglytuff_apex species loadAssets error atlas=elite-redux/wigglytuff_apex/front
+[02:54:10.209] LOG: [asset:retry] key=pkmn__661 cache-bust retry url=images/pokemon/exp/661.png
+[02:54:10.278] WARN: [asset:error] key=pkmn__661 permanent atlas failure url=images/pokemon/exp/661.png
+[02:54:10.278] WARN: [asset:error] key=pkmn__661 species loadAssets error atlas=661
+[02:54:10.278] WARN: [asset:error] key=pkmn__661 species loadAssets error atlas=661
+[02:54:10.278] WARN: [hitch:async-span] 1693.0ms label=species.loadAssets:pkmn__661 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__661] loader=(loading=true pending=0 inflight=0) detail=error
+[02:54:10.278] WARN: [hitch:async-span] 1688.0ms label=species.loadAssets:pkmn__661 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=0) detail=error
+[02:54:10.342] WARN: [asset:error] key=pkmn__661 species loadAssets error atlas=661
+[02:54:18.300] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:54:18.300] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=302s transport=connected journal=0/0 queue=0
+[02:54:31.645] LOG: [coop-runconfig] startRun role=host willBroadcast=true difficulty=hell
+[02:54:31.645] LOG: [coop:runtime] host broadcast difficulty=hell netcode=authoritative kind=coop (role=host)
+[02:54:31.645] LOG: [coop:transport] send host t=runConfig diff=hell netcode=authoritative kind=coop seed=true
+[02:54:31.645] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:54:31.645] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[02:54:31.645] LOG: [coop-launch] proceedIfReady launched=false localTeam=0 bothReady=false role=host partnerReady=true
+[02:54:31.648] LOG: [coop:transport] recv guest t=runConfig diff=hell netcode=authoritative kind=coop seed=true handlers=2
+[02:54:31.786] LOG: Getting Session Slot id: %d 0
+[02:54:31.786] LOG: Getting Session Slot id: %d 1
+[02:54:31.787] LOG: Getting Session Slot id: %d 2
+[02:54:31.787] LOG: Getting Session Slot id: %d 3
+[02:54:31.788] LOG: Getting Session Slot id: %d 4
+[02:54:32.064] ERROR: Session read failed (missing).
+[02:54:32.065] ERROR: Session read failed (missing).
+[02:54:32.073] ERROR: Session read failed (missing).
+[02:54:32.076] ERROR: Session read failed (missing).
+[02:54:32.080] ERROR: Session read failed (missing).
+[02:54:32.609] LOG: Wave Seed: QxMMVxI72t9Il2s6SU4GE1IS 1
+[02:54:32.609] LOG: [coop:replay] host SEND ghostPool count=0
+[02:54:32.609] LOG: [coop:transport] send host t=ghostPool pool=0
+[02:54:32.610] LOG: %cStart Phase EncounterPhase color:green;
+[02:54:32.613] LOG: Starting species pool tier: COMMON
+[02:54:32.628] LOG: Pokemon: Wild Ledyba | Species ID: 165 | Level: 2 | Nature: Impish (+Def/-SpAtk)
+[02:54:32.628] LOG: Stats (IVs): HP: 13 (7), Atk: 7 (22), Def: 7 (5), Spatk: 4 (6), Spdef: 8 (6), Spd: 7 (10)
+[02:54:32.628] LOG: Ability: Run Away | Passive Ability: Pollinate 
+[02:54:32.628] LOG: Moveset: ["Insect Impact","Dizzy Punch","Rock Smash","Dual Wingbeat"]
+[02:54:32.628] LOG: [coop:transport] recv guest t=ghostPool pool=0 handlers=2
+[02:54:34.199] LOG: [asset:retry] key=./battle-anims/rollout.json status=403; retrying with cache-buster
+[02:54:34.260] WARN: Could not load animation file for move 'rollout' 403 
+[02:54:34.260] WARN: [hitch:async-span] 1664.0ms label=pokemon.loadAssets:Azurill phase=EncounterPhase ui=MESSAGE wave=1 biome=0 spans=[pokemon.loadAssets:Wimpod, pokemon.loadAssets:Ledyba, pokemon.loadAssets:Azurill, encounter.assets:w1] loader=(loading=true pending=2 inflight=3) detail=ok
+[02:54:34.287] WARN: [hitch:async-span] 1659.0ms label=pokemon.loadAssets:Azurill phase=EncounterPhase ui=MESSAGE wave=1 biome=0 spans=[pokemon.loadAssets:Wimpod, pokemon.loadAssets:Ledyba, encounter.assets:w1] loader=(loading=true pending=0 inflight=5) detail=ok
+[02:54:34.318] LOG: [asset:retry] key=./battle-anims/dual-wingbeat.json status=403; retrying with cache-buster
+[02:54:34.331] LOG: [asset:retry] key=pkmn__back__767 cache-bust retry url=images/pokemon/exp/back/767.png
+[02:54:34.398] WARN: Could not load animation file for move 'dual-wingbeat' 403 
+[02:54:34.399] WARN: [hitch:async-span] 1772.0ms label=pokemon.loadAssets:Ledyba phase=EncounterPhase ui=MESSAGE wave=1 biome=0 spans=[pokemon.loadAssets:Wimpod, encounter.assets:w1] loader=(loading=true pending=7 inflight=6) detail=ok
+[02:54:34.399] WARN: [hitch:async-span] 1771.0ms label=encounter.assets:w1 phase=EncounterPhase ui=MESSAGE wave=1 biome=0 spans=[pokemon.loadAssets:Wimpod] loader=(loading=true pending=7 inflight=6) detail=type=WILD leads=2 bench=3
+[02:54:34.400] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:54:34.464] DEBUG: Session data saved to slot 0!
+[02:54:34.465] LOG: Wave Seed: QxMMVxI72t9Il2s6SU4GE1IS 1
+[02:54:34.465] WARN: [asset:error] key=pkmn__back__767 permanent atlas failure url=images/pokemon/exp/back/767.png
+[02:54:34.623] WARN: [asset-retry] load error key=battle_anims/PRSFX- Water Sport.wav - retry 1/2 with cache-buster
+[02:54:34.637] WARN: [asset-retry] load error key=battle_anims/PRSFX- Defense Curl1.wav - retry 1/2 with cache-buster
+[02:54:34.687] WARN: [asset-retry] load error key=battle_anims/PRSFX- Water Sport.wav - retry 2/2 via fastly mirror + cache-buster
+[02:54:34.701] WARN: [asset-retry] load error key=battle_anims/PRSFX- Defense Curl1.wav - retry 2/2 via fastly mirror + cache-buster
+[02:54:35.809] LOG: %cStart Phase SummonPhase color:green;
+[02:54:36.423] ERROR: [asset-retry] PERMANENT load failure key=battle_anims/PRSFX- Defense Curl1.wav url=audio/battle_anims/PRSFX- Defense Curl1.wav
+[02:54:36.424] WARN: [hitch:async-span] 3823.0ms label=pokemon.loadAssets:Wimpod phase=SummonPhase ui=MESSAGE wave=1 biome=0 spans=[pokemon.loadAssets:Wimpod] detail=missing:pkmn__back__767
+[02:54:36.424] WARN: [asset:fallback] key=pkmn__back__767 battle atlas missing after loadAssets (species=Wimpod); listening for late arrival
+[02:54:36.424] WARN: Missing animation: pkmn__back__767
+[02:54:36.424] WARN: Missing animation: pkmn__back__767
+[02:54:36.425] WARN: [hitch:async-span] 1926.0ms label=pokemon.loadAssets:Wimpod phase=SummonPhase ui=MESSAGE wave=1 biome=0 detail=missing:pkmn__back__767
+[02:54:36.425] WARN: [asset:fallback] key=pkmn__back__767 battle atlas missing after loadAssets (species=Wimpod); listening for late arrival
+[02:54:36.425] WARN: Missing animation: pkmn__back__767
+[02:54:36.425] WARN: Missing animation: pkmn__back__767
+[02:54:36.712] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[02:54:36.713] LOG: %cStart Phase CheckSwitchPhase color:green;
+[02:54:44.471] LOG: %cStart Phase InitEncounterPhase color:green;
+[02:54:44.472] LOG: %cStart Phase PostSummonPhase color:green;
+[02:54:44.472] LOG: Ran PSP for: Azurill
+[02:54:44.472] LOG: %cStart Phase PostSummonPhase color:green;
+[02:54:44.472] LOG: Ran PSP for: Ledyba
+[02:54:44.473] LOG: %cStart Phase TurnInitPhase color:green;
+[02:54:44.473] LOG: %cStart Phase CommandPhase color:green;
+[02:54:48.302] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:54:48.302] LOG: [coop:health] tick=0g turn=1 wave=1 counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=332s transport=connected journal=0/0 queue=0
+[02:55:18.303] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:55:18.304] LOG: [coop:health] tick=0g turn=1 wave=1 counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=362s transport=connected journal=0/0 queue=0
+[02:55:23.587] ERROR: Failed to fetch title stats:
+ TypeError: can't access property "drawImage", this.data is null
+updateUVs@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:65:73479
+setCutPosition@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:65:71288
+setSize@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:65:71451
+updateText@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:17:2887
+setText@https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:15:51
+aie</updateTitleStats/<@https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:1232:5965
+
+[02:55:48.305] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[02:55:48.306] LOG: [coop:health] tick=0g turn=1 wave=1 counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=392s transport=connected journal=0/0 queue=0
+[02:55:51.137] LOG: Move: ROLLOUT Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Azurill
+[02:55:51.139] LOG: %cStart Phase EnemyCommandPhase color:green;
+[02:55:51.141] LOG: Battle Seed: tXt3ajYKZYJsi4Yb
+[02:55:51.142] LOG: %cStart Phase TurnStartPhase color:green;
+[02:55:51.142] LOG: %cStart Phase MovePhase color:green;
+[02:55:51.142] LOG: %cUser: Azurill
+Move: ROLLOUT
+Use Mode: NORMAL color:orchid
+[02:55:51.144] LOG: %cStart Phase MessagePhase color:green;
+[02:55:51.499] LOG: %cStart Phase MoveEffectPhase color:green;
+[02:55:51.549] LOG: Move: Rollout (P) | Base damage: 3.4628571428571426 | Power: 16 | Source attack: 8 | Target defense: 7
+[02:55:51.549] LOG: Move: Rollout (P) | Attack damage: 11
+[02:55:51.551] LOG: %cStart Phase DamageAnimPhase color:green;
+[02:55:51.561] LOG: %cStart Phase MessagePhase color:green;
+[02:55:51.911] LOG: %cStart Phase MoveEndPhase color:green;
+[02:55:51.912] LOG: %cStart Phase MovePhase color:green;
+[02:55:51.912] LOG: %cUser: Ledyba
+Move: INSECT_IMPACT
+Use Mode: NORMAL color:orchid
+[02:55:51.914] LOG: %cStart Phase MessagePhase color:green;
+[02:55:52.287] LOG: %cStart Phase MoveEffectPhase color:green;
+[02:55:52.537] LOG: Move: Insect Impact | Base damage: 3.2543999999999995 | Power: 32 | Source attack: 7 | Target defense: 10
+[02:55:52.538] LOG: Move: Insect Impact | Attack damage: 2
+[02:55:52.539] LOG: %cStart Phase DamageAnimPhase color:green;
+[02:55:52.549] LOG: %cStart Phase MessagePhase color:green;
+[02:55:52.906] LOG: %cStart Phase StatStageChangePhase color:green;
+[02:55:53.083] LOG: %cStart Phase MessagePhase color:green;
+[02:55:53.439] LOG: %cStart Phase MoveEndPhase color:green;
+[02:55:53.439] LOG: %cStart Phase CheckInterludePhase color:green;
+[02:55:53.439] LOG: %cStart Phase WeatherEffectPhase color:green;
+[02:55:53.439] LOG: %cStart Phase PositionalTagPhase color:green;
+[02:55:53.439] LOG: %cStart Phase BerryPhase color:green;
+[02:55:53.440] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[02:55:53.440] LOG: %cStart Phase TurnEndPhase color:green;
+[02:55:53.441] LOG: %cStart Phase TurnInitPhase color:green;
+[02:55:53.441] LOG: %cStart Phase CommandPhase color:green;
+[02:55:53.857] LOG: Move: ROLLOUT Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Azurill
+[02:55:53.859] LOG: %cStart Phase EnemyCommandPhase color:green;
+[02:55:53.860] LOG: Battle Seed: tXt3ajYKZYJsi4Yb
+[02:55:53.861] LOG: %cStart Phase TurnStartPhase color:green;
+[02:55:53.861] LOG: %cStart Phase MovePhase color:green;
+[02:55:53.861] LOG: %cUser: Azurill
+Move: ROLLOUT
+Use Mode: NORMAL color:orchid
+[02:55:53.862] LOG: %cStart Phase MessagePhase color:green;
+[02:55:54.221] LOG: %cStart Phase MoveEffectPhase color:green;
+[02:55:54.270] LOG: Move: Rollout (P) | Base damage: 4.925714285714285 | Power: 32 | Source attack: 8 | Target defense: 7
+[02:55:54.271] LOG: Move: Rollout (P) | Attack damage: 19
+[02:55:54.271] LOG: %cStart Phase DamageAnimPhase color:green;
+[02:55:54.281] LOG: %cStart Phase MessagePhase color:green;
+[02:55:54.633] LOG: %cStart Phase FaintPhase color:green;
+[02:55:55.215] LOG: %cStart Phase MessagePhase color:green;
+[02:55:55.458] LOG: %cStart Phase VictoryPhase color:green;
+[02:55:55.459] WARN: [coop:runtime] shared session terminal requested: The automatic victory boundary could not capture its source address (requested 1, ambient 1:2, outcome missing).
+[02:55:55.459] LOG: [coop:relay] cancelWaiters() no orphaned waiters selected -> nothing cancelled (live waits spared)
+[02:55:55.459] LOG: [coop:launch] clearCoopRuntime role=host netcode=authoritative gen->1
+[02:55:55.459] LOG: [coop:stream] streamer DISPOSE: cancel pending(turns=0 enemyParty=0 meBattle=0 stateSync=0) + null-out all handlers
+[02:55:55.459] LOG: [coop:relay] dispose() (no in-flight waiters)
+[02:55:55.459] LOG: [coop:pump] end session {"wasOwner":false,"seq":-1,"termSeq":-1}
+[02:55:55.459] LOG: [coop:transport] state host connected -> closed
+[02:55:55.459] LOG: [coop:transport] state guest connected -> disconnected
+[02:55:55.459] LOG: [coop:turn] host recorder: CLEAR (null-out) live emitter (was=true)
+[02:55:55.459] LOG: [coop:session] coopAuthoritativeGuestPredicate CLEARED (-> solo/host/lockstep reads false)
+[02:55:55.464] LOG: Seed: fdovRgP0awFuDn5Q0NTuq3zC
+[02:55:55.464] LOG: Wave Seed: fdovRgP0awFuDn5Q0NTuq3zC 0
+[02:55:55.466] LOG: %cStart Phase TitlePhase color:green;
+[02:55:55.468] ERROR: [uncaught] TypeError: can't access property "turn", (intermediate value).currentBattle is null @ https://elite-redux-staging.pages.dev/assets/battle-scene-DG0SAJ0B.js:463:26309
+[02:55:55.473] LOG: use seasonal splash messages true
+[02:55:55.473] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+
+----- REPLAY TRACE (JSON) -----
+(none)
