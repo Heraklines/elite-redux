@@ -29,6 +29,7 @@ import { globalScene } from "#app/global-scene";
 import { allBiomes } from "#data/data-lists";
 import { getBiomeRevealBonus } from "#data/elite-redux/archetypes/ability-meta-consumers";
 import { erCartographersLensExtraNodes } from "#data/elite-redux/er-relics";
+import { customItemExtraMapRoutes } from "#data/elite-redux/item-studio/custom-item-hook";
 import { BiomeId } from "#enums/biome-id";
 import { ER_MAP_MAX_UPGRADE_TIER, MapModifier } from "#modifiers/modifier";
 import { randSeedInt } from "#utils/common";
@@ -242,7 +243,11 @@ export function erMapUpgradeTier(): number {
 function getErVisibleNodeCount(): number {
   return Math.max(
     1,
-    BASE_VISIBLE_NODES + erMapUpgradeTier() + erCartographersLensExtraNodes() + getBiomeRevealBonus(),
+    BASE_VISIBLE_NODES
+      + erMapUpgradeTier()
+      + erCartographersLensExtraNodes()
+      + customItemExtraMapRoutes()
+      + getBiomeRevealBonus(),
   );
 }
 

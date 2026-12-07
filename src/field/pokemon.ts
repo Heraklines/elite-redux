@@ -228,6 +228,7 @@ import {
   erTacticalUtilityUmbrella,
   erTacticalZoomLensMultiplier,
   erTryApplyExpertBelt,
+  erUmbrellaWeather,
 } from "#data/elite-redux/er-tactical-items";
 import { enforceErEliteBstCurve } from "#data/elite-redux/er-trainer-runtime-hook";
 import {
@@ -470,6 +471,8 @@ interface RandomizableAvalancheAbilitySlot {
   readonly ability: Ability;
 }
 const randomizableAvalancheAbilitySlots = new WeakMap<Pokemon, readonly RandomizableAvalancheAbilitySlot[]>();
+/** True while `cancel.airborne` is being answered, so a rule that asks "am I grounded?" does not recurse. */
+let erAirborneCheckActive = false;
 
 export abstract class Pokemon extends Phaser.GameObjects.Container {
   /**
@@ -4016,7 +4019,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public isGrounded(): boolean {
     // ER Iron Ball grounds the holder unconditionally (wins over any float);
     // an unpopped Air Balloon ungrounds it. Iron Ball is checked first.
-    if (erTacticalIronBallGrounds(this)) {
+    if (erTacticalIronBallGrounds(this) || this.isKeptGrounded()) {
       return true;
     }
     if (erTacticalAirBalloonUngrounds(this)) {
@@ -4031,6 +4034,25 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           && !this.getTag(BattlerTagType.FLOATING)
           && !this.getTag(SemiInvulnerableTag)))
     );
+  }
+
+  /**
+   * `cancel.airborne`: whether an ability or custom held item keeps this Pokemon on the ground whatever would lift
+   * it (an Iron Ball rule). A rule that itself asks whether a Pokemon is grounded reads the plain answer: the check
+   * does not run again while it is being answered.
+   */
+  private isKeptGrounded(): boolean {
+    if (erAirborneCheckActive) {
+      return false;
+    }
+    erAirborneCheckActive = true;
+    try {
+      const cancelled = new BooleanHolder(false);
+      applyAbAttrs("CancelAirborneAbAttr", { pokemon: this, cancelled, simulated: true });
+      return cancelled.value;
+    } finally {
+      erAirborneCheckActive = false;
+    }
   }
 
   /**
@@ -4059,6 +4081,12 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // ER Shed Shell / Smoke Ball: the holder can always switch out / flee,
     // bypassing every trapping effect (ability, move-tag and Fairy Lock).
     if (erTacticalBypassesTrap(this)) {
+      return false;
+    }
+    // cancel.trapping (Shed Shell as a custom item or ability rule): the holder escapes every trapping effect.
+    const escapes = new BooleanHolder(false);
+    applyAbAttrs("EscapeTrappingAbAttr", { pokemon: this, cancelled: escapes, simulated });
+    if (escapes.value) {
       return false;
     }
 
@@ -5921,7 +5949,19 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     applyMoveAttrs("IgnoreWeatherTypeDebuffAttr", source, this, move, arenaAttackTypeMultiplier);
     // ER Utility Umbrella (held by the attacker): the holder ignores the sun's /
     // rain's boost and penalty on its OWN moves (divide the weather component out).
-    erTacticalUtilityUmbrella(source, moveType, arenaAttackTypeMultiplier);
+    // cancel.weather-move-modifier lets an ability or custom held item do the same (asked only while sun or rain acts).
+    const umbrellaWeather = erUmbrellaWeather();
+    if (umbrellaWeather !== undefined) {
+      const ignoresWeather = new BooleanHolder(false);
+      applyAbAttrs("IgnoreWeatherMoveModifierAbAttr", {
+        pokemon: source,
+        move,
+        weather: umbrellaWeather,
+        cancelled: ignoresWeather,
+        simulated,
+      });
+      erTacticalUtilityUmbrella(source, moveType, arenaAttackTypeMultiplier, ignoresWeather.value);
+    }
     // Ability-side analogue (ER Catastrophe): let the attacker's ability cancel an
     // adverse weather type debuff for the resolved move type, matching Hydro Steam.
     if (!ignoreSourceAbility) {
@@ -7193,6 +7233,27 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const restrictedTag = this.getRestrictingTag(moveId);
     if (restrictedTag) {
       return [false, restrictedTag.selectionDeniedText(this, moveId)];
+    }
+    // cancel.move-selection (Choice items, Assault Vest as custom items or ability rules). A pure query asked on
+    // every menu render and AI pick, so it is always a simulation: no chance roll, no charge spent, no message.
+    if (moveId !== MoveId.STRUGGLE) {
+      const cancelled = new BooleanHolder(false);
+      const denial = { value: "" };
+      applyAbAttrs("CancelMoveSelectionAbAttr", {
+        pokemon: this,
+        move: allMoves[moveId],
+        cancelled,
+        denial,
+        simulated: true,
+      });
+      if (cancelled.value) {
+        return [
+          false,
+          denial.value === ""
+            ? `${this.getNameToRender()} can't use ${allMoves[moveId].name} right now!`
+            : denial.value,
+        ];
+      }
     }
     return allMoves[moveId].checkRestrictions(this);
   }

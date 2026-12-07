@@ -23,6 +23,7 @@
 // lostItems tap when a single-use item fires.
 // =============================================================================
 
+import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { erIsHeldItemDisabled } from "#data/battler-tags";
 import type { Move } from "#data/moves/move";
@@ -570,23 +571,37 @@ export function erTacticalZoomLensMultiplier(user: Pokemon, target: Pokemon): nu
   return 1;
 }
 
-/**
- * Utility Umbrella: neutralize the sun/rain weather multiplier on the HOLDER's
- * own moves. Applied in getAttackDamage after `arenaAttackTypeMultiplier` folds
- * in the weather component - we divide that component back out so terrain/biome
- * multipliers are preserved.
- */
-export function erTacticalUtilityUmbrella(source: Pokemon, moveType: PokemonType, arenaMultiplier: NumberHolder): void {
+/** The active weather a Utility Umbrella neutralizes (sun or rain, not suppressed), or `undefined`. */
+export function erUmbrellaWeather(): WeatherType | undefined {
   const weather = globalScene.arena.weather;
   if (!weather || weather.isEffectSuppressed()) {
     return;
   }
-  if (
-    ![WeatherType.SUNNY, WeatherType.HARSH_SUN, WeatherType.RAIN, WeatherType.HEAVY_RAIN].includes(weather.weatherType)
-  ) {
+  return [WeatherType.SUNNY, WeatherType.HARSH_SUN, WeatherType.RAIN, WeatherType.HEAVY_RAIN].includes(
+    weather.weatherType,
+  )
+    ? weather.weatherType
+    : undefined;
+}
+
+/**
+ * Utility Umbrella: neutralize the sun/rain weather multiplier on the HOLDER's
+ * own moves. Applied in getAttackDamage after `arenaAttackTypeMultiplier` folds
+ * in the weather component - we divide that component back out so terrain/biome
+ * multipliers are preserved. `ignoredByRule` is true when a `cancel.weather-move-modifier`
+ * rule (ability or custom held item) already asked for the same.
+ */
+export function erTacticalUtilityUmbrella(
+  source: Pokemon,
+  moveType: PokemonType,
+  arenaMultiplier: NumberHolder,
+  ignoredByRule = false,
+): void {
+  const weather = globalScene.arena.weather;
+  if (!weather || erUmbrellaWeather() === undefined) {
     return;
   }
-  if (!hasWorkingTactical(source, "utilityUmbrella")) {
+  if (!ignoredByRule && !hasWorkingTactical(source, "utilityUmbrella")) {
     return;
   }
   const weatherMult = weather.getAttackTypeMultiplier(moveType);
@@ -595,9 +610,28 @@ export function erTacticalUtilityUmbrella(source: Pokemon, moveType: PokemonType
   }
 }
 
-/** Punching Glove: the holder's punching moves lose contact. */
-export function erPunchingGloveStripsContact(user: Pokemon, move: Move): boolean {
-  return move.hasFlag(MoveFlags.PUNCHING_MOVE) && hasWorkingTactical(user, "punchingGlove");
+/** True while `cancel.strip-contact` is being answered, so a rule that asks about contact does not recurse. */
+let stripContactCheckActive = false;
+
+/**
+ * Punching Glove: the holder's punching moves lose contact. A `cancel.strip-contact` rule (ability or custom held
+ * item) may remove the contact of any of the holder's moves the same way.
+ */
+export function erPunchingGloveStripsContact(user: Pokemon, move: Move, target?: Pokemon): boolean {
+  if (move.hasFlag(MoveFlags.PUNCHING_MOVE) && hasWorkingTactical(user, "punchingGlove")) {
+    return true;
+  }
+  if (stripContactCheckActive) {
+    return false;
+  }
+  stripContactCheckActive = true;
+  try {
+    const cancelled = new BooleanHolder(false);
+    applyAbAttrs("StripContactAbAttr", { pokemon: user, move, opponent: target, cancelled, simulated: true });
+    return cancelled.value;
+  } finally {
+    stripContactCheckActive = false;
+  }
 }
 
 /** Shed Shell / Smoke Ball: the holder ignores trapping (always free to switch/flee). */

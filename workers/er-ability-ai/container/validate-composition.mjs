@@ -20,6 +20,186 @@ function isBlockRef(node) {
   return typeof node === "object" && node !== null && "block" in node;
 }
 
+// src/data/elite-redux/ability-studio/vocabulary/effect-aliases.ts
+function tidy(value) {
+  return Math.round(value * 1e9) / 1e9;
+}
+function num(value, fallback) {
+  return typeof value === "number" ? value : fallback;
+}
+function str(value, fallback) {
+  return typeof value === "string" ? value : fallback;
+}
+function bool(value, fallback) {
+  return typeof value === "boolean" ? value : fallback;
+}
+var STAGE_TARGET = {
+  holder: "me",
+  other: "the other Pokemon",
+  "holder-side": "holder-side",
+  "opposing-side": "opposing-side"
+};
+function shareAsAmount(share) {
+  const denominator = 1 / share;
+  return Number.isInteger(denominator) && 1 / denominator === share ? { amount: denominator, unit: "fraction" } : { amount: tidy(share * 100), unit: "percent" };
+}
+var EFFECT_ALIASES = {
+  "effect.multiply-stat-per-charge": {
+    canonical: "effect.multiply-stat",
+    toCanonical: (p) => ({
+      mode: "per-charge",
+      stat: str(p.stat, "current"),
+      percentPerStack: num(p.percentPerCharge, 10),
+      maxPercent: num(p.maxBonusPercent, 200),
+      slot: str(p.slot, "default")
+    })
+  },
+  "effect.multiply-stat-per-fainted-ally": {
+    canonical: "effect.multiply-stat",
+    // The alias has no cap; 1000% is above anything five fainted teammates can reach (at most 5 x 100%).
+    toCanonical: (p) => ({
+      mode: "per-fainted-ally",
+      stat: "current",
+      percentPerStack: tidy(num(p.share, 0.05) * 100),
+      maxPercent: 1e3
+    })
+  },
+  "effect.multiply-damage-dealt": {
+    canonical: "effect.multiply-damage",
+    toCanonical: (p) => ({ mode: "flat", multiplier: num(p.multiplier, 1.3) })
+  },
+  "effect.multiply-damage-taken": {
+    canonical: "effect.multiply-damage",
+    toCanonical: (p) => ({
+      mode: "flat",
+      multiplier: num(p.multiplier, 0.5),
+      affectsFixedDamage: bool(p.affectsFixedDamage, false)
+    })
+  },
+  "effect.multiply-damage-per-charge": {
+    canonical: "effect.multiply-damage",
+    toCanonical: (p) => ({
+      mode: "per-charge",
+      percentPerStack: num(p.percentPerCharge, 10),
+      maxPercent: num(p.maxShiftPercent, 90),
+      slot: str(p.slot, "default")
+    })
+  },
+  "effect.multiply-power-per-count": {
+    canonical: "effect.multiply-power",
+    toCanonical: (p) => ({
+      mode: "per-count",
+      countSource: str(p.counter, "benched-teammates"),
+      percentPerStack: num(p.percent, 5),
+      maxCount: num(p.max, 5)
+    })
+  },
+  "effect.multiply-power-per-charge": {
+    canonical: "effect.multiply-power",
+    toCanonical: (p) => ({
+      mode: "per-charge",
+      percentPerStack: num(p.percentPerCharge, 10),
+      maxPercent: num(p.maxBonusPercent, 200),
+      slot: str(p.slot, "default")
+    })
+  },
+  "effect.multiply-accuracy-against-me": {
+    canonical: "effect.multiply-accuracy",
+    toCanonical: (p) => ({ mode: "flat", multiplier: num(p.multiplier, 0.8) })
+  },
+  "effect.multiply-accuracy-per-count": {
+    canonical: "effect.multiply-accuracy",
+    toCanonical: (p) => ({ mode: "per-count", percentPerStack: num(p.percent, 5), maxCount: num(p.max, 5) })
+  },
+  "effect.damage-percent": {
+    canonical: "effect.damage-hp",
+    toCanonical: (p) => ({
+      target: str(p.target, "other"),
+      amount: num(p.percent, 10),
+      unit: "percent",
+      basedOn: str(p.basedOn, "target"),
+      sparedTypes: str(p.sparedTypes, "")
+    })
+  },
+  "effect.hurt-percent-of-max-hp": {
+    canonical: "effect.damage-hp",
+    toCanonical: (p) => ({
+      target: str(p.targets, "foes"),
+      ...shareAsAmount(num(p.fraction, 0.125)),
+      sparedTypes: str(p.sparedTypes, ""),
+      poisonHealRecovers: bool(p.poisonHealRecovers, false)
+    })
+  },
+  "effect.heal-percent": {
+    canonical: "effect.heal-hp",
+    toCanonical: (p) => ({
+      target: str(p.target, "holder"),
+      amount: num(p.percent, 25),
+      unit: "percent",
+      instant: bool(p.instant, false)
+    })
+  },
+  "effect.heal-fraction-of-max-hp": {
+    canonical: "effect.heal-hp",
+    toCanonical: (p) => ({
+      target: str(p.target, "holder"),
+      amount: num(p.denominator, 8),
+      unit: "fraction",
+      basedOn: str(p.basedOn, "target"),
+      showAnimation: bool(p.showAnimation, false)
+    })
+  },
+  "effect.stat-stage": {
+    canonical: "effect.stat-stages",
+    toCanonical: (p) => ({
+      target: STAGE_TARGET[str(p.target, "holder")] ?? "me",
+      stats: str(p.stat, "ATK"),
+      stages: num(p.stages, 1)
+    })
+  },
+  "effect.stat-stage-on-highest": {
+    canonical: "effect.stat-stages",
+    toCanonical: (p) => ({
+      target: STAGE_TARGET[str(p.target, "holder")] ?? "me",
+      stats: str(p.stats, "Attack, Sp. Atk"),
+      stages: num(p.stages, 1),
+      pick: "highest",
+      tie: str(p.tie, "first"),
+      source: str(p.source, "in-battle")
+    })
+  },
+  "effect.negate-with-charge": {
+    canonical: "effect.negate",
+    toCanonical: (p) => ({
+      chargeCost: num(p.cost, 1),
+      ignoreSelf: bool(p.ignoreSelf, true),
+      slot: str(p.slot, "default")
+    })
+  },
+  "effect.block-crit-with-charge": {
+    canonical: "effect.block-crit",
+    toCanonical: (p) => ({ chargeCost: num(p.cost, 1), slot: str(p.slot, "default") })
+  },
+  "effect.scripted-move-at": {
+    canonical: "effect.scripted-move",
+    toCanonical: (p) => ({
+      moveId: str(p.moveId, "Steam Eruption"),
+      usedMove: bool(p.usedMove, false),
+      power: num(p.power, 0),
+      powerShare: num(p.powerShare, 0),
+      aim: str(p.aim, "first-living-foe"),
+      alwaysHit: bool(p.alwaysHit, false)
+    })
+  }
+};
+function normalizeEffectRef(ref) {
+  const alias = EFFECT_ALIASES[ref.block];
+  if (alias === void 0) {
+    return ref;
+  }
+  return { block: alias.canonical, params: alias.toCanonical(ref.params ?? {}) };
+}
+
 // src/data/elite-redux/ability-studio/vocabulary/player-names.ts
 var PLAYER_NAMES = {
   ATK: "Attack",
@@ -114,7 +294,8 @@ var SLOT_IDS = [
   "ally",
   "simulated",
   "hits",
-  "typeMultiplier"
+  "typeMultiplier",
+  "hazard"
 ];
 var SLOTS = [
   { id: "holder", label: "The ability owner", meaning: "The Pokemon that owns the ability." },
@@ -148,6 +329,11 @@ var SLOTS = [
     id: "typeMultiplier",
     label: "The type matchup so far",
     meaning: "The type-chart multiplier the game has worked out so far for the move against the target (2 = super effective)."
+  },
+  {
+    id: "hazard",
+    label: "The entry hazard",
+    meaning: "The entry hazard (Stealth Rock, Spikes, ...) about to affect the Pokemon."
   }
 ];
 function missingSlots(requires, provides) {
@@ -303,11 +489,21 @@ function validateEffect(ref, path, when, context) {
     errors.push(...paramErrors.map((message) => `${path}: ${message}`));
     return;
   }
-  const missing = missingSlots(def.requires, when.provides);
+  const normalized = normalizeEffectRef(ref);
+  const canonical = normalized.block === def.id ? void 0 : context.effects.get(normalized.block);
+  if (canonical !== void 0) {
+    const canonicalErrors = validateParamValues(canonical.id, canonical.params, normalized.params);
+    if (canonicalErrors.length > 0) {
+      errors.push(...canonicalErrors.map((message) => `${path}: ${message}`));
+      return;
+    }
+  }
+  const requires = [.../* @__PURE__ */ new Set([...def.requires, ...canonical?.requires ?? []])];
+  const missing = missingSlots(requires, when.provides);
   if (missing.length > 0) {
     errors.push(`${path}: ${describeMissing(def.id, when, missing)}`);
   }
-  for (const guardId of def.guards ?? []) {
+  for (const guardId of /* @__PURE__ */ new Set([...def.guards ?? [], ...canonical?.guards ?? []])) {
     const guard = context.guards.get(guardId);
     const guardMissing = guard === void 0 ? [] : missingSlots(guard.requires, when.provides);
     if (guardMissing.length > 0) {
@@ -433,6 +629,7 @@ function validateConditionSpecWith(node, vocabulary, path = "condition") {
 export {
   STATEFUL_CONDITION_IDS,
   VALIDATOR_LIMITS,
+  normalizeEffectRef,
   validateCompositionWith,
   validateConditionSpecWith
 };

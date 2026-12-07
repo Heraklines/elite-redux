@@ -302,6 +302,35 @@ const PARAMETER_OVERRIDES: Readonly<
   StatTriggerOnStatLoweredAbAttr: {
     scope: { control: "select", editable: true, options: literalOptions(["self", "side"]) },
   },
+  ChancePostAttackStealHeldItemAbAttr: {
+    "options.berryOnly": { control: "boolean", editable: true, optional: true },
+    "options.contactRequired": { control: "boolean", editable: true, optional: true },
+    "options.moveIds": { control: "move-list", editable: true, optional: true },
+  },
+  PostSummonSnowCloakAuroraVeilAbAttr: {
+    tag: { control: "select", editable: true, options: enumOptions(ArenaTagType) },
+  },
+  PreLeaveFieldRemoveSnowCloakAuroraVeilAbAttr: {
+    tag: { control: "select", editable: true, options: enumOptions(ArenaTagType) },
+  },
+  BitterDrillAbAttr: {
+    tag: { control: "select", editable: true, options: enumOptions(ArenaTagType) },
+  },
+  PreLeaveFieldRemoveLinkedTailwindAbAttr: {
+    tag: { control: "select", editable: true, options: enumOptions(ArenaTagType) },
+  },
+  SwirlifyAbAttr: {
+    tagType: { control: "select", editable: true, options: enumOptions(ArenaTagType) },
+  },
+  TerrainEventTypeChangeAbAttr: {
+    electricTerrainType: { control: "select", editable: true, options: enumOptions(PokemonType) },
+    mistyTerrainType: { control: "select", editable: true, options: enumOptions(PokemonType) },
+    grassyTerrainType: { control: "select", editable: true, options: enumOptions(PokemonType) },
+    psychicTerrainType: { control: "select", editable: true, options: enumOptions(PokemonType) },
+  },
+  WorldInPiecesSpeedAbAttr: {
+    bonusPerMissingType: { control: "number", editable: true, min: 0, max: 10, step: 0.05 },
+  },
 };
 
 const PARAMETER_LABELS: Readonly<Record<string, string>> = {

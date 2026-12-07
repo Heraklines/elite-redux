@@ -74,6 +74,7 @@ const A: SlotId = "ally";
 const SIM: SlotId = "simulated";
 const HITS: SlotId = "hits";
 const TM: SlotId = "typeMultiplier";
+const HZ: SlotId = "hazard";
 
 function event(
   id: string,
@@ -215,6 +216,10 @@ const WHEN_BASE: readonly WhenBase[] = [
     legacyHookId: "PostAttackAbAttr",
     synonyms: ["on hit", "after attacking", "after damaging", "when I hit"],
 
+    composable: true,
+  }),
+  event("event.my-move-missed", "PostMoveMissAbAttr", [H, O, M, MU, SIM], "When my move misses", "Attacking", {
+    synonyms: ["blunder policy", "on miss", "after missing", "missed attack"],
     composable: true,
   }),
   event("event.on-ko", "PostKnockOutAbAttr", [H, O, SIM], "When I knock out a Pokemon", "Attacking", {
@@ -1098,6 +1103,90 @@ const WHEN_BASE: readonly WhenBase[] = [
     },
   ),
   calc(
+    "cancel.move-selection",
+    "CancelMoveSelectionAbAttr",
+    [H, M, MU, SIM],
+    "While the game checks if I may pick a move",
+    "Cancel checks",
+    "cancelled",
+    {
+      synonyms: ["choice lock", "locked into a move", "assault vest", "move restriction", "cannot select"],
+      composable: true,
+    },
+  ),
+  calc(
+    "cancel.hazard-immunity",
+    "CancelEntryHazardAbAttr",
+    [H, HZ, SIM],
+    "While the game checks if an entry hazard hurts me",
+    "Cancel checks",
+    "cancelled",
+    {
+      synonyms: ["heavy-duty boots", "hazard immunity", "ignore stealth rock", "ignore spikes"],
+      composable: true,
+    },
+  ),
+  calc(
+    "cancel.strip-contact",
+    "StripContactAbAttr",
+    [H, O, M, MU, SIM],
+    "While the game checks if my move makes contact",
+    "Cancel checks",
+    "cancelled",
+    {
+      synonyms: ["punching glove", "no contact", "long reach", "avoid contact"],
+      composable: true,
+    },
+  ),
+  calc(
+    "cancel.skip-charge-turn",
+    "SkipChargeTurnAbAttr",
+    [H, M, MU, SIM],
+    "While the game checks if my two-turn move skips charging",
+    "Cancel checks",
+    "cancelled",
+    {
+      synonyms: ["power herb", "skip charge", "instant solar beam", "no charge turn"],
+      composable: true,
+    },
+  ),
+  calc(
+    "cancel.trapping",
+    "EscapeTrappingAbAttr",
+    [H, SIM],
+    "While the game checks if I am trapped",
+    "Cancel checks",
+    "cancelled",
+    {
+      synonyms: ["shed shell", "escape trap", "always switch", "ignore shadow tag"],
+      composable: true,
+    },
+  ),
+  calc(
+    "cancel.weather-move-modifier",
+    "IgnoreWeatherMoveModifierAbAttr",
+    [H, M, MU, W, SIM],
+    "While sun or rain changes my move's damage",
+    "Cancel checks",
+    "cancelled",
+    {
+      synonyms: ["utility umbrella", "ignore sun", "ignore rain", "weather proof"],
+      composable: true,
+    },
+  ),
+  calc(
+    "cancel.airborne",
+    "CancelAirborneAbAttr",
+    [H, SIM],
+    "While the game checks if I am off the ground",
+    "Cancel checks",
+    "cancelled",
+    {
+      synonyms: ["iron ball", "grounded", "cannot float", "lose levitate"],
+      composable: true,
+    },
+  ),
+  calc(
     "cancel.indirect-damage",
     "BlockNonDirectDamageAbAttr",
     [H],
@@ -1361,4 +1450,9 @@ export const WHEN_MOVE_USER: Readonly<Record<string, "holder" | "other">> = {
   "calc.stab": "holder",
   "cancel.infiltrate": "holder",
   "calc.move-immunity": "other",
+  "event.my-move-missed": "holder",
+  "cancel.move-selection": "holder",
+  "cancel.strip-contact": "holder",
+  "cancel.skip-charge-turn": "holder",
+  "cancel.weather-move-modifier": "holder",
 };

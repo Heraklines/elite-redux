@@ -129,6 +129,12 @@ export const WHEN_TEXTS: Readonly<Record<string, VocabularyText>> = {
     category: "Moves",
     synonyms: ["after my attack lands", "after I hit", "when I hit"],
   },
+  "event.my-move-missed": {
+    summary:
+      "Runs after this Pokemon's move misses a target on the accuracy roll. Example: Blunder Policy sharply raises Speed after a miss.",
+    category: "Moves",
+    synonyms: ["my attack missed", "miss", "whiffed"],
+  },
   "event.on-ko": {
     summary: "Runs after this Pokemon knocks out a Pokemon. Example: Moxie raises Attack by 1 stage after a knockout.",
     category: "Moves",
@@ -590,6 +596,48 @@ export const WHEN_TEXTS: Readonly<Record<string, VocabularyText>> = {
   "cancel.crit": {
     summary: "Runs while the game checks whether I can be critically hit. Example: Battle Armor blocks critical hits.",
     category: "Damage",
+  },
+  "cancel.move-selection": {
+    summary:
+      "Runs while I pick a move, for the player and the enemy alike; blocking it refuses that move. Example: Choice Band locks me into my first move.",
+    category: "Moves",
+    synonyms: ["choice band", "choice specs", "choice scarf"],
+  },
+  "cancel.hazard-immunity": {
+    summary:
+      "Runs while an entry hazard is about to affect me as I come in; blocking it makes me immune. Example: Heavy-Duty Boots ignore Stealth Rock.",
+    category: "Switching",
+    synonyms: ["stealth rock immunity", "spikes immunity", "sticky web immunity"],
+  },
+  "cancel.strip-contact": {
+    summary:
+      "Runs while the game checks whether my move touches the target; blocking it removes the contact. Example: Punching Glove avoids Rocky Helmet.",
+    category: "Moves",
+    synonyms: ["no contact punches", "contact removal", "protective pads"],
+  },
+  "cancel.skip-charge-turn": {
+    summary:
+      "Runs when I start a two-turn move; blocking the charge turn makes the move hit at once. Example: Power Herb fires Solar Beam right away.",
+    category: "Moves",
+    synonyms: ["two-turn move", "charge move", "instant charge"],
+  },
+  "cancel.trapping": {
+    summary:
+      "Runs while the game checks whether I am kept from switching or fleeing; blocking it frees me. Example: Shed Shell lets me switch out of Arena Trap.",
+    category: "Switching",
+    synonyms: ["free switch", "escape", "flee anyway"],
+  },
+  "cancel.weather-move-modifier": {
+    summary:
+      "Runs while sun or rain boosts or weakens my move; blocking it removes the change. Example: Utility Umbrella keeps Fire moves at normal power in rain.",
+    category: "Weather & terrain",
+    synonyms: ["umbrella", "no sun boost", "no rain cut"],
+  },
+  "cancel.airborne": {
+    summary:
+      "Runs while the game checks whether I float above the ground; blocking it keeps me grounded. Example: Iron Ball lets Ground moves hit a Flying type.",
+    category: "Types & immunities",
+    synonyms: ["ground me", "no levitation", "forced grounding"],
   },
   "cancel.item-theft": {
     summary: "Runs while the game checks whether my held item can be taken. Example: Sticky Hold keeps the item.",

@@ -2,7 +2,7 @@
   {
     "id": 1,
     "name": "Stench",
-    "description": "By releasing a stench when the Pokémon deals damage with its moves, there is a 10% chance that targets will flinch. This does not stack with moves or items that have a chance to flinch."
+    "description": "Attacks gain a 10% flinch chance. Toxic Surge cannot expire or be removed by terrain or moves while the holder is active."
   },
   {
     "id": 2,
@@ -53,7 +53,7 @@
   {
     "id": 12,
     "name": "Oblivious",
-    "description": "Prevents infatuation, Taunt, and Intimidate. Contact attacks have a 20% chance to confuse."
+    "description": "Prevents infatuation, Taunt, and adjacent attack reductions. Offensive contact has a 20% chance to confuse."
   },
   { "id": 13, "name": "Cloud Nine", "description": "Eliminates the effects of weather." },
   {
@@ -61,7 +61,7 @@
     "name": "Compound Eyes",
     "description": "The Pokémon’s compound eyes boost the accuracy of its moves by 30%."
   },
-  { "id": 15, "name": "Insomnia", "description": "Prevents sleep and casts Torment on the opposing Pokemon on entry." },
+  { "id": 15, "name": "Insomnia", "description": "Prevents sleep and casts Torment on opposing Pokemon on entry." },
   {
     "id": 16,
     "name": "Color Change",
@@ -90,12 +90,12 @@
   {
     "id": 21,
     "name": "Suction Cups",
-    "description": "The Pokémon uses suction cups to stay in one spot. This protects it from moves and items that would force it to switch out."
+    "description": "Prevents forced switching and steals the attacker's held item when hit by contact."
   },
   {
     "id": 22,
     "name": "Intimidate",
-    "description": "Lowers adjacent foes' Attack on entry; each successful drop has a 10% chance to inflict Fear."
+    "description": "Lowers opposing Pokemon's Attack on entry; each successful drop has a 10% chance to inflict Fear."
   },
   {
     "id": 23,
@@ -125,7 +125,7 @@
   {
     "id": 28,
     "name": "Synchronize",
-    "description": "If the Pokémon is burned, paralyzed, poisoned, or badly poisoned by another Pokémon’s move or Ability, that Pokémon will also be inflicted with the same status condition. If this Pokémon is your lead into battle, opposing wild Pokémon will share its nature."
+    "description": "Copies non-sleep status conditions back to their source and forces opposing Pokemon to use the holder's Nature."
   },
   {
     "id": 29,
@@ -157,7 +157,7 @@
   {
     "id": 36,
     "name": "Trace",
-    "description": "When the Pokémon enters a battle, it changes its Ability to match that of an opponent."
+    "description": "Copies an opposing Ability on entry and disables that Ability on its source for two turns."
   },
   { "id": 37, "name": "Huge Power", "description": "Doubles the power of the Pokémon’s physical moves." },
   {
@@ -193,7 +193,7 @@
   {
     "id": 44,
     "name": "Rain Dish",
-    "description": "Recovers HP in rain. Water-type moves are blocked and raise the holder's higher defensive stat."
+    "description": "Restores HP in rain. Water-type moves are blocked and raise the holder's higher defensive stat without redirection."
   },
   {
     "id": 45,
@@ -289,7 +289,7 @@
   {
     "id": 64,
     "name": "Liquid Ooze",
-    "description": "The strong stench of the Pokémon’s oozed liquid damages attackers that use HP-draining moves instead of healing them."
+    "description": "Reverses drain and Predator-style post-attack healing into damage. Shell Bell is unaffected."
   },
   {
     "id": 65,
@@ -330,7 +330,7 @@
   {
     "id": 73,
     "name": "White Smoke",
-    "description": "Prevents stat reductions and sets Mist on the holder's side for 3 turns on entry."
+    "description": "Prevents stat reductions and sets Mist on the holder's side for three turns on entry."
   },
   {
     "id": 74,
@@ -365,7 +365,7 @@
   {
     "id": 80,
     "name": "Steadfast",
-    "description": "Raises Speed when flinched. Grants paralysis immunity, immunity to self-inflicted stat drops, and halves recoil damage."
+    "description": "Raises Speed when flinched and grants Limber: paralysis immunity, protection from self-inflicted stat drops, and halved recoil."
   },
   {
     "id": 81,
@@ -459,8 +459,8 @@
   { "id": 102, "name": "Leaf Guard", "description": "During sun, cures all status conditions at the end of the turn." },
   {
     "id": 103,
-    "name": "Klutz (N)",
-    "description": "The Pokemon cannot use held items. It also prevents opposing Pokemon from consuming Berries or other held items."
+    "name": "Klutz",
+    "description": "Disables the holder's items and prevents opposing Pokemon from consuming Berries or other held items."
   },
   {
     "id": 104,
@@ -470,7 +470,7 @@
   {
     "id": 105,
     "name": "Super Luck",
-    "description": "Adds +1 to the critical hit stage of all the Pokemon's damaging moves."
+    "description": "Raises critical-hit ratio by one stage and increases experience gained by 20%."
   },
   {
     "id": 106,
@@ -480,12 +480,12 @@
   {
     "id": 107,
     "name": "Anticipation",
-    "description": "Alerts the Pokemon when facing opponents with super-effective moves on switch-in. Dodge the first super effective hit received in battle."
+    "description": "Senses dangerous moves, dodges the first super-effective hit, and reveals one additional biome."
   },
   {
     "id": 108,
     "name": "Forewarn",
-    "description": "Reveals an opposing move and treats attacks as not very effective for the first two turns once per battle."
+    "description": "Reveals an opposing move and treats attacks as not very effective for the first two turns, once per battle."
   },
   {
     "id": 109,
@@ -520,7 +520,7 @@
   {
     "id": 115,
     "name": "Ice Body",
-    "description": "Prevents hail damage, restores HP during hail or snow, and contact attackers have a 10% chance to be frostbitten."
+    "description": "Prevents hail damage and restores HP in hail or snow. Defensive contact has a 10% chance to inflict Frostbite."
   },
   {
     "id": 116,
@@ -551,7 +551,7 @@
   {
     "id": 122,
     "name": "Flower Gift",
-    "description": "During sun, boost base Special Attack and Special Defense by 50% for this Pokemon and all allies."
+    "description": "In harsh sunlight, raises the holder's and its allies' higher attacking and defensive stats by 50%."
   },
   {
     "id": 123,
@@ -582,7 +582,7 @@
   {
     "id": 129,
     "name": "Defeatist",
-    "description": "Retains its offensive reductions at low HP. Once per battle, dropping to 10% HP raises Attack, Sp. Atk, and Speed by two stages."
+    "description": "Halves Attack and Sp. Atk below one-third HP. Once per battle at 10% HP, raises Attack, Sp. Atk, and Speed by two stages."
   },
   {
     "id": 130,
@@ -633,7 +633,7 @@
   {
     "id": 140,
     "name": "Telepathy",
-    "description": "Protects the team from friendly fire, senses super-effective moves, dodges the first super-effective hit, and reveals one additional biome."
+    "description": "Prevents friendly-fire damage, senses super-effective moves, dodges the first such hit, and reveals one additional biome."
   },
   {
     "id": 141,
@@ -750,7 +750,7 @@
   {
     "id": 165,
     "name": "Aroma Veil",
-    "description": "Protects the holder and its allies from mental effects and non-guaranteed secondary effects."
+    "description": "Protects the holder and its ally from mental effects and from non-guaranteed secondary effects."
   },
   {
     "id": 166,
@@ -784,7 +784,7 @@
   {
     "id": 175,
     "name": "Sweet Veil (P)",
-    "description": "Prevents the user and allies from falling asleep. The first time it enters battle, restores 10% of the party's maximum HP."
+    "description": "Prevents sleep for the holder and allies. On its first entry, restores 10% HP to the whole party."
   },
   {
     "id": 176,
@@ -800,8 +800,8 @@
   { "id": 179, "name": "Grass Pelt", "description": "Boosts the Pokémon’s Defense stat by 50% on Grassy Terrain." },
   {
     "id": 180,
-    "name": "Symbiosis (N)",
-    "description": "When an ally consumes an item, the Pokémon gives its own held item to that ally."
+    "name": "Symbiosis",
+    "description": "Transfers the holder's item to an ally immediately after that ally consumes or loses its held item."
   },
   { "id": 181, "name": "Tough Claws", "description": "Boosts the power of the Pokémon’s contact moves by 30%." },
   {
@@ -837,7 +837,7 @@
   {
     "id": 188,
     "name": "Aura Break",
-    "description": "Weakens Aura moves by 25% and suppresses opposing Battle Aura and Aura Armor."
+    "description": "Reverses Dark Aura and Fairy Aura, weakens Aura moves by 25%, and suppresses opposing Battle Aura and Aura Armor."
   },
   {
     "id": 189,
@@ -902,7 +902,7 @@
   {
     "id": 201,
     "name": "Berserk",
-    "description": "Berserk activates when the Pokemon drops to half HP or below from an opposing attack, boosting its highest attacking stat by one stage. Includes stat stages to determine which gets boosted. Triggers only once per battle. Other damage sources that bring you to half HP or below will not activate it."
+    "description": "Raises the higher attacking stat after dropping to half HP, becoming confused, or becoming enraged."
   },
   {
     "id": 202,
@@ -984,7 +984,7 @@
   {
     "id": 219,
     "name": "Dazzling",
-    "description": "Protects the user's side from priority moves and boosts accuracy by 1.2x."
+    "description": "Protects the holder's side from priority moves and multiplies accuracy by 1.2x."
   },
   {
     "id": 220,
@@ -1067,7 +1067,11 @@
     "name": "Libero",
     "description": "Changes the Pokémon’s type to the type of the move it’s about to use."
   },
-  { "id": 237, "name": "Ball Fetch", "description": "No effect in battle." },
+  {
+    "id": 237,
+    "name": "Ball Fetch",
+    "description": "Steals throwing and Ball-named moves for immediate use and returns used Poke Balls and Great Balls after battle."
+  },
   {
     "id": 238,
     "name": "Cotton Down",
@@ -1083,7 +1087,11 @@
     "name": "Mirror Armor",
     "description": "Instead of being affected by stat-lowering effects, the Pokémon bounces them back at whichever Pokémon caused them."
   },
-  { "id": 241, "name": "Gulp Missile", "description": "Takes 20% less damage from direct attacks." },
+  {
+    "id": 241,
+    "name": "Gulp Missile",
+    "description": "Surf or Dive catches prey that is spat at the next attacker. The holder also takes 20% less direct damage."
+  },
   {
     "id": 242,
     "name": "Stalwart",
@@ -1119,7 +1127,7 @@
   {
     "id": 250,
     "name": "Mimicry",
-    "description": "Terrain-based moves use the higher offense. Terrain Pulse gains STAB and chooses the strongest of Psychic, Fairy, Poison, Electric, or Grass."
+    "description": "Changes type with terrain. Terrain-based moves use the higher offense; Terrain Pulse gains STAB and chooses its strongest legal type."
   },
   {
     "id": 251,
@@ -1134,12 +1142,12 @@
   {
     "id": 253,
     "name": "Perish Body",
-    "description": "Contact causes both battlers to perish in four turns. Also gains Aftermath."
+    "description": "Contact starts a perish count for both battlers. Also applies Aftermath when knocked out."
   },
   {
     "id": 254,
     "name": "Wandering Spirit",
-    "description": "When the Pokémon is hit by a contact move, it swaps Abilities with the attacker."
+    "description": "Contact swaps Abilities and disables the attacker's first innate until it switches. Mummy-family holders are immune. Reveals one additional biome."
   },
   {
     "id": 255,
@@ -1154,7 +1162,7 @@
   {
     "id": 257,
     "name": "Pastel Veil",
-    "description": "Uses Safeguard on entry. The first time it enters battle, restores 10% of the party's maximum HP."
+    "description": "Uses Safeguard on entry. On its first entry, restores 10% HP to the whole party."
   },
   {
     "id": 258,
@@ -1164,7 +1172,7 @@
   {
     "id": 259,
     "name": "Quick Draw",
-    "description": "Damaging moves may act first in their priority bracket. A Quick Draw-procced attack deals double damage to another Quick Draw user."
+    "description": "Damaging moves may act first. A Quick Draw-procced attack deals double damage to another Quick Draw holder."
   },
   {
     "id": 260,
@@ -1237,7 +1245,11 @@
     "name": "Wind Rider",
     "description": "Boosts the Pokémon’s Attack stat if Tailwind takes effect or if the Pokémon is hit by a wind move. The Pokémon also takes no damage from wind moves."
   },
-  { "id": 275, "name": "Guard Dog", "description": "Counters every direct hit with a 30 BP Bite." },
+  {
+    "id": 275,
+    "name": "Guard Dog",
+    "description": "Prevents forced switching, reverses adjacent attack reductions, and counters every direct hit with a 30 BP Bite."
+  },
   {
     "id": 276,
     "name": "Rocky Payload",
@@ -1256,7 +1268,7 @@
   {
     "id": 279,
     "name": "Commander",
-    "description": "Upon entering battle, the Pokémon goes inside an ally Dondozo if one is on the field and raises all its stats sharply. If this Pokémon is your lead into battle, it raises the likelihood of double battles."
+    "description": "Enters an allied Dondozo and sharply raises its stats. Below half HP, Dondozo releases it to act at half damage until freed."
   },
   {
     "id": 280,
@@ -1276,7 +1288,7 @@
   {
     "id": 283,
     "name": "Good as Gold",
-    "description": "Good As Gold grants immunity to all status moves that directly target this Pokemon. Remains vulnerable to status moves that affect the entire field, such as Haze."
+    "description": "Blocks directly targeted status moves and increases money gained by 20% when active at battle end."
   },
   {
     "id": 284,
@@ -1459,7 +1471,11 @@
     "description": "Ups Def and Sp. Def by one stage if hit by Flying or Fire moves."
   },
   { "id": 5029, "name": "Aurora Borealis", "description": "Ice-type moves gain STAB. Moves always benefit from hail." },
-  { "id": 5030, "name": "Avenger", "description": "If a party Pokémon fainted last turn, next move gets 1.5x boost." },
+  {
+    "id": 5030,
+    "name": "Avenger",
+    "description": "Moves deal 50% more damage for one turn after an ally faints. Attack and Sp. Atk also rise by 5% per fainted ally."
+  },
   { "id": 5031, "name": "Let's Roll", "description": "Casts Defense Curl on entry." },
   { "id": 5032, "name": "Aquatic", "description": "Adds Water type on entry." },
   { "id": 5033, "name": "Loud Bang", "description": "Sound-based moves have 50% chance to confuse the foe." },
@@ -1470,7 +1486,11 @@
   { "id": 5038, "name": "Fighting Spirit", "description": "Changes Normal moves to Fighting and grants Scrappy." },
   { "id": 5039, "name": "Cryptic Power", "description": "Doubles own Sp. Atk stat. Boosts raw stat, not base stat." },
   { "id": 5040, "name": "Coil Up", "description": "On entry, gives +1 priority once to the first biting move used." },
-  { "id": 5041, "name": "Fossilized", "description": "Halves dmg taken by Rock moves. Boosts own Rock moves by 1.2x." },
+  {
+    "id": 5041,
+    "name": "Fossilized",
+    "description": "Halves incoming Rock damage. Rock moves gain STAB for Rock-type holders; otherwise they deal 20% more damage."
+  },
   { "id": 5042, "name": "Magical Dust", "description": "Psychic-type attacks also inflict Commanded on the target." },
   {
     "id": 5043,
@@ -1516,7 +1536,11 @@
   { "id": 5064, "name": "Impenetrable", "description": "Only damaged by attacks." },
   { "id": 5065, "name": "Hypnotist", "description": "Hypnosis accuracy is 90% when used by this Pokémon." },
   { "id": 5066, "name": "Overwhelm", "description": "Hits Fairies with Dragon moves. Immune to Intimidate and Scare." },
-  { "id": 5067, "name": "Scare", "description": "Lowers foes' Sp. Atk by one stage on entry." },
+  {
+    "id": 5067,
+    "name": "Scare",
+    "description": "Lowers opposing Pokemon's Sp. Atk on entry; each successful drop has a 10% chance to inflict Fear."
+  },
   { "id": 5068, "name": "Majestic Moth", "description": "On entry, raises highest calculated stat by one stage." },
   { "id": 5069, "name": "Soul Eater", "description": "Dealing a KO heals 1/4 of this Pokémon's max HP." },
   { "id": 5070, "name": "Soul Linker", "description": "Enemies take all the damage they deal, same for this Pokémon." },
@@ -1536,7 +1560,11 @@
     "description": "Curses a direct-damage attacker on fainting. Its attacks also have a 10% chance to Curse."
   },
   { "id": 5074, "name": "Electric Burst", "description": "Electric-type moves deal 1.35x damage but have 10% recoil." },
-  { "id": 5075, "name": "Raw Wood", "description": "Halves dmg taken by Grass moves. Boosts own Grass moves by 1.2x." },
+  {
+    "id": 5075,
+    "name": "Raw Wood",
+    "description": "Halves incoming Grass damage. Grass moves gain STAB for Grass-type holders; otherwise they deal 20% more damage."
+  },
   { "id": 5076, "name": "Solenoglyphs", "description": "Biting moves have a 50% chance to badly poison the target." },
   { "id": 5077, "name": "Spider Lair", "description": "Casts Sticky Web on entry. Lasts 5 turns." },
   { "id": 5078, "name": "Fatal Precision", "description": "Super-effective moves never miss and always crit." },
@@ -1584,10 +1612,14 @@
     "name": "Sighting System",
     "description": "Moves always hit. Moves last for moves less than 80% accuracy."
   },
-  { "id": 5107, "name": "Bad Company", "description": "Not implemented right now. Has no effect." },
+  { "id": 5107, "name": "Bad Company", "description": "All other Pokemon on the field deal 33% less damage." },
   { "id": 5108, "name": "Giant Wings", "description": "Boosts the power of wing, wind or air-based moves by 1.3x." },
   { "id": 5109, "name": "Momentum", "description": "Contact moves use the Speed stat for damage calculation." },
-  { "id": 5110, "name": "Grip Pincer", "description": "50% chance to trap. Then ignores Defense & accuracy checks." },
+  {
+    "id": 5110,
+    "name": "Grip Pincer",
+    "description": "Contact may trap the target. Every damaging move also binds for four turns, dealing 1/4 maximum HP per turn."
+  },
   {
     "id": 5111,
     "name": "Big Leaves",
@@ -1775,12 +1807,16 @@
   { "id": 5235, "name": "Mystic Blades", "description": "Keen edge moves become special and deal 30% more damage." },
   { "id": 5236, "name": "Determination", "description": "Ups Special Attack by 50% if suffering." },
   { "id": 5237, "name": "Fertilize", "description": "Normal moves become Grass. Grass moves are empowered." },
-  { "id": 5238, "name": "Pure Love", "description": "Cute Charm + heal 25% damage vs infatuated." },
+  {
+    "id": 5238,
+    "name": "Pure Love",
+    "description": "May infatuate on contact and drains HP from infatuated targets. Fairy-type Pokemon appear more often."
+  },
   { "id": 5239, "name": "Fighter", "description": "Boosts Fight.-type moves by 1.2x, or 1.5x when below 1/3 HP." },
   {
     "id": 5240,
     "name": "Telekinetic",
-    "description": "On entry, eligible opposing Pokemon must use Struggle for one turn. Psychic, Dark, Heavy Metal, and Superheavy Pokemon are immune."
+    "description": "On entry, the opposing lead must use Struggle for one turn. Psychic, Dark, Heavy Metal, and Superheavy Pokemon are immune."
   },
   { "id": 5241, "name": "Combustion", "description": "Boosts the power of Fire-type moves by 1.5x." },
   { "id": 5242, "name": "Blade's Essence", "description": "Keen Edge + Mystic Blades." },
@@ -1788,7 +1824,11 @@
   { "id": 5244, "name": "Retriever", "description": "Retrieves item on switch-out." },
   { "id": 5245, "name": "Monster Mash", "description": "Casts Trick-or-Treat on entry." },
   { "id": 5246, "name": "Two Step", "description": "Triggers 50BP Revelation Dance after using a Dance move." },
-  { "id": 5247, "name": "Spiteful", "description": "Reduces attacker's PP on contact." },
+  {
+    "id": 5247,
+    "name": "Spiteful",
+    "description": "On contact, steals up to 4 PP from the used move and restores it to one random depleted move."
+  },
   { "id": 5248, "name": "Fortitude", "description": "Boosts SpDef +1 when hit. Maxes SpDef on crit." },
   { "id": 5249, "name": "Devourer", "description": "Strong Jaw + Primal Maw." },
   { "id": 5250, "name": "Phantom Thief", "description": "Attacks with 40BP Spectral Thief on switch-in." },
@@ -1808,7 +1848,11 @@
   { "id": 5260, "name": "Clap Trap", "description": "Counters contact with 50BP Snap Trap." },
   { "id": 5261, "name": "Permanence", "description": "Foes can't heal in any way." },
   { "id": 5262, "name": "Hubris", "description": "KOs raise SpAtk by one stage." },
-  { "id": 5263, "name": "Cosmic Daze", "description": "Deals 2x damage vs confused and enraged foes." },
+  {
+    "id": 5263,
+    "name": "Cosmic Daze",
+    "description": "Deals double damage to confused or enraged targets and when they hurt themselves. Enemy confusion and enrage can be prevented, but cannot be cured early."
+  },
   { "id": 5264, "name": "Blood Price", "description": "Does 30% more damage but lose 10% HP when attacking." },
   { "id": 5265, "name": "Spike Armor", "description": "30% chance to bleed on contact or offense." },
   {
@@ -1845,7 +1889,11 @@
     "description": "Doubles direct move damage on the first turn after entering battle."
   },
   { "id": 5279, "name": "Stygian Rush", "description": "Dark-type moves get +1 priority at max HP." },
-  { "id": 5280, "name": "Guilt Trip", "description": "Sharply lowers attacker's Attack and SpAtk when fainting." },
+  {
+    "id": 5280,
+    "name": "Guilt Trip",
+    "description": "On fainting, sharply lowers the attacker's Attack and Sp. Atk and lowers those stats for its allies."
+  },
   { "id": 5281, "name": "Tidal Rush", "description": "Water-type moves get +1 priority at max HP." },
   {
     "id": 5282,
@@ -1869,7 +1917,11 @@
   { "id": 5293, "name": "Sun Basking", "description": "Blocks priority and reduces physical damage by 1/2 in sun." },
   { "id": 5294, "name": "Winged King", "description": "Ups “supereffective” by 33%." },
   { "id": 5295, "name": "Iron Serpent", "description": "Ups “supereffective” by 33%." },
-  { "id": 5296, "name": "Catastrophe", "description": "Sun boosts Water. Rain boosts Fire." },
+  {
+    "id": 5296,
+    "name": "Catastrophe",
+    "description": "Sun boosts Water and rain boosts Fire. Hail boosts Rock and sandstorm boosts Ice."
+  },
   { "id": 5297, "name": "Blademaster", "description": "Sweeping Edge + Keen Edge." },
   {
     "id": 5298,
@@ -1900,7 +1952,11 @@
   { "id": 5312, "name": "Contempt", "description": "Unaware + Defiant." },
   { "id": 5313, "name": "Aerialist", "description": "Levitate + Flock." },
   { "id": 5314, "name": "Parasitic Spores", "description": "Deals 1/8 HP damage to non-Ghost. Spreads on contact." },
-  { "id": 5315, "name": "Entrance", "description": "Confusion also inflicts infatuation." },
+  {
+    "id": 5315,
+    "name": "Entrance",
+    "description": "Confusion may also infatuate foes. Confusion self-damage dealt to opposing Pokemon restores the holder's HP."
+  },
   { "id": 5316, "name": "Rejection", "description": "Applies Quash on switch-in." },
   { "id": 5317, "name": "Apple Enlightenment", "description": "Fur coat + Magic Guard." },
   { "id": 5318, "name": "Balloon Bomb", "description": "Aftermath + Inflatable" },
@@ -1929,7 +1985,11 @@
   { "id": 5333, "name": "Shallow Grave", "description": "Revives at 25% HP once after fainting in fog." },
   { "id": 5334, "name": "Menacing Situation", "description": "30% chance to Fear on contact. Also works on offense." },
   { "id": 5335, "name": "Shiny Lightning", "description": "Grants a 1.2x accuracy boost. Thunder never misses." },
-  { "id": 5336, "name": "Terrify", "description": "Lowers foes' Sp. Atk by two stages on entry." },
+  {
+    "id": 5336,
+    "name": "Terrify",
+    "description": "Sharply lowers opposing Pokemon's Sp. Atk on entry; each successful drop has a 10% chance to inflict Fear."
+  },
   { "id": 5337, "name": "Ice Downfall", "description": "Counters contact with 60BP Icicle Crash." },
   { "id": 5338, "name": "Last Stand", "description": "Def and SpDef increase as HP drops. Max 1.6x." },
   { "id": 5339, "name": "Pyroclastic Flow", "description": "Molten Down + Corrosion." },
@@ -1976,7 +2036,11 @@
   { "id": 5364, "name": "Ultra Instinct", "description": "Counters contact with 20BP Vacuum Wave. Takes .8x damage." },
   { "id": 5365, "name": "Unlocked Potential", "description": "Inner Focus + Berserk." },
   { "id": 5366, "name": "Higher Rank", "description": "Priority moves deal 30% more damage." },
-  { "id": 5367, "name": "Funeral Pyre", "description": "Non-Ghost and Dark-types take 1/4 damage every turn." },
+  {
+    "id": 5367,
+    "name": "Funeral Pyre",
+    "description": "Damages non-Ghost, non-Dark, and non-Fire Pokemon by 1/4 maximum HP each turn."
+  },
   { "id": 5368, "name": "Flame Bubble", "description": "Water Bubble + Flaming Soul." },
   { "id": 5369, "name": "Elemental Vortex", "description": "Flash Fire + Water Absorb." },
   { "id": 5370, "name": "Snowy Wrath", "description": "Snow Warning + Cryomancy." },
@@ -2198,10 +2262,14 @@
   { "id": 5526, "name": "Glacial Ghost", "description": "Slush Rush + Snow Cloak." },
   { "id": 5527, "name": "Tender Affection", "description": "Cute Charm + Fairy STAB" },
   { "id": 5528, "name": "Wonder Scale", "description": "Shed Skin + Wonder Skin" },
-  { "id": 5529, "name": "Overzealous (N)", "description": "User's super-effective moves have +1 prio." },
+  { "id": 5529, "name": "Overzealous", "description": "Gives +1 priority to the user's super-effective moves." },
   { "id": 5530, "name": "Stainless Steel", "description": "Fort Knox + Steelworker." },
   { "id": 5531, "name": "Temporal Rupture", "description": "Roar of Time is altered drastically." },
-  { "id": 5532, "name": "Grass Flute", "description": "Sound moves inflict Fear." },
+  {
+    "id": 5532,
+    "name": "Grass Flute",
+    "description": "Sound moves may inflict Fear, and Grass-type moves also count as sound moves."
+  },
   { "id": 5533, "name": "Hemotoxin", "description": "Supresses abilities of the target when they're poisoned." },
   { "id": 5534, "name": "Harukaze", "description": "Setting Grassy Terrain sets Tailwind and vice versa." },
   { "id": 5535, "name": "Toxic Surge", "description": "sets Toxic Terrain on entry." },
@@ -2232,7 +2300,11 @@
     "description": "Steadfast, blocks phasing moves, and gains Heavy Metal, including halved sound damage."
   },
   { "id": 5550, "name": "World Serpent", "description": "Long Reach + Grip Pincer." },
-  { "id": 5551, "name": "Lucky Wings", "description": "Serene Grace + Giant Wings." },
+  {
+    "id": 5551,
+    "name": "Lucky Wings",
+    "description": "Doubles secondary-effect chances, boosts wing, wind, and air moves by 30%, and increases experience gained by 20%."
+  },
   { "id": 5552, "name": "Komodo", "description": "Draconize + Envenom." },
   { "id": 5553, "name": "Envenom", "description": "Moves have a 30% chance to poison the target." },
   { "id": 5554, "name": "Purple Haze", "description": "Triggers a 20BP Poison Gas after using a move." },
@@ -2295,7 +2367,11 @@
     "name": "Crispy Cream",
     "description": "Contact has a 30% chance to burn or frostbite, both when attacking and when being hit."
   },
-  { "id": 5594, "name": "Deep Fried", "description": "Summons a sea of fire on entry." },
+  {
+    "id": 5594,
+    "name": "Deep Fried",
+    "description": "Creates a Sea of Fire on entry. Pokemon caught in it cannot switch until it ends."
+  },
   { "id": 5595, "name": "Food Lovers", "description": "Hospitality + Friend Guard." },
   {
     "id": 5596,
@@ -2841,5 +2917,429 @@
   },
   { "id": 6001, "name": "Fluffy", "description": "Fluffy + Omniform." },
   { "id": 6002, "name": "Stamina", "description": "Stamina + Omniform." },
-  { "id": 6003, "name": "Stainless Steel", "description": "Stainless Steel + Omniform." }
+  { "id": 6003, "name": "Stainless Steel", "description": "Stainless Steel + Omniform." },
+  { "id": 6004, "name": "Cryogenesis", "description": "Combines Permafrost and Freezing Point." },
+  { "id": 6005, "name": "Hydromancy", "description": "Moves inflict Drenched five times as often." },
+  {
+    "id": 6006,
+    "name": "Ballaster",
+    "description": "After taking two damaging hits, retaliates with an 80-power Steam Eruption. Fire- and Water-type hits trigger it immediately."
+  },
+  { "id": 6007, "name": "False Equivalence", "description": "Sets Wonder Room on entry." },
+  {
+    "id": 6008,
+    "name": "Bribery",
+    "description": "After taking contact damage, retaliates against the attacker with a 20-power Make It Rain."
+  },
+  {
+    "id": 6009,
+    "name": "Blind Justice",
+    "description": "At the end of each turn, disables one usable move of a random other active Pokemon for one turn."
+  },
+  { "id": 6010, "name": "Magistrate", "description": "Combines Equinox and Overrule." },
+  {
+    "id": 6011,
+    "name": "Deadly Sentencing",
+    "description": "While active, suppresses the abilities and innates of other Pokemon that know a Dark-type move."
+  },
+  { "id": 6012, "name": "Daydreamer", "description": "Combines Dream Whimsy and Wishmaker." },
+  { "id": 6013, "name": "Free Spirit", "description": "Combines Serene Grace and Levitate." },
+  {
+    "id": 6014,
+    "name": "Prophetic",
+    "description": "Sets a delayed Future Sight or Doom Desire, choosing the more effective attack when it resolves."
+  },
+  {
+    "id": 6015,
+    "name": "Penta-Punch",
+    "description": "Grants a fifth move slot. Five-Star Fury becomes 80 power and gains one critical-hit stage and one priority."
+  },
+  {
+    "id": 6016,
+    "name": "Southern Cross Punch",
+    "description": "After using a punching move, rotates later intended targets one opposing slot to the right for the rest of the turn."
+  },
+  { "id": 6017, "name": "Starcrossed", "description": "Star-based moves hit twice at 70% power each." },
+  {
+    "id": 6018,
+    "name": "Astral Project",
+    "description": "All moves become Star-based. Takes half damage from Psychic- and Dark-type attacks."
+  },
+  { "id": 6019, "name": "Fluttering Spirit", "description": "Combines Aerilate and Aerodynamics." },
+  { "id": 6020, "name": "In the Clouds", "description": "Combines Unaware and Cloud Nine." },
+  { "id": 6021, "name": "Thick Skulled", "description": "Combines Rock Head and Thick Fat." },
+  {
+    "id": 6022,
+    "name": "Perpetual Motion",
+    "description": "After landing a damaging hit, uses a 20-power Rollout at the end of the turn. Each consecutive successful automatic Rollout deals 10% more damage."
+  },
+  { "id": 6023, "name": "Sword's Nature", "description": "Combines Sword of Ruin and Keen Edge." },
+  { "id": 6024, "name": "Crushing Antlers", "description": "Combines Hunter's Horn and Rapier." },
+  {
+    "id": 6025,
+    "name": "Splash Damage",
+    "description": "After a successful single-target attack, splashes the resolved attack onto an adjacent ally of the target at half damage."
+  },
+  {
+    "id": 6026,
+    "name": "Snowball Fight",
+    "description": "After taking contact damage, retaliates against the attacker with a 40-power Ice Ball."
+  },
+  { "id": 6027, "name": "Dirty Snowball", "description": "Combines Rocky Payload and Let's Roll." },
+  { "id": 6028, "name": "Solar Panel", "description": "Combines Drought and Steelworker." },
+  {
+    "id": 6029,
+    "name": "Phoenix Foliage",
+    "description": "Changes into Live Current after using or being hit by a Fire- or Electric-type move. Prevents paralysis."
+  },
+  { "id": 6030, "name": "Photovoltaic", "description": "Combines Solar Power with a native Electric type." },
+  {
+    "id": 6031,
+    "name": "Burn Fatigue",
+    "description": "Burned Pokemon are treated as asleep, have a one-in-three chance to fail their action, and take 33% more damage while this Pokemon is active."
+  },
+  { "id": 6032, "name": "Moxibustion", "description": "Heals 75% of the actual damage dealt to burned targets." },
+  {
+    "id": 6033,
+    "name": "Head First",
+    "description": "The first Reckless-boosted move after entry gains one priority. Knocking out a target refreshes the effect."
+  },
+  {
+    "id": 6034,
+    "name": "Confectious",
+    "description": "Starts each entry Confected. Contact makes the other Pokemon Confected until it switches, causing it to count as Food-based and amplifying related effects."
+  },
+  {
+    "id": 6035,
+    "name": "Irradiated Fist",
+    "description": "Punching moves have a 50% chance to badly poison. Curing that Toxic clears positive stat stages and prevents further stat gains until switching."
+  },
+  { "id": 6036, "name": "Nucleus", "description": "Combines Liquified and Emanate." },
+  { "id": 6037, "name": "Electromancy", "description": "Moves inflict paralysis five times as often." },
+  {
+    "id": 6038,
+    "name": "Hijack",
+    "description": "Damaging an already paralyzed target with an Electric move Commands its next action, once per switch-in."
+  },
+  { "id": 6039, "name": "Dogged Jaw", "description": "Biting moves hit twice at 70% power each." },
+  {
+    "id": 6040,
+    "name": "Cyberkinetic",
+    "description": "Contact makes the target Breached until it switches, replacing its types with pure Electric and removing Electric resistance."
+  },
+  {
+    "id": 6041,
+    "name": "Electrified",
+    "description": "Takes half damage from non-contact moves but is twice as vulnerable to Electric damage."
+  },
+  {
+    "id": 6042,
+    "name": "Power Grinder",
+    "description": "Deals 1.5x damage to Steel-type targets and takes half damage from Steel-type attackers."
+  },
+  { "id": 6043, "name": "Augur", "description": "Successful drill moves lower the target's Defense by one stage." },
+  {
+    "id": 6044,
+    "name": "Bitter Drill",
+    "description": "Drill moves leave Drill Bits on the opposing side. Grounded entrants become Embedded, lose one Defense, and take double damage from drill moves."
+  },
+  { "id": 6045, "name": "Split Mind", "description": "Sets Reflect and Light Screen for three turns on entry." },
+  {
+    "id": 6046,
+    "name": "Eulogy",
+    "description": "Once per battle when this Pokemon faints, revives a fainted ally with Revival Blessing."
+  },
+  {
+    "id": 6047,
+    "name": "Oracle",
+    "description": "Sets Future Sight on every entry. On its first entry, incoming attacks are treated as not very effective for three turns."
+  },
+  { "id": 6048, "name": "Third Eye", "description": "When a Dark-type foe enters, identifies it with Miracle Eye." },
+  { "id": 6049, "name": "Metallosis", "description": "Critical hits deal 1.5x damage and poison the target." },
+  {
+    "id": 6050,
+    "name": "Contaminated",
+    "description": "Damaging moves gain one 25%-power follow-up hit for every poisoned active battler, up to the field-size limit."
+  },
+  {
+    "id": 6051,
+    "name": "Decay",
+    "description": "On entry, becomes permanently poisoned for the battle. This poison remains visible and enables Poison-based effects but does not harm this Pokemon."
+  },
+  {
+    "id": 6052,
+    "name": "Spatial Magic",
+    "description": "If this Pokemon would be knocked out this turn by a direct hit, both Pokemon switch before either side attacks."
+  },
+  {
+    "id": 6053,
+    "name": "Stellarize",
+    "description": "Normal moves become Stellar and gain STAB. If already STAB, Stellar moves deal 1.5x damage against Terastallized, G-Max, and Mega Pokemon."
+  },
+  {
+    "id": 6054,
+    "name": "Reap and Sow",
+    "description": "Grassy Surge; abilities and moves benefit as though Sun were active. Only works in Grassy Terrain."
+  },
+  { "id": 6055, "name": "Serfdom", "description": "Harvest + Commensality." },
+  {
+    "id": 6056,
+    "name": "Sleeping In",
+    "description": "All sleep-inducing moves have the accuracy and one-turn delay of Yawn; sleep-inducing moves cannot be used twice in a row and sleep only lasts one turn."
+  },
+  { "id": 6057, "name": "Honk Shoo", "description": "Comatose + Sweet Dreams." },
+  { "id": 6058, "name": "Somniloquy", "description": "Uses Sleep Talk at the end of every 2nd turn." },
+  {
+    "id": 6059,
+    "name": "Demodulator",
+    "description": "While Electric Terrain is active, this Pokemon's Attack and Defense are multiplied by 1.5x. Allies receive the same boost, or 2x if they are boosted by Magnet Rise, Magnetic Flux, Plus, or Minus."
+  },
+  {
+    "id": 6060,
+    "name": "Modulator",
+    "description": "While Electric Terrain is active, this Pokemon's Special Attack and Special Defense are multiplied by 1.5x. Allies receive the same boost, or 2x if they are boosted by Magnet Rise, Magnetic Flux, Plus, or Minus."
+  },
+  {
+    "id": 6061,
+    "name": "Surges Up",
+    "description": "Electro Surge plus Surge Surfer: this Pokemon's Speed is doubled while any terrain is active."
+  },
+  {
+    "id": 6062,
+    "name": "Electrodynamics",
+    "description": "This Pokemon and every replacement in its field position are immune to Ground moves and grounded hazards. Normal moves become Electric with a 1.2x power boost unless another -ate ability takes priority."
+  },
+  {
+    "id": 6063,
+    "name": "Psionic",
+    "description": "Electric and Psychic moves act as though their matching terrains were active, including terrain power, priority, and grounded effects, without changing the field terrain."
+  },
+  {
+    "id": 6064,
+    "name": "Miracle Blade",
+    "description": "Keen Edge moves are always super-effective against Dark types, even when the move is Psychic-type."
+  },
+  { "id": 6065, "name": "Spiritual Saber", "description": "Blade's Essence plus Keen Edge moves make no contact." },
+  {
+    "id": 6066,
+    "name": "Slab's Curse",
+    "description": "When a foe knocks out the user with a direct attack, all of its moves lose 2 PP every turn until 1 of their moves is reduced to 0 then dissipates. Switching does not lift the curse, and in a double/triple battle, the foe's allies receive the same curse but lose 1 PP per turn."
+  },
+  {
+    "id": 6067,
+    "name": "Booby Trap",
+    "description": "Once per entry, the first Pokemon to directly attack the user is inflicted with Curse. Any foes cursed by this Pokemon give half of their lost HP to this Pokemon. If an item is stolen or removed, this also inflicts Curse on the attacker."
+  },
+  {
+    "id": 6068,
+    "name": "Manifest",
+    "description": "All non-contact moves become contact while this Pokemon is present, unless an item or ability forces non-contact; ie Long Reach, Punching Glove, etc."
+  },
+  { "id": 6069, "name": "Paper Talisman", "description": "Fluffy + Aegis Ward." },
+  {
+    "id": 6070,
+    "name": "Ofuda",
+    "description": "Moves against this Pokemon have a 30% chance to inflict Curse on the attacker regardless of contact."
+  },
+  {
+    "id": 6071,
+    "name": "Low Tide",
+    "description": "Draws in and is immune to Water moves; if hit by Water, summons a 50 BP Surf."
+  },
+  { "id": 6072, "name": "Sea Specter", "description": "Ghost and Water moves trigger each other." },
+  { "id": 6073, "name": "Ebb and Flow", "description": "Tidal Rush + High Tide." },
+  { "id": 6074, "name": "Moonarch", "description": "Queenly Majesty + Moon Spirit." },
+  { "id": 6075, "name": "Swirlify", "description": "Summons Swirly Room for 3 turns on entry." },
+  { "id": 6076, "name": "Bodhisattva", "description": "Hand Barnacles + Brain Over Brawn." },
+  {
+    "id": 6077,
+    "name": "Magic Touch",
+    "description": "Contact moves use Special Attack without changing their damage category."
+  },
+  {
+    "id": 6078,
+    "name": "Celestial Jelly",
+    "description": "Once per battle, revives at 25% HP in Misty Terrain or Rain."
+  },
+  {
+    "id": 6079,
+    "name": "Rapier",
+    "description": "Horn moves count as Keen Edge moves and Keen Edge moves count as Horn moves."
+  },
+  {
+    "id": 6080,
+    "name": "Brain Over Brawn",
+    "description": "Fighting-type moves become Psychic-type and receive a 1.2x power boost."
+  },
+  {
+    "id": 6081,
+    "name": "Subversion",
+    "description": "Moves use the lower attacking stat, become its matching category, and deal 1.5x damage."
+  },
+  {
+    "id": 6082,
+    "name": "Reduction Rune",
+    "description": "Super-effective damage dealt by surrounding Pokemon is reduced: 2x becomes 1.5x and 4x becomes 2x."
+  },
+  {
+    "id": 6083,
+    "name": "Monk",
+    "description": "Inner Focus; Focus Punch becomes a 150-power, priority-0 Punch move that cannot be disrupted."
+  },
+  {
+    "id": 6084,
+    "name": "Lingering Musk",
+    "description": "Lingering Aroma; lethal damage is delayed until the end of the turn."
+  },
+  { "id": 6085, "name": "Pungency", "description": "Stench + Aftermath." },
+  { "id": 6086, "name": "Two-Chambered", "description": "Dual Wield + Splash Damage." },
+  { "id": 6087, "name": "Strong-Headed", "description": "Multi-Headed + Moxie." },
+  {
+    "id": 6088,
+    "name": "Push Kick",
+    "description": "The first Kick move used each turn lowers the target's Defense by one stage."
+  },
+  { "id": 6089, "name": "Kyokushin", "description": "Roundhouse + Mixed Martial Arts." },
+  {
+    "id": 6090,
+    "name": "Free Aim",
+    "description": "Attacks ignore redirection and select the opponent that would take the most damage, prioritizing knockouts."
+  },
+  { "id": 6091, "name": "Flurry", "description": "Kick and Arrow moves hit twice at 70% power each." },
+  {
+    "id": 6092,
+    "name": "Quick Charge",
+    "description": "The first Arrow or Reckless move after entry gains one priority."
+  },
+  { "id": 6093, "name": "Flicker Jab", "description": "The first Horn or Punch move after entry gains one priority." },
+  {
+    "id": 6094,
+    "name": "Twin Lion Fists",
+    "description": "Punch moves hit twice at 60% power and heal one quarter of damage dealt."
+  },
+  { "id": 6095, "name": "Cursed Spirit", "description": "Ill Will + Avenger." },
+  {
+    "id": 6096,
+    "name": "Cranisphere",
+    "description": "Bone Zone; the first Skull Bash after entry executes in one turn."
+  },
+  {
+    "id": 6097,
+    "name": "Mudball",
+    "description": "Uses Mud Sport on entry and strikes incoming Flying-type Pokemon with a 20-power Mud Bomb."
+  },
+  { "id": 6098, "name": "Exosuit", "description": "Battle Armor + Unburden." },
+  { "id": 6099, "name": "Knuckle Down", "description": "Using a Punch move raises Attack by one stage." },
+  { "id": 6100, "name": "Foreboding Fangs", "description": "Biting moves inflict Fear." },
+  { "id": 6101, "name": "Voracity", "description": "Unnerve + Gluttony." },
+  { "id": 6102, "name": "Void", "description": "Steals one held item from an opponent at the end of every turn." },
+  { "id": 6103, "name": "World-Eater", "description": "Devourer + Jaws of Carnage." },
+  {
+    "id": 6104,
+    "name": "Mutual Destruction",
+    "description": "On fainting, uses Pain Split before dealing Innards Out damage equal to its resulting HP."
+  },
+  { "id": 6105, "name": "Crossbow", "description": "Arrow attacks lower the target's Defense by one stage." },
+  {
+    "id": 6106,
+    "name": "Amaterasu",
+    "description": "Burns inflicted by this Pokemon cannot be healed during the battle."
+  },
+  { "id": 6107, "name": "Fourth Degree", "description": "Sniper; critical hits burn the target." },
+  { "id": 6108, "name": "Blaze Release", "description": "Immolate + Amaterasu." },
+  { "id": 6109, "name": "Kagutsuchi", "description": "Mythical Arrows + Fourth Degree." },
+  {
+    "id": 6110,
+    "name": "Grit",
+    "description": "While statused, attacks use Defense instead of Attack and Sp. Def instead of Sp. Atk."
+  },
+  { "id": 6111, "name": "Bejeweled", "description": "Crystallize + Stellarize." },
+  { "id": 6112, "name": "In the Rough", "description": "Crystalline Armor + Rough Skin." },
+  {
+    "id": 6113,
+    "name": "Failed Check",
+    "description": "When hit by a non-contact move, retaliates with a 30-power Make It Rain."
+  },
+  {
+    "id": 6114,
+    "name": "Jackpot",
+    "description": "Uses Happy Hour on entry and grants its side one critical-hit stage and one Luck for the battle; cannot stack."
+  },
+  {
+    "id": 6115,
+    "name": "Sharing is Scaring",
+    "description": "Self-inflicted stat drops are redirected to opposing Pokemon."
+  },
+  {
+    "id": 6116,
+    "name": "Raging Fist",
+    "description": "Rage Fist gains power twice as quickly when this Pokemon is hit."
+  },
+  { "id": 20000, "name": "Psychic Supremacy", "description": "Arcane Force + Psychic Surge (cannot be replaced)" },
+  { "id": 20001, "name": "Dreadful Winds", "description": "Air blower + Dark aura" },
+  {
+    "id": 20002,
+    "name": "Ultra Recon Hunter",
+    "description": "Ambush + Volt Rush\n\"Iron Exo endlessly stalks the ultra space for signs of the Ultra recon squad, Their fate sealed with a single shot.\""
+  },
+  {
+    "id": 20003,
+    "name": "Extermination Vector",
+    "description": "Attacks always Paralyze & curse, Attacks ignore type immunity."
+  },
+  { "id": 20004, "name": "Exo Armor", "description": "Volt Absorb + Battle Armor" },
+  { "id": 20005, "name": "Thunder Gods Vessel", "description": "Battle Armor + Galvanize + Thundercall" },
+  {
+    "id": 20006,
+    "name": "Malicious Empathy",
+    "description": "Use pain split upon entry, when this pokemons hp goes below 35% switch out."
+  },
+  { "id": 20007, "name": "Fae Heart", "description": "Pixilate + Soul-Heart" },
+  {
+    "id": 20008,
+    "name": "Heartless Style",
+    "description": "Inner Focus + Fighting Spirit + Fatal Precision\n\"It readies itself to face its enemies by focusing its mental energies. Its fighting style can be summed up in a single word: heartless.\""
+  },
+  { "id": 20009, "name": "Old Ocean Relic", "description": "Impenetrable + Water Absorb + stalwart" },
+  { "id": 20010, "name": "Duplicity", "description": "Magic Bounce + Queenly Majesty\n\n" },
+  { "id": 20011, "name": "Celestial Bow", "description": "Deadeye + Hover + Archer" },
+  { "id": 20012, "name": "Blasé Powder", "description": "Rage powder on entry + Powder + Unaware" },
+  { "id": 20013, "name": "Fairy Wings", "description": "Fairy aura + Giant Wings" },
+  { "id": 20014, "name": "Mystic Fortification", "description": "Fort Knox + Magic Guard" },
+  { "id": 20015, "name": "Siren's Song", "description": "Presto + Liquid Voice + Amplifier" },
+  { "id": 20016, "name": "Samehada", "description": "Rough Skin + Multiscale" },
+  { "id": 20017, "name": "Reaper's Scythe", "description": "Keen Edge + Soul Eater" },
+  {
+    "id": 20018,
+    "name": "External Combustion",
+    "description": "Trigger 50 BP Steam Eruption after landing a fire or water move."
+  },
+  { "id": 20019, "name": "Radiant Jewel", "description": "Radiance + Dazzling\n" },
+  {
+    "id": 20020,
+    "name": "Unintentional Genius",
+    "description": "Twisted Dimension + Unaware + Gifted Mind\n\n\"The sage of the sea, It's ideas can change the world, but as soon it has those thoughts it forgets them.\""
+  },
+  { "id": 20021, "name": "Spin To Win", "description": "Spinning Top + Battle Armor + Intimidate" },
+  {
+    "id": 20022,
+    "name": "As One",
+    "description": "This Ability combines the effects of both Unnerve and Breezy Neigh, preventing opposing Pokémon from consuming berries and boosting the Pokémon’s speed stat when knocking out a target."
+  },
+  {
+    "id": 20023,
+    "name": "Sky Sovereign ",
+    "description": "Moves use 20% of its speed stat additionally, Flying moves have +1 Priority."
+  },
+  {
+    "id": 20024,
+    "name": "Eon's Triumph",
+    "description": "Raise Sp. Atk, Evasion, Speed by 1 stage upon KO of enemy Pokemon."
+  },
+  {
+    "id": 20025,
+    "name": "Eon's Mirage",
+    "description": "Set light screen on entry for 3 turns, Instead of being affected by stat-lowering effects, the Pokémon bounces them back at whichever Pokémon caused them. Reduces damage from super- effective attacks by 35%. Multiplicative with other sources of damage reduction."
+  },
+  { "id": 20026, "name": "Hornet's Nest", "description": "Hyper Aggressive + Adaptability + Merciless " }
 ]

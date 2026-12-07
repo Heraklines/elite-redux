@@ -6,6 +6,7 @@ import { erBadSpliceOnOpponentSummon } from "#data/elite-redux/abilities/bad-spl
 import { erMudballOnOpponentSummon } from "#data/elite-redux/abilities/bernerd-roster-mechanics";
 import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { isShowdownGuestFlipGated } from "#data/elite-redux/coop/coop-authoritative-gate";
+import { erRecordBattleEntrant } from "#data/elite-redux/er-battle-entrants";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { erApplyCursedIdol } from "#data/elite-redux/er-relics";
 import { erTacticalOnSummon } from "#data/elite-redux/er-tactical-items";
@@ -47,6 +48,8 @@ export class PostSummonPhase extends PokemonPhase {
     if (pokemon.status?.effect === StatusEffect.TOXIC) {
       pokemon.status.toxicTurnCount = 0;
     }
+    // Send-out order for the battle.entrant-ordinal condition (idempotent per Pokemon and battle).
+    erRecordBattleEntrant(pokemon);
 
     globalScene.arena.applyTags(ArenaTagType.PENDING_HEAL, false, pokemon);
 

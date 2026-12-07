@@ -523,6 +523,10 @@ export class MoveEffectPhase extends PokemonPhase {
           applyMoveAttrs("MissEffectAttr", user, target, this.move);
           // ER Blunder Policy: an accuracy miss sharply raises the user's Speed.
           erApplyBlunderPolicyOnMiss(user);
+          // event.my-move-missed: abilities and custom held items react to the miss (Blunder Policy rules).
+          if (user.isActive(true)) {
+            applyAbAttrs("PostMoveMissAbAttr", { pokemon: user, move: this.move, target });
+          }
           break;
         case HitCheckResult.REFLECTED:
           globalScene.phaseManager.unshiftNew("MoveReflectPhase", target, user, this.move);

@@ -36586,496 +36586,172 @@
             "optional": false,
             "options": [
               {
-                "value": "RECHARGING",
-                "label": "RECHARGING"
+                "value": "NONE",
+                "label": "NONE"
               },
               {
-                "value": "FLINCHED",
-                "label": "FLINCHED"
+                "value": "MUD_SPORT",
+                "label": "MUD SPORT"
               },
               {
-                "value": "INTERRUPTED",
-                "label": "INTERRUPTED"
+                "value": "WATER_SPORT",
+                "label": "WATER SPORT"
               },
               {
-                "value": "SKY_DROP",
-                "label": "SKY DROP"
+                "value": "SPIKES",
+                "label": "SPIKES"
               },
               {
-                "value": "CONFUSED",
-                "label": "CONFUSED"
+                "value": "TOXIC_SPIKES",
+                "label": "TOXIC SPIKES"
               },
               {
-                "value": "INFATUATED",
-                "label": "INFATUATED"
+                "value": "MIST",
+                "label": "MIST"
               },
               {
-                "value": "SEEDED",
-                "label": "SEEDED"
+                "value": "ER_SMOKESCREEN",
+                "label": "ER SMOKESCREEN"
               },
               {
-                "value": "NIGHTMARE",
-                "label": "NIGHTMARE"
+                "value": "STEALTH_ROCK",
+                "label": "STEALTH ROCK"
               },
               {
-                "value": "FRENZY",
-                "label": "FRENZY"
+                "value": "STICKY_WEB",
+                "label": "STICKY WEB"
               },
               {
-                "value": "CHARGING",
-                "label": "CHARGING"
+                "value": "TRICK_ROOM",
+                "label": "TRICK ROOM"
               },
               {
-                "value": "ENCORE",
-                "label": "ENCORE"
+                "value": "INVERSE_ROOM",
+                "label": "INVERSE ROOM"
               },
               {
-                "value": "HELPING_HAND",
-                "label": "HELPING HAND"
+                "value": "MAGIC_ROOM",
+                "label": "MAGIC ROOM"
               },
               {
-                "value": "INGRAIN",
-                "label": "INGRAIN"
+                "value": "WONDER_ROOM",
+                "label": "WONDER ROOM"
               },
               {
-                "value": "OCTOLOCK",
-                "label": "OCTOLOCK"
+                "value": "SWIRLY_ROOM",
+                "label": "SWIRLY ROOM"
               },
               {
-                "value": "AQUA_RING",
-                "label": "AQUA RING"
+                "value": "GRAVITY",
+                "label": "GRAVITY"
               },
               {
-                "value": "DROWSY",
-                "label": "DROWSY"
+                "value": "REFLECT",
+                "label": "REFLECT"
               },
               {
-                "value": "TRAPPED",
-                "label": "TRAPPED"
+                "value": "LIGHT_SCREEN",
+                "label": "LIGHT SCREEN"
               },
               {
-                "value": "BIND",
-                "label": "BIND"
+                "value": "AURORA_VEIL",
+                "label": "AURORA VEIL"
               },
               {
-                "value": "WRAP",
-                "label": "WRAP"
+                "value": "QUICK_GUARD",
+                "label": "QUICK GUARD"
               },
               {
-                "value": "FIRE_SPIN",
-                "label": "FIRE SPIN"
+                "value": "WIDE_GUARD",
+                "label": "WIDE GUARD"
               },
               {
-                "value": "WHIRLPOOL",
-                "label": "WHIRLPOOL"
+                "value": "MAT_BLOCK",
+                "label": "MAT BLOCK"
               },
               {
-                "value": "CLAMP",
-                "label": "CLAMP"
+                "value": "CRAFTY_SHIELD",
+                "label": "CRAFTY SHIELD"
               },
               {
-                "value": "SAND_TOMB",
-                "label": "SAND TOMB"
+                "value": "TAILWIND",
+                "label": "TAILWIND"
               },
               {
-                "value": "MAGMA_STORM",
-                "label": "MAGMA STORM"
+                "value": "HAPPY_HOUR",
+                "label": "HAPPY HOUR"
               },
               {
-                "value": "SNAP_TRAP",
-                "label": "SNAP TRAP"
+                "value": "SAFEGUARD",
+                "label": "SAFEGUARD"
               },
               {
-                "value": "THUNDER_CAGE",
-                "label": "THUNDER CAGE"
-              },
-              {
-                "value": "INFESTATION",
-                "label": "INFESTATION"
-              },
-              {
-                "value": "PROTECTED",
-                "label": "PROTECTED"
-              },
-              {
-                "value": "SPIKY_SHIELD",
-                "label": "SPIKY SHIELD"
-              },
-              {
-                "value": "KINGS_SHIELD",
-                "label": "KINGS SHIELD"
-              },
-              {
-                "value": "OBSTRUCT",
-                "label": "OBSTRUCT"
-              },
-              {
-                "value": "SILK_TRAP",
-                "label": "SILK TRAP"
-              },
-              {
-                "value": "MIND_READER",
-                "label": "MIND READER"
-              },
-              {
-                "value": "BANEFUL_BUNKER",
-                "label": "BANEFUL BUNKER"
-              },
-              {
-                "value": "BURNING_BULWARK",
-                "label": "BURNING BULWARK"
-              },
-              {
-                "value": "ER_PARALYZING_SHIELD",
-                "label": "ER PARALYZING SHIELD"
-              },
-              {
-                "value": "ER_TANGLING_HUSK",
-                "label": "ER TANGLING HUSK"
-              },
-              {
-                "value": "ENDURING",
-                "label": "ENDURING"
-              },
-              {
-                "value": "STURDY",
-                "label": "STURDY"
-              },
-              {
-                "value": "PERISH_SONG",
-                "label": "PERISH SONG"
-              },
-              {
-                "value": "TRUANT",
-                "label": "TRUANT"
-              },
-              {
-                "value": "SLOW_START",
-                "label": "SLOW START"
-              },
-              {
-                "value": "PROTOSYNTHESIS",
-                "label": "PROTOSYNTHESIS"
-              },
-              {
-                "value": "QUARK_DRIVE",
-                "label": "QUARK DRIVE"
-              },
-              {
-                "value": "FLYING",
-                "label": "FLYING"
-              },
-              {
-                "value": "UNDERGROUND",
-                "label": "UNDERGROUND"
-              },
-              {
-                "value": "UNDERWATER",
-                "label": "UNDERWATER"
-              },
-              {
-                "value": "HIDDEN",
-                "label": "HIDDEN"
-              },
-              {
-                "value": "FIRE_BOOST",
-                "label": "FIRE BOOST"
-              },
-              {
-                "value": "CRIT_BOOST",
-                "label": "CRIT BOOST"
-              },
-              {
-                "value": "ALWAYS_CRIT",
-                "label": "ALWAYS CRIT"
-              },
-              {
-                "value": "IGNORE_ACCURACY",
-                "label": "IGNORE ACCURACY"
-              },
-              {
-                "value": "IGNORE_FLYING",
-                "label": "IGNORE FLYING"
-              },
-              {
-                "value": "SALT_CURED",
-                "label": "SALT CURED"
-              },
-              {
-                "value": "CURSED",
-                "label": "CURSED"
-              },
-              {
-                "value": "ER_SLAB_CURSE",
-                "label": "ER SLAB CURSE"
-              },
-              {
-                "value": "CHARGED",
-                "label": "CHARGED"
-              },
-              {
-                "value": "ROOSTED",
-                "label": "ROOSTED"
-              },
-              {
-                "value": "FLOATING",
-                "label": "FLOATING"
-              },
-              {
-                "value": "MINIMIZED",
-                "label": "MINIMIZED"
-              },
-              {
-                "value": "DESTINY_BOND",
-                "label": "DESTINY BOND"
-              },
-              {
-                "value": "CENTER_OF_ATTENTION",
-                "label": "CENTER OF ATTENTION"
-              },
-              {
-                "value": "STOCKPILING",
-                "label": "STOCKPILING"
-              },
-              {
-                "value": "RECEIVE_DOUBLE_DAMAGE",
-                "label": "RECEIVE DOUBLE DAMAGE"
-              },
-              {
-                "value": "ALWAYS_GET_HIT",
-                "label": "ALWAYS GET HIT"
-              },
-              {
-                "value": "DISABLED",
-                "label": "DISABLED"
-              },
-              {
-                "value": "SUBSTITUTE",
-                "label": "SUBSTITUTE"
-              },
-              {
-                "value": "IGNORE_GHOST",
-                "label": "IGNORE GHOST"
-              },
-              {
-                "value": "IGNORE_DARK",
-                "label": "IGNORE DARK"
-              },
-              {
-                "value": "GULP_MISSILE_ARROKUDA",
-                "label": "GULP MISSILE ARROKUDA"
-              },
-              {
-                "value": "GULP_MISSILE_PIKACHU",
-                "label": "GULP MISSILE PIKACHU"
-              },
-              {
-                "value": "BEAK_BLAST_CHARGING",
-                "label": "BEAK BLAST CHARGING"
-              },
-              {
-                "value": "SHELL_TRAP",
-                "label": "SHELL TRAP"
-              },
-              {
-                "value": "DRAGON_CHEER",
-                "label": "DRAGON CHEER"
-              },
-              {
-                "value": "NO_RETREAT",
-                "label": "NO RETREAT"
-              },
-              {
-                "value": "GORILLA_TACTICS",
-                "label": "GORILLA TACTICS"
-              },
-              {
-                "value": "UNBURDEN",
-                "label": "UNBURDEN"
-              },
-              {
-                "value": "THROAT_CHOPPED",
-                "label": "THROAT CHOPPED"
-              },
-              {
-                "value": "TAR_SHOT",
-                "label": "TAR SHOT"
-              },
-              {
-                "value": "BURNED_UP",
-                "label": "BURNED UP"
-              },
-              {
-                "value": "DOUBLE_SHOCKED",
-                "label": "DOUBLE SHOCKED"
-              },
-              {
-                "value": "AUTOTOMIZED",
-                "label": "AUTOTOMIZED"
-              },
-              {
-                "value": "MYSTERY_ENCOUNTER_POST_SUMMON",
-                "label": "MYSTERY ENCOUNTER POST SUMMON"
-              },
-              {
-                "value": "POWER_TRICK",
-                "label": "POWER TRICK"
-              },
-              {
-                "value": "HEAL_BLOCK",
-                "label": "HEAL BLOCK"
-              },
-              {
-                "value": "TORMENT",
-                "label": "TORMENT"
-              },
-              {
-                "value": "TAUNT",
-                "label": "TAUNT"
+                "value": "NO_CRIT",
+                "label": "NO CRIT"
               },
               {
                 "value": "IMPRISON",
                 "label": "IMPRISON"
               },
               {
-                "value": "SYRUP_BOMB",
-                "label": "SYRUP BOMB"
+                "value": "ION_DELUGE",
+                "label": "ION DELUGE"
               },
               {
-                "value": "ELECTRIFIED",
-                "label": "ELECTRIFIED"
+                "value": "FIRE_GRASS_PLEDGE",
+                "label": "FIRE GRASS PLEDGE"
               },
               {
-                "value": "TELEKINESIS",
-                "label": "TELEKINESIS"
+                "value": "WATER_FIRE_PLEDGE",
+                "label": "WATER FIRE PLEDGE"
               },
               {
-                "value": "COMMANDED",
-                "label": "COMMANDED"
+                "value": "GRASS_WATER_PLEDGE",
+                "label": "GRASS WATER PLEDGE"
               },
               {
-                "value": "GRUDGE",
-                "label": "GRUDGE"
+                "value": "FAIRY_LOCK",
+                "label": "FAIRY LOCK"
               },
               {
-                "value": "PSYCHO_SHIFT",
-                "label": "PSYCHO SHIFT"
+                "value": "NEUTRALIZING_GAS",
+                "label": "NEUTRALIZING GAS"
               },
               {
-                "value": "ENDURE_TOKEN",
-                "label": "ENDURE TOKEN"
+                "value": "PENDING_HEAL",
+                "label": "PENDING HEAL"
               },
               {
-                "value": "POWDER",
-                "label": "POWDER"
+                "value": "HOT_COALS",
+                "label": "HOT COALS"
               },
               {
-                "value": "MAGIC_COAT",
-                "label": "MAGIC COAT"
+                "value": "FOAMY_WEB",
+                "label": "FOAMY WEB"
               },
               {
-                "value": "SUPREME_OVERLORD",
-                "label": "SUPREME OVERLORD"
+                "value": "CREEPING_THORNS",
+                "label": "CREEPING THORNS"
               },
               {
-                "value": "BYPASS_SPEED",
-                "label": "BYPASS SPEED"
+                "value": "ER_WEATHER_LOCK",
+                "label": "ER WEATHER LOCK"
               },
               {
-                "value": "SNATCH",
-                "label": "SNATCH"
+                "value": "ER_INFESTATION_TRAP",
+                "label": "ER INFESTATION TRAP"
               },
               {
-                "value": "ME_FIRST",
-                "label": "ME FIRST"
+                "value": "SEDIMENT_BLOOM",
+                "label": "SEDIMENT BLOOM"
               },
               {
-                "value": "ER_BLEED",
-                "label": "ER BLEED"
+                "value": "GRAVE_MARKER",
+                "label": "GRAVE MARKER"
               },
               {
-                "value": "ER_FROSTBITE",
-                "label": "ER FROSTBITE"
-              },
-              {
-                "value": "ER_FEAR",
-                "label": "ER FEAR"
-              },
-              {
-                "value": "ER_ITEM_DISABLED",
-                "label": "ER ITEM DISABLED"
-              },
-              {
-                "value": "ER_SILKEN_DECREE",
-                "label": "ER SILKEN DECREE"
-              },
-              {
-                "value": "ER_ICE_STATUE",
-                "label": "ER ICE STATUE"
-              },
-              {
-                "value": "ER_PARASITIC_SPORES",
-                "label": "ER PARASITIC SPORES"
-              },
-              {
-                "value": "ER_DESPAIR",
-                "label": "ER DESPAIR"
-              },
-              {
-                "value": "ER_DRENCHED",
-                "label": "ER DRENCHED"
-              },
-              {
-                "value": "ER_ENRAGE",
-                "label": "ER ENRAGE"
-              },
-              {
-                "value": "ER_QUASHED",
-                "label": "ER QUASHED"
-              },
-              {
-                "value": "ER_EMPOWERED_SWITCH_IN",
-                "label": "ER EMPOWERED SWITCH IN"
-              },
-              {
-                "value": "ER_COMMANDED",
-                "label": "ER COMMANDED"
-              },
-              {
-                "value": "ER_SAFE_PASSAGE",
-                "label": "ER SAFE PASSAGE"
-              },
-              {
-                "value": "ER_SAGE_POWER_LOCK",
-                "label": "ER SAGE POWER LOCK"
-              },
-              {
-                "value": "ER_BLIND_JUSTICE",
-                "label": "ER BLIND JUSTICE"
-              },
-              {
-                "value": "ER_CONFECTED",
-                "label": "ER CONFECTED"
-              },
-              {
-                "value": "ER_IRRADIATED_TOXIC",
-                "label": "ER IRRADIATED TOXIC"
-              },
-              {
-                "value": "ER_IRRADIATED_LOCK",
-                "label": "ER IRRADIATED LOCK"
-              },
-              {
-                "value": "ER_BREACHED",
-                "label": "ER BREACHED"
-              },
-              {
-                "value": "ER_EMBEDDED",
-                "label": "ER EMBEDDED"
-              },
-              {
-                "value": "ER_DECAY_POISON",
-                "label": "ER DECAY POISON"
+                "value": "ER_DRILL_BITS",
+                "label": "ER DRILL BITS"
               }
             ],
             "rawValue": "ER_DRILL_BITS"
@@ -41094,496 +40770,172 @@
             "optional": false,
             "options": [
               {
-                "value": "RECHARGING",
-                "label": "RECHARGING"
+                "value": "NONE",
+                "label": "NONE"
               },
               {
-                "value": "FLINCHED",
-                "label": "FLINCHED"
+                "value": "MUD_SPORT",
+                "label": "MUD SPORT"
               },
               {
-                "value": "INTERRUPTED",
-                "label": "INTERRUPTED"
+                "value": "WATER_SPORT",
+                "label": "WATER SPORT"
               },
               {
-                "value": "SKY_DROP",
-                "label": "SKY DROP"
+                "value": "SPIKES",
+                "label": "SPIKES"
               },
               {
-                "value": "CONFUSED",
-                "label": "CONFUSED"
+                "value": "TOXIC_SPIKES",
+                "label": "TOXIC SPIKES"
               },
               {
-                "value": "INFATUATED",
-                "label": "INFATUATED"
+                "value": "MIST",
+                "label": "MIST"
               },
               {
-                "value": "SEEDED",
-                "label": "SEEDED"
+                "value": "ER_SMOKESCREEN",
+                "label": "ER SMOKESCREEN"
               },
               {
-                "value": "NIGHTMARE",
-                "label": "NIGHTMARE"
+                "value": "STEALTH_ROCK",
+                "label": "STEALTH ROCK"
               },
               {
-                "value": "FRENZY",
-                "label": "FRENZY"
+                "value": "STICKY_WEB",
+                "label": "STICKY WEB"
               },
               {
-                "value": "CHARGING",
-                "label": "CHARGING"
+                "value": "TRICK_ROOM",
+                "label": "TRICK ROOM"
               },
               {
-                "value": "ENCORE",
-                "label": "ENCORE"
+                "value": "INVERSE_ROOM",
+                "label": "INVERSE ROOM"
               },
               {
-                "value": "HELPING_HAND",
-                "label": "HELPING HAND"
+                "value": "MAGIC_ROOM",
+                "label": "MAGIC ROOM"
               },
               {
-                "value": "INGRAIN",
-                "label": "INGRAIN"
+                "value": "WONDER_ROOM",
+                "label": "WONDER ROOM"
               },
               {
-                "value": "OCTOLOCK",
-                "label": "OCTOLOCK"
+                "value": "SWIRLY_ROOM",
+                "label": "SWIRLY ROOM"
               },
               {
-                "value": "AQUA_RING",
-                "label": "AQUA RING"
+                "value": "GRAVITY",
+                "label": "GRAVITY"
               },
               {
-                "value": "DROWSY",
-                "label": "DROWSY"
+                "value": "REFLECT",
+                "label": "REFLECT"
               },
               {
-                "value": "TRAPPED",
-                "label": "TRAPPED"
+                "value": "LIGHT_SCREEN",
+                "label": "LIGHT SCREEN"
               },
               {
-                "value": "BIND",
-                "label": "BIND"
+                "value": "AURORA_VEIL",
+                "label": "AURORA VEIL"
               },
               {
-                "value": "WRAP",
-                "label": "WRAP"
+                "value": "QUICK_GUARD",
+                "label": "QUICK GUARD"
               },
               {
-                "value": "FIRE_SPIN",
-                "label": "FIRE SPIN"
+                "value": "WIDE_GUARD",
+                "label": "WIDE GUARD"
               },
               {
-                "value": "WHIRLPOOL",
-                "label": "WHIRLPOOL"
+                "value": "MAT_BLOCK",
+                "label": "MAT BLOCK"
               },
               {
-                "value": "CLAMP",
-                "label": "CLAMP"
+                "value": "CRAFTY_SHIELD",
+                "label": "CRAFTY SHIELD"
               },
               {
-                "value": "SAND_TOMB",
-                "label": "SAND TOMB"
+                "value": "TAILWIND",
+                "label": "TAILWIND"
               },
               {
-                "value": "MAGMA_STORM",
-                "label": "MAGMA STORM"
+                "value": "HAPPY_HOUR",
+                "label": "HAPPY HOUR"
               },
               {
-                "value": "SNAP_TRAP",
-                "label": "SNAP TRAP"
+                "value": "SAFEGUARD",
+                "label": "SAFEGUARD"
               },
               {
-                "value": "THUNDER_CAGE",
-                "label": "THUNDER CAGE"
-              },
-              {
-                "value": "INFESTATION",
-                "label": "INFESTATION"
-              },
-              {
-                "value": "PROTECTED",
-                "label": "PROTECTED"
-              },
-              {
-                "value": "SPIKY_SHIELD",
-                "label": "SPIKY SHIELD"
-              },
-              {
-                "value": "KINGS_SHIELD",
-                "label": "KINGS SHIELD"
-              },
-              {
-                "value": "OBSTRUCT",
-                "label": "OBSTRUCT"
-              },
-              {
-                "value": "SILK_TRAP",
-                "label": "SILK TRAP"
-              },
-              {
-                "value": "MIND_READER",
-                "label": "MIND READER"
-              },
-              {
-                "value": "BANEFUL_BUNKER",
-                "label": "BANEFUL BUNKER"
-              },
-              {
-                "value": "BURNING_BULWARK",
-                "label": "BURNING BULWARK"
-              },
-              {
-                "value": "ER_PARALYZING_SHIELD",
-                "label": "ER PARALYZING SHIELD"
-              },
-              {
-                "value": "ER_TANGLING_HUSK",
-                "label": "ER TANGLING HUSK"
-              },
-              {
-                "value": "ENDURING",
-                "label": "ENDURING"
-              },
-              {
-                "value": "STURDY",
-                "label": "STURDY"
-              },
-              {
-                "value": "PERISH_SONG",
-                "label": "PERISH SONG"
-              },
-              {
-                "value": "TRUANT",
-                "label": "TRUANT"
-              },
-              {
-                "value": "SLOW_START",
-                "label": "SLOW START"
-              },
-              {
-                "value": "PROTOSYNTHESIS",
-                "label": "PROTOSYNTHESIS"
-              },
-              {
-                "value": "QUARK_DRIVE",
-                "label": "QUARK DRIVE"
-              },
-              {
-                "value": "FLYING",
-                "label": "FLYING"
-              },
-              {
-                "value": "UNDERGROUND",
-                "label": "UNDERGROUND"
-              },
-              {
-                "value": "UNDERWATER",
-                "label": "UNDERWATER"
-              },
-              {
-                "value": "HIDDEN",
-                "label": "HIDDEN"
-              },
-              {
-                "value": "FIRE_BOOST",
-                "label": "FIRE BOOST"
-              },
-              {
-                "value": "CRIT_BOOST",
-                "label": "CRIT BOOST"
-              },
-              {
-                "value": "ALWAYS_CRIT",
-                "label": "ALWAYS CRIT"
-              },
-              {
-                "value": "IGNORE_ACCURACY",
-                "label": "IGNORE ACCURACY"
-              },
-              {
-                "value": "IGNORE_FLYING",
-                "label": "IGNORE FLYING"
-              },
-              {
-                "value": "SALT_CURED",
-                "label": "SALT CURED"
-              },
-              {
-                "value": "CURSED",
-                "label": "CURSED"
-              },
-              {
-                "value": "ER_SLAB_CURSE",
-                "label": "ER SLAB CURSE"
-              },
-              {
-                "value": "CHARGED",
-                "label": "CHARGED"
-              },
-              {
-                "value": "ROOSTED",
-                "label": "ROOSTED"
-              },
-              {
-                "value": "FLOATING",
-                "label": "FLOATING"
-              },
-              {
-                "value": "MINIMIZED",
-                "label": "MINIMIZED"
-              },
-              {
-                "value": "DESTINY_BOND",
-                "label": "DESTINY BOND"
-              },
-              {
-                "value": "CENTER_OF_ATTENTION",
-                "label": "CENTER OF ATTENTION"
-              },
-              {
-                "value": "STOCKPILING",
-                "label": "STOCKPILING"
-              },
-              {
-                "value": "RECEIVE_DOUBLE_DAMAGE",
-                "label": "RECEIVE DOUBLE DAMAGE"
-              },
-              {
-                "value": "ALWAYS_GET_HIT",
-                "label": "ALWAYS GET HIT"
-              },
-              {
-                "value": "DISABLED",
-                "label": "DISABLED"
-              },
-              {
-                "value": "SUBSTITUTE",
-                "label": "SUBSTITUTE"
-              },
-              {
-                "value": "IGNORE_GHOST",
-                "label": "IGNORE GHOST"
-              },
-              {
-                "value": "IGNORE_DARK",
-                "label": "IGNORE DARK"
-              },
-              {
-                "value": "GULP_MISSILE_ARROKUDA",
-                "label": "GULP MISSILE ARROKUDA"
-              },
-              {
-                "value": "GULP_MISSILE_PIKACHU",
-                "label": "GULP MISSILE PIKACHU"
-              },
-              {
-                "value": "BEAK_BLAST_CHARGING",
-                "label": "BEAK BLAST CHARGING"
-              },
-              {
-                "value": "SHELL_TRAP",
-                "label": "SHELL TRAP"
-              },
-              {
-                "value": "DRAGON_CHEER",
-                "label": "DRAGON CHEER"
-              },
-              {
-                "value": "NO_RETREAT",
-                "label": "NO RETREAT"
-              },
-              {
-                "value": "GORILLA_TACTICS",
-                "label": "GORILLA TACTICS"
-              },
-              {
-                "value": "UNBURDEN",
-                "label": "UNBURDEN"
-              },
-              {
-                "value": "THROAT_CHOPPED",
-                "label": "THROAT CHOPPED"
-              },
-              {
-                "value": "TAR_SHOT",
-                "label": "TAR SHOT"
-              },
-              {
-                "value": "BURNED_UP",
-                "label": "BURNED UP"
-              },
-              {
-                "value": "DOUBLE_SHOCKED",
-                "label": "DOUBLE SHOCKED"
-              },
-              {
-                "value": "AUTOTOMIZED",
-                "label": "AUTOTOMIZED"
-              },
-              {
-                "value": "MYSTERY_ENCOUNTER_POST_SUMMON",
-                "label": "MYSTERY ENCOUNTER POST SUMMON"
-              },
-              {
-                "value": "POWER_TRICK",
-                "label": "POWER TRICK"
-              },
-              {
-                "value": "HEAL_BLOCK",
-                "label": "HEAL BLOCK"
-              },
-              {
-                "value": "TORMENT",
-                "label": "TORMENT"
-              },
-              {
-                "value": "TAUNT",
-                "label": "TAUNT"
+                "value": "NO_CRIT",
+                "label": "NO CRIT"
               },
               {
                 "value": "IMPRISON",
                 "label": "IMPRISON"
               },
               {
-                "value": "SYRUP_BOMB",
-                "label": "SYRUP BOMB"
+                "value": "ION_DELUGE",
+                "label": "ION DELUGE"
               },
               {
-                "value": "ELECTRIFIED",
-                "label": "ELECTRIFIED"
+                "value": "FIRE_GRASS_PLEDGE",
+                "label": "FIRE GRASS PLEDGE"
               },
               {
-                "value": "TELEKINESIS",
-                "label": "TELEKINESIS"
+                "value": "WATER_FIRE_PLEDGE",
+                "label": "WATER FIRE PLEDGE"
               },
               {
-                "value": "COMMANDED",
-                "label": "COMMANDED"
+                "value": "GRASS_WATER_PLEDGE",
+                "label": "GRASS WATER PLEDGE"
               },
               {
-                "value": "GRUDGE",
-                "label": "GRUDGE"
+                "value": "FAIRY_LOCK",
+                "label": "FAIRY LOCK"
               },
               {
-                "value": "PSYCHO_SHIFT",
-                "label": "PSYCHO SHIFT"
+                "value": "NEUTRALIZING_GAS",
+                "label": "NEUTRALIZING GAS"
               },
               {
-                "value": "ENDURE_TOKEN",
-                "label": "ENDURE TOKEN"
+                "value": "PENDING_HEAL",
+                "label": "PENDING HEAL"
               },
               {
-                "value": "POWDER",
-                "label": "POWDER"
+                "value": "HOT_COALS",
+                "label": "HOT COALS"
               },
               {
-                "value": "MAGIC_COAT",
-                "label": "MAGIC COAT"
+                "value": "FOAMY_WEB",
+                "label": "FOAMY WEB"
               },
               {
-                "value": "SUPREME_OVERLORD",
-                "label": "SUPREME OVERLORD"
+                "value": "CREEPING_THORNS",
+                "label": "CREEPING THORNS"
               },
               {
-                "value": "BYPASS_SPEED",
-                "label": "BYPASS SPEED"
+                "value": "ER_WEATHER_LOCK",
+                "label": "ER WEATHER LOCK"
               },
               {
-                "value": "SNATCH",
-                "label": "SNATCH"
+                "value": "ER_INFESTATION_TRAP",
+                "label": "ER INFESTATION TRAP"
               },
               {
-                "value": "ME_FIRST",
-                "label": "ME FIRST"
+                "value": "SEDIMENT_BLOOM",
+                "label": "SEDIMENT BLOOM"
               },
               {
-                "value": "ER_BLEED",
-                "label": "ER BLEED"
+                "value": "GRAVE_MARKER",
+                "label": "GRAVE MARKER"
               },
               {
-                "value": "ER_FROSTBITE",
-                "label": "ER FROSTBITE"
-              },
-              {
-                "value": "ER_FEAR",
-                "label": "ER FEAR"
-              },
-              {
-                "value": "ER_ITEM_DISABLED",
-                "label": "ER ITEM DISABLED"
-              },
-              {
-                "value": "ER_SILKEN_DECREE",
-                "label": "ER SILKEN DECREE"
-              },
-              {
-                "value": "ER_ICE_STATUE",
-                "label": "ER ICE STATUE"
-              },
-              {
-                "value": "ER_PARASITIC_SPORES",
-                "label": "ER PARASITIC SPORES"
-              },
-              {
-                "value": "ER_DESPAIR",
-                "label": "ER DESPAIR"
-              },
-              {
-                "value": "ER_DRENCHED",
-                "label": "ER DRENCHED"
-              },
-              {
-                "value": "ER_ENRAGE",
-                "label": "ER ENRAGE"
-              },
-              {
-                "value": "ER_QUASHED",
-                "label": "ER QUASHED"
-              },
-              {
-                "value": "ER_EMPOWERED_SWITCH_IN",
-                "label": "ER EMPOWERED SWITCH IN"
-              },
-              {
-                "value": "ER_COMMANDED",
-                "label": "ER COMMANDED"
-              },
-              {
-                "value": "ER_SAFE_PASSAGE",
-                "label": "ER SAFE PASSAGE"
-              },
-              {
-                "value": "ER_SAGE_POWER_LOCK",
-                "label": "ER SAGE POWER LOCK"
-              },
-              {
-                "value": "ER_BLIND_JUSTICE",
-                "label": "ER BLIND JUSTICE"
-              },
-              {
-                "value": "ER_CONFECTED",
-                "label": "ER CONFECTED"
-              },
-              {
-                "value": "ER_IRRADIATED_TOXIC",
-                "label": "ER IRRADIATED TOXIC"
-              },
-              {
-                "value": "ER_IRRADIATED_LOCK",
-                "label": "ER IRRADIATED LOCK"
-              },
-              {
-                "value": "ER_BREACHED",
-                "label": "ER BREACHED"
-              },
-              {
-                "value": "ER_EMBEDDED",
-                "label": "ER EMBEDDED"
-              },
-              {
-                "value": "ER_DECAY_POISON",
-                "label": "ER DECAY POISON"
+                "value": "ER_DRILL_BITS",
+                "label": "ER DRILL BITS"
               }
             ],
             "rawValue": "TAILWIND"
@@ -56928,67 +56280,18 @@
             "path": "options.berryOnly",
             "label": "Berry Only",
             "value": "Optional; uses the source setting",
-            "control": "select",
+            "control": "boolean",
             "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": 0,
-                "label": "SITRUS"
-              },
-              {
-                "value": 1,
-                "label": "LUM"
-              },
-              {
-                "value": 2,
-                "label": "ENIGMA"
-              },
-              {
-                "value": 3,
-                "label": "LIECHI"
-              },
-              {
-                "value": 4,
-                "label": "GANLON"
-              },
-              {
-                "value": 5,
-                "label": "PETAYA"
-              },
-              {
-                "value": 6,
-                "label": "APICOT"
-              },
-              {
-                "value": 7,
-                "label": "SALAC"
-              },
-              {
-                "value": 8,
-                "label": "LANSAT"
-              },
-              {
-                "value": 9,
-                "label": "STARF"
-              },
-              {
-                "value": 10,
-                "label": "LEPPA"
-              }
-            ]
+            "optional": true
           },
           {
             "key": "options.contactRequired",
             "path": "options.contactRequired",
             "label": "Contact Required",
             "value": "Optional; uses the source setting",
-            "control": "number",
+            "control": "boolean",
             "editable": true,
-            "optional": false,
-            "min": -100,
-            "max": 999,
-            "step": 0.01
+            "optional": true
           },
           {
             "key": "options.moveIds",
@@ -56997,7 +56300,7 @@
             "value": "SCRATCH",
             "control": "move-list",
             "editable": true,
-            "optional": false,
+            "optional": true,
             "rawValue": [
               10
             ]
@@ -177801,496 +177104,172 @@
             "optional": false,
             "options": [
               {
-                "value": "RECHARGING",
-                "label": "RECHARGING"
+                "value": "NONE",
+                "label": "NONE"
               },
               {
-                "value": "FLINCHED",
-                "label": "FLINCHED"
+                "value": "MUD_SPORT",
+                "label": "MUD SPORT"
               },
               {
-                "value": "INTERRUPTED",
-                "label": "INTERRUPTED"
+                "value": "WATER_SPORT",
+                "label": "WATER SPORT"
               },
               {
-                "value": "SKY_DROP",
-                "label": "SKY DROP"
+                "value": "SPIKES",
+                "label": "SPIKES"
               },
               {
-                "value": "CONFUSED",
-                "label": "CONFUSED"
+                "value": "TOXIC_SPIKES",
+                "label": "TOXIC SPIKES"
               },
               {
-                "value": "INFATUATED",
-                "label": "INFATUATED"
+                "value": "MIST",
+                "label": "MIST"
               },
               {
-                "value": "SEEDED",
-                "label": "SEEDED"
+                "value": "ER_SMOKESCREEN",
+                "label": "ER SMOKESCREEN"
               },
               {
-                "value": "NIGHTMARE",
-                "label": "NIGHTMARE"
+                "value": "STEALTH_ROCK",
+                "label": "STEALTH ROCK"
               },
               {
-                "value": "FRENZY",
-                "label": "FRENZY"
+                "value": "STICKY_WEB",
+                "label": "STICKY WEB"
               },
               {
-                "value": "CHARGING",
-                "label": "CHARGING"
+                "value": "TRICK_ROOM",
+                "label": "TRICK ROOM"
               },
               {
-                "value": "ENCORE",
-                "label": "ENCORE"
+                "value": "INVERSE_ROOM",
+                "label": "INVERSE ROOM"
               },
               {
-                "value": "HELPING_HAND",
-                "label": "HELPING HAND"
+                "value": "MAGIC_ROOM",
+                "label": "MAGIC ROOM"
               },
               {
-                "value": "INGRAIN",
-                "label": "INGRAIN"
+                "value": "WONDER_ROOM",
+                "label": "WONDER ROOM"
               },
               {
-                "value": "OCTOLOCK",
-                "label": "OCTOLOCK"
+                "value": "SWIRLY_ROOM",
+                "label": "SWIRLY ROOM"
               },
               {
-                "value": "AQUA_RING",
-                "label": "AQUA RING"
+                "value": "GRAVITY",
+                "label": "GRAVITY"
               },
               {
-                "value": "DROWSY",
-                "label": "DROWSY"
+                "value": "REFLECT",
+                "label": "REFLECT"
               },
               {
-                "value": "TRAPPED",
-                "label": "TRAPPED"
+                "value": "LIGHT_SCREEN",
+                "label": "LIGHT SCREEN"
               },
               {
-                "value": "BIND",
-                "label": "BIND"
+                "value": "AURORA_VEIL",
+                "label": "AURORA VEIL"
               },
               {
-                "value": "WRAP",
-                "label": "WRAP"
+                "value": "QUICK_GUARD",
+                "label": "QUICK GUARD"
               },
               {
-                "value": "FIRE_SPIN",
-                "label": "FIRE SPIN"
+                "value": "WIDE_GUARD",
+                "label": "WIDE GUARD"
               },
               {
-                "value": "WHIRLPOOL",
-                "label": "WHIRLPOOL"
+                "value": "MAT_BLOCK",
+                "label": "MAT BLOCK"
               },
               {
-                "value": "CLAMP",
-                "label": "CLAMP"
+                "value": "CRAFTY_SHIELD",
+                "label": "CRAFTY SHIELD"
               },
               {
-                "value": "SAND_TOMB",
-                "label": "SAND TOMB"
+                "value": "TAILWIND",
+                "label": "TAILWIND"
               },
               {
-                "value": "MAGMA_STORM",
-                "label": "MAGMA STORM"
+                "value": "HAPPY_HOUR",
+                "label": "HAPPY HOUR"
               },
               {
-                "value": "SNAP_TRAP",
-                "label": "SNAP TRAP"
+                "value": "SAFEGUARD",
+                "label": "SAFEGUARD"
               },
               {
-                "value": "THUNDER_CAGE",
-                "label": "THUNDER CAGE"
-              },
-              {
-                "value": "INFESTATION",
-                "label": "INFESTATION"
-              },
-              {
-                "value": "PROTECTED",
-                "label": "PROTECTED"
-              },
-              {
-                "value": "SPIKY_SHIELD",
-                "label": "SPIKY SHIELD"
-              },
-              {
-                "value": "KINGS_SHIELD",
-                "label": "KINGS SHIELD"
-              },
-              {
-                "value": "OBSTRUCT",
-                "label": "OBSTRUCT"
-              },
-              {
-                "value": "SILK_TRAP",
-                "label": "SILK TRAP"
-              },
-              {
-                "value": "MIND_READER",
-                "label": "MIND READER"
-              },
-              {
-                "value": "BANEFUL_BUNKER",
-                "label": "BANEFUL BUNKER"
-              },
-              {
-                "value": "BURNING_BULWARK",
-                "label": "BURNING BULWARK"
-              },
-              {
-                "value": "ER_PARALYZING_SHIELD",
-                "label": "ER PARALYZING SHIELD"
-              },
-              {
-                "value": "ER_TANGLING_HUSK",
-                "label": "ER TANGLING HUSK"
-              },
-              {
-                "value": "ENDURING",
-                "label": "ENDURING"
-              },
-              {
-                "value": "STURDY",
-                "label": "STURDY"
-              },
-              {
-                "value": "PERISH_SONG",
-                "label": "PERISH SONG"
-              },
-              {
-                "value": "TRUANT",
-                "label": "TRUANT"
-              },
-              {
-                "value": "SLOW_START",
-                "label": "SLOW START"
-              },
-              {
-                "value": "PROTOSYNTHESIS",
-                "label": "PROTOSYNTHESIS"
-              },
-              {
-                "value": "QUARK_DRIVE",
-                "label": "QUARK DRIVE"
-              },
-              {
-                "value": "FLYING",
-                "label": "FLYING"
-              },
-              {
-                "value": "UNDERGROUND",
-                "label": "UNDERGROUND"
-              },
-              {
-                "value": "UNDERWATER",
-                "label": "UNDERWATER"
-              },
-              {
-                "value": "HIDDEN",
-                "label": "HIDDEN"
-              },
-              {
-                "value": "FIRE_BOOST",
-                "label": "FIRE BOOST"
-              },
-              {
-                "value": "CRIT_BOOST",
-                "label": "CRIT BOOST"
-              },
-              {
-                "value": "ALWAYS_CRIT",
-                "label": "ALWAYS CRIT"
-              },
-              {
-                "value": "IGNORE_ACCURACY",
-                "label": "IGNORE ACCURACY"
-              },
-              {
-                "value": "IGNORE_FLYING",
-                "label": "IGNORE FLYING"
-              },
-              {
-                "value": "SALT_CURED",
-                "label": "SALT CURED"
-              },
-              {
-                "value": "CURSED",
-                "label": "CURSED"
-              },
-              {
-                "value": "ER_SLAB_CURSE",
-                "label": "ER SLAB CURSE"
-              },
-              {
-                "value": "CHARGED",
-                "label": "CHARGED"
-              },
-              {
-                "value": "ROOSTED",
-                "label": "ROOSTED"
-              },
-              {
-                "value": "FLOATING",
-                "label": "FLOATING"
-              },
-              {
-                "value": "MINIMIZED",
-                "label": "MINIMIZED"
-              },
-              {
-                "value": "DESTINY_BOND",
-                "label": "DESTINY BOND"
-              },
-              {
-                "value": "CENTER_OF_ATTENTION",
-                "label": "CENTER OF ATTENTION"
-              },
-              {
-                "value": "STOCKPILING",
-                "label": "STOCKPILING"
-              },
-              {
-                "value": "RECEIVE_DOUBLE_DAMAGE",
-                "label": "RECEIVE DOUBLE DAMAGE"
-              },
-              {
-                "value": "ALWAYS_GET_HIT",
-                "label": "ALWAYS GET HIT"
-              },
-              {
-                "value": "DISABLED",
-                "label": "DISABLED"
-              },
-              {
-                "value": "SUBSTITUTE",
-                "label": "SUBSTITUTE"
-              },
-              {
-                "value": "IGNORE_GHOST",
-                "label": "IGNORE GHOST"
-              },
-              {
-                "value": "IGNORE_DARK",
-                "label": "IGNORE DARK"
-              },
-              {
-                "value": "GULP_MISSILE_ARROKUDA",
-                "label": "GULP MISSILE ARROKUDA"
-              },
-              {
-                "value": "GULP_MISSILE_PIKACHU",
-                "label": "GULP MISSILE PIKACHU"
-              },
-              {
-                "value": "BEAK_BLAST_CHARGING",
-                "label": "BEAK BLAST CHARGING"
-              },
-              {
-                "value": "SHELL_TRAP",
-                "label": "SHELL TRAP"
-              },
-              {
-                "value": "DRAGON_CHEER",
-                "label": "DRAGON CHEER"
-              },
-              {
-                "value": "NO_RETREAT",
-                "label": "NO RETREAT"
-              },
-              {
-                "value": "GORILLA_TACTICS",
-                "label": "GORILLA TACTICS"
-              },
-              {
-                "value": "UNBURDEN",
-                "label": "UNBURDEN"
-              },
-              {
-                "value": "THROAT_CHOPPED",
-                "label": "THROAT CHOPPED"
-              },
-              {
-                "value": "TAR_SHOT",
-                "label": "TAR SHOT"
-              },
-              {
-                "value": "BURNED_UP",
-                "label": "BURNED UP"
-              },
-              {
-                "value": "DOUBLE_SHOCKED",
-                "label": "DOUBLE SHOCKED"
-              },
-              {
-                "value": "AUTOTOMIZED",
-                "label": "AUTOTOMIZED"
-              },
-              {
-                "value": "MYSTERY_ENCOUNTER_POST_SUMMON",
-                "label": "MYSTERY ENCOUNTER POST SUMMON"
-              },
-              {
-                "value": "POWER_TRICK",
-                "label": "POWER TRICK"
-              },
-              {
-                "value": "HEAL_BLOCK",
-                "label": "HEAL BLOCK"
-              },
-              {
-                "value": "TORMENT",
-                "label": "TORMENT"
-              },
-              {
-                "value": "TAUNT",
-                "label": "TAUNT"
+                "value": "NO_CRIT",
+                "label": "NO CRIT"
               },
               {
                 "value": "IMPRISON",
                 "label": "IMPRISON"
               },
               {
-                "value": "SYRUP_BOMB",
-                "label": "SYRUP BOMB"
+                "value": "ION_DELUGE",
+                "label": "ION DELUGE"
               },
               {
-                "value": "ELECTRIFIED",
-                "label": "ELECTRIFIED"
+                "value": "FIRE_GRASS_PLEDGE",
+                "label": "FIRE GRASS PLEDGE"
               },
               {
-                "value": "TELEKINESIS",
-                "label": "TELEKINESIS"
+                "value": "WATER_FIRE_PLEDGE",
+                "label": "WATER FIRE PLEDGE"
               },
               {
-                "value": "COMMANDED",
-                "label": "COMMANDED"
+                "value": "GRASS_WATER_PLEDGE",
+                "label": "GRASS WATER PLEDGE"
               },
               {
-                "value": "GRUDGE",
-                "label": "GRUDGE"
+                "value": "FAIRY_LOCK",
+                "label": "FAIRY LOCK"
               },
               {
-                "value": "PSYCHO_SHIFT",
-                "label": "PSYCHO SHIFT"
+                "value": "NEUTRALIZING_GAS",
+                "label": "NEUTRALIZING GAS"
               },
               {
-                "value": "ENDURE_TOKEN",
-                "label": "ENDURE TOKEN"
+                "value": "PENDING_HEAL",
+                "label": "PENDING HEAL"
               },
               {
-                "value": "POWDER",
-                "label": "POWDER"
+                "value": "HOT_COALS",
+                "label": "HOT COALS"
               },
               {
-                "value": "MAGIC_COAT",
-                "label": "MAGIC COAT"
+                "value": "FOAMY_WEB",
+                "label": "FOAMY WEB"
               },
               {
-                "value": "SUPREME_OVERLORD",
-                "label": "SUPREME OVERLORD"
+                "value": "CREEPING_THORNS",
+                "label": "CREEPING THORNS"
               },
               {
-                "value": "BYPASS_SPEED",
-                "label": "BYPASS SPEED"
+                "value": "ER_WEATHER_LOCK",
+                "label": "ER WEATHER LOCK"
               },
               {
-                "value": "SNATCH",
-                "label": "SNATCH"
+                "value": "ER_INFESTATION_TRAP",
+                "label": "ER INFESTATION TRAP"
               },
               {
-                "value": "ME_FIRST",
-                "label": "ME FIRST"
+                "value": "SEDIMENT_BLOOM",
+                "label": "SEDIMENT BLOOM"
               },
               {
-                "value": "ER_BLEED",
-                "label": "ER BLEED"
+                "value": "GRAVE_MARKER",
+                "label": "GRAVE MARKER"
               },
               {
-                "value": "ER_FROSTBITE",
-                "label": "ER FROSTBITE"
-              },
-              {
-                "value": "ER_FEAR",
-                "label": "ER FEAR"
-              },
-              {
-                "value": "ER_ITEM_DISABLED",
-                "label": "ER ITEM DISABLED"
-              },
-              {
-                "value": "ER_SILKEN_DECREE",
-                "label": "ER SILKEN DECREE"
-              },
-              {
-                "value": "ER_ICE_STATUE",
-                "label": "ER ICE STATUE"
-              },
-              {
-                "value": "ER_PARASITIC_SPORES",
-                "label": "ER PARASITIC SPORES"
-              },
-              {
-                "value": "ER_DESPAIR",
-                "label": "ER DESPAIR"
-              },
-              {
-                "value": "ER_DRENCHED",
-                "label": "ER DRENCHED"
-              },
-              {
-                "value": "ER_ENRAGE",
-                "label": "ER ENRAGE"
-              },
-              {
-                "value": "ER_QUASHED",
-                "label": "ER QUASHED"
-              },
-              {
-                "value": "ER_EMPOWERED_SWITCH_IN",
-                "label": "ER EMPOWERED SWITCH IN"
-              },
-              {
-                "value": "ER_COMMANDED",
-                "label": "ER COMMANDED"
-              },
-              {
-                "value": "ER_SAFE_PASSAGE",
-                "label": "ER SAFE PASSAGE"
-              },
-              {
-                "value": "ER_SAGE_POWER_LOCK",
-                "label": "ER SAGE POWER LOCK"
-              },
-              {
-                "value": "ER_BLIND_JUSTICE",
-                "label": "ER BLIND JUSTICE"
-              },
-              {
-                "value": "ER_CONFECTED",
-                "label": "ER CONFECTED"
-              },
-              {
-                "value": "ER_IRRADIATED_TOXIC",
-                "label": "ER IRRADIATED TOXIC"
-              },
-              {
-                "value": "ER_IRRADIATED_LOCK",
-                "label": "ER IRRADIATED LOCK"
-              },
-              {
-                "value": "ER_BREACHED",
-                "label": "ER BREACHED"
-              },
-              {
-                "value": "ER_EMBEDDED",
-                "label": "ER EMBEDDED"
-              },
-              {
-                "value": "ER_DECAY_POISON",
-                "label": "ER DECAY POISON"
+                "value": "ER_DRILL_BITS",
+                "label": "ER DRILL BITS"
               }
             ],
             "rawValue": "AURORA_VEIL"
@@ -178317,496 +177296,172 @@
             "optional": false,
             "options": [
               {
-                "value": "RECHARGING",
-                "label": "RECHARGING"
+                "value": "NONE",
+                "label": "NONE"
               },
               {
-                "value": "FLINCHED",
-                "label": "FLINCHED"
+                "value": "MUD_SPORT",
+                "label": "MUD SPORT"
               },
               {
-                "value": "INTERRUPTED",
-                "label": "INTERRUPTED"
+                "value": "WATER_SPORT",
+                "label": "WATER SPORT"
               },
               {
-                "value": "SKY_DROP",
-                "label": "SKY DROP"
+                "value": "SPIKES",
+                "label": "SPIKES"
               },
               {
-                "value": "CONFUSED",
-                "label": "CONFUSED"
+                "value": "TOXIC_SPIKES",
+                "label": "TOXIC SPIKES"
               },
               {
-                "value": "INFATUATED",
-                "label": "INFATUATED"
+                "value": "MIST",
+                "label": "MIST"
               },
               {
-                "value": "SEEDED",
-                "label": "SEEDED"
+                "value": "ER_SMOKESCREEN",
+                "label": "ER SMOKESCREEN"
               },
               {
-                "value": "NIGHTMARE",
-                "label": "NIGHTMARE"
+                "value": "STEALTH_ROCK",
+                "label": "STEALTH ROCK"
               },
               {
-                "value": "FRENZY",
-                "label": "FRENZY"
+                "value": "STICKY_WEB",
+                "label": "STICKY WEB"
               },
               {
-                "value": "CHARGING",
-                "label": "CHARGING"
+                "value": "TRICK_ROOM",
+                "label": "TRICK ROOM"
               },
               {
-                "value": "ENCORE",
-                "label": "ENCORE"
+                "value": "INVERSE_ROOM",
+                "label": "INVERSE ROOM"
               },
               {
-                "value": "HELPING_HAND",
-                "label": "HELPING HAND"
+                "value": "MAGIC_ROOM",
+                "label": "MAGIC ROOM"
               },
               {
-                "value": "INGRAIN",
-                "label": "INGRAIN"
+                "value": "WONDER_ROOM",
+                "label": "WONDER ROOM"
               },
               {
-                "value": "OCTOLOCK",
-                "label": "OCTOLOCK"
+                "value": "SWIRLY_ROOM",
+                "label": "SWIRLY ROOM"
               },
               {
-                "value": "AQUA_RING",
-                "label": "AQUA RING"
+                "value": "GRAVITY",
+                "label": "GRAVITY"
               },
               {
-                "value": "DROWSY",
-                "label": "DROWSY"
+                "value": "REFLECT",
+                "label": "REFLECT"
               },
               {
-                "value": "TRAPPED",
-                "label": "TRAPPED"
+                "value": "LIGHT_SCREEN",
+                "label": "LIGHT SCREEN"
               },
               {
-                "value": "BIND",
-                "label": "BIND"
+                "value": "AURORA_VEIL",
+                "label": "AURORA VEIL"
               },
               {
-                "value": "WRAP",
-                "label": "WRAP"
+                "value": "QUICK_GUARD",
+                "label": "QUICK GUARD"
               },
               {
-                "value": "FIRE_SPIN",
-                "label": "FIRE SPIN"
+                "value": "WIDE_GUARD",
+                "label": "WIDE GUARD"
               },
               {
-                "value": "WHIRLPOOL",
-                "label": "WHIRLPOOL"
+                "value": "MAT_BLOCK",
+                "label": "MAT BLOCK"
               },
               {
-                "value": "CLAMP",
-                "label": "CLAMP"
+                "value": "CRAFTY_SHIELD",
+                "label": "CRAFTY SHIELD"
               },
               {
-                "value": "SAND_TOMB",
-                "label": "SAND TOMB"
+                "value": "TAILWIND",
+                "label": "TAILWIND"
               },
               {
-                "value": "MAGMA_STORM",
-                "label": "MAGMA STORM"
+                "value": "HAPPY_HOUR",
+                "label": "HAPPY HOUR"
               },
               {
-                "value": "SNAP_TRAP",
-                "label": "SNAP TRAP"
+                "value": "SAFEGUARD",
+                "label": "SAFEGUARD"
               },
               {
-                "value": "THUNDER_CAGE",
-                "label": "THUNDER CAGE"
-              },
-              {
-                "value": "INFESTATION",
-                "label": "INFESTATION"
-              },
-              {
-                "value": "PROTECTED",
-                "label": "PROTECTED"
-              },
-              {
-                "value": "SPIKY_SHIELD",
-                "label": "SPIKY SHIELD"
-              },
-              {
-                "value": "KINGS_SHIELD",
-                "label": "KINGS SHIELD"
-              },
-              {
-                "value": "OBSTRUCT",
-                "label": "OBSTRUCT"
-              },
-              {
-                "value": "SILK_TRAP",
-                "label": "SILK TRAP"
-              },
-              {
-                "value": "MIND_READER",
-                "label": "MIND READER"
-              },
-              {
-                "value": "BANEFUL_BUNKER",
-                "label": "BANEFUL BUNKER"
-              },
-              {
-                "value": "BURNING_BULWARK",
-                "label": "BURNING BULWARK"
-              },
-              {
-                "value": "ER_PARALYZING_SHIELD",
-                "label": "ER PARALYZING SHIELD"
-              },
-              {
-                "value": "ER_TANGLING_HUSK",
-                "label": "ER TANGLING HUSK"
-              },
-              {
-                "value": "ENDURING",
-                "label": "ENDURING"
-              },
-              {
-                "value": "STURDY",
-                "label": "STURDY"
-              },
-              {
-                "value": "PERISH_SONG",
-                "label": "PERISH SONG"
-              },
-              {
-                "value": "TRUANT",
-                "label": "TRUANT"
-              },
-              {
-                "value": "SLOW_START",
-                "label": "SLOW START"
-              },
-              {
-                "value": "PROTOSYNTHESIS",
-                "label": "PROTOSYNTHESIS"
-              },
-              {
-                "value": "QUARK_DRIVE",
-                "label": "QUARK DRIVE"
-              },
-              {
-                "value": "FLYING",
-                "label": "FLYING"
-              },
-              {
-                "value": "UNDERGROUND",
-                "label": "UNDERGROUND"
-              },
-              {
-                "value": "UNDERWATER",
-                "label": "UNDERWATER"
-              },
-              {
-                "value": "HIDDEN",
-                "label": "HIDDEN"
-              },
-              {
-                "value": "FIRE_BOOST",
-                "label": "FIRE BOOST"
-              },
-              {
-                "value": "CRIT_BOOST",
-                "label": "CRIT BOOST"
-              },
-              {
-                "value": "ALWAYS_CRIT",
-                "label": "ALWAYS CRIT"
-              },
-              {
-                "value": "IGNORE_ACCURACY",
-                "label": "IGNORE ACCURACY"
-              },
-              {
-                "value": "IGNORE_FLYING",
-                "label": "IGNORE FLYING"
-              },
-              {
-                "value": "SALT_CURED",
-                "label": "SALT CURED"
-              },
-              {
-                "value": "CURSED",
-                "label": "CURSED"
-              },
-              {
-                "value": "ER_SLAB_CURSE",
-                "label": "ER SLAB CURSE"
-              },
-              {
-                "value": "CHARGED",
-                "label": "CHARGED"
-              },
-              {
-                "value": "ROOSTED",
-                "label": "ROOSTED"
-              },
-              {
-                "value": "FLOATING",
-                "label": "FLOATING"
-              },
-              {
-                "value": "MINIMIZED",
-                "label": "MINIMIZED"
-              },
-              {
-                "value": "DESTINY_BOND",
-                "label": "DESTINY BOND"
-              },
-              {
-                "value": "CENTER_OF_ATTENTION",
-                "label": "CENTER OF ATTENTION"
-              },
-              {
-                "value": "STOCKPILING",
-                "label": "STOCKPILING"
-              },
-              {
-                "value": "RECEIVE_DOUBLE_DAMAGE",
-                "label": "RECEIVE DOUBLE DAMAGE"
-              },
-              {
-                "value": "ALWAYS_GET_HIT",
-                "label": "ALWAYS GET HIT"
-              },
-              {
-                "value": "DISABLED",
-                "label": "DISABLED"
-              },
-              {
-                "value": "SUBSTITUTE",
-                "label": "SUBSTITUTE"
-              },
-              {
-                "value": "IGNORE_GHOST",
-                "label": "IGNORE GHOST"
-              },
-              {
-                "value": "IGNORE_DARK",
-                "label": "IGNORE DARK"
-              },
-              {
-                "value": "GULP_MISSILE_ARROKUDA",
-                "label": "GULP MISSILE ARROKUDA"
-              },
-              {
-                "value": "GULP_MISSILE_PIKACHU",
-                "label": "GULP MISSILE PIKACHU"
-              },
-              {
-                "value": "BEAK_BLAST_CHARGING",
-                "label": "BEAK BLAST CHARGING"
-              },
-              {
-                "value": "SHELL_TRAP",
-                "label": "SHELL TRAP"
-              },
-              {
-                "value": "DRAGON_CHEER",
-                "label": "DRAGON CHEER"
-              },
-              {
-                "value": "NO_RETREAT",
-                "label": "NO RETREAT"
-              },
-              {
-                "value": "GORILLA_TACTICS",
-                "label": "GORILLA TACTICS"
-              },
-              {
-                "value": "UNBURDEN",
-                "label": "UNBURDEN"
-              },
-              {
-                "value": "THROAT_CHOPPED",
-                "label": "THROAT CHOPPED"
-              },
-              {
-                "value": "TAR_SHOT",
-                "label": "TAR SHOT"
-              },
-              {
-                "value": "BURNED_UP",
-                "label": "BURNED UP"
-              },
-              {
-                "value": "DOUBLE_SHOCKED",
-                "label": "DOUBLE SHOCKED"
-              },
-              {
-                "value": "AUTOTOMIZED",
-                "label": "AUTOTOMIZED"
-              },
-              {
-                "value": "MYSTERY_ENCOUNTER_POST_SUMMON",
-                "label": "MYSTERY ENCOUNTER POST SUMMON"
-              },
-              {
-                "value": "POWER_TRICK",
-                "label": "POWER TRICK"
-              },
-              {
-                "value": "HEAL_BLOCK",
-                "label": "HEAL BLOCK"
-              },
-              {
-                "value": "TORMENT",
-                "label": "TORMENT"
-              },
-              {
-                "value": "TAUNT",
-                "label": "TAUNT"
+                "value": "NO_CRIT",
+                "label": "NO CRIT"
               },
               {
                 "value": "IMPRISON",
                 "label": "IMPRISON"
               },
               {
-                "value": "SYRUP_BOMB",
-                "label": "SYRUP BOMB"
+                "value": "ION_DELUGE",
+                "label": "ION DELUGE"
               },
               {
-                "value": "ELECTRIFIED",
-                "label": "ELECTRIFIED"
+                "value": "FIRE_GRASS_PLEDGE",
+                "label": "FIRE GRASS PLEDGE"
               },
               {
-                "value": "TELEKINESIS",
-                "label": "TELEKINESIS"
+                "value": "WATER_FIRE_PLEDGE",
+                "label": "WATER FIRE PLEDGE"
               },
               {
-                "value": "COMMANDED",
-                "label": "COMMANDED"
+                "value": "GRASS_WATER_PLEDGE",
+                "label": "GRASS WATER PLEDGE"
               },
               {
-                "value": "GRUDGE",
-                "label": "GRUDGE"
+                "value": "FAIRY_LOCK",
+                "label": "FAIRY LOCK"
               },
               {
-                "value": "PSYCHO_SHIFT",
-                "label": "PSYCHO SHIFT"
+                "value": "NEUTRALIZING_GAS",
+                "label": "NEUTRALIZING GAS"
               },
               {
-                "value": "ENDURE_TOKEN",
-                "label": "ENDURE TOKEN"
+                "value": "PENDING_HEAL",
+                "label": "PENDING HEAL"
               },
               {
-                "value": "POWDER",
-                "label": "POWDER"
+                "value": "HOT_COALS",
+                "label": "HOT COALS"
               },
               {
-                "value": "MAGIC_COAT",
-                "label": "MAGIC COAT"
+                "value": "FOAMY_WEB",
+                "label": "FOAMY WEB"
               },
               {
-                "value": "SUPREME_OVERLORD",
-                "label": "SUPREME OVERLORD"
+                "value": "CREEPING_THORNS",
+                "label": "CREEPING THORNS"
               },
               {
-                "value": "BYPASS_SPEED",
-                "label": "BYPASS SPEED"
+                "value": "ER_WEATHER_LOCK",
+                "label": "ER WEATHER LOCK"
               },
               {
-                "value": "SNATCH",
-                "label": "SNATCH"
+                "value": "ER_INFESTATION_TRAP",
+                "label": "ER INFESTATION TRAP"
               },
               {
-                "value": "ME_FIRST",
-                "label": "ME FIRST"
+                "value": "SEDIMENT_BLOOM",
+                "label": "SEDIMENT BLOOM"
               },
               {
-                "value": "ER_BLEED",
-                "label": "ER BLEED"
+                "value": "GRAVE_MARKER",
+                "label": "GRAVE MARKER"
               },
               {
-                "value": "ER_FROSTBITE",
-                "label": "ER FROSTBITE"
-              },
-              {
-                "value": "ER_FEAR",
-                "label": "ER FEAR"
-              },
-              {
-                "value": "ER_ITEM_DISABLED",
-                "label": "ER ITEM DISABLED"
-              },
-              {
-                "value": "ER_SILKEN_DECREE",
-                "label": "ER SILKEN DECREE"
-              },
-              {
-                "value": "ER_ICE_STATUE",
-                "label": "ER ICE STATUE"
-              },
-              {
-                "value": "ER_PARASITIC_SPORES",
-                "label": "ER PARASITIC SPORES"
-              },
-              {
-                "value": "ER_DESPAIR",
-                "label": "ER DESPAIR"
-              },
-              {
-                "value": "ER_DRENCHED",
-                "label": "ER DRENCHED"
-              },
-              {
-                "value": "ER_ENRAGE",
-                "label": "ER ENRAGE"
-              },
-              {
-                "value": "ER_QUASHED",
-                "label": "ER QUASHED"
-              },
-              {
-                "value": "ER_EMPOWERED_SWITCH_IN",
-                "label": "ER EMPOWERED SWITCH IN"
-              },
-              {
-                "value": "ER_COMMANDED",
-                "label": "ER COMMANDED"
-              },
-              {
-                "value": "ER_SAFE_PASSAGE",
-                "label": "ER SAFE PASSAGE"
-              },
-              {
-                "value": "ER_SAGE_POWER_LOCK",
-                "label": "ER SAGE POWER LOCK"
-              },
-              {
-                "value": "ER_BLIND_JUSTICE",
-                "label": "ER BLIND JUSTICE"
-              },
-              {
-                "value": "ER_CONFECTED",
-                "label": "ER CONFECTED"
-              },
-              {
-                "value": "ER_IRRADIATED_TOXIC",
-                "label": "ER IRRADIATED TOXIC"
-              },
-              {
-                "value": "ER_IRRADIATED_LOCK",
-                "label": "ER IRRADIATED LOCK"
-              },
-              {
-                "value": "ER_BREACHED",
-                "label": "ER BREACHED"
-              },
-              {
-                "value": "ER_EMBEDDED",
-                "label": "ER EMBEDDED"
-              },
-              {
-                "value": "ER_DECAY_POISON",
-                "label": "ER DECAY POISON"
+                "value": "ER_DRILL_BITS",
+                "label": "ER DRILL BITS"
               }
             ],
             "rawValue": "AURORA_VEIL"
@@ -179705,7 +178360,7 @@
             "value": "Yes",
             "control": "boolean",
             "editable": true,
-            "optional": false,
+            "optional": true,
             "rawValue": true
           },
           {
@@ -179715,7 +178370,7 @@
             "value": "Yes",
             "control": "boolean",
             "editable": true,
-            "optional": false,
+            "optional": true,
             "rawValue": true
           },
           {
@@ -179725,7 +178380,7 @@
             "value": "Optional; uses the source setting",
             "control": "move-list",
             "editable": true,
-            "optional": false
+            "optional": true
           }
         ],
         "trigger": "After landing a move",
@@ -236868,67 +235523,18 @@
             "path": "options.berryOnly",
             "label": "Berry Only",
             "value": "Optional; uses the source setting",
-            "control": "select",
+            "control": "boolean",
             "editable": true,
-            "optional": false,
-            "options": [
-              {
-                "value": 0,
-                "label": "SITRUS"
-              },
-              {
-                "value": 1,
-                "label": "LUM"
-              },
-              {
-                "value": 2,
-                "label": "ENIGMA"
-              },
-              {
-                "value": 3,
-                "label": "LIECHI"
-              },
-              {
-                "value": 4,
-                "label": "GANLON"
-              },
-              {
-                "value": 5,
-                "label": "PETAYA"
-              },
-              {
-                "value": 6,
-                "label": "APICOT"
-              },
-              {
-                "value": 7,
-                "label": "SALAC"
-              },
-              {
-                "value": 8,
-                "label": "LANSAT"
-              },
-              {
-                "value": 9,
-                "label": "STARF"
-              },
-              {
-                "value": 10,
-                "label": "LEPPA"
-              }
-            ]
+            "optional": true
           },
           {
             "key": "options.contactRequired",
             "path": "options.contactRequired",
             "label": "Contact Required",
             "value": "Optional; uses the source setting",
-            "control": "number",
+            "control": "boolean",
             "editable": true,
-            "optional": false,
-            "min": -100,
-            "max": 999,
-            "step": 0.01
+            "optional": true
           },
           {
             "key": "options.moveIds",
@@ -236937,7 +235543,7 @@
             "value": "FEINT ATTACK",
             "control": "move-list",
             "editable": true,
-            "optional": false,
+            "optional": true,
             "rawValue": [
               185
             ]
@@ -251307,7 +249913,7 @@
         "index": 0,
         "type": "TerrainEventTypeChangeAbAttr",
         "label": "Terrain Event Type Change",
-        "summary": "Terrain Event Type Change. Configured as Also trigger when gained: Yes; Electric Terrain Type: 12; Misty Terrain Type: 17; Grassy Terrain Type: 11; Psychic Terrain Type: 13. From Mimicry: Changes type with terrain. Terrain-based moves use the higher offense; Terrain Pulse gains STAB and chooses its strongest legal type.",
+        "summary": "Terrain Event Type Change. Configured as Also trigger when gained: Yes; Electric Terrain Type: ELECTRIC; Misty Terrain Type: FAIRY; Grassy Terrain Type: GRASS; Psychic Terrain Type: PSYCHIC. From Mimicry: Changes type with terrain. Terrain-based moves use the higher offense; Terrain Pulse gains STAB and chooses its strongest legal type.",
         "scope": "primitive",
         "sourceSpecific": false,
         "parameters": [
@@ -251325,34 +249931,90 @@
             "key": "electricTerrainType",
             "path": "electricTerrainType",
             "label": "Electric Terrain Type",
-            "value": "12",
+            "value": "ELECTRIC",
             "control": "select",
             "editable": true,
             "optional": false,
             "options": [
               {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
                 "value": 0,
-                "label": "NONE"
+                "label": "NORMAL"
               },
               {
                 "value": 1,
-                "label": "MISTY"
+                "label": "FIGHTING"
               },
               {
                 "value": 2,
-                "label": "ELECTRIC"
+                "label": "FLYING"
               },
               {
                 "value": 3,
-                "label": "GRASSY"
+                "label": "POISON"
               },
               {
                 "value": 4,
-                "label": "PSYCHIC"
+                "label": "GROUND"
               },
               {
                 "value": 5,
-                "label": "TOXIC"
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
               }
             ],
             "rawValue": 12
@@ -251361,34 +250023,90 @@
             "key": "mistyTerrainType",
             "path": "mistyTerrainType",
             "label": "Misty Terrain Type",
-            "value": "17",
+            "value": "FAIRY",
             "control": "select",
             "editable": true,
             "optional": false,
             "options": [
               {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
                 "value": 0,
-                "label": "NONE"
+                "label": "NORMAL"
               },
               {
                 "value": 1,
-                "label": "MISTY"
+                "label": "FIGHTING"
               },
               {
                 "value": 2,
-                "label": "ELECTRIC"
+                "label": "FLYING"
               },
               {
                 "value": 3,
-                "label": "GRASSY"
+                "label": "POISON"
               },
               {
                 "value": 4,
-                "label": "PSYCHIC"
+                "label": "GROUND"
               },
               {
                 "value": 5,
-                "label": "TOXIC"
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
               }
             ],
             "rawValue": 17
@@ -251397,34 +250115,90 @@
             "key": "grassyTerrainType",
             "path": "grassyTerrainType",
             "label": "Grassy Terrain Type",
-            "value": "11",
+            "value": "GRASS",
             "control": "select",
             "editable": true,
             "optional": false,
             "options": [
               {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
                 "value": 0,
-                "label": "NONE"
+                "label": "NORMAL"
               },
               {
                 "value": 1,
-                "label": "MISTY"
+                "label": "FIGHTING"
               },
               {
                 "value": 2,
-                "label": "ELECTRIC"
+                "label": "FLYING"
               },
               {
                 "value": 3,
-                "label": "GRASSY"
+                "label": "POISON"
               },
               {
                 "value": 4,
-                "label": "PSYCHIC"
+                "label": "GROUND"
               },
               {
                 "value": 5,
-                "label": "TOXIC"
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
               }
             ],
             "rawValue": 11
@@ -251433,34 +250207,90 @@
             "key": "psychicTerrainType",
             "path": "psychicTerrainType",
             "label": "Psychic Terrain Type",
-            "value": "13",
+            "value": "PSYCHIC",
             "control": "select",
             "editable": true,
             "optional": false,
             "options": [
               {
+                "value": -1,
+                "label": "UNKNOWN"
+              },
+              {
                 "value": 0,
-                "label": "NONE"
+                "label": "NORMAL"
               },
               {
                 "value": 1,
-                "label": "MISTY"
+                "label": "FIGHTING"
               },
               {
                 "value": 2,
-                "label": "ELECTRIC"
+                "label": "FLYING"
               },
               {
                 "value": 3,
-                "label": "GRASSY"
+                "label": "POISON"
               },
               {
                 "value": 4,
-                "label": "PSYCHIC"
+                "label": "GROUND"
               },
               {
                 "value": 5,
-                "label": "TOXIC"
+                "label": "ROCK"
+              },
+              {
+                "value": 6,
+                "label": "BUG"
+              },
+              {
+                "value": 7,
+                "label": "GHOST"
+              },
+              {
+                "value": 8,
+                "label": "STEEL"
+              },
+              {
+                "value": 9,
+                "label": "FIRE"
+              },
+              {
+                "value": 10,
+                "label": "WATER"
+              },
+              {
+                "value": 11,
+                "label": "GRASS"
+              },
+              {
+                "value": 12,
+                "label": "ELECTRIC"
+              },
+              {
+                "value": 13,
+                "label": "PSYCHIC"
+              },
+              {
+                "value": 14,
+                "label": "ICE"
+              },
+              {
+                "value": 15,
+                "label": "DRAGON"
+              },
+              {
+                "value": 16,
+                "label": "DARK"
+              },
+              {
+                "value": 17,
+                "label": "FAIRY"
+              },
+              {
+                "value": 18,
+                "label": "STELLAR"
               }
             ],
             "rawValue": 13
@@ -345013,496 +343843,172 @@
             "optional": false,
             "options": [
               {
-                "value": "RECHARGING",
-                "label": "RECHARGING"
+                "value": "NONE",
+                "label": "NONE"
               },
               {
-                "value": "FLINCHED",
-                "label": "FLINCHED"
+                "value": "MUD_SPORT",
+                "label": "MUD SPORT"
               },
               {
-                "value": "INTERRUPTED",
-                "label": "INTERRUPTED"
+                "value": "WATER_SPORT",
+                "label": "WATER SPORT"
               },
               {
-                "value": "SKY_DROP",
-                "label": "SKY DROP"
+                "value": "SPIKES",
+                "label": "SPIKES"
               },
               {
-                "value": "CONFUSED",
-                "label": "CONFUSED"
+                "value": "TOXIC_SPIKES",
+                "label": "TOXIC SPIKES"
               },
               {
-                "value": "INFATUATED",
-                "label": "INFATUATED"
+                "value": "MIST",
+                "label": "MIST"
               },
               {
-                "value": "SEEDED",
-                "label": "SEEDED"
+                "value": "ER_SMOKESCREEN",
+                "label": "ER SMOKESCREEN"
               },
               {
-                "value": "NIGHTMARE",
-                "label": "NIGHTMARE"
+                "value": "STEALTH_ROCK",
+                "label": "STEALTH ROCK"
               },
               {
-                "value": "FRENZY",
-                "label": "FRENZY"
+                "value": "STICKY_WEB",
+                "label": "STICKY WEB"
               },
               {
-                "value": "CHARGING",
-                "label": "CHARGING"
+                "value": "TRICK_ROOM",
+                "label": "TRICK ROOM"
               },
               {
-                "value": "ENCORE",
-                "label": "ENCORE"
+                "value": "INVERSE_ROOM",
+                "label": "INVERSE ROOM"
               },
               {
-                "value": "HELPING_HAND",
-                "label": "HELPING HAND"
+                "value": "MAGIC_ROOM",
+                "label": "MAGIC ROOM"
               },
               {
-                "value": "INGRAIN",
-                "label": "INGRAIN"
+                "value": "WONDER_ROOM",
+                "label": "WONDER ROOM"
               },
               {
-                "value": "OCTOLOCK",
-                "label": "OCTOLOCK"
+                "value": "SWIRLY_ROOM",
+                "label": "SWIRLY ROOM"
               },
               {
-                "value": "AQUA_RING",
-                "label": "AQUA RING"
+                "value": "GRAVITY",
+                "label": "GRAVITY"
               },
               {
-                "value": "DROWSY",
-                "label": "DROWSY"
+                "value": "REFLECT",
+                "label": "REFLECT"
               },
               {
-                "value": "TRAPPED",
-                "label": "TRAPPED"
+                "value": "LIGHT_SCREEN",
+                "label": "LIGHT SCREEN"
               },
               {
-                "value": "BIND",
-                "label": "BIND"
+                "value": "AURORA_VEIL",
+                "label": "AURORA VEIL"
               },
               {
-                "value": "WRAP",
-                "label": "WRAP"
+                "value": "QUICK_GUARD",
+                "label": "QUICK GUARD"
               },
               {
-                "value": "FIRE_SPIN",
-                "label": "FIRE SPIN"
+                "value": "WIDE_GUARD",
+                "label": "WIDE GUARD"
               },
               {
-                "value": "WHIRLPOOL",
-                "label": "WHIRLPOOL"
+                "value": "MAT_BLOCK",
+                "label": "MAT BLOCK"
               },
               {
-                "value": "CLAMP",
-                "label": "CLAMP"
+                "value": "CRAFTY_SHIELD",
+                "label": "CRAFTY SHIELD"
               },
               {
-                "value": "SAND_TOMB",
-                "label": "SAND TOMB"
+                "value": "TAILWIND",
+                "label": "TAILWIND"
               },
               {
-                "value": "MAGMA_STORM",
-                "label": "MAGMA STORM"
+                "value": "HAPPY_HOUR",
+                "label": "HAPPY HOUR"
               },
               {
-                "value": "SNAP_TRAP",
-                "label": "SNAP TRAP"
+                "value": "SAFEGUARD",
+                "label": "SAFEGUARD"
               },
               {
-                "value": "THUNDER_CAGE",
-                "label": "THUNDER CAGE"
-              },
-              {
-                "value": "INFESTATION",
-                "label": "INFESTATION"
-              },
-              {
-                "value": "PROTECTED",
-                "label": "PROTECTED"
-              },
-              {
-                "value": "SPIKY_SHIELD",
-                "label": "SPIKY SHIELD"
-              },
-              {
-                "value": "KINGS_SHIELD",
-                "label": "KINGS SHIELD"
-              },
-              {
-                "value": "OBSTRUCT",
-                "label": "OBSTRUCT"
-              },
-              {
-                "value": "SILK_TRAP",
-                "label": "SILK TRAP"
-              },
-              {
-                "value": "MIND_READER",
-                "label": "MIND READER"
-              },
-              {
-                "value": "BANEFUL_BUNKER",
-                "label": "BANEFUL BUNKER"
-              },
-              {
-                "value": "BURNING_BULWARK",
-                "label": "BURNING BULWARK"
-              },
-              {
-                "value": "ER_PARALYZING_SHIELD",
-                "label": "ER PARALYZING SHIELD"
-              },
-              {
-                "value": "ER_TANGLING_HUSK",
-                "label": "ER TANGLING HUSK"
-              },
-              {
-                "value": "ENDURING",
-                "label": "ENDURING"
-              },
-              {
-                "value": "STURDY",
-                "label": "STURDY"
-              },
-              {
-                "value": "PERISH_SONG",
-                "label": "PERISH SONG"
-              },
-              {
-                "value": "TRUANT",
-                "label": "TRUANT"
-              },
-              {
-                "value": "SLOW_START",
-                "label": "SLOW START"
-              },
-              {
-                "value": "PROTOSYNTHESIS",
-                "label": "PROTOSYNTHESIS"
-              },
-              {
-                "value": "QUARK_DRIVE",
-                "label": "QUARK DRIVE"
-              },
-              {
-                "value": "FLYING",
-                "label": "FLYING"
-              },
-              {
-                "value": "UNDERGROUND",
-                "label": "UNDERGROUND"
-              },
-              {
-                "value": "UNDERWATER",
-                "label": "UNDERWATER"
-              },
-              {
-                "value": "HIDDEN",
-                "label": "HIDDEN"
-              },
-              {
-                "value": "FIRE_BOOST",
-                "label": "FIRE BOOST"
-              },
-              {
-                "value": "CRIT_BOOST",
-                "label": "CRIT BOOST"
-              },
-              {
-                "value": "ALWAYS_CRIT",
-                "label": "ALWAYS CRIT"
-              },
-              {
-                "value": "IGNORE_ACCURACY",
-                "label": "IGNORE ACCURACY"
-              },
-              {
-                "value": "IGNORE_FLYING",
-                "label": "IGNORE FLYING"
-              },
-              {
-                "value": "SALT_CURED",
-                "label": "SALT CURED"
-              },
-              {
-                "value": "CURSED",
-                "label": "CURSED"
-              },
-              {
-                "value": "ER_SLAB_CURSE",
-                "label": "ER SLAB CURSE"
-              },
-              {
-                "value": "CHARGED",
-                "label": "CHARGED"
-              },
-              {
-                "value": "ROOSTED",
-                "label": "ROOSTED"
-              },
-              {
-                "value": "FLOATING",
-                "label": "FLOATING"
-              },
-              {
-                "value": "MINIMIZED",
-                "label": "MINIMIZED"
-              },
-              {
-                "value": "DESTINY_BOND",
-                "label": "DESTINY BOND"
-              },
-              {
-                "value": "CENTER_OF_ATTENTION",
-                "label": "CENTER OF ATTENTION"
-              },
-              {
-                "value": "STOCKPILING",
-                "label": "STOCKPILING"
-              },
-              {
-                "value": "RECEIVE_DOUBLE_DAMAGE",
-                "label": "RECEIVE DOUBLE DAMAGE"
-              },
-              {
-                "value": "ALWAYS_GET_HIT",
-                "label": "ALWAYS GET HIT"
-              },
-              {
-                "value": "DISABLED",
-                "label": "DISABLED"
-              },
-              {
-                "value": "SUBSTITUTE",
-                "label": "SUBSTITUTE"
-              },
-              {
-                "value": "IGNORE_GHOST",
-                "label": "IGNORE GHOST"
-              },
-              {
-                "value": "IGNORE_DARK",
-                "label": "IGNORE DARK"
-              },
-              {
-                "value": "GULP_MISSILE_ARROKUDA",
-                "label": "GULP MISSILE ARROKUDA"
-              },
-              {
-                "value": "GULP_MISSILE_PIKACHU",
-                "label": "GULP MISSILE PIKACHU"
-              },
-              {
-                "value": "BEAK_BLAST_CHARGING",
-                "label": "BEAK BLAST CHARGING"
-              },
-              {
-                "value": "SHELL_TRAP",
-                "label": "SHELL TRAP"
-              },
-              {
-                "value": "DRAGON_CHEER",
-                "label": "DRAGON CHEER"
-              },
-              {
-                "value": "NO_RETREAT",
-                "label": "NO RETREAT"
-              },
-              {
-                "value": "GORILLA_TACTICS",
-                "label": "GORILLA TACTICS"
-              },
-              {
-                "value": "UNBURDEN",
-                "label": "UNBURDEN"
-              },
-              {
-                "value": "THROAT_CHOPPED",
-                "label": "THROAT CHOPPED"
-              },
-              {
-                "value": "TAR_SHOT",
-                "label": "TAR SHOT"
-              },
-              {
-                "value": "BURNED_UP",
-                "label": "BURNED UP"
-              },
-              {
-                "value": "DOUBLE_SHOCKED",
-                "label": "DOUBLE SHOCKED"
-              },
-              {
-                "value": "AUTOTOMIZED",
-                "label": "AUTOTOMIZED"
-              },
-              {
-                "value": "MYSTERY_ENCOUNTER_POST_SUMMON",
-                "label": "MYSTERY ENCOUNTER POST SUMMON"
-              },
-              {
-                "value": "POWER_TRICK",
-                "label": "POWER TRICK"
-              },
-              {
-                "value": "HEAL_BLOCK",
-                "label": "HEAL BLOCK"
-              },
-              {
-                "value": "TORMENT",
-                "label": "TORMENT"
-              },
-              {
-                "value": "TAUNT",
-                "label": "TAUNT"
+                "value": "NO_CRIT",
+                "label": "NO CRIT"
               },
               {
                 "value": "IMPRISON",
                 "label": "IMPRISON"
               },
               {
-                "value": "SYRUP_BOMB",
-                "label": "SYRUP BOMB"
+                "value": "ION_DELUGE",
+                "label": "ION DELUGE"
               },
               {
-                "value": "ELECTRIFIED",
-                "label": "ELECTRIFIED"
+                "value": "FIRE_GRASS_PLEDGE",
+                "label": "FIRE GRASS PLEDGE"
               },
               {
-                "value": "TELEKINESIS",
-                "label": "TELEKINESIS"
+                "value": "WATER_FIRE_PLEDGE",
+                "label": "WATER FIRE PLEDGE"
               },
               {
-                "value": "COMMANDED",
-                "label": "COMMANDED"
+                "value": "GRASS_WATER_PLEDGE",
+                "label": "GRASS WATER PLEDGE"
               },
               {
-                "value": "GRUDGE",
-                "label": "GRUDGE"
+                "value": "FAIRY_LOCK",
+                "label": "FAIRY LOCK"
               },
               {
-                "value": "PSYCHO_SHIFT",
-                "label": "PSYCHO SHIFT"
+                "value": "NEUTRALIZING_GAS",
+                "label": "NEUTRALIZING GAS"
               },
               {
-                "value": "ENDURE_TOKEN",
-                "label": "ENDURE TOKEN"
+                "value": "PENDING_HEAL",
+                "label": "PENDING HEAL"
               },
               {
-                "value": "POWDER",
-                "label": "POWDER"
+                "value": "HOT_COALS",
+                "label": "HOT COALS"
               },
               {
-                "value": "MAGIC_COAT",
-                "label": "MAGIC COAT"
+                "value": "FOAMY_WEB",
+                "label": "FOAMY WEB"
               },
               {
-                "value": "SUPREME_OVERLORD",
-                "label": "SUPREME OVERLORD"
+                "value": "CREEPING_THORNS",
+                "label": "CREEPING THORNS"
               },
               {
-                "value": "BYPASS_SPEED",
-                "label": "BYPASS SPEED"
+                "value": "ER_WEATHER_LOCK",
+                "label": "ER WEATHER LOCK"
               },
               {
-                "value": "SNATCH",
-                "label": "SNATCH"
+                "value": "ER_INFESTATION_TRAP",
+                "label": "ER INFESTATION TRAP"
               },
               {
-                "value": "ME_FIRST",
-                "label": "ME FIRST"
+                "value": "SEDIMENT_BLOOM",
+                "label": "SEDIMENT BLOOM"
               },
               {
-                "value": "ER_BLEED",
-                "label": "ER BLEED"
+                "value": "GRAVE_MARKER",
+                "label": "GRAVE MARKER"
               },
               {
-                "value": "ER_FROSTBITE",
-                "label": "ER FROSTBITE"
-              },
-              {
-                "value": "ER_FEAR",
-                "label": "ER FEAR"
-              },
-              {
-                "value": "ER_ITEM_DISABLED",
-                "label": "ER ITEM DISABLED"
-              },
-              {
-                "value": "ER_SILKEN_DECREE",
-                "label": "ER SILKEN DECREE"
-              },
-              {
-                "value": "ER_ICE_STATUE",
-                "label": "ER ICE STATUE"
-              },
-              {
-                "value": "ER_PARASITIC_SPORES",
-                "label": "ER PARASITIC SPORES"
-              },
-              {
-                "value": "ER_DESPAIR",
-                "label": "ER DESPAIR"
-              },
-              {
-                "value": "ER_DRENCHED",
-                "label": "ER DRENCHED"
-              },
-              {
-                "value": "ER_ENRAGE",
-                "label": "ER ENRAGE"
-              },
-              {
-                "value": "ER_QUASHED",
-                "label": "ER QUASHED"
-              },
-              {
-                "value": "ER_EMPOWERED_SWITCH_IN",
-                "label": "ER EMPOWERED SWITCH IN"
-              },
-              {
-                "value": "ER_COMMANDED",
-                "label": "ER COMMANDED"
-              },
-              {
-                "value": "ER_SAFE_PASSAGE",
-                "label": "ER SAFE PASSAGE"
-              },
-              {
-                "value": "ER_SAGE_POWER_LOCK",
-                "label": "ER SAGE POWER LOCK"
-              },
-              {
-                "value": "ER_BLIND_JUSTICE",
-                "label": "ER BLIND JUSTICE"
-              },
-              {
-                "value": "ER_CONFECTED",
-                "label": "ER CONFECTED"
-              },
-              {
-                "value": "ER_IRRADIATED_TOXIC",
-                "label": "ER IRRADIATED TOXIC"
-              },
-              {
-                "value": "ER_IRRADIATED_LOCK",
-                "label": "ER IRRADIATED LOCK"
-              },
-              {
-                "value": "ER_BREACHED",
-                "label": "ER BREACHED"
-              },
-              {
-                "value": "ER_EMBEDDED",
-                "label": "ER EMBEDDED"
-              },
-              {
-                "value": "ER_DECAY_POISON",
-                "label": "ER DECAY POISON"
+                "value": "ER_DRILL_BITS",
+                "label": "ER DRILL BITS"
               }
             ],
             "rawValue": "AURORA_VEIL"
@@ -345529,496 +344035,172 @@
             "optional": false,
             "options": [
               {
-                "value": "RECHARGING",
-                "label": "RECHARGING"
+                "value": "NONE",
+                "label": "NONE"
               },
               {
-                "value": "FLINCHED",
-                "label": "FLINCHED"
+                "value": "MUD_SPORT",
+                "label": "MUD SPORT"
               },
               {
-                "value": "INTERRUPTED",
-                "label": "INTERRUPTED"
+                "value": "WATER_SPORT",
+                "label": "WATER SPORT"
               },
               {
-                "value": "SKY_DROP",
-                "label": "SKY DROP"
+                "value": "SPIKES",
+                "label": "SPIKES"
               },
               {
-                "value": "CONFUSED",
-                "label": "CONFUSED"
+                "value": "TOXIC_SPIKES",
+                "label": "TOXIC SPIKES"
               },
               {
-                "value": "INFATUATED",
-                "label": "INFATUATED"
+                "value": "MIST",
+                "label": "MIST"
               },
               {
-                "value": "SEEDED",
-                "label": "SEEDED"
+                "value": "ER_SMOKESCREEN",
+                "label": "ER SMOKESCREEN"
               },
               {
-                "value": "NIGHTMARE",
-                "label": "NIGHTMARE"
+                "value": "STEALTH_ROCK",
+                "label": "STEALTH ROCK"
               },
               {
-                "value": "FRENZY",
-                "label": "FRENZY"
+                "value": "STICKY_WEB",
+                "label": "STICKY WEB"
               },
               {
-                "value": "CHARGING",
-                "label": "CHARGING"
+                "value": "TRICK_ROOM",
+                "label": "TRICK ROOM"
               },
               {
-                "value": "ENCORE",
-                "label": "ENCORE"
+                "value": "INVERSE_ROOM",
+                "label": "INVERSE ROOM"
               },
               {
-                "value": "HELPING_HAND",
-                "label": "HELPING HAND"
+                "value": "MAGIC_ROOM",
+                "label": "MAGIC ROOM"
               },
               {
-                "value": "INGRAIN",
-                "label": "INGRAIN"
+                "value": "WONDER_ROOM",
+                "label": "WONDER ROOM"
               },
               {
-                "value": "OCTOLOCK",
-                "label": "OCTOLOCK"
+                "value": "SWIRLY_ROOM",
+                "label": "SWIRLY ROOM"
               },
               {
-                "value": "AQUA_RING",
-                "label": "AQUA RING"
+                "value": "GRAVITY",
+                "label": "GRAVITY"
               },
               {
-                "value": "DROWSY",
-                "label": "DROWSY"
+                "value": "REFLECT",
+                "label": "REFLECT"
               },
               {
-                "value": "TRAPPED",
-                "label": "TRAPPED"
+                "value": "LIGHT_SCREEN",
+                "label": "LIGHT SCREEN"
               },
               {
-                "value": "BIND",
-                "label": "BIND"
+                "value": "AURORA_VEIL",
+                "label": "AURORA VEIL"
               },
               {
-                "value": "WRAP",
-                "label": "WRAP"
+                "value": "QUICK_GUARD",
+                "label": "QUICK GUARD"
               },
               {
-                "value": "FIRE_SPIN",
-                "label": "FIRE SPIN"
+                "value": "WIDE_GUARD",
+                "label": "WIDE GUARD"
               },
               {
-                "value": "WHIRLPOOL",
-                "label": "WHIRLPOOL"
+                "value": "MAT_BLOCK",
+                "label": "MAT BLOCK"
               },
               {
-                "value": "CLAMP",
-                "label": "CLAMP"
+                "value": "CRAFTY_SHIELD",
+                "label": "CRAFTY SHIELD"
               },
               {
-                "value": "SAND_TOMB",
-                "label": "SAND TOMB"
+                "value": "TAILWIND",
+                "label": "TAILWIND"
               },
               {
-                "value": "MAGMA_STORM",
-                "label": "MAGMA STORM"
+                "value": "HAPPY_HOUR",
+                "label": "HAPPY HOUR"
               },
               {
-                "value": "SNAP_TRAP",
-                "label": "SNAP TRAP"
+                "value": "SAFEGUARD",
+                "label": "SAFEGUARD"
               },
               {
-                "value": "THUNDER_CAGE",
-                "label": "THUNDER CAGE"
-              },
-              {
-                "value": "INFESTATION",
-                "label": "INFESTATION"
-              },
-              {
-                "value": "PROTECTED",
-                "label": "PROTECTED"
-              },
-              {
-                "value": "SPIKY_SHIELD",
-                "label": "SPIKY SHIELD"
-              },
-              {
-                "value": "KINGS_SHIELD",
-                "label": "KINGS SHIELD"
-              },
-              {
-                "value": "OBSTRUCT",
-                "label": "OBSTRUCT"
-              },
-              {
-                "value": "SILK_TRAP",
-                "label": "SILK TRAP"
-              },
-              {
-                "value": "MIND_READER",
-                "label": "MIND READER"
-              },
-              {
-                "value": "BANEFUL_BUNKER",
-                "label": "BANEFUL BUNKER"
-              },
-              {
-                "value": "BURNING_BULWARK",
-                "label": "BURNING BULWARK"
-              },
-              {
-                "value": "ER_PARALYZING_SHIELD",
-                "label": "ER PARALYZING SHIELD"
-              },
-              {
-                "value": "ER_TANGLING_HUSK",
-                "label": "ER TANGLING HUSK"
-              },
-              {
-                "value": "ENDURING",
-                "label": "ENDURING"
-              },
-              {
-                "value": "STURDY",
-                "label": "STURDY"
-              },
-              {
-                "value": "PERISH_SONG",
-                "label": "PERISH SONG"
-              },
-              {
-                "value": "TRUANT",
-                "label": "TRUANT"
-              },
-              {
-                "value": "SLOW_START",
-                "label": "SLOW START"
-              },
-              {
-                "value": "PROTOSYNTHESIS",
-                "label": "PROTOSYNTHESIS"
-              },
-              {
-                "value": "QUARK_DRIVE",
-                "label": "QUARK DRIVE"
-              },
-              {
-                "value": "FLYING",
-                "label": "FLYING"
-              },
-              {
-                "value": "UNDERGROUND",
-                "label": "UNDERGROUND"
-              },
-              {
-                "value": "UNDERWATER",
-                "label": "UNDERWATER"
-              },
-              {
-                "value": "HIDDEN",
-                "label": "HIDDEN"
-              },
-              {
-                "value": "FIRE_BOOST",
-                "label": "FIRE BOOST"
-              },
-              {
-                "value": "CRIT_BOOST",
-                "label": "CRIT BOOST"
-              },
-              {
-                "value": "ALWAYS_CRIT",
-                "label": "ALWAYS CRIT"
-              },
-              {
-                "value": "IGNORE_ACCURACY",
-                "label": "IGNORE ACCURACY"
-              },
-              {
-                "value": "IGNORE_FLYING",
-                "label": "IGNORE FLYING"
-              },
-              {
-                "value": "SALT_CURED",
-                "label": "SALT CURED"
-              },
-              {
-                "value": "CURSED",
-                "label": "CURSED"
-              },
-              {
-                "value": "ER_SLAB_CURSE",
-                "label": "ER SLAB CURSE"
-              },
-              {
-                "value": "CHARGED",
-                "label": "CHARGED"
-              },
-              {
-                "value": "ROOSTED",
-                "label": "ROOSTED"
-              },
-              {
-                "value": "FLOATING",
-                "label": "FLOATING"
-              },
-              {
-                "value": "MINIMIZED",
-                "label": "MINIMIZED"
-              },
-              {
-                "value": "DESTINY_BOND",
-                "label": "DESTINY BOND"
-              },
-              {
-                "value": "CENTER_OF_ATTENTION",
-                "label": "CENTER OF ATTENTION"
-              },
-              {
-                "value": "STOCKPILING",
-                "label": "STOCKPILING"
-              },
-              {
-                "value": "RECEIVE_DOUBLE_DAMAGE",
-                "label": "RECEIVE DOUBLE DAMAGE"
-              },
-              {
-                "value": "ALWAYS_GET_HIT",
-                "label": "ALWAYS GET HIT"
-              },
-              {
-                "value": "DISABLED",
-                "label": "DISABLED"
-              },
-              {
-                "value": "SUBSTITUTE",
-                "label": "SUBSTITUTE"
-              },
-              {
-                "value": "IGNORE_GHOST",
-                "label": "IGNORE GHOST"
-              },
-              {
-                "value": "IGNORE_DARK",
-                "label": "IGNORE DARK"
-              },
-              {
-                "value": "GULP_MISSILE_ARROKUDA",
-                "label": "GULP MISSILE ARROKUDA"
-              },
-              {
-                "value": "GULP_MISSILE_PIKACHU",
-                "label": "GULP MISSILE PIKACHU"
-              },
-              {
-                "value": "BEAK_BLAST_CHARGING",
-                "label": "BEAK BLAST CHARGING"
-              },
-              {
-                "value": "SHELL_TRAP",
-                "label": "SHELL TRAP"
-              },
-              {
-                "value": "DRAGON_CHEER",
-                "label": "DRAGON CHEER"
-              },
-              {
-                "value": "NO_RETREAT",
-                "label": "NO RETREAT"
-              },
-              {
-                "value": "GORILLA_TACTICS",
-                "label": "GORILLA TACTICS"
-              },
-              {
-                "value": "UNBURDEN",
-                "label": "UNBURDEN"
-              },
-              {
-                "value": "THROAT_CHOPPED",
-                "label": "THROAT CHOPPED"
-              },
-              {
-                "value": "TAR_SHOT",
-                "label": "TAR SHOT"
-              },
-              {
-                "value": "BURNED_UP",
-                "label": "BURNED UP"
-              },
-              {
-                "value": "DOUBLE_SHOCKED",
-                "label": "DOUBLE SHOCKED"
-              },
-              {
-                "value": "AUTOTOMIZED",
-                "label": "AUTOTOMIZED"
-              },
-              {
-                "value": "MYSTERY_ENCOUNTER_POST_SUMMON",
-                "label": "MYSTERY ENCOUNTER POST SUMMON"
-              },
-              {
-                "value": "POWER_TRICK",
-                "label": "POWER TRICK"
-              },
-              {
-                "value": "HEAL_BLOCK",
-                "label": "HEAL BLOCK"
-              },
-              {
-                "value": "TORMENT",
-                "label": "TORMENT"
-              },
-              {
-                "value": "TAUNT",
-                "label": "TAUNT"
+                "value": "NO_CRIT",
+                "label": "NO CRIT"
               },
               {
                 "value": "IMPRISON",
                 "label": "IMPRISON"
               },
               {
-                "value": "SYRUP_BOMB",
-                "label": "SYRUP BOMB"
+                "value": "ION_DELUGE",
+                "label": "ION DELUGE"
               },
               {
-                "value": "ELECTRIFIED",
-                "label": "ELECTRIFIED"
+                "value": "FIRE_GRASS_PLEDGE",
+                "label": "FIRE GRASS PLEDGE"
               },
               {
-                "value": "TELEKINESIS",
-                "label": "TELEKINESIS"
+                "value": "WATER_FIRE_PLEDGE",
+                "label": "WATER FIRE PLEDGE"
               },
               {
-                "value": "COMMANDED",
-                "label": "COMMANDED"
+                "value": "GRASS_WATER_PLEDGE",
+                "label": "GRASS WATER PLEDGE"
               },
               {
-                "value": "GRUDGE",
-                "label": "GRUDGE"
+                "value": "FAIRY_LOCK",
+                "label": "FAIRY LOCK"
               },
               {
-                "value": "PSYCHO_SHIFT",
-                "label": "PSYCHO SHIFT"
+                "value": "NEUTRALIZING_GAS",
+                "label": "NEUTRALIZING GAS"
               },
               {
-                "value": "ENDURE_TOKEN",
-                "label": "ENDURE TOKEN"
+                "value": "PENDING_HEAL",
+                "label": "PENDING HEAL"
               },
               {
-                "value": "POWDER",
-                "label": "POWDER"
+                "value": "HOT_COALS",
+                "label": "HOT COALS"
               },
               {
-                "value": "MAGIC_COAT",
-                "label": "MAGIC COAT"
+                "value": "FOAMY_WEB",
+                "label": "FOAMY WEB"
               },
               {
-                "value": "SUPREME_OVERLORD",
-                "label": "SUPREME OVERLORD"
+                "value": "CREEPING_THORNS",
+                "label": "CREEPING THORNS"
               },
               {
-                "value": "BYPASS_SPEED",
-                "label": "BYPASS SPEED"
+                "value": "ER_WEATHER_LOCK",
+                "label": "ER WEATHER LOCK"
               },
               {
-                "value": "SNATCH",
-                "label": "SNATCH"
+                "value": "ER_INFESTATION_TRAP",
+                "label": "ER INFESTATION TRAP"
               },
               {
-                "value": "ME_FIRST",
-                "label": "ME FIRST"
+                "value": "SEDIMENT_BLOOM",
+                "label": "SEDIMENT BLOOM"
               },
               {
-                "value": "ER_BLEED",
-                "label": "ER BLEED"
+                "value": "GRAVE_MARKER",
+                "label": "GRAVE MARKER"
               },
               {
-                "value": "ER_FROSTBITE",
-                "label": "ER FROSTBITE"
-              },
-              {
-                "value": "ER_FEAR",
-                "label": "ER FEAR"
-              },
-              {
-                "value": "ER_ITEM_DISABLED",
-                "label": "ER ITEM DISABLED"
-              },
-              {
-                "value": "ER_SILKEN_DECREE",
-                "label": "ER SILKEN DECREE"
-              },
-              {
-                "value": "ER_ICE_STATUE",
-                "label": "ER ICE STATUE"
-              },
-              {
-                "value": "ER_PARASITIC_SPORES",
-                "label": "ER PARASITIC SPORES"
-              },
-              {
-                "value": "ER_DESPAIR",
-                "label": "ER DESPAIR"
-              },
-              {
-                "value": "ER_DRENCHED",
-                "label": "ER DRENCHED"
-              },
-              {
-                "value": "ER_ENRAGE",
-                "label": "ER ENRAGE"
-              },
-              {
-                "value": "ER_QUASHED",
-                "label": "ER QUASHED"
-              },
-              {
-                "value": "ER_EMPOWERED_SWITCH_IN",
-                "label": "ER EMPOWERED SWITCH IN"
-              },
-              {
-                "value": "ER_COMMANDED",
-                "label": "ER COMMANDED"
-              },
-              {
-                "value": "ER_SAFE_PASSAGE",
-                "label": "ER SAFE PASSAGE"
-              },
-              {
-                "value": "ER_SAGE_POWER_LOCK",
-                "label": "ER SAGE POWER LOCK"
-              },
-              {
-                "value": "ER_BLIND_JUSTICE",
-                "label": "ER BLIND JUSTICE"
-              },
-              {
-                "value": "ER_CONFECTED",
-                "label": "ER CONFECTED"
-              },
-              {
-                "value": "ER_IRRADIATED_TOXIC",
-                "label": "ER IRRADIATED TOXIC"
-              },
-              {
-                "value": "ER_IRRADIATED_LOCK",
-                "label": "ER IRRADIATED LOCK"
-              },
-              {
-                "value": "ER_BREACHED",
-                "label": "ER BREACHED"
-              },
-              {
-                "value": "ER_EMBEDDED",
-                "label": "ER EMBEDDED"
-              },
-              {
-                "value": "ER_DECAY_POISON",
-                "label": "ER DECAY POISON"
+                "value": "ER_DRILL_BITS",
+                "label": "ER DRILL BITS"
               }
             ],
             "rawValue": "AURORA_VEIL"
@@ -374516,496 +372698,172 @@
             "optional": false,
             "options": [
               {
-                "value": "RECHARGING",
-                "label": "RECHARGING"
+                "value": "NONE",
+                "label": "NONE"
               },
               {
-                "value": "FLINCHED",
-                "label": "FLINCHED"
+                "value": "MUD_SPORT",
+                "label": "MUD SPORT"
               },
               {
-                "value": "INTERRUPTED",
-                "label": "INTERRUPTED"
+                "value": "WATER_SPORT",
+                "label": "WATER SPORT"
               },
               {
-                "value": "SKY_DROP",
-                "label": "SKY DROP"
+                "value": "SPIKES",
+                "label": "SPIKES"
               },
               {
-                "value": "CONFUSED",
-                "label": "CONFUSED"
+                "value": "TOXIC_SPIKES",
+                "label": "TOXIC SPIKES"
               },
               {
-                "value": "INFATUATED",
-                "label": "INFATUATED"
+                "value": "MIST",
+                "label": "MIST"
               },
               {
-                "value": "SEEDED",
-                "label": "SEEDED"
+                "value": "ER_SMOKESCREEN",
+                "label": "ER SMOKESCREEN"
               },
               {
-                "value": "NIGHTMARE",
-                "label": "NIGHTMARE"
+                "value": "STEALTH_ROCK",
+                "label": "STEALTH ROCK"
               },
               {
-                "value": "FRENZY",
-                "label": "FRENZY"
+                "value": "STICKY_WEB",
+                "label": "STICKY WEB"
               },
               {
-                "value": "CHARGING",
-                "label": "CHARGING"
+                "value": "TRICK_ROOM",
+                "label": "TRICK ROOM"
               },
               {
-                "value": "ENCORE",
-                "label": "ENCORE"
+                "value": "INVERSE_ROOM",
+                "label": "INVERSE ROOM"
               },
               {
-                "value": "HELPING_HAND",
-                "label": "HELPING HAND"
+                "value": "MAGIC_ROOM",
+                "label": "MAGIC ROOM"
               },
               {
-                "value": "INGRAIN",
-                "label": "INGRAIN"
+                "value": "WONDER_ROOM",
+                "label": "WONDER ROOM"
               },
               {
-                "value": "OCTOLOCK",
-                "label": "OCTOLOCK"
+                "value": "SWIRLY_ROOM",
+                "label": "SWIRLY ROOM"
               },
               {
-                "value": "AQUA_RING",
-                "label": "AQUA RING"
+                "value": "GRAVITY",
+                "label": "GRAVITY"
               },
               {
-                "value": "DROWSY",
-                "label": "DROWSY"
+                "value": "REFLECT",
+                "label": "REFLECT"
               },
               {
-                "value": "TRAPPED",
-                "label": "TRAPPED"
+                "value": "LIGHT_SCREEN",
+                "label": "LIGHT SCREEN"
               },
               {
-                "value": "BIND",
-                "label": "BIND"
+                "value": "AURORA_VEIL",
+                "label": "AURORA VEIL"
               },
               {
-                "value": "WRAP",
-                "label": "WRAP"
+                "value": "QUICK_GUARD",
+                "label": "QUICK GUARD"
               },
               {
-                "value": "FIRE_SPIN",
-                "label": "FIRE SPIN"
+                "value": "WIDE_GUARD",
+                "label": "WIDE GUARD"
               },
               {
-                "value": "WHIRLPOOL",
-                "label": "WHIRLPOOL"
+                "value": "MAT_BLOCK",
+                "label": "MAT BLOCK"
               },
               {
-                "value": "CLAMP",
-                "label": "CLAMP"
+                "value": "CRAFTY_SHIELD",
+                "label": "CRAFTY SHIELD"
               },
               {
-                "value": "SAND_TOMB",
-                "label": "SAND TOMB"
+                "value": "TAILWIND",
+                "label": "TAILWIND"
               },
               {
-                "value": "MAGMA_STORM",
-                "label": "MAGMA STORM"
+                "value": "HAPPY_HOUR",
+                "label": "HAPPY HOUR"
               },
               {
-                "value": "SNAP_TRAP",
-                "label": "SNAP TRAP"
+                "value": "SAFEGUARD",
+                "label": "SAFEGUARD"
               },
               {
-                "value": "THUNDER_CAGE",
-                "label": "THUNDER CAGE"
-              },
-              {
-                "value": "INFESTATION",
-                "label": "INFESTATION"
-              },
-              {
-                "value": "PROTECTED",
-                "label": "PROTECTED"
-              },
-              {
-                "value": "SPIKY_SHIELD",
-                "label": "SPIKY SHIELD"
-              },
-              {
-                "value": "KINGS_SHIELD",
-                "label": "KINGS SHIELD"
-              },
-              {
-                "value": "OBSTRUCT",
-                "label": "OBSTRUCT"
-              },
-              {
-                "value": "SILK_TRAP",
-                "label": "SILK TRAP"
-              },
-              {
-                "value": "MIND_READER",
-                "label": "MIND READER"
-              },
-              {
-                "value": "BANEFUL_BUNKER",
-                "label": "BANEFUL BUNKER"
-              },
-              {
-                "value": "BURNING_BULWARK",
-                "label": "BURNING BULWARK"
-              },
-              {
-                "value": "ER_PARALYZING_SHIELD",
-                "label": "ER PARALYZING SHIELD"
-              },
-              {
-                "value": "ER_TANGLING_HUSK",
-                "label": "ER TANGLING HUSK"
-              },
-              {
-                "value": "ENDURING",
-                "label": "ENDURING"
-              },
-              {
-                "value": "STURDY",
-                "label": "STURDY"
-              },
-              {
-                "value": "PERISH_SONG",
-                "label": "PERISH SONG"
-              },
-              {
-                "value": "TRUANT",
-                "label": "TRUANT"
-              },
-              {
-                "value": "SLOW_START",
-                "label": "SLOW START"
-              },
-              {
-                "value": "PROTOSYNTHESIS",
-                "label": "PROTOSYNTHESIS"
-              },
-              {
-                "value": "QUARK_DRIVE",
-                "label": "QUARK DRIVE"
-              },
-              {
-                "value": "FLYING",
-                "label": "FLYING"
-              },
-              {
-                "value": "UNDERGROUND",
-                "label": "UNDERGROUND"
-              },
-              {
-                "value": "UNDERWATER",
-                "label": "UNDERWATER"
-              },
-              {
-                "value": "HIDDEN",
-                "label": "HIDDEN"
-              },
-              {
-                "value": "FIRE_BOOST",
-                "label": "FIRE BOOST"
-              },
-              {
-                "value": "CRIT_BOOST",
-                "label": "CRIT BOOST"
-              },
-              {
-                "value": "ALWAYS_CRIT",
-                "label": "ALWAYS CRIT"
-              },
-              {
-                "value": "IGNORE_ACCURACY",
-                "label": "IGNORE ACCURACY"
-              },
-              {
-                "value": "IGNORE_FLYING",
-                "label": "IGNORE FLYING"
-              },
-              {
-                "value": "SALT_CURED",
-                "label": "SALT CURED"
-              },
-              {
-                "value": "CURSED",
-                "label": "CURSED"
-              },
-              {
-                "value": "ER_SLAB_CURSE",
-                "label": "ER SLAB CURSE"
-              },
-              {
-                "value": "CHARGED",
-                "label": "CHARGED"
-              },
-              {
-                "value": "ROOSTED",
-                "label": "ROOSTED"
-              },
-              {
-                "value": "FLOATING",
-                "label": "FLOATING"
-              },
-              {
-                "value": "MINIMIZED",
-                "label": "MINIMIZED"
-              },
-              {
-                "value": "DESTINY_BOND",
-                "label": "DESTINY BOND"
-              },
-              {
-                "value": "CENTER_OF_ATTENTION",
-                "label": "CENTER OF ATTENTION"
-              },
-              {
-                "value": "STOCKPILING",
-                "label": "STOCKPILING"
-              },
-              {
-                "value": "RECEIVE_DOUBLE_DAMAGE",
-                "label": "RECEIVE DOUBLE DAMAGE"
-              },
-              {
-                "value": "ALWAYS_GET_HIT",
-                "label": "ALWAYS GET HIT"
-              },
-              {
-                "value": "DISABLED",
-                "label": "DISABLED"
-              },
-              {
-                "value": "SUBSTITUTE",
-                "label": "SUBSTITUTE"
-              },
-              {
-                "value": "IGNORE_GHOST",
-                "label": "IGNORE GHOST"
-              },
-              {
-                "value": "IGNORE_DARK",
-                "label": "IGNORE DARK"
-              },
-              {
-                "value": "GULP_MISSILE_ARROKUDA",
-                "label": "GULP MISSILE ARROKUDA"
-              },
-              {
-                "value": "GULP_MISSILE_PIKACHU",
-                "label": "GULP MISSILE PIKACHU"
-              },
-              {
-                "value": "BEAK_BLAST_CHARGING",
-                "label": "BEAK BLAST CHARGING"
-              },
-              {
-                "value": "SHELL_TRAP",
-                "label": "SHELL TRAP"
-              },
-              {
-                "value": "DRAGON_CHEER",
-                "label": "DRAGON CHEER"
-              },
-              {
-                "value": "NO_RETREAT",
-                "label": "NO RETREAT"
-              },
-              {
-                "value": "GORILLA_TACTICS",
-                "label": "GORILLA TACTICS"
-              },
-              {
-                "value": "UNBURDEN",
-                "label": "UNBURDEN"
-              },
-              {
-                "value": "THROAT_CHOPPED",
-                "label": "THROAT CHOPPED"
-              },
-              {
-                "value": "TAR_SHOT",
-                "label": "TAR SHOT"
-              },
-              {
-                "value": "BURNED_UP",
-                "label": "BURNED UP"
-              },
-              {
-                "value": "DOUBLE_SHOCKED",
-                "label": "DOUBLE SHOCKED"
-              },
-              {
-                "value": "AUTOTOMIZED",
-                "label": "AUTOTOMIZED"
-              },
-              {
-                "value": "MYSTERY_ENCOUNTER_POST_SUMMON",
-                "label": "MYSTERY ENCOUNTER POST SUMMON"
-              },
-              {
-                "value": "POWER_TRICK",
-                "label": "POWER TRICK"
-              },
-              {
-                "value": "HEAL_BLOCK",
-                "label": "HEAL BLOCK"
-              },
-              {
-                "value": "TORMENT",
-                "label": "TORMENT"
-              },
-              {
-                "value": "TAUNT",
-                "label": "TAUNT"
+                "value": "NO_CRIT",
+                "label": "NO CRIT"
               },
               {
                 "value": "IMPRISON",
                 "label": "IMPRISON"
               },
               {
-                "value": "SYRUP_BOMB",
-                "label": "SYRUP BOMB"
+                "value": "ION_DELUGE",
+                "label": "ION DELUGE"
               },
               {
-                "value": "ELECTRIFIED",
-                "label": "ELECTRIFIED"
+                "value": "FIRE_GRASS_PLEDGE",
+                "label": "FIRE GRASS PLEDGE"
               },
               {
-                "value": "TELEKINESIS",
-                "label": "TELEKINESIS"
+                "value": "WATER_FIRE_PLEDGE",
+                "label": "WATER FIRE PLEDGE"
               },
               {
-                "value": "COMMANDED",
-                "label": "COMMANDED"
+                "value": "GRASS_WATER_PLEDGE",
+                "label": "GRASS WATER PLEDGE"
               },
               {
-                "value": "GRUDGE",
-                "label": "GRUDGE"
+                "value": "FAIRY_LOCK",
+                "label": "FAIRY LOCK"
               },
               {
-                "value": "PSYCHO_SHIFT",
-                "label": "PSYCHO SHIFT"
+                "value": "NEUTRALIZING_GAS",
+                "label": "NEUTRALIZING GAS"
               },
               {
-                "value": "ENDURE_TOKEN",
-                "label": "ENDURE TOKEN"
+                "value": "PENDING_HEAL",
+                "label": "PENDING HEAL"
               },
               {
-                "value": "POWDER",
-                "label": "POWDER"
+                "value": "HOT_COALS",
+                "label": "HOT COALS"
               },
               {
-                "value": "MAGIC_COAT",
-                "label": "MAGIC COAT"
+                "value": "FOAMY_WEB",
+                "label": "FOAMY WEB"
               },
               {
-                "value": "SUPREME_OVERLORD",
-                "label": "SUPREME OVERLORD"
+                "value": "CREEPING_THORNS",
+                "label": "CREEPING THORNS"
               },
               {
-                "value": "BYPASS_SPEED",
-                "label": "BYPASS SPEED"
+                "value": "ER_WEATHER_LOCK",
+                "label": "ER WEATHER LOCK"
               },
               {
-                "value": "SNATCH",
-                "label": "SNATCH"
+                "value": "ER_INFESTATION_TRAP",
+                "label": "ER INFESTATION TRAP"
               },
               {
-                "value": "ME_FIRST",
-                "label": "ME FIRST"
+                "value": "SEDIMENT_BLOOM",
+                "label": "SEDIMENT BLOOM"
               },
               {
-                "value": "ER_BLEED",
-                "label": "ER BLEED"
+                "value": "GRAVE_MARKER",
+                "label": "GRAVE MARKER"
               },
               {
-                "value": "ER_FROSTBITE",
-                "label": "ER FROSTBITE"
-              },
-              {
-                "value": "ER_FEAR",
-                "label": "ER FEAR"
-              },
-              {
-                "value": "ER_ITEM_DISABLED",
-                "label": "ER ITEM DISABLED"
-              },
-              {
-                "value": "ER_SILKEN_DECREE",
-                "label": "ER SILKEN DECREE"
-              },
-              {
-                "value": "ER_ICE_STATUE",
-                "label": "ER ICE STATUE"
-              },
-              {
-                "value": "ER_PARASITIC_SPORES",
-                "label": "ER PARASITIC SPORES"
-              },
-              {
-                "value": "ER_DESPAIR",
-                "label": "ER DESPAIR"
-              },
-              {
-                "value": "ER_DRENCHED",
-                "label": "ER DRENCHED"
-              },
-              {
-                "value": "ER_ENRAGE",
-                "label": "ER ENRAGE"
-              },
-              {
-                "value": "ER_QUASHED",
-                "label": "ER QUASHED"
-              },
-              {
-                "value": "ER_EMPOWERED_SWITCH_IN",
-                "label": "ER EMPOWERED SWITCH IN"
-              },
-              {
-                "value": "ER_COMMANDED",
-                "label": "ER COMMANDED"
-              },
-              {
-                "value": "ER_SAFE_PASSAGE",
-                "label": "ER SAFE PASSAGE"
-              },
-              {
-                "value": "ER_SAGE_POWER_LOCK",
-                "label": "ER SAGE POWER LOCK"
-              },
-              {
-                "value": "ER_BLIND_JUSTICE",
-                "label": "ER BLIND JUSTICE"
-              },
-              {
-                "value": "ER_CONFECTED",
-                "label": "ER CONFECTED"
-              },
-              {
-                "value": "ER_IRRADIATED_TOXIC",
-                "label": "ER IRRADIATED TOXIC"
-              },
-              {
-                "value": "ER_IRRADIATED_LOCK",
-                "label": "ER IRRADIATED LOCK"
-              },
-              {
-                "value": "ER_BREACHED",
-                "label": "ER BREACHED"
-              },
-              {
-                "value": "ER_EMBEDDED",
-                "label": "ER EMBEDDED"
-              },
-              {
-                "value": "ER_DECAY_POISON",
-                "label": "ER DECAY POISON"
+                "value": "ER_DRILL_BITS",
+                "label": "ER DRILL BITS"
               }
             ],
             "rawValue": "SWIRLY_ROOM"
@@ -427885,91 +425743,12 @@
             "path": "bonusPerMissingType",
             "label": "Bonus Per Missing Type",
             "value": "0.2",
-            "control": "select",
+            "control": "number",
             "editable": true,
             "optional": false,
-            "options": [
-              {
-                "value": -1,
-                "label": "UNKNOWN"
-              },
-              {
-                "value": 0,
-                "label": "NORMAL"
-              },
-              {
-                "value": 1,
-                "label": "FIGHTING"
-              },
-              {
-                "value": 2,
-                "label": "FLYING"
-              },
-              {
-                "value": 3,
-                "label": "POISON"
-              },
-              {
-                "value": 4,
-                "label": "GROUND"
-              },
-              {
-                "value": 5,
-                "label": "ROCK"
-              },
-              {
-                "value": 6,
-                "label": "BUG"
-              },
-              {
-                "value": 7,
-                "label": "GHOST"
-              },
-              {
-                "value": 8,
-                "label": "STEEL"
-              },
-              {
-                "value": 9,
-                "label": "FIRE"
-              },
-              {
-                "value": 10,
-                "label": "WATER"
-              },
-              {
-                "value": 11,
-                "label": "GRASS"
-              },
-              {
-                "value": 12,
-                "label": "ELECTRIC"
-              },
-              {
-                "value": 13,
-                "label": "PSYCHIC"
-              },
-              {
-                "value": 14,
-                "label": "ICE"
-              },
-              {
-                "value": 15,
-                "label": "DRAGON"
-              },
-              {
-                "value": 16,
-                "label": "DARK"
-              },
-              {
-                "value": 17,
-                "label": "FAIRY"
-              },
-              {
-                "value": 18,
-                "label": "STELLAR"
-              }
-            ],
+            "min": 0,
+            "max": 10,
+            "step": 0.05,
             "rawValue": 0.2
           }
         ],

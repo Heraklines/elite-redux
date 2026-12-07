@@ -11,11 +11,53 @@
 // composition validation rejects them with a plain-language message until a class agent wires them
 // to the real class code ("factor, don't re-implement").
 
+import { effectAliasOf } from "./effect-aliases";
 import { LIBRARY_EFFECTS } from "./effects-library";
 import { STAT_OPTIONS, STATUS_OPTIONS, TARGET_OPTIONS, TERRAIN_OPTIONS, TYPE_OPTIONS, WEATHER_OPTIONS } from "./enums";
-import { booleanParam, numberParam, type ParamDef, selectParam, sliderParam, textParam } from "./params";
+import {
+  booleanParam,
+  chargeCostParam,
+  chargeSlotParam,
+  maxPercentParam,
+  numberParam,
+  type ParamDef,
+  type ParamValue,
+  type ParamValues,
+  percentPerStackParam,
+  scalingModeParam,
+  selectParam,
+  sliderParam,
+  textParam,
+} from "./params";
 import type { SlotId } from "./slots";
 import { type BrowseCategory, withVocabularyText } from "./texts";
+
+/** The eight groups of the Item Studio / Ability Studio effect palette, in display order. */
+export const PALETTE_GROUPS = [
+  { id: "stats-damage", label: "Stats & Damage" },
+  { id: "move-type", label: "Move & Type" },
+  { id: "charges-shields", label: "Charges & Shields" },
+  { id: "status-cc", label: "Status & CC" },
+  { id: "healing-hp", label: "Healing & HP" },
+  { id: "field-hazards", label: "Field & Hazards" },
+  { id: "items-switching", label: "Items & Switching" },
+  { id: "special-rules", label: "Special Rules" },
+] as const;
+
+export type PaletteGroupId = (typeof PALETTE_GROUPS)[number]["id"];
+
+/**
+ * A label to show instead of `label` when the rule matches: the editor takes the FIRST variant whose `when` equals the
+ * rule's trigger (when set), whose `params` all equal the effect's values (defaults filled in) and whose `nonZero`
+ * params are all set to something other than 0. Lets one canonical effect read naturally in every mode
+ * ("Multiply damage I take by 0.5" on a damage-taken trigger, "... per stored charge" in charge mode).
+ */
+export interface EffectLabelVariant {
+  readonly when?: string;
+  readonly params?: Readonly<Record<string, ParamValue>>;
+  readonly nonZero?: readonly string[];
+  readonly label: string;
+}
 
 export type EffectKind = "calc" | "event" | "package";
 
@@ -43,10 +85,25 @@ export interface EffectDef {
   readonly summary: string;
   /** The browse category of spec 8.4. */
   readonly category: BrowseCategory;
+  /** Title Case display name without braces ("Multiply Stat", "Block It", "Heal HP"). */
+  readonly title: string;
+  /** Which of the eight palette groups (PALETTE_GROUPS) shows the effect. */
+  readonly paletteGroup: PaletteGroupId;
+  /** A kept-for-compatibility alias of a richer effect: still valid and runnable, never offered in a palette. */
+  readonly paletteHidden?: true;
+  /** The canonical effect this alias folds into (effect-aliases.ts normalizeEffectRef gives the same outcome). */
+  readonly aliasOf?: string;
+  /** An ability-only mechanic (forms, abilities, wild encounters, ability charge stacks): not in the Item Studio palette. */
+  readonly itemPaletteHidden?: true;
+  /** Labels for particular triggers or settings, first match wins (see EffectLabelVariant). */
+  readonly labelVariants?: readonly EffectLabelVariant[];
 }
 
-/** An effect as written in the registries; its summary and category come from texts-effects.ts. */
-export type EffectBase = Omit<EffectDef, "summary" | "category">;
+/** An effect as written in the registries; its texts come from texts-effects.ts and its palette data from below. */
+export type EffectBase = Omit<
+  EffectDef,
+  "summary" | "category" | "title" | "paletteGroup" | "paletteHidden" | "aliasOf" | "itemPaletteHidden"
+>;
 
 const TARGET = (): ParamDef => selectParam("target", "Who is affected", TARGET_OPTIONS, "holder");
 
@@ -57,7 +114,26 @@ const BASE_EFFECTS: readonly EffectBase[] = [
     kind: "calc",
     label: "Multiply the move's power by {multiplier}",
     requires: [],
-    params: [numberParam("multiplier", "Multiplier (1.5 = 50% more, 0.5 = half)", 1.5, 0, 8, 0.05)],
+    params: [
+      numberParam("multiplier", "Multiplier (1.5 = 50% more, 0.5 = half)", 1.5, 0, 8, 0.05),
+      scalingModeParam(["per-charge", "per-count", "per-consecutive-use"]),
+      percentPerStackParam(10),
+      maxPercentParam(200),
+      selectParam("countSource", "What is counted", ["benched-teammates", "weight-classes"], "benched-teammates", {
+        "benched-teammates": "benched teammate",
+        "weight-classes": "weight class above the target",
+      }),
+      numberParam("maxCount", "Most counted ones (number)", 5, 0, 5, 1, true),
+      chargeSlotParam(),
+    ],
+    labelVariants: [
+      { params: { mode: "per-charge" }, label: "Change the move's power by {percentPerStack}% per charge" },
+      { params: { mode: "per-count" }, label: "Raise the move's power {percentPerStack}% per {countSource}" },
+      {
+        params: { mode: "per-consecutive-use" },
+        label: "Raise the move's power {percentPerStack}% per repeat use",
+      },
+    ],
     modifies: "power",
     implemented: true,
     synonyms: ["boost power", "power up", "stronger moves", "base power"],
@@ -89,6 +165,40 @@ const BASE_EFFECTS: readonly EffectBase[] = [
     examples: ["Deal 30% more damage to burned foes"],
   },
   {
+    id: "effect.multiply-damage",
+    kind: "calc",
+    label: "Multiply the damage by {multiplier}",
+    requires: [],
+    params: [
+      numberParam("multiplier", "Multiplier (1.5 = 50% more, 0.5 = half)", 1.3, 0, 8, 0.05),
+      scalingModeParam(["per-charge", "per-consecutive-use"]),
+      percentPerStackParam(10),
+      maxPercentParam(100),
+      chargeSlotParam(),
+      chargeCostParam(),
+      booleanParam("affectsFixedDamage", "Also affects fixed damage (damage I take only)", false),
+    ],
+    labelVariants: [
+      {
+        params: { mode: "flat" },
+        nonZero: ["chargeCost"],
+        label: "Multiply the damage by {multiplier} for {chargeCost} charges",
+      },
+      { when: "calc.damage-dealt", params: { mode: "flat" }, label: "Multiply damage I deal by {multiplier}" },
+      { when: "calc.damage-taken", params: { mode: "flat" }, label: "Multiply damage I take by {multiplier}" },
+      { params: { mode: "per-charge" }, label: "Change the damage by {percentPerStack}% per charge" },
+      {
+        params: { mode: "per-consecutive-use" },
+        label: "Raise the damage {percentPerStack}% per repeat use",
+      },
+    ],
+    modifies: "damage",
+    feasibility: ["With a charge cost, the holder must have that many charges (never spent while previewing)"],
+    implemented: true,
+    synonyms: ["damage multiplier", "more damage", "less damage", "omni gem", "metronome item", "momentum"],
+    examples: ["Deal 30% more damage to burned foes", "Take half damage at full HP"],
+  },
+  {
     id: "effect.add-damage",
     kind: "calc",
     label: "Add {amount} damage",
@@ -115,7 +225,12 @@ const BASE_EFFECTS: readonly EffectBase[] = [
     kind: "calc",
     label: "Block it",
     requires: [],
-    params: [],
+    params: [
+      chargeCostParam(),
+      booleanParam("ignoreSelf", "Do not block what I do to myself (e.g. Rest)", false),
+      chargeSlotParam(),
+    ],
+    labelVariants: [{ nonZero: ["chargeCost"], label: "Block it by spending {chargeCost} charges" }],
     modifies: "cancelled",
     implemented: true,
     synonyms: ["immune", "prevent", "cancel", "block", "no effect"],
@@ -126,7 +241,8 @@ const BASE_EFFECTS: readonly EffectBase[] = [
     kind: "calc",
     label: "Stop critical hits against me",
     requires: [],
-    params: [],
+    params: [chargeCostParam(), chargeSlotParam()],
+    labelVariants: [{ nonZero: ["chargeCost"], label: "Stop a critical hit by spending {chargeCost} charges" }],
     modifies: "blockCrit",
     implemented: true,
     synonyms: ["no crits", "crit immunity", "cannot be critically hit", "battle armor", "shell armor"],
@@ -157,7 +273,7 @@ const BASE_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.grant-stab",
     kind: "calc",
-    label: "Treat the move as same-type (x{multiplier})",
+    label: "Treat the move as same-type with a {multiplier}x bonus",
     requires: [],
     params: [numberParam("multiplier", "Multiplier (1.5 = 50% more, 0.5 = half)", 1.5, 1, 3, 0.05)],
     modifies: "stab",
@@ -181,7 +297,8 @@ const BASE_EFFECTS: readonly EffectBase[] = [
     kind: "calc",
     label: "Survive a knockout hit with 1 HP",
     requires: [],
-    params: [],
+    params: [chargeCostParam(), chargeSlotParam()],
+    labelVariants: [{ nonZero: ["chargeCost"], label: "Survive a knockout hit by spending {chargeCost} charges" }],
     modifies: "damage",
     implemented: true,
     synonyms: ["sturdy", "endure", "survive at 1 hp", "focus sash"],
@@ -208,6 +325,14 @@ const BASE_EFFECTS: readonly EffectBase[] = [
         current: "The stat being calculated",
       }),
       numberParam("multiplier", "Multiplier (1.5 = 50% more, 0.5 = half)", 1.5, 0, 8, 0.05),
+      scalingModeParam(["per-charge", "per-fainted-ally"]),
+      percentPerStackParam(10),
+      maxPercentParam(200),
+      chargeSlotParam(),
+    ],
+    labelVariants: [
+      { params: { mode: "per-charge" }, label: "Change {stat} by {percentPerStack}% per charge" },
+      { params: { mode: "per-fainted-ally" }, label: "Raise {stat} by {percentPerStack}% per fainted teammate" },
     ],
     modifies: "statValue",
     feasibility: ["Only changes the chosen stat (any stat when it is the stat being calculated)"],
@@ -357,6 +482,7 @@ const BASE_EFFECTS: readonly EffectBase[] = [
       selectParam("weather", "Which weather", WEATHER_OPTIONS, "RAIN"),
       numberParam("turns", "Turns it lasts (0 = the usual length)", 0, 0, 20, 1, true),
     ],
+    labelVariants: [{ nonZero: ["turns"], label: "Set the weather to {weather} for {turns} turns" }],
     v1Kind: "set-weather",
     implemented: true,
     synonyms: [
@@ -381,6 +507,7 @@ const BASE_EFFECTS: readonly EffectBase[] = [
       selectParam("terrain", "Which terrain", TERRAIN_OPTIONS, "ELECTRIC"),
       numberParam("turns", "Turns it lasts (0 = the usual length)", 0, 0, 20, 1, true),
     ],
+    labelVariants: [{ nonZero: ["turns"], label: "Set the terrain to {terrain} for {turns} turns" }],
     v1Kind: "set-terrain",
     implemented: true,
     synonyms: [
@@ -465,11 +592,42 @@ const BASE_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.scripted-move",
     kind: "event",
-    label: "Use {moveId} with {power} power",
+    label: "Use {moveId} with {power} power at {aim}",
     requires: [],
     params: [
       textParam("moveId", "Which move (type its name)", "Steam Eruption"),
-      numberParam("power", "Move power", 50, 1, 250, 1, true),
+      numberParam("power", "Move power (0 = the move's own power)", 50, 0, 250, 1, true),
+      selectParam(
+        "aim",
+        "Who it is aimed at",
+        [
+          "other-or-first-foe",
+          "first-living-foe",
+          "every-living-foe",
+          "holder",
+          "move-targets",
+          "neighbour-ally",
+          "other",
+        ],
+        "other-or-first-foe",
+        {
+          "other-or-first-foe": "The other Pokemon, else the first foe still standing",
+          "first-living-foe": "The first foe still standing",
+          "every-living-foe": "Every foe still standing",
+          holder: "Myself",
+          "move-targets": "The move's normal targets",
+          "neighbour-ally": "A standing partner of the other Pokemon",
+          other: "The other Pokemon",
+        },
+      ),
+      booleanParam("usedMove", "Use the move that was just used instead", false),
+      numberParam("powerShare", "Share of the used move's power (0 = not used, 0.5 = half)", 0, 0, 1, 0.05),
+      booleanParam("alwaysHit", "The move never misses", false),
+    ],
+    labelVariants: [
+      { params: { usedMove: true }, label: "Use the move just used again at {aim}" },
+      { nonZero: ["powerShare"], label: "Use {moveId} with {powerShare} of its power at {aim}" },
+      { params: { power: 0 }, label: "Use {moveId} at {aim}" },
     ],
     feasibility: [
       "Both I and the foe must still be standing",
@@ -673,10 +831,193 @@ const BASE_EFFECTS: readonly EffectBase[] = [
   },
 ];
 
+type PaletteEntry = readonly [title: string, group: PaletteGroupId, itemPaletteHidden?: true];
+
+/**
+ * Palette data of every effect: display title, palette group and, for ability-only mechanics, the Item Studio opt-out.
+ * Aliases (effect-aliases.ts) are hidden from every palette automatically. The registry throws for a missing entry,
+ * so a new effect can never ship without a place in the palette.
+ */
+const EFFECT_PALETTE: Readonly<Record<string, PaletteEntry>> = {
+  // Stats & Damage
+  "effect.multiply-stat": ["Multiply Stat", "stats-damage"],
+  "effect.multiply-stat-per-charge": ["Multiply Stat per Charge", "stats-damage"],
+  "effect.multiply-stat-per-fainted-ally": ["Multiply Stat per Fainted Teammate", "stats-damage"],
+  "effect.multiply-damage": ["Multiply Damage", "stats-damage"],
+  "effect.multiply-damage-dealt": ["Multiply Damage Dealt", "stats-damage"],
+  "effect.multiply-damage-taken": ["Multiply Damage Taken", "stats-damage"],
+  "effect.multiply-damage-per-charge": ["Multiply Damage per Charge", "stats-damage"],
+  "effect.multiply-ally-damage-taken": ["Shield Allies", "stats-damage"],
+  "effect.add-damage": ["Add Damage", "stats-damage"],
+  "effect.cap-damage": ["Cap Damage", "stats-damage"],
+  "effect.set-damage-roll": ["Set Damage Roll", "stats-damage"],
+  "effect.stat-stages": ["Change Stat Stages", "stats-damage"],
+  "effect.stat-stage": ["Change One Stat Stage", "stats-damage"],
+  "effect.stat-stage-on-highest": ["Change Highest Stat Stage", "stats-damage"],
+  "effect.reset-stat-stages": ["Reset Stat Changes", "stats-damage"],
+  "effect.reset-negative-stages": ["Reset Lowered Stats", "stats-damage"],
+  "effect.ignore-stat-changes": ["Ignore Stat Changes", "stats-damage"],
+  "effect.multiply-stat-changes": ["Multiply Stat Changes", "stats-damage"],
+  "effect.reflect-stat-drop": ["Bounce Stat Drops", "stats-damage"],
+  "effect.add-stat-share": ["Add Stat Share", "stats-damage"],
+  "effect.use-weaker-defense": ["Hit Weaker Defense", "stats-damage"],
+  "effect.raise-crit-stage": ["Raise Crit Level", "stats-damage"],
+  "effect.multiply-crit-damage": ["Multiply Crit Damage", "stats-damage"],
+  "effect.force-crit": ["Always Crit", "stats-damage"],
+  // Move & Type
+  "effect.multiply-power": ["Multiply Power", "move-type"],
+  "effect.multiply-power-per-count": ["Multiply Power per Count", "move-type"],
+  "effect.multiply-power-per-charge": ["Multiply Power per Charge", "move-type"],
+  "effect.set-power": ["Set Power", "move-type"],
+  "effect.change-move-type": ["Change Move Type", "move-type"],
+  "effect.change-move-category": ["Change Move Category", "move-type"],
+  "effect.grant-stab": ["Grant Same-Type Bonus", "move-type"],
+  "effect.add-stab-bonus": ["Boost Same-Type Bonus", "move-type"],
+  "effect.change-priority": ["Change Priority", "move-type"],
+  "effect.set-turn-order-place": ["Set Turn Order", "move-type"],
+  "effect.lift-slow-move-priority": ["Lift Slow Moves", "move-type", true],
+  "effect.jump-turn-order": ["Move First", "move-type"],
+  "effect.always-hit": ["Never Miss", "move-type"],
+  "effect.multiply-accuracy": ["Multiply Accuracy", "move-type"],
+  "effect.multiply-accuracy-against-me": ["Multiply Accuracy Against Me", "move-type"],
+  "effect.multiply-accuracy-per-count": ["Multiply Accuracy per Count", "move-type"],
+  "effect.raise-base-accuracy": ["Raise Accuracy Floor", "move-type"],
+  "effect.set-accuracy": ["Set Accuracy", "move-type"],
+  "effect.hit-n-times": ["Add Hits", "move-type"],
+  "effect.hit-random-times": ["Hit 2 to 5 Times", "move-type"],
+  "effect.set-min-hits": ["Set Minimum Hits", "move-type"],
+  "effect.multiply-effect-chance": ["Multiply Effect Chance", "move-type"],
+  "effect.add-effect-chance": ["Add Effect Chance", "move-type"],
+  "effect.ignore-secondary-effects": ["Stop Extra Effects", "move-type"],
+  "effect.immune-to-type": ["Type Immunity", "move-type"],
+  "effect.cap-type-matchup": ["Cap Effectiveness", "move-type"],
+  "effect.set-matchup": ["Set Effectiveness", "move-type"],
+  "effect.ignore-type-immunity": ["Ignore Type Immunity", "move-type"],
+  "effect.change-own-type": ["Change Type", "move-type"],
+  "effect.add-type": ["Add Type", "move-type"],
+  "effect.remove-type": ["Remove Type", "move-type"],
+  "effect.bypass-protections": ["Bypass Screens", "move-type"],
+  "effect.ignore-target-abilities": ["Ignore Abilities", "move-type"],
+  "effect.reflect-move": ["Bounce Status Moves", "move-type"],
+  "effect.scripted-move": ["Use a Move", "move-type"],
+  "effect.scripted-move-at": ["Use a Move at a Target", "move-type"],
+  "effect.cancel-recharge": ["Skip Recharge", "move-type"],
+  "effect.drain-pp": ["Drain PP", "move-type"],
+  "effect.restore-pp": ["Restore PP", "move-type"],
+  // Charges & Shields
+  "effect.negate": ["Block It", "charges-shields"],
+  "effect.negate-with-charge": ["Block With Charge", "charges-shields"],
+  "effect.block-crit": ["Block Crits", "charges-shields"],
+  "effect.block-crit-with-charge": ["Block Crit With Charge", "charges-shields"],
+  "effect.survive-lethal-hit": ["Survive at 1 HP", "charges-shields"],
+  "effect.gain-charge": ["Gain Charge", "charges-shields"],
+  "effect.spend-charge": ["Spend Charge", "charges-shields"],
+  "effect.set-charge": ["Set Charges", "charges-shields"],
+  "effect.change-charge-stacks": ["Electric Charge", "charges-shields", true],
+  "effect.set-marker": ["Set Reminder", "charges-shields"],
+  "effect.clear-marker": ["Clear Reminder", "charges-shields"],
+  // Status & CC
+  "effect.inflict-status": ["Inflict Status", "status-cc"],
+  "effect.cure-status": ["Cure Status", "status-cc"],
+  "effect.apply-tag": ["Apply Battle Effect", "status-cc"],
+  "effect.remove-tag": ["Remove Battle Effect", "status-cc"],
+  "effect.cure-mental-tags": ["Cure Mental Effects", "status-cc"],
+  "effect.change-status-duration": ["Shorten Status", "status-cc"],
+  "effect.multiply-burn-damage": ["Multiply Burn Damage", "status-cc"],
+  "effect.ignore-status-type-immunity": ["Status Through Immunity", "status-cc"],
+  "effect.trap-foe": ["Trap Foe", "status-cc"],
+  // Healing & HP
+  "effect.heal-hp": ["Heal HP", "healing-hp"],
+  "effect.heal-percent": ["Heal Percent", "healing-hp"],
+  "effect.heal-fraction-of-max-hp": ["Heal Fraction", "healing-hp"],
+  "effect.damage-hp": ["Damage HP", "healing-hp"],
+  "effect.damage-percent": ["Damage Percent", "healing-hp"],
+  "effect.hurt-percent-of-max-hp": ["Hurt Fraction", "healing-hp"],
+  "effect.drain": ["Drain", "healing-hp"],
+  "effect.recoil": ["Recoil", "healing-hp"],
+  "effect.drain-adjacent-foes": ["Drain Adjacent Foes", "healing-hp"],
+  "effect.faint-self": ["Faint Myself", "healing-hp"],
+  "effect.faint-other": ["Faint the Other", "healing-hp"],
+  // Field & Hazards
+  "effect.set-weather": ["Set Weather", "field-hazards"],
+  "effect.clear-weather": ["Clear Weather", "field-hazards"],
+  "effect.set-terrain": ["Set Terrain", "field-hazards"],
+  "effect.arena-tag": ["Set Field Effect", "field-hazards"],
+  "effect.remove-arena-tags": ["Remove Field Effects", "field-hazards"],
+  "effect.extend-field-duration": ["Extend Field Effect", "field-hazards"],
+  // Items & Switching
+  "effect.force-switch-out": ["Switch Out", "items-switching"],
+  "effect.force-other-out": ["Force Out", "items-switching"],
+  "effect.pass-positive-stages": ["Pass Stat Boosts", "items-switching"],
+  "effect.remove-item": ["Remove Item", "items-switching"],
+  "effect.steal-item": ["Steal Item", "items-switching"],
+  "effect.use-item": ["Use Held Item", "items-switching"],
+  "effect.consume-held-item": ["Consume Held Item", "items-switching"],
+  "effect.transfer-item": ["Transfer Item", "items-switching"],
+  "effect.reveal-held-items": ["Reveal Items", "items-switching"],
+  "effect.restore-eaten-berry": ["Restore Berry", "items-switching"],
+  "effect.raise-berry-threshold": ["Eat Berries Early", "items-switching"],
+  "effect.multiply-berry-effect": ["Multiply Berry Effect", "items-switching"],
+  // Special Rules
+  "effect.message": ["Show Message", "special-rules"],
+  "effect.multiply-weight": ["Multiply Weight", "special-rules"],
+  "effect.more-double-battles": ["More Double Battles", "special-rules", true],
+  "effect.copy-nature": ["Copy Nature", "special-rules", true],
+  "effect.give-ability": ["Give Ability", "special-rules", true],
+  "effect.match-weather-form": ["Match Weather Form", "special-rules", true],
+  "effect.change-form": ["Change Form", "special-rules", true],
+  "effect.ability-form-change": ["Ability Form Change", "special-rules", true],
+  "effect.return-base-form": ["Return to Base Form", "special-rules", true],
+  "effect.trigger-ability-form-change": ["Species Form Change", "special-rules", true],
+  "effect.follow-weather-form": ["Follow Weather Forms", "special-rules", true],
+  "effect.weather-forms-to-normal": ["Reset Weather Forms", "special-rules", true],
+  "effect.arm-effect": ["Arm Effect", "special-rules", true],
+  "effect.spend-first-move-bonus": ["Spend First-Move Bonus", "special-rules", true],
+  "effect.restore-first-move-bonus": ["Restore First-Move Bonus", "special-rules", true],
+  "effect.package": ["Built-In Mechanic", "special-rules", true],
+};
+
+function withPaletteData(def: EffectBase): Omit<EffectDef, "summary" | "category"> {
+  const entry = EFFECT_PALETTE[def.id];
+  if (entry === undefined) {
+    throw new Error(`"${def.id}" has no palette title and group (vocabulary/effects.ts EFFECT_PALETTE)`);
+  }
+  const [title, paletteGroup, itemPaletteHidden] = entry;
+  const aliasOf = effectAliasOf(def.id);
+  return {
+    ...def,
+    title,
+    paletteGroup,
+    ...(aliasOf === undefined ? {} : { paletteHidden: true as const, aliasOf }),
+    ...(itemPaletteHidden === true ? { itemPaletteHidden } : {}),
+  };
+}
+
 /** The base effects plus the effects the librarian pass added (effects-library.ts). */
 export const EFFECT_REGISTRY: readonly EffectDef[] = [...BASE_EFFECTS, ...LIBRARY_EFFECTS].map(def =>
-  withVocabularyText(def),
+  withVocabularyText(withPaletteData(def)),
 );
+
+/** Effects the Item Studio palette offers: runnable, not an alias, not an ability-only mechanic. */
+export function itemPaletteEffects(registry: readonly EffectDef[] = EFFECT_REGISTRY): EffectDef[] {
+  return registry.filter(def => def.implemented && def.paletteHidden !== true && def.itemPaletteHidden !== true);
+}
+
+/**
+ * The label to show for an effect on a rule: the first matching `labelVariants` entry (trigger, exact params, non-zero
+ * params), else the plain label. `values` are the effect's params; defaults are filled in here.
+ */
+export function effectLabelFor(def: EffectDef, whenId: string | undefined, values: ParamValues | undefined): string {
+  const filled: Record<string, ParamValue> = Object.fromEntries(def.params.map(param => [param.id, param.default]));
+  Object.assign(filled, values ?? {});
+  const variant = def.labelVariants?.find(
+    candidate =>
+      (candidate.when === undefined || candidate.when === whenId)
+      && Object.entries(candidate.params ?? {}).every(([key, value]) => filled[key] === value)
+      && (candidate.nonZero ?? []).every(key => filled[key] !== 0 && filled[key] !== undefined),
+  );
+  return variant?.label ?? def.label;
+}
 
 const BY_ID: ReadonlyMap<string, EffectDef> = new Map(EFFECT_REGISTRY.map(def => [def.id, def]));
 

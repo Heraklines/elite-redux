@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "vocabularyHash": "0d67f12e35d26a",
+ "vocabularyHash": "0344b662499480",
  "gates": {
   "1:0": {
    "abilityId": 1,
@@ -8181,7 +8181,7 @@
    "effect": "effect.scripted-move",
    "unpackable": false,
    "reason": "this ability uses settings the block does not have yet",
-   "detail": "composition[0].do[0]: effect.scripted-move has no setting called \"magnitudeLow\"; composition[0].do[0]: effect.scripted-move has no setting called \"magnitudeHigh\"; composition[0].do[0]: effect.scripted-move has no setting called \"hpScaledPower\"; composition[0].do[0]: effect.scripted-move: \"Move power\" must be at least 1"
+   "detail": "composition[0].do[0]: effect.scripted-move has no setting called \"magnitudeLow\"; composition[0].do[0]: effect.scripted-move has no setting called \"magnitudeHigh\"; composition[0].do[0]: effect.scripted-move has no setting called \"hpScaledPower\""
   },
   "5120:0": {
    "abilityId": 5120,
@@ -8191,7 +8191,7 @@
    "effect": "effect.scripted-move",
    "unpackable": false,
    "reason": "this ability uses settings the block does not have yet",
-   "detail": "composition[0].do[0]: effect.scripted-move has no setting called \"style\"; composition[0].do[0]: effect.scripted-move has no setting called \"healMultiplier\"; composition[0].do[0]: effect.scripted-move: \"Move power\" must be at least 1"
+   "detail": "composition[0].do[0]: effect.scripted-move has no setting called \"style\"; composition[0].do[0]: effect.scripted-move has no setting called \"healMultiplier\""
   },
   "5121:0": {
    "abilityId": 5121,
@@ -10204,7 +10204,7 @@
    "effect": "effect.scripted-move",
    "unpackable": false,
    "reason": "this ability uses settings the block does not have yet",
-   "detail": "composition[0].do[0]: effect.scripted-move has no setting called \"magnitudeLow\"; composition[0].do[0]: effect.scripted-move has no setting called \"magnitudeHigh\"; composition[0].do[0]: effect.scripted-move has no setting called \"hpScaledPower\"; composition[0].do[0]: effect.scripted-move: \"Move power\" must be at least 1"
+   "detail": "composition[0].do[0]: effect.scripted-move has no setting called \"magnitudeLow\"; composition[0].do[0]: effect.scripted-move has no setting called \"magnitudeHigh\"; composition[0].do[0]: effect.scripted-move has no setting called \"hpScaledPower\""
   },
   "5222:0": {
    "abilityId": 5222,
@@ -18672,8 +18672,8 @@
    "when": "event.item-lost",
    "effect": "effect.scripted-move",
    "unpackable": false,
-   "reason": "this ability's settings do not fit the block's choices yet",
-   "detail": "composition[0].do[0]: effect.scripted-move: \"Move power\" must be at least 1"
+   "reason": "the ability has a detail this block does not carry yet",
+   "detail": "the class also requires \"At least one foe must still be standing; the move is aimed at the first one\", which the block does not bundle; the class also requires \"The move is a free extra move: it uses no PP and cannot start another follow-up\", which the block does not bundle; the class also requires \"Nothing happens in a preview\", which the block does not bundle; the block also requires \"Both I and the foe must still be standing\", which the class does not; the block also requires \"Never starts from an indirect move, so a follow-up cannot trigger another follow-up\", which the class does not"
   },
   "5610:1": {
    "abilityId": 5610,
@@ -19647,7 +19647,7 @@
    "effect": "effect.scripted-move",
    "unpackable": false,
    "reason": "this ability uses settings the block does not have yet",
-   "detail": "composition[0].do[0]: effect.scripted-move has no setting called \"style\"; composition[0].do[0]: effect.scripted-move has no setting called \"healMultiplier\"; composition[0].do[0]: effect.scripted-move: \"Move power\" must be at least 1"
+   "detail": "composition[0].do[0]: effect.scripted-move has no setting called \"style\"; composition[0].do[0]: effect.scripted-move has no setting called \"healMultiplier\""
   },
   "5657:0": {
    "abilityId": 5657,

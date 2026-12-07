@@ -4098,18 +4098,10 @@
     "accuracy": -1,
     "pp": 10
   },
-  {
-    "id": 5164,
-    "name": "Sunstrike (N)",
-    "type": "FIRE",
-    "category": "SPECIAL",
-    "power": 60,
-    "accuracy": 100,
-    "pp": 15
-  },
+  { "id": 5164, "name": "Sunstrike", "type": "FIRE", "category": "SPECIAL", "power": 60, "accuracy": 100, "pp": 15 },
   {
     "id": 5165,
-    "name": "Tempest Storm (N)",
+    "name": "Tempest Storm",
     "type": "ELECTRIC",
     "category": "STATUS",
     "power": -1,
@@ -4201,6 +4193,16 @@
     "pp": 10
   },
   { "id": 5186, "name": "Rumble Kick", "type": "ROCK", "category": "PHYSICAL", "power": 90, "accuracy": 100, "pp": 15 },
+  { "id": 6000, "name": "Swirly Room", "type": "PSYCHIC", "category": "STATUS", "power": -1, "accuracy": -1, "pp": 5 },
+  {
+    "id": 6001,
+    "name": "Ivory Impact",
+    "type": "NORMAL",
+    "category": "PHYSICAL",
+    "power": 150,
+    "accuracy": 100,
+    "pp": 5
+  },
   {
     "id": 9500,
     "name": "Future Sight",

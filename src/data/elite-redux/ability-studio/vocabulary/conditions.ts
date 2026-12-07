@@ -584,9 +584,13 @@ const BASE_CONDITIONS: readonly ConditionBase[] = [
   {
     id: "stage.just-changed",
     group: "Stat stages",
-    label: "The stat just changed",
+    label: "The stat just changed ({direction})",
     requires: ["stat", "stages"],
-    params: [selectParam("direction", "Which direction the stat moved", ["any", "raised", "lowered"], "any")],
+    params: [
+      selectParam("direction", "Which direction the stat moved", ["any", "raised", "lowered"], "any", {
+        any: "either way",
+      }),
+    ],
     pure: true,
     formula: {
       expr: "any: stages !== 0 ; raised: stages > 0 ; lowered: stages < 0",
@@ -1049,7 +1053,7 @@ const BASE_CONDITIONS: readonly ConditionBase[] = [
   {
     id: "tag.has-mental",
     group: "Status",
-    label: "{who} has a mental effect (Taunt, Encore, Infatuation, Torment, Disable or Heal Block)",
+    label: "{who} has a mental effect such as Taunt or Encore",
     requires: [],
     whoParam: "who",
     params: [WHO()],
@@ -1100,9 +1104,13 @@ const BASE_CONDITIONS: readonly ConditionBase[] = [
   {
     id: "status.incoming",
     group: "Status",
-    label: "the incoming status is {status}",
+    label: "The incoming status is {status}",
     requires: ["status"],
-    params: [selectParam("status", "Which incoming status", ["ANY", ...STATUS_OPTIONS], "ANY")],
+    params: [
+      selectParam("status", "Which incoming status", ["ANY", ...STATUS_OPTIONS], "ANY", {
+        ANY: "any status condition",
+      }),
+    ],
     pure: true,
     formula: {
       expr: "frame.status != null && frame.status !== FAINT && (status === 'ANY' || frame.status === StatusEffect[status])",
@@ -1114,13 +1122,13 @@ const BASE_CONDITIONS: readonly ConditionBase[] = [
   {
     id: "tag.incoming",
     group: "Status",
-    label: "the incoming battle effect is {tags}",
+    label: "The incoming battle effect is {tags}",
     requires: ["tag"],
     params: [
       textParam(
         "tags",
-        "Incoming effect preset (ANY_CC, ANY_MENTAL, ANY_ER_AILMENT, ANY) or comma-separated names",
-        "ANY_CC",
+        "Which effects: any crowd control, any mental effect, any ailment, any effect, or effect names separated by commas",
+        "Any crowd control",
       ),
     ],
     pure: true,

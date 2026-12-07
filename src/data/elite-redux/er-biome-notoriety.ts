@@ -28,6 +28,10 @@
 
 import { erBiomeOverstayAnchor, erInLateGameZone } from "#data/elite-redux/er-biome-structure";
 import { erTrailblazerLootMultiplier, erTrailblazerOverstayScale } from "#data/elite-redux/er-relics";
+import {
+  customItemNotorietyLootMultiplier,
+  customItemNotorietyOverstayScale,
+} from "#data/elite-redux/item-studio/custom-item-hook";
 
 /** In-biome waves that run the global curve untouched. Past this = notoriety. */
 export const NOTORIETY_FREE_WAVES = 10;
@@ -81,7 +85,7 @@ export function erHasNotoriety(waveIndex: number): boolean {
  * cadence (which test `erBiomeOverstay === 1`) are unaffected by the relic.
  */
 function escalationOverstay(waveIndex: number): number {
-  return erBiomeOverstay(waveIndex) * erTrailblazerOverstayScale();
+  return erBiomeOverstay(waveIndex) * erTrailblazerOverstayScale() * customItemNotorietyOverstayScale();
 }
 
 /**
@@ -126,7 +130,11 @@ export function erNotorietyItemRateMult(waveIndex: number): number {
   }
   // Base notoriety drop bonus, then the Trailblazer's Mark "linger longer, loot
   // better" payoff stacked on top (1x unless that relic is held and over-stayed).
-  return Math.min(3, 1 + overstay * 0.1) * erTrailblazerLootMultiplier(overstay);
+  return (
+    Math.min(3, 1 + overstay * 0.1)
+    * erTrailblazerLootMultiplier(overstay)
+    * customItemNotorietyLootMultiplier(overstay)
+  );
 }
 
 /**

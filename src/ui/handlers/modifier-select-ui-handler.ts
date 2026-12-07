@@ -4,6 +4,7 @@ import { handleTutorial, Tutorial } from "#app/tutorial";
 import { allMoves } from "#data/data-lists";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
+import { customItemShopCostMultiplier } from "#data/elite-redux/item-studio/custom-item-hook";
 import { queryMoodySceneEffects } from "#data/elite-redux/moody/moody-scene-adapter";
 import { getMoodyModeState, MOODY_BOON_BY_ID } from "#data/elite-redux/moody/moody-state";
 import { getPokeballAtlasKey } from "#data/pokeball";
@@ -379,6 +380,7 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
     const hasShop = globalScene.gameMode.getShopStatus();
     const baseShopCost = new NumberHolder(globalScene.getWaveMoneyAmount(1));
     globalScene.applyModifier(HealShopCostModifier, true, baseShopCost);
+    baseShopCost.value = Math.floor(baseShopCost.value * customItemShopCostMultiplier("healing-shop"));
     const shopTypeOptions = hasShop
       ? getPlayerShopModifierTypeOptionsForWave(globalScene.currentBattle.waveIndex, baseShopCost.value)
       : [];

@@ -28,6 +28,8 @@ let dispatcher: CustomHeldItemDispatcher | null = null;
 let attrProvider: CustomHeldItemAttrProvider | null = null;
 let waveAdvanceHook: (() => void) | null = null;
 let switchResetHook: ((pokemon: Pokemon) => void) | null = null;
+let biomeResetHook: (() => void) | null = null;
+let passiveRunHooks: CustomPassiveRunHooks | null = null;
 let activeConsumeCallback: (() => void) | null = null;
 const activeChargeOwners: ActiveChargeOwner[] = [];
 
@@ -78,6 +80,96 @@ export function advanceCustomItemCharges(): void {
 
 export function onCustomItemPokemonSwitchOut(pokemon: Pokemon): void {
   switchResetHook?.(pokemon);
+}
+
+export function registerCustomItemBiomeResetHook(fn: () => void): void {
+  biomeResetHook = fn;
+}
+
+/** Called from `BattleScene.newArena` (beside the ER relic biome reset) on every biome entry. */
+export function onCustomItemBiomeChange(): void {
+  biomeResetHook?.();
+}
+
+/** Shop price sites a `passive.shop-discount` can target. */
+export type CustomShopCostSite = "healing-shop" | "rerolls" | "biome-market";
+
+/**
+ * Run-side queries answered by staff-authored Passive Relics (`passive.*` effects). Installed by
+ * `initCustomItems`; each wrapper below returns the neutral value until then, so the game hook sites
+ * (the same ones the bespoke ER relics use) can call them unconditionally.
+ */
+export interface CustomPassiveRunHooks {
+  shopCostMultiplier(site: CustomShopCostSite): number;
+  eggHatchBonus(): number;
+  mysteryEncounterTargetBonus(): number;
+  trainerExtraRewards(): number;
+  recordCatch(rootSpeciesId: number): void;
+  scoutEnemies(): void;
+  waveStartTick(): void;
+  extraMapRoutes(): number;
+  notorietyOverstayScale(): number;
+  notorietyLootMultiplier(overstay: number): number;
+  trainerMoneyMultiplier(): number;
+}
+
+export function registerCustomPassiveRunHooks(hooks: CustomPassiveRunHooks): void {
+  passiveRunHooks = hooks;
+}
+
+/** Multiplier for a shop price (1 = unchanged). */
+export function customItemShopCostMultiplier(site: CustomShopCostSite): number {
+  return passiveRunHooks?.shopCostMultiplier(site) ?? 1;
+}
+
+/** Extra hatch-wave progress for every egg this wave. */
+export function customItemEggHatchBonus(): number {
+  return passiveRunHooks?.eggHatchBonus() ?? 0;
+}
+
+/** Bonus added to the anti-variance mystery-encounter run target. */
+export function customItemMysteryEncounterTargetBonus(): number {
+  return passiveRunHooks?.mysteryEncounterTargetBonus() ?? 0;
+}
+
+/** Extra reward options after a trainer battle (rolled once per wave). */
+export function customItemTrainerExtraRewards(): number {
+  return passiveRunHooks?.trainerExtraRewards() ?? 0;
+}
+
+/** Record a successful catch (root species id) for catch-milestone passives. */
+export function customItemRecordCatch(rootSpeciesId: number): void {
+  passiveRunHooks?.recordCatch(rootSpeciesId);
+}
+
+/** Queue scout reports about the upcoming enemies (before each non-event battle). */
+export function customItemScoutEnemies(): void {
+  passiveRunHooks?.scoutEnemies();
+}
+
+/** Fresh-wave passives (wave-interval heals, held-item copies); skipped on a mid-wave reload. */
+export function customItemWaveStartTick(): void {
+  passiveRunHooks?.waveStartTick();
+}
+
+/** Extra onward World Map routes revealed. */
+export function customItemExtraMapRoutes(): number {
+  return passiveRunHooks?.extraMapRoutes() ?? 0;
+}
+
+/** Scale on the biome notoriety overstay count (< 1 = notoriety builds slower). */
+export function customItemNotorietyOverstayScale(): number {
+  return passiveRunHooks?.notorietyOverstayScale() ?? 1;
+}
+
+/** Extra multiplier on over-stayed enemy loot drop rates. */
+export function customItemNotorietyLootMultiplier(overstay: number): number {
+  return passiveRunHooks?.notorietyLootMultiplier(overstay) ?? 1;
+}
+
+/** Multiplier on a trainer battle's money reward (1 = untouched, 0 = lost). */
+export function customItemTrainerMoneyMultiplier(): number {
+  return passiveRunHooks?.trainerMoneyMultiplier() ?? 1;
 }
 
 export function dispatchCustomHeldItemAttrs<T extends AbAttrString>(

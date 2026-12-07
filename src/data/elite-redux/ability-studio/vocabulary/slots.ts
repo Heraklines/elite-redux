@@ -11,7 +11,8 @@
  *
  * `hits` and `typeMultiplier` are the slots beyond the original table: the multi-hit counters that the
  * `multi-hit`, `hit-index` and `last-hit` atoms read, and the running type-chart multiplier that
- * `move.type-multiplier` reads (the number the engine has worked out so far, before the abilities run).
+ * `move.type-multiplier` reads (the number the engine has worked out so far, before the abilities run), and the entry
+ * hazard that `hazard.is` reads while a hazard is about to affect the entering Pokemon.
  */
 export const SLOT_IDS = [
   "holder",
@@ -30,6 +31,7 @@ export const SLOT_IDS = [
   "simulated",
   "hits",
   "typeMultiplier",
+  "hazard",
 ] as const;
 
 export type SlotId = (typeof SLOT_IDS)[number];
@@ -73,6 +75,11 @@ export const SLOTS: readonly SlotDef[] = [
     label: "The type matchup so far",
     meaning:
       "The type-chart multiplier the game has worked out so far for the move against the target (2 = super effective).",
+  },
+  {
+    id: "hazard",
+    label: "The entry hazard",
+    meaning: "The entry hazard (Stealth Rock, Spikes, ...) about to affect the Pokemon.",
   },
 ];
 

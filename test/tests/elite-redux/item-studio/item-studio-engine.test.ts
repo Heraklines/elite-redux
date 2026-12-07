@@ -10,7 +10,21 @@ import { allMoves, modifierTypes } from "#data/data-lists";
 import { compileComposition } from "#data/elite-redux/ability-studio/vocabulary/evaluate/compile-composition";
 import { validateComposition } from "#data/elite-redux/ability-studio/vocabulary/validate-composition";
 import { resolveErModifierClass } from "#data/elite-redux/er-persistent-modifiers";
-import { getChargeCount, getCustomHeldItemAttrs } from "#data/elite-redux/item-studio/custom-item-hook";
+import {
+  customItemEggHatchBonus,
+  customItemExtraMapRoutes,
+  customItemMysteryEncounterTargetBonus,
+  customItemNotorietyLootMultiplier,
+  customItemNotorietyOverstayScale,
+  customItemRecordCatch,
+  customItemShopCostMultiplier,
+  customItemTrainerExtraRewards,
+  customItemTrainerMoneyMultiplier,
+  customItemWaveStartTick,
+  getChargeCount,
+  getCustomHeldItemAttrs,
+  onCustomItemBiomeChange,
+} from "#data/elite-redux/item-studio/custom-item-hook";
 import {
   advanceAllCustomItemCharges,
   applyCustomHeldItemAttrs,
@@ -20,6 +34,7 @@ import {
   CustomPassiveItemModifier,
   handleCustomItemPokemonSwitchOut,
   initCustomItems,
+  resetBiomeScopedCustomItemCharges,
   resolveCustomItemIconKey,
 } from "#data/elite-redux/item-studio/init-custom-items";
 import { buildDecomposedItemCatalog } from "#data/elite-redux/item-studio/item-catalog-builder";
@@ -51,6 +66,7 @@ import {
   TempStatStageBoosterModifier,
 } from "#modifiers/modifier";
 import { ModifierType } from "#modifiers/modifier-type";
+import { ModifierData } from "#system/modifier-data";
 import { BooleanHolder, NumberHolder } from "#utils/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -178,6 +194,8 @@ describe("Item Studio Engine — Decoupled Vocabulary, Runtime & Persistence", (
     getPlayerField: ReturnType<typeof vi.fn>;
     getEnemyField: ReturnType<typeof vi.fn>;
     getField: ReturnType<typeof vi.fn>;
+    enemyModifiers: unknown[];
+    findModifiers: ReturnType<typeof vi.fn>;
     phaseManager: { queueMessage: ReturnType<typeof vi.fn>; unshiftNew: ReturnType<typeof vi.fn> };
   };
 
@@ -204,6 +222,10 @@ describe("Item Studio Engine — Decoupled Vocabulary, Runtime & Persistence", (
       getPlayerField: vi.fn(() => []),
       getEnemyField: vi.fn(() => []),
       getField: vi.fn(() => []),
+      enemyModifiers: [],
+      findModifiers: vi.fn((filter: (m: unknown) => boolean, isPlayer = true) =>
+        (isPlayer ? mockScene.modifiers : mockScene.enemyModifiers).filter(filter),
+      ),
       phaseManager: { queueMessage: vi.fn(), unshiftNew: vi.fn() },
     };
     initGlobalScene(mockScene as unknown as BattleScene);
@@ -1033,7 +1055,7 @@ describe("Item Studio Engine — Decoupled Vocabulary, Runtime & Persistence", (
       },
     });
     const mtSw = (modifierTypes as unknown as Record<string, () => ModifierType>).ER_CUSTOM_SWITCH_RESET_ORB();
-    const modSw = new CustomHeldItemModifier(mtSw, holder.id, swKey, 1, 3, 0);
+    const modSw = new CustomHeldItemModifier(mtSw, holder.id, swKey, 3, 0, 1);
     mockScene.modifiers.push(modSw);
     expect(modSw.charges).toBe(3);
     handleCustomItemPokemonSwitchOut(holder);
@@ -1054,5 +1076,298 @@ describe("Item Studio Engine — Decoupled Vocabulary, Runtime & Persistence", (
           "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
       }),
     ).toBe("er_custom_inline_inline_orb");
+  });
+
+  describe("Relic Forge catalog, ER relic decomposition & passive run hooks", () => {
+    const catalog = buildDecomposedItemCatalog();
+    const entry = (id: string) => {
+      const found = catalog.find(e => e.id === id);
+      expect(found, id).toBeDefined();
+      return found!;
+    };
+    const typeFor = (key: string): ModifierType =>
+      (modifierTypes as unknown as Record<string, () => ModifierType>)[
+        `ER_CUSTOM_${key.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`
+      ]();
+    const addPassive = (id: string, stacks = 1): CustomPassiveItemModifier => {
+      initCustomItems({ [id]: entry(id).blueprint });
+      const mod = new CustomPassiveItemModifier(typeFor(id), id, stacks);
+      mockScene.modifiers.push(mod);
+      return mod;
+    };
+    const scene = () => mockScene as unknown as Record<string, unknown>;
+
+    it("ships ~114 entries (incl. all 26 ER relics) that validate, compile, and register through initCustomItems", () => {
+      expect(catalog.length).toBeGreaterThanOrEqual(114);
+      expect(new Set(catalog.map(e => e.id)).size).toBe(catalog.length);
+      expect(catalog.filter(e => e.category === "Relics")).toHaveLength(26);
+      for (const e of catalog) {
+        expect(validateCustomItemBlueprint(e.blueprint), e.id).toEqual([]);
+        if ((e.blueprint.composition?.length ?? 0) > 0) {
+          expect(validateComposition(e.blueprint.composition!), e.id).toEqual([]);
+          expect(compileComposition(e.blueprint.composition!).length, e.id).toBeGreaterThan(0);
+        }
+      }
+      const res = initCustomItems(Object.fromEntries(catalog.map(e => [e.id, e.blueprint])));
+      expect(res.registered).toBe(catalog.length);
+      expect(res.skippedInvalid).toBe(0);
+
+      for (const id of ["choice-band", "choice-specs", "choice-scarf"]) {
+        const lock = entry(id).blueprint.composition![1];
+        expect(lock.when.block).toBe("cancel.move-selection");
+        expect(lock.if).toEqual([{ block: "move.not-last-used" }]);
+        expect(lock.do).toEqual([{ block: "effect.negate" }]);
+      }
+      expect(entry("choice-specs").description).toBe(
+        "Boosts Sp. Atk by 50%, but locks the holder into its first move until it switches out.",
+      );
+      expect(entry("assault-vest").blueprint.composition![1].if).toEqual([
+        { block: "move.category", params: { category: "STATUS" } },
+      ]);
+      expect(entry("punching-glove").blueprint.composition![1].when.block).toBe("cancel.strip-contact");
+    });
+
+    it("consumes Focus Sash only on a lethal hit and Custap Berry when it activates", () => {
+      initCustomItems({ "focus-sash": entry("focus-sash").blueprint, "custap-berry": entry("custap-berry").blueprint });
+      const { mon: holder, raw } = makeMockMon({ id: 901, hp: 100, maxHp: 100 });
+      const { mon: foe } = makeMockMon({ id: 902, isPlayer: false });
+      raw.canAddTag = () => true;
+      const sash = new CustomHeldItemModifier(typeFor("focus-sash"), holder.id, "focus-sash");
+      mockScene.modifiers.push(sash);
+      const hit = (amount: number) => {
+        const damage = new NumberHolder(amount);
+        applyCustomHeldItemAttrs("ReceivedMoveDamageMultiplierAbAttr", {
+          pokemon: holder,
+          attacker: foe,
+          move: allMoves[MoveId.TACKLE],
+          damage,
+          simulated: false,
+        } as never);
+        return damage.value;
+      };
+      expect(hit(40)).toBe(40);
+      expect(mockScene.modifiers).toContain(sash);
+      expect(hit(250)).toBe(99);
+      expect(mockScene.modifiers).not.toContain(sash);
+
+      raw.hp = 20;
+      const custap = new CustomHeldItemModifier(typeFor("custap-berry"), holder.id, "custap-berry");
+      mockScene.modifiers.push(custap);
+      applyCustomHeldItemAttrs("BypassSpeedChanceAbAttr", { pokemon: holder, simulated: false } as never);
+      expect(holder.getTag(BattlerTagType.BYPASS_SPEED)).toBeDefined();
+      expect(mockScene.modifiers).not.toContain(custap);
+    });
+
+    it("refills biome-scoped charges only on a biome change (Second Wind) and saves charges/stacks in order", () => {
+      const relic = addPassive("second-wind");
+      expect(relic.charges).toBe(1);
+      relic.charges = 0;
+      advanceAllCustomItemCharges();
+      expect(relic.charges).toBe(0);
+      onCustomItemBiomeChange();
+      expect(relic.charges).toBe(1);
+
+      // The refilled charge saves exactly one lethal hit this biome.
+      const { mon: saved } = makeMockMon({ id: 912, hp: 80, maxHp: 100, isPlayer: true });
+      const { mon: attacker } = makeMockMon({ id: 913, isPlayer: false });
+      const lethal = () => {
+        const damage = new NumberHolder(200);
+        applyCustomHeldItemAttrs("ReceivedMoveDamageMultiplierAbAttr", {
+          pokemon: saved,
+          attacker,
+          move: allMoves[MoveId.TACKLE],
+          damage,
+          simulated: false,
+        } as never);
+        return damage.value;
+      };
+      expect(lethal()).toBe(79);
+      expect(relic.charges).toBe(0);
+      expect(lethal()).toBe(200);
+
+      // Held item with a biome reset scope refills too; a "never" item does not.
+      const gws = entry("greater-ward-stone").blueprint;
+      initCustomItems({
+        "biome-ward": { ...gws, id: "biome-ward", charges: { ...gws.charges!, resetScope: "biome" } },
+      });
+      const { mon: holder } = makeMockMon({ id: 911 });
+      const biomeWard = new CustomHeldItemModifier(typeFor("biome-ward"), holder.id, "biome-ward", 0, 3, 1);
+      mockScene.modifiers.push(biomeWard);
+      resetBiomeScopedCustomItemCharges();
+      expect(biomeWard.charges).toBe(2);
+      expect(biomeWard.waveProgress).toBe(0);
+
+      // Save round trip (ModifierData appends stackCount after getArgs()).
+      scene().getPokemonById = () => holder;
+      biomeWard.charges = 1;
+      const heldBack = new ModifierData(biomeWard, true).toModifier(CustomHeldItemModifier) as CustomHeldItemModifier;
+      expect(heldBack).toBeInstanceOf(CustomHeldItemModifier);
+      expect(heldBack.charges).toBe(1);
+      expect(heldBack.stackCount).toBe(1);
+      relic.charges = 0;
+      const relicBack = new ModifierData(relic, true).toModifier(
+        CustomPassiveItemModifier,
+      ) as CustomPassiveItemModifier;
+      expect(relicBack.charges).toBe(0);
+      expect(relicBack.stackCount).toBe(1);
+    });
+
+    it("installs companion run modifiers once per acquired stack and never again on reload", () => {
+      initCustomItems({ "exp-charm": entry("exp-charm").blueprint });
+      const companions: unknown[] = [];
+      mockScene.addModifier.mockImplementation((m: unknown) => {
+        companions.push(m);
+        return true;
+      });
+      const list: CustomPassiveItemModifier[] = [];
+      const charm = new CustomPassiveItemModifier(typeFor("exp-charm"), "exp-charm", 1);
+      expect(charm.add(list as never, false)).toBe(true);
+      expect(companions.filter(m => m instanceof ExpBoosterModifier)).toHaveLength(1);
+      expect(new CustomPassiveItemModifier(typeFor("exp-charm"), "exp-charm", 1).add(list as never, false)).toBe(true);
+      expect(list[0].stackCount).toBe(2);
+      expect(companions.filter(m => m instanceof ExpBoosterModifier)).toHaveLength(2);
+
+      const reloaded = new ModifierData(list[0], true).toModifier(
+        CustomPassiveItemModifier,
+      ) as CustomPassiveItemModifier;
+      expect(reloaded.installedStacks).toBe(2);
+      reloaded.add([] as never, false);
+      expect(companions.filter(m => m instanceof ExpBoosterModifier)).toHaveLength(2);
+    });
+
+    it("applies passive.shop-discount per target at the shop hook sites", () => {
+      addPassive("merchants-seal");
+      expect(customItemShopCostMultiplier("rerolls")).toBe(0.5);
+      expect(customItemShopCostMultiplier("healing-shop")).toBe(1);
+      expect(customItemShopCostMultiplier("biome-market")).toBe(1);
+      initCustomItems({
+        coupon: {
+          version: 1,
+          id: "coupon",
+          name: "Coupon Book",
+          description: "20% off every shop price.",
+          kind: "passive",
+          tier: "ULTRA",
+          weight: 4,
+          maxStack: 1,
+          icon: "coin_case",
+          passiveEffects: [{ block: "passive.shop-discount", params: { percent: 20 } }],
+        },
+      });
+      mockScene.modifiers.push(new CustomPassiveItemModifier(typeFor("coupon"), "coupon", 1));
+      expect(customItemShopCostMultiplier("rerolls")).toBeCloseTo(0.4);
+      expect(customItemShopCostMultiplier("healing-shop")).toBeCloseTo(0.8);
+      expect(customItemShopCostMultiplier("biome-market")).toBeCloseTo(0.8);
+      expect(
+        validateCustomItemBlueprint({
+          ...entry("merchants-seal").blueprint,
+          passiveEffects: [{ block: "passive.shop-discount", params: { percent: 50, target: "potions" } }],
+        }),
+      ).toHaveLength(1);
+    });
+
+    it("heals the party on its wave interval (passive.wave-interval-heal) exactly once per due wave", () => {
+      initCustomItems({
+        "rest-stop": {
+          version: 1,
+          id: "rest-stop",
+          name: "Rest Stop",
+          description: "Heals the party 25% every 7 waves.",
+          kind: "passive",
+          tier: "ROGUE",
+          weight: 4,
+          maxStack: 1,
+          icon: "healing_charm",
+          passiveEffects: [{ block: "passive.wave-interval-heal", params: { everyNWaves: 7, percent: 25 } }],
+        },
+      });
+      mockScene.modifiers.push(new CustomPassiveItemModifier(typeFor("rest-stop"), "rest-stop", 1));
+      const { mon: hurt } = makeMockMon({ id: 921, hp: 40, maxHp: 100 });
+      const { mon: fainted } = makeMockMon({ id: 922, hp: 0, maxHp: 100 });
+      mockScene.getPlayerParty.mockReturnValue([hurt, fainted]);
+      mockScene.currentBattle.waveIndex = 13;
+      customItemWaveStartTick();
+      expect(hurt.hp).toBe(40);
+      mockScene.currentBattle.waveIndex = 14;
+      customItemWaveStartTick();
+      expect(hurt.hp).toBe(65);
+      expect(fainted.hp).toBe(0);
+      customItemWaveStartTick();
+      expect(hurt.hp).toBe(65);
+
+      // Covenant of Rest decomposition: 100% = the full PartyHealPhase on every 7th wave.
+      addPassive("covenant-of-rest");
+      mockScene.currentBattle.waveIndex = 21;
+      customItemWaveStartTick();
+      expect(mockScene.phaseManager.unshiftNew).toHaveBeenCalledWith("PartyHealPhase", false);
+    });
+
+    it("rolls Gambler's Coin and Scrap Magnet once per wave and sums the other meta passives", () => {
+      let roll = 10;
+      scene().randBattleSeedInt = vi.fn(() => roll);
+      addPassive("gamblers-coin");
+      addPassive("scrap-magnet");
+      mockScene.currentBattle.waveIndex = 31;
+      expect(customItemTrainerMoneyMultiplier()).toBe(2);
+      expect(customItemTrainerExtraRewards()).toBe(1);
+      roll = 90;
+      expect(customItemTrainerMoneyMultiplier()).toBe(2);
+      mockScene.currentBattle.waveIndex = 32;
+      expect(customItemTrainerMoneyMultiplier()).toBe(0);
+      expect(customItemTrainerExtraRewards()).toBe(0);
+
+      addPassive("warm-incubator");
+      addPassive("mystery-charm");
+      addPassive("cartographers-lens");
+      addPassive("trailblazers-mark");
+      expect(customItemEggHatchBonus()).toBe(1);
+      expect(customItemMysteryEncounterTargetBonus()).toBe(20);
+      expect(customItemExtraMapRoutes()).toBe(1);
+      expect(customItemNotorietyOverstayScale()).toBeCloseTo(0.5);
+      expect(customItemNotorietyLootMultiplier(0)).toBe(1);
+      expect(customItemNotorietyLootMultiplier(3)).toBeCloseTo(1.5);
+
+      const addStarterCandy = vi.fn(() => true);
+      scene().gameData = { addStarterCandy };
+      addPassive("collectors-album");
+      customItemRecordCatch(SpeciesId.BULBASAUR);
+      customItemRecordCatch(SpeciesId.BULBASAUR);
+      customItemRecordCatch(SpeciesId.CHARMANDER);
+      expect(addStarterCandy).not.toHaveBeenCalled();
+      customItemRecordCatch(SpeciesId.SQUIRTLE);
+      expect(addStarterCandy).toHaveBeenCalledWith(SpeciesId.SQUIRTLE, 3);
+    });
+
+    it("runs ER relic battle auras for the player's team only (Molten Core +20% Fire, Blood Pact)", () => {
+      addPassive("molten-core");
+      const { mon: ally } = makeMockMon({ id: 931, isPlayer: true });
+      const { mon: foe } = makeMockMon({ id: 932, isPlayer: false });
+      const dealt = (attacker: Pokemon, defender: Pokemon, moveId: MoveId) => {
+        const damage = new NumberHolder(100);
+        applyCustomHeldItemAttrs("MoveDamageBoostAbAttr", {
+          pokemon: attacker,
+          defender,
+          move: allMoves[moveId],
+          damage,
+          simulated: false,
+        } as never);
+        return damage.value;
+      };
+      expect(dealt(ally, foe, MoveId.FLAMETHROWER)).toBe(120);
+      expect(dealt(ally, foe, MoveId.THUNDERBOLT)).toBe(100);
+      expect(dealt(foe, ally, MoveId.FLAMETHROWER)).toBe(100);
+
+      addPassive("blood-pact");
+      expect(dealt(ally, foe, MoveId.THUNDERBOLT)).toBe(120);
+      const taken = new NumberHolder(1000);
+      applyCustomHeldItemAttrs("ReceivedMoveDamageMultiplierAbAttr", {
+        pokemon: ally,
+        attacker: foe,
+        move: allMoves[MoveId.TACKLE],
+        damage: taken,
+        simulated: false,
+      } as never);
+      expect(taken.value).toBe(1150);
+    });
   });
 });

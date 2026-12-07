@@ -11,6 +11,7 @@ import { effectiveDamageAfterMultiHit } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import type { BattlerTag } from "#data/battler-tags";
 import type { TerrainType } from "#data/terrain";
+import type { ArenaTagType } from "#enums/arena-tag-type";
 import type { HitResult } from "#enums/hit-result";
 import type { StatusEffect } from "#enums/status-effect";
 import type { WeatherType } from "#enums/weather-type";
@@ -45,6 +46,8 @@ export interface Frame {
   readonly hits?: HitCounters | undefined;
   /** The running type-chart multiplier (calc.move-immunity and calc.type-matchup), read when the frame is built. */
   readonly typeMultiplier?: number | undefined;
+  /** The entry hazard about to affect the holder (cancel.hazard-immunity). */
+  readonly hazard?: ArenaTagType | undefined;
   /**
    * Memory writes (time.once-per, time.nth-use) wait here while the IF list is read, and the carrier
    * runs them in apply(), after every IF and the chance roll passed. Absent when a condition is
@@ -146,6 +149,7 @@ export function frameFromAttrParams(whenId: string, params: object): Frame {
     simulated: raw.simulated === true,
     hits: hitCount === undefined ? undefined : { count: hitCount, index: 1 },
     typeMultiplier: numberOf(raw.typeMultiplier),
+    hazard: raw.hazard as ArenaTagType | undefined,
   };
 }
 

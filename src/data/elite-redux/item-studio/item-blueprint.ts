@@ -56,7 +56,12 @@ export interface CustomItemSelectionUi {
   customOptions?: CustomItemChoiceOption[];
 }
 
-export type CustomChargeResetScope = "never" | "battle" | "wave" | "switch";
+/**
+ * Automatic charge reset cadence: `never` persists across waves and saves, `battle`/`wave` refill to the
+ * starting charges after every won wave, `switch` refills when the holder leaves the field, and `biome`
+ * refills whenever the run enters a new biome (once-per-biome relics such as Second Wind and Anchor).
+ */
+export type CustomChargeResetScope = "never" | "battle" | "wave" | "switch" | "biome";
 
 /** Persistent or battle-scoped charge pool for Held Battle Items and Passive Relics. */
 export interface CustomItemChargeConfig {

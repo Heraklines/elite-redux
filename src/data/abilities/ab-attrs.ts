@@ -372,6 +372,142 @@ export class BlockItemTheftAbAttr extends CancelInteractionAbAttr {
   }
 }
 
+/**
+ * Shared body of the composable cancel checks below: the attr cancels the interaction once, and no
+ * further attr runs after it did. The classes extend {@linkcode AbAttr} directly (not
+ * `CancelInteractionAbAttr`), so a dispatch of the generic interaction check never reaches them.
+ */
+abstract class ComposableCancelAbAttr extends AbAttr {
+  override canApply({ cancelled }: AbAttrParamsWithCancel): boolean {
+    return !cancelled.value;
+  }
+
+  override apply({ cancelled }: AbAttrParamsWithCancel): void {
+    cancelled.value = true;
+  }
+}
+
+/** Parameters passed to {@linkcode CancelMoveSelectionAbAttr}. */
+export interface CancelMoveSelectionAbAttrParams extends AbAttrParamsWithCancel {
+  /** The move the holder wants to select. */
+  readonly move: Move;
+  /** The text shown when the move is refused; the attr that cancels may fill it, empty means a generic text. */
+  readonly denial: { value: string };
+}
+
+/**
+ * Asked by `Pokemon.isMoveSelectable` (player command menu and enemy AI alike) whether the holder may
+ * pick `move` this turn. Cancelling refuses the move (Choice items, Assault Vest).
+ * Always dispatched as a simulation: selecting is a preview, never an action.
+ */
+export class CancelMoveSelectionAbAttr extends ComposableCancelAbAttr {
+  override canApply(params: CancelMoveSelectionAbAttrParams): boolean {
+    return super.canApply(params);
+  }
+
+  override apply(params: CancelMoveSelectionAbAttrParams): void {
+    super.apply(params);
+  }
+}
+
+/** Parameters passed to {@linkcode CancelEntryHazardAbAttr}. */
+export interface CancelEntryHazardAbAttrParams extends AbAttrParamsWithCancel {
+  /** The entry hazard that is about to affect the holder as it enters. */
+  readonly hazard: ArenaTagType;
+}
+
+/** Asked by `EntryHazardTag.apply` before a hazard affects the entering holder; cancelling makes it immune (Heavy-Duty Boots). */
+export class CancelEntryHazardAbAttr extends ComposableCancelAbAttr {
+  override canApply(params: CancelEntryHazardAbAttrParams): boolean {
+    return super.canApply(params);
+  }
+
+  override apply(params: CancelEntryHazardAbAttrParams): void {
+    super.apply(params);
+  }
+}
+
+/** Parameters passed to {@linkcode StripContactAbAttr}. */
+export interface StripContactAbAttrParams extends AbAttrParamsWithCancel {
+  /** The holder's move whose contact is being checked. */
+  readonly move: Move;
+  /** The target of the move, when known. */
+  readonly opponent?: Pokemon | undefined;
+}
+
+/** Asked while the game checks whether the holder's move makes contact; cancelling removes the contact (Punching Glove). */
+export class StripContactAbAttr extends ComposableCancelAbAttr {
+  override canApply(params: StripContactAbAttrParams): boolean {
+    return super.canApply(params);
+  }
+
+  override apply(params: StripContactAbAttrParams): void {
+    super.apply(params);
+  }
+}
+
+/** Parameters passed to {@linkcode SkipChargeTurnAbAttr}. */
+export interface SkipChargeTurnAbAttrParams extends AbAttrParamsWithCancel {
+  /** The two-turn move the holder is charging. */
+  readonly move: Move;
+}
+
+/** Asked by `MoveChargePhase` when the holder starts a two-turn move; cancelling skips the charge turn (Power Herb). */
+export class SkipChargeTurnAbAttr extends ComposableCancelAbAttr {
+  override canApply(params: SkipChargeTurnAbAttrParams): boolean {
+    return super.canApply(params);
+  }
+
+  override apply(params: SkipChargeTurnAbAttrParams): void {
+    super.apply(params);
+  }
+}
+
+/** Asked by `Pokemon.isTrapped`; cancelling frees the holder from every trapping effect (Shed Shell). */
+export class EscapeTrappingAbAttr extends ComposableCancelAbAttr {}
+
+/** Parameters passed to {@linkcode IgnoreWeatherMoveModifierAbAttr}. */
+export interface IgnoreWeatherMoveModifierAbAttrParams extends AbAttrParamsWithCancel {
+  /** The holder's outgoing move. */
+  readonly move: Move;
+  /** The active weather that boosts or weakens the move. */
+  readonly weather: WeatherType;
+}
+
+/**
+ * Asked by the damage calculation while sun or rain changes the holder's own move; cancelling removes the
+ * weather's boost and cut from it (Utility Umbrella).
+ */
+export class IgnoreWeatherMoveModifierAbAttr extends ComposableCancelAbAttr {
+  override canApply(params: IgnoreWeatherMoveModifierAbAttrParams): boolean {
+    return super.canApply(params);
+  }
+
+  override apply(params: IgnoreWeatherMoveModifierAbAttrParams): void {
+    super.apply(params);
+  }
+}
+
+/** Asked by `Pokemon.isGrounded`; cancelling keeps the holder on the ground whatever would lift it (Iron Ball). */
+export class CancelAirborneAbAttr extends ComposableCancelAbAttr {}
+
+/** Parameters passed to {@linkcode PostMoveMissAbAttr}. */
+export interface PostMoveMissAbAttrParams extends AbAttrBaseParams {
+  /** The move that missed. */
+  readonly move: Move;
+  /** The target the move missed. */
+  readonly target: Pokemon;
+}
+
+/** Runs after the holder's move misses a target on the accuracy roll (Blunder Policy). */
+export class PostMoveMissAbAttr extends AbAttr {
+  override canApply(_params: PostMoveMissAbAttrParams): boolean {
+    return true;
+  }
+
+  override apply(_params: PostMoveMissAbAttrParams): void {}
+}
+
 export interface StabBoostAbAttrParams extends AbAttrBaseParams {
   /** Holds the resolved STAB multiplier after ability application */
   multiplier: NumberHolder;
@@ -8535,6 +8671,9 @@ export const AbilityAttrs = Object.freeze({
   BypassSpeedChanceAbAttr,
   ChangeMovePriorityAbAttr,
   ChangeMovePriorityInBracketAbAttr,
+  CancelAirborneAbAttr,
+  CancelEntryHazardAbAttr,
+  CancelMoveSelectionAbAttr,
   CheckTrappedAbAttr,
   CommanderAbAttr,
   ConditionalCritAbAttr,
@@ -8551,6 +8690,7 @@ export const AbilityAttrs = Object.freeze({
   DownloadAbAttr,
   EffectSporeAbAttr,
   EnemyMinDamageRollAbAttr,
+  EscapeTrappingAbAttr,
   DefensiveStatSubstituteAbAttr,
   CritUseLowerDefensiveStatAbAttr,
   LowerDefensiveStatVsStatusedFoeAbAttr,
@@ -8591,6 +8731,7 @@ export const AbilityAttrs = Object.freeze({
   IgnoreProtectOnContactAbAttr,
   IgnoreTypeImmunityAbAttr,
   IgnoreWeatherTypeDebuffAbAttr,
+  IgnoreWeatherMoveModifierAbAttr,
   IgnoreTypeStatusEffectImmunityAbAttr,
   IllusionBreakAbAttr,
   IllusionPostBattleAbAttr,
@@ -8663,6 +8804,7 @@ export const AbilityAttrs = Object.freeze({
   PostKnockOutAbAttr,
   PostKnockOutStatStageChangeAbAttr,
   PostMoveUsedAbAttr,
+  PostMoveMissAbAttr,
   PostReceiveCritStatStageChangeAbAttr,
   PostSetStatusAbAttr,
   PostStatStageChangeAbAttr,
@@ -8745,8 +8887,10 @@ export const AbilityAttrs = Object.freeze({
   SelfStatDropImmunityAbAttr,
   SpeedBoostAbAttr,
   StabBoostAbAttr,
+  SkipChargeTurnAbAttr,
   StatMultiplierAbAttr,
   StealthRockImmunityAbAttr,
+  StripContactAbAttr,
   StatStageChangeCopyAbAttr,
   StatStageChangeMultiplierAbAttr,
   StatusEffectImmunityAbAttr,

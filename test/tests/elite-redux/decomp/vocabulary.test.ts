@@ -23,12 +23,18 @@ import {
   buildVocabularyJson,
   CATEGORY_OPTIONS,
   CONDITION_REGISTRY,
+  EFFECT_ALIASES,
   EFFECT_REGISTRY,
+  effectLabelFor,
   GUARD_REGISTRY,
+  getEffect,
   getVocabularyJson,
   hashText,
+  itemPaletteEffects,
   MOVE_FLAG_OPTIONS,
   missingSlots,
+  normalizeEffectRef,
+  PALETTE_GROUPS,
   renderTemplate,
   SLOT_IDS,
   STAT_OPTIONS,
@@ -37,10 +43,12 @@ import {
   TARGET_OPTIONS,
   TERRAIN_OPTIONS,
   TYPE_OPTIONS,
+  validateComposition,
   validateParamValues,
   WEATHER_OPTIONS,
   WHEN_REGISTRY,
 } from "#data/elite-redux/ability-studio/vocabulary/index";
+import { effectPaletteProblems } from "#data/elite-redux/ability-studio/vocabulary-lint";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -194,5 +202,81 @@ describe("vocabulary: registry invariants", () => {
     expect(renderTemplate("{who} is at full HP", { who: "the holder" })).toBe("the holder is at full HP");
     expect(renderTemplate("{unknown}", {})).toBe("{unknown}");
     expect(missingSlots(["damage", "other"], ["holder", "other"])).toEqual(["damage"]);
+  });
+});
+
+describe("vocabulary: effect palette metadata (Item Studio)", () => {
+  it("gives every effect a title and one of the eight palette groups, and dumps the groups into vocabulary.json", () => {
+    expect(PALETTE_GROUPS.map(group => group.label)).toEqual([
+      "Stats & Damage",
+      "Move & Type",
+      "Charges & Shields",
+      "Status & CC",
+      "Healing & HP",
+      "Field & Hazards",
+      "Items & Switching",
+      "Special Rules",
+    ]);
+    expect(getVocabularyJson().paletteGroups).toEqual(PALETTE_GROUPS);
+    expect(effectPaletteProblems()).toEqual([]);
+    for (const effect of EFFECT_REGISTRY) {
+      expect(effect.title.length, effect.id).toBeGreaterThan(2);
+    }
+  });
+
+  it("offers 85-95 runnable, non-alias, item-usable effects in the Item Studio palette", () => {
+    const palette = itemPaletteEffects();
+    const perGroup = Object.fromEntries(
+      PALETTE_GROUPS.map(group => [group.id, palette.filter(effect => effect.paletteGroup === group.id).length]),
+    );
+    console.log(`ITEM PALETTE ${palette.length} ${JSON.stringify(perGroup)}`);
+    expect(palette.length).toBeGreaterThanOrEqual(85);
+    expect(palette.length).toBeLessThanOrEqual(95);
+    for (const group of PALETTE_GROUPS) {
+      expect(perGroup[group.id], group.id).toBeGreaterThan(0);
+    }
+    expect(palette.some(effect => effect.aliasOf !== undefined)).toBe(false);
+  });
+
+  it("validates an alias and its canonical form the same way on a fitting trigger", () => {
+    for (const id of Object.keys(EFFECT_ALIASES)) {
+      const def = getEffect(id)!;
+      const when = WHEN_REGISTRY.find(
+        entry =>
+          entry.composable === true
+          && entry.kind === def.kind
+          && (def.kind === "event" || entry.modifies === def.modifies)
+          && def.requires.every(slot => entry.provides.includes(slot)),
+      )!;
+      const rule = (ref: { block: string; params?: Record<string, string | number | boolean> }) => [
+        { key: "alias-probe", when: { block: when.id }, if: [], do: [ref], chance: 100 },
+      ];
+      const alias = { block: id, params: {} };
+      expect(validateComposition(rule(alias)), id).toEqual([]);
+      expect(validateComposition(rule(normalizeEffectRef(alias))), id).toEqual([]);
+    }
+    // An alias whose value the canonical form cannot hold is refused in both forms.
+    const offRange = { block: "effect.multiply-damage-taken", params: { multiplier: 99 } };
+    const whenTaken = { block: "calc.damage-taken" };
+    expect(validateComposition([{ key: "a", when: whenTaken, if: [], do: [offRange], chance: 100 }])).not.toEqual([]);
+  });
+
+  it("picks the label variant that matches the trigger and settings", () => {
+    const damage = getEffect("effect.multiply-damage")!;
+    expect(effectLabelFor(damage, "calc.damage-taken", { multiplier: 0.5 })).toBe(
+      "Multiply damage I take by {multiplier}",
+    );
+    expect(effectLabelFor(damage, "calc.damage-dealt", {})).toBe("Multiply damage I deal by {multiplier}");
+    expect(effectLabelFor(damage, "calc.damage-dealt", { chargeCost: 1 })).toBe(
+      "Multiply the damage by {multiplier} for {chargeCost} charges",
+    );
+    expect(effectLabelFor(damage, "calc.damage-dealt", { mode: "per-consecutive-use" })).toBe(
+      "Raise the damage {percentPerStack}% per repeat use",
+    );
+    const negate = getEffect("effect.negate")!;
+    expect(effectLabelFor(negate, "cancel.status", {})).toBe("Block it");
+    expect(effectLabelFor(negate, "cancel.status", { chargeCost: 2 })).toBe(
+      "Block it by spending {chargeCost} charges",
+    );
   });
 });

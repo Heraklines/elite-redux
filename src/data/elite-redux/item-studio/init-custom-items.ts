@@ -16,6 +16,7 @@ import type { MoveId } from "#enums/move-id";
 import { Nature } from "#enums/nature";
 import { PokeballType } from "#enums/pokeball";
 import { PokemonType } from "#enums/pokemon-type";
+import type { SpeciesId } from "#enums/species-id";
 import { type PermanentStat, Stat, type TempBattleStat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
 import type { Pokemon } from "#field/pokemon";
@@ -32,7 +33,6 @@ import {
   ExtraModifierModifier,
   GigantamaxAccessModifier,
   HealingBoosterModifier,
-  HealShopCostModifier,
   IvScannerModifier,
   LockModifierTiersModifier,
   MapModifier,
@@ -57,20 +57,26 @@ import {
   WeightedModifierType,
 } from "#modifiers/modifier-type";
 import { PokemonMove } from "#moves/pokemon-move";
+import { registerModifierDataTypeFactory } from "#system/modifier-data";
 import { VoucherType } from "#system/voucher";
 import type { AbAttrMap, AbAttrParamMap, AbAttrString } from "#types/ability-types";
+import { toDmgValue } from "#utils/common";
 import { compileAbilityStudioBlueprint } from "../ability-studio/compile-ability-blueprint";
 import type { CompositionRuleV2 } from "../ability-studio/vocabulary/composition-types";
 import { compileComposition } from "../ability-studio/vocabulary/evaluate/compile-composition";
 import { abilityIdOf, moveIdOf, speciesIdOf } from "../ability-studio/vocabulary/evaluate/conditions";
+import type { ParamValues } from "../ability-studio/vocabulary/params";
 import customItemsJson from "../er-custom-items.json";
 import { clearErAilments } from "../er-status-cure";
 import {
   type ActiveChargeOwner,
+  type CustomShopCostSite,
   registerCustomHeldItemAttrProvider,
   registerCustomHeldItemDispatcher,
+  registerCustomItemBiomeResetHook,
   registerCustomItemSwitchResetHook,
   registerCustomItemWaveAdvanceHook,
+  registerCustomPassiveRunHooks,
   runWithActiveChargeOwner,
   runWithActiveHeldItemConsumer,
 } from "./custom-item-hook";
@@ -288,16 +294,23 @@ export class CustomHeldItemModifier extends PokemonHeldItemModifier {
   public charges: number;
   public waveProgress: number;
 
+  /**
+   * Argument order matches the save format (`ModifierData.toModifier` appends `stackCount` after
+   * `getArgs()`): `(type, pokemonId, itemKey, stackCount)` for charge-less items and
+   * `(type, pokemonId, itemKey, charges, waveProgress, stackCount)` for charged items.
+   */
   constructor(
     type: ModifierType,
     pokemonId: number,
     itemKey: string,
-    stackCount?: number,
-    charges?: number,
+    chargesOrStackCount?: number,
     waveProgress?: number,
+    stackCount?: number,
   ) {
-    super(type, pokemonId, stackCount);
+    const stackOnly = waveProgress === undefined && stackCount === undefined;
+    super(type, pokemonId, stackOnly ? chargesOrStackCount : stackCount);
     this.itemKey = itemKey;
+    const charges = stackOnly ? undefined : chargesOrStackCount;
     const bp = CUSTOM_HELD_ITEMS.get(itemKey)?.blueprint;
     this.charges =
       typeof charges === "number" && Number.isFinite(charges)
@@ -324,9 +337,9 @@ export class CustomHeldItemModifier extends PokemonHeldItemModifier {
       this.type,
       this.pokemonId,
       this.itemKey,
-      this.stackCount,
       this.charges,
       this.waveProgress,
+      this.stackCount,
     );
   }
 
@@ -400,18 +413,38 @@ export class CustomHeldItemModifier extends PokemonHeldItemModifier {
 
 /**
  * Staff-authored Run-Wide / Party Passive Relic.
- * On acquisition (`apply`), installs its run-wide `passiveEffects` onto the run using real
- * PokéRogue persistent modifiers; while active in `globalScene.modifiers`, its `composition`
- * rules also fire as a Party-Wide Battle Aura for every player Pokémon in battle!
+ * When it joins the player's modifiers (acquired or stacked), it installs its companion run-wide
+ * `passiveEffects` (real PokéRogue persistent modifiers such as Exp. Charm or Amulet Coin) once per
+ * new stack; query-based passives (shop discounts, meta relic effects) are read live from the
+ * modifier list by the run hooks. While active, its `composition` rules also fire as a Party-Wide
+ * Battle Aura for every player Pokémon in battle.
  */
 export class CustomPassiveItemModifier extends PersistentModifier {
   public readonly itemKey: string;
   public charges: number;
   public waveProgress: number;
+  /** Stacks whose companion modifiers are already installed (saved, so a reload never re-installs them). */
+  public installedStacks: number;
 
-  constructor(type: ModifierType, itemKey: string, stackCount?: number, charges?: number, waveProgress?: number) {
-    super(type, stackCount);
+  /**
+   * Argument order matches the save format (`ModifierData.toModifier` appends `stackCount` after
+   * `getArgs()`): `(type, itemKey, charges, waveProgress, installedStacks, stackCount)`. Older saves
+   * stored `(type, itemKey, stackCount)` or `(type, itemKey, charges, waveProgress, stackCount)`.
+   */
+  constructor(
+    type: ModifierType,
+    itemKey: string,
+    chargesOrStackCount?: number,
+    waveProgress?: number,
+    installedOrStackCount?: number,
+    stackCount?: number,
+  ) {
+    const stackOnly = waveProgress === undefined && installedOrStackCount === undefined && stackCount === undefined;
+    const legacyCharged = !stackOnly && stackCount === undefined;
+    super(type, stackOnly ? chargesOrStackCount : legacyCharged ? installedOrStackCount : stackCount);
     this.itemKey = itemKey;
+    const charges = stackOnly ? undefined : chargesOrStackCount;
+    const installed = stackOnly || legacyCharged ? 0 : installedOrStackCount;
     const bp = CUSTOM_PASSIVE_ITEMS.get(itemKey)?.blueprint;
     this.charges =
       typeof charges === "number" && Number.isFinite(charges)
@@ -419,14 +452,12 @@ export class CustomPassiveItemModifier extends PersistentModifier {
         : defaultStartCharges(bp);
     this.waveProgress =
       typeof waveProgress === "number" && Number.isFinite(waveProgress) ? Math.max(0, Math.round(waveProgress)) : 0;
+    this.installedStacks =
+      typeof installed === "number" && Number.isFinite(installed) ? Math.max(0, Math.round(installed)) : 0;
   }
 
   override getArgs(): unknown[] {
-    const bp = CUSTOM_PASSIVE_ITEMS.get(this.itemKey)?.blueprint;
-    if (bp?.charges) {
-      return [...super.getArgs(), this.itemKey, this.charges, this.waveProgress];
-    }
-    return [...super.getArgs(), this.itemKey];
+    return [...super.getArgs(), this.itemKey, this.charges, this.waveProgress, this.installedStacks];
   }
 
   override match(modifier: Modifier): boolean {
@@ -434,7 +465,31 @@ export class CustomPassiveItemModifier extends PersistentModifier {
   }
 
   override clone(): CustomPassiveItemModifier {
-    return new CustomPassiveItemModifier(this.type, this.itemKey, this.stackCount, this.charges, this.waveProgress);
+    return new CustomPassiveItemModifier(
+      this.type,
+      this.itemKey,
+      this.charges,
+      this.waveProgress,
+      this.installedStacks,
+      this.stackCount,
+    );
+  }
+
+  override add(modifiers: PersistentModifier[], virtual: boolean): boolean {
+    const existing = modifiers.find(m => this.match(m)) as CustomPassiveItemModifier | undefined;
+    const added = super.add(modifiers, virtual);
+    if (added && !virtual) {
+      (existing ?? this).installCompanions();
+    }
+    return added;
+  }
+
+  /** Install companion run-wide modifiers for every stack that does not have them yet. */
+  public installCompanions(): void {
+    while (this.installedStacks < this.stackCount) {
+      this.installedStacks++;
+      this.apply();
+    }
   }
 
   override getMaxStackCount(): number {
@@ -531,6 +586,44 @@ export function handleCustomItemPokemonSwitchOut(pokemon: Pokemon): void {
     }
   }
 }
+
+/**
+ * Refill custom held items and Passive Relics whose charge `resetScope === "biome"` (once-per-biome
+ * relics such as Second Wind and Anchor). Called from `BattleScene.newArena` on every biome entry,
+ * for both the player's and the enemy's modifiers.
+ */
+export function resetBiomeScopedCustomItemCharges(): void {
+  if (!globalScene) {
+    return;
+  }
+  for (const isPlayer of [true, false]) {
+    const mods = isPlayer ? globalScene.modifiers : globalScene.findModifiers(() => true, false);
+    let changed = false;
+    for (const mod of mods ?? []) {
+      if (mod instanceof CustomHeldItemModifier) {
+        if (CUSTOM_HELD_ITEMS.get(mod.itemKey)?.blueprint.charges?.resetScope === "biome") {
+          mod.resetCharges();
+          changed = true;
+        }
+      } else if (mod instanceof CustomPassiveItemModifier) {
+        const bp = CUSTOM_PASSIVE_ITEMS.get(mod.itemKey)?.blueprint;
+        if (bp?.charges?.resetScope === "biome") {
+          mod.charges = defaultStartCharges(bp);
+          mod.waveProgress = 0;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      try {
+        globalScene.updateModifiers?.(isPlayer);
+      } catch {
+        // ignore UI errors in headless test environments
+      }
+    }
+  }
+}
+
 function addCompanionModifier(mod: PersistentModifier): void {
   if (globalScene && typeof globalScene.addModifier === "function") {
     globalScene.addModifier(mod, true, false, false, true);
@@ -576,12 +669,19 @@ function applyPassiveEffectRef(ref: ItemEffectRef, sourceType: ModifierType): bo
       addCompanionModifier(new ExtraModifierModifier(sourceType, slots));
       return true;
     }
-    case "passive.shop-discount": {
-      const pct = Math.max(5, Math.min(75, Number(p.percent ?? 20)));
-      const mult = Math.max(0.25, 1 - pct / 100);
-      addCompanionModifier(new HealShopCostModifier(sourceType, mult, 1));
+    // Query-based passives: read live from the modifier list by the run hooks below (no companion).
+    case "passive.shop-discount":
+    case "passive.wave-interval-heal":
+    case "passive.egg-hatch-speed":
+    case "passive.mystery-encounter-rate":
+    case "passive.trainer-extra-drop":
+    case "passive.catch-candy":
+    case "passive.copy-held-item":
+    case "passive.scout-enemies":
+    case "passive.extra-map-routes":
+    case "passive.notoriety-slowdown":
+    case "passive.trainer-money-gamble":
       return true;
-    }
     case "passive.interest-rate": {
       const stacks = Math.max(1, Math.min(5, Number(p.stacks ?? 1)));
       addCompanionModifier(new MoneyInterestModifier(sourceType, stacks));
@@ -623,6 +723,277 @@ function applyPassiveEffectRef(ref: ItemEffectRef, sourceType: ModifierType): bo
   }
 }
 
+// =============================================================================
+// Query-based Passive Relic effects (`passive.*`): read live from the player's
+// CustomPassiveItemModifiers at the same game hook sites the bespoke ER relics
+// use (er-relics.ts), so a custom relic stacks with the bespoke one and the
+// bespoke one is never applied twice.
+// =============================================================================
+
+interface ActivePassiveRef {
+  readonly mod: CustomPassiveItemModifier;
+  readonly blueprint: CustomItemBlueprint;
+  readonly params: ParamValues;
+  /** Stable per-effect key (item key + effect index) for per-wave rolls and once-per-wave guards. */
+  readonly key: string;
+}
+
+/** Per-wave roll results (Scrap Magnet / Gambler's Coin style), cached so rerolls and reloads re-read them. */
+const PASSIVE_WAVE_ROLLS = new Map<string, { wave: number; won: boolean }>();
+/** waveIndex on which each fresh-wave passive last fired (guards against re-firing within a wave). */
+const PASSIVE_LAST_FIRED_WAVE = new Map<string, number>();
+/** Root species the player has caught this run (catch-milestone passives). */
+const PASSIVE_CATCH_SEEN = new Set<number>();
+
+function activePassiveRefs(block: string): ActivePassiveRef[] {
+  const out: ActivePassiveRef[] = [];
+  if (CUSTOM_PASSIVE_ITEMS.size === 0 || !globalScene?.modifiers) {
+    return out;
+  }
+  for (const mod of globalScene.modifiers) {
+    if (!(mod instanceof CustomPassiveItemModifier)) {
+      continue;
+    }
+    const blueprint = CUSTOM_PASSIVE_ITEMS.get(mod.itemKey)?.blueprint;
+    if (!blueprint) {
+      continue;
+    }
+    (blueprint.passiveEffects ?? []).forEach((ref, index) => {
+      if (ref.block === block) {
+        out.push({ mod, blueprint, params: ref.params ?? {}, key: `${block}:${mod.itemKey}:${index}` });
+      }
+    });
+  }
+  return out;
+}
+
+function passiveNumber(params: ParamValues, id: string, def: number, min: number, max: number): number {
+  const n = Number(params[id] ?? def);
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def;
+}
+
+function rollOncePerWave(key: string, chancePct: number): boolean {
+  const wave = globalScene?.currentBattle?.waveIndex ?? -1;
+  const cached = PASSIVE_WAVE_ROLLS.get(key);
+  if (cached && cached.wave === wave) {
+    return cached.won;
+  }
+  const won = globalScene.randBattleSeedInt(100) < chancePct;
+  PASSIVE_WAVE_ROLLS.set(key, { wave, won });
+  return won;
+}
+
+/** True (and records the wave) when a fresh-wave passive is due on the current wave. */
+function claimWaveInterval(key: string, everyNWaves: number): boolean {
+  const wave = globalScene?.currentBattle?.waveIndex ?? -1;
+  if (wave < 1 || wave % everyNWaves !== 0 || PASSIVE_LAST_FIRED_WAVE.get(key) === wave) {
+    return false;
+  }
+  PASSIVE_LAST_FIRED_WAVE.set(key, wave);
+  return true;
+}
+
+function queueRunMessage(text: string): void {
+  // Deferred so the note plays after the encounter setup instead of mid-sequence (er-relics convention).
+  globalScene.phaseManager.queueMessage(text, null, true, null, true);
+}
+
+function typeLabel(type: PokemonType): string {
+  const raw = PokemonType[type];
+  return raw ? raw.charAt(0) + raw.slice(1).toLowerCase() : "Unknown";
+}
+
+/** Vanilla held items expose `isTransferable` as a field; custom held items override it as a method. */
+function isTransferableHeldItem(mod: PokemonHeldItemModifier): boolean {
+  const flag: unknown = mod.isTransferable;
+  return typeof flag === "function" ? Boolean(flag.call(mod)) : flag !== false;
+}
+
+export function customShopCostMultiplier(site: CustomShopCostSite): number {
+  let mult = 1;
+  for (const ref of activePassiveRefs("passive.shop-discount")) {
+    const target = String(ref.params.target ?? "all");
+    const applies =
+      target === "all"
+      || (target === "healing" && site === "healing-shop")
+      || (target === "rerolls" && site === "rerolls");
+    if (applies) {
+      const pct = passiveNumber(ref.params, "percent", 20, 5, 75);
+      mult *= Math.max(0.25, 1 - pct / 100) ** ref.mod.getStackCount();
+    }
+  }
+  return Math.max(0.1, mult);
+}
+
+export function customEggHatchBonus(): number {
+  return activePassiveRefs("passive.egg-hatch-speed").reduce(
+    (sum, ref) => sum + passiveNumber(ref.params, "extraWaves", 1, 1, 5) * ref.mod.getStackCount(),
+    0,
+  );
+}
+
+export function customMysteryEncounterTargetBonus(): number {
+  return activePassiveRefs("passive.mystery-encounter-rate").reduce(
+    (sum, ref) => sum + passiveNumber(ref.params, "targetBonus", 20, 5, 60) * ref.mod.getStackCount(),
+    0,
+  );
+}
+
+export function customTrainerExtraRewards(): number {
+  let extra = 0;
+  for (const ref of activePassiveRefs("passive.trainer-extra-drop")) {
+    if (rollOncePerWave(ref.key, passiveNumber(ref.params, "chance", 25, 5, 100))) {
+      extra += Math.round(passiveNumber(ref.params, "extraRewards", 1, 1, 3)) * ref.mod.getStackCount();
+    }
+  }
+  return extra;
+}
+
+export function customRecordCatch(rootSpeciesId: number): void {
+  if (PASSIVE_CATCH_SEEN.has(rootSpeciesId)) {
+    return;
+  }
+  PASSIVE_CATCH_SEEN.add(rootSpeciesId);
+  for (const ref of activePassiveRefs("passive.catch-candy")) {
+    const every = Math.round(passiveNumber(ref.params, "everyNCatches", 3, 1, 10));
+    if (PASSIVE_CATCH_SEEN.size % every !== 0) {
+      continue;
+    }
+    const candy = Math.round(passiveNumber(ref.params, "candy", 3, 1, 20)) * ref.mod.getStackCount();
+    if (globalScene.gameData.addStarterCandy(rootSpeciesId as SpeciesId, candy)) {
+      globalScene.phaseManager.queueMessage(
+        `The ${ref.blueprint.name} rewarded you with candy for catching ${PASSIVE_CATCH_SEEN.size} different species!`,
+      );
+    }
+  }
+}
+
+export function customScoutEnemies(): void {
+  let count = 0;
+  let source = "";
+  for (const ref of activePassiveRefs("passive.scout-enemies")) {
+    const n = Math.round(passiveNumber(ref.params, "enemies", 1, 1, 6));
+    if (n > count) {
+      count = n;
+      source = ref.blueprint.name;
+    }
+  }
+  if (count <= 0) {
+    return;
+  }
+  for (const enemy of (globalScene.getEnemyParty?.() ?? []).slice(0, count)) {
+    const types = enemy.getTypes(false, false, true).map(typeLabel).join(" / ");
+    queueRunMessage(`${source} report: ${enemy.getNameToRender()} ahead, a ${types} type!`);
+  }
+}
+
+function healPartyByPercent(percent: number): void {
+  if (percent >= 100) {
+    globalScene.phaseManager.unshiftNew("PartyHealPhase", false);
+    return;
+  }
+  for (const mon of globalScene.getPlayerParty()) {
+    if (mon.isFainted() || mon.isFullHp()) {
+      continue;
+    }
+    if (mon.heal(toDmgValue((mon.getMaxHp() * percent) / 100)) > 0) {
+      mon.updateInfo();
+    }
+  }
+}
+
+/** Copy one transferable held item from the slot before/after `recipientSlot` (1-based) onto it. */
+function copyNeighbourHeldItem(recipientSlot: number, itemName: string): boolean {
+  const party = globalScene.getPlayerParty();
+  const recipient = party[recipientSlot - 1];
+  if (!recipient || recipient.isFainted()) {
+    return false;
+  }
+  for (const sourceIndex of [recipientSlot - 2, recipientSlot]) {
+    const source = sourceIndex >= 0 ? party[sourceIndex] : undefined;
+    if (!source) {
+      continue;
+    }
+    const heldItems = globalScene.findModifiers(
+      m =>
+        m instanceof PokemonHeldItemModifier
+        && (m as PokemonHeldItemModifier).pokemonId === source.id
+        && isTransferableHeldItem(m as PokemonHeldItemModifier),
+      true,
+    ) as PokemonHeldItemModifier[];
+    for (const item of heldItems) {
+      const existing = globalScene.findModifier(
+        m =>
+          m instanceof PokemonHeldItemModifier
+          && (m as PokemonHeldItemModifier).matchType(item)
+          && (m as PokemonHeldItemModifier).pokemonId === recipient.id,
+        true,
+      ) as PokemonHeldItemModifier | undefined;
+      const clone = item.clone() as PokemonHeldItemModifier;
+      clone.pokemonId = recipient.id;
+      clone.stackCount = 1;
+      const cap = clone.getMaxStackCount();
+      if (cap < 1 || (existing && existing.getStackCount() >= cap)) {
+        continue;
+      }
+      if (globalScene.addModifier(clone, false, false)) {
+        queueRunMessage(`The ${itemName} issued ${recipient.getNameToRender()} a copy of ${item.type.name}!`);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function customWaveStartTick(): void {
+  for (const ref of activePassiveRefs("passive.wave-interval-heal")) {
+    if (claimWaveInterval(ref.key, Math.round(passiveNumber(ref.params, "everyNWaves", 7, 2, 50)))) {
+      healPartyByPercent(passiveNumber(ref.params, "percent", 100, 5, 100));
+      queueRunMessage(`The ${ref.blueprint.name} mends your team.`);
+    }
+  }
+  for (const ref of activePassiveRefs("passive.copy-held-item")) {
+    if (claimWaveInterval(ref.key, Math.round(passiveNumber(ref.params, "everyNWaves", 10, 2, 50)))) {
+      copyNeighbourHeldItem(Math.round(passiveNumber(ref.params, "recipientSlot", 5, 1, 6)), ref.blueprint.name);
+    }
+  }
+}
+
+export function customExtraMapRoutes(): number {
+  return activePassiveRefs("passive.extra-map-routes").reduce(
+    (sum, ref) => sum + Math.round(passiveNumber(ref.params, "routes", 1, 1, 3)) * ref.mod.getStackCount(),
+    0,
+  );
+}
+
+export function customNotorietyOverstayScale(): number {
+  let scale = 1;
+  for (const ref of activePassiveRefs("passive.notoriety-slowdown")) {
+    scale *= (1 - passiveNumber(ref.params, "slowPercent", 50, 10, 90) / 100) ** ref.mod.getStackCount();
+  }
+  return Math.max(0.1, scale);
+}
+
+export function customNotorietyLootMultiplier(overstay: number): number {
+  if (overstay <= 0) {
+    return 1;
+  }
+  let mult = 1;
+  for (const ref of activePassiveRefs("passive.notoriety-slowdown")) {
+    mult *= 1 + passiveNumber(ref.params, "lootBonusPercent", 50, 0, 200) / 100;
+  }
+  return mult;
+}
+
+export function customTrainerMoneyMultiplier(): number {
+  let mult = 1;
+  for (const ref of activePassiveRefs("passive.trainer-money-gamble")) {
+    const won = rollOncePerWave(ref.key, passiveNumber(ref.params, "winChance", 55, 5, 95));
+    mult *= won ? passiveNumber(ref.params, "winMultiplier", 2, 1.5, 5) : 0;
+  }
+  return mult;
+}
+
 /**
  * Returns all active AbAttrs from custom held items on `pokemon` (and party-wide custom passive
  * items when `pokemon.isPlayer()`). O(1) empty array when no custom items are registered.
@@ -639,7 +1010,10 @@ export function getCustomHeldItemAttrsForPokemon(pokemon: Pokemon): readonly AbA
   ITEM_ATTR_LOOKUP_LATCH.add(pokemon);
   try {
     const collected: AbAttr[] = [];
-    for (const mod of globalScene.modifiers) {
+    const sideModifiers = pokemon.isPlayer()
+      ? globalScene.modifiers
+      : globalScene.findModifiers(m => m instanceof CustomHeldItemModifier, false);
+    for (const mod of sideModifiers) {
       if (mod instanceof CustomHeldItemModifier && mod.pokemonId === pokemon.id) {
         if (erIsHeldItemDisabled(pokemon, mod.type?.id)) {
           continue;
@@ -686,9 +1060,12 @@ export function applyCustomHeldItemAttrs<T extends AbAttrString>(
   }
   const pokemon = params.pokemon;
   const simulated = params.simulated === true;
-  const held = globalScene.modifiers.filter(
-    (m): m is CustomHeldItemModifier => m instanceof CustomHeldItemModifier && m.pokemonId === pokemon.id,
-  );
+  // Enemy held items live in the scene's enemy modifier list; party-wide Passive Relics are player-only.
+  const held = (
+    pokemon.isPlayer()
+      ? globalScene.modifiers
+      : globalScene.findModifiers(m => m instanceof CustomHeldItemModifier, false)
+  ).filter((m): m is CustomHeldItemModifier => m instanceof CustomHeldItemModifier && m.pokemonId === pokemon.id);
   const passives = pokemon.isPlayer()
     ? globalScene.modifiers.filter((m): m is CustomPassiveItemModifier => m instanceof CustomPassiveItemModifier)
     : [];
@@ -1499,6 +1876,20 @@ export function initCustomItems(
   registerCustomHeldItemAttrProvider(getCustomHeldItemAttrsForPokemon);
   registerCustomItemWaveAdvanceHook(advanceAllCustomItemCharges);
   registerCustomItemSwitchResetHook(handleCustomItemPokemonSwitchOut);
+  registerCustomItemBiomeResetHook(resetBiomeScopedCustomItemCharges);
+  registerCustomPassiveRunHooks({
+    shopCostMultiplier: customShopCostMultiplier,
+    eggHatchBonus: customEggHatchBonus,
+    mysteryEncounterTargetBonus: customMysteryEncounterTargetBonus,
+    trainerExtraRewards: customTrainerExtraRewards,
+    recordCatch: customRecordCatch,
+    scoutEnemies: customScoutEnemies,
+    waveStartTick: customWaveStartTick,
+    extraMapRoutes: customExtraMapRoutes,
+    notorietyOverstayScale: customNotorietyOverstayScale,
+    notorietyLootMultiplier: customNotorietyLootMultiplier,
+    trainerMoneyMultiplier: customTrainerMoneyMultiplier,
+  });
   if (!catalog || typeof catalog !== "object") {
     return result;
   }
@@ -1506,7 +1897,8 @@ export function initCustomItems(
   const registry = modifierTypes as unknown as Record<string, () => ModifierType>;
 
   for (const [key, bp] of Object.entries(catalog)) {
-    if (!bp || typeof bp !== "object" || !bp.name || !TIER_MAP[bp.tier]) {
+    // `ModifierTier.COMMON` is 0, so test membership rather than truthiness.
+    if (!bp || typeof bp !== "object" || !bp.name || TIER_MAP[bp.tier] === undefined) {
       result.skippedInvalid++;
       continue;
     }
@@ -1525,6 +1917,9 @@ export function initCustomItems(
     }
 
     registry[modKey] = () => makeModifierTypeForBlueprint(key, bp);
+    // Saves resolve types through ModifierData's registry (not `modifierTypes`): without this the
+    // custom item and its companion modifiers are dropped on Continue.
+    registerModifierDataTypeFactory(modKey, registry[modKey]);
     const tier = TIER_MAP[bp.tier];
     if (!modifierPool[tier]) {
       modifierPool[tier] = [];

@@ -15,7 +15,16 @@
 
 import type { EffectBase } from "./effects";
 import { STAT_OPTIONS, TARGET_OPTIONS, TYPE_OPTIONS } from "./enums";
-import { booleanParam, numberParam, type ParamDef, selectParam, sliderParam, textParam } from "./params";
+import {
+  booleanParam,
+  numberParam,
+  type ParamDef,
+  percentPerStackParam,
+  scalingModeParam,
+  selectParam,
+  sliderParam,
+  textParam,
+} from "./params";
 
 const TARGET = (): ParamDef => selectParam("target", "Who", TARGET_OPTIONS, "holder");
 
@@ -85,7 +94,7 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.set-matchup",
     kind: "calc",
-    label: "Make an immune matchup count as a normal hit",
+    label: "Make immune matchups hit with {matchup}x effectiveness",
     requires: [],
     params: [numberParam("matchup", "Effectiveness to use (1 = normal)", 1, 0, 4, 0.25)],
     modifies: "typeMultiplier",
@@ -305,23 +314,45 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
       selectParam(
         "target",
         "Who gets the change",
-        ["me", "the other Pokemon", "every adjacent foe", "every other adjacent Pokemon"],
+        [
+          "me",
+          "the other Pokemon",
+          "every adjacent foe",
+          "every other adjacent Pokemon",
+          "holder-side",
+          "opposing-side",
+        ],
         "me",
         {
           me: "me",
           "the other Pokemon": "the other Pokemon",
           "every adjacent foe": "every foe next to me",
           "every other adjacent Pokemon": "every Pokemon next to me (foes and partners)",
+          "holder-side": "me and every partner on my side",
+          "opposing-side": "every foe on the field",
         },
       ),
       textParam("stats", "Stats (names, separated by commas)", "Attack, Sp. Atk"),
       numberParam("stages", "Number of stages (-6 to 6)", 1, -6, 6, 1, true),
+      selectParam("pick", "Which of the stats change", ["all", "highest"], "all", {
+        all: "Every stat listed",
+        highest: "Only the highest stat listed",
+      }),
       booleanParam(
         "intimidateRules",
         "Follow the Intimidate rules (foe abilities can block it, Substitute stops it)",
         false,
       ),
+      selectParam("tie", "On a tie (highest stat only)", ["first", "last"], "first", {
+        first: "The first stat listed wins",
+        last: "The last stat listed wins",
+      }),
+      selectParam("source", "Stats compared (highest stat only)", ["in-battle", "stored"], "in-battle", {
+        "in-battle": "The stats in this battle",
+        stored: "The stored stats, without battle changes",
+      }),
     ],
+    labelVariants: [{ params: { pick: "highest" }, label: "Change the top stat of {stats} by {stages} for {target}" }],
     implemented: true,
     synonyms: [
       "raise several stats",
@@ -495,7 +526,7 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.add-stat-share",
     kind: "calc",
-    label: "Add {share} of my {sourceStat} to the stat",
+    label: "Add {share} of my {sourceStat} to {stat}",
     requires: [],
     params: [
       selectParam("stat", "Only for this stat", ["any", ...STAT_OPTIONS], "any", {
@@ -902,7 +933,13 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
     kind: "calc",
     label: "Multiply my move's accuracy by {multiplier}",
     requires: [],
-    params: [numberParam("multiplier", "Accuracy multiplier (1.1 = +10%, 1.2 = +20%)", 1.1, 0.1, 5, 0.05)],
+    params: [
+      numberParam("multiplier", "Accuracy multiplier (1.1 = +10%, 0.8 = 20% less)", 1.1, 0, 5, 0.05),
+      scalingModeParam(["per-count"]),
+      percentPerStackParam(5),
+      numberParam("maxCount", "Most benched teammates counted (number)", 5, 0, 5, 1, true),
+    ],
+    labelVariants: [{ params: { mode: "per-count" }, label: "Raise accuracy {percentPerStack}% per benched teammate" }],
     modifies: "accuracy",
     implemented: true,
     synonyms: ["wide lens", "zoom lens", "compound eyes", "accuracy boost", "more accurate", "victory star"],
@@ -944,7 +981,7 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.cure-mental-tags",
     kind: "event",
-    label: "Cure {target}'s mental effects (Taunt, Encore, Infatuation, Torment, Disable, Heal Block)",
+    label: "Cure {target}'s mental effects, like Taunt and Encore",
     requires: [],
     params: [TARGET()],
     feasibility: ["Target must be under Taunt, Encore, Infatuation, Torment, Disable, or Heal Block"],
@@ -973,7 +1010,7 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.damage-percent",
     kind: "event",
-    label: "Deal {percent}% of {basedOn}'s max HP as indirect damage to {target}",
+    label: "Deal {percent}% of max HP as indirect damage to {target}",
     requires: [],
     params: [
       selectParam("target", "Who takes damage", TARGET_OPTIONS, "other"),
@@ -1061,7 +1098,7 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.gain-charge",
     kind: "event",
-    label: "Gain +{amount} charge(s) on {target} (slot {slot}, max {max})",
+    label: "Give {target} {amount} charges in {slot} (up to {max})",
     requires: [],
     params: [
       TARGET(),
@@ -1079,12 +1116,13 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.spend-charge",
     kind: "event",
-    label: "Spend {amount} charge(s) from {target} (slot {slot})",
+    label: "Spend {amount} charges from {target}'s {slot}",
+    labelVariants: [{ params: { all: true }, label: "Spend every charge from {target}'s {slot}" }],
     requires: [],
     params: [
       TARGET(),
       numberParam("amount", "Charges to spend", 1, 1, 99, 1, true),
-      booleanParam("all", "Spend ALL current charges instead (requires at least 1)", false),
+      booleanParam("all", "Spend every current charge instead (needs at least 1)", false),
       textParam("slot", "Charge slot (default = item's own charges)", "default"),
     ],
     feasibility: ["The target must hold at least the required number of charges (aborts the rule if not)"],
@@ -1098,7 +1136,7 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.set-charge",
     kind: "event",
-    label: "Set {target}'s charges ({slot}) to {amount}",
+    label: "Set {target}'s {slot} charges to {amount}",
     requires: [],
     params: [
       TARGET(),
@@ -1112,7 +1150,7 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.multiply-power-per-charge",
     kind: "calc",
-    label: "Change move power by {percentPerCharge}% per stored charge ({slot})",
+    label: "Change move power by {percentPerCharge}% per charge ({slot})",
     requires: [],
     params: [
       numberParam("percentPerCharge", "Power change (%) per charge", 10, -50, 200, 1),
@@ -1127,7 +1165,7 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.multiply-damage-per-charge",
     kind: "calc",
-    label: "Change damage by {percentPerCharge}% per stored charge ({slot})",
+    label: "Change damage by {percentPerCharge}% per charge ({slot})",
     requires: [],
     params: [
       numberParam("percentPerCharge", "Damage change (%) per charge (negative reduces damage taken)", 10, -50, 200, 1),
@@ -1145,7 +1183,7 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
   {
     id: "effect.multiply-stat-per-charge",
     kind: "calc",
-    label: "Change {stat} by {percentPerCharge}% per stored charge ({slot})",
+    label: "Change {stat} by {percentPerCharge}% per charge ({slot})",
     requires: ["stat"],
     params: [
       selectParam("stat", "Which stat", ["current", ...STAT_OPTIONS], "current"),
@@ -1198,5 +1236,94 @@ export const LIBRARY_EFFECTS: readonly EffectBase[] = [
     implemented: true,
     synonyms: ["block crit with charge", "crit shield charge", "spend charge block crit", "aegis"],
     examples: ["Block an incoming critical hit by spending 1 charge (Aegis Ward Relic)"],
+  },
+
+  // ---- Consolidated canonical effects and the Item Studio additions --------------------------------
+  {
+    id: "effect.heal-hp",
+    kind: "event",
+    label: "Heal {target} for {amount} of max HP",
+    requires: [],
+    params: [
+      selectParam("target", "Who is healed", [...TARGET_OPTIONS, "adjacent-allies", "bench-slots"], "holder", {
+        "holder-side": "Me and every ally on my side",
+        "adjacent-allies": "My active adjacent allies (shows a message)",
+        "bench-slots": "Benched teammates in the party slots below",
+      }),
+      numberParam("amount", "How much (percent, or N for one Nth)", 25, 1, 100, 1),
+      selectParam("unit", "Amount is", ["percent", "fraction"], "percent", {
+        percent: "A percentage of max HP",
+        fraction: "One Nth of max HP (amount = N)",
+      }),
+      textParam("slots", "Party slots for benched teammates (for example 2, 3; or all bench)", "all-bench"),
+      selectParam("basedOn", "Whose max HP sets the amount", ["target", "holder"], "target", {
+        target: "The healed Pokemon",
+        holder: "The ability owner",
+      }),
+      booleanParam("instant", "Heal at once, without a healing step", false),
+      booleanParam("showAnimation", "Show the healing animation", false),
+    ],
+    labelVariants: [{ params: { target: "bench-slots" }, label: "Heal party slots {slots} for {amount} of max HP" }],
+    implemented: true,
+    synonyms: ["restore hp", "recover", "heal", "regenerate", "leftovers", "field medic", "heal bench", "full heal"],
+    examples: ["Heal 1/16 of max HP every turn (Leftovers)", "Heal benched slots 2 and 3 by 1/12 (Field Medic)"],
+  },
+  {
+    id: "effect.damage-hp",
+    kind: "event",
+    label: "Hurt {target} by {amount} of max HP",
+    requires: [],
+    params: [
+      selectParam("target", "Who takes damage", [...TARGET_OPTIONS, "foes", "everyone-else"], "other", {
+        foes: "Every foe (field chip damage)",
+        "everyone-else": "Every other Pokemon on the field",
+      }),
+      numberParam("amount", "How much (percent, or N for one Nth)", 10, 1, 100, 1),
+      selectParam("unit", "Amount is", ["percent", "fraction"], "percent", {
+        percent: "A percentage of HP",
+        fraction: "One Nth of HP (amount = N)",
+      }),
+      selectParam("basedOn", "Whose HP sets the damage", ["target", "holder", "target-current"], "target", {
+        target: "The damaged Pokemon's max HP",
+        holder: "My max HP",
+        "target-current": "The damaged Pokemon's current HP",
+      }),
+      textParam("sparedTypes", "Types that are spared (names, separated by commas)", ""),
+      booleanParam("poisonHealRecovers", "Poison Heal users heal the same amount instead (every-foe choices)", false),
+    ],
+    labelVariants: [
+      { params: { basedOn: "holder" }, label: "Hurt {target} by {amount} of my max HP" },
+      { params: { basedOn: "target-current" }, label: "Hurt {target} by {amount} of their current HP" },
+    ],
+    feasibility: ["Someone targeted must still be standing, not of a spared type and not immune to indirect damage"],
+    implemented: true,
+    synonyms: ["chip damage", "indirect damage", "life orb", "rocky helmet", "black sludge", "toxic spill", "lose hp"],
+    examples: ["Lose 10% max HP after landing an attack (Life Orb)", "Every foe loses 1/8 of its max HP each turn"],
+  },
+  {
+    id: "effect.set-min-hits",
+    kind: "calc",
+    label: "Make 2-5 hit moves hit at least {minHits} times",
+    requires: ["move"],
+    params: [
+      numberParam("minHits", "Fewest hits (2-5)", 4, 2, 5, 1, true),
+      numberParam("bonus", "Extra minimum per stack, like Loaded Dice (minimum = 2 + this)", 0, 0, 3, 1, true),
+    ],
+    modifies: "hitCount",
+    feasibility: ["Only moves that hit 2 to 5 times; never more than 5 hits"],
+    implemented: true,
+    synonyms: ["loaded dice", "skill link", "more hits", "minimum hits", "multi hit floor"],
+    examples: ["Multi-hit moves hit at least 4 times (Loaded Dice)"],
+  },
+  {
+    id: "effect.pass-positive-stages",
+    kind: "event",
+    label: "Pass my stat boosts to the Pokemon switching in",
+    requires: [],
+    params: [],
+    feasibility: ["I must leave the field with at least one raised stat"],
+    implemented: true,
+    synonyms: ["bonded charm", "baton pass", "pass boosts", "soft baton pass", "share stat boosts"],
+    examples: ["When I switch out, the Pokemon coming in keeps my stat boosts (Bonded Charm)"],
   },
 ];

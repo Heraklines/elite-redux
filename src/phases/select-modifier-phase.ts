@@ -76,6 +76,10 @@ import {
   erScrapMagnetExtraRewards,
 } from "#data/elite-redux/er-relics";
 import {
+  customItemShopCostMultiplier,
+  customItemTrainerExtraRewards,
+} from "#data/elite-redux/item-studio/custom-item-hook";
+import {
   applyMoodyCoordinatorRewardOptions,
   getMoodyCoordinatorRecyclerSelectionCount,
   getMoodyCoordinatorRewardReplacementRule,
@@ -1011,6 +1015,7 @@ export class SelectModifierPhase extends BattlePhase {
     // Apply Black Sludge to healing item cost
     const healingItemCost = new NumberHolder(shopOption.cost);
     globalScene.applyModifier(HealShopCostModifier, true, healingItemCost);
+    healingItemCost.value = Math.floor(healingItemCost.value * customItemShopCostMultiplier("healing-shop"));
     const cost = healingItemCost.value;
 
     if (globalScene.money < cost && !Overrides.WAIVE_ROLL_FEE_OVERRIDE) {
@@ -1902,7 +1907,7 @@ export class SelectModifierPhase extends BattlePhase {
     // ER relic (#439): Scrap Magnet - trainer battles have a 25% chance to drop one
     // extra reward option. The roll is cached per wave so rerolls/copies are stable.
     if (globalScene.currentBattle?.battleType === BattleType.TRAINER) {
-      modifierCountHolder.value += erScrapMagnetExtraRewards();
+      modifierCountHolder.value += erScrapMagnetExtraRewards() + customItemTrainerExtraRewards();
     }
 
     // ER relic (#439): Merchant's Seal - every reward screen offers one extra item
@@ -2030,7 +2035,10 @@ export class SelectModifierPhase extends BattlePhase {
     // ER relic (#439): Merchant's Seal halves the reroll cost. Applied last so it
     // composes with the wave/rerollCount scaling and any Black-Sludge adjustment;
     // floored to a whole ₽. 1x (untouched) unless the relic is held.
-    return Math.floor(modifiedRerollCost.value * erMerchantsSealRerollMultiplier());
+    // Item Studio Passive Relics: `passive.shop-discount` targeting all prices or rerolls.
+    return Math.floor(
+      modifiedRerollCost.value * erMerchantsSealRerollMultiplier() * customItemShopCostMultiplier("rerolls"),
+    );
   }
 
   getPoolType(): ModifierPoolType {

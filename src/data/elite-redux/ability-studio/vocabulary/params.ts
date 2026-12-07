@@ -131,6 +131,42 @@ export function textParam(id: string, label: string, def = ""): ParamDef {
   return { id, label, control: "text", default: def };
 }
 
+// ---- Shared settings of the consolidated (canonical) effects ------------------------------------------------------
+
+/** Player words of every scaling mode a canonical effect can offer. */
+const SCALING_MODE_LABELS: Readonly<Record<string, string>> = {
+  flat: "A fixed multiplier",
+  "per-charge": "Per stored charge",
+  "per-fainted-ally": "Per fainted teammate",
+  "per-count": "Per counted Pokemon or weight class",
+  "per-consecutive-use": "Per repeat use of the same move",
+};
+
+/** How a multiplier scales: "flat" (the multiplier as set) or a share per charge, count or repeat use. */
+export function scalingModeParam(modes: readonly string[]): ParamDef {
+  return selectParam("mode", "How it scales", ["flat", ...modes], "flat", SCALING_MODE_LABELS);
+}
+
+/** Percent change per stored charge, counted Pokemon or repeat use (every scaling mode but "flat"). */
+export function percentPerStackParam(def: number): ParamDef {
+  return numberParam("percentPerStack", "Change per charge, count or repeat use (%)", def, -50, 200, 1);
+}
+
+/** The cap of the total scaled change, in percent. */
+export function maxPercentParam(def: number): ParamDef {
+  return numberParam("maxPercent", "Most total change (%)", def, 0, 1000, 5);
+}
+
+/** Which charge pool is read or spent ("default" = the item's own charges). */
+export function chargeSlotParam(): ParamDef {
+  return textParam("slot", "Charge slot (default = the item's own charges)", "default");
+}
+
+/** Charges spent each time the effect acts; 0 keeps it free. */
+export function chargeCostParam(): ParamDef {
+  return numberParam("chargeCost", "Charges spent each time (0 = free)", 0, 0, 99, 1, true);
+}
+
 /** Fills in defaults for every param the caller did not give. Unknown keys are kept for validation. */
 export function withParamDefaults(defs: readonly ParamDef[], values: ParamValues | undefined): ParamValues {
   const out: Record<string, ParamValue> = {};

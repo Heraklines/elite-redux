@@ -16,10 +16,11 @@
 // is rolled after every IF, exactly where componentRules roll it.
 
 import { AbAttr, AbilityAttrs, ReceivedMoveDamageMultiplierAbAttr } from "#abilities/ab-attrs";
+import { allMoves } from "#data/data-lists";
 import { HitResult } from "#enums/hit-result";
 import type { Pokemon } from "#field/pokemon";
 import type { AbAttrBaseParams } from "#types/ability-types";
-import type { CompositionRuleV2 } from "../composition-types";
+import { type CompositionRuleV2, type ConditionNode, isBlockRef, isGroupAll, isGroupAny } from "../composition-types";
 import { validateComposition } from "../validate-composition";
 import { getWhen } from "../when-registry";
 import { compileConditionList } from "./conditions";
@@ -67,6 +68,44 @@ const ENGINE_FIELDS: Readonly<Record<string, Readonly<Record<string, unknown>>>>
   PostSummonAbAttr: { activateOnGain: true },
 };
 
+/** What a cancel.move-selection rule refuses, read from its IF list to pick the text the player sees. */
+type DenialKind = "locked" | "status" | "other";
+
+function denialKindOf(nodes: readonly ConditionNode[]): DenialKind {
+  for (const node of nodes) {
+    if (isBlockRef(node)) {
+      if (node.block === "move.not-last-used") {
+        return "locked";
+      }
+      if (node.block === "move.category" && node.params?.category === "STATUS") {
+        return "status";
+      }
+    } else if (isGroupAll(node) || isGroupAny(node)) {
+      const inner = denialKindOf(isGroupAll(node) ? node.all : node.any);
+      if (inner !== "other") {
+        return inner;
+      }
+    }
+  }
+  return "other";
+}
+
+function moveSelectionDenial(kind: DenialKind, frame: Frame): string {
+  const name = frame.holder.getNameToRender();
+  if (kind === "locked") {
+    const last = frame.holder.getLastNonVirtualMove(true);
+    if (last !== undefined) {
+      return `${name} is locked into ${allMoves[last.move].name}!`;
+    }
+  }
+  if (kind === "status") {
+    return `${name} can't use status moves!`;
+  }
+  return frame.move === undefined
+    ? `${name} can't use that move right now!`
+    : `${name} can't use ${frame.move.name} right now!`;
+}
+
 export function compileCompositionRule(rule: CompositionRuleV2): AbAttr {
   const problems = validateComposition([rule]);
   if (problems.length > 0) {
@@ -89,6 +128,7 @@ export function compileCompositionRule(rule: CompositionRuleV2): AbAttr {
   const feasibility = compiledEffects.flatMap(effect => (effect.feasible === undefined ? [] : [effect.feasible]));
   const whenId = when.id;
   const momentGate = MOMENT_GATES[whenId];
+  const denialKind = whenId === "cancel.move-selection" ? denialKindOf(rule.if ?? []) : undefined;
   const carrier = Reflect.construct(
     AbAttr as unknown as new (
       show?: boolean,
@@ -149,12 +189,20 @@ export function compileCompositionRule(rule: CompositionRuleV2): AbAttr {
     for (const run of effects) {
       run({ frame, params: params as unknown as RawParams });
     }
+    if (denialKind !== undefined) {
+      const { cancelled, denial } = params as unknown as { cancelled: { value: boolean }; denial?: { value: string } };
+      if (cancelled.value && denial !== undefined && denial.value === "") {
+        denial.value = moveSelectionDenial(denialKind, frame);
+      }
+    }
   };
   carrier.getTriggerMessage = () => null;
   if (carrier instanceof ReceivedMoveDamageMultiplierAbAttr) {
     // The engine reads this through appliesToFixedDamage(); the constructor that sets it never ran.
     (carrier as unknown as { affectsFixedDamage: boolean }).affectsFixedDamage = rule.do.some(
-      effect => effect.block === "effect.multiply-damage-taken" && effect.params?.affectsFixedDamage === true,
+      effect =>
+        (effect.block === "effect.multiply-damage-taken" || effect.block === "effect.multiply-damage")
+        && effect.params?.affectsFixedDamage === true,
     );
   }
   return carrier;

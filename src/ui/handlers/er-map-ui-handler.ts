@@ -23,6 +23,7 @@ import type { ErRouteNode } from "#data/elite-redux/er-biome-routing";
 import { getErPendingNodes } from "#data/elite-redux/er-biome-routing";
 import { getErBiomeHistory, getTreasureFragments, TREASURE_FRAGMENTS_FOR_REWARD } from "#data/elite-redux/er-map-nodes";
 import { erCartographersLensExtraNodes } from "#data/elite-redux/er-relics";
+import { customItemExtraMapRoutes } from "#data/elite-redux/item-studio/custom-item-hook";
 import type { BiomeId } from "#enums/biome-id";
 import { Button } from "#enums/buttons";
 import { TextStyle } from "#enums/text-style";
@@ -447,7 +448,7 @@ export class ErMapUiHandler extends UiHandler {
     // mystery-event route).
     // Cap the drawn onward row at 5, but raise it by the Cartographer's Lens relic's
     // extra-node reveal so the extra onward node it reveals (#439) isn't truncated.
-    const onwardCount = Math.min(5 + erCartographersLensExtraNodes(), this.onward.length);
+    const onwardCount = Math.min(5 + erCartographersLensExtraNodes() + customItemExtraMapRoutes(), this.onward.length);
     if (onwardCount > 0 && currentBiome !== undefined) {
       const oRowW = onwardCount * TILE_W + Math.max(0, onwardCount - 1) * TILE_GAP;
       const oStartX = (PANEL_W - oRowW) / 2 + TILE_W / 2;

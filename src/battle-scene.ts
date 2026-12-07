@@ -129,6 +129,10 @@ import { applyErTrainerHeldItems } from "#data/elite-redux/er-trainer-runtime-ho
 import { ErWardStoneModifier, grantErWardStone } from "#data/elite-redux/er-ward-stones";
 import { erBattleFormDumpToBaseSpeciesId } from "#data/elite-redux/init-elite-redux-er-custom-form-changes";
 import { CASCOON_ANGELS_WRATH_MOVES } from "#data/elite-redux/init-elite-redux-movesets";
+import {
+  customItemMysteryEncounterTargetBonus,
+  onCustomItemBiomeChange,
+} from "#data/elite-redux/item-studio/custom-item-hook";
 import { CustomHeldItemModifier } from "#data/elite-redux/item-studio/init-custom-items";
 import {
   generateEndlessEnemyBoonLoadout,
@@ -2716,6 +2720,8 @@ export class BattleScene extends SceneBase {
     // Second Wind / Anchor once-per-biome charges, Scrap Magnet wave-roll cache)
     // on every biome entry.
     resetErRelicBiomeState();
+    // Item Studio: refill custom items/Passive Relics whose charges reset every biome.
+    onCustomItemBiomeChange();
     // ER: clear per-battle relic counters (Cursed Idol / Pharaoh's Ankh) for a
     // genuinely new biome/run, so a fresh battle re-arms them. NOT on a reload
     // (restoring=true) - there the in-progress counters were just restored from
@@ -5498,7 +5504,7 @@ export class BattleScene extends SceneBase {
     const baseTarget = isErSprintMode(this.gameMode.modeId)
       ? getErMysteryEncounterTarget()
       : AVERAGE_ENCOUNTERS_PER_RUN_TARGET;
-    const effectiveTarget = baseTarget + erMysteryCharmTargetBonus();
+    const effectiveTarget = baseTarget + erMysteryCharmTargetBonus() + customItemMysteryEncounterTargetBonus();
     const expectedEncountersByFloor =
       (effectiveTarget / (highestMysteryEncounterWave - lowestMysteryEncounterWave))
       * (waveIndex - lowestMysteryEncounterWave);

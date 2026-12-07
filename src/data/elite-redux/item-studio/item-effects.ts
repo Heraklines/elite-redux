@@ -79,6 +79,8 @@ export const PASSIVE_MECHANIC_OPTIONS = [
   "exp-share",
   "exp-balance",
 ] as const;
+export const SHOP_DISCOUNT_TARGETS = ["all", "healing", "rerolls"] as const;
+export const CHARGE_RESET_SCOPES = ["never", "battle", "wave", "switch", "biome"] as const;
 
 export type ItemEffectCategory =
   | "Healing & Recovery"
@@ -615,12 +617,28 @@ export const PASSIVE_EFFECT_REGISTRY: readonly ItemEffectDef[] = [
   {
     id: "passive.shop-discount",
     domain: "passive",
-    label: "Reduce healing shop item prices by {percent}%",
-    summary: "Makes post-wave healing & shop items cheaper for the rest of the run.",
+    label: "Cut {target} prices by {percent}%",
+    summary:
+      "Makes the shop cheaper for the rest of the run: every shop price, only the healing items in the reward shop, or only shop rerolls.",
     category: "Shop & Economy",
-    params: [sliderParam("percent", "Price discount (%)", 20, 5, 75, 5, true)],
-    synonyms: ["shop discount", "cheaper shop", "coupon", "sale", "cheaper potions"],
-    examples: ["20% discount on shop healing items"],
+    params: [
+      sliderParam("percent", "Price discount (%)", 20, 5, 75, 5, true),
+      selectParam("target", "Which prices", SHOP_DISCOUNT_TARGETS, "all", {
+        all: "all shop",
+        healing: "healing item",
+        rerolls: "shop reroll",
+      }),
+    ],
+    synonyms: [
+      "shop discount",
+      "cheaper shop",
+      "coupon",
+      "sale",
+      "cheaper potions",
+      "cheaper rerolls",
+      "merchant's seal",
+    ],
+    examples: ["20% off every shop price", "50% off shop rerolls (Merchant's Seal)", "30% off healing items"],
   },
   {
     id: "passive.interest-rate",
@@ -663,6 +681,133 @@ export const PASSIVE_EFFECT_REGISTRY: readonly ItemEffectDef[] = [
       "key item",
     ],
     examples: ["Unlock Mega Evolution", "Unlock Tera Orb + Map"],
+  },
+  {
+    id: "passive.wave-interval-heal",
+    domain: "passive",
+    label: "Every {everyNWaves} waves, heal the whole party by {percent}% of max HP",
+    summary:
+      "On every Nth wave, restores a share of max HP to every living party Pokémon before the battle starts (at 100% it is a full heal that also cures status, like Covenant of Rest).",
+    category: "Battle Utility",
+    params: [
+      sliderParam("everyNWaves", "Every N waves", 7, 2, 50, 1, true),
+      sliderParam("percent", "Heal (% of max HP)", 100, 5, 100, 5, true),
+    ],
+    synonyms: ["covenant of rest", "periodic heal", "rest stop", "heal every few waves", "party heal"],
+    examples: ["Full party heal every 7th wave (Covenant of Rest)", "Heal the party 25% every 3 waves"],
+  },
+  {
+    id: "passive.egg-hatch-speed",
+    domain: "passive",
+    label: "Eggs gain {extraWaves} extra wave(s) of hatch progress every wave",
+    summary: "Every carried egg hatches faster: each wave counts as extra hatch progress (like Warm Incubator).",
+    category: "Run Progression",
+    params: [sliderParam("extraWaves", "Extra hatch waves per wave", 1, 1, 5, 1, true)],
+    synonyms: ["warm incubator", "hatch faster", "egg speed", "incubator", "flame body eggs"],
+    examples: ["+1 hatch wave per wave (Warm Incubator)"],
+  },
+  {
+    id: "passive.mystery-encounter-rate",
+    domain: "passive",
+    label: "Mystery encounters appear more often (+{targetBonus} expected per run)",
+    summary:
+      "Raises how many mystery encounters the run aims for, so they show up far more often (+20 is about one every 5 waves, like Mystery Charm).",
+    category: "Run Progression",
+    params: [sliderParam("targetBonus", "Extra encounters per run", 20, 5, 60, 5, true)],
+    synonyms: ["mystery charm", "more mystery encounters", "event rate", "more events"],
+    examples: ["+20 mystery encounter target (Mystery Charm)"],
+  },
+  {
+    id: "passive.trainer-extra-drop",
+    domain: "passive",
+    label: "Trainer battles have a {chance}% chance to offer {extraRewards} extra reward(s)",
+    summary:
+      "After a trainer battle, rolls once per wave for extra item choices on the reward screen (like Scrap Magnet).",
+    category: "Economy & Rewards",
+    params: [
+      sliderParam("chance", "Chance (%)", 25, 5, 100, 5, true),
+      sliderParam("extraRewards", "Extra reward options", 1, 1, 3, 1, true),
+    ],
+    synonyms: ["scrap magnet", "extra trainer loot", "bonus reward", "trainer drop"],
+    examples: ["25% chance of +1 trainer reward (Scrap Magnet)"],
+  },
+  {
+    id: "passive.catch-candy",
+    domain: "passive",
+    label: "Every {everyNCatches} new species caught grants {candy} candy for that species",
+    summary:
+      "Counts the different species you catch this run; each time the count reaches a multiple of N, the newest species' line gets candy (like Collector's Album).",
+    category: "Run Progression",
+    params: [
+      sliderParam("everyNCatches", "Every N new species", 3, 1, 10, 1, true),
+      sliderParam("candy", "Candy granted", 3, 1, 20, 1, true),
+    ],
+    synonyms: ["collector's album", "candy for catches", "catch reward", "pokedex reward"],
+    examples: ["3 candy every 3rd new species (Collector's Album)"],
+  },
+  {
+    id: "passive.copy-held-item",
+    domain: "passive",
+    label: "Every {everyNWaves} waves, party slot {recipientSlot} copies a held item from a neighbouring slot",
+    summary:
+      "On every Nth wave, the chosen party slot gains a copy of one transferable held item from the slot just before or after it (like Quartermaster). Never exceeds the item's stack limit.",
+    category: "Economy & Rewards",
+    params: [
+      sliderParam("everyNWaves", "Every N waves", 10, 2, 50, 1, true),
+      sliderParam("recipientSlot", "Receiving party slot", 5, 1, 6, 1, true),
+    ],
+    synonyms: ["quartermaster", "duplicate item", "copy held item", "item copy", "supply drop"],
+    examples: ["Every 10 waves slot 5 copies an item from slot 4 or 6 (Quartermaster)"],
+  },
+  {
+    id: "passive.scout-enemies",
+    domain: "passive",
+    label: "Before each battle, report the types of the first {enemies} enemy Pokémon",
+    summary:
+      "Queues a short scout report naming the upcoming enemy Pokémon and their types before every battle (like Lookout).",
+    category: "Battle Utility",
+    params: [sliderParam("enemies", "Enemies scouted", 1, 1, 6, 1, true)],
+    synonyms: ["lookout", "scout", "enemy preview", "scouting report", "foresight"],
+    examples: ["Scout the lead enemy's types (Lookout)"],
+  },
+  {
+    id: "passive.extra-map-routes",
+    domain: "passive",
+    label: "Reveal {routes} extra onward route(s) on the World Map",
+    summary:
+      "Shows more of your next biome choices on the World Map so you can compare them before picking (like Cartographer's Lens).",
+    category: "Run Progression",
+    params: [sliderParam("routes", "Extra routes", 1, 1, 3, 1, true)],
+    synonyms: ["cartographer's lens", "map", "more routes", "biome choices", "world map"],
+    examples: ["+1 onward route (Cartographer's Lens)"],
+  },
+  {
+    id: "passive.notoriety-slowdown",
+    domain: "passive",
+    label: "Biome notoriety builds {slowPercent}% slower and over-stayed enemies drop {lootBonusPercent}% more loot",
+    summary:
+      "Lets you linger in a biome: the notoriety that toughens enemies after you over-stay builds slower, and over-stayed enemies drop more items (like Trailblazer's Mark).",
+    category: "Run Progression",
+    params: [
+      sliderParam("slowPercent", "Notoriety slowdown (%)", 50, 10, 90, 5, true),
+      sliderParam("lootBonusPercent", "Extra over-stay loot (%)", 50, 0, 200, 10, true),
+    ],
+    synonyms: ["trailblazer's mark", "notoriety", "linger", "overstay", "slower difficulty"],
+    examples: ["Notoriety 50% slower, +50% over-stay loot (Trailblazer's Mark)"],
+  },
+  {
+    id: "passive.trainer-money-gamble",
+    domain: "passive",
+    label: "Trainer prize money has a {winChance}% chance to be multiplied by {winMultiplier}, otherwise it is lost",
+    summary:
+      "After each trainer battle, flips a coin (once per wave): on a win the money reward is multiplied, on a loss it is lost entirely (like Gambler's Coin).",
+    category: "Shop & Economy",
+    params: [
+      sliderParam("winChance", "Win chance (%)", 55, 5, 95, 5, true),
+      sliderParam("winMultiplier", "Win multiplier", 2, 1.5, 5, 0.5),
+    ],
+    synonyms: ["gambler's coin", "double or nothing", "gamble", "coin flip", "risky money"],
+    examples: ["Double trainer money 55% of the time, lose it 45% (Gambler's Coin)"],
   },
 ];
 
@@ -812,6 +957,16 @@ function validateItemEffectRef(
         path: `${path}.params.${p.id}`,
         message: `${p.id} must be a finite number`,
       });
+    } else if (
+      (p.control === "number" || p.control === "slider")
+      && ((p.min !== undefined && (raw as number) < p.min)
+        || (p.max !== undefined && (raw as number) > p.max)
+        || (p.integer === true && !Number.isInteger(raw)))
+    ) {
+      issues.push({
+        path: `${path}.params.${p.id}`,
+        message: `${p.label} must be ${p.integer ? "a whole number " : ""}between ${p.min} and ${p.max}`,
+      });
     } else if (p.control === "boolean" && typeof raw !== "boolean") {
       issues.push({
         path: `${path}.params.${p.id}`,
@@ -875,10 +1030,10 @@ export function validateCustomItemBlueprint(bp: Partial<CustomItemBlueprint>): I
         message: "charges.rechargeAmount must be an integer between 0 and maxCharges",
       });
     }
-    if (ch.resetScope !== undefined && !["never", "battle", "wave", "switch"].includes(ch.resetScope)) {
+    if (ch.resetScope !== undefined && !CHARGE_RESET_SCOPES.includes(ch.resetScope)) {
       issues.push({
         path: "charges.resetScope",
-        message: "charges.resetScope must be one of never, battle, wave, switch",
+        message: `charges.resetScope must be one of ${CHARGE_RESET_SCOPES.join(", ")}`,
       });
     }
   }

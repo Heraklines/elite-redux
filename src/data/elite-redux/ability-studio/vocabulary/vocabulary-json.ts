@@ -9,7 +9,7 @@
 // bundled hash with the one generated here.
 
 import { CONDITION_GROUP_OPERATORS, CONDITION_REGISTRY, type ConditionDef } from "./conditions";
-import { EFFECT_REGISTRY, type EffectDef } from "./effects";
+import { EFFECT_REGISTRY, type EffectDef, PALETTE_GROUPS } from "./effects";
 import { GUARD_REGISTRY, type GuardDef } from "./guards";
 import { SLOTS, type SlotDef } from "./slots";
 import { WHEN_MOVE_USER, WHEN_REGISTRY, type WhenDef } from "./when-registry";
@@ -29,6 +29,8 @@ export interface VocabularyJson {
   readonly conditions: readonly ConditionDef[];
   readonly groupOperators: readonly string[];
   readonly effects: readonly EffectDef[];
+  /** The effect palette groups in display order (effects name theirs in `paletteGroup`). */
+  readonly paletteGroups: readonly { readonly id: string; readonly label: string }[];
   readonly guards: readonly GuardDef[];
 }
 
@@ -71,6 +73,7 @@ export function buildVocabularyJson(): VocabularyJson {
     conditions: CONDITION_REGISTRY,
     groupOperators: CONDITION_GROUP_OPERATORS,
     effects: EFFECT_REGISTRY,
+    paletteGroups: PALETTE_GROUPS,
     guards: GUARD_REGISTRY,
   };
   return { ...body, hash: hashText(stableStringify(body)) };

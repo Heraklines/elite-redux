@@ -21,11 +21,15 @@ import {
   isGroupNot,
 } from "./composition-types";
 import type { ConditionDef } from "./conditions";
+import { normalizeEffectRef } from "./effect-aliases";
 import type { EffectDef } from "./effects";
 import type { GuardDef } from "./guards";
 import { type ParamValues, validateParamValues } from "./params";
 import { missingSlots, SLOT_IDS, SLOTS, type SlotId } from "./slots";
 import type { VocabularyJson, VocabularyWhen } from "./vocabulary-json";
+
+/** The AI container only has this bundle, so it gets the alias normalizer from here (same function as the editor's). */
+export { normalizeEffectRef };
 
 /** The limits this validator enforces, for callers that only hold the bundled copy (the AI container prompt). */
 export const VALIDATOR_LIMITS = COMPOSITION_LIMITS;
@@ -205,11 +209,23 @@ function validateEffect(ref: unknown, path: string, when: VocabularyWhen, contex
     errors.push(...paramErrors.map(message => `${path}: ${message}`));
     return;
   }
-  const missing = missingSlots(def.requires, when.provides);
+  // An alias (effect-aliases.ts) must also be valid as the canonical effect it stands for, so the editor, the AI and
+  // the game agree whichever form a rule uses. A vocabulary without the canonical effect (an older bundled copy) skips it.
+  const normalized = normalizeEffectRef(ref);
+  const canonical = normalized.block === def.id ? undefined : context.effects.get(normalized.block);
+  if (canonical !== undefined) {
+    const canonicalErrors = validateParamValues(canonical.id, canonical.params, normalized.params);
+    if (canonicalErrors.length > 0) {
+      errors.push(...canonicalErrors.map(message => `${path}: ${message}`));
+      return;
+    }
+  }
+  const requires = [...new Set([...def.requires, ...(canonical?.requires ?? [])])];
+  const missing = missingSlots(requires, when.provides);
   if (missing.length > 0) {
     errors.push(`${path}: ${describeMissing(def.id, when, missing)}`);
   }
-  for (const guardId of def.guards ?? []) {
+  for (const guardId of new Set([...(def.guards ?? []), ...(canonical?.guards ?? [])])) {
     const guard = context.guards.get(guardId);
     const guardMissing = guard === undefined ? [] : missingSlots(guard.requires, when.provides);
     if (guardMissing.length > 0) {

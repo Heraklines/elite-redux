@@ -4,21 +4,28 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import type { BattleScene } from "#app/battle-scene";
+import { globalScene, initGlobalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
-import { EFFECT_REGISTRY } from "#data/elite-redux/ability-studio/vocabulary/effects";
+import { EFFECT_ALIASES, normalizeEffectRef } from "#data/elite-redux/ability-studio/vocabulary/effect-aliases";
+import { EFFECT_REGISTRY, getEffect } from "#data/elite-redux/ability-studio/vocabulary/effects";
 import {
   compileComposition,
   compileCompositionRule,
 } from "#data/elite-redux/ability-studio/vocabulary/evaluate/compile-composition";
+import { validateParamValues, withParamDefaults } from "#data/elite-redux/ability-studio/vocabulary/params";
 import { validateComposition } from "#data/elite-redux/ability-studio/vocabulary/validate-composition";
 import { WHEN_REGISTRY } from "#data/elite-redux/ability-studio/vocabulary/when-registry";
+import { getChargeCount, setChargeCount } from "#data/elite-redux/item-studio/custom-item-hook";
 import { HitResult } from "#enums/hit-result";
 import { MoveId } from "#enums/move-id";
+import { MoveResult } from "#enums/move-result";
 import { PokemonType } from "#enums/pokemon-type";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
+import type { Pokemon } from "#field/pokemon";
 import { BooleanHolder, NumberHolder } from "#utils/common";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 function mockPokemon(
   opts: {
@@ -578,5 +585,204 @@ describe("V2 generalized composition engine: real battle-hook execution", () => 
     expect(destinyBond.canApply(faintParams as never)).toBe(true);
     destinyBond.apply(faintParams as never);
     expect(foe.hp).toBe(0);
+  });
+});
+
+describe("V2 effect consolidation: aliases fold into canonical effects with the same outcome", () => {
+  type Ref = { block: string; params?: Record<string, string | number | boolean> };
+  const queued: unknown[][] = [];
+  const messages: string[] = [];
+  let party: unknown[] = [];
+  let savedScene: BattleScene;
+
+  beforeEach(() => {
+    savedScene = globalScene;
+    queued.length = 0;
+    messages.length = 0;
+    party = [];
+    initGlobalScene({
+      phaseManager: {
+        unshiftNew: (...args: unknown[]) => queued.push(args),
+        queueMessage: (text: string) => messages.push(text),
+      },
+      getPlayerParty: () => party,
+      getEnemyParty: () => party,
+    } as unknown as BattleScene);
+  });
+  afterEach(() => initGlobalScene(savedScene));
+
+  const one = (when: string, ref: Ref) =>
+    compileCompositionRule({ key: "probe", when: { block: when }, if: [], do: [ref], chance: 100 });
+  const pair = (when: string, alias: Ref) => [one(when, alias), one(when, normalizeEffectRef(alias))] as const;
+  const battler = (opts: Parameters<typeof mockPokemon>[0] = {}) => {
+    const mon = mockPokemon(opts);
+    mon.getBattlerIndex = () => 0;
+    mon.battleData = { erAbilityProvenance: [] as string[] };
+    return mon;
+  };
+
+  it("normalizes every alias into a canonical effect that accepts the alias defaults and changes the same value", () => {
+    for (const [id, alias] of Object.entries(EFFECT_ALIASES)) {
+      const def = getEffect(id)!;
+      const canonical = getEffect(alias.canonical)!;
+      expect(def.paletteHidden, id).toBe(true);
+      expect(def.aliasOf, id).toBe(alias.canonical);
+      expect(canonical.aliasOf, id).toBeUndefined();
+      expect([canonical.kind, canonical.modifies], id).toEqual([def.kind, def.modifies]);
+      const normalized = normalizeEffectRef({ block: id, params: withParamDefaults(def.params, undefined) });
+      expect(normalized.block, id).toBe(alias.canonical);
+      expect(validateParamValues(canonical.id, canonical.params, normalized.params), id).toEqual([]);
+    }
+    const plain = { block: "effect.add-damage", params: { amount: 5 } };
+    expect(normalizeEffectRef(plain)).toBe(plain);
+  });
+
+  it("heal-percent 25 queues the same heal as heal-hp 25 percent; heal-fraction 1/8 the same as heal-hp 8 fraction", () => {
+    expect(normalizeEffectRef({ block: "effect.heal-percent", params: { percent: 25 } })).toEqual({
+      block: "effect.heal-hp",
+      params: { target: "holder", amount: 25, unit: "percent", instant: false },
+    });
+    for (const alias of [
+      { block: "effect.heal-percent", params: { target: "holder", percent: 25 } },
+      { block: "effect.heal-fraction-of-max-hp", params: { target: "holder", denominator: 8 } },
+    ]) {
+      const outcomes = pair("event.end-of-turn", alias).map(attr => {
+        queued.length = 0;
+        const holder = battler({ hp: 40, maxHp: 100 });
+        const params = { pokemon: holder, simulated: false };
+        expect(attr.canApply(params as never)).toBe(true);
+        attr.apply(params as never);
+        // The V1 runner also passes its rule context (holding this run's own mock Pokemon); compare the heal itself.
+        return queued.map(([phase, first, second]) => [
+          phase,
+          first,
+          phase === "PokemonHealPhase" ? second : undefined,
+        ]);
+      });
+      expect(outcomes[0].length, alias.block).toBe(1);
+      expect(outcomes[1], alias.block).toEqual(outcomes[0]);
+    }
+    expect(queued[0]).toEqual(["PokemonHealPhase", 0, 12, null, true, true]);
+  });
+
+  it("negate-with-charge spends exactly like negate with a charge cost, and both refuse without charges", () => {
+    const alias = { block: "effect.negate-with-charge", params: { cost: 1, slot: "ward" } };
+    expect(normalizeEffectRef(alias)).toEqual({
+      block: "effect.negate",
+      params: { chargeCost: 1, ignoreSelf: true, slot: "ward" },
+    });
+    const outcomes = pair("cancel.indirect-damage", alias).map(attr => {
+      messages.length = 0;
+      const holder = battler();
+      const empty = { pokemon: battler(), cancelled: new BooleanHolder(false), simulated: false };
+      const refused = attr.canApply(empty as never);
+      setChargeCount(holder as unknown as Pokemon, 2, 10, "ward");
+      const cancelled = new BooleanHolder(false);
+      const params = { pokemon: holder, cancelled, simulated: false };
+      const allowed = attr.canApply(params as never);
+      attr.apply(params as never);
+      return [refused, allowed, cancelled.value, getChargeCount(holder as unknown as Pokemon, "ward"), [...messages]];
+    });
+    expect(outcomes[0]).toEqual([false, true, true, 1, ["Pokemon blocked it! (1 charge left)"]]);
+    expect(outcomes[1]).toEqual(outcomes[0]);
+  });
+
+  it("multiplies damage taken and stats per fainted teammate the same way in both forms", () => {
+    const damage = pair("calc.damage-taken", {
+      block: "effect.multiply-damage-taken",
+      params: { multiplier: 0.5 },
+    }).map(attr => {
+      const holder = new NumberHolder(101);
+      attr.apply({
+        pokemon: battler(),
+        opponent: battler(),
+        move: allMoves[MoveId.TACKLE],
+        damage: holder,
+        simulated: false,
+      } as never);
+      return holder.value;
+    });
+    expect(damage).toEqual([50, 50]);
+
+    const holder = battler({ id: 1 });
+    party = [holder, battler({ id: 2, hp: 0 }), battler({ id: 3, hp: 0 }), battler({ id: 4 })];
+    const stats = pair("calc.stat-value", {
+      block: "effect.multiply-stat-per-fainted-ally",
+      params: { share: 0.07 },
+    }).map(attr => {
+      const statVal = new NumberHolder(100);
+      attr.apply({ pokemon: holder, stat: Stat.ATK, statVal } as never);
+      return statVal.value;
+    });
+    expect(stats[0]).toBeCloseTo(114, 9);
+    expect(stats[1]).toBe(stats[0]);
+  });
+
+  it("scales power and damage per consecutive use of the same move (Metronome: +20% per repeat, at most +100%)", () => {
+    const use = (move: MoveId, result = MoveResult.SUCCESS) => ({ move, result });
+    const tb = MoveId.THUNDERBOLT;
+    const run = (when: string, field: "power" | "damage", history: { move: MoveId; result: MoveResult }[]) => {
+      const holder = battler();
+      holder.getLastXMoves = (count: number) => history.slice(0, count);
+      const attr = one(when, {
+        block: field === "power" ? "effect.multiply-power" : "effect.multiply-damage",
+        params: { mode: "per-consecutive-use", percentPerStack: 20, maxPercent: 100 },
+      });
+      const value = new NumberHolder(100);
+      attr.apply({
+        pokemon: holder,
+        opponent: battler(),
+        move: allMoves[tb],
+        [field]: value,
+        simulated: false,
+      } as never);
+      return value.value;
+    };
+    const twoRepeats = [use(tb), use(tb), use(tb), use(MoveId.TACKLE), use(tb)];
+    expect(run("calc.move-power", "power", twoRepeats)).toBeCloseTo(140, 9);
+    expect(run("calc.damage-dealt", "damage", twoRepeats)).toBe(140);
+    expect(
+      run(
+        "calc.move-power",
+        "power",
+        Array.from({ length: 9 }, () => use(tb)),
+      ),
+    ).toBeCloseTo(200, 9);
+    expect(run("calc.move-power", "power", [use(tb), use(tb, MoveResult.FAIL), use(tb)])).toBe(100);
+    expect(run("calc.move-power", "power", [use(tb)])).toBe(100);
+  });
+
+  it("sets a minimum hit count for 2-5-hit moves only (Loaded Dice)", () => {
+    const attr = one("calc.hit-count", { block: "effect.set-min-hits", params: { minHits: 4 } });
+    const holder = battler();
+    const multi = { pokemon: holder, move: allMoves[MoveId.BULLET_SEED], hitCount: new NumberHolder(2) };
+    expect(attr.canApply(multi as never)).toBe(true);
+    attr.apply(multi as never);
+    expect(multi.hitCount.value).toBe(4);
+    expect(
+      attr.canApply({ pokemon: holder, move: allMoves[MoveId.TACKLE], hitCount: new NumberHolder(1) } as never),
+    ).toBe(false);
+  });
+
+  it("spends survive-lethal-hit charges only when it actually saves the holder", () => {
+    const attr = one("calc.damage-taken", {
+      block: "effect.survive-lethal-hit",
+      params: { chargeCost: 1, slot: "ankh" },
+    });
+    const holder = battler({ hp: 50, maxHp: 100 });
+    const asPokemon = holder as unknown as Pokemon;
+    const hit = (amount: number) => {
+      const damage = new NumberHolder(amount);
+      const params = { pokemon: holder, opponent: battler(), move: allMoves[MoveId.TACKLE], damage, simulated: false };
+      const allowed = attr.canApply(params as never);
+      if (allowed) {
+        attr.apply(params as never);
+      }
+      return [allowed, damage.value, getChargeCount(asPokemon, "ankh")];
+    };
+    expect(hit(80)).toEqual([false, 80, 0]);
+    setChargeCount(asPokemon, 1, 1, "ankh");
+    expect(hit(20)).toEqual([true, 20, 1]);
+    expect(hit(80)).toEqual([true, 49, 0]);
   });
 });

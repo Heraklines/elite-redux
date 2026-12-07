@@ -35,6 +35,14 @@ describe("ability builder catalog search", () => {
     expect(runtime.containsCatalogName("keep increasing power", "Sing")).toBe(false);
   });
 
+  it("treats mechanic words that are also move names as mechanics unless the move is explicitly used", () => {
+    const chargeMoves = [{ id: 268, name: "Charge" }, ...moves];
+    expect(
+      runtime.requestedMoveIds({ prompt: "Gain 1 soul charge when I knock out a foe.", moveIndex: chargeMoves }),
+    ).toEqual([]);
+    expect(runtime.requestedMoveIds({ prompt: "Use Charge on entry.", moveIndex: chargeMoves })).toEqual([268]);
+  });
+
   it("shares schema definitions while retaining every advertised parameter", () => {
     const catalog = JSON.parse(readFileSync(resolve(process.cwd(), "editor/data/ability-primitives.json"), "utf8"));
     const schema = runtime.assemblyPlanSchemaForSearch(

@@ -31,14 +31,15 @@
 // no new atlas frames needed for the held items).
 // =============================================================================
 
+import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { erIsHeldItemDisabled } from "#data/battler-tags";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { StatusEffect } from "#enums/status-effect";
 import type { Pokemon } from "#field/pokemon";
 import { ErCommunityItemModifier } from "#modifiers/modifier";
-import type { NumberHolder } from "#utils/common";
-import { randSeedInt } from "#utils/common";
+import type { Move } from "#moves/move";
+import { BooleanHolder, type NumberHolder, randSeedInt } from "#utils/common";
 
 export type ErCommunityItemKind =
   | "chiliSample"
@@ -259,14 +260,17 @@ function getPowerHerb(pokemon: Pokemon): ErCommunityItemModifier | undefined {
 /**
  * Power Herb (#401): called from MoveChargePhase when the holder begins a
  * two-turn move. Spends one charge to skip the charge turn entirely.
- * Disabled while the holder's items are locked (ER Frisk).
+ * Disabled while the holder's items are locked (ER Frisk). Without a usable
+ * herb, a `cancel.skip-charge-turn` rule (ability or custom held item) may skip
+ * the charge turn instead; that dispatch is real, so the rule's charges and
+ * consumption apply.
  */
-export function erTryConsumePowerHerb(user: Pokemon): boolean {
+export function erTryConsumePowerHerb(user: Pokemon, move?: Move): boolean {
   const herb = getPowerHerb(user);
   // Blocked only if the Power Herb itself is the Frisk-locked item (the lock now
   // targets just the holder's first item, not every item).
   if (!herb || herb.charges <= 0 || erIsHeldItemDisabled(user, herb.type?.id)) {
-    return false;
+    return move !== undefined && ruleSkipsChargeTurn(user, move, false);
   }
   herb.charges--;
   // Refresh the held-item icon so the on-icon charge counter updates live.
@@ -277,16 +281,26 @@ export function erTryConsumePowerHerb(user: Pokemon): boolean {
   return true;
 }
 
+function ruleSkipsChargeTurn(user: Pokemon, move: Move, simulated: boolean): boolean {
+  const cancelled = new BooleanHolder(false);
+  applyAbAttrs("SkipChargeTurnAbAttr", { pokemon: user, move, cancelled, simulated });
+  return cancelled.value;
+}
+
 /**
  * Power Herb (#401): non-consuming check of whether the holder has a USABLE Power
  * Herb right now (a charge available and not Frisk-locked). Mirrors the eligibility
  * gate in {@linkcode erTryConsumePowerHerb} without spending a charge - used to know,
  * ahead of time, that a charge move will resolve in a SINGLE turn (e.g. so a
  * Multi-Headed mon's Power-Herb'd Dive is still multi-strike eligible, #617).
+ * With `move`, a `cancel.skip-charge-turn` rule is asked as a simulation too.
  */
-export function erHasUsablePowerHerb(user: Pokemon): boolean {
+export function erHasUsablePowerHerb(user: Pokemon, move?: Move): boolean {
   const herb = getPowerHerb(user);
-  return !!herb && herb.charges > 0 && !erIsHeldItemDisabled(user, herb.type?.id);
+  if (!!herb && herb.charges > 0 && !erIsHeldItemDisabled(user, herb.type?.id)) {
+    return true;
+  }
+  return move !== undefined && ruleSkipsChargeTurn(user, move, true);
 }
 
 /**

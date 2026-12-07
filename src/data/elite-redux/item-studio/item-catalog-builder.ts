@@ -5,10 +5,11 @@
  */
 
 // PURE decomposed Item Catalog builder (ZERO game imports).
-// Decomposes 68 real Elite Redux + PokéRogue Held Battle Items, Consumable/Picker UI Items,
-// and Run-Wide/Party Passive Items into exact, parameterized, decoupled V2 blueprints so they
-// can be searched, inspected, and cloned in BOTH Item Studio AND Ability Studio ("From ability / item")
-// and used as verified recipe examples by the AI Item Composer.
+// Decomposes 114 real Elite Redux + PokéRogue items into exact, parameterized, decoupled V2 blueprints:
+// 60 Held Battle Items, 15 Consumable/Picker UI Items, 12 Run-Wide/Party Passive Items, the Aegis Ward
+// Relic, and all 26 ER Relics (er-relics.ts) — so they can be searched, inspected, and cloned in BOTH
+// Item Studio AND Ability Studio ("From ability / item") and used as verified recipe examples by the AI
+// Item Composer.
 
 import type { BlockRef, CompositionRuleV2, ConditionNode } from "../ability-studio/vocabulary/composition-types";
 import type { CustomItemBlueprint, CustomItemKind, CustomItemTier, ItemEffectRef } from "./item-blueprint";
@@ -33,6 +34,17 @@ export interface DecomposedItemEntry {
   readonly blueprint: CustomItemBlueprint;
 }
 
+function toComposition(id: string, rules: readonly RuleShorthand[]): CompositionRuleV2[] {
+  // Cloned so shared rule constants (e.g. the Choice lock) never alias between blueprints.
+  return rules.map((r, idx) => ({
+    key: `${id}-r${idx + 1}`,
+    when: { block: r.when },
+    if: structuredClone(r.if ?? []),
+    do: structuredClone(r.do),
+    chance: r.chance ?? 100,
+  }));
+}
+
 function heldItem(
   id: string,
   name: string,
@@ -44,13 +56,7 @@ function heldItem(
   rules: RuleShorthand[],
   opts: Partial<CustomItemBlueprint> = {},
 ): DecomposedItemEntry {
-  const composition: CompositionRuleV2[] = rules.map((r, idx) => ({
-    key: `${id}-r${idx + 1}`,
-    when: { block: r.when },
-    if: r.if ?? [],
-    do: r.do,
-    chance: r.chance ?? 100,
-  }));
+  const composition = toComposition(id, rules);
   return {
     id,
     name,
@@ -158,10 +164,53 @@ function passiveItem(
   };
 }
 
+/**
+ * ER Relic (er-relics.ts `ER_RELIC_CONFIG`) decomposed into a Passive Relic: battle-side behaviour as a
+ * party-wide aura composition, run-side behaviour as `passive.*` effects. Relics are MASTER tier, one
+ * per run, and use the relic's own texture (or its tinted items-atlas frame).
+ */
+function relicItem(
+  id: string,
+  name: string,
+  description: string,
+  icon: string,
+  iconTint: string | undefined,
+  tags: readonly string[],
+  passiveEffects: ItemEffectRef[],
+  rules: RuleShorthand[] = [],
+  charges?: CustomItemBlueprint["charges"],
+): DecomposedItemEntry {
+  return passiveItem(id, name, description, icon, "MASTER", "Relics", ["relic", ...tags], passiveEffects, {
+    weight: 2,
+    maxStack: 1,
+    ...(iconTint ? { iconTint } : {}),
+    ...(charges ? { charges } : {}),
+    ...(rules.length > 0 ? { composition: toComposition(id, rules) } : {}),
+  });
+}
+
+/** Choice Band / Specs / Scarf: once the holder has used a move, every other move can't be selected. */
+const CHOICE_LOCK_RULE: RuleShorthand = {
+  when: "cancel.move-selection",
+  if: [{ block: "move.not-last-used" }],
+  do: [{ block: "effect.negate" }],
+};
+
+/** Anchor: the last Pokémon standing is fully healed and cured once (1 charge, refilled every biome). */
+const ANCHOR_LAST_STAND_IF: ConditionNode[] = [
+  { block: "party.last-pokemon" },
+  { block: "charge.compare", params: { who: "holder", cmp: "gte", compareTo: "number", n: 1, slot: "default" } },
+];
+const ANCHOR_LAST_STAND_DO: BlockRef[] = [
+  { block: "effect.heal-hp", params: { target: "holder", amount: 100, unit: "percent" } },
+  { block: "effect.cure-status", params: { target: "holder", status: "ANY", alsoErAilments: true } },
+  { block: "effect.spend-charge", params: { target: "holder", amount: 1, slot: "default" } },
+];
+
 export function buildDecomposedItemCatalog(): DecomposedItemEntry[] {
   return [
     // =========================================================================
-    // HELD BATTLE ITEMS (40 decomposed items)
+    // HELD BATTLE ITEMS (60 decomposed items incl. the Ward & Charge items below)
     // =========================================================================
     heldItem(
       "life-orb",
@@ -187,64 +236,72 @@ export function buildDecomposedItemCatalog(): DecomposedItemEntry[] {
     heldItem(
       "choice-band",
       "Choice Band",
-      "Raises the holder's Attack stat by 50%.",
+      "Boosts Attack by 50%, but locks the holder into its first move until it switches out.",
       "er_muscle_band",
       "ROGUE",
       "Offense",
-      ["attack", "physical", "stat boost"],
+      ["attack", "physical", "stat boost", "choice lock", "move lock"],
       [
         {
           when: "calc.stat-value",
           if: [{ block: "stat.is", params: { stats: "Attack" } }],
           do: [{ block: "effect.multiply-stat", params: { stat: "ATK", multiplier: 1.5 } }],
         },
+        CHOICE_LOCK_RULE,
       ],
     ),
     heldItem(
       "choice-specs",
       "Choice Specs",
-      "Raises the holder's Sp. Atk stat by 50%.",
+      "Boosts Sp. Atk by 50%, but locks the holder into its first move until it switches out.",
       "er_wise_glasses",
       "ROGUE",
       "Offense",
-      ["spatk", "special", "stat boost"],
+      ["spatk", "special", "stat boost", "choice lock", "move lock"],
       [
         {
           when: "calc.stat-value",
           if: [{ block: "stat.is", params: { stats: "Sp. Atk" } }],
           do: [{ block: "effect.multiply-stat", params: { stat: "SPATK", multiplier: 1.5 } }],
         },
+        CHOICE_LOCK_RULE,
       ],
     ),
     heldItem(
       "choice-scarf",
       "Choice Scarf",
-      "Raises the holder's Speed stat by 50%.",
+      "Boosts Speed by 50%, but locks the holder into its first move until it switches out.",
       "quick_claw",
       "ROGUE",
       "Speed",
-      ["speed", "stat boost"],
+      ["speed", "stat boost", "choice lock", "move lock"],
       [
         {
           when: "calc.stat-value",
           if: [{ block: "stat.is", params: { stats: "Speed" } }],
           do: [{ block: "effect.multiply-stat", params: { stat: "SPD", multiplier: 1.5 } }],
         },
+        CHOICE_LOCK_RULE,
       ],
     ),
     heldItem(
       "assault-vest",
       "Assault Vest",
-      "Raises the holder's Sp. Def by 50%.",
+      "Boosts Sp. Def by 50%, but the holder can't use status moves.",
       "er_assault_vest",
       "ULTRA",
       "Defense",
-      ["spdef", "bulk", "wall"],
+      ["spdef", "bulk", "wall", "no status moves", "move lock"],
       [
         {
           when: "calc.stat-value",
           if: [{ block: "stat.is", params: { stats: "Sp. Def" } }],
           do: [{ block: "effect.multiply-stat", params: { stat: "SPDEF", multiplier: 1.5 } }],
+        },
+        {
+          when: "cancel.move-selection",
+          if: [{ block: "move.category", params: { category: "STATUS" } }],
+          do: [{ block: "effect.negate" }],
         },
       ],
     ),
@@ -357,7 +414,7 @@ export function buildDecomposedItemCatalog(): DecomposedItemEntry[] {
     heldItem(
       "focus-sash",
       "Focus Sash",
-      "If the holder is at full HP, it endures a lethal hit with 1 HP remaining. Single use.",
+      "If the holder is at full HP, it endures a lethal hit with 1 HP remaining, then the sash is used up.",
       "focus_band",
       "ULTRA",
       "Defense",
@@ -365,7 +422,10 @@ export function buildDecomposedItemCatalog(): DecomposedItemEntry[] {
       [
         {
           when: "calc.damage-taken",
-          if: [{ block: "hp.full", params: { who: "holder" } }],
+          if: [
+            { block: "hp.full", params: { who: "holder" } },
+            { block: "hit.would-knock-out", params: { who: "holder" } },
+          ],
           do: [{ block: "effect.survive-lethal-hit" }],
         },
       ],
@@ -448,16 +508,21 @@ export function buildDecomposedItemCatalog(): DecomposedItemEntry[] {
     heldItem(
       "punching-glove",
       "Punching Glove",
-      "Boosts the power of the holder's punching moves by 10%.",
+      "Boosts the power of the holder's punching moves by 10%, and they no longer make contact.",
       "er_punching_glove",
       "ULTRA",
       "Offense",
-      ["punch", "move flag", "power"],
+      ["punch", "move flag", "power", "no contact"],
       [
         {
           when: "calc.move-power",
           if: [{ block: "move.flag", params: { flag: "PUNCHING_MOVE" } }],
           do: [{ block: "effect.multiply-power", params: { multiplier: 1.1 } }],
+        },
+        {
+          when: "cancel.strip-contact",
+          if: [{ block: "move.flag", params: { flag: "PUNCHING_MOVE" } }],
+          do: [{ block: "effect.negate" }],
         },
       ],
     ),
@@ -751,7 +816,7 @@ export function buildDecomposedItemCatalog(): DecomposedItemEntry[] {
     heldItem(
       "custap-berry",
       "Custap Berry",
-      "Lets the holder move first in its priority bracket when at 25% HP or lower.",
+      "Lets the holder move first in its priority bracket once when at 25% HP or lower, then the berry is eaten.",
       "quick_claw",
       "ROGUE",
       "Berries",
@@ -994,6 +1059,199 @@ export function buildDecomposedItemCatalog(): DecomposedItemEntry[] {
         },
       ],
       { maxStack: 99, stackMode: "additive" },
+    ),
+    heldItem(
+      "heavy-duty-boots",
+      "Heavy-Duty Boots",
+      "Protects the holder from entry hazards such as Stealth Rock, Spikes, Toxic Spikes, and Sticky Web.",
+      "er_heavy_duty_boots",
+      "ULTRA",
+      "Defense",
+      ["hazards", "stealth rock", "spikes", "switch in"],
+      [
+        {
+          when: "cancel.hazard-immunity",
+          if: [{ block: "hazard.is", params: { hazard: "ANY" } }],
+          do: [{ block: "effect.negate" }],
+        },
+      ],
+    ),
+    heldItem(
+      "metronome",
+      "Metronome",
+      "Each consecutive use of the same move deals 20% more damage, up to double damage.",
+      "er_metronome",
+      "ULTRA",
+      "Offense",
+      ["consecutive", "momentum", "damage", "scaling"],
+      [
+        {
+          when: "calc.damage-dealt",
+          if: [{ block: "move.damaging" }],
+          do: [
+            {
+              block: "effect.multiply-damage",
+              params: { mode: "per-consecutive-use", percentPerStack: 20, maxPercent: 100 },
+            },
+          ],
+        },
+      ],
+    ),
+    heldItem(
+      "power-herb",
+      "Power Herb",
+      "Holds 2 charges. Lets the holder use a two-turn move in one turn by spending a charge. Refills after 10 won waves.",
+      "white_herb",
+      "ULTRA",
+      "Tactical",
+      ["charge move", "two turn", "skip charge", "charges", "recharge"],
+      [
+        {
+          when: "cancel.skip-charge-turn",
+          do: [{ block: "effect.negate", params: { chargeCost: 1, slot: "default" } }],
+        },
+      ],
+      {
+        iconTint: "#FF8A3D",
+        charges: { maxCharges: 2, startCharges: 2, rechargeWaves: 10, rechargeAmount: 0, resetScope: "never" },
+      },
+    ),
+    heldItem(
+      "omni-gem",
+      "Omni Gem",
+      "Holds 2 charges. The holder's next damaging hit deals 1.5x damage, spending a charge. Refills after 10 won waves.",
+      "er_normal_gem",
+      "ULTRA",
+      "Offense",
+      ["gem", "burst", "damage", "charges", "single hit"],
+      [
+        {
+          when: "calc.damage-dealt",
+          if: [{ block: "move.damaging" }, { block: "hit.first-strike", params: { who: "holder" } }],
+          do: [{ block: "effect.multiply-damage", params: { multiplier: 1.5, chargeCost: 1, slot: "default" } }],
+        },
+      ],
+      {
+        iconTint: "#C9B7FF",
+        charges: { maxCharges: 2, startCharges: 2, rechargeWaves: 10, rechargeAmount: 0, resetScope: "never" },
+      },
+    ),
+    heldItem(
+      "loaded-dice",
+      "Loaded Dice",
+      "The holder's multi-hit moves always strike at least 4 times.",
+      "golden_punch",
+      "ULTRA",
+      "Offense",
+      ["multi hit", "skill link", "hit count"],
+      [
+        {
+          when: "calc.hit-count",
+          if: [{ block: "move.multi-hit" }],
+          do: [{ block: "effect.set-min-hits", params: { minHits: 4, bonus: 0 } }],
+        },
+      ],
+      { iconTint: "#F3EFE6" },
+    ),
+    heldItem(
+      "blunder-policy",
+      "Blunder Policy",
+      "Sharply raises Speed (+2) when the holder's move misses, then the policy is used up.",
+      "er_blunder_policy",
+      "GREAT",
+      "Reactive",
+      ["miss", "speed", "single use", "reactive"],
+      [
+        {
+          when: "event.my-move-missed",
+          do: [
+            { block: "effect.stat-stages", params: { target: "me", stats: "Speed", stages: 2 } },
+            { block: "effect.consume-held-item" },
+          ],
+        },
+      ],
+    ),
+    heldItem(
+      "iron-ball",
+      "Iron Ball",
+      "Halves the holder's Speed and keeps it grounded, so Ground moves and terrain reach it.",
+      "er_iron_ball",
+      "GREAT",
+      "Tactical",
+      ["speed", "grounded", "trick room", "drawback"],
+      [
+        {
+          when: "calc.stat-value",
+          if: [{ block: "stat.is", params: { stats: "Speed" } }],
+          do: [{ block: "effect.multiply-stat", params: { stat: "SPD", multiplier: 0.5 } }],
+        },
+        { when: "cancel.airborne", do: [{ block: "effect.negate" }] },
+      ],
+    ),
+    heldItem(
+      "booster-energy",
+      "Booster Energy",
+      "Holds 1 charge. When the holder enters battle, its highest stat rises by 1 stage, spending the charge. Refills after 10 won waves.",
+      "er_booster_energy",
+      "ULTRA",
+      "Offense",
+      ["highest stat", "switch in", "protosynthesis", "quark drive", "charges"],
+      [
+        {
+          when: "event.on-entry",
+          if: [
+            {
+              block: "charge.compare",
+              params: { who: "holder", cmp: "gte", compareTo: "number", n: 1, slot: "default" },
+            },
+          ],
+          do: [
+            {
+              block: "effect.stat-stages",
+              params: { target: "me", stats: "Attack, Defense, Sp. Atk, Sp. Def, Speed", stages: 1, pick: "highest" },
+            },
+            { block: "effect.spend-charge", params: { target: "holder", amount: 1, slot: "default" } },
+          ],
+        },
+      ],
+      { charges: { maxCharges: 1, startCharges: 1, rechargeWaves: 10, rechargeAmount: 0, resetScope: "never" } },
+    ),
+    heldItem(
+      "utility-umbrella",
+      "Utility Umbrella",
+      "The holder's moves ignore the power changes from sun and rain.",
+      "er_utility_umbrella",
+      "GREAT",
+      "Field",
+      ["weather", "sun", "rain", "ignore weather"],
+      [{ when: "cancel.weather-move-modifier", do: [{ block: "effect.negate" }] }],
+    ),
+    heldItem(
+      "shed-shell",
+      "Shed Shell",
+      "Lets the holder always switch out, even when trapped.",
+      "er_shed_shell",
+      "GREAT",
+      "Tactical",
+      ["escape", "trapping", "switch out", "shadow tag"],
+      [{ when: "cancel.trapping", do: [{ block: "effect.negate" }] }],
+    ),
+    heldItem(
+      "protective-pads",
+      "Protective Pads",
+      "The holder's moves don't make contact, so it avoids Rocky Helmet, Rough Skin, Static and other contact effects.",
+      "er_punching_glove",
+      "GREAT",
+      "Defense",
+      ["contact", "rocky helmet", "rough skin", "no contact"],
+      [
+        {
+          when: "cancel.strip-contact",
+          if: [{ block: "move.flag", params: { flag: "MAKES_CONTACT" } }],
+          do: [{ block: "effect.negate" }],
+        },
+      ],
+      { iconTint: "#A0D8FF" },
     ),
 
     // =========================================================================
@@ -1505,6 +1763,367 @@ export function buildDecomposedItemCatalog(): DecomposedItemEntry[] {
           },
         ],
       },
+    ),
+
+    // =========================================================================
+    // ER RELICS (all 26 from er-relics.ts ER_RELIC_CONFIG, decomposed)
+    // =========================================================================
+    relicItem(
+      "field-medic",
+      "Field Medic",
+      "Every 3 turns, your benched Pokémon in slots 2 and 3 recover 1/12 of their max HP.",
+      "er_field_medic",
+      undefined,
+      ["bench heal", "every n turns", "reserves", "sustain"],
+      [],
+      [
+        {
+          when: "event.end-of-turn",
+          if: [
+            { block: "battle.turn-multiple", params: { everyNTurns: 3 } },
+            { block: "mon.party-slot", params: { slot: 1 } },
+          ],
+          do: [
+            { block: "effect.heal-hp", params: { target: "bench-slots", slots: "2,3", amount: 12, unit: "fraction" } },
+          ],
+        },
+      ],
+    ),
+    relicItem(
+      "warm-incubator",
+      "Warm Incubator",
+      "All of your eggs hatch faster - every egg gains an extra wave of progress each wave.",
+      "er_warm_incubator",
+      undefined,
+      ["eggs", "hatch", "incubator"],
+      [{ block: "passive.egg-hatch-speed", params: { extraWaves: 1 } }],
+    ),
+    relicItem(
+      "coin-purse",
+      "Coin Purse",
+      "You earn 20% more money from all sources.",
+      "amulet_coin",
+      "#F8D030",
+      ["money", "economy"],
+      [{ block: "passive.money-multiplier", params: { percent: 20 } }],
+    ),
+    relicItem(
+      "mystery-charm",
+      "Mystery Charm",
+      "Mystery encounters appear far more often while you hold this charm (about one every 5 waves).",
+      "ability_charm",
+      "#C080F8",
+      ["mystery encounters", "events"],
+      [{ block: "passive.mystery-encounter-rate", params: { targetBonus: 20 } }],
+    ),
+    relicItem(
+      "morale-banner",
+      "Morale Banner",
+      "While no Pokémon has fainted this biome, your whole team deals 15% more damage.",
+      "wide_lens",
+      "#F85858",
+      ["party aura", "damage", "no faints", "biome"],
+      [],
+      [
+        {
+          when: "calc.damage-dealt",
+          if: [{ block: "move.damaging" }, { block: "run.no-faint-this-biome" }],
+          do: [{ block: "effect.multiply-damage", params: { multiplier: 1.15 } }],
+        },
+      ],
+    ),
+    relicItem(
+      "second-wind",
+      "Second Wind",
+      "Once per biome, the first of your Pokémon that would faint instead survives at 1 HP.",
+      "focus_band",
+      "#F0E060",
+      ["survive", "endure", "once per biome", "charges"],
+      [],
+      [
+        {
+          when: "calc.damage-taken",
+          if: [{ block: "hit.would-knock-out", params: { who: "holder" } }],
+          do: [{ block: "effect.survive-lethal-hit", params: { chargeCost: 1, slot: "default" } }],
+        },
+      ],
+      { maxCharges: 1, startCharges: 1, rechargeWaves: 0, rechargeAmount: 0, drainOnSteal: false, resetScope: "biome" },
+    ),
+    relicItem(
+      "twin-link",
+      "Twin Link",
+      "If your party slots 2 and 3 share a type, your team's moves of that type deal 15% more damage.",
+      "soul_dew",
+      "#80C0F8",
+      ["party aura", "shared type", "damage", "party slots"],
+      [],
+      [
+        {
+          when: "calc.damage-dealt",
+          if: [
+            { block: "party.slots-share-type", params: { slotA: 2, slotB: 3 } },
+            { block: "move.matches-shared-type", params: { slotA: 2, slotB: 3 } },
+          ],
+          do: [{ block: "effect.multiply-damage", params: { multiplier: 1.15 } }],
+        },
+      ],
+    ),
+    relicItem(
+      "anchor",
+      "Anchor",
+      "Once per biome, the first time one of your Pokémon becomes your last one standing, it is fully healed.",
+      "big_root",
+      "#9090A8",
+      ["last stand", "full heal", "once per biome", "charges"],
+      [],
+      [
+        { when: "event.on-entry", if: ANCHOR_LAST_STAND_IF, do: ANCHOR_LAST_STAND_DO },
+        { when: "event.end-of-turn", if: ANCHOR_LAST_STAND_IF, do: ANCHOR_LAST_STAND_DO },
+      ],
+      { maxCharges: 1, startCharges: 1, rechargeWaves: 0, rechargeAmount: 0, drainOnSteal: false, resetScope: "biome" },
+    ),
+    relicItem(
+      "scrap-magnet",
+      "Scrap Magnet",
+      "Trainer battles have a 25% chance to drop one extra item reward.",
+      "metal_coat",
+      "#B0B0C0",
+      ["trainer", "rewards", "loot"],
+      [{ block: "passive.trainer-extra-drop", params: { chance: 25, extraRewards: 1 } }],
+    ),
+    relicItem(
+      "weathervane",
+      "Weathervane",
+      "Your Pokémon take no residual damage from sandstorm or hail.",
+      "never_melt_ice",
+      "#C0D8F0",
+      ["party aura", "weather", "sandstorm", "hail", "overcoat"],
+      [],
+      [{ when: "cancel.weather-damage", do: [{ block: "effect.negate" }] }],
+    ),
+    relicItem(
+      "bonded-charm",
+      "Bonded Charm",
+      "When you switch a Pokémon out, the one coming in keeps the lead's positive stat boosts.",
+      "binding_band",
+      "#F8A8D8",
+      ["party aura", "switch", "baton pass", "stat stages"],
+      [],
+      [{ when: "event.switch-out", do: [{ block: "effect.pass-positive-stages" }] }],
+    ),
+    relicItem(
+      "collectors-album",
+      "Collector's Album",
+      "Every 3rd new species you catch this run grants a small batch of candy for that species.",
+      "relic_gold",
+      "#F8D860",
+      ["catch", "candy", "collection"],
+      [{ block: "passive.catch-candy", params: { everyNCatches: 3, candy: 3 } }],
+    ),
+    relicItem(
+      "quartermaster",
+      "Quartermaster",
+      "Every 10 waves, your slot 5 Pokémon copies one held item from slot 4 or slot 6.",
+      "berry_pouch",
+      "#C0A070",
+      ["held items", "copy", "every n waves"],
+      [{ block: "passive.copy-held-item", params: { everyNWaves: 10, recipientSlot: 5 } }],
+    ),
+    relicItem(
+      "lookout",
+      "Lookout",
+      "Before each battle, scout the lead enemy and report its types.",
+      "scope_lens",
+      "#90D0C0",
+      ["scout", "enemy preview", "types"],
+      [{ block: "passive.scout-enemies", params: { enemies: 1 } }],
+    ),
+    relicItem(
+      "molten-core",
+      "Molten Core",
+      "The Caldera's heart. Your team's Fire-type moves deal 20% more damage.",
+      "charcoal",
+      "#F85020",
+      ["party aura", "fire", "damage", "type boost"],
+      [],
+      [
+        {
+          when: "calc.damage-dealt",
+          if: [{ block: "move.type", params: { type: "FIRE" } }],
+          do: [{ block: "effect.multiply-damage", params: { multiplier: 1.2 } }],
+        },
+      ],
+    ),
+    relicItem(
+      "capacitor",
+      "Capacitor",
+      "Stored reactor charge. Your team's Electric-type moves deal 20% more damage.",
+      "magnet",
+      "#70D0F8",
+      ["party aura", "electric", "damage", "type boost"],
+      [],
+      [
+        {
+          when: "calc.damage-dealt",
+          if: [{ block: "move.type", params: { type: "ELECTRIC" } }],
+          do: [{ block: "effect.multiply-damage", params: { multiplier: 1.2 } }],
+        },
+      ],
+    ),
+    relicItem(
+      "pharaohs-ankh",
+      "Pharaoh's Ankh",
+      "Once per battle, when any of your Pokémon would faint, it instead clings to life at 1 HP.",
+      "reviver_seed",
+      "#F8D040",
+      ["survive", "endure", "once per battle", "charges"],
+      [],
+      [
+        {
+          when: "calc.damage-taken",
+          if: [{ block: "hit.would-knock-out", params: { who: "holder" } }],
+          do: [{ block: "effect.survive-lethal-hit", params: { chargeCost: 1, slot: "default" } }],
+        },
+      ],
+      {
+        maxCharges: 1,
+        startCharges: 1,
+        rechargeWaves: 0,
+        rechargeAmount: 0,
+        drainOnSteal: false,
+        resetScope: "battle",
+      },
+    ),
+    relicItem(
+      "covenant-of-rest",
+      "Covenant of Rest",
+      "A pact struck in the dark. Your whole team is fully healed every 7th wave.",
+      "healing_charm",
+      "#9060D0",
+      ["party heal", "every n waves", "full heal"],
+      [{ block: "passive.wave-interval-heal", params: { everyNWaves: 7, percent: 100 } }],
+    ),
+    relicItem(
+      "cursed-idol",
+      "Cursed Idol",
+      "A leering effigy. Each battle, the first Pokémon you switch in gains a free Substitute, but the next to enter arrives at half HP.",
+      "soul_dew",
+      "#7030A0",
+      ["party aura", "substitute", "switch-in order", "drawback"],
+      [],
+      [
+        {
+          when: "event.on-entry",
+          if: [
+            { block: "battle.entrant-ordinal", params: { cmp: "eq", n: 1 } },
+            { block: "time.once-per", params: { scope: "battle", key: "cursed-idol" } },
+          ],
+          do: [{ block: "effect.apply-tag", params: { target: "holder", tag: "SUBSTITUTE" } }],
+        },
+        {
+          when: "event.on-entry",
+          if: [
+            { block: "battle.entrant-ordinal", params: { cmp: "eq", n: 2 } },
+            { block: "time.once-per", params: { scope: "battle", key: "cursed-idol" } },
+          ],
+          do: [
+            {
+              block: "effect.damage-hp",
+              params: { target: "holder", amount: 50, unit: "percent", basedOn: "target-current" },
+            },
+          ],
+        },
+      ],
+    ),
+    relicItem(
+      "blood-pact",
+      "Blood Pact",
+      "A pact sealed in blood. Your team deals 20% more damage, but also takes 15% more damage.",
+      "er_blood_pact",
+      undefined,
+      ["party aura", "damage", "drawback", "glass cannon"],
+      [],
+      [
+        {
+          when: "calc.damage-dealt",
+          if: [{ block: "move.damaging" }],
+          do: [{ block: "effect.multiply-damage", params: { multiplier: 1.2 } }],
+        },
+        { when: "calc.damage-taken", do: [{ block: "effect.multiply-damage", params: { multiplier: 1.15 } }] },
+      ],
+    ),
+    relicItem(
+      "momentum-engine",
+      "Momentum Engine",
+      "Each foe your team knocks out raises your active Pokémon's Speed by 1 stage. Resets each battle.",
+      "er_momentum_engine",
+      undefined,
+      ["party aura", "on ko", "speed", "snowball"],
+      [],
+      [
+        {
+          when: "event.on-ko",
+          do: [{ block: "effect.stat-stages", params: { target: "me", stats: "Speed", stages: 1 } }],
+        },
+      ],
+    ),
+    relicItem(
+      "stormglass",
+      "Stormglass",
+      "At the start of each battle, conjures a weather of your choice for 5 turns.",
+      "er_stormglass",
+      undefined,
+      ["party aura", "weather", "battle start", "rain"],
+      [],
+      [
+        {
+          when: "event.on-entry",
+          if: [
+            { block: "battle.entrant-ordinal", params: { cmp: "eq", n: 1 } },
+            { block: "time.once-per", params: { scope: "battle", key: "stormglass" } },
+          ],
+          do: [{ block: "effect.set-weather", params: { weather: "RAIN", turns: 5 } }],
+        },
+      ],
+    ),
+    relicItem(
+      "cartographers-lens",
+      "Cartographer's Lens",
+      "On the World Map, reveals one extra onward route, so you can scout and compare one more of your next biome choices before you pick.",
+      "er_cartographers_lens",
+      undefined,
+      ["world map", "routes", "scouting"],
+      [{ block: "passive.extra-map-routes", params: { routes: 1 } }],
+    ),
+    relicItem(
+      "trailblazers-mark",
+      "Trailblazer's Mark",
+      "Biome notoriety builds 50% slower, so you can linger longer, and over-stayed enemies drop more loot.",
+      "er_trailblazers_mark",
+      undefined,
+      ["notoriety", "linger", "loot"],
+      [{ block: "passive.notoriety-slowdown", params: { slowPercent: 50, lootBonusPercent: 50 } }],
+    ),
+    relicItem(
+      "merchants-seal",
+      "Merchant's Seal",
+      "Shop rerolls cost half, and every reward screen offers one extra item slot.",
+      "er_merchants_seal",
+      undefined,
+      ["shop", "reroll discount", "extra slot"],
+      [
+        { block: "passive.shop-discount", params: { percent: 50, target: "rerolls" } },
+        { block: "passive.extra-shop-slot", params: { slots: 1 } },
+      ],
+    ),
+    relicItem(
+      "gamblers-coin",
+      "Gambler's Coin",
+      "After each trainer battle, the money reward is doubled 55% of the time and lost the other 45%.",
+      "er_gamblers_coin",
+      undefined,
+      ["money", "gamble", "trainer"],
+      [{ block: "passive.trainer-money-gamble", params: { winChance: 55, winMultiplier: 2 } }],
     ),
   ];
 }

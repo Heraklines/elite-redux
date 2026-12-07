@@ -12325,6 +12325,9 @@ async function init() {
         species: POKEDEX_SPECIES,
         moves: MOVES_RICH,
         items: customItemsLive,
+        workerUrl: WORKER_URL,
+        erAssetsIcons: CUSTOM_ITEM_ICONS,
+        onItemIconPublished: entry => upsertCustomItemIcon(entry),
         callbacks: {
           onChange: refreshChrome,
           render,

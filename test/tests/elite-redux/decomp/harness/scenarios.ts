@@ -394,6 +394,16 @@ export const STATIC_WHEN_REASONS: Readonly<Record<string, string>> = {
     "Wild encounter generation: no battle exists yet at that moment, so no scenario can reach it (B07 drives the dispatch directly).",
   "event.ability-lost":
     "Dispatched when an ability is replaced or switched off (Gastro Acid, Neutralizing Gas); no shared scenario does either (B07 drives the dispatch directly).",
+  "event.my-move-missed":
+    "Needs the holder's move to miss its accuracy roll; no shared scenario forces a miss (item-studio-locks.test.ts drives the Blunder Policy moment).",
+  "cancel.hazard-immunity":
+    "Needs an entry hazard on the holder's side as it switches in; no shared scenario lays one (item-studio-locks.test.ts drives Heavy-Duty Boots).",
+  "cancel.skip-charge-turn":
+    "Needs the holder to start a two-turn move; no shared scenario uses one (item-studio-locks.test.ts drives Power Herb).",
+  "cancel.trapping":
+    "Asked when the holder tries to switch or flee while trapped; no shared scenario traps the holder.",
+  "cancel.weather-move-modifier":
+    "Asked only while sun or rain changes the holder's own attack; no shared scenario attacks under sun or rain.",
 };
 
 const t = {
@@ -538,6 +548,12 @@ const WHEN_TEMPLATE: Readonly<Record<string, string>> = {
   "calc.attack-stat": t.attack,
   "calc.my-attack-matchup": t.attack,
   "calc.always-hit-check": t.attack,
+  // The command menu asks whether each move may be picked (PokemonMove.isUsable for selection).
+  "cancel.move-selection": t.attack,
+  // Tackle makes contact, so the contact check asks the holder's strip-contact rules.
+  "cancel.strip-contact": t.attack,
+  // Every damage calculation asks whether the Pokemon on the field are grounded.
+  "cancel.airborne": t.hit,
   "while.active": t.flags,
 };
 

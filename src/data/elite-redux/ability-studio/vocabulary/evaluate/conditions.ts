@@ -18,6 +18,8 @@ import { pokemonActedBefore } from "#data/elite-redux/abilities/relativity";
 import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { DAMAGING_HIT_RESULTS } from "#data/elite-redux/archetypes/chance-status-on-hit";
 import { ConditionalDamageAbAttr } from "#data/elite-redux/archetypes/conditional-damage";
+import { erRecordBattleEntrant } from "#data/elite-redux/er-battle-entrants";
+import { erSideFaintFreeThisBiome } from "#data/elite-redux/er-relics";
 import { getChargeCount, getMaxChargeCount } from "#data/elite-redux/item-studio/custom-item-hook";
 import { Gender } from "#data/gender";
 import { noAbilityTypeOverrideMoves } from "#data/moves/invalid-moves";
@@ -1122,7 +1124,7 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
   },
   "charge.compare": p => {
     const who = String(p.who);
-    const cmp = String(p.cmp);
+    const cmp = p.cmp as CompareOp;
     const compareTo = String(p.compareTo ?? "number");
     const n = Number(p.n ?? 1);
     const slot = String(p.slot ?? "default").trim() || "default";
@@ -1152,6 +1154,16 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
   },
   "tag.incoming": p => {
     const raw = String(p.tags ?? "ANY_CC").trim();
+    // Player words ("Any crowd control") read the same as the preset constants older items saved ("ANY_CC").
+    const PRESET_WORDS: Readonly<Record<string, string>> = {
+      ANY_CROWD_CONTROL: "ANY_CC",
+      CROWD_CONTROL: "ANY_CC",
+      ANY_MENTAL_EFFECT: "ANY_MENTAL",
+      MENTAL_EFFECT: "ANY_MENTAL",
+      ANY_AILMENT: "ANY_ER_AILMENT",
+      AILMENT: "ANY_ER_AILMENT",
+      ANY_EFFECT: "ANY",
+    };
     const tokens = raw
       .split(",")
       .map(t =>
@@ -1160,6 +1172,7 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
           .toUpperCase()
           .replace(/[\s-]+/g, "_"),
       )
+      .map(t => PRESET_WORDS[t] ?? t)
       .filter(Boolean);
     const CC_TAGS = new Set<BattlerTagType>([
       BattlerTagType.FLINCHED,
@@ -1216,7 +1229,60 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
       return false;
     };
   },
+
+  // Item Studio relic forge
+  "move.not-last-used": () => frame => {
+    if (frame.move === undefined) {
+      return false;
+    }
+    const last = frame.holder.getLastNonVirtualMove(true);
+    return last !== undefined && last.move !== frame.move.id;
+  },
+  "move.is-last-used": () => frame =>
+    frame.move !== undefined && frame.holder.getLastNonVirtualMove(true)?.move === frame.move.id,
+  "hazard.is": p => {
+    if (p.hazard === "ANY") {
+      return frame => frame.hazard !== undefined;
+    }
+    const hazard = enumValue(ArenaTagType, String(p.hazard), "entry hazard") as ArenaTagType;
+    return frame => frame.hazard === hazard;
+  },
+  "battle.entrant-ordinal": p => frame => compare(erRecordBattleEntrant(frame.holder), p.cmp as CompareOp, Number(p.n)),
+  "battle.turn-multiple": p => {
+    const every = Number(p.everyNTurns);
+    return () => {
+      const turn = globalScene.currentBattle?.turn ?? 0;
+      return turn >= 1 && turn % every === 0;
+    };
+  },
+  "run.no-faint-this-biome": () => frame => erSideFaintFreeThisBiome(frame.holder.isPlayer()),
+  "party.slots-share-type": p => frame => sharedPartyType(frame.holder, Number(p.slotA), Number(p.slotB)) !== undefined,
+  "move.matches-shared-type": p => frame => {
+    if (frame.move === undefined || frame.moveUser === undefined) {
+      return false;
+    }
+    const shared = sharedPartyType(frame.holder, Number(p.slotA), Number(p.slotB));
+    return (
+      shared !== undefined
+      && matchesAbilityStudioMoveFilter(frame.moveUser, frame.move, {
+        type: PokemonType[shared] as keyof typeof PokemonType as never,
+      })
+    );
+  },
+  "mon.party-slot": p => frame => partyOf(frame.holder).indexOf(frame.holder) + 1 === Number(p.slot),
 };
+
+/** The first type of the Pokemon in 1-based party slot `slotA` that the one in `slotB` also has (Twin Link's rule). */
+function sharedPartyType(holder: Pokemon, slotA: number, slotB: number): PokemonType | undefined {
+  const party = partyOf(holder);
+  const first = party[slotA - 1];
+  const second = party[slotB - 1];
+  if (first === undefined || second === undefined) {
+    return;
+  }
+  const secondTypes = second.getTypes(false, false, true);
+  return first.getTypes(false, false, true).find(type => secondTypes.includes(type));
+}
 
 function resolveParams(def: ConditionDef, params: ParamValues | undefined): Resolved {
   return withParamDefaults(def.params, params) as Resolved;

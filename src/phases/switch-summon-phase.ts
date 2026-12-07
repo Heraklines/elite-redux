@@ -9,6 +9,10 @@ import {
   applyPendingSkyhookEntryBoost,
   markGenuineVoluntaryEntry,
 } from "#data/elite-redux/abilities/newcomer-signature-mechanics";
+import {
+  erApplyStagePass,
+  erSnapshotPassableStages,
+} from "#data/elite-redux/ability-studio/vocabulary/evaluate/stage-pass";
 import { getSaltCircleEscapeSource } from "#data/elite-redux/ability-upgrades/requested-field-effects";
 import type { ReplacementSummonBinding } from "#data/elite-redux/coop/authority-v2/adapters/faint-replacement";
 import { getActiveCoopV2ReplacementCutover } from "#data/elite-redux/coop/authority-v2/cutover-replacement";
@@ -221,6 +225,8 @@ export class SwitchSummonPhase extends SummonPhase {
       scale: 0.5,
       onComplete: () => {
         globalScene.time.delayedCall(750, () => this.switchAndSummon());
+        // effect.pass-positive-stages: record the stages while the outgoing mon still holds them.
+        erSnapshotPassableStages(pokemon);
         pokemon.leaveField(this.switchType === SwitchType.SWITCH, false);
       },
     });
@@ -311,6 +317,7 @@ export class SwitchSummonPhase extends SummonPhase {
     notifyMoodyCoordinatorDirectPairSwitch(this.lastPokemon, switchedInPokemon, voluntaryMoodySwitch);
 
     if (this.lastPokemon.isOnField()) {
+      erSnapshotPassableStages(this.lastPokemon);
       this.lastPokemon.leaveField(this.switchType === SwitchType.SWITCH);
     }
 
@@ -399,6 +406,7 @@ export class SwitchSummonPhase extends SummonPhase {
       // survive. No-op for an empty snapshot (relic absent / not a voluntary
       // player switch).
       erBondedCharmApply(switchedInPokemon, bondedCharmStages);
+      erApplyStagePass(this.lastPokemon, switchedInPokemon);
       completeErEndlessSwitch(this.lastPokemon, switchedInPokemon, endlessTransfer);
       notifyMoodyRuntimeEntry(switchedInPokemon, this.switchType !== SwitchType.INITIAL_SWITCH);
       this.summon();

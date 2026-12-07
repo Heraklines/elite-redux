@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "hash": "1549fa9cd7c1fd",
+  "hash": "ce6e01c873a6cb",
   "items": [
     {
       "id": "life-orb",
@@ -73,17 +73,17 @@
     {
       "id": "choice-band",
       "name": "Choice Band",
-      "description": "Raises the holder's Attack stat by 50%.",
+      "description": "Boosts Attack by 50%, but locks the holder into its first move until it switches out.",
       "kind": "held",
       "tier": "ROGUE",
       "icon": "er_muscle_band",
       "category": "Offense",
-      "tags": ["attack", "physical", "stat boost"],
+      "tags": ["attack", "physical", "stat boost", "choice lock", "move lock"],
       "blueprint": {
         "version": 1,
         "id": "choice-band",
         "name": "Choice Band",
-        "description": "Raises the holder's Attack stat by 50%.",
+        "description": "Boosts Attack by 50%, but locks the holder into its first move until it switches out.",
         "kind": "held",
         "tier": "ROGUE",
         "weight": 8,
@@ -116,6 +116,23 @@
               }
             ],
             "chance": 100
+          },
+          {
+            "key": "choice-band-r2",
+            "when": {
+              "block": "cancel.move-selection"
+            },
+            "if": [
+              {
+                "block": "move.not-last-used"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
           }
         ]
       }
@@ -123,17 +140,17 @@
     {
       "id": "choice-specs",
       "name": "Choice Specs",
-      "description": "Raises the holder's Sp. Atk stat by 50%.",
+      "description": "Boosts Sp. Atk by 50%, but locks the holder into its first move until it switches out.",
       "kind": "held",
       "tier": "ROGUE",
       "icon": "er_wise_glasses",
       "category": "Offense",
-      "tags": ["spatk", "special", "stat boost"],
+      "tags": ["spatk", "special", "stat boost", "choice lock", "move lock"],
       "blueprint": {
         "version": 1,
         "id": "choice-specs",
         "name": "Choice Specs",
-        "description": "Raises the holder's Sp. Atk stat by 50%.",
+        "description": "Boosts Sp. Atk by 50%, but locks the holder into its first move until it switches out.",
         "kind": "held",
         "tier": "ROGUE",
         "weight": 8,
@@ -166,6 +183,23 @@
               }
             ],
             "chance": 100
+          },
+          {
+            "key": "choice-specs-r2",
+            "when": {
+              "block": "cancel.move-selection"
+            },
+            "if": [
+              {
+                "block": "move.not-last-used"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
           }
         ]
       }
@@ -173,17 +207,17 @@
     {
       "id": "choice-scarf",
       "name": "Choice Scarf",
-      "description": "Raises the holder's Speed stat by 50%.",
+      "description": "Boosts Speed by 50%, but locks the holder into its first move until it switches out.",
       "kind": "held",
       "tier": "ROGUE",
       "icon": "quick_claw",
       "category": "Speed",
-      "tags": ["speed", "stat boost"],
+      "tags": ["speed", "stat boost", "choice lock", "move lock"],
       "blueprint": {
         "version": 1,
         "id": "choice-scarf",
         "name": "Choice Scarf",
-        "description": "Raises the holder's Speed stat by 50%.",
+        "description": "Boosts Speed by 50%, but locks the holder into its first move until it switches out.",
         "kind": "held",
         "tier": "ROGUE",
         "weight": 8,
@@ -216,6 +250,23 @@
               }
             ],
             "chance": 100
+          },
+          {
+            "key": "choice-scarf-r2",
+            "when": {
+              "block": "cancel.move-selection"
+            },
+            "if": [
+              {
+                "block": "move.not-last-used"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
           }
         ]
       }
@@ -223,17 +274,17 @@
     {
       "id": "assault-vest",
       "name": "Assault Vest",
-      "description": "Raises the holder's Sp. Def by 50%.",
+      "description": "Boosts Sp. Def by 50%, but the holder can't use status moves.",
       "kind": "held",
       "tier": "ULTRA",
       "icon": "er_assault_vest",
       "category": "Defense",
-      "tags": ["spdef", "bulk", "wall"],
+      "tags": ["spdef", "bulk", "wall", "no status moves", "move lock"],
       "blueprint": {
         "version": 1,
         "id": "assault-vest",
         "name": "Assault Vest",
-        "description": "Raises the holder's Sp. Def by 50%.",
+        "description": "Boosts Sp. Def by 50%, but the holder can't use status moves.",
         "kind": "held",
         "tier": "ULTRA",
         "weight": 8,
@@ -263,6 +314,26 @@
                   "stat": "SPDEF",
                   "multiplier": 1.5
                 }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "assault-vest-r2",
+            "when": {
+              "block": "cancel.move-selection"
+            },
+            "if": [
+              {
+                "block": "move.category",
+                "params": {
+                  "category": "STATUS"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
               }
             ],
             "chance": 100
@@ -554,7 +625,7 @@
     {
       "id": "focus-sash",
       "name": "Focus Sash",
-      "description": "If the holder is at full HP, it endures a lethal hit with 1 HP remaining. Single use.",
+      "description": "If the holder is at full HP, it endures a lethal hit with 1 HP remaining, then the sash is used up.",
       "kind": "held",
       "tier": "ULTRA",
       "icon": "focus_band",
@@ -564,7 +635,7 @@
         "version": 1,
         "id": "focus-sash",
         "name": "Focus Sash",
-        "description": "If the holder is at full HP, it endures a lethal hit with 1 HP remaining. Single use.",
+        "description": "If the holder is at full HP, it endures a lethal hit with 1 HP remaining, then the sash is used up.",
         "kind": "held",
         "tier": "ULTRA",
         "weight": 8,
@@ -582,6 +653,12 @@
             "if": [
               {
                 "block": "hp.full",
+                "params": {
+                  "who": "holder"
+                }
+              },
+              {
+                "block": "hit.would-knock-out",
                 "params": {
                   "who": "holder"
                 }
@@ -830,17 +907,17 @@
     {
       "id": "punching-glove",
       "name": "Punching Glove",
-      "description": "Boosts the power of the holder's punching moves by 10%.",
+      "description": "Boosts the power of the holder's punching moves by 10%, and they no longer make contact.",
       "kind": "held",
       "tier": "ULTRA",
       "icon": "er_punching_glove",
       "category": "Offense",
-      "tags": ["punch", "move flag", "power"],
+      "tags": ["punch", "move flag", "power", "no contact"],
       "blueprint": {
         "version": 1,
         "id": "punching-glove",
         "name": "Punching Glove",
-        "description": "Boosts the power of the holder's punching moves by 10%.",
+        "description": "Boosts the power of the holder's punching moves by 10%, and they no longer make contact.",
         "kind": "held",
         "tier": "ULTRA",
         "weight": 8,
@@ -869,6 +946,26 @@
                 "params": {
                   "multiplier": 1.1
                 }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "punching-glove-r2",
+            "when": {
+              "block": "cancel.strip-contact"
+            },
+            "if": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "PUNCHING_MOVE"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
               }
             ],
             "chance": 100
@@ -1666,7 +1763,7 @@
     {
       "id": "custap-berry",
       "name": "Custap Berry",
-      "description": "Lets the holder move first in its priority bracket when at 25% HP or lower.",
+      "description": "Lets the holder move first in its priority bracket once when at 25% HP or lower, then the berry is eaten.",
       "kind": "held",
       "tier": "ROGUE",
       "icon": "quick_claw",
@@ -1676,7 +1773,7 @@
         "version": 1,
         "id": "custap-berry",
         "name": "Custap Berry",
-        "description": "Lets the holder move first in its priority bracket when at 25% HP or lower.",
+        "description": "Lets the holder move first in its priority bracket once when at 25% HP or lower, then the berry is eaten.",
         "kind": "held",
         "tier": "ROGUE",
         "weight": 8,
@@ -2370,6 +2467,571 @@
                 "params": {
                   "multiplier": 1.2
                 }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "heavy-duty-boots",
+      "name": "Heavy-Duty Boots",
+      "description": "Protects the holder from entry hazards such as Stealth Rock, Spikes, Toxic Spikes, and Sticky Web.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_heavy_duty_boots",
+      "category": "Defense",
+      "tags": ["hazards", "stealth rock", "spikes", "switch in"],
+      "blueprint": {
+        "version": 1,
+        "id": "heavy-duty-boots",
+        "name": "Heavy-Duty Boots",
+        "description": "Protects the holder from entry hazards such as Stealth Rock, Spikes, Toxic Spikes, and Sticky Web.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_heavy_duty_boots",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "heavy-duty-boots-r1",
+            "when": {
+              "block": "cancel.hazard-immunity"
+            },
+            "if": [
+              {
+                "block": "hazard.is",
+                "params": {
+                  "hazard": "ANY"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "metronome",
+      "name": "Metronome",
+      "description": "Each consecutive use of the same move deals 20% more damage, up to double damage.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_metronome",
+      "category": "Offense",
+      "tags": ["consecutive", "momentum", "damage", "scaling"],
+      "blueprint": {
+        "version": 1,
+        "id": "metronome",
+        "name": "Metronome",
+        "description": "Each consecutive use of the same move deals 20% more damage, up to double damage.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_metronome",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "metronome-r1",
+            "when": {
+              "block": "calc.damage-dealt"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-damage",
+                "params": {
+                  "mode": "per-consecutive-use",
+                  "percentPerStack": 20,
+                  "maxPercent": 100
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "power-herb",
+      "name": "Power Herb",
+      "description": "Holds 2 charges. Lets the holder use a two-turn move in one turn by spending a charge. Refills after 10 won waves.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "white_herb",
+      "iconTint": "#FF8A3D",
+      "category": "Tactical",
+      "tags": ["charge move", "two turn", "skip charge", "charges", "recharge"],
+      "blueprint": {
+        "version": 1,
+        "id": "power-herb",
+        "name": "Power Herb",
+        "description": "Holds 2 charges. Lets the holder use a two-turn move in one turn by spending a charge. Refills after 10 won waves.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "white_herb",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "iconTint": "#FF8A3D",
+        "charges": {
+          "maxCharges": 2,
+          "startCharges": 2,
+          "rechargeWaves": 10,
+          "rechargeAmount": 0,
+          "resetScope": "never"
+        },
+        "composition": [
+          {
+            "key": "power-herb-r1",
+            "when": {
+              "block": "cancel.skip-charge-turn"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.negate",
+                "params": {
+                  "chargeCost": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "omni-gem",
+      "name": "Omni Gem",
+      "description": "Holds 2 charges. The holder's next damaging hit deals 1.5x damage, spending a charge. Refills after 10 won waves.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_normal_gem",
+      "iconTint": "#C9B7FF",
+      "category": "Offense",
+      "tags": ["gem", "burst", "damage", "charges", "single hit"],
+      "blueprint": {
+        "version": 1,
+        "id": "omni-gem",
+        "name": "Omni Gem",
+        "description": "Holds 2 charges. The holder's next damaging hit deals 1.5x damage, spending a charge. Refills after 10 won waves.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_normal_gem",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "iconTint": "#C9B7FF",
+        "charges": {
+          "maxCharges": 2,
+          "startCharges": 2,
+          "rechargeWaves": 10,
+          "rechargeAmount": 0,
+          "resetScope": "never"
+        },
+        "composition": [
+          {
+            "key": "omni-gem-r1",
+            "when": {
+              "block": "calc.damage-dealt"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              },
+              {
+                "block": "hit.first-strike",
+                "params": {
+                  "who": "holder"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-damage",
+                "params": {
+                  "multiplier": 1.5,
+                  "chargeCost": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "loaded-dice",
+      "name": "Loaded Dice",
+      "description": "The holder's multi-hit moves always strike at least 4 times.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "golden_punch",
+      "iconTint": "#F3EFE6",
+      "category": "Offense",
+      "tags": ["multi hit", "skill link", "hit count"],
+      "blueprint": {
+        "version": 1,
+        "id": "loaded-dice",
+        "name": "Loaded Dice",
+        "description": "The holder's multi-hit moves always strike at least 4 times.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "golden_punch",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "iconTint": "#F3EFE6",
+        "composition": [
+          {
+            "key": "loaded-dice-r1",
+            "when": {
+              "block": "calc.hit-count"
+            },
+            "if": [
+              {
+                "block": "move.multi-hit"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.set-min-hits",
+                "params": {
+                  "minHits": 4,
+                  "bonus": 0
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "blunder-policy",
+      "name": "Blunder Policy",
+      "description": "Sharply raises Speed (+2) when the holder's move misses, then the policy is used up.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_blunder_policy",
+      "category": "Reactive",
+      "tags": ["miss", "speed", "single use", "reactive"],
+      "blueprint": {
+        "version": 1,
+        "id": "blunder-policy",
+        "name": "Blunder Policy",
+        "description": "Sharply raises Speed (+2) when the holder's move misses, then the policy is used up.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_blunder_policy",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "blunder-policy-r1",
+            "when": {
+              "block": "event.my-move-missed"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.stat-stages",
+                "params": {
+                  "target": "me",
+                  "stats": "Speed",
+                  "stages": 2
+                }
+              },
+              {
+                "block": "effect.consume-held-item"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "iron-ball",
+      "name": "Iron Ball",
+      "description": "Halves the holder's Speed and keeps it grounded, so Ground moves and terrain reach it.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_iron_ball",
+      "category": "Tactical",
+      "tags": ["speed", "grounded", "trick room", "drawback"],
+      "blueprint": {
+        "version": 1,
+        "id": "iron-ball",
+        "name": "Iron Ball",
+        "description": "Halves the holder's Speed and keeps it grounded, so Ground moves and terrain reach it.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_iron_ball",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "iron-ball-r1",
+            "when": {
+              "block": "calc.stat-value"
+            },
+            "if": [
+              {
+                "block": "stat.is",
+                "params": {
+                  "stats": "Speed"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-stat",
+                "params": {
+                  "stat": "SPD",
+                  "multiplier": 0.5
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "iron-ball-r2",
+            "when": {
+              "block": "cancel.airborne"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "booster-energy",
+      "name": "Booster Energy",
+      "description": "Holds 1 charge. When the holder enters battle, its highest stat rises by 1 stage, spending the charge. Refills after 10 won waves.",
+      "kind": "held",
+      "tier": "ULTRA",
+      "icon": "er_booster_energy",
+      "category": "Offense",
+      "tags": ["highest stat", "switch in", "protosynthesis", "quark drive", "charges"],
+      "blueprint": {
+        "version": 1,
+        "id": "booster-energy",
+        "name": "Booster Energy",
+        "description": "Holds 1 charge. When the holder enters battle, its highest stat rises by 1 stage, spending the charge. Refills after 10 won waves.",
+        "kind": "held",
+        "tier": "ULTRA",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_booster_energy",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "charges": {
+          "maxCharges": 1,
+          "startCharges": 1,
+          "rechargeWaves": 10,
+          "rechargeAmount": 0,
+          "resetScope": "never"
+        },
+        "composition": [
+          {
+            "key": "booster-energy-r1",
+            "when": {
+              "block": "event.on-entry"
+            },
+            "if": [
+              {
+                "block": "charge.compare",
+                "params": {
+                  "who": "holder",
+                  "cmp": "gte",
+                  "compareTo": "number",
+                  "n": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.stat-stages",
+                "params": {
+                  "target": "me",
+                  "stats": "Attack, Defense, Sp. Atk, Sp. Def, Speed",
+                  "stages": 1,
+                  "pick": "highest"
+                }
+              },
+              {
+                "block": "effect.spend-charge",
+                "params": {
+                  "target": "holder",
+                  "amount": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "utility-umbrella",
+      "name": "Utility Umbrella",
+      "description": "The holder's moves ignore the power changes from sun and rain.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_utility_umbrella",
+      "category": "Field",
+      "tags": ["weather", "sun", "rain", "ignore weather"],
+      "blueprint": {
+        "version": 1,
+        "id": "utility-umbrella",
+        "name": "Utility Umbrella",
+        "description": "The holder's moves ignore the power changes from sun and rain.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_utility_umbrella",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "utility-umbrella-r1",
+            "when": {
+              "block": "cancel.weather-move-modifier"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "shed-shell",
+      "name": "Shed Shell",
+      "description": "Lets the holder always switch out, even when trapped.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_shed_shell",
+      "category": "Tactical",
+      "tags": ["escape", "trapping", "switch out", "shadow tag"],
+      "blueprint": {
+        "version": 1,
+        "id": "shed-shell",
+        "name": "Shed Shell",
+        "description": "Lets the holder always switch out, even when trapped.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_shed_shell",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "composition": [
+          {
+            "key": "shed-shell-r1",
+            "when": {
+              "block": "cancel.trapping"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "protective-pads",
+      "name": "Protective Pads",
+      "description": "The holder's moves don't make contact, so it avoids Rocky Helmet, Rough Skin, Static and other contact effects.",
+      "kind": "held",
+      "tier": "GREAT",
+      "icon": "er_punching_glove",
+      "iconTint": "#A0D8FF",
+      "category": "Defense",
+      "tags": ["contact", "rocky helmet", "rough skin", "no contact"],
+      "blueprint": {
+        "version": 1,
+        "id": "protective-pads",
+        "name": "Protective Pads",
+        "description": "The holder's moves don't make contact, so it avoids Rocky Helmet, Rough Skin, Static and other contact effects.",
+        "kind": "held",
+        "tier": "GREAT",
+        "weight": 8,
+        "maxStack": 1,
+        "icon": "er_punching_glove",
+        "consumable": false,
+        "transferable": true,
+        "stackMode": "none",
+        "iconTint": "#A0D8FF",
+        "composition": [
+          {
+            "key": "protective-pads-r1",
+            "when": {
+              "block": "cancel.strip-contact"
+            },
+            "if": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "MAKES_CONTACT"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.negate"
               }
             ],
             "chance": 100
@@ -3750,6 +4412,1215 @@
               }
             ],
             "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "field-medic",
+      "name": "Field Medic",
+      "description": "Every 3 turns, your benched Pokémon in slots 2 and 3 recover 1/12 of their max HP.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "er_field_medic",
+      "category": "Relics",
+      "tags": ["relic", "bench heal", "every n turns", "reserves", "sustain"],
+      "blueprint": {
+        "version": 1,
+        "id": "field-medic",
+        "name": "Field Medic",
+        "description": "Every 3 turns, your benched Pokémon in slots 2 and 3 recover 1/12 of their max HP.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "er_field_medic",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "field-medic-r1",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [
+              {
+                "block": "battle.turn-multiple",
+                "params": {
+                  "everyNTurns": 3
+                }
+              },
+              {
+                "block": "mon.party-slot",
+                "params": {
+                  "slot": 1
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.heal-hp",
+                "params": {
+                  "target": "bench-slots",
+                  "slots": "2,3",
+                  "amount": 12,
+                  "unit": "fraction"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "warm-incubator",
+      "name": "Warm Incubator",
+      "description": "All of your eggs hatch faster - every egg gains an extra wave of progress each wave.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "er_warm_incubator",
+      "category": "Relics",
+      "tags": ["relic", "eggs", "hatch", "incubator"],
+      "blueprint": {
+        "version": 1,
+        "id": "warm-incubator",
+        "name": "Warm Incubator",
+        "description": "All of your eggs hatch faster - every egg gains an extra wave of progress each wave.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "er_warm_incubator",
+        "passiveEffects": [
+          {
+            "block": "passive.egg-hatch-speed",
+            "params": {
+              "extraWaves": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "coin-purse",
+      "name": "Coin Purse",
+      "description": "You earn 20% more money from all sources.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "amulet_coin",
+      "iconTint": "#F8D030",
+      "category": "Relics",
+      "tags": ["relic", "money", "economy"],
+      "blueprint": {
+        "version": 1,
+        "id": "coin-purse",
+        "name": "Coin Purse",
+        "description": "You earn 20% more money from all sources.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "amulet_coin",
+        "iconTint": "#F8D030",
+        "passiveEffects": [
+          {
+            "block": "passive.money-multiplier",
+            "params": {
+              "percent": 20
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mystery-charm",
+      "name": "Mystery Charm",
+      "description": "Mystery encounters appear far more often while you hold this charm (about one every 5 waves).",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "ability_charm",
+      "iconTint": "#C080F8",
+      "category": "Relics",
+      "tags": ["relic", "mystery encounters", "events"],
+      "blueprint": {
+        "version": 1,
+        "id": "mystery-charm",
+        "name": "Mystery Charm",
+        "description": "Mystery encounters appear far more often while you hold this charm (about one every 5 waves).",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "ability_charm",
+        "iconTint": "#C080F8",
+        "passiveEffects": [
+          {
+            "block": "passive.mystery-encounter-rate",
+            "params": {
+              "targetBonus": 20
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "morale-banner",
+      "name": "Morale Banner",
+      "description": "While no Pokémon has fainted this biome, your whole team deals 15% more damage.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "wide_lens",
+      "iconTint": "#F85858",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "damage", "no faints", "biome"],
+      "blueprint": {
+        "version": 1,
+        "id": "morale-banner",
+        "name": "Morale Banner",
+        "description": "While no Pokémon has fainted this biome, your whole team deals 15% more damage.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "wide_lens",
+        "iconTint": "#F85858",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "morale-banner-r1",
+            "when": {
+              "block": "calc.damage-dealt"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              },
+              {
+                "block": "run.no-faint-this-biome"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-damage",
+                "params": {
+                  "multiplier": 1.15
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "second-wind",
+      "name": "Second Wind",
+      "description": "Once per biome, the first of your Pokémon that would faint instead survives at 1 HP.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "focus_band",
+      "iconTint": "#F0E060",
+      "category": "Relics",
+      "tags": ["relic", "survive", "endure", "once per biome", "charges"],
+      "blueprint": {
+        "version": 1,
+        "id": "second-wind",
+        "name": "Second Wind",
+        "description": "Once per biome, the first of your Pokémon that would faint instead survives at 1 HP.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "focus_band",
+        "iconTint": "#F0E060",
+        "charges": {
+          "maxCharges": 1,
+          "startCharges": 1,
+          "rechargeWaves": 0,
+          "rechargeAmount": 0,
+          "drainOnSteal": false,
+          "resetScope": "biome"
+        },
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "second-wind-r1",
+            "when": {
+              "block": "calc.damage-taken"
+            },
+            "if": [
+              {
+                "block": "hit.would-knock-out",
+                "params": {
+                  "who": "holder"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.survive-lethal-hit",
+                "params": {
+                  "chargeCost": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "twin-link",
+      "name": "Twin Link",
+      "description": "If your party slots 2 and 3 share a type, your team's moves of that type deal 15% more damage.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "soul_dew",
+      "iconTint": "#80C0F8",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "shared type", "damage", "party slots"],
+      "blueprint": {
+        "version": 1,
+        "id": "twin-link",
+        "name": "Twin Link",
+        "description": "If your party slots 2 and 3 share a type, your team's moves of that type deal 15% more damage.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "soul_dew",
+        "iconTint": "#80C0F8",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "twin-link-r1",
+            "when": {
+              "block": "calc.damage-dealt"
+            },
+            "if": [
+              {
+                "block": "party.slots-share-type",
+                "params": {
+                  "slotA": 2,
+                  "slotB": 3
+                }
+              },
+              {
+                "block": "move.matches-shared-type",
+                "params": {
+                  "slotA": 2,
+                  "slotB": 3
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-damage",
+                "params": {
+                  "multiplier": 1.15
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "anchor",
+      "name": "Anchor",
+      "description": "Once per biome, the first time one of your Pokémon becomes your last one standing, it is fully healed.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "big_root",
+      "iconTint": "#9090A8",
+      "category": "Relics",
+      "tags": ["relic", "last stand", "full heal", "once per biome", "charges"],
+      "blueprint": {
+        "version": 1,
+        "id": "anchor",
+        "name": "Anchor",
+        "description": "Once per biome, the first time one of your Pokémon becomes your last one standing, it is fully healed.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "big_root",
+        "iconTint": "#9090A8",
+        "charges": {
+          "maxCharges": 1,
+          "startCharges": 1,
+          "rechargeWaves": 0,
+          "rechargeAmount": 0,
+          "drainOnSteal": false,
+          "resetScope": "biome"
+        },
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "anchor-r1",
+            "when": {
+              "block": "event.on-entry"
+            },
+            "if": [
+              {
+                "block": "party.last-pokemon"
+              },
+              {
+                "block": "charge.compare",
+                "params": {
+                  "who": "holder",
+                  "cmp": "gte",
+                  "compareTo": "number",
+                  "n": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.heal-hp",
+                "params": {
+                  "target": "holder",
+                  "amount": 100,
+                  "unit": "percent"
+                }
+              },
+              {
+                "block": "effect.cure-status",
+                "params": {
+                  "target": "holder",
+                  "status": "ANY",
+                  "alsoErAilments": true
+                }
+              },
+              {
+                "block": "effect.spend-charge",
+                "params": {
+                  "target": "holder",
+                  "amount": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "anchor-r2",
+            "when": {
+              "block": "event.end-of-turn"
+            },
+            "if": [
+              {
+                "block": "party.last-pokemon"
+              },
+              {
+                "block": "charge.compare",
+                "params": {
+                  "who": "holder",
+                  "cmp": "gte",
+                  "compareTo": "number",
+                  "n": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.heal-hp",
+                "params": {
+                  "target": "holder",
+                  "amount": 100,
+                  "unit": "percent"
+                }
+              },
+              {
+                "block": "effect.cure-status",
+                "params": {
+                  "target": "holder",
+                  "status": "ANY",
+                  "alsoErAilments": true
+                }
+              },
+              {
+                "block": "effect.spend-charge",
+                "params": {
+                  "target": "holder",
+                  "amount": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "scrap-magnet",
+      "name": "Scrap Magnet",
+      "description": "Trainer battles have a 25% chance to drop one extra item reward.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "metal_coat",
+      "iconTint": "#B0B0C0",
+      "category": "Relics",
+      "tags": ["relic", "trainer", "rewards", "loot"],
+      "blueprint": {
+        "version": 1,
+        "id": "scrap-magnet",
+        "name": "Scrap Magnet",
+        "description": "Trainer battles have a 25% chance to drop one extra item reward.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "metal_coat",
+        "iconTint": "#B0B0C0",
+        "passiveEffects": [
+          {
+            "block": "passive.trainer-extra-drop",
+            "params": {
+              "chance": 25,
+              "extraRewards": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "weathervane",
+      "name": "Weathervane",
+      "description": "Your Pokémon take no residual damage from sandstorm or hail.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "never_melt_ice",
+      "iconTint": "#C0D8F0",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "weather", "sandstorm", "hail", "overcoat"],
+      "blueprint": {
+        "version": 1,
+        "id": "weathervane",
+        "name": "Weathervane",
+        "description": "Your Pokémon take no residual damage from sandstorm or hail.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "never_melt_ice",
+        "iconTint": "#C0D8F0",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "weathervane-r1",
+            "when": {
+              "block": "cancel.weather-damage"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.negate"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "bonded-charm",
+      "name": "Bonded Charm",
+      "description": "When you switch a Pokémon out, the one coming in keeps the lead's positive stat boosts.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "binding_band",
+      "iconTint": "#F8A8D8",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "switch", "baton pass", "stat stages"],
+      "blueprint": {
+        "version": 1,
+        "id": "bonded-charm",
+        "name": "Bonded Charm",
+        "description": "When you switch a Pokémon out, the one coming in keeps the lead's positive stat boosts.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "binding_band",
+        "iconTint": "#F8A8D8",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "bonded-charm-r1",
+            "when": {
+              "block": "event.switch-out"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.pass-positive-stages"
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "collectors-album",
+      "name": "Collector's Album",
+      "description": "Every 3rd new species you catch this run grants a small batch of candy for that species.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "relic_gold",
+      "iconTint": "#F8D860",
+      "category": "Relics",
+      "tags": ["relic", "catch", "candy", "collection"],
+      "blueprint": {
+        "version": 1,
+        "id": "collectors-album",
+        "name": "Collector's Album",
+        "description": "Every 3rd new species you catch this run grants a small batch of candy for that species.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "relic_gold",
+        "iconTint": "#F8D860",
+        "passiveEffects": [
+          {
+            "block": "passive.catch-candy",
+            "params": {
+              "everyNCatches": 3,
+              "candy": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "quartermaster",
+      "name": "Quartermaster",
+      "description": "Every 10 waves, your slot 5 Pokémon copies one held item from slot 4 or slot 6.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "berry_pouch",
+      "iconTint": "#C0A070",
+      "category": "Relics",
+      "tags": ["relic", "held items", "copy", "every n waves"],
+      "blueprint": {
+        "version": 1,
+        "id": "quartermaster",
+        "name": "Quartermaster",
+        "description": "Every 10 waves, your slot 5 Pokémon copies one held item from slot 4 or slot 6.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "berry_pouch",
+        "iconTint": "#C0A070",
+        "passiveEffects": [
+          {
+            "block": "passive.copy-held-item",
+            "params": {
+              "everyNWaves": 10,
+              "recipientSlot": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "lookout",
+      "name": "Lookout",
+      "description": "Before each battle, scout the lead enemy and report its types.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "scope_lens",
+      "iconTint": "#90D0C0",
+      "category": "Relics",
+      "tags": ["relic", "scout", "enemy preview", "types"],
+      "blueprint": {
+        "version": 1,
+        "id": "lookout",
+        "name": "Lookout",
+        "description": "Before each battle, scout the lead enemy and report its types.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "scope_lens",
+        "iconTint": "#90D0C0",
+        "passiveEffects": [
+          {
+            "block": "passive.scout-enemies",
+            "params": {
+              "enemies": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "molten-core",
+      "name": "Molten Core",
+      "description": "The Caldera's heart. Your team's Fire-type moves deal 20% more damage.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "charcoal",
+      "iconTint": "#F85020",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "fire", "damage", "type boost"],
+      "blueprint": {
+        "version": 1,
+        "id": "molten-core",
+        "name": "Molten Core",
+        "description": "The Caldera's heart. Your team's Fire-type moves deal 20% more damage.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "charcoal",
+        "iconTint": "#F85020",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "molten-core-r1",
+            "when": {
+              "block": "calc.damage-dealt"
+            },
+            "if": [
+              {
+                "block": "move.type",
+                "params": {
+                  "type": "FIRE"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-damage",
+                "params": {
+                  "multiplier": 1.2
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "capacitor",
+      "name": "Capacitor",
+      "description": "Stored reactor charge. Your team's Electric-type moves deal 20% more damage.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "magnet",
+      "iconTint": "#70D0F8",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "electric", "damage", "type boost"],
+      "blueprint": {
+        "version": 1,
+        "id": "capacitor",
+        "name": "Capacitor",
+        "description": "Stored reactor charge. Your team's Electric-type moves deal 20% more damage.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "magnet",
+        "iconTint": "#70D0F8",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "capacitor-r1",
+            "when": {
+              "block": "calc.damage-dealt"
+            },
+            "if": [
+              {
+                "block": "move.type",
+                "params": {
+                  "type": "ELECTRIC"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-damage",
+                "params": {
+                  "multiplier": 1.2
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "pharaohs-ankh",
+      "name": "Pharaoh's Ankh",
+      "description": "Once per battle, when any of your Pokémon would faint, it instead clings to life at 1 HP.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "reviver_seed",
+      "iconTint": "#F8D040",
+      "category": "Relics",
+      "tags": ["relic", "survive", "endure", "once per battle", "charges"],
+      "blueprint": {
+        "version": 1,
+        "id": "pharaohs-ankh",
+        "name": "Pharaoh's Ankh",
+        "description": "Once per battle, when any of your Pokémon would faint, it instead clings to life at 1 HP.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "reviver_seed",
+        "iconTint": "#F8D040",
+        "charges": {
+          "maxCharges": 1,
+          "startCharges": 1,
+          "rechargeWaves": 0,
+          "rechargeAmount": 0,
+          "drainOnSteal": false,
+          "resetScope": "battle"
+        },
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "pharaohs-ankh-r1",
+            "when": {
+              "block": "calc.damage-taken"
+            },
+            "if": [
+              {
+                "block": "hit.would-knock-out",
+                "params": {
+                  "who": "holder"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.survive-lethal-hit",
+                "params": {
+                  "chargeCost": 1,
+                  "slot": "default"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "covenant-of-rest",
+      "name": "Covenant of Rest",
+      "description": "A pact struck in the dark. Your whole team is fully healed every 7th wave.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "healing_charm",
+      "iconTint": "#9060D0",
+      "category": "Relics",
+      "tags": ["relic", "party heal", "every n waves", "full heal"],
+      "blueprint": {
+        "version": 1,
+        "id": "covenant-of-rest",
+        "name": "Covenant of Rest",
+        "description": "A pact struck in the dark. Your whole team is fully healed every 7th wave.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "healing_charm",
+        "iconTint": "#9060D0",
+        "passiveEffects": [
+          {
+            "block": "passive.wave-interval-heal",
+            "params": {
+              "everyNWaves": 7,
+              "percent": 100
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cursed-idol",
+      "name": "Cursed Idol",
+      "description": "A leering effigy. Each battle, the first Pokémon you switch in gains a free Substitute, but the next to enter arrives at half HP.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "soul_dew",
+      "iconTint": "#7030A0",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "substitute", "switch-in order", "drawback"],
+      "blueprint": {
+        "version": 1,
+        "id": "cursed-idol",
+        "name": "Cursed Idol",
+        "description": "A leering effigy. Each battle, the first Pokémon you switch in gains a free Substitute, but the next to enter arrives at half HP.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "soul_dew",
+        "iconTint": "#7030A0",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "cursed-idol-r1",
+            "when": {
+              "block": "event.on-entry"
+            },
+            "if": [
+              {
+                "block": "battle.entrant-ordinal",
+                "params": {
+                  "cmp": "eq",
+                  "n": 1
+                }
+              },
+              {
+                "block": "time.once-per",
+                "params": {
+                  "scope": "battle",
+                  "key": "cursed-idol"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.apply-tag",
+                "params": {
+                  "target": "holder",
+                  "tag": "SUBSTITUTE"
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "cursed-idol-r2",
+            "when": {
+              "block": "event.on-entry"
+            },
+            "if": [
+              {
+                "block": "battle.entrant-ordinal",
+                "params": {
+                  "cmp": "eq",
+                  "n": 2
+                }
+              },
+              {
+                "block": "time.once-per",
+                "params": {
+                  "scope": "battle",
+                  "key": "cursed-idol"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.damage-hp",
+                "params": {
+                  "target": "holder",
+                  "amount": 50,
+                  "unit": "percent",
+                  "basedOn": "target-current"
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "blood-pact",
+      "name": "Blood Pact",
+      "description": "A pact sealed in blood. Your team deals 20% more damage, but also takes 15% more damage.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "er_blood_pact",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "damage", "drawback", "glass cannon"],
+      "blueprint": {
+        "version": 1,
+        "id": "blood-pact",
+        "name": "Blood Pact",
+        "description": "A pact sealed in blood. Your team deals 20% more damage, but also takes 15% more damage.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "er_blood_pact",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "blood-pact-r1",
+            "when": {
+              "block": "calc.damage-dealt"
+            },
+            "if": [
+              {
+                "block": "move.damaging"
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.multiply-damage",
+                "params": {
+                  "multiplier": 1.2
+                }
+              }
+            ],
+            "chance": 100
+          },
+          {
+            "key": "blood-pact-r2",
+            "when": {
+              "block": "calc.damage-taken"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.multiply-damage",
+                "params": {
+                  "multiplier": 1.15
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "momentum-engine",
+      "name": "Momentum Engine",
+      "description": "Each foe your team knocks out raises your active Pokémon's Speed by 1 stage. Resets each battle.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "er_momentum_engine",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "on ko", "speed", "snowball"],
+      "blueprint": {
+        "version": 1,
+        "id": "momentum-engine",
+        "name": "Momentum Engine",
+        "description": "Each foe your team knocks out raises your active Pokémon's Speed by 1 stage. Resets each battle.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "er_momentum_engine",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "momentum-engine-r1",
+            "when": {
+              "block": "event.on-ko"
+            },
+            "if": [],
+            "do": [
+              {
+                "block": "effect.stat-stages",
+                "params": {
+                  "target": "me",
+                  "stats": "Speed",
+                  "stages": 1
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "stormglass",
+      "name": "Stormglass",
+      "description": "At the start of each battle, conjures a weather of your choice for 5 turns.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "er_stormglass",
+      "category": "Relics",
+      "tags": ["relic", "party aura", "weather", "battle start", "rain"],
+      "blueprint": {
+        "version": 1,
+        "id": "stormglass",
+        "name": "Stormglass",
+        "description": "At the start of each battle, conjures a weather of your choice for 5 turns.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "er_stormglass",
+        "passiveEffects": [],
+        "composition": [
+          {
+            "key": "stormglass-r1",
+            "when": {
+              "block": "event.on-entry"
+            },
+            "if": [
+              {
+                "block": "battle.entrant-ordinal",
+                "params": {
+                  "cmp": "eq",
+                  "n": 1
+                }
+              },
+              {
+                "block": "time.once-per",
+                "params": {
+                  "scope": "battle",
+                  "key": "stormglass"
+                }
+              }
+            ],
+            "do": [
+              {
+                "block": "effect.set-weather",
+                "params": {
+                  "weather": "RAIN",
+                  "turns": 5
+                }
+              }
+            ],
+            "chance": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "cartographers-lens",
+      "name": "Cartographer's Lens",
+      "description": "On the World Map, reveals one extra onward route, so you can scout and compare one more of your next biome choices before you pick.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "er_cartographers_lens",
+      "category": "Relics",
+      "tags": ["relic", "world map", "routes", "scouting"],
+      "blueprint": {
+        "version": 1,
+        "id": "cartographers-lens",
+        "name": "Cartographer's Lens",
+        "description": "On the World Map, reveals one extra onward route, so you can scout and compare one more of your next biome choices before you pick.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "er_cartographers_lens",
+        "passiveEffects": [
+          {
+            "block": "passive.extra-map-routes",
+            "params": {
+              "routes": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "trailblazers-mark",
+      "name": "Trailblazer's Mark",
+      "description": "Biome notoriety builds 50% slower, so you can linger longer, and over-stayed enemies drop more loot.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "er_trailblazers_mark",
+      "category": "Relics",
+      "tags": ["relic", "notoriety", "linger", "loot"],
+      "blueprint": {
+        "version": 1,
+        "id": "trailblazers-mark",
+        "name": "Trailblazer's Mark",
+        "description": "Biome notoriety builds 50% slower, so you can linger longer, and over-stayed enemies drop more loot.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "er_trailblazers_mark",
+        "passiveEffects": [
+          {
+            "block": "passive.notoriety-slowdown",
+            "params": {
+              "slowPercent": 50,
+              "lootBonusPercent": 50
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "merchants-seal",
+      "name": "Merchant's Seal",
+      "description": "Shop rerolls cost half, and every reward screen offers one extra item slot.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "er_merchants_seal",
+      "category": "Relics",
+      "tags": ["relic", "shop", "reroll discount", "extra slot"],
+      "blueprint": {
+        "version": 1,
+        "id": "merchants-seal",
+        "name": "Merchant's Seal",
+        "description": "Shop rerolls cost half, and every reward screen offers one extra item slot.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "er_merchants_seal",
+        "passiveEffects": [
+          {
+            "block": "passive.shop-discount",
+            "params": {
+              "percent": 50,
+              "target": "rerolls"
+            }
+          },
+          {
+            "block": "passive.extra-shop-slot",
+            "params": {
+              "slots": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "gamblers-coin",
+      "name": "Gambler's Coin",
+      "description": "After each trainer battle, the money reward is doubled 55% of the time and lost the other 45%.",
+      "kind": "passive",
+      "tier": "MASTER",
+      "icon": "er_gamblers_coin",
+      "category": "Relics",
+      "tags": ["relic", "money", "gamble", "trainer"],
+      "blueprint": {
+        "version": 1,
+        "id": "gamblers-coin",
+        "name": "Gambler's Coin",
+        "description": "After each trainer battle, the money reward is doubled 55% of the time and lost the other 45%.",
+        "kind": "passive",
+        "tier": "MASTER",
+        "weight": 2,
+        "maxStack": 1,
+        "icon": "er_gamblers_coin",
+        "passiveEffects": [
+          {
+            "block": "passive.trainer-money-gamble",
+            "params": {
+              "winChance": 55,
+              "winMultiplier": 2
+            }
           }
         ]
       }

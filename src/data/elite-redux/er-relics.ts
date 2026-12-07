@@ -545,6 +545,11 @@ export function erRelicRecordPlayerFaint(): void {
   erRelicRecordFaint(true);
 }
 
+/** True while no Pokémon on the given side has fainted in the CURRENT biome (Morale Banner's gate). */
+export function erSideFaintFreeThisBiome(forPlayer: boolean): boolean {
+  return !MORALE_BANNER_BROKEN[relicSide(forPlayer)];
+}
+
 /**
  * Morale Banner (relic): team-wide attack multiplier. Returns 1.15 while the
  * relic is held and NO player Pokémon has fainted yet this biome, else 1.

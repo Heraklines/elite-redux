@@ -87,8 +87,9 @@ export class MoveChargePhase extends PokemonPhase {
     const instantCharge = new BooleanHolder(false);
     applyMoveChargeAttrs("InstantChargeAttr", user, null, move, instantCharge);
 
-    // ER Power Herb (#401): spend one herb charge to skip the charge turn.
-    if (!instantCharge.value && erTryConsumePowerHerb(user)) {
+    // ER Power Herb (#401): spend one herb charge to skip the charge turn; a
+    // cancel.skip-charge-turn rule (ability or custom held item) may skip it too.
+    if (!instantCharge.value && erTryConsumePowerHerb(user, move)) {
       instantCharge.value = true;
     }
 

@@ -4,6 +4,7 @@ import { Phase } from "#app/phase";
 import { EGG_SEED, Egg, MAX_EGG_COUNT } from "#data/egg";
 import { EggHatchData } from "#data/egg-hatch-data";
 import { erWarmIncubatorBonus } from "#data/elite-redux/er-relics";
+import { customItemEggHatchBonus } from "#data/elite-redux/item-studio/custom-item-hook";
 import { EggSourceType } from "#enums/egg-source-types";
 import { GachaType } from "#enums/gacha-types";
 import { UiMode } from "#enums/ui-mode";
@@ -59,7 +60,7 @@ export class EggLapsePhase extends Phase {
     }
     // ER relic (#439): Warm Incubator gives every egg extra hatch-wave progress
     // this wave, on top of the normal -1 (0 when the relic isn't held).
-    const warmBonus = erWarmIncubatorBonus();
+    const warmBonus = erWarmIncubatorBonus() + customItemEggHatchBonus();
     const allReadyEggs: Egg[] = globalScene.gameData.eggs.filter((egg: Egg) => {
       if (Overrides.EGG_IMMEDIATE_HATCH_OVERRIDE) {
         return true;

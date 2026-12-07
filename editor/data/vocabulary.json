@@ -80,6 +80,11 @@
       "id": "typeMultiplier",
       "label": "The type matchup so far",
       "meaning": "The type-chart multiplier the game has worked out so far for the move against the target (2 = super effective)."
+    },
+    {
+      "id": "hazard",
+      "label": "The entry hazard",
+      "meaning": "The entry hazard (Stealth Rock, Spikes, ...) about to affect the Pokemon."
     }
   ],
   "whens": [
@@ -529,6 +534,35 @@
       ],
       "composable": true,
       "summary": "Runs after this Pokemon's attack lands on a target. Example: Poison Touch may poison the target after a contact hit.",
+      "category": "Moves",
+      "station": "land",
+      "lane": "me",
+      "moveUserIs": "holder"
+    },
+    {
+      "id": "event.my-move-missed",
+      "kind": "event",
+      "dispatchKey": "PostMoveMissAbAttr",
+      "provides": [
+        "holder",
+        "other",
+        "move",
+        "moveUser",
+        "simulated"
+      ],
+      "label": "When my move misses",
+      "group": "Attacking",
+      "synonyms": [
+        "blunder policy",
+        "on miss",
+        "after missing",
+        "missed attack",
+        "my attack missed",
+        "miss",
+        "whiffed"
+      ],
+      "composable": true,
+      "summary": "Runs after this Pokemon's move misses a target on the accuracy roll. Example: Blunder Policy sharply raises Speed after a miss.",
       "category": "Moves",
       "station": "land",
       "lane": "me",
@@ -2540,6 +2574,203 @@
       "lane": "foe"
     },
     {
+      "id": "cancel.move-selection",
+      "kind": "calc",
+      "dispatchKey": "CancelMoveSelectionAbAttr",
+      "provides": [
+        "holder",
+        "move",
+        "moveUser",
+        "simulated"
+      ],
+      "label": "While the game checks if I may pick a move",
+      "group": "Cancel checks",
+      "modifies": "cancelled",
+      "synonyms": [
+        "choice lock",
+        "locked into a move",
+        "assault vest",
+        "move restriction",
+        "cannot select",
+        "choice band",
+        "choice specs",
+        "choice scarf"
+      ],
+      "composable": true,
+      "summary": "Runs while I pick a move, for the player and the enemy alike; blocking it refuses that move. Example: Choice Band locks me into my first move.",
+      "category": "Moves",
+      "station": "start",
+      "lane": "me",
+      "moveUserIs": "holder"
+    },
+    {
+      "id": "cancel.hazard-immunity",
+      "kind": "calc",
+      "dispatchKey": "CancelEntryHazardAbAttr",
+      "provides": [
+        "holder",
+        "hazard",
+        "simulated"
+      ],
+      "label": "While the game checks if an entry hazard hurts me",
+      "group": "Cancel checks",
+      "modifies": "cancelled",
+      "synonyms": [
+        "heavy-duty boots",
+        "hazard immunity",
+        "ignore stealth rock",
+        "ignore spikes",
+        "stealth rock immunity",
+        "spikes immunity",
+        "sticky web immunity"
+      ],
+      "composable": true,
+      "summary": "Runs while an entry hazard is about to affect me as I come in; blocking it makes me immune. Example: Heavy-Duty Boots ignore Stealth Rock.",
+      "category": "Switching",
+      "station": "enter",
+      "lane": "foe"
+    },
+    {
+      "id": "cancel.strip-contact",
+      "kind": "calc",
+      "dispatchKey": "StripContactAbAttr",
+      "provides": [
+        "holder",
+        "other",
+        "move",
+        "moveUser",
+        "simulated"
+      ],
+      "label": "While the game checks if my move makes contact",
+      "group": "Cancel checks",
+      "modifies": "cancelled",
+      "synonyms": [
+        "punching glove",
+        "no contact",
+        "long reach",
+        "avoid contact",
+        "no contact punches",
+        "contact removal",
+        "protective pads"
+      ],
+      "composable": true,
+      "summary": "Runs while the game checks whether my move touches the target; blocking it removes the contact. Example: Punching Glove avoids Rocky Helmet.",
+      "category": "Moves",
+      "station": "use",
+      "lane": "me",
+      "moveUserIs": "holder"
+    },
+    {
+      "id": "cancel.skip-charge-turn",
+      "kind": "calc",
+      "dispatchKey": "SkipChargeTurnAbAttr",
+      "provides": [
+        "holder",
+        "move",
+        "moveUser",
+        "simulated"
+      ],
+      "label": "While the game checks if my two-turn move skips charging",
+      "group": "Cancel checks",
+      "modifies": "cancelled",
+      "synonyms": [
+        "power herb",
+        "skip charge",
+        "instant solar beam",
+        "no charge turn",
+        "two-turn move",
+        "charge move",
+        "instant charge"
+      ],
+      "composable": true,
+      "summary": "Runs when I start a two-turn move; blocking the charge turn makes the move hit at once. Example: Power Herb fires Solar Beam right away.",
+      "category": "Moves",
+      "station": "use",
+      "lane": "me",
+      "moveUserIs": "holder"
+    },
+    {
+      "id": "cancel.trapping",
+      "kind": "calc",
+      "dispatchKey": "EscapeTrappingAbAttr",
+      "provides": [
+        "holder",
+        "simulated"
+      ],
+      "label": "While the game checks if I am trapped",
+      "group": "Cancel checks",
+      "modifies": "cancelled",
+      "synonyms": [
+        "shed shell",
+        "escape trap",
+        "always switch",
+        "ignore shadow tag",
+        "free switch",
+        "escape",
+        "flee anyway"
+      ],
+      "composable": true,
+      "summary": "Runs while the game checks whether I am kept from switching or fleeing; blocking it frees me. Example: Shed Shell lets me switch out of Arena Trap.",
+      "category": "Switching",
+      "station": "start",
+      "lane": "foe"
+    },
+    {
+      "id": "cancel.weather-move-modifier",
+      "kind": "calc",
+      "dispatchKey": "IgnoreWeatherMoveModifierAbAttr",
+      "provides": [
+        "holder",
+        "move",
+        "moveUser",
+        "weather",
+        "simulated"
+      ],
+      "label": "While sun or rain changes my move's damage",
+      "group": "Cancel checks",
+      "modifies": "cancelled",
+      "synonyms": [
+        "utility umbrella",
+        "ignore sun",
+        "ignore rain",
+        "weather proof",
+        "umbrella",
+        "no sun boost",
+        "no rain cut"
+      ],
+      "composable": true,
+      "summary": "Runs while sun or rain boosts or weakens my move; blocking it removes the change. Example: Utility Umbrella keeps Fire moves at normal power in rain.",
+      "category": "Weather & terrain",
+      "station": "calc",
+      "lane": "me",
+      "moveUserIs": "holder"
+    },
+    {
+      "id": "cancel.airborne",
+      "kind": "calc",
+      "dispatchKey": "CancelAirborneAbAttr",
+      "provides": [
+        "holder",
+        "simulated"
+      ],
+      "label": "While the game checks if I am off the ground",
+      "group": "Cancel checks",
+      "modifies": "cancelled",
+      "synonyms": [
+        "iron ball",
+        "grounded",
+        "cannot float",
+        "lose levitate",
+        "ground me",
+        "no levitation",
+        "forced grounding"
+      ],
+      "composable": true,
+      "summary": "Runs while the game checks whether I float above the ground; blocking it keeps me grounded. Example: Iron Ball lets Ground moves hit a Flying type.",
+      "category": "Types & immunities",
+      "station": "any"
+    },
+    {
       "id": "cancel.indirect-damage",
       "kind": "calc",
       "dispatchKey": "BlockNonDirectDamageAbAttr",
@@ -4543,7 +4774,7 @@
     {
       "id": "stage.just-changed",
       "group": "Stat stages",
-      "label": "The stat just changed",
+      "label": "The stat just changed ({direction})",
       "requires": [
         "stat",
         "stages"
@@ -4560,6 +4791,7 @@
             "lowered"
           ],
           "optionLabels": {
+            "any": "either way",
             "raised": "Went up",
             "lowered": "Went down"
           }
@@ -5958,7 +6190,7 @@
     {
       "id": "tag.has-mental",
       "group": "Status",
-      "label": "{who} has a mental effect (Taunt, Encore, Infatuation, Torment, Disable or Heal Block)",
+      "label": "{who} has a mental effect such as Taunt or Encore",
       "requires": [],
       "whoParam": "who",
       "params": [
@@ -6098,7 +6330,7 @@
     {
       "id": "status.incoming",
       "group": "Status",
-      "label": "the incoming status is {status}",
+      "label": "The incoming status is {status}",
       "requires": [
         "status"
       ],
@@ -6118,7 +6350,7 @@
             "BURN"
           ],
           "optionLabels": {
-            "ANY": "Any",
+            "ANY": "any status condition",
             "POISON": "Poison",
             "TOXIC": "Toxic",
             "PARALYSIS": "Paralysis",
@@ -6144,22 +6376,22 @@
         "Block any incoming status condition with a Ward Stone charge",
         "Only block incoming Burn or Paralysis"
       ],
-      "summary": "Yes when an incoming status condition about to land matches the chosen status (or ANY non-faint status).",
+      "summary": "Yes when the status condition about to land matches the one you choose, or any status condition. Example: a Ward Stone blocks an incoming Burn.",
       "category": "Status conditions"
     },
     {
       "id": "tag.incoming",
       "group": "Status",
-      "label": "the incoming battle effect is {tags}",
+      "label": "The incoming battle effect is {tags}",
       "requires": [
         "tag"
       ],
       "params": [
         {
           "id": "tags",
-          "label": "Incoming effect preset (ANY_CC, ANY_MENTAL, ANY_ER_AILMENT, ANY) or comma-separated names",
+          "label": "Which effects: any crowd control, any mental effect, any ailment, any effect, or effect names separated by commas",
           "control": "text",
-          "default": "ANY_CC"
+          "default": "Any crowd control"
         }
       ],
       "pure": true,
@@ -6181,7 +6413,7 @@
       "examples": [
         "Block incoming crowd-control effects (flinch, confusion, infatuation, Encore, Taunt, Frostbite, Bleed, Fear) like a Ward Stone"
       ],
-      "summary": "Yes when an incoming battle effect (such as Flinch, Confusion, Taunt, Encore, Frostbite, Bleed, or Fear via ANY_CC) matches.",
+      "summary": "Yes when the battle effect about to land matches your choice. Any crowd control covers Flinch, Confusion, Taunt, Encore, Frostbite, Bleed and Fear.",
       "category": "Status conditions"
     },
     {
@@ -7711,7 +7943,7 @@
     {
       "id": "rng.chance-float",
       "group": "Chance",
-      "label": "Harvest-style chance, rolled as a decimal (advanced)",
+      "label": "{pct}% Harvest-style chance, rolled as a decimal (advanced)",
       "requires": [],
       "params": [
         {
@@ -8888,6 +9120,346 @@
       ],
       "summary": "Yes when the game is only previewing the trigger (damage forecasts, the opponent weighing its moves), not doing it for real. Example: Speed Boost always passes a preview.",
       "category": "Other"
+    },
+    {
+      "id": "move.not-last-used",
+      "group": "Move",
+      "label": "I already used a different move since I came in",
+      "requires": [
+        "move"
+      ],
+      "params": [],
+      "pure": true,
+      "formula": {
+        "expr": "last = holder.getLastNonVirtualMove(true); last !== undefined && last.move !== move.id  (moves called by other moves and Struggle are ignored; the history clears on switch-out)",
+        "source": "src/field/pokemon.ts getLastNonVirtualMove; src/data/battler-tags.ts GorillaTacticsTag.canAdd"
+      },
+      "synonyms": [
+        "choice lock",
+        "locked into my first move",
+        "other move than my last",
+        "different move",
+        "gorilla tactics"
+      ],
+      "examples": [
+        "Refuse every move except the one I started with, like Choice Band"
+      ],
+      "summary": "Yes when I already used a move since I came in and this is a different one. Called moves and Struggle do not count. Example: Choice Band refuses every other move.",
+      "category": "Moves"
+    },
+    {
+      "id": "move.is-last-used",
+      "group": "Move",
+      "label": "The move is the one I used last since I came in",
+      "requires": [
+        "move"
+      ],
+      "params": [],
+      "pure": true,
+      "formula": {
+        "expr": "holder.getLastNonVirtualMove(true)?.move === move.id  (called moves and Struggle are ignored)",
+        "source": "src/field/pokemon.ts getLastNonVirtualMove"
+      },
+      "synonyms": [
+        "same move again",
+        "repeat move",
+        "used it last",
+        "consecutive move"
+      ],
+      "examples": [
+        "Boost a move I keep using, like Metronome"
+      ],
+      "summary": "Yes when this is the same move I used last since I came in. Called moves and Struggle do not count. Example: reward using the same move again.",
+      "category": "Moves"
+    },
+    {
+      "id": "hazard.is",
+      "group": "Field",
+      "label": "The entry hazard is {hazard}",
+      "requires": [
+        "hazard"
+      ],
+      "params": [
+        {
+          "id": "hazard",
+          "label": "Which entry hazard",
+          "control": "select",
+          "default": "ANY",
+          "options": [
+            "ANY",
+            "STEALTH_ROCK",
+            "SPIKES",
+            "TOXIC_SPIKES",
+            "STICKY_WEB"
+          ],
+          "optionLabels": {
+            "ANY": "any entry hazard",
+            "STEALTH_ROCK": "Stealth Rock",
+            "SPIKES": "Spikes",
+            "TOXIC_SPIKES": "Toxic Spikes",
+            "STICKY_WEB": "Sticky Web"
+          }
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "hazard === ArenaTagType[hazard]  (ANY: any entry hazard)",
+        "source": "src/data/arena-tag.ts EntryHazardTag.apply"
+      },
+      "synonyms": [
+        "stealth rock",
+        "spikes",
+        "toxic spikes",
+        "sticky web",
+        "hazard type"
+      ],
+      "examples": [
+        "Ignore only Stealth Rock"
+      ],
+      "summary": "Yes when the entry hazard about to affect me is the one you choose, or any hazard. Example: ignore Stealth Rock but still take Spikes damage.",
+      "category": "Switching"
+    },
+    {
+      "id": "battle.entrant-ordinal",
+      "group": "Time",
+      "label": "My send-out order this battle is {cmp} {n}",
+      "requires": [],
+      "params": [
+        {
+          "id": "cmp",
+          "label": "How to compare",
+          "control": "select",
+          "default": "eq",
+          "options": [
+            "lt",
+            "lte",
+            "eq",
+            "gte",
+            "gt"
+          ],
+          "optionLabels": {
+            "lt": "less than",
+            "lte": "at most",
+            "eq": "exactly",
+            "gte": "at least",
+            "gt": "more than"
+          }
+        },
+        {
+          "id": "n",
+          "label": "Send-out number (1 = the lead)",
+          "control": "number",
+          "default": 1,
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "compare(ordinal, cmp, n), ordinal = 1-based place of the holder among the distinct Pokemon its side sent out this battle (field-slot order for the leads)",
+        "source": "src/data/elite-redux/er-relic-battle-state.ts erBattleEntrantOrdinal; src/data/elite-redux/er-relics.ts erApplyCursedIdol"
+      },
+      "synonyms": [
+        "first sent out",
+        "lead pokemon",
+        "second to enter",
+        "entry order",
+        "cursed idol"
+      ],
+      "examples": [
+        "Give the lead a free Substitute and the next Pokemon half HP"
+      ],
+      "summary": "Compares my place in my side's send-out order this battle (1 = the lead). Example: the first Pokemon sent out gets a free Substitute.",
+      "category": "Switching"
+    },
+    {
+      "id": "battle.turn-multiple",
+      "group": "Time",
+      "label": "The battle turn is a multiple of {everyNTurns}",
+      "requires": [],
+      "params": [
+        {
+          "id": "everyNTurns",
+          "label": "Every how many battle turns (1-20)",
+          "control": "number",
+          "default": 3,
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "turn >= 1 && turn % everyNTurns === 0, turn = currentBattle.turn",
+        "source": "src/data/elite-redux/er-relics.ts erApplyFieldMedic"
+      },
+      "synonyms": [
+        "every third turn",
+        "every n battle turns",
+        "battle turn cycle",
+        "field medic",
+        "periodic turn"
+      ],
+      "examples": [
+        "Heal the bench every 3 turns of the battle"
+      ],
+      "summary": "Yes on every Nth turn of the battle, counted from the battle's first turn. Example: with 3, turns 3, 6, 9 and so on.",
+      "category": "Other"
+    },
+    {
+      "id": "run.no-faint-this-biome",
+      "group": "Party",
+      "label": "No Pokemon on my side has fainted in this biome",
+      "requires": [],
+      "params": [],
+      "pure": true,
+      "formula": {
+        "expr": "erSideFaintFreeThisBiome(holder.isPlayer())",
+        "source": "src/data/elite-redux/er-relics.ts erRelicRecordFaint / erMoraleBannerMultiplier"
+      },
+      "synonyms": [
+        "faint free",
+        "no faints",
+        "flawless biome",
+        "morale banner",
+        "nobody fainted"
+      ],
+      "examples": [
+        "Deal more damage while nobody has fainted this biome"
+      ],
+      "summary": "Yes while no Pokemon on my side has fainted since this biome began. Example: Morale Banner adds 15% damage until the first faint.",
+      "category": "Other"
+    },
+    {
+      "id": "party.slots-share-type",
+      "group": "Party",
+      "label": "Party slots {slotA} and {slotB} share a type",
+      "requires": [],
+      "params": [
+        {
+          "id": "slotA",
+          "label": "First party slot (1-6)",
+          "control": "number",
+          "default": 2,
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "slotB",
+          "label": "Second party slot (1-6)",
+          "control": "number",
+          "default": 3,
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "a = party[slotA - 1], b = party[slotB - 1]; a && b && a.getTypes(false, false, true).some(t => b.getTypes(false, false, true).includes(t))",
+        "source": "src/data/elite-redux/er-relics.ts erTwinLinkSharedType"
+      },
+      "synonyms": [
+        "twin link",
+        "shared type",
+        "matching types",
+        "same type pair",
+        "party synergy"
+      ],
+      "examples": [
+        "Boost the team while slots 2 and 3 share a type"
+      ],
+      "summary": "Yes when the Pokemon in the two party slots you choose have at least one type in common. Example: a Fire/Flying in slot 2 and a Fire type in slot 3.",
+      "category": "Types & immunities"
+    },
+    {
+      "id": "move.matches-shared-type",
+      "group": "Move",
+      "label": "The move has the type party slots {slotA} and {slotB} share",
+      "requires": [
+        "move",
+        "moveUser"
+      ],
+      "params": [
+        {
+          "id": "slotA",
+          "label": "First party slot (1-6)",
+          "control": "number",
+          "default": 2,
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "slotB",
+          "label": "Second party slot (1-6)",
+          "control": "number",
+          "default": 3,
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "shared = first type of party[slotA - 1] that party[slotB - 1] also has; shared !== undefined && the move's type for the move user (as move.type reads it) === shared",
+        "source": "src/data/elite-redux/er-relics.ts erTwinLinkMultiplier"
+      },
+      "synonyms": [
+        "twin link type",
+        "shared type move",
+        "pair type move",
+        "synergy type",
+        "matching type move"
+      ],
+      "examples": [
+        "Moves of the type slots 2 and 3 share deal 15% more damage"
+      ],
+      "summary": "Yes when the move's type is the type the two chosen party slots share. Example: Twin Link boosts Fire moves when slots 2 and 3 are both Fire types.",
+      "category": "Types & immunities"
+    },
+    {
+      "id": "mon.party-slot",
+      "group": "Party",
+      "label": "I am in party slot {slot}",
+      "requires": [],
+      "params": [
+        {
+          "id": "slot",
+          "label": "Party slot (1-6)",
+          "control": "number",
+          "default": 1,
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "pure": true,
+      "formula": {
+        "expr": "party.indexOf(holder) + 1 === slot",
+        "source": "src/battle-scene.ts getPlayerParty / getEnemyParty"
+      },
+      "synonyms": [
+        "party position",
+        "slot six",
+        "lead slot",
+        "team order",
+        "anchor"
+      ],
+      "examples": [
+        "Fully heal the Pokemon in slot 6 when it is the last one standing"
+      ],
+      "summary": "Yes when this Pokemon sits in the party slot you choose, counted from 1 (the lead) to 6. Example: Anchor only saves the Pokemon in slot 6.",
+      "category": "Other"
     }
   ],
   "groupOperators": [
@@ -8911,6 +9483,94 @@
           "max": 8,
           "step": 0.05,
           "integer": false
+        },
+        {
+          "id": "mode",
+          "label": "How it scales",
+          "control": "select",
+          "default": "flat",
+          "options": [
+            "flat",
+            "per-charge",
+            "per-count",
+            "per-consecutive-use"
+          ],
+          "optionLabels": {
+            "flat": "A fixed multiplier",
+            "per-charge": "Per stored charge",
+            "per-count": "Per counted Pokemon or weight class",
+            "per-consecutive-use": "Per repeat use of the same move"
+          }
+        },
+        {
+          "id": "percentPerStack",
+          "label": "Change per charge, count or repeat use (%)",
+          "control": "number",
+          "default": 10,
+          "min": -50,
+          "max": 200,
+          "step": 1,
+          "integer": false
+        },
+        {
+          "id": "maxPercent",
+          "label": "Most total change (%)",
+          "control": "number",
+          "default": 200,
+          "min": 0,
+          "max": 1000,
+          "step": 5,
+          "integer": false
+        },
+        {
+          "id": "countSource",
+          "label": "What is counted",
+          "control": "select",
+          "default": "benched-teammates",
+          "options": [
+            "benched-teammates",
+            "weight-classes"
+          ],
+          "optionLabels": {
+            "benched-teammates": "benched teammate",
+            "weight-classes": "weight class above the target"
+          }
+        },
+        {
+          "id": "maxCount",
+          "label": "Most counted ones (number)",
+          "control": "number",
+          "default": 5,
+          "min": 0,
+          "max": 5,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = the item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "labelVariants": [
+        {
+          "params": {
+            "mode": "per-charge"
+          },
+          "label": "Change the move's power by {percentPerStack}% per charge"
+        },
+        {
+          "params": {
+            "mode": "per-count"
+          },
+          "label": "Raise the move's power {percentPerStack}% per {countSource}"
+        },
+        {
+          "params": {
+            "mode": "per-consecutive-use"
+          },
+          "label": "Raise the move's power {percentPerStack}% per repeat use"
         }
       ],
       "modifies": "power",
@@ -8924,7 +9584,9 @@
       "examples": [
         "Boost Fire moves by 1.5x"
       ],
-      "summary": "Multiplies the move's power by the amount you set. Example: 1.5 makes a 60-power move 90 power.",
+      "title": "Multiply Power",
+      "paletteGroup": "move-type",
+      "summary": "Multiplies the move's power, or adds a share per charge, benched teammate or repeat use. Example: 1.5 makes 60 power 90.",
       "category": "Damage"
     },
     {
@@ -8965,6 +9627,10 @@
       "examples": [
         "Halve damage at full HP"
       ],
+      "title": "Multiply Damage Taken",
+      "paletteGroup": "stats-damage",
+      "paletteHidden": true,
+      "aliasOf": "effect.multiply-damage",
       "summary": "Multiplies the damage this Pokemon takes by the amount you set. Example: 0.5 means half damage.",
       "category": "Damage"
     },
@@ -8995,7 +9661,149 @@
       "examples": [
         "Deal 30% more damage to burned foes"
       ],
+      "title": "Multiply Damage Dealt",
+      "paletteGroup": "stats-damage",
+      "paletteHidden": true,
+      "aliasOf": "effect.multiply-damage",
       "summary": "Multiplies the damage this Pokemon deals by the amount you set. Example: 1.3 means 30% more damage.",
+      "category": "Damage"
+    },
+    {
+      "id": "effect.multiply-damage",
+      "kind": "calc",
+      "label": "Multiply the damage by {multiplier}",
+      "requires": [],
+      "params": [
+        {
+          "id": "multiplier",
+          "label": "Multiplier (1.5 = 50% more, 0.5 = half)",
+          "control": "number",
+          "default": 1.3,
+          "min": 0,
+          "max": 8,
+          "step": 0.05,
+          "integer": false
+        },
+        {
+          "id": "mode",
+          "label": "How it scales",
+          "control": "select",
+          "default": "flat",
+          "options": [
+            "flat",
+            "per-charge",
+            "per-consecutive-use"
+          ],
+          "optionLabels": {
+            "flat": "A fixed multiplier",
+            "per-charge": "Per stored charge",
+            "per-consecutive-use": "Per repeat use of the same move"
+          }
+        },
+        {
+          "id": "percentPerStack",
+          "label": "Change per charge, count or repeat use (%)",
+          "control": "number",
+          "default": 10,
+          "min": -50,
+          "max": 200,
+          "step": 1,
+          "integer": false
+        },
+        {
+          "id": "maxPercent",
+          "label": "Most total change (%)",
+          "control": "number",
+          "default": 100,
+          "min": 0,
+          "max": 1000,
+          "step": 5,
+          "integer": false
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = the item's own charges)",
+          "control": "text",
+          "default": "default"
+        },
+        {
+          "id": "chargeCost",
+          "label": "Charges spent each time (0 = free)",
+          "control": "number",
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "affectsFixedDamage",
+          "label": "Also affects fixed damage (damage I take only)",
+          "control": "boolean",
+          "default": false
+        }
+      ],
+      "labelVariants": [
+        {
+          "params": {
+            "mode": "flat"
+          },
+          "nonZero": [
+            "chargeCost"
+          ],
+          "label": "Multiply the damage by {multiplier} for {chargeCost} charges"
+        },
+        {
+          "when": "calc.damage-dealt",
+          "params": {
+            "mode": "flat"
+          },
+          "label": "Multiply damage I deal by {multiplier}"
+        },
+        {
+          "when": "calc.damage-taken",
+          "params": {
+            "mode": "flat"
+          },
+          "label": "Multiply damage I take by {multiplier}"
+        },
+        {
+          "params": {
+            "mode": "per-charge"
+          },
+          "label": "Change the damage by {percentPerStack}% per charge"
+        },
+        {
+          "params": {
+            "mode": "per-consecutive-use"
+          },
+          "label": "Raise the damage {percentPerStack}% per repeat use"
+        }
+      ],
+      "modifies": "damage",
+      "feasibility": [
+        "With a charge cost, the holder must have that many charges (never spent while previewing)"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "damage multiplier",
+        "more damage",
+        "less damage",
+        "omni gem",
+        "metronome item",
+        "momentum",
+        "damage dealt",
+        "damage taken",
+        "consecutive use",
+        "per charge damage"
+      ],
+      "examples": [
+        "Deal 30% more damage to burned foes",
+        "Take half damage at full HP"
+      ],
+      "title": "Multiply Damage",
+      "paletteGroup": "stats-damage",
+      "summary": "Multiplies damage dealt or taken (it follows the trigger), or adds a share per charge or repeat use. Example: 0.5 halves a hit.",
       "category": "Damage"
     },
     {
@@ -9025,6 +9833,8 @@
       "examples": [
         "Deal 10 extra damage"
       ],
+      "title": "Add Damage",
+      "paletteGroup": "stats-damage",
       "summary": "Adds a fixed amount of damage to the hit. Example: 10 adds 10 HP of damage on top of the normal damage.",
       "category": "Damage"
     },
@@ -9056,6 +9866,8 @@
       "examples": [
         "Cap each hit at 50% of max HP"
       ],
+      "title": "Cap Damage",
+      "paletteGroup": "stats-damage",
       "summary": "Stops one hit from taking more than a share of max HP. Example: 50 means a hit can never take more than half of max HP.",
       "category": "Damage"
     },
@@ -9064,7 +9876,38 @@
       "kind": "calc",
       "label": "Block it",
       "requires": [],
-      "params": [],
+      "params": [
+        {
+          "id": "chargeCost",
+          "label": "Charges spent each time (0 = free)",
+          "control": "number",
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "ignoreSelf",
+          "label": "Do not block what I do to myself (e.g. Rest)",
+          "control": "boolean",
+          "default": false
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = the item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "labelVariants": [
+        {
+          "nonZero": [
+            "chargeCost"
+          ],
+          "label": "Block it by spending {chargeCost} charges"
+        }
+      ],
       "modifies": "cancelled",
       "implemented": true,
       "synonyms": [
@@ -9077,7 +9920,9 @@
       "examples": [
         "Block stat drops"
       ],
-      "summary": "Blocks the thing being checked, so it does not happen. Example: block a stat drop, a status or a hit.",
+      "title": "Block It",
+      "paletteGroup": "charges-shields",
+      "summary": "Blocks the thing being checked, so it does not happen; can spend charges for each block. Example: block a stat drop.",
       "category": "Other"
     },
     {
@@ -9085,7 +9930,32 @@
       "kind": "calc",
       "label": "Stop critical hits against me",
       "requires": [],
-      "params": [],
+      "params": [
+        {
+          "id": "chargeCost",
+          "label": "Charges spent each time (0 = free)",
+          "control": "number",
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = the item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "labelVariants": [
+        {
+          "nonZero": [
+            "chargeCost"
+          ],
+          "label": "Stop a critical hit by spending {chargeCost} charges"
+        }
+      ],
       "modifies": "blockCrit",
       "implemented": true,
       "synonyms": [
@@ -9098,7 +9968,9 @@
       "examples": [
         "Critical hits never land on me"
       ],
-      "summary": "Stops critical hits against this Pokemon. Example: a hit that would crit does normal damage.",
+      "title": "Block Crits",
+      "paletteGroup": "charges-shields",
+      "summary": "Stops critical hits against this Pokemon, optionally spending charges for each. Example: a crit does normal damage.",
       "category": "Damage"
     },
     {
@@ -9130,6 +10002,8 @@
       "examples": [
         "Foes always roll the lowest damage against me"
       ],
+      "title": "Set Damage Roll",
+      "paletteGroup": "stats-damage",
       "summary": "Makes attacks use a fixed share of their top damage roll. Example: 85 means every hit does the lowest 85% roll.",
       "category": "Damage"
     },
@@ -9199,13 +10073,15 @@
       "examples": [
         "Normal moves become Flying"
       ],
+      "title": "Change Move Type",
+      "paletteGroup": "move-type",
       "summary": "Changes the move's type to the type you pick. Example: turn a Normal move into a Fairy move.",
       "category": "Types & immunities"
     },
     {
       "id": "effect.grant-stab",
       "kind": "calc",
-      "label": "Treat the move as same-type (x{multiplier})",
+      "label": "Treat the move as same-type with a {multiplier}x bonus",
       "requires": [],
       "params": [
         {
@@ -9229,6 +10105,8 @@
       "examples": [
         "Always get the same-type bonus"
       ],
+      "title": "Grant Same-Type Bonus",
+      "paletteGroup": "move-type",
       "summary": "Treats the move as the same type as the user and sets that bonus. Example: 1.5 gives a Fire move the bonus on a Water Pokemon.",
       "category": "Damage"
     },
@@ -9260,6 +10138,8 @@
       "examples": [
         "Same-type moves hit with 2x instead of 1.5x"
       ],
+      "title": "Boost Same-Type Bonus",
+      "paletteGroup": "move-type",
       "summary": "Adds a number to the same-type bonus the move already has. Example: +0.5 turns a 1.5x bonus into 2x, like Adaptability.",
       "category": "Damage"
     },
@@ -9268,7 +10148,32 @@
       "kind": "calc",
       "label": "Survive a knockout hit with 1 HP",
       "requires": [],
-      "params": [],
+      "params": [
+        {
+          "id": "chargeCost",
+          "label": "Charges spent each time (0 = free)",
+          "control": "number",
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = the item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "labelVariants": [
+        {
+          "nonZero": [
+            "chargeCost"
+          ],
+          "label": "Survive a knockout hit by spending {chargeCost} charges"
+        }
+      ],
       "modifies": "damage",
       "implemented": true,
       "synonyms": [
@@ -9280,7 +10185,9 @@
       "examples": [
         "Survive a hit that would knock me out"
       ],
-      "summary": "Leaves this Pokemon on 1 HP when a hit would knock it out. Example: a 300 damage hit on a 200 HP Pokemon leaves 1 HP.",
+      "title": "Survive at 1 HP",
+      "paletteGroup": "charges-shields",
+      "summary": "Leaves this Pokemon on 1 HP when a hit would knock it out, optionally for a charge. Example: Focus Sash or Pharaoh's Ankh.",
       "category": "Damage"
     },
     {
@@ -9300,6 +10207,9 @@
       "examples": [
         "Wild double battles show up four times as often"
       ],
+      "title": "More Double Battles",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Makes wild double battles four times as likely. Example: a 1 in 8 chance becomes 1 in 2, like Arena Trap.",
       "category": "Other"
     },
@@ -9344,6 +10254,62 @@
           "max": 8,
           "step": 0.05,
           "integer": false
+        },
+        {
+          "id": "mode",
+          "label": "How it scales",
+          "control": "select",
+          "default": "flat",
+          "options": [
+            "flat",
+            "per-charge",
+            "per-fainted-ally"
+          ],
+          "optionLabels": {
+            "flat": "A fixed multiplier",
+            "per-charge": "Per stored charge",
+            "per-fainted-ally": "Per fainted teammate"
+          }
+        },
+        {
+          "id": "percentPerStack",
+          "label": "Change per charge, count or repeat use (%)",
+          "control": "number",
+          "default": 10,
+          "min": -50,
+          "max": 200,
+          "step": 1,
+          "integer": false
+        },
+        {
+          "id": "maxPercent",
+          "label": "Most total change (%)",
+          "control": "number",
+          "default": 200,
+          "min": 0,
+          "max": 1000,
+          "step": 5,
+          "integer": false
+        },
+        {
+          "id": "slot",
+          "label": "Charge slot (default = the item's own charges)",
+          "control": "text",
+          "default": "default"
+        }
+      ],
+      "labelVariants": [
+        {
+          "params": {
+            "mode": "per-charge"
+          },
+          "label": "Change {stat} by {percentPerStack}% per charge"
+        },
+        {
+          "params": {
+            "mode": "per-fainted-ally"
+          },
+          "label": "Raise {stat} by {percentPerStack}% per fainted teammate"
         }
       ],
       "modifies": "statValue",
@@ -9363,7 +10329,9 @@
       "examples": [
         "Double Attack"
       ],
-      "summary": "Multiplies one of this Pokemon's stats by the amount you set. Example: 2 on Attack doubles it, like Huge Power.",
+      "title": "Multiply Stat",
+      "paletteGroup": "stats-damage",
+      "summary": "Multiplies one stat, or adds a share per charge or fainted teammate. Example: 2 on Attack doubles it, like Huge Power.",
       "category": "Stats"
     },
     {
@@ -9394,6 +10362,8 @@
       "examples": [
         "Give Flying moves +1 priority"
       ],
+      "title": "Change Priority",
+      "paletteGroup": "move-type",
       "summary": "Adds a number to the move's priority. Example: +1 makes it go before normal moves.",
       "category": "Moves"
     },
@@ -9415,6 +10385,9 @@
       "examples": [
         "On my first turn a move with -5 priority becomes normal, and every other move gets +1 priority"
       ],
+      "title": "Lift Slow Moves",
+      "paletteGroup": "move-type",
+      "itemPaletteHidden": true,
       "summary": "Makes slow-priority moves normal and gives other moves +1 priority. Example: turns -1 into 0 and 0 into +1.",
       "category": "Moves"
     },
@@ -9434,6 +10407,8 @@
       "examples": [
         "Moves never miss"
       ],
+      "title": "Never Miss",
+      "paletteGroup": "move-type",
       "summary": "Makes the move never miss. Example: No Guard.",
       "category": "Moves"
     },
@@ -9453,6 +10428,8 @@
       "examples": [
         "Always crit against poisoned foes"
       ],
+      "title": "Always Crit",
+      "paletteGroup": "stats-damage",
       "summary": "Makes the hit a critical hit every time. Example: every hit against a poisoned foe is critical, like Merciless.",
       "category": "Damage"
     },
@@ -9485,6 +10462,8 @@
       "examples": [
         "Hit twice"
       ],
+      "title": "Add Hits",
+      "paletteGroup": "move-type",
       "summary": "Adds extra hits to the move. Example: 1 makes a one-hit move strike twice, like Parental Bond.",
       "category": "Damage"
     },
@@ -9559,6 +10538,8 @@
       "examples": [
         "Immune to Ground moves"
       ],
+      "title": "Type Immunity",
+      "paletteGroup": "move-type",
       "summary": "Makes this Pokemon immune to moves of one type. Example: Ground gives Levitate-like immunity.",
       "category": "Types & immunities"
     },
@@ -9655,6 +10636,10 @@
       "examples": [
         "Raise Speed by 1 stage"
       ],
+      "title": "Change One Stat Stage",
+      "paletteGroup": "stats-damage",
+      "paletteHidden": true,
+      "aliasOf": "effect.stat-stages",
       "summary": "Raises or lowers one stat by a number of stages. Example: +1 on Attack, or -1 on a foe's Speed.",
       "category": "Stats"
     },
@@ -9718,6 +10703,8 @@
       "examples": [
         "Burn the attacker"
       ],
+      "title": "Inflict Status",
+      "paletteGroup": "status-cc",
       "summary": "Gives the chosen Pokemon a status condition. Example: burn the attacker.",
       "category": "Status conditions"
     },
@@ -9810,6 +10797,8 @@
       "examples": [
         "Cure my own status"
       ],
+      "title": "Cure Status",
+      "paletteGroup": "status-cc",
       "summary": "Cures a status condition, or any status, of the chosen Pokemon or of everyone on my side. Example: cure my own paralysis when I enter.",
       "category": "Status conditions"
     },
@@ -9865,6 +10854,10 @@
       "examples": [
         "Heal 1/8 of max HP"
       ],
+      "title": "Heal Percent",
+      "paletteGroup": "healing-hp",
+      "paletteHidden": true,
+      "aliasOf": "effect.heal-hp",
       "summary": "Restores a whole percent of max HP. Example: 25 heals a quarter of max HP.",
       "category": "Healing"
     },
@@ -9921,6 +10914,14 @@
           "integer": true
         }
       ],
+      "labelVariants": [
+        {
+          "nonZero": [
+            "turns"
+          ],
+          "label": "Set the weather to {weather} for {turns} turns"
+        }
+      ],
       "v1Kind": "set-weather",
       "implemented": true,
       "synonyms": [
@@ -9937,6 +10938,8 @@
       "examples": [
         "Summon rain"
       ],
+      "title": "Set Weather",
+      "paletteGroup": "field-hazards",
       "summary": "Changes the weather. Turns 0 keeps the usual length; another number sets how many turns it lasts. Example: Rain for 8 turns when I enter, like Drizzle.",
       "category": "Weather & terrain"
     },
@@ -9979,6 +10982,14 @@
           "integer": true
         }
       ],
+      "labelVariants": [
+        {
+          "nonZero": [
+            "turns"
+          ],
+          "label": "Set the terrain to {terrain} for {turns} turns"
+        }
+      ],
       "v1Kind": "set-terrain",
       "implemented": true,
       "synonyms": [
@@ -9994,6 +11005,8 @@
       "examples": [
         "Set Electric Terrain"
       ],
+      "title": "Set Terrain",
+      "paletteGroup": "field-hazards",
       "summary": "Changes the terrain. Turns 0 keeps the usual length; another number sets how many turns it lasts. Example: Electric Terrain for 8 turns, like Electric Surge.",
       "category": "Weather & terrain"
     },
@@ -10041,6 +11054,8 @@
       "examples": [
         "Confuse the attacker"
       ],
+      "title": "Apply Battle Effect",
+      "paletteGroup": "status-cc",
       "summary": "Puts a battle effect such as confusion or Taunt on the chosen Pokemon. Example: confuse the attacker.",
       "category": "Status conditions"
     },
@@ -10084,6 +11099,8 @@
       "examples": [
         "Remove Leech Seed"
       ],
+      "title": "Remove Battle Effect",
+      "paletteGroup": "status-cc",
       "summary": "Removes a battle effect from the chosen Pokemon. Example: shake off confusion when I enter.",
       "category": "Status conditions"
     },
@@ -10115,6 +11132,8 @@
       "examples": [
         "Take 10% recoil"
       ],
+      "title": "Recoil",
+      "paletteGroup": "healing-hp",
       "summary": "Hurts this Pokemon by a share of the damage it deals. Example: 25 means a quarter of the damage dealt comes back.",
       "category": "Damage"
     },
@@ -10147,6 +11166,8 @@
       "examples": [
         "Heal 25% of damage dealt"
       ],
+      "title": "Drain",
+      "paletteGroup": "healing-hp",
       "summary": "Heals this Pokemon by a share of the damage it dealt. Example: 50 heals half the damage dealt, like Drain Punch.",
       "category": "Healing"
     },
@@ -10189,6 +11210,8 @@
       "examples": [
         "Set Tailwind"
       ],
+      "title": "Set Field Effect",
+      "paletteGroup": "field-hazards",
       "summary": "Sets a field effect such as Reflect or Spikes on a side. Example: put Light Screen on my side.",
       "category": "Weather & terrain"
     },
@@ -10218,13 +11241,15 @@
       "examples": [
         "Switch out when HP drops below 35%"
       ],
+      "title": "Switch Out",
+      "paletteGroup": "items-switching",
       "summary": "Switches this Pokemon out for another party member. Example: Wimp Out and Emergency Exit.",
       "category": "Switching"
     },
     {
       "id": "effect.scripted-move",
       "kind": "event",
-      "label": "Use {moveId} with {power} power",
+      "label": "Use {moveId} with {power} power at {aim}",
       "requires": [],
       "params": [
         {
@@ -10235,13 +11260,79 @@
         },
         {
           "id": "power",
-          "label": "Move power",
+          "label": "Move power (0 = the move's own power)",
           "control": "number",
           "default": 50,
-          "min": 1,
+          "min": 0,
           "max": 250,
           "step": 1,
           "integer": true
+        },
+        {
+          "id": "aim",
+          "label": "Who it is aimed at",
+          "control": "select",
+          "default": "other-or-first-foe",
+          "options": [
+            "other-or-first-foe",
+            "first-living-foe",
+            "every-living-foe",
+            "holder",
+            "move-targets",
+            "neighbour-ally",
+            "other"
+          ],
+          "optionLabels": {
+            "other-or-first-foe": "The other Pokemon, else the first foe still standing",
+            "first-living-foe": "The first foe still standing",
+            "every-living-foe": "Every foe still standing",
+            "holder": "Myself",
+            "move-targets": "The move's normal targets",
+            "neighbour-ally": "A standing partner of the other Pokemon",
+            "other": "The other Pokemon"
+          }
+        },
+        {
+          "id": "usedMove",
+          "label": "Use the move that was just used instead",
+          "control": "boolean",
+          "default": false
+        },
+        {
+          "id": "powerShare",
+          "label": "Share of the used move's power (0 = not used, 0.5 = half)",
+          "control": "number",
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "integer": false
+        },
+        {
+          "id": "alwaysHit",
+          "label": "The move never misses",
+          "control": "boolean",
+          "default": false
+        }
+      ],
+      "labelVariants": [
+        {
+          "params": {
+            "usedMove": true
+          },
+          "label": "Use the move just used again at {aim}"
+        },
+        {
+          "nonZero": [
+            "powerShare"
+          ],
+          "label": "Use {moveId} with {powerShare} of its power at {aim}"
+        },
+        {
+          "params": {
+            "power": 0
+          },
+          "label": "Use {moveId} at {aim}"
         }
       ],
       "feasibility": [
@@ -10258,7 +11349,9 @@
       "examples": [
         "50 power Steam Eruption after a Fire or Water move"
       ],
-      "summary": "Uses a free follow-up move of your choice with the power you set. Example: Surf at 50 power after being hit.",
+      "title": "Use a Move",
+      "paletteGroup": "move-type",
+      "summary": "Uses a free follow-up move at the target you pick, with the power you set (0 = its own). Example: Surf at 50 power when hit.",
       "category": "Moves"
     },
     {
@@ -10290,6 +11383,9 @@
       "examples": [
         "Change form below half HP"
       ],
+      "title": "Change Form",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Changes this Pokemon to the named form. Example: go to the Ape form when HP is low.",
       "category": "Form changes"
     },
@@ -10309,6 +11405,9 @@
       "examples": [
         "Return to my normal form when a battle begins"
       ],
+      "title": "Ability Form Change",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Changes to the form the species lists for this ability. Example: Disguise or Ice Face forms.",
       "category": "Form changes"
     },
@@ -10327,6 +11426,9 @@
       "examples": [
         "Revert above half HP"
       ],
+      "title": "Return to Base Form",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Sends this Pokemon back to its base form. Example: leave the Ape form once HP is back up.",
       "category": "Form changes"
     },
@@ -10348,6 +11450,9 @@
         "Get my ice face back, like Ice Face",
         "Put my disguise back when fog is set"
       ],
+      "title": "Species Form Change",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Changes to the form the species lists for this ability, as the game does when the ability triggers. Example: Zen Mode.",
       "category": "Form changes"
     },
@@ -10367,6 +11472,9 @@
       "examples": [
         "Castform turns into its Sunny, Rainy or Snowy form, like Forecast"
       ],
+      "title": "Follow Weather Forms",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Changes every weather-form Pokemon on the field to match the weather. Example: Castform turns into its Rain form.",
       "category": "Form changes"
     },
@@ -10386,6 +11494,9 @@
       "examples": [
         "Castform goes back to its normal form in a sandstorm"
       ],
+      "title": "Reset Weather Forms",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Sends every weather-form Pokemon on the field back to its normal form. Example: Castform returns to normal.",
       "category": "Form changes"
     },
@@ -10423,6 +11534,8 @@
       "examples": [
         "Knock off the attacker's item"
       ],
+      "title": "Remove Item",
+      "paletteGroup": "items-switching",
       "summary": "Takes the chosen Pokemon's held item away so it is gone. Example: knock off the attacker's item.",
       "category": "Items"
     },
@@ -10460,6 +11573,8 @@
       "examples": [
         "Steal the foe's item"
       ],
+      "title": "Steal Item",
+      "paletteGroup": "items-switching",
       "summary": "Takes a random held item for myself from the other Pokemon (needs a trigger with one), or from any foe. Example: steal a berry from the foe I hit.",
       "category": "Items"
     },
@@ -10478,6 +11593,8 @@
       "examples": [
         "Eat my berry immediately"
       ],
+      "title": "Use Held Item",
+      "paletteGroup": "items-switching",
       "summary": "Uses my own held item right now. Example: eat my berry the moment it is needed.",
       "category": "Items"
     },
@@ -10544,6 +11661,8 @@
       "examples": [
         "Show a short announcement"
       ],
+      "title": "Show Message",
+      "paletteGroup": "special-rules",
       "summary": "Shows a line of text in the battle log, or a built-in announcement with my name. Example: Pressure's entry message.",
       "category": "Other"
     },
@@ -10569,6 +11688,9 @@
       "examples": [
         "Arm a boost for the next move"
       ],
+      "title": "Arm Effect",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Prepares another effect to happen later. Example: arm a bonus now and spend it on the next move.",
       "category": "Other"
     },
@@ -10589,6 +11711,9 @@
       "examples": [
         "After my slicing move lands, my +1 priority bonus is gone until it comes back"
       ],
+      "title": "Spend First-Move Bonus",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Uses up the one-time bonus of my first move. Example: after the bonus is used, the next move is normal.",
       "category": "Moves"
     },
@@ -10609,6 +11734,9 @@
       "examples": [
         "When I use Sharpen, my +1 priority bonus is ready again"
       ],
+      "title": "Restore First-Move Bonus",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Gives back the one-time bonus of my first move. Example: using a chosen move rearms the bonus.",
       "category": "Moves"
     },
@@ -10635,6 +11763,9 @@
       "examples": [
         "A single-use mechanic that cannot be split"
       ],
+      "title": "Built-In Mechanic",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "A one-off mechanic that works as one piece and cannot be taken apart. It keeps its own settings and can be reused whole.",
       "category": "Other"
     },
@@ -10667,6 +11798,8 @@
       "examples": [
         "Land critical hits more often, like Super Luck"
       ],
+      "title": "Raise Crit Level",
+      "paletteGroup": "stats-damage",
       "summary": "Adds levels to the critical hit rate of the move. Example: +1 level raises the crit chance from 1 in 24 to 1 in 8.",
       "category": "Damage"
     },
@@ -10702,6 +11835,8 @@
       "examples": [
         "Critical hits hit 50% harder, like Sniper"
       ],
+      "title": "Multiply Crit Damage",
+      "paletteGroup": "stats-damage",
       "summary": "Makes critical hits do more extra damage. Example: 1.5 makes a 1.5x critical hit 2.25x as strong as a normal hit.",
       "category": "Damage"
     },
@@ -10739,6 +11874,8 @@
       "examples": [
         "Double the chance of extra effects, like Serene Grace"
       ],
+      "title": "Multiply Effect Chance",
+      "paletteGroup": "move-type",
       "summary": "Multiplies the chance of a move's extra effect, capped at 100%. Example: 2 turns 30% into 60%, like Serene Grace.",
       "category": "Moves"
     },
@@ -10773,6 +11910,8 @@
       "examples": [
         "Allies take a quarter less damage, like Friend Guard"
       ],
+      "title": "Shield Allies",
+      "paletteGroup": "stats-damage",
       "summary": "Multiplies the damage my partners take by the amount you set. Example: 0.75 means allies take a quarter less, like Friend Guard.",
       "category": "Damage"
     },
@@ -10805,13 +11944,15 @@
       "examples": [
         "Every hit is at most not very effective at full HP, like Tera Shell"
       ],
+      "title": "Cap Effectiveness",
+      "paletteGroup": "move-type",
       "summary": "Limits how effective attacks are against this Pokemon. Example: 0.5 means no hit is better than not very effective.",
       "category": "Types & immunities"
     },
     {
       "id": "effect.set-matchup",
       "kind": "calc",
-      "label": "Make an immune matchup count as a normal hit",
+      "label": "Make immune matchups hit with {matchup}x effectiveness",
       "requires": [],
       "params": [
         {
@@ -10837,6 +11978,8 @@
       "examples": [
         "Hit Ghost types with Normal moves, like Scrappy"
       ],
+      "title": "Set Effectiveness",
+      "paletteGroup": "move-type",
       "summary": "Makes an immune matchup count as a set number. Example: 1 makes an immune matchup a normal hit, like Scrappy.",
       "category": "Types & immunities"
     },
@@ -10858,6 +12001,8 @@
       "examples": [
         "Ignore the foe's stat boosts, like Unaware"
       ],
+      "title": "Ignore Stat Changes",
+      "paletteGroup": "stats-damage",
       "summary": "Ignores the foe's stat boosts and drops while working out damage. Example: Unaware plays as if the foe were at +0.",
       "category": "Stats"
     },
@@ -10879,6 +12024,8 @@
       "examples": [
         "Normal and Fighting moves hit Ghost types, like Scrappy"
       ],
+      "title": "Ignore Type Immunity",
+      "paletteGroup": "move-type",
       "summary": "Lets the move hit foes that are normally immune to its type. Example: Normal moves hit Ghost types.",
       "category": "Types & immunities"
     },
@@ -10899,6 +12046,8 @@
       "examples": [
         "Poison Steel and Poison types, like Corrosion"
       ],
+      "title": "Status Through Immunity",
+      "paletteGroup": "status-cc",
       "summary": "Lets a status land on types that normally block it. Example: poison a Steel type, like Corrosion.",
       "category": "Types & immunities"
     },
@@ -10920,6 +12069,8 @@
       "examples": [
         "Hit through Reflect and Substitute, like Infiltrator"
       ],
+      "title": "Bypass Screens",
+      "paletteGroup": "move-type",
       "summary": "Lets the move pass screens, Substitute, Safeguard and Mist. Example: Infiltrator hits through Reflect.",
       "category": "Moves"
     },
@@ -10941,6 +12092,8 @@
       "examples": [
         "Reflect status moves back, like Magic Bounce"
       ],
+      "title": "Bounce Status Moves",
+      "paletteGroup": "move-type",
       "summary": "Bounces a status move back at the Pokemon that used it. Example: Toxic aimed at me poisons the user, like Magic Bounce.",
       "category": "Moves"
     },
@@ -10964,6 +12117,8 @@
       "examples": [
         "My moves ignore the target's ability, like Mold Breaker"
       ],
+      "title": "Ignore Abilities",
+      "paletteGroup": "move-type",
       "summary": "Makes the move ignore the target's ability. Example: Earthquake hits a Levitate Pokemon, like Mold Breaker.",
       "category": "Moves"
     },
@@ -10996,6 +12151,8 @@
       "examples": [
         "Be twice as heavy, like Heavy Metal"
       ],
+      "title": "Multiply Weight",
+      "paletteGroup": "special-rules",
       "summary": "Multiplies this Pokemon's weight. Example: 2 doubles it, like Heavy Metal.",
       "category": "Other"
     },
@@ -11017,6 +12174,8 @@
       "examples": [
         "Eat a pinch berry at half HP instead of a quarter, like Gluttony"
       ],
+      "title": "Eat Berries Early",
+      "paletteGroup": "items-switching",
       "summary": "Eats pinch berries at twice the usual HP level. Example: a berry that waits for 25% HP is eaten at 50%, like Gluttony.",
       "category": "Items"
     },
@@ -11055,6 +12214,8 @@
       "examples": [
         "Take half burn damage, like Heatproof"
       ],
+      "title": "Multiply Burn Damage",
+      "paletteGroup": "status-cc",
       "summary": "Multiplies the damage burn does to this Pokemon each turn. Example: 0.5 halves it, 0 removes it.",
       "category": "Status conditions"
     },
@@ -11087,6 +12248,8 @@
       "examples": [
         "Berries heal twice as much, like Ripen"
       ],
+      "title": "Multiply Berry Effect",
+      "paletteGroup": "items-switching",
       "summary": "Multiplies how much the berries I eat heal. Example: 2 doubles a berry's healing, like Ripen.",
       "category": "Items"
     },
@@ -11119,6 +12282,8 @@
       "examples": [
         "Stat changes are doubled, like Simple"
       ],
+      "title": "Multiply Stat Changes",
+      "paletteGroup": "stats-damage",
       "summary": "Multiplies every stat change this Pokemon gets. Example: 2 doubles +1 to +2 (Simple); -1 flips +1 to -1 (Contrary).",
       "category": "Stats"
     },
@@ -11153,6 +12318,8 @@
       "examples": [
         "Sleep ends twice as fast, like Early Bird"
       ],
+      "title": "Shorten Status",
+      "paletteGroup": "status-cc",
       "summary": "Shortens how long a status lasts each time it is counted. Example: 1 turn off sleep each count, like Early Bird.",
       "category": "Status conditions"
     },
@@ -11188,6 +12355,8 @@
       "examples": [
         "Status moves go last in their priority bracket, like Mycelium Might"
       ],
+      "title": "Set Turn Order",
+      "paletteGroup": "move-type",
       "summary": "Puts the move first, normal or last among moves with the same priority. Example: Last for status moves, like Mycelium Might.",
       "category": "Moves"
     },
@@ -11211,6 +12380,8 @@
       "examples": [
         "My attacks hit 2 to 5 times"
       ],
+      "title": "Hit 2 to 5 Times",
+      "paletteGroup": "move-type",
       "summary": "Makes the move hit a random number of times, from 2 to 5 as the game usually rolls. Example: like Bullet Seed.",
       "category": "Damage"
     },
@@ -11246,6 +12417,10 @@
       "examples": [
         "Moves aimed at me are 20% less accurate"
       ],
+      "title": "Multiply Accuracy Against Me",
+      "paletteGroup": "move-type",
+      "paletteHidden": true,
+      "aliasOf": "effect.multiply-accuracy",
       "summary": "Multiplies the accuracy of moves aimed at this Pokemon. Example: 0.8 makes foes 20% less accurate.",
       "category": "Moves"
     },
@@ -11280,6 +12455,8 @@
       "examples": [
         "Moves that miss often get at least 90% accuracy"
       ],
+      "title": "Raise Accuracy Floor",
+      "paletteGroup": "move-type",
       "summary": "Lifts a move's accuracy to at least a number, never lowering it. Example: 90 turns a 70% move into 90%.",
       "category": "Moves"
     },
@@ -11314,6 +12491,8 @@
       "examples": [
         "Steam Eruption has 50 power after a Fire or Water move"
       ],
+      "title": "Set Power",
+      "paletteGroup": "move-type",
       "summary": "Sets the move's power to exactly the number you give. Example: 50 gives the move 50 power whatever it had.",
       "category": "Damage"
     },
@@ -11352,6 +12531,8 @@
       "examples": [
         "Slicing moves hit with my Sp. Atk instead of Attack"
       ],
+      "title": "Change Move Category",
+      "paletteGroup": "move-type",
       "summary": "Changes the move to physical or special damage. Example: slicing moves hit with Sp. Atk.",
       "category": "Moves"
     },
@@ -11370,13 +12551,17 @@
             "me",
             "the other Pokemon",
             "every adjacent foe",
-            "every other adjacent Pokemon"
+            "every other adjacent Pokemon",
+            "holder-side",
+            "opposing-side"
           ],
           "optionLabels": {
             "me": "me",
             "the other Pokemon": "the other Pokemon",
             "every adjacent foe": "every foe next to me",
-            "every other adjacent Pokemon": "every Pokemon next to me (foes and partners)"
+            "every other adjacent Pokemon": "every Pokemon next to me (foes and partners)",
+            "holder-side": "me and every partner on my side",
+            "opposing-side": "every foe on the field"
           }
         },
         {
@@ -11396,10 +12581,60 @@
           "integer": true
         },
         {
+          "id": "pick",
+          "label": "Which of the stats change",
+          "control": "select",
+          "default": "all",
+          "options": [
+            "all",
+            "highest"
+          ],
+          "optionLabels": {
+            "all": "Every stat listed",
+            "highest": "Only the highest stat listed"
+          }
+        },
+        {
           "id": "intimidateRules",
           "label": "Follow the Intimidate rules (foe abilities can block it, Substitute stops it)",
           "control": "boolean",
           "default": false
+        },
+        {
+          "id": "tie",
+          "label": "On a tie (highest stat only)",
+          "control": "select",
+          "default": "first",
+          "options": [
+            "first",
+            "last"
+          ],
+          "optionLabels": {
+            "first": "The first stat listed wins",
+            "last": "The last stat listed wins"
+          }
+        },
+        {
+          "id": "source",
+          "label": "Stats compared (highest stat only)",
+          "control": "select",
+          "default": "in-battle",
+          "options": [
+            "in-battle",
+            "stored"
+          ],
+          "optionLabels": {
+            "in-battle": "The stats in this battle",
+            "stored": "The stored stats, without battle changes"
+          }
+        }
+      ],
+      "labelVariants": [
+        {
+          "params": {
+            "pick": "highest"
+          },
+          "label": "Change the top stat of {stats} by {stages} for {target}"
         }
       ],
       "implemented": true,
@@ -11415,7 +12650,9 @@
         "Raise Attack and Sp. Atk by 1 stage, like Anger Shell",
         "Lower every adjacent foe's Speed, like Cotton Down"
       ],
-      "summary": "Raises or lowers several stats at once. Example: Attack and Sp. Atk +1 together, like Anger Shell.",
+      "title": "Change Stat Stages",
+      "paletteGroup": "stats-damage",
+      "summary": "Raises or lowers several stats at once, or only the highest one listed. Example: Attack and Sp. Atk +1, like Anger Shell.",
       "category": "Stats"
     },
     {
@@ -11502,6 +12739,8 @@
       "examples": [
         "Become Fire type after being hit by a Fire move, like Color Change"
       ],
+      "title": "Change Type",
+      "paletteGroup": "move-type",
       "summary": "Changes a Pokemon's type to one type or the move's type; the other Pokemon needs a trigger with one. Example: become Fire type after a Fire move hits me.",
       "category": "Types & immunities"
     },
@@ -11594,6 +12833,8 @@
       "examples": [
         "Give the attacker an extra Ghost type when it touches me"
       ],
+      "title": "Add Type",
+      "paletteGroup": "move-type",
       "summary": "Gives a Pokemon an extra type on top of its own. Example: the attacker gains Ghost type.",
       "category": "Types & immunities"
     },
@@ -11655,6 +12896,10 @@
       "examples": [
         "Every foe that is not Poison type loses an eighth of its max HP each turn"
       ],
+      "title": "Hurt Fraction",
+      "paletteGroup": "healing-hp",
+      "paletteHidden": true,
+      "aliasOf": "effect.damage-hp",
       "summary": "Takes a share of max HP from every foe, or everyone else, except spared types. Example: 0.125 takes an eighth from each foe that is not Poison type.",
       "category": "Damage"
     },
@@ -11729,6 +12974,10 @@
         "Heal an eighth of max HP every turn",
         "Heal my partner by a quarter of my max HP, like Hospitality"
       ],
+      "title": "Heal Fraction",
+      "paletteGroup": "healing-hp",
+      "paletteHidden": true,
+      "aliasOf": "effect.heal-hp",
       "summary": "Restores one part of max HP, such as an eighth or a sixteenth. Example: 8 heals 1/8 of max HP, at least 1 HP.",
       "category": "Healing"
     },
@@ -11756,6 +13005,8 @@
       "examples": [
         "Clear the weather when I come in, except Heavy Rain and Harsh Sun"
       ],
+      "title": "Clear Weather",
+      "paletteGroup": "field-hazards",
       "summary": "Ends the current weather. By default extreme weather like Heavy Rain stays; turn that off to end it too. Example: Cloud Nine on entry.",
       "category": "Weather & terrain"
     },
@@ -11803,6 +13054,8 @@
       "examples": [
         "Wipe all stat changes when I come in, like Haze"
       ],
+      "title": "Reset Stat Changes",
+      "paletteGroup": "stats-damage",
       "summary": "Sets every stat change of the target back to 0. Example: a foe at +2 Attack and -1 Speed ends at 0 and 0, like Haze.",
       "category": "Stats"
     },
@@ -11823,6 +13076,8 @@
       "examples": [
         "See the foes' items when I come in, like Frisk"
       ],
+      "title": "Reveal Items",
+      "paletteGroup": "items-switching",
       "summary": "Shows what each foe is holding. Example: Frisk shows the items when I enter.",
       "category": "Items"
     },
@@ -11843,6 +13098,8 @@
       "examples": [
         "Bring back an eaten berry at the end of the turn, like Harvest"
       ],
+      "title": "Restore Berry",
+      "paletteGroup": "items-switching",
       "summary": "Brings back a berry this Pokemon ate earlier so it can eat it again. Example: Harvest at the end of a turn.",
       "category": "Items"
     },
@@ -11863,6 +13120,9 @@
       "examples": [
         "Wild Pokemon often share my nature, like Synchronize"
       ],
+      "title": "Copy Nature",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Gives the other Pokemon my nature. Example: a wild Pokemon takes my nature, like Synchronize.",
       "category": "Other"
     },
@@ -11883,6 +13143,8 @@
       "examples": [
         "Faint after the attack, like Explosion"
       ],
+      "title": "Faint Myself",
+      "paletteGroup": "healing-hp",
       "summary": "Makes this Pokemon faint on the spot. Example: faint after the attack, like Explosion.",
       "category": "Other"
     },
@@ -11905,13 +13167,15 @@
       "examples": [
         "Knock out the Pokemon that knocked me out, like Destiny Bond"
       ],
+      "title": "Faint the Other",
+      "paletteGroup": "healing-hp",
       "summary": "Makes the other Pokemon faint on the spot. Example: take down the attacker that knocked me out.",
       "category": "Other"
     },
     {
       "id": "effect.add-stat-share",
       "kind": "calc",
-      "label": "Add {share} of my {sourceStat} to the stat",
+      "label": "Add {share} of my {sourceStat} to {stat}",
       "requires": [],
       "params": [
         {
@@ -11992,6 +13256,8 @@
       "examples": [
         "Add a fifth of my Speed to my Attack"
       ],
+      "title": "Add Stat Share",
+      "paletteGroup": "stats-damage",
       "summary": "Adds a share of one of my stats to the stat being calculated, or uses it instead. Example: 0.2 of my 100 Speed adds 20 to my Attack.",
       "category": "Stats"
     },
@@ -12024,6 +13290,10 @@
       "examples": [
         "Attack is 5% higher for each fainted teammate"
       ],
+      "title": "Multiply Stat per Fainted Teammate",
+      "paletteGroup": "stats-damage",
+      "paletteHidden": true,
+      "aliasOf": "effect.multiply-stat",
       "summary": "Raises the stat for every fainted teammate, not counting me. Example: 0.05 with 2 fainted teammates gives 10% more.",
       "category": "Stats"
     },
@@ -12059,6 +13329,8 @@
       "examples": [
         "Hypnosis has 90% accuracy, like Hypnotist"
       ],
+      "title": "Set Accuracy",
+      "paletteGroup": "move-type",
       "summary": "Raises a move's accuracy to the number you set, never lowering it. Example: 90 turns Hypnosis from 60% into 90%.",
       "category": "Moves"
     },
@@ -12083,6 +13355,8 @@
       "examples": [
         "Moves aimed at me never flinch, burn or lower my stats, like Shield Dust"
       ],
+      "title": "Stop Extra Effects",
+      "paletteGroup": "move-type",
       "summary": "Sets the chance of a move's extra effect to zero. Example: Flamethrower aimed at me can never burn, like Shield Dust.",
       "category": "Moves"
     },
@@ -12142,6 +13416,10 @@
       "examples": [
         "5% more power for each healthy teammate on the bench, like Fan Favorite"
       ],
+      "title": "Multiply Power per Count",
+      "paletteGroup": "move-type",
+      "paletteHidden": true,
+      "aliasOf": "effect.multiply-power",
       "summary": "Raises the move's power for each counted thing, up to a limit. Example: 5% per healthy benched teammate, 3 waiting gives 15% more.",
       "category": "Damage"
     },
@@ -12187,6 +13465,10 @@
       "examples": [
         "5% more accuracy for each healthy teammate on the bench"
       ],
+      "title": "Multiply Accuracy per Count",
+      "paletteGroup": "move-type",
+      "paletteHidden": true,
+      "aliasOf": "effect.multiply-accuracy",
       "summary": "Raises the move's accuracy for each counted thing, up to a limit. Example: 5% per healthy benched teammate.",
       "category": "Moves"
     },
@@ -12208,6 +13490,8 @@
       "examples": [
         "Critical hits use the lower of the foe's Defense and Sp. Def, like Deadeye"
       ],
+      "title": "Hit Weaker Defense",
+      "paletteGroup": "stats-damage",
       "summary": "Makes my attack use the lower of the foe's Defense and Sp. Def. Example: a crit on a foe with 100 Def and 60 Sp. Def uses 60.",
       "category": "Stats"
     },
@@ -12234,6 +13518,8 @@
       "examples": [
         "Grounded foes cannot escape, like Arena Trap"
       ],
+      "title": "Trap Foe",
+      "paletteGroup": "status-cc",
       "summary": "Keeps the foe from fleeing or switching out. Ghost types and Run Away users always escape. Example: Arena Trap.",
       "category": "Switching"
     },
@@ -12265,6 +13551,8 @@
       "examples": [
         "Sometimes act first in my priority bracket, like Quick Draw"
       ],
+      "title": "Move First",
+      "paletteGroup": "move-type",
       "summary": "Lets me act before others that picked moves of the same priority this turn. Example: Quick Draw going first.",
       "category": "Moves"
     },
@@ -12293,6 +13581,8 @@
       "examples": [
         "Intimidate lowers the user's Attack instead of mine, like Mirror Armor"
       ],
+      "title": "Bounce Stat Drops",
+      "paletteGroup": "stats-damage",
       "summary": "Blocks a stat drop and gives it to the Pokemon that caused it. Example: an Intimidate aimed at me lowers the user's Attack, like Mirror Armor.",
       "category": "Stats"
     },
@@ -12378,6 +13668,10 @@
       "examples": [
         "Use Spikes at the first standing foe when I enter"
       ],
+      "title": "Use a Move at a Target",
+      "paletteGroup": "move-type",
+      "paletteHidden": true,
+      "aliasOf": "effect.scripted-move",
       "summary": "Uses a free move at a foe, every foe, me or its normal targets; aims at the other Pokemon need a trigger with one. Example: Spikes when I enter.",
       "category": "Moves"
     },
@@ -12398,6 +13692,8 @@
       "examples": [
         "After a knockout, Hyper Beam needs no recharge turn, like Rampage"
       ],
+      "title": "Skip Recharge",
+      "paletteGroup": "move-type",
       "summary": "Ends my recharge turn so I can act next turn. Example: after Hyper Beam knocks out a foe, no recharge turn, like Rampage.",
       "category": "Moves"
     },
@@ -12504,6 +13800,8 @@
       "examples": [
         "A Ghost type I hit loses its Ghost type"
       ],
+      "title": "Remove Type",
+      "paletteGroup": "move-type",
       "summary": "Takes one type from a Pokemon and keeps its others; the other Pokemon needs a trigger with one. Example: a Water and Ghost foe I hit becomes only Water.",
       "category": "Types & immunities"
     },
@@ -12583,6 +13881,10 @@
       "examples": [
         "Raise my higher attacking stat by 1 when I enter"
       ],
+      "title": "Change Highest Stat Stage",
+      "paletteGroup": "stats-damage",
+      "paletteHidden": true,
+      "aliasOf": "effect.stat-stages",
       "summary": "Changes whichever listed stat is highest; the other Pokemon needs a trigger with one. Example: Attack 120 and Sp. Atk 90 means Attack goes up by 1.",
       "category": "Stats"
     },
@@ -12623,6 +13925,8 @@
       "examples": [
         "Every turn, take an eighth of each foe's max HP and heal by it"
       ],
+      "title": "Drain Adjacent Foes",
+      "paletteGroup": "healing-hp",
       "summary": "Takes a share of max HP from each adjacent foe and heals me by what they lost. Example: 0.125 takes an eighth every turn.",
       "category": "Healing"
     },
@@ -12669,6 +13973,8 @@
         "The attacker is forced to switch out after hitting me",
         "Force the opposing side to switch out on entry"
       ],
+      "title": "Force Out",
+      "paletteGroup": "items-switching",
       "summary": "Makes the other Pokemon switch out for a party member. Example: the attacker is dragged out after hitting me.",
       "category": "Switching"
     },
@@ -12718,6 +14024,8 @@
       "examples": [
         "Remember that the trap was used on this switch-in"
       ],
+      "title": "Set Reminder",
+      "paletteGroup": "charges-shields",
       "summary": "Puts a named reminder on me for the battle, this switch-in or this turn, so a condition can check it. Example: remember a trap was used.",
       "category": "Other"
     },
@@ -12761,6 +14069,8 @@
       "examples": [
         "Forget the stored charge when I enter, like Ballaster"
       ],
+      "title": "Clear Reminder",
+      "paletteGroup": "charges-shields",
       "summary": "Removes a named reminder from me. Example: forget a stored charge when I enter again.",
       "category": "Other"
     },
@@ -12809,6 +14119,9 @@
       "examples": [
         "Store one charge when an Electric move hits me"
       ],
+      "title": "Electric Charge",
+      "paletteGroup": "charges-shields",
+      "itemPaletteHidden": true,
       "summary": "Adds or spends my stored electric charges, at most 4 at a time. Example: add 1 when an Electric move hits me.",
       "category": "Other"
     },
@@ -12863,6 +14176,8 @@
       "examples": [
         "The attacker's move loses 4 PP when it hits me, like Spiteful"
       ],
+      "title": "Drain PP",
+      "paletteGroup": "move-type",
       "summary": "Takes PP from one of the other Pokemon's moves. Example: the move that hit me loses 4 PP, like Spiteful.",
       "category": "Moves"
     },
@@ -12886,6 +14201,9 @@
       "examples": [
         "Castform takes its Rainy form when it enters in rain"
       ],
+      "title": "Match Weather Form",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Changes me into the form that matches the weather. Example: Castform turns into its Rainy form in rain.",
       "category": "Form changes"
     },
@@ -12934,6 +14252,9 @@
       "examples": [
         "The attacker's ability becomes Mummy when it touches me"
       ],
+      "title": "Give Ability",
+      "paletteGroup": "special-rules",
+      "itemPaletteHidden": true,
       "summary": "Replaces the other Pokemon's ability with the one you name. Example: an attacker that touches me gets Mummy.",
       "category": "Other"
     },
@@ -12988,6 +14309,8 @@
       "examples": [
         "Remove Reflect and Light Screen from both sides, like Screen Cleaner"
       ],
+      "title": "Remove Field Effects",
+      "paletteGroup": "field-hazards",
       "summary": "Removes field effects from a side: screens, Smokescreen, Spikes, Toxic Spikes, Stealth Rock, Sticky Web or Tailwind. The other Pokemon's side needs a trigger with one. Example: Screen Cleaner.",
       "category": "Weather & terrain"
     },
@@ -12999,13 +14322,55 @@
       "params": [
         {
           "id": "multiplier",
-          "label": "Accuracy multiplier (1.1 = +10%, 1.2 = +20%)",
+          "label": "Accuracy multiplier (1.1 = +10%, 0.8 = 20% less)",
           "control": "number",
           "default": 1.1,
-          "min": 0.1,
+          "min": 0,
           "max": 5,
           "step": 0.05,
           "integer": false
+        },
+        {
+          "id": "mode",
+          "label": "How it scales",
+          "control": "select",
+          "default": "flat",
+          "options": [
+            "flat",
+            "per-count"
+          ],
+          "optionLabels": {
+            "flat": "A fixed multiplier",
+            "per-count": "Per counted Pokemon or weight class"
+          }
+        },
+        {
+          "id": "percentPerStack",
+          "label": "Change per charge, count or repeat use (%)",
+          "control": "number",
+          "default": 5,
+          "min": -50,
+          "max": 200,
+          "step": 1,
+          "integer": false
+        },
+        {
+          "id": "maxCount",
+          "label": "Most benched teammates counted (number)",
+          "control": "number",
+          "default": 5,
+          "min": 0,
+          "max": 5,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "labelVariants": [
+        {
+          "params": {
+            "mode": "per-count"
+          },
+          "label": "Raise accuracy {percentPerStack}% per benched teammate"
         }
       ],
       "modifies": "accuracy",
@@ -13022,7 +14387,9 @@
         "Multiply accuracy by 1.1x (Wide Lens)",
         "Multiply accuracy by 1.2x when moving last (Zoom Lens)"
       ],
-      "summary": "Multiplies the accuracy of moves I use (never changing sure-hit moves). Example: 1.1x for Wide Lens or 1.3x for Compound Eyes.",
+      "title": "Multiply Accuracy",
+      "paletteGroup": "move-type",
+      "summary": "Multiplies the accuracy of my moves, or adds a share per benched teammate (never changing sure-hit moves). Example: 1.1x.",
       "category": "Moves"
     },
     {
@@ -13059,6 +14426,8 @@
       "examples": [
         "Add +10% flat secondary effect chance (Lucky Heart)"
       ],
+      "title": "Add Effect Chance",
+      "paletteGroup": "move-type",
       "summary": "Adds a flat percentage bonus to a move's secondary effect chance, capped at 100%. Example: +10% like Lucky Heart.",
       "category": "Moves"
     },
@@ -13082,6 +14451,8 @@
         "Pop Air Balloon after being hit",
         "Consume Weakness Policy after boosting Attack and Sp. Atk"
       ],
+      "title": "Consume Held Item",
+      "paletteGroup": "items-switching",
       "summary": "Consumes this held item (or my first held item if used on an ability) when the rule triggers. Example: pop Air Balloon after being hit, or spend Weakness Policy on proc.",
       "category": "Items"
     },
@@ -13124,13 +14495,15 @@
       "examples": [
         "Restore all lowered stats back to 0 (White Herb)"
       ],
+      "title": "Reset Lowered Stats",
+      "paletteGroup": "stats-damage",
       "summary": "Restores every lowered stat stage (below 0) back to 0 while keeping positive boosts intact. Example: White Herb.",
       "category": "Stats"
     },
     {
       "id": "effect.cure-mental-tags",
       "kind": "event",
-      "label": "Cure {target}'s mental effects (Taunt, Encore, Infatuation, Torment, Disable, Heal Block)",
+      "label": "Cure {target}'s mental effects, like Taunt and Encore",
       "requires": [],
       "params": [
         {
@@ -13167,6 +14540,8 @@
       "examples": [
         "Cure Taunt and Encore and consume the item (Mental Herb)"
       ],
+      "title": "Cure Mental Effects",
+      "paletteGroup": "status-cc",
       "summary": "Removes Taunt, Encore, Infatuation, Torment, Disable and Heal Block from the target. Example: Mental Herb.",
       "category": "Status conditions"
     },
@@ -13233,13 +14608,15 @@
       "examples": [
         "Restore 10 PP to a depleted move (Leppa Berry)"
       ],
+      "title": "Restore PP",
+      "paletteGroup": "move-type",
       "summary": "Restores PP to the move with the lowest remaining PP (or to every move). Example: Leppa Berry restores 10 PP.",
       "category": "Moves"
     },
     {
       "id": "effect.damage-percent",
       "kind": "event",
-      "label": "Deal {percent}% of {basedOn}'s max HP as indirect damage to {target}",
+      "label": "Deal {percent}% of max HP as indirect damage to {target}",
       "requires": [],
       "params": [
         {
@@ -13310,6 +14687,10 @@
         "Deal 17% max HP damage to contact attackers (Rocky Helmet)",
         "Hurt non-Poison holders by 12% max HP each turn (Black Sludge)"
       ],
+      "title": "Damage Percent",
+      "paletteGroup": "healing-hp",
+      "paletteHidden": true,
+      "aliasOf": "effect.damage-hp",
       "summary": "Deals indirect damage equal to a percent of max HP, respecting Magic Guard and optional spared types. Example: Life Orb 10% self-chip or Rocky Helmet 17% on contact.",
       "category": "Damage"
     },
@@ -13367,6 +14748,8 @@
         "Extend weather duration by +3 turns (Heat/Damp/Smooth/Icy Rock)",
         "Extend Reflect and Light Screen by +3 turns (Light Clay)"
       ],
+      "title": "Extend Field Effect",
+      "paletteGroup": "field-hazards",
       "summary": "Adds extra turns to the active weather, terrain, screens, Tailwind or Trick Room. Example: Heat Rock or Light Clay +3 turns.",
       "category": "Weather & terrain"
     },
@@ -13409,13 +14792,15 @@
         "Latch Sticky Barb onto a contact attacker with no item",
         "Swap held items on hit (Trick)"
       ],
+      "title": "Transfer Item",
+      "paletteGroup": "items-switching",
       "summary": "Passes my held item to the other Pokemon or swaps held items with it when transferable. Example: Sticky Barb latching on contact.",
       "category": "Items"
     },
     {
       "id": "effect.gain-charge",
       "kind": "event",
-      "label": "Gain +{amount} charge(s) on {target} (slot {slot}, max {max})",
+      "label": "Give {target} {amount} charges in {slot} (up to {max})",
       "requires": [],
       "params": [
         {
@@ -13477,13 +14862,23 @@
         "Gain +1 charge whenever hit by a Fire move or after scoring a KO",
         "Recharge +1 charge at the end of each turn in sunlight"
       ],
+      "title": "Gain Charge",
+      "paletteGroup": "charges-shields",
       "summary": "Adds charges to this item's persistent charge pool (or the Pokemon's named battle charge slot on an ability), up to its maximum.",
       "category": "Items"
     },
     {
       "id": "effect.spend-charge",
       "kind": "event",
-      "label": "Spend {amount} charge(s) from {target} (slot {slot})",
+      "label": "Spend {amount} charges from {target}'s {slot}",
+      "labelVariants": [
+        {
+          "params": {
+            "all": true
+          },
+          "label": "Spend every charge from {target}'s {slot}"
+        }
+      ],
       "requires": [],
       "params": [
         {
@@ -13516,7 +14911,7 @@
         },
         {
           "id": "all",
-          "label": "Spend ALL current charges instead (requires at least 1)",
+          "label": "Spend every current charge instead (needs at least 1)",
           "control": "boolean",
           "default": false
         },
@@ -13542,13 +14937,15 @@
         "Spend 3 charges after attacking to heal 50% max HP and raise Attack by +2",
         "Spend 1 charge when hit to counter-boost Speed"
       ],
+      "title": "Spend Charge",
+      "paletteGroup": "charges-shields",
       "summary": "Atomically spends charges from this item or ability. If not enough charges are held, the entire rule does not trigger.",
       "category": "Items"
     },
     {
       "id": "effect.set-charge",
       "kind": "event",
-      "label": "Set {target}'s charges ({slot}) to {amount}",
+      "label": "Set {target}'s {slot} charges to {amount}",
       "requires": [],
       "params": [
         {
@@ -13597,13 +14994,15 @@
       "examples": [
         "Reset all stored charges to 0 when switching out"
       ],
+      "title": "Set Charges",
+      "paletteGroup": "charges-shields",
       "summary": "Sets the stored charge counter on this item or ability to an exact number (for example 0 to clear all charges).",
       "category": "Items"
     },
     {
       "id": "effect.multiply-power-per-charge",
       "kind": "calc",
-      "label": "Change move power by {percentPerCharge}% per stored charge ({slot})",
+      "label": "Change move power by {percentPerCharge}% per charge ({slot})",
       "requires": [],
       "params": [
         {
@@ -13644,13 +15043,17 @@
       "examples": [
         "Gain +15% move power per stored charge (up to +90%)"
       ],
+      "title": "Multiply Power per Charge",
+      "paletteGroup": "move-type",
+      "paletteHidden": true,
+      "aliasOf": "effect.multiply-power",
       "summary": "Scales move power by a percentage for each stored charge currently held on this item or ability.",
       "category": "Damage"
     },
     {
       "id": "effect.multiply-damage-per-charge",
       "kind": "calc",
-      "label": "Change damage by {percentPerCharge}% per stored charge ({slot})",
+      "label": "Change damage by {percentPerCharge}% per charge ({slot})",
       "requires": [],
       "params": [
         {
@@ -13692,13 +15095,17 @@
         "Deal +12% more damage per stored charge on calc.damage-dealt",
         "Take -10% less damage per stored charge on calc.damage-taken"
       ],
+      "title": "Multiply Damage per Charge",
+      "paletteGroup": "stats-damage",
+      "paletteHidden": true,
+      "aliasOf": "effect.multiply-damage",
       "summary": "Scales damage dealt or damage taken by a percentage for each stored charge (use negative percent to reduce damage taken per charge).",
       "category": "Damage"
     },
     {
       "id": "effect.multiply-stat-per-charge",
       "kind": "calc",
-      "label": "Change {stat} by {percentPerCharge}% per stored charge ({slot})",
+      "label": "Change {stat} by {percentPerCharge}% per charge ({slot})",
       "requires": [
         "stat"
       ],
@@ -13766,6 +15173,10 @@
       "examples": [
         "Gain +15% Speed per stored charge"
       ],
+      "title": "Multiply Stat per Charge",
+      "paletteGroup": "stats-damage",
+      "paletteHidden": true,
+      "aliasOf": "effect.multiply-stat",
       "summary": "Scales a battle stat by a percentage for each stored charge currently held on this item or ability.",
       "category": "Stats"
     },
@@ -13815,7 +15226,11 @@
         "Block an incoming status or CC effect by spending 1 charge (Ward Stone)",
         "Block an OHKO or indirect damage by spending 1 charge"
       ],
-      "summary": "Blocks an incoming status, crowd-control effect, OHKO, stat drop, weather damage, or indirect damage and atomically spends charges (never spends during preview). Example: Ward Stones.",
+      "title": "Block With Charge",
+      "paletteGroup": "charges-shields",
+      "paletteHidden": true,
+      "aliasOf": "effect.negate",
+      "summary": "Blocks an incoming status, crowd-control effect, one-hit knockout, stat drop, weather damage, or indirect damage and spends charges (never while previewing). Example: Ward Stones.",
       "category": "Items"
     },
     {
@@ -13855,8 +15270,358 @@
       "examples": [
         "Block an incoming critical hit by spending 1 charge (Aegis Ward Relic)"
       ],
+      "title": "Block Crit With Charge",
+      "paletteGroup": "charges-shields",
+      "paletteHidden": true,
+      "aliasOf": "effect.block-crit",
       "summary": "Blocks an incoming critical hit on cancel.crit and atomically spends charges (never spends during preview). Example: Aegis Ward Relic.",
       "category": "Items"
+    },
+    {
+      "id": "effect.heal-hp",
+      "kind": "event",
+      "label": "Heal {target} for {amount} of max HP",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who is healed",
+          "control": "select",
+          "default": "holder",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side",
+            "adjacent-allies",
+            "bench-slots"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "Me and every ally on my side",
+            "opposing-side": "The foes' side of the field",
+            "adjacent-allies": "My active adjacent allies (shows a message)",
+            "bench-slots": "Benched teammates in the party slots below"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "How much (percent, or N for one Nth)",
+          "control": "number",
+          "default": 25,
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "integer": false
+        },
+        {
+          "id": "unit",
+          "label": "Amount is",
+          "control": "select",
+          "default": "percent",
+          "options": [
+            "percent",
+            "fraction"
+          ],
+          "optionLabels": {
+            "percent": "A percentage of max HP",
+            "fraction": "One Nth of max HP (amount = N)"
+          }
+        },
+        {
+          "id": "slots",
+          "label": "Party slots for benched teammates (for example 2, 3; or all bench)",
+          "control": "text",
+          "default": "all-bench"
+        },
+        {
+          "id": "basedOn",
+          "label": "Whose max HP sets the amount",
+          "control": "select",
+          "default": "target",
+          "options": [
+            "target",
+            "holder"
+          ],
+          "optionLabels": {
+            "target": "The healed Pokemon",
+            "holder": "The ability owner"
+          }
+        },
+        {
+          "id": "instant",
+          "label": "Heal at once, without a healing step",
+          "control": "boolean",
+          "default": false
+        },
+        {
+          "id": "showAnimation",
+          "label": "Show the healing animation",
+          "control": "boolean",
+          "default": false
+        }
+      ],
+      "labelVariants": [
+        {
+          "params": {
+            "target": "bench-slots"
+          },
+          "label": "Heal party slots {slots} for {amount} of max HP"
+        }
+      ],
+      "implemented": true,
+      "synonyms": [
+        "restore hp",
+        "recover",
+        "heal",
+        "regenerate",
+        "leftovers",
+        "field medic",
+        "heal bench",
+        "full heal",
+        "heal percent",
+        "heal fraction",
+        "bench heal",
+        "party heal"
+      ],
+      "examples": [
+        "Heal 1/16 of max HP every turn (Leftovers)",
+        "Heal benched slots 2 and 3 by 1/12 (Field Medic)"
+      ],
+      "title": "Heal HP",
+      "paletteGroup": "healing-hp",
+      "summary": "Heals a percentage or one Nth of max HP, for me, allies or benched party slots. Example: 1/12 for slots 2 and 3 every few turns.",
+      "category": "Healing"
+    },
+    {
+      "id": "effect.damage-hp",
+      "kind": "event",
+      "label": "Hurt {target} by {amount} of max HP",
+      "requires": [],
+      "params": [
+        {
+          "id": "target",
+          "label": "Who takes damage",
+          "control": "select",
+          "default": "other",
+          "options": [
+            "holder",
+            "other",
+            "holder-side",
+            "opposing-side",
+            "foes",
+            "everyone-else"
+          ],
+          "optionLabels": {
+            "holder": "The ability owner",
+            "other": "The other Pokemon",
+            "holder-side": "My side of the field",
+            "opposing-side": "The foes' side of the field",
+            "foes": "Every foe (field chip damage)",
+            "everyone-else": "Every other Pokemon on the field"
+          }
+        },
+        {
+          "id": "amount",
+          "label": "How much (percent, or N for one Nth)",
+          "control": "number",
+          "default": 10,
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "integer": false
+        },
+        {
+          "id": "unit",
+          "label": "Amount is",
+          "control": "select",
+          "default": "percent",
+          "options": [
+            "percent",
+            "fraction"
+          ],
+          "optionLabels": {
+            "percent": "A percentage of HP",
+            "fraction": "One Nth of HP (amount = N)"
+          }
+        },
+        {
+          "id": "basedOn",
+          "label": "Whose HP sets the damage",
+          "control": "select",
+          "default": "target",
+          "options": [
+            "target",
+            "holder",
+            "target-current"
+          ],
+          "optionLabels": {
+            "target": "The damaged Pokemon's max HP",
+            "holder": "My max HP",
+            "target-current": "The damaged Pokemon's current HP"
+          }
+        },
+        {
+          "id": "sparedTypes",
+          "label": "Types that are spared (names, separated by commas)",
+          "control": "text",
+          "default": ""
+        },
+        {
+          "id": "poisonHealRecovers",
+          "label": "Poison Heal users heal the same amount instead (every-foe choices)",
+          "control": "boolean",
+          "default": false
+        }
+      ],
+      "labelVariants": [
+        {
+          "params": {
+            "basedOn": "holder"
+          },
+          "label": "Hurt {target} by {amount} of my max HP"
+        },
+        {
+          "params": {
+            "basedOn": "target-current"
+          },
+          "label": "Hurt {target} by {amount} of their current HP"
+        }
+      ],
+      "feasibility": [
+        "Someone targeted must still be standing, not of a spared type and not immune to indirect damage"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "chip damage",
+        "indirect damage",
+        "life orb",
+        "rocky helmet",
+        "black sludge",
+        "toxic spill",
+        "lose hp",
+        "damage percent",
+        "hurt fraction",
+        "half current hp",
+        "residual damage"
+      ],
+      "examples": [
+        "Lose 10% max HP after landing an attack (Life Orb)",
+        "Every foe loses 1/8 of its max HP each turn"
+      ],
+      "title": "Damage HP",
+      "paletteGroup": "healing-hp",
+      "summary": "Takes a percentage or one Nth of max or current HP as indirect damage. Example: Life Orb costs 10% of my max HP per attack.",
+      "category": "Damage"
+    },
+    {
+      "id": "effect.set-min-hits",
+      "kind": "calc",
+      "label": "Make 2-5 hit moves hit at least {minHits} times",
+      "requires": [
+        "move"
+      ],
+      "params": [
+        {
+          "id": "minHits",
+          "label": "Fewest hits (2-5)",
+          "control": "number",
+          "default": 4,
+          "min": 2,
+          "max": 5,
+          "step": 1,
+          "integer": true
+        },
+        {
+          "id": "bonus",
+          "label": "Extra minimum per stack, like Loaded Dice (minimum = 2 + this)",
+          "control": "number",
+          "default": 0,
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "integer": true
+        }
+      ],
+      "modifies": "hitCount",
+      "feasibility": [
+        "Only moves that hit 2 to 5 times; never more than 5 hits"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "loaded dice",
+        "skill link",
+        "more hits",
+        "minimum hits",
+        "multi hit floor"
+      ],
+      "examples": [
+        "Multi-hit moves hit at least 4 times (Loaded Dice)"
+      ],
+      "title": "Set Minimum Hits",
+      "paletteGroup": "move-type",
+      "summary": "Makes moves that hit 2 to 5 times hit at least the number you set, never more than 5. Example: Loaded Dice makes them hit 4 or 5 times.",
+      "category": "Moves"
+    },
+    {
+      "id": "effect.pass-positive-stages",
+      "kind": "event",
+      "label": "Pass my stat boosts to the Pokemon switching in",
+      "requires": [],
+      "params": [],
+      "feasibility": [
+        "I must leave the field with at least one raised stat"
+      ],
+      "implemented": true,
+      "synonyms": [
+        "bonded charm",
+        "baton pass",
+        "pass boosts",
+        "soft baton pass",
+        "share stat boosts"
+      ],
+      "examples": [
+        "When I switch out, the Pokemon coming in keeps my stat boosts (Bonded Charm)"
+      ],
+      "title": "Pass Stat Boosts",
+      "paletteGroup": "items-switching",
+      "summary": "When I switch out by choice, the Pokemon coming in keeps my raised stats. Example: +2 Attack carries over, like Bonded Charm.",
+      "category": "Switching"
+    }
+  ],
+  "paletteGroups": [
+    {
+      "id": "stats-damage",
+      "label": "Stats & Damage"
+    },
+    {
+      "id": "move-type",
+      "label": "Move & Type"
+    },
+    {
+      "id": "charges-shields",
+      "label": "Charges & Shields"
+    },
+    {
+      "id": "status-cc",
+      "label": "Status & CC"
+    },
+    {
+      "id": "healing-hp",
+      "label": "Healing & HP"
+    },
+    {
+      "id": "field-hazards",
+      "label": "Field & Hazards"
+    },
+    {
+      "id": "items-switching",
+      "label": "Items & Switching"
+    },
+    {
+      "id": "special-rules",
+      "label": "Special Rules"
     }
   ],
   "guards": [
@@ -14282,5 +16047,5 @@
       "category": "Switching"
     }
   ],
-  "hash": "0d67f12e35d26a"
+  "hash": "0344b662499480"
 }

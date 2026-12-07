@@ -3,6 +3,7 @@ import { getCapturedBattleMoneyGainMultiplier } from "#data/elite-redux/archetyp
 import { isCoopAuthoritativeGuest } from "#data/elite-redux/coop/coop-runtime";
 import { erGamblersCoinPayoutMultiplier } from "#data/elite-redux/er-relics";
 import { isErSprintMode } from "#data/elite-redux/er-run-pacing";
+import { customItemTrainerMoneyMultiplier } from "#data/elite-redux/item-studio/custom-item-hook";
 import { getMoodyBossMoneyGainMultiplier } from "#data/elite-redux/moody/moody-scene-adapter";
 import { ArenaTagType } from "#enums/arena-tag-type";
 import { BattleType } from "#enums/battle-type";
@@ -45,7 +46,7 @@ export class MoneyRewardPhase extends BattlePhase {
     let gambled = false;
     let gambleWon = false;
     if (globalScene.currentBattle?.battleType === BattleType.TRAINER) {
-      const coin = erGamblersCoinPayoutMultiplier();
+      const coin = erGamblersCoinPayoutMultiplier() * customItemTrainerMoneyMultiplier();
       if (coin !== 1) {
         gambled = true;
         gambleWon = coin > 1;

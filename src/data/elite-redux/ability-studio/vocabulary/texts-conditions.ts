@@ -664,12 +664,58 @@ export const CONDITION_TEXTS: Readonly<Record<string, VocabularyText>> = {
     category: "Items",
   },
   "status.incoming": {
-    summary: "Yes when an incoming status condition about to land matches the chosen status (or ANY non-faint status).",
+    summary:
+      "Yes when the status condition about to land matches the one you choose, or any status condition. Example: a Ward Stone blocks an incoming Burn.",
     category: "Status conditions",
   },
   "tag.incoming": {
     summary:
-      "Yes when an incoming battle effect (such as Flinch, Confusion, Taunt, Encore, Frostbite, Bleed, or Fear via ANY_CC) matches.",
+      "Yes when the battle effect about to land matches your choice. Any crowd control covers Flinch, Confusion, Taunt, Encore, Frostbite, Bleed and Fear.",
     category: "Status conditions",
+  },
+  "move.not-last-used": {
+    summary:
+      "Yes when I already used a move since I came in and this is a different one. Called moves and Struggle do not count. Example: Choice Band refuses every other move.",
+    category: "Moves",
+  },
+  "move.is-last-used": {
+    summary:
+      "Yes when this is the same move I used last since I came in. Called moves and Struggle do not count. Example: reward using the same move again.",
+    category: "Moves",
+  },
+  "hazard.is": {
+    summary:
+      "Yes when the entry hazard about to affect me is the one you choose, or any hazard. Example: ignore Stealth Rock but still take Spikes damage.",
+    category: "Switching",
+  },
+  "battle.entrant-ordinal": {
+    summary:
+      "Compares my place in my side's send-out order this battle (1 = the lead). Example: the first Pokemon sent out gets a free Substitute.",
+    category: "Switching",
+  },
+  "battle.turn-multiple": {
+    summary:
+      "Yes on every Nth turn of the battle, counted from the battle's first turn. Example: with 3, turns 3, 6, 9 and so on.",
+    category: "Other",
+  },
+  "run.no-faint-this-biome": {
+    summary:
+      "Yes while no Pokemon on my side has fainted since this biome began. Example: Morale Banner adds 15% damage until the first faint.",
+    category: "Other",
+  },
+  "party.slots-share-type": {
+    summary:
+      "Yes when the Pokemon in the two party slots you choose have at least one type in common. Example: a Fire/Flying in slot 2 and a Fire type in slot 3.",
+    category: "Types & immunities",
+  },
+  "move.matches-shared-type": {
+    summary:
+      "Yes when the move's type is the type the two chosen party slots share. Example: Twin Link boosts Fire moves when slots 2 and 3 are both Fire types.",
+    category: "Types & immunities",
+  },
+  "mon.party-slot": {
+    summary:
+      "Yes when this Pokemon sits in the party slot you choose, counted from 1 (the lead) to 6. Example: Anchor only saves the Pokemon in slot 6.",
+    category: "Other",
   },
 };

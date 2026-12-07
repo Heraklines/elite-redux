@@ -1316,6 +1316,26 @@
       "id": "phosphor",
       "label": "Phosphor",
       "accent": "#ff7ad9"
+    },
+    {
+      "id": "gildedbones",
+      "label": "Gilded Bones",
+      "accent": "#ffd070"
+    },
+    {
+      "id": "carvedrelief",
+      "label": "Carved Relief",
+      "accent": "#d7e2f0"
+    },
+    {
+      "id": "innerember",
+      "label": "Inner Ember",
+      "accent": "#ff6a24"
+    },
+    {
+      "id": "nestedportrait",
+      "label": "Nested Portrait",
+      "accent": "#9fefff"
     }
   ],
   "around": [
@@ -1848,6 +1868,11 @@
       "id": "paperlanterns",
       "label": "Paper Lanterns",
       "accent": "#ffd27a"
+    },
+    {
+      "id": "warpwell",
+      "label": "Warp Well",
+      "accent": "#b06cff"
     }
   ]
 }

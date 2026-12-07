@@ -85,6 +85,7 @@ import { getErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { isErSprintMode } from "#data/elite-redux/er-run-pacing";
 import { buildTrainerEntranceTween, TRAINER_ENTRANCE_SLIDE_X } from "#data/elite-redux/er-trainer-fx";
 import { CASCOON_ANGELS_WRATH_MOVES } from "#data/elite-redux/init-elite-redux-movesets";
+import { customItemScoutEnemies, customItemWaveStartTick } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
   enforceMoodyRuntimeLead,
   prepareMoodyRuntimeEncounter,
@@ -1682,6 +1683,7 @@ export class EncounterPhase extends BattlePhase {
             // ER relics (#439): Lookout - queue a scout report of the lead enemy's
             // types before the fight (message-only, no-op unless the relic is held).
             erLookoutPreviewEnemy();
+            customItemScoutEnemies();
             // Quartermaster - on every 10th wave (skipped on a mid-wave reload so it
             // can't re-copy), the slot 5 mon copies one held item from slot 4 or 6.
             if (!this.loaded) {
@@ -1689,6 +1691,8 @@ export class EncounterPhase extends BattlePhase {
               // Covenant of Rest - full team heal every 7th wave (skips the 10-wave
               // cadence so it never double-fires with the normal biome heal).
               erApplyCovenantHeal();
+              // Item Studio Passive Relics: wave-interval heals and held-item copies.
+              customItemWaveStartTick();
             }
           }
 

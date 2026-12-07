@@ -68,6 +68,7 @@ import { COOP_BIOME_SHOP_CHOICE_KINDS } from "#data/elite-redux/coop/coop-seq-re
 import { erRecordBiomeShopPurchase, erRecordBlackMarketPurchase } from "#data/elite-redux/er-achievement-detection";
 import { erAchvRun } from "#data/elite-redux/er-achievement-run-state";
 import { erBiomeStockCount } from "#data/elite-redux/er-biome-economy";
+import { customItemShopCostMultiplier } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
   applyMoodyCoordinatorMarketPrice,
   canMoodyCoordinatorPayWithBlood,
@@ -429,6 +430,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
     const waveIndex = this.coopRewardWave();
     const baseCost = new NumberHolder(globalScene.getWaveMoneyAmount(1));
     globalScene.applyModifier(HealShopCostModifier, true, baseCost);
+    baseCost.value = Math.floor(baseCost.value * customItemShopCostMultiplier("biome-market"));
     // Same hook the reward screen used: on x0 waves this returns the 16-slot
     // biome market stock (see getPlayerShopModifierTypeOptionsForWave).
     this.shopOptions = getPlayerShopModifierTypeOptionsForWave(waveIndex, baseCost.value, /* forBiomeShop */ true);

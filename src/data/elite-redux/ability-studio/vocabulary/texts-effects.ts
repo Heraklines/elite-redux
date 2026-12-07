@@ -12,8 +12,15 @@ import type { VocabularyText } from "./texts";
 export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
   // ---- Damage and power -------------------------------------------------------------------
   "effect.multiply-power": {
-    summary: "Multiplies the move's power by the amount you set. Example: 1.5 makes a 60-power move 90 power.",
+    summary:
+      "Multiplies the move's power, or adds a share per charge, benched teammate or repeat use. Example: 1.5 makes 60 power 90.",
     category: "Damage",
+  },
+  "effect.multiply-damage": {
+    summary:
+      "Multiplies damage dealt or taken (it follows the trigger), or adds a share per charge or repeat use. Example: 0.5 halves a hit.",
+    category: "Damage",
+    synonyms: ["damage dealt", "damage taken", "consecutive use", "per charge damage"],
   },
   "effect.multiply-damage-taken": {
     summary: "Multiplies the damage this Pokemon takes by the amount you set. Example: 0.5 means half damage.",
@@ -34,11 +41,13 @@ export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
     category: "Damage",
   },
   "effect.negate": {
-    summary: "Blocks the thing being checked, so it does not happen. Example: block a stat drop, a status or a hit.",
+    summary:
+      "Blocks the thing being checked, so it does not happen; can spend charges for each block. Example: block a stat drop.",
     category: "Other",
   },
   "effect.block-crit": {
-    summary: "Stops critical hits against this Pokemon. Example: a hit that would crit does normal damage.",
+    summary:
+      "Stops critical hits against this Pokemon, optionally spending charges for each. Example: a crit does normal damage.",
     category: "Damage",
   },
   "effect.set-damage-roll": {
@@ -48,7 +57,7 @@ export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
   },
   "effect.survive-lethal-hit": {
     summary:
-      "Leaves this Pokemon on 1 HP when a hit would knock it out. Example: a 300 damage hit on a 200 HP Pokemon leaves 1 HP.",
+      "Leaves this Pokemon on 1 HP when a hit would knock it out, optionally for a charge. Example: Focus Sash or Pharaoh's Ankh.",
     category: "Damage",
   },
   "effect.recoil": {
@@ -114,7 +123,7 @@ export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
   // ---- Stats ------------------------------------------------------------------------------
   "effect.multiply-stat": {
     summary:
-      "Multiplies one of this Pokemon's stats by the amount you set. Example: 2 on Attack doubles it, like Huge Power.",
+      "Multiplies one stat, or adds a share per charge or fainted teammate. Example: 2 on Attack doubles it, like Huge Power.",
     category: "Stats",
     synonyms: ["swift swim", "double speed", "multiply attack"],
   },
@@ -146,7 +155,8 @@ export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
     ],
   },
   "effect.stat-stages": {
-    summary: "Raises or lowers several stats at once. Example: Attack and Sp. Atk +1 together, like Anger Shell.",
+    summary:
+      "Raises or lowers several stats at once, or only the highest one listed. Example: Attack and Sp. Atk +1, like Anger Shell.",
     category: "Stats",
   },
   "effect.reset-stat-stages": {
@@ -212,7 +222,7 @@ export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
   },
   "effect.scripted-move": {
     summary:
-      "Uses a free follow-up move of your choice with the power you set. Example: Surf at 50 power after being hit.",
+      "Uses a free follow-up move at the target you pick, with the power you set (0 = its own). Example: Surf at 50 power when hit.",
     category: "Moves",
   },
   "effect.spend-first-move-bonus": {
@@ -547,7 +557,7 @@ export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
   },
   "effect.multiply-accuracy": {
     summary:
-      "Multiplies the accuracy of moves I use (never changing sure-hit moves). Example: 1.1x for Wide Lens or 1.3x for Compound Eyes.",
+      "Multiplies the accuracy of my moves, or adds a share per benched teammate (never changing sure-hit moves). Example: 1.1x.",
     category: "Moves",
   },
   "effect.add-effect-chance": {
@@ -620,13 +630,35 @@ export const EFFECT_TEXTS: Readonly<Record<string, VocabularyText>> = {
   },
   "effect.negate-with-charge": {
     summary:
-      "Blocks an incoming status, crowd-control effect, OHKO, stat drop, weather damage, or indirect damage and atomically spends charges (never spends during preview). Example: Ward Stones.",
+      "Blocks an incoming status, crowd-control effect, one-hit knockout, stat drop, weather damage, or indirect damage and spends charges (never while previewing). Example: Ward Stones.",
     category: "Items",
   },
   "effect.block-crit-with-charge": {
     summary:
       "Blocks an incoming critical hit on cancel.crit and atomically spends charges (never spends during preview). Example: Aegis Ward Relic.",
     category: "Items",
+  },
+  "effect.heal-hp": {
+    summary:
+      "Heals a percentage or one Nth of max HP, for me, allies or benched party slots. Example: 1/12 for slots 2 and 3 every few turns.",
+    category: "Healing",
+    synonyms: ["heal percent", "heal fraction", "bench heal", "party heal"],
+  },
+  "effect.damage-hp": {
+    summary:
+      "Takes a percentage or one Nth of max or current HP as indirect damage. Example: Life Orb costs 10% of my max HP per attack.",
+    category: "Damage",
+    synonyms: ["damage percent", "hurt fraction", "half current hp", "residual damage"],
+  },
+  "effect.set-min-hits": {
+    summary:
+      "Makes moves that hit 2 to 5 times hit at least the number you set, never more than 5. Example: Loaded Dice makes them hit 4 or 5 times.",
+    category: "Moves",
+  },
+  "effect.pass-positive-stages": {
+    summary:
+      "When I switch out by choice, the Pokemon coming in keeps my raised stats. Example: +2 Attack carries over, like Bonded Charm.",
+    category: "Switching",
   },
 };
 

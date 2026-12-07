@@ -13,6 +13,7 @@ export * from "./blocks";
 export * from "./composition-types";
 export * from "./conditions";
 export * from "./dispatch-keys";
+export { EFFECT_ALIASES, effectAliasOf, normalizeEffectRef } from "./effect-aliases";
 export * from "./effects";
 export * from "./enums";
 export * from "./guards";

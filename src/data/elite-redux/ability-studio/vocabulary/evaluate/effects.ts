@@ -43,7 +43,9 @@ import { BattlerTagType } from "#enums/battler-tag-type";
 import { HitResult } from "#enums/hit-result";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
+import { MoveResult } from "#enums/move-result";
 import { MoveUseMode } from "#enums/move-use-mode";
+import { MultiHitType } from "#enums/multi-hit-type";
 import { PokemonType } from "#enums/pokemon-type";
 import { type BattleStat, Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
@@ -72,6 +74,7 @@ import { type ParamValues, withParamDefaults } from "../params";
 import { constantName } from "../player-names";
 import { abilityIdOf, moveIdOf } from "./conditions";
 import { type Frame, holderLikeOf } from "./frame";
+import { erHasPassableStages, erQueueStagePass } from "./stage-pass";
 
 /** What an effect needs when it runs: the frame plus the raw engine parameter object. */
 export interface EffectRunContext {
@@ -321,12 +324,287 @@ function runChipDamage(body: () => void): void {
   }
 }
 
+// ---- Consolidated (canonical) effects: shared pieces ---------------------------------------------------------------
+// A canonical effect (effect-aliases.ts) folds older effects into one with a `mode` or extra settings. It never
+// re-implements them: each mode builds the older effect's own factory (`delegate`) or a helper both share.
+
+type FullParts = Exclude<EffectParts, EffectRunner>;
+
+function partsOf(parts: EffectParts): FullParts {
+  return typeof parts === "function" ? { run: parts } : parts;
+}
+
+/** An older effect's own factory, with its defaults filled in as when a rule names it directly. */
+function delegate(id: string, values: Readonly<Record<string, string | number | boolean>>): FullParts {
+  const def = getEffect(id);
+  const factory = FACTORIES[id];
+  if (def === undefined || factory === undefined) {
+    throw new Error(`the effect "${id}" cannot run yet; it is not wired to the game code`);
+  }
+  return partsOf(factory(withParamDefaults(def.params, values) as Resolved));
+}
+
+function chargeSlotOf(v: Resolved): string {
+  return String(v.slot ?? "default").trim() || "default";
+}
+
+/** Queues "<holder>'s <item> <what>! (N charges left)" once charges were spent. */
+function announceChargesLeft(holder: Pokemon, slot: string, what: string): void {
+  try {
+    const remaining = getChargeCount(holder, slot);
+    const ownerLabel = getActiveChargeOwnerLabel();
+    const monName = typeof holder.getNameToRender === "function" ? holder.getNameToRender() : holder.name || "Pokemon";
+    const src = ownerLabel ? `${monName}'s ${ownerLabel}` : monName;
+    globalScene.phaseManager?.queueMessage?.(`${src} ${what}! (${remaining} charge${remaining === 1 ? "" : "s"} left)`);
+  } catch {
+    // Messaging must never undo an already-applied effect.
+  }
+}
+
+/**
+ * The optional `chargeCost` of a canonical calc effect: without the charges it does not apply; after it acts (when
+ * `acts`, checked before it runs, says it will change something) the charges are spent, never while previewing.
+ */
+function withChargeCost(
+  parts: FullParts,
+  v: Resolved,
+  what: string,
+  acts: (context: EffectRunContext) => boolean = () => true,
+): FullParts {
+  const cost = Math.round(Number(v.chargeCost ?? 0));
+  if (!(cost > 0)) {
+    return parts;
+  }
+  const slot = chargeSlotOf(v);
+  return {
+    ...parts,
+    feasible: context =>
+      getChargeCount(context.frame.holder, slot) >= cost && (parts.feasible === undefined || parts.feasible(context)),
+    run: context => {
+      const willAct = acts(context);
+      parts.run(context);
+      const { frame } = context;
+      if (willAct && !frame.simulated && spendChargeCount(frame.holder, cost, slot)) {
+        announceChargesLeft(frame.holder, slot, what);
+      }
+    },
+  };
+}
+
+/** The block came from the holder itself (Rest, its own tag): negate-with-charge's `ignoreSelf` rule. */
+function selfInflicted(frame: Frame): boolean {
+  if (frame.other && frame.other === frame.holder) {
+    return true;
+  }
+  return frame.tag?.sourceId === frame.holder.id;
+}
+
+/**
+ * Per repeat use of the same move: the count of ConsecutiveUsePowerMultiplierAttr (move.ts:5758-5781; the move in use
+ * is already the newest history entry, so the earlier ones are counted, successful uses only), times the step, capped.
+ */
+function consecutiveUseMultiplier(frame: Frame, percentPerStack: number, maxPercent: number): number {
+  const move = frame.move;
+  if (move === undefined || percentPerStack === 0) {
+    return 1;
+  }
+  const limit = Math.ceil(Math.abs(maxPercent / percentPerStack));
+  let count = 0;
+  for (const turnMove of frame.holder.getLastXMoves(limit + 1).slice(1)) {
+    if (count >= limit || turnMove.move !== move.id || turnMove.result !== MoveResult.SUCCESS) {
+      break;
+    }
+    count++;
+  }
+  const delta = Math.max(-Math.min(90, maxPercent), Math.min(maxPercent, count * percentPerStack));
+  return Math.max(0.1, 1 + delta / 100);
+}
+
+/** FaintedAllyStatMultiplierAbAttr.apply (requested-combat-riders.ts:411-415), with an optional cap and stat filter. */
+function faintedAllyStatParts(share: number, cap: number, stat: string): EffectParts {
+  const run: EffectRunner = context => {
+    const pokemon = context.frame.holder;
+    const party = pokemon.isPlayer() ? globalScene.getPlayerParty() : globalScene.getEnemyParty();
+    const faintedAllies = party.filter(ally => ally.id !== pokemon.id && ally.isFainted()).length;
+    holderField<NumberHolderLike>(context, "statVal").value *= 1 + Math.min(faintedAllies * share, cap);
+  };
+  if (stat === "current") {
+    return run;
+  }
+  const wanted = Stat[stat as keyof typeof Stat];
+  return { run, feasible: ({ frame }) => frame.stat === wanted };
+}
+
+/** Who a heal reaches: my active adjacent allies, or a V1 target. */
+function healTargets(target: string, frame: Frame): Pokemon[] {
+  if (target === "adjacent-allies") {
+    return frame.holder.getAdjacentAllies().filter(ally => ally.isActive(true));
+  }
+  return resolveTargets(target as AbilityStudioTarget, ruleContext(frame));
+}
+
+/** PreSwitchOutHealAbAttr (ab-attrs.ts:4142-4153): heal at once, no healing step. */
+function instantHealParts(target: string, basedOnHolder: boolean, healOf: (base: Pokemon) => number): FullParts {
+  return {
+    run: ({ frame }) => {
+      if (frame.simulated) {
+        return;
+      }
+      for (const pokemon of healTargets(target, frame)) {
+        pokemon.heal(healOf(basedOnHolder ? frame.holder : pokemon));
+        pokemon.updateInfo();
+      }
+    },
+    feasible: ({ frame }) => healTargets(target, frame).some(p => !p.isFullHp()),
+  };
+}
+
+/** PostSummonAllyHealAbAttr (ab-attrs.ts:3509-3525) for my adjacent allies; one heal step per Pokemon otherwise. */
+function healStepParts(
+  target: string,
+  basedOnHolder: boolean,
+  skipAnim: boolean,
+  healOf: (base: Pokemon) => number,
+): EffectParts {
+  if (target === "adjacent-allies") {
+    return {
+      run: ({ frame }) => {
+        const pokemon = frame.holder;
+        if (frame.simulated) {
+          return;
+        }
+        for (const ally of healTargets(target, frame)) {
+          globalScene.phaseManager.unshiftNew(
+            "PokemonHealPhase",
+            ally.getBattlerIndex(),
+            healOf(basedOnHolder ? pokemon : ally),
+            i18next.t("abilityTriggers:postSummonAllyHeal", {
+              pokemonNameWithAffix: getPokemonNameWithAffix(ally),
+              pokemonName: pokemon.name,
+            }),
+            true,
+            skipAnim,
+          );
+        }
+      },
+      feasible: ({ frame }) => healTargets(target, frame).length > 0,
+    };
+  }
+  return ({ frame }) => {
+    if (frame.simulated) {
+      return;
+    }
+    for (const pokemon of healTargets(target, frame)) {
+      globalScene.phaseManager.unshiftNew(
+        "PokemonHealPhase",
+        pokemon.getBattlerIndex(),
+        healOf(basedOnHolder ? frame.holder : pokemon),
+        null,
+        true,
+        skipAnim,
+      );
+    }
+  };
+}
+
+/** Party indices from "2, 3" (1-based slots) or "all-bench" (undefined = every benched teammate). */
+function benchSlotsOf(text: string): number[] | undefined {
+  const parts = text
+    .split(",")
+    .map(part => part.trim().toLowerCase())
+    .filter(part => part.length > 0);
+  if (parts.length === 0 || parts.some(part => part.startsWith("all"))) {
+    return;
+  }
+  return parts.map(part => {
+    const slot = Number(part);
+    if (!Number.isInteger(slot) || slot < 1 || slot > 6) {
+      throw new Error(`"${part}" is not a party slot (1 to 6)`);
+    }
+    return slot - 1;
+  });
+}
+
+/**
+ * erApplyFieldMedic (er-relics.ts): benched teammates are off the field, so the battler-index heal step does not reach
+ * them; they heal directly (Pokemon.heal clamps) and refresh their info. Missing, active, fainted and full ones skip.
+ */
+function benchHealParts(slotsText: string, basedOnHolder: boolean, healOf: (base: Pokemon) => number): FullParts {
+  const indices = benchSlotsOf(slotsText);
+  const benched = (holder: Pokemon): Pokemon[] => {
+    const party = holder.isPlayer() ? globalScene.getPlayerParty() : globalScene.getEnemyParty();
+    const picked: (Pokemon | undefined)[] = indices === undefined ? party : indices.map(index => party[index]);
+    return picked.filter(
+      (mon): mon is Pokemon => mon !== undefined && !mon.isOnField() && !mon.isFainted() && !mon.isFullHp(),
+    );
+  };
+  return {
+    run: ({ frame }) => {
+      if (frame.simulated) {
+        return;
+      }
+      for (const mon of benched(frame.holder)) {
+        if (mon.heal(healOf(basedOnHolder ? frame.holder : mon)) > 0) {
+          mon.updateInfo();
+          globalScene.phaseManager.queueMessage(`${mon.getNameToRender()} recovered on the bench!`);
+        }
+      }
+    },
+    feasible: ({ frame }) => benched(frame.holder).length > 0,
+  };
+}
+
+/** Indirect damage to targets (damage-percent): skips fainted and spared types, honours Magic Guard style blocks. */
+function indirectDamageParts(
+  target: AbilityStudioTarget,
+  sparedTypes: string,
+  damageOf: (mon: Pokemon, holder: Pokemon) => number,
+): FullParts {
+  const spared = typesOf(sparedTypes);
+  const eligible = (mon: Pokemon | undefined): mon is Pokemon =>
+    !!mon && !mon.isFainted() && mon.hp > 0 && !spared.some(t => mon.isOfType(t));
+  return {
+    run: ({ frame }) => {
+      if (frame.simulated) {
+        return;
+      }
+      runChipDamage(() => {
+        for (const mon of resolveTargets(target, ruleContext(frame))) {
+          if (!eligible(mon)) {
+            continue;
+          }
+          const cancelled = new BooleanHolder(false);
+          applyAbAttrs("BlockNonDirectDamageAbAttr", { pokemon: mon, simulated: false, cancelled });
+          if (cancelled.value) {
+            continue;
+          }
+          mon.damageAndUpdate(damageOf(mon, frame.holder), { result: HitResult.INDIRECT });
+        }
+      });
+    },
+    feasible: ({ frame }) =>
+      !chipDamageRunning && resolveTargets(target, ruleContext(frame)).some(mon => eligible(mon)),
+  };
+}
+
 /** Calc effects of the completion pass: the same arithmetic and rounding as the classes. */
 const COMPLETION_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   // StatMultiplierAbAttr (ab-attrs.ts:2416-2421): canApply `stat === this.stat`, apply `statVal.value *= multiplier`.
+  // The other modes are the per-charge and per-fainted-teammate effects it absorbed.
   "effect.multiply-stat": v => {
-    const multiplier = Number(v.multiplier);
     const stat = String(v.stat);
+    if (v.mode === "per-charge") {
+      return delegate("effect.multiply-stat-per-charge", {
+        stat,
+        percentPerCharge: Number(v.percentPerStack),
+        maxBonusPercent: Number(v.maxPercent),
+        slot: chargeSlotOf(v),
+      });
+    }
+    if (v.mode === "per-fainted-ally") {
+      return faintedAllyStatParts(Number(v.percentPerStack) / 100, Number(v.maxPercent) / 100, stat);
+    }
+    const multiplier = Number(v.multiplier);
     const run: EffectRunner = context => {
       holderField<NumberHolderLike>(context, "statVal").value *= multiplier;
       const hasApplied = context.params.hasApplied as { value: boolean } | undefined;
@@ -357,15 +635,8 @@ const COMPLETION_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     return { run, feasible: ({ frame }) => frame.stat === wanted };
   },
   // FaintedAllyStatMultiplierAbAttr.apply (requested-combat-riders.ts:411-415).
-  "effect.multiply-stat-per-fainted-ally": v => {
-    const share = Number(v.share);
-    return context => {
-      const pokemon = context.frame.holder;
-      const party = pokemon.isPlayer() ? globalScene.getPlayerParty() : globalScene.getEnemyParty();
-      const faintedAllies = party.filter(ally => ally.id !== pokemon.id && ally.isFainted()).length;
-      holderField<NumberHolderLike>(context, "statVal").value *= 1 + faintedAllies * share;
-    };
-  },
+  "effect.multiply-stat-per-fainted-ally": v =>
+    faintedAllyStatParts(Number(v.share), Number.POSITIVE_INFINITY, "current"),
   // SetMoveAccuracyAbAttr (ab-attrs.ts:5134-5140): residual `accuracy !== -1 && accuracy < N`, apply `accuracy = N`.
   "effect.set-accuracy": v => {
     const accuracy = Number(v.accuracy);
@@ -1033,57 +1304,63 @@ const COMPLETION_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   },
   // PostSummonAllyHealAbAttr (ab-attrs.ts:3509-3525) for my adjacent allies; one heal step per Pokemon otherwise.
   "effect.heal-fraction-of-max-hp": v => {
-    const target = String(v.target);
     const denominator = Number(v.denominator);
-    const basedOnHolder = v.basedOn === "holder";
-    const skipAnim = v.showAnimation !== true;
-    if (target === "adjacent-allies") {
-      return {
-        run: ({ frame }) => {
-          const pokemon = frame.holder;
-          if (frame.simulated) {
-            return;
-          }
-          for (const ally of pokemon.getAdjacentAllies().filter(a => a.isActive(true))) {
-            globalScene.phaseManager.unshiftNew(
-              "PokemonHealPhase",
-              ally.getBattlerIndex(),
-              toDmgValue((basedOnHolder ? pokemon : ally).getMaxHp() / denominator),
-              i18next.t("abilityTriggers:postSummonAllyHeal", {
-                pokemonNameWithAffix: getPokemonNameWithAffix(ally),
-                pokemonName: pokemon.name,
-              }),
-              true,
-              skipAnim,
-            );
-          }
-        },
-        feasible: ({ frame }) => frame.holder.getAdjacentAllies().some(ally => ally.isActive(true)),
-      };
-    }
-    return ({ frame }) => {
-      if (frame.simulated) {
-        return;
-      }
-      for (const pokemon of resolveTargets(target as AbilityStudioTarget, ruleContext(frame))) {
-        globalScene.phaseManager.unshiftNew(
-          "PokemonHealPhase",
-          pokemon.getBattlerIndex(),
-          toDmgValue((basedOnHolder ? frame.holder : pokemon).getMaxHp() / denominator),
-          null,
-          true,
-          skipAnim,
-        );
-      }
-    };
+    return healStepParts(String(v.target), v.basedOn === "holder", v.showAnimation !== true, base =>
+      toDmgValue(base.getMaxHp() / denominator),
+    );
   },
   // PostSummonStatStageChangeAbAttr.apply (ab-attrs.ts:3424-3486) for me and every adjacent foe (with the Intimidate
   // rules as a setting); PostDefendStatStageChangeAbAttr.apply (ab-attrs.ts:924-955) for the other and every other
   // adjacent Pokemon.
+  // `pick: highest` and the V1 side targets reuse stat-stage-on-highest and stat-stage.
   "effect.stat-stages": v => {
     const stats = statListOf(String(v.stats));
     const stages = Number(v.stages);
     const target = String(v.target);
+    if (v.pick === "highest") {
+      if (target === "me" || target === "the other Pokemon") {
+        return delegate("effect.stat-stage-on-highest", {
+          target: target === "me" ? "holder" : "other",
+          stats: String(v.stats),
+          stages,
+          tie: String(v.tie),
+          source: String(v.source),
+        });
+      }
+      // SelfHighestStatBoostOnSummonAbAttr's scan (highestStatOf) for every Pokemon the target names.
+      const tie = String(v.tie);
+      const source = String(v.source);
+      return ({ frame }) => {
+        if (frame.simulated) {
+          return;
+        }
+        const holder = frame.holder;
+        const reached =
+          target === "every adjacent foe"
+            ? holder.getAdjacentOpponents()
+            : target === "every other adjacent Pokemon"
+              ? [...holder.getAdjacentOpponents(), ...holder.getAdjacentAllies()]
+              : resolveTargets(target as AbilityStudioTarget, ruleContext(frame));
+        for (const pokemon of reached) {
+          const stat = highestStatOf(pokemon, stats, tie, source);
+          globalScene.phaseManager.unshiftNew(
+            "StatStageChangePhase",
+            pokemon.getBattlerIndex(),
+            pokemon === holder,
+            [stat],
+            stages,
+          );
+        }
+      };
+    }
+    if (target === "holder-side" || target === "opposing-side") {
+      const runs = namesOf(String(v.stats)).map(stat => delegate("effect.stat-stage", { target, stat, stages }).run);
+      return context => {
+        for (const run of runs) {
+          run(context);
+        }
+      };
+    }
     const intimidate = v.intimidateRules === true;
     return ({ frame }) => {
       const pokemon = frame.holder;
@@ -1292,31 +1569,14 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   },
   "effect.block-crit-with-charge": v => {
     const cost = Math.max(1, Math.round(Number(v.cost ?? 1)));
-    const slot = String(v.slot ?? "default").trim() || "default";
+    const slot = chargeSlotOf(v);
     return {
       feasible: ({ frame }) => getChargeCount(frame.holder, slot) >= cost,
       run: context => {
         const { frame } = context;
         holderField<{ value: boolean }>(context, "blockCrit").value = true;
-        if (frame.simulated) {
-          return;
-        }
-        if (!spendChargeCount(frame.holder, cost, slot)) {
-          return;
-        }
-        const remaining = getChargeCount(frame.holder, slot);
-        const ownerLabel = getActiveChargeOwnerLabel();
-        try {
-          const monName =
-            typeof frame.holder.getNameToRender === "function"
-              ? frame.holder.getNameToRender()
-              : frame.holder.name || "Pokemon";
-          const src = ownerLabel ? `${monName}'s ${ownerLabel}` : monName;
-          globalScene.phaseManager?.queueMessage?.(
-            `${src} blocked the critical hit! (${remaining} charge${remaining === 1 ? "" : "s"} left)`,
-          );
-        } catch {
-          // ignore
+        if (!frame.simulated && spendChargeCount(frame.holder, cost, slot)) {
+          announceChargesLeft(frame.holder, slot, "blocked the critical hit");
         }
       },
     };
@@ -1324,45 +1584,64 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   "effect.negate-with-charge": v => {
     const cost = Math.max(1, Math.round(Number(v.cost ?? 1)));
     const ignoreSelf = v.ignoreSelf !== false;
-    const slot = String(v.slot ?? "default").trim() || "default";
+    const slot = chargeSlotOf(v);
     return {
-      feasible: ({ frame }) => {
-        if (frame.status === StatusEffect.FAINT) {
-          return false;
-        }
-        if (ignoreSelf) {
-          if (frame.other && frame.other === frame.holder) {
-            return false;
-          }
-          if (frame.tag && (frame.tag as { sourceId?: number }).sourceId === frame.holder.id) {
-            return false;
-          }
-        }
-        return getChargeCount(frame.holder, slot) >= cost;
-      },
+      feasible: ({ frame }) =>
+        frame.status !== StatusEffect.FAINT
+        && !(ignoreSelf && selfInflicted(frame))
+        && getChargeCount(frame.holder, slot) >= cost,
       run: context => {
         const { frame } = context;
         holderField<{ value: boolean }>(context, "cancelled").value = true;
-        if (frame.simulated) {
-          return;
+        if (!frame.simulated && spendChargeCount(frame.holder, cost, slot)) {
+          announceChargesLeft(frame.holder, slot, "blocked it");
         }
-        if (!spendChargeCount(frame.holder, cost, slot)) {
-          return;
-        }
-        const remaining = getChargeCount(frame.holder, slot);
-        const ownerLabel = getActiveChargeOwnerLabel();
-        try {
-          const monName =
-            typeof frame.holder.getNameToRender === "function"
-              ? frame.holder.getNameToRender()
-              : frame.holder.name || "Pokemon";
-          const src = ownerLabel ? `${monName}'s ${ownerLabel}` : monName;
-          globalScene.phaseManager?.queueMessage?.(
-            `${src} blocked it! (${remaining} charge${remaining === 1 ? "" : "s"} left)`,
-          );
-        } catch {
-          // Messaging must never undo an already-applied block.
-        }
+      },
+    };
+  },
+  // The damage multiplier of either side (it follows the trigger): flat is multiply-damage-dealt / -taken (the same
+  // `toDmgValue(damage * multiplier)`), per charge is multiply-damage-per-charge; `affectsFixedDamage` is read by
+  // compile-composition.ts for the damage-taken carrier. An optional charge cost gates it (Omni Gem).
+  "effect.multiply-damage": v => {
+    let parts: FullParts;
+    if (v.mode === "per-charge") {
+      parts = delegate("effect.multiply-damage-per-charge", {
+        percentPerCharge: Number(v.percentPerStack),
+        maxShiftPercent: Number(v.maxPercent),
+        slot: chargeSlotOf(v),
+      });
+    } else if (v.mode === "per-consecutive-use") {
+      const step = Number(v.percentPerStack);
+      const cap = Number(v.maxPercent);
+      parts = {
+        run: context => {
+          const mult = consecutiveUseMultiplier(context.frame, step, cap);
+          if (mult !== 1) {
+            const damage = holderField<NumberHolderLike>(context, "damage");
+            damage.value = toDmgValue(damage.value * mult);
+          }
+        },
+      };
+    } else {
+      parts = delegate("effect.multiply-damage-dealt", { multiplier: Number(v.multiplier) });
+    }
+    return withChargeCost(parts, v, "powered up the attack");
+  },
+  // Loaded Dice (er-community-items.ts erLoadedDiceMinHitBonus, move.ts:3492): a 2-5-hit move hits at least
+  // max(minHits, 2 + bonus) times, never more than 5.
+  "effect.set-min-hits": v => {
+    const floor = Math.max(Number(v.minHits), 2 + Number(v.bonus));
+    return {
+      run: context => {
+        const hitCount = holderField<NumberHolderLike>(context, "hitCount");
+        hitCount.value = Math.min(Math.max(hitCount.value, floor), 5);
+      },
+      feasible: context => {
+        const multiHit = context.frame.move?.getAttrs("MultiHitAttr")[0];
+        return (
+          multiHit?.getMultiHitType() === MultiHitType.TWO_TO_FIVE
+          && holderField<NumberHolderLike>(context, "hitCount").value < Math.min(floor, 5)
+        );
       },
     };
   },
@@ -1383,13 +1662,24 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
       }
     };
   },
-  "effect.survive-lethal-hit": () => context => {
-    const d = holderField<NumberHolderLike>(context, "damage");
-    const hp = context.frame.holder.hp;
-    if (hp > 1 && d.value >= hp) {
-      d.value = hp - 1;
-    }
-  },
+  "effect.survive-lethal-hit": v =>
+    withChargeCost(
+      {
+        run: context => {
+          const d = holderField<NumberHolderLike>(context, "damage");
+          const hp = context.frame.holder.hp;
+          if (hp > 1 && d.value >= hp) {
+            d.value = hp - 1;
+          }
+        },
+      },
+      v,
+      "held on",
+      context => {
+        const hp = context.frame.holder.hp;
+        return hp > 1 && holderField<NumberHolderLike>(context, "damage").value >= hp;
+      },
+    ),
   "effect.multiply-ally-damage-taken": v => {
     const mult = Number(v.multiplier);
     return context => {
@@ -1397,8 +1687,16 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
       d.value = toDmgValue(d.value * mult);
     };
   },
-  "effect.negate": () => context => {
-    holderField<{ value: boolean }>(context, "cancelled").value = true;
+  // Free by default; a charge cost is negate-with-charge, and `ignoreSelf` alone keeps its self-inflicted rule.
+  "effect.negate": v => {
+    const cost = Math.round(Number(v.chargeCost));
+    if (cost > 0) {
+      return delegate("effect.negate-with-charge", { cost, ignoreSelf: v.ignoreSelf === true, slot: chargeSlotOf(v) });
+    }
+    const run: EffectRunner = context => {
+      holderField<{ value: boolean }>(context, "cancelled").value = true;
+    };
+    return v.ignoreSelf === true ? { run, feasible: ({ frame }) => !selfInflicted(frame) } : run;
   },
   "effect.ignore-type-immunity": () => context => {
     holderField<{ value: boolean }>(context, "cancelled").value = true;
@@ -1409,8 +1707,14 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   "effect.ignore-target-abilities": () => context => {
     holderField<{ value: boolean }>(context, "cancelled").value = true;
   },
-  "effect.block-crit": () => context => {
-    holderField<{ value: boolean }>(context, "blockCrit").value = true;
+  "effect.block-crit": v => {
+    const cost = Math.round(Number(v.chargeCost));
+    if (cost > 0) {
+      return delegate("effect.block-crit-with-charge", { cost, slot: chargeSlotOf(v) });
+    }
+    return context => {
+      holderField<{ value: boolean }>(context, "blockCrit").value = true;
+    };
   },
   "effect.force-crit": () => context => {
     holderField<{ value: boolean }>(context, "isCritical").value = true;
@@ -1572,7 +1876,14 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
       h.value = rolled;
     }
   },
+  // Per count is multiply-accuracy-per-count (FanFavoriteAccuracyAbAttr), flat multiplies a real accuracy.
   "effect.multiply-accuracy": v => {
+    if (v.mode === "per-count") {
+      return delegate("effect.multiply-accuracy-per-count", {
+        percent: Number(v.percentPerStack),
+        max: Number(v.maxCount),
+      });
+    }
     const mult = Number(v.multiplier);
     return context => {
       const a = holderField<NumberHolderLike>(context, "accuracy");
@@ -1935,37 +2246,66 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     };
   },
   "effect.damage-percent": v => {
-    const target = String(v.target || "other") as AbilityStudioTarget;
     const percent = Math.max(1, Math.min(100, Number(v.percent ?? 10)));
     const basedOnHolder = v.basedOn === "holder";
-    const spared = typesOf(String(v.sparedTypes ?? ""));
-    const eligible = (mon: Pokemon | undefined): mon is Pokemon =>
-      !!mon && !mon.isFainted() && mon.hp > 0 && !spared.some(t => mon.isOfType(t));
-    return {
-      run: ({ frame }) => {
-        if (frame.simulated) {
-          return;
-        }
-        runChipDamage(() => {
-          for (const mon of resolveTargets(target, ruleContext(frame))) {
-            if (!eligible(mon)) {
-              continue;
-            }
-            const cancelled = new BooleanHolder(false);
-            applyAbAttrs("BlockNonDirectDamageAbAttr", { pokemon: mon, simulated: false, cancelled });
-            if (cancelled.value) {
-              continue;
-            }
-            const baseHp = (basedOnHolder ? frame.holder : mon).getMaxHp();
-            const dmg = Math.max(1, toDmgValue(baseHp * (percent / 100)));
-            mon.damageAndUpdate(dmg, { result: HitResult.INDIRECT });
-          }
-        });
-      },
-      feasible: ({ frame }) =>
-        !chipDamageRunning && resolveTargets(target, ruleContext(frame)).some(mon => eligible(mon)),
-    };
+    return indirectDamageParts(
+      String(v.target || "other") as AbilityStudioTarget,
+      String(v.sparedTypes ?? ""),
+      (mon, holder) => Math.max(1, toDmgValue((basedOnHolder ? holder : mon).getMaxHp() * (percent / 100))),
+    );
   },
+  // Field-wide chip damage is hurt-percent-of-max-hp; any other target is damage-percent's indirect damage, of max or
+  // current HP. A fraction amount N means one Nth.
+  "effect.damage-hp": v => {
+    const target = String(v.target);
+    const amount = Number(v.amount);
+    const share = v.unit === "fraction" ? 1 / amount : amount / 100;
+    const sparedTypes = String(v.sparedTypes);
+    if (target === "foes" || target === "everyone-else") {
+      return delegate("effect.hurt-percent-of-max-hp", {
+        targets: target,
+        fraction: share,
+        sparedTypes,
+        poisonHealRecovers: v.poisonHealRecovers === true,
+      });
+    }
+    const basedOn = String(v.basedOn);
+    return indirectDamageParts(target as AbilityStudioTarget, sparedTypes, (mon, holder) => {
+      const base = basedOn === "holder" ? holder.getMaxHp() : basedOn === "target-current" ? mon.hp : mon.getMaxHp();
+      return Math.max(1, toDmgValue(base * share));
+    });
+  },
+  // A percentage of the healed Pokemon's own max HP on a V1 target is heal-percent (its V1 heal step, or at once); every
+  // other shape is heal-fraction-of-max-hp's heal step, at once when asked, or the Field Medic bench heal.
+  "effect.heal-hp": v => {
+    const target = String(v.target);
+    const amount = Number(v.amount);
+    const fraction = v.unit === "fraction";
+    const basedOnHolder = v.basedOn === "holder";
+    const healOf = (base: Pokemon): number =>
+      toDmgValue(fraction ? base.getMaxHp() / amount : base.getMaxHp() * (amount / 100));
+    if (target === "bench-slots") {
+      return benchHealParts(String(v.slots), basedOnHolder, healOf);
+    }
+    const v1Target =
+      target === "holder" || target === "other" || target === "holder-side" || target === "opposing-side";
+    if (!fraction && !basedOnHolder && v1Target && v.showAnimation !== true) {
+      return delegate("effect.heal-percent", { target, percent: amount, instant: v.instant === true });
+    }
+    if (v.instant === true) {
+      return instantHealParts(target, basedOnHolder, healOf);
+    }
+    return healStepParts(target, basedOnHolder, v.showAnimation !== true, healOf);
+  },
+  // Bonded Charm's soft baton pass (evaluate/stage-pass.ts): the switch phase snapshots and applies, this queues it.
+  "effect.pass-positive-stages": () => ({
+    run: ({ frame }) => {
+      if (!frame.simulated) {
+        erQueueStagePass(frame.holder);
+      }
+    },
+    feasible: ({ frame }) => erHasPassableStages(frame.holder),
+  }),
   "effect.extend-field-duration": v => {
     const fieldKind = String(v.fieldKind || "weather");
     const extraTurns = Math.max(1, Number(v.extraTurns ?? 3));
@@ -2051,8 +2391,33 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
 
 const FACTORIES: Readonly<Record<string, EffectFactory>> = {
   // Calc effects: same arithmetic and rounding as the original attrs.
-  "effect.multiply-power": v => context => {
-    holderField<NumberHolderLike>(context, "power").value *= Number(v.multiplier);
+  // The other modes are the per-charge and per-count effects it absorbed, plus the per-repeat-use scaling (Metronome).
+  "effect.multiply-power": v => {
+    switch (v.mode) {
+      case "per-charge":
+        return delegate("effect.multiply-power-per-charge", {
+          percentPerCharge: Number(v.percentPerStack),
+          maxBonusPercent: Number(v.maxPercent),
+          slot: chargeSlotOf(v),
+        });
+      case "per-count":
+        return delegate("effect.multiply-power-per-count", {
+          counter: String(v.countSource),
+          percent: Number(v.percentPerStack),
+          max: Number(v.maxCount),
+        });
+      case "per-consecutive-use": {
+        const step = Number(v.percentPerStack);
+        const cap = Number(v.maxPercent);
+        return context => {
+          holderField<NumberHolderLike>(context, "power").value *= consecutiveUseMultiplier(context.frame, step, cap);
+        };
+      }
+      default:
+        return context => {
+          holderField<NumberHolderLike>(context, "power").value *= Number(v.multiplier);
+        };
+    }
   },
   "effect.multiply-damage-taken": v => context => {
     const damage = holderField<NumberHolderLike>(context, "damage");
@@ -2171,21 +2536,9 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
     if (v.instant !== true) {
       return v1Effect({ kind: "heal-percent", target: v.target as never, percent: Number(v.percent) });
     }
-    // PreSwitchOutHealAbAttr (ab-attrs.ts:4142-4153): heal at once; 33 / 100 === 0.33, so the arithmetic matches.
-    const target = String(v.target) as AbilityStudioTarget;
+    // PreSwitchOutHealAbAttr: 33 / 100 === 0.33, so the arithmetic matches.
     const percent = Number(v.percent);
-    return {
-      run: ({ frame }) => {
-        if (frame.simulated) {
-          return;
-        }
-        for (const pokemon of resolveTargets(target, ruleContext(frame))) {
-          pokemon.heal(toDmgValue(pokemon.getMaxHp() * (percent / 100)));
-          pokemon.updateInfo();
-        }
-      },
-      feasible: ({ frame }) => resolveTargets(target, ruleContext(frame)).some(p => !p.isFullHp()),
-    };
+    return instantHealParts(String(v.target), false, base => toDmgValue(base.getMaxHp() * (percent / 100)));
   },
   "effect.set-weather": v => {
     const turns = Number(v.turns);
@@ -2257,6 +2610,32 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
   // "Use {moveId} with {power} power": queues the scripted follow-up the way every ER scripted-move attr does
   // (scripted-move-util.ts), as an indirect move aimed at the foe.
   "effect.scripted-move": v => {
+    // Another aim, the used move, a power share or a sure hit is scripted-move-at; "the other Pokemon, else the first
+    // standing foe" with those settings picks its aim when it runs.
+    const aim = String(v.aim);
+    const atValues = (at: string) => ({
+      moveId: String(v.moveId),
+      usedMove: v.usedMove === true,
+      power: Number(v.power),
+      powerShare: Number(v.powerShare),
+      aim: at,
+      alwaysHit: v.alwaysHit === true,
+    });
+    if (aim !== "other-or-first-foe") {
+      return delegate("effect.scripted-move-at", atValues(aim));
+    }
+    if (v.usedMove === true || Number(v.powerShare) > 0 || v.alwaysHit === true || !(Number(v.power) > 0)) {
+      const atOther = delegate("effect.scripted-move-at", atValues("other"));
+      const atFoe = delegate("effect.scripted-move-at", atValues("first-living-foe"));
+      const pick = (frame: Frame): FullParts => (frame.other && !frame.other.isFainted() ? atOther : atFoe);
+      return {
+        run: context => pick(context.frame).run(context),
+        feasible: context => {
+          const parts = pick(context.frame);
+          return parts.feasible === undefined || parts.feasible(context);
+        },
+      };
+    }
     // A vanilla move or an Elite Redux custom move (moveIdOf throws for an unknown name).
     const move = moveIdOf(String(v.moveId));
     const power = Number(v.power);

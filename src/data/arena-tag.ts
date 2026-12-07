@@ -902,6 +902,12 @@ export abstract class EntryHazardTag extends SerializableArenaTag {
     if (erTacticalBlocksHazards(pokemon)) {
       return false;
     }
+    // cancel.hazard-immunity: an ability or custom held item rule makes the holder immune (Heavy-Duty Boots).
+    const immune = new BooleanHolder(false);
+    applyAbAttrs("CancelEntryHazardAbAttr", { pokemon, hazard: this.tagType, cancelled: immune, simulated });
+    if (immune.value) {
+      return false;
+    }
 
     if (this.groundedOnly && !pokemon.isGrounded()) {
       return false;

@@ -14,7 +14,9 @@ import {
   BROWSE_CATEGORIES,
   CONDITION_REGISTRY,
   EFFECT_REGISTRY,
+  type EffectDef,
   GUARD_REGISTRY,
+  PALETTE_GROUPS,
   type ParamDef,
   vocabularyTextIds,
   WHEN_LANES,
@@ -35,9 +37,13 @@ export const EFFECT_VERBS: ReadonlySet<string> = new Set([
   "Cap",
   "Change",
   "Clear",
+  "Consume",
   "Cure",
+  "Deal",
   "Eat",
+  "Extend",
   "Faint",
+  "Force",
   "Give",
   "Heal",
   "Hit",
@@ -49,10 +55,12 @@ export const EFFECT_VERBS: ReadonlySet<string> = new Set([
   "Make",
   "Move",
   "Multiply",
+  "Pass",
   "Put",
   "Raise",
   "Remove",
   "Reset",
+  "Restore",
   "Return",
   "Set",
   "Show",
@@ -63,6 +71,7 @@ export const EFFECT_VERBS: ReadonlySet<string> = new Set([
   "Survive",
   "Switch",
   "Take",
+  "Transfer",
   "Treat",
   "Use",
   "Works",
@@ -73,6 +82,77 @@ const CONSTANT = /^[A-Z][A-Z0-9_]+$/;
 const CODE_LIKE = /[-_]|^[a-z]+[A-Z]/;
 /** The {param} markers of a label template are filled in by the editor, so they are not part of the visible words. */
 const MARKER = /{[A-Za-z0-9_]+}/g;
+
+/** The {param} names a label template mentions. */
+function markerNames(label: string): string[] {
+  return [...label.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map(match => match[1]);
+}
+
+/**
+ * The palette metadata of every effect (Item Studio redesign): a Title Case `title` without braces, one of the eight
+ * palette groups, `aliasOf` naming a real canonical effect (hidden aliases only), label variants that name real
+ * triggers and params and follow the label rules, and label markers that name real params.
+ */
+export function effectPaletteProblems(
+  effects: readonly EffectDef[] = EFFECT_REGISTRY,
+  whenIds: ReadonlySet<string> = new Set(WHEN_REGISTRY.map(when => when.id)),
+): string[] {
+  const problems: string[] = [];
+  const groups = new Set<string>(PALETTE_GROUPS.map(group => group.id));
+  const byId = new Map(effects.map(effect => [effect.id, effect]));
+  for (const effect of effects) {
+    const owner = `effect "${effect.id}"`;
+    const title = effect.title.trim();
+    if (title.length === 0) {
+      problems.push(`${owner}: needs a title`);
+    } else if (/[{}]/.test(title) || !/^[A-Z0-9]/.test(title)) {
+      problems.push(`${owner}: the title "${title}" must be Title Case words without braces`);
+    }
+    if (!groups.has(effect.paletteGroup)) {
+      problems.push(`${owner}: "${effect.paletteGroup}" is not a palette group (${[...groups].join(", ")})`);
+    }
+    if (effect.aliasOf !== undefined) {
+      const canonical = byId.get(effect.aliasOf);
+      if (canonical === undefined || canonical.aliasOf !== undefined || !canonical.implemented) {
+        problems.push(`${owner}: aliasOf "${effect.aliasOf}" must name a runnable canonical effect`);
+      } else if (canonical.kind !== effect.kind || canonical.modifies !== effect.modifies) {
+        problems.push(`${owner}: its canonical effect "${effect.aliasOf}" changes a different value`);
+      }
+      if (effect.paletteHidden !== true) {
+        problems.push(`${owner}: an alias must be hidden from the palette (paletteHidden)`);
+      }
+    }
+    const params = new Set(effect.params.map(param => param.id));
+    const labels = [effect.label, ...(effect.labelVariants ?? []).map(variant => variant.label)];
+    for (const label of labels) {
+      for (const marker of markerNames(label)) {
+        if (!params.has(marker)) {
+          problems.push(`${owner}: the label "${label}" mentions {${marker}} but there is no such setting`);
+        }
+      }
+    }
+    for (const variant of effect.labelVariants ?? []) {
+      const where = `${owner} label variant "${variant.label}"`;
+      if (variant.when !== undefined && !whenIds.has(variant.when)) {
+        problems.push(`${where}: there is no trigger called "${variant.when}"`);
+      }
+      for (const key of [...Object.keys(variant.params ?? {}), ...(variant.nonZero ?? [])]) {
+        if (!params.has(key)) {
+          problems.push(`${where}: there is no setting called "${key}"`);
+        }
+      }
+      if (variant.label.length > MAX_LABEL_LENGTH) {
+        problems.push(`${where}: the label is longer than ${MAX_LABEL_LENGTH} characters`);
+      }
+      const first = variant.label.trim().split(/\s+/)[0] ?? "";
+      if (!EFFECT_VERBS.has(first)) {
+        problems.push(`${where}: the label must start with a verb`);
+      }
+      problems.push(...codeWordProblems(variant.label.replace(MARKER, ""), `${where}`));
+    }
+  }
+  return problems;
+}
 
 function paramProblems(owner: string, params: readonly ParamDef[]): string[] {
   const problems: string[] = [];
@@ -221,6 +301,7 @@ export function vocabularyNamingProblems(): string[] {
     }
   }
   problems.push(...duplicateLabels("effect", EFFECT_REGISTRY));
+  problems.push(...effectPaletteProblems());
 
   for (const guard of GUARD_REGISTRY) {
     problems.push(

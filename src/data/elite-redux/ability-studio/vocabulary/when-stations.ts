@@ -125,6 +125,14 @@ export const WHEN_PLACES: Readonly<Record<string, WhenPlace>> = {
   "cancel.weather-suppress": { station: "any" }, // Cloud Nine holds the whole time
   "cancel.interaction": { station: "use", lane: "foe" }, // checked when a move reaches me
   "cancel.crit": { station: "calc", lane: "foe" },
+  "cancel.move-selection": { station: "start", lane: "me" }, // checked while I pick my move
+  "cancel.hazard-immunity": { station: "enter", lane: "foe" }, // a hazard hits me as I enter
+  "cancel.strip-contact": { station: "use", lane: "me" },
+  "cancel.skip-charge-turn": { station: "use", lane: "me" },
+  "cancel.trapping": { station: "start", lane: "foe" }, // checked when I try to switch or flee
+  "cancel.weather-move-modifier": { station: "calc", lane: "me" },
+  "cancel.airborne": { station: "any" }, // grounding is asked whenever the game needs it
+  "event.my-move-missed": { station: "land", lane: "me" },
   "cancel.item-theft": { station: "land", lane: "foe" },
   "cancel.indirect-damage": { station: "end" },
   "cancel.one-hit-ko": { station: "calc", lane: "foe" },
