@@ -98,6 +98,7 @@ import {
   maybeBeginSinglePlayerReplayRecording,
   maybeCaptureReplayCheckpoint,
 } from "#data/elite-redux/replay-single-recording";
+import { replaceWonderGuardWall } from "#data/elite-redux/wonder-guard-wall";
 import { getNatureName } from "#data/nature";
 import { BattleType } from "#enums/battle-type";
 import { BiomeId } from "#enums/biome-id";
@@ -127,6 +128,7 @@ import { getGoldenBugNetSpecies } from "#mystery-encounters/encounter-pokemon-ut
 import { BattlePhase } from "#phases/battle-phase";
 import { achvs } from "#system/achv";
 import { randSeedInt, randSeedItem } from "#utils/common";
+import { startAsyncSpan } from "#utils/perf-diagnostics";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import i18next from "i18next";
 
@@ -1390,6 +1392,14 @@ export class EncounterPhase extends BattlePhase {
             raidBoss.updateScale();
             raidBoss.setBoss(true, globalScene.getEncounterBossSegments(battle.waveIndex, level, enemySpecies, true));
           }
+          if (!endlessRaid && !battle.isClassicFinalBoss) {
+            battle.enemyParty[e] = replaceWonderGuardWall(battle.enemyParty[e], excluded =>
+              globalScene.randomSpecies(battle.waveIndex, level, true, undefined, false, [
+                ...excludedWildSpecies,
+                ...excluded,
+              ]),
+            );
+          }
           applyMoodyCoordinatorWildEncounter(battle.enemyParty[e]);
           if (globalScene.currentBattle.isClassicFinalBoss) {
             battle.enemyParty[e].ivs.fill(31);
@@ -1446,7 +1456,12 @@ export class EncounterPhase extends BattlePhase {
 
       totalBst += enemyPokemon.getSpeciesForm().baseTotal;
 
-      loadEnemyAssets.push(enemyPokemon.loadAssets());
+      // Only block encounter start on lead enemy Pokemon; benched trainer mons
+      // are staggered AFTER leads + trainer finish loading so they never contend
+      // on Phaser's shared loader queue.
+      if (e < battle.getBattlerCount()) {
+        loadEnemyAssets.push(enemyPokemon.loadAssets());
+      }
 
       const stats: string[] = [
         `HP: ${enemyPokemon.stats[0]} (${enemyPokemon.ivs[0]})`,
@@ -1550,8 +1565,22 @@ export class EncounterPhase extends BattlePhase {
     }
 
     applyErEndlessBattleStart();
-    for (const pokemon of [...globalScene.getPlayerParty(), ...globalScene.getEnemyParty()]) {
-      loadEnemyAssets.push(pokemon.loadAssets());
+    // Only block on lead player Pokemon (enemy leads are already queued above);
+    // defer benched party/enemy preloads until after leads + trainer settle so
+    // they cannot delay encounter entry or trainer slides on the shared loader.
+    const leadCount = battle.getBattlerCount();
+    const playerParty = globalScene.getPlayerParty();
+    const benchedToPreload: Pokemon[] = [];
+    for (let i = 0; i < playerParty.length; i++) {
+      if (i < leadCount) {
+        loadEnemyAssets.push(playerParty[i].loadAssets());
+      } else {
+        benchedToPreload.push(playerParty[i]);
+      }
+    }
+    const enemyParty = globalScene.getEnemyParty();
+    for (let i = leadCount; i < enemyParty.length; i++) {
+      benchedToPreload.push(enemyParty[i]);
     }
 
     // Co-op HOST (#633): the enemy party's IDENTITY is generated here, but its HELD ITEMS
@@ -1614,6 +1643,10 @@ export class EncounterPhase extends BattlePhase {
       }
     }
 
+    const endEncounterAssetsSpan = startAsyncSpan(
+      `encounter.assets:w${battle.waveIndex}`,
+      `type=${BattleType[battle.battleType]} leads=${loadEnemyAssets.length} bench=${benchedToPreload.length}`,
+    );
     const assetsReady = awaitCoopEncounterAssetsBounded(Promise.all(loadEnemyAssets), {
       // The captured scene owns this boundary. An ambient controller selector can be temporarily absent
       // during rejoin or a two-browser realm handoff; that must never silently turn a co-op asset wait back
@@ -1621,6 +1654,30 @@ export class EncounterPhase extends BattlePhase {
       enabled: encounterScene.gameMode.isCoop,
       wave: battle.waveIndex,
       remainsCurrent: encounterBoundaryIsLive,
+    }).finally(() => {
+      endEncounterAssetsSpan();
+      // Stagger benched mon preloads one-by-one AFTER leads + trainer have settled.
+      if (benchedToPreload.length > 0 && encounterBoundaryIsLive()) {
+        const preloadNextBench = (idx: number): void => {
+          if (idx >= benchedToPreload.length || !encounterBoundaryIsLive()) {
+            return;
+          }
+          const mon = benchedToPreload[idx];
+          if (!mon?.active) {
+            preloadNextBench(idx + 1);
+            return;
+          }
+          mon
+            .loadAssets()
+            .catch(() => {})
+            .then(() => {
+              if (idx + 1 < benchedToPreload.length && encounterBoundaryIsLive()) {
+                encounterScene.time.delayedCall(150, () => preloadNextBench(idx + 1));
+              }
+            });
+        };
+        encounterScene.time.delayedCall(250, () => preloadNextBench(0));
+      }
     });
 
     void assetsReady

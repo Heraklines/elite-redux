@@ -22,8 +22,8 @@ describe("Moves - Tailwind", () => {
     game = new GameManager(phaserGame);
     game.override
       .battleStyle("double")
-      .moveset([MoveId.TAILWIND, MoveId.SPLASH])
-      .enemyMoveset(MoveId.SPLASH)
+      .moveset([MoveId.TAILWIND, MoveId.CELEBRATE])
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyAbility(AbilityId.BALL_FETCH)
       .ability(AbilityId.BALL_FETCH);
   });
@@ -39,7 +39,7 @@ describe("Moves - Tailwind", () => {
     expect(meowth.getEffectiveStat(Stat.SPD)).toBe(meowthSpd);
 
     game.move.select(MoveId.TAILWIND);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 1);
 
     await game.phaseInterceptor.to("TurnEndPhase");
 
@@ -57,15 +57,15 @@ describe("Moves - Tailwind", () => {
     await game.toNextTurn();
     expect(game.scene.arena.getTagOnSide(ArenaTagType.TAILWIND, ArenaTagSide.PLAYER)).toBeDefined();
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
     expect(game.scene.arena.getTagOnSide(ArenaTagType.TAILWIND, ArenaTagSide.PLAYER)).toBeDefined();
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
     expect(game.scene.arena.getTagOnSide(ArenaTagType.TAILWIND, ArenaTagSide.PLAYER)).toBeDefined();
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     expect(game.scene.arena.getTagOnSide(ArenaTagType.TAILWIND, ArenaTagSide.PLAYER)).toBeUndefined();

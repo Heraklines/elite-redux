@@ -1769,6 +1769,11 @@ function retypeMove(move: MutableMove, type: PokemonType): void {
 /** Swap the move's category (mutates the private `_category` field). */
 function setCategory(move: MutableMove, category: MoveCategory): void {
   move._category = category;
+  if (category !== MoveCategory.STATUS) {
+    // Clear REFLECTABLE when ER upgrades a vanilla status move (e.g. Growl,
+    // Poison Gas, Flash) into a damaging move so Magic Bounce doesn't reflect it.
+    clearFlag(move, MoveFlags.REFLECTABLE);
+  }
 }
 
 /** OR a {@linkcode MoveFlags} bit into the move's private `flags` bitmask. */

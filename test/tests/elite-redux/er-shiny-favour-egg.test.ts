@@ -50,7 +50,8 @@ describe("ER shiny favour — egg hatches", () => {
     await game.classicMode.startBattle();
     expect(getRunShinyMultiplier()).toBe(1); // no challenge yet
     activateHeavyFavour();
-    expect(getRunShinyMultiplier()).toBeCloseTo(1.5, 5);
+    // HARDCORE grants 8 favour → favourToIntegerRewardMultiplier(8) = 2× (er-shiny-favour.ts:107-111).
+    expect(getRunShinyMultiplier()).toBe(2);
   });
 
   it("a non-shiny egg stays non-shiny when hatched, even with max favour active", async () => {

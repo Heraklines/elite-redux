@@ -99,20 +99,26 @@ enum TargetStep {
   REPLACE,
 }
 
-const CARD_X = [4, 82, 160] as const;
-const CARD_Y = 24;
-const CARD_W = 76;
-const CARD_H = 132;
-/** Effect text page geometry inside each card (stable - the box never resizes). */
-const DESC_Y = CARD_Y + 52;
-/** Whole-line page height that leaves a dedicated gutter for the bottom-right pager. */
-const DESC_VISIBLE_H = 60;
+const CARD_X = [6, 111, 216] as const;
+const CARD_Y = 26;
+const CARD_W = 98;
+const CARD_H = 68;
+/** Full-width bottom native description window (mirrors PokeRogue's Reward Shop). */
+const DESC_WIN_X = 4;
+const DESC_WIN_Y = 98;
+const DESC_WIN_W = 312;
+const DESC_WIN_H = 68;
+const DESC_Y = DESC_WIN_Y + 18;
+const DESC_VISIBLE_H = 44;
 const VISIBLE_ROWS = 6;
 const ROW_STEP = 16;
 
+export const MOODY_DRAFT_TITLE = "BOONS & CURSES";
+
 export class MoodyBoonSelectUiHandler extends UiHandler {
   private container: Phaser.GameObjects.Container;
-  /** "Current build: n / 12 lines · ranks r · next draft" under the header. */
+  private titleText: Phaser.GameObjects.Text;
+  /** "Current build: n / 12 lines · ranks r · next draft" in the top-right status window. */
   private buildStatsText: Phaser.GameObjects.Text;
   private buildSidebarText: Phaser.GameObjects.Text;
 
@@ -126,6 +132,9 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
   private cardPageLabels: Phaser.GameObjects.Text[] = [];
   private cardHits: Phaser.GameObjects.Zone[] = [];
   private cardCursor: Phaser.GameObjects.NineSlice;
+  private focusDescTitle: Phaser.GameObjects.Text;
+  private focusDescBody: Phaser.GameObjects.Text;
+  private focusDescPageLabel: Phaser.GameObjects.Text;
   /** Page index of each card's effect text (paged in-place). */
   private cardPages: number[] = [0, 0, 0];
   /** Page count of each card's effect text (1 = fits). */
@@ -177,74 +186,64 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
     this.container.setVisible(false);
     ui.add(this.container);
 
-    const bg = globalScene.add.rectangle(0, 0, w, h, 0x14101c, 1).setOrigin(0);
+    // Translucent backdrop over the live battle arena (matches PokeRogue's Reward Shop).
+    const bg = globalScene.add.rectangle(0, 0, w, h, 0x10101c, 0.45).setOrigin(0);
     this.container.add(bg);
-    const header = addTextObject(w / 2, 3, "MOODY DRAFT", TextStyle.HEADER_LABEL, { fontSize: "42px" });
-    header.setOrigin(0.5, 0);
-    this.container.add(header);
-    this.buildStatsText = addTextObject(w / 2, 13, "", TextStyle.SETTINGS_LABEL, { fontSize: "22px" });
-    this.buildStatsText.setOrigin(0.5, 0).setAlpha(0.85);
+
+    // Top native status strip: title window (left) + build summary window (right).
+    const headerWin = addWindow(4, 4, 118, 18);
+    const statsWin = addWindow(126, 4, w - 130, 18);
+    this.container.add([headerWin, statsWin]);
+    this.titleText = addTextObject(10, 8, MOODY_DRAFT_TITLE, TextStyle.HEADER_LABEL, { fontSize: "34px" });
+    this.titleText.setOrigin(0, 0);
+    this.container.add(this.titleText);
+    this.buildStatsText = addTextObject(w - 10, 9, "", TextStyle.SETTINGS_LABEL, { fontSize: "26px" });
+    this.buildStatsText.setOrigin(1, 0).setAlpha(0.9);
     this.container.add(this.buildStatsText);
-    const sidebar = addWindow(238, CARD_Y, 78, CARD_H);
-    this.container.add(sidebar);
-    this.buildSidebarText = addTextObject(243, CARD_Y + 5, "", TextStyle.SETTINGS_LABEL, {
-      fontSize: "26px",
-      fixedWidth: 68 * 6,
-      maxLines: 13,
-      wordWrap: { width: 68 * 6, useAdvancedWrap: true },
-    }).setOrigin(0, 0);
+    // Keep buildSidebarText instantiated (hidden) for state compatibility.
+    this.buildSidebarText = addTextObject(0, 0, "", TextStyle.SETTINGS_LABEL, { fontSize: "24px" }).setVisible(false);
     this.container.add(this.buildSidebarText);
+
     const footer = addTextObject(
       w / 2,
-      h - 9,
-      "◀ ▶ choose   Z confirm   ↑ ↓ read card   X back",
+      h - 3,
+      "◀ ▶ choose   Z take boon   ↑ ↓ scroll desc",
       TextStyle.SETTINGS_LABEL,
-      { fontSize: "40px" },
+      { fontSize: "30px" },
     );
-    footer.setOrigin(0.5, 1).setAlpha(0.8);
+    footer.setOrigin(0.5, 1).setAlpha(0.85);
     this.container.add(footer);
 
-    // --- Card layer ---
+    // --- Card layer (3 compact Reward-Shop-style tiles + full-width bottom description window) ---
     this.cardLayer = globalScene.add.container(0, 0);
     this.container.add(this.cardLayer);
     for (let i = 0; i < 3; i++) {
       const x = CARD_X[i];
       const frame = addWindow(x, CARD_Y, CARD_W, CARD_H);
       this.cardLayer.add(frame);
-      const name = addTextObject(x + CARD_W / 2, CARD_Y + 3, "", TextStyle.SUMMARY_HEADER, {
-        fontSize: "34px",
+      const kind = addTextObject(x + 6, CARD_Y + 5, "", TextStyle.SUMMARY_HEADER, { fontSize: "28px" });
+      kind.setOrigin(0, 0);
+      const rarity = addTextObject(x + CARD_W - 6, CARD_Y + 5, "", TextStyle.SUMMARY_HEADER, { fontSize: "28px" });
+      rarity.setOrigin(1, 0);
+      const name = addTextObject(x + CARD_W / 2, CARD_Y + 19, "", TextStyle.SUMMARY_HEADER, {
+        fontSize: "38px",
+        align: "center",
+        fixedWidth: (CARD_W - 12) * 6,
+        maxLines: 2,
+        wordWrap: { width: (CARD_W - 12) * 6, useAdvancedWrap: true },
+      });
+      name.setOrigin(0.5, 0);
+      const scope = addTextObject(x + CARD_W / 2, CARD_Y + CARD_H - 19, "", TextStyle.SETTINGS_LABEL, {
+        fontSize: "26px",
         align: "center",
         fixedWidth: (CARD_W - 10) * 6,
         maxLines: 2,
         wordWrap: { width: (CARD_W - 10) * 6, useAdvancedWrap: true },
       });
-      name.setOrigin(0.5, 0);
-      const kind = addTextObject(x + 5, CARD_Y + 24, "", TextStyle.SUMMARY_HEADER, { fontSize: "30px" });
-      kind.setOrigin(0, 0);
-      const rarity = addTextObject(x + CARD_W - 5, CARD_Y + 24, "", TextStyle.SUMMARY_HEADER, { fontSize: "30px" });
-      rarity.setOrigin(1, 0);
-      const scope = addTextObject(x + 5, CARD_Y + 34, "", TextStyle.SETTINGS_LABEL, {
-        fontSize: "30px",
-        fixedWidth: (CARD_W - 10) * 6,
-        maxLines: 2,
-        wordWrap: { width: (CARD_W - 10) * 6, useAdvancedWrap: true },
-      });
-      scope.setOrigin(0, 0).setAlpha(0.85);
-      const desc = addTextObject(x + 5, DESC_Y, "", TextStyle.WINDOW, {
-        fontSize: "34px",
-        wordWrap: { width: (CARD_W - 10) * 6, useAdvancedWrap: true },
-      });
-      desc.setOrigin(0, 0);
-      // Clip the effect text to the card's fixed description box (page-flip paging keeps it inside).
-      const mask = globalScene.make.graphics();
-      mask.fillStyle(0xffffff);
-      mask.fillRect(x, DESC_Y - 2, CARD_W, DESC_VISIBLE_H + 4);
-      mask.setScale(6);
-      desc.setMask(mask.createGeometryMask());
-      const pageLabel = addTextObject(x + CARD_W - 5, CARD_Y + CARD_H - 12, "", TextStyle.SETTINGS_LABEL, {
-        fontSize: "30px",
-      });
-      pageLabel.setOrigin(1, 0).setAlpha(0.8);
+      scope.setOrigin(0.5, 0).setAlpha(0.85);
+      // Hidden per-card desc/pager placeholders so existing fields stay valid.
+      const desc = addTextObject(0, 0, "", TextStyle.WINDOW, { fontSize: "30px" }).setVisible(false);
+      const pageLabel = addTextObject(0, 0, "", TextStyle.SETTINGS_LABEL, { fontSize: "26px" }).setVisible(false);
       this.cardLayer.add([name, kind, rarity, scope, desc, pageLabel]);
 
       // Click/touch target covering the whole card.
@@ -278,6 +277,32 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
       .setOrigin(0)
       .setVisible(false);
     this.cardLayer.add(this.cardCursor);
+
+    // Full-width bottom native description window (eliminates cramped 76px card text).
+    const descWin = addWindow(DESC_WIN_X, DESC_WIN_Y, DESC_WIN_W, DESC_WIN_H);
+    this.cardLayer.add(descWin);
+    this.focusDescTitle = addTextObject(DESC_WIN_X + 8, DESC_WIN_Y + 5, "", TextStyle.SUMMARY_HEADER, {
+      fontSize: "34px",
+    }).setOrigin(0, 0);
+    this.focusDescBody = addTextObject(DESC_WIN_X + 8, DESC_Y, "", TextStyle.WINDOW, {
+      fontSize: "34px",
+      wordWrap: { width: (DESC_WIN_W - 18) * 6, useAdvancedWrap: true },
+    }).setOrigin(0, 0);
+    const descMask = globalScene.make.graphics();
+    descMask.fillStyle(0xffffff);
+    descMask.fillRect(DESC_WIN_X + 4, DESC_Y - 1, DESC_WIN_W - 8, DESC_VISIBLE_H + 2);
+    descMask.setScale(6);
+    this.focusDescBody.setMask(descMask.createGeometryMask());
+    this.focusDescPageLabel = addTextObject(
+      DESC_WIN_X + DESC_WIN_W - 8,
+      DESC_WIN_Y + 6,
+      "",
+      TextStyle.SETTINGS_LABEL,
+      { fontSize: "26px" },
+    )
+      .setOrigin(1, 0)
+      .setAlpha(0.8);
+    this.cardLayer.add([this.focusDescTitle, this.focusDescBody, this.focusDescPageLabel]);
 
     // --- Targeting layer (shared list pane, centered) ---
     this.targetLayer = globalScene.add.container(0, 0);
@@ -450,9 +475,18 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
     return MOODY_BOON_BY_ID.get(offer.boonId);
   }
 
+  /** Strip any stray markdown markers before displaying text in Phaser. */
+  private formatPlainText(raw: string): string {
+    return raw
+      .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+      .replace(/^\* /gm, "- ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
   /** The effect text shown on a card: base text, or rank-up preview / evolve branch names. */
   private cardDescription(offer: MoodyBoonOffer, definition: MoodyBoonDefinition): string {
-    return [moodyOfferDescription(offer, definition), ...moodyOfferDeltaLines(offer, definition)].join("\n\n");
+    return this.formatPlainText([moodyOfferDescription(offer, definition), ...moodyOfferDeltaLines(offer, definition)].join("\n\n"));
   }
 
   private scopeLine(offer: MoodyBoonOffer, definition: MoodyBoonDefinition): string {
@@ -501,8 +535,34 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
   private applyCardPage(i: number): void {
     const pages = this.cardPageCounts[i];
     this.cardPages[i] = Math.max(0, Math.min(this.cardPages[i], pages - 1));
-    this.cardDescs[i].y = DESC_Y - this.cardPages[i] * DESC_VISIBLE_H;
-    this.cardPageLabels[i].setText(pages > 1 ? `${this.cardPages[i] + 1}/${pages}` : "");
+    if (i === this.cursor && this.focusDescBody) {
+      this.focusDescBody.y = DESC_Y - this.cardPages[i] * DESC_VISIBLE_H;
+      this.focusDescPageLabel?.setText(pages > 1 ? `[↑↓ ${this.cardPages[i] + 1}/${pages}]` : "");
+    }
+  }
+
+  /** Sync the full-width bottom native description window to the focused card. */
+  private updateFocusedDescription(): void {
+    const offer = this.offers[this.cursor];
+    if (!offer || !this.focusDescBody) {
+      return;
+    }
+    const hidden = offer.hidden === true;
+    const definition = this.definitionOf(offer);
+    if (hidden || definition == null) {
+      this.focusDescTitle.setText("???  ·  CURSED DRAFT").setColor("#c888e8");
+      this.focusDescBody.setText("The Cursed Draft hides this boon. It may still be taken — sight unseen.");
+    } else {
+      const tint = RARITY_TINT[definition.rarity];
+      this.focusDescTitle
+        .setText(`${definition.name}  [${KIND_LABEL[offer.kind]} · ${RARITY_LABEL[definition.rarity]}]`)
+        .setColor(Phaser.Display.Color.IntegerToColor(tint).rgba);
+      this.focusDescBody.setText(this.cardDescription(offer, definition));
+    }
+    const pageCount = Math.max(1, Math.ceil(this.focusDescBody.displayHeight / DESC_VISIBLE_H));
+    this.cardPageCounts[this.cursor] = pageCount;
+    this.cardPages[this.cursor] = Math.min(this.cardPages[this.cursor] ?? 0, pageCount - 1);
+    this.applyCardPage(this.cursor);
   }
 
   private confirmCard(): void {
@@ -862,18 +922,24 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
         if (kind === "move") {
           if (this.prepareStepData(TargetStep.MOVE)) {
             this.openStep(TargetStep.MOVE);
+          } else {
+            this.getUi().playError(); // this Pokémon has nothing this boon can target
           }
           return;
         }
         if (kind === "item-stack") {
           if (this.prepareStepData(TargetStep.ITEM)) {
             this.openStep(TargetStep.ITEM);
+          } else {
+            this.getUi().playError(); // this Pokémon has nothing this boon can target
           }
           return;
         }
         if (kind === "pokemon-type") {
           if (this.prepareStepData(TargetStep.TYPE)) {
             this.openStep(TargetStep.TYPE);
+          } else {
+            this.getUi().playError(); // this Pokémon has nothing this boon can target
           }
           return;
         }
@@ -1188,9 +1254,10 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
     this.cardCursor.setVisible(true).setPosition(CARD_X[this.cursor] - 2, CARD_Y - 2);
     // Dim unfocused cards slightly; the focused card keeps full alpha.
     for (let i = 0; i < 3; i++) {
-      this.cardNames[i].setAlpha(i === this.cursor ? 1 : 0.7);
-      this.cardDescs[i].setAlpha(i === this.cursor ? 1 : 0.7);
+      this.cardNames[i].setAlpha(i === this.cursor ? 1 : 0.65);
+      this.cardScopes[i].setAlpha(i === this.cursor ? 0.95 : 0.55);
     }
+    this.updateFocusedDescription();
   }
 
   override clear(): void {

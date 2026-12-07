@@ -8,6 +8,8 @@ import { doubleBattleDialogue } from "#data/double-battle-dialogue";
 import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { Gender } from "#data/gender";
 import type { PokemonSpecies, PokemonSpeciesFilter } from "#data/pokemon-species";
+import { collectAtlasFrameNames, inFlightAtlasLoads } from "#data/pokemon-species";
+import { recordAssetDiag, startAsyncSpan } from "#utils/perf-diagnostics";
 import { AbilityId } from "#enums/ability-id";
 import { ClassicFixedBossWaves } from "#enums/fixed-boss-waves";
 import { MoveId } from "#enums/move-id";
@@ -74,6 +76,7 @@ export class TrainerAI {
    * Each entry is either a number (the slot index) or a tuple of the slot index and a condition function.
    */
   private readonly teraLogic: (number | [slot: number, condition: () => boolean])[] = [];
+  private readonly randomTeraLogic: number[] = [];
 
   /**
    * Determine the indices of the Pokémon that will instantly Tera
@@ -88,6 +91,11 @@ export class TrainerAI {
         instantTeras.push(index);
       } else if (index[1]?.()) {
         instantTeras.push(index[0]);
+      }
+    }
+    for (const index of this.randomTeraLogic) {
+      if (!instantTeras.includes(index)) {
+        instantTeras.push(index);
       }
     }
 
@@ -121,6 +129,23 @@ export class TrainerAI {
     } else {
       this.teraLogic.push(index);
     }
+  }
+
+  /**
+   * Adds a battle-local random instant-Tera slot (tracked separately from fixed
+   * `setInstantTera` entries so clearing it between battles never wipes fixed slots).
+   */
+  public addRandomInstantTera(index: number) {
+    this.teraMode = TeraAIMode.INSTANT_TERA;
+    this.randomTeraLogic.push(index);
+  }
+
+  /**
+   * Clears previously generated random instant-Tera slots so shared TrainerConfig
+   * singletons do not accumulate extra Teras across repeated battles.
+   */
+  public clearRandomInstantTeras() {
+    this.randomTeraLogic.length = 0;
   }
 }
 
@@ -535,6 +560,7 @@ export class TrainerConfig {
    */
   setRandomTeraModifiers(count: () => number, slot?: number): TrainerConfig {
     this.genAIFuncs.push((party: readonly EnemyPokemon[]) => {
+      this.trainerAI.clearRandomInstantTeras();
       const shedinjaCanTera = !this.hasSpecialtyType() || this.specialtyType === PokemonType.BUG; // Better to check one time than 6
       const partyMemberIndexes = new Array(party.length)
         .fill(null)
@@ -548,7 +574,7 @@ export class TrainerConfig {
         if (this.hasSpecialtyType()) {
           party[randomIndex].teraType = this.specialtyType;
         }
-        this.trainerAI.setInstantTera(randomIndex);
+        this.trainerAI.addRandomInstantTera(randomIndex);
       }
     });
     return this;
@@ -848,53 +874,123 @@ export class TrainerConfig {
   }
 
   loadAssets(variant: TrainerVariant): Promise<void> {
-    return new Promise(resolve => {
-      const isDouble = variant === TrainerVariant.DOUBLE;
-      const trainerKey = this.getSpriteKey(variant === TrainerVariant.FEMALE, false);
-      const partnerTrainerKey = this.getSpriteKey(true, true);
-      globalScene.loadAtlas(trainerKey, "trainer");
-      if (isDouble) {
-        globalScene.loadAtlas(partnerTrainerKey, "trainer");
+    const isDouble = variant === TrainerVariant.DOUBLE;
+    const trainerKey = this.getSpriteKey(variant === TrainerVariant.FEMALE, false);
+    const partnerTrainerKey = this.getSpriteKey(true, true);
+    const requiredKeys = isDouble && partnerTrainerKey !== trainerKey ? [trainerKey, partnerTrainerKey] : [trainerKey];
+
+    const ensureTrainerAnim = (key: string): void => {
+      if (!globalScene.textures.exists(key)) {
+        return;
       }
-      globalScene.load.once(Phaser.Loader.Events.COMPLETE, () => {
-        const originalWarn = console.warn;
-        // Ignore warnings for missing frames, because there will be a lot
-        console.warn = () => {};
-        const frameNames = globalScene.anims.generateFrameNames(trainerKey, {
-          zeroPad: 4,
-          suffix: ".png",
-          start: 1,
-          end: 128,
+      const existing = globalScene.anims.exists(key) ? globalScene.anims.get(key) : null;
+      if (existing && existing.frames && existing.frames.length > 0) {
+        return;
+      }
+      if (existing) {
+        globalScene.anims.remove(key);
+      }
+      const frameNames = collectAtlasFrameNames(globalScene, key, 128);
+      if (frameNames.length > 0) {
+        globalScene.anims.create({
+          key,
+          frames: frameNames,
+          frameRate: 24,
+          repeat: -1,
         });
-        const partnerFrameNames = isDouble
-          ? globalScene.anims.generateFrameNames(partnerTrainerKey, {
-              zeroPad: 4,
-              suffix: ".png",
-              start: 1,
-              end: 128,
-            })
-          : "";
-        console.warn = originalWarn;
-        if (!globalScene.anims.exists(trainerKey)) {
-          globalScene.anims.create({
-            key: trainerKey,
-            frames: frameNames,
-            frameRate: 24,
-            repeat: -1,
-          });
+      }
+    };
+
+    const allTexturesReady = (): boolean => requiredKeys.every(k => globalScene.textures.exists(k));
+    if (allTexturesReady()) {
+      for (const k of requiredKeys) {
+        ensureTrainerAnim(k);
+      }
+      return Promise.resolve();
+    }
+
+    const endSpan = startAsyncSpan(`trainer.loadAssets:${trainerKey}`);
+    const queuedKeys: string[] = [];
+    for (const k of requiredKeys) {
+      if (!globalScene.textures.exists(k) && !inFlightAtlasLoads.has(k)) {
+        inFlightAtlasLoads.add(k);
+        queuedKeys.push(k);
+        globalScene.loadAtlas(k, "trainer");
+      }
+    }
+
+    return new Promise(resolve => {
+      let settled = false;
+      let safetyTimer: Phaser.Time.TimerEvent | null = null;
+      const cleanup = (): void => {
+        for (const k of requiredKeys) {
+          globalScene.load.off(`filecomplete-atlasjson-${k}`, onKeyDone);
         }
-        if (isDouble && !globalScene.anims.exists(partnerTrainerKey)) {
-          globalScene.anims.create({
-            key: partnerTrainerKey,
-            frames: partnerFrameNames,
-            frameRate: 24,
-            repeat: -1,
-          });
+        globalScene.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
+        safetyTimer?.remove();
+        safetyTimer = null;
+        for (const k of queuedKeys) {
+          inFlightAtlasLoads.delete(k);
         }
+      };
+      const finish = (outcome: string): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        for (const k of requiredKeys) {
+          ensureTrainerAnim(k);
+        }
+        endSpan(outcome);
         resolve();
+      };
+      const onKeyDone = (): void => {
+        if (allTexturesReady()) {
+          finish("keys-ready");
+        }
+      };
+      const onComplete = (): void => {
+        // Only finish on COMPLETE if our textures are ready or nothing is still loading
+        // (CacheBustedLoaderPlugin restarts the loader immediately on FILE_LOAD_ERROR).
+        if (allTexturesReady()) {
+          finish("complete");
+        } else if (!globalScene.load.isLoading()) {
+          recordAssetDiag("error", trainerKey, `trainer atlas missing after loader complete keys=${requiredKeys.join(",")}`);
+          finish("missing-after-complete");
+        }
+      };
+
+      for (const k of requiredKeys) {
+        globalScene.load.on(`filecomplete-atlasjson-${k}`, onKeyDone);
+      }
+      globalScene.load.on(Phaser.Loader.Events.COMPLETE, onComplete);
+
+      let polls = 0;
+      safetyTimer = globalScene.time.addEvent({
+        delay: 100,
+        loop: true,
+        callback: () => {
+          if (settled) {
+            return;
+          }
+          if (allTexturesReady()) {
+            finish("poll-hit");
+          } else if (++polls >= 100) {
+            recordAssetDiag("timeout", trainerKey, `trainer atlas timed out after 10s`);
+            finish("timeout");
+          }
+        },
       });
+
       if (!globalScene.load.isLoading()) {
         globalScene.load.start();
+      }
+      if (allTexturesReady()) {
+        finish("immediate");
+      } else if (!globalScene.load.isLoading()) {
+        // Mocked or empty loader in headless unit tests where load.start() is a no-op.
+        finish("loader-idle");
       }
     });
   }

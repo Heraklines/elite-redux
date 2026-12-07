@@ -5,40 +5,47 @@
  */
 
 // =============================================================================
-// ER #500 - The Fortune Teller. A settlement seer (Metropolis / Slum) who reads
-// the road ahead: she NAMES the mystery encounter waiting in a biome you can
-// travel to next (a scouting preview), and - if you let her - bends fate so that
-// prophecy comes to pass, QUEUEING that encounter to spawn at your next mystery
-// wave (via mysteryEncounterSaveData.queuedEncounters). She also charts that
-// biome onto the World Map as an event-revealed (blue) onward route, so you can
-// actually steer toward the foretold place.
-//
-// Pure foresight: no fee, no fight. The value is information + a nudged route.
-// Heavy lifting (which biome / which ME) is resolved in withOnInit so the
-// description can already name the prophecy, then committed on the first option.
+// ER #500 - The Fortune Teller (Xatu's Two Visions).
+// Xatu gazes into both the future and the past, offering three real choices:
+//   1. Right Eye (Future): names and guarantees a high-tier onward mystery
+//      encounter, charts its biome onto the World Map, and grants a wave-scaled
+//      foresight cash windfall.
+//   2. Left Eye (Past): fully restores the party (HP, PP, status) and opens a
+//      blessed Great-tier reward shop.
+//   3. Challenge Xatu: face a catchable Boss Xatu with Future Sight for an
+//      Ultra-tier reward payout.
 // =============================================================================
 
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { addErEventRevealedNode, getErPendingNodes } from "#data/elite-redux/er-biome-routing";
 import type { BiomeId } from "#enums/biome-id";
+import { ModifierTier } from "#enums/modifier-tier";
+import { MoveId } from "#enums/move-id";
+import { MysteryEncounterMode } from "#enums/mystery-encounter-mode";
 import { MysteryEncounterOptionMode } from "#enums/mystery-encounter-option-mode";
 import { MysteryEncounterTier } from "#enums/mystery-encounter-tier";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import { SpeciesId } from "#enums/species-id";
 import {
+  type EnemyPartyConfig,
+  initBattleWithEnemyConfig,
   leaveEncounterWithoutBattle,
+  setEncounterRewards,
   transitionMysteryEncounterIntroVisuals,
+  updatePlayerMoney,
 } from "#mystery-encounters/encounter-phase-utils";
 import type { MysteryEncounter } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterBuilder } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterOptionBuilder } from "#mystery-encounters/mystery-encounter-option";
-import { getBiomeName, randSeedItem } from "#utils/common";
+import { formatMoney, getBiomeName, randSeedItem } from "#utils/common";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 
 const namespace = "mysteryEncounters/fortuneTeller";
 
-/** Chance (out of 100) the foretold encounter is then forced to actually spawn. */
+/** Chance (out of 100) the foretold encounter is forced to spawn. */
 const PROPHECY_SPAWN_PERCENT = 100;
+const FORESIGHT_MONEY_MULTIPLIER = 1.5;
 
 // The biome->ME map + registry live in mystery-encounters.ts, which imports THIS
 // file to register the encounter. Importing them back would form a module cycle
@@ -56,12 +63,14 @@ export function registerFortuneTellerLookups(
   allEncounterLookup = all;
 }
 
-/** What the seer resolved on init, read by the "hear the prophecy" option. */
+/** What Xatu resolved on init, read by the Right Eye option. */
 interface FortuneMisc {
-  /** The encounter she foresaw, or null if no candidate could be found. */
+  /** The encounter Xatu foresaw, or null if no candidate could be found. */
   type: MysteryEncounterType | null;
-  /** The biome it waits in (also charted onto the map when heard). */
+  /** The biome it waits in (charted onto the map when heard). */
   biome: BiomeId;
+  /** Wave-scaled foresight money bonus granted with the prophecy. */
+  moneyReward: number;
 }
 
 /** Title-case a raw encounter enum name: ER_GLITTERING_VEIN -> "Glittering Vein". */
@@ -74,32 +83,70 @@ function prettyEncounterName(type: MysteryEncounterType): string {
     .join(" ");
 }
 
-/**
- * Pick the biome the seer reads (a revealed onward route if any, else the biome
- * you stand in) and a concrete mystery encounter that haunts it. Returns the
- * biome plus the chosen encounter type (null if that biome has no eligible ME).
- */
 function eligibleEncountersFor(biome: BiomeId): MysteryEncounterType[] {
   return (biomeEncounterLookup?.get(biome) ?? []).filter(
     t => t !== MysteryEncounterType.ER_FORTUNE_TELLER && allEncounterLookup?.[t] != null,
   );
 }
 
+/** Prefer ROGUE/ULTRA encounters first, then GREAT, then any eligible encounter. */
+function pickHighTierEncounter(pool: MysteryEncounterType[]): MysteryEncounterType | null {
+  if (pool.length === 0) {
+    return null;
+  }
+  const topTier = pool.filter(t => {
+    const tier = allEncounterLookup?.[t]?.encounterTier ?? MysteryEncounterTier.COMMON;
+    return tier >= MysteryEncounterTier.ULTRA;
+  });
+  if (topTier.length > 0) {
+    return randSeedItem(topTier);
+  }
+  const midTier = pool.filter(t => {
+    const tier = allEncounterLookup?.[t]?.encounterTier ?? MysteryEncounterTier.COMMON;
+    return tier >= MysteryEncounterTier.GREAT;
+  });
+  if (midTier.length > 0) {
+    return randSeedItem(midTier);
+  }
+  return randSeedItem(pool);
+}
+
 function readFortune(): FortuneMisc {
   const current = globalScene.arena.biomeId;
-  // Prophecy points AHEAD: only revealed ONWARD routes (a biome you can travel to
-  // next), never the settlement you are standing in - "an event will happen in
-  // Town" while you ARE in Town reads as nonsense. If no onward route is charted
-  // yet, biome stays = current as a sentinel, and the dialogue token renders it as
-  // "the road ahead" rather than naming this town.
-  const onward = getErPendingNodes().filter(n => n.revealed && n.biome !== current);
-  const biome = onward.length > 0 ? randSeedItem(onward).biome : current;
+  // Prefer concrete onward nodes (unrevealed first so Xatu genuinely reveals new
+  // territory on the map, then revealed onward nodes, then current biome fallback).
+  const allOnward = getErPendingNodes().filter(n => n.biome !== current);
+  const unrevealedOnward = allOnward.filter(n => !n.revealed);
+  const onwardPool = unrevealedOnward.length > 0 ? unrevealedOnward : allOnward;
+  const biome = onwardPool.length > 0 ? randSeedItem(onwardPool).biome : current;
 
-  // Fall back to the current biome's pool if the foretold biome offers nothing.
   const eligible = eligibleEncountersFor(biome);
   const pool = eligible.length > 0 ? eligible : eligibleEncountersFor(current);
+  const rawMoney =
+    typeof globalScene.getWaveMoneyAmount === "function"
+      ? globalScene.getWaveMoneyAmount(FORESIGHT_MONEY_MULTIPLIER)
+      : 500;
+  const moneyReward = Math.max(250, Math.floor(rawMoney / 10) * 10);
 
-  return { type: pool.length > 0 ? randSeedItem(pool) : null, biome };
+  return { type: pickHighTierEncounter(pool), biome, moneyReward };
+}
+
+function buildXatuBossConfig(): EnemyPartyConfig {
+  const party = globalScene.getPlayerParty();
+  const highestLevel = party.reduce((max, mon) => Math.max(max, mon.level), 10);
+  const level = Math.max(12, highestLevel + 2);
+  return {
+    pokemonConfigs: [
+      {
+        species: getPokemonSpecies(SpeciesId.XATU),
+        level,
+        isBoss: true,
+        bossSegments: 2,
+        moveSet: [MoveId.FUTURE_SIGHT, MoveId.PSYCHIC, MoveId.AIR_SLASH, MoveId.CALM_MIND],
+        shiny: false,
+      },
+    ],
+  };
 }
 
 export const FortuneTellerEncounter: MysteryEncounter = MysteryEncounterBuilder.withEncounterType(
@@ -109,8 +156,6 @@ export const FortuneTellerEncounter: MysteryEncounter = MysteryEncounterBuilder.
   .withSceneWaveRangeRequirement(...CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES)
   .withAutoHideIntroVisuals(false)
   .withIntroSpriteConfigs([
-    // A mystic foreseer - Xatu, the bird that gazes at the sun and reads what is
-    // to come. Uses the species sprite directly (no new asset upload needed).
     { species: SpeciesId.XATU, spriteKey: "", fileRoot: "", hasShadow: true, repeat: true, y: 5 },
   ])
   .withIntroDialogue([
@@ -118,19 +163,16 @@ export const FortuneTellerEncounter: MysteryEncounter = MysteryEncounterBuilder.
     { speaker: `${namespace}:speaker`, text: `${namespace}:introDialogue` },
   ])
   .withOnInit(() => {
-    // Synchronous: resolve the prophecy now so the description/options can name
-    // it. Stash on misc for the "hear it" option to commit.
     const encounter = globalScene.currentBattle.mysteryEncounter!;
     const fortune = readFortune();
     encounter.misc = fortune satisfies FortuneMisc;
-    // Name a concrete onward biome when we have one; otherwise a vague "road
-    // ahead" so the seer never claims the event happens in the town you're in.
     const ahead = fortune.biome !== globalScene.arena.biomeId;
     encounter.setDialogueToken("biomeName", ahead ? getBiomeName(fortune.biome) : "the lands ahead");
     encounter.setDialogueToken(
       "eventName",
-      fortune.type == null ? "a fateful meeting" : prettyEncounterName(fortune.type),
+      fortune.type == null ? "a rare meeting" : prettyEncounterName(fortune.type),
     );
+    encounter.setDialogueToken("moneyAmount", formatMoney(globalScene.moneyFormat, fortune.moneyReward));
     return true;
   })
   .setLocalizationKey(`${namespace}`)
@@ -145,18 +187,15 @@ export const FortuneTellerEncounter: MysteryEncounter = MysteryEncounterBuilder.
         selected: [{ text: `${namespace}:option.1.selected` }],
       })
       .withOptionPhase(async () => {
-        const { type, biome } = globalScene.currentBattle.mysteryEncounter!.misc as FortuneMisc;
+        const { type, biome, moneyReward } = globalScene.currentBattle.mysteryEncounter!.misc as FortuneMisc;
         if (type != null) {
-          // Bend fate: queue the foreseen encounter so it spawns at the next ME
-          // wave (consumed once - see battle-scene getMysteryEncounter), and chart
-          // its biome as an event-revealed (blue) onward route on the World Map.
           globalScene.mysteryEncounterSaveData.queuedEncounters.push({ type, spawnPercent: PROPHECY_SPAWN_PERCENT });
-          // Chart it as an event-revealed (blue) onward route on the World Map -
-          // but only when it is a real ONWARD biome (not the current-biome
-          // sentinel, which is not a travel destination).
           if (biome !== globalScene.arena.biomeId) {
             addErEventRevealedNode(biome);
           }
+        }
+        if (moneyReward > 0) {
+          updatePlayerMoney(moneyReward, true, false);
         }
         await transitionMysteryEncounterIntroVisuals(true, true);
         leaveEncounterWithoutBattle(true);
@@ -164,16 +203,41 @@ export const FortuneTellerEncounter: MysteryEncounter = MysteryEncounterBuilder.
       })
       .build(),
   )
-  .withSimpleOption(
-    {
-      buttonLabel: `${namespace}:option.2.label`,
-      buttonTooltip: `${namespace}:option.2.tooltip`,
-      selected: [{ text: `${namespace}:option.2.selected` }],
-    },
-    async () => {
-      await transitionMysteryEncounterIntroVisuals(true, true);
-      leaveEncounterWithoutBattle(true);
-      return true;
-    },
+  .withOption(
+    MysteryEncounterOptionBuilder.newOptionWithMode(MysteryEncounterOptionMode.DEFAULT)
+      .withDialogue({
+        buttonLabel: `${namespace}:option.2.label`,
+        buttonTooltip: `${namespace}:option.2.tooltip`,
+        selected: [{ text: `${namespace}:option.2.selected` }],
+      })
+      .withOptionPhase(async () => {
+        globalScene.phaseManager.unshiftNew("PartyHealPhase", true);
+        setEncounterRewards({
+          guaranteedModifierTiers: [ModifierTier.GREAT, ModifierTier.GREAT],
+          fillRemaining: true,
+        });
+        await transitionMysteryEncounterIntroVisuals(true, true);
+        leaveEncounterWithoutBattle(false, MysteryEncounterMode.NO_BATTLE);
+        return true;
+      })
+      .build(),
+  )
+  .withOption(
+    MysteryEncounterOptionBuilder.newOptionWithMode(MysteryEncounterOptionMode.DEFAULT)
+      .withDialogue({
+        buttonLabel: `${namespace}:option.3.label`,
+        buttonTooltip: `${namespace}:option.3.tooltip`,
+        selected: [{ text: `${namespace}:option.3.selected` }],
+      })
+      .withOptionPhase(async () => {
+        setEncounterRewards({
+          guaranteedModifierTiers: [ModifierTier.ULTRA, ModifierTier.GREAT],
+          fillRemaining: true,
+        });
+        await transitionMysteryEncounterIntroVisuals(true, true);
+        await initBattleWithEnemyConfig(buildXatuBossConfig());
+        return true;
+      })
+      .build(),
   )
   .build();

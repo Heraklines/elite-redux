@@ -601,7 +601,6 @@ export function initAbilities() {
       .build(),
     new AbBuilder(AbilityId.STICKY_HOLD, 3) //
       .attr(BlockItemTheftAbAttr)
-      .bypassFaint()
       .ignorable()
       .build(),
     new AbBuilder(AbilityId.SHED_SKIN, 3) //
@@ -617,6 +616,7 @@ export function initAbilities() {
       .build(),
     new AbBuilder(AbilityId.LIQUID_OOZE, 3) //
       .attr(ReverseDrainAbAttr)
+      .bypassFaint()
       .build(),
     new AbBuilder(AbilityId.OVERGROW, 3) //
       .attr(LowHpMoveTypePowerBoostAbAttr, PokemonType.GRASS)
@@ -1567,8 +1567,8 @@ export function initAbilities() {
       // NOT have a form change to perform (vanilla non-Greninja behavior).
       .conditionalAttr(
         p =>
-          !p.hasSpecies(SpeciesId.GRENINJA)
-          && !hasBattleBondFormChange(p)
+          !(p.species.speciesId === SpeciesId.GRENINJA && !p.isFusion())
+          && !(!p.isFusion() && hasBattleBondFormChange(p))
           && !p.summonData.abilitiesApplied.has(AbilityId.BATTLE_BOND),
         PostVictoryStatStageChangeAbAttr,
         [Stat.ATK, Stat.SPATK, Stat.SPD],
@@ -1580,22 +1580,25 @@ export function initAbilities() {
       .bypassFaint()
       .build(),
     new AbBuilder(AbilityId.POWER_CONSTRUCT, 7) //
-      // Change to 10% complete or 50% complete on switchout/turn end if at <50% HP;
-      // revert to 10% PC or 50% PC before a new battle starts
+      // Change to 10% complete or 50% complete on switchout/turn end if at <=50% HP;
+      // revert to 10% PC or 50% PC before a new battle starts.
+      // ER also gives base Zygarde 50% (formIndex 0) and 10% (formIndex 1) Power Construct
+      // as a hidden ability, so allow formIndex 0 -> 4 (complete) and 1 -> 5 (10-complete)
+      // alongside vanilla 2 -> 4 and 3 -> 5.
       .conditionalAttr(
         p => p.formIndex === 4 || p.formIndex === 5,
         PostBattleInitFormChangeAbAttr,
         p => p.formIndex - 2,
       )
       .conditionalAttr(
-        p => p.getHpRatio() <= 0.5 && (p.formIndex === 2 || p.formIndex === 3),
+        p => p.getHpRatio() <= 0.5 && (p.formIndex === 0 || p.formIndex === 1 || p.formIndex === 2 || p.formIndex === 3),
         PostSummonFormChangeAbAttr,
-        p => p.formIndex + 2,
+        p => (p.formIndex < 2 ? p.formIndex + 4 : p.formIndex + 2),
       )
       .conditionalAttr(
-        p => p.getHpRatio() <= 0.5 && (p.formIndex === 2 || p.formIndex === 3),
+        p => p.getHpRatio() <= 0.5 && (p.formIndex === 0 || p.formIndex === 1 || p.formIndex === 2 || p.formIndex === 3),
         PostTurnFormChangeAbAttr,
-        p => p.formIndex + 2,
+        p => (p.formIndex < 2 ? p.formIndex + 4 : p.formIndex + 2),
       )
       .conditionalAttr(
         p => p.formIndex === 4 || p.formIndex === 5,

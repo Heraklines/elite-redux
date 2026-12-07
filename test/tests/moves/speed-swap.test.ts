@@ -21,7 +21,7 @@ describe("Moves - Speed Swap", () => {
     game.override
       .battleStyle("single")
       .enemyAbility(AbilityId.NONE)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemySpecies(SpeciesId.MEW)
       .enemyLevel(200)
       .moveset([MoveId.SPEED_SWAP])

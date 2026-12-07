@@ -7,11 +7,13 @@
 
 import { erExtraRivalTypeForWave, erForcesTrainerWave } from "#data/elite-redux/er-battle-frequency";
 import { resetErDifficulty, setErDifficulty } from "#data/elite-redux/er-run-difficulty";
+import { setErTrainerTuningForTesting } from "#data/elite-redux/er-trainer-tuning";
 import { TrainerType } from "#enums/trainer-type";
 import { afterEach, describe, expect, it } from "vitest";
 
 describe("ER battle frequency", () => {
   afterEach(() => {
+    setErTrainerTuningForTesting();
     resetErDifficulty();
   });
 
@@ -26,12 +28,14 @@ describe("ER battle frequency", () => {
   });
 
   describe("Elite", () => {
-    it("forces a trainer on the every-3rd cadence (excluding extra-rival waves)", () => {
+    it("forces a trainer on the every-4th default cadence (excluding extra-rival waves)", () => {
+      // Clear committed er-trainer-tuning.json (elite: 5) to test ER_TRAINER_CADENCE default (4, ER #346).
+      setErTrainerTuningForTesting({});
       setErDifficulty("elite");
-      expect(erForcesTrainerWave(6)).toBe(true);
-      expect(erForcesTrainerWave(9)).toBe(true);
+      expect(erForcesTrainerWave(8)).toBe(true);
+      expect(erForcesTrainerWave(12)).toBe(true);
       expect(erForcesTrainerWave(7)).toBe(false);
-      // 42 is an extra-rival wave (also % 3 === 0) → excluded from the trainer cadence.
+      // 42 is an extra-rival wave → excluded from the trainer cadence.
       expect(erForcesTrainerWave(42)).toBe(false);
     });
 

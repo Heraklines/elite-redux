@@ -87,8 +87,10 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const RUN = process.env.ER_SCENARIO === "1";
 
-/** The exact bytes the game ships (symlink -> the real er-assets checkout). */
-const POKEMON_ROOT = "../er-assets/images/pokemon";
+/** The exact bytes the game ships (local er-assets symlink or repo assets submodule). */
+const POKEMON_ROOT = existsSync("../er-assets/images/pokemon")
+  ? "../er-assets/images/pokemon"
+  : "assets/images/pokemon";
 
 /** A resolved sprite-atlas frame's opacity, or `exists:false` if the file is absent. */
 interface AtlasAnalysis {

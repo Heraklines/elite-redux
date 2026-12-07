@@ -128,9 +128,8 @@ export interface HitMultiplierOptions {
  * `hitCount.value` by 1; we override it to add the configured number of
  * extra strikes.
  *
- * Note that the parent doesn't have a constructor — `AddSecondStrikeAbAttr`
- * inherits from `PreAttackAbAttr`. We declare `super()` with no arguments;
- * `PreAttackAbAttr` is an abstract class with the default `AbAttr` ctor.
+ * The parent constructor takes `(strikesToAdd, showAbility)`; this class keeps the
+ * parent's single extra strike and adds its own count in `apply`.
  */
 export class HitMultiplierAbAttr extends AddSecondStrikeAbAttr {
   private readonly extraStrikes: number;
@@ -146,7 +145,7 @@ export class HitMultiplierAbAttr extends AddSecondStrikeAbAttr {
     if (opts.filter?.flagsAny?.some(flag => flag === MoveFlags.NONE)) {
       throw new Error("[HitMultiplierAbAttr] filter.flagsAny cannot contain NONE");
     }
-    super();
+    super(1, true);
     this.extraStrikes = opts.extraStrikes;
     this.filter = opts.filter ?? {};
   }
@@ -172,9 +171,13 @@ export class HitMultiplierAbAttr extends AddSecondStrikeAbAttr {
     return gatedCanApply<AddSecondStrikeAbAttrParams>(this, params);
   }
 
-  /** The move can be enhanced by a multi-strike ability at all (the parent's own test). Moved verbatim from `canApply`. */
-  public guards(params: AddSecondStrikeAbAttrParams): boolean {
-    return super.canApply(params);
+  /**
+   * The move can be enhanced by a multi-strike ability at all. ER multi-hit passives (Ice Cold Hunter, Dual Wield,
+   * Raging Boxer, etc.) apply to spread moves in doubles/triples too, unlike vanilla Parental Bond, so this does not
+   * use the parent's `canApply` (which excludes spread moves).
+   */
+  public guards({ pokemon, move, opponent }: AddSecondStrikeAbAttrParams): boolean {
+    return move.canBeMultiStrikeEnhanced(pokemon, false, opponent);
   }
 
   /** The replaceable condition: the move matches the configured filter. Moved verbatim from `canApply`. */

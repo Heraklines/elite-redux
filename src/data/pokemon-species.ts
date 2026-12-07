@@ -29,13 +29,19 @@ import type { Pokemon } from "#field/pokemon";
 import { loadPokemonVariantAssets } from "#sprites/pokemon-sprite";
 import { hasExpSprite } from "#sprites/sprite-utils";
 import type { Variant, VariantSet } from "#sprites/variant";
-import { populateVariantColorCache, variantColorCache, variantData } from "#sprites/variant";
+import {
+  hasVariantPaletteSwap,
+  populateVariantColorCache,
+  variantColorCache,
+  variantData,
+} from "#sprites/variant";
 import type { Localizable } from "#types/locales";
 import type { LevelMoves } from "#types/pokemon-level-moves";
 import type { StarterMoveset } from "#types/save-data";
 import type { EvolutionLevel, EvolutionLevelWithThreshold } from "#types/species-gen-types";
 import { argbFromRgba, rgbaFromArgb } from "#utils/color-utils";
 import { randSeedFloat, randSeedGauss } from "#utils/common";
+import { recordAssetDiag, startAsyncSpan } from "#utils/perf-diagnostics";
 import { getPokemonSpecies, getPokemonSpeciesForm } from "#utils/pokemon-utils";
 import { toCamelCase, toPascalCase } from "#utils/strings";
 import { QuantizerCelebi } from "@material/material-color-utilities";
@@ -93,7 +99,49 @@ export type PokemonSpeciesFilter = (species: PokemonSpecies) => boolean;
  * request for an in-flight key skips the redundant `loadPokemonAtlas` and simply
  * polls for the texture to land (see the poll in `loadAssets`).
  */
-const inFlightAtlasLoads = new Set<string>();
+export const inFlightAtlasLoads = new Set<string>();
+
+const NUMERIC_ATLAS_FRAME_RE = /^\d{4}\.png$/;
+
+/**
+ * Collect numeric 4-digit PNG animation frames from an already-loaded atlas
+ * texture in O(actualFrames) without scanning 1..400 blind or silencing
+ * console.warn. Falls back to Phaser's `generateFrameNames` if a mock texture
+ * does not expose `getFrameNames()`.
+ */
+export function collectAtlasFrameNames(
+  scene: {
+    textures: Phaser.Textures.TextureManager;
+    anims: Phaser.Animations.AnimationManager;
+  },
+  spriteKey: string,
+  maxFrame = 400,
+): Phaser.Types.Animations.AnimationFrame[] {
+  const texture = scene.textures.get(spriteKey) as
+    | (Phaser.Textures.Texture & { getFrameNames?: () => string[] })
+    | undefined;
+  if (texture && typeof texture.getFrameNames === "function") {
+    const names = texture
+      .getFrameNames()
+      .filter(name => NUMERIC_ATLAS_FRAME_RE.test(name))
+      .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10));
+    if (names.length > 0) {
+      return names.map(frame => ({ key: spriteKey, frame }));
+    }
+  }
+  const originalWarn = console.warn;
+  console.warn = () => {};
+  try {
+    return scene.anims.generateFrameNames(spriteKey, {
+      zeroPad: 4,
+      suffix: ".png",
+      start: 1,
+      end: maxFrame,
+    });
+  } finally {
+    console.warn = originalWarn;
+  }
+}
 
 export abstract class PokemonSpeciesForm {
   public speciesId: SpeciesId;
@@ -874,21 +922,22 @@ export abstract class PokemonSpeciesForm {
       baseSpriteKey = "back__" + baseSpriteKey;
     }
 
-    if (Object.hasOwn(variantColorCache, baseSpriteKey)) {
+    const cacheKey = "pkmn__" + baseSpriteKey;
+    if (Object.hasOwn(variantColorCache, cacheKey)) {
       // Variant colors have already been loaded
       return;
     }
 
-    const variantInfo = variantData[this.getVariantDataIndex(formIndex)];
+    const battleSpritePath = baseSpriteKey.replaceAll("__", "/");
     // Do nothing if there is no variant information or the variant does not have color replacements
-    if (!variantInfo || variantInfo[variant] !== 1) {
+    if (!hasVariantPaletteSwap(battleSpritePath, variant)) {
       return;
     }
 
     await populateVariantColorCache(
-      "pkmn__" + baseSpriteKey,
+      cacheKey,
       scene.experimentalSprites && hasExpSprite(spriteKey),
-      baseSpriteKey.replace("__", "/"),
+      battleSpritePath,
     );
   }
 
@@ -916,18 +965,23 @@ export abstract class PokemonSpeciesForm {
     const atlasPath = this.getSpriteAtlasPath(female, formIndex, shiny, variant, back);
 
     const buildAnim = (): void => {
-      const originalWarn = console.warn;
-      // Ignore warnings for missing frames, because there will be a lot.
-      console.warn = () => {};
-      const frameNames = scene.anims.generateFrameNames(spriteKey, {
-        zeroPad: 4,
-        suffix: ".png",
-        start: 1,
-        end: 400,
-      });
-      console.warn = originalWarn;
+      const frameNames = collectAtlasFrameNames(scene, spriteKey, 400);
+      if (frameNames.length === 0) {
+        return;
+      }
       if (scene.anims.exists(spriteKey)) {
-        scene.anims.get(spriteKey).frameRate = 10;
+        const existing = scene.anims.get(spriteKey);
+        if (!existing.frames || existing.frames.length === 0) {
+          scene.anims.remove(spriteKey);
+          scene.anims.create({
+            key: spriteKey,
+            frames: frameNames,
+            frameRate: 10,
+            repeat: -1,
+          });
+        } else {
+          existing.frameRate = 10;
+        }
       } else {
         scene.anims.create({
           key: spriteKey,
@@ -941,14 +995,19 @@ export abstract class PokemonSpeciesForm {
       applyErAtlasFrameRate(scene.anims, spriteKey, scene.textures.get(spriteKey)?.customData);
     };
 
+    const variantPromise =
+      variant != null
+        ? loadPokemonVariantAssets(spriteKey, atlasPath.replace("variant/", "").replace(/_[1-3]$/, ""), variant, scene)
+            .catch(() => {})
+        : null;
+
     const finalize = async (): Promise<void> => {
       if (!scene.textures.exists(spriteKey)) {
         return;
       }
       buildAnim();
-      if (variant != null) {
-        const spritePath = atlasPath.replace("variant/", "").replace(/_[1-3]$/, "");
-        await loadPokemonVariantAssets(spriteKey, spritePath, variant, scene);
+      if (variantPromise) {
+        await variantPromise;
       }
     };
 
@@ -956,6 +1015,8 @@ export abstract class PokemonSpeciesForm {
       await finalize();
       return;
     }
+
+    const endSpan = startAsyncSpan(`species.loadAssets:${spriteKey}`, `atlas=${atlasPath} spriteOnly=${spriteOnly}`);
 
     // Dedupe overlapping loads of the same atlas. Issuing `loadPokemonAtlas`
     // again for a key already in flight corrupts Phaser's shared loader (files
@@ -968,14 +1029,14 @@ export abstract class PokemonSpeciesForm {
       scene.loadPokemonAtlas(spriteKey, atlasPath);
     }
     if (!alreadyInFlight && !spriteOnly) {
-      scene.load.audio(this.getCryKey(formIndex), `audio/${this.getCryKey(formIndex)}.m4a`);
+      const cryKey = this.getCryKey(formIndex);
+      if (!scene.cache.audio.exists(cryKey)) {
+        scene.load.audio(cryKey, `audio/${cryKey}.m4a`);
+      }
     }
     if (!alreadyInFlight && variant != null && !spriteOnly) {
-      // Skipped in preview mode: this CPU-heavy variant-colour processing is
-      // awaited BEFORE the atlas listener is attached, so a slow run delays the
-      // atlas/anim and the sprite can't appear for seconds. In preview the tint
-      // self-corrects once the colours land via the variant assets in finalize.
-      await this.loadVariantColors(spriteKey, female, variant, back, formIndex, scene);
+      // Kick off variant colors in parallel rather than blocking listener attach.
+      void this.loadVariantColors(spriteKey, female, variant, back, formIndex, scene).catch(() => {});
     }
 
     return new Promise<void>(resolve => {
@@ -986,12 +1047,9 @@ export abstract class PokemonSpeciesForm {
         scene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
         safetyTimer?.remove();
         safetyTimer = null;
-        // Release the dedupe slot so a future (post-failure) retry can re-issue
-        // the atlas load. By the time we cleanup the texture is either present
-        // (future calls early-return) or genuinely failed (a retry is wanted).
         inFlightAtlasLoads.delete(spriteKey);
       };
-      const settle = (): void => {
+      const settle = (outcome = "ok"): void => {
         if (settled) {
           return;
         }
@@ -999,38 +1057,33 @@ export abstract class PokemonSpeciesForm {
         cleanup();
         finalize()
           .catch(() => {})
-          .then(() => resolve());
+          .then(() => {
+            endSpan(outcome);
+            resolve();
+          });
       };
       const onFileComplete = (key: string): void => {
         if (key === spriteKey) {
-          settle();
+          settle("complete");
         }
       };
-      // Settle on ANY load error for this atlas. The previous guard also required
-      // `multiFile?.type === "atlasjson"`, which a missing/404 atlas (e.g. an ER
-      // custom with no shiny sprite) can fail to satisfy — leaving this promise
-      // (and the serial starter-sprite queue + the reconcile timer that awaits
-      // it) hung forever, freezing the preview on the previous Pokémon. The
-      // sub-file key for an atlas load is the sprite key, so a bare key check is
-      // both sufficient and robust.
       const onLoadError = (file: Phaser.Loader.File): void => {
-        if (file.key === spriteKey) {
-          settle();
+        if (file.key !== spriteKey) {
+          return;
         }
+        // If BattleScene's cache-bust retry just re-queued this atlas, stay
+        // subscribed so we settle when the retry finishes instead of giving up
+        // early and leaving a Substitute placeholder.
+        if (typeof scene.isAtlasRetrying === "function" && scene.isAtlasRetrying(spriteKey)) {
+          return;
+        }
+        recordAssetDiag("error", spriteKey, `species loadAssets error atlas=${atlasPath}`);
+        settle("error");
       };
 
       scene.load.on(`filecomplete-atlasjson-${spriteKey}`, onFileComplete);
       scene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
 
-      // Authoritative completion detector: POLL for the texture rather than
-      // relying solely on the `filecomplete-atlasjson` event. When the shared
-      // Phaser loader is already mid-run (the common case during rapid cycling),
-      // the atlas can finish between `loadPokemonAtlas` and our listener attach,
-      // so the event is missed and the promise (plus the serial starter-sprite
-      // queue + reconcile that await it) would hang — leaving the preview frozen
-      // on the previous Pokémon. Polling settles reliably whenever the texture
-      // actually lands (settle→finalize still builds the animation), and a
-      // backstop UNBLOCKS the awaiter even if the load was silently dropped.
       let polls = 0;
       safetyTimer = scene.time.addEvent({
         delay: 100,
@@ -1040,18 +1093,11 @@ export abstract class PokemonSpeciesForm {
             return;
           }
           if (scene.textures.exists(spriteKey)) {
-            settle(); // texture landed (possibly via a missed event) — finalize + resolve
+            settle("poll-hit");
           } else if (++polls >= 100) {
-            // ~10s with no texture: a genuine hang (very rare — the dev server
-            // serves atlases in well under 2s even under load, per measurement).
-            // We deliberately do NOT abort the request here: aborting an in-flight
-            // Image element doesn't reliably cancel the underlying browser request
-            // (so it "leaks" anyway), and abandoning a merely-slow request at a
-            // short timeout is what caused requests to pile up and exhaust the
-            // connection pool. Concurrency is bounded by the caller instead, so
-            // requests complete and free their connections; here we only unblock
-            // the awaiter so a truly-stuck promise can't wedge the queue forever.
+            recordAssetDiag("timeout", spriteKey, `species loadAssets timed out after 10s atlas=${atlasPath}`);
             cleanup();
+            endSpan("timeout");
             resolve();
           }
         },
@@ -1061,17 +1107,8 @@ export abstract class PokemonSpeciesForm {
         if (!scene.load.isLoading()) {
           scene.load.start();
         }
-        // Race guard: when the loader was ALREADY running, `loadPokemonAtlas`
-        // appends to it and the atlas can finish before this listener is
-        // attached (there's an awaited step above) — the `filecomplete` event
-        // is then missed and this promise would hang forever, stalling the
-        // serial starter-sprite queue (the "sprite stuck during rapid cycling"
-        // bug). If the texture is already present, settle now; otherwise the
-        // normal filecomplete listener will settle when it lands (no premature
-        // timeout — settling before the texture exists would skip buildAnim and
-        // leave the sprite permanently animation-less for slow loads).
         if (scene.textures.exists(spriteKey)) {
-          settle();
+          settle("immediate-hit");
         }
       } else {
         // The caller owns starting the loader. Keep the per-file listener
@@ -1261,7 +1298,8 @@ export class PokemonSpecies extends PokemonSpeciesForm implements Localizable {
       const form = this.forms[formIndex];
       if (
         form.formKey === SpeciesFormKey.PRIMAL
-        && (this.speciesId === ErSpeciesId.NECROZMA_DUSK_MANE || this.speciesId === ErSpeciesId.NECROZMA_DAWN_WINGS)
+        && ((this.speciesId as number) === ErSpeciesId.NECROZMA_DUSK_MANE
+          || (this.speciesId as number) === ErSpeciesId.NECROZMA_DAWN_WINGS)
       ) {
         return getPokemonSpecies(ErSpeciesId.NECROZMA_ULTRA as SpeciesId).name;
       }
@@ -1338,7 +1376,8 @@ export class PokemonSpecies extends PokemonSpeciesForm implements Localizable {
     }
     if (
       formKey === SpeciesFormKey.PRIMAL
-      && (this.speciesId === ErSpeciesId.NECROZMA_DUSK_MANE || this.speciesId === ErSpeciesId.NECROZMA_DAWN_WINGS)
+      && ((this.speciesId as number) === ErSpeciesId.NECROZMA_DUSK_MANE
+        || (this.speciesId as number) === ErSpeciesId.NECROZMA_DAWN_WINGS)
     ) {
       return append ? getPokemonSpecies(ErSpeciesId.NECROZMA_ULTRA as SpeciesId).name : "Ultra";
     }

@@ -340,8 +340,8 @@ describe("#820 co-op wiring completeness (the two-factories guard)", () => {
     );
     expect(
       encounterSource.match(/this\.enterEncounterPresentation\(\)/g),
-      "loaded, authoritative-guest, ephemeral, and persisted encounter branches all cross the chokepoint",
-    ).toHaveLength(4);
+      "loaded, authoritative-guest, ephemeral, dev-persistence-bypass (encounter-phase.ts:1764), and persisted encounter branches all cross the chokepoint",
+    ).toHaveLength(5);
   });
 
   it("fails an unexpected authoritative encounter transaction through the shared terminal", () => {

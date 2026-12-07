@@ -5,7 +5,7 @@ import { handleTutorial, Tutorial } from "#app/tutorial";
 import { bypassLogin, isBeta, isDev } from "#constants/app-constants";
 import { submitBugReport } from "#data/elite-redux/er-bug-report";
 import { isErEndlessContinuationActive } from "#data/elite-redux/er-endless-continuation";
-import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import { getFunModeConfig, isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import { getMoodyEnemyBoonLoadout } from "#data/elite-redux/moody/moody-enemy";
 import { getMoodyModeState } from "#data/elite-redux/moody/moody-state";
 import { AdminMode, getAdminModeName } from "#enums/admin-mode";
@@ -23,6 +23,7 @@ import { addWindow, WindowVariant } from "#ui/ui-theme";
 import { fixedInt, sessionIdKey } from "#utils/common";
 import { getCookie } from "#utils/cookies";
 import { getEnumValues } from "#utils/enums";
+import { buildDiagnosticLogReport, saveLogReportToDisk } from "#utils/send-logs-button";
 import { toCamelCase } from "#utils/strings";
 import i18next from "i18next";
 
@@ -40,8 +41,7 @@ enum MenuOptions {
   MOODY_LEDGER,
   MOODY_ENEMY,
   ENDLESS_RIFT_LEDGER,
-  // Showdown 1v1 (D4): concede the duel. Appended LAST so excluding it (every non-showdown context)
-  // never shifts another option's index, keeping the processInput adjustedCursor mapping intact.
+  // Showdown 1v1 (D4): concede the duel. Shown only inside a live showdown battle.
   FORFEIT,
 }
 
@@ -164,6 +164,8 @@ export class MenuUiHandler extends MessageUiHandler {
         condition: globalScene.phaseManager.getCurrentPhase().is("SelectModifierPhase"),
         options: [MenuOptions.EGG_GACHA],
       },
+      // Debug runs never touch the account's eggs or vouchers.
+      { condition: isFunDebugModeActive(globalScene.gameMode?.isFun), options: [MenuOptions.EGG_GACHA, MenuOptions.EGG_LIST] },
       { condition: bypassLogin, options: [MenuOptions.LOG_OUT] },
       { condition: !globalScene.currentBattle, options: [MenuOptions.SAVE_AND_QUIT] },
       // Showdown 1v1 (D4): a versus match is ephemeral (never saved) - hide Save and Quit and offer
@@ -190,9 +192,9 @@ export class MenuUiHandler extends MessageUiHandler {
       o === MenuOptions.FORFEIT
         ? i18next.t("menuUiHandler:forfeit", { defaultValue: "Forfeit" })
         : o === MenuOptions.MOODY_LEDGER
-          ? "Moody Ledger"
+          ? "Boons & Curses"
           : o === MenuOptions.MOODY_ENEMY
-            ? "Enemy Mood"
+            ? "Enemy Boons"
             : o === MenuOptions.ENDLESS_RIFT_LEDGER
               ? "Rift Ledger"
               : i18next.t(`menuUiHandler:${toCamelCase(MenuOptions[o])}`),
@@ -383,6 +385,28 @@ export class MenuUiHandler extends MessageUiHandler {
       },
       keepOpen: true,
     });
+    if (globalScene.gameData.hasSystemBackup()) {
+      manageDataOptions.push(
+        {
+          label: "Restore Backup",
+          handler: () => {
+            ui.revertMode();
+            globalScene.gameData.restoreSystemBackup();
+            return true;
+          },
+          keepOpen: true,
+        },
+        {
+          label: "Discard Backup",
+          handler: () => {
+            ui.revertMode();
+            globalScene.gameData.discardSystemBackup();
+            return true;
+          },
+          keepOpen: true,
+        },
+      );
+    }
     manageDataOptions.push(
       {
         label: i18next.t("menuUiHandler:exportData"),
@@ -607,6 +631,25 @@ export class MenuUiHandler extends MessageUiHandler {
       keepOpen: true,
     });
     communityOptions.push({
+      label: "Download Logs",
+      handler: () => {
+        const report = buildDiagnosticLogReport("");
+        void saveLogReportToDisk(report).then(result => {
+          const msg =
+            result === "picked" || result === "downloaded"
+              ? "Diagnostic logs saved."
+              : result === "cancelled"
+                ? ""
+                : "Could not save diagnostic logs.";
+          if (msg) {
+            globalScene.ui.showText(msg, null, () => globalScene.ui.showText("", 0), 1500);
+          }
+        });
+        return true;
+      },
+      keepOpen: true,
+    });
+    communityOptions.push({
       label: i18next.t("menuUiHandler:cancel"),
       handler: () => {
         globalScene.ui.revertMode();
@@ -615,6 +658,7 @@ export class MenuUiHandler extends MessageUiHandler {
     });
     this.communityConfig = {
       xOffset: 98,
+      maxOptions: 8,
       options: communityOptions,
     };
     this.setCursor(0);
@@ -689,9 +733,7 @@ export class MenuUiHandler extends MessageUiHandler {
     let error = false;
 
     if (button === Button.ACTION) {
-      // Showdown 1v1 (D4): Forfeit is resolved from the ACTUAL selected option, bypassing the
-      // adjustedCursor heuristic below (Forfeit is enum-last + only shown in a showdown battle, so it
-      // never affects the mapping of any other option).
+      // Showdown 1v1 (D4): Forfeit is resolved from the actual selected option.
       if (this.menuOptions[this.cursor] === MenuOptions.FORFEIT) {
         this.forfeitShowdown();
         ui.playSelect();
@@ -724,18 +766,10 @@ export class MenuUiHandler extends MessageUiHandler {
         ui.playSelect();
         return true;
       }
-      let adjustedCursor = this.cursor;
-      const excludedMenu = this.excludedMenus().find(e => e.condition);
-      if (excludedMenu !== undefined && excludedMenu.options !== undefined && excludedMenu.options.length > 0) {
-        const sortedOptions = excludedMenu.options.sort();
-        for (const imo of sortedOptions) {
-          if (adjustedCursor >= imo) {
-            adjustedCursor++;
-          } else {
-            break;
-          }
-        }
-      }
+      // The visible list already has every hidden option removed, so read the selection from it.
+      // Recomputing it from only the first active hide rule picked the wrong entry whenever more
+      // than one rule was active (e.g. Log Out is always hidden in guest builds).
+      const adjustedCursor = this.menuOptions[this.cursor];
       this.showText("", 0);
       switch (adjustedCursor) {
         case MenuOptions.GAME_SETTINGS:

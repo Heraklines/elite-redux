@@ -216,15 +216,9 @@ export class CommandPhase extends FieldPhase {
         }
         return;
       }
-      // Triple: the lone survivor can sit at ANY slot (0/1/2), so command IT - a hardcoded slot 0
-      // (CENTER) could point at a fainted mon (the doubles assumption that the survivor is always
-      // slot 0). Binary keeps the exact legacy CENTER(=0) behavior.
-      if (globalScene.currentBattle.getBattlerCount() >= 3) {
-        const survivor = globalScene.getPlayerField().find(p => p.isActive());
-        this.fieldIndex = survivor ? globalScene.getPlayerField().indexOf(survivor) : FieldPosition.CENTER;
-      } else {
-        this.fieldIndex = FieldPosition.CENTER;
-      }
+      // Lone survivor can sit at ANY slot (doubles or triples), so command the active survivor.
+      const activeIndex = globalScene.getPlayerField().findIndex(p => p.isActive());
+      this.fieldIndex = activeIndex === -1 ? FieldPosition.CENTER : activeIndex;
       return;
     }
 
@@ -1908,6 +1902,29 @@ export class CommandPhase extends FieldPhase {
    */
   private tryLeaveField(cursor?: number, isBatonSwitch = false): boolean {
     const currentBattle = globalScene.currentBattle;
+    const playerPokemon = this.getPokemon();
+
+    // A Pokemon under the Commander effect (Dondozo with Tatsugiri) cannot switch out or flee.
+    const commandedTag = playerPokemon.getTag(BattlerTagType.COMMANDED);
+    const isCommanded = commandedTag?.getSourcePokemon()?.isActive(true);
+
+    if (isCommanded) {
+      if (this.isSwitch) {
+        globalScene.ui.setMode(UiMode.MESSAGE).then(() => {
+          globalScene.ui.showText(
+            i18next.t("battle:noEscapeForce"),
+            null,
+            () => {
+              globalScene.ui.showText("", 0);
+              globalScene.ui.setMode(UiMode.COMMAND, this.fieldIndex);
+            },
+            null,
+            true,
+          );
+        });
+      }
+      return false;
+    }
 
     if (isBatonSwitch || !this.handleTrap()) {
       currentBattle.turnCommands[this.fieldIndex] = this.isSwitch

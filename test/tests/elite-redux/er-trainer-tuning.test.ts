@@ -29,6 +29,8 @@ describe("ER trainer tuning (er-trainer-tuning.json loader)", () => {
 
   it("overrides the per-difficulty trainer cadence", () => {
     setErDifficulty("elite");
+    // Clear committed er-trainer-tuning.json (which overrides elite to 5) so we test default cadence 4 first.
+    setErTrainerTuningForTesting({});
     // Default Elite cadence is 4 → wave 16 forces a trainer.
     expect(erForcesTrainerWave(16)).toBe(true);
     setErTrainerTuningForTesting({ frequency: { elite: { trainerCadence: 7 } } });

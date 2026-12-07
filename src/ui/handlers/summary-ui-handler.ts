@@ -21,6 +21,9 @@ import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { erStreakBonusPercent } from "#data/elite-redux/er-money-streak";
 import { getErMoveDetailPages, type MoveDetailRow } from "#data/elite-redux/er-move-details";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
+import { ChallengeType } from "#enums/challenge-type";
+import { applyChallenges } from "#utils/challenge-utils";
+import { BooleanHolder } from "#utils/common";
 import { getMoodyModeState, MOODY_BOON_BY_ID, MOODY_CURSE_BY_ID } from "#data/elite-redux/moody/moody-state";
 import { getLevelRelExp, getLevelTotalExp } from "#data/exp";
 import { getGenderColor, getGenderSymbol } from "#data/gender";
@@ -1160,7 +1163,7 @@ export class SummaryUiHandler extends UiHandler {
         // asset, so we hide the tab sprite and show a text label instead.
         if ((this.cursor as Page) === Page.ABILITIES || (this.cursor as Page) === Page.MOOD) {
           this.tabSprite.setVisible(false);
-          this.abilitiesTabText.setText(this.cursor === Page.MOOD ? "MOOD" : i18next.t("pokemonSummary:abilities"));
+          this.abilitiesTabText.setText(this.cursor === Page.MOOD ? "BOONS" : i18next.t("pokemonSummary:abilities"));
           this.abilitiesTabText.setVisible(true);
         } else {
           this.abilitiesTabText.setVisible(false);
@@ -1476,6 +1479,9 @@ export class SummaryUiHandler extends UiHandler {
       case Page.STATS: {
         this.statsContainer = globalScene.add.container(0, -pageBg.height);
         pageContainer.add(this.statsContainer);
+        // Added first so that all other elements on the page (e.g. titles, prompts and stats) render above held items
+        const itemIconsContainer = globalScene.add.container(0, 0);
+        this.statsContainer.add(itemIconsContainer);
         this.permStatsContainer = globalScene.add.container(27, 56);
         this.statsContainer.add(this.permStatsContainer);
         this.ivContainer = globalScene.add.container(27, 56);
@@ -1582,7 +1588,7 @@ export class SummaryUiHandler extends UiHandler {
           const icon = item.getIcon(true);
 
           icon.setPosition((i % 17) * 12 + 3, 14 * Math.floor(i / 17) + 15);
-          this.statsContainer.add(icon);
+          itemIconsContainer.add(icon);
 
           icon.setInteractive(new Phaser.Geom.Rectangle(0, 0, 32, 32), Phaser.Geom.Rectangle.Contains);
           icon.on("pointerover", () => {
@@ -1886,7 +1892,7 @@ export class SummaryUiHandler extends UiHandler {
 
     const mood = globalScene.add.container(0, -pageBg.height);
     pageContainer.add(mood);
-    const title = addTextObject(7, 4, "MOODY ATTACHMENTS", TextStyle.SUMMARY_HEADER).setOrigin(0, 0);
+    const title = addTextObject(7, 4, "BOONS & CURSES", TextStyle.SUMMARY_HEADER).setOrigin(0, 0);
     const hint = addTextObject(207, 5, this.moodyInspectMode ? "A inspect / B back" : "A focus", TextStyle.SUMMARY)
       .setOrigin(1, 0)
       .setAlpha(0.75);
@@ -1894,7 +1900,7 @@ export class SummaryUiHandler extends UiHandler {
 
     if (rows.length === 0) {
       mood.add(
-        addTextObject(107, 72, "No Moody effects affect this Pokemon.", TextStyle.WINDOW_ALT, {
+        addTextObject(107, 72, "No boons or curses affect this Pokémon.", TextStyle.WINDOW_ALT, {
           align: "center",
           wordWrap: { width: 190 * 6, useAdvancedWrap: true },
         }).setOrigin(0.5),
@@ -2223,6 +2229,18 @@ export class SummaryUiHandler extends UiHandler {
           rows.push({ label: `Ability ${avalancheNumber++}`, ability, avalanche: true });
         }
       }
+      if (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
+        for (const ability of innateAbilities.slice(3)) {
+          if (
+            ability
+            && ability.id !== AbilityId.NONE
+            && !avalancheIds.has(ability.id)
+            && !rows.some(row => row.ability.id === ability.id)
+          ) {
+            rows.push({ label: "All in 1", ability, temporary: true });
+          }
+        }
+      }
     }
 
     if (!viewOnly) {
@@ -2233,6 +2251,10 @@ export class SummaryUiHandler extends UiHandler {
         }
       }
     }
+
+    // Selectable abilities (Ability, Ability N, All in 1, Temporary) first, innates after.
+    // Innates were added earlier only so the extra rows above could skip duplicates of them.
+    rows.sort((a, b) => Number(a.slot !== undefined) - Number(b.slot !== undefined));
 
     // ER Black Shinies (#349): the GIFT row — the 5th, switchable ability.
     // Shown ONLY for black shinies (conditional UI per the maintainer spec),
@@ -2256,38 +2278,22 @@ export class SummaryUiHandler extends UiHandler {
       }
     }
 
-    // Fixed even grid (matches the ER ROM's clean N-row separation). Panel is
-    // 214x159 (summary_profile frame). Each row: an accent header bar with the
-    // aligned label + name, then the abbreviated description below.
+    // Packed grid: rows stack at their real height (accent header bar + abbreviated
+    // description + optional lock reason) so as many rows as fit are shown without
+    // scrolling and a 2-line description never overlaps the next row. Panel is
+    // 214x159 (summary_profile frame).
     const panelW = pageBg.width; // 214
-    const panelH = pageBg.height; // 159
-    const maxVisibleRows = 5;
-    const controlsH = 13;
-    const headerH = 13;
+    const panelH = pageBg.height || 159; // summary_profile frame height (unset in headless mocks)
+    const controlsH = 12;
+    const headerH = 11;
+    const rowGap = 0;
+    const availH = panelH - controlsH - 4;
     const labelX = 5;
     const nameX = 72;
+    const descOptions = { fontSize: "44px", wordWrap: { width: 1230 } };
+    const descOf = (row: Row): string => getErAbilityDescription(row.ability.id) ?? row.ability?.description ?? "";
 
-    this.abilitiesRows = [];
-    this.abilitiesRowCount = rows.length;
-    this.giftCycleBadge = null;
-    if (this.abilitiesCursor >= rows.length) {
-      this.abilitiesCursor = 0;
-    }
-    if (this.abilitiesCursor < this.abilitiesVisibleStart) {
-      this.abilitiesVisibleStart = this.abilitiesCursor;
-    } else if (this.abilitiesCursor >= this.abilitiesVisibleStart + maxVisibleRows) {
-      this.abilitiesVisibleStart = this.abilitiesCursor - maxVisibleRows + 1;
-    }
-    this.abilitiesVisibleStart = Math.max(
-      0,
-      Math.min(this.abilitiesVisibleStart, Math.max(0, rows.length - maxVisibleRows)),
-    );
-    const visibleRows = rows.slice(this.abilitiesVisibleStart, this.abilitiesVisibleStart + maxVisibleRows);
-    const rowH = Math.floor((panelH - controlsH - 4) / Math.max(visibleRows.length, 1));
-
-    visibleRows.forEach((row, i) => {
-      const top = controlsH + 2 + i * rowH;
-
+    const lockOf = (row: Row): { locked: boolean; lockIconKey: string | null; reason: string } => {
       // Lock state.
       let locked = false;
       let lockIconKey: string | null = null;
@@ -2309,18 +2315,24 @@ export class SummaryUiHandler extends UiHandler {
         const unlocked = isSlotUnlocked(passiveAttr, row.slot);
         const enabled = isSlotEnabled(passiveAttr, row.slot);
         const levelReq = isEnemy ? enemyLevelForSlot[row.slot] : 0;
-        const levelLocked = isEnemy && mon.level < levelReq;
+        const challengePassive = new BooleanHolder(false);
+        applyChallenges(ChallengeType.PASSIVE_ACCESS, mon, challengePassive);
+        const allInOneActive = globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne;
+        const isWildCaught = !isEnemy && mon.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
+        const levelLocked = isEnemy && mon.level < levelReq && !challengePassive.value && !allInOneActive;
         // Player FREE-innate slots, mirroring the in-battle innate panel
-        // (battle-info-overlay): the Youngster level ramp, Daily runs, an Innate
-        // Shrine attunement, and a TRUANT innate (a nerf) are live for free this
-        // run - NOT candy-gated. Without this the summary screen wrongly showed
-        // "unlock with candy" for innates that are actually active (the Youngster
-        // "shows all 4 but not unlocked" report).
+        // (battle-info-overlay): Active Passives challenge, wild-caught innates,
+        // Youngster level ramp, Daily runs, Innate Shrine, All in 1, and TRUANT are live
+        // for free this run - NOT candy-gated.
         const freeInnate =
           !isEnemy
-          && (row.slot < erYoungsterFreeInnateSlots(mon.level)
+          && (challengePassive.value
+            || allInOneActive
+            || isWildCaught
+            || row.slot < erYoungsterFreeInnateSlots(mon.level)
             || globalScene.gameMode?.isDaily === true
             || mon.customPokemonData?.erInnateShrineUnlocked === true
+            || mon.customPokemonData?.erRunUnlockedAbilitySlots?.includes(row.slot + 1) === true
             || row.ability?.id === AbilityId.TRUANT);
         if (levelLocked) {
           locked = true;
@@ -2338,16 +2350,69 @@ export class SummaryUiHandler extends UiHandler {
           reason = i18next.t("pokemonSummary:innateDisabled");
         }
       }
+      return { locked, lockIconKey, reason };
+    };
+
+    // Measure every row first (hidden text, then destroyed) so the window below
+    // can pick how many rows fit.
+    const locks = rows.map(lockOf);
+    const rowHeights = rows.map((row, i) => {
+      const probe = addTextObject(0, 0, descOf(row), TextStyle.WINDOW_ALT, descOptions);
+      const h = headerH + 1 + (probe.displayHeight ?? 0) + (locks[i].reason ? 8 : 0) + rowGap;
+      probe.destroy();
+      return h;
+    });
+    /** How many rows starting at `start` fit in the panel (always at least 1). */
+    const fitCount = (start: number): number => {
+      let used = 0;
+      let n = 0;
+      while (start + n < rows.length && (n === 0 || used + rowHeights[start + n] <= availH)) {
+        used += rowHeights[start + n++];
+      }
+      return n;
+    };
+
+    this.abilitiesRows = [];
+    this.abilitiesRowCount = rows.length;
+    this.giftCycleBadge = null;
+    if (this.abilitiesCursor >= rows.length) {
+      this.abilitiesCursor = 0;
+    }
+    if (this.abilitiesCursor < this.abilitiesVisibleStart) {
+      this.abilitiesVisibleStart = this.abilitiesCursor;
+    }
+    while (this.abilitiesCursor >= this.abilitiesVisibleStart + fitCount(this.abilitiesVisibleStart)) {
+      this.abilitiesVisibleStart++;
+    }
+    // Do not scroll past the point where the last row is already on screen.
+    while (
+      this.abilitiesVisibleStart > 0
+      && this.abilitiesVisibleStart - 1 + fitCount(this.abilitiesVisibleStart - 1) >= rows.length
+    ) {
+      this.abilitiesVisibleStart--;
+    }
+    const visibleRows = rows.slice(
+      this.abilitiesVisibleStart,
+      this.abilitiesVisibleStart + fitCount(this.abilitiesVisibleStart),
+    );
+    let nextTop = controlsH + 2;
+    // The summary_profile art has grey section bands made for the profile page; cover the list area.
+    container.add(globalScene.add.rectangle(1, controlsH + 1, panelW - 2, panelH - controlsH - 1, 0xf0f8f8, 1).setOrigin(0, 0));
+
+    visibleRows.forEach(row => {
+      const top = nextTop;
+      const { locked, lockIconKey, reason } = locks[rows.indexOf(row)];
+      nextTop += rowHeights[rows.indexOf(row)];
 
       // Accent header bar spanning the panel width.
       const bar = globalScene.add.rectangle(1, top, panelW - 2, headerH, 0x4a4a63, 1).setOrigin(0, 0);
       container.add(bar);
 
-      const labelText = addTextObject(labelX, top + 1, row.label, TextStyle.SUMMARY_GOLD, { fontSize: "64px" });
+      const labelText = addTextObject(labelX, top + 1, row.label, TextStyle.SUMMARY_GOLD, { fontSize: "60px" });
       labelText.setOrigin(0, 0);
       container.add(labelText);
 
-      const nameText = addTextObject(nameX, top + 1, row.ability?.name ?? "", TextStyle.SUMMARY, { fontSize: "64px" });
+      const nameText = addTextObject(nameX, top + 1, row.ability?.name ?? "", TextStyle.SUMMARY, { fontSize: "60px" });
       nameText.setOrigin(0, 0);
       nameText.setColor(getTextColor(locked ? TextStyle.SUMMARY_GRAY : TextStyle.SUMMARY));
       if (row.gift) {
@@ -2377,11 +2442,7 @@ export class SummaryUiHandler extends UiHandler {
       }
 
       // Description (abbreviated ER text). On the light page area below the bar.
-      const erShortDesc = getErAbilityDescription(row.ability.id) ?? row.ability?.description ?? "";
-      const descText = addTextObject(labelX, top + headerH + 1, erShortDesc, TextStyle.WINDOW_ALT, {
-        fontSize: "48px",
-        wordWrap: { width: 1230 },
-      });
+      const descText = addTextObject(labelX, top + headerH + 1, descOf(row), TextStyle.WINDOW_ALT, descOptions);
       descText.setOrigin(0, 0);
       descText.setColor(getTextColor(locked ? TextStyle.SUMMARY_GRAY : TextStyle.WINDOW_ALT));
       container.add(descText);
@@ -2407,16 +2468,24 @@ export class SummaryUiHandler extends UiHandler {
     const hiddenBelow = this.abilitiesVisibleStart + visibleRows.length < rows.length;
     const listPrompt = this.abilitiesSelectMode
       ? `${hiddenAbove ? "▲ " : ""}Scroll${hiddenBelow ? " ▼" : ""}${
-          rows.length > maxVisibleRows
+          visibleRows.length < rows.length
             ? `  ${this.abilitiesVisibleStart + 1}-${this.abilitiesVisibleStart + visibleRows.length}/${rows.length}`
             : ""
         }  Back: Exit`
       : `Confirm: Browse${hiddenBelow ? " ▼" : ""}${
-          rows.length > maxVisibleRows ? `  1-${visibleRows.length}/${rows.length}` : ""
+          visibleRows.length < rows.length ? `  1-${visibleRows.length}/${rows.length}` : ""
         }`;
     const cyclePrompt = addTextObject(panelW - 4, 2, listPrompt, TextStyle.SUMMARY, { fontSize: "38px" });
     cyclePrompt.setOrigin(1, 0);
     container.add(cyclePrompt);
+    if (!viewOnly && globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
+      const allInOneBadge = addTextObject(6, 2, "ALL IN 1", TextStyle.SUMMARY, {
+        fontSize: "38px",
+        color: "#40c850",
+      });
+      allInOneBadge.setOrigin(0, 0);
+      container.add(allInOneBadge);
+    }
 
     // Selection cursor + "Ⓐ Detail" prompt while the list owns directional input.
     this.abilitiesCursorObj = globalScene.add

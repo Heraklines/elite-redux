@@ -93,21 +93,56 @@ const GHOST_STUB_MEMBER = (speciesId: number) => ({
   variant: 0,
   passive: false,
   moves: [],
+  // er-ghost-teams.ts:444 requires real saved held items on late-Hell ghosts.
+  heldItems: [["LEFTOVERS", 1] as [string, number]],
 });
-const makeGhostStubPool = (waves: readonly number[]) =>
-  waves.map((wave, i) => ({
-    id: `audit-ghost-${i}`,
-    trainerName: "AuditGhost",
-    difficulty: "hell" as const,
-    waveReached: wave + 10,
-    isVictory: false,
-    timestamp: i,
-    party: [
-      GHOST_STUB_MEMBER(SpeciesId.GARCHOMP),
-      GHOST_STUB_MEMBER(SpeciesId.METAGROSS),
-      GHOST_STUB_MEMBER(SpeciesId.MILOTIC),
-    ],
-  }));
+const GHOST_STUB_SPECIES: readonly SpeciesId[] = [
+  SpeciesId.GARCHOMP,
+  SpeciesId.METAGROSS,
+  SpeciesId.MILOTIC,
+  SpeciesId.TYRANITAR,
+  SpeciesId.SALAMENCE,
+  SpeciesId.DRAGONITE,
+  SpeciesId.HYDREIGON,
+  SpeciesId.VOLCARONA,
+  SpeciesId.SCIZOR,
+  SpeciesId.LUCARIO,
+  SpeciesId.GARDEVOIR,
+  SpeciesId.ALAKAZAM,
+  SpeciesId.GENGAR,
+  SpeciesId.SNORLAX,
+  SpeciesId.LAPRAS,
+  SpeciesId.GYARADOS,
+];
+const makeGhostStubPool = (waves: readonly number[]) => {
+  // Late-Hell replaces half of ordinary trainer waves after wave 100 with ghosts
+  // (er-ghost-teams.ts:327, 1547), so seed 4 distinct stubs per scheduled wave
+  // (distinct uploader + 3-mon fingerprint per er-ghost-teams.ts:1900-1906).
+  const out = [];
+  let idx = 0;
+  for (const wave of waves) {
+    for (let copy = 0; copy < 4; copy++) {
+      const a = idx % GHOST_STUB_SPECIES.length;
+      const b = (a + 1 + Math.floor(idx / GHOST_STUB_SPECIES.length)) % GHOST_STUB_SPECIES.length;
+      const c = (b + 1 + (copy % 3)) % GHOST_STUB_SPECIES.length;
+      out.push({
+        id: `audit-ghost-${idx}`,
+        trainerName: `AuditGhost-${idx}`,
+        difficulty: "hell" as const,
+        waveReached: wave + 10,
+        isVictory: false,
+        timestamp: idx,
+        party: [
+          GHOST_STUB_MEMBER(GHOST_STUB_SPECIES[a]),
+          GHOST_STUB_MEMBER(GHOST_STUB_SPECIES[b === a ? (a + 1) % GHOST_STUB_SPECIES.length : b]),
+          GHOST_STUB_MEMBER(GHOST_STUB_SPECIES[c === a || c === b ? (b + 2) % GHOST_STUB_SPECIES.length : c]),
+        ],
+      });
+      idx++;
+    }
+  }
+  return out;
+};
 
 const MEGA_FORM_RE = /mega|primal|origin/i;
 

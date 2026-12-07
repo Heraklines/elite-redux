@@ -6,6 +6,7 @@ import {
   canApplyErEndlessAvalancheTrigger,
   recordErEndlessAvalancheTrigger,
 } from "#data/elite-redux/er-endless-rift-runtime";
+import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { dispatchCustomHeldItemAttrs } from "#data/elite-redux/item-studio/custom-item-hook";
 import type {
   AbAttrBaseParams,
@@ -37,6 +38,9 @@ export function getEnemyPassiveSlotLimit(pokemon: { isEnemy?: () => boolean; lev
   // missing fields as "not gated" so unit tests that exercise apply-ab-attrs
   // directly still see all 3 passive slots fire.
   if (typeof pokemon.isEnemy !== "function" || !pokemon.isEnemy()) {
+    return 3;
+  }
+  if (globalScene?.gameMode?.isFun && getFunModeConfig().allInOne) {
     return 3;
   }
   const lvl = pokemon.level ?? 100;

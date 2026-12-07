@@ -29,6 +29,7 @@ import { PokemonData } from "#system/pokemon-data";
 import type { OptionSelectItem } from "#ui/abstract-option-select-ui-handler";
 import type { EvolutionSceneUiHandler } from "#ui/evolution-scene-ui-handler";
 import { fixedInt } from "#utils/common";
+import { startAsyncSpan } from "#utils/perf-diagnostics";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { fadeOutSoundIfActive } from "#utils/sound-fade";
 import { toPascalCase } from "#utils/strings";
@@ -553,7 +554,9 @@ export class EvolutionPhase extends Phase {
       null,
       () => {
         this.pokemon.cry();
+        const endEvoLoadSpan = startAsyncSpan(`evolution.load:${this.pokemon.species?.name ?? "?"}`);
         this.pokemon.getPossibleEvolution(this.evolution).then(evolvedPokemon => {
+          endEvoLoadSpan(`into=${evolvedPokemon.species?.name ?? "?"}`);
           this.updateEvolvedPokemonSprites(evolvedPokemon);
           this.playEvolutionAnimation(evolvedPokemon);
         });

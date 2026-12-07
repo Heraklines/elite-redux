@@ -6,7 +6,8 @@ import { defaultStarterSpeciesAndEvolutions } from "#balance/pokemon-evolutions"
 import { type StarterSpeciesId, speciesStarterCosts } from "#balance/starters";
 import { erMegaTargetToBaseSpeciesId } from "#data/elite-redux/er-generic-pool-bans";
 import { ER_COLOR_HEX, erSpeciesMatchesColor } from "#data/elite-redux/er-monocolor";
-import { isErChapterStartWave } from "#data/elite-redux/er-run-pacing";
+import { getErBiomeLength, getErBiomeStartWave } from "#data/elite-redux/er-biome-structure";
+import { isErChapterStartWave, isErSprintRun } from "#data/elite-redux/er-run-pacing";
 import { ER_COLOR_NAMES } from "#data/elite-redux/er-species-colors";
 import { isErLineLegalForUsageTier, preloadErUsageTiers } from "#data/elite-redux/er-usage-tiers";
 import type { PokemonSpecies } from "#data/pokemon-species";
@@ -390,9 +391,10 @@ export abstract class Challenge {
    * Modifies whether a Pokemon can be added to the party.
    * @param pokemon - The Pokémon being caught
    * @param isValid - Whether the Pokémon can be added to the party or not
+   * @param _isGift - Whether the Pokémon was gifted/purchased rather than caught in battle
    * @returns Whether this function did anything
    */
-  applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder): boolean {
+  applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder, _isGift = false): boolean {
     return false;
   }
 
@@ -869,7 +871,7 @@ export class SingleTypeChallenge extends Challenge {
   applyPokemonInBattle(pokemon: Pokemon, valid: BooleanHolder): boolean {
     if (
       pokemon.isPlayer()
-      && !pokemon.isOfType(this.value - 1, false, false, true)
+      && !pokemon.isOfType(this.value - 1, false, false, true, true)
       && !SingleTypeChallenge.TYPE_OVERRIDES.some(
         o =>
           o.type === this.value - 1
@@ -886,7 +888,7 @@ export class SingleTypeChallenge extends Challenge {
   // in-battle check on the wild EnemyPokemon, without the isPlayer gate.
   override applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder): boolean {
     if (
-      !pokemon.isOfType(this.value - 1, false, false, true)
+      !pokemon.isOfType(this.value - 1, false, false, true, true)
       && !SingleTypeChallenge.TYPE_OVERRIDES.some(
         o =>
           o.type === this.value - 1
@@ -1214,13 +1216,25 @@ export class LimitedCatchChallenge extends Challenge {
     super(Challenges.LIMITED_CATCH, 1);
   }
 
-  override applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder): boolean {
+  override applyPokemonAddToParty(pokemon: EnemyPokemon, isValid: BooleanHolder, isGift = false): boolean {
+    if (isGift) {
+      return false;
+    }
     if (isValid.value) {
       const isTeleporter =
         globalScene.currentBattle.mysteryEncounter?.encounterType === MysteryEncounterType.TELEPORTING_HIJINKS
         && globalScene.currentBattle.mysteryEncounter.selectedOption
           !== globalScene.currentBattle.mysteryEncounter.options[2]; // don't allow catch when not choosing biome change option
-      const isFirstWave = isErChapterStartWave(pokemon.metWave);
+      const biomeLength = getErBiomeLength();
+      const biomeStartWave = getErBiomeStartWave();
+      const withinTrackedBiome =
+        !isErSprintRun()
+        && biomeLength !== null
+        && pokemon.metWave >= biomeStartWave
+        && pokemon.metWave < biomeStartWave + biomeLength;
+      const isFirstWave = withinTrackedBiome
+        ? pokemon.metWave === biomeStartWave
+        : isErChapterStartWave(pokemon.metWave);
       isValid.value = isTeleporter || isFirstWave;
       return true;
     }
@@ -1451,7 +1465,7 @@ export class UsageTierChallenge extends Challenge {
     return this.startingRoots.includes(root) || isErLineLegalForUsageTier(root, this.value);
   }
 
-  /** Snapshot the opening party's line roots once, at the first battle (grandfather). */
+  /** Snapshot the opening party's legal line roots once, at the first battle (grandfather). */
   private captureStartingRoots(): void {
     if (this.startingRootsCaptured) {
       return;
@@ -1460,12 +1474,12 @@ export class UsageTierChallenge extends Challenge {
     const roots = new Set<number>();
     for (const mon of globalScene.getPlayerParty()) {
       const root = this.resolveRoot(mon.species);
-      if (root !== undefined) {
+      if (root !== undefined && isErLineLegalForUsageTier(root, this.value)) {
         roots.add(root);
       }
       if (mon.isFusion() && mon.fusionSpecies != null) {
         const fusionRoot = this.resolveRoot(mon.fusionSpecies);
-        if (fusionRoot !== undefined) {
+        if (fusionRoot !== undefined && isErLineLegalForUsageTier(fusionRoot, this.value)) {
           roots.add(fusionRoot);
         }
       }

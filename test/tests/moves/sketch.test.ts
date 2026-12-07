@@ -94,4 +94,23 @@ describe("Moves - Sketch", () => {
     expect(playerPokemon.moveset[0]?.moveId).toBe(MoveId.METRONOME);
     expect(playerPokemon.hp).toBeLessThan(playerPokemon.getMaxHp()); // Make sure opponent actually used False Swipe
   });
+
+  it("should fail if the user is transformed", async () => {
+    game.override.enemyMoveset([MoveId.SKETCH, MoveId.CELEBRATE]);
+    await game.classicMode.startBattle(SpeciesId.FEEBAS);
+
+    // Turn 1: transform into the enemy to copy [Sketch, Celebrate].
+    game.move.use(MoveId.TRANSFORM);
+    await game.toNextTurn();
+
+    // Turn 2: enemy uses Harden (a move the transformed player does NOT know)
+    // before player uses Sketch. Without the isTransformed() guard, Sketch would
+    // succeed and copy Harden; with it, Sketch must fail.
+    game.move.select(MoveId.SKETCH);
+    await game.move.forceEnemyMove(MoveId.HARDEN);
+    await game.setTurnOrder([BattlerIndex.ENEMY, BattlerIndex.PLAYER]);
+    await game.toNextTurn();
+
+    expect(game.field.getPlayerPokemon()).toHaveUsedMove({ move: MoveId.SKETCH, result: MoveResult.FAIL });
+  });
 });

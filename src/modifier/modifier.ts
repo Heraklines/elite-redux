@@ -16,7 +16,7 @@ import { ER_COMMUNITY_ITEM_CONFIG, type ErCommunityItemKind } from "#data/elite-
 import { getErEndlessHeldItemCandidateIndex, hasErEndlessRift } from "#data/elite-redux/er-endless-continuation";
 import { applyErEndlessHealing } from "#data/elite-redux/er-endless-rift-runtime";
 import { canUseFunMegaStone, getFunRealMegaChange } from "#data/elite-redux/er-fun-mega-mode";
-import { getFunModeConfig, isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
+import { getColorfulPlateType, getFunModeConfig, isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import type { GreaterAbilityRandomizerChoiceCache } from "#data/elite-redux/er-greater-ability-randomizer";
 import { randomizePokemonMove } from "#data/elite-redux/er-move-randomizer";
 import { ER_RELIC_CONFIG, type ErRelicKind } from "#data/elite-redux/er-relics";
@@ -543,6 +543,49 @@ export class DoubleBattleChanceBoosterModifier extends LapsingPersistentModifier
 }
 
 /**
+ * Temporary 5-battle lure that increases the Triple Battle chance from 1% to 5%.
+ */
+export class TripleBattleChanceBoosterModifier extends LapsingPersistentModifier {
+  match(modifier: Modifier): boolean {
+    return modifier instanceof TripleBattleChanceBoosterModifier && modifier.getMaxBattles() === this.getMaxBattles();
+  }
+
+  clone(): TripleBattleChanceBoosterModifier {
+    return new TripleBattleChanceBoosterModifier(
+      this.type,
+      this.getMaxBattles(),
+      this.getBattleCount(),
+      this.stackCount,
+    );
+  }
+
+  override apply(): boolean {
+    return true;
+  }
+}
+
+/**
+ * Permanent high-rarity key item that boosts Triple Battle chance from 1% to 5% for the entire run.
+ */
+export class PermanentTripleBattleBoosterModifier extends PersistentModifier {
+  match(modifier: Modifier): boolean {
+    return modifier instanceof PermanentTripleBattleBoosterModifier;
+  }
+
+  override getMaxStackCount(): number {
+    return 1;
+  }
+
+  clone(): PermanentTripleBattleBoosterModifier {
+    return new PermanentTripleBattleBoosterModifier(this.type, this.stackCount);
+  }
+
+  override apply(): boolean {
+    return true;
+  }
+}
+
+/**
  * Modifier used for party-wide items, specifically the X items, that
  * temporarily increases the stat stage multiplier of the corresponding
  * {@linkcode TempBattleStat}.
@@ -963,7 +1006,7 @@ export class BaseStatModifier extends PokemonHeldItemModifier {
    * @returns always `true`
    */
   override apply(_pokemon: Pokemon, baseStats: number[]): boolean {
-    baseStats[this.stat] = Math.floor(baseStats[this.stat] * (1 + this.getStackCount() * 0.1));
+    baseStats[this.stat] = Math.floor(baseStats[this.stat] * (1 + this.getStackCount() * 0.15));
     return true;
   }
 
@@ -972,7 +1015,7 @@ export class BaseStatModifier extends PokemonHeldItemModifier {
   }
 
   getMaxHeldItemCount(pokemon: Pokemon): number {
-    return pokemon.ivs[this.stat];
+    return Math.max(10, pokemon.ivs[this.stat]);
   }
 }
 
@@ -3576,6 +3619,16 @@ export class PokemonFormChangeItemModifier extends PokemonHeldItemModifier {
    * @returns `true` if the form change item was applied
    */
   override apply(pokemon: Pokemon, active: boolean): boolean {
+    if (
+      globalScene.gameMode.isFun
+      && getFunModeConfig().colorfulMons
+      && getColorfulPlateType(this.formChangeItem) != null
+      && pokemon.species.speciesId !== SpeciesId.ARCEUS
+    ) {
+      this.active = active;
+      void pokemon.updateInfo();
+      return true;
+    }
     if (globalScene.gameMode.isFun && getFunModeConfig().megaMode) {
       if (active) {
         if (pokemon.customPokemonData.erFunMegaStone === this.formChangeItem) {
@@ -3642,7 +3695,10 @@ export class PokemonFormChangeItemModifier extends PokemonHeldItemModifier {
 export function isPlayerManagedHeldItemTransferable(modifier: PokemonHeldItemModifier): boolean {
   return (
     modifier.isTransferable
-    || (modifier instanceof PokemonFormChangeItemModifier && globalScene.gameMode.isFun && getFunModeConfig().megaMode)
+    || (modifier instanceof PokemonFormChangeItemModifier
+      && globalScene.gameMode.isFun
+      && (getFunModeConfig().megaMode
+        || (getFunModeConfig().colorfulMons && getColorfulPlateType(modifier.formChangeItem) != null)))
   );
 }
 
@@ -3965,6 +4021,16 @@ export abstract class HeldItemTransferModifier extends PokemonHeldItemModifier {
   }
 
   /**
+   * Checks if this item can steal and if the holder has not fainted.
+   * @param pokemon The {@linkcode Pokemon} holding this item
+   * @param target The {@linkcode Pokemon} to steal from (optional)
+   * @returns `true` if an item can be stolen; false otherwise.
+   */
+  override shouldApply(pokemon: Pokemon, target?: Pokemon): boolean {
+    return super.shouldApply(pokemon, target) && !pokemon.isFainted();
+  }
+
+  /**
    * Steals an item, chosen randomly, from a set of target Pokemon.
    * @param pokemon The {@linkcode Pokemon} holding this item
    * @param target The {@linkcode Pokemon} to steal from (optional)
@@ -4010,7 +4076,7 @@ export abstract class HeldItemTransferModifier extends PokemonHeldItemModifier {
       );
       const randItem = itemModifiers[randItemIndex];
       const stackBefore = randItem.stackCount;
-      if (globalScene.tryTransferHeldItemModifier(randItem, pokemon, false)) {
+      if (globalScene.tryTransferHeldItemModifier(randItem, pokemon, false, 1, undefined, undefined, true, true)) {
         transferredModifierTypes.push(randItem.type);
         itemModifiers.splice(randItemIndex, 1);
       } else if (randItem.stackCount < stackBefore && randItem.stackCount <= 0) {
@@ -4668,6 +4734,8 @@ const ModifierClassMap = Object.freeze({
   AddVoucherModifier,
   LapsingPersistentModifier,
   DoubleBattleChanceBoosterModifier,
+  TripleBattleChanceBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   TempStatStageBoosterModifier,
   TempCritBoosterModifier,
   MapModifier,

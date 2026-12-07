@@ -33,6 +33,7 @@ describe("title mode selection", () => {
   });
 
   it("hides daily and endless modes while keeping unlocked challenge mode", async () => {
+    vi.stubEnv("VITE_COOP_SERVER_URL", "https://coop.example.test");
     let titleOptions: OptionSelectItem[] = [];
     let modeOptions: OptionSelectItem[] = [];
     const scene = {
@@ -72,7 +73,38 @@ describe("title mode selection", () => {
     expect(modeOptions).not.toContainEqual(expect.objectContaining({ semanticId: "co-op" }));
   });
 
+  it("hides co-op, showdown, and tournaments when VITE_COOP_SERVER_URL is unset", async () => {
+    vi.stubEnv("VITE_COOP_SERVER_URL", "");
+    let titleOptions: OptionSelectItem[] = [];
+    let modeOptions: OptionSelectItem[] = [];
+    const scene = {
+      gameData: { isUnlocked: vi.fn().mockReturnValue(true) },
+      ui: {
+        setMode: vi.fn((_mode, config?: OptionSelectConfig) => {
+          titleOptions = config?.options ?? [];
+        }),
+        showText: vi.fn((_message, _delay, callback?: () => void) => callback?.()),
+        setOverlayMode: vi.fn((_mode, config: OptionSelectConfig) => {
+          modeOptions = config.options;
+        }),
+      },
+    } as unknown as BattleScene;
+    initGlobalScene(scene);
+
+    const phase = new TitlePhase() as unknown as {
+      showOptions(lastSessionSlot: number): Promise<void>;
+    };
+    await phase.showOptions(-1);
+    titleOptions.find(option => option.semanticId === "new-game")?.handler();
+
+    expect(modeOptions).not.toContainEqual(expect.objectContaining({ semanticId: "co-op" }));
+    expect(modeOptions).not.toContainEqual(expect.objectContaining({ semanticId: "showdown" }));
+    expect(modeOptions).not.toContainEqual(expect.objectContaining({ semanticId: "showdown-tournaments" }));
+    expect(modeOptions).toContainEqual(expect.objectContaining({ semanticId: "fun-mode" }));
+  });
+
   it("keeps tournaments visible but returns disabled clicks to the modes", async () => {
+    vi.stubEnv("VITE_COOP_SERVER_URL", "https://coop.example.test");
     let titleOptions: OptionSelectItem[] = [];
     let modeOptions: OptionSelectItem[] = [];
     const showText = vi.fn((_message, _delay, callback?: () => void) => callback?.());
@@ -127,6 +159,7 @@ describe("title mode selection", () => {
   });
 
   it("routes Showdown 1v1 to lockstep without a duplicate Sync entry", async () => {
+    vi.stubEnv("VITE_COOP_SERVER_URL", "https://coop.example.test");
     let titleOptions: OptionSelectItem[] = [];
     let modeOptions: OptionSelectItem[] = [];
     const scene = {

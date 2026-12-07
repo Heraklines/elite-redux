@@ -570,7 +570,7 @@ export class PartyUiHandler extends MessageUiHandler {
 
   private blockInput: boolean;
 
-  private static FilterAll = (_pokemon: PlayerPokemon) => null;
+  public static FilterAll = (_pokemon: PlayerPokemon) => null;
 
   public static FilterNonFainted = (pokemon: PlayerPokemon) => {
     if (pokemon.isFainted()) {
@@ -682,7 +682,10 @@ export class PartyUiHandler extends MessageUiHandler {
 
     this.partyMessageBox = partyMessageBox;
 
-    const partyMessageText = addTextObject(10, 8, defaultMessage, TextStyle.WINDOW, { maxLines: 2 });
+    const partyMessageText = addTextObject(10, 8, defaultMessage, TextStyle.WINDOW, {
+      maxLines: 2,
+      wordWrap: { width: 1440 },
+    });
     partyMessageText.setName("text-party-msg");
 
     partyMessageText.setOrigin(0);

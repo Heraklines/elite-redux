@@ -1,5 +1,6 @@
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { erHasDuskMask } from "#data/elite-redux/er-community-items";
 import { erWeathervaneBlocksWeatherDamage } from "#data/elite-redux/er-relics";
 import { erTacticalBlocksWeatherDamage } from "#data/elite-redux/er-tactical-items";
 import type { Weather } from "#data/weather";
@@ -75,7 +76,7 @@ export class WeatherEffectPhase extends CommonAnimPhase {
         if (!pokemon || pokemon.switchOutStatus || pokemon.isFainted()) {
           return;
         }
-        if (pokemon.isOfType(PokemonType.GHOST) || pokemon.isOfType(PokemonType.PSYCHIC)) {
+        if (pokemon.isOfType(PokemonType.GHOST) || pokemon.isOfType(PokemonType.PSYCHIC) || erHasDuskMask(pokemon)) {
           return;
         }
         for (const stat of ER_FOG_DECAY_STATS) {

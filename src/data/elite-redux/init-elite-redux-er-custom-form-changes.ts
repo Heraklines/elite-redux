@@ -50,14 +50,29 @@
 // correct in archetype-dispatcher.ts / init-abilities.ts).
 // =============================================================================
 
-import { installErFormSpriteRedirect } from "#data/elite-redux/er-form-sprite-redirect";
+import { allMoves } from "#data/data-lists";
+import {
+  installErFormSpriteRedirect,
+  installErSpeciesFormSpriteDispatch,
+} from "#data/elite-redux/er-form-sprite-redirect";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { getErSpriteSlug } from "#data/elite-redux/init-elite-redux-custom-species";
-import { SpeciesFormChangeAbilityTrigger, SpeciesFormChangeManualTrigger } from "#data/form-change-triggers";
-import { pokemonFormChanges, SpeciesFormChange } from "#data/pokemon-forms";
+import { mapErAbilityId } from "#data/elite-redux/init-elite-redux-species";
+import {
+  SpeciesFormChangeAbilityTrigger,
+  SpeciesFormChangeActiveTrigger,
+  SpeciesFormChangeItemTrigger,
+  SpeciesFormChangeManualTrigger,
+  SpeciesFormChangePreMoveTrigger,
+} from "#data/form-change-triggers";
+import { pokemonFormChanges, SpeciesFormChange, SpeciesFormChangeCondition } from "#data/pokemon-forms";
 import type { PokemonForm as PokemonFormType, PokemonSpecies } from "#data/pokemon-species";
 import { PokemonForm } from "#data/pokemon-species";
+import { AbilityId } from "#enums/ability-id";
+import { FormChangeItem } from "#enums/form-change-item";
+import { MoveCategory } from "#enums/move-category";
+import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import type { SpeciesId } from "#enums/species-id";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
@@ -99,7 +114,7 @@ function mapErType(erTypeId: number | null): PokemonType | null {
 }
 
 /** How the injected form's `<base> -> form` (and optional revert) edges fire. */
-type FormChangeTriggerKind = "manual" | "manual-oneway" | "ability";
+type FormChangeTriggerKind = "manual" | "manual-oneway" | "ability" | "item" | "stance-change";
 
 /** One ER-custom battle-form injection spec. */
 interface ErCustomFormSpec {
@@ -115,29 +130,27 @@ interface ErCustomFormSpec {
    * Trigger kind for the form-change edges:
    *   - "manual"  → SpeciesFormChangeManualTrigger (HP-threshold archetypes call
    *     `triggerPokemonFormChange(.., SpeciesFormChangeManualTrigger)`); a revert
-   *     edge (`form -> ""`) is also registered so the holder reverts above the
-   *     threshold (Wishiwashi-style bidirectional School).
+   *     edge (`form -> preFormKey`) is also registered so the holder reverts above
+   *     the threshold (Wishiwashi-style bidirectional School / Ape Shift).
    *   - "manual-oneway" → SpeciesFormChangeManualTrigger, but ONE-WAY: only the
-   *     `<base> -> form` transform edge is registered, NO revert. Used by fire-
-   *     interaction transforms like Flammable Coat (Lumbering Sloth -> Engulfed):
-   *     once transformed, the manual trigger has nothing to match and re-firing it
-   *     is a no-op. (A revert edge would send Engulfed back to base on the next
-   *     fire interaction — wrong; the dex change is permanent.)
-   *   - "ability" → SpeciesFormChangeAbilityTrigger (Battle Bond reads this via
-   *     PostVictoryFormChangeAbAttr); ONE-WAY (no revert edge), like Greninja.
+   *     `<preFormKey> -> form` transform edge is registered, NO revert.
+   *   - "ability" → SpeciesFormChangeAbilityTrigger (Battle Bond / Disguise).
+   *   - "item" → SpeciesFormChangeItemTrigger using `item` (Mega/Primal stone).
+   *   - "stance-change" → PreMove (damaging -> blade, King's Shield / switchout -> shield)
+   *     gated on `AbilityId.STANCE_CHANGE` (Aegislash Redux & Mega Aegislash Redux).
    */
   readonly trigger: FormChangeTriggerKind;
   /**
-   * When true, ALSO register the `form -> ""` (revert) edge keyed on the SAME
-   * trigger, making the change bidirectional. Required for Disguise-style forms
-   * (Mimikyu tiers): vanilla DISGUISE resets to form 0 via
-   * PostBattleInitFormChangeAbAttr / PostFaintFormChangeAbAttr, both of which
-   * fire `triggerPokemonFormChange(.., SpeciesFormChangeAbilityTrigger)` — that
-   * no-ops (the busted disguise never heals) unless a `busted -> ""` ability
-   * edge exists. Vanilla Mimikyu registers both directions; the ER custom tiers
-   * were one-way, so their busted disguise never restored between battles / on
-   * faint. `"manual"` already auto-registers its revert edge, so this flag is
-   * only meaningful for `"ability"` / `"manual-oneway"`.
+   * Source form key(s) that can transition into `formKey`. Defaults to `[""]`.
+   */
+  readonly preFormKeys?: readonly string[];
+  /** Held item for `trigger: "item"` specs (e.g. ZYGARDITE, PHANTOM_METEOR). */
+  readonly item?: FormChangeItem;
+  /** Whether the injected form is battle-only unobtainable. Defaults to `true` (false for item megas/primals). */
+  readonly isUnobtainable?: boolean;
+  /**
+   * When true, ALSO register the `form -> preFormKey` (revert) edge keyed on the SAME
+   * trigger, making the change bidirectional.
    * @defaultValue `false`
    */
   readonly restorable?: boolean;
@@ -211,6 +224,87 @@ const ER_CUSTOM_FORM_SPECS: readonly ErCustomFormSpec[] = [
     formName: "Engulfed",
     trigger: "manual-oneway",
   },
+  {
+    // Ape Shift (734): Slaking Mega ⇄ Slaking Mega Ape Shift at ≤50% HP.
+    // HpThresholdFormChangeAbAttr (archetype-dispatcher case 734) looks for
+    // `targetFormKey: "transformed"` and fires SpeciesFormChangeManualTrigger.
+    baseErId: 289, // SPECIES_SLAKING → pkrg 289
+    sourceErId: 1856, // SPECIES_SLAKING_MEGA_APE_SHIFT → pkrg 10448
+    preFormKeys: ["mega"],
+    formKey: "transformed",
+    formName: "Ape Shift",
+    trigger: "manual",
+  },
+  {
+    // Mega Zygarde: ER attaches SPECIES_ZYGARDE_COMPLETE_MEGA (1885) to
+    // SPECIES_ZYGARDE_COMPLETE (1742 → pkrg 10334), leaving playable Zygarde (718)
+    // unable to receive Zygardite or Mega Evolve. Inject "mega" directly onto
+    // SpeciesId.ZYGARDE with Zygardite edges from all Zygarde base/PC/complete forms.
+    baseErId: 718, // SPECIES_ZYGARDE → pkrg 718
+    sourceErId: 1885, // SPECIES_ZYGARDE_COMPLETE_MEGA → pkrg 10476
+    preFormKeys: ["50", "10", "50-pc", "10-pc", "complete", "10-complete"],
+    formKey: "mega",
+    formName: "Mega",
+    trigger: "item",
+    item: FormChangeItem.ZYGARDITE,
+    isUnobtainable: false,
+  },
+  {
+    // Battle Bond: Chesnaught Battle Bond → Clemont on a KO, one-way.
+    baseErId: 1860, // SPECIES_CHESNAUGHT_BATTLE_BOND → pkrg 10451
+    sourceErId: 1861, // SPECIES_CHESNAUGHT_CLEMONT → pkrg 10452
+    formKey: "clemont",
+    formName: "Clemont",
+    trigger: "ability",
+  },
+  {
+    // Battle Bond: Delphox Battle Bond → Serena on a KO, one-way.
+    baseErId: 1862, // SPECIES_DELPHOX_BATTLE_BOND → pkrg 10453
+    sourceErId: 1863, // SPECIES_DELPHOX_SERENA → pkrg 10454
+    formKey: "serena",
+    formName: "Serena",
+    trigger: "ability",
+  },
+  {
+    // Stance Change: Aegislash Redux (Shield ⇄ Blade).
+    baseErId: 2509, // SPECIES_AEGISLASH_REDUX → pkrg 10692
+    sourceErId: 2510, // SPECIES_AEGISLASH_BLADE_REDUX → pkrg 10693
+    formKey: "blade",
+    formName: "Blade",
+    trigger: "stance-change",
+  },
+  {
+    // Stance Change: Mega Aegislash Redux (Mega Shield ⇄ Mega Blade).
+    baseErId: 2509, // SPECIES_AEGISLASH_REDUX → pkrg 10692
+    sourceErId: 2169, // SPECIES_AEGISLASH_BLADE_REDUX_MEGA → pkrg 10547
+    preFormKeys: ["mega"],
+    formKey: "mega-blade",
+    formName: "Mega Blade",
+    trigger: "stance-change",
+  },
+  {
+    // Primal / Rayquaza form for Mimikyu Apex via Phantom Meteor.
+    // ER_MEGA_FORMS only mapped 2639 (Apex Busted) -> 1855, leaving playable
+    // Mimikyu Apex (2638 → pkrg 10821) without a Phantom Meteor edge.
+    baseErId: 2638, // SPECIES_MIMIKYU_APEX → pkrg 10821
+    sourceErId: 2584, // SPECIES_MIMIKYU_RAYQUAZA → pkrg 10767
+    preFormKeys: ["", "busted"],
+    formKey: "primal",
+    formName: "Rayquaza",
+    trigger: "item",
+    item: FormChangeItem.PHANTOM_METEOR,
+    isUnobtainable: false,
+  },
+  {
+    // Polartic -> Polartic Bluemoon via Blue Moon Orb (item-triggered form change).
+    baseErId: 1031, // SPECIES_POLARTIC → pkrg 10005
+    sourceErId: 1846, // SPECIES_POLARTIC_BLUEMOON → pkrg 10438
+    formKey: "bluemoon",
+    formName: "Blue Moon",
+    trigger: "item",
+    item: FormChangeItem.BLUE_MOON_ORB,
+    isUnobtainable: false,
+  },
 ];
 
 /** Lazily-built map: an ER battle-FORM dump species pk id -> its BASE species pk id. */
@@ -231,6 +325,10 @@ export function erBattleFormDumpToBaseSpeciesId(speciesId: number): number | und
   if (ER_BATTLE_FORM_DUMP_TO_BASE === null) {
     const map = new Map<number, number>();
     for (const spec of ER_CUSTOM_FORM_SPECS) {
+      // Only redirect ER-custom battle-form dumps (not item megas/primals or vanilla bases).
+      if (spec.trigger === "item" || spec.baseErId < 1000) {
+        continue;
+      }
       const dump = ER_ID_MAP.species[spec.sourceErId];
       const base = ER_ID_MAP.species[spec.baseErId];
       if (dump !== undefined && base !== undefined && dump !== base) {
@@ -407,9 +505,28 @@ function injectAlternateForm(
   const [hp, atk, def, spatk, spdef, spd] = draft.baseStats;
   const baseTotal = hp + atk + def + spatk + spdef + spd;
 
-  // The alternate form keeps the base mon's ability slots so an already-summoned
-  // holder keeps a valid abilityIndex across the swap (matching the Revelation
-  // precedent). Stats / types come from the ER source draft.
+  // Map the target form's real ER abilities & innates (falling back to the base
+  // mon's slot only if an ER slot is 0/unmapped). Previously this copied the base
+  // mon's kit unconditionally, stripping Lumbering Sloth Engulfed of Pyromancy
+  // and Darmanitan Redux Blunder / Slaking Ape Shift / Zygarde Mega of their
+  // form-specific abilities.
+  const mapSlot = (erAbId: number | undefined, fallback: AbilityId): AbilityId => {
+    if (!erAbId) {
+      return fallback;
+    }
+    const mapped = mapErAbilityId(erAbId);
+    return mapped !== AbilityId.NONE ? mapped : fallback;
+  };
+  const basePassives = base.getPassiveAbilities();
+  const ab1 = mapSlot(draft.abilities[0], base.ability1);
+  const ab2 = mapSlot(draft.abilities[1], base.ability2);
+  const abH = mapSlot(draft.abilities[2], base.abilityHidden);
+  const passives: [AbilityId, AbilityId, AbilityId] = [
+    mapSlot(draft.innates[0], basePassives[0] ?? AbilityId.NONE),
+    mapSlot(draft.innates[1], basePassives[1] ?? AbilityId.NONE),
+    mapSlot(draft.innates[2], basePassives[2] ?? AbilityId.NONE),
+  ];
+
   const form = new PokemonForm(
     spec.formName,
     spec.formKey,
@@ -417,9 +534,9 @@ function injectAlternateForm(
     type2,
     base.height,
     base.weight,
-    base.ability1,
-    base.ability2,
-    base.abilityHidden,
+    ab1,
+    ab2,
+    abH,
     baseTotal,
     hp,
     atk,
@@ -433,11 +550,9 @@ function injectAlternateForm(
     false, // genderDiffs
     null, // formSpriteKey — derived from formKey
     false, // isStarterSelectable
-    true, // isUnobtainable — battle-only form, only reachable via the ability
+    spec.isUnobtainable ?? true, // battle-only forms stay unobtainable; item megas/primals are obtainable
   );
-  // Carry the base mon's passive (innate) triple onto the form so the ER
-  // 3-passive system keeps firing (e.g. Locust Swarm stays active in Hivemind).
-  form.setPassives(base.getPassiveAbilities());
+  form.setPassives(passives);
 
   const formMut = form as unknown as { speciesId: number; formIndex: number; generation: number };
   formMut.speciesId = base.speciesId;
@@ -447,13 +562,12 @@ function injectAlternateForm(
   (base.forms as PokemonFormType[]).push(form);
 
   // Redirect the injected form's sprite/icon to the SOURCE ER-custom species'
-  // art (e.g. "wispywaspy_hivemind", "darmanitan_redux_blunder"). The form
-  // lives on the base custom species, so without this it resolves to the
-  // base's `{speciesId}-{formKey}` scheme (e.g. `10065-hivemind`) and 404s.
+  // art (e.g. "wispywaspy_hivemind", "slaking_mega_ape_shift", "zygarde_complete_mega").
   const sourcePkrgId = ER_ID_MAP.species[spec.sourceErId];
   const sourceSlug = sourcePkrgId === undefined ? undefined : getErSpriteSlug(sourcePkrgId);
   if (sourceSlug) {
     installErFormSpriteRedirect(form, sourceSlug);
+    installErSpeciesFormSpriteDispatch(base);
   }
 
   result.formsInjected++;
@@ -474,28 +588,109 @@ function registerEdges(
     (pokemonFormChanges as Record<number, SpeciesFormChange[]>)[baseSpeciesId] = [];
   }
   const changes = pokemonFormChanges[baseSpeciesId] as SpeciesFormChange[];
+  const preKeys = spec.preFormKeys && spec.preFormKeys.length > 0 ? spec.preFormKeys : [""];
+  let registered = 0;
+
+  if (spec.trigger === "item") {
+    if (spec.item === undefined) {
+      return 0;
+    }
+    for (const preKey of preKeys) {
+      const hasEdge = changes.some(
+        c => c.preFormKey === preKey && c.formKey === spec.formKey && c.findTrigger(SpeciesFormChangeItemTrigger),
+      );
+      if (!hasEdge) {
+        changes.push(
+          new SpeciesFormChange(
+            baseSpeciesId as SpeciesId,
+            preKey,
+            spec.formKey,
+            new SpeciesFormChangeItemTrigger(spec.item),
+          ),
+        );
+        registered++;
+      }
+    }
+    result.formChangesRegistered += registered;
+    return registered;
+  }
+
+  if (spec.trigger === "stance-change") {
+    const stanceCond = new SpeciesFormChangeCondition(p => p.hasAbility(AbilityId.STANCE_CHANGE));
+    for (const preKey of preKeys) {
+      const hasAttack = changes.some(
+        c => c.preFormKey === preKey && c.formKey === spec.formKey && c.findTrigger(SpeciesFormChangePreMoveTrigger),
+      );
+      if (!hasAttack) {
+        changes.push(
+          new SpeciesFormChange(
+            baseSpeciesId as SpeciesId,
+            preKey,
+            spec.formKey,
+            new SpeciesFormChangePreMoveTrigger(m => allMoves[m].category !== MoveCategory.STATUS),
+            true,
+            stanceCond,
+          ),
+        );
+        registered++;
+      }
+      const hasShield = changes.some(
+        c => c.preFormKey === spec.formKey && c.formKey === preKey && c.findTrigger(SpeciesFormChangePreMoveTrigger),
+      );
+      if (!hasShield) {
+        changes.push(
+          new SpeciesFormChange(
+            baseSpeciesId as SpeciesId,
+            spec.formKey,
+            preKey,
+            new SpeciesFormChangePreMoveTrigger(m => m === MoveId.KINGS_SHIELD),
+            true,
+            stanceCond,
+          ),
+        );
+        registered++;
+      }
+      const hasSwitch = changes.some(
+        c => c.preFormKey === spec.formKey && c.formKey === preKey && c.findTrigger(SpeciesFormChangeActiveTrigger),
+      );
+      if (!hasSwitch) {
+        changes.push(
+          new SpeciesFormChange(
+            baseSpeciesId as SpeciesId,
+            spec.formKey,
+            preKey,
+            new SpeciesFormChangeActiveTrigger(false),
+            true,
+          ),
+        );
+        registered++;
+      }
+    }
+    result.formChangesRegistered += registered;
+    return registered;
+  }
+
   const makeTrigger = () =>
     spec.trigger === "ability" ? new SpeciesFormChangeAbilityTrigger() : new SpeciesFormChangeManualTrigger();
 
-  let registered = 0;
-
-  // Transform edge: base ("") -> form.
-  const hasTransform = changes.some(c => c.preFormKey === "" && c.formKey === spec.formKey);
-  if (!hasTransform) {
-    changes.push(new SpeciesFormChange(baseSpeciesId as SpeciesId, "", spec.formKey, makeTrigger(), true));
-    registered++;
-  }
-
-  // Revert edge (`form -> ""`): auto-registered for "manual" (HP-threshold,
-  // Wishiwashi-style bidirectional) forms, and for any spec flagged `restorable`
-  // (Disguise tiers — the revert edge is what lets PostBattleInit / PostFaint /
-  // fog-restore heal the busted form via the ability trigger). Battle-Bond-style
-  // one-way transforms register no revert edge.
-  if (spec.trigger === "manual" || spec.restorable) {
-    const hasRevert = changes.some(c => c.preFormKey === spec.formKey && c.formKey === "");
-    if (!hasRevert) {
-      changes.push(new SpeciesFormChange(baseSpeciesId as SpeciesId, spec.formKey, "", makeTrigger(), true));
+  for (const preKey of preKeys) {
+    // Transform edge: preKey -> form.
+    const hasTransform = changes.some(c => c.preFormKey === preKey && c.formKey === spec.formKey);
+    if (!hasTransform) {
+      changes.push(new SpeciesFormChange(baseSpeciesId as SpeciesId, preKey, spec.formKey, makeTrigger(), true));
       registered++;
+    }
+
+    // Revert edge (`form -> preKey`): auto-registered for "manual" (HP-threshold,
+    // Wishiwashi-style / Ape Shift bidirectional) forms, and for any spec flagged
+    // `restorable` (Disguise tiers). Battle-Bond-style one-way transforms register
+    // no revert edge.
+    if (spec.trigger === "manual" || spec.restorable) {
+      const hasRevert = changes.some(c => c.preFormKey === spec.formKey && c.formKey === preKey);
+      if (!hasRevert) {
+        changes.push(new SpeciesFormChange(baseSpeciesId as SpeciesId, spec.formKey, preKey, makeTrigger(), true));
+        registered++;
+      }
     }
   }
 

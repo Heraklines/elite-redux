@@ -92,7 +92,7 @@ function resolveSpeciesId(speciesConst: string, draftIdByConst: ReadonlyMap<stri
  */
 export function applyErPokedexOverrides(
   data: ErPokedexOverridesData = {
-    learnsets: learnsetsJson as ErLearnsets,
+    learnsets: learnsetsJson as unknown as ErLearnsets,
     tmLearnsets: tmLearnsetsJson as ErTmLearnsets,
     abilities: speciesAbilitiesJson as ErSpeciesAbilities,
   },
@@ -274,6 +274,53 @@ const megaTargetToForm: ReadonlyMap<number, { baseDraftId: number; formKey: stri
 );
 
 /**
+ * Distinct combat/regional formKeys that have their own species data and must
+ * NOT be clobbered when a base-species override propagates to cosmetic forms
+ * (such as Sawsbuck seasons).
+ */
+const DISTINCT_ALT_FORM_KEYS = new Set([
+  "redux",
+  "mega",
+  "mega-x",
+  "mega-y",
+  "mega-z",
+  "primal",
+  "origin",
+  "alola",
+  "galar",
+  "hisui",
+  "paldea",
+  "hisui-mega",
+  "galar-mega",
+]);
+
+/**
+ * Resolve an alt-form override key (`_MEGA`, `_PRIMAL`, `_REDUX`) to the live
+ * `(baseId, formKey)` on its base species where the in-game form lives.
+ */
+function resolveAltFormOnBase(
+  speciesConst: string,
+  draftId: number | undefined,
+  draftIdByConst: ReadonlyMap<string, number>,
+): { baseId: number; formKey: string } | undefined {
+  const mega = draftId === undefined ? undefined : megaTargetToForm.get(draftId);
+  if (mega) {
+    const baseId = ER_ID_MAP.species[mega.baseDraftId];
+    if (baseId !== undefined) {
+      return { baseId, formKey: mega.formKey };
+    }
+  }
+  if (speciesConst.endsWith("_REDUX")) {
+    const baseConst = speciesConst.slice(0, -"_REDUX".length);
+    const baseId = resolveSpeciesId(baseConst, draftIdByConst);
+    if (baseId !== undefined) {
+      return { baseId, formKey: "redux" };
+    }
+  }
+  return undefined;
+}
+
+/**
  * Resolve one editor ability entry to its final slot values ONCE (so a bad id is
  * only counted once), then write those values onto every {@linkcode AbilitySlotTarget}.
  * Returns whether anything was written.
@@ -348,12 +395,9 @@ function applyAbilities(
   const formsWithOwnEntry = new Set<string>();
   for (const key of Object.keys(abilities)) {
     const d = draftIdByConst.get(key);
-    const m = d === undefined ? undefined : megaTargetToForm.get(d);
-    if (m) {
-      const baseId = ER_ID_MAP.species[m.baseDraftId];
-      if (baseId !== undefined) {
-        formsWithOwnEntry.add(`${baseId}:${m.formKey}`);
-      }
+    const alt = resolveAltFormOnBase(key, d, draftIdByConst);
+    if (alt) {
+      formsWithOwnEntry.add(`${alt.baseId}:${alt.formKey}`);
     }
   }
   for (const [speciesConst, entry] of Object.entries(abilities)) {
@@ -373,31 +417,27 @@ function applyAbilities(
       targets.push(species);
     }
 
-    const mega = draftId === undefined ? undefined : megaTargetToForm.get(draftId);
-    if (mega) {
-      // A mega/alt-form const: the live mega is reached as a FORM on the BASE
-      // species, NOT this standalone species - so its abilities are read from
-      // baseSpecies.forms[formKey]. Write there too (this is the Mega bug).
-      const baseId = ER_ID_MAP.species[mega.baseDraftId];
-      const baseForms = (baseId === undefined ? undefined : speciesById.get(baseId))?.forms as
-        | AbilitySlotTarget[]
-        | undefined;
-      const form = baseForms?.find(f => f.formKey === mega.formKey);
+    const alt = resolveAltFormOnBase(speciesConst, draftId, draftIdByConst);
+    if (alt) {
+      // A mega/primal/redux alt-form const: the live playable form is reached as
+      // a FORM on the BASE species (e.g. Machop.forms[redux]), NOT only on the
+      // standalone species record - write there too so the live form updates.
+      const baseForms = speciesById.get(alt.baseId)?.forms as AbilitySlotTarget[] | undefined;
+      const form = baseForms?.find(f => f.formKey === alt.formKey);
       if (form) {
         targets.push(form);
       }
     } else if (species) {
       // A base-species const on a MULTI-FORM species: each form is a distinct
-      // object whose slots SHADOW the species-level ones, so write every form -
-      // EXCEPT any form that has its own dedicated editor entry (its `_MEGA`/alt
-      // const owns it). This makes one SPECIES_SAWSBUCK edit reach all 4 seasons,
-      // while SPECIES_KINGAMBIT_REDUX leaves the "mega" form to its own entry.
+      // object whose slots SHADOW the species-level ones, so write cosmetic/base
+      // forms (e.g. all 4 Sawsbuck seasons) - EXCEPT forms that have their own
+      // dedicated editor entry or are distinct combat/regional/redux variants.
       const forms = (speciesById.get(pkrgId as number)?.forms as AbilitySlotTarget[] | undefined) ?? [];
       for (const form of forms) {
         if ((form as unknown) === (species as unknown)) {
           continue;
         }
-        if (formsWithOwnEntry.has(`${pkrgId}:${form.formKey}`)) {
+        if (formsWithOwnEntry.has(`${pkrgId}:${form.formKey}`) || DISTINCT_ALT_FORM_KEYS.has(form.formKey)) {
           continue;
         }
         targets.push(form);

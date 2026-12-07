@@ -571,7 +571,7 @@ export class AlliedFieldDamageReductionAbAttr extends PreDefendAbAttr {
   private readonly damageMultiplier: number;
 
   constructor(damageMultiplier: number) {
-    super();
+    super(false);
     this.damageMultiplier = damageMultiplier;
   }
 
@@ -2144,8 +2144,8 @@ export class AddSecondStrikeAbAttr extends PreAttackAbAttr {
    */
   public readonly strikesToAdd: number;
 
-  constructor(strikesToAdd = 1) {
-    super();
+  constructor(strikesToAdd = 1, showAbility = false) {
+    super(showAbility);
     this.strikesToAdd = strikesToAdd;
   }
 
@@ -2205,7 +2205,7 @@ export class AllAttacksMultiHitAbAttr extends PreAttackAbAttr {
 
   /** Feasibility that stays in the class: the move can take extra strikes. */
   public residual({ pokemon, opponent, move }: AddSecondStrikeAbAttrParams): boolean {
-    return move.canBeMultiStrikeEnhanced(pokemon, true, opponent);
+    return move.canBeMultiStrikeEnhanced(pokemon, false, opponent);
   }
 
   override apply({ pokemon, hitCount }: AddSecondStrikeAbAttrParams): void {
@@ -5285,6 +5285,8 @@ export class SetMoveAccuracyAbAttr extends AbAttr {
 export interface BonusCritAbAttrParams extends AbAttrBaseParams {
   /** Holds the crit stage that may be modified by ability application */
   critStage: NumberHolder;
+  /** The outgoing move being checked for critical-hit stage bonuses */
+  move?: Move;
 }
 
 export class BonusCritAbAttr extends AbAttr {
@@ -5542,7 +5544,7 @@ export class SuppressWeatherEffectAbAttr extends PreWeatherEffectAbAttr {
     if (!weather || cancelled.value) {
       return false;
     }
-    return this.affectsImmutable || weather.isImmutable();
+    return this.affectsImmutable || !weather.isImmutable();
   }
 
   override apply({ cancelled }: PreWeatherEffectAbAttrParams): void {
@@ -5617,7 +5619,7 @@ export class ForewarnAbAttr extends PostSummonAbAttr {
  * @see {@link https://www.smogon.com/dex/sv/abilities/forewarn/}
  */
 function getForewarnPower(move: Move): number {
-  if (move.is("StatusMove")) {
+  if (move.is("StatusMove") || move.is("SelfStatusMove")) {
     return 1;
   }
 
@@ -7068,8 +7070,13 @@ export class PostBattleLootAbAttr extends PostBattleAbAttr {
   override canApply({ simulated, victory, pokemon }: PostBattleAbAttrParams): boolean {
     const postBattleLoot = globalScene.currentBattle.postBattleLoot;
     if (!simulated && postBattleLoot.length > 0 && victory) {
-      this.randItem = randSeedItem(postBattleLoot);
-      return globalScene.canTransferHeldItemModifier(this.randItem, pokemon, 1);
+      const transferable = postBattleLoot.filter(item => globalScene.canTransferHeldItemModifier(item, pokemon, 1));
+      if (transferable.length === 0) {
+        this.randItem = undefined;
+        return false;
+      }
+      this.randItem = randSeedItem(transferable);
+      return true;
     }
     return false;
   }
@@ -7077,11 +7084,20 @@ export class PostBattleLootAbAttr extends PostBattleAbAttr {
   override apply({ pokemon }: PostBattleAbAttrParams): void {
     const postBattleLoot = globalScene.currentBattle.postBattleLoot;
     if (!this.randItem) {
-      this.randItem = randSeedItem(postBattleLoot);
+      const transferable = postBattleLoot.filter(item => globalScene.canTransferHeldItemModifier(item, pokemon, 1));
+      if (transferable.length === 0) {
+        return;
+      }
+      this.randItem = randSeedItem(transferable);
     }
 
     if (globalScene.tryTransferHeldItemModifier(this.randItem, pokemon, true, 1, true, undefined, false)) {
-      postBattleLoot.splice(postBattleLoot.indexOf(this.randItem), 1);
+      if (this.randItem.stackCount <= 0) {
+        const idx = postBattleLoot.indexOf(this.randItem);
+        if (idx >= 0) {
+          postBattleLoot.splice(idx, 1);
+        }
+      }
       globalScene.phaseManager.queueMessage(
         i18next.t("abilityTriggers:postBattleLoot", {
           pokemonNameWithAffix: getPokemonNameWithAffix(pokemon),
@@ -8123,7 +8139,7 @@ export class TerrainEventTypeChangeAbAttr extends PostSummonAbAttr {
     grassyTerrainType: PokemonType = PokemonType.GRASS,
     psychicTerrainType: PokemonType = PokemonType.PSYCHIC,
   ) {
-    super(true);
+    super(false);
     this.electricTerrainType = electricTerrainType;
     this.mistyTerrainType = mistyTerrainType;
     this.grassyTerrainType = grassyTerrainType;
@@ -8163,6 +8179,9 @@ export class TerrainEventTypeChangeAbAttr extends PostSummonAbAttr {
         break;
       case TerrainType.PSYCHIC:
         typeChange.push(this.psychicTerrainType);
+        break;
+      case TerrainType.TOXIC:
+        typeChange.push(PokemonType.POISON);
         break;
       default:
         pokemon.getTypes(false, false, true).forEach(t => {
@@ -8293,6 +8312,9 @@ export class ForceSwitchOutHelper {
    */
   public getSwitchOutCondition(pokemon: Pokemon, opponent: Pokemon): boolean {
     const switchOutTarget = pokemon;
+    if (switchOutTarget.getTag(BattlerTagType.COMMANDED)) {
+      return false;
+    }
     const player = switchOutTarget.isPlayer();
 
     if (player) {

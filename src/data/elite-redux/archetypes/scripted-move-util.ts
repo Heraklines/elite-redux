@@ -128,7 +128,10 @@ export class ScriptedMagnitudePowerAttr extends MagnitudePowerAttr {
   }
 }
 
-class PowerOverriddenPokemonMove extends PokemonMove {
+/** Marks a move an ability casts for the holder, as opposed to one the holder chose to use. */
+export class ScriptedPokemonMove extends PokemonMove {}
+
+class PowerOverriddenPokemonMove extends ScriptedPokemonMove {
   private readonly power: number | undefined;
   private readonly alwaysHit: boolean;
   private readonly bypassFirstMoveCondition: boolean;
@@ -268,6 +271,6 @@ export function scriptedPokemonMove(moveId: MoveId, power?: number, opts: Script
     && opts.healMultiplier === undefined
     && opts.category === undefined
     && opts.type === undefined
-    ? new PokemonMove(moveId)
+    ? new ScriptedPokemonMove(moveId)
     : new PowerOverriddenPokemonMove(moveId, power, opts);
 }

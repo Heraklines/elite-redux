@@ -26,7 +26,7 @@ describe("Abilities - Sweet Veil", () => {
       .ability(AbilityId.BALL_FETCH)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      .enemyMoveset(MoveId.CELEBRATE);
   });
 
   function expectNoStatus() {
@@ -39,8 +39,8 @@ describe("Abilities - Sweet Veil", () => {
     await game.classicMode.startBattle(SpeciesId.SWIRLIX, SpeciesId.MAGIKARP);
 
     game.field.mockAbility(game.field.getPlayerPokemon(), AbilityId.SWEET_VEIL);
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER);
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER_2);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER_2);
     await game.move.forceEnemyMove(MoveId.SPORE, BattlerIndex.PLAYER);
     await game.move.forceEnemyMove(MoveId.SPORE, BattlerIndex.PLAYER_2);
     await game.toEndOfTurn();
@@ -71,8 +71,8 @@ describe("Abilities - Sweet Veil", () => {
     const [shuckle, swirlix] = game.scene.getPlayerField();
     game.field.mockAbility(swirlix, AbilityId.SWEET_VEIL);
 
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER);
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER_2);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER_2);
     await game.move.forceEnemyMove(MoveId.YAWN, BattlerIndex.PLAYER);
     await game.move.forceEnemyMove(MoveId.YAWN, BattlerIndex.PLAYER_2);
     await game.toEndOfTurn();
@@ -93,13 +93,13 @@ describe("Abilities - Sweet Veil", () => {
     const [magikarp, , swirlix] = game.scene.getPlayerParty();
     game.field.mockAbility(swirlix, AbilityId.PASTEL_VEIL);
 
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     game.move.use(MoveId.SPORE, BattlerIndex.PLAYER_2, BattlerIndex.PLAYER);
     await game.toNextTurn();
 
     expect(magikarp).toHaveStatusEffect(StatusEffect.SLEEP);
 
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     game.doSwitchPokemon(2);
     await game.toEndOfTurn();
 
@@ -115,12 +115,12 @@ describe("Abilities - Sweet Veil", () => {
     swirlix.addTag(BattlerTagType.DROWSY, 1);
 
     game.field.mockAbility(shuckle, AbilityId.SWEET_VEIL);
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER);
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER_2);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER_2);
     await game.toNextTurn();
 
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER);
-    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER_2);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER);
+    game.move.use(MoveId.CELEBRATE, BattlerIndex.PLAYER_2);
     await game.toNextTurn();
 
     expect(shuckle).not.toHaveBattlerTag(BattlerTagType.DROWSY);

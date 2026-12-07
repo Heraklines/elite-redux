@@ -75,24 +75,64 @@ describe("ER - Wispywaspy Hivemind form change (Locust Swarm)", () => {
     expect(out, "Wispywaspy should have a hivemind -> base revert edge").toBeDefined();
   });
 
-  it("schools into Hivemind while ABOVE 1/4 HP, and reverts to base only below it", async () => {
+  it("schools into Hivemind on entry while ABOVE 1/4 HP, reverts at/below 1/4, re-schools on hit after healing, and reverts on faint", async () => {
     await game.classicMode.startBattle(WISPYWASPY_ID);
 
     const wispy = game.field.getPlayerPokemon();
-    expect(wispy.getFormKey()).toBe("");
-
-    // ABOVE 1/4 HP (full, minus the enemy's tiny Water Gun): a landed hit schools it
-    // into Hivemind. The holder uses a Ghost move (Lick) the Normal-type enemy is
-    // immune to, so the enemy survives to land its hit and fire the PostDefend trigger.
-    game.move.use(MoveId.LICK);
-    await game.toEndOfTurn();
+    // Discord 2.7: Locust Swarm is Wishiwashi-style Schooling — transforms into
+    // Hivemind immediately on entry (PostSummon) while above 1/4 HP.
     expect(wispy.getFormKey()).toBe("hivemind");
 
-    // Drop BELOW 1/4 HP: the next landed hit reverts it to base (it stays Hivemind from
-    // full HP all the way down to 1/4 - only crossing to 1/4-or-below reverts it).
+    // Drop BELOW 1/4 HP: the next landed hit reverts it to base form.
     wispy.hp = Math.max(1, Math.floor(wispy.getMaxHp() * 0.25) - 1);
     game.move.use(MoveId.LICK);
     await game.toEndOfTurn();
     expect(wispy.getFormKey()).toBe("");
+
+    // Heal back ABOVE 1/4 HP: a landed hit (PostDefend path) schools it back into Hivemind.
+    wispy.hp = wispy.getMaxHp();
+    game.move.use(MoveId.LICK);
+    await game.toEndOfTurn();
+    expect(wispy.getFormKey()).toBe("hivemind");
+
+    // Fainting reverts out of Hivemind so a fainted Wispywaspy does not stay in Hivemind in the party.
+    wispy.hp = 1;
+    game.move.use(MoveId.LICK);
+    await game.phaseInterceptor.to("GameOverPhase");
+    expect(wispy.isFainted()).toBe(true);
+    expect(wispy.getFormKey()).toBe("");
+  });
+
+  it("reverts out of Hivemind on PostBattleInit (matching Schooling / Revelation)", async () => {
+    await game.classicMode.startBattle(WISPYWASPY_ID);
+
+    const wispy = game.field.getPlayerPokemon();
+    expect(wispy.getFormKey()).toBe("hivemind");
+
+    const { applyAbAttrs } = await import("#abilities/apply-ab-attrs");
+    applyAbAttrs("PostBattleInitAbAttr", { pokemon: wispy });
+    game.move.use(MoveId.LICK);
+    await game.phaseInterceptor.to("QuietFormChangePhase");
+    expect(wispy.getFormKey()).toBe("");
+  });
+
+  it("re-schools into Hivemind at turn end after healing above 1/4 HP without being hit", async () => {
+    game.override.enemyMoveset([MoveId.CELEBRATE]);
+    await game.classicMode.startBattle(WISPYWASPY_ID);
+
+    const wispy = game.field.getPlayerPokemon();
+    expect(wispy.getFormKey()).toBe("hivemind");
+
+    // Drop below 1/4 HP and end turn (no enemy damage) -> TurnEnd reverts to base before next turn
+    wispy.hp = Math.max(1, Math.floor(wispy.getMaxHp() * 0.25) - 1);
+    game.move.use(MoveId.LICK);
+    await game.toNextTurn();
+    expect(wispy.getFormKey()).toBe("");
+
+    // Heal back above 1/4 HP without taking a hit -> TurnEnd re-schools into Hivemind before next turn
+    wispy.hp = wispy.getMaxHp();
+    game.move.use(MoveId.LICK);
+    await game.toNextTurn();
+    expect(wispy.getFormKey()).toBe("hivemind");
   });
 });

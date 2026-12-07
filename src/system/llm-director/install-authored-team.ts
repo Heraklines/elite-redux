@@ -10,6 +10,7 @@ import { PokemonMove } from "#moves/pokemon-move";
 import type { EnemyPokemonConfig } from "#mystery-encounters/encounter-phase-utils";
 import { authoredTeamToEnemyConfigs, isMapTeamFailure, type MapTeamResult } from "#system/llm-director/authored-team";
 import { resolveHeldItemKey } from "#system/llm-director/held-item-resolver";
+import { TrainerPartyTemplate } from "#trainers/trainer-party-template";
 
 /**
  * Install an LLM-authored trainer team onto the upcoming battle. Called from
@@ -47,11 +48,17 @@ export function installAuthoredTeam(battle: Battle, team: AuthoredPokemon[]): st
   // Per-index level: prefer authored level, fall back to baseline curve.
   const finalLevels = configs.map((cfg, i) => cfg.level ?? baseLevels[i] ?? baseLevels[0] ?? 5);
 
-  // Resize the trainer's party template so genPartyMember stops at our team length.
+  // Shadow getPartyTemplate on this Trainer instance so genPartyMember stops
+  // at our team length without mutating the shared TrainerConfig or template.
   const template = trainer.getPartyTemplate();
-  // `template` is mutated by other paths too (see Trainer.getPartyLevels which
-  // sets size=2 for doubles); we follow that pattern instead of cloning.
-  template.size = configs.length;
+  const resizedTemplate = new TrainerPartyTemplate(
+    configs.length,
+    template.strength,
+    template.sameSpecies,
+    template.balanced,
+    template.evoLevelThresholdKind,
+  );
+  trainer.getPartyTemplate = () => resizedTemplate;
 
   battle.enemyLevels = finalLevels;
 

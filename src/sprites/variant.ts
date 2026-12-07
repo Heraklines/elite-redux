@@ -11,6 +11,7 @@ import { VariantTier } from "#enums/variant-tier";
 import type { Pokemon } from "#field/pokemon";
 import { hasExpSprite } from "#sprites/sprite-utils";
 import { cachedFetch } from "#utils/fetch-utils";
+import { recordAssetDiag } from "#utils/perf-diagnostics";
 
 export type Variant = 0 | 1 | 2;
 
@@ -20,6 +21,21 @@ export const variantData: any = {};
 
 /** Caches variant colors that have been generated */
 export const variantColorCache = {};
+
+/** Deduplicates concurrent fetches of the same variant palette JSON. */
+const inFlightVariantColorLoads = new Map<string, Promise<void>>();
+
+/** Whether `battleSpritePath` uses a JSON palette swap for `variant`. */
+export function hasVariantPaletteSwap(battleSpritePath: string, variant: Variant): boolean {
+  let config = variantData;
+  for (const part of battleSpritePath.split("/")) {
+    if (!config) {
+      return false;
+    }
+    config = config[part];
+  }
+  return Array.isArray(config) && config[variant] === 1;
+}
 
 export function getVariantTint(variant: Variant): number {
   switch (variant) {
@@ -274,21 +290,35 @@ export async function populateVariantColorCache(
   useExpSprite: boolean,
   battleSpritePath: string,
 ): Promise<void> {
+  if (Object.hasOwn(variantColorCache, cacheKey)) {
+    return;
+  }
+  const existing = inFlightVariantColorLoads.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
   const spritePath = `./images/pokemon/variant/${useExpSprite ? "exp/" : ""}${battleSpritePath}.json`;
-  return cachedFetch(spritePath)
+  const loadPromise = cachedFetch(spritePath)
     .then(res => {
       // Prevent the JSON from processing if it failed to load
       if (!res.ok) {
+        recordAssetDiag("error", cacheKey, `variant json failed url=${res.url} status=${res.status}`);
         return fallbackVariantColor(cacheKey, res.url, useExpSprite, battleSpritePath, res.status, res.statusText);
       }
       return res.json();
     })
     .catch(error => {
+      recordAssetDiag("error", cacheKey, `variant json threw url=${spritePath} err=${String(error)}`);
       return fallbackVariantColor(cacheKey, spritePath, useExpSprite, battleSpritePath, error);
     })
     .then(c => {
       if (c != null) {
         variantColorCache[cacheKey] = c;
       }
+    })
+    .finally(() => {
+      inFlightVariantColorLoads.delete(cacheKey);
     });
+  inFlightVariantColorLoads.set(cacheKey, loadPromise);
+  return loadPromise;
 }

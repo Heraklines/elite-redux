@@ -55,6 +55,9 @@ import { isShowdownSyncSession } from "#data/elite-redux/coop/coop-runtime";
 import { notifyCoopWaveResolved } from "#data/elite-redux/coop/coop-wave-resolution-bridge";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import {
+  erCheckInKeyExtraRoomTurns,
+  erHasDuskMask,
+  erHasShiningGlasses,
   erHasUsablePowerHerb,
   erLoadedDiceMinHitBonus,
   erLuckyHeartChanceBonus,
@@ -1285,7 +1288,10 @@ export abstract class Move implements Localizable {
         }
         if (
           biomeRule.darkness
-          && !globalScene.getField(true).some(p => p != null && abilityQuery(p, ENGINE_QUERY.ILLUMINATE_DARK_ACCURACY))
+          && !erHasDuskMask(user)
+          && !globalScene
+            .getField(true)
+            .some(p => p != null && (abilityQuery(p, ENGINE_QUERY.ILLUMINATE_DARK_ACCURACY) || erHasShiningGlasses(p)))
         ) {
           biomeAcc *= 0.9;
         }
@@ -5371,7 +5377,7 @@ export class CutHpStatStageBoostAttr extends StatStageChangeAttr {
     cutRatio: number,
     messageCallback?: ((user: Pokemon) => void) | undefined,
   ) {
-    super(stat, levels, true);
+    super(stat, levels, true, { showMessage: !messageCallback });
 
     this.cutRatio = cutRatio;
     this.messageCallback = messageCallback;
@@ -8281,7 +8287,8 @@ export class AddArenaTagAttr extends MoveEffectAttr {
         (this.selfSideTarget ? user : target).isPlayer() === (move.hasAttr("AddArenaTrapTagAttr") && target === user)
           ? ArenaTagSide.ENEMY
           : ArenaTagSide.PLAYER;
-      globalScene.arena.addTag(this.tagType, this.turnCount, move.id, user.id, side);
+      const turns = this.turnCount + erCheckInKeyExtraRoomTurns(user, this.tagType);
+      globalScene.arena.addTag(this.tagType, turns, move.id, user.id, side);
       return true;
     }
 
@@ -9067,7 +9074,9 @@ export class ForceSwitchOutAttr extends MoveEffectAttr {
 
   getCondition(): MoveConditionFunc {
     return (user, target, move) =>
-      move.category !== MoveCategory.STATUS || this.getSwitchOutCondition()(user, target, move);
+      move.category !== MoveCategory.STATUS
+      || move.id === MoveId.PARTING_SHOT
+      || this.getSwitchOutCondition()(user, target, move);
   }
 
   getFailedText(_user: Pokemon, target: Pokemon, _move: Move): string | undefined {
@@ -9086,6 +9095,12 @@ export class ForceSwitchOutAttr extends MoveEffectAttr {
         .getAttrs("ForceSwitchOutAttr")
         .find(attr => attr.switchType === SwitchType.FORCE_SWITCH);
 
+      // Dondozo with an allied Tatsugiri in its mouth cannot switch or be forced out
+      const commandedTag = switchOutTarget.getTag(BattlerTagType.COMMANDED);
+      if (commandedTag?.getSourcePokemon()?.isActive(true)) {
+        return false;
+      }
+
       if (!this.selfSwitch) {
         if (move.hitsSubstitute(user, target)) {
           return false;
@@ -9099,12 +9114,6 @@ export class ForceSwitchOutAttr extends MoveEffectAttr {
           if (remainingPokemon.length <= 1) {
             return false;
           }
-        }
-
-        // Dondozo with an allied Tatsugiri in its mouth cannot be forced out
-        const commandedTag = switchOutTarget.getTag(BattlerTagType.COMMANDED);
-        if (commandedTag?.getSourcePokemon()?.isActive(true)) {
-          return false;
         }
 
         if (
@@ -10234,7 +10243,8 @@ export class SketchAttr extends MoveEffectAttr {
 
       const targetMove = target.getLastNonVirtualMove();
       return (
-        targetMove != null
+        !user.isTransformed()
+        && targetMove != null
         && !invalidSketchMoves.has(targetMove.move)
         && user.getMoveset().every(m => m.moveId !== targetMove.move)
       );
@@ -11605,7 +11615,7 @@ export function initMoves() {
       .target(MoveTarget.ALL_NEAR_ENEMIES),
     new ChargingAttackMove(MoveId.SKULL_BASH, PokemonType.NORMAL, MoveCategory.PHYSICAL, 130, 100, 10, -1, 0, 1)
       .chargeText(i18next.t("moveTriggers:loweredItsHead", { pokemonName: "{USER}" }))
-      .chargeAttr(StatStageChangeAttr, [Stat.DEF], 1, true),
+      .chargeAttr(StatStageChangeAttr, [Stat.ATK], 1, true),
     new AttackMove(MoveId.SPIKE_CANNON, PokemonType.NORMAL, MoveCategory.PHYSICAL, 20, 100, 15, -1, 0, 1)
       .attr(MultiHitAttr)
       .makesContact(false),
@@ -13266,6 +13276,7 @@ export function initMoves() {
     new StatusMove(MoveId.PARTING_SHOT, PokemonType.DARK, 100, 20, -1, 0, 6)
       .attr(StatStageChangeAttr, [Stat.ATK, Stat.SPATK], -1, false, { trigger: MoveEffectTrigger.PRE_APPLY })
       .attr(ForceSwitchOutAttr, true)
+      .condition((_user, target) => target.getStatStage(Stat.ATK) > -6 || target.getStatStage(Stat.SPATK) > -6)
       .soundBased()
       .reflectable(),
     new StatusMove(MoveId.TOPSY_TURVY, PokemonType.DARK, -1, 20, -1, 0, 6) //
@@ -13386,7 +13397,7 @@ export function initMoves() {
                   || abilityQuery(p, ENGINE_QUERY.MINUS_PAIRING, { canApply: false })),
             ),
       ),
-    new StatusMove(MoveId.HAPPY_HOUR, PokemonType.NORMAL, -1, 30, -1, 0, 6) // No animation
+    new StatusMove(MoveId.HAPPY_HOUR, PokemonType.NORMAL, -1, 30, -1, 4, 6) // +4 priority
       .attr(AddArenaTagAttr, ArenaTagType.HAPPY_HOUR, 0, true)
       .target(MoveTarget.USER_SIDE),
     new StatusMove(MoveId.ELECTRIC_TERRAIN, PokemonType.ELECTRIC, -1, 10, -1, 0, 6)
@@ -14346,13 +14357,10 @@ export function initMoves() {
       .target(MoveTarget.ALL_NEAR_ENEMIES)
       .unimplemented(),
     End Unused */
-    new AttackMove(MoveId.TERA_BLAST, PokemonType.NORMAL, MoveCategory.SPECIAL, 80, 100, 10, -1, 0, 9)
+    new AttackMove(MoveId.TERA_BLAST, PokemonType.NORMAL, MoveCategory.SPECIAL, 90, 100, 10, -1, 0, 9)
       .attr(TeraMoveCategoryAttr)
       .attr(TeraBlastTypeAttr)
-      .attr(TeraBlastPowerAttr)
-      .attr(StatStageChangeAttr, [Stat.ATK, Stat.SPATK], -1, true, {
-        condition: user => user.isTerastallized && user.isOfType(PokemonType.STELLAR, true, false),
-      }),
+      .attr(TeraBlastPowerAttr),
     new SelfStatusMove(MoveId.SILK_TRAP, PokemonType.BUG, -1, 10, -1, 4, 9)
       .attr(ProtectAttr, BattlerTagType.SILK_TRAP)
       .condition(failIfLastCondition, 3),
@@ -14396,8 +14404,10 @@ export function initMoves() {
     new AttackMove(MoveId.SALT_CURE, PokemonType.ROCK, MoveCategory.PHYSICAL, 40, 100, 15, 100, 0, 9)
       .attr(AddBattlerTagAttr, BattlerTagType.SALT_CURED)
       .makesContact(false),
-    new AttackMove(MoveId.TRIPLE_DIVE, PokemonType.WATER, MoveCategory.PHYSICAL, 30, 95, 10, -1, 0, 9) //
-      .attr(MultiHitAttr, MultiHitType.THREE),
+    new AttackMove(MoveId.TRIPLE_DIVE, PokemonType.WATER, MoveCategory.PHYSICAL, 20, 95, 10, -1, 0, 9) //
+      .attr(MultiHitAttr, MultiHitType.THREE)
+      .attr(MultiHitPowerIncrementAttr, 3)
+      .checkAllHits(),
     new AttackMove(MoveId.MORTAL_SPIN, PokemonType.POISON, MoveCategory.PHYSICAL, 30, 100, 15, 100, 0, 9)
       .attr(
         RemoveBattlerTagAttr,

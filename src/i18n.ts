@@ -98,7 +98,9 @@ const fonts: LoadingFontFaceProperty[] = [
     }),
   },
   {
-    face: new FontFace("pkmnems", "url(./fonts/terrible-thaifix.ttf)", { unicodeRange: unicodeRanges.thai }),
+    face: new FontFace("pkmnems", `url(${getCachedUrl("./fonts/terrible-thaifix.ttf")})`, {
+      unicodeRange: unicodeRanges.thai,
+    }),
     extraOptions: { sizeAdjust: "133%" },
   },
 ];
@@ -230,7 +232,7 @@ await i18next
     },
     async () => {
       i18next.services.formatter?.add("money", i18nMoneyFormatter);
-      await initFonts(localStorage.getItem("prLang") ?? undefined);
+      await initFonts((typeof localStorage !== "undefined" ? localStorage.getItem("prLang") : null) ?? undefined);
     },
   );
 

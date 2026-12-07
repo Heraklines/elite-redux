@@ -27,7 +27,7 @@ describe("Status Effects", () => {
 
       game.override
         .enemySpecies(SpeciesId.MAGIKARP)
-        .enemyMoveset(MoveId.SPLASH)
+        .enemyMoveset(MoveId.CELEBRATE)
         .enemyAbility(AbilityId.BALL_FETCH)
         .ability(AbilityId.BALL_FETCH)
         .statusEffect(StatusEffect.PARALYSIS);
@@ -63,7 +63,7 @@ describe("Status Effects", () => {
         .criticalHits(false)
         .enemySpecies(SpeciesId.MAGIKARP)
         .enemyAbility(AbilityId.BALL_FETCH)
-        .enemyMoveset(MoveId.SPLASH);
+        .enemyMoveset(MoveId.CELEBRATE);
     });
 
     it("should last the appropriate number of turns", async () => {
@@ -72,23 +72,23 @@ describe("Status Effects", () => {
       const player = game.field.getPlayerPokemon();
       player.status = new Status(StatusEffect.SLEEP, 0, 4);
 
-      game.move.use(MoveId.SPLASH);
+      game.move.use(MoveId.CELEBRATE);
       await game.toNextTurn();
 
       expect(player.status.effect).toBe(StatusEffect.SLEEP);
 
-      game.move.use(MoveId.SPLASH);
+      game.move.use(MoveId.CELEBRATE);
       await game.toNextTurn();
 
       expect(player.status.effect).toBe(StatusEffect.SLEEP);
 
-      game.move.use(MoveId.SPLASH);
+      game.move.use(MoveId.CELEBRATE);
       await game.toNextTurn();
 
       expect(player.status.effect).toBe(StatusEffect.SLEEP);
       expect(player.getLastXMoves(1)[0].result).toBe(MoveResult.FAIL);
 
-      game.move.use(MoveId.SPLASH);
+      game.move.use(MoveId.CELEBRATE);
       await game.toNextTurn();
 
       expect(player.status).toBeFalsy();
@@ -114,7 +114,7 @@ describe("Status Effects", () => {
         .criticalHits(false)
         .enemySpecies(SpeciesId.MAGIKARP)
         .enemyAbility(AbilityId.BALL_FETCH)
-        .enemyMoveset(MoveId.SPLASH)
+        .enemyMoveset(MoveId.CELEBRATE)
         .enemyLevel(200);
     });
 

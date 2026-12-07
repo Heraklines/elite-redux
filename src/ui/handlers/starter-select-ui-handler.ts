@@ -12,6 +12,7 @@ import {
   getCoopBrowserRegisteredInteractionFixtureStarters,
 } from "#app/dev-tools/registry";
 import { globalScene } from "#app/global-scene";
+import { applyPokemonIconTexture } from "#ui/pokemon-icon-fallback";
 import { starterColors } from "#app/global-vars/starter-colors";
 import Overrides from "#app/overrides";
 import { handleTutorial, Tutorial } from "#app/tutorial";
@@ -80,6 +81,20 @@ import {
 } from "#data/elite-redux/er-shiny-lab-renderer";
 import { resetErRunTrainerTracking } from "#data/elite-redux/er-trainer-runtime-hook";
 import { resetErTrainingCacheState } from "#data/elite-redux/er-training-cache";
+import {
+  ER_USAGE_TIER_COLORS,
+  getErEffectiveLineTierLabel,
+  onErUsageTiersLoaded,
+  preloadErUsageTiers,
+} from "#data/elite-redux/er-usage-tiers";
+import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
+import {
+  formatStarterFormLabel,
+  getStarterFormPip,
+  getStarterSiblingIds,
+  GROTOM_FAMILY_IDS,
+} from "#data/elite-redux/er-starter-form-pip";
+import { erBattleFormDumpToBaseSpeciesId } from "#data/elite-redux/init-elite-redux-er-custom-form-changes";
 import { copyTextToClipboard } from "#data/elite-redux/showdown/showdown-clipboard";
 import { isMegaStage, listEvolutionStages, listMegaStages } from "#data/elite-redux/showdown/showdown-evolutions";
 import { SHOWDOWN_ITEM_POOL, type ShowdownItemKey } from "#data/elite-redux/showdown/showdown-item-pool";
@@ -142,6 +157,8 @@ import {
   getErShinyLabPaletteIdForSpecies,
   getVariantIcon,
   getVariantTint,
+  hasVariantPaletteSwap,
+  variantColorCache,
 } from "#sprites/variant";
 import { achvs } from "#system/achv";
 import { RibbonData } from "#system/ribbons/ribbon-data";
@@ -533,6 +550,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private extraTypeIcons: Phaser.GameObjects.Sprite[] = [];
   private pokemonLuckLabelText: Phaser.GameObjects.Text;
   private pokemonLuckText: Phaser.GameObjects.Text;
+  private pokemonTierText: Phaser.GameObjects.Text;
+  private tierDataUnsub: (() => void) | null = null;
   private pokemonGenderText: Phaser.GameObjects.Text;
   private pokemonUncaughtText: Phaser.GameObjects.Text;
   private pokemonAbilityLabelText: Phaser.GameObjects.Text;
@@ -689,8 +708,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * loadAssets runs at a time; when it finishes we re-drive to wherever the
    * cursor is NOW (latest-wins). The dev server degrades sharply under concurrent
    * sprite loads (measured: ~20ms solo vs ~2000ms with a dozen in flight), so
-   * uncapped per-selection loads pile up and freeze the preview — this caps it. */
-  private spriteLoadInFlight = false;
+   * uncapped per-selection loads pile up and freeze the preview — this caps it.
+   * Key -> start time. A second load may start only once the running one is older than
+   * SPRITE_LOAD_STALE_MS, so a stalled download for a previous selection can't hold the
+   * newly selected sprite until loadAssets' 10s backstop (at most 2 run at once). */
+  private spriteLoadsInFlight = new Map<string, number>();
+  private static readonly SPRITE_LOAD_STALE_MS = 300;
+  private spriteLoadRetryTimer: Phaser.Time.TimerEvent | null = null;
   /** ER: failed-load attempt count per sprite key. Some sprites never land their
    * texture (e.g. a dev-server request that stalls/errors); without a cap the
    * single-flight re-drive retries the SAME key forever, freezing the preview on
@@ -1038,7 +1062,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     this.pokemonAbilityLabelText = addTextObject(
       6,
-      127 + starterInfoYOffset,
+      125 + starterInfoYOffset,
       i18next.t("starterSelectUiHandler:ability"),
       TextStyle.SUMMARY_ALT,
       { fontSize: starterInfoTextSize },
@@ -1046,7 +1070,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       .setOrigin(0)
       .setVisible(false);
 
-    this.pokemonAbilityText = addTextObject(starterInfoXPos, 127 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
+    this.pokemonAbilityText = addTextObject(starterInfoXPos, 125 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
       fontSize: starterInfoTextSize,
     })
       .setOrigin(0)
@@ -1054,7 +1078,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     this.pokemonPassiveLabelText = addTextObject(
       6,
-      136 + starterInfoYOffset,
+      133 + starterInfoYOffset,
       i18next.t("starterSelectUiHandler:passive"),
       TextStyle.SUMMARY_ALT,
       { fontSize: starterInfoTextSize },
@@ -1062,32 +1086,29 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       .setOrigin(0)
       .setVisible(false);
 
-    this.pokemonPassiveText = addTextObject(starterInfoXPos, 136 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
+    this.pokemonPassiveText = addTextObject(starterInfoXPos, 133 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
       fontSize: starterInfoTextSize,
     })
       .setOrigin(0)
       .setInteractive(new Phaser.Geom.Rectangle(0, 0, 250, 55), Phaser.Geom.Rectangle.Contains);
 
     this.pokemonPassiveDisabledIcon = globalScene.add
-      .sprite(starterInfoXPos, 137 + starterInfoYOffset, "icon_stop")
+      .sprite(starterInfoXPos, 134 + starterInfoYOffset, "icon_stop")
       .setOrigin(0, 0.5)
       .setScale(0.35)
       .setVisible(false);
 
     this.pokemonPassiveLockedIcon = globalScene.add
-      .sprite(starterInfoXPos, 137 + starterInfoYOffset, "icon_lock")
+      .sprite(starterInfoXPos, 134 + starterInfoYOffset, "icon_lock")
       .setOrigin(0, 0.5)
       .setScale(0.42, 0.38)
       .setVisible(false);
 
     // ER 3-passive layout — slot 2 + slot 3 text rows immediately below slot 1.
-    // Spacing matches the existing 7-8px row pitch (ability=127, passive=136).
-    // We piggy-back on the legacy `pokemonPassiveLabelText` at y=136 — it labels
-    // the whole passive group; individual slots are unlabeled (their slot index
-    // is implicit in the visual stacking, mirroring the option-list "1. Foo,
-    // 2. Bar, 3. Baz" rows in the candy submenu).
-    const passiveSlot2Y = 143 + starterInfoYOffset;
-    const passiveSlot3Y = 150 + starterInfoYOffset;
+    // Compact pitch (ability=125, passive=133/140/147, nature=155) keeps all
+    // rows cleanly above the bottom hotkey strip at y=166.
+    const passiveSlot2Y = 140 + starterInfoYOffset;
+    const passiveSlot3Y = 147 + starterInfoYOffset;
     this.pokemonPassiveSlotTexts = [
       addTextObject(starterInfoXPos, passiveSlot2Y, "", TextStyle.SUMMARY_ALT, { fontSize: starterInfoTextSize })
         .setOrigin(0)
@@ -1123,7 +1144,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     this.pokemonNatureLabelText = addTextObject(
       6,
-      157 + starterInfoYOffset,
+      155 + starterInfoYOffset,
       i18next.t("starterSelectUiHandler:nature"),
       TextStyle.SUMMARY_ALT,
       { fontSize: starterInfoTextSize },
@@ -1131,7 +1152,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       .setOrigin(0)
       .setVisible(false);
 
-    this.pokemonNatureText = addBBCodeTextObject(starterInfoXPos, 157 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
+    this.pokemonNatureText = addBBCodeTextObject(starterInfoXPos, 155 + starterInfoYOffset, "", TextStyle.SUMMARY_ALT, {
       fontSize: starterInfoTextSize,
     }).setOrigin(0);
 
@@ -1236,6 +1257,41 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       if (!Object.hasOwn(speciesStarterCosts, species.speciesId)) {
         continue;
       }
+      // Consolidate separate-ID regional starters (Alola/Galar/Hisui/Paldea) onto
+      // their base species tile when the base starter exists; L1 / F cycles them in-place.
+      if (
+        species.speciesId >= 2000
+        && species.speciesId < 10000
+        && Object.hasOwn(speciesStarterCosts, species.speciesId % 2000)
+      ) {
+        continue;
+      }
+      // Consolidate Grotom's 5 alternate forms (Glass/Roll/Drum/Kick/Fill) onto base Grotom (10069).
+      if (species.speciesId !== GROTOM_FAMILY_IDS[0] && GROTOM_FAMILY_IDS.includes(species.speciesId)) {
+        continue;
+      }
+      // Hide battle-only form dumps (e.g. Lumbering Sloth Engulfed 10439) and Polartic Bluemoon (10438,
+      // now formed from Polartic via Blue Moon Orb) from the starter grid.
+      if (erBattleFormDumpToBaseSpeciesId(species.speciesId) !== undefined || (species.speciesId as number) === 10438) {
+        continue;
+      }
+      // Consolidate duplicate separate-ID Redux starters (e.g. Chimchar Redux 10782) when the
+      // base starter already carries a starter-selectable Redux form cycled via L1 / F.
+      if (species.speciesId >= 10000 && /\sRedux$/i.test(species.name)) {
+        const baseName = species.name.replace(/\sRedux$/i, "").toLowerCase();
+        const hasBaseWithReduxForm = allSpecies.some(
+          base =>
+            base.speciesId < 10000
+            && base.name.toLowerCase() === baseName
+            && Object.hasOwn(speciesStarterCosts, base.speciesId)
+            && base.forms.some(
+              f => f.isStarterSelectable && (f.formKey.toLowerCase().includes("redux") || f.formName.toLowerCase().includes("redux")),
+            ),
+        );
+        if (hasBaseWithReduxForm) {
+          continue;
+        }
+      }
 
       starterSpecies.push(species.speciesId);
       this.speciesLoaded.set(species.speciesId, false);
@@ -1273,6 +1329,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       TextStyle.LUCK_VALUE,
       { fontSize: "56px" },
     ).setOrigin(0);
+
+    this.pokemonTierText = addTextObject(85, 76, "", TextStyle.WINDOW_ALT, {
+      fontSize: "42px",
+    })
+      .setOrigin(0.5, 0)
+      .setVisible(false);
 
     // Candy icon and count
     const isLegacyUi = globalScene.uiTheme === UiTheme.LEGACY;
@@ -1405,12 +1467,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // The font size should be set per language
     const instructionTextSize = textSettings.instructionTextSize;
 
-    // ER layout: the 3-passive expansion (slots y=136/143/150) + nature (157)
-    // push the cycle-hotkey strip down. At y=172 with a 3-row wrap the bottom
-    // hotkeys fell past the 180px UI height and were clipped. y=166 with a
-    // 2-row/3-column wrap (see updateButtonIcon) keeps all 6 visible and clear
-    // of the nature row.
-    this.instructionsContainer = globalScene.add.container(4, 166).setVisible(true);
+    // ER layout: compact 2-row/3-column grid at y=164 with 7px row pitch keeps
+    // all 6 cycle-hotkeys (including Cycle Form) cleanly inside the 180px canvas.
+    this.instructionsContainer = globalScene.add.container(4, 164).setVisible(true);
 
     const iRowX = this.instructionRowX;
     const iRowY = this.instructionRowY;
@@ -1572,7 +1631,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // (white-on-white, seamless) and extends down to cover all rows. Sits just
     // above the bg and below every text object, so the text stays on white.
     const starterInfoPanelExtension = globalScene.add
-      .rectangle(1, 145 + starterInfoYOffset, 157, 24, 0xffffff)
+      .rectangle(1, 145 + starterInfoYOffset, 106, 18, 0xffffff)
       .setOrigin(0, 0);
 
     this.starterSelectContainer.add([
@@ -1639,6 +1698,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       this.pokemonCaughtHatchedContainer,
       this.pokemonMovesContainer,
       this.pokemonEggMovesContainer,
+      this.pokemonTierText,
       this.teraIcon,
       this.instructionsContainer,
       this.filterInstructionsContainer,
@@ -1694,6 +1754,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       this.rosterConfirm = rosterOpts?.onRosterConfirm ?? null;
 
       this.starterSelectContainer.setVisible(true);
+      // Redraw the tier of the highlighted mon once real usage data arrives (it loads async).
+      this.tierDataUnsub?.();
+      this.tierDataUnsub = onErUsageTiersLoaded(() => {
+        // Only refresh a badge already shown; unseen ("???") entries keep it hidden.
+        if (this.pokemonTierText?.visible) {
+          this.updateTierBadge(this.lastSpecies ?? null);
+        }
+      });
+      preloadErUsageTiers();
       // Co-op (#633): subscribe the partner-status banner to the live session.
       this.coopStatusUnsub?.();
       this.coopStatusUnsub = null;
@@ -1915,8 +1984,14 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       starterAttributes.female !== undefined
       && !(starterAttributes.female ? caughtAttr & DexAttr.FEMALE : caughtAttr & DexAttr.MALE)
     ) {
-      // requested gender wasn't unlocked, purging setting
-      starterAttributes.female = undefined;
+      // Fall back to the unlocked gender when the saved preference is restricted (e.g. Snorunt in Mono-Gen IV)
+      if (starterAttributes.female && caughtAttr & DexAttr.MALE) {
+        starterAttributes.female = false;
+      } else if (!starterAttributes.female && caughtAttr & DexAttr.FEMALE) {
+        starterAttributes.female = true;
+      } else {
+        starterAttributes.female = undefined;
+      }
     }
 
     if (starterAttributes.ability !== undefined) {
@@ -2129,9 +2204,27 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * @param startPaused Should this animation be paused after it is added?
    */
   setUpgradeAnimation(icon: Phaser.GameObjects.Sprite, species: PokemonSpecies, startPaused = false): void {
-    globalScene.tweens.killTweensOf(icon);
-    // Skip animations if they are disabled
-    if (globalScene.candyUpgradeDisplay === 0 || species.speciesId !== species.getRootSpeciesId(false)) {
+    const canBounce =
+      this.isUpgradeAnimationEnabled()
+      && species.speciesId === species.getRootSpeciesId(false)
+      && (this.isPassiveAvailable(species.speciesId)
+        || (globalScene.candyUpgradeNotification === 2
+          && (this.isValueReductionAvailable(species.speciesId) || this.isSameSpeciesEggAvailable(species.speciesId))));
+
+    if (!canBounce) {
+      globalScene.tweens.killTweensOf(icon);
+      icon.y = 2;
+      return;
+    }
+
+    const existingTweens = globalScene.tweens.getTweensOf(icon);
+    if (existingTweens.length > 0) {
+      if (startPaused) {
+        existingTweens.forEach(tween => tween.pause());
+        icon.y = 2;
+      } else {
+        existingTweens.forEach(tween => tween.play());
+      }
       return;
     }
 
@@ -2162,15 +2255,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       ],
     };
 
-    if (
-      this.isPassiveAvailable(species.speciesId)
-      || (globalScene.candyUpgradeNotification === 2
-        && (this.isValueReductionAvailable(species.speciesId) || this.isSameSpeciesEggAvailable(species.speciesId)))
-    ) {
-      const chain = globalScene.tweens.chain(tweenChain);
-      if (!startPaused) {
-        chain.play();
-      }
+    const chain = globalScene.tweens.chain(tweenChain);
+    if (!startPaused) {
+      chain?.play();
     }
   }
 
@@ -2216,10 +2303,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   updateCandyUpgradeDisplay(starterContainer: StarterContainer) {
     if (this.isUpgradeIconEnabled()) {
       this.setUpgradeIcon(starterContainer);
+    } else {
+      starterContainer.candyUpgradeIcon.setVisible(false);
+      starterContainer.candyUpgradeOverlayIcon.setVisible(false);
     }
-    if (this.isUpgradeAnimationEnabled()) {
-      this.setUpgradeAnimation(starterContainer.icon, this.lastSpecies, true);
-    }
+    this.setUpgradeAnimation(
+      starterContainer.icon,
+      starterContainer.species,
+      starterContainer.species === this.lastSpecies,
+    );
   }
 
   /**
@@ -2236,6 +2328,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     if (globalScene.candyUpgradeDisplay === 0) {
       this.filteredStarterContainers.forEach(starter => {
         this.setUpgradeIcon(starter);
+        this.setUpgradeAnimation(starter.icon, starter.species);
       });
 
       return;
@@ -2244,8 +2337,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // Loop through all animations when set to 'Animation' mode
     this.filteredStarterContainers.forEach((starter, s) => {
       const icon = this.filteredStarterContainers[s].icon;
-
-      this.setUpgradeAnimation(icon, starter.species);
+      starter.candyUpgradeIcon.setVisible(false);
+      starter.candyUpgradeOverlayIcon.setVisible(false);
+      this.setUpgradeAnimation(icon, starter.species, starter.species === this.lastSpecies);
     });
   }
 
@@ -2498,7 +2592,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     } else if (this.randomCursorObj.visible) {
       switch (button) {
         case Button.ACTION: {
+          // Prevent rapid presses from adding duplicate starters while assets load (PokeRogue f49369138)
+          this.blockInput = true;
           if (this.starterSpecies.length >= this.getPartySizeLimit()) {
+            this.blockInput = false;
             error = true;
             break;
           }
@@ -2525,6 +2622,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             );
           });
           if (validStarters.length === 0) {
+            this.blockInput = false;
             error = true; // No valid starters available
             break;
           }
@@ -2542,12 +2640,17 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           const starterCost = globalScene.gameData.getSpeciesStarterValue(randomSpecies.speciesId);
           const speciesForm = getPokemonSpeciesForm(randomSpecies.speciesId, props.formIndex);
           // Load assets and add to party
-          speciesForm.loadAssets(props.female, props.formIndex, props.shiny, props.variant, true).then(() => {
-            if (this.tryUpdateValue(starterCost, true)) {
-              this.addToParty(randomSpecies, dexAttr, abilityIndex, nature, moveset, teraType, true);
-              ui.playSelect();
-            }
-          });
+          speciesForm
+            .loadAssets(props.female, props.formIndex, props.shiny, props.variant, true)
+            .then(() => {
+              if (this.tryUpdateValue(starterCost, true)) {
+                this.addToParty(randomSpecies, dexAttr, abilityIndex, nature, moveset, teraType, true);
+                ui.playSelect();
+              }
+            })
+            .finally(() => {
+              this.blockInput = false;
+            });
           break;
         }
         case Button.UP:
@@ -3254,6 +3357,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                         this.pokemonNameText,
                         getErShinyLabSpriteFxLookForSpecies(this.lastSpecies.speciesId, renameDisplayShiny),
                       );
+                      if (isDupe && this.starters[removeIndex]) {
+                        this.starters[removeIndex].nickname = starterAttributes.nickname;
+                      }
                       ui.setMode(UiMode.STARTER_SELECT);
                     },
                     () => {
@@ -3296,6 +3402,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                   // `baseCost × [1,2,4]` scheme and showed stale, higher costs).
                   const slotCost = getErPassiveSlotCandyCost(baseCost, slot);
                   const abilityName = allAbilities[passiveAbilityIds[slot]].name;
+                  const canAffordSlot = Overrides.FREE_CANDY_UPGRADE_OVERRIDE || candyCount >= slotCost;
                   options.push({
                     label: `×${slotCost} ${slot + 1}. ${abilityName}: ${i18next.t(
                       "starterSelectUiHandler:unlockPassive",
@@ -3327,8 +3434,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                       }
                       return false;
                     },
+                    style: canAffordSlot ? TextStyle.WINDOW : TextStyle.SHADOW_TEXT,
                     item: "candy",
-                    itemArgs: starterColors[this.lastSpecies.speciesId],
+                    itemArgs: canAffordSlot ? starterColors[this.lastSpecies.speciesId] : ["808080", "808080"],
                   });
                 }
               } else if (!(passiveAttr & PassiveAttr.UNLOCKED)) {
@@ -3366,8 +3474,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                     }
                     return false;
                   },
+                  style: this.isPassiveAvailable(this.lastSpecies.speciesId) ? TextStyle.WINDOW : TextStyle.SHADOW_TEXT,
                   item: "candy",
-                  itemArgs: starterColors[this.lastSpecies.speciesId],
+                  itemArgs: this.isPassiveAvailable(this.lastSpecies.speciesId)
+                    ? starterColors[this.lastSpecies.speciesId]
+                    : ["808080", "808080"],
                 });
               }
             }
@@ -3408,8 +3519,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                   }
                   return false;
                 },
+                style: this.isValueReductionAvailable(this.lastSpecies.speciesId)
+                  ? TextStyle.WINDOW
+                  : TextStyle.SHADOW_TEXT,
                 item: "candy",
-                itemArgs: starterColors[this.lastSpecies.speciesId],
+                itemArgs: this.isValueReductionAvailable(this.lastSpecies.speciesId)
+                  ? starterColors[this.lastSpecies.speciesId]
+                  : ["808080", "808080"],
               });
             }
 
@@ -3464,8 +3580,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                 }
                 return false;
               },
+              style: this.isSameSpeciesEggAvailable(this.lastSpecies.speciesId)
+                ? TextStyle.WINDOW
+                : TextStyle.SHADOW_TEXT,
               item: "candy",
-              itemArgs: starterColors[this.lastSpecies.speciesId],
+              itemArgs: this.isSameSpeciesEggAvailable(this.lastSpecies.speciesId)
+                ? starterColors[this.lastSpecies.speciesId]
+                : ["808080", "808080"],
             });
 
             // Bulk "buy max eggs" — purchase as many same-species eggs as candies
@@ -3643,6 +3764,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
                 // this refreshes the real black atlas, Luck 5, shiny marker, and
                 // an already-selected party entry atomically.
                 this.setSpeciesDetails(this.lastSpecies, { shiny: true, variant: 2 });
+                this.pokemonShinyIcon.setFrame(getVariantIcon(2)).setTint(0x0a0a0a).setVisible(true);
                 success = true;
               } else {
                 // If shiny, we update the variant
@@ -3696,27 +3818,88 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             break;
           case Button.CYCLE_FORM:
             if (this.canCycleForm) {
-              const formCount = this.lastSpecies.forms.length;
-              let newFormIndex = props.formIndex;
-              do {
-                newFormIndex = (newFormIndex + 1) % formCount;
-                if (
-                  this.lastSpecies.forms[newFormIndex].isStarterSelectable
-                  && this.speciesStarterDexEntry!.caughtAttr! & globalScene.gameData.getFormAttr(newFormIndex)
-                ) {
-                  // TODO: are those bangs correct?
-                  break;
+              // Build unified in-place cycle list across internal forms (e.g. Base, Redux)
+              // AND separate-ID sibling species (Alola, Galar, Hisui, Paldea, Grotom forms).
+              const curId = this.lastSpecies.speciesId;
+              const familyIds = getStarterSiblingIds(curId).filter(id => Object.hasOwn(speciesStarterCosts, id));
+              const cycleEntries: { species: PokemonSpecies; formIndex: number }[] = [];
+              for (const sid of familyIds) {
+                const sp = getPokemonSpecies(sid as SpeciesId);
+                const { dexEntry: spDex } = this.getSpeciesData(sid as SpeciesId);
+                if (!sp || !spDex?.caughtAttr) {
+                  continue;
                 }
-              } while (newFormIndex !== props.formIndex);
-              starterAttributes.form = newFormIndex; // store the selected form
-              originalStarterAttributes.form = newFormIndex;
-              starterAttributes.tera = this.lastSpecies.forms[newFormIndex].type1;
-              originalStarterAttributes.tera = starterAttributes.tera;
-              this.setSpeciesDetails(this.lastSpecies, {
-                formIndex: newFormIndex,
-                teraType: starterAttributes.tera,
-              });
-              success = true;
+                if (sp.forms.length > 0) {
+                  for (let f = 0; f < sp.forms.length; f++) {
+                    if (
+                      sp.forms[f].isStarterSelectable
+                      && (spDex.caughtAttr & globalScene.gameData.getFormAttr(f)) !== 0n
+                    ) {
+                      cycleEntries.push({ species: sp, formIndex: f });
+                    }
+                  }
+                } else {
+                  cycleEntries.push({ species: sp, formIndex: 0 });
+                }
+              }
+
+              if (cycleEntries.length > 1) {
+                const curEntryIdx = cycleEntries.findIndex(
+                  e => e.species.speciesId === curId && e.formIndex === props.formIndex,
+                );
+                const nextEntry = cycleEntries[(curEntryIdx + 1 + cycleEntries.length) % cycleEntries.length];
+                if (nextEntry.species.speciesId === curId) {
+                  starterAttributes.form = nextEntry.formIndex;
+                  originalStarterAttributes.form = nextEntry.formIndex;
+                  starterAttributes.tera = this.lastSpecies.forms[nextEntry.formIndex]?.type1 ?? this.lastSpecies.type1;
+                  originalStarterAttributes.tera = starterAttributes.tera;
+                  this.setSpeciesDetails(this.lastSpecies, {
+                    formIndex: nextEntry.formIndex,
+                    teraType: starterAttributes.tera,
+                  });
+                } else {
+                  // Swap the container's active species IN-PLACE (cursor stays on the same tile!)
+                  const container = this.filteredStarterContainers[this.cursor];
+                  const nextSp = nextEntry.species;
+                  const allIdx = this.allSpecies.indexOf(container.species);
+                  if (allIdx !== -1) {
+                    this.allSpecies[allIdx] = nextSp;
+                  }
+                  container.species = nextSp;
+                  if (!this.starterPreferences[nextSp.speciesId]) {
+                    this.starterPreferences[nextSp.speciesId] = this.initStarterPrefs(nextSp, this.starterPreferences);
+                    this.originalStarterPreferences[nextSp.speciesId] = this.initStarterPrefs(
+                      nextSp,
+                      this.originalStarterPreferences,
+                      true,
+                    );
+                  }
+                  const nextAttrs = this.starterPreferences[nextSp.speciesId];
+                  if (nextAttrs) {
+                    nextAttrs.form = nextEntry.formIndex;
+                  }
+                  if (!this.speciesLoaded.has(nextSp.speciesId)) {
+                    this.speciesLoaded.set(nextSp.speciesId, false);
+                  }
+                  const nextProps = globalScene.gameData.getSpeciesDexAttrProps(
+                    nextSp,
+                    globalScene.gameData.getSpeciesDefaultDexAttr(nextSp, false, true),
+                  );
+                  applyPokemonIconTexture(
+                    container.icon,
+                    globalScene.textures,
+                    nextSp,
+                    nextProps.female,
+                    nextEntry.formIndex,
+                    nextProps.shiny,
+                    nextProps.variant,
+                  );
+                  container.icon.setScale(0.5 * nextSp.getIconScale(nextEntry.formIndex));
+                  this.setSpecies(nextSp);
+                  this.updateScroll();
+                }
+                success = true;
+              }
             }
             break;
           case Button.CYCLE_GENDER:
@@ -4578,7 +4761,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private selectedStageLegalMovePool(rootId: number = this.lastSpecies.speciesId): MoveId[] {
     const fieldedSpeciesId = this.starterRenderStage(rootId)?.species.speciesId ?? rootId;
     const eggBits = this.getSpeciesData(rootId).starterDataEntry.eggMoves;
-    return [...collectShowdownLegalMoves(rootId, fieldedSpeciesId, collectUnlockedEggMoves(rootId, eggBits))];
+    // Alphabetical by display name: the full learnset runs to 80+ moves, and in insertion
+    // order the unlocked egg moves were appended after everything else, so players reported
+    // Debug egg moves as unusable when they were just at the bottom.
+    return [...collectShowdownLegalMoves(rootId, fieldedSpeciesId, collectUnlockedEggMoves(rootId, eggBits))].sort(
+      (a, b) => allMoves[a].name.localeCompare(allMoves[b].name),
+    );
   }
 
   /** Concrete evolution/form currently previewed and fielded for this starter line. */
@@ -4841,26 +5029,17 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     const renderStage = this.starterRenderStage(species.speciesId);
     const iconSpecies = renderStage?.species ?? species;
     const iconFormIndex = renderStage?.formIndex ?? props.formIndex;
-    const wantId = iconSpecies.getIconId(props.female, iconFormIndex, props.shiny, props.variant);
-    icon.setTexture(iconSpecies.getIconAtlasKey(iconFormIndex, props.shiny, props.variant)).setFrame(wantId);
-    if (icon.frame.name === wantId) {
-      return; // fielded frame resolved cleanly
-    }
-    // Missing frame (e.g. a variant/shiny form icon, or an un-loaded ER-custom form sheet): fall
-    // back to the fielded species' NON-SHINY base frame first (mirrors BattleScene.addPokemonIcon).
-    const baseId = iconSpecies.getIconId(false, iconFormIndex, false, 0);
-    if (icon.texture.has(baseId)) {
-      icon.setFrame(baseId);
-      return;
-    }
-    // Whole fielded sheet absent: fall back to the ROOT line's boot-loaded base icon, then - as a
-    // last resort - the neutral placeholder, so a slot is never left showing a broken box.
-    const rootFrame = species.getIconId(false, 0, false, 0);
-    icon.setTexture(species.getIconAtlasKey(0, false, 0));
-    if (icon.texture.has(rootFrame)) {
-      icon.setFrame(rootFrame);
-    } else {
-      icon.setTexture("pokemon_icons_0").setFrame("unknown");
+    const resolved = applyPokemonIconTexture(
+      icon,
+      globalScene.textures,
+      iconSpecies,
+      props.female,
+      iconFormIndex,
+      props.shiny,
+      props.variant,
+    );
+    if (resolved.frameId === "unknown" && iconSpecies !== species) {
+      applyPokemonIconTexture(icon, globalScene.textures, species, false, 0, false, 0);
     }
   }
 
@@ -4973,13 +5152,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       .setPosition(this.instructionRowX + this.instructionRowTextOffset, this.instructionRowY)
       .setVisible(true);
     this.instructionsContainer.add([iconElement, controlLabel]);
-    this.instructionRowY += 8;
-    // ER: wrap after 2 rows (not 3) → a 3-column × 2-row grid. Combined with
-    // the higher container y (see constructor), all 6 cycle-hotkeys stay
-    // within the 180px-tall UI space instead of being clipped off the bottom.
-    if (this.instructionRowY >= 16) {
+    this.instructionRowY += 7;
+    // ER: wrap after 2 rows (7px pitch → y=0 and y=7 inside container at y=164)
+    // so all 6 cycle-hotkeys fit cleanly inside the 180px-tall canvas.
+    if (this.instructionRowY >= 14) {
       this.instructionRowY = 0;
-      this.instructionRowX += 50;
+      this.instructionRowX += 46;
     }
   }
 
@@ -5251,6 +5429,14 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * Returns true if it fired (caller should bail out of the normal filter pass).
    */
   private handleMassUnlockTrigger(): boolean {
+    // Debug shows everything unlocked already and must never spend real candy.
+    if (isFunDebugModeActive(globalScene.gameMode.isFun)) {
+      this.filterBar
+        .getFilter(DropDownColumn.UNLOCKS)
+        .options.find(o => o.val === "MASS_UNLOCK")
+        ?.setOptionState(DropDownState.OFF);
+      return false;
+    }
     if (this.isMassUnlocking) {
       return false;
     }
@@ -5332,11 +5518,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       const currentDexAttr = this.getCurrentDexProps(currentFilteredContainer.species.speciesId);
       const props = globalScene.gameData.getSpeciesDexAttrProps(currentFilteredContainer.species, currentDexAttr);
 
-      starterSprite.setTexture(
-        currentFilteredContainer.species.getIconAtlasKey(props.formIndex, props.shiny, props.variant),
-        currentFilteredContainer.species.getIconId(props.female!, props.formIndex, props.shiny, props.variant),
+      applyPokemonIconTexture(
+        starterSprite,
+        globalScene.textures,
+        currentFilteredContainer.species,
+        props.female!,
+        props.formIndex,
+        props.shiny,
+        props.variant,
       );
-      currentFilteredContainer.checkIconId(props.female, props.formIndex, props.shiny, props.variant);
       this.refreshShinyLabIconFx(
         starterSprite,
         currentFilteredContainer.species,
@@ -5634,46 +5824,49 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   updateScroll = () => {
     const maxColumns = 9;
     const maxRows = 9;
+    const total = this.filteredStarterContainers.length;
     const onScreenFirstIndex = this.scrollCursor * maxColumns;
-    const onScreenLastIndex = Math.min(
-      this.filteredStarterContainers.length - 1,
-      onScreenFirstIndex + maxRows * maxColumns - 1,
-    );
+    const onScreenLastIndex = Math.min(total - 1, onScreenFirstIndex + maxRows * maxColumns - 1);
 
     this.starterSelectScrollBar.setScrollCursor(this.scrollCursor);
 
+    // Hide all cursors and previously-visible off-screen containers in O(N) boolean checks
+    // without doing expensive dex lookups or layout work on off-screen tiles.
+    for (let c = 0; c < this.pokerusCursorObjs.length; c++) {
+      this.pokerusCursorObjs[c].setVisible(false);
+    }
+    for (let c = 0; c < this.starterCursorObjs.length; c++) {
+      this.starterCursorObjs[c].setVisible(false);
+    }
+    for (let i = 0; i < total; i++) {
+      if (i < onScreenFirstIndex || i > onScreenLastIndex) {
+        const offscreen = this.filteredStarterContainers[i];
+        if (offscreen.visible) {
+          offscreen.setVisible(false);
+        }
+      }
+    }
+
+    const pokerusSet = new Set(this.pokerusSpecies);
     let pokerusCursorIndex = 0;
-    this.filteredStarterContainers.forEach((container, i) => {
+
+    // Only compute positions, dex data, icons, and pips for the <= 81 visible tiles.
+    for (let i = onScreenFirstIndex; i <= onScreenLastIndex; i++) {
+      const container = this.filteredStarterContainers[i];
       const { dexEntry, starterDataEntry } = this.getSpeciesData(container.species.speciesId);
 
       const pos = calcStarterPosition(i, this.scrollCursor);
       container.setPosition(pos.x, pos.y);
-      if (i < onScreenFirstIndex || i > onScreenLastIndex) {
-        container.setVisible(false);
-
-        if (this.pokerusSpecies.includes(container.species)) {
-          this.pokerusCursorObjs[pokerusCursorIndex].setPosition(pos.x - 1, pos.y + 1).setVisible(false);
-          pokerusCursorIndex++;
-        }
-
-        if (this.starterSpecies.includes(container.species)) {
-          this.starterCursorObjs[this.starterSpecies.indexOf(container.species)]
-            .setPosition(pos.x - 1, pos.y + 1)
-            .setVisible(false);
-        }
-        return;
-      }
       container.setVisible(true);
 
-      if (this.pokerusSpecies.includes(container.species)) {
+      if (pokerusSet.has(container.species) && pokerusCursorIndex < this.pokerusCursorObjs.length) {
         this.pokerusCursorObjs[pokerusCursorIndex].setPosition(pos.x - 1, pos.y + 1).setVisible(true);
         pokerusCursorIndex++;
       }
 
-      if (this.starterSpecies.includes(container.species)) {
-        this.starterCursorObjs[this.starterSpecies.indexOf(container.species)]
-          .setPosition(pos.x - 1, pos.y + 1)
-          .setVisible(true);
+      const starterIdx = this.starterSpecies.indexOf(container.species);
+      if (starterIdx !== -1 && starterIdx < this.starterCursorObjs.length) {
+        this.starterCursorObjs[starterIdx].setPosition(pos.x - 1, pos.y + 1).setVisible(true);
       }
 
       const speciesId = container.species.speciesId;
@@ -5712,6 +5905,25 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         .setTexture(dexEntry.ribbons.has(RibbonData.NUZLOCKE) ? "champion_ribbon_emerald" : "champion_ribbon");
       container.favoriteIcon.setVisible(this.starterPreferences[speciesId]?.favorite ?? false);
 
+      // Option D form indicator pip (R / F / C) — only shown once 2+ selectable forms
+      // (including regional sibling species like Galarian Zigzagoon) are unlocked.
+      // Guard with `Object.hasOwn(speciesStarterCosts, id)` so non-existent regional IDs
+      // (e.g. Bulbasaur + 2000) never crash `getSpeciesData`.
+      const formPip = getStarterFormPip(
+        container.species,
+        dexEntry.caughtAttr,
+        id => Object.hasOwn(speciesStarterCosts, id) && !!this.getSpeciesData(id).dexEntry?.caughtAttr,
+      );
+      if (formPip) {
+        container.formPipLabel
+          .setText(formPip.letter)
+          .setColor(formPip.color)
+          .setX(container.classicWinIcon.visible ? 6 : 1)
+          .setVisible(true);
+      } else {
+        container.formPipLabel.setVisible(false);
+      }
+
       // 'Candy Icon' mode
       if (globalScene.candyUpgradeDisplay === 0) {
         if (!starterColors[speciesId]) {
@@ -5724,11 +5936,17 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         container.candyUpgradeOverlayIcon.setTint(argbFromRgba(rgbHexToRgba(starterColors[speciesId][1])));
 
         this.setUpgradeIcon(container);
+        this.setUpgradeAnimation(container.icon, container.species);
       } else if (globalScene.candyUpgradeDisplay === 1) {
         container.candyUpgradeIcon.setVisible(false);
         container.candyUpgradeOverlayIcon.setVisible(false);
+        this.setUpgradeAnimation(
+          container.icon,
+          container.species,
+          container.species === this.lastSpecies,
+        );
       }
-    });
+    }
 
     // Roster-pick: re-apply the selection marks after a re-filter/scroll re-renders.
     this.refreshRosterMarks();
@@ -5894,28 +6112,30 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       const dexAttr = this.getCurrentDexProps(this.lastSpecies.speciesId);
       const props = globalScene.gameData.getSpeciesDexAttrProps(this.lastSpecies, dexAttr);
       const speciesIndex = this.allSpecies.indexOf(this.lastSpecies);
-      const lastSpeciesIcon = this.starterContainers[speciesIndex].icon;
-      this.checkIconId(lastSpeciesIcon, this.lastSpecies, props.female, props.formIndex, props.shiny, props.variant);
-      this.refreshShinyLabIconFx(
-        lastSpeciesIcon,
-        this.lastSpecies,
-        props.female,
-        props.formIndex,
-        props.shiny,
-        props.variant,
-        `starter-grid-shiny-lab-icon-${this.lastSpecies.speciesId}`,
-      );
-      this.iconAnimHandler.addOrUpdate(lastSpeciesIcon, PokemonIconAnimMode.NONE);
+      if (speciesIndex !== -1 && this.starterContainers[speciesIndex]) {
+        const lastSpeciesIcon = this.starterContainers[speciesIndex].icon;
+        this.checkIconId(lastSpeciesIcon, this.lastSpecies, props.female, props.formIndex, props.shiny, props.variant);
+        this.refreshShinyLabIconFx(
+          lastSpeciesIcon,
+          this.lastSpecies,
+          props.female,
+          props.formIndex,
+          props.shiny,
+          props.variant,
+          `starter-grid-shiny-lab-icon-${this.lastSpecies.speciesId}`,
+        );
+        this.iconAnimHandler.addOrUpdate(lastSpeciesIcon, PokemonIconAnimMode.NONE);
 
-      // Resume the animation for the previously selected species
-      const icon = this.starterContainers[speciesIndex].icon;
-      globalScene.tweens.getTweensOf(icon).forEach(tween => tween.play());
+        // Resume the animation for the previously selected species
+        globalScene.tweens.getTweensOf(lastSpeciesIcon).forEach(tween => tween.play());
+      }
     }
 
     this.lastSpecies = species!; // TODO: is this bang correct?
 
     if (species && (this.speciesStarterDexEntry?.seenAttr || this.speciesStarterDexEntry?.caughtAttr)) {
       this.pokemonNumberText.setText(padInt(getDexNumber(species.speciesId), 4));
+      this.updateTierBadge(species);
       if (starterAttributes?.nickname) {
         const name = decodeURIComponent(escape(atob(starterAttributes.nickname)));
         this.pokemonNameText.setText(name);
@@ -5952,7 +6172,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         const defaultProps = globalScene.gameData.getSpeciesDexAttrProps(species, defaultDexAttr);
         const isBlackShiny = this.refreshStarterLuck(
           species,
-          globalScene.gameData.getStarterDataEntry(species.speciesId),
+          this.getSpeciesData(species.speciesId).starterDataEntry,
           defaultProps.shiny,
           defaultProps.variant,
           this.speciesStarterDexEntry.caughtAttr,
@@ -6024,17 +6244,19 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
         // Pause the animation when the species is selected
         const speciesIndex = this.allSpecies.indexOf(species);
-        const icon = this.starterContainers[speciesIndex].icon;
+        const icon = this.starterContainers[speciesIndex]?.icon;
 
-        if (this.isUpgradeAnimationEnabled()) {
-          globalScene.tweens.getTweensOf(icon).forEach(tween => tween.pause());
-          // Reset the position of the icon
-          icon.x = -2;
-          icon.y = 2;
+        if (icon) {
+          if (this.isUpgradeAnimationEnabled()) {
+            globalScene.tweens.getTweensOf(icon).forEach(tween => tween.pause());
+            // Reset the position of the icon
+            icon.x = -2;
+            icon.y = 2;
+          }
+
+          // Initiates the small up and down idle animation
+          this.iconAnimHandler.addOrUpdate(icon, PokemonIconAnimMode.PASSIVE);
         }
-
-        // Initiates the small up and down idle animation
-        this.iconAnimHandler.addOrUpdate(icon, PokemonIconAnimMode.PASSIVE);
 
         const starterIndex = this.starterSpecies.findIndex(selected => selected.speciesId === species.speciesId);
 
@@ -6100,7 +6322,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         // generated atlas use the documented interim obsidian tint.
         const previewBlackShiny = this.isBlackShinyPick(
           species.speciesId,
-          globalScene.gameData.getStarterDataEntry(species.speciesId),
+          this.getSpeciesData(species.speciesId).starterDataEntry,
           props.shiny,
           props.variant,
         );
@@ -6148,6 +6370,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       }
     } else {
       this.pokemonNumberText.setText(padInt(0, 4));
+      this.updateTierBadge(null);
       this.pokemonNameText.setText(species ? "???" : "");
       this.shinyLabNameFx?.clear();
       this.pokemonGrowthRateText.setText("");
@@ -6480,7 +6703,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     const renderFormIndex = renderStage?.formIndex ?? props.formIndex;
     const isBlackShiny = this.isBlackShinyPick(
       species.speciesId,
-      globalScene.gameData.getStarterDataEntry(species.speciesId),
+      this.getSpeciesData(species.speciesId).starterDataEntry,
       props.shiny,
       props.variant,
     );
@@ -6501,16 +6724,23 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       ? ensureErShinyLabPaletteVariantCache(spriteKey, labPaletteId, labPaletteVariant)
       : null;
     const initialShaderSpriteKey = initialLabCacheKey ?? spriteKey;
+    const baseKeyForVariant = renderSpecies.getBaseSpriteKey(female, renderFormIndex);
+    const needsPaletteSwap =
+      props.shiny
+      && !labPaletteId
+      && !blackSource
+      && hasVariantPaletteSwap(baseKeyForVariant.replaceAll("__", "/"), props.variant)
+      && !Object.hasOwn(variantColorCache, spriteKey);
     const initialStateKey = hasExactLabFx
       ? this.shinyLabPreviewStateKey(spriteKey, labPreview?.loadout, labPreview?.params)
-      : `${spriteKey}|${initialShaderSpriteKey}|${labPaletteId ?? ""}`;
+      : `${spriteKey}|${initialShaderSpriteKey}|${labPaletteId ?? ""}|${props.shiny ? 1 : 0}|${props.variant}|${isBlackShiny ? 1 : 0}|${needsPaletteSwap ? 0 : 1}`;
     if (
       this.pokemonSprite.pipelineData["previewStateKey"] === initialStateKey
       && (!hasExactLabFx || this.shinyLabFxSprite.visible)
     ) {
       return; // already showing the right sprite
     }
-    if (globalScene.textures.exists(spriteKey)) {
+    if (globalScene.textures.exists(spriteKey) && !needsPaletteSwap) {
       // ER: loadAssets' finalize can settle (via its safety backstop) BEFORE it
       // builds the single-frame anim for a redirected ER form sprite (mega/primal/
       // costume), leaving "Missing animation: pkmn__er__<slug>" and the BASE sprite
@@ -6546,18 +6776,35 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     if ((this.spriteLoadAttempts.get(spriteKey) ?? 0) >= StarterSelectUiHandler.MAX_SPRITE_LOAD_ATTEMPTS) {
       return; // this sprite won't load — stop retrying so the preview doesn't freeze
     }
-    if (this.spriteLoadInFlight) {
-      return; // a load is running; its completion re-drives to the current cursor
+    if (this.spriteLoadsInFlight.has(spriteKey)) {
+      return; // this sprite is already loading; its completion re-drives to the current cursor
     }
-    this.spriteLoadInFlight = true;
+    const now = globalScene.time.now;
+    const freshLoad = [...this.spriteLoadsInFlight.values()].some(
+      start => now - start < StarterSelectUiHandler.SPRITE_LOAD_STALE_MS,
+    );
+    if (this.spriteLoadsInFlight.size >= 2 || freshLoad) {
+      // Capped (fast scroll). The running load's completion re-drives to the current cursor; also
+      // retry once it turns stale, in case it is stalled and would otherwise hold this sprite.
+      if (freshLoad && !this.spriteLoadRetryTimer) {
+        this.spriteLoadRetryTimer = globalScene.time.delayedCall(StarterSelectUiHandler.SPRITE_LOAD_STALE_MS, () => {
+          this.spriteLoadRetryTimer = null;
+          this.refreshPreviewSprite();
+        });
+      }
+      return;
+    }
+    this.spriteLoadsInFlight.set(spriteKey, now);
     this.spriteLoadAttempts.set(spriteKey, (this.spriteLoadAttempts.get(spriteKey) ?? 0) + 1);
     const loadPromise = blackSource
       ? this.loadBlackShinyPreviewAtlas(blackSource.key, blackSource.atlasPath)
-      : renderSpecies.loadAssets(female, renderFormIndex, textureShiny, textureVariant, true, false, true);
+      : globalScene.textures.exists(spriteKey) && needsPaletteSwap
+        ? renderSpecies.loadVariantColors(spriteKey, female, props.variant, false, renderFormIndex)
+        : renderSpecies.loadAssets(female, renderFormIndex, textureShiny, textureVariant, true, false, true);
     loadPromise
       .catch(() => {})
       .then(() => {
-        this.spriteLoadInFlight = false;
+        this.spriteLoadsInFlight.delete(spriteKey);
         const labCacheKey = labPaletteId
           ? ensureErShinyLabPaletteVariantCache(spriteKey, labPaletteId, labPaletteVariant)
           : null;
@@ -6565,6 +6812,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           globalScene.textures.exists(spriteKey)
           && globalScene.anims.exists(spriteKey)
           && (!labPaletteId || labCacheKey)
+          && (!needsPaletteSwap || Object.hasOwn(variantColorCache, spriteKey))
         ) {
           this.spriteLoadAttempts.delete(spriteKey); // landed — clear the counter
         }
@@ -6574,13 +6822,30 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       });
   }
 
+  private updateTierBadge(species: PokemonSpecies | null): void {
+    if (!this.pokemonTierText) {
+      return;
+    }
+    if (!species) {
+      this.pokemonTierText.setVisible(false);
+      return;
+    }
+    const rootId = species.getRootSpeciesId(false);
+    const tier = getErEffectiveLineTierLabel(rootId);
+    this.pokemonTierText
+      .setText(`Tier: ${tier}`)
+      .setColor(ER_USAGE_TIER_COLORS[tier])
+      .setShadowColor("#101018")
+      .setVisible(true);
+  }
+
   /**
    * Background pre-warmer: while the cursor is idle, load ONE uncached visible-grid
    * preview sprite into the texture cache so that scrolling onto it later is an
    * instant cache hit (the big vanilla animation atlases otherwise cost 1–3s on
-   * first encounter on the dev server). Shares {@link spriteLoadInFlight} with the
-   * cursor load, so it never runs concurrently with — or delays — the cursor's own
-   * sprite, and the idle gate means it never fires mid-scroll. Runs one sprite per
+   * first encounter on the dev server). Uses its own slot, separate from the cursor's
+   * {@link spriteLoadsInFlight}, so it never delays the cursor's own sprite, and the
+   * idle gate means it never fires mid-scroll. Runs one sprite per
    * tick; its completion re-drives {@link refreshPreviewSprite} so the cursor keeps
    * priority.
    */
@@ -6800,7 +7065,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     caughtAttr: bigint,
   ): boolean {
     const isBlackShiny = this.isBlackShinyPick(species.speciesId, starterDataEntry, shiny, variant);
-    const luck = isBlackShiny ? ER_BLACK_SHINY_LUCK : globalScene.gameData.getDexAttrLuck(caughtAttr);
+    const dexLuck = globalScene.gameData.getDexAttrLuck(caughtAttr);
+    // PokeRogue highest-unlocked-shiny rule: unlocking Black Shiny grants Luck 5
+    // regardless of which shiny tier is currently displayed.
+    const luck = starterDataEntry?.erBlackShiny ? Math.max(ER_BLACK_SHINY_LUCK, dexLuck) : dexLuck;
     this.pokemonLuckText
       .setVisible(!!luck)
       .setText(luck.toString())
@@ -6978,11 +7246,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         );
         if (currentFilteredContainer) {
           const starterSprite = currentFilteredContainer.icon as Phaser.GameObjects.Sprite;
-          starterSprite.setTexture(
-            species.getIconAtlasKey(formIndex, shiny, variant),
-            species.getIconId(female, formIndex, shiny, variant),
+          applyPokemonIconTexture(
+            starterSprite,
+            globalScene.textures,
+            species,
+            female,
+            formIndex ?? 0,
+            shiny ?? false,
+            variant ?? 0,
           );
-          currentFilteredContainer.checkIconId(female, formIndex, shiny, variant);
           this.refreshShinyLabIconFx(
             starterSprite,
             currentFilteredContainer.species,
@@ -7027,12 +7299,19 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           [hasAbility1, hasAbility2, hasHiddenAbility].slice(0, cycleSpeciesForm.getAbilityCount()).filter(a => a)
             .length > 1;
 
-        this.canCycleForm =
-          !isFunDebugModeActive(globalScene.gameMode.isFun)
-          && species.forms
+        const hasInternalMultiForm =
+          species.forms
             .filter(f => f.isStarterSelectable || !pokemonFormChanges[species.speciesId]?.find(fc => fc.formKey))
             .map((_, f) => dexEntry.caughtAttr & globalScene.gameData.getFormAttr(f))
             .filter(f => f).length > 1;
+        const hasUnlockedRegionalSibling =
+          getStarterSiblingIds(species.speciesId).filter(
+            id =>
+              id !== species.speciesId
+              && Object.hasOwn(speciesStarterCosts, id)
+              && !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
+          ).length > 0;
+        this.canCycleForm = hasInternalMultiForm || hasUnlockedRegionalSibling;
         this.canCycleNature = globalScene.gameData.getNaturesForAttr(dexEntry.natureAttr).length > 1;
         this.canCycleTera =
           !this.statsMode
@@ -7197,11 +7476,20 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         // stage in showdown, else to the root species/form (identical to the pre-item-15 behavior).
         const speciesForm = getPokemonSpeciesForm(displaySpecies.speciesId, displayFormIndex);
         const formText = displaySpecies.getFormNameToDisplay(displayFormIndex);
-        this.pokemonFormText.setText(formText);
+        this.pokemonFormText.setText(
+          formatStarterFormLabel(
+            formText,
+            displaySpecies,
+            this.speciesStarterDexEntry?.caughtAttr ?? 0n,
+            id => Object.hasOwn(speciesStarterCosts, id) && !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
+          ),
+        );
 
         this.setTypeIcons(speciesFormTypes(speciesForm));
 
-        this.teraIcon.setFrame(PokemonType[this.teraCursor].toLowerCase());
+        const displayTeraType =
+          displaySpecies.speciesId === SpeciesId.TERAPAGOS ? PokemonType.STELLAR : this.teraCursor;
+        this.teraIcon.setFrame(PokemonType[displayTeraType].toLowerCase());
         this.teraIcon.setVisible(!this.statsMode && this.allowTera);
       } else {
         this.pokemonAbilityText.setText("");
@@ -7712,9 +8000,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     }
 
     const canStart = this.isPartyValid();
+    this.blockInput = true;
 
     if (canStart) {
       ui.showText(i18next.t("starterSelectUiHandler:confirmStartTeam"), null, () => {
+        this.blockInput = false;
         ui.setModeWithoutClear(
           UiMode.CONFIRM,
           () => {
@@ -7726,6 +8016,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
               setErRunPacing(supportsErSprintPacing(globalScene.gameMode.modeId) ? pacing : "normal");
               resetErSprintVoucherCredit();
               resetErTrainingCacheState();
+      resetMagicRunState();
               // Co-op (#633): the HOST publishes the authoritative run config
               // (difficulty + challenges) so the guest mirrors it - the run stays
               // coherent (both players get the same difficulty + challenge set).
@@ -7844,10 +8135,6 @@ export class StarterSelectUiHandler extends MessageUiHandler {
               showdownCallback?.(showdownStarters);
               return;
             }
-            if (globalScene.gameMode.isFun) {
-              startRun(getFunModeConfig().difficulty);
-              return;
-            }
             // ER Community Challenge: a launched community card forces its run
             // difficulty (already applied to the gameMode in TitlePhase.end), so
             // skip the difficulty chooser and launch directly. Consume the gate so
@@ -7939,6 +8226,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         );
       });
     } else {
+      this.blockInput = false;
       this.tutorialActive = true;
       this.showText(
         i18next.t("starterSelectUiHandler:invalidParty"),
@@ -8107,6 +8395,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
   clear(): void {
     super.clear();
+    this.tierDataUnsub?.();
+    this.tierDataUnsub = null;
+    this.spriteLoadRetryTimer?.remove();
+    this.spriteLoadRetryTimer = null;
     this.showdownSeedGeneration++;
     this.showdownSeedInFlight = null;
     this.setErLinksVisible(false); // hide the Discord/GitHub corner links off the starter screen
@@ -8162,14 +8454,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     shiny: boolean,
     variant: number,
   ) {
-    if (icon.frame.name !== species.getIconId(female, formIndex, shiny, variant)) {
-      console.log(
-        `${species.name}'s icon ${icon.frame.name} does not match getIconId with female: ${female}, formIndex: ${formIndex}, shiny: ${shiny}, variant: ${variant}`,
-      );
-      icon
-        .setTexture(species.getIconAtlasKey(formIndex, false, variant))
-        .setFrame(species.getIconId(female, formIndex, false, variant));
-    }
+    applyPokemonIconTexture(icon, globalScene.textures, species, female, formIndex, shiny, variant);
   }
 
   /**

@@ -26,7 +26,7 @@ describe("Moves - Safeguard", () => {
       .enemyMoveset([MoveId.SAFEGUARD])
       .enemyAbility(AbilityId.BALL_FETCH)
       .enemyLevel(5)
-      .moveset([MoveId.NUZZLE, MoveId.SPORE, MoveId.YAWN, MoveId.SPLASH])
+      .moveset([MoveId.NUZZLE, MoveId.SPORE, MoveId.YAWN, MoveId.CELEBRATE])
       .ability(AbilityId.UNNERVE); // Stop wild Pokemon from potentially eating Lum Berry
   });
 
@@ -101,7 +101,7 @@ describe("Moves - Safeguard", () => {
     await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.ENEMY]);
     await game.toNextTurn();
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     expect(enemyPokemon.status?.effect).toBe(StatusEffect.SLEEP);
@@ -113,7 +113,7 @@ describe("Moves - Safeguard", () => {
     const enemyPokemon = game.field.getEnemyPokemon();
     enemyPokemon.hp = 1;
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(MoveId.SAFEGUARD);
     await game.toNextTurn();
 
@@ -121,7 +121,7 @@ describe("Moves - Safeguard", () => {
 
     enemyPokemon.resetStatus();
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(MoveId.REST);
     await game.toNextTurn();
 
@@ -138,11 +138,11 @@ describe("Moves - Safeguard", () => {
       "canApply",
     ).mockReturnValue(true);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(MoveId.SAFEGUARD);
     await game.toNextTurn();
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(MoveId.TACKLE);
     await game.toNextTurn();
 

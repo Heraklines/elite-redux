@@ -143,7 +143,21 @@ import {
   resetErBlackShinyState,
 } from "#data/elite-redux/er-black-shinies";
 import { erBlackSpritePath, erBlackSpritePathFromBase } from "#data/elite-redux/er-black-sprite-manifest";
-import { erTryApplyOmniGem } from "#data/elite-redux/er-community-items";
+import {
+  erDuskMaskDamageMultiplier,
+  erDuskMaskIgnoresGhostImmunity,
+  erHasLuckyClover,
+  erHasShiningGlasses,
+  erTryApplyOmniGem,
+} from "#data/elite-redux/er-community-items";
+import {
+  getMagicRunAccuracyMultiplier,
+  getMagicRunCritBonus,
+  getMagicRunIncomingDamageMultiplier,
+  getMagicRunOutgoingDamageMultiplier,
+  getMagicRunStatMultiplier,
+} from "#data/elite-redux/er-magic-run";
+import { getErEffectiveLineTier } from "#data/elite-redux/er-usage-tiers";
 import { erTryApplyGem } from "#data/elite-redux/er-elemental-gems";
 import {
   getErEndlessEnemyAvalancheCount,
@@ -191,7 +205,10 @@ import {
   shuffleFunStats,
 } from "#data/elite-redux/er-fun-mega-mode";
 import {
+  COLORFUL_MONS_MAX_TYPES,
   extendEndlessAbilityAvalancheIds,
+  getColorfulMonsFloorPlate,
+  getColorfulPlateType,
   getEndlessAbilityAvalancheIds,
   getFunAbilityAvalancheIds,
   getFunEvolutionTarget,
@@ -199,7 +216,10 @@ import {
   getFunRandomAbilityId,
   getFunRandomLevelMoves,
   getFunRandomTypes,
+  isColorfulMonsUncapped,
   isFunDebugModeActive,
+  applyFunTierShift,
+  getFunUltraLuckBonusPerPokemon,
   rollFunRandomSpecies,
 } from "#data/elite-redux/er-fun-mode";
 import {
@@ -290,7 +310,8 @@ import {
 } from "#data/pokemon-data";
 import type { SpeciesFormChange } from "#data/pokemon-forms";
 import type { PokemonSpeciesForm } from "#data/pokemon-species";
-import { PokemonSpecies } from "#data/pokemon-species";
+import { collectAtlasFrameNames, inFlightAtlasLoads, PokemonSpecies } from "#data/pokemon-species";
+import { recordAssetDiag, startAsyncSpan } from "#utils/perf-diagnostics";
 import { getRandomStatus, getStatusEffectHealText, getStatusEffectOverlapText, Status } from "#data/status-effect";
 import { getTerrainBlockMessage, TerrainType } from "#data/terrain";
 import type { TypeDamageMultiplier } from "#data/type";
@@ -498,7 +519,20 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public level: number;
   public exp: number;
   public gender: Gender;
-  public hp: number;
+  private _hp: number;
+  /**
+   * Current HP. Any write above 0 drops a leftover FAINT status, so a revive/heal path that forgets
+   * `resetStatus` can never leave a living mon showing FNT (and unable to be healed out of it).
+   */
+  public get hp(): number {
+    return this._hp;
+  }
+  public set hp(value: number) {
+    this._hp = value;
+    if (value > 0 && this.status?.effect === StatusEffect.FAINT) {
+      this.clearStatus(false, false);
+    }
+  }
   public stats: number[];
   public ivs: number[];
   public nature: Nature;
@@ -652,6 +686,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.nickname = dataSource.nickname;
       this.moveset = dataSource.moveset;
       this.status = dataSource.status!; // TODO: is this bang correct?
+      if (this.hp > 0 && this.status?.effect === StatusEffect.FAINT) {
+        this.status = null; // heal old saves that stored FAINT on a living mon
+      }
       this.friendship = dataSource.friendship ?? this.species.baseFriendship;
       this.metLevel = dataSource.metLevel || 5;
       this.luck = dataSource.luck;
@@ -1065,13 +1102,27 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @returns A promise that resolves once all the corresponding assets have been loaded.
    */
   async loadAssets(ignoreOverride = true, useIllusion = false): Promise<void> {
+    const endSpan = startAsyncSpan(
+      `pokemon.loadAssets:${this.species?.name ?? "?"}`,
+      `back=${this.presentationIsBack()} shiny=${this.isShiny(true)}`,
+    );
     /** Promises that are loading assets and can be run concurrently. */
     const loadPromises: Promise<void>[] = [];
+    const requiredTextureKeys = new Set<string>();
+    const newlyQueuedAtlasKeys: string[] = [];
+
+    const queueAtlasOnce = (key: string, atlasPath: string): void => {
+      requiredTextureKeys.add(key);
+      if (globalScene.textures.exists(key) || inFlightAtlasLoads.has(key)) {
+        return;
+      }
+      inFlightAtlasLoads.add(key);
+      newlyQueuedAtlasKeys.push(key);
+      globalScene.loadPokemonAtlas(key, atlasPath);
+    };
+
     // Assets for moves — defend against id-map drift where a moveset entry
     // points to an invalid move (e.g. ER custom move that failed to init).
-    // We filter out undefined Move references rather than crash here, which
-    // would otherwise hang ShowTrainerPhase → NextEncounterPhase → loadAssets
-    // (user-visible "freeze when trainer loads").
     const moveIds = this.getMoveset()
       .map(m => m.getMove()?.id)
       .filter((id): id is MoveId => id !== undefined);
@@ -1086,6 +1137,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const hasAuthoredBlackAtlas =
       isErBlackShiny(this) && this.getBattleSpriteAtlasPath(false, ignoreOverride).startsWith("black/");
     const speciesForm = this.getSpeciesForm(false, useIllusion);
+    if (!hasAuthoredBlackAtlas) {
+      requiredTextureKeys.add(
+        speciesForm.getSpriteKey(
+          this.getGender(useIllusion) === Gender.FEMALE,
+          formIndex,
+          this.isShiny(useIllusion),
+          this.getVariant(useIllusion),
+        ),
+      );
+    }
     loadPromises.push(
       hasAuthoredBlackAtlas
         ? speciesForm.loadNonSpriteAssets(formIndex)
@@ -1097,31 +1158,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           ),
     );
 
-    // Showdown 1v1 (C5): the versus GUEST's OWN team (authoritatively ENEMY instances) renders BACK
-    // sprites via the perspective flip, so their back atlas MUST be preloaded here or they'd show a
-    // substitute placeholder. `presentationIsBack()` collapses to `isPlayer()` off the versus-guest
-    // path, so solo / co-op / host preload exactly as before (byte-identical). The host's team on the
-    // guest (Player instances flipped to FRONT) needs no back atlas - its front is loaded by the
-    // species-form loadAssets above.
     if (this.presentationIsBack() || this.getFusionSpeciesForm(false, useIllusion)) {
-      // Guard against re-issuing an already-loaded (or in-flight) atlas: a
-      // duplicate `loadPokemonAtlas` for the same key orphans files in Phaser's
-      // shared loader and can wedge ALL sprite loads (the species loader has the
-      // same guard). loadAssets is called repeatedly (illusion break, transform,
-      // form change), so this matters.
       const playerBattleKey = this.getBattleSpriteKey(true, ignoreOverride);
-      if (!globalScene.textures.exists(playerBattleKey)) {
-        globalScene.loadPokemonAtlas(playerBattleKey, this.getBattleSpriteAtlasPath(true, ignoreOverride));
-      }
+      queueAtlasOnce(playerBattleKey, this.getBattleSpriteAtlasPath(true, ignoreOverride));
     }
-    // ER Black Shinies (#349): the t4 FRONT atlas lives under its own
-    // `-erblack` key, which the species-form loadAssets above (vanilla keys
-    // only) never queues. Without this an ENEMY black shiny (wild upgrade,
-    // hell finale, dev scenarios) keys to a texture that was never loaded and
-    // renders blank.
     const erBlackFrontKey = this.getBattleSpriteKey(false, ignoreOverride);
-    if (erBlackFrontKey.endsWith("-erblack") && !globalScene.textures.exists(erBlackFrontKey)) {
-      globalScene.loadPokemonAtlas(erBlackFrontKey, this.getBattleSpriteAtlasPath(false, ignoreOverride));
+    if (erBlackFrontKey.endsWith("-erblack")) {
+      queueAtlasOnce(erBlackFrontKey, this.getBattleSpriteAtlasPath(false, ignoreOverride));
     }
     if (this.getFusionSpeciesForm()) {
       const { fusionFormIndex, fusionShiny, fusionVariant } = useIllusion ? illusion! : this;
@@ -1134,9 +1177,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         ),
       );
       const fusionBattleKey = this.getFusionBattleSpriteKey(true, ignoreOverride);
-      if (!globalScene.textures.exists(fusionBattleKey)) {
-        globalScene.loadPokemonAtlas(fusionBattleKey, this.getFusionBattleSpriteAtlasPath(true, ignoreOverride));
-      }
+      queueAtlasOnce(fusionBattleKey, this.getFusionBattleSpriteAtlasPath(true, ignoreOverride));
     }
 
     if (this.isShiny(true)) {
@@ -1145,7 +1186,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           populateErShinyLabPaletteVariantColors(this, false),
         ),
       );
-      if (this.isPlayer()) {
+      if (this.isPlayer() || this.presentationIsBack()) {
         loadPromises.push(
           populateVariantColors(this, true, ignoreOverride).then(() =>
             populateErShinyLabPaletteVariantColors(this, true),
@@ -1157,83 +1198,134 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const shinyLabLook = getErShinyLabSpriteFxLookForPokemon(this);
     if (shinyLabLook?.loadout.palette) {
       const frontSource = getErShinyLabPokemonBattleSource(this, false, ignoreOverride, shinyLabLook);
-      if (frontSource.atlasPath && !globalScene.textures.exists(frontSource.key)) {
-        globalScene.loadPokemonAtlas(frontSource.key, frontSource.atlasPath);
+      if (frontSource.atlasPath) {
+        queueAtlasOnce(frontSource.key, frontSource.atlasPath);
       }
-      if (this.isPlayer()) {
+      if (this.isPlayer() || this.presentationIsBack()) {
         const backSource = getErShinyLabPokemonBattleSource(this, true, ignoreOverride, shinyLabLook);
-        if (backSource.atlasPath && !globalScene.textures.exists(backSource.key)) {
-          globalScene.loadPokemonAtlas(backSource.key, backSource.atlasPath);
+        if (backSource.atlasPath) {
+          queueAtlasOnce(backSource.key, backSource.atlasPath);
         }
       }
     }
 
     await Promise.allSettled(loadPromises);
 
-    // Wait for any queued sprite/atlas loads to finish. Every `loadPokemonAtlas`
-    // above is guarded by `textures.exists(...)`, so on a cached load (save-load,
-    // repeat encounter, transform/illusion refresh on an already-loaded form)
-    // NOTHING gets queued. Calling `load.start()` on an empty/idle loader does
-    // NOT emit COMPLETE, so a bare `await once(COMPLETE)` would hang forever — the
-    // user-visible "mon shows a placeholder/substitute sprite and the game freezes
-    // when it attacks" (the attack phase awaits loadAssets). Guard against that by
-    // resolving immediately when, after `start()`, the loader is still idle (i.e.
-    // there was nothing to load). Uses only `isLoading()`/`start()` so it stays
-    // correct under the test harness's mocked loader too.
-    await new Promise<void>(resolve => {
-      const onComplete = () => resolve();
-      globalScene.load.once(Phaser.Loader.Events.COMPLETE, onComplete);
-      if (!globalScene.load.isLoading()) {
+    const allRequiredReady = (): boolean => {
+      for (const k of requiredTextureKeys) {
+        if (!globalScene.textures.exists(k)) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    const anyRequiredRetrying = (): boolean => {
+      if (typeof globalScene.isAtlasRetrying !== "function") {
+        return false;
+      }
+      for (const k of requiredTextureKeys) {
+        if (!globalScene.textures.exists(k) && globalScene.isAtlasRetrying(k)) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // Wait specifically for THIS Pokemon's required texture keys (or for the
+    // loader to finish cleanly with no retries in flight), so benched Pokemon
+    // never block lead summons and cache-bust retries are awaited instead of
+    // leaving a Substitute placeholder.
+    if (!allRequiredReady()) {
+      await new Promise<void>(resolve => {
+        let settled = false;
+        let safetyTimer: Phaser.Time.TimerEvent | null = null;
+        const cleanup = (): void => {
+          for (const k of requiredTextureKeys) {
+            globalScene.load.off(`filecomplete-atlasjson-${k}`, onKeyComplete);
+          }
+          globalScene.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
+          safetyTimer?.remove();
+          safetyTimer = null;
+          for (const k of newlyQueuedAtlasKeys) {
+            inFlightAtlasLoads.delete(k);
+          }
+        };
+        const done = (): void => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          resolve();
+        };
+        const onKeyComplete = (): void => {
+          if (allRequiredReady()) {
+            done();
+          }
+        };
+        const onComplete = (): void => {
+          if (allRequiredReady() || (!globalScene.load.isLoading() && !anyRequiredRetrying())) {
+            done();
+          }
+        };
+        for (const k of requiredTextureKeys) {
+          globalScene.load.on(`filecomplete-atlasjson-${k}`, onKeyComplete);
+        }
+        globalScene.load.on(Phaser.Loader.Events.COMPLETE, onComplete);
+
+        let polls = 0;
+        safetyTimer = globalScene.time.addEvent({
+          delay: 100,
+          loop: true,
+          callback: () => {
+            if (settled) {
+              return;
+            }
+            if (allRequiredReady()) {
+              done();
+            } else if (++polls >= 100) {
+              const missing = Array.from(requiredTextureKeys).filter(k => !globalScene.textures.exists(k));
+              recordAssetDiag("timeout", missing.join(","), `pokemon.loadAssets timed out species=${this.species?.name}`);
+              done();
+            }
+          },
+        });
+
+        if (!globalScene.load.isLoading()) {
+          globalScene.load.start();
+        }
+        if (allRequiredReady() || (!globalScene.load.isLoading() && !anyRequiredRetrying())) {
+          done();
+        }
+      });
+    } else {
+      for (const k of newlyQueuedAtlasKeys) {
+        inFlightAtlasLoads.delete(k);
+      }
+      // Sprite textures were already cached, but non-sprite assets (cries, newly
+      // learned move animations) may have been queued onto the loader — kick it
+      // asynchronously so they never sit stranded in load.list.
+      if (!globalScene.load.isLoading() && globalScene.load.list.size > 0) {
         globalScene.load.start();
       }
-      // If start() found nothing to load, the loader stays idle and COMPLETE
-      // will never fire — detach the listener and resolve now.
-      if (!globalScene.load.isLoading()) {
-        globalScene.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
-        resolve();
-      }
-    });
-
-    // With the sprites loaded, generate the animation frame information.
-    //
-    // Do this for BOTH the player and the enemy battle sprite. The enemy's
-    // front-sprite anim is normally built by the species-form `loadAssets` above,
-    // but that only builds it inside `finalize()` (which requires the atlas
-    // texture to be present): if that call settled via its ~10s safety-backstop
-    // on a slow/contended load (the common trigger is loading a save, where the
-    // whole party + both wild mons request atlases at once), the anim can be
-    // missing — leaving the mon stuck on a substitute placeholder and logging
-    // "Missing animation: pkmn__<id>". Rebuilding here closes that gap. It is
-    // strictly gap-filling: guarded by `textures.exists` (never build frames for
-    // an unloaded atlas) AND `!anims.exists` (never clobber an existing anim).
-    // ER Black Shinies (#349): also gap-fill the FRONT `-erblack` anim for
-    // PLAYER black shinies (summary screen / catch panel play the front key,
-    // which the back-keyed build below never covers).
-    const animKeys = new Set([this.getBattleSpriteKey(this.presentationIsBack(), ignoreOverride)]);
-    const erBlackFrontAnimKey = this.getBattleSpriteKey(false, ignoreOverride);
-    if (erBlackFrontAnimKey.endsWith("-erblack")) {
-      animKeys.add(erBlackFrontAnimKey);
     }
-    // ER (#396): also gap-fill the plain FRONT key - the evolution scene, egg
-    // hatch and summary play `getSpriteKey()` (no "back__"), which the keys
-    // above never cover for player mons. A redux shiny whose atlas finalize
-    // was skipped logged "Missing animation: pkmn__er__<form>_shiny3" and the
-    // evolution screen kept showing the PRE-evolution sprite.
-    animKeys.add(this.getSpriteKey(ignoreOverride));
-    for (const battleSpriteKey of animKeys) {
-      if (!globalScene.textures.exists(battleSpriteKey) || globalScene.anims.exists(battleSpriteKey)) {
-        continue;
+
+    const ensureAnim = (battleSpriteKey: string): void => {
+      if (!globalScene.textures.exists(battleSpriteKey)) {
+        return;
       }
-      const originalWarn = console.warn;
-      // Ignore warnings for missing frames, because there will be a lot
-      console.warn = () => {};
-      const battleFrameNames = globalScene.anims.generateFrameNames(battleSpriteKey, {
-        zeroPad: 4,
-        suffix: ".png",
-        start: 1,
-        end: 400,
-      });
-      console.warn = originalWarn;
+      const existing = globalScene.anims.exists(battleSpriteKey) ? globalScene.anims.get(battleSpriteKey) : null;
+      if (existing && existing.frames && existing.frames.length > 0) {
+        return;
+      }
+      if (existing) {
+        globalScene.anims.remove(battleSpriteKey);
+      }
+      const battleFrameNames = collectAtlasFrameNames(globalScene, battleSpriteKey, 400);
+      if (battleFrameNames.length === 0) {
+        return;
+      }
       globalScene.anims.create({
         key: battleSpriteKey,
         frames: battleFrameNames,
@@ -1242,12 +1334,41 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       });
       // ER: honour a multi-frame custom atlas's authored cadence (no-op otherwise).
       applyErAtlasFrameRate(globalScene.anims, battleSpriteKey, globalScene.textures.get(battleSpriteKey)?.customData);
+    };
+
+    const primaryBattleKey = this.getBattleSpriteKey(this.presentationIsBack(), ignoreOverride);
+    const animKeys = new Set([primaryBattleKey]);
+    const erBlackFrontAnimKey = this.getBattleSpriteKey(false, ignoreOverride);
+    if (erBlackFrontAnimKey.endsWith("-erblack")) {
+      animKeys.add(erBlackFrontAnimKey);
     }
+    animKeys.add(this.getSpriteKey(ignoreOverride));
+    for (const battleSpriteKey of animKeys) {
+      ensureAnim(battleSpriteKey);
+    }
+    endSpan(globalScene.textures.exists(primaryBattleKey) ? "ok" : `missing:${primaryBattleKey}`);
     // A bounded co-op encounter may legitimately retire this Pokemon while its atlas is still
     // completing. Cache construction above remains useful, but instance presentation must stop at
     // that lifecycle boundary: destroyed sprites/info text no longer own a Phaser canvas.
     if (!this.active) {
       return;
+    }
+
+    // Substitute-doll self-heal: if the battle atlas was still retrying when loadAssets settled,
+    // bind a one-shot late-landing listener so the Pokemon replaces its placeholder immediately
+    // once the atlas arrives instead of staying a Substitute doll for the whole battle.
+    if (!globalScene.textures.exists(primaryBattleKey)) {
+      recordAssetDiag(
+        "fallback",
+        primaryBattleKey,
+        `battle atlas missing after loadAssets (species=${this.species?.name}); listening for late arrival`,
+      );
+      globalScene.load.once(`filecomplete-atlasjson-${primaryBattleKey}`, () => {
+        ensureAnim(primaryBattleKey);
+        if (this.active) {
+          this.playAnim();
+        }
+      });
     }
 
     // With everything loaded, now begin playing the animation.
@@ -1715,10 +1836,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (!globalScene) {
       return [];
     }
-    return globalScene.findModifiers(
-      m => m instanceof PokemonHeldItemModifier && m.pokemonId === this.id,
-      this.isPlayer(),
-    ) as PokemonHeldItemModifier[];
+    return globalScene.getHeldItemsForPokemon(this.id, this.isPlayer());
   }
 
   updateScale(): void {
@@ -1774,7 +1892,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   }
 
   playAnim(): void {
-    if (this.tryPlaySprite(this.getSprite(), this.getTintSprite(), this.getBattleSpriteKey())) {
+    const key = this.getBattleSpriteKey();
+    if (this.isShiny(true) && !Object.hasOwn(variantColorCache, key)) {
+      const isBack = this.presentationIsBack();
+      void populateVariantColors(this, isBack, false)
+        .then(() => populateErShinyLabPaletteVariantColors(this, isBack))
+        .catch(() => {});
+    }
+    if (this.tryPlaySprite(this.getSprite(), this.getTintSprite(), key)) {
       this.scheduleErShinyLabBattleFxRefresh();
     }
   }
@@ -2064,7 +2189,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     applyMoveAttrs("HighCritAttr", source, this, move, critStage);
     globalScene.applyModifiers(CritBoosterModifier, source.isPlayer(), source, critStage);
     globalScene.applyModifiers(TempCritBoosterModifier, source.isPlayer(), critStage);
-    applyAbAttrs("BonusCritAbAttr", { pokemon: source, critStage });
+    applyAbAttrs("BonusCritAbAttr", { pokemon: source, critStage, move });
     const critBoostTag = source.getTag(CritBoostTag);
     if (critBoostTag) {
       // Dragon cheer only gives +1 crit stage to non-dragon types
@@ -2099,7 +2224,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       critStage.value += 1;
     }
 
-    console.log(`crit stage: +${critStage.value}`);
+    // Lucky Clover: +1 critical-hit stage.
+    if (erHasLuckyClover(source)) {
+      critStage.value += 1;
+    }
+
+    // Magic Run Hyper Focus: +1 critical-hit stage per tier for player mons.
+    if (source.isPlayer() && globalScene?.gameMode?.isFun && getFunModeConfig().magicRun) {
+      critStage.value += getMagicRunCritBonus();
+    }
+
     return critStage.value;
   }
 
@@ -2286,6 +2420,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       ret *= highestStatBoost.multiplier;
     }
 
+    if (this.isPlayer() && globalScene?.gameMode?.isFun && getFunModeConfig().magicRun) {
+      ret *= getMagicRunStatMultiplier(stat);
+    }
+
     return Math.max(Math.floor(ret), 1);
   }
 
@@ -2346,7 +2484,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (this.isFunPseudoMega() && funMegaStone != null) {
       baseStats = applyFunMegaStatDelta(baseStats, funMegaStone);
     }
-    if (getFunModeConfig().shuffleStats) {
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().tierShift) {
+      const tierIndex = getErEffectiveLineTier(this.species.getRootSpeciesId());
+      baseStats = applyFunTierShift(baseStats, tierIndex);
+    }
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().shuffleStats) {
       baseStats = shuffleFunStats(baseStats, this.id, this.isMega() ? funMegaStone : undefined);
     }
     applyChallenges(ChallengeType.FLIP_STAT, this, baseStats);
@@ -2566,10 +2708,19 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const jackpotLuck = (this.waveData as unknown as { erJackpotLuck?: number }).erJackpotLuck ?? 0;
     const base = this.luck + (this.isFusion() ? this.fusionLuck : 0) + jackpotLuck;
     // ER (#432): a Black Shiny is the rarest shiny tier and grants a flat
-    // Luck 5 (a regular shiny caps at 3). DERIVED here, never stored - the
-    // save keeps its ordinary variant/luck fields untouched, so this is
-    // additive and fully save-safe.
-    return this.customPokemonData?.erBlackShiny ? Math.max(base, 5) : base;
+    // Luck 5 (a regular shiny caps at 3). Following PokeRogue's highest-tier
+    // rule, unlocking Black Shiny on a starter grants Luck 5 even if the player
+    // chooses to display a different shiny tier or non-shiny look.
+    const rootId = this.species.getRootSpeciesId();
+    const hasBlackShinyUnlock =
+      !!this.customPokemonData?.erBlackShiny
+      || (this.isPlayer() && !!globalScene?.gameData?.starterData?.[rootId]?.erBlackShiny);
+    const shinyLuck = hasBlackShinyUnlock ? Math.max(base, 5) : base;
+    const ultraLuckBonus =
+      this.isPlayer() && globalScene?.gameMode?.isFun && getFunModeConfig().ultraLuck
+        ? getFunUltraLuckBonusPerPokemon(globalScene.currentBattle?.waveIndex ?? 0)
+        : 0;
+    return shinyLuck + ultraLuckBonus;
   }
 
   /**
@@ -2638,11 +2789,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return ms.filter(m => allMoves[m.moveId] !== undefined);
     }
 
-    if (!this.isPlayer()) {
-      this.moveset = [];
+    if (!this.isPlayer() && this.moveset.length > overrideArray.length) {
+      this.moveset.length = overrideArray.length;
     }
-    // TODO: Preserve PP used while the moveset override is active
+    // Preserve existing PokemonMove instances when the moveId matches so in-flight
+    // MovePhase references stay identical and PP deductions aren't lost on later reads.
     overrideArray.forEach((move: MoveId, index: number) => {
+      if (this.moveset[index]?.moveId === move) {
+        return;
+      }
       const ppUsed = this.moveset[index]?.ppUsed ?? 0;
       this.moveset[index] = new PokemonMove(move, Math.min(ppUsed, allMoves[move].pp));
     });
@@ -2759,6 +2914,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     returnOriginalTypesIfStellar = false,
     ignoreOverride = false,
     useIllusion = false,
+    ignoreEndlessTypeFlux = false,
   ): Mutable<NonEmptyTuple<PokemonType>> {
     const teraType = this.getTeraType();
     // Stellar tera does nothing defensively (uses original types)
@@ -2787,7 +2943,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
 
-    if (isErEndlessContinuationActive()) {
+    if (!ignoreEndlessTypeFlux && isErEndlessContinuationActive()) {
       types = new Set(getErEndlessEffectiveTypes(this, [...types]));
     }
 
@@ -2810,6 +2966,30 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (!ignoreOverride) {
       for (const grafted of getGraftedTypes(this)) {
         types.add(grafted);
+      }
+    }
+
+    // Colorful Mons (Fun Mode): held Plates add their typing (up to 6 types;
+    // Primal Regigigas uncapped), and opponents gain the 10-floor designated Plate.
+    if (globalScene.gameMode?.isFun && getFunModeConfig().colorfulMons) {
+      const maxTypes = isColorfulMonsUncapped(this.species.speciesId, this.getFormKey())
+        ? Number.POSITIVE_INFINITY
+        : COLORFUL_MONS_MAX_TYPES;
+      const heldPlates = globalScene.findModifiers(
+        modifier =>
+          modifier instanceof PokemonFormChangeItemModifier && modifier.pokemonId === this.id && modifier.active,
+      ) as PokemonFormChangeItemModifier[];
+      for (const mod of heldPlates) {
+        const plateType = getColorfulPlateType(mod.formChangeItem);
+        if (plateType != null && !types.has(plateType) && types.size < maxTypes) {
+          types.add(plateType);
+        }
+      }
+      if (this.isEnemy()) {
+        const floorPlate = getColorfulMonsFloorPlate(globalScene.currentBattle?.waveIndex ?? 1, globalScene.seed);
+        if (floorPlate != null && !types.has(floorPlate.type) && types.size < maxTypes) {
+          types.add(floorPlate.type);
+        }
       }
     }
 
@@ -2886,8 +3066,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     includeTeraType = true,
     returnOriginalTypesIfStellar = false,
     ignoreOverride = false,
+    ignoreEndlessTypeFlux = false,
   ): boolean {
-    return this.getTypes(includeTeraType, returnOriginalTypesIfStellar, ignoreOverride).includes(type);
+    return this.getTypes(includeTeraType, returnOriginalTypesIfStellar, ignoreOverride, false, ignoreEndlessTypeFlux).includes(type);
   }
 
   /**
@@ -2922,7 +3103,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         return allAbilities[eventBoss.ability];
       }
     }
-    if (globalScene.gameMode.isFun) {
+    if (globalScene?.gameMode?.isFun) {
       const randomized = getFunRandomAbilityId(this.id, this.abilityIndex);
       if (randomized != null) {
         return allAbilities[randomized];
@@ -2972,7 +3153,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
 
-    if (globalScene.gameMode.isFun) {
+    if (globalScene?.gameMode?.isFun) {
       const randomized = getFunRandomAbilityId(this.id, 3);
       if (randomized != null) {
         return allAbilities[randomized];
@@ -3025,7 +3206,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
 
     let derivedIds = this.resolveDerivedPassiveIds();
-    if (globalScene.gameMode.isFun && getFunModeConfig().randomizeAbilities) {
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().randomizeAbilities) {
       derivedIds = derivedIds.map((abilityId, slot) => {
         if (abilityId === AbilityId.NONE) {
           return AbilityId.NONE;
@@ -3048,7 +3229,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     let slot2Id = customSlot2 ?? transformOverride?.[2] ?? derivedIds[2];
     const funMegaStone = this.customPokemonData.erFunMegaStone;
     const mixEffects =
-      globalScene.gameMode.isFun && getFunModeConfig().megaMixMode && funMegaStone != null && this.isFunPseudoMega()
+      globalScene?.gameMode?.isFun && getFunModeConfig().megaMixMode && funMegaStone != null && this.isFunPseudoMega()
         ? getFunMegaMixEffects(funMegaStone)
         : null;
     if (mixEffects != null) {
@@ -3084,12 +3265,29 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     for (const abilityId of getMoodyCoordinatorExtraAbilityIds(this.id)) {
       appendUniqueAbility(allAbilities[abilityId]);
     }
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().allInOne) {
+      const activeId = this.getAbility().id;
+      const speciesForm = this.getSpeciesForm();
+      const choiceIds = [speciesForm.ability1, speciesForm.ability2, speciesForm.abilityHidden];
+      for (let idx = 0; idx < choiceIds.length; idx++) {
+        let abilityId = choiceIds[idx];
+        if (abilityId === AbilityId.NONE) {
+          continue;
+        }
+        if (getFunModeConfig().randomizeAbilities) {
+          abilityId = getFunRandomAbilityId(this.id, idx) ?? abilityId;
+        }
+        if (abilityId !== activeId) {
+          appendUniqueAbility(allAbilities[abilityId]);
+        }
+      }
+    }
     const avalancheSlots: RandomizableAvalancheAbilitySlot[] = [];
     const resolveAvalancheAbility = (key: string, fallbackId: AbilityId): Ability => {
       const overrideId = this.customPokemonData.erAvalancheAbilityOverrides[key];
       return (overrideId == null ? undefined : allAbilities[overrideId]) ?? allAbilities[fallbackId];
     };
-    if (globalScene.gameMode.isFun && getFunModeConfig().abilityAvalanche) {
+    if (globalScene?.gameMode?.isFun && getFunModeConfig().abilityAvalanche) {
       const excludedIds = [this.getAbility().id, ...presentIds];
       const avalancheIds = new Set<AbilityId>();
       for (const [index, generatedId] of getFunAbilityAvalancheIds(
@@ -3377,14 +3575,25 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * Dragon moves hit Fairies. All such sites must route through this.
    */
   public getAllActiveAbilityAttrs(): readonly AbAttrMap[AbAttrString][] {
-    const abilityAttrs = this.getActiveAbilitySources().flatMap(source =>
-      source.ability.attrs.filter(attr => abilityStudioRuntimeComponentIsActive(attr, this)),
-    );
+    const sources = this.getActiveAbilitySources();
     const itemAttrs = getCustomHeldItemAttrs(this);
-    if (itemAttrs.length === 0) {
-      return abilityAttrs;
+    if (sources.length === 0 && itemAttrs.length === 0) {
+      return [];
     }
-    return [...abilityAttrs, ...(itemAttrs as readonly AbAttrMap[AbAttrString][])];
+    const result: AbAttrMap[AbAttrString][] = [];
+    for (let i = 0; i < sources.length; i++) {
+      const attrs = sources[i].ability.attrs;
+      for (let j = 0; j < attrs.length; j++) {
+        const attr = attrs[j];
+        if (abilityStudioRuntimeComponentIsActive(attr, this)) {
+          result.push(attr);
+        }
+      }
+    }
+    if (itemAttrs.length > 0) {
+      result.push(...(itemAttrs as readonly AbAttrMap[AbAttrString][]));
+    }
+    return result;
   }
 
   public isEndlessAvalancheAbility(abilityId: AbilityId): boolean {
@@ -3511,7 +3720,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // ER Black Shinies (#349): the GIFT slot is always active, regardless of
     // candy unlocks — a black shiny always "has a passive", and so does an
     // ally currently RECEIVING a shared gift on the field.
-    if (this.customPokemonData?.erBlackShiny || getErSharedGiftAbilityIdsFor(this).length > 0) {
+    if (
+      this.customPokemonData?.erBlackShiny
+      || getErSharedGiftAbilityIdsFor(this).length > 0
+      || (globalScene.gameMode?.isFun && getFunModeConfig().allInOne)
+    ) {
       return true;
     }
     // returns override if valid for current case
@@ -3546,9 +3759,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // (#379): DAILY runs likewise unlock all innates for the run.
       // #611: read each slot's unlock from the species that OWNS it (fusion-aware),
       // so a fusion whose 3rd innate is unlocked only on the fusion species counts.
+      const isWildCaught = this.metWave > 0 && !gameMode.isFreshStartChallenge?.();
       basePassive =
         ([0, 1, 2] as const).some(s => isSlotActive(this.innateSlotPassiveAttr(s), s))
-        || ((erYoungsterFreeInnateSlots(this.level) > 0 || gameMode.isDaily)
+        || ((erYoungsterFreeInnateSlots(this.level) > 0 || gameMode.isDaily || isWildCaught)
           && this.getPassiveAbilities().some(a => a != null)) // ER (#381): a TRUANT innate is always live (it is a nerf). // ER Ability Capsule run-unlock (maintainer request): a run-unlocked innate // makes the mon "have a passive" this run, so the candy-unlock gate at the // top of canApplyAbility (which short-circuits when hasPassive() is false) // lets the run-only innate through. Run-scoped; never a permanent unlock.
         || (this.customPokemonData?.erRunUnlockedAbilitySlots?.length ?? 0) > 0
         || this.getPassiveAbilities()
@@ -3653,6 +3867,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * keeping "shown locked" in sync with "actually live".
    */
   public innateSlotPassiveAttr(slot: 0 | 1 | 2): number {
+    // Fresh Start challenge strips permanent candy unlocks so starters behave as freshly unlocked.
+    if (globalScene.gameMode?.isFreshStartChallenge?.()) {
+      return 0;
+    }
     // Co-op (#633 Fix #3): a merged co-op mon carries its OWNER's per-account innate-unlock
     // snapshot. Read that instead of THIS client's local `starterData` - otherwise the same
     // shared mon's active innates would be gated by each player's own candy unlocks (a
@@ -3749,9 +3967,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         // ER (#379): DAILY runs unlock ALL innates for the run, run-only.
         // ER (#381): a TRUANT innate is a NERF - it is always active for free
         // (gating a downside behind a candy purchase makes no sense).
+        const challengePassive = new BooleanHolder(false);
+        applyChallenges(ChallengeType.PASSIVE_ACCESS, this, challengePassive);
+        const isWildCaught = this.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
         const freeInnate =
-          passiveSlot < erYoungsterFreeInnateSlots(this.level)
+          challengePassive.value
+          || isWildCaught
+          || passiveSlot < erYoungsterFreeInnateSlots(this.level)
           || globalScene.gameMode?.isDaily === true // ER Innate Shrine (#514): a mon attuned at the Temple shrine has all its // innate slots unlocked for the run.
+          || (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne)
           || this.customPokemonData?.erInnateShrineUnlocked === true // ER Ability Capsule run-unlock (maintainer request): the INVERSE of the // Curiosity lock - a slot the player paid a capsule to "unlock an innate for // the run" fires this run without the permanent candy unlock. Stored as the // ER slot index (passiveSlot + 1), serialized run-only on customPokemonData; // never writes starterData.passiveAttr. The Curiosity lock above (which // returns false before reaching here) still wins, so a run-unlocked slot that // is ALSO Curiosity-locked stays dead.
           || this.customPokemonData?.erRunUnlockedAbilitySlots?.includes(passiveSlot + 1) === true
           || abilityHasEngineQuery(ability, ENGINE_QUERY.TRUANT_LOAFING, this);
@@ -3914,8 +4138,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // #611: a fusion's slots 0/2 are owned by the fusion species, so read each
       // slot's unlock from its owner (mirrors `canApplyAbility`/`hasPassive`) - keeps
       // reward-pool gating consistent with what is actually live in battle.
+      const challengePassive = new BooleanHolder(false);
+      applyChallenges(ChallengeType.PASSIVE_ACCESS, this, challengePassive);
+      const isWildCaught = this.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
       const passiveAttr = this.innateSlotPassiveAttr(slot as 0 | 1 | 2);
-      if (overridden || isSlotActive(passiveAttr, slot as 0 | 1 | 2)) {
+      if (overridden || challengePassive.value || isWildCaught || isSlotActive(passiveAttr, slot as 0 | 1 | 2)) {
         return true;
       }
     }
@@ -3978,7 +4205,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       weightRemoved = 100 * autotomizedTag.autotomizeCount;
     }
     const minWeight = 0.1;
-    const weight = new NumberHolder(this.species.weight - weightRemoved);
+    const formWeight = this.getSpeciesForm().weight;
+    const baseWeight = formWeight > 0 ? formWeight : this.species.weight;
+    const weight = new NumberHolder(baseWeight - weightRemoved);
 
     // This will trigger the ability overlay so only call this function when necessary
     applyAbAttrs("WeightMultiplierAbAttr", { pokemon: this, weight });
@@ -4028,6 +4257,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     return (
       !isElectrodynamicsPosition(this)
       && (!!this.getTag(GroundedTag)
+        || globalScene.arena?.hasActiveGravity() === true
         || (!this.isOfType(PokemonType.FLYING, true, true)
           && !abilityQuery(this, ENGINE_QUERY.LEVITATE_FLOAT) // Elite Redux: `FloatAbAttr` (Hover, Fey Flight, …) ungrounds like Levitate.
           && !this.hasAbilityWithAttr("FloatAbAttr")
@@ -4302,6 +4532,25 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           cancelledHolder.value = true;
         }
       }
+
+      // ER Olé! (597): ChanceDodgeAbAttr rolls a per-hit chance to evade
+      // incoming single-target attacks. Skip when simulated so AI scoring
+      // does not consume battle RNG or treat random dodges as hard immunity.
+      if (!simulated && !cancelledHolder.value) {
+        for (const attr of this.getAllActiveAbilityAttrs()) {
+          if (attr?.constructor?.name !== "ChanceDodgeAbAttr") {
+            continue;
+          }
+          const cd = attr as unknown as {
+            canApply: (params: TypeMultiplierAbAttrParams) => boolean;
+            apply: (params: TypeMultiplierAbAttrParams) => void;
+          };
+          if (cd.canApply(commonAbAttrParams)) {
+            cd.apply(commonAbAttrParams);
+            break;
+          }
+        }
+      }
     }
 
     const immuneTags = this.findTags(tag => tag instanceof TypeImmuneTag && tag.immuneType === moveType);
@@ -4378,7 +4627,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       if (
         source?.isActive(true)
         && typeMulti === 0
-        && this.checkIgnoreTypeImmunity({ source, simulated, moveType, defenderType, ignoreSourceAbility })
+        && (this.checkIgnoreTypeImmunity({ source, simulated, moveType, defenderType, ignoreSourceAbility })
+          || erDuskMaskIgnoresGhostImmunity(source, moveType, defenderType))
       ) {
         continue;
       }
@@ -4703,7 +4953,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // edges are NOT form-gated (preFormKey null), so they fired for the mega form too
     // (reported: Mega Scrafty -> Scrafster; same class for Mega Scyther, Primal Cascoon).
     // The BASE (non-mega) form still evolves normally.
-    if (this.isMega() || this.isMax()) {
+    // A Fun Mode pseudo-Mega (base mon holding a Mega Mix stone) is NOT a terminal
+    // Mega form and must still be able to evolve (Discord 2.5: Lv 54 Deino).
+    if ((this.isMega() && !this.isFunPseudoMega()) || this.isMax()) {
       return valid;
     }
 
@@ -5203,14 +5455,20 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   tryPopulateMoveset(moveset: StarterMoveset, ignoreValidate = false): void {
     // TODO: Why do we need to re-validate starter movesets after picking them?
-    if (
-      !ignoreValidate
-      && !this.getSpeciesForm().validateStarterMoveset(
-        moveset,
-        globalScene.gameData.starterData[this.species.getRootSpeciesId()].eggMoves,
-      )
-    ) {
-      return;
+    if (!ignoreValidate) {
+      const form = this.getSpeciesForm();
+      const eggMoves = globalScene.gameData.starterData[this.species.getRootSpeciesId()]?.eggMoves ?? 0;
+      if (!form.validateStarterMoveset(moveset, eggMoves)) {
+        // A saved moveset can hold moves this account can't use (e.g. egg moves picked under
+        // Fun Debug's unlock overlay). Starters begin with no moves, so rejecting the whole
+        // set left one guard-added move and three empty slots. Keep the legal moves and fill
+        // the rest from the early level-up moves instead.
+        const legal = moveset.filter(m => form.validateStarterMoveset([m], eggMoves));
+        const fill = this.getLevelMoves(1, true, false, true)
+          .map(lm => lm[1])
+          .filter(m => !legal.includes(m) && form.validateStarterMoveset([m], eggMoves));
+        moveset = [...new Set([...legal, ...fill])].slice(0, 4) as StarterMoveset;
+      }
     }
 
     moveset.forEach((m, i) => {
@@ -5537,6 +5795,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     userAccStage.value = ignoreAccStatStage.value ? 0 : Math.min(userAccStage.value, 6);
     targetEvaStage.value = ignoreEvaStatStage.value ? 0 : targetEvaStage.value;
 
+    // Shining Glasses (Illuminate-style): ignore own negative accuracy drops and opponent evasion boosts.
+    const hasShiningGlasses = erHasShiningGlasses(this);
+    if (hasShiningGlasses) {
+      if (userAccStage.value < 0) {
+        userAccStage.value = 0;
+      }
+      if (targetEvaStage.value > 0) {
+        targetEvaStage.value = 0;
+      }
+    }
+
     if (target.findTag(t => t instanceof ExposedTag)) {
       targetEvaStage.value = Math.min(0, targetEvaStage.value);
     }
@@ -5596,11 +5865,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
 
     // ER Zoom Lens (held by the attacker): +20% accuracy when the target has
-    // already acted this turn.
+    // already acted this turn. Shining Glasses: +20% accuracy.
+    const magicAccMult =
+      this.isPlayer() && globalScene?.gameMode?.isFun && getFunModeConfig().magicRun
+        ? getMagicRunAccuracyMultiplier()
+        : 1;
     return (
       (accuracyMultiplier.value / evasionMultiplier.value)
       * erTacticalZoomLensMultiplier(this, target)
+      * (hasShiningGlasses ? 1.2 : 1)
       * getMoodyAccuracyMultiplier(this, target, sourceMove)
+      * magicAccMult
     );
   }
 
@@ -6031,6 +6306,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           },
           attr => attr.appliesToFixedDamage(),
         );
+        // Fixed-damage returns early before the normal endure pass; apply PreDefendFullHpEndureAbAttr
+        // here too (no outer isFullHp gate because ER subclasses gate HP themselves).
+        applyAbAttrs("PreDefendFullHpEndureAbAttr", {
+          pokemon: this,
+          opponent: source,
+          move,
+          simulated,
+          damage: fixedDamage,
+        });
       }
 
       return {
@@ -6136,13 +6420,22 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // holder (`this` = the defender) to roll minimum damage. No-op for every
     // ability lacking EnemyMinDamageRollAbAttr.
     if (!simulated) {
+      if (forcedRandomMultiplier === undefined && erHasLuckyClover(source)) {
+        randomMultiplierHolder.value = 1;
+      }
       applyAbAttrs("EnemyMinDamageRollAbAttr", {
         pokemon: this,
         simulated,
         rollMultiplier: randomMultiplierHolder,
       });
     }
-    const randomMultiplier = randomMultiplierHolder.value;
+    const magicMult =
+      globalScene.gameMode?.isFun && getFunModeConfig().magicRun
+        ? source.isPlayer()
+          ? getMagicRunOutgoingDamageMultiplier()
+          : getMagicRunIncomingDamageMultiplier()
+        : 1;
+    const randomMultiplier = randomMultiplierHolder.value * erDuskMaskDamageMultiplier(source, moveType) * magicMult;
 
     /** A damage multiplier for when the attack is of the attacker's type and/or Tera type. */
     const stabMultiplier = this.calculateStabMultiplier(source, move, ignoreSourceAbility, simulated);
@@ -6744,6 +7037,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @returns The true amount of HP restored; may be less than `amount` if `amount` would overheal
    */
   public heal(amount: number, revive = false): number {
+    if (!revive && this.isOnField() && this.getTag(BattlerTagType.HEAL_BLOCK)) {
+      return 0;
+    }
     const requestedAmount = amount;
     amount = Math.floor(amount * getMoodyHealingMultiplier(this));
     amount = applyErEndlessHealing(this, amount, revive).amount;
@@ -7383,6 +7679,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.species.forms.findIndex(f => f.formKey === formChange.formKey),
       0,
     );
+    if (this.isTerastallized && this.isMega() && this.species.speciesId !== SpeciesId.TERAPAGOS) {
+      this.resetTera();
+    }
     this.generateName();
 
     const abilityCount = this.getSpeciesForm().getAbilityCount();
@@ -7403,7 +7702,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     await this.loadAssets();
     this.calculateStats();
     globalScene.updateModifiers(this.isPlayer(), true);
-    await Promise.all([this.updateInfo(), globalScene.updateFieldScale()]);
+    await Promise.all([this.updateInfo(this.isFainted()), globalScene.updateFieldScale()]);
   }
 
   /**
@@ -8235,6 +8534,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (this.summonData.speciesForm) {
       this.summonData.speciesForm = null;
       this.updateFusionPalette();
+      this.loadAssets(false);
     }
     // ER BLEED behaves like a non-volatile status: it must SURVIVE a switch-out.
     // resetSummonData() rebuilds summonData from scratch (clearing all volatile
@@ -9319,8 +9619,14 @@ export class PlayerPokemon extends Pokemon {
       // rejected loadAssets (e.g. a missing ER-custom evolved-fusion atlas) leaves
       // this promise pending forever, and the evolution scene - which awaits it -
       // hangs on a black screen. Degrade to whatever sprite state `ret` has instead.
+      // One retry first: a dropped request (dev-server reload, flaky network) otherwise leaves the scene
+      // announcing the evolution over the pre-evolution's sprite.
       ret
         .loadAssets()
+        .catch((err: unknown) => {
+          console.warn("getPossibleEvolution: evolved sprite failed to load, retrying once", err);
+          return ret.loadAssets();
+        })
         .catch((err: unknown) => console.error("getPossibleEvolution: failed to load evolved sprite assets", err))
         .then(() => resolve(ret));
     });
@@ -9645,6 +9951,9 @@ export class PlayerPokemon extends Pokemon {
         this.species.forms.findIndex(f => f.formKey === formChange.formKey),
         0,
       );
+      if (this.isTerastallized && this.isMega() && this.species.speciesId !== SpeciesId.TERAPAGOS) {
+        this.resetTera();
+      }
       this.generateName();
       const abilityCount = this.getSpeciesForm().getAbilityCount();
       if (this.abilityIndex >= abilityCount) {
@@ -10125,6 +10434,7 @@ export class EnemyPokemon extends Pokemon {
               && moveTargets.some(p => {
                 const doesNotFail =
                   !globalScene.arena.isMoveWeatherCancelled(this, move)
+                  && !globalScene.arena.isMoveTerrainCancelled(this, [p.getBattlerIndex()], move)
                   && (move.applyConditions(this, p, -1)
                     || [MoveId.SUCKER_PUNCH, MoveId.UPPER_HAND, MoveId.THUNDERCLAP].includes(move.id));
                 return (
@@ -10195,6 +10505,11 @@ export class EnemyPokemon extends Pokemon {
               if (
                 (move.name.endsWith(" (N)") || !move.applyConditions(this, target, -1))
                 && ![MoveId.SUCKER_PUNCH, MoveId.UPPER_HAND, MoveId.THUNDERCLAP].includes(move.id)
+              ) {
+                targetScore = -20;
+              } else if (
+                globalScene.arena.isMoveWeatherCancelled(this, move)
+                || globalScene.arena.isMoveTerrainCancelled(this, [mt], move)
               ) {
                 targetScore = -20;
               } else if (move.is("AttackMove")) {
@@ -10891,6 +11206,12 @@ export class EnemyPokemon extends Pokemon {
         this.nature,
         this,
       );
+      if (newPokemon.moveset.length === 0) {
+        console.warn(
+          `[capture] caught ${newPokemon.species.name} (lv=${newPokemon.level}) had an empty moveset; repopulating`,
+        );
+        newPokemon.generateAndPopulateMoveset();
+      }
 
       // Co-op (#633, P1g): stamp the resolved owner on the newly added mon so the
       // per-player cap holds for this mon's whole life (incl. save/reload).

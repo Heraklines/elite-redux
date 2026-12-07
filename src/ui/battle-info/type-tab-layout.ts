@@ -16,3 +16,8 @@ export function battleInfoTypeTextureKey(baseKey: string, index: number, count: 
   }
   return `${baseKey}_type${index + 1 < count ? "1" : ""}`;
 }
+
+/** Type columns beyond the first (1-2 types fill column 0, then each further pair adds one). */
+export function extraTypeColumns(count: number): number {
+  return Math.max(0, Math.ceil(count / 2) - 1);
+}

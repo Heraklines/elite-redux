@@ -17,14 +17,14 @@ import { ErAbilityId } from "#enums/er-ability-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { StatusEffect } from "#enums/status-effect";
-import { TerrainType } from "#enums/terrain-type";
+import { TerrainType } from "#data/terrain";
 import { WeatherType } from "#enums/weather-type";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const RUN = process.env.ER_SCENARIO === "1";
-const erAb = (id: ErAbilityId): AbilityId => id as unknown as AbilityId;
+const erAb = (id: number): AbilityId => id as unknown as AbilityId;
 const moveId = (name: string): number => allMoves.find(m => m?.name === name)!.id;
 
 describe.skipIf(!RUN)("ER tier-2 audit primitives", () => {
@@ -41,7 +41,7 @@ describe.skipIf(!RUN)("ER tier-2 audit primitives", () => {
     vi.restoreAllMocks();
   });
 
-  it("Voodoo Power: bleeds the attacker on a SPECIAL hit, not a physical one", async () => {
+  it("Voodoo Power: bleeds the attacker on any landed hit (upgraded in init-elite-redux-ability-upgrades.ts:868)", async () => {
     game.override
       .battleStyle("single")
       .startingLevel(50)
@@ -50,33 +50,35 @@ describe.skipIf(!RUN)("ER tier-2 audit primitives", () => {
       .enemyStatusEffect(StatusEffect.SLEEP) // survives, doesn't counterattack
       .enemyMoveset(moveId("Tackle"))
       .enemyAbility(erAb(ErAbilityId.VOODOO_POWER))
-      .ability(AbilityId.BALL_FETCH)
+      .ability(AbilityId.RUN_AWAY)
       .criticalHits(false);
     await game.classicMode.startBattle(SpeciesId.PIKACHU);
     const player = game.scene.getPlayerPokemon()!;
     const enemy = game.scene.getEnemyPokemon()!;
     vi.spyOn(enemy, "randBattleSeedInt").mockReturnValue(0); // force the 30% proc
 
-    // Physical hit first — must NOT bleed.
+    // Voodoo Power upgrade (init-elite-redux-ability-upgrades.ts:868) applies bleed on all attacks (physical & special).
     game.move.use(moveId("Quick Attack"), 0); // physical
     await game.toNextTurn();
-    expect(player.getTag(BattlerTagType.ER_BLEED), "no bleed on a physical hit").toBeUndefined();
+    expect(player.getTag(BattlerTagType.ER_BLEED), "bleed on a physical hit").toBeDefined();
 
-    // Special hit — must bleed the attacker.
+    // Clear and confirm special hit also bleeds the attacker.
+    player.removeTag(BattlerTagType.ER_BLEED);
     game.move.use(moveId("Thunder Shock"), 0); // special
     await game.toNextTurn();
     expect(player.getTag(BattlerTagType.ER_BLEED), "bleed on a special hit").toBeDefined();
   }, 120_000);
 
-  it("Flawless Precision: carries the super-effective-always-crit attr", async () => {
+  it("Flawless Precision: carries the super-effective-gated always-hit, bypass, and crit attrs", async () => {
     game.override.ability(erAb(ErAbilityId.FLAWLESS_PRECISION));
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
     const attrs = game.scene
       .getPlayerPokemon()!
       .getAbility()
       .attrs.map(a => a.constructor.name);
-    expect(attrs, "never-miss").toContain("AlwaysHitAbAttr");
-    expect(attrs, "bypass target ability").toContain("MoveAbilityBypassAbAttr");
+    // archetype-dispatcher.ts:4110-4120: all three halves are super-effective-gated.
+    expect(attrs, "super-effective never-miss").toContain("ConditionalAlwaysHitAbAttr");
+    expect(attrs, "super-effective bypass target ability").toContain("SuperEffectiveMoveAbilityBypassAbAttr");
     expect(attrs, "super-effective always crits (Fatal half)").toContain("ConditionalCritAbAttr");
   }, 120_000);
 
@@ -89,7 +91,8 @@ describe.skipIf(!RUN)("ER tier-2 audit primitives", () => {
       .enemyStatusEffect(StatusEffect.SLEEP)
       .enemyMoveset(moveId("Tackle"))
       .ability(erAb(ErAbilityId.REFRIGERATOR))
-      .enemyAbility(AbilityId.BALL_FETCH)
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Water Gun).
+      .enemyAbility(AbilityId.RUN_AWAY)
       .criticalHits(false);
     await game.classicMode.startBattle(SpeciesId.SQUIRTLE);
     const enemy = game.scene.getEnemyPokemon()!;

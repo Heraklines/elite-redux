@@ -77,6 +77,8 @@ describe("ER Eerie Fog — per-turn stat-buff decay", () => {
     // damage calc runs and calculateBattlePower is never invoked.
     game.override.moveset(MoveId.OMINOUS_WIND).enemySpecies(SpeciesId.MAGIKARP);
     await game.classicMode.startBattle(SpeciesId.GASTLY);
+    // Commit 32c3cd1 scales wave <30 move power down (0.4x at wave 1 -> 1.0x at wave 30).
+    game.scene.currentBattle.waveIndex = 30;
     game.move.select(MoveId.OMINOUS_WIND);
     await game.phaseInterceptor.to("MoveEffectPhase");
 
@@ -90,6 +92,7 @@ describe("ER Eerie Fog — per-turn stat-buff decay", () => {
 
     game.override.weather(WeatherType.NONE).moveset(MoveId.OMINOUS_WIND).enemySpecies(SpeciesId.MAGIKARP);
     await game.classicMode.startBattle(SpeciesId.GASTLY);
+    game.scene.currentBattle.waveIndex = 30;
     game.move.select(MoveId.OMINOUS_WIND);
     await game.phaseInterceptor.to("MoveEffectPhase");
 

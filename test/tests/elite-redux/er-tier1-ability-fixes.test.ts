@@ -176,6 +176,7 @@ describe("Peaceful Slumber (490) — Sweet Dreams heal fires for Comatose holder
   function stub(opts: { comatose: boolean; status?: StatusEffect }): Pokemon {
     return {
       hasAbility: (id: AbilityId) => opts.comatose && id === AbilityId.COMATOSE,
+      getActiveAbilitySources: () => [],
       status: opts.status === undefined ? null : { effect: opts.status },
       getTypes: () => [],
     } as unknown as Pokemon;

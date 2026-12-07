@@ -39,8 +39,9 @@ describe.skipIf(!RUN)("Forecast — Weather Ball follow-up after a weather-setti
       .criticalHits(false)
       .ability(AbilityId.FORECAST)
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH)
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Weather Ball).
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyLevel(100)
       .startingLevel(100);
   });

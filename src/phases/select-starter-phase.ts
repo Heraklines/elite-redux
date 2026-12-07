@@ -892,9 +892,14 @@ export class SelectStarterPhase extends Phase {
         // the account's permanent candy/passive data remains untouched.
         starterPokemon.customPokemonData.erRunUnlockedAbilitySlots = [1, 2, 3];
       }
-      starterPokemon.luck = globalScene.gameData.getDexAttrLuck(
-        globalScene.gameData.dexData[species.speciesId].caughtAttr,
-      );
+      // Fun Debug shows every shiny as unlocked without writing it to the account, so luck
+      // follows the shiny actually picked (tier 1-3) instead of the account's real catches,
+      // which left a picked shiny at luck 0 (rank D). Black Shiny's luck 5 is applied below.
+      starterPokemon.luck = funDebugActive
+        ? starter.shiny
+          ? (starter.variant ?? 0) + 1
+          : 0
+        : globalScene.gameData.getDexAttrLuck(globalScene.gameData.dexData[species.speciesId].caughtAttr);
       if (starter.pokerus) {
         starterPokemon.pokerus = true;
       }
@@ -974,7 +979,12 @@ export class SelectStarterPhase extends Phase {
         // If any challenges modified the starter, it should update
         loadPokemonAssets.push(starterPokemon.updateInfo());
       }
-      loadPokemonAssets.push(starterPokemon.loadAssets());
+      // Warm only the possible leads (2 covers doubles). EncounterPhase preloads the bench after
+      // the leads and the wave-1 foe settle; fetching all six here made the foe share the loader
+      // with the whole bench. Co-op keeps loading the full party.
+      if (i < 2 || globalScene.gameMode.isCoop) {
+        loadPokemonAssets.push(starterPokemon.loadAssets());
+      }
     });
     overrideModifiers();
     overrideHeldItems(party[0]);
@@ -1002,7 +1012,14 @@ export class SelectStarterPhase extends Phase {
         });
       }
     }
-    Promise.all(loadPokemonAssets).then(() => {
+    const partyAssetsReady = Promise.all(loadPokemonAssets);
+    // EncounterPhase already blocks on the lead Pokemon's assets and preloads the bench after,
+    // so waiting here for all six serialized the party download ahead of the wave-1 download
+    // (about 3s of an 8s run start on a slow connection). Let the loads run and launch now;
+    // co-op keeps its previous wait.
+    partyAssetsReady.catch(() => {});
+    const launchGate = globalScene.gameMode.isCoop ? partyAssetsReady : Promise.resolve();
+    launchGate.then(() => {
       const finishLaunch = () => {
         const moodyMode = globalScene.gameMode.isFun && getFunModeConfig().moodyMode;
         if (moodyMode) {

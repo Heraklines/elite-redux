@@ -24,14 +24,14 @@ describe("Abilities - Synchronize", () => {
       .startingLevel(100)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(AbilityId.SYNCHRONIZE)
-      .moveset([MoveId.SPLASH, MoveId.THUNDER_WAVE, MoveId.SPORE, MoveId.PSYCHO_SHIFT])
+      .moveset([MoveId.CELEBRATE, MoveId.THUNDER_WAVE, MoveId.SPORE, MoveId.PSYCHO_SHIFT])
       .ability(AbilityId.NO_GUARD);
   });
 
   it("does not trigger when no status is applied by opponent Pokemon", async () => {
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("BerryPhase");
 
     expect(game.field.getPlayerPokemon().status).toBeUndefined();
@@ -66,7 +66,7 @@ describe("Abilities - Synchronize", () => {
 
     await game.classicMode.startBattle(SpeciesId.FEEBAS, SpeciesId.MILOTIC);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     game.doSwitchPokemon(1);

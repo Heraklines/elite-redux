@@ -103,8 +103,8 @@ if (assetHost === "raw") {
   const redirectsPath = join(DIST_DIR, "_redirects");
   const before = await readFile(redirectsPath, "utf8");
   const after = before.replace(
-    /https:\/\/cdn\.jsdelivr\.net\/gh\/Heraklines\/er-assets@([0-9a-f]{40})\//g,
-    "https://raw.githubusercontent.com/Heraklines/er-assets/$1/",
+    /https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+)\/er-assets@([0-9a-f]{40})\//g,
+    "https://raw.githubusercontent.com/$1/er-assets/$2/",
   );
   if (after === before) {
     throw new Error("ER_ASSETS_HOST=raw set but found no jsDelivr er-assets URLs to rewrite in dist/_redirects");

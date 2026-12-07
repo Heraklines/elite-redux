@@ -116,9 +116,9 @@ describe("B07 chunk 4 at the engine sites", () => {
     expect(types("after MISTY (2)")).toBe(String(PokemonType.FAIRY));
     expect(types("after GRASSY (3)")).toBe(String(PokemonType.GRASS));
     expect(types("after PSYCHIC (4)")).toBe(String(PokemonType.PSYCHIC));
-    // NONE puts the base types back, the Toxic terrain has no pair so it also gives the base types (recorded oddity 2 in the declaration).
+    // NONE puts the base types back; the Toxic terrain gives Poison (fork fix C7, formerly the base types).
     expect(types("after NONE (5)")).toBe(types("start"));
-    expect(types("after TOXIC (6)")).toBe(types("start"));
+    expect(types("after TOXIC (6)")).toBe(String(PokemonType.POISON));
     expect(types("terastallized, Grassy")).toBe(types("start"));
     expect(rebuilt).toEqual(original);
     // The control never changes type, which proves the terrain calls above reach the attr.

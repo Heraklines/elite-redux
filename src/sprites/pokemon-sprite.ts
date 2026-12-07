@@ -4,8 +4,7 @@ import { Gender } from "#data/gender";
 import type { Pokemon } from "#field/pokemon";
 import { hasExpSprite } from "#sprites/sprite-utils";
 import type { Variant, VariantSet } from "#sprites/variant";
-import { variantColorCache, variantData } from "#sprites/variant";
-import { cachedFetch } from "#utils/fetch-utils";
+import { populateVariantColorCache, variantColorCache, variantData } from "#sprites/variant";
 
 // Regex patterns
 
@@ -65,14 +64,12 @@ export async function loadPokemonVariantAssets(
     return;
   }
   const useExpSprite = scene.experimentalSprites && hasExpSprite(spriteKey);
-  if (useExpSprite) {
-    fileRoot = `exp/${fileRoot}`;
-  }
+  const lookupRoot = useExpSprite ? `exp/${fileRoot}` : fileRoot;
   let variantConfig = variantData;
-  fileRoot.split("/").map(p => (variantConfig ? (variantConfig = variantConfig[p]) : null));
+  lookupRoot.split("/").map(p => (variantConfig ? (variantConfig = variantConfig[p]) : null));
   const variantSet = variantConfig as VariantSet;
   if (!variantConfig || variantSet[variant] !== 1) {
     return;
   }
-  variantColorCache[spriteKey] = await cachedFetch(`./images/pokemon/variant/${fileRoot}.json`).then(res => res.json());
+  await populateVariantColorCache(spriteKey, useExpSprite, fileRoot);
 }

@@ -60,7 +60,8 @@ export interface MoodyBattleHudLine {
 }
 
 const PANEL_ROWS = 8;
-const PANEL_ROW_HEIGHT = 8;
+// 7 keeps the drawer (y 54 + 12 + 63) above the 48px bottom window at y 132.
+const PANEL_ROW_HEIGHT = 7;
 const TRIPLE_Y = 89;
 const PANEL_TEXT_CHARACTER_WIDTH = 1.6;
 const TAB_WIDTH = 10;
@@ -126,7 +127,7 @@ export function buildMoodyBattleHudLines(
     ]),
   );
   lines.push(...model.feed.map(entry => ({ text: `NOW ${entry.label}`, color: "#c8c3d5" })));
-  return lines.length > 0 ? lines : [{ text: "No active Moody effects.", color: "#c8c3d5" }];
+  return lines.length > 0 ? lines : [{ text: "No active boons or curses.", color: "#c8c3d5" }];
 }
 
 export function getMoodyBattleHudWrapCharacters(width: number): number {

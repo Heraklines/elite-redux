@@ -22,7 +22,13 @@ import {
   getFunMegaStoneItems,
   getFunRealMegaChange,
 } from "#data/elite-redux/er-fun-mega-mode";
-import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import {
+  COLORFUL_MONS_MAX_TYPES,
+  COLORFUL_MONS_PLATES,
+  getColorfulPlateType,
+  getFunModeConfig,
+  isColorfulMonsUncapped,
+} from "#data/elite-redux/er-fun-mode";
 import { greaterCapsuleHasAnyOption } from "#data/elite-redux/er-greater-ability-capsule";
 import { erMegaStoneIconFrame, isErMegaStone } from "#data/elite-redux/er-mega-stones";
 import { erMegaStoneAppearsAtGate, erMegaStoneTier, pickErMegaStoneWeighted } from "#data/elite-redux/er-mega-tiers";
@@ -30,6 +36,19 @@ import { getMoveRandomizerCandidates } from "#data/elite-redux/er-move-randomize
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
 import { erReactiveItemType } from "#data/elite-redux/er-reactive-items";
 import { ER_ASSAULT_VEST_TYPE, ER_LIFE_ORB_TYPE, ER_ROCKY_HELMET_TYPE } from "#data/elite-redux/er-recreated-items";
+import {
+  ErEvoSplicerModifier,
+  ErMegaStoneChunkModifier,
+  ErPrimalOrbModifier,
+  ErProdigalAbilityCapsuleModifier,
+  ErStoneOfEvolutionModifier,
+  ErUltimateAbilityCapsuleModifier,
+  findCrossEvolution,
+  findMegaFormChange,
+  findPrimalFormChange,
+  findUnconditionalEvolution,
+  getProdigalPreEvoAbilities,
+} from "#data/elite-redux/er-phase2-consumables";
 import { ER_RELIC_CONFIG, type ErRelicKind } from "#data/elite-redux/er-relics";
 import { getErProgressionWave, isErSprintMode } from "#data/elite-redux/er-run-pacing";
 import { hasErAilment } from "#data/elite-redux/er-status-cure";
@@ -70,6 +89,8 @@ import {
   DamageCalculatorModifier,
   DamageMoneyRewardModifier,
   DoubleBattleChanceBoosterModifier,
+  TripleBattleChanceBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   EnemyAttackStatusEffectChanceModifier,
   EnemyDamageBoosterModifier,
   EnemyDamageReducerModifier,
@@ -1013,6 +1034,32 @@ export function erRelicModifierType(kind: ErRelicKind): ModifierType {
  * name + the two option labels are English hardcoded / i18n'd under the `modifierType`
  * namespace (ER-custom item, no shared locale entry).
  */
+/** Helper for Phase 2 single-use Pokémon consumables with custom name, description, and icon tint. */
+function erCustomConsumableType(
+  displayName: string,
+  description: string,
+  iconImage: string,
+  tint: number,
+  tier: ModifierTier,
+  newModifierFunc: NewModifierFunc,
+  selectFilter: PokemonSelectFilter,
+): PokemonModifierType {
+  class ErCustomConsumableModifierType extends PokemonModifierType {
+    constructor() {
+      super("", iconImage, newModifierFunc, selectFilter);
+      this.iconTint = tint;
+      this.setTier(tier);
+    }
+    override get name(): string {
+      return displayName;
+    }
+    override getDescription(): string {
+      return description;
+    }
+  }
+  return new ErCustomConsumableModifierType();
+}
+
 export class ErAbilityCapsuleModifierType extends PokemonModifierType {
   constructor() {
     super(
@@ -1701,6 +1748,26 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
         : FormChangeItem[formChangeItem].toLowerCase(),
       (_type, args) => new PokemonFormChangeItemModifier(this, (args[0] as PlayerPokemon).id, formChangeItem, true),
       (pokemon: PlayerPokemon) => {
+        if (globalScene.gameMode.isFun && getFunModeConfig().colorfulMons) {
+          const plateType = getColorfulPlateType(this.formChangeItem);
+          if (plateType != null) {
+            const alreadyHoldingPlate = globalScene.findModifier(
+              modifier =>
+                modifier instanceof PokemonFormChangeItemModifier
+                && modifier.pokemonId === pokemon.id
+                && modifier.formChangeItem === this.formChangeItem
+                && modifier.active,
+            );
+            if (alreadyHoldingPlate) {
+              return PartyUiHandler.NoEffectMessage;
+            }
+            const uncapped = isColorfulMonsUncapped(pokemon.species.speciesId, pokemon.getFormKey());
+            if (!uncapped && pokemon.getTypes(false, true, true).length >= COLORFUL_MONS_MAX_TYPES) {
+              return PartyUiHandler.NoEffectMessage;
+            }
+            return null;
+          }
+        }
         if (globalScene.gameMode.isFun && getFunModeConfig().megaMode) {
           const activeStone = globalScene.findModifier(
             modifier =>
@@ -1747,6 +1814,15 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
 
   getDescription(): string {
     const description = i18next.t("modifierType:ModifierType.FormChangeItemModifierType.description");
+    if (globalScene.gameMode.isFun && getFunModeConfig().colorfulMons) {
+      const plateType = getColorfulPlateType(this.formChangeItem);
+      if (plateType != null) {
+        const typeName = PokemonType[plateType]
+          ? PokemonType[plateType].charAt(0) + PokemonType[plateType].slice(1).toLowerCase()
+          : "type";
+        return `Adds ${typeName} typing to the holder (up to ${COLORFUL_MONS_MAX_TYPES} types).`;
+      }
+    }
     if (!globalScene.gameMode.isFun || !getFunModeConfig().megaMode) {
       return description;
     }
@@ -2211,6 +2287,42 @@ export class FormChangeItemModifierTypeGenerator extends ModifierTypeGenerator {
   }
 }
 
+export class ColorfulPlateModifierTypeGenerator extends ModifierTypeGenerator {
+  constructor() {
+    super(
+      (party: readonly Pokemon[], pregenArgs?: any[]) => {
+        if (pregenArgs && pregenArgs.length === 1 && pregenArgs[0] in FormChangeItem) {
+          return new FormChangeItemModifierType(pregenArgs[0] as FormChangeItem);
+        }
+        if (!globalScene.gameMode.isFun || !getFunModeConfig().colorfulMons) {
+          return null;
+        }
+        const eligiblePlates = COLORFUL_MONS_PLATES.filter(({ item }) =>
+          party.some(pokemon => {
+            const alreadyHolding = globalScene.findModifier(
+              modifier =>
+                modifier instanceof PokemonFormChangeItemModifier
+                && modifier.pokemonId === pokemon.id
+                && modifier.formChangeItem === item
+                && modifier.active,
+            );
+            if (alreadyHolding) {
+              return false;
+            }
+            return (
+              isColorfulMonsUncapped(pokemon.species.speciesId, pokemon.getFormKey())
+              || pokemon.getTypes(false, true, true).length < COLORFUL_MONS_MAX_TYPES
+            );
+          }),
+        );
+        const pool = eligiblePlates.length > 0 ? eligiblePlates : COLORFUL_MONS_PLATES;
+        return new FormChangeItemModifierType(randSeedItem(pool).item);
+      },
+      "COLORFUL_PLATE",
+    );
+  }
+}
+
 export class ContactHeldItemTransferChanceModifierType extends PokemonHeldItemModifierType {
   private chancePercent: number;
 
@@ -2376,6 +2488,7 @@ const modifierTypeInitObj = Object.freeze({
   RARE_EVOLUTION_ITEM: () => new EvolutionItemModifierTypeGenerator(true),
   FORM_CHANGE_ITEM: () => new FormChangeItemModifierTypeGenerator(false),
   RARE_FORM_CHANGE_ITEM: () => new FormChangeItemModifierTypeGenerator(true),
+  COLORFUL_PLATE: () => new ColorfulPlateModifierTypeGenerator(),
 
   EVOLUTION_TRACKER_GIMMIGHOUL: () =>
     new PokemonHeldItemModifierType(
@@ -2477,6 +2590,74 @@ const modifierTypeInitObj = Object.freeze({
   ER_LUCKY_HEART: () => erCommunityItemModifierType("luckyHeart"),
   ER_OMNI_GEM: () => erCommunityItemModifierType("omniGem"),
   ER_POWER_HERB: () => erCommunityItemModifierType("powerHerb"),
+  ER_ANTI_THEFT_LOCK: () => erCommunityItemModifierType("antiTheftLock"),
+  ER_DUSK_MASK: () => erCommunityItemModifierType("duskMask"),
+  ER_CHECK_IN_KEY: () => erCommunityItemModifierType("checkInKey"),
+  ER_LUCKY_CLOVER: () => erCommunityItemModifierType("luckyClover"),
+  ER_SHINING_GLASSES: () => erCommunityItemModifierType("shiningGlasses"),
+  ER_STONE_OF_EVOLUTION: () =>
+    erCustomConsumableType(
+      "Stone of Evolution",
+      "Immediately evolves a Pokémon regardless of its level or evolution condition.",
+      "rare_candy",
+      0x64b5f6,
+      ModifierTier.ULTRA,
+      (type, args) => new ErStoneOfEvolutionModifier(type, (args[0] as PlayerPokemon).id),
+      p => (findUnconditionalEvolution(p) ? null : PartyUiHandler.NoEffectMessage),
+    ),
+  ER_MEGA_STONE_CHUNK: () =>
+    erCustomConsumableType(
+      "Mega Stone Chunk",
+      "Mega Evolves a compatible Pokémon immediately without needing a Mega Bracelet.",
+      "mega_bracelet",
+      0xce93d8,
+      ModifierTier.MASTER,
+      (type, args) => new ErMegaStoneChunkModifier(type, (args[0] as PlayerPokemon).id, args[1] as string | undefined),
+      p => (findMegaFormChange(p) ? null : PartyUiHandler.NoEffectMessage),
+    ),
+  ER_PRIMAL_ORB: () =>
+    erCustomConsumableType(
+      "Primal Orb",
+      "Triggers Primal Reversion on a compatible Pokémon (including Primal Cascoon, Victini, and Snorlax).",
+      "red_orb",
+      0xff7043,
+      ModifierTier.MASTER,
+      (type, args) => new ErPrimalOrbModifier(type, (args[0] as PlayerPokemon).id),
+      p => (findPrimalFormChange(p) ? null : PartyUiHandler.NoEffectMessage),
+    ),
+  ER_PRODIGAL_ABILITY_CAPSULE: () =>
+    erCustomConsumableType(
+      "Prodigal Ability Capsule",
+      "Grants a Pokémon an ability or innate from an earlier evolution in its line.",
+      "ability_capsule",
+      0x26c6da,
+      ModifierTier.MASTER,
+      (type, args) => new ErProdigalAbilityCapsuleModifier(type, (args[0] as PlayerPokemon).id),
+      p => (getProdigalPreEvoAbilities(p).length > 0 ? null : PartyUiHandler.NoEffectMessage),
+    ),
+  ER_ULTIMATE_ABILITY_CAPSULE: () =>
+    erCustomConsumableType(
+      "Ultimate Ability Capsule",
+      "Replaces a Pokémon's primary ability with a top-tier ability (once per Pokémon).",
+      "ability_capsule",
+      0xffca28,
+      ModifierTier.MASTER,
+      (type, args) => new ErUltimateAbilityCapsuleModifier(type, (args[0] as PlayerPokemon).id),
+      p =>
+        (p.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean })?.erUltimateCapsuleUsed
+          ? PartyUiHandler.NoEffectMessage
+          : null,
+    ),
+  ER_EVO_SPLICER: () =>
+    erCustomConsumableType(
+      "Evo Splicer",
+      "Triggers a cross-evolution / alternate branch evolution for a compatible Pokémon.",
+      "dna_splicers",
+      0xec407a,
+      ModifierTier.MASTER,
+      (type, args) => new ErEvoSplicerModifier(type, (args[0] as PlayerPokemon).id),
+      p => (findCrossEvolution(p) ? null : PartyUiHandler.NoEffectMessage),
+    ),
 
   // ER recreated trainer-only items (Life Orb / Assault Vest / Rocky Helmet).
   // Registered ONLY so the loader's getModifierTypeFuncById(typeId) guard resolves
@@ -2613,6 +2794,34 @@ const modifierTypeInitObj = Object.freeze({
   LURE: () => new DoubleBattleChanceBoosterModifierType("modifierType:ModifierType.LURE", "lure", 10),
   SUPER_LURE: () => new DoubleBattleChanceBoosterModifierType("modifierType:ModifierType.SUPER_LURE", "super_lure", 15),
   MAX_LURE: () => new DoubleBattleChanceBoosterModifierType("modifierType:ModifierType.MAX_LURE", "max_lure", 30),
+  TRIPLE_LURE: () =>
+    new (class extends ModifierType {
+      override get name(): string {
+        return "Triple Lure";
+      }
+      override getDescription(): string {
+        return "Increases the chance of Triple Battles to 5% for 5 waves.";
+      }
+    })(
+      "modifierType:ModifierType.TRIPLE_LURE",
+      "super_lure",
+      (type, _args) => new TripleBattleChanceBoosterModifier(type, 5),
+      "lure",
+    ),
+  TRIPLE_CHARM: () =>
+    new (class extends ModifierType {
+      override get name(): string {
+        return "Triple Charm";
+      }
+      override getDescription(): string {
+        return "Permanent key item that raises the Triple Battle chance to 5% for the rest of the run.";
+      }
+    })(
+      "modifierType:ModifierType.TRIPLE_CHARM",
+      "max_lure",
+      (type, _args) => new PermanentTripleBattleBoosterModifier(type),
+      "lure",
+    ),
 
   SPECIES_STAT_BOOSTER: () => new SpeciesStatBoosterModifierTypeGenerator(false),
   RARE_SPECIES_STAT_BOOSTER: () => new SpeciesStatBoosterModifierTypeGenerator(true),
@@ -3240,6 +3449,7 @@ export function getPlayerModifierTypeOptions(
 ): ModifierTypeOption[] {
   const options: ModifierTypeOption[] = [];
   const retryCount = Math.min(count * 5, 50);
+  let guaranteedCount = 0;
   if (customModifierSettings) {
     // Guaranteed mod options first
     if (
@@ -3284,6 +3494,8 @@ export function getPlayerModifierTypeOptions(
       });
     }
 
+    guaranteedCount = options.length;
+
     // Guaranteed tiers third
     if (customModifierSettings.guaranteedModifierTiers && customModifierSettings.guaranteedModifierTiers.length > 0) {
       const allowLuckUpgrades = customModifierSettings.allowLuckUpgrades ?? true;
@@ -3313,7 +3525,22 @@ export function getPlayerModifierTypeOptions(
 
   overridePlayerModifierTypeOptions(options, party);
 
-  return getUniqueModifierTypeOptions(options);
+  if (guaranteedCount <= 0) {
+    return getUniqueModifierTypeOptions(options);
+  }
+
+  // Explicit guaranteed rewards (e.g. Department Store Sale's 5 TMs / 4 Pokeballs,
+  // Berries Abound's 5 berries, Weird Dream's 3 mints) intentionally share item
+  // groups and must not be stripped by roll deduplication; only dedup rolled tail
+  // options added after them.
+  const preserved = options.slice(0, guaranteedCount);
+  const rolledTail = options.slice(guaranteedCount);
+  for (const option of rolledTail) {
+    if (!preserved.some(existing => modifierTypeOptionsConflict(existing, option))) {
+      preserved.push(option);
+    }
+  }
+  return preserved;
 }
 
 /** Reward options conflict when they render as the same item or share an explicit exclusion group. */
@@ -3807,17 +4034,16 @@ export function getPartyLuckValue(party: readonly Pokemon[]): number {
     return DailyLuck.value;
   }
 
+  const isUltraLuck = globalScene.gameMode?.isFun === true && getFunModeConfig().ultraLuck;
   const eventSpecies = timedEventManager.getEventLuckBoostedSpecies();
-  const luck = Phaser.Math.Clamp(
-    party
-      .map(p => (p.isAllowedInBattle() ? p.getLuck() + (eventSpecies.includes(p.species.speciesId) ? 1 : 0) : 0))
-      .reduce((total: number, value: number) => (total += value), 0),
-    0,
-    MAX_PARTY_LUCK,
-  );
+  const rawLuck = party
+    .map(p => (p.isAllowedInBattle() ? p.getLuck() + (eventSpecies.includes(p.species.speciesId) ? 1 : 0) : 0))
+    .reduce((total: number, value: number) => (total += value), 0);
+  const luck = isUltraLuck ? Math.max(0, rawLuck) : Phaser.Math.Clamp(rawLuck, 0, MAX_PARTY_LUCK);
   // ER (#542): a Fairy's Boon grants a TEMPORARY party luck surge for a few waves.
   const fairyLuck = getErTemporaryLuck(globalScene.currentBattle?.waveIndex ?? 0);
-  return Math.min(timedEventManager.getEventLuckBoost() + (luck ?? 0) + fairyLuck, MAX_PARTY_LUCK);
+  const total = timedEventManager.getEventLuckBoost() + (luck ?? 0) + fairyLuck;
+  return isUltraLuck ? total : Math.min(total, MAX_PARTY_LUCK);
 }
 
 /**
@@ -3867,7 +4093,25 @@ const LUCK_RANK_TABLE = [
   "EX", // 18
 ];
 
+function toRoman(n: number): string {
+  const numerals: [number, string][] = [
+    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"],
+    [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
+  ];
+  let out = "";
+  for (const [value, numeral] of numerals) {
+    while (n >= value) {
+      out += numeral;
+      n -= value;
+    }
+  }
+  return out;
+}
+
 export function getLuckString(luckValue: number): string {
+  if (luckValue > MAX_PARTY_LUCK) {
+    return `Ultra ${toRoman(luckValue - MAX_PARTY_LUCK)}`;
+  }
   const idx = Phaser.Math.Clamp(luckValue, 0, MAX_PARTY_LUCK);
   return LUCK_RANK_TABLE[idx];
 }

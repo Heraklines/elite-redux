@@ -84,7 +84,8 @@ export class MoodySectionReportUiHandler extends UiHandler {
 
     const bg = globalScene.add.rectangle(0, 0, w, h, 0x14101c, 1).setOrigin(0);
     this.container.add(bg);
-    this.headerText = addTextObject(w / 2, 3, "", TextStyle.HEADER_LABEL);
+    // Same size as the ledger header so it fits above the report window.
+    this.headerText = addTextObject(w / 2, 3, "", TextStyle.HEADER_LABEL, { fontSize: "42px" });
     this.headerText.setOrigin(0.5, 0);
     this.container.add(this.headerText);
     this.footerText = addTextObject(w / 2, h - 15, "", TextStyle.SETTINGS_LABEL, { fontSize: "48px" });

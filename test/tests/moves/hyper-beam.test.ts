@@ -25,7 +25,7 @@ describe("Moves - Hyper Beam", () => {
       .ability(AbilityId.BALL_FETCH)
       .enemySpecies(SpeciesId.SNORLAX)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset([MoveId.SPLASH])
+      .enemyMoveset([MoveId.CELEBRATE])
       .enemyLevel(100)
       .moveset([MoveId.HYPER_BEAM, MoveId.TACKLE]);
     vi.spyOn(allMoves[MoveId.HYPER_BEAM], "accuracy", "get").mockReturnValue(100);

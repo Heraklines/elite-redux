@@ -176,7 +176,7 @@ describe.skipIf(!RUN)("reported player UI regressions", () => {
     internals.allowTera = true;
     internals.starterPreferences[larvestaId!] = { tera: species.type1 };
     internals.originalStarterPreferences[larvestaId!] = { tera: species.type1 };
-    handler.setSpecies(species);
+    expect(() => handler.setSpecies(species)).not.toThrow();
 
     const restored = handler.initStarterPrefs(species, { [larvestaId!]: { tera: PokemonType.GHOST } }, true);
     expect(restored.tera).toBe(PokemonType.GHOST);

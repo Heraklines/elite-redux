@@ -12,6 +12,7 @@ import {
   applyErRosterOverride,
 } from "#data/elite-redux/er-trainer-runtime-hook";
 import { applyShowdownOverride } from "#data/elite-redux/showdown/showdown-enemy-build";
+import { replaceWonderGuardWall } from "#data/elite-redux/wonder-guard-wall";
 import type { PokemonSpecies } from "#data/pokemon-species";
 import { ArenaTagSide } from "#enums/arena-tag-side";
 import { Challenges } from "#enums/challenges";
@@ -27,8 +28,9 @@ import type { PersistentModifier } from "#modifiers/modifier";
 import { ErTrainerAuraFx } from "#sprites/er-trainer-aura-fx";
 import type { TrainerConfig } from "#trainers/trainer-config";
 import { trainerConfigs } from "#trainers/trainer-config";
-import { TrainerPartyCompoundTemplate, type TrainerPartyTemplate } from "#trainers/trainer-party-template";
+import { TrainerPartyCompoundTemplate, TrainerPartyTemplate } from "#trainers/trainer-party-template";
 import { randSeedInt, randSeedItem } from "#utils/common";
+import { recordAssetDiag } from "#utils/perf-diagnostics";
 import { getRandomLocaleEntry } from "#utils/i18n";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { toCamelCase } from "#utils/strings";
@@ -341,7 +343,7 @@ export class Trainer extends Phaser.GameObjects.Container {
 
   getPartyLevels(waveIndex: number): number[] {
     const ret: number[] = [];
-    const partyTemplate = this.getPartyTemplate();
+    let partyTemplate = this.getPartyTemplate();
 
     const difficultyWaveIndex = globalScene.gameMode.getWaveForDifficulty(waveIndex);
     const baseLevel = 1 + difficultyWaveIndex / 2 + Math.pow(difficultyWaveIndex / 25, 2);
@@ -362,7 +364,17 @@ export class Trainer extends Phaser.GameObjects.Container {
       (globalScene.gameMode?.hasChallenge?.(Challenges.DOUBLES_ONLY) ?? false)
       || (globalScene.gameMode?.isCoop ?? false);
     if ((this.isDouble() || erForcedDouble) && partyTemplate.size < 2) {
-      partyTemplate.size = 2;
+      const bumpedTemplate = new TrainerPartyTemplate(
+        2,
+        partyTemplate.strength,
+        partyTemplate.sameSpecies,
+        partyTemplate.balanced,
+        partyTemplate.evoLevelThresholdKind,
+      );
+      partyTemplate = bumpedTemplate;
+      // Cache on this Trainer instance only (shared TrainerConfig / template stay untouched)
+      // so later callers (e.g. ER roster selection) see the effective forced-double size.
+      this.getPartyTemplate = () => bumpedTemplate;
     }
 
     for (let i = 0; i < partyTemplate.size; i++) {
@@ -407,6 +419,8 @@ export class Trainer extends Phaser.GameObjects.Container {
     const level = battle.enemyLevels?.[index]!; // TODO: is this bang correct?
 
     let ret: EnemyPokemon;
+    // Teams built by other players (Showdown opponent, ER ghosts) are never altered locally.
+    let fromOtherPlayer = false;
 
     globalScene.executeWithSeedOffset(
       () => {
@@ -419,6 +433,7 @@ export class Trainer extends Phaser.GameObjects.Container {
         const showdown = applyShowdownOverride(this, index);
         if (showdown !== null) {
           ret = showdown;
+          fromOtherPlayer = true;
           return;
         }
 
@@ -428,6 +443,7 @@ export class Trainer extends Phaser.GameObjects.Container {
         const erGhost = applyErGhostOverride(this, index);
         if (erGhost !== null) {
           ret = erGhost;
+          fromOtherPlayer = true;
           return;
         }
 
@@ -589,6 +605,23 @@ export class Trainer extends Phaser.GameObjects.Container {
             + (this.config.getDerivedType() << 10)
             + (((this.config.useSameSeedForAllMembers ? 0 : index) + 1) << 8),
     );
+
+    if (!fromOtherPlayer) {
+      ret = replaceWonderGuardWall(ret!, excluded => {
+        const picked = this.genNewPartyMemberSpecies(level, this.getPartyTemplate().getStrength(index));
+        if (!excluded.includes(picked.speciesId)) {
+          return picked;
+        }
+        // Small pools (a Bug trainer's Nincada line) can roll the wall again: pick any other species at this level.
+        const other = globalScene.randomSpecies(
+          globalScene.currentBattle.waveIndex,
+          level,
+          false,
+          species => !excluded.includes(species.speciesId) && this.config.speciesFilter(species),
+        );
+        return getPokemonSpecies(other.getTrainerSpeciesForLevel(level, false));
+      });
+    }
 
     resetBattleResultForm(ret!);
 
@@ -861,8 +894,28 @@ export class Trainer extends Phaser.GameObjects.Container {
   }
 
   initSprite(): void {
-    this.getSprites().map((sprite, i) => sprite.setTexture(this.getKey(!!i)).setFrame(0));
-    this.getTintSprites().map((tintSprite, i) => tintSprite.setTexture(this.getKey(!!i)).setFrame(0));
+    const bindSlot = (sprite: Phaser.GameObjects.Sprite, tintSprite: Phaser.GameObjects.Sprite | undefined, i: number) => {
+      const key = this.getKey(!!i);
+      const apply = () => {
+        if (!this.active || !sprite.active) {
+          return;
+        }
+        sprite.setTexture(key).setFrame(0);
+        tintSprite?.setTexture(key).setFrame(0);
+      };
+      if (globalScene.textures.exists(key)) {
+        apply();
+      } else {
+        // Texture is still retrying or late-landing: bind immediately as fallback
+        // AND re-apply as soon as the atlas arrives so the trainer never stays invisible.
+        recordAssetDiag("fallback", key, "trainer texture missing at initSprite; listening for late load");
+        apply();
+        globalScene.load.once(`filecomplete-atlasjson-${key}`, apply);
+      }
+    };
+    const sprites = this.getSprites();
+    const tintSprites = this.getTintSprites();
+    sprites.forEach((sprite, i) => bindSlot(sprite, tintSprites[i], i));
   }
 
   /**

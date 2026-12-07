@@ -227,7 +227,7 @@ describe("Moody presentation: feed and chips", () => {
     );
     expect(feed.visible.map(entry => entry.order)).toEqual([1, 2]);
     expect(feed.collapsed).toBe(3);
-    expect(feed.summaryLabel).toBe("5 Moody effects activated");
+    expect(feed.summaryLabel).toBe("5 boons and curses activated");
   });
 
   it("pinned trackers render before contextual ones, capped at three pins", () => {

@@ -54,6 +54,11 @@ export function ensureCustomItemIconTexture(textureKey?: string | null): void {
  */
 export function addItemIconSprite(x: number, y: number, iconImage?: string | null): Phaser.GameObjects.Sprite {
   ensureCustomItemIconTexture(iconImage);
+  // An atlas frame wins: the ball icons "pb"/"gb"/... are items-atlas frames, but "pb" is also the key of the
+  // ball-opening atlas, which would draw its first frame (an open ring) instead of the closed ball.
+  if (iconImage != null && globalScene.textures.exists("items") && globalScene.textures.get("items").has?.(iconImage)) {
+    return globalScene.add.sprite(x, y, "items", iconImage);
+  }
   // A standalone er_* or custom item icon is loaded as its OWN texture key - draw it directly.
   if (iconImage != null && globalScene.textures.exists(iconImage)) {
     return globalScene.add.sprite(x, y, iconImage);

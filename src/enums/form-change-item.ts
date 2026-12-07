@@ -395,4 +395,6 @@ export enum FormChangeItem {
   SKUNTANKITE,
   DODRIONITE,
   PYUKUMUKUNITE,
+  // Polartic -> Polartic Bluemoon form item (append-only for save compatibility).
+  BLUE_MOON_ORB,
 }

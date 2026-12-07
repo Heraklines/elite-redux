@@ -43,6 +43,8 @@ import { getDailyMysteryEncounter } from "#data/daily-seed/daily-run";
 import { allMoves, allSpecies, biomeDepths, modifierTypes } from "#data/data-lists";
 import { classicFinalBossDialogue } from "#data/dialogue";
 import { ER_SILKEN_DECREE_ABILITY_ID } from "#data/elite-redux/abilities/silken-decree";
+import { erHasAntiTheftLock } from "#data/elite-redux/er-community-items";
+import { getMagicRunMoneyMultiplier } from "#data/elite-redux/er-magic-run";
 import { COOP_WAVE_NO_ME } from "#data/elite-redux/coop/coop-battle-stream";
 import { getCoopBiomeTransitionTailPermit } from "#data/elite-redux/coop/coop-renderer-gate";
 import {
@@ -210,6 +212,8 @@ import {
   ConsumableModifier,
   ConsumablePokemonModifier,
   DoubleBattleChanceBoosterModifier,
+  TripleBattleChanceBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   ErRelicModifier,
   ExpBalanceModifier,
   ExpShareModifier,
@@ -242,6 +246,7 @@ import { MysteryEncounter } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterSaveData } from "#mystery-encounters/mystery-encounter-save-data";
 import { allMysteryEncounters, mysteryEncountersByBiome } from "#mystery-encounters/mystery-encounters";
 import { dedicatedRetryKeys } from "#plugins/cache-busted-loader-plugin";
+import { recordAssetDiag } from "#utils/perf-diagnostics";
 import {
   applyErShinyLabSpriteFxTexture,
   clearErShinyLabSpriteFxTexture,
@@ -394,6 +399,7 @@ export class BattleScene extends SceneBase {
   // poisoned-cache cache-bust retry (see installErAtlasRetry / loadPokemonAtlas).
   private readonly erAtlasUrlsByKey = new Map<string, { png: string; json: string }>();
   private readonly erAtlasRetried = new Set<string>();
+  private readonly erAtlasRetrying = new Set<string>();
   private erAtlasRetryInstalled = false;
   public damageNumbersMode = 0;
   public reroll = false;
@@ -410,6 +416,8 @@ export class BattleScene extends SceneBase {
   public dayNightTint = true;
   /** ER: gate ghost-battle notifications (the inbox bell). Set via the GENERAL setting. */
   public ghostNotifications = true;
+  /** Text Speed setting: minimum real-time ms a battle message stays up, regardless of game speed (0 = off). */
+  public textHoldMs = 0;
   public timeOfDayAnimation: EaseType = EaseType.NONE;
   public showLevelUpStats = true;
   public enableTutorials: boolean = import.meta.env.VITE_BYPASS_TUTORIAL === "1";
@@ -433,6 +441,12 @@ export class BattleScene extends SceneBase {
   public moneyFormat: MoneyFormat = MoneyFormat.NORMAL;
   public uiTheme: UiTheme = UiTheme.DEFAULT;
   public windowType = 0;
+  /**
+   * Controls the height of the in-battle text/command/move bar.
+   * - 0 = 'Normal' (48px)
+   * - 1 = 'Compact' (36px, uncovers small player sprites)
+   */
+  public battleTextBoxSize = 0;
   public experimentalSprites = false;
   public musicPreference: MusicPreference = MusicPreference.ALLGENS;
   public moveAnimations = true;
@@ -663,21 +677,45 @@ export class BattleScene extends SceneBase {
    * poisoned entry; the server serves it correctly. Capped at one retry per key
    * (and skipped once the texture exists) so it can never loop or wedge loads.
    */
+  /** Whether an ER atlas cache-bust retry is currently in flight for `key`. */
+  public isAtlasRetrying(key: string): boolean {
+    return this.erAtlasRetrying.has(key);
+  }
+
   private installErAtlasRetry(): void {
     if (this.erAtlasRetryInstalled) {
       return;
     }
     this.erAtlasRetryInstalled = true;
+    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string) => {
+      if (this.erAtlasRetrying.has(key) && this.textures.exists(key)) {
+        this.erAtlasRetrying.delete(key);
+      }
+    });
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
       const key = file.key;
       const urls = this.erAtlasUrlsByKey.get(key);
-      if (!urls || this.erAtlasRetried.has(key) || this.textures.exists(key)) {
+      if (!urls || this.textures.exists(key)) {
+        this.erAtlasRetrying.delete(key);
+        return;
+      }
+      const isRetriedFile = typeof file.url === "string" && file.url.includes("cb=");
+      if (this.erAtlasRetried.has(key)) {
+        // An atlas MultiFile emits FILE_LOAD_ERROR once per sub-file (image + json).
+        // Ignore the second failure from the already-superseded un-busted attempt so
+        // `erAtlasRetrying` stays armed until the cache-busted retry settles.
+        if (!isRetriedFile) {
+          return;
+        }
+        this.erAtlasRetrying.delete(key);
+        recordAssetDiag("error", key, `permanent atlas failure url=${urls.png}`);
         return;
       }
       this.erAtlasRetried.add(key);
+      this.erAtlasRetrying.add(key);
       const cb = `cb=${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
       const bust = (u: string) => `${u}${u.includes("?") ? "&" : "?"}${cb}`;
-      console.warn(`[er-atlas] load error for ${key}; retrying once with cache-buster (poisoned-cache bypass)`);
+      recordAssetDiag("retry", key, `cache-bust retry url=${urls.png}`);
       this.load.atlas(key, bust(urls.png), bust(urls.json));
       if (!this.load.isLoading()) {
         this.load.start();
@@ -846,6 +884,7 @@ export class BattleScene extends SceneBase {
       .setName("er-fog-overlay")
       .setOrigin(0)
       .setAlpha(0);
+    this.applyFieldOverlayHeight();
 
     this.modifiers = [];
     this.enemyModifiers = [];
@@ -1653,6 +1692,11 @@ export class BattleScene extends SceneBase {
       this.field.remove(this.currentBattle.mysteryEncounter?.introVisuals, true);
     }
 
+    // Same for trainers, which would otherwise stay on the field into the next run (PokeRogue b47a4b8b7)
+    this.currentBattle?.trainer?.destroy();
+    this.lastEnemyTrainer?.destroy();
+    this.lastEnemyTrainer = null;
+
     this.currentBattle = null!; // TODO: this should never be `null`, probably needs multiple scenes
 
     // Reset RNG after end of game or save & quit.
@@ -2336,17 +2380,23 @@ export class BattleScene extends SceneBase {
       }
     }
 
-    // The opening wild encounter is always a single battle. This runs before
-    // lures, challenge forcing, and developer overrides so a fresh solo run can
-    // never begin by requiring multiple leads. Co-op still needs both seats.
-    if (battleType === BattleType.WILD && waveIndex === 1 && !this.gameMode.isCoop) {
-      return false;
-    }
-
-    // TODO: enforce using the proper override depending on whether it's a trainer or a wild battle
+    // Honor explicit dev/test BATTLE_STYLE_OVERRIDE before forcing wave-1 solo wilds single.
     const doubleBattleOverride = this.doCheckDoubleOverride(waveIndex);
     if (doubleBattleOverride != null) {
       return doubleBattleOverride;
+    }
+
+    // In production (no override), the opening wild encounter is always a single battle
+    // so a fresh solo run never begins by requiring multiple leads. Co-op and explicit
+    // Doubles/Triples Only challenges still honor their format on wave 1.
+    if (
+      battleType === BattleType.WILD
+      && waveIndex === 1
+      && !this.gameMode.isCoop
+      && !this.gameMode.hasChallenge(Challenges.DOUBLES_ONLY)
+      && !this.gameMode.hasChallenge(Challenges.TRIPLES_ONLY)
+    ) {
+      return false;
     }
 
     // Edge cases
@@ -2444,7 +2494,15 @@ export class BattleScene extends SceneBase {
       }
     }
 
-    if (props.battleType === BattleType.WILD && props.waveIndex === 1 && !this.gameMode.isCoop) {
+    if (
+      props.battleType === BattleType.WILD
+      && props.waveIndex === 1
+      && !this.gameMode.isCoop
+      && props.format == null
+      && Overrides.BATTLE_STYLE_OVERRIDE == null
+      && !this.gameMode.hasChallenge(Challenges.DOUBLES_ONLY)
+      && !this.gameMode.hasChallenge(Challenges.TRIPLES_ONLY)
+    ) {
       return SINGLE_FORMAT;
     }
 
@@ -2561,7 +2619,11 @@ export class BattleScene extends SceneBase {
         return false;
       }
     }
-    const oneInN = ghost ? TRIPLE_BATTLE_GHOST_RARITY : TRIPLE_BATTLE_RARITY;
+    const hasTripleLure =
+      !ghost
+      && (this.getModifiers(TripleBattleChanceBoosterModifier).length > 0
+        || this.getModifiers(PermanentTripleBattleBoosterModifier).length > 0);
+    const oneInN = ghost ? TRIPLE_BATTLE_GHOST_RARITY : hasTripleLure ? 20 : TRIPLE_BATTLE_RARITY;
 
     // Scheduled ghosts are indexed by their position in the ghost gauntlet, not by raw wave
     // number. This keeps 20% meaningful even where the endgame schedule has adjacent waves.
@@ -3289,6 +3351,20 @@ export class BattleScene extends SceneBase {
 
     if (this.shopOverlayShown) {
       this.shopOverlay.setAlpha(this.shopOverlayOpacity);
+    }
+  }
+
+  updateBattleTextBoxSize(value: number): void {
+    this.battleTextBoxSize = value;
+    this.ui?.applyBattleTextBoxSize();
+    this.applyFieldOverlayHeight();
+  }
+
+  /** Field dim, shop and fog overlays end where the battle box starts (shorter box in Compact). */
+  private applyFieldOverlayHeight(): void {
+    const height = this.scaledCanvas.height - (this.battleTextBoxSize === 1 ? 36 : 48);
+    for (const overlay of [this.fieldOverlay, this.shopOverlay, this.erFogOverlay]) {
+      overlay?.setSize(this.scaledCanvas.width, height);
     }
   }
 
@@ -4077,6 +4153,12 @@ export class BattleScene extends SceneBase {
       if (purse > 0) {
         amount = Math.floor(amount * (1 + purse / 100));
       }
+      if (this.gameMode?.isFun && getFunModeConfig().magicRun) {
+        const magicMult = getMagicRunMoneyMultiplier();
+        if (magicMult !== 1) {
+          amount = Math.floor(amount * magicMult);
+        }
+      }
     }
     this.money = Math.min(this.money + amount, Number.MAX_SAFE_INTEGER);
     this.updateMoneyText();
@@ -4283,12 +4365,16 @@ export class BattleScene extends SceneBase {
     instant?: boolean,
     ignoreUpdate?: boolean,
     itemLost = true,
+    bypassAntiTheft = false,
   ): boolean {
     const source = itemModifier.pokemonId ? itemModifier.getPokemon() : null;
     const cancelled = new BooleanHolder(false);
 
     if (source && source.isPlayer() !== target.isPlayer()) {
       applyAbAttrs("BlockItemTheftAbAttr", { pokemon: source, cancelled });
+      if (!bypassAntiTheft && erHasAntiTheftLock(source)) {
+        cancelled.value = true;
+      }
     }
 
     if (cancelled.value) {
@@ -4418,13 +4504,21 @@ export class BattleScene extends SceneBase {
     return this.removeModifier(itemModifier);
   }
 
-  canTransferHeldItemModifier(itemModifier: PokemonHeldItemModifier, target: Pokemon, transferQuantity = 1): boolean {
+  canTransferHeldItemModifier(
+    itemModifier: PokemonHeldItemModifier,
+    target: Pokemon,
+    transferQuantity = 1,
+    bypassAntiTheft = false,
+  ): boolean {
     const mod = itemModifier.clone() as PokemonHeldItemModifier;
     const source = mod.pokemonId ? mod.getPokemon() : null;
     const cancelled = new BooleanHolder(false);
 
     if (source && source.isPlayer() !== target.isPlayer()) {
       applyAbAttrs("BlockItemTheftAbAttr", { pokemon: source, cancelled });
+      if (!bypassAntiTheft && erHasAntiTheftLock(source)) {
+        cancelled.value = true;
+      }
     }
 
     if (cancelled.value) {
@@ -4910,6 +5004,23 @@ export class BattleScene extends SceneBase {
    */
   findModifiers(modifierFilter: ModifierPredicate, isPlayer = true): PersistentModifier[] {
     return (isPlayer ? this.modifiers : this.enemyModifiers).filter(modifierFilter);
+  }
+
+  /** Fast, closure-free held-item lookup for a specific Pokémon ID. */
+  getHeldItemsForPokemon(pokemonId: number, isPlayer: boolean): PokemonHeldItemModifier[] {
+    const list = isPlayer ? this.modifiers : this.enemyModifiers;
+    let out: PokemonHeldItemModifier[] | null = null;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (m instanceof PokemonHeldItemModifier && m.pokemonId === pokemonId) {
+        if (out === null) {
+          out = [m];
+        } else {
+          out.push(m);
+        }
+      }
+    }
+    return out ?? [];
   }
 
   /**

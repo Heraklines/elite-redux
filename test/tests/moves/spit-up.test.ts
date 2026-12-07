@@ -27,8 +27,9 @@ describe("Moves - Spit Up", () => {
 
     game.override
       .battleStyle("single")
+      .startingWave(31) // bypass ER wave 1-30 early-wave power scaling
       .enemySpecies(SpeciesId.RATTATA)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyAbility(AbilityId.NONE)
       .enemyLevel(2000)
       .moveset(MoveId.SPIT_UP)

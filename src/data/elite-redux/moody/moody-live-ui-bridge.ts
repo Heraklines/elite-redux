@@ -83,14 +83,14 @@ export function queueMoodyBiomeTransitionReport(): boolean {
       lines: cursedInventoryLines(projection.progression.cursedStack),
     },
     { title: "APEX SEGMENTS", lines: apexLines(projection.progression.apexSegmentsByPokemon) },
-    { title: "MOODY CHANGES", lines: notifications },
+    { title: "BOON CHANGES", lines: notifications },
   ].filter(section => section.lines.length > 0);
   if (sections.length === 0) {
     return false;
   }
   const lineCount = sections.reduce((count, section) => count + section.lines.length, 0);
   globalScene.ui.pushMoodyTrigger(
-    `Biome transition: ${lineCount} Moody change${lineCount === 1 ? "" : "s"}. Details are in the Ledger.`,
+    `Biome transition: ${lineCount} boon change${lineCount === 1 ? "" : "s"}. Details are in Boons & Curses (pause menu).`,
   );
   return true;
 }

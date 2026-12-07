@@ -4,9 +4,11 @@ import "#init/init-manifest"; // initializes the manifest, must be done *before*
 import "#app/i18n"; // Initializes i18n on import
 
 import { InvertPostFX } from "#app/pipelines/invert";
+import { preventDoubleTapZoom } from "#app/touch-controls";
 import { isBeta, isDev } from "#constants/app-constants";
 import { initBootDiagnostics } from "#data/elite-redux/er-boot-diagnostics";
 import { isIOSDevice } from "#data/elite-redux/er-ios";
+import { installPerfDiagnostics } from "#utils/perf-diagnostics";
 import { version } from "#package.json";
 import Phaser from "phaser";
 import BBCodeTextPlugin from "phaser3-rex-plugins/plugins/bbcodetext-plugin";
@@ -21,6 +23,8 @@ initBootDiagnostics();
 if (isBeta || isDev) {
   document.title += " (Beta)";
 }
+
+preventDoubleTapZoom();
 
 async function startGame(): Promise<void> {
   const LoadingScene = (await import("./loading-scene")).LoadingScene;
@@ -108,6 +112,7 @@ try {
   console.error("Error loading fonts:", err);
 } finally {
   await startGame();
+  installPerfDiagnostics();
   // Poll for new deploys so long-open tabs auto-reload onto the latest build
   // (no-op in dev/test/app). Saves live in localStorage, so reloads are safe.
   (await import("#init/init-update-checker")).startUpdateChecker();

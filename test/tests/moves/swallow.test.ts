@@ -23,7 +23,7 @@ describe("Moves - Swallow", () => {
     game.override
       .battleStyle("single")
       .enemySpecies(SpeciesId.RATTATA)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyAbility(AbilityId.NONE)
       .enemyLevel(2000)
       .moveset(MoveId.SWALLOW)

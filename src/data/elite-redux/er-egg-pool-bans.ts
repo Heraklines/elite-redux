@@ -94,7 +94,9 @@ export const ER_REMOVED_EGG_FORMS: ReadonlyArray<readonly [string, SpeciesId]> =
   ["Flabebe Orange", SpeciesId.FLABEBE],
   ["Flabebe White", SpeciesId.FLABEBE],
   ["Flabebe Yellow", SpeciesId.FLABEBE],
-  ["Floette Eternal Flower", SpeciesId.FLOETTE],
+  // Note: ER "Floette Eternal Flower" (ER id 1716, legacy custom id 10308) was
+  // deduped onto vanilla SpeciesId.ETERNAL_FLOETTE (2670) in er-id-map.ts, so
+  // it is no longer a custom >=10000 duplicate species.
   ["Furfrou Dandy", SpeciesId.FURFROU],
   ["Furfrou Debutante", SpeciesId.FURFROU],
   ["Furfrou Diamond", SpeciesId.FURFROU],

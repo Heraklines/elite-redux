@@ -23,7 +23,7 @@ describe("Moves - Gigaton Hammer", () => {
       .moveset([MoveId.GIGATON_HAMMER])
       .startingLevel(10)
       .enemyLevel(100)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .criticalHits(false);
   });
 

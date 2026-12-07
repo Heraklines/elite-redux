@@ -15,6 +15,9 @@ export class BattleMessageUiHandler extends MessageUiHandler {
   private levelUpStatsValuesContent: BBCodeText;
   private nameBox: Phaser.GameObjects.NineSlice;
   private nameText: Phaser.GameObjects.Text;
+  private messageContainer: Phaser.GameObjects.Container;
+  private movesWindow: Phaser.GameObjects.NineSlice;
+  private moveDetailsWindow: Phaser.GameObjects.NineSlice;
 
   public bg: Phaser.GameObjects.Sprite;
   public commandWindow: Phaser.GameObjects.NineSlice;
@@ -48,19 +51,19 @@ export class BattleMessageUiHandler extends MessageUiHandler {
     this.movesWindowContainer.setName("moves-bg");
     this.movesWindowContainer.setVisible(false);
 
-    const movesWindow = addWindow(0, 0, 243, 48);
-    movesWindow.setName("moves-window");
-    movesWindow.setOrigin(0, 1);
+    this.movesWindow = addWindow(0, 0, 243, 48);
+    this.movesWindow.setName("moves-window");
+    this.movesWindow.setOrigin(0, 1);
 
-    const moveDetailsWindow = addWindow(240, 0, 80, 48, false, false, -1, 132);
-    moveDetailsWindow.setName("move-details-window");
-    moveDetailsWindow.setOrigin(0, 1);
+    this.moveDetailsWindow = addWindow(240, 0, 80, 48, false, false, -1, 132);
+    this.moveDetailsWindow.setName("move-details-window");
+    this.moveDetailsWindow.setOrigin(0, 1);
 
-    this.movesWindowContainer.add([movesWindow, moveDetailsWindow]);
+    this.movesWindowContainer.add([this.movesWindow, this.moveDetailsWindow]);
     ui.add(this.movesWindowContainer);
 
-    const messageContainer = globalScene.add.container(12, -39);
-    ui.add(messageContainer);
+    this.messageContainer = globalScene.add.container(12, -39);
+    ui.add(this.messageContainer);
 
     const message = addTextObject(0, 0, "", TextStyle.MESSAGE, {
       maxLines: 2,
@@ -68,7 +71,7 @@ export class BattleMessageUiHandler extends MessageUiHandler {
         width: this.wordWrapWidth,
       },
     });
-    messageContainer.add(message);
+    this.messageContainer.add(message);
 
     this.message = message;
 
@@ -84,9 +87,9 @@ export class BattleMessageUiHandler extends MessageUiHandler {
 
     this.nameBoxContainer.add(this.nameBox);
     this.nameBoxContainer.add(this.nameText);
-    messageContainer.add(this.nameBoxContainer);
+    this.messageContainer.add(this.nameBoxContainer);
 
-    this.initPromptSprite(messageContainer);
+    this.initPromptSprite(this.messageContainer);
 
     const levelUpStatsContainer = globalScene.add.container(0, 0);
     levelUpStatsContainer.setVisible(false);
@@ -139,11 +142,29 @@ export class BattleMessageUiHandler extends MessageUiHandler {
     levelUpStatsContainer.add(levelUpStatsValuesContent);
 
     this.levelUpStatsValuesContent = levelUpStatsValuesContent;
+    this.applyBattleTextBoxSize();
+  }
+
+  public getBattleBoxHeight(): number {
+    return globalScene.battleTextBoxSize === 1 ? 36 : 48;
+  }
+
+  public applyBattleTextBoxSize(): void {
+    const compact = globalScene.battleTextBoxSize === 1;
+    const height = this.getBattleBoxHeight();
+    this.bg?.setScale(1, height / 48);
+    this.commandWindow?.setSize(this.commandWindow.width, height);
+    this.movesWindow?.setSize(243, height);
+    this.moveDetailsWindow?.setSize(80, height);
+    this.messageContainer?.setY(compact ? -30 : -39);
+    this.message?.setScale(compact ? 0.145 : 1 / 6);
+    this.nameBoxContainer?.setY(compact ? -22 : -16);
   }
 
   show(args: any[]): boolean {
     super.show(args);
 
+    this.applyBattleTextBoxSize();
     this.commandWindow.setVisible(false);
     this.movesWindowContainer.setVisible(false);
     this.message.setWordWrapWidth(this.wordWrapWidth);

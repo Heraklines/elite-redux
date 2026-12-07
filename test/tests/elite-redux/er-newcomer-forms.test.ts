@@ -21,7 +21,7 @@
 // =============================================================================
 
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
-import { allAbilities } from "#data/data-lists";
+import { allAbilities, modifierTypes } from "#data/data-lists";
 import { isErMegaStone } from "#data/elite-redux/er-mega-stones";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import { Gender } from "#data/gender";
@@ -331,8 +331,12 @@ describe.skipIf(!RUN)("ER newcomer mega form-injection seam", () => {
   it("hides Reins toggles while active Calyrite owns the Mega form", async () => {
     await game.classicMode.startBattle(SpeciesId.CALYREX);
     const calyrex = game.field.getPlayerPokemon();
-    const reins = new FormChangeItemModifierType(FormChangeItem.ICY_REINS_OF_UNITY).newModifier(calyrex);
-    const calyrite = new FormChangeItemModifierType(FormChangeItem.CALYRITE).newModifier(calyrex);
+    const reins = new FormChangeItemModifierType(FormChangeItem.ICY_REINS_OF_UNITY)
+      .withIdFromFunc(modifierTypes.FORM_CHANGE_ITEM)
+      .newModifier(calyrex);
+    const calyrite = new FormChangeItemModifierType(FormChangeItem.CALYRITE)
+      .withIdFromFunc(modifierTypes.FORM_CHANGE_ITEM)
+      .newModifier(calyrex);
     (calyrite as PokemonFormChangeItemModifier).active = false;
     await game.scene.addModifier(reins);
     await game.scene.addModifier(calyrite);

@@ -13,6 +13,7 @@ import {
   abilityQuery,
   ENGINE_QUERY,
 } from "#data/elite-redux/ability-studio/runtime-capabilities";
+import { ScriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
 import {
   isCoopRecording,
   recordCoopEvent,
@@ -754,6 +755,24 @@ export class MovePhase extends PokemonPhase {
 
       this.targets[0] = redirectTarget.value;
     }
+
+    // Multi-battle auto-retarget: if the chosen single opponent fainted earlier in the turn,
+    // automatically retarget to a living, reachable opponent instead of failing the move.
+    const chosenIdx = this.targets[0];
+    if (chosenIdx !== BattlerIndex.ATTACKER) {
+      const opponents = this.pokemon.getOpponents(true);
+      const isTargetingEnemySide = opponents.some(o => o.getBattlerIndex() === chosenIdx)
+        || (this.pokemon.isPlayer() ? chosenIdx >= BattlerIndex.ENEMY : chosenIdx < BattlerIndex.ENEMY);
+      if (isTargetingEnemySide) {
+        const currentMon = globalScene.getField(true).find(p => p.getBattlerIndex() === chosenIdx);
+        if (!currentMon || currentMon.isFainted()) {
+          const fallback = opponents.find(p => !p.isFainted() && this.canRedirectTo(p));
+          if (fallback) {
+            this.targets[0] = fallback.getBattlerIndex();
+          }
+        }
+      }
+    }
   }
 
   /**
@@ -927,7 +946,12 @@ export class MovePhase extends PokemonPhase {
     const arena = globalScene.arena;
 
     if (!move.applyConditions(user, this.getActiveTargetPokemon()[0], 2)) {
-      // TODO: Make pollen puff failing from heal block use its own message
+      if (move.hasAttr("HealOnAllyAttr")) {
+        failedText = i18next.t("battle:moveDisabledHealBlock", {
+          pokemonNameWithAffix: getPokemonNameWithAffix(user),
+          moveName: move.name,
+        });
+      }
       this.failed = true;
     } else if (arena.isMoveWeatherCancelled(user, move)) {
       failedText = getWeatherBlockMessage(globalScene.arena.weatherType);
@@ -1049,7 +1073,10 @@ export class MovePhase extends PokemonPhase {
 
     // Currently, we only do the libero/protean type change here
 
-    applyAbAttrs("PokemonTypeChangeAbAttr", { pokemon: user, move, opponent });
+    // Ability-scripted casts (e.g. Soothing Aroma's on-entry Heal Bell) are not the holder using a move.
+    if (!(this.move instanceof ScriptedPokemonMove)) {
+      applyAbAttrs("PokemonTypeChangeAbAttr", { pokemon: user, move, opponent });
+    }
 
     // TODO: Move this to the Move effect phase where it belongs.
     // Fourth failure check happens _after_ protean
@@ -1203,8 +1230,6 @@ export class MovePhase extends PokemonPhase {
    *     to lapse on move failure/cancellation.
    *
    *     TODO: ...this seems weird.
-   * - Lapses `AFTER_MOVE` tags:
-   *   - This handles the effects of {@linkcode MoveId.SUBSTITUTE | Substitute}
    * - Removes the second turn of charge moves
    */
   protected handlePreMoveFailures(): void {
@@ -1224,7 +1249,6 @@ export class MovePhase extends PokemonPhase {
     pokemon.pushMoveHistory(moveHistoryEntry);
 
     pokemon.lapseTags(BattlerTagLapseType.MOVE_EFFECT);
-    pokemon.lapseTags(BattlerTagLapseType.AFTER_MOVE);
 
     // This clears out 2 turn moves after they've been used
     // TODO: Remove post move queue refactor
@@ -1348,8 +1372,9 @@ export class MovePhase extends PokemonPhase {
     // even on failure, as will all moves blocked by terrain.
     // TODO: Verify if this also applies to primal weather failures
     if (
-      failedDueToTerrain
-      || [MoveId.ROAR, MoveId.WHIRLWIND, MoveId.TRICK_OR_TREAT, MoveId.FORESTS_CURSE].includes(this.move.moveId)
+      !(this.move instanceof ScriptedPokemonMove)
+      && (failedDueToTerrain
+        || [MoveId.ROAR, MoveId.WHIRLWIND, MoveId.TRICK_OR_TREAT, MoveId.FORESTS_CURSE].includes(this.move.moveId))
     ) {
       applyAbAttrs("PokemonTypeChangeAbAttr", {
         pokemon,

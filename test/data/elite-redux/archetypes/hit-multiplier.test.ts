@@ -46,6 +46,9 @@ function makeStubMove(opts: { type?: PokemonType; flags?: MoveFlags; canMultiStr
     hasFlag(flag: MoveFlags) {
       return (flags & flag) !== MoveFlags.NONE;
     },
+    doesFlagEffectApply({ flag }: { flag: MoveFlags }) {
+      return (flags & flag) !== MoveFlags.NONE;
+    },
     canBeMultiStrikeEnhanced: () => opts.canMultiStrike ?? true,
   } as unknown as Move;
 }

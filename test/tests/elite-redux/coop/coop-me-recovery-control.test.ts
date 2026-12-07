@@ -335,7 +335,7 @@ describe("CoopReplayMePhase fail-closed terminal recovery", () => {
       const pushNew = vi.fn();
       initGlobalScene({
         gameMode: { isCoop: true, hasRandomBiomes: true },
-        currentBattle: { waveIndex: 27, mysteryEncounter: { dialogue: {} } },
+        currentBattle: { waveIndex: 27, mysteryEncounter: { dialogue: {}, options: [] } },
         phaseManager: {
           getCurrentPhase: vi.fn(() => current),
           pushNew,

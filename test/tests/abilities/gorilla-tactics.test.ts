@@ -27,9 +27,9 @@ describe("Abilities - Gorilla Tactics", () => {
       .criticalHits(false)
       .enemyAbility(AbilityId.BALL_FETCH)
       .enemySpecies(SpeciesId.MAGIKARP)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyLevel(30)
-      .moveset([MoveId.SPLASH, MoveId.TACKLE, MoveId.GROWL, MoveId.METRONOME])
+      .moveset([MoveId.CELEBRATE, MoveId.TACKLE, MoveId.GROWL, MoveId.METRONOME])
       .ability(AbilityId.GORILLA_TACTICS);
   });
 
@@ -39,13 +39,13 @@ describe("Abilities - Gorilla Tactics", () => {
     const darmanitan = game.field.getPlayerPokemon();
     const initialAtkStat = darmanitan.getStat(Stat.ATK);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toEndOfTurn();
 
     expect(darmanitan.getStat(Stat.ATK, false)).toBeCloseTo(initialAtkStat * 1.5);
     // Other moves should be restricted
     expect(darmanitan.hasRestrictingTag(MoveId.TACKLE)).toBe(true);
-    expect(darmanitan.hasRestrictingTag(MoveId.SPLASH)).toBe(false);
+    expect(darmanitan.hasRestrictingTag(MoveId.CELEBRATE)).toBe(false);
   });
 
   it("should struggle if the only usable move is disabled", async () => {
@@ -68,7 +68,7 @@ describe("Abilities - Gorilla Tactics", () => {
 
     // Third turn, Struggle is used
     game.move.select(MoveId.TACKLE);
-    await game.move.forceEnemyMove(MoveId.SPLASH); // prevent disable from being used by the enemy
+    await game.move.forceEnemyMove(MoveId.CELEBRATE); // prevent disable from being used by the enemy
     await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.ENEMY]);
     await game.phaseInterceptor.to("MoveEndPhase");
 
@@ -105,7 +105,7 @@ describe("Abilities - Gorilla Tactics", () => {
     await game.move.forceEnemyMove(MoveId.PROTECT);
 
     await game.toEndOfTurn();
-    expect(darmanitan.hasRestrictingTag(MoveId.SPLASH)).toBe(true);
+    expect(darmanitan.hasRestrictingTag(MoveId.CELEBRATE)).toBe(true);
     expect(darmanitan.hasRestrictingTag(MoveId.TACKLE)).toBe(false);
     const enemy = game.field.getEnemyPokemon();
     expect(enemy.hp).toBe(enemy.getMaxHp());
@@ -121,7 +121,7 @@ describe("Abilities - Gorilla Tactics", () => {
     await game.move.forceMiss();
     await game.toEndOfTurn();
 
-    expect(darmanitan.hasRestrictingTag(MoveId.SPLASH)).toBe(true);
+    expect(darmanitan.hasRestrictingTag(MoveId.CELEBRATE)).toBe(true);
     expect(darmanitan.hasRestrictingTag(MoveId.TACKLE)).toBe(false);
   });
 });

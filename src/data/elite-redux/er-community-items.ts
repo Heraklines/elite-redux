@@ -34,7 +34,9 @@
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { erIsHeldItemDisabled } from "#data/battler-tags";
+import { ArenaTagType } from "#enums/arena-tag-type";
 import { BattlerTagType } from "#enums/battler-tag-type";
+import { PokemonType } from "#enums/pokemon-type";
 import { StatusEffect } from "#enums/status-effect";
 import type { Pokemon } from "#field/pokemon";
 import { ErCommunityItemModifier } from "#modifiers/modifier";
@@ -49,7 +51,12 @@ export type ErCommunityItemKind =
   | "loadedDice"
   | "luckyHeart"
   | "omniGem"
-  | "powerHerb";
+  | "powerHerb"
+  | "antiTheftLock"
+  | "duskMask"
+  | "checkInKey"
+  | "luckyClover"
+  | "shiningGlasses";
 
 export interface ErCommunityItemConfig {
   name: string;
@@ -124,6 +131,45 @@ export const ER_COMMUNITY_ITEM_CONFIG: Readonly<Record<ErCommunityItemKind, ErCo
     tint: 0xffffff,
     maxStack: 1,
   },
+  antiTheftLock: {
+    name: "Anti-Theft Lock",
+    description:
+      "Prevents opponents from stealing any of the holder's held items (except Mini Black Hole).",
+    icon: "lock_capsule",
+    tint: 0x90a4ae,
+    maxStack: 1,
+  },
+  duskMask: {
+    name: "Dusk Mask",
+    description:
+      "Grants Fog immunity, boosts Dark and Ghost moves by 10%, and allows Normal and Fighting moves to hit Ghost types.",
+    icon: "black_glasses",
+    tint: 0x6a1b9a,
+    maxStack: 1,
+  },
+  checkInKey: {
+    name: "Check-In Key",
+    description: "Extends Trick Room, Wonder Room, and Magic Room set by the holder by 2 turns.",
+    icon: "relic_gold",
+    tint: 0xffd54f,
+    maxStack: 1,
+  },
+  luckyClover: {
+    name: "Lucky Clover",
+    description:
+      "The holder's damaging moves always roll maximum damage variance and gain +1 critical-hit stage (max 1).",
+    icon: "miracle_seed",
+    tint: 0x4caf50,
+    maxStack: 1,
+  },
+  shiningGlasses: {
+    name: "Shining Glasses",
+    description:
+      "Prevents accuracy drops, ignores the target's evasion boosts, and raises move accuracy by 20%.",
+    icon: "wide_lens",
+    tint: 0xfff176,
+    maxStack: 1,
+  },
 };
 
 /** Omni Gem: total double-damage charges before the gem shatters. */
@@ -143,6 +189,11 @@ export const ER_COMMUNITY_ITEM_KINDS: readonly ErCommunityItemKind[] = [
   "luckyHeart",
   "omniGem",
   "powerHerb",
+  "antiTheftLock",
+  "duskMask",
+  "checkInKey",
+  "luckyClover",
+  "shiningGlasses",
 ];
 
 /** Per-proc chance of the contact/on-hit status items. */
@@ -218,6 +269,59 @@ export function erLoadedDiceMinHitBonus(user: Pokemon): number {
 /** Lucky Heart: flat percentage points added to the user's move effect chances. */
 export function erLuckyHeartChanceBonus(user: Pokemon): number {
   return Math.min(getErCommunityItemStacks(user, "luckyHeart"), 2) * ER_LUCKY_HEART_BONUS;
+}
+
+/** Anti-Theft Lock: holder's items cannot be stolen (except by Mini Black Hole). */
+export function erHasAntiTheftLock(pokemon: Pokemon): boolean {
+  return !erIsHeldItemDisabled(pokemon) && getErCommunityItemStacks(pokemon, "antiTheftLock") > 0;
+}
+
+/** Dusk Mask: Fog accuracy immunity, +10% Dark/Ghost, Normal/Fighting hit Ghost. */
+export function erHasDuskMask(pokemon: Pokemon): boolean {
+  return !erIsHeldItemDisabled(pokemon) && getErCommunityItemStacks(pokemon, "duskMask") > 0;
+}
+
+export function erDuskMaskDamageMultiplier(source: Pokemon, moveType: PokemonType): number {
+  if (!erHasDuskMask(source)) {
+    return 1;
+  }
+  return moveType === PokemonType.DARK || moveType === PokemonType.GHOST ? 1.1 : 1;
+}
+
+export function erDuskMaskIgnoresGhostImmunity(
+  source: Pokemon | null | undefined,
+  moveType: PokemonType,
+  defenderType: PokemonType,
+): boolean {
+  if (!source || defenderType !== PokemonType.GHOST || !erHasDuskMask(source)) {
+    return false;
+  }
+  return moveType === PokemonType.NORMAL || moveType === PokemonType.FIGHTING;
+}
+
+/** Check-In Key: +2 turns to Trick Room, Wonder Room, and Magic Room set by the holder. */
+export function erCheckInKeyExtraRoomTurns(user: Pokemon, tagType: ArenaTagType): number {
+  if (erIsHeldItemDisabled(user) || getErCommunityItemStacks(user, "checkInKey") <= 0) {
+    return 0;
+  }
+  if (
+    tagType === ArenaTagType.TRICK_ROOM
+    || tagType === ArenaTagType.WONDER_ROOM
+    || tagType === ArenaTagType.MAGIC_ROOM
+  ) {
+    return 2;
+  }
+  return 0;
+}
+
+/** Lucky Clover: always roll maximum damage variance and +1 crit stage. */
+export function erHasLuckyClover(pokemon: Pokemon): boolean {
+  return !erIsHeldItemDisabled(pokemon) && getErCommunityItemStacks(pokemon, "luckyClover") > 0;
+}
+
+/** Shining Glasses: Illuminate-style accuracy protection & +20% accuracy boost. */
+export function erHasShiningGlasses(pokemon: Pokemon): boolean {
+  return !erIsHeldItemDisabled(pokemon) && getErCommunityItemStacks(pokemon, "shiningGlasses") > 0;
 }
 
 /**

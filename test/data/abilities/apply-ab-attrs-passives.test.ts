@@ -27,6 +27,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 interface StubPokemon {
   getAbility(): Ability;
   getPassiveAbilities(): readonly [Ability | null, Ability | null, Ability | null];
+  getActiveAbilitySources(): Array<{ ability: Ability; passive: boolean; passiveSlot?: 0 | 1 | 2 }>;
   canApplyAbility(passive?: boolean, passiveSlot?: 0 | 1 | 2): boolean;
   waveData: { abilitiesApplied: Set<AbilityId> };
   summonData: { abilitiesApplied: Set<AbilityId> };
@@ -37,17 +38,38 @@ function makeStubPokemon(opts: {
   active: AbilityId;
   passives: readonly [AbilityId, AbilityId, AbilityId];
 }): StubPokemon {
-  return {
+  const stub: StubPokemon = {
     getAbility: () => allAbilities[opts.active],
     getPassiveAbilities: () => [
       opts.passives[0] === AbilityId.NONE ? null : allAbilities[opts.passives[0]],
       opts.passives[1] === AbilityId.NONE ? null : allAbilities[opts.passives[1]],
       opts.passives[2] === AbilityId.NONE ? null : allAbilities[opts.passives[2]],
     ],
+    getActiveAbilitySources() {
+      const sources: Array<{ ability: Ability; passive: boolean; passiveSlot?: 0 | 1 | 2 }> = [];
+      const seen = new Set<AbilityId>();
+      if (stub.canApplyAbility(false)) {
+        const ab = stub.getAbility();
+        if (ab && ab.id !== AbilityId.NONE) {
+          seen.add(ab.id);
+          sources.push({ ability: ab, passive: false });
+        }
+      }
+      const passives = stub.getPassiveAbilities();
+      for (let slot = 0; slot < passives.length; slot++) {
+        const p = passives[slot];
+        if (p && p.id !== AbilityId.NONE && !seen.has(p.id) && stub.canApplyAbility(true, slot as 0 | 1 | 2)) {
+          seen.add(p.id);
+          sources.push({ ability: p, passive: true, passiveSlot: slot as 0 | 1 | 2 });
+        }
+      }
+      return sources;
+    },
     canApplyAbility: () => true,
     waveData: { abilitiesApplied: new Set() },
     summonData: { abilitiesApplied: new Set() },
   };
+  return stub;
 }
 
 describe("apply-ab-attrs — 3-passive dispatch", () => {

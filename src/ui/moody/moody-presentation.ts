@@ -676,7 +676,7 @@ export function buildMoodyFeed(entries: readonly MoodyFeedEntry[], maxVisible = 
   return {
     visible: ordered.slice(0, maxVisible),
     collapsed: ordered.length - maxVisible,
-    summaryLabel: `${ordered.length} Moody effects activated`,
+    summaryLabel: `${ordered.length} boons and curses activated`,
   };
 }
 
@@ -1140,7 +1140,7 @@ export function buildMoodyTransitionReport(sections: readonly MoodyTransitionSec
 
 export function buildMoodyRecapRows(state: MoodyModeSaveData, seedLabel: string): MoodyLedgerRow[] {
   const rows: MoodyLedgerRow[] = [];
-  rows.push({ kind: "header", label: "— MOODY MODE —", tint: MUTED_TINT, detail: "" });
+  rows.push({ kind: "header", label: "— BOONS & CURSES —", tint: MUTED_TINT, detail: "" });
   for (const curse of state.curses) {
     const definition = MOODY_CURSE_BY_ID.get(curse.curseId);
     rows.push({

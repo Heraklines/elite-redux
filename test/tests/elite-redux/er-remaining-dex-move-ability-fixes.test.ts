@@ -63,8 +63,9 @@ describe.skipIf(!RUN)("ER remaining-dex move & ability fixes", () => {
       .ability(AbilityId.OVERGROW)
       .moveset([MoveId.SEED_BOMB])
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Seed Bomb).
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.VENUSAUR);
     const player = game.field.getPlayerPokemon();
     const enemy = game.field.getEnemyPokemon();
@@ -114,8 +115,9 @@ describe.skipIf(!RUN)("ER remaining-dex move & ability fixes", () => {
       .ability(SAGE_POWER)
       .moveset([MoveId.TACKLE])
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Seed Bomb).
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.ALAKAZAM);
     const player = game.field.getPlayerPokemon();
     const atkBefore = player.getStat(Stat.ATK, false);
@@ -172,8 +174,9 @@ describe.skipIf(!RUN)("ER remaining-dex move & ability fixes", () => {
     game.override
       .moveset([MoveId.TEARFUL_LOOK])
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Seed Bomb).
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
     const enemy = game.field.getEnemyPokemon();
 
@@ -192,8 +195,9 @@ describe.skipIf(!RUN)("ER remaining-dex move & ability fixes", () => {
       .battleStyle("double")
       .moveset([MoveId.AROMATIC_MIST, MoveId.SPLASH])
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Seed Bomb).
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.BLASTOISE, SpeciesId.CHARIZARD);
     const [user, ally] = game.scene.getPlayerField();
 
@@ -212,8 +216,9 @@ describe.skipIf(!RUN)("ER remaining-dex move & ability fixes", () => {
     game.override
       .moveset([MoveId.REFLECT_TYPE])
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Seed Bomb).
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.VENUSAUR); // Grass / Poison
     const enemy = game.field.getEnemyPokemon();
     expect(enemy.isOfType(PokemonType.NORMAL)).toBe(true);
@@ -235,8 +240,9 @@ describe.skipIf(!RUN)("ER remaining-dex move & ability fixes", () => {
       .moveset([EERIE_FOG_MOVE])
       .weather(WeatherType.NONE)
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Seed Bomb).
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.GENGAR);
 
     game.move.use(EERIE_FOG_MOVE);
@@ -255,8 +261,9 @@ describe.skipIf(!RUN)("ER remaining-dex move & ability fixes", () => {
     game.override
       .moveset([MoveId.BARB_BARRAGE])
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Seed Bomb).
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.GENGAR);
     const enemy = game.field.getEnemyPokemon();
 
@@ -287,8 +294,9 @@ describe.skipIf(!RUN)("ER remaining-dex move & ability fixes", () => {
     game.override
       .moveset([MoveId.CAPTIVATE])
       .enemySpecies(SpeciesId.SNORLAX)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts Seed Bomb).
+      .enemyAbility(AbilityId.RUN_AWAY)
+      .enemyMoveset(MoveId.CELEBRATE);
     await game.classicMode.startBattle(SpeciesId.GARDEVOIR);
     const player = game.field.getPlayerPokemon();
     const enemy = game.field.getEnemyPokemon();

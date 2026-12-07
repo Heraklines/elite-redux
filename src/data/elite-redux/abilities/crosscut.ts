@@ -72,6 +72,10 @@ export class CrosscutSecondStrikeAbAttr
   /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
   public declare gateOverride: ((params: AddSecondStrikeAbAttrParams) => boolean) | undefined;
 
+  constructor() {
+    super(1, true);
+  }
+
   /** Tier B (ability studio spec 3.1): `canApply` is `gate && residual`, the original clause order. */
   override canApply(params: AddSecondStrikeAbAttrParams): boolean {
     return gatedCanApply<AddSecondStrikeAbAttrParams>(this, params);

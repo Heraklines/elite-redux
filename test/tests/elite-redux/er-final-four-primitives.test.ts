@@ -212,7 +212,10 @@ describe.skipIf(!RUN)("ER final-four primitives", () => {
       // resolves before the target would act.
       game.override
         .moveset([MoveId.SKY_DROP])
+        .startingWave(145) // non-boss wave past ER #419 BST cap (Shuckle 505 BST)
         .enemySpecies(SpeciesId.SHUCKLE) // base speed 5
+        // RUN_AWAY (not BALL_FETCH — ER Ball Fetch intercepts THROW_BASED Sky Drop).
+        .enemyAbility(AbilityId.RUN_AWAY)
         .enemyMoveset(MoveId.TACKLE);
       vi.spyOn(allMoves[MoveId.SKY_DROP], "accuracy", "get").mockReturnValue(100);
     });

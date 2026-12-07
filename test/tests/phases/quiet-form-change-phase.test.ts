@@ -91,4 +91,44 @@ describe("Phases - Quiet Form Change Phase", () => {
     expect(castform).not.toHaveAbilityApplied(AbilityId.SNOW_WARNING);
     expect(castform).not.toHaveAbilityApplied(AbilityId.CLOUD_NINE);
   });
+
+  it("should not trigger on-summon abilities when recalling a pokemon that form-changes on leave", async () => {
+    const SUNSHINE_FORM = 1;
+    const OVERCAST_FORM = 0;
+
+    game.override.starterForms({ [SpeciesId.CHERRIM]: SUNSHINE_FORM });
+
+    await game.classicMode.startBattle(SpeciesId.CHERRIM, SpeciesId.MAGIKARP);
+
+    const cherrim = game.field.getPlayerPokemon();
+    expect(cherrim.formIndex).toBe(SUNSHINE_FORM);
+    expect(game.scene.arena.weather).toBeUndefined();
+
+    // Give Overcast form an on-summon weather passive so recalling would summon
+    // sun if QuietFormChangePhase fired post-form-change attrs while inactive.
+    game.field.mockPassiveAbilitySlot(cherrim, 1, p =>
+      p.formIndex === OVERCAST_FORM ? AbilityId.DROUGHT : AbilityId.NONE,
+    );
+
+    game.doSwitchPokemon(1);
+    await game.toNextTurn();
+
+    expect(cherrim.formIndex).toBe(OVERCAST_FORM);
+    expect(cherrim).not.toHaveAbilityApplied(AbilityId.DROUGHT);
+    expect(game.scene.arena.weather).toBeUndefined();
+  });
+
+  it("should end cleanly without softlocking when queued on a fainted visible enemy", async () => {
+    await game.classicMode.startBattle(SpeciesId.MORPEKO);
+
+    const enemy = game.field.getEnemyPokemon();
+    enemy.hp = 0;
+    enemy.visible = true;
+
+    game.scene.phaseManager.unshiftNew("QuietFormChangePhase", enemy, 0);
+    game.move.use(MoveId.CELEBRATE);
+    await game.phaseInterceptor.to("QuietFormChangePhase");
+
+    expect(enemy.isFainted()).toBe(true);
+  });
 });

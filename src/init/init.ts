@@ -1,4 +1,8 @@
 import "#app/extensions"; // Setup Phaser extension methods/etc
+// Load before init-abilities: init-abilities pulls move.ts early (post-weather-move-follow-up -> scripted-move-util), and
+// move.ts -> coop-runtime -> er-persistent-modifiers -> init-custom-items -> ability-studio effects -> vanilla-rebalance
+// then evaluates `extends MoveEffectAttr` classes while move.ts is unfinished. Entering through the studio first avoids it.
+import "#data/elite-redux/init-editor-authored-abilities";
 
 import { initAbilities } from "#abilities/init-abilities";
 import { initPokemonPrevolutions, initPokemonStarters } from "#balance/pokemon-evolutions";
@@ -262,6 +266,9 @@ function initPhaseErSpritesRebalance(): void {
   console.info(
     `[er-r57] C-source corrections applied: ${cSrcResult.movesPatched} move stats, ${cSrcResult.flagsPatched} flag patches, ${cSrcResult.movesMissing} missing`,
   );
+  // Install Ability Studio source-ability markers before composite refresh so
+  // composite abilities (e.g. Superheavy <- Heavy Metal) inherit the full package.
+  installAbilityStudioSourceAbilityComponents(allAbilities);
   // Re-resolve composite-vanilla-mashup abilities NOW that every vanilla part
   // has its final (rebalance- + C-source-patched) attrs. Composites were first
   // built before those patches ran, so any embedding a patched vanilla part
@@ -270,17 +277,18 @@ function initPhaseErSpritesRebalance(): void {
   console.info(
     `[er-composite-refresh] re-resolved ${compositeRefresh.refreshed} composite abilities against patched parts${compositeRefresh.errors.length > 0 ? ` (${compositeRefresh.errors.length} errors)` : ""}`,
   );
-  // Newcomer-patch manual composites (5933+): fill each composite's attrs from
-  // its constituents NOW that vanilla parts + draft-id composites are final.
-  const manualCompositeResult = wireEliteReduxManualComposites();
-  console.info(
-    `[er-manual-composite] wired ${manualCompositeResult.wired} newcomer composites${manualCompositeResult.emptyConstituents.length > 0 ? ` (${manualCompositeResult.emptyConstituents.length} empty constituents: ${manualCompositeResult.emptyConstituents.map(e => `${e.compositeId}<-${e.constituentId}`).join(", ")})` : ""}`,
-  );
-  // Final ability-upgrade pass. This must run after both composite passes so
-  // additions copy the final patched packages and are not overwritten later.
+  // Final ability-upgrade pass. Runs after draft-id composite refresh so
+  // additions copy patched base packages, and BEFORE manual newcomer composites
+  // so newcomer composites (e.g. Magistrate) inherit upgraded constituent attrs.
   const abilityUpgradeResult = initEliteReduxAbilityUpgrades();
   console.info(
     `[er-ability-upgrades] applied ${abilityUpgradeResult.applied} upgrades${abilityUpgradeResult.missingDraftIds.length > 0 ? ` (${abilityUpgradeResult.missingDraftIds.length} missing draft ids)` : ""}`,
+  );
+  // Newcomer-patch manual composites (5933+): fill each composite's attrs from
+  // its constituents NOW that vanilla parts, draft-id composites, and upgrades are final.
+  const manualCompositeResult = wireEliteReduxManualComposites();
+  console.info(
+    `[er-manual-composite] wired ${manualCompositeResult.wired} newcomer composites${manualCompositeResult.emptyConstituents.length > 0 ? ` (${manualCompositeResult.emptyConstituents.length} empty constituents: ${manualCompositeResult.emptyConstituents.map(e => `${e.compositeId}<-${e.constituentId}`).join(", ")})` : ""}`,
   );
   installAbilityStudioSourceAbilityComponents(allAbilities);
   const editorAbilityResult = initEditorAuthoredAbilities();

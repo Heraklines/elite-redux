@@ -1,6 +1,7 @@
 import { globalScene } from "#app/global-scene";
 import type { PokemonSpecies } from "#data/pokemon-species";
 import { TextStyle } from "#enums/text-style";
+import { applyPokemonIconTexture, resolvePokemonIcon } from "#ui/pokemon-icon-fallback";
 import { addTextObject } from "#ui/text";
 
 export class StarterContainer extends Phaser.GameObjects.Container {
@@ -14,6 +15,7 @@ export class StarterContainer extends Phaser.GameObjects.Container {
   public classicWinIcon: Phaser.GameObjects.Image;
   public candyUpgradeIcon: Phaser.GameObjects.Image;
   public candyUpgradeOverlayIcon: Phaser.GameObjects.Image;
+  public formPipLabel: Phaser.GameObjects.Text;
   public cost = 0;
 
   constructor(species: PokemonSpecies) {
@@ -33,19 +35,19 @@ export class StarterContainer extends Phaser.GameObjects.Container {
     this.starterPassiveBgs = starterPassiveBg;
 
     // icon
-    this.icon = globalScene.add.sprite(
-      -2,
-      2,
-      species.getIconAtlasKey(defaultProps.formIndex, defaultProps.shiny, defaultProps.variant),
+    const initialIcon = resolvePokemonIcon(
+      globalScene.textures,
+      species,
+      defaultProps.female,
+      defaultProps.formIndex,
+      defaultProps.shiny,
+      defaultProps.variant,
     );
+    this.icon = globalScene.add.sprite(-2, 2, initialIcon.atlasKey, initialIcon.frameId);
     // Base grid icon scale 0.5, times the species' per-icon multiplier (1 for
     // vanilla; < 1 for ER icon-from-front species drawn from a larger front frame).
     this.icon.setScale(0.5 * species.getIconScale(defaultProps.formIndex));
     this.icon.setOrigin(0, 0);
-    this.icon.setFrame(
-      species.getIconId(defaultProps.female, defaultProps.formIndex, defaultProps.shiny, defaultProps.variant),
-    );
-    this.checkIconId(defaultProps.female, defaultProps.formIndex, defaultProps.shiny, defaultProps.variant);
     this.icon.setTint(0);
     this.add(this.icon);
 
@@ -109,13 +111,31 @@ export class StarterContainer extends Phaser.GameObjects.Container {
     candyUpgradeOverlayIcon.setVisible(false);
     this.add(candyUpgradeOverlayIcon);
     this.candyUpgradeOverlayIcon = candyUpgradeOverlayIcon;
+
+    // Option D form indicator pip (boxless outlined pixel letter: R / F / C)
+    const formPipLabel = addTextObject(1, 11, "", TextStyle.WINDOW, {
+      fontSize: "28px",
+    });
+    formPipLabel.setStroke("#14141e", 6);
+    formPipLabel.setShadowOffset(2, 2);
+    formPipLabel.setOrigin(0, 0);
+    formPipLabel.setVisible(false);
+    formPipLabel.setInteractive?.(new Phaser.Geom.Rectangle(0, 0, 28, 28), Phaser.Geom.Rectangle.Contains);
+    formPipLabel.on?.("pointerover", () => {
+      globalScene.ui.showTooltip(
+        "Form Pip Legend",
+        "R = Redux (+ Alt Forms)  |  F = Regional / Alt Form  |  C = Cosmetic Form",
+        true,
+      );
+    });
+    formPipLabel.on?.("pointerout", () => {
+      globalScene.ui.hideTooltip();
+    });
+    this.add(formPipLabel);
+    this.formPipLabel = formPipLabel;
   }
 
   checkIconId(female, formIndex, shiny, variant) {
-    if (this.icon.frame.name !== this.species.getIconId(female, formIndex, shiny, variant)) {
-      console.log(`${this.species.name}'s variant icon does not exist. Replacing with default.`);
-      this.icon.setTexture(this.species.getIconAtlasKey(formIndex, false, variant));
-      this.icon.setFrame(this.species.getIconId(female, formIndex, false, variant));
-    }
+    applyPokemonIconTexture(this.icon, globalScene.textures, this.species, female, formIndex, shiny, variant);
   }
 }

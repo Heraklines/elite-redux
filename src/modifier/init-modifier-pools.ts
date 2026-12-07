@@ -3,6 +3,13 @@ import { globalScene } from "#app/global-scene";
 import { pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { modifierTypes } from "#data/data-lists";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import {
+  findCrossEvolution,
+  findMegaFormChange,
+  findPrimalFormChange,
+  findUnconditionalEvolution,
+  getProdigalPreEvoAbilities,
+} from "#data/elite-redux/er-phase2-consumables";
 import { MAX_PER_TYPE_POKEBALLS } from "#data/pokeball";
 import { AbilityId } from "#enums/ability-id";
 import { BerryType } from "#enums/berry-type";
@@ -21,6 +28,7 @@ import {
   DamageCalculatorModifier,
   DoubleBattleChanceBoosterModifier,
   MysteryEventRateBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   SpeciesCritBoosterModifier,
   TurnStatusEffectModifier,
 } from "#modifiers/modifier";
@@ -376,6 +384,26 @@ function initUltraModifierPool() {
   modifierPool[ModifierTier.ULTRA] = [
     new WeightedModifierType(modifierTypes.ULTRA_BALL, () => (hasMaximumBalls(PokeballType.ULTRA_BALL) ? 0 : 15), 15),
     new WeightedModifierType(modifierTypes.MAX_LURE, lureWeightFunc(30, 4)),
+    new WeightedModifierType(
+      modifierTypes.TRIPLE_LURE,
+      () =>
+        globalScene.gameMode.hasChallenge(Challenges.DOUBLES_ONLY)
+        || globalScene.gameMode.hasChallenge(Challenges.TRIPLES_ONLY)
+        || globalScene.getModifiers(PermanentTripleBattleBoosterModifier).length > 0
+          ? 0
+          : 2,
+      2,
+    ),
+    new WeightedModifierType(
+      modifierTypes.TRIPLE_CHARM,
+      () =>
+        globalScene.gameMode.hasChallenge(Challenges.DOUBLES_ONLY)
+        || globalScene.gameMode.hasChallenge(Challenges.TRIPLES_ONLY)
+        || globalScene.getModifiers(PermanentTripleBattleBoosterModifier).length > 0
+          ? 0
+          : 1,
+      1,
+    ),
     new WeightedModifierType(modifierTypes.BIG_NUGGET, skipInLastClassicWaveOrDefault(12)),
     new WeightedModifierType(modifierTypes.PP_MAX, 3),
     new WeightedModifierType(modifierTypes.MINT, 4),
@@ -644,6 +672,10 @@ function initUltraModifierPool() {
     new WeightedModifierType(modifierTypes.ER_LUCKY_HEART, 4),
     new WeightedModifierType(modifierTypes.ER_DEX_NAV, 6),
     new WeightedModifierType(modifierTypes.ER_POWER_HERB, 4),
+    new WeightedModifierType(modifierTypes.ER_CHECK_IN_KEY, 3),
+    new WeightedModifierType(modifierTypes.ER_STONE_OF_EVOLUTION, party =>
+      party.some(p => findUnconditionalEvolution(p) != null) ? 3 : 0,
+    ),
     // ER Learner's Shroom (#404): ULTRA per maintainer (2026-06-12).
     new WeightedModifierType(modifierTypes.ER_LEARNERS_SHROOM, 4),
     // ER Greater Ability Capsule: ULTRA - the rarer, stronger Ability Capsule
@@ -718,6 +750,10 @@ function initRogueModifierPool() {
     new WeightedModifierType(modifierTypes.MOVE_SLOT_EXPANDER, 4),
     new WeightedModifierType(modifierTypes.ER_GREATER_MOVE_RANDOMIZER, () => (globalScene.gameMode.isCoop ? 0 : 2), 2),
     new WeightedModifierType(modifierTypes.ER_OMNI_GEM, 3),
+    new WeightedModifierType(modifierTypes.ER_LIFE_ORB, 4),
+    new WeightedModifierType(modifierTypes.ER_ANTI_THEFT_LOCK, 3),
+    new WeightedModifierType(modifierTypes.ER_DUSK_MASK, 3),
+    new WeightedModifierType(modifierTypes.ER_SHINING_GLASSES, 3),
     // ER tactical held items - batch 2 ROGUE-tier additions (2026-07-16).
     new WeightedModifierType(modifierTypes.ER_METRONOME_ITEM, 3),
     new WeightedModifierType(modifierTypes.ER_BOOSTER_ENERGY, (party: Pokemon[]) =>
@@ -771,6 +807,11 @@ function initRogueModifierPool() {
 function initMasterModifierPool() {
   modifierPool[ModifierTier.MASTER] = [
     new WeightedModifierType(modifierTypes.MASTER_BALL, () => (hasMaximumBalls(PokeballType.MASTER_BALL) ? 0 : 24), 24),
+    new WeightedModifierType(
+      modifierTypes.COLORFUL_PLATE,
+      () => (globalScene.gameMode.isFun && getFunModeConfig().colorfulMons ? 18 : 0),
+      18,
+    ),
     new WeightedModifierType(modifierTypes.SHINY_CHARM, 14),
     new WeightedModifierType(modifierTypes.HEALING_CHARM, 18),
     new WeightedModifierType(modifierTypes.MULTI_LENS, 18),
@@ -810,6 +851,26 @@ function initMasterModifierPool() {
     // Weight 2 to match its sibling ER_GREATER_ABILITY_CAPSULE (weight 8 made it
     // appear far too often in the Master Ball tier).
     new WeightedModifierType(modifierTypes.ER_GREATER_ABILITY_RANDOMIZER, 2),
+    new WeightedModifierType(modifierTypes.ER_LUCKY_CLOVER, 2),
+    new WeightedModifierType(modifierTypes.ER_MEGA_STONE_CHUNK, party =>
+      party.some(p => findMegaFormChange(p) != null) ? 2 : 0,
+    ),
+    new WeightedModifierType(modifierTypes.ER_PRIMAL_ORB, party =>
+      party.some(p => findPrimalFormChange(p) != null) ? 2 : 0,
+    ),
+    new WeightedModifierType(modifierTypes.ER_PRODIGAL_ABILITY_CAPSULE, party =>
+      party.some(p => getProdigalPreEvoAbilities(p).length > 0) ? 2 : 0,
+    ),
+    new WeightedModifierType(modifierTypes.ER_ULTIMATE_ABILITY_CAPSULE, party =>
+      party.some(
+        p => !(p.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean })?.erUltimateCapsuleUsed,
+      )
+        ? 2
+        : 0,
+    ),
+    new WeightedModifierType(modifierTypes.ER_EVO_SPLICER, party =>
+      party.some(p => findCrossEvolution(p) != null) ? 2 : 0,
+    ),
   ].map(m => {
     m.setTier(ModifierTier.MASTER);
     return m;

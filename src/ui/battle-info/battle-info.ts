@@ -131,7 +131,10 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
   protected hpBar: Phaser.GameObjects.Image;
   protected moodyBarrierBar: Phaser.GameObjects.Rectangle;
   protected moodyBarrierPattern: Phaser.GameObjects.Graphics;
+  /** "B"/"B2": Boons & Curses boons on this Pokémon (yellow). */
   protected moodyEffectText: Phaser.GameObjects.Text;
+  /** "C"/"C2": curses on this Pokémon (purple), drawn right after the boon marker. */
+  protected moodyCurseText: Phaser.GameObjects.Text;
   protected levelNumbersContainer: Phaser.GameObjects.Container;
   protected type1Icon: Phaser.GameObjects.Sprite;
   protected type2Icon: Phaser.GameObjects.Sprite;
@@ -362,6 +365,12 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
       .setOrigin(0)
       .setVisible(false);
     this.add(this.moodyEffectText);
+    this.moodyCurseText = addTextObject(0, 0, "", TextStyle.BATTLE_INFO, { fontSize: "30px" })
+      .setName("moody_curse")
+      .setOrigin(0)
+      .setColor("#d78ae5")
+      .setVisible(false);
+    this.add(this.moodyCurseText);
 
     this.hpLabel = globalScene.add
       .image(posParams.hpBarX - 1, posParams.hpBarY - 3, getLocalizedSpriteKey("overlay_hp_label"))
@@ -384,6 +393,7 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
 
   public setMoodyPresentation(model: {
     effectCount: number;
+    boonCount?: number;
     curseCount: number;
     barrier: number;
     maxHp: number;
@@ -393,11 +403,17 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
     const rightmostIcon = [this.teraIcon, this.splicedIcon, this.megaIcon, this.shinyIcon, this.fusionShinyIcon]
       .filter(icon => icon.visible)
       .reduce((right, icon) => Math.max(right, icon.x + icon.displayWidth), nameAndGenderRight);
+    const marker = (letter: string, count: number) => (count > 1 ? `${letter}${count}` : letter);
+    const boonCount = model.boonCount ?? Math.max(0, model.effectCount - model.curseCount);
     this.moodyEffectText
-      .setText(model.effectCount > 1 ? `M${model.effectCount}` : "M")
-      .setColor(model.curseCount > 0 ? "#d78ae5" : "#f8d878")
+      .setText(marker("B", boonCount))
+      .setColor("#f8d878")
       .setPosition(rightmostIcon + 1, this.nameText.y + 2)
-      .setVisible(model.effectCount > 0);
+      .setVisible(boonCount > 0);
+    this.moodyCurseText
+      .setText(marker("C", model.curseCount))
+      .setPosition(rightmostIcon + 1 + (boonCount > 0 ? this.moodyEffectText.displayWidth + 1 : 0), this.nameText.y + 2)
+      .setVisible(model.curseCount > 0);
 
     const fullWidth = this.hpBar.width;
     const barrierLayout = buildMoodyBarrierLayout(model.barrier, model.maxHp, model.hpRatio);
@@ -863,7 +879,7 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
   async updateInfo(pokemon: Pokemon, instant?: boolean): Promise<void> {
     let resolve: (r: void | PromiseLike<void>) => void = () => {};
     const promise = new Promise<void>(r => (resolve = r));
-    if (!globalScene) {
+    if (!globalScene || !this.active) {
       return resolve();
     }
 

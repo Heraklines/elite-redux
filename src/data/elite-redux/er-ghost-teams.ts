@@ -605,7 +605,8 @@ export function reportErEndlessGhostEncounter(result: "player-win" | "ghost-win"
   }
   const base = serverBase();
   const token = getCookie(sessionIdKey);
-  if (bypassLogin || !base || !token || typeof fetch !== "function") {
+  // Debug runs use cheat teams; their ghost results never reach the server.
+  if (bypassLogin || isFunDebugModeActive(globalScene.gameMode?.isFun) || !base || !token || typeof fetch !== "function") {
     return;
   }
   void fetch(`${base}/savedata/run/ghost-result`, {

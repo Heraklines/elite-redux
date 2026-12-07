@@ -87,14 +87,13 @@ function isDegenerateDraft(draft: ErSpeciesDraft): boolean {
  * the broken species const → a slug whose `elite-redux/<slug>/` directory holds
  * the correct, complete sprite set (front/back/icon + all shiny tiers).
  *
- * (Currently empty.) NOTE on Infernape Redux: its BASE sprite is missing from the
- * asset set. `infernape_redux/` and `infernape_redux_b/` both hold an unrelated
- * yellow winged bird (misfiled), and the blue bard in `infernape_redux_mega/` is
- * the MEGA form's art — not the base. There is no correct base sprite to point at
- * yet, so no override is applied (base falls back to its own `infernape_redux`
- * slug). Add an override here once the real base art is sourced.
+ * Infernape Redux's own `infernape_redux/` directory ships a misfiled yellow
+ * bird, so we override its sprite slug to `infernape` until real Redux base art
+ * is sourced.
  */
-const ER_SPRITE_SLUG_OVERRIDES: Readonly<Record<string, string>> = {};
+const ER_SPRITE_SLUG_OVERRIDES: Readonly<Record<string, string>> = {
+  SPECIES_INFERNAPE_REDUX: "infernape",
+};
 
 /**
  * Map ER's numeric type id (decoded by `ER_TYPE_NAMES` in `er-move-tables.ts`)

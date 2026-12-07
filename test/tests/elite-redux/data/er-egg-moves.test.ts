@@ -8,6 +8,7 @@
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { allMoves } from "#data/data-lists";
 import { ER_EGG_MOVES } from "#data/elite-redux/er-egg-moves";
+import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { MoveId } from "#enums/move-id";
@@ -19,14 +20,22 @@ describe("ER egg moves", () => {
   for (const d of ER_SPECIES) {
     draftIdByConst.set(d.speciesConst, d.id);
   }
+  const pitchIdByConst = new Map<string, number>();
+  for (const def of ER_FAKEMON_PITCH_SPECIES) {
+    pitchIdByConst.set(def.editorConst ?? `SPECIES_${def.slug.toUpperCase()}`, def.id);
+  }
   const speciesIdByName = SpeciesId as unknown as Record<string, number | undefined>;
 
   // Resolve a speciesConst the same way init-elite-redux-egg-moves.ts does:
-  // ER customs via the id-map, vanilla via the SpeciesId enum.
+  // ER customs via the id-map, fakemon pitch species via ER_FAKEMON_PITCH_SPECIES, vanilla via SpeciesId.
   const resolve = (speciesConst: string): number | undefined => {
     const draftId = draftIdByConst.get(speciesConst);
     if (draftId !== undefined) {
       return ER_ID_MAP.species[draftId];
+    }
+    const pitchId = pitchIdByConst.get(speciesConst);
+    if (pitchId !== undefined) {
+      return pitchId;
     }
     return speciesIdByName[speciesConst.replace(/^SPECIES_/, "")];
   };

@@ -213,7 +213,10 @@ import { ForceFoeOutOnInactivityAbAttr } from "#data/elite-redux/archetypes/forc
 import { GroundEntryHazardImmunityAbAttr } from "#data/elite-redux/archetypes/ground-entry-hazard-immunity";
 import { HitMultiplierAbAttr, HitMultiplierPowerAbAttr } from "#data/elite-redux/archetypes/hit-multiplier";
 import { HpScalingStatMultiplierAbAttr } from "#data/elite-redux/archetypes/hp-scaling-stat-multiplier";
-import { HpThresholdFormChangeAbAttr } from "#data/elite-redux/archetypes/hp-threshold-form-change";
+import {
+  createHpThresholdSchoolLifecycleAttrs,
+  HpThresholdFormChangeAbAttr,
+} from "#data/elite-redux/archetypes/hp-threshold-form-change";
 import {
   TypeAbsorbHealAbAttr,
   TypeAbsorbHighestAttackStatBoostAbAttr,
@@ -1812,18 +1815,11 @@ function compositeRiderAttrs(erAbilityId: number): AbAttr[] {
           return user?.getMoveType(move) === PokemonType.WATER;
         }, 2.0),
       ];
-    case 873: // Ice Plumes: "Absorbs Rock-moves/Stealth Rocks" — Rock-move
-      // absorb (immune + heal 1/4, like Water Absorb) PLUS Stealth Rock immunity
-      // (no switch-in damage, heal 1/4 instead) via the hazard-immunity marker.
-      // The +2-Speed-on-Rock-hit and +2-Speed-on-SR-present-switch-in halves come
-      // from the er447 Furnace composite part (both triggers already wired there).
+    case 870: // Molten Core: "Furnace + Absorbs Rock-moves/Stealth Rocks."
+      // Rock-move absorb (immune + heal 1/4) PLUS Stealth Rock immunity
+      // (no switch-in damage, heal 1/4 instead). The Furnace (+2 Speed on Rock
+      // hit / SR-present entry) half comes from the er447 composite part.
       return [new TypeAbsorbHealAbAttr({ type: PokemonType.ROCK }), new StealthRockImmunityAbAttr()];
-    case 871: // Fire Aspect: "Doubles all allies' Speed" — persistent same-side
-      // Speed aura (x2) over the holder's teammates (the Desolate Land weather +
-      // 3-turn Tailwind halves come from the pokerogue-190 + er320 composite parts).
-      // Same-side only (PersistentFieldAura skips cross-side); inert in singles,
-      // as an ally aura should be.
-      return [new PersistentFieldAuraAbAttr({ stats: [Stat.SPD], multiplier: 2 })];
     case 848: // Superheavy: "blocks phasing moves" — immune to forced switch-out
       // (Roar/Whirlwind/Dragon Tail), exactly Suction Cups' effect.
       return [new ForceSwitchOutImmunityAbAttr()];
@@ -2132,7 +2128,10 @@ function dispatchComposite(erAbilityId: number, visited: Set<number>): DispatchR
   if (erAbilityId === 374) {
     for (let i = out.length - 1; i >= 0; i--) {
       const a = out[i];
-      if (a.constructor.name === "StatMultiplierAbAttr" && (a as unknown as { stat: number }).stat === Stat.SPATK) {
+      if (
+        a instanceof SelfHighestStatMultiplierAbAttr
+        || (a.constructor.name === "StatMultiplierAbAttr" && (a as unknown as { stat: number }).stat === Stat.SPATK)
+      ) {
         out.splice(i, 1);
       }
     }
@@ -3147,7 +3146,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // was dropped. Ground immunity via the vanilla Levitate-shaped primitive.
       return ok([
         new EntryEffectAbAttr({ kind: "add-self-type", type: PokemonType.DRAGON }),
-        new AttackTypeImmunityAbAttr(PokemonType.GROUND),
+        new AttackTypeImmunityAbAttr(PokemonType.GROUND, p => !p.isGrounded()),
         // FloatAbAttr ungrounds the holder so it also dodges grounded field
         // effects (Spikes / grounded terrain), per "immunity to ... field effects
         // that require you to be grounded" — AttackTypeImmunity alone only blocks
@@ -4841,7 +4840,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // ungrounding, so Spikes / terrain / Arena Trap no longer apply).
       return ok([
         new EntryEffectAbAttr({ kind: "add-self-type", type: PokemonType.PSYCHIC }),
-        new AttackTypeImmunityAbAttr(PokemonType.GROUND),
+        new AttackTypeImmunityAbAttr(PokemonType.GROUND, p => !p.isGrounded()),
         new FloatAbAttr(),
       ]);
     case 720:
@@ -4858,7 +4857,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // Levitate-style ungrounding) + the Flying ×1.25 boost (was missing).
       return ok([
         new EntryEffectAbAttr({ kind: "add-self-type", type: PokemonType.FAIRY }),
-        new AttackTypeImmunityAbAttr(PokemonType.GROUND),
+        new AttackTypeImmunityAbAttr(PokemonType.GROUND, p => !p.isGrounded()),
         new FloatAbAttr(),
         new TypeDamageBoostAbAttr({ type: PokemonType.FLYING, multiplier: 1.25 }),
       ]);
@@ -5745,13 +5744,13 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // Wispywaspy, so today the change is a no-op (the archetype now logs a
       // one-time console.warn flagging the missing form). Completing it requires
       // a dedicated init module (out of scope for this dispatcher change).
-      return ok([
-        new HpThresholdFormChangeAbAttr({
+      return ok(
+        createHpThresholdSchoolLifecycleAttrs({
           hpThreshold: 0.25,
           targetFormKey: "hivemind",
           formAboveThreshold: true,
         }),
-      ]);
+      );
     case 885:
       // Revelation — same shape as Locust Swarm (884).
       return ok([
@@ -6369,12 +6368,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // Battle Aura — "Boosts each battler's crit rate by +2 (allies AND
       // opponents)." Field-wide crit aura, read by Pokemon.getCritStage.
       return ok([new FieldCritBoostAbAttr(2)]);
-    case 595:
-      // Noise Cancel — "Protects the party from sound-based moves." Party-
-      // wide sound-move immunity needs a field-aura primitive. Approximate
-      // as self-only sound-move immunity via PreApplyBattlerTagImmunity —
-      // there's no SOUND-specific battler tag; defer the full wiring.
-      return SKIP_BESPOKE;
+    // (case 595 Noise Cancel is wired below via UserFieldFlagImmunityAbAttr)
     // -------------------------------------------------------------------------
     // Round 20 — HP-conditional stat boost cluster using vanilla
     // StatMultiplierAbAttr with HP-threshold predicates.
@@ -6562,7 +6556,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // EVERY holder, so 2-headed mons (Doduo, Mawile, …) wrongly hit 3×. The
       // species-aware attr adds `headCount - 1` strikes; the reduced damage on
       // later heads is applied in Pokemon.getBaseDamage.
-      return ok([new ErMultiHeadedAbAttr(false)]);
+      return ok([new ErMultiHeadedAbAttr()]);
     case 273273:
       // Sentinel — not a real ER id, just keeps switch formatting consistent.
       return SKIP_BESPOKE;
@@ -6887,14 +6881,18 @@ function dispatchBespokeR48(erAbilityId: number): DispatchResult | null {
       // Logical id 392 is Arctic Fur — "Weakens incoming physical and
       // special moves by 35%." Simple damage reduction (all moves, 0.35).
       return ok([new DamageReductionAbAttr({ reduction: 0.35, filter: { kind: "all" } })]);
-    case 869:
-      // Blistering Sun (er 869) — "Absorbs Fire moves (heal 25%) and always burns
-      // with Fire." Fire immunity (heal 1/4) + the holder's damaging attacks always
-      // inflict BURN (100%, any damaging move — not just contact). (Formerly
-      // mis-keyed to 871/Fire Aspect during the cross-wired era; corrected here.)
+    case 871:
+      // Fire Aspect (er 871) — "Absorbs fire moves and always burns with fire."
+      // Fire immunity (heal 1/4) + the holder's Fire-type damaging attacks always
+      // inflict BURN (100%). Source: er-abilities.ts:5230-5234.
       return ok([
         new TypeAbsorbHealAbAttr({ type: PokemonType.FIRE, healFraction: 0.25 }),
-        new ChanceStatusOnAttackAbAttr({ chance: 100, effects: [StatusEffect.BURN], contactRequired: false }),
+        new ChanceStatusOnAttackAbAttr({
+          chance: 100,
+          effects: [StatusEffect.BURN],
+          contactRequired: false,
+          filter: { type: PokemonType.FIRE },
+        }),
       ]);
     case 912:
       // Musical Notes — "Status moves become sound-based." Injects SOUND_BASED

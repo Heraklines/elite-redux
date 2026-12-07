@@ -6,7 +6,8 @@ import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
 import { customItemShopCostMultiplier } from "#data/elite-redux/item-studio/custom-item-hook";
 import { queryMoodySceneEffects } from "#data/elite-redux/moody/moody-scene-adapter";
-import { getMoodyModeState, MOODY_BOON_BY_ID } from "#data/elite-redux/moody/moody-state";
+import { getMoodyCoordinatorRewardReplacementRule } from "#data/elite-redux/moody/moody-runtime-game-adapter";
+import { getMoodyModeState } from "#data/elite-redux/moody/moody-state";
 import { getPokeballAtlasKey } from "#data/pokeball";
 import { Button } from "#enums/buttons";
 import type { PokeballType } from "#enums/pokeball";
@@ -47,6 +48,14 @@ const OPTION_BUTTON_YPOSITION = -62;
 const ITEM_DESC_X = 12;
 const ITEM_DESC_Y = -47;
 const ITEM_DESC_VISIBLE_H = 45;
+/** Compact battle box is 12px shorter (36 vs 48), so the description starts lower and shows less. */
+const ITEM_DESC_COMPACT_SHIFT = 12;
+function itemDescY(): number {
+  return ITEM_DESC_Y + (globalScene.battleTextBoxSize === 1 ? ITEM_DESC_COMPACT_SHIFT : 0);
+}
+function itemDescVisibleH(): number {
+  return ITEM_DESC_VISIBLE_H - (globalScene.battleTextBoxSize === 1 ? ITEM_DESC_COMPACT_SHIFT : 0);
+}
 
 export class ModifierSelectUiHandler extends AwaitableUiHandler {
   private modifierContainer: Phaser.GameObjects.Container;
@@ -67,6 +76,7 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
    * The general message box (`MessageUiHandler`) is left untouched.
    */
   private itemDescText: Phaser.GameObjects.Text;
+  private itemDescMask: Phaser.GameObjects.Graphics;
   private itemDescScroll: Phaser.Tweens.Tween | null = null;
   private moodyRewardText: Phaser.GameObjects.Text;
   protected declare onActionInput: ModifierSelectCallback | null;
@@ -242,11 +252,18 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
     // Clip to the message text area. Mirror MoveInfoOverlay's mask: a from-bottom y
     // (negative) maps to an absolute screen y via + canvas height; the graphics is
     // scaled x6 to match the rendered text. Tunable: ITEM_DESC_VISIBLE_H.
-    const itemDescMask = globalScene.make.graphics();
-    itemDescMask.fillStyle(0xffffff);
-    itemDescMask.fillRect(ITEM_DESC_X, ITEM_DESC_Y + globalScene.scaledCanvas.height, 300, ITEM_DESC_VISIBLE_H);
-    itemDescMask.setScale(6);
-    this.itemDescText.setMask(itemDescMask.createGeometryMask());
+    this.itemDescMask = globalScene.make.graphics();
+    this.itemDescMask.setScale(6);
+    this.drawItemDescMask();
+    this.itemDescText.setMask(this.itemDescMask.createGeometryMask());
+  }
+
+  /** Redrawn on every show so the clip follows the Battle Text Box Size setting. */
+  private drawItemDescMask(): void {
+    this.itemDescMask
+      .clear()
+      .fillStyle(0xffffff)
+      .fillRect(ITEM_DESC_X, itemDescY() + globalScene.scaledCanvas.height, 300, itemDescVisibleH());
   }
 
   /**
@@ -262,8 +279,9 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
     this.getUi().showText("", 0);
     this.itemDescText.setText(text);
     this.itemDescText.setVisible(true);
-    this.itemDescText.y = ITEM_DESC_Y;
-    const overflow = this.itemDescText.displayHeight - ITEM_DESC_VISIBLE_H;
+    this.drawItemDescMask();
+    this.itemDescText.y = itemDescY();
+    const overflow = this.itemDescText.displayHeight - itemDescVisibleH();
     if (overflow > 0) {
       this.itemDescScroll = globalScene.tweens.add({
         targets: this.itemDescText,
@@ -287,7 +305,7 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
     if (!this.itemDescText) {
       return;
     }
-    this.itemDescText.y = ITEM_DESC_Y;
+    this.itemDescText.y = itemDescY();
     this.itemDescText.setText("");
     this.itemDescText.setVisible(false);
   }
@@ -302,10 +320,6 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
     const effects = queryMoodySceneEffects({
       reward: { slotIndex: 0, slotCount: Math.max(1, slotCount) },
     });
-    const rewardBoons = state.boons.filter(boon => {
-      const kind = MOODY_BOON_BY_ID.get(boon.boonId)?.targetKind;
-      return !boon.dormant && (kind === "reward" || kind === "economy");
-    });
     const effectParts: string[] = [];
     if ((effects?.rewardRarityOffset ?? 0) !== 0) {
       effectParts.push(`rarity ${effects!.rewardRarityOffset > 0 ? "+" : ""}${effects!.rewardRarityOffset}`);
@@ -313,12 +327,9 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
     if ((effects?.rewardQuantityMultiplier ?? 1) !== 1) {
       effectParts.push(`quantity x${effects!.rewardQuantityMultiplier.toFixed(2)}`);
     }
-    const names = rewardBoons
-      .slice(0, 2)
-      .map(boon => MOODY_BOON_BY_ID.get(boon.boonId)?.name ?? boon.boonId)
-      .join(" / ");
-    const text = [names, ...effectParts].filter(part => part.length > 0).join(" - ");
-    this.moodyRewardText.setText(text.length > 0 ? `MOOD: ${text}` : "").setVisible(text.length > 0);
+    // Only effects that change this screen are listed; boon names (e.g. Blood Market, a biome-market boon) are not.
+    const text = effectParts.join(", ");
+    this.moodyRewardText.setText(text.length > 0 ? `Boon effect on rewards: ${text}` : "").setVisible(text.length > 0);
   }
 
   show(args: any[]): boolean {
@@ -467,7 +478,7 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
         // The bang here is safe, as `getValue()` only returns null if the tween has been destroyed (which obviously isn't the case inside onUpdate)
         const value = t.getValue()!;
         const index = Math.floor(value * typeOptions.length);
-        if (index > i && index <= typeOptions.length) {
+        while (index > i && index <= typeOptions.length) {
           const option = this.options[i];
           if (option) {
             rewardAnimPromises.push(
@@ -917,9 +928,12 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
       return;
     }
     this.rerollCostText.setVisible(true);
-    const canReroll = globalScene.money >= this.rerollCost;
+    // A boon (e.g. No Takebacks) can change the reroll price; show what will really be charged.
+    const rule = getMoodyCoordinatorRewardReplacementRule("reroll", this.rerollCost, 0);
+    const shownCost = rule.cost;
+    const canReroll = globalScene.money >= shownCost && !rule.disabled;
 
-    const formattedMoney = formatMoney(globalScene.moneyFormat, this.rerollCost);
+    const formattedMoney = formatMoney(globalScene.moneyFormat, shownCost);
 
     this.rerollCostText.setText(i18next.t("modifierSelectUiHandler:rerollCost", { formattedMoney }));
     this.rerollCostText.setColor(getTextColor(canReroll ? TextStyle.MONEY : TextStyle.PARTY_RED));
@@ -960,6 +974,7 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
     this.awaitingActionInput = false;
     this.onActionInput = null;
     this.getUi().clearText();
+    this.getUi().getMessageHandler().hideNameText();
     this.eraseCursor();
 
     // Reset cursor positions

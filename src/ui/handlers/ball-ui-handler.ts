@@ -121,7 +121,7 @@ export class BallUiHandler extends UiHandler {
       .filter(part => part.length > 0)
       .join("\n");
     this.moodyCaptureBg.setVisible(text.length > 0);
-    this.moodyCaptureText.setText(text.length > 0 ? `MOOD: ${text}` : "").setVisible(text.length > 0);
+    this.moodyCaptureText.setText(text.length > 0 ? `BOON: ${text}` : "").setVisible(text.length > 0);
   }
 
   processInput(button: Button): boolean {

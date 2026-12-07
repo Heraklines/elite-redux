@@ -176,6 +176,15 @@ describe("Moody draft cadence wiring", () => {
     expect(hud).toContain("const TAB_HIT_HEIGHT = 12");
   });
 
+  it("opens the enemy drawer on Right Trigger and keeps the drawer above the bottom window", () => {
+    const hud = source("src/ui/moody/moody-battle-hud.ts");
+    const inputs = source("src/ui-inputs.ts");
+    const runtime = source("src/ui/moody/moody-runtime-ui.ts");
+    expect(hud).toContain("const PANEL_ROW_HEIGHT = 7");
+    expect(inputs).toContain("globalScene.ui.toggleMoodyEnemyFeed()");
+    expect(runtime).toContain("No enemy boons or curses.");
+  });
+
   it("cannot spin forever when a missing atlas leaves the fainting battler on a static placeholder", () => {
     const pokemon = source("src/field/pokemon.ts");
     expect(pokemon.match(/Number\.isFinite\(msPerFrame\) && msPerFrame > 0/g)).toHaveLength(2);

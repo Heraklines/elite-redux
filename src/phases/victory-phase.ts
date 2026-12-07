@@ -29,6 +29,7 @@ import {
   shouldErEndlessRiftPulseAfterWave,
 } from "#data/elite-redux/er-endless-continuation";
 import { restoreErEndlessBattleOverlays } from "#data/elite-redux/er-endless-rift-runtime";
+import { isMagicRunDraftWave } from "#data/elite-redux/er-magic-run";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { hasErGhostOverride, reportErEndlessGhostEncounter } from "#data/elite-redux/er-ghost-teams";
 import { resetErMapNodes } from "#data/elite-redux/er-map-nodes";
@@ -178,7 +179,7 @@ export class VictoryPhase extends PokemonPhase {
     const endlessRaidBossDefeated = endlessRaid && globalScene.getEnemyParty()[0]?.isFainted(true) === true;
     const ordinaryEnemySideDefeated = !globalScene
       .getEnemyParty()
-      .find(p => (globalScene.currentBattle.battleType === BattleType.WILD ? p.isOnField() : !p?.isFainted(true)));
+      .find(p => (globalScene.currentBattle.battleType === BattleType.WILD ? p.isOnField() : !p?.isFainted()));
     if (retainedResolvedVictory || endlessRaidBossDefeated || (!endlessRaid && ordinaryEnemySideDefeated)) {
       // A spread KO can queue one VictoryPhase per faint while every target is
       // already marked fainted. All of those phases must award their own EXP,
@@ -264,18 +265,29 @@ export class VictoryPhase extends PokemonPhase {
           }
         }
         if (gameMode.isClassic) {
-          switch (getErStorySourceWave(currentWaveIndex)) {
-            case ClassicFixedBossWaves.RIVAL_1:
-            case ClassicFixedBossWaves.RIVAL_2:
-              // Get event modifiers for this wave
-              timedEventManager
-                .getFixedBattleEventRewards(getErStorySourceWave(currentWaveIndex))
-                .map(r => globalScene.phaseManager.pushNew("ModifierRewardPhase", modifierTypes[r]));
-              break;
+          const storySourceWave = getErStorySourceWave(currentWaveIndex);
+          switch (storySourceWave) {
             case ClassicFixedBossWaves.EVIL_BOSS_2:
               // Should get Lock Capsule on 165 before shop phase so it can be used in the rewards shop
               globalScene.phaseManager.pushNew("ModifierRewardPhase", modifierTypes.LOCK_CAPSULE);
               break;
+          }
+
+          // Get event modifiers for this wave
+          const fixedRewards = timedEventManager.getFixedBattleEventRewards(storySourceWave);
+
+          for (const fixedReward of fixedRewards) {
+            let reward = fixedReward;
+            const existingItem = globalScene.modifiers.find(m => m.type.id === reward);
+            if (existingItem && existingItem.getStackCount() + 1 > existingItem.getMaxStackCount()) {
+              const tier = existingItem.type.getOrInferTier();
+              if (!tier) {
+                console.warn(`Modifier ${reward} is at max stacks but has no tier.`);
+                break;
+              }
+              reward = `${ModifierTier[tier]}_BALL` as keyof typeof modifierTypes;
+            }
+            globalScene.phaseManager.pushNew("ModifierRewardPhase", modifierTypes[reward]);
           }
         }
         const sprintClassic = isErSprintMode(gameMode.modeId);
@@ -407,6 +419,23 @@ export class VictoryPhase extends PokemonPhase {
 
         if (isMoodyBoonRewardWave(currentWaveIndex) && gameMode.isFun && getFunModeConfig().moodyMode) {
           globalScene.phaseManager.pushNew("SelectMoodyBoonPhase", currentWaveIndex);
+        }
+
+        if (isMagicRunDraftWave(currentWaveIndex) && gameMode.isFun && getFunModeConfig().magicRun) {
+          globalScene.phaseManager.pushNew("SelectMagicCardPhase", currentWaveIndex);
+        }
+
+        if (
+          globalScene.currentBattle.battleType === BattleType.TRAINER
+          && gameMode.isFun
+          && getFunModeConfig().trainerSwap
+        ) {
+          const trainer = globalScene.currentBattle.trainer;
+          const trainerName = trainer?.getName(0, true) ?? "the Trainer";
+          const enemyRoster = globalScene.getEnemyParty().slice(0);
+          if (enemyRoster.length > 0) {
+            globalScene.phaseManager.pushNew("TrainerSwapPhase", enemyRoster, trainerName);
+          }
         }
 
         if (fireBiomeShop) {

@@ -40,7 +40,7 @@ describe("ER abilities — Super Strain / Blood Price / Rage Point", () => {
       .startingLevel(100)
       .enemyLevel(100)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      .enemyMoveset(MoveId.CELEBRATE);
   });
 
   test("Blood Price — loses 10% of max HP when landing an attack", async () => {
@@ -82,7 +82,7 @@ describe("ER abilities — Super Strain / Blood Price / Rage Point", () => {
   test("Rage Point — taking a critical hit raises ATK and SPATK by 1", async () => {
     game.override
       .ability(ErAbilityId.RAGE_POINT as unknown as AbilityId)
-      .moveset([MoveId.SPLASH])
+      .moveset([MoveId.CELEBRATE])
       .enemyMoveset(MoveId.TACKLE)
       .enemySpecies(SpeciesId.MAGIKARP);
     await game.classicMode.startBattle(SpeciesId.SNORLAX); // bulky enough to survive a crit
@@ -91,7 +91,7 @@ describe("ER abilities — Super Strain / Blood Price / Rage Point", () => {
 
     // Force the incoming enemy Tackle to crit the player.
     vi.spyOn(player, "getCriticalHitResult").mockReturnValueOnce(true);
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("TurnEndPhase");
 
     expect(player.getStatStage(Stat.ATK)).toBe(1);

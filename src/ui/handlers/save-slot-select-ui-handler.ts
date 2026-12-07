@@ -240,10 +240,15 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
               const saveAndCallback = () => {
                 const originalCallback = this.saveSlotSelectCallback;
                 this.saveSlotSelectCallback = null;
-                ui.revertMode();
-                ui.showText("", 0);
-                ui.setMode(UiMode.MESSAGE);
-                originalCallback?.(cursor);
+                // Wait for this screen to finish closing before the run starts, or an overlay the run
+                // opens right away (the Moody opening draft) reverts back onto this screen and soft-locks it.
+                void ui
+                  .revertMode()
+                  .then(() => {
+                    ui.showText("", 0);
+                    return ui.setMode(UiMode.MESSAGE);
+                  })
+                  .then(() => originalCallback?.(cursor));
               };
               if (this.sessionSlots[cursor].hasData) {
                 ui.showText(i18next.t("saveSlotSelectUiHandler:overwriteData"), null, () => {

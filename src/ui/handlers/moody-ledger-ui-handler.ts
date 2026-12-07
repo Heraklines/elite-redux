@@ -104,7 +104,7 @@ export class MoodyLedgerUiHandler extends UiHandler {
 
     const bg = globalScene.add.rectangle(0, 0, w, h, 0x14101c, 1).setOrigin(0);
     this.container.add(bg);
-    const header = addTextObject(w / 2, 3, "MOODY LEDGER", TextStyle.HEADER_LABEL, { fontSize: "42px" });
+    const header = addTextObject(w / 2, 3, "BOONS & CURSES", TextStyle.HEADER_LABEL, { fontSize: "42px" });
     header.setOrigin(0.5, 0);
     this.container.add(header);
 

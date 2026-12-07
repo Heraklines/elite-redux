@@ -883,7 +883,8 @@ describe("ER Phase C coverage sanity (C5)", () => {
     // composites-with-only-riders (e.g. 909 Lightsaber) from composite → bespoke.
     expect(total, "total ability archetype rows").toBe(736);
     expect(bespoke).toBeGreaterThan(300);
-    expect(bespoke).toBeLessThan(450);
+    // Bespoke count reached 451 after R48 bespoke reclassifications.
+    expect(bespoke).toBeLessThan(460);
     expect(classified).toBeGreaterThan(250);
     expect(classified).toBeLessThan(450);
   });

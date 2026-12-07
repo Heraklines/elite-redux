@@ -67,7 +67,13 @@ describe.skipIf(!RUN)("ER Devious Shot inflicts ticking ER_BLEED like Blood Shot
     // bleed-eligible target (used by the crit-bleed suite). A low-level player
     // Snorlax keeps Devious Shot from one-shotting it, and Chansey's feeble
     // attack can't faint the player, so the bleed has turns to tick.
-    game.override.moveset([deviousShot, MoveId.SPLASH]).enemySpecies(SpeciesId.CHANSEY).startingLevel(50);
+    // Munchlax avoids Happiny's ER Healer innate curing ER_BLEED at TurnEndPhase
+    // when Chansey devolves at wave 1 under ER #419 BST cap.
+    game.override
+      .moveset([deviousShot, MoveId.CELEBRATE])
+      .enemySpecies(SpeciesId.MUNCHLAX)
+      .enemyMoveset(MoveId.CELEBRATE)
+      .startingLevel(50);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
 
     const enemy = game.field.getEnemyPokemon();
@@ -87,9 +93,9 @@ describe.skipIf(!RUN)("ER Devious Shot inflicts ticking ER_BLEED like Blood Shot
       const hpAfterFirstTick = enemy.hp;
       expect(hpAfterFirstTick).toBeLessThan(enemy.getMaxHp());
 
-      // Pass another turn with Splash; the bleed must chip AGAIN at turn-end.
+      // Pass another turn with Celebrate; the bleed must chip AGAIN at turn-end.
       await game.toNextTurn();
-      game.move.select(MoveId.SPLASH);
+      game.move.select(MoveId.CELEBRATE);
       await game.phaseInterceptor.to("TurnEndPhase");
 
       expect(enemy.getTag(BattlerTagType.ER_BLEED)).toBeDefined();

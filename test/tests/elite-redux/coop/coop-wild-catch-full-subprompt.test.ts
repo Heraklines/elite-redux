@@ -222,10 +222,6 @@ describe("co-op wild-catch FULL-party keep/release owner-pick relay (#856)", () 
     const { host, guest } = createLoopbackPair();
     const hostRuntime = assembleCoopRuntime(host, { username: "Host", netcodeMode: "authoritative" });
     const guestRuntime = assembleCoopRuntime(guest, { username: "Guest", netcodeMode: "authoritative" });
-    setCoopRuntime(hostRuntime);
-    const hostBinding = captureCoopCatchFullOperationBinding();
-    setCoopRuntime(guestRuntime);
-
     let textCallback: (() => void) | null = null;
     let pickerCallback: ((slot: number) => void) | null = null;
     initGlobalScene({
@@ -246,6 +242,10 @@ describe("co-op wild-catch FULL-party keep/release owner-pick relay (#856)", () 
         },
       },
     } as unknown as BattleScene);
+
+    setCoopRuntime(hostRuntime);
+    const hostBinding = captureCoopCatchFullOperationBinding();
+    setCoopRuntime(guestRuntime);
     let delivered = 0;
     const offCount = host.onMessage(msg => {
       if (msg.t === "interactionChoice" && msg.kind === "catchFull") {

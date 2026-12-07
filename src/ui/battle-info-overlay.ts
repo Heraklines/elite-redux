@@ -18,6 +18,7 @@
 // =============================================================================
 
 import { globalScene } from "#app/global-scene";
+import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { getErAbilityDescription } from "#data/elite-redux/er-ability-descriptions";
 import {
@@ -28,6 +29,9 @@ import {
 } from "#data/elite-redux/er-black-shinies";
 import { getErDamagePreview } from "#data/elite-redux/er-damage-preview";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
+import { ChallengeType } from "#enums/challenge-type";
+import { applyChallenges } from "#utils/challenge-utils";
+import { BooleanHolder } from "#utils/common";
 import { shouldHideMoodyEnemyInformation } from "#data/elite-redux/moody/moody-runtime-field-engine";
 import { getNatureName, getNatureStatMultiplier } from "#data/nature";
 import { TerrainType as TerrainTypeEnum } from "#data/terrain";
@@ -679,6 +683,9 @@ export class BattleInfoOverlay {
     // (index >= 3) — those are handled separately below, NEVER through the
     // innate gating (PASSIVE_SLOTS[3] does not exist and threw, closing the
     // whole overlay for any mon with an active or shared gift).
+    const challengePassive = new BooleanHolder(false);
+    applyChallenges(ChallengeType.PASSIVE_ACCESS, mon, challengePassive);
+    const isWildCaught = !isEnemy && mon.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
     const innates = mon.getPassiveAbilities();
     for (let slot = 0; slot < Math.min(innates.length, 3); slot++) {
       const ability = innates[slot];
@@ -686,6 +693,7 @@ export class BattleInfoOverlay {
         continue;
       }
       const passiveSlot = slot as PassiveSlot;
+      const allInOneActive = globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne;
       let label = "Innate";
       let locked = false;
       if (runLocked(slot + 1)) {
@@ -694,14 +702,18 @@ export class BattleInfoOverlay {
         label = "Innate (Locked)";
       } else if (isEnemy) {
         const levelReq = enemyLevelForSlot[passiveSlot] ?? 0;
-        if (mon.level < levelReq) {
+        if (mon.level < levelReq && !challengePassive.value && !allInOneActive) {
           locked = true;
           label = `Innate (Locked Lv${levelReq})`;
         }
       } else if (
-        slot < youngsterFree
+        challengePassive.value
+        || allInOneActive
+        || isWildCaught
+        || slot < youngsterFree
         || globalScene.gameMode?.isDaily === true
         || mon.customPokemonData?.erInnateShrineUnlocked === true // ER Innate Shrine (#514): shrine-attuned mon's slots are unlocked for the run.
+        || mon.customPokemonData?.erRunUnlockedAbilitySlots?.includes(slot + 1) === true
         || ability.id === AbilityId.TRUANT // ER (#381): a TRUANT innate is always live for free (it is a nerf).
       ) {
         // live for free this run — fall through unlocked
@@ -727,6 +739,17 @@ export class BattleInfoOverlay {
     for (const ability of innates.slice(3)) {
       if (ability?.id && avalancheIds.has(ability.id) && !rows.some(row => row.abilityId === ability.id)) {
         rows.push({ label: `Ability ${avalancheNumber++}`, abilityId: ability.id, locked: false });
+      }
+    }
+    if (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
+      for (const ability of innates.slice(3)) {
+        if (
+          ability?.id
+          && !avalancheIds.has(ability.id)
+          && !rows.some(row => row.abilityId === ability.id)
+        ) {
+          rows.push({ label: "All in 1", abilityId: ability.id, locked: false });
+        }
       }
     }
 

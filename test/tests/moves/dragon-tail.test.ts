@@ -25,9 +25,9 @@ describe("Moves - Dragon Tail", () => {
     game = new GameManager(phaserGame);
     game.override
       .battleStyle("single")
-      .moveset([MoveId.DRAGON_TAIL, MoveId.SPLASH, MoveId.FLAMETHROWER])
+      .moveset([MoveId.DRAGON_TAIL, MoveId.CELEBRATE, MoveId.FLAMETHROWER])
       .enemySpecies(SpeciesId.WAILORD)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .startingLevel(5)
       .enemyLevel(5);
 
@@ -69,7 +69,7 @@ describe("Moves - Dragon Tail", () => {
   });
 
   it("should proceed without crashing in a double battle", async () => {
-    game.override.battleStyle("double").enemyMoveset(MoveId.SPLASH).enemyAbility(AbilityId.ROUGH_SKIN);
+    game.override.battleStyle("double").enemyMoveset(MoveId.CELEBRATE).enemyAbility(AbilityId.ROUGH_SKIN);
     await game.classicMode.startBattle(SpeciesId.DRATINI, SpeciesId.DRATINI, SpeciesId.WAILORD, SpeciesId.WAILORD);
 
     const leadPokemon = game.field.getPlayerPokemon();
@@ -77,7 +77,7 @@ describe("Moves - Dragon Tail", () => {
     const [enemyLeadPokemon, enemySecPokemon] = game.scene.getEnemyParty();
 
     game.move.select(MoveId.DRAGON_TAIL, 0, BattlerIndex.ENEMY);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 1);
 
     await game.phaseInterceptor.to("TurnEndPhase");
 
@@ -90,14 +90,14 @@ describe("Moves - Dragon Tail", () => {
 
     // second turn
     game.move.select(MoveId.FLAMETHROWER, 0, BattlerIndex.ENEMY_2);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 1);
 
     await game.phaseInterceptor.to("BerryPhase");
     expect(enemySecPokemon.hp).toBeLessThan(enemySecPokemon.getMaxHp());
   });
 
   it("should redirect targets upon opponent flee", async () => {
-    game.override.battleStyle("double").enemyMoveset(MoveId.SPLASH).enemyAbility(AbilityId.ROUGH_SKIN);
+    game.override.battleStyle("double").enemyMoveset(MoveId.CELEBRATE).enemyAbility(AbilityId.ROUGH_SKIN);
     await game.classicMode.startBattle(SpeciesId.DRATINI, SpeciesId.DRATINI, SpeciesId.WAILORD, SpeciesId.WAILORD);
 
     const [leadPokemon, secPokemon] = game.scene.getPlayerParty();
@@ -177,7 +177,7 @@ describe("Moves - Dragon Tail", () => {
       .enemyLevel(1000); // To make sure Dragon Tail KO's the player
     await game.classicMode.startBattle(SpeciesId.DRATINI, SpeciesId.BULBASAUR);
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
 
     await game.toNextTurn();
 
@@ -198,7 +198,7 @@ describe("Moves - Dragon Tail", () => {
     vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range, min = 0) => {
       return min;
     });
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.move.selectEnemyMove(MoveId.DRAGON_TAIL);
     await game.toNextTurn();
 
@@ -211,7 +211,7 @@ describe("Moves - Dragon Tail", () => {
     vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range, min = 0) => {
       return min + 1;
     });
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     expect(bulbasaur.isOnField()).toBe(false);
@@ -232,7 +232,7 @@ describe("Moves - Dragon Tail", () => {
     vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range, min = 0) => {
       return min;
     });
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     expect(lapras.isOnField()).toBe(false);
@@ -243,7 +243,7 @@ describe("Moves - Dragon Tail", () => {
   });
 
   it("should not force a switch to a fainted Pokemon", async () => {
-    game.override.enemyMoveset([MoveId.SPLASH, MoveId.DRAGON_TAIL]).startingLevel(100).enemyLevel(1);
+    game.override.enemyMoveset([MoveId.CELEBRATE, MoveId.DRAGON_TAIL]).startingLevel(100).enemyLevel(1);
     await game.classicMode.startBattle(SpeciesId.LAPRAS, SpeciesId.EEVEE, SpeciesId.TOXAPEX, SpeciesId.PRIMARINA);
 
     const [lapras, eevee, toxapex, primarina] = game.scene.getPlayerParty();
@@ -252,15 +252,15 @@ describe("Moves - Dragon Tail", () => {
     eevee.hp = 0;
     eevee.status = new Status(StatusEffect.FAINT);
     expect(eevee.isFainted()).toBe(true);
-    game.move.select(MoveId.SPLASH);
-    await game.move.selectEnemyMove(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
+    await game.move.selectEnemyMove(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     // Turn 2: Mock an RNG call that would normally call for switching to Eevee, but it is fainted
     vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range, min = 0) => {
       return min;
     });
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.move.selectEnemyMove(MoveId.DRAGON_TAIL);
     await game.toNextTurn();
 
@@ -272,7 +272,7 @@ describe("Moves - Dragon Tail", () => {
   });
 
   it("should not force a switch if there are no available Pokemon to switch into", async () => {
-    game.override.enemyMoveset([MoveId.SPLASH, MoveId.DRAGON_TAIL]).startingLevel(100).enemyLevel(1);
+    game.override.enemyMoveset([MoveId.CELEBRATE, MoveId.DRAGON_TAIL]).startingLevel(100).enemyLevel(1);
     await game.classicMode.startBattle(SpeciesId.LAPRAS, SpeciesId.EEVEE);
 
     const [lapras, eevee] = game.scene.getPlayerParty();
@@ -281,15 +281,15 @@ describe("Moves - Dragon Tail", () => {
     eevee.hp = 0;
     eevee.status = new Status(StatusEffect.FAINT);
     expect(eevee.isFainted()).toBe(true);
-    game.move.select(MoveId.SPLASH);
-    await game.move.selectEnemyMove(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
+    await game.move.selectEnemyMove(MoveId.CELEBRATE);
     await game.toNextTurn();
 
     // Turn 2: Mock an RNG call that would normally call for switching to Eevee, but it is fainted
     vi.spyOn(game.scene, "randBattleSeedInt").mockImplementation((_range, min = 0) => {
       return min;
     });
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.move.selectEnemyMove(MoveId.DRAGON_TAIL);
     await game.toNextTurn();
 

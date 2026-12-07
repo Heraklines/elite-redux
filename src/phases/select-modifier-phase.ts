@@ -7,6 +7,13 @@ import { globalScene } from "#app/global-scene";
 import Overrides from "#app/overrides";
 import { EvolutionItem, pokemonEvolutions } from "#data/balance/pokemon-evolutions";
 import { modifierTypes } from "#data/data-lists";
+import {
+  ErMegaStoneChunkModifier,
+  ErPrimalOrbModifier,
+  findMegaFormChanges,
+  findPrimalFormChanges,
+  openFormChangePicker,
+} from "#data/elite-redux/er-phase2-consumables";
 import type { CoopNextControl } from "#data/elite-redux/coop/authority-v2/contract";
 import { isCoopV2InteractionCutoverActive } from "#data/elite-redux/coop/authority-v2/cutover-interaction";
 import { coopLog, coopWarn, isCoopDebug } from "#data/elite-redux/coop/coop-debug";
@@ -1880,6 +1887,34 @@ export class SelectModifierPhase extends BattlePhase {
             // Co-op (#633): relay the resolved target slot + sub-option to the watcher.
             if (this.coopFlushPending([slotIndex, option], cost)) {
               return;
+            }
+            // Mega Stone Chunk / Primal Orb: when the target has >1 valid Mega/Primal
+            // form for its current form, open the option-select menu before consuming.
+            if (modifierType.id === "ER_MEGA_STONE_CHUNK" || modifierType.id === "ER_PRIMAL_ORB") {
+              const target = globalScene.getPlayerParty()[slotIndex];
+              const candidates =
+                target == null
+                  ? []
+                  : modifierType.id === "ER_MEGA_STONE_CHUNK"
+                    ? findMegaFormChanges(target)
+                    : findPrimalFormChanges(target);
+              if (target != null && candidates.length > 1) {
+                openFormChangePicker(
+                  target,
+                  candidates,
+                  chosen => {
+                    const pickedMod =
+                      modifierType.id === "ER_MEGA_STONE_CHUNK"
+                        ? new ErMegaStoneChunkModifier(modifierType, target.id, chosen.formKey)
+                        : new ErPrimalOrbModifier(modifierType, target.id, chosen.formKey);
+                    this.applyModifier(pickedMod, cost, true);
+                  },
+                  () => {
+                    this.resetModifierSelect(modifierSelectCallback);
+                  },
+                );
+                return;
+              }
             }
             const modifier = this.buildPokemonModifier(modifierType, slotIndex, option, offerKey);
             this.applyModifier(modifier!, cost, true); // TODO: is the bang correct?

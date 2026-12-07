@@ -24,7 +24,7 @@ describe("Moves - Fusion Bolt", () => {
       .startingLevel(1)
       .enemySpecies(SpeciesId.RESHIRAM)
       .enemyAbility(AbilityId.ROUGH_SKIN)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .battleStyle("single")
       .startingWave(97)
       .criticalHits(false);

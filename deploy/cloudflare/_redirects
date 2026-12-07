@@ -17,6 +17,7 @@
 /battle-anims-er/*   https://cdn.jsdelivr.net/gh/Heraklines/er-assets@34275e401c6fcfd80474378dcf2438de8b2fd97a/battle-anims-er/:splat    302
 /fonts/*             https://cdn.jsdelivr.net/gh/Heraklines/er-assets@34275e401c6fcfd80474378dcf2438de8b2fd97a/fonts/:splat              302
 /starter-colors.json          https://cdn.jsdelivr.net/gh/Heraklines/er-assets@34275e401c6fcfd80474378dcf2438de8b2fd97a/starter-colors.json          302
+/usage-tiers.json             https://cdn.jsdelivr.net/gh/Heraklines/er-assets@d5f67989d02b7082ca32e7eaddf3b9421916ff12/usage-tiers.json             302
 /exp-sprites.json             https://cdn.jsdelivr.net/gh/Heraklines/er-assets@34275e401c6fcfd80474378dcf2438de8b2fd97a/exp-sprites.json             302
 /biome-bgm-loop-points.json   https://cdn.jsdelivr.net/gh/Heraklines/er-assets@34275e401c6fcfd80474378dcf2438de8b2fd97a/biome-bgm-loop-points.json   302
 /logo128.png                  https://cdn.jsdelivr.net/gh/Heraklines/er-assets@34275e401c6fcfd80474378dcf2438de8b2fd97a/logo128.png                  302

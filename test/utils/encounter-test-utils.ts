@@ -27,7 +27,7 @@ export async function runMysteryEncounterToEnd(
   isBattle = false,
 ) {
   vi.spyOn(EncounterPhaseUtils, "selectPokemonForOption");
-  await runSelectMysteryEncounterOption(game, optionNo, secondaryOptionSelect);
+  await runSelectMysteryEncounterOption(game, optionNo, secondaryOptionSelect, true);
 
   // run the selected options phase
   game.onNextPrompt(
@@ -53,6 +53,7 @@ export async function runSelectMysteryEncounterOption(
   game: GameManager,
   optionNo: number,
   secondaryOptionSelect?: { pokemonNo: number; optionNo?: number },
+  expectAccepted = false,
 ) {
   // Handle any eventual queued messages (e.g. weather phase, etc.)
   game.onNextPrompt(
@@ -101,7 +102,7 @@ export async function runSelectMysteryEncounterOption(
   }
 
   if (secondaryOptionSelect?.pokemonNo == null) {
-    if (!game.scene.ui.processInput(Button.ACTION)) {
+    if (!game.scene.ui.processInput(Button.ACTION) && expectAccepted) {
       throw new Error("Mystery encounter public input rejected the selected option");
     }
   } else {

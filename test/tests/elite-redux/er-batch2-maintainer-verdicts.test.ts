@@ -230,6 +230,10 @@ describe.skipIf(!RUN)("Batch-2 maintainer verdicts (2026-07-22)", () => {
 
     it("triples the holder's live weight and its Heavy Slam OHKOs a light target", async () => {
       game.override
+        .startingWave(141) // plain wild wave past ER #419 BST cap and 0.4x early-wave power scaling (wave 145 is Rival)
+        .disableTrainerWaves()
+        .startingLevel(5)
+        .enemyLevel(2) // matches original wave-1 level ratio while testing real non-devolved Jolteon
         .moveset([MoveId.HEAVY_SLAM, MoveId.SPLASH, MoveId.TACKLE, MoveId.EMBER])
         .ability(ER_METEOR_MASS_ABILITY_ID as AbilityId)
         .enemySpecies(SpeciesId.JOLTEON); // light (24.5kg), frail

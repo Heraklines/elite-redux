@@ -21,26 +21,30 @@ describe("Abilities - Normalize", () => {
 
   beforeEach(() => {
     game = new GameManager(phaserGame);
+    // ER scales wave 1..29 move power from 40% to 100% (er-run-pacing.ts:106);
+    // start at wave 31 for full 100% power and use Celebrate as no-op (ER Splash deals damage).
     game.override
       .moveset([MoveId.TACKLE])
       .ability(AbilityId.NORMALIZE)
       .battleStyle("single")
+      .startingWave(31)
       .criticalHits(false)
       .enemySpecies(SpeciesId.MAGIKARP)
-      .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      .enemyAbility(AbilityId.LIMBER)
+      .enemyMoveset(MoveId.CELEBRATE);
   });
 
-  it("should boost the power of normal type moves by 20%", async () => {
+  it("should boost the power of normal type moves by 10% in ER 2.65", async () => {
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
     const powerSpy = vi.spyOn(allMoves[MoveId.TACKLE], "calculateBattlePower");
 
     game.move.select(MoveId.TACKLE);
     await game.phaseInterceptor.to("BerryPhase");
-    expect(powerSpy).toHaveLastReturnedWith(toDmgValue(allMoves[MoveId.TACKLE].power * 1.2));
+    // ER 2.65 Normalize (init-elite-redux-vanilla-rebalance.ts:1392-1398) uses 1.1x (not 1.2x).
+    expect(powerSpy).toHaveLastReturnedWith(allMoves[MoveId.TACKLE].power * 1.1);
   });
 
-  it("should boost variable power moves", async () => {
+  it("should boost variable power moves by 10% in ER 2.65", async () => {
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
     const magikarp = game.field.getPlayerPokemon();
     magikarp.friendship = 255;
@@ -49,7 +53,7 @@ describe("Abilities - Normalize", () => {
 
     game.move.use(MoveId.RETURN);
     await game.toEndOfTurn();
-    expect(powerSpy).toHaveLastReturnedWith(102 * 1.2);
+    expect(powerSpy).toHaveLastReturnedWith(102 * 1.1);
   });
 
   it("should not apply the old type boost item after changing a move's type", async () => {
@@ -62,8 +66,9 @@ describe("Abilities - Normalize", () => {
     game.move.select(MoveId.LEAFAGE);
     await game.phaseInterceptor.to("BerryPhase");
 
-    // It should return with 1.2 (that is, only the power boost from the ability)
-    expect(powerSpy).toHaveLastReturnedWith(toDmgValue(allMoves[MoveId.LEAFAGE].power * 1.2));
+    // ER 2.65 Normalize checks base move.type === NORMAL for the 1.1x boost (Leafage is Grass -> 1.0x),
+    // and Grass booster does not apply because MoveTypeChangeAbAttr converted Leafage to Normal.
+    expect(powerSpy).toHaveLastReturnedWith(allMoves[MoveId.LEAFAGE].power);
   });
 
   it("should apply silk scarf's power boost after changing a move's type", async () => {
@@ -76,9 +81,9 @@ describe("Abilities - Normalize", () => {
     game.move.select(MoveId.LEAFAGE);
     await game.phaseInterceptor.to("BerryPhase");
 
-    // 1.2 from normalize boost, second 1.2 from
+    // Silk Scarf (1.2x) applies after Normalize converts Leafage to Normal.
     expect(powerSpy).toHaveLastReturnedWith(
-      toDmgValue(allMoves[MoveId.LEAFAGE].power * 1.2 * (1 + TYPE_BOOST_ITEM_BOOST_PERCENT / 100)),
+      toDmgValue(allMoves[MoveId.LEAFAGE].power * (1 + TYPE_BOOST_ITEM_BOOST_PERCENT / 100)),
     );
   });
 
@@ -90,13 +95,13 @@ describe("Abilities - Normalize", () => {
     { moveName: "Multi Attack", move: MoveId.MULTI_ATTACK },
     { moveName: "Techno Blast", move: MoveId.TECHNO_BLAST },
     { moveName: "Hidden Power", move: MoveId.HIDDEN_POWER },
-  ])("should not boost the power of $moveName", async ({ move }) => {
+  ])("applies ER 2.65 1.1x Normalize boost to Normal-base $moveName", async ({ move }) => {
     game.override.moveset([move]);
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
     const powerSpy = vi.spyOn(allMoves[move], "calculateBattlePower");
 
     game.move.select(move);
     await game.phaseInterceptor.to("BerryPhase");
-    expect(powerSpy).toHaveLastReturnedWith(allMoves[move].power);
+    expect(powerSpy).toHaveLastReturnedWith(allMoves[move].power * 1.1);
   });
 });

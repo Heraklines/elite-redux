@@ -4,6 +4,7 @@ import type { FunModeConfig } from "#data/elite-redux/er-fun-mode";
 import type { Starter, StarterAttributes } from "#types/save-data";
 import { AES, enc } from "crypto-js";
 import { compressToBase64, decompressFromBase64 } from "lz-string";
+import { measureSyncSpan } from "#utils/perf-diagnostics";
 
 /**
  * Marker prefixing a COMPRESSED save payload (#629/#631). The client used to
@@ -60,14 +61,20 @@ export function deepMergeSpriteData(dest: object, source: object) {
 }
 
 export function encrypt(data: string, bypassLogin: boolean): string {
-  // Compress the JSON first (huge for big saves), then apply the existing
-  // transport. The compressed payload is ASCII base64, safe through both btoa and
-  // crypto-js's UTF-8 AES.
-  const payload = SAVE_COMPRESS_PREFIX + compressToBase64(data);
-  if (bypassLogin) {
-    return payload;
-  }
-  return AES.encrypt(payload, saveKey).toString();
+  return measureSyncSpan(
+    bypassLogin ? "save:compress" : "save:compress+aes",
+    () => {
+      // Compress the JSON first (huge for big saves), then apply the existing
+      // transport. The compressed payload is ASCII base64, safe through both btoa and
+      // crypto-js's UTF-8 AES.
+      const payload = SAVE_COMPRESS_PREFIX + compressToBase64(data);
+      if (bypassLogin) {
+        return payload;
+      }
+      return AES.encrypt(payload, saveKey).toString();
+    },
+    `bytes=${data.length}`,
+  );
 }
 
 /**
@@ -116,6 +123,128 @@ export function decrypt(data: string, bypassLogin: boolean): string {
     // good local data. Preserving the throw keeps corrupt bytes untouched.
     console.error("[save] decrypt failed - corrupt or wrong-codec save payload:", err);
     throw new SaveDecodeError(err);
+  }
+}
+
+/**
+ * Decode an imported `.prsv` file supporting BOTH flavours produced by PokeRogue
+ * and PokeRogue Redux:
+ *  1. Bare `LZ1:...` (guest-mode export)
+ *  2. AES-encrypted `.prsv` (standard export — decrypts to either `LZ1:...` or JSON)
+ *  3. Plain JSON or legacy base64 guest save
+ */
+export function decodeImportedPrsvText(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new SaveDecodeError("Empty save payload");
+  }
+  if (trimmed.startsWith(SAVE_COMPRESS_PREFIX)) {
+    const decoded = decrypt(trimmed, true);
+    if (decoded) {
+      return decoded;
+    }
+    throw new SaveDecodeError("Failed to decompress LZ1 save payload");
+  }
+  if (trimmed.startsWith("{")) {
+    return trimmed;
+  }
+  try {
+    const aesDecoded = decrypt(trimmed, false);
+    if (aesDecoded) {
+      return aesDecoded;
+    }
+  } catch {
+    // Fall through to legacy base64 guest decode
+  }
+  return decrypt(trimmed, true);
+}
+
+/** Validate an imported RUN_HISTORY JSON string: every entry must have exact keys. */
+export function validateImportedRunHistory(dataStr: string): boolean {
+  const data = JSON.parse(dataStr);
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return false;
+  }
+  const keys = Object.keys(data);
+  if (keys.length === 0) {
+    return false;
+  }
+  return keys.every(key => {
+    const entry = data[key];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return false;
+    }
+    const entryKeys = Object.keys(entry);
+    return entryKeys.length === 3 && ["isFavorite", "isVictory", "entry"].every(v => entryKeys.includes(v));
+  });
+}
+
+export interface ImportBackupResult {
+  readonly ok: boolean;
+  readonly backedUp: boolean;
+}
+
+/**
+ * Snapshot an existing localStorage save slot before an import overwrites it.
+ * Two slots: `<key>_bak` holds the save from before the FIRST import (kept until
+ * restored or discarded), `<key>_bak_prev` holds the save from just before the
+ * LATEST import (replaced on every later import). So a wrong-file import cannot
+ * lose the original, and weeks of play before a later import are still backed up.
+ * Returns `{ ok: false }` on storage failure (e.g. quota) so the caller can abort.
+ */
+export function backupLocalStorageBeforeImport(dataKey: string): ImportBackupResult {
+  try {
+    const existing = localStorage.getItem(dataKey);
+    if (existing == null) {
+      return { ok: true, backedUp: false };
+    }
+    const bakKey = localStorage.getItem(`${dataKey}_bak`) == null ? `${dataKey}_bak` : `${dataKey}_bak_prev`;
+    localStorage.setItem(bakKey, existing);
+    const stored = localStorage.getItem(bakKey) === existing;
+    return { ok: stored, backedUp: stored };
+  } catch {
+    return { ok: false, backedUp: false };
+  }
+}
+
+export function hasLocalStorageBackup(dataKey: string): boolean {
+  try {
+    return localStorage.getItem(`${dataKey}_bak_prev`) != null || localStorage.getItem(`${dataKey}_bak`) != null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Restore the newest backup into `<key>` and remove it to reclaim quota:
+ * `<key>_bak_prev` first, then `<key>_bak`. Restoring twice steps back to the
+ * save from before the first import.
+ */
+export function restoreLocalStorageBackup(dataKey: string): boolean {
+  try {
+    const bakKey = localStorage.getItem(`${dataKey}_bak_prev`) == null ? `${dataKey}_bak` : `${dataKey}_bak_prev`;
+    const bak = localStorage.getItem(bakKey);
+    if (bak == null) {
+      return false;
+    }
+    localStorage.setItem(dataKey, bak);
+    if (localStorage.getItem(dataKey) !== bak) {
+      return false;
+    }
+    localStorage.removeItem(bakKey);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Discard both backups to reclaim localStorage quota once the player is happy with their import. */
+export function discardLocalStorageBackup(dataKey: string): void {
+  try {
+    localStorage.removeItem(`${dataKey}_bak_prev`);
+    localStorage.removeItem(`${dataKey}_bak`);
+  } catch {
+    // ignore storage errors on cleanup
   }
 }
 
@@ -257,6 +386,13 @@ const FUN_MODE_CONFIG_KEYS: readonly (keyof SavedFunModeConfig)[] = [
   "scrambleMoves",
   "abilityAvalanche",
   "moodyMode",
+  "sprintMode",
+  "tierShift",
+  "ultraLuck",
+  "magicRun",
+  "trainerSwap",
+  "allInOne",
+  "colorfulMons",
 ];
 
 const LEGACY_FUN_MODE_CONFIG_KEYS: readonly (keyof SavedFunModeConfig)[] = [

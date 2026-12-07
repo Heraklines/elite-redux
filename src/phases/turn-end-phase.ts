@@ -10,6 +10,8 @@ import { isToxicTerrainProtected } from "#data/elite-redux/archetypes/ability-me
 import { isCoopRecording } from "#data/elite-redux/coop/coop-turn-recorder";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { applyErEndlessTurnEnd } from "#data/elite-redux/er-endless-rift-runtime";
+import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import { getMagicRunEndTurnHealRatio } from "#data/elite-redux/er-magic-run";
 import { erApplyFieldMedic } from "#data/elite-redux/er-relics";
 import { erApplyStickyBarbTurnEnd } from "#data/elite-redux/er-tactical-items";
 import { completeMoodyFormationTurn } from "#data/elite-redux/moody/moody-formation-game-adapter";
@@ -149,6 +151,24 @@ export class TurnEndPhase extends FieldPhase {
 
       globalScene.applyModifiers(TurnStatusEffectModifier, pokemon.isPlayer(), pokemon);
       globalScene.applyModifiers(TurnHeldItemTransferModifier, pokemon.isPlayer(), pokemon);
+      if (
+        pokemon.isPlayer()
+        && globalScene?.gameMode?.isFun
+        && getFunModeConfig().magicRun
+        && !pokemon.isFainted()
+        && !pokemon.isFullHp()
+      ) {
+        const ratio = getMagicRunEndTurnHealRatio();
+        if (ratio > 0) {
+          globalScene.phaseManager.unshiftNew(
+            "PokemonHealPhase",
+            pokemon.getBattlerIndex(),
+            Math.max(1, Math.floor(pokemon.getMaxHp() * ratio)),
+            `${getPokemonNameWithAffix(pokemon)} restored HP with Resilient Spirit!`,
+            true,
+          );
+        }
+      }
 
       pokemon.tempSummonData.turnCount++;
       pokemon.tempSummonData.waveTurnCount++;
@@ -190,7 +210,7 @@ export class TurnEndPhase extends FieldPhase {
       const reactivatedIds = new Set(lapseTimedAbilitySuppressions(pokemon));
       if (reactivatedIds.size > 0) {
         for (const source of pokemon.getActiveAbilitySources()) {
-          if (reactivatedIds.has(source.ability.id)) {
+          if (source?.ability && reactivatedIds.has(source.ability.id)) {
             applyOnGainAbAttrs({
               pokemon,
               passive: source.passive,

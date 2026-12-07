@@ -45,7 +45,7 @@ describe("ER ability riders — Anticipation / Air Lock / Vital Spirit / Frisk",
     beforeEach(() => {
       game.override
         .ability(AbilityId.ANTICIPATION)
-        .moveset([MoveId.SPLASH])
+        .moveset([MoveId.CELEBRATE])
         .enemySpecies(SpeciesId.PIKACHU)
         .enemyMoveset([MoveId.THUNDERBOLT]); // Electric: super-effective on Water
     });
@@ -57,7 +57,7 @@ describe("ER ability riders — Anticipation / Air Lock / Vital Spirit / Frisk",
       expect(player.isFullHp()).toBe(true);
       expect(player.battleData.anticipationDodgeUsed).toBe(false);
 
-      game.move.select(MoveId.SPLASH);
+      game.move.select(MoveId.CELEBRATE);
       await game.phaseInterceptor.to("TurnEndPhase");
 
       // Dodged: no damage taken, charge consumed.
@@ -69,12 +69,12 @@ describe("ER ability riders — Anticipation / Air Lock / Vital Spirit / Frisk",
       await game.classicMode.startBattle(SpeciesId.MAGIKARP);
       const player = game.field.getPlayerPokemon();
 
-      game.move.select(MoveId.SPLASH);
+      game.move.select(MoveId.CELEBRATE);
       await game.phaseInterceptor.to("TurnEndPhase");
       expect(player.isFullHp()).toBe(true); // first dodged
 
       await game.toNextTurn();
-      game.move.select(MoveId.SPLASH);
+      game.move.select(MoveId.CELEBRATE);
       await game.phaseInterceptor.to("TurnEndPhase");
 
       // Second SE hit connects.

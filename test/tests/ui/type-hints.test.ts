@@ -22,7 +22,7 @@ describe("UI - Type Hints", () => {
   beforeEach(async () => {
     game = new GameManager(phaserGame);
     game.settings.typeHints(true); //activate type hints
-    game.override.battleStyle("single").startingLevel(100).startingWave(1).enemyMoveset(MoveId.SPLASH);
+    game.override.battleStyle("single").startingLevel(100).startingWave(1).enemyMoveset(MoveId.CELEBRATE);
   });
 
   it("check immunity color", async () => {
@@ -31,7 +31,7 @@ describe("UI - Type Hints", () => {
       .startingLevel(100)
       .startingWave(1)
       .enemySpecies(SpeciesId.FLORGES)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .moveset([MoveId.DRAGON_CLAW]);
     game.settings.typeHints(true); //activate type hints
 
@@ -83,16 +83,16 @@ describe("UI - Type Hints", () => {
   it("should show the proper hint for a move in doubles after one of the enemy pokemon faints", async () => {
     game.override
       .enemySpecies(SpeciesId.ABRA)
-      .moveset([MoveId.SPLASH, MoveId.SHADOW_BALL, MoveId.SOAK])
-      .enemyMoveset([MoveId.SPLASH, MoveId.MEMENTO])
+      .moveset([MoveId.CELEBRATE, MoveId.SHADOW_BALL, MoveId.SOAK])
+      .enemyMoveset([MoveId.CELEBRATE, MoveId.MEMENTO])
       .battleStyle("double");
 
     await game.classicMode.startBattle(SpeciesId.MAGIKARP, SpeciesId.MAGIKARP);
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     // Use soak to change type of remaining abra to water
     game.move.select(MoveId.SOAK, 1);
 
-    await game.move.selectEnemyMove(MoveId.SPLASH);
+    await game.move.selectEnemyMove(MoveId.CELEBRATE);
     await game.move.selectEnemyMove(MoveId.MEMENTO);
     await game.toNextTurn();
 

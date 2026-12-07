@@ -147,7 +147,7 @@ const CUSTOM_DESCRIPTIONS: ReadonlyMap<number, string> = new Map([
     850,
     "Doubles secondary-effect chances, boosts wing, wind, and air moves by 30%, and increases experience gained by 20%.",
   ],
-  [429, "Retains its retreat trigger and guarantees escape from wild battles."],
+  [429, "Automatically sets up Protect once per battle on switch-in and guarantees escape from wild battles."],
   [335, "Curses a direct-damage attacker on fainting. Its attacks also have a 10% chance to Curse."],
   [687, "Punching moves restore 1/4 of the damage dealt."],
   [751, "Horn moves use Sp. Atk, deal 30% more damage, and restore 1/8 of damage dealt."],

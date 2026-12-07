@@ -42,6 +42,7 @@ import { GameModes } from "#enums/game-modes";
 import { PlayerGender } from "#enums/player-gender";
 import { TrainerType } from "#enums/trainer-type";
 import { UiMode } from "#enums/ui-mode";
+import { ChallengeType } from "#enums/challenge-type";
 import { Unlockables } from "#enums/unlockables";
 import type { Pokemon } from "#field/pokemon";
 import { BattlePhase } from "#phases/battle-phase";
@@ -60,8 +61,8 @@ import { awardRibbonsToSpeciesLine } from "#system/ribbons/ribbon-methods";
 import { TrainerData } from "#system/trainer-data";
 import { trainerConfigs } from "#trainers/trainer-config";
 import type { SessionSaveData } from "#types/save-data";
-import { checkSpeciesValidForChallenge, isNuzlockeChallenge } from "#utils/challenge-utils";
-import { fixedInt, isLocalServerConnected } from "#utils/common";
+import { applyChallenges, isNuzlockeChallenge } from "#utils/challenge-utils";
+import { BooleanHolder, fixedInt, isLocalServerConnected } from "#utils/common";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import i18next from "i18next";
 
@@ -171,7 +172,7 @@ export class GameOverPhase extends BattlePhase {
         globalScene.ui.setMode(
           UiMode.CONFIRM,
           () => {
-            globalScene.ui.fadeOut(1250).then(() => {
+            globalScene.ui.fadeOut(300).then(() => {
               globalScene.reset();
               globalScene.phaseManager.clearPhaseQueue();
               globalScene.gameData.loadSession(globalScene.sessionSlotId).then(() => {
@@ -196,7 +197,7 @@ export class GameOverPhase extends BattlePhase {
                   }
                 }
 
-                globalScene.ui.fadeIn(1250);
+                globalScene.ui.fadeIn(300);
                 this.end();
               });
             });
@@ -242,16 +243,12 @@ export class GameOverPhase extends BattlePhase {
       }
     }
     // Award ribbons to all Pokémon in the player's party that are considered valid
-    // for the current game mode and challenges.
+    // for the current game mode and challenges (i.e. usable in battle, PokeRogue 42d0afb8b).
     for (const pokemon of globalScene.getPlayerParty()) {
       const species = pokemon.species;
-      if (
-        checkSpeciesValidForChallenge(
-          species,
-          globalScene.gameData.getSpeciesDexAttrProps(species, pokemon.getDexAttr()),
-          false,
-        )
-      ) {
+      const challengeAllowed = new BooleanHolder(true);
+      applyChallenges(ChallengeType.POKEMON_IN_BATTLE, pokemon, challengeAllowed);
+      if (challengeAllowed.value) {
         awardRibbonsToSpeciesLine(species.speciesId, ribbonFlags as RibbonFlag);
       }
     }

@@ -200,7 +200,9 @@ describe("Endless dev scenario fixtures", () => {
 
   it("clears the offer UI and permits encounters beyond the original finale", () => {
     const offer = fs.readFileSync(path.join(process.cwd(), "src/phases/endless-offer-phase.ts"), "utf8");
-    const encounter = fs.readFileSync(path.join(process.cwd(), "src/phases/encounter-phase.ts"), "utf8");
+    const encounter = fs
+      .readFileSync(path.join(process.cwd(), "src/phases/encounter-phase.ts"), "utf8")
+      .replace(/\r\n/gu, "\n");
 
     expect(offer.match(/globalScene\.ui\.setMode\(UiMode\.MESSAGE\)/gu)).toHaveLength(2);
     expect(encounter).toContain(

@@ -97,6 +97,9 @@ describe("ER - Darmanitan Redux Bond -> Blunder (Battle Bond)", () => {
   });
 
   it("transforms Bond -> Blunder on a KO", async () => {
+    // src/field/pokemon.ts:3678-3689 gates Battle Bond behind innate unlock
+    // (power spike, not passive identity), so unlock the Battle Bond innate here.
+    game.override.passiveAbility(AbilityId.BATTLE_BOND);
     await game.classicMode.startBattle([BOND_ID]);
 
     const darmanitan = game.field.getPlayerPokemon();

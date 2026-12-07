@@ -106,8 +106,11 @@ export class DamageAnimPhase extends PokemonPhase {
   }
 
   public override end(pokemon?: Pokemon) {
+    if (this.isRetired()) {
+      return;
+    }
     const target = pokemon ?? (this.getPokemon() as Pokemon | undefined);
-    if (globalScene.currentBattle.isClassicFinalBoss && target) {
+    if (globalScene.currentBattle?.isClassicFinalBoss && target) {
       globalScene.initFinalBossPhaseTwo(target);
     } else {
       super.end();

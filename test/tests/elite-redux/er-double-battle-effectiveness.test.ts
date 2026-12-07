@@ -34,6 +34,8 @@ describe("ER double-battle type-effectiveness indicator", () => {
     game = new GameManager(phaserGame);
     game.override
       .battleStyle("double")
+      // src/battle-scene.ts:2337-2342 & 2445 intentionally force wave 1 wild battles to single.
+      .startingWave(2)
       .startingLevel(100)
       .enemyLevel(100)
       // Two enemies so getOpponents() returns a pair during command selection.

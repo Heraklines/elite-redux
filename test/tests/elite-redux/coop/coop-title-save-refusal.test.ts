@@ -28,6 +28,8 @@ describe("co-op title save refusal", () => {
     const scene = {
       gameData: {
         loadSession: vi.fn().mockResolvedValue(false),
+        consumeSessionLoadRefusalMessage: vi.fn().mockReturnValue(undefined),
+        restoreFunDebugSystemIsolation: vi.fn(),
       },
       gameMode: originalGameMode,
       sessionSlotId: -1,
@@ -118,6 +120,8 @@ describe("co-op title save refusal", () => {
     const scene = {
       gameData: {
         loadSession: vi.fn().mockRejectedValue(loadError),
+        consumeSessionLoadRefusalMessage: vi.fn().mockReturnValue(undefined),
+        restoreFunDebugSystemIsolation: vi.fn(),
       },
       gameMode: originalGameMode,
       sessionSlotId: -1,

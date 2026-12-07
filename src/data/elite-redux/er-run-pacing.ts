@@ -83,7 +83,7 @@ export function isErSprintRun(): boolean {
 
 /** Modes that share Classic's full run structure and may opt into Sprint pacing. */
 export function supportsErSprintPacing(modeId: GameModes): boolean {
-  return modeId === GameModes.CLASSIC || modeId === GameModes.CHALLENGE;
+  return modeId === GameModes.CLASSIC || modeId === GameModes.CHALLENGE || modeId === GameModes.FUN;
 }
 
 export function isErSprintMode(modeId: GameModes): boolean {

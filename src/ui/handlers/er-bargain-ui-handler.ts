@@ -131,23 +131,23 @@ export class ErBargainUiHandler extends UiHandler {
   private static readonly PICKER_VISIBLE_ROWS = 4;
 
   // Layout (logical 320x180 screen; container at y=-h so child (0,0) == top-left).
-  private static readonly OPT_X = 150;
-  private static readonly OPT_W = 162;
-  private static readonly OPT_Y = 16;
+  private static readonly OPT_X = 148;
+  private static readonly OPT_W = 166;
+  private static readonly OPT_Y = 23;
   /** Options panel height - kept short so the Check Team button fits beneath it. */
-  private static readonly PANEL_H = 94;
-  private static readonly ROW_Y0 = 29;
-  private static readonly ROW_STEP = 15;
+  private static readonly PANEL_H = 88;
+  private static readonly ROW_Y0 = 33;
+  private static readonly ROW_STEP = 13;
   /** The focused option's effect sub-box, inside the panel near its bottom. */
-  private static readonly DESC_Y = 82;
-  private static readonly DESC_H = 24;
-  /** Standalone Check Team button geometry (between the panel and dialogue box). */
-  private static readonly CT_X = 166;
-  private static readonly CT_Y = 114;
-  private static readonly CT_W = 130;
-  private static readonly CT_H = 14;
+  private static readonly DESC_Y = 84;
+  private static readonly DESC_H = 22;
+  /** Standalone Check Team button geometry (aligned with options panel). */
+  private static readonly CT_X = 148;
+  private static readonly CT_Y = 113;
+  private static readonly CT_W = 166;
+  private static readonly CT_H = 16;
   /** Foreboding violet tint applied to every framed window (Giratina's gloom). */
-  private static readonly FRAME_TINT = 0x8050b0;
+  private static readonly FRAME_TINT = 0x9a6ad0;
 
   constructor() {
     super(UiMode.ER_BARGAIN);
@@ -166,29 +166,37 @@ export class ErBargainUiHandler extends UiHandler {
     this.container.setVisible(false);
     ui.add(this.container);
 
-    // Opaque void backdrop.
-    this.bg = globalScene.add.rectangle(0, 0, w, h, 0x07030e, 1).setOrigin(0);
+    // Translucent Distortion veil over the live battle arena.
+    this.bg = globalScene.add.rectangle(0, 0, w, h, 0x0b0516, 0.78).setOrigin(0);
     this.container.add(this.bg);
 
+    // Subtle violet Distortion aura behind Giratina Origin.
+    const aura = globalScene.add.circle(74, 78, 44, 0x7a38c8, 0.16);
+    this.container.add(aura);
+
     // The actual animated Giratina Origin battle sprite, left side - the main
-    // visual. Loaded on demand in show(); hidden until it lands (the small
-    // portrait below stands in meanwhile).
-    this.giratina = globalScene.add.sprite(82, 88, "er_bargain_giratina");
+    // visual. Loaded on demand in show().
+    this.giratina = globalScene.add.sprite(74, 78, "er_bargain_giratina");
     this.giratina.setOrigin(0.5, 0.5);
     this.giratina.setVisible(false);
     this.container.add(this.giratina);
 
-    // Small PMD talking-head portrait in a framed box, bottom-left, sitting just
-    // above the dialogue box (the "speaker" headshot).
+    // Keep portraitWindow/portrait instantiated (hidden) so no existing
+    // references break, while avoiding the clashing yellow headshot over Giratina.
     this.portraitWindow = addWindow(6, h - 98, 52, 52);
-    this.portraitWindow.setTint(ErBargainUiHandler.FRAME_TINT);
+    this.portraitWindow.setVisible(false);
     this.container.add(this.portraitWindow);
     this.portrait = globalScene.add.sprite(32, h - 72, "er_bargain_giratina");
-    this.portrait.setOrigin(0.5, 0.5).setScale(0.28); // ~45px, fits the box
+    this.portrait.setOrigin(0.5, 0.5).setScale(0.28).setVisible(false);
     this.container.add(this.portrait);
 
-    this.titleText = addTextObject(w / 2, 3, "GIRATINA'S BARGAIN", TextStyle.WINDOW, { fontSize: "70px" });
-    this.titleText.setOrigin(0.5, 0).setColor("#c8a8f0");
+    // Native header window for Giratina's Bargain.
+    const headerWindow = addWindow(4, 3, w - 8, 18);
+    headerWindow.setTint(ErBargainUiHandler.FRAME_TINT);
+    this.container.add(headerWindow);
+
+    this.titleText = addTextObject(w / 2, 7, "GIRATINA'S BARGAIN", TextStyle.SUMMARY_HEADER, { fontSize: "56px" });
+    this.titleText.setOrigin(0.5, 0).setColor("#e0c4ff");
     this.container.add(this.titleText);
 
     // Framed panel for the bargain list (right side).

@@ -24,12 +24,12 @@ describe("Items - Grip Claw", () => {
 
     game.override
       .battleStyle("double")
-      .moveset([MoveId.TACKLE, MoveId.SPLASH, MoveId.ATTRACT])
+      .moveset([MoveId.TACKLE, MoveId.CELEBRATE, MoveId.ATTRACT])
       .startingHeldItems([{ name: "GRIP_CLAW", count: 1 }])
       .enemySpecies(SpeciesId.SNORLAX)
       .enemyAbility(AbilityId.UNNERVE)
       .ability(AbilityId.UNNERVE)
-      .enemyMoveset(MoveId.SPLASH)
+      .enemyMoveset(MoveId.CELEBRATE)
       .enemyHeldItems([
         { name: "BERRY", type: BerryType.SITRUS, count: 2 },
         { name: "BERRY", type: BerryType.LUM, count: 2 },
@@ -53,7 +53,7 @@ describe("Items - Grip Claw", () => {
     expect(enemy2HeldItemCount).toBeGreaterThan(0);
 
     game.move.select(MoveId.TACKLE, 0, BattlerIndex.ENEMY_2);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 1);
 
     await game.phaseInterceptor.to("BerryPhase", false);
 
@@ -82,7 +82,7 @@ describe("Items - Grip Claw", () => {
     expect(enemy2HeldItemCount).toBeGreaterThan(0);
 
     game.move.select(MoveId.ATTRACT, 0, BattlerIndex.ENEMY_2);
-    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.CELEBRATE, 1);
 
     await game.phaseInterceptor.to("BerryPhase", false);
 
@@ -93,6 +93,35 @@ describe("Items - Grip Claw", () => {
     expect(playerHeldItemCountAfter).toBe(playerHeldItemCount);
     expect(enemy1HeldItemCountsAfter).toBe(enemy1HeldItemCount);
     expect(enemy2HeldItemCountsAfter).toBe(enemy2HeldItemCount);
+  });
+
+  it("should not steal items when the holder faints from the target's contact damage", async () => {
+    game.override
+      .battleStyle("single")
+      .enemyAbility(AbilityId.ROUGH_SKIN)
+      .enemyMoveset(MoveId.CELEBRATE)
+      .criticalHits(false);
+    await game.classicMode.startBattle(SpeciesId.FEEBAS, SpeciesId.MILOTIC);
+
+    const playerPokemon = game.field.getPlayerPokemon();
+    const enemyPokemon = game.field.getEnemyPokemon();
+
+    const gripClaw = playerPokemon.getHeldItems()[0] as ContactHeldItemTransferChanceModifier;
+    vi.spyOn(gripClaw, "chance", "get").mockReturnValue(100);
+
+    const enemyHeldItemCount = getHeldItemCount(enemyPokemon);
+    expect(enemyHeldItemCount).toBeGreaterThan(0);
+
+    // Leave the holder low enough that Rough Skin's recoil knocks it out
+    playerPokemon.hp = 1;
+
+    game.move.use(MoveId.TACKLE);
+    await game.phaseInterceptor.to("FaintPhase");
+
+    // Enemy only used Celebrate, so enemy taking damage + holder fainting proves Tackle hit Rough Skin.
+    expect(enemyPokemon.hp).toBeLessThan(enemyPokemon.getMaxHp());
+    expect(playerPokemon.isFainted()).toBe(true);
+    expect(getHeldItemCount(enemyPokemon)).toBe(enemyHeldItemCount);
   });
 
   it("should not allow Pollen Puff to steal items when healing ally", async () => {

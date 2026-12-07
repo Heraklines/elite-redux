@@ -538,7 +538,7 @@ export class UI extends Phaser.GameObjects.Container {
     const rows = state == null ? [] : buildMoodyRecapRows(state, seedLabel);
     const baseSections: MoodyTransitionSection[] = [{ title: "Final build", lines: rows.map(row => row.label) }];
     return this.showMoodyReport({
-      title: "MOODY RUN RECAP",
+      title: "RUN RECAP",
       sections: buildMoodyDetailedRecapSections(baseSections, getMoodyLivePresentationSnapshot()?.recap),
       footer: "UP DOWN page   A continue",
     });
@@ -574,6 +574,12 @@ export class UI extends Phaser.GameObjects.Container {
 
   getMessageHandler(): BattleMessageUiHandler {
     return this.handlers[UiMode.MESSAGE] as BattleMessageUiHandler;
+  }
+
+  applyBattleTextBoxSize(): void {
+    (this.handlers[UiMode.MESSAGE] as { applyBattleTextBoxSize?: () => void } | undefined)?.applyBattleTextBoxSize?.();
+    (this.handlers[UiMode.COMMAND] as { applyBattleTextBoxSize?: () => void } | undefined)?.applyBattleTextBoxSize?.();
+    (this.handlers[UiMode.FIGHT] as { applyBattleTextBoxSize?: () => void } | undefined)?.applyBattleTextBoxSize?.();
   }
 
   processInfoButton(pressed: boolean) {

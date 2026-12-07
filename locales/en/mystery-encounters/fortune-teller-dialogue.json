@@ -1,20 +1,25 @@
 {
-  "intro": "A draped tent stands at the roadside, lanterns swaying. Inside, a glass orb glows over a worn star-chart.",
-  "speaker": "Fortune Teller",
-  "introDialogue": "Come, traveler. The road ahead is not as blind as you fear... let me read what waits for you.",
-  "title": "The Fortune Teller",
-  "description": "A roadside seer offers to read the path ahead. She senses {{eventName}} stirring in {{biomeName}}. Hear the prophecy and she will bend fate so it finds you, and mark the place on your map. Or keep your fortune unread and move on.",
-  "query": "Will you hear the prophecy?",
+  "intro": "A motionless Xatu perches atop a weathered stone pillar, its twin eyes fixed on distant horizons.",
+  "speaker": "Xatu",
+  "introDialogue": "Its right eye glimmers with what waits ahead, while its left eye reflects the wear of the road behind.",
+  "title": "Xatu's Two Visions",
+  "description": "Xatu senses {{eventName}} stirring in {{biomeName}}. Follow its right eye to bend fate toward that meeting, its left eye to mend the team, or test its foresight in battle.",
+  "query": "Which vision will you choose?",
   "option": {
     "1": {
-      "label": "Hear the prophecy",
-      "tooltip": "(+) Foretells the next mystery encounter and forces it to appear\n(+) Charts the foreseen biome onto your World Map",
-      "selected": "Her eyes cloud over. \"{{eventName}}... in {{biomeName}}. It is written now. Fate will carry you there.\""
+      "label": "Right Eye (Future)",
+      "tooltip": "(+) Queues {{eventName}} & charts {{biomeName}}\n(+) Grants {{moneyAmount}}",
+      "selected": "Xatu's right eye flares gold. {{eventName}} in {{biomeName}} is now bound to your path, and {{moneyAmount}} glints at the base of the pillar."
     },
     "2": {
-      "label": "Decline the reading",
-      "tooltip": "(-) Leave with your fortune unread",
-      "selected": "\"Some prefer to meet the road blind. Go well, then.\""
+      "label": "Left Eye (Past)",
+      "tooltip": "(+) Full party heal (HP, PP, status)\n(+) Great-tier blessing shop",
+      "selected": "A calm psychic ripple washes over the party, restoring their strength and revealing a pair of hidden keepsakes."
+    },
+    "3": {
+      "label": "Challenge Xatu",
+      "tooltip": "(!) Battle a catchable Boss Xatu\n(+) Ultra + Great-tier rewards",
+      "selected": "Xatu spreads its wings with a piercing cry, ready to test whether you can defy its foresight!"
     }
   }
 }

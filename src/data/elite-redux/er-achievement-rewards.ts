@@ -889,6 +889,48 @@ export function grantErAchievementReward(achvId: string): void {
   }
 }
 
+/**
+ * Idempotent catch-up grant for players who earned an achievement (e.g.
+ * BREEDERS_IN_SPACE -> Solrock System, Discord 4.2) before its permanent
+ * pokemon/title reward existed. Only grants missing permanent unlocks; never
+ * double-grants consumables (candy, eggs, vouchers).
+ */
+export function reconcileErAchievementRewards(gameData: {
+  achvUnlocks: Record<string, number>;
+  dexData: Record<number, { caughtAttr: bigint; seenAttr: bigint }>;
+  erTitles?: string[];
+}): SpeciesId[] {
+  const grantedSpecies: SpeciesId[] = [];
+  for (const achvId of Object.keys(gameData.achvUnlocks ?? {})) {
+    if (!gameData.achvUnlocks[achvId]) {
+      continue;
+    }
+    const entry = ER_ACHIEVEMENT_REWARDS[achvId];
+    if (!entry) {
+      continue;
+    }
+    const specs = Array.isArray(entry) ? entry : [entry];
+    for (const spec of specs) {
+      if (spec.kind === "pokemon") {
+        const root = rootSpeciesId(spec.species);
+        const dex = gameData.dexData[root];
+        if (dex && dex.caughtAttr === 0n) {
+          const bits = DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_VARIANT | DexAttr.DEFAULT_FORM;
+          dex.seenAttr |= bits;
+          dex.caughtAttr |= bits;
+          grantedSpecies.push(root);
+        }
+      } else if (spec.kind === "title") {
+        const titles = (gameData.erTitles ??= []);
+        if (!titles.includes(spec.title)) {
+          titles.push(spec.title);
+        }
+      }
+    }
+  }
+  return grantedSpecies;
+}
+
 /** Optional grant-time context that makes a description concrete (party size, rolled species). */
 interface RewardDescribeContext {
   /** Actual party size at grant time (candyTeam -> "...each of your N team members"). */

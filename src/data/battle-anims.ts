@@ -733,8 +733,9 @@ function loadAnimAssets(anims: AnimConfig[], startLoad?: boolean): Promise<void>
   return new Promise(resolve => {
     const backgrounds = new Set<string>();
     const sounds = new Set<string>();
+    let queuedAny = false;
     for (const a of anims) {
-      if (a.frames?.length === 0) {
+      if (!a || a.frames?.length === 0) {
         continue;
       }
       const animSounds = a.getSoundResourceNames();
@@ -745,20 +746,36 @@ function loadAnimAssets(anims: AnimConfig[], startLoad?: boolean): Promise<void>
       for (const abg of animBackgrounds) {
         backgrounds.add(abg);
       }
-      if (a.graphic) {
+      if (a.graphic && !globalScene.textures.exists(a.graphic)) {
         globalScene.loadSpritesheet(a.graphic, "battle_anims", 96);
+        queuedAny = true;
       }
     }
     for (const bg of backgrounds) {
-      globalScene.loadImage(bg, "battle_anims");
+      if (!globalScene.textures.exists(bg)) {
+        globalScene.loadImage(bg, "battle_anims");
+        queuedAny = true;
+      }
     }
     for (const s of sounds) {
-      globalScene.loadSe(s, "battle_anims", s);
+      if (!globalScene.cache.audio.exists(`battle_anims/${s}`)) {
+        globalScene.loadSe(s, "battle_anims", s);
+        queuedAny = true;
+      }
     }
     if (startLoad) {
-      globalScene.load.once(Phaser.Loader.Events.COMPLETE, () => resolve());
+      if (!queuedAny && !globalScene.load.isLoading()) {
+        resolve();
+        return;
+      }
+      const onComplete = () => resolve();
+      globalScene.load.once(Phaser.Loader.Events.COMPLETE, onComplete);
       if (!globalScene.load.isLoading()) {
         globalScene.load.start();
+      }
+      if (!globalScene.load.isLoading()) {
+        globalScene.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
+        resolve();
       }
     } else {
       resolve();

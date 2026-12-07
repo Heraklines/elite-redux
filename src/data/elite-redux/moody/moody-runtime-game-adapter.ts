@@ -1267,7 +1267,7 @@ export function notifyMoodyCoordinatorTurnStart(): void {
 }
 
 export function getMoodyCoordinatorExtraAbilityIds(pokemonId: number): readonly number[] {
-  const battle = globalScene.currentBattle;
+  const battle = globalScene?.currentBattle;
   const values = getMoodyCoordinatorEffectState("ability-carousel")?.values;
   if (
     battle == null
@@ -2247,10 +2247,14 @@ export function getMoodyCoordinatorRewardReplacementRule(
     baseCost,
     baseSacrifices,
   });
+  // The live target starts at cost 0 / sacrifices 0, so only trust it when a boon actually set the rule.
+  if (result == null || !result.commands.some(command => command.kind === "set-reward-replacement-cost")) {
+    return { disabled: false, cost: baseCost, sacrifices: baseSacrifices };
+  }
   return {
-    disabled: result?.target.reward.replacementDisabled ?? false,
-    cost: result?.target.reward.replacementCost ?? baseCost,
-    sacrifices: result?.target.reward.replacementSacrifices ?? baseSacrifices,
+    disabled: result.target.reward.replacementDisabled,
+    cost: result.target.reward.replacementCost,
+    sacrifices: result.target.reward.replacementSacrifices,
   };
 }
 

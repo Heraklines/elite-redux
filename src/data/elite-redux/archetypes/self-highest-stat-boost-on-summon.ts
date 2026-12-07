@@ -22,8 +22,8 @@
 
 import { PostSummonAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import type { TerrainType } from "#data/terrain";
 import type { EffectiveStat } from "#enums/stat";
-import type { TerrainType } from "#enums/terrain-type";
 import type { WeatherType } from "#enums/weather-type";
 import type { AbAttrBaseParams, AbAttrCondition } from "#types/ability-types";
 

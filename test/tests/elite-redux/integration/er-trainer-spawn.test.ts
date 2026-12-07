@@ -41,8 +41,14 @@ import { SpeciesId } from "#enums/species-id";
 import { TrainerType } from "#enums/trainer-type";
 import type { Trainer } from "#field/trainer";
 import { GameManager } from "#test/framework/game-manager";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+/** The species a roster member is fielded as at this level (its forced prevolution when underleveled). */
+function fieldedStage(speciesId: SpeciesId, level: number): SpeciesId {
+  return getPokemonSpecies(speciesId).getTrainerSpeciesForLevel(level, false);
+}
 
 describe("ER integration — trainer-overlay runtime hook spawns ER rosters", () => {
   let phaserGame: Phaser.Game;
@@ -94,8 +100,26 @@ describe("ER integration — trainer-overlay runtime hook spawns ER rosters", ()
     expect(enemyParty.length).toBeGreaterThan(0);
     // The enemy is drawn FROM the chosen ER roster (the roster-order shuffle in
     // applyErRosterOverride means it need not be roster[0] specifically).
-    const rosterSpecies = new Set(roster.map(m => m.speciesId));
-    expect(rosterSpecies.has(enemyParty[0].species.speciesId)).toBe(true);
+    // Members are fielded at the stage their scaled-down level allows.
+    const enemy = enemyParty[0];
+    const rosterSpecies = new Set(roster.map(m => fieldedStage(m.speciesId, enemy.level)));
+    expect(rosterSpecies.has(enemy.species.speciesId)).toBe(true);
+  });
+
+  it("never fields an evolution the member's level hasn't reached", async () => {
+    // Hell's early stat cap (460) is loose enough to let evolved roster mons through on its own.
+    setErDifficulty("hell");
+    game.override
+      .battleType(BattleType.TRAINER)
+      .randomTrainer({ trainerType: TrainerType.ACE_TRAINER })
+      .startingWave(2)
+      .startingLevel(5);
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    for (const enemy of game.scene.getEnemyParty()) {
+      expect(enemy.species.getTrainerSpeciesForLevel(enemy.level, false), enemy.species.name).toBe(
+        enemy.species.speciesId,
+      );
+    }
   });
 
   it("hasErRosterOverride is false for trainer classes not in the ER registry", () => {
@@ -117,7 +141,7 @@ describe("ER integration — trainer-overlay runtime hook spawns ER rosters", ()
     const enemy = game.scene.getEnemyParty()[0];
     // Find the roster member that was actually placed in slot 0 (the roster-order
     // shuffle means it isn't necessarily roster[0]).
-    const member = roster.find(m => m.speciesId === enemy.species.speciesId);
+    const member = roster.find(m => fieldedStage(m.speciesId, enemy.level) === enemy.species.speciesId);
     expect(member).toBeDefined();
     if (!member) {
       return;
@@ -129,7 +153,8 @@ describe("ER integration — trainer-overlay runtime hook spawns ER rosters", ()
     // The moveset is populated from the ER roster, not whatever the species
     // would have rolled. ER moves can be empty after id-map filtering — only
     // assert when the source had at least one survivable move.
-    if (member.moves.length > 0) {
+    // A devolved member rolls its own moves; only an undevolved one keeps the roster's.
+    if (member.moves.length > 0 && member.speciesId === enemy.species.speciesId) {
       const enemyMoveIds = enemy.moveset.map(m => m?.moveId).filter((m): m is number => m !== undefined);
       // Every move in the enemy's moveset should appear in the ER roster.
       // (We allow the enemy moveset to be a strict prefix because pokerogue

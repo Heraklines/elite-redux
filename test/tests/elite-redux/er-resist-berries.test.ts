@@ -67,7 +67,12 @@ describe.skipIf(!RUN)("ER resistance berries (#357)", () => {
   });
   beforeEach(async () => {
     game = new GameManager(phaserGame);
-    game.override.enemySpecies(SpeciesId.CHARIZARD); // Fire/Flying: weak to Water/Electric/Rock
+    // Wave 141 (non-boss, non-rival wild wave) avoids ER #419 wave-1 BST devolution (Charizard -> Charmeleon)
+    // without spawning a trainer or boss wave that pre-assigns resist berries.
+    game.override
+      .startingWave(141)
+      .disableTrainerWaves()
+      .enemySpecies(SpeciesId.CHARIZARD); // Fire/Flying(+Dragon): weak to Water/Electric/Rock/Dragon
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
   });
   afterEach(() => {
@@ -151,10 +156,13 @@ describe.skipIf(!RUN)("ER resistance berries (#357)", () => {
 
   it("trainer assignment: the berry always matches one of the holder's weaknesses", () => {
     const enemy = game.scene.getEnemyPokemon()!;
-    // Charizard (Fire/Flying) weaknesses among covered types: Water, Electric, Rock.
+    // Charizard (Fire/Flying + ER native Dragon extra type via er-type-nativization.ts)
+    // weaknesses among covered types: Water, Electric, Ice (0.5*2*2=2x), Rock, Dragon.
     const picked = pickErResistBerryType(enemy);
     expect(picked).not.toBeNull();
-    expect([PokemonType.WATER, PokemonType.ELECTRIC, PokemonType.ROCK]).toContain(picked);
+    expect([PokemonType.WATER, PokemonType.ELECTRIC, PokemonType.ICE, PokemonType.ROCK, PokemonType.DRAGON]).toContain(
+      picked,
+    );
 
     setErDifficulty("hell"); // 10% per-mon roll
     vi.spyOn(enemy as EnemyPokemon, "randBattleSeedInt").mockReturnValue(0); // roll passes, picks first weakness
@@ -173,7 +181,9 @@ describe.skipIf(!RUN)("ER resistance berries (#357)", () => {
       | ErResistBerryModifier
       | undefined;
     expect(held).toBeDefined();
-    expect([PokemonType.WATER, PokemonType.ELECTRIC, PokemonType.ROCK]).toContain(held!.resistType);
+    expect([PokemonType.WATER, PokemonType.ELECTRIC, PokemonType.ICE, PokemonType.ROCK, PokemonType.DRAGON]).toContain(
+      held!.resistType,
+    );
     expect(ER_RESIST_BERRY_BY_TYPE.has(held!.resistType)).toBe(true);
   });
 

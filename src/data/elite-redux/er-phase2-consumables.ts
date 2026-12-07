@@ -1,0 +1,327 @@
+import { globalScene } from "#app/global-scene";
+import { pokemonEvolutions, pokemonPrevolutions } from "#data/balance/pokemon-evolutions";
+import { allAbilities } from "#data/data-lists";
+import { pokemonFormChanges, type SpeciesFormChange } from "#data/pokemon-forms";
+import { AbilityId } from "#enums/ability-id";
+import { SpeciesFormKey } from "#enums/species-form-key";
+import { UiMode } from "#enums/ui-mode";
+import type { PlayerPokemon } from "#field/pokemon";
+import { ConsumablePokemonModifier } from "#modifiers/modifier";
+import type { ModifierType } from "#modifiers/modifier-type";
+import type { OptionSelectItem } from "#ui/abstract-option-select-ui-handler";
+import { randSeedInt } from "#utils/common";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
+import i18next from "i18next";
+
+/** Curated pool of top-tier abilities offered by the Ultimate Ability Capsule. */
+export const ER_ULTIMATE_CAPSULE_ABILITIES: readonly AbilityId[] = [
+  AbilityId.HUGE_POWER,
+  AbilityId.PURE_POWER,
+  AbilityId.MAGIC_GUARD,
+  AbilityId.REGENERATOR,
+  AbilityId.PRANKSTER,
+  AbilityId.SPEED_BOOST,
+  AbilityId.UNAWARE,
+  AbilityId.MULTISCALE,
+  AbilityId.PROTEAN,
+  AbilityId.ADAPTABILITY,
+  AbilityId.TOUGH_CLAWS,
+  AbilityId.SHEER_FORCE,
+  AbilityId.TECHNICIAN,
+  AbilityId.SERENE_GRACE,
+  AbilityId.STURDY,
+  AbilityId.LEVITATE,
+];
+
+/**
+ * Collects distinct abilities and innates from earlier evolutionary stages of
+ * `pokemon` (excluding its current active ability).
+ */
+export function getProdigalPreEvoAbilities(pokemon: PlayerPokemon): AbilityId[] {
+  const currentAbility = pokemon.getAbility().id;
+  const seen = new Set<AbilityId>([AbilityId.NONE, currentAbility]);
+  const results: AbilityId[] = [];
+
+  let cursor = pokemon.species.speciesId;
+  const visited = new Set<number>([cursor]);
+  while (Object.hasOwn(pokemonPrevolutions, cursor)) {
+    const prevId = pokemonPrevolutions[cursor];
+    if (visited.has(prevId)) {
+      break;
+    }
+    visited.add(prevId);
+    cursor = prevId;
+    const prevSpecies = getPokemonSpecies(prevId);
+    const form = prevSpecies.forms[0] ?? prevSpecies;
+    const candidates = [
+      form.ability1,
+      form.ability2,
+      form.abilityHidden,
+      ...prevSpecies.getPassiveAbilities(0),
+    ];
+    for (const ab of candidates) {
+      if (ab !== AbilityId.NONE && !seen.has(ab)) {
+        seen.add(ab);
+        results.push(ab);
+      }
+    }
+  }
+  return results;
+}
+
+/**
+ * A mon already in a Mega or Primal form can't use a chunk or orb again. Without this,
+ * in-Mega stance changes such as Aegislash Redux `mega` -> `mega-blade` would match.
+ */
+function isAlreadyMegaOrPrimal(pokemon: PlayerPokemon): boolean {
+  const key = pokemon.getFormKey();
+  return key.startsWith(SpeciesFormKey.MEGA) || key.startsWith(SpeciesFormKey.PRIMAL);
+}
+
+/** Dedupe form changes by target `formKey` while preserving registration order. */
+function dedupeByFormKey(changes: SpeciesFormChange[]): SpeciesFormChange[] {
+  const seen = new Set<string>();
+  const out: SpeciesFormChange[] = [];
+  for (const fc of changes) {
+    if (!seen.has(fc.formKey)) {
+      seen.add(fc.formKey);
+      out.push(fc);
+    }
+  }
+  return out;
+}
+
+/**
+ * Returns every Mega form change valid from `pokemon`'s current form (`preFormKey`),
+ * matching all keys starting with `mega` (vanilla `mega`, `mega-x`, `mega-y` as well as
+ * ER keys such as `mega-z`, `mega-male`, `mega-female`, `mega-blade`, `mega-storm`, `mega-decay`).
+ */
+export function findMegaFormChanges(pokemon: PlayerPokemon): SpeciesFormChange[] {
+  const changes = pokemonFormChanges[pokemon.species.speciesId];
+  if (!changes || isAlreadyMegaOrPrimal(pokemon)) {
+    return [];
+  }
+  const currentFormKey = pokemon.getFormKey();
+  return dedupeByFormKey(
+    changes.filter(fc => fc.preFormKey === currentFormKey && fc.formKey.startsWith(SpeciesFormKey.MEGA)),
+  );
+}
+
+/** Finds a Mega form change valid from `pokemon`'s current form, optionally targeting a specific `formKey`. */
+export function findMegaFormChange(pokemon: PlayerPokemon, targetFormKey?: string): SpeciesFormChange | null {
+  const candidates = findMegaFormChanges(pokemon);
+  if (candidates.length === 0) {
+    return null;
+  }
+  if (targetFormKey !== undefined) {
+    return candidates.find(fc => fc.formKey === targetFormKey) ?? null;
+  }
+  return candidates[0];
+}
+
+/** Returns every Primal form change valid from `pokemon`'s current form (`preFormKey`). */
+export function findPrimalFormChanges(pokemon: PlayerPokemon): SpeciesFormChange[] {
+  const changes = pokemonFormChanges[pokemon.species.speciesId];
+  if (!changes || isAlreadyMegaOrPrimal(pokemon)) {
+    return [];
+  }
+  const currentFormKey = pokemon.getFormKey();
+  return dedupeByFormKey(
+    changes.filter(fc => fc.preFormKey === currentFormKey && fc.formKey.startsWith(SpeciesFormKey.PRIMAL)),
+  );
+}
+
+/** Finds a Primal form change valid from `pokemon`'s current form, optionally targeting a specific `formKey`. */
+export function findPrimalFormChange(pokemon: PlayerPokemon, targetFormKey?: string): SpeciesFormChange | null {
+  const candidates = findPrimalFormChanges(pokemon);
+  if (candidates.length === 0) {
+    return null;
+  }
+  if (targetFormKey !== undefined) {
+    return candidates.find(fc => fc.formKey === targetFormKey) ?? null;
+  }
+  return candidates[0];
+}
+
+/** Formats a player-facing display name for a candidate form change (e.g. "Mega Charizard Y"). */
+export function getFormChangeDisplayName(pokemon: PlayerPokemon, fc: SpeciesFormChange): string {
+  const formIndex = pokemon.species.forms.findIndex(f => f.formKey === fc.formKey);
+  if (formIndex >= 0) {
+    const form = pokemon.species.forms[formIndex];
+    const localized = pokemon.species.getName(formIndex);
+    if (localized && localized !== pokemon.species.name) {
+      return localized;
+    }
+    if (form.formName) {
+      if (form.formName.toLowerCase().includes(pokemon.species.name.toLowerCase())) {
+        return form.formName;
+      }
+      return `${form.formName} ${pokemon.species.name}`;
+    }
+  }
+  const suffix = fc.formKey
+    .split("-")
+    .map(part => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+    .join(" ");
+  return `${suffix} ${pokemon.species.name}`;
+}
+
+/** Builds option-select menu entries for a multi-form Mega/Primal choice, including a trailing Cancel option. */
+export function buildFormChangePickerOptions(
+  pokemon: PlayerPokemon,
+  candidates: SpeciesFormChange[],
+  onSelect: (fc: SpeciesFormChange) => void,
+  onCancel: () => void,
+): OptionSelectItem[] {
+  const options: OptionSelectItem[] = candidates.map(fc => ({
+    semanticId: fc.formKey,
+    label: getFormChangeDisplayName(pokemon, fc),
+    handler: () => {
+      onSelect(fc);
+      return true;
+    },
+  }));
+  options.push({
+    semanticId: "cancel",
+    label: i18next.t("menu:cancel"),
+    handler: () => {
+      onCancel();
+      return true;
+    },
+  });
+  return options;
+}
+
+/** Opens the game's native `UiMode.OPTION_SELECT` menu so the player can pick which Mega/Primal form to enter. */
+export function openFormChangePicker(
+  pokemon: PlayerPokemon,
+  candidates: SpeciesFormChange[],
+  onSelect: (fc: SpeciesFormChange) => void,
+  onCancel: () => void,
+): void {
+  const options = buildFormChangePickerOptions(pokemon, candidates, onSelect, onCancel);
+  globalScene.ui.setModeWithoutClear(UiMode.OPTION_SELECT, { options, maxOptions: 6 }, null, true);
+}
+
+/** Finds any direct evolution for `pokemon`, ignoring level/item/time requirements. */
+export function findUnconditionalEvolution(pokemon: PlayerPokemon) {
+  // Same form rule as a normal evolution, so a Partner form can't be forced into the plain next stage.
+  const evos = (pokemonEvolutions[pokemon.species.speciesId] ?? []).filter(e => e.matchesForm(pokemon.getFormKey()));
+  if (evos.length === 0) {
+    return null;
+  }
+  return evos[0];
+}
+
+/** Finds an alternate/branching evolution (2nd+ branch if present, else first evolution). */
+export function findCrossEvolution(pokemon: PlayerPokemon) {
+  // Same form rule as a normal evolution, so a Partner form can't be forced into the plain next stage.
+  const evos = (pokemonEvolutions[pokemon.species.speciesId] ?? []).filter(e => e.matchesForm(pokemon.getFormKey()));
+  if (evos.length === 0) {
+    return null;
+  }
+  return evos.length > 1 ? evos[1] : evos[0];
+}
+
+export class ErStoneOfEvolutionModifier extends ConsumablePokemonModifier {
+  override apply(playerPokemon: PlayerPokemon): boolean {
+    const evo = findUnconditionalEvolution(playerPokemon);
+    if (!evo) {
+      return false;
+    }
+    globalScene.phaseManager.unshiftNew("EvolutionPhase", playerPokemon, evo, playerPokemon.level - 1, true);
+    return true;
+  }
+}
+
+function queueDirectFormChange(playerPokemon: PlayerPokemon, fc: SpeciesFormChange): void {
+  const phase = fc.quiet
+    ? globalScene.phaseManager.create("QuietFormChangePhase", playerPokemon, fc)
+    : globalScene.phaseManager.create("FormChangePhase", playerPokemon, fc, false);
+  globalScene.phaseManager.unshiftPhase(phase);
+}
+
+export class ErMegaStoneChunkModifier extends ConsumablePokemonModifier {
+  private readonly targetFormKey: string | undefined;
+
+  constructor(type: ModifierType, pokemonId: number, targetFormKey?: string) {
+    super(type, pokemonId);
+    this.targetFormKey = targetFormKey;
+  }
+
+  override apply(playerPokemon: PlayerPokemon): boolean {
+    const fc = findMegaFormChange(playerPokemon, this.targetFormKey);
+    if (!fc) {
+      return false;
+    }
+    queueDirectFormChange(playerPokemon, fc);
+    return true;
+  }
+}
+
+export class ErPrimalOrbModifier extends ConsumablePokemonModifier {
+  private readonly targetFormKey: string | undefined;
+
+  constructor(type: ModifierType, pokemonId: number, targetFormKey?: string) {
+    super(type, pokemonId);
+    this.targetFormKey = targetFormKey;
+  }
+
+  override apply(playerPokemon: PlayerPokemon): boolean {
+    const fc = findPrimalFormChange(playerPokemon, this.targetFormKey);
+    if (!fc) {
+      return false;
+    }
+    queueDirectFormChange(playerPokemon, fc);
+    return true;
+  }
+}
+
+export class ErProdigalAbilityCapsuleModifier extends ConsumablePokemonModifier {
+  override apply(playerPokemon: PlayerPokemon): boolean {
+    const candidates = getProdigalPreEvoAbilities(playerPokemon);
+    if (candidates.length === 0) {
+      return false;
+    }
+    const chosen = candidates[0];
+    playerPokemon.customPokemonData.ability = chosen;
+    const abilityName = allAbilities[chosen]?.name ?? "an ability";
+    globalScene.phaseManager.queueMessage(
+      `${playerPokemon.getNameToRender()} recalled ${abilityName} from its earlier form!`,
+    );
+    return true;
+  }
+}
+
+export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier {
+  override apply(playerPokemon: PlayerPokemon): boolean {
+    const custom = playerPokemon.customPokemonData as unknown as {
+      ability?: AbilityId;
+      erUltimateCapsuleUsed?: boolean;
+    };
+    if (custom.erUltimateCapsuleUsed) {
+      return false;
+    }
+    const current = playerPokemon.getAbility().id;
+    const pool = ER_ULTIMATE_CAPSULE_ABILITIES.filter(a => a !== current);
+    const chosen = pool.length > 0 ? pool[randSeedInt(pool.length)] : ER_ULTIMATE_CAPSULE_ABILITIES[0];
+    custom.ability = chosen;
+    custom.erUltimateCapsuleUsed = true;
+    const abilityName = allAbilities[chosen]?.name ?? "a new ability";
+    globalScene.phaseManager.queueMessage(
+      `${playerPokemon.getNameToRender()}'s ability became ${abilityName}!`,
+    );
+    return true;
+  }
+}
+
+export class ErEvoSplicerModifier extends ConsumablePokemonModifier {
+  override apply(playerPokemon: PlayerPokemon): boolean {
+    const evo = findCrossEvolution(playerPokemon);
+    if (!evo) {
+      return false;
+    }
+    globalScene.phaseManager.unshiftNew("EvolutionPhase", playerPokemon, evo, playerPokemon.level - 1, true);
+    return true;
+  }
+}

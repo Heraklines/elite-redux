@@ -40,7 +40,7 @@ describe.each<{ name: string; ability: AbilityId; status: StatusEffect }>([
       .enemyLevel(100)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(ability)
-      .enemyMoveset(MoveId.SPLASH);
+      .enemyMoveset(MoveId.CELEBRATE);
 
     // Mock Lumina Crash and Spore to be our status-inflicting moves of choice
     vi.spyOn(allMoves[MoveId.LUMINA_CRASH], "attrs", "get").mockReturnValue([new StatusEffectAttr(status, false)]);
@@ -70,7 +70,7 @@ describe.each<{ name: string; ability: AbilityId; status: StatusEffect }>([
     feebas.doSetStatus(status);
     expect(feebas.status?.effect).toBe(status);
 
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(MoveId.SKILL_SWAP);
     await game.toEndOfTurn();
 
@@ -93,7 +93,7 @@ describe.each<{ name: string; ability: AbilityId; status: StatusEffect }>([
 
     // And in battle, through Skill Swap.
     game.textInterceptor.clearLogs();
-    game.move.use(MoveId.SPLASH);
+    game.move.use(MoveId.CELEBRATE);
     await game.move.forceEnemyMove(MoveId.SKILL_SWAP);
     await game.toEndOfTurn();
 

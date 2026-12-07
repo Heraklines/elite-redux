@@ -82,7 +82,15 @@ function getAndWeightLevelMoves(pokemon: Pokemon): Map<MoveId, number> {
     allLevelMoves = pokemon.getLevelMoves(1, true, true, pokemon.hasTrainer());
   } catch (e) {
     console.warn("Error encountered trying to generate moveset for %s: %s", pokemon.species.name, e);
-    return movePool;
+    try {
+      // Fall back to direct species-form level moves rather than returning an empty pool.
+      allLevelMoves = pokemon
+        .getSpeciesForm(true)
+        .getLevelMoves()
+        .filter(lm => lm[0] > 0 && lm[0] <= pokemon.level);
+    } catch {
+      return movePool;
+    }
   }
 
   const level = pokemon.level;
@@ -360,7 +368,13 @@ function filterSupercededMoves(pool: Map<MoveId, number>, ...otherPools: Map<Mov
  * @param hasTrainer - Whether the Pokémon has a trainer
  * @param pokemon - The Pokémon having its moveset generated
  */
-function filterMovePool(pool: Map<MoveId, number>, isBoss: boolean, hasTrainer: boolean, pokemon: Pokemon): void {
+function filterMovePool(
+  pool: Map<MoveId, number>,
+  isBoss: boolean,
+  hasTrainer: boolean,
+  pokemon: Pokemon,
+  ignoreSoftBlocklists = false,
+): void {
   const isSingles = !globalScene.currentBattle?.double;
   const level = pokemon.level;
   const blockWeatherSettingMoves =
@@ -371,6 +385,9 @@ function filterMovePool(pool: Map<MoveId, number>, isBoss: boolean, hasTrainer: 
   const hasGorillaTactics = pokemon.hasAbilityWithAttr("GorillaTacticsAbAttr");
   for (const [moveId, weight] of pool) {
     const move = allMoves[moveId];
+    const noDoublesMovesInSingles = isSingles && FORBIDDEN_SINGLES_MOVES.has(moveId);
+    const applyLevelBasedDenyList = level >= LEVEL_BASED_DENYLIST_THRESHOLD && LEVEL_BASED_DENYLIST.has(moveId);
+    const isSoftBlocked = !ignoreSoftBlocklists && (noDoublesMovesInSingles || applyLevelBasedDenyList);
     if (
       weight <= 0
       || move.name.endsWith(" (N)") // Forbid unimplemented moves
@@ -378,8 +395,7 @@ function filterMovePool(pool: Map<MoveId, number>, isBoss: boolean, hasTrainer: 
       || (isBoss && (move.hasAttr("SacrificialAttr") || move.hasAttr("HpSplitAttr"))) // Bosses never get self ko moves or Pain Split
       || (hasTrainer && move.hasAttr("OneHitKOAttr")) // trainers never get OHKO moves
       || ((isBoss || hasTrainer) // Following conditions do not apply to normal wild pokemon
-        && ((isSingles && FORBIDDEN_SINGLES_MOVES.has(moveId)) // forbid doubles only moves in singles
-          || (level >= LEVEL_BASED_DENYLIST_THRESHOLD && LEVEL_BASED_DENYLIST.has(moveId)) // forbid level based denylist moves
+        && (isSoftBlocked
           || (move.hasAttr("WeatherChangeAttr") && blockWeatherSettingMoves) // Forbid weather setting moves if the pokemon has a weather summoning or suppressing ability
           || (move.hasAttr("TerrainChangeAttr") && blockTerrainSettingMoves) // Forbid terrain setting moves if the pokemon has a terrain summoning ability
           || (hasGorillaTactics && move.category === MoveCategory.STATUS))) // Forbid status moves if pokemon has Gorilla Tactics
@@ -785,7 +801,7 @@ function shouldRemoveRainDance(pokemon: Pokemon): boolean {
  */
 function shouldRemoveSunnyDay(pokemon: Pokemon): boolean {
   if (getExistingDamageMoveTypes(pokemon, false).has(PokemonType.FIRE)) {
-    return true;
+    return false;
   }
   // Solar power depends on having a move that is specially boosted
   for (const sunAbility of [
@@ -1117,10 +1133,15 @@ export function generateMoveset(pokemon: Pokemon, forceRivalSignatures = false):
 
   // Now, combine pools into one master pool.
   // The pools are kept around so we know where the move was sourced from
-  const movePool = new Map<MoveId, number>([...tmPool.entries(), ...eggMovePool.entries(), ...learnPool.entries()]);
+  let movePool = new Map<MoveId, number>([...tmPool.entries(), ...eggMovePool.entries(), ...learnPool.entries()]);
 
-  // Step 2: Filter out forbidden moves
+  // Step 2: Filter out forbidden moves (retry without soft blocklists if everything was filtered out)
+  const unfilteredMovePool = new Map(movePool);
   filterMovePool(movePool, isBoss, hasTrainer, pokemon);
+  if (movePool.size === 0 && unfilteredMovePool.size > 0) {
+    movePool = unfilteredMovePool;
+    filterMovePool(movePool, isBoss, hasTrainer, pokemon, true);
+  }
 
   // Step 3: Adjust weights for trainers
   if (hasTrainer) {
@@ -1175,11 +1196,58 @@ export function generateMoveset(pokemon: Pokemon, forceRivalSignatures = false):
   // Note: To force a secondary stab, call `forceStabMove` a second time, and pass `false` for the last parameter
   // Should also tweak the function to skip the signature move forcing step
 
-  // Step 5: Fill in remaining slots
+  // Step 5: Fill in remaining slots.
+  // Check live `baseWeights.size > 0` (NOT a stale `remainingPool` snapshot) so
+  // `filterUselessMoves` never strips moves out of the moveset when no
+  // replacements remain, which could otherwise empty the entire moveset.
   const remainingPool = filterPool(baseWeights, (m: MoveId) => !pokemon.moveset.some(mo => m === mo.moveId));
+  let filterPasses = 0;
   do {
     fillInRemainingMovesetSlots(pokemon, tmPool, eggMovePool, tmCount, eggMoveCount, baseWeights, remainingPool);
-  } while (remainingPool.length > 0 && filterUselessMoves(pokemon, willTera));
+    if (baseWeights.size === 0 || pokemon.moveset.length <= 1 || filterPasses++ >= 8) {
+      break;
+    }
+  } while (filterUselessMoves(pokemon, willTera));
+
+  // Final guarantee: a generated Pokemon must never leave moveset generation
+  // with zero moves (e.g. if every move was stripped or the level-move query
+  // produced an empty pool). Fall back to unfiltered level moves, then Tackle.
+  if (pokemon.moveset.length === 0) {
+    const fallbackIds: MoveId[] = [];
+    for (const moveId of unfilteredMovePool.keys()) {
+      if (allMoves[moveId] && !allMoves[moveId].name.endsWith(" (N)") && !fallbackIds.includes(moveId)) {
+        fallbackIds.push(moveId);
+        if (fallbackIds.length >= 4) {
+          break;
+        }
+      }
+    }
+    if (fallbackIds.length === 0) {
+      const rawSpeciesMoves = pokemon.getSpeciesForm(true).getLevelMoves();
+      for (const [learnLevel, moveId] of rawSpeciesMoves) {
+        if (
+          learnLevel <= pokemon.level
+          && allMoves[moveId]
+          && !allMoves[moveId].name.endsWith(" (N)")
+          && !fallbackIds.includes(moveId)
+        ) {
+          fallbackIds.push(moveId);
+          if (fallbackIds.length >= 4) {
+            break;
+          }
+        }
+      }
+    }
+    if (fallbackIds.length === 0) {
+      fallbackIds.push(MoveId.TACKLE);
+    }
+    for (const moveId of fallbackIds) {
+      pokemon.moveset.push(new PokemonMove(moveId));
+    }
+    console.warn(
+      `[moveset-gen] repaired empty moveset for ${pokemon.species.name} (id=${pokemon.species.speciesId} form=${pokemon.formIndex} lv=${pokemon.level}) -> [${fallbackIds.map(id => allMoves[id]?.name ?? id).join(", ")}]`,
+    );
+  }
 
   globalScene.movesetGenInProgress = false;
 }

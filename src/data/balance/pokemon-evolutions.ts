@@ -279,6 +279,18 @@ export class SpeciesFormEvolution {
   }
 
   /**
+   * Whether this evolution applies to a Pokemon in the given form. A form-agnostic evolution
+   * (`preFormKey == null`) skips "partner" forms: a Partner mon is already at final-stage
+   * strength, and evolving it would drop it into the plain next stage.
+   */
+  public matchesForm(formKey: string | null | undefined): boolean {
+    if (this.preFormKey == null) {
+      return formKey !== "partner";
+    }
+    return formKey === this.preFormKey;
+  }
+
+  /**
    * Checks if a Pokemon fulfills the requirements of this evolution.
    * @param pokemon {@linkcode Pokemon} who wants to evolve
    * @param forFusion defaults to False. Whether this evolution is meant for the secondary fused mon. In that case, use their form key.
@@ -289,7 +301,7 @@ export class SpeciesFormEvolution {
     return (
       pokemon.level >= this.level &&
       // Check form key, using the fusion's form key if we're checking the fusion
-      (this.preFormKey == null || (forFusion ? pokemon.getFusionFormKey() : pokemon.getFormKey()) === this.preFormKey) &&
+      this.matchesForm(forFusion ? pokemon.getFusionFormKey() : pokemon.getFormKey()) &&
       (this.condition == null || this.condition.conditionsFulfilled(pokemon, forFusion)) &&
       ((item ?? EvolutionItem.NONE) === (this.item ?? EvolutionItem.NONE))
     );
@@ -306,7 +318,7 @@ export class SpeciesFormEvolution {
       this.item != null &&
       pokemon.level >= this.level &&
       // Check form key, using the fusion's form key if we're checking the fusion
-      (this.preFormKey == null || (forFusion ? pokemon.getFusionFormKey() : pokemon.getFormKey()) === this.preFormKey) &&
+      this.matchesForm(forFusion ? pokemon.getFusionFormKey() : pokemon.getFormKey()) &&
       (this.condition == null || this.condition.conditionsFulfilled(pokemon))
     );
   }
@@ -1549,7 +1561,8 @@ export const pokemonEvolutions: PokemonEvolutions = {
     new SpeciesEvolution(SpeciesId.CHANSEY, 1, EvolutionItem.OVAL_STONE, {key: EvoCondKey.TIME, time: [TimeOfDay.DAWN, TimeOfDay.DAY]}, [20, 25, 25])
   ],
   [SpeciesId.URSARING]: [
-    new SpeciesEvolution(SpeciesId.URSALUNA, 1, EvolutionItem.PEAT_BLOCK, null, [70, 85, 100]) //Ursaring does not evolve into Bloodmoon Ursaluna
+    new SpeciesEvolution(SpeciesId.URSALUNA, 1, EvolutionItem.PEAT_BLOCK, null, [70, 85, 100]),
+    new SpeciesEvolution(SpeciesId.BLOODMOON_URSALUNA, 1, EvolutionItem.MOON_STONE, null, [70, 85, 100]),
   ],
   [SpeciesId.PILOSWINE]: [
     new SpeciesEvolution(SpeciesId.MAMOSWINE, 1, null, {key: EvoCondKey.MOVE, move: MoveId.ANCIENT_POWER}, [48, 56, 64])

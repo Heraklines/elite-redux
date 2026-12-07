@@ -15,6 +15,7 @@ import { EntryHazardTag } from "#data/arena-tag";
 import { getSerializedDailyRunConfig, parseDailySeed } from "#data/daily-seed/daily-seed-utils";
 import { allMoves, allSpecies } from "#data/data-lists";
 import { Egg } from "#data/egg";
+import { reconcileErAchievementRewards } from "#data/elite-redux/er-achievement-rewards";
 import { coopGateAccountWrite } from "#data/elite-redux/coop/coop-account-gate";
 import { isShowdownGuestFlipGated } from "#data/elite-redux/coop/coop-authoritative-gate";
 import { classifySessionProtection, enqueueSessionCloudMutation } from "#data/elite-redux/coop/coop-cloud-save-tail";
@@ -189,7 +190,16 @@ import type {
 import { RUN_HISTORY_LIMIT } from "#ui/run-history-ui-handler";
 import { applyChallenges } from "#utils/challenge-utils";
 import { fixedInt, NumberHolder, randInt, randSeedItem } from "#utils/common";
-import { decrypt, encrypt } from "#utils/data";
+import {
+  backupLocalStorageBeforeImport,
+  decodeImportedPrsvText,
+  decrypt,
+  discardLocalStorageBackup,
+  encrypt,
+  hasLocalStorageBackup,
+  restoreLocalStorageBackup,
+  validateImportedRunHistory,
+} from "#utils/data";
 import { getEnumKeys } from "#utils/enums";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { toCamelCase } from "#utils/strings";
@@ -941,8 +951,15 @@ export class GameData {
     }
   }
 
+  /** Cached last system JSON written to localStorage to skip redundant synchronous LZ/AES re-encryption. */
+  private lastLocalSystemJson: string | null = null;
+  /** The exact encrypted text last written, so a skip requires storage to still hold it. */
+  private lastLocalSystemStored: string | null = null;
+  private lastLocalSystemKey: string | null = null;
+
   public async saveSystem(forceSync = false): Promise<boolean> {
-    if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
+    // An armed Debug baseline isolates saves even after reset() has cleared gameMode.isFun.
+    if (this.funDebugSystemBaseline != null || isFunDebugModeActive(globalScene.gameMode?.isFun)) {
       this.beginFunDebugSystemIsolation();
       return true;
     }
@@ -955,7 +972,10 @@ export class GameData {
     const data = this.getSystemSaveData();
 
     const maxIntAttrValue = 0x80000000;
-    const systemData = JSON.stringify(data, (_k: any, v: any) =>
+    // The save timestamp goes first so the fingerprint below can strip exactly it; nested data
+    // (eggs, unlocks) carries its own "timestamp" fields that must stay part of the fingerprint.
+    const { timestamp: saveTimestamp, ...dataWithoutTimestamp } = data;
+    const systemData = JSON.stringify({ timestamp: saveTimestamp, ...dataWithoutTimestamp }, (_k: any, v: any) =>
       typeof v === "bigint" ? (v <= maxIntAttrValue ? Number(v) : v.toString()) : v,
     );
 
@@ -978,8 +998,23 @@ export class GameData {
       return false;
     }
 
-    const localSaved = trySetLocalStorageItem(systemLocalKey, encrypt(systemData, bypassLogin));
+    // Strip the volatile save timestamp when checking whether the actual system
+    // payload changed, avoiding redundant synchronous LZ+AES encryption on back-to-back saves.
+    const systemFingerprint = systemData.replace(/^\{"timestamp":\d+/, '{"timestamp":0');
+    // Skip only when storage still holds exactly what this instance last wrote: an import,
+    // a backup restore or another tab may have replaced it since.
+    const localUnchanged =
+      this.lastLocalSystemKey === systemLocalKey
+      && this.lastLocalSystemJson === systemFingerprint
+      && existingLocal != null
+      && existingLocal.length > 0
+      && existingLocal === this.lastLocalSystemStored;
+    const encryptedSystem = localUnchanged ? existingLocal : encrypt(systemData, bypassLogin);
+    const localSaved = localUnchanged || trySetLocalStorageItem(systemLocalKey, encryptedSystem);
     if (localSaved) {
+      this.lastLocalSystemKey = systemLocalKey;
+      this.lastLocalSystemJson = systemFingerprint;
+      this.lastLocalSystemStored = encryptedSystem;
       // This instance is now the source of truth for local bytes; later saves may overwrite.
       this.systemDataLoaded = true;
       this.warnedLocalStorageFull = false;
@@ -1100,7 +1135,7 @@ export class GameData {
     const currentKey = `data_${loggedInUser?.username}`;
     const candidates: string[] = [];
     for (const key of Object.keys(localStorage)) {
-      if (!key || key.endsWith("_bak") || key === currentKey || (key !== "data" && !key.startsWith("data_"))) {
+      if (!key || /_bak(_prev)?$/.test(key) || key === currentKey || (key !== "data" && !key.startsWith("data_"))) {
         continue;
       }
       candidates.push(key);
@@ -1175,7 +1210,7 @@ export class GameData {
     const candidates: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (!key || !key.startsWith("data_") || key.endsWith("_bak") || key === currentKey) {
+      if (!key || !key.startsWith("data_") || /_bak(_prev)?$/.test(key) || key === currentKey) {
         continue;
       }
       candidates.push(key);
@@ -1521,6 +1556,10 @@ export class GameData {
     // vanilla; shiny/candies land on the RDX entry). Additive + idempotent.
     migrateErReduxDexHijack(this);
 
+    // Discord 4.2: idempotent catch-up for permanent achievement rewards (e.g.
+    // BREEDERS_IN_SPACE -> Solrock System) earned before the reward existed.
+    reconcileErAchievementRewards(this);
+
     // Existing accounts receive the Discord 1k gift only after their full dex
     // has loaded and migrations have consolidated ownership to line roots.
     this.grantDiscord1kT2ShinyOnce();
@@ -1535,8 +1574,18 @@ export class GameData {
 
       if (cachedSystemDataStr) {
         const cachedSystemData = GameData.parseSystemData(cachedSystemDataStr);
-        if (cachedSystemData.timestamp > systemData.timestamp) {
-          console.debug("Using cached system data");
+        const hasProgress = (d: SystemSaveData): boolean =>
+          (d.gameStats?.playTime ?? 0) > 0
+          || (d.gameStats?.battles ?? 0) > 0
+          || Object.keys(d.achvUnlocks ?? {}).length > 0
+          || (d.eggs?.length ?? 0) > 0;
+        const incomingBlankOverProgress = !hasProgress(systemData) && hasProgress(cachedSystemData);
+        if (cachedSystemData.timestamp > systemData.timestamp || incomingBlankOverProgress) {
+          console.debug(
+            incomingBlankOverProgress
+              ? "Preserving cached system data over blank incoming save (wipe guard)"
+              : "Using cached system data",
+          );
           systemData = cachedSystemData;
           systemDataStr = cachedSystemDataStr;
         }
@@ -1933,6 +1982,9 @@ export class GameData {
    * @param status - The completion status to set
    */
   public saveTutorialFlag(tutorial: Tutorial, status: boolean): void {
+    if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
+      return;
+    }
     // Grab the prior save data tutorial
     const saveDataKey = getDataTypeKey(GameDataType.TUTORIALS);
     const tutorials: TutorialFlags = Object.hasOwn(localStorage, saveDataKey)
@@ -1972,6 +2024,9 @@ export class GameData {
   }
 
   public saveSeenDialogue(dialogue: string): boolean {
+    if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
+      return true;
+    }
     const key = getDataTypeKey(GameDataType.SEEN_DIALOGUES);
     const dialogues: object = this.getSeenDialogues();
 
@@ -2125,8 +2180,8 @@ export class GameData {
     const localEncrypted = localStorage.getItem(localKey);
 
     // Offline/guest saves have no cloud replica to reconcile.
-    if (bypassLogin && localEncrypted != null) {
-      return this.parseSessionData(decrypt(localEncrypted, true));
+    if (bypassLogin) {
+      return localEncrypted != null ? this.parseSessionData(decrypt(localEncrypted, true)) : undefined;
     }
 
     // A logged-in solo cache is not automatically authoritative: another
@@ -6020,7 +6075,8 @@ export class GameData {
     if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
       this.beginFunDebugSystemIsolation();
     }
-    const debugBaseline = isFunDebugModeActive(globalScene.gameMode?.isFun) ? this.getFunDebugBaselineSaveData() : null;
+    // Null unless a Debug baseline is armed; checked without isFun so a reset can't unlock real saves.
+    const debugBaseline = this.getFunDebugBaselineSaveData();
     const systemData =
       debugBaseline
       ?? (useCachedSystem
@@ -6643,10 +6699,11 @@ export class GameData {
       reader.onload = (_ => {
         return e => {
           const dataName = i18next.t(`gameData:${toCamelCase(GameDataType[dataType])}`);
-          let dataStr = AES.decrypt(e.target?.result?.toString()!, saveKey).toString(enc.Utf8); // TODO: is this bang correct?
+          let dataStr = "";
           let valid = false;
           let parsedImportedSession: SessionSaveData | null = null;
           try {
+            dataStr = decodeImportedPrsvText(e.target?.result?.toString() ?? "");
             switch (dataType) {
               case GameDataType.SYSTEM: {
                 dataStr = this.convertSystemDataStr(dataStr);
@@ -6662,13 +6719,7 @@ export class GameData {
                 break;
               }
               case GameDataType.RUN_HISTORY: {
-                const data = JSON.parse(dataStr);
-                const keys = Object.keys(data);
-                keys.forEach(key => {
-                  const entryKeys = Object.keys(data[key]);
-                  valid =
-                    ["isFavorite", "isVictory", "entry"].every(v => entryKeys.includes(v)) && entryKeys.length === 3;
-                });
+                valid = validateImportedRunHistory(dataStr);
                 break;
               }
               case GameDataType.SETTINGS:
@@ -6794,6 +6845,9 @@ export class GameData {
                         if (localStorage.getItem(dataKey) !== localBeforeCloud) {
                           return false;
                         }
+                        if (!backupLocalStorageBeforeImport(dataKey).ok) {
+                          return false;
+                        }
                         return (
                           trySetLocalStorageItem(dataKey, encrypted) && localStorage.getItem(dataKey) === encrypted
                         );
@@ -6811,6 +6865,9 @@ export class GameData {
                 if (protectedCoopImport) {
                   // An authenticated CAS/tombstone authority is required for durable co-op rows.
                   return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                }
+                if (!backupLocalStorageBeforeImport(dataKey).ok) {
+                  return displayError("Import aborted: not enough browser storage to back up your current save.");
                 }
                 const encrypted = encrypt(dataStr, bypassLogin);
                 if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
@@ -6835,6 +6892,133 @@ export class GameData {
     if (!isIos()) {
       saveFile.click();
     }
+  }
+
+  public hasSystemBackup(): boolean {
+    const dataKey = `${getDataTypeKey(GameDataType.SYSTEM, 0)}_${loggedInUser?.username}`;
+    return hasLocalStorageBackup(dataKey);
+  }
+
+  public restoreSystemBackup(): void {
+    const dataKey = `${getDataTypeKey(GameDataType.SYSTEM, 0)}_${loggedInUser?.username}`;
+    if (!hasLocalStorageBackup(dataKey)) {
+      return;
+    }
+    globalScene.ui.showText("Restore your pre-import save backup?", null, () => {
+      globalScene.ui.setOverlayMode(
+        UiMode.CONFIRM,
+        () => {
+          if (!restoreLocalStorageBackup(dataKey)) {
+            globalScene.ui.showText(
+              "Failed to restore backup.",
+              null,
+              () => globalScene.ui.showText("", 0),
+              fixedInt(1500),
+            );
+            return;
+          }
+          window.location.reload();
+        },
+        () => {
+          globalScene.ui.revertMode();
+          globalScene.ui.showText("", 0);
+        },
+        false,
+        -98,
+      );
+    });
+  }
+
+  public discardSystemBackup(): void {
+    const dataKey = `${getDataTypeKey(GameDataType.SYSTEM, 0)}_${loggedInUser?.username}`;
+    discardLocalStorageBackup(dataKey);
+    globalScene.ui.showText("Backup discarded.", null, () => globalScene.ui.showText("", 0), fixedInt(1200));
+  }
+
+  /**
+   * Import a `.prsv` file dropped onto the Title Screen (SYSTEM or RUN_HISTORY),
+   * snapshotting the existing save to `<key>_bak` / `<key>_bak_prev` and aborting if backup fails.
+   * Session saves require slot selection via Manage Data -> Import Session so no
+   * slot is clobbered and all session/co-op guards remain intact.
+   */
+  public importDroppedPrsvText(rawText: string): void {
+    const displayError = (error: string) =>
+      globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(1500));
+
+    let dataStr = "";
+    try {
+      dataStr = decodeImportedPrsvText(rawText);
+    } catch (ex) {
+      console.error(ex);
+      displayError(i18next.t("menuUiHandler:importCorrupt", { dataName: "Save" }));
+      return;
+    }
+
+    let detectedType: GameDataType | null = null;
+    try {
+      const parsed = JSON.parse(dataStr);
+      if (parsed && typeof parsed === "object") {
+        if ("dexData" in parsed && "timestamp" in parsed) {
+          detectedType = GameDataType.SYSTEM;
+        } else if ("party" in parsed && "enemyParty" in parsed && "timestamp" in parsed) {
+          displayError("Use Manage Data -> Import Session to pick a run slot.");
+          return;
+        } else if (validateImportedRunHistory(dataStr)) {
+          detectedType = GameDataType.RUN_HISTORY;
+        }
+      }
+    } catch {
+      displayError(i18next.t("menuUiHandler:importCorrupt", { dataName: "Save" }));
+      return;
+    }
+
+    if (detectedType === null) {
+      displayError(i18next.t("menuUiHandler:importCorrupt", { dataName: "Save" }));
+      return;
+    }
+
+    const dataKey = `${getDataTypeKey(detectedType, 0)}_${loggedInUser?.username}`;
+    const dataName = i18next.t(`gameData:${toCamelCase(GameDataType[detectedType])}`);
+    let normalized = dataStr;
+    try {
+      if (detectedType === GameDataType.SYSTEM) {
+        normalized = this.convertSystemDataStr(dataStr);
+        normalized = normalized.replace(/"playTime":\d+/, `"playTime":${this.gameStats.playTime + 60}`);
+        const sys = GameData.parseSystemData(normalized);
+        if (!sys.dexData || !sys.timestamp) {
+          displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+          return;
+        }
+      }
+    } catch (ex) {
+      console.error(ex);
+      displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+      return;
+    }
+
+    globalScene.ui.showText(i18next.t("menuUiHandler:confirmImport", { dataName }), null, () => {
+      globalScene.ui.setOverlayMode(
+        UiMode.CONFIRM,
+        () => {
+          if (!backupLocalStorageBeforeImport(dataKey).ok) {
+            displayError("Import aborted: not enough browser storage to back up your current save.");
+            return;
+          }
+          const encrypted = encrypt(normalized, bypassLogin);
+          if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
+            displayError(i18next.t("menuUiHandler:importError", { dataName }));
+            return;
+          }
+          window.location.reload();
+        },
+        () => {
+          globalScene.ui.revertMode();
+          globalScene.ui.showText("", 0);
+        },
+        false,
+        -98,
+      );
+    });
   }
 
   private initDexData(): void {

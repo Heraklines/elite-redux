@@ -82,23 +82,18 @@ describe.skipIf(!RUN)("ER newcomer species icon resolution (save-slot / party UI
     }
   });
 
-  // Regitube ships front-only art; its published icon atlas lacks the 0001.png
-  // frame, so the icon key rendered a black/missing box (live tester report). The
-  // maintainer fix derives the icon from the downscaled FRONT sprite.
-  it("Regitube derives its icon from the FRONT sprite atlas at a downscaled scale", () => {
-    // The icon key is unchanged (still er_icon__regitube), but the atlas it loads
-    // is the front sprite atlas, whose 0001.png frame always exists.
+  // Regitube now ships a bespoke `icon.png` atlas (same 2-frame 32x32 shape as
+  // the other slug newcomers), replacing the earlier front-sprite workaround.
+  it("Regitube uses its bespoke icon atlas at native scale", () => {
     const source = ErCustomSpecies.getIconAtlasSourcePath(ER_REGITUBE_SPECIES_ID);
-    expect(source, "Regitube icon sources from front atlas").toBe("elite-redux/regitube/front");
-    expect(ErCustomSpecies.usesIconFromFront(ER_REGITUBE_SPECIES_ID)).toBe(true);
-    expect(ER_NEWCOMER_FRONT_ICON_SLUGS.has("regitube")).toBe(true);
+    expect(source, "Regitube icon sources from bespoke icon atlas").toBe("elite-redux/regitube/icon");
+    expect(ErCustomSpecies.usesIconFromFront(ER_REGITUBE_SPECIES_ID)).toBe(false);
+    expect(ER_NEWCOMER_FRONT_ICON_SLUGS.has("regitube")).toBe(false);
 
     const sp = getPokemonSpecies(ER_REGITUBE_SPECIES_ID as SpeciesId);
-    // Icon key + frame unchanged (frame present in front.json); scale downshifts.
     expect(sp.getIconAtlasKey(0, false, 0)).toBe("er_icon__regitube");
     expect(sp.getIconId(false, 0, false, 0)).toBe("0001.png");
-    expect(sp.getIconScale(0)).toBeLessThan(1);
-    expect(sp.getIconScale(0)).toBeGreaterThan(0);
+    expect(sp.getIconScale(0)).toBe(1);
   });
 
   it("the other slug newcomers keep a bespoke icon atlas at native scale", () => {

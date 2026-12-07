@@ -377,7 +377,7 @@ export function applyErEndlessBattleStart(): void {
 }
 
 export function prepareErEndlessBattleRuntime(): ErEndlessBattleRuntimeSaveData | undefined {
-  if (!isErEndlessContinuationActive()) {
+  if (!isErEndlessContinuationActive() || !globalScene.currentBattle) {
     return undefined;
   }
   const wave = globalScene.currentBattle.waveIndex;
@@ -520,6 +520,11 @@ export function applyErEndlessCalculatedDamage(
   move: Move,
   damage: number,
 ): number {
+  // Never resurrect an explicit 0 (e.g. False Swipe / Hold Back at 1 HP,
+  // Disguise, or barriers) through toDmgValue's minimum-1 clamp.
+  if (damage <= 0) {
+    return 0;
+  }
   let result = damage;
   if (
     hasErEndlessRift("echo-chamber")

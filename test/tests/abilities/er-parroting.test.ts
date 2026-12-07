@@ -32,7 +32,7 @@ describe("ER Ability - Parroting", () => {
       .ability(ErAbilityId.PARROTING as unknown as AbilityId)
       .enemyAbility(AbilityId.BALL_FETCH)
       .enemySpecies(SpeciesId.MAGIKARP)
-      .moveset([MoveId.SPLASH]);
+      .moveset([MoveId.CELEBRATE]);
   });
 
   test("copies an enemy's sound move (Hyper Voice), damaging the enemy", async () => {
@@ -41,7 +41,7 @@ describe("ER Ability - Parroting", () => {
     const enemy = game.field.getEnemyPokemon();
     const enemyHpBefore = enemy.hp;
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("BerryPhase");
 
     // Enemy's Hyper Voice doesn't hurt itself; any enemy HP loss is Parroting's
@@ -55,7 +55,7 @@ describe("ER Ability - Parroting", () => {
     const enemy = game.field.getEnemyPokemon();
     const enemyHpBefore = enemy.hp;
 
-    game.move.select(MoveId.SPLASH);
+    game.move.select(MoveId.CELEBRATE);
     await game.phaseInterceptor.to("BerryPhase");
 
     expect(enemy.hp).toBe(enemyHpBefore);

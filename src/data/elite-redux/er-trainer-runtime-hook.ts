@@ -56,6 +56,7 @@ import {
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { erBattleFormDumpToBaseSpeciesId } from "#data/elite-redux/init-elite-redux-er-custom-form-changes";
 import { isErEndlessContinuationActive } from "#data/elite-redux/er-endless-continuation";
+import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { ER_MEGA_FORMS } from "#data/elite-redux/er-mega-forms";
 import { ER_MEGA_STONE_NAME_BY_ITEM } from "#data/elite-redux/er-mega-stone-item-ids";
 import { grantErResistBerries, maybeAssignErResistBerry } from "#data/elite-redux/er-resist-berries";
@@ -343,7 +344,9 @@ export function getErTrainerForTrainer(trainer: Trainer): ErTrainerRegistryEntry
       // Optional-chained: getErTrainerForTrainer is also reachable from lighter
       // contexts (e.g. hasErRosterOverride checks, tests) where the Trainer has
       // no party template yet — skip the size preference there.
-      const partySize = trainer.getPartyTemplate?.()?.size ?? 0;
+      const templateSize = trainer.getPartyTemplate?.()?.size ?? 0;
+      const levelsSize = globalScene.currentBattle?.enemyLevels?.length ?? 0;
+      const partySize = Math.max(templateSize, levelsSize);
       const bigEnough = partySize > 0 ? pool.filter(t => selectErRoster(t, tier).length >= partySize) : [];
       const usablePool = bigEnough.length > 0 ? bigEnough : pool;
       // Wave-appropriate, story-ordered pick (#225): sort the *unused* pool by
@@ -457,7 +460,7 @@ export function applyErRosterOverride(trainer: Trainer, index: number): EnemyPok
   // subset that varies across runs (instead of always the first N members).
   const order = getRosterOrder(trainer, roster.length, tier);
   const memberIndex = order[index] ?? index;
-  return buildErEnemyFromMember(trainer, index, roster[memberIndex]);
+  return buildErEnemyFromMember(trainer, index, roster[memberIndex], true);
 }
 
 /**
@@ -472,6 +475,8 @@ function buildErEnemyFromMember(
   trainer: Trainer,
   index: number,
   member: ErPartyMemberRegistered,
+  /** Generic rosters only: rivals evolve their own early roster up afterward, factory sets are fixed builds. */
+  stageToLevel = false,
 ): EnemyPokemon | null {
   // ER battle-FORM dump species (e.g. Wispywaspy Hivemind) are not real standalone
   // battlers - they have no usable learnset, so a trainer fielding one spawns a mon
@@ -485,12 +490,20 @@ function buildErEnemyFromMember(
   }
   const battle = globalScene.currentBattle;
   const level = battle.enemyLevels?.[index] ?? member.level;
+  // Rosters are authored at ROM levels; once scaled down, field the stage this level allows
+  // (a level-2 trainer gets Dewpider Redux, not Araquanid Redux; Nincada, not Shedinja).
+  const stageId = stageToLevel ? species.getTrainerSpeciesForLevel(level, false) : species.speciesId;
+  const fielded = stageId === species.speciesId ? species : (getPokemonSpecies(stageId) ?? species);
+  const devolved = fielded !== species;
   const trainerSlot = !trainer.isDouble() || !(index % 2) ? TrainerSlot.TRAINER : TrainerSlot.TRAINER_PARTNER;
-  const enemy: EnemyPokemon = globalScene.addEnemyPokemon(species, level, trainerSlot);
-  enemy.abilityIndex = member.abilitySlot;
+  const enemy: EnemyPokemon = globalScene.addEnemyPokemon(fielded, level, trainerSlot);
+  enemy.abilityIndex = devolved
+    ? Math.min(member.abilitySlot, Math.max(0, enemy.getSpeciesForm().getAbilityCount() - 1))
+    : member.abilitySlot;
   enemy.ivs = [member.ivs[0], member.ivs[1], member.ivs[2], member.ivs[3], member.ivs[4], member.ivs[5]];
   enemy.nature = member.nature as Nature;
-  if (member.moves.length > 0) {
+  // A devolved mon keeps its own level-appropriate moves instead of the evolved form's set.
+  if (member.moves.length > 0 && !devolved) {
     const moves = member.moves.map(id => new PokemonMove(id));
     enemy.moveset = moves;
     enemy.summonData.moveset = moves;
@@ -1155,7 +1168,9 @@ export function enforceErEliteBstCurve(enemy: EnemyPokemon): void {
       globalScene.gameMode?.isDaily ||
       globalScene.gameMode?.isShowdown ||
       erColosseumBattleActive ||
-      (globalScene.currentBattle?.isBattleMysteryEncounter?.() ?? false)
+      (globalScene.currentBattle?.isBattleMysteryEncounter?.() ?? false) ||
+      // Fun Mode's Pokemon randomizer is meant to be fully random (the constructor skips the cap too).
+      (globalScene.gameMode?.isFun && getFunModeConfig().randomizePokemon)
     ) {
       return;
     }
@@ -1224,6 +1239,12 @@ export function enforceErEliteBstCurve(enemy: EnemyPokemon): void {
       const windowStart = Math.max(0, pool.length - 40);
       const idx = windowStart + (hashErSelectionSeed(`${globalScene.seed}:bstcap:${wave}:${enemy.id}`) % (pool.length - windowStart));
       current = getPokemonSpecies(pool[idx].speciesId);
+      // The swap-in is an unrelated species: field the stage its level allows (Sentret at level 2, not Furret).
+      const stagedId =
+        enemy.trainerSlot === TrainerSlot.NONE
+          ? current.getWildSpeciesForLevel(enemy.level, false, enemy.isBoss(), globalScene.gameMode)
+          : current.getTrainerSpeciesForLevel(enemy.level, false);
+      current = getPokemonSpecies(stagedId) ?? current;
     }
     const formChanged = current === originalSpecies && originalFormIndex !== 0;
     if (current === originalSpecies && !formChanged) {

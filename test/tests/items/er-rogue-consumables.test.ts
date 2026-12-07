@@ -32,7 +32,7 @@ describe("ER Rogue consumables — Ability Randomizer / Move Slot Expander", () 
   });
 
   test("Ability Randomizer changes the active ability (slot 0) and never rolls Truant/Slow Start", async () => {
-    await game.classicMode.startBattle([SpeciesId.BULBASAUR]);
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
     const pokemon = game.field.getPlayerPokemon();
     const original = pokemon.getAbility().id;
 
@@ -52,7 +52,7 @@ describe("ER Rogue consumables — Ability Randomizer / Move Slot Expander", () 
   });
 
   test("Ability Randomizer targets the chosen innate slot, leaving the active ability untouched", async () => {
-    await game.classicMode.startBattle([SpeciesId.BULBASAUR]);
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
     const pokemon = game.field.getPlayerPokemon();
 
     // Give the Pokémon a concrete innate in slot 1 (passive slot 0) so that slot
@@ -75,12 +75,15 @@ describe("ER Rogue consumables — Ability Randomizer / Move Slot Expander", () 
   });
 
   test("Ability Randomizer works on a mega (form-derived) Pokémon", async () => {
-    await game.classicMode.startBattle([SpeciesId.BULBASAUR]);
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
     const pokemon = game.field.getPlayerPokemon();
 
     // Simulate being in a mega / G-max form (abilities derived from the form's
-    // species data — see Pokemon.usesFormDerivedAbilities).
-    vi.spyOn(pokemon, "usesFormDerivedAbilities").mockReturnValue(true);
+    // species data — see Pokemon.baseUsesFormDerivedAbilities / customAbilityOverridesApply).
+    vi.spyOn(
+      pokemon as unknown as { baseUsesFormDerivedAbilities: () => boolean },
+      "baseUsesFormDerivedAbilities",
+    ).mockReturnValue(true);
     const formAbility = pokemon.getAbility().id;
 
     // A pre-existing BASE-form override is correctly shadowed while form-derived
@@ -100,7 +103,7 @@ describe("ER Rogue consumables — Ability Randomizer / Move Slot Expander", () 
   });
 
   test("Move Slot Expander raises the move cap from 4 to 5, once only", async () => {
-    await game.classicMode.startBattle([SpeciesId.BULBASAUR]);
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
     const pokemon = game.field.getPlayerPokemon();
 
     expect(pokemon.getMaxMoveCount()).toBe(4);

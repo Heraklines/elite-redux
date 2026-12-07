@@ -638,12 +638,17 @@ export function applyErFakemonPitchEggMoves(): number {
   if (!isNewPokemonContentEnabled()) {
     return 0;
   }
+  const table = speciesEggMoves as Record<number, MoveId[]>;
   let wired = 0;
   for (const def of ER_FAKEMON_PITCH_SPECIES) {
     if (def.eggMoveSource === undefined) {
       continue;
     }
-    (speciesEggMoves as Record<number, MoveId[]>)[def.id] = [...(speciesEggMoves[def.eggMoveSource] ?? [])];
+    // Preserve explicit editor egg moves applied earlier by initEliteReduxEggMoves().
+    if (table[def.id]?.length) {
+      continue;
+    }
+    table[def.id] = [...(speciesEggMoves[def.eggMoveSource] ?? [])];
     wired++;
   }
   return wired;

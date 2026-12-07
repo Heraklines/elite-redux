@@ -23,7 +23,7 @@
 import { PostMoveUsedAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
-import { PokemonMove } from "#data/moves/pokemon-move";
+import { ScriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
 import type { MoveId } from "#enums/move-id";
 import { MovePhaseTimingModifier } from "#enums/move-phase-timing-modifier";
 import { MoveUseMode } from "#enums/move-use-mode";
@@ -72,7 +72,7 @@ export class PostWeatherMoveFollowUpAbAttr extends PostMoveUsedAbAttr {
       "MovePhase",
       pokemon,
       [foes[0].getBattlerIndex()],
-      new PokemonMove(this.followUpMoveId),
+      new ScriptedPokemonMove(this.followUpMoveId),
       MoveUseMode.INDIRECT,
       MovePhaseTimingModifier.FIRST,
     );

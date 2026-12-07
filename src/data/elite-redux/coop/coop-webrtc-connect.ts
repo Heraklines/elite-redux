@@ -122,7 +122,7 @@ const COOP_DEFAULT_SERVER = "https://er-coop-api.heraklines.workers.dev";
 /** Base URL of the er-coop-api signaling worker (`VITE_COOP_SERVER_URL`, else the
  *  deployed default). */
 export function coopServerBase(): string {
-  return env("VITE_COOP_SERVER_URL") ?? COOP_DEFAULT_SERVER;
+  return (env("VITE_COOP_SERVER_URL") ?? COOP_DEFAULT_SERVER).trim();
 }
 
 /** Whether co-op networking is configured (a signaling worker URL is set). */

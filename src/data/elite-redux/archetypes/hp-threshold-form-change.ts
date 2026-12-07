@@ -25,11 +25,12 @@
 // change phase, matching how Zen Mode / Bibarel-style triggers work.
 // =============================================================================
 
-import { PostDefendAbAttr } from "#abilities/ab-attrs";
+import { PostBattleInitAbAttr, PostDefendAbAttr, PostFaintAbAttr, PostSummonAbAttr, PostTurnAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 import { SpeciesFormChangeManualTrigger } from "#data/pokemon-forms/form-change-triggers";
-import type { PostMoveInteractionAbAttrParams } from "#types/ability-types";
+import type { Pokemon } from "#field/pokemon";
+import type { AbAttrBaseParams, PostMoveInteractionAbAttrParams } from "#types/ability-types";
 
 /** Construction options for {@linkcode HpThresholdFormChangeAbAttr}. */
 export interface HpThresholdFormChangeOptions {
@@ -92,7 +93,7 @@ export class HpThresholdFormChangeAbAttr
   private readonly cureStatus: boolean;
   private readonly formAboveThreshold: boolean;
   /** Guards the missing-form warning so it logs at most once per attr instance. */
-  private warnedMissingForm = false;
+  private readonly warnState = { warned: false };
 
   constructor(options: HpThresholdFormChangeOptions) {
     // showAbility = true (default): the HP-threshold form change is a discrete,
@@ -112,11 +113,6 @@ export class HpThresholdFormChangeAbAttr
     this.formAboveThreshold = options.formAboveThreshold ?? false;
   }
 
-  /** Whether the holder is currently in the target (transformed) form. */
-  private isInTargetForm(pokemon: { species: { forms: { formKey: string }[] }; formIndex: number }): boolean {
-    return pokemon.species.forms[pokemon.formIndex]?.formKey === this.targetFormKey;
-  }
-
   /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
   public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
 
@@ -132,18 +128,11 @@ export class HpThresholdFormChangeAbAttr
 
   /**
    * The replaceable condition. Exactly one edge is open at a time: enter the target form (HP says "be in it" and
-   * the holder is not) or leave it (HP says "not in it" and the holder is).
+   * the holder is not) or leave it (HP says "not in it" and the holder is). The test itself is the shared helper
+   * {@linkcode shouldToggleHpThresholdForm}.
    */
   public gate({ pokemon }: PostMoveInteractionAbAttrParams): boolean {
-    const belowThreshold = pokemon.hp / pokemon.getMaxHp() <= this.hpThreshold;
-    const inTargetForm = this.isInTargetForm(pokemon);
-    // Whether the holder SHOULD currently be in the target form given its HP:
-    //  - default (low-HP form, Ape Shift): target form active at/below threshold.
-    //  - formAboveThreshold (high-HP form, Locust Swarm/Hivemind): target form
-    //    active ABOVE the threshold ("Hivemind UNTIL 1/4 HP or less").
-    const shouldBeInTargetForm = this.formAboveThreshold ? !belowThreshold : belowThreshold;
-    // Transform edge: should be in target but isn't. Revert edge: shouldn't but is.
-    return shouldBeInTargetForm ? !inTargetForm : inTargetForm;
+    return shouldToggleHpThresholdForm(pokemon, this.hpThreshold, this.targetFormKey, this.formAboveThreshold);
   }
 
   override apply(params: PostMoveInteractionAbAttrParams): void {
@@ -151,32 +140,142 @@ export class HpThresholdFormChangeAbAttr
       return;
     }
     const { pokemon } = params;
-    // The target form must exist on this species for either edge to resolve.
-    const targetIdx = pokemon.species.forms.findIndex(f => f.formKey === this.targetFormKey);
-    if (targetIdx < 0) {
-      // Form not injected — flag the missing wiring (once) instead of silently
-      // doing nothing, then bail so the ability doesn't crash.
-      if (!this.warnedMissingForm) {
-        console.warn(
-          `[HpThresholdFormChangeAbAttr] species ${pokemon.species.speciesId} has no "${this.targetFormKey}" form; `
-            + "form change is a no-op. Inject the form + register pokemonFormChanges edges "
-            + "(see init-elite-redux-unown-school.ts for the Revelation precedent).",
-        );
-        this.warnedMissingForm = true;
-      }
+    const enteringTargetForm = !isInTargetForm(pokemon, this.targetFormKey);
+    if (!triggerHpThresholdFormChange(pokemon, this.targetFormKey, this.warnState)) {
       return;
     }
-    // The form-change phase is queued (runs next), so the holder is still in its
-    // CURRENT form here — i.e. on a transform edge it is NOT yet in the target.
-    const enteringTargetForm = !this.isInTargetForm(pokemon);
-    // Trigger the form change via pokerogue's standard pipeline. The registered
-    // `pokemonFormChanges` edges decide the direction (transform vs revert);
-    // `triggerPokemonFormChange` returns false (no-op) if no edge matches.
-    globalScene.triggerPokemonFormChange(pokemon, SpeciesFormChangeManualTrigger);
     // Cure status only on the transform edge — entering the target form (matches
     // Ape Shift's rider; direction-agnostic so it's correct for both HP gates).
     if (enteringTargetForm && this.cureStatus && pokemon.status) {
       pokemon.resetStatus(false);
     }
   }
+}
+
+function isInTargetForm(
+  pokemon: { species: { forms: { formKey: string }[] }; formIndex: number },
+  targetFormKey: string,
+): boolean {
+  return pokemon.species.forms[pokemon.formIndex]?.formKey === targetFormKey;
+}
+
+function shouldToggleHpThresholdForm(
+  pokemon: { isFainted(): boolean; hp: number; getMaxHp(): number; species: { forms: { formKey: string }[] }; formIndex: number },
+  hpThreshold: number,
+  targetFormKey: string,
+  formAboveThreshold: boolean,
+): boolean {
+  if (pokemon.isFainted()) {
+    return false;
+  }
+  const belowThreshold = pokemon.hp / pokemon.getMaxHp() <= hpThreshold;
+  const inTarget = isInTargetForm(pokemon, targetFormKey);
+  const shouldBeInTarget = formAboveThreshold ? !belowThreshold : belowThreshold;
+  return shouldBeInTarget ? !inTarget : inTarget;
+}
+
+function triggerHpThresholdFormChange(
+  pokemon: Pokemon,
+  targetFormKey: string,
+  warnState: { warned: boolean },
+): boolean {
+  const targetIdx = pokemon.species.forms.findIndex(f => f.formKey === targetFormKey);
+  if (targetIdx < 0) {
+    if (!warnState.warned) {
+      console.warn(
+        `[HpThresholdFormChangeAbAttr] species ${pokemon.species.speciesId} has no "${targetFormKey}" form; `
+          + "form change is a no-op. Inject the form + register pokemonFormChanges edges "
+          + "(see init-elite-redux-unown-school.ts for the Revelation precedent).",
+      );
+      warnState.warned = true;
+    }
+    return false;
+  }
+  globalScene.triggerPokemonFormChange(pokemon, SpeciesFormChangeManualTrigger);
+  return true;
+}
+
+/**
+ * PostBattleInit / PostSummon / PostTurn / PostFaint lifecycle attrs for School-like
+ * HP-threshold forms (e.g. Locust Swarm / Hivemind), sharing one threshold/trigger helper.
+ */
+export class HpThresholdSummonFormChangeAbAttr extends PostSummonAbAttr {
+  private readonly warnState = { warned: false };
+  constructor(private readonly options: HpThresholdFormChangeOptions) {
+    super(true);
+  }
+  override canApply({ pokemon }: AbAttrBaseParams): boolean {
+    return shouldToggleHpThresholdForm(
+      pokemon,
+      this.options.hpThreshold,
+      this.options.targetFormKey,
+      this.options.formAboveThreshold ?? false,
+    );
+  }
+  override apply({ pokemon, simulated }: AbAttrBaseParams): void {
+    if (!simulated) {
+      triggerHpThresholdFormChange(pokemon, this.options.targetFormKey, this.warnState);
+    }
+  }
+}
+
+export class HpThresholdTurnEndFormChangeAbAttr extends PostTurnAbAttr {
+  private readonly warnState = { warned: false };
+  constructor(private readonly options: HpThresholdFormChangeOptions) {
+    super(true);
+  }
+  override canApply({ pokemon }: AbAttrBaseParams): boolean {
+    return shouldToggleHpThresholdForm(
+      pokemon,
+      this.options.hpThreshold,
+      this.options.targetFormKey,
+      this.options.formAboveThreshold ?? false,
+    );
+  }
+  override apply({ pokemon, simulated }: AbAttrBaseParams): void {
+    if (!simulated) {
+      triggerHpThresholdFormChange(pokemon, this.options.targetFormKey, this.warnState);
+    }
+  }
+}
+
+export class HpThresholdFaintRevertAbAttr extends PostFaintAbAttr {
+  private readonly warnState = { warned: false };
+  constructor(private readonly targetFormKey: string) {
+    super(false);
+  }
+  override canApply({ pokemon }: AbAttrBaseParams): boolean {
+    return isInTargetForm(pokemon, this.targetFormKey);
+  }
+  override apply({ pokemon, simulated }: AbAttrBaseParams): void {
+    if (!simulated) {
+      triggerHpThresholdFormChange(pokemon, this.targetFormKey, this.warnState);
+    }
+  }
+}
+
+export class HpThresholdBattleInitRevertAbAttr extends PostBattleInitAbAttr {
+  private readonly warnState = { warned: false };
+  constructor(private readonly targetFormKey: string) {
+    super(false);
+  }
+  override canApply({ pokemon }: AbAttrBaseParams): boolean {
+    return isInTargetForm(pokemon, this.targetFormKey);
+  }
+  override apply({ pokemon, simulated }: AbAttrBaseParams): void {
+    if (!simulated) {
+      triggerHpThresholdFormChange(pokemon, this.targetFormKey, this.warnState);
+    }
+  }
+}
+
+/** Build the full School-like lifecycle attr set for a high-HP threshold form. */
+export function createHpThresholdSchoolLifecycleAttrs(options: HpThresholdFormChangeOptions) {
+  return [
+    new HpThresholdFormChangeAbAttr(options),
+    new HpThresholdBattleInitRevertAbAttr(options.targetFormKey),
+    new HpThresholdSummonFormChangeAbAttr(options),
+    new HpThresholdTurnEndFormChangeAbAttr(options),
+    new HpThresholdFaintRevertAbAttr(options.targetFormKey),
+  ];
 }

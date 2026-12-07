@@ -1,7 +1,8 @@
 import { globalScene } from "#app/global-scene";
 import type { UiMode } from "#enums/ui-mode";
 import { AwaitableUiHandler } from "#ui/awaitable-ui-handler";
-import { getFrameMs } from "#utils/common";
+import { getMessageHoldMs } from "#system/text-speed";
+import { fixedInt, getFrameMs } from "#utils/common";
 
 export abstract class MessageUiHandler extends AwaitableUiHandler {
   protected textTimer: Phaser.Time.TimerEvent | null;
@@ -169,13 +170,18 @@ export abstract class MessageUiHandler extends AwaitableUiHandler {
             }
             if (callback && !this.textTimer?.repeatCount) {
               if (callbackDelay && !prompt) {
-                this.textCallbackTimer = globalScene.time.delayedCall(callbackDelay, () => {
-                  if (this.textCallbackTimer) {
-                    this.textCallbackTimer.destroy();
-                    this.textCallbackTimer = null;
-                  }
-                  callback();
-                });
+                // Text Speed floor: a real-time hold that game speed does not shorten.
+                const holdMs = getMessageHoldMs(callbackDelay, globalScene.gameSpeed, globalScene.textHoldMs);
+                this.textCallbackTimer = globalScene.time.delayedCall(
+                  holdMs === null ? callbackDelay : fixedInt(holdMs),
+                  () => {
+                    if (this.textCallbackTimer) {
+                      this.textCallbackTimer.destroy();
+                      this.textCallbackTimer = null;
+                    }
+                    callback();
+                  },
+                );
               } else {
                 callback();
               }
