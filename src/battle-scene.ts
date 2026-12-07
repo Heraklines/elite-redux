@@ -43,8 +43,6 @@ import { getDailyMysteryEncounter } from "#data/daily-seed/daily-run";
 import { allMoves, allSpecies, biomeDepths, modifierTypes } from "#data/data-lists";
 import { classicFinalBossDialogue } from "#data/dialogue";
 import { ER_SILKEN_DECREE_ABILITY_ID } from "#data/elite-redux/abilities/silken-decree";
-import { erHasAntiTheftLock } from "#data/elite-redux/er-community-items";
-import { getMagicRunMoneyMultiplier } from "#data/elite-redux/er-magic-run";
 import { COOP_WAVE_NO_ME } from "#data/elite-redux/coop/coop-battle-stream";
 import { getCoopBiomeTransitionTailPermit } from "#data/elite-redux/coop/coop-renderer-gate";
 import {
@@ -53,6 +51,11 @@ import {
   isCoopAuthoritativeGuest,
   isShowdownGuestFlip,
 } from "#data/elite-redux/coop/coop-runtime";
+import {
+  consumeStagingTestEncounterOverride,
+  getCustomEncounterWeightMultiplier,
+  getStagingTestEncounterOverride,
+} from "#data/elite-redux/encounter-studio/init-custom-encounters";
 import { grantErAchievementReward } from "#data/elite-redux/er-achievement-rewards";
 import { erExtraRivalTypeForWave } from "#data/elite-redux/er-battle-frequency";
 import {
@@ -76,6 +79,7 @@ import {
   pinErBlackShinyGiftAbility,
   promoteToErBlackShinyInBattle,
 } from "#data/elite-redux/er-black-shinies";
+import { erHasAntiTheftLock } from "#data/elite-redux/er-community-items";
 import {
   getErEndlessCycle,
   getErEndlessCycleWave,
@@ -105,6 +109,7 @@ import {
   shouldRestoreErGhostSavedInventory,
   takeGhostForWave,
 } from "#data/elite-redux/er-ghost-teams";
+import { getMagicRunMoneyMultiplier } from "#data/elite-redux/er-magic-run";
 import { recordErBiomeVisited } from "#data/elite-redux/er-map-nodes";
 import { ER_MOBILE_DEFERRED_BGM_FILES, shouldUseMobileBootMitigations } from "#data/elite-redux/er-mobile-performance";
 import { erTeamMoneyBonusPercent } from "#data/elite-redux/er-money-streak";
@@ -212,8 +217,6 @@ import {
   ConsumableModifier,
   ConsumablePokemonModifier,
   DoubleBattleChanceBoosterModifier,
-  TripleBattleChanceBoosterModifier,
-  PermanentTripleBattleBoosterModifier,
   ErRelicModifier,
   ExpBalanceModifier,
   ExpShareModifier,
@@ -222,6 +225,7 @@ import {
   ModifierBar,
   MultipleParticipantExpBonusModifier,
   MysteryEventRateBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   PersistentModifier,
   PokemonExpBoosterModifier,
   PokemonFormChangeItemModifier,
@@ -229,6 +233,7 @@ import {
   PokemonHpRestoreModifier,
   PokemonIncrementingStatModifier,
   RememberMoveModifier,
+  TripleBattleChanceBoosterModifier,
 } from "#modifiers/modifier";
 import {
   FormChangeItemModifierType,
@@ -246,7 +251,6 @@ import { MysteryEncounter } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterSaveData } from "#mystery-encounters/mystery-encounter-save-data";
 import { allMysteryEncounters, mysteryEncountersByBiome } from "#mystery-encounters/mystery-encounters";
 import { dedicatedRetryKeys } from "#plugins/cache-busted-loader-plugin";
-import { recordAssetDiag } from "#utils/perf-diagnostics";
 import {
   applyErShinyLabSpriteFxTexture,
   clearErShinyLabSpriteFxTexture,
@@ -313,6 +317,7 @@ import { deepMergeSpriteData } from "#utils/data";
 import { getEnumValues } from "#utils/enums";
 import { cachedFetch } from "#utils/fetch-utils";
 import { getModifierPoolForType, getModifierType } from "#utils/modifier-utils";
+import { recordAssetDiag } from "#utils/perf-diagnostics";
 import { decodeNickname, getPokemonSpecies } from "#utils/pokemon-utils";
 import { capitalizeFirstLetterOnly } from "#utils/strings";
 import i18next from "i18next";
@@ -5010,8 +5015,7 @@ export class BattleScene extends SceneBase {
   getHeldItemsForPokemon(pokemonId: number, isPlayer: boolean): PokemonHeldItemModifier[] {
     const list = isPlayer ? this.modifiers : this.enemyModifiers;
     let out: PokemonHeldItemModifier[] | null = null;
-    for (let i = 0; i < list.length; i++) {
-      const m = list[i];
+    for (const m of list) {
       if (m instanceof PokemonHeldItemModifier && m.pokemonId === pokemonId) {
         if (out === null) {
           out = [m];
@@ -5576,6 +5580,9 @@ export class BattleScene extends SceneBase {
    * @returns Whether a Mystery Encounter should be generated.
    */
   private isWaveMysteryEncounter(battleType: BattleType, waveIndex: number): boolean {
+    if (getStagingTestEncounterOverride() != null) {
+      return true;
+    }
     if (getDailyMysteryEncounter(waveIndex) != null) {
       return true;
     }
@@ -5653,6 +5660,9 @@ export class BattleScene extends SceneBase {
    * @see {@linkcode BattleScene.isWaveMysteryEncounter} - Function that rolls for ME creation on new wave start
    */
   public isMysteryEncounterValidForWave(battleType: BattleType, waveIndex: number): boolean {
+    if (getStagingTestEncounterOverride() != null) {
+      return true;
+    }
     const [lowestMysteryEncounterWave, highestMysteryEncounterWave] = this.gameMode.getMysteryEncounterLegalWaves();
     // Protocol 34 has no retained ME -> GameOver destination yet. Keep authoritative co-op from opening a
     // final-wave ME whose battle could settle with an unowned `none` continuation.
@@ -5675,6 +5685,17 @@ export class BattleScene extends SceneBase {
    * @returns
    */
   getMysteryEncounter(encounterType?: MysteryEncounterType, canBypass?: boolean): MysteryEncounter {
+    // Staging-only ?testEncounter=<slug> playtest hook (strictly disabled in prod)
+    const stagingTestId = canBypass ? getStagingTestEncounterOverride() : consumeStagingTestEncounterOverride();
+    if (stagingTestId != null && Object.hasOwn(allMysteryEncounters, stagingTestId)) {
+      if (canBypass) {
+        return allMysteryEncounters[stagingTestId];
+      }
+      const staged = new MysteryEncounter(allMysteryEncounters[stagingTestId]);
+      staged.populateDialogueTokensFromRequirements();
+      return staged;
+    }
+
     // Loading override or session encounter
     let encounter: MysteryEncounter | null;
     if (
@@ -5863,9 +5884,10 @@ export class BattleScene extends SceneBase {
     // WHICH encounter is chosen within the already-rolled tier. ER encounter types
     // are name-prefixed "ER_"; vanilla candidates get a fraction of an ER one's
     // selection weight. Uniform within a single-origin tier (all same weight).
-    const erMeWeights = availableEncounters.map(e =>
-      MysteryEncounterType[e.encounterType]?.startsWith("ER_") ? 10 : 3,
-    );
+    const erMeWeights = availableEncounters.map(e => {
+      const base = MysteryEncounterType[e.encounterType]?.startsWith("ER_") ? 10 : 3;
+      return Math.max(1, Math.round(base * getCustomEncounterWeightMultiplier(e.encounterType)));
+    });
     let erMeRoll = randSeedInt(erMeWeights.reduce((a, b) => a + b, 0));
     let erMeIdx = availableEncounters.length - 1;
     for (let i = 0; i < availableEncounters.length; i++) {

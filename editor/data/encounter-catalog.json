@@ -1,0 +1,1399 @@
+{
+  "version": 1,
+  "idRange": {
+    "min": 40000,
+    "max": 49999
+  },
+  "tiers": [
+    {
+      "key": "COMMON",
+      "label": "Common",
+      "weightHint": "High spawn rate — keep rewards modest or risky"
+    },
+    {
+      "key": "GREAT",
+      "label": "Great",
+      "weightHint": "Balanced mid-run encounter"
+    },
+    {
+      "key": "ULTRA",
+      "label": "Ultra",
+      "weightHint": "Rare high-impact event or tough trial"
+    },
+    {
+      "key": "ROGUE",
+      "label": "Rogue",
+      "weightHint": "Signature once-per-run mythic event"
+    }
+  ],
+  "biomeModes": [
+    {
+      "key": "ANY",
+      "label": "Any Biome"
+    },
+    {
+      "key": "CIVILIZATION",
+      "label": "Civilization Biomes"
+    },
+    {
+      "key": "HUMAN_TRANSITABLE",
+      "label": "Human-Transitable Biomes"
+    },
+    {
+      "key": "NON_EXTREME",
+      "label": "Non-Extreme Biomes"
+    },
+    {
+      "key": "EXTREME",
+      "label": "Extreme Biomes"
+    },
+    {
+      "key": "CUSTOM",
+      "label": "Specific Biomes…"
+    }
+  ],
+  "presets": {
+    "CIVILIZATION": [0, 1, 2, 3, 4, 8, 9, 16, 17, 19, 20, 21, 26, 30, 40],
+    "HUMAN_TRANSITABLE": [
+      0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 26, 27, 28, 29, 30, 31, 40, 41
+    ],
+    "EXTREME": [6, 10, 12, 14, 15, 18, 23, 24, 25],
+    "NON_EXTREME": [0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 13, 16, 17, 19, 20, 21, 22, 26, 27, 28, 29, 30, 31, 40, 41]
+  },
+  "biomes": [
+    {
+      "id": 0,
+      "key": "TOWN",
+      "label": "Town",
+      "bgKey": "town",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 1,
+      "key": "PLAINS",
+      "label": "Plains",
+      "bgKey": "plains",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 2,
+      "key": "GRASS",
+      "label": "Grass",
+      "bgKey": "grass",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 3,
+      "key": "TALL_GRASS",
+      "label": "Tall Grass",
+      "bgKey": "tall_grass",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 4,
+      "key": "METROPOLIS",
+      "label": "Metropolis",
+      "bgKey": "metropolis",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 5,
+      "key": "FOREST",
+      "label": "Forest",
+      "bgKey": "forest",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 6,
+      "key": "SEA",
+      "label": "Sea",
+      "bgKey": "sea",
+      "groups": ["EXTREME"]
+    },
+    {
+      "id": 7,
+      "key": "SWAMP",
+      "label": "Swamp",
+      "bgKey": "swamp",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 8,
+      "key": "BEACH",
+      "label": "Beach",
+      "bgKey": "beach",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 9,
+      "key": "LAKE",
+      "label": "Lake",
+      "bgKey": "lake",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 10,
+      "key": "SEABED",
+      "label": "Seabed",
+      "bgKey": "seabed",
+      "groups": ["EXTREME"]
+    },
+    {
+      "id": 11,
+      "key": "MOUNTAIN",
+      "label": "Mountain",
+      "bgKey": "mountain",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 12,
+      "key": "BADLANDS",
+      "label": "Badlands",
+      "bgKey": "badlands",
+      "groups": ["HUMAN_TRANSITABLE", "EXTREME"]
+    },
+    {
+      "id": 13,
+      "key": "CAVE",
+      "label": "Cave",
+      "bgKey": "cave",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 14,
+      "key": "DESERT",
+      "label": "Desert",
+      "bgKey": "desert",
+      "groups": ["HUMAN_TRANSITABLE", "EXTREME"]
+    },
+    {
+      "id": 15,
+      "key": "ICE_CAVE",
+      "label": "Ice Cave",
+      "bgKey": "ice_cave",
+      "groups": ["HUMAN_TRANSITABLE", "EXTREME"]
+    },
+    {
+      "id": 16,
+      "key": "MEADOW",
+      "label": "Meadow",
+      "bgKey": "meadow",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 17,
+      "key": "POWER_PLANT",
+      "label": "Power Plant",
+      "bgKey": "power_plant",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 18,
+      "key": "VOLCANO",
+      "label": "Volcano",
+      "bgKey": "volcano",
+      "groups": ["EXTREME"]
+    },
+    {
+      "id": 19,
+      "key": "GRAVEYARD",
+      "label": "Graveyard",
+      "bgKey": "graveyard",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 20,
+      "key": "DOJO",
+      "label": "Dojo",
+      "bgKey": "dojo",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 21,
+      "key": "FACTORY",
+      "label": "Factory",
+      "bgKey": "factory",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 22,
+      "key": "RUINS",
+      "label": "Ruins",
+      "bgKey": "ruins",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 23,
+      "key": "WASTELAND",
+      "label": "Wasteland",
+      "bgKey": "wasteland",
+      "groups": ["EXTREME"]
+    },
+    {
+      "id": 24,
+      "key": "ABYSS",
+      "label": "Abyss",
+      "bgKey": "abyss",
+      "groups": ["EXTREME"]
+    },
+    {
+      "id": 25,
+      "key": "SPACE",
+      "label": "Space",
+      "bgKey": "space",
+      "groups": ["EXTREME"]
+    },
+    {
+      "id": 26,
+      "key": "CONSTRUCTION_SITE",
+      "label": "Construction Site",
+      "bgKey": "construction_site",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 27,
+      "key": "JUNGLE",
+      "label": "Jungle",
+      "bgKey": "jungle",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 28,
+      "key": "FAIRY_CAVE",
+      "label": "Fairy Cave",
+      "bgKey": "fairy_cave",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 29,
+      "key": "TEMPLE",
+      "label": "Temple",
+      "bgKey": "temple",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 30,
+      "key": "SLUM",
+      "label": "Slum",
+      "bgKey": "slum",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 31,
+      "key": "SNOWY_FOREST",
+      "label": "Snowy Forest",
+      "bgKey": "snowy_forest",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 40,
+      "key": "ISLAND",
+      "label": "Island",
+      "bgKey": "island",
+      "groups": ["CIVILIZATION", "HUMAN_TRANSITABLE", "NON_EXTREME"]
+    },
+    {
+      "id": 41,
+      "key": "LABORATORY",
+      "label": "Laboratory",
+      "bgKey": "laboratory",
+      "groups": ["HUMAN_TRANSITABLE", "NON_EXTREME"]
+    }
+  ],
+  "builtInEncounters": [
+    {
+      "id": 0,
+      "key": "MYSTERIOUS_CHALLENGERS",
+      "label": "Mysterious Challengers",
+      "isEr": false
+    },
+    {
+      "id": 1,
+      "key": "MYSTERIOUS_CHEST",
+      "label": "Mysterious Chest",
+      "isEr": false
+    },
+    {
+      "id": 2,
+      "key": "DARK_DEAL",
+      "label": "Dark Deal",
+      "isEr": false
+    },
+    {
+      "id": 3,
+      "key": "FIGHT_OR_FLIGHT",
+      "label": "Fight Or Flight",
+      "isEr": false
+    },
+    {
+      "id": 4,
+      "key": "SLUMBERING_SNORLAX",
+      "label": "Slumbering Snorlax",
+      "isEr": false
+    },
+    {
+      "id": 5,
+      "key": "TRAINING_SESSION",
+      "label": "Training Session",
+      "isEr": false
+    },
+    {
+      "id": 6,
+      "key": "DEPARTMENT_STORE_SALE",
+      "label": "Department Store Sale",
+      "isEr": false
+    },
+    {
+      "id": 7,
+      "key": "SHADY_VITAMIN_DEALER",
+      "label": "Shady Vitamin Dealer",
+      "isEr": false
+    },
+    {
+      "id": 8,
+      "key": "FIELD_TRIP",
+      "label": "Field Trip",
+      "isEr": false
+    },
+    {
+      "id": 9,
+      "key": "SAFARI_ZONE",
+      "label": "Safari Zone",
+      "isEr": false
+    },
+    {
+      "id": 10,
+      "key": "LOST_AT_SEA",
+      "label": "Lost At Sea",
+      "isEr": false
+    },
+    {
+      "id": 11,
+      "key": "FIERY_FALLOUT",
+      "label": "Fiery Fallout",
+      "isEr": false
+    },
+    {
+      "id": 12,
+      "key": "THE_STRONG_STUFF",
+      "label": "The Strong Stuff",
+      "isEr": false
+    },
+    {
+      "id": 13,
+      "key": "THE_POKEMON_SALESMAN",
+      "label": "The Pokemon Salesman",
+      "isEr": false
+    },
+    {
+      "id": 14,
+      "key": "AN_OFFER_YOU_CANT_REFUSE",
+      "label": "An Offer You Cant Refuse",
+      "isEr": false
+    },
+    {
+      "id": 15,
+      "key": "DELIBIRDY",
+      "label": "Delibirdy",
+      "isEr": false
+    },
+    {
+      "id": 16,
+      "key": "ABSOLUTE_AVARICE",
+      "label": "Absolute Avarice",
+      "isEr": false
+    },
+    {
+      "id": 17,
+      "key": "A_TRAINERS_TEST",
+      "label": "A Trainers Test",
+      "isEr": false
+    },
+    {
+      "id": 18,
+      "key": "TRASH_TO_TREASURE",
+      "label": "Trash To Treasure",
+      "isEr": false
+    },
+    {
+      "id": 19,
+      "key": "BERRIES_ABOUND",
+      "label": "Berries Abound",
+      "isEr": false
+    },
+    {
+      "id": 20,
+      "key": "CLOWNING_AROUND",
+      "label": "Clowning Around",
+      "isEr": false
+    },
+    {
+      "id": 21,
+      "key": "PART_TIMER",
+      "label": "Part Timer",
+      "isEr": false
+    },
+    {
+      "id": 22,
+      "key": "DANCING_LESSONS",
+      "label": "Dancing Lessons",
+      "isEr": false
+    },
+    {
+      "id": 23,
+      "key": "WEIRD_DREAM",
+      "label": "Weird Dream",
+      "isEr": false
+    },
+    {
+      "id": 24,
+      "key": "THE_WINSTRATE_CHALLENGE",
+      "label": "The Winstrate Challenge",
+      "isEr": false
+    },
+    {
+      "id": 25,
+      "key": "TELEPORTING_HIJINKS",
+      "label": "Teleporting Hijinks",
+      "isEr": false
+    },
+    {
+      "id": 26,
+      "key": "BUG_TYPE_SUPERFAN",
+      "label": "Bug Type Superfan",
+      "isEr": false
+    },
+    {
+      "id": 27,
+      "key": "FUN_AND_GAMES",
+      "label": "Fun And Games",
+      "isEr": false
+    },
+    {
+      "id": 28,
+      "key": "UNCOMMON_BREED",
+      "label": "Uncommon Breed",
+      "isEr": false
+    },
+    {
+      "id": 29,
+      "key": "GLOBAL_TRADE_SYSTEM",
+      "label": "Global Trade System",
+      "isEr": false
+    },
+    {
+      "id": 30,
+      "key": "THE_EXPERT_POKEMON_BREEDER",
+      "label": "The Expert Pokemon Breeder",
+      "isEr": false
+    },
+    {
+      "id": 31,
+      "key": "COLOSSEUM",
+      "label": "Colosseum",
+      "isEr": false
+    },
+    {
+      "id": 32,
+      "key": "ER_GUESSING_BOOTH",
+      "label": "Guessing Booth",
+      "isEr": true
+    },
+    {
+      "id": 33,
+      "key": "ER_SCRAMBLED_POKEDEX",
+      "label": "Scrambled Pokedex",
+      "isEr": true
+    },
+    {
+      "id": 34,
+      "key": "ER_GRAVES_OF_THE_FALLEN",
+      "label": "Graves Of The Fallen",
+      "isEr": true
+    },
+    {
+      "id": 35,
+      "key": "ER_WOODLAND_FORAGER",
+      "label": "Woodland Forager",
+      "isEr": true
+    },
+    {
+      "id": 36,
+      "key": "ER_GLITTERING_VEIN",
+      "label": "Glittering Vein",
+      "isEr": true
+    },
+    {
+      "id": 37,
+      "key": "ER_MUSHROOM_CIRCLE",
+      "label": "Mushroom Circle",
+      "isEr": true
+    },
+    {
+      "id": 38,
+      "key": "ER_TOWN_RAFFLE",
+      "label": "Town Raffle",
+      "isEr": true
+    },
+    {
+      "id": 39,
+      "key": "ER_OVERGROWN_TEMPLE",
+      "label": "Overgrown Temple",
+      "isEr": true
+    },
+    {
+      "id": 40,
+      "key": "ER_TIDE_POOLS",
+      "label": "Tide Pools",
+      "isEr": true
+    },
+    {
+      "id": 41,
+      "key": "ER_ABYSSAL_VENT",
+      "label": "Abyssal Vent",
+      "isEr": true
+    },
+    {
+      "id": 42,
+      "key": "ER_HOT_SPRING",
+      "label": "Hot Spring",
+      "isEr": true
+    },
+    {
+      "id": 43,
+      "key": "ER_FAIRYS_BOON",
+      "label": "Fairys Boon",
+      "isEr": true
+    },
+    {
+      "id": 44,
+      "key": "ER_PICNIC",
+      "label": "Picnic",
+      "isEr": true
+    },
+    {
+      "id": 45,
+      "key": "ER_EXOTIC_TRADER",
+      "label": "Exotic Trader",
+      "isEr": true
+    },
+    {
+      "id": 46,
+      "key": "ER_TOTEM_TRIAL",
+      "label": "Totem Trial",
+      "isEr": true
+    },
+    {
+      "id": 47,
+      "key": "ER_BLACK_MARKET",
+      "label": "Black Market",
+      "isEr": true
+    },
+    {
+      "id": 48,
+      "key": "ER_LAKE_SPIRIT",
+      "label": "Lake Spirit",
+      "isEr": true
+    },
+    {
+      "id": 49,
+      "key": "ER_IMPORT_BAZAAR",
+      "label": "Import Bazaar",
+      "isEr": true
+    },
+    {
+      "id": 50,
+      "key": "ER_SEALED_DOOR",
+      "label": "Sealed Door",
+      "isEr": true
+    },
+    {
+      "id": 51,
+      "key": "ER_OVERCHARGE_CORE",
+      "label": "Overcharge Core",
+      "isEr": true
+    },
+    {
+      "id": 52,
+      "key": "ER_FROZEN_SHAPES",
+      "label": "Frozen Shapes",
+      "isEr": true
+    },
+    {
+      "id": 53,
+      "key": "ER_FOREMANS_JOB",
+      "label": "Foremans Job",
+      "isEr": true
+    },
+    {
+      "id": 54,
+      "key": "ER_AURORA",
+      "label": "Aurora",
+      "isEr": true
+    },
+    {
+      "id": 55,
+      "key": "ER_EXPERIMENT",
+      "label": "Experiment",
+      "isEr": true
+    },
+    {
+      "id": 56,
+      "key": "ER_SALVAGE_YARD",
+      "label": "Salvage Yard",
+      "isEr": true
+    },
+    {
+      "id": 57,
+      "key": "ER_GENTLE_GIANT",
+      "label": "Gentle Giant",
+      "isEr": true
+    },
+    {
+      "id": 58,
+      "key": "ER_RUSTLING_GRASS",
+      "label": "Rustling Grass",
+      "isEr": true
+    },
+    {
+      "id": 59,
+      "key": "ER_DRAGONS_HOARD",
+      "label": "Dragons Hoard",
+      "isEr": true
+    },
+    {
+      "id": 60,
+      "key": "ER_STILL_WATERS",
+      "label": "Still Waters",
+      "isEr": true
+    },
+    {
+      "id": 61,
+      "key": "ER_MESSAGE_IN_A_BOTTLE",
+      "label": "Message In A Bottle",
+      "isEr": true
+    },
+    {
+      "id": 62,
+      "key": "ER_X_MARKS_THE_SPOT",
+      "label": "X Marks The Spot",
+      "isEr": true
+    },
+    {
+      "id": 63,
+      "key": "ER_OBSERVATORY",
+      "label": "Observatory",
+      "isEr": true
+    },
+    {
+      "id": 64,
+      "key": "ER_ECHO_CHAMBER",
+      "label": "Echo Chamber",
+      "isEr": true
+    },
+    {
+      "id": 65,
+      "key": "ER_INFORMANT",
+      "label": "Informant",
+      "isEr": true
+    },
+    {
+      "id": 66,
+      "key": "ER_THE_STORM",
+      "label": "The Storm",
+      "isEr": true
+    },
+    {
+      "id": 67,
+      "key": "ER_ULTRA_WORMHOLE",
+      "label": "Ultra Wormhole",
+      "isEr": true
+    },
+    {
+      "id": 68,
+      "key": "ER_LOST_WANDERER",
+      "label": "Lost Wanderer",
+      "isEr": true
+    },
+    {
+      "id": 69,
+      "key": "ER_SUNKEN_VESSEL",
+      "label": "Sunken Vessel",
+      "isEr": true
+    },
+    {
+      "id": 70,
+      "key": "ER_TRACKS_IN_THE_SNOW",
+      "label": "Tracks In The Snow",
+      "isEr": true
+    },
+    {
+      "id": 71,
+      "key": "ER_FORTUNE_TELLER",
+      "label": "Fortune Teller",
+      "isEr": true
+    },
+    {
+      "id": 72,
+      "key": "ER_THE_MIRAGE",
+      "label": "The Mirage",
+      "isEr": true
+    },
+    {
+      "id": 73,
+      "key": "ER_CLEANSING_FONT",
+      "label": "Cleansing Font",
+      "isEr": true
+    },
+    {
+      "id": 74,
+      "key": "ER_INTO_THE_CALDERA",
+      "label": "Into The Caldera",
+      "isEr": true
+    },
+    {
+      "id": 75,
+      "key": "ER_BURIED_CITY",
+      "label": "Buried City",
+      "isEr": true
+    },
+    {
+      "id": 76,
+      "key": "ER_REACTOR_MELTDOWN",
+      "label": "Reactor Meltdown",
+      "isEr": true
+    },
+    {
+      "id": 77,
+      "key": "ER_MOUNTAIN_SAGE",
+      "label": "Mountain Sage",
+      "isEr": true
+    },
+    {
+      "id": 78,
+      "key": "ER_HIGH_NOON",
+      "label": "High Noon",
+      "isEr": true
+    },
+    {
+      "id": 79,
+      "key": "ER_WISHING_CRYSTAL",
+      "label": "Wishing Crystal",
+      "isEr": true
+    },
+    {
+      "id": 80,
+      "key": "ER_FROZEN_IN_TIME",
+      "label": "Frozen In Time",
+      "isEr": true
+    },
+    {
+      "id": 81,
+      "key": "ER_UNFINISHED_BUSINESS",
+      "label": "Unfinished Business",
+      "isEr": true
+    },
+    {
+      "id": 82,
+      "key": "ER_BOG_WITCH",
+      "label": "Bog Witch",
+      "isEr": true
+    },
+    {
+      "id": 83,
+      "key": "ER_SINKING_MIRE",
+      "label": "Sinking Mire",
+      "isEr": true
+    },
+    {
+      "id": 84,
+      "key": "ER_SCAVENGERS_PACT",
+      "label": "Scavengers Pact",
+      "isEr": true
+    },
+    {
+      "id": 85,
+      "key": "ER_FIGHT_CLUB",
+      "label": "Fight Club",
+      "isEr": true
+    },
+    {
+      "id": 86,
+      "key": "ER_REGIONAL_EMISSARY",
+      "label": "Regional Emissary",
+      "isEr": true
+    },
+    {
+      "id": 87,
+      "key": "ER_DORMANT_GUARDIAN",
+      "label": "Dormant Guardian",
+      "isEr": true
+    },
+    {
+      "id": 88,
+      "key": "ER_GREAT_FORGE",
+      "label": "Great Forge",
+      "isEr": true
+    },
+    {
+      "id": 89,
+      "key": "ER_FABRICATOR",
+      "label": "Fabricator",
+      "isEr": true
+    },
+    {
+      "id": 90,
+      "key": "ER_INNATE_SHRINE",
+      "label": "Innate Shrine",
+      "isEr": true
+    },
+    {
+      "id": 92,
+      "key": "ER_THE_BARGAIN",
+      "label": "The Bargain",
+      "isEr": true
+    }
+  ],
+  "moveGroups": [
+    {
+      "key": "STEALING_MOVES",
+      "label": "Stealing Moves",
+      "desc": "Thief, Knock Off, Covet, Pluck, Trick, Switcheroo"
+    },
+    {
+      "key": "CHARMING_MOVES",
+      "label": "Charming Moves",
+      "desc": "Charm, Flatter, Attract, Sweet Scent, Captivate, etc."
+    },
+    {
+      "key": "DANCING_MOVES",
+      "label": "Dancing Moves",
+      "desc": "Dragon Dance, Swords Dance, Quiver Dance, Fiery Dance, etc."
+    },
+    {
+      "key": "DISTRACTION_MOVES",
+      "label": "Distraction Moves",
+      "desc": "Follow Me, Fake Out, Spotlight, Encore, Taunt, etc."
+    },
+    {
+      "key": "PROTECTING_MOVES",
+      "label": "Protecting Moves",
+      "desc": "Protect, Detect, Spiky Shield, King's Shield, Baneful Bunker, etc."
+    },
+    {
+      "key": "EXTORTION_MOVES",
+      "label": "Intimidation / Extortion Moves",
+      "desc": "Scary Face, Glare, Leer, Roar, Torment, etc."
+    },
+    {
+      "key": "EXTORTION_ABILITIES",
+      "label": "Intimidating Abilities",
+      "desc": "Intimidate, Pressure, Unnerve, Moxie, Dark Aura, etc."
+    },
+    {
+      "key": "FIRE_RESISTANT_ABILITIES",
+      "label": "Fire-Resistant Abilities",
+      "desc": "Flash Fire, Heatproof, Thick Fat, Well-Baked Body, etc."
+    }
+  ],
+  "weathers": [
+    {
+      "id": 0,
+      "key": "NONE",
+      "label": "None"
+    },
+    {
+      "id": 1,
+      "key": "SUNNY",
+      "label": "Sunny"
+    },
+    {
+      "id": 2,
+      "key": "RAIN",
+      "label": "Rain"
+    },
+    {
+      "id": 3,
+      "key": "SANDSTORM",
+      "label": "Sandstorm"
+    },
+    {
+      "id": 4,
+      "key": "HAIL",
+      "label": "Hail"
+    },
+    {
+      "id": 5,
+      "key": "SNOW",
+      "label": "Snow"
+    },
+    {
+      "id": 6,
+      "key": "FOG",
+      "label": "Fog"
+    },
+    {
+      "id": 7,
+      "key": "HEAVY_RAIN",
+      "label": "Heavy Rain"
+    },
+    {
+      "id": 8,
+      "key": "HARSH_SUN",
+      "label": "Harsh Sun"
+    },
+    {
+      "id": 9,
+      "key": "STRONG_WINDS",
+      "label": "Strong Winds"
+    },
+    {
+      "id": 10,
+      "key": "TEMPEST_STORM",
+      "label": "Tempest Storm"
+    },
+    {
+      "id": 11,
+      "key": "SNOWY_WRATH",
+      "label": "Snowy Wrath"
+    },
+    {
+      "id": 12,
+      "key": "EERIE_FOG",
+      "label": "Eerie Fog"
+    }
+  ],
+  "terrains": [
+    {
+      "id": 0,
+      "key": "NONE",
+      "label": "None"
+    },
+    {
+      "id": 1,
+      "key": "MISTY",
+      "label": "Misty"
+    },
+    {
+      "id": 2,
+      "key": "ELECTRIC",
+      "label": "Electric"
+    },
+    {
+      "id": 3,
+      "key": "GRASSY",
+      "label": "Grassy"
+    },
+    {
+      "id": 4,
+      "key": "PSYCHIC",
+      "label": "Psychic"
+    },
+    {
+      "id": 5,
+      "key": "TOXIC",
+      "label": "Toxic"
+    }
+  ],
+  "timesOfDay": [
+    {
+      "id": 0,
+      "key": "DAWN",
+      "label": "Dawn"
+    },
+    {
+      "id": 1,
+      "key": "DAY",
+      "label": "Day"
+    },
+    {
+      "id": 2,
+      "key": "DUSK",
+      "label": "Dusk"
+    },
+    {
+      "id": 3,
+      "key": "NIGHT",
+      "label": "Night"
+    }
+  ],
+  "natures": [
+    {
+      "id": 0,
+      "key": "HARDY",
+      "label": "Hardy"
+    },
+    {
+      "id": 1,
+      "key": "LONELY",
+      "label": "Lonely"
+    },
+    {
+      "id": 2,
+      "key": "BRAVE",
+      "label": "Brave"
+    },
+    {
+      "id": 3,
+      "key": "ADAMANT",
+      "label": "Adamant"
+    },
+    {
+      "id": 4,
+      "key": "NAUGHTY",
+      "label": "Naughty"
+    },
+    {
+      "id": 5,
+      "key": "BOLD",
+      "label": "Bold"
+    },
+    {
+      "id": 6,
+      "key": "DOCILE",
+      "label": "Docile"
+    },
+    {
+      "id": 7,
+      "key": "RELAXED",
+      "label": "Relaxed"
+    },
+    {
+      "id": 8,
+      "key": "IMPISH",
+      "label": "Impish"
+    },
+    {
+      "id": 9,
+      "key": "LAX",
+      "label": "Lax"
+    },
+    {
+      "id": 10,
+      "key": "TIMID",
+      "label": "Timid"
+    },
+    {
+      "id": 11,
+      "key": "HASTY",
+      "label": "Hasty"
+    },
+    {
+      "id": 12,
+      "key": "SERIOUS",
+      "label": "Serious"
+    },
+    {
+      "id": 13,
+      "key": "JOLLY",
+      "label": "Jolly"
+    },
+    {
+      "id": 14,
+      "key": "NAIVE",
+      "label": "Naive"
+    },
+    {
+      "id": 15,
+      "key": "MODEST",
+      "label": "Modest"
+    },
+    {
+      "id": 16,
+      "key": "MILD",
+      "label": "Mild"
+    },
+    {
+      "id": 17,
+      "key": "QUIET",
+      "label": "Quiet"
+    },
+    {
+      "id": 18,
+      "key": "BASHFUL",
+      "label": "Bashful"
+    },
+    {
+      "id": 19,
+      "key": "RASH",
+      "label": "Rash"
+    },
+    {
+      "id": 20,
+      "key": "CALM",
+      "label": "Calm"
+    },
+    {
+      "id": 21,
+      "key": "GENTLE",
+      "label": "Gentle"
+    },
+    {
+      "id": 22,
+      "key": "SASSY",
+      "label": "Sassy"
+    },
+    {
+      "id": 23,
+      "key": "CAREFUL",
+      "label": "Careful"
+    },
+    {
+      "id": 24,
+      "key": "QUIRKY",
+      "label": "Quirky"
+    }
+  ],
+  "statuses": [
+    {
+      "id": 1,
+      "key": "POISON",
+      "label": "Poison"
+    },
+    {
+      "id": 2,
+      "key": "TOXIC",
+      "label": "Toxic"
+    },
+    {
+      "id": 3,
+      "key": "PARALYSIS",
+      "label": "Paralysis"
+    },
+    {
+      "id": 4,
+      "key": "SLEEP",
+      "label": "Sleep"
+    },
+    {
+      "id": 5,
+      "key": "FREEZE",
+      "label": "Freeze"
+    },
+    {
+      "id": 6,
+      "key": "BURN",
+      "label": "Burn"
+    }
+  ],
+  "types": [
+    {
+      "id": 0,
+      "key": "NORMAL",
+      "label": "Normal"
+    },
+    {
+      "id": 1,
+      "key": "FIGHTING",
+      "label": "Fighting"
+    },
+    {
+      "id": 2,
+      "key": "FLYING",
+      "label": "Flying"
+    },
+    {
+      "id": 3,
+      "key": "POISON",
+      "label": "Poison"
+    },
+    {
+      "id": 4,
+      "key": "GROUND",
+      "label": "Ground"
+    },
+    {
+      "id": 5,
+      "key": "ROCK",
+      "label": "Rock"
+    },
+    {
+      "id": 6,
+      "key": "BUG",
+      "label": "Bug"
+    },
+    {
+      "id": 7,
+      "key": "GHOST",
+      "label": "Ghost"
+    },
+    {
+      "id": 8,
+      "key": "STEEL",
+      "label": "Steel"
+    },
+    {
+      "id": 9,
+      "key": "FIRE",
+      "label": "Fire"
+    },
+    {
+      "id": 10,
+      "key": "WATER",
+      "label": "Water"
+    },
+    {
+      "id": 11,
+      "key": "GRASS",
+      "label": "Grass"
+    },
+    {
+      "id": 12,
+      "key": "ELECTRIC",
+      "label": "Electric"
+    },
+    {
+      "id": 13,
+      "key": "PSYCHIC",
+      "label": "Psychic"
+    },
+    {
+      "id": 14,
+      "key": "ICE",
+      "label": "Ice"
+    },
+    {
+      "id": 15,
+      "key": "DRAGON",
+      "label": "Dragon"
+    },
+    {
+      "id": 16,
+      "key": "DARK",
+      "label": "Dark"
+    },
+    {
+      "id": 17,
+      "key": "FAIRY",
+      "label": "Fairy"
+    }
+  ],
+  "arenaTags": [
+    {
+      "key": "TRICK_ROOM",
+      "label": "Trick Room",
+      "side": "BOTH",
+      "desc": "Slower Pokémon move first"
+    },
+    {
+      "key": "GRAVITY",
+      "label": "Gravity",
+      "side": "BOTH",
+      "desc": "Grounds all battlers & boosts accuracy"
+    },
+    {
+      "key": "MAGIC_ROOM",
+      "label": "Magic Room",
+      "side": "BOTH",
+      "desc": "Suppresses held items"
+    },
+    {
+      "key": "WONDER_ROOM",
+      "label": "Wonder Room",
+      "side": "BOTH",
+      "desc": "Swaps Defense & Sp. Defense"
+    },
+    {
+      "key": "TAILWIND",
+      "label": "Tailwind",
+      "side": "ENEMY",
+      "desc": "Doubles Speed for 4 turns"
+    },
+    {
+      "key": "STEALTH_ROCK",
+      "label": "Stealth Rock",
+      "side": "PLAYER",
+      "desc": "Rock-type entry hazard"
+    },
+    {
+      "key": "SPIKES",
+      "label": "Spikes",
+      "side": "PLAYER",
+      "desc": "Grounded entry hazard"
+    },
+    {
+      "key": "TOXIC_SPIKES",
+      "label": "Toxic Spikes",
+      "side": "PLAYER",
+      "desc": "Poison entry hazard"
+    },
+    {
+      "key": "STICKY_WEB",
+      "label": "Sticky Web",
+      "side": "PLAYER",
+      "desc": "-1 Speed on switch-in"
+    },
+    {
+      "key": "REFLECT",
+      "label": "Reflect",
+      "side": "ENEMY",
+      "desc": "Halves Physical damage"
+    },
+    {
+      "key": "LIGHT_SCREEN",
+      "label": "Light Screen",
+      "side": "ENEMY",
+      "desc": "Halves Special damage"
+    },
+    {
+      "key": "AURORA_VEIL",
+      "label": "Aurora Veil",
+      "side": "ENEMY",
+      "desc": "Reduces all damage"
+    },
+    {
+      "key": "MIST",
+      "label": "Mist",
+      "side": "ENEMY",
+      "desc": "Prevents stat drops"
+    },
+    {
+      "key": "SAFEGUARD",
+      "label": "Safeguard",
+      "side": "ENEMY",
+      "desc": "Prevents status conditions"
+    }
+  ],
+  "builtinTokens": [
+    {
+      "token": "biomeName",
+      "desc": "Current biome name (e.g. Temple)"
+    },
+    {
+      "token": "wave",
+      "desc": "Current wave number"
+    },
+    {
+      "token": "leadMon",
+      "desc": "Lead party Pokémon's name"
+    },
+    {
+      "token": "chosenMon",
+      "desc": "Pokémon picked in Pre-Option Picker"
+    },
+    {
+      "token": "chosenItem",
+      "desc": "Held item picked in Pre-Option Picker"
+    },
+    {
+      "token": "chosenMove",
+      "desc": "Move picked in Pre-Option Picker"
+    },
+    {
+      "token": "playerMoney",
+      "desc": "Current formatted player money"
+    }
+  ],
+  "disallowedModes": ["CLASSIC", "ENDLESS", "SPLICED_ENDLESS", "DAILY", "CHALLENGE", "FRESH_START", "COOP"],
+  "disallowedChallenges": [
+    "SINGLE_GENERATION",
+    "SINGLE_TYPE",
+    "LOWER_STARTER_MAX_COST",
+    "FRESH_START",
+    "INVERSE_BATTLE",
+    "FLIP_STAT",
+    "LIMITED_CATCH",
+    "LIMITED_SUPPORT",
+    "HARDCORE"
+  ]
+}

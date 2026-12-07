@@ -12,6 +12,7 @@ import { allAbilities } from "#data/data-lists";
 import { initTrainerTypeDialogue } from "#data/dialogue";
 import { wireEliteReduxManualComposites } from "#data/elite-redux/abilities/composite-newcomers";
 import { installAbilityStudioSourceAbilityComponents } from "#data/elite-redux/ability-studio/runtime-components";
+import { initCustomEncounters } from "#data/elite-redux/encounter-studio/init-custom-encounters";
 import {
   applyErFakemonPitchEggMoves,
   applyErFakemonPitchLearnsets,
@@ -412,6 +413,7 @@ function initPhaseErTiersFinal(): void {
   // from er-item-tuning.json, applied over the pools initModifierPools() built.
   const itemTuningResult = initEliteReduxItemTuning();
   initCustomItems();
+  initCustomEncounters();
   console.info(
     `[er-item-tuning] moved ${itemTuningResult.tiersMoved} tiers, applied ${itemTuningResult.weightsApplied} weights + ${itemTuningResult.maxStacksApplied} stack caps (skipped ${itemTuningResult.skipped})`,
   );

@@ -18,6 +18,7 @@
 // Run: node scripts/gen-editor-data.mjs   (re-run when moves change)
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { generateEncounterCatalog } from "./gen-editor-data/encounter-catalog.mjs";
 
 const read = p => readFileSync(p, "utf8");
 
@@ -482,3 +483,6 @@ console.log("species/items/trainers: run the dump tool (see header) — they com
     console.log("bgm: SKIPPED — er-assets audio/bgm dir not found (set ER_ASSETS_DIR).");
   }
 }
+
+// Mystery Encounter Studio v1 catalog (biomes, built-in MEs, move groups, battle twist tags)
+generateEncounterCatalog();

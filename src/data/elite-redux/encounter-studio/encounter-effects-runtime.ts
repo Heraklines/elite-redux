@@ -1,0 +1,1195 @@
+/**
+ * Mystery Encounter Studio v1 — Runtime Effects, Variables, Pickers, Battles & Rewards.
+ */
+
+import { globalScene } from "#app/global-scene";
+import { allMoves, modifierTypes } from "#data/data-lists";
+import { getErCustomTrainers, resolveErCustomTrainerParty } from "#data/elite-redux/er-custom-trainers";
+import { CustomPokemonData } from "#data/pokemon/pokemon-data";
+import { TerrainType } from "#data/terrain";
+import { trainerConfigs } from "#data/trainers/trainer-config";
+import type { AbilityId } from "#enums/ability-id";
+import { ArenaTagSide } from "#enums/arena-tag-side";
+import { ArenaTagType } from "#enums/arena-tag-type";
+import { BattlerTagType } from "#enums/battler-tag-type";
+import type { BiomeId } from "#enums/biome-id";
+import { ModifierTier } from "#enums/modifier-tier";
+import type { MoveId } from "#enums/move-id";
+import type { MysteryEncounterType } from "#enums/mystery-encounter-type";
+import type { Nature } from "#enums/nature";
+import type { PokemonType } from "#enums/pokemon-type";
+import { SpeciesId } from "#enums/species-id";
+import { type BattleStat, Stat } from "#enums/stat";
+import type { StatusEffect } from "#enums/status-effect";
+import { TrainerType } from "#enums/trainer-type";
+import { WeatherType } from "#enums/weather-type";
+import { getBiomeKey } from "#field/arena";
+import type { MysteryEncounterSpriteConfig } from "#field/mystery-encounter-intro";
+import type { PlayerPokemon, Pokemon } from "#field/pokemon";
+import type { CustomModifierSettings, PokemonHeldItemModifierType } from "#modifiers/modifier-type";
+import { getModifierTypeFuncById } from "#modifiers/modifier-type";
+import { PokemonMove } from "#moves/pokemon-move";
+import { showEncounterDialogue, showEncounterText } from "#mystery-encounters/encounter-dialogue-utils";
+import type { EnemyPartyConfig, EnemyPokemonConfig } from "#mystery-encounters/encounter-phase-utils";
+import {
+  generateModifierType,
+  getRandomEncounterPokemon,
+  initBattleWithEnemyConfig,
+  selectPokemonForOption,
+  setEncounterExp,
+  setEncounterRewards,
+  updatePlayerMoney,
+} from "#mystery-encounters/encounter-phase-utils";
+import {
+  applyAbilityOverrideToPokemon,
+  applyDamageToPokemon,
+  applyHealToPokemon,
+  getEncounterPokemonLevelForWave,
+  getHighestLevelPlayerPokemon,
+  getHighestStatTotalPlayerPokemon,
+  getLowestLevelPlayerPokemon,
+  getRandomPlayerPokemon,
+  getRandomSpeciesByStarterCost,
+  getSpriteKeysFromSpecies,
+  koPlayerPokemon,
+} from "#mystery-encounters/encounter-pokemon-utils";
+import type { MysteryEncounter } from "#mystery-encounters/mystery-encounter";
+import type { HeldModifierConfig } from "#types/held-modifier-config";
+import type { ModifierTypeFunc } from "#types/modifier-types";
+import { getBiomeName, randSeedInt } from "#utils/common";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
+import type {
+  BattleBlueprint,
+  CustomEncounterBlueprint,
+  DialogueBeat,
+  EncounterEffect,
+  EnemyMonBlueprint,
+  MonTarget,
+  PreOptionPicker,
+  RewardSurfaceConfig,
+} from "./encounter-blueprint";
+import { pokemonMatchesFilterGroup } from "./encounter-requirements-compiler";
+
+export interface CustomEncounterRuntimeState {
+  vars: Record<string, unknown>;
+  pickedPokemon?: PlayerPokemon | undefined;
+  pickedItemKey?: string | undefined;
+  pickedMoveIndex?: number | undefined;
+  activeBattle?: BattleBlueprint | undefined;
+  stashedParty?: PlayerPokemon[] | undefined;
+  subChoiceDepth: number;
+  selectedOutcomeBattle: boolean;
+}
+
+const TIER_TO_MODIFIER_TIER: Record<string, ModifierTier> = {
+  COMMON: ModifierTier.COMMON,
+  GREAT: ModifierTier.GREAT,
+  ULTRA: ModifierTier.ULTRA,
+  ROGUE: ModifierTier.ROGUE,
+  MASTER: ModifierTier.MASTER,
+};
+
+const STAT_KEY_MAP: Record<string, BattleStat> = {
+  ATK: Stat.ATK,
+  DEF: Stat.DEF,
+  SPATK: Stat.SPATK,
+  SPDEF: Stat.SPDEF,
+  SPD: Stat.SPD,
+  ACC: Stat.ACC,
+};
+
+export function ensureRuntimeState(encounter: MysteryEncounter): CustomEncounterRuntimeState {
+  if (!encounter.misc || typeof encounter.misc !== "object") {
+    encounter.misc = {};
+  }
+  const m = encounter.misc as Partial<CustomEncounterRuntimeState>;
+  if (!m.vars) {
+    m.vars = {};
+  }
+  if (typeof m.subChoiceDepth !== "number") {
+    m.subChoiceDepth = 0;
+  }
+  if (typeof m.selectedOutcomeBattle !== "boolean") {
+    m.selectedOutcomeBattle = false;
+  }
+  return m as CustomEncounterRuntimeState;
+}
+
+/** Resolves either a standard modifierTypes key OR an Item Studio slug (`custom:slug` or `ER_CUSTOM_*`). */
+export function resolveModifierTypeFunc(rawKey: string | undefined): ModifierTypeFunc | null {
+  if (!rawKey) {
+    return null;
+  }
+  const registry = modifierTypes as unknown as Record<string, ModifierTypeFunc | undefined>;
+  if (registry[rawKey]) {
+    return registry[rawKey]!;
+  }
+  if (rawKey.startsWith("custom:")) {
+    const customKey = `ER_CUSTOM_${rawKey
+      .slice(7)
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")}`;
+    if (registry[customKey]) {
+      return registry[customKey]!;
+    }
+  }
+  const upperCustom = `ER_CUSTOM_${rawKey.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+  if (registry[upperCustom]) {
+    return registry[upperCustom]!;
+  }
+  try {
+    const byId = getModifierTypeFuncById(rawKey);
+    if (byId) {
+      return byId;
+    }
+  } catch {
+    // ignore unknown id
+  }
+  return null;
+}
+
+export function getWaveScaledMoney(multiplier = 1, minAmount = 0): number {
+  const wave = globalScene.currentBattle?.waveIndex ?? 10;
+  const base = globalScene.getWaveMoneyAmount
+    ? globalScene.getWaveMoneyAmount(multiplier)
+    : Math.round(wave * 150 * multiplier);
+  return Math.max(minAmount, Math.round(base));
+}
+
+// ---------------------------------------------------------------------------
+// 1. onInit Variable Rolling & Built-in Dialogue Tokens
+// ---------------------------------------------------------------------------
+
+export function rollEncounterVariables(bp: CustomEncounterBlueprint, encounter: MysteryEncounter): void {
+  const state = ensureRuntimeState(encounter);
+  const tokens = encounter.dialogueTokens;
+
+  const wave = globalScene.currentBattle?.waveIndex ?? 1;
+  const biomeId = globalScene.arena?.biomeId;
+  const party = globalScene.getPlayerParty();
+  const lead = party.find(p => p.isAllowedInBattle()) ?? party[0];
+
+  tokens.wave = String(wave);
+  tokens.biomeName = biomeId == null ? "Wilds" : getBiomeName(biomeId);
+  tokens.leadMon = lead?.getNameToRender?.() ?? lead?.name ?? "your Pokémon";
+  tokens.playerMoney = globalScene.money.toLocaleString();
+  tokens.chosenMon = tokens.leadMon;
+  tokens.chosenItem = "Item";
+  tokens.chosenMove = "Move";
+
+  for (const v of bp.variables ?? []) {
+    switch (v.kind) {
+      case "waveMoney": {
+        const amt = getWaveScaledMoney(v.multiplier, v.minAmount ?? 0);
+        state.vars[v.name] = amt;
+        tokens[v.name] = `${amt.toLocaleString()}₽`;
+        break;
+      }
+      case "rolledPokemon": {
+        let speciesId: SpeciesId = SpeciesId.PIKACHU;
+        if (v.source === "POOL" && v.speciesPool && v.speciesPool.length > 0) {
+          speciesId = v.speciesPool[randSeedInt(v.speciesPool.length)] as SpeciesId;
+        } else if (v.source === "STARTER_COST") {
+          speciesId = getRandomSpeciesByStarterCost([v.minCost ?? 1, v.maxCost ?? 10]) ?? SpeciesId.PIKACHU;
+        } else if (v.source === "BIOME") {
+          try {
+            const mon = getRandomEncounterPokemon({ level: getEncounterPokemonLevelForWave(0) });
+            speciesId = mon?.species?.speciesId ?? SpeciesId.PIKACHU;
+          } catch {
+            speciesId = SpeciesId.PIKACHU;
+          }
+        } else if (v.source === "TYPE") {
+          const types = v.pokemonType == null ? undefined : [v.pokemonType as PokemonType];
+          speciesId = getRandomSpeciesByStarterCost([1, 10], undefined, types) ?? SpeciesId.PIKACHU;
+        }
+        const spObj = getPokemonSpecies(speciesId);
+        const isShiny =
+          typeof v.shinyChance === "number" && v.shinyChance > 0 && randSeedInt(1000) < v.shinyChance * 1000;
+        state.vars[v.name] = { kind: "species", speciesId, isShiny };
+        tokens[v.name] = spObj?.name ?? `Pokémon #${speciesId}`;
+        break;
+      }
+      case "rolledItem": {
+        let chosenKey = "SUPER_POTION";
+        if (v.source === "POOL" && v.itemPool && v.itemPool.length > 0) {
+          chosenKey = v.itemPool[randSeedInt(v.itemPool.length)];
+        }
+        const fn = resolveModifierTypeFunc(chosenKey);
+        const generated = fn ? generateModifierType(fn) : null;
+        state.vars[v.name] = { kind: "item", itemKey: chosenKey };
+        tokens[v.name] = generated?.name ?? chosenKey.replace(/^ER_CUSTOM_/, "").replace(/_/g, " ");
+        break;
+      }
+      case "rolledMove": {
+        let moveId: MoveId = 33 as MoveId;
+        if (v.source === "POOL" && v.movePool && v.movePool.length > 0) {
+          moveId = v.movePool[randSeedInt(v.movePool.length)] as MoveId;
+        } else if (v.source === "TYPE" && v.pokemonType != null) {
+          const matches = allMoves.filter(m => m && m.type === v.pokemonType && m.id > 0);
+          if (matches.length > 0) {
+            moveId = matches[randSeedInt(matches.length)].id;
+          }
+        }
+        state.vars[v.name] = { kind: "move", moveId };
+        tokens[v.name] = allMoves[moveId]?.name ?? `Move #${moveId}`;
+        break;
+      }
+      case "partyMember": {
+        let chosen: PlayerPokemon | undefined;
+        const excludeFainted = v.excludeFainted ?? true;
+        if (v.selector === "LEAD") {
+          chosen = party.find(p => (excludeFainted ? !p.isFainted() : true)) ?? party[0];
+        } else if (v.selector === "HIGHEST_LEVEL") {
+          chosen = getHighestLevelPlayerPokemon(true, !excludeFainted);
+        } else if (v.selector === "LOWEST_LEVEL") {
+          chosen = getLowestLevelPlayerPokemon(true, !excludeFainted);
+        } else if (v.selector === "HIGHEST_BST") {
+          chosen = getHighestStatTotalPlayerPokemon(true, !excludeFainted);
+        } else {
+          chosen = getRandomPlayerPokemon(true, !excludeFainted);
+        }
+        state.vars[v.name] = { kind: "partyMember", pokemon: chosen };
+        tokens[v.name] = chosen?.getNameToRender?.() ?? chosen?.name ?? tokens.leadMon;
+        break;
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Stage Actors → MysteryEncounterSpriteConfig[]
+// ---------------------------------------------------------------------------
+
+function resolveSpeciesFromVarOrId(
+  state: CustomEncounterRuntimeState,
+  speciesId?: number,
+  varRef?: string,
+): { speciesId: SpeciesId; isShiny: boolean } {
+  if (varRef) {
+    const val = state.vars[varRef] as
+      | { kind?: string; speciesId?: SpeciesId; isShiny?: boolean; pokemon?: PlayerPokemon }
+      | undefined;
+    if (val?.kind === "species" && val.speciesId != null) {
+      return { speciesId: val.speciesId, isShiny: Boolean(val.isShiny) };
+    }
+    if (val?.kind === "partyMember" && val.pokemon) {
+      return { speciesId: val.pokemon.species.speciesId, isShiny: Boolean(val.pokemon.shiny) };
+    }
+  }
+  return { speciesId: (speciesId ?? SpeciesId.PIKACHU) as SpeciesId, isShiny: false };
+}
+
+export function resolveStageSpriteConfigs(
+  bp: CustomEncounterBlueprint,
+  encounter: MysteryEncounter,
+): MysteryEncounterSpriteConfig[] {
+  const state = ensureRuntimeState(encounter);
+  const out: MysteryEncounterSpriteConfig[] = [];
+
+  for (const actor of bp.stage.actors) {
+    const base: Partial<MysteryEncounterSpriteConfig> = {
+      x: actor.x ?? 0,
+      y: actor.y ?? 0,
+      scale: actor.scale ?? 1,
+      hasShadow: actor.hasShadow ?? true,
+      hidden: actor.hidden ?? false,
+      disableAnimation: actor.disableAnimation ?? false,
+      repeat: actor.repeat ?? true,
+    };
+    if (actor.alpha !== undefined) {
+      base.alpha = actor.alpha;
+    }
+    if (actor.tint !== undefined) {
+      base.tint = actor.tint;
+    }
+
+    if (actor.kind === "species") {
+      const resolved = resolveSpeciesFromVarOrId(state, actor.speciesId, actor.varRef);
+      const isShiny = actor.isShiny ?? resolved.isShiny;
+      let spriteData: { spriteKey: string; fileRoot: string } | null = null;
+      try {
+        spriteData = getSpriteKeysFromSpecies(
+          resolved.speciesId,
+          false,
+          actor.formIndex ?? 0,
+          isShiny,
+          actor.variant ?? 0,
+        );
+      } catch {
+        spriteData = null;
+      }
+      out.push({
+        ...base,
+        spriteKey: spriteData?.spriteKey ?? String(resolved.speciesId),
+        fileRoot: spriteData?.fileRoot ?? "pokemon",
+        species: resolved.speciesId,
+        formIndex: actor.formIndex ?? 0,
+        isPokemon: true,
+        isShiny,
+        variant: actor.variant ?? 0,
+      } as MysteryEncounterSpriteConfig);
+    } else if (actor.kind === "trainer") {
+      const cfg = trainerConfigs[actor.trainerType as TrainerType] ?? trainerConfigs[TrainerType.BACKPACKER];
+      const spriteKey = cfg?.getSpriteKey(actor.female ?? false, false) ?? "backpacker_m";
+      out.push({
+        ...base,
+        spriteKey,
+        fileRoot: "trainer",
+      } as MysteryEncounterSpriteConfig);
+    } else if (actor.kind === "customTrainer") {
+      const ct = getErCustomTrainers().find(t => t.key === actor.customTrainerKey);
+      let spriteKey = "backpacker_m";
+      if (ct) {
+        if (ct.trainerSpriteKey) {
+          spriteKey = `${ct.trainerSpriteKey}${ct.trainerSpriteGenders ? `_${ct.gender === "f" ? "f" : "m"}` : ""}`;
+        } else {
+          const cfg = trainerConfigs[ct.trainerType as TrainerType];
+          spriteKey = cfg?.getSpriteKey(ct.gender === "f", false) ?? spriteKey;
+        }
+      }
+      out.push({
+        ...base,
+        spriteKey,
+        fileRoot: "trainer",
+      } as MysteryEncounterSpriteConfig);
+    } else if (actor.kind === "item") {
+      let itemKey = actor.itemKey;
+      if (!itemKey && actor.varRef) {
+        const val = state.vars[actor.varRef] as { itemKey?: string } | undefined;
+        itemKey = val?.itemKey;
+      }
+      const fn = resolveModifierTypeFunc(itemKey);
+      const generated = fn ? generateModifierType(fn) : null;
+      out.push({
+        ...base,
+        spriteKey: generated?.iconImage ?? itemKey ?? "pb",
+        fileRoot: "items",
+        isItem: true,
+      } as MysteryEncounterSpriteConfig);
+    } else if (actor.kind === "customSprite") {
+      out.push({
+        ...base,
+        spriteKey: actor.spriteKey,
+        fileRoot: actor.fileRoot ?? "mystery-encounters",
+      } as MysteryEncounterSpriteConfig);
+    }
+  }
+
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// 3. Dialogue Playback
+// ---------------------------------------------------------------------------
+
+export async function playDialogueBeats(beats: DialogueBeat[] | undefined): Promise<void> {
+  if (!beats || beats.length === 0) {
+    return;
+  }
+  for (const beat of beats) {
+    if (!beat.text) {
+      continue;
+    }
+    if (beat.speaker?.trim()) {
+      await showEncounterDialogue(beat.text, beat.speaker);
+    } else {
+      await showEncounterText(beat.text);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 4. Pre-Option Picker (Cancellable)
+// ---------------------------------------------------------------------------
+
+export async function runPreOptionPicker(
+  picker: PreOptionPicker | undefined,
+  encounter: MysteryEncounter,
+): Promise<boolean> {
+  if (!picker || picker.kind === "NONE") {
+    return true;
+  }
+  const state = ensureRuntimeState(encounter);
+
+  if (picker.kind === "PAY_MONEY") {
+    const rawVar = picker.varRef ? state.vars[picker.varRef] : undefined;
+    const cost = typeof rawVar === "number" ? rawVar : (picker.amount ?? 0);
+    if (globalScene.money < cost) {
+      await showEncounterText("You don't have enough money!");
+      return false;
+    }
+    if (cost > 0) {
+      updatePlayerMoney(-cost, true, true);
+      encounter.dialogueTokens.playerMoney = globalScene.money.toLocaleString();
+    }
+    return true;
+  }
+
+  if (picker.kind === "PICK_PARTY_MON") {
+    const includeFainted = picker.includeFainted ?? false;
+    const filterFn = (pokemon: PlayerPokemon): string | null => {
+      if (!includeFainted && pokemon.isFainted()) {
+        return "Fainted Pokémon cannot be chosen.";
+      }
+      if (picker.filter && !pokemonMatchesFilterGroup(pokemon, picker.filter)) {
+        return "This Pokémon does not meet the requirement.";
+      }
+      return null;
+    };
+    return selectPokemonForOption(
+      pokemon => {
+        state.pickedPokemon = pokemon;
+        encounter.dialogueTokens.chosenMon = pokemon.getNameToRender?.() ?? pokemon.name;
+      },
+      undefined,
+      filterFn,
+    );
+  }
+
+  if (picker.kind === "PICK_HELD_ITEM") {
+    const allowedSet =
+      picker.itemKeys && picker.itemKeys.length > 0
+        ? new Set(
+            picker.itemKeys.map(k =>
+              k.startsWith("custom:")
+                ? `ER_CUSTOM_${k
+                    .slice(7)
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]+/g, "_")}`
+                : k,
+            ),
+          )
+        : null;
+    return selectPokemonForOption(
+      pokemon => {
+        state.pickedPokemon = pokemon;
+        encounter.dialogueTokens.chosenMon = pokemon.getNameToRender?.() ?? pokemon.name;
+        const held = pokemon.getHeldItems().filter(m => !allowedSet || allowedSet.has(m.type.id));
+        if (held.length > 0) {
+          state.pickedItemKey = held[0].type.id;
+          encounter.dialogueTokens.chosenItem = held[0].type.name;
+        }
+      },
+      undefined,
+      pokemon => {
+        const held = pokemon.getHeldItems().filter(m => !allowedSet || allowedSet.has(m.type.id));
+        return held.length > 0 ? null : "No eligible held item.";
+      },
+    );
+  }
+
+  if (picker.kind === "PICK_MOVE") {
+    return selectPokemonForOption(
+      pokemon => {
+        state.pickedPokemon = pokemon;
+        encounter.dialogueTokens.chosenMon = pokemon.getNameToRender?.() ?? pokemon.name;
+        if (pokemon.moveset.length > 0) {
+          state.pickedMoveIndex = 0;
+          encounter.dialogueTokens.chosenMove = pokemon.moveset[0].getName();
+        }
+      },
+      undefined,
+      pokemon => (pokemon.moveset.length > 0 ? null : "No moves available."),
+    );
+  }
+
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// 5. Deterministic Effects Executor
+// ---------------------------------------------------------------------------
+
+function resolveTargetMons(
+  target: MonTarget,
+  varRef: string | undefined,
+  encounter: MysteryEncounter,
+): PlayerPokemon[] {
+  const state = ensureRuntimeState(encounter);
+  const party = globalScene.getPlayerParty();
+  if (party.length === 0) {
+    return [];
+  }
+
+  switch (target) {
+    case "ALL_PARTY":
+      return [...party];
+    case "PICKED":
+      return state.pickedPokemon ? [state.pickedPokemon] : [party[0]];
+    case "LEAD":
+      return [party.find(p => !p.isFainted()) ?? party[0]];
+    case "HIGHEST_LEVEL": {
+      const m = getHighestLevelPlayerPokemon(true, false);
+      return m ? [m] : [party[0]];
+    }
+    case "LOWEST_LEVEL": {
+      const m = getLowestLevelPlayerPokemon(true, false);
+      return m ? [m] : [party[0]];
+    }
+    case "RANDOM": {
+      const m = getRandomPlayerPokemon(true, false);
+      return m ? [m] : [party[0]];
+    }
+    case "VAR": {
+      const entry = varRef ? (state.vars[varRef] as { pokemon?: PlayerPokemon } | undefined) : undefined;
+      return entry?.pokemon ? [entry.pokemon] : [party[0]];
+    }
+  }
+}
+
+export async function executeEffects(
+  effects: EncounterEffect[] | undefined,
+  encounter: MysteryEncounter,
+): Promise<void> {
+  if (!effects || effects.length === 0) {
+    return;
+  }
+  const state = ensureRuntimeState(encounter);
+
+  for (const fx of effects) {
+    switch (fx.kind) {
+      case "giveMoney": {
+        const raw = fx.varRef ? state.vars[fx.varRef] : undefined;
+        const amt =
+          typeof raw === "number" ? raw : fx.waveMultiplier ? getWaveScaledMoney(fx.waveMultiplier) : (fx.amount ?? 0);
+        if (amt > 0) {
+          updatePlayerMoney(amt, true, true);
+          encounter.dialogueTokens.playerMoney = globalScene.money.toLocaleString();
+        }
+        break;
+      }
+      case "takeMoney": {
+        const raw = fx.varRef ? state.vars[fx.varRef] : undefined;
+        const amt =
+          typeof raw === "number" ? raw : fx.waveMultiplier ? getWaveScaledMoney(fx.waveMultiplier) : (fx.amount ?? 0);
+        const deduct = Math.min(globalScene.money, Math.max(0, amt));
+        if (deduct > 0) {
+          updatePlayerMoney(-deduct, true, true);
+          encounter.dialogueTokens.playerMoney = globalScene.money.toLocaleString();
+        }
+        break;
+      }
+      case "healParty": {
+        for (const p of globalScene.getPlayerParty()) {
+          if (p.isFainted() && !fx.reviveFainted) {
+            continue;
+          }
+          if (p.isFainted() && fx.reviveFainted) {
+            p.hp = Math.max(1, Math.floor((p.getMaxHp() * fx.percent) / 100));
+            p.resetStatus(true, false, false);
+          } else {
+            applyHealToPokemon(p, Math.max(1, Math.floor((p.getMaxHp() * fx.percent) / 100)));
+            if (fx.cureStatus) {
+              p.resetStatus(true, false, false);
+            }
+          }
+        }
+        break;
+      }
+      case "damageParty": {
+        for (const p of globalScene.getPlayerParty()) {
+          if (p.isFainted()) {
+            continue;
+          }
+          const dmg = Math.max(1, Math.floor((p.getMaxHp() * fx.percent) / 100));
+          if (!fx.canFaint && p.hp - dmg <= 0) {
+            applyDamageToPokemon(p, Math.max(0, p.hp - 1));
+          } else if (p.hp - dmg <= 0) {
+            koPlayerPokemon(p);
+          } else {
+            applyDamageToPokemon(p, dmg);
+          }
+        }
+        break;
+      }
+      case "healTarget": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          if (p.isFainted() && fx.revive) {
+            p.hp = Math.max(1, Math.floor((p.getMaxHp() * fx.percent) / 100));
+            p.resetStatus(true, false, false);
+          } else if (!p.isFainted()) {
+            applyHealToPokemon(p, Math.max(1, Math.floor((p.getMaxHp() * fx.percent) / 100)));
+            if (fx.cureStatus) {
+              p.resetStatus(true, false, false);
+            }
+          }
+        }
+        break;
+      }
+      case "damageTarget": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          if (p.isFainted()) {
+            continue;
+          }
+          const dmg = Math.max(1, Math.floor((p.getMaxHp() * fx.percent) / 100));
+          if (!fx.canFaint && p.hp - dmg <= 0) {
+            applyDamageToPokemon(p, Math.max(0, p.hp - 1));
+          } else if (p.hp - dmg <= 0) {
+            koPlayerPokemon(p);
+          } else {
+            applyDamageToPokemon(p, dmg);
+          }
+        }
+        break;
+      }
+      case "inflictStatus": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          if (!p.isFainted()) {
+            p.trySetStatus(fx.status as StatusEffect);
+          }
+        }
+        break;
+      }
+      case "cureStatus": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          p.resetStatus(true, false, false);
+        }
+        break;
+      }
+      case "grantExp": {
+        const mons = resolveTargetMons(fx.target, fx.varRef, encounter);
+        if (mons.length > 0) {
+          setEncounterExp(
+            mons.map(m => m.id),
+            fx.baseExp,
+          );
+        }
+        break;
+      }
+      case "grantLevels": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          const cap = globalScene.getMaxExpLevel(true);
+          const next = Math.min(cap, p.level + Math.max(1, fx.levels));
+          if (next > p.level) {
+            p.level = next;
+            p.calculateStats();
+          }
+        }
+        break;
+      }
+      case "changeFriendship": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          p.addFriendship(fx.delta);
+        }
+        break;
+      }
+      case "changeNature": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          p.customPokemonData.nature = fx.nature as Nature;
+          p.calculateStats();
+        }
+        break;
+      }
+      case "boostIVs": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          if (typeof fx.stat === "number" && fx.stat >= 0 && fx.stat < 6) {
+            p.ivs[fx.stat] = Math.min(31, (p.ivs[fx.stat] ?? 0) + fx.amount);
+          } else {
+            for (let i = 0; i < 6; i++) {
+              p.ivs[i] = Math.min(31, (p.ivs[i] ?? 0) + fx.amount);
+            }
+          }
+          p.calculateStats();
+        }
+        break;
+      }
+      case "teachMove": {
+        const varEntry = fx.moveVarRef ? (state.vars[fx.moveVarRef] as { moveId?: MoveId } | undefined) : undefined;
+        const moveId = (varEntry?.moveId ?? fx.moveId) as MoveId | undefined;
+        if (moveId != null) {
+          for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+            if (!p.moveset.some(m => m.moveId === moveId)) {
+              const maxMoves = p.getMaxMoveCount ? p.getMaxMoveCount() : 4;
+              if (p.moveset.length < maxMoves) {
+                p.setMove(p.moveset.length, moveId);
+              } else {
+                const slot = state.pickedMoveIndex ?? 0;
+                p.setMove(Math.min(slot, p.moveset.length - 1), moveId);
+              }
+            }
+          }
+        }
+        break;
+      }
+      case "grantAbility": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          if (fx.slot === "UNLOCK_ALL_INNATES") {
+            p.customPokemonData.erInnateShrineUnlocked = true;
+          } else if (fx.slot === "PRIMARY") {
+            applyAbilityOverrideToPokemon(p, fx.abilityId as AbilityId);
+          } else {
+            const slotIdx = fx.slot === "INNATE_1" ? 1 : fx.slot === "INNATE_2" ? 2 : 3;
+            if (slotIdx === 1) {
+              p.customPokemonData.passive = fx.abilityId as AbilityId;
+            }
+            if (slotIdx === 2) {
+              p.customPokemonData.passive2 = fx.abilityId as AbilityId;
+            }
+            if (slotIdx === 3) {
+              p.customPokemonData.passive3 = fx.abilityId as AbilityId;
+            }
+            if (p.usesFormDerivedAbilities()) {
+              p.customPokemonData.abilityOverridesForm = true;
+            }
+            const unlocked = p.customPokemonData.erRunUnlockedAbilitySlots ?? [];
+            if (!unlocked.includes(slotIdx)) {
+              p.customPokemonData.erRunUnlockedAbilitySlots = [...unlocked, slotIdx];
+            }
+          }
+        }
+        break;
+      }
+      case "giveHeldItem": {
+        const varEntry = fx.itemVarRef ? (state.vars[fx.itemVarRef] as { itemKey?: string } | undefined) : undefined;
+        const key = varEntry?.itemKey ?? fx.itemKey;
+        const fn = resolveModifierTypeFunc(key);
+        if (fn) {
+          const count = Math.max(1, fx.count ?? 1);
+          for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+            for (let i = 0; i < count; i++) {
+              const modType = generateModifierType(fn);
+              const mod = modType?.newModifier(p);
+              if (mod) {
+                globalScene.addModifier(mod, true, false, false, true);
+              }
+            }
+          }
+        }
+        break;
+      }
+      case "removeHeldItem": {
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          const held = p.getHeldItems();
+          const match = fx.itemKey
+            ? held.find(m => m.type.id === fx.itemKey)
+            : state.pickedItemKey
+              ? (held.find(m => m.type.id === state.pickedItemKey) ?? held[0])
+              : held[0];
+          if (match) {
+            globalScene.removeModifier(match);
+          }
+        }
+        break;
+      }
+      case "transmuteHeldItem": {
+        const varEntry = fx.itemVarRef ? (state.vars[fx.itemVarRef] as { itemKey?: string } | undefined) : undefined;
+        const newKey = varEntry?.itemKey ?? fx.newItemKey;
+        const fn = resolveModifierTypeFunc(newKey);
+        for (const p of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          const held = p.getHeldItems();
+          const targetMod = state.pickedItemKey
+            ? (held.find(m => m.type.id === state.pickedItemKey) ?? held[0])
+            : held[0];
+          if (targetMod) {
+            globalScene.removeModifier(targetMod);
+          }
+          if (fn) {
+            const modType = generateModifierType(fn);
+            const mod = modType?.newModifier(p);
+            if (mod) {
+              globalScene.addModifier(mod, true, false, false, true);
+            }
+          }
+        }
+        break;
+      }
+      case "givePersistentModifier": {
+        const varEntry = fx.itemVarRef ? (state.vars[fx.itemVarRef] as { itemKey?: string } | undefined) : undefined;
+        const key = varEntry?.itemKey ?? fx.modifierKey;
+        const fn = resolveModifierTypeFunc(key);
+        if (fn) {
+          const count = Math.max(1, fx.count ?? 1);
+          for (let i = 0; i < count; i++) {
+            const modType = generateModifierType(fn);
+            const mod = modType?.newModifier();
+            if (mod) {
+              globalScene.addModifier(mod, false, false, false, true);
+            }
+          }
+        }
+        break;
+      }
+      case "addPokemonToParty": {
+        const resolved = resolveSpeciesFromVarOrId(state, fx.speciesId, fx.varRef);
+        const species = getPokemonSpecies(resolved.speciesId);
+        if (species) {
+          const level = getEncounterPokemonLevelForWave(fx.levelOffset ?? 0);
+          const isShiny = fx.shiny ?? resolved.isShiny;
+          const newMon = globalScene.addPlayerPokemon(species, level, undefined, fx.formIndex ?? 0, undefined, isShiny);
+          if (fx.abilityId != null) {
+            applyAbilityOverrideToPokemon(newMon, fx.abilityId as AbilityId);
+          }
+          if (fx.moveIds && fx.moveIds.length > 0) {
+            newMon.moveset = fx.moveIds.slice(0, 4).map(id => new PokemonMove(id as MoveId));
+          }
+          const party = globalScene.getPlayerParty();
+          if (party.length < 6) {
+            party.push(newMon);
+            if (fx.heldItemKey) {
+              const fn = resolveModifierTypeFunc(fx.heldItemKey);
+              const mod = fn ? generateModifierType(fn)?.newModifier(newMon) : null;
+              if (mod) {
+                globalScene.addModifier(mod, true, false, false, true);
+              }
+            }
+          }
+        }
+        break;
+      }
+      case "removePickedPokemon": {
+        const party = globalScene.getPlayerParty();
+        if (state.pickedPokemon && party.length > 1) {
+          const idx = party.indexOf(state.pickedPokemon);
+          if (idx >= 0) {
+            globalScene.removePokemonFromPlayerParty(party[idx]);
+          }
+        }
+        break;
+      }
+      case "queueEncounter": {
+        globalScene.mysteryEncounterSaveData.queuedEncounters.push({
+          type: fx.encounterId as MysteryEncounterType,
+          spawnPercent: Math.max(1, Math.min(100, fx.spawnPercent)),
+        });
+        break;
+      }
+      case "warpNextBiome": {
+        const nextBiome = fx.biomeId as BiomeId;
+        globalScene.newArena(nextBiome);
+        const biomeKey = getBiomeKey(nextBiome);
+        if (globalScene.arenaBg && biomeKey) {
+          try {
+            globalScene.arenaBg.setTexture(`${biomeKey}_bg`);
+          } catch {
+            // ignore if texture not yet loaded
+          }
+        }
+        break;
+      }
+      case "showMessage": {
+        if (fx.speaker?.trim()) {
+          await showEncounterDialogue(fx.text, fx.speaker);
+        } else {
+          await showEncounterText(fx.text);
+        }
+        break;
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Battle Builder + Battle Twists (1v1 Trial, Non-Lethal Spar, Custom Trainers)
+// ---------------------------------------------------------------------------
+
+function buildEnemyPokemonConfig(
+  enemy: EnemyMonBlueprint,
+  isBossBattle: boolean,
+  state: CustomEncounterRuntimeState,
+): EnemyPokemonConfig {
+  const resolved = resolveSpeciesFromVarOrId(state, enemy.speciesId, enemy.varRef);
+  const species = getPokemonSpecies(resolved.speciesId);
+  const customData = new CustomPokemonData();
+  if (enemy.abilityId != null) {
+    customData.ability = enemy.abilityId as AbilityId;
+    customData.abilityOverridesForm = true;
+  }
+  if (enemy.innateAbilityId != null) {
+    customData.passive = enemy.innateAbilityId as AbilityId;
+    customData.erRunUnlockedAbilitySlots = [1];
+    customData.abilityOverridesForm = true;
+  }
+
+  const modifierConfigs: HeldModifierConfig[] = [];
+  for (const key of enemy.heldItemKeys ?? []) {
+    const fn = resolveModifierTypeFunc(key);
+    const modType = fn ? generateModifierType(fn) : null;
+    if (modType) {
+      modifierConfigs.push({ modifier: modType as PokemonHeldItemModifierType });
+    }
+  }
+
+  const tags: BattlerTagType[] = [];
+  if (enemy.startWithSubstitute) {
+    tags.push(BattlerTagType.SUBSTITUTE);
+  }
+
+  const hasBoosts =
+    (enemy.omniBoost && enemy.omniBoost > 0) || (enemy.statBoosts && Object.keys(enemy.statBoosts).length > 0);
+  const battleFx = hasBoosts
+    ? (pokemon: Pokemon) => {
+        if (enemy.omniBoost && enemy.omniBoost > 0) {
+          const boost = Math.min(6, enemy.omniBoost);
+          const omniStats: BattleStat[] = [Stat.ATK, Stat.DEF, Stat.SPATK, Stat.SPDEF, Stat.SPD];
+          for (const st of omniStats) {
+            pokemon.setStatStage(st, boost);
+          }
+        }
+        if (enemy.statBoosts) {
+          for (const [k, delta] of Object.entries(enemy.statBoosts)) {
+            const st = STAT_KEY_MAP[k];
+            if (st !== undefined && typeof delta === "number" && delta !== 0) {
+              pokemon.setStatStage(st, Math.max(-6, Math.min(6, delta)));
+            }
+          }
+        }
+      }
+    : undefined;
+
+  const cfg: EnemyPokemonConfig = {
+    species,
+    isBoss: enemy.isBoss ?? isBossBattle,
+    customPokemonData: customData,
+  };
+  if (enemy.nickname) {
+    cfg.nickname = enemy.nickname;
+  }
+  if (enemy.bossSegments != null) {
+    cfg.bossSegments = enemy.bossSegments;
+  }
+  if (enemy.formIndex != null) {
+    cfg.formIndex = enemy.formIndex;
+  }
+  if (enemy.levelOffset != null) {
+    cfg.level = getEncounterPokemonLevelForWave(enemy.levelOffset);
+  }
+  if (enemy.shiny ?? resolved.isShiny) {
+    cfg.shiny = true;
+  }
+  if (enemy.variant != null) {
+    cfg.variant = enemy.variant;
+  }
+  if (enemy.moveIds && enemy.moveIds.length > 0) {
+    cfg.moveSet = enemy.moveIds as MoveId[];
+  }
+  if (enemy.nature != null) {
+    cfg.nature = enemy.nature as Nature;
+  }
+  if (enemy.teraType != null) {
+    cfg.tera = enemy.teraType as PokemonType;
+  }
+  if (enemy.status != null) {
+    cfg.status = enemy.status as StatusEffect;
+  }
+  if (modifierConfigs.length > 0) {
+    cfg.modifierConfigs = modifierConfigs;
+  }
+  if (tags.length > 0) {
+    cfg.tags = tags;
+  }
+  if (battleFx) {
+    cfg.mysteryEncounterBattleEffects = battleFx;
+  }
+  return cfg;
+}
+
+export function restoreStashedTrialParty(encounter: MysteryEncounter): void {
+  const state = ensureRuntimeState(encounter);
+  if (!state.stashedParty || state.stashedParty.length === 0) {
+    return;
+  }
+  const party = globalScene.getPlayerParty();
+  for (const mon of state.stashedParty) {
+    if (!party.includes(mon)) {
+      party.push(mon);
+    }
+  }
+  state.stashedParty = undefined;
+}
+
+export async function launchEncounterBattle(battleCfg: BattleBlueprint, encounter: MysteryEncounter): Promise<void> {
+  const state = ensureRuntimeState(encounter);
+  state.activeBattle = battleCfg;
+  state.selectedOutcomeBattle = true;
+
+  const twists = battleCfg.twists;
+
+  if (twists?.catchAllowed !== undefined) {
+    encounter.catchAllowed = twists.catchAllowed;
+  }
+  if (twists?.fleeAllowed !== undefined) {
+    encounter.fleeAllowed = twists.fleeAllowed;
+  }
+  if (twists?.skipToFightInput) {
+    encounter.skipToFightInput = true;
+  }
+  if (twists?.preventGameStatsUpdates) {
+    encounter.preventGameStatsUpdates = true;
+  }
+
+  if (battleCfg.onWinKO || battleCfg.onWinCatch || twists?.oneVsOneTrial) {
+    encounter.continuousEncounter = true;
+  }
+
+  // 1v1 Trial Duel: stash all party members except the chosen (or lead) mon
+  if (twists?.oneVsOneTrial) {
+    const party = globalScene.getPlayerParty();
+    const champion =
+      state.pickedPokemon && party.includes(state.pickedPokemon)
+        ? state.pickedPokemon
+        : (party.find(p => !p.isFainted()) ?? party[0]);
+    if (champion && party.length > 1) {
+      state.stashedParty = party.filter(p => p !== champion);
+      party.splice(0, party.length, champion);
+    }
+  }
+
+  const partyConfig: EnemyPartyConfig = {
+    levelAdditiveModifier: battleCfg.levelAdditiveModifier ?? 0,
+    doubleBattle: battleCfg.kind === "WILD_DOUBLE",
+    disableSwitch: twists?.disableSwitch ?? false,
+  };
+
+  if (battleCfg.kind === "CUSTOM_TRAINER" && battleCfg.customTrainerKey) {
+    const resolved = getErCustomTrainers().find(t => t.key === battleCfg.customTrainerKey);
+    if (resolved) {
+      const baseCfg = trainerConfigs[resolved.trainerType as TrainerType] ?? trainerConfigs[TrainerType.ACE_TRAINER];
+      const cloned = baseCfg.clone();
+      cloned.name = resolved.name;
+      if (resolved.trainerSpriteKey) {
+        const key = resolved.trainerSpriteKey;
+        const gendered = resolved.trainerSpriteGenders;
+        cloned.hasGenders = gendered;
+        cloned.getSpriteKey = female => `${key}${gendered ? `_${female ? "f" : "m"}` : ""}`;
+      }
+      partyConfig.trainerConfig = cloned;
+      partyConfig.female = resolved.gender === "f";
+      const wave = globalScene.currentBattle?.waveIndex ?? 20;
+      const seed = globalScene.seed ?? String(wave);
+      const resolvedParty = resolveErCustomTrainerParty(seed, resolved);
+      if (resolvedParty.length > 0) {
+        partyConfig.pokemonConfigs = resolvedParty.map(slot => {
+          const m = slot.member;
+          const sp = getPokemonSpecies(m.speciesId as SpeciesId);
+          const customData = new CustomPokemonData();
+          if (m.insanity?.ability != null) {
+            customData.ability = m.insanity.ability;
+            customData.abilityOverridesForm = true;
+          }
+          const cfg: EnemyPokemonConfig = {
+            species: sp,
+            isBoss: false,
+            customPokemonData: customData,
+          };
+          if (m.formIndex) {
+            cfg.formIndex = m.formIndex;
+          }
+          if (m.level != null) {
+            cfg.level = m.level;
+          }
+          if (m.moveIds && m.moveIds.length > 0) {
+            cfg.moveSet = [...m.moveIds] as MoveId[];
+          }
+          if (m.shinyLook) {
+            cfg.shiny = true;
+          }
+          if (m.heldItemKeys.length > 0) {
+            const mods: HeldModifierConfig[] = [];
+            for (const hk of m.heldItemKeys) {
+              const fn = resolveModifierTypeFunc(hk.key);
+              const mt = fn ? generateModifierType(fn) : null;
+              if (mt) {
+                mods.push({ modifier: mt as PokemonHeldItemModifierType });
+              }
+            }
+            if (mods.length > 0) {
+              cfg.modifierConfigs = mods;
+            }
+          }
+          return cfg;
+        });
+      }
+    } else {
+      partyConfig.trainerType = TrainerType.ACE_TRAINER;
+    }
+  } else if (battleCfg.kind === "TRAINER") {
+    partyConfig.trainerType = (battleCfg.trainerType ?? TrainerType.ACE_TRAINER) as TrainerType;
+    if (battleCfg.trainerFemale !== undefined) {
+      partyConfig.female = battleCfg.trainerFemale;
+    }
+    if (battleCfg.enemies && battleCfg.enemies.length > 0) {
+      partyConfig.pokemonConfigs = battleCfg.enemies.map(e => buildEnemyPokemonConfig(e, false, state));
+    }
+  } else {
+    const isBoss = battleCfg.kind === "BOSS";
+    partyConfig.pokemonConfigs = (battleCfg.enemies ?? []).map(e => buildEnemyPokemonConfig(e, isBoss, state));
+  }
+
+  // Apply arena Battle Twists (Weather, Terrain, Hazards / Rooms)
+  if (twists?.weather != null && twists.weather !== WeatherType.NONE) {
+    globalScene.arena.trySetWeather(twists.weather as WeatherType);
+  }
+  if (twists?.terrain != null && twists.terrain !== TerrainType.NONE) {
+    globalScene.arena.trySetTerrain(twists.terrain as TerrainType, true);
+  }
+  for (const tagEntry of twists?.arenaTags ?? []) {
+    const tagType = (ArenaTagType as unknown as Record<string, ArenaTagType | undefined>)[tagEntry.tag];
+    if (tagType !== undefined) {
+      const side =
+        tagEntry.side === "PLAYER"
+          ? ArenaTagSide.PLAYER
+          : tagEntry.side === "ENEMY"
+            ? ArenaTagSide.ENEMY
+            : ArenaTagSide.BOTH;
+      globalScene.arena.addTag(tagType, tagEntry.turns ?? 5, undefined, 0, side, true);
+    }
+  }
+
+  if (battleCfg.bgm) {
+    try {
+      globalScene.playBgm(battleCfg.bgm);
+    } catch {
+      // ignore missing bgm
+    }
+  }
+
+  await initBattleWithEnemyConfig(partyConfig);
+}
+
+// ---------------------------------------------------------------------------
+// 7. Reward Surface Builder (`setEncounterRewards`)
+// ---------------------------------------------------------------------------
+
+export function applyRewardSurface(rewards: RewardSurfaceConfig | undefined, encounter: MysteryEncounter): void {
+  if (!rewards) {
+    return;
+  }
+  const state = ensureRuntimeState(encounter);
+  const funcs: ModifierTypeFunc[] = [];
+
+  for (const key of rewards.guaranteedItemKeys ?? []) {
+    const fn = resolveModifierTypeFunc(key);
+    if (fn) {
+      funcs.push(fn);
+    }
+  }
+  for (const varRef of rewards.guaranteedItemVarRefs ?? []) {
+    const entry = state.vars[varRef] as { itemKey?: string } | undefined;
+    const fn = resolveModifierTypeFunc(entry?.itemKey);
+    if (fn) {
+      funcs.push(fn);
+    }
+  }
+
+  const tiers: ModifierTier[] = (rewards.guaranteedTiers ?? [])
+    .map(t => TIER_TO_MODIFIER_TIER[t])
+    .filter((t): t is ModifierTier => t !== undefined);
+
+  const settings: CustomModifierSettings = {
+    fillRemaining: rewards.fillRemaining ?? (funcs.length === 0 && tiers.length === 0),
+    allowLuckUpgrades: rewards.allowLuckUpgrades ?? true,
+  };
+  if (funcs.length > 0) {
+    settings.guaranteedModifierTypeFuncs = funcs;
+  }
+  if (tiers.length > 0) {
+    settings.guaranteedModifierTiers = tiers;
+  }
+  if (rewards.allowReroll === false) {
+    settings.rerollMultiplier = -1;
+  } else if (rewards.rerollMultiplier !== undefined) {
+    settings.rerollMultiplier = rewards.rerollMultiplier;
+  }
+
+  setEncounterRewards(settings);
+}

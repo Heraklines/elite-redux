@@ -46,6 +46,8 @@
 import bundledVocabulary from "../../../editor/data/vocabulary.json";
 import { validateCompositionWith } from "../../../src/data/elite-redux/ability-studio/vocabulary/validate-core";
 import type { VocabularyJson } from "../../../src/data/elite-redux/ability-studio/vocabulary/vocabulary-json";
+import type { CustomEncountersFile } from "../../../src/data/elite-redux/encounter-studio/encounter-blueprint";
+import { validateCustomEncountersDelta } from "../../../src/data/elite-redux/encounter-studio/validate-encounter";
 import {
   type CustomTrainerConflict,
   commitCustomTrainersWithRetry,
@@ -1236,6 +1238,11 @@ const EDITABLE_FILES: Record<string, EditableFile> = {
     label: "custom abilities",
     validate: validateCustomAbilitiesDelta,
   },
+  "custom-encounters": {
+    path: "src/data/elite-redux/er-custom-encounters.json",
+    label: "custom encounters",
+    validate: delta => validateCustomEncountersDelta(delta),
+  },
 };
 
 /** speciesConst → editor-created mon entry (null deletes the mon). */
@@ -1934,6 +1941,17 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
     }
     effectiveDelta = offloaded.delta;
     itemIconsAssetsCommit = offloaded.assetsCommit;
+  } else if (body.file === "custom-encounters" && isPlainObject(body.delta)) {
+    const mergedCheck = validateCustomEncountersDelta(body.delta, existing as CustomEncountersFile);
+    if (!mergedCheck.ok) {
+      return json({ ok: false, error: mergedCheck.error }, 400, env);
+    }
+    const offloaded = await offloadCustomEncounterSpritesToAssets(body.delta, body.author, env);
+    if (!offloaded.ok) {
+      return json({ ok: false, error: offloaded.error }, 502, env);
+    }
+    effectiveDelta = offloaded.delta;
+    itemIconsAssetsCommit = offloaded.assetsCommit;
   }
 
   const merged = sortKeysDeep(deepMerge(existing, effectiveDelta)) as Record<string, unknown>;
@@ -2467,6 +2485,55 @@ async function readCustomItemIconManifest(env: Env): Promise<CustomItemIconManif
     // Missing or unreadable manifest starts fresh.
   }
   return { version: 1, icons: {} };
+}
+
+async function offloadCustomEncounterSpritesToAssets(
+  delta: Record<string, unknown>,
+  _author: string | undefined,
+  env: Env,
+): Promise<{ ok: true; delta: Record<string, unknown>; assetsCommit?: string } | { ok: false; error: string }> {
+  const assetEntries: { path: string; contentBase64: string }[] = [];
+  const nextDelta: Record<string, unknown> = {};
+  for (const [slug, rawEntry] of Object.entries(delta)) {
+    if (!isPlainObject(rawEntry) || !isPlainObject(rawEntry.stage) || !Array.isArray(rawEntry.stage.actors)) {
+      nextDelta[slug] = rawEntry;
+      continue;
+    }
+    let changed = false;
+    const nextActors = rawEntry.stage.actors.map((actor, idx) => {
+      if (!isPlainObject(actor) || actor.kind !== "customSprite") {
+        return actor;
+      }
+      const dataUrl = typeof actor.dataUrl === "string" ? actor.dataUrl : "";
+      if (!dataUrl.startsWith("data:image/")) {
+        return actor;
+      }
+      const parsed = parseImageDataBase64(dataUrl);
+      if (!parsed) {
+        return actor;
+      }
+      const cleanSlug = slug.replace(/[^a-z0-9]+/g, "_").slice(0, 36);
+      const spriteKey = `er_custom_${cleanSlug}_${idx}`;
+      const filePath = `images/mystery-encounters/${spriteKey}.${parsed.ext}`;
+      assetEntries.push({ path: filePath, contentBase64: parsed.base64 });
+      changed = true;
+      const { dataUrl: _removed, ...rest } = actor as Record<string, unknown>;
+      return { ...rest, spriteKey, fileRoot: "mystery-encounters" };
+    });
+    nextDelta[slug] = changed ? { ...rawEntry, stage: { ...rawEntry.stage, actors: nextActors } } : rawEntry;
+  }
+  if (assetEntries.length === 0) {
+    return { ok: true, delta };
+  }
+  const committed = await commitAssetTree(
+    env,
+    assetEntries,
+    `editor: custom encounter sprite${assetEntries.length === 1 ? "" : `s (${assetEntries.length})`}`,
+  );
+  if (!committed.ok) {
+    return { ok: false, error: committed.error };
+  }
+  return { ok: true, delta: nextDelta, assetsCommit: committed.commit };
 }
 
 async function offloadCustomItemIconsToAssets(

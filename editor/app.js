@@ -462,11 +462,13 @@ function dirtyCounts() {
   }
   const studioN = window.erAbilityStudio?.available?.() ? window.erAbilityStudio.dirtyCount() : 0;
   const itemStudioN = window.erItemStudio?.dirtyCount?.() || 0;
+  const encounterStudioN = window.erEncounterStudio?.dirtyCount?.() || 0;
   return {
     eggN,
     spN,
     itemN,
     itemStudioN,
+    encounterStudioN,
     trN,
     balN,
     lsN,
@@ -474,7 +476,7 @@ function dirtyCounts() {
     abN,
     studioN,
     ctrN,
-    total: eggN + spN + itemN + itemStudioN + trN + balN + lsN + tmN + abN + studioN + ctrN,
+    total: eggN + spN + itemN + itemStudioN + encounterStudioN + trN + balN + lsN + tmN + abN + studioN + ctrN,
   };
 }
 
@@ -489,6 +491,7 @@ function refreshChrome() {
     spN,
     itemN,
     itemStudioN,
+    encounterStudioN,
     trN,
     balN,
     lsN,
@@ -525,6 +528,7 @@ function refreshChrome() {
     ["pokedex", eggN + spN + lsN + tmN],
     ["abilities", abN + studioN],
     ["itemstudio", itemStudioN],
+    ["encounters", encounterStudioN],
     ["items", itemN],
     ["trainers", trN + ctrN],
     ["game", balN],
@@ -547,6 +551,7 @@ function refreshChrome() {
     species: spN,
     items: itemN,
     itemstudio: itemStudioN,
+    encounters: encounterStudioN,
     trainers: trN,
     customtrainers: ctrN,
     game: balN,
@@ -558,6 +563,7 @@ function refreshChrome() {
     pokedex: eggN + spN + lsN + tmN,
     abilities: abN + studioN,
     itemstudio: itemStudioN,
+    encounters: encounterStudioN,
     items: itemN,
     trainers: trN + ctrN,
     game: balN,
@@ -10212,6 +10218,8 @@ function render() {
     renderAbilities(root);
   } else if (activeTab === "itemstudio") {
     window.erItemStudio?.renderContent?.(root);
+  } else if (activeTab === "encounters") {
+    window.erEncounterStudio?.renderContent?.(root);
   } else if (activeTab === "items") {
     renderItems(root);
   } else if (activeTab === "trainers") {
@@ -10284,6 +10292,9 @@ function onPokedexInput(el) {
 // ---- Input handlers -----------------------------------------------------------------
 function onInput(e) {
   if (activeTab === "itemstudio" && window.erItemStudio?.handleInput?.(e)) {
+    return;
+  }
+  if (activeTab === "encounters" && window.erEncounterStudio?.handleInput?.(e)) {
     return;
   }
   if (e.target.dataset?.customKey && window.erItemStudio?.updatePoolField) {
@@ -10566,6 +10577,9 @@ function onPokedexClick(e) {
 // Click targets on the Trainers tab (toggle cards, knob resets, filter chips).
 function onClick(e) {
   if (activeTab === "itemstudio" && window.erItemStudio?.handleClick?.(e)) {
+    return;
+  }
+  if (activeTab === "encounters" && window.erEncounterStudio?.handleClick?.(e)) {
     return;
   }
   const openCustomBtn = e.target.closest("[data-open-custom-item]");
@@ -11413,6 +11427,16 @@ function buildDeltas() {
     }
   }
 
+  if (window.erEncounterStudio) {
+    const encResult = window.erEncounterStudio.buildDelta();
+    if (Object.keys(encResult.delta).length > 0) {
+      deltas["custom-encounters"] = encResult.delta;
+    }
+    for (const err of encResult.errors) {
+      addBad(err, { tab: "encounters" });
+    }
+  }
+
   return { deltas, bad, firstIssue };
 }
 
@@ -12041,6 +12065,8 @@ function markSaved(file) {
     window.erAbilityStudio?.markSaved?.();
   } else if (file === "custom-items") {
     window.erItemStudio?.markSaved?.();
+  } else if (file === "custom-encounters") {
+    window.erEncounterStudio?.markSaved?.();
   } else if (file === "custom-trainers-config") {
     ctrConfig.baseline = JSON.parse(JSON.stringify(ctrConfig.current));
   }
@@ -12173,6 +12199,8 @@ async function init() {
       itemVocabularyData,
       itemCatalogData,
       speciesStatsData,
+      encounterCatalogData,
+      customEncountersLive,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
       fetch("./data/moves.json").then(r => r.json()),
@@ -12236,6 +12264,8 @@ async function init() {
       fetchJson("./data/item-vocabulary.json", null),
       fetchJson("./data/item-catalog.json", null),
       fetchJson(SPECIES_STATS_URL, null),
+      fetchJson("./data/encounter-catalog.json", null),
+      fetchJson(`${LIVE_BASE}/er-custom-encounters.json${bust}`, {}),
     ]);
     SPECIES = species;
     MOVES = moves;
@@ -12332,6 +12362,30 @@ async function init() {
           onChange: refreshChrome,
           render,
           getTierTotalWeight: tier => itemsTierStats()[tier]?.total || 0,
+        },
+      });
+    }
+    if (window.erEncounterStudio) {
+      window.erEncounterStudio.init({
+        catalog: encounterCatalogData,
+        species: POKEDEX_SPECIES,
+        moves: MOVES_RICH,
+        abilities: ABILS_RICH,
+        items: ITEMS,
+        trainerClasses: Array.isArray(trainerClassesData) ? trainerClassesData : [],
+        bgm: Array.isArray(bgmData) ? bgmData : [],
+        encounters: customEncountersLive,
+        getCustomItems: () => window.erItemStudio?.listItems?.() || [],
+        getCustomAbilities: () => Object.values(customAbilitiesLive || {}),
+        getCustomTrainers: () =>
+          Object.entries(ctr.current || {}).map(([key, t]) => ({
+            key,
+            name: t?.name || key,
+            spriteKey: t?.spriteKey || "",
+          })),
+        callbacks: {
+          onChange: refreshChrome,
+          render,
         },
       });
     }
@@ -12626,6 +12680,9 @@ async function init() {
     // and on the Trainers tab it refreshes the default/overridden badges.
     content.addEventListener("change", e => {
       if (activeTab === "itemstudio" && window.erItemStudio?.handleInput?.(e)) {
+        return;
+      }
+      if (activeTab === "encounters" && window.erEncounterStudio?.handleInput?.(e)) {
         return;
       }
       if (activeTab === "assets" && e.target.id === "asset-media-file") {
@@ -13480,6 +13537,7 @@ const TAB_TO_PILLAR = {
   addmon: "pokedex",
   abilities: "abilities",
   itemstudio: "itemstudio",
+  encounters: "encounters",
   items: "items",
   trainers: "trainers",
   customtrainers: "trainers",
@@ -13495,6 +13553,7 @@ const PILLAR_TITLES = {
   pokedex: "Pok\u00e9dex Hub",
   abilities: "Ability Studio",
   itemstudio: "Item Studio",
+  encounters: "Encounter Studio",
   items: "Reward Pool",
   trainers: "Trainer Workbench",
   game: "Game & Balance",
@@ -13527,7 +13586,7 @@ function switchEditorTab(tab) {
 function syncBodyModes() {
   const isStudio = activeTab === "abilities" && window.erAbilityStudio?.mode?.() === "studio";
   document.body.classList.toggle("studio-active", Boolean(isStudio));
-  const autoCompact = isStudio || activeTab === "customtrainers";
+  const autoCompact = isStudio || activeTab === "customtrainers" || activeTab === "encounters";
   const compact = Boolean(userRailPref === null ? autoCompact : userRailPref);
   document.body.classList.toggle("rail-compact", compact);
   const railToggle = document.getElementById("rail-toggle");

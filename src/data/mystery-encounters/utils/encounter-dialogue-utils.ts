@@ -30,14 +30,23 @@ export function getEncounterText(keyOrString?: string, primaryStyle?: TextStyle)
  * @param scene
  * @param keyOrString
  */
+export function interpolateInlineDialogueTokens(text: string, tokens?: Record<string, string>): string {
+  if (!tokens || !text.includes("{{")) {
+    return text;
+  }
+  return text.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (match, key: string) =>
+    Object.hasOwn(tokens, key) ? String(tokens[key]) : match,
+  );
+}
+
 function getTextWithDialogueTokens(keyOrString: string): string | null {
-  const tokens = globalScene.currentBattle?.mysteryEncounter?.dialogueTokens;
+  const tokens = globalScene?.currentBattle?.mysteryEncounter?.dialogueTokens;
 
   if (i18next.exists(keyOrString, tokens)) {
     return i18next.t(keyOrString, tokens) as string;
   }
 
-  return keyOrString ?? null;
+  return interpolateInlineDialogueTokens(keyOrString, tokens) ?? null;
 }
 
 /**
