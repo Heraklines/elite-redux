@@ -15,7 +15,6 @@ import { EntryHazardTag } from "#data/arena-tag";
 import { getSerializedDailyRunConfig, parseDailySeed } from "#data/daily-seed/daily-seed-utils";
 import { allMoves, allSpecies } from "#data/data-lists";
 import { Egg } from "#data/egg";
-import { reconcileErAchievementRewards } from "#data/elite-redux/er-achievement-rewards";
 import { coopGateAccountWrite } from "#data/elite-redux/coop/coop-account-gate";
 import { isShowdownGuestFlipGated } from "#data/elite-redux/coop/coop-authoritative-gate";
 import { classifySessionProtection, enqueueSessionCloudMutation } from "#data/elite-redux/coop/coop-cloud-save-tail";
@@ -51,6 +50,7 @@ import type {
   CoopSessionController,
 } from "#data/elite-redux/coop/coop-session-controller";
 import type { CoopLaunchSnapshotAbortReason, CoopResumeCommitment } from "#data/elite-redux/coop/coop-transport";
+import { reconcileErAchievementRewards } from "#data/elite-redux/er-achievement-rewards";
 import { getErAchievementRunState, restoreErAchievementRunState } from "#data/elite-redux/er-achievement-run-state";
 import { reportTrackedAchievements } from "#data/elite-redux/er-community-challenges";
 import {
@@ -203,7 +203,7 @@ import {
 import { getEnumKeys } from "#utils/enums";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { toCamelCase } from "#utils/strings";
-import { AES, enc } from "crypto-js";
+import { AES } from "crypto-js";
 import i18next from "i18next";
 
 function getDataTypeKey(dataType: GameDataType, slotId = 0): string {
@@ -1128,30 +1128,101 @@ export class GameData {
     };
   }
 
+  private scoreImportableLocalSystemSave(dataStr: string): {
+    hasProgress: number;
+    dexRichness: number;
+    playScore: number;
+    timestamp: number;
+  } {
+    try {
+      const parsed = GameData.parseSystemData(dataStr);
+      let shinyCount = 0;
+      let caughtCount = 0;
+      for (const entry of Object.values(parsed.dexData ?? {})) {
+        const caughtAttr = typeof entry?.caughtAttr === "bigint" ? entry.caughtAttr : BigInt(entry?.caughtAttr ?? 0);
+        if (caughtAttr > 0n) {
+          caughtCount++;
+          if ((caughtAttr & DexAttr.SHINY) !== 0n) {
+            shinyCount++;
+          }
+        }
+      }
+      for (const starter of Object.values(parsed.starterData ?? {})) {
+        if ((starter as { erBlackShiny?: boolean } | null)?.erBlackShiny === true) {
+          shinyCount++;
+        }
+      }
+      const playTime = Number(parsed.gameStats?.playTime ?? 0) || 0;
+      const battles = Number(parsed.gameStats?.battles ?? 0) || 0;
+      const achvCount = Object.keys(parsed.achvUnlocks ?? {}).length;
+      const eggCount = Array.isArray(parsed.eggs) ? parsed.eggs.length : 0;
+      const hasProgress =
+        shinyCount > 0 || caughtCount > 0 || playTime > 0 || battles > 0 || achvCount > 0 || eggCount > 0 ? 1 : 0;
+      return {
+        hasProgress,
+        dexRichness: shinyCount * 10 + caughtCount,
+        playScore: playTime + battles * 10 + achvCount * 100 + eggCount * 5,
+        timestamp: Number(parsed.timestamp ?? 0) || 0,
+      };
+    } catch {
+      return { hasProgress: 0, dexRichness: 0, playScore: 0, timestamp: 0 };
+    }
+  }
+
   private findImportableLocalSystemCandidate(): ImportableLocalSystemCandidate | null {
     if (typeof localStorage === "undefined") {
       return null;
     }
     const currentKey = `data_${loggedInUser?.username}`;
-    const candidates: string[] = [];
+    const rank = (key: string) => (key === "data_Guest" ? 0 : key === "data" ? 1 : 2);
+    const decodedCandidates: Array<{
+      key: string;
+      data: string;
+      score: { hasProgress: number; dexRichness: number; playScore: number; timestamp: number };
+      rank: number;
+    }> = [];
+
     for (const key of Object.keys(localStorage)) {
       if (!key || /_bak(_prev)?$/.test(key) || key === currentKey || (key !== "data" && !key.startsWith("data_"))) {
         continue;
       }
-      candidates.push(key);
-    }
-    candidates.sort((a, b) => {
-      const rank = (key: string) => (key === "data_Guest" ? 0 : key === "data" ? 1 : 2);
-      return rank(a) - rank(b);
-    });
-    for (const key of candidates) {
       const raw = localStorage.getItem(key);
-      const data = raw ? this.decryptImportableLocalSave(raw) : null;
+      const data = raw ? this.decryptImportableLocalSave(raw, true) : null;
       if (data) {
-        return { key, data };
+        decodedCandidates.push({
+          key,
+          data,
+          score: this.scoreImportableLocalSystemSave(data),
+          rank: rank(key),
+        });
       }
     }
-    return null;
+
+    if (decodedCandidates.length === 0) {
+      return null;
+    }
+
+    // Prefer saves with real dex/shiny/play progress over blank/stale saves (even if an
+    // empty data_Guest or older data_* key sits earlier in localStorage order). Fall back
+    // to timestamp, then the legacy Guest -> data -> data_* tie-breaker.
+    decodedCandidates.sort((a, b) => {
+      if (b.score.hasProgress !== a.score.hasProgress) {
+        return b.score.hasProgress - a.score.hasProgress;
+      }
+      if (b.score.dexRichness !== a.score.dexRichness) {
+        return b.score.dexRichness - a.score.dexRichness;
+      }
+      if (b.score.playScore !== a.score.playScore) {
+        return b.score.playScore - a.score.playScore;
+      }
+      if (b.score.timestamp !== a.score.timestamp) {
+        return b.score.timestamp - a.score.timestamp;
+      }
+      return a.rank - b.rank;
+    });
+
+    const best = decodedCandidates[0];
+    return { key: best.key, data: best.data };
   }
 
   private findImportableLocalSessionSaves(systemKey: string): ImportableLocalSessionSave[] {
@@ -1165,7 +1236,7 @@ export class GameData {
       }
       for (const key of candidateKeys) {
         const raw = localStorage.getItem(key);
-        const data = raw ? this.decryptImportableLocalSave(raw) : null;
+        const data = raw ? this.decryptImportableLocalSave(raw, false) : null;
         if (!data) {
           continue;
         }
@@ -1179,12 +1250,39 @@ export class GameData {
     return sessions;
   }
 
-  private decryptImportableLocalSave(raw: string): string | null {
-    for (const asGuest of [true, false]) {
+  private decryptImportableLocalSave(raw: string, expandSystemKeys = false): string | null {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      return null;
+    }
+    const finalize = (decoded: string): string | null => {
+      if (!decoded || decoded[0] !== "{") {
+        return null;
+      }
+      if (expandSystemKeys && decoded.includes('"$d":') && !decoded.includes('"dexData":')) {
+        return this.convertSystemDataStr(decoded);
+      }
+      return decoded;
+    };
+
+    if (trimmed[0] === "{") {
+      return finalize(trimmed);
+    }
+
+    // Pick codec order from payload signature so AES blobs ("U2FsdGVkX1...") don't
+    // trigger a false-alarm URIError on the guest base64 decoder before AES runs.
+    const codecOrder: boolean[] = trimmed.startsWith("LZ1:")
+      ? [true]
+      : trimmed.startsWith("U2FsdGVkX1")
+        ? [false, true]
+        : [false, true];
+
+    for (const asGuest of codecOrder) {
       try {
-        const decrypted = decrypt(raw, asGuest);
-        if (decrypted && decrypted[0] === "{") {
-          return decrypted;
+        const decrypted = decrypt(trimmed, asGuest);
+        const ready = finalize(decrypted);
+        if (ready) {
+          return ready;
         }
       } catch {}
     }
@@ -1195,45 +1293,9 @@ export class GameData {
    * Find a locally-stored system save that could be imported into a freshly
    * logged-in account that has no cloud save yet (#229). Returns the decrypted
    * raw `SystemSaveData` JSON string, or `null` if none is found.
-   *
-   * Scans every `data_*` localStorage key except the current user's and any
-   * `_bak` backups, preferring the `data_Guest` save (the standalone/local-only
-   * default). Each candidate is tried with BOTH decryption schemes — Guest saves
-   * are base64 (`bypassLogin` encoding) while logged-in saves are AES — so a save
-   * written under either mode is recoverable.
    */
   public findImportableLocalSave(): string | null {
-    if (typeof localStorage === "undefined") {
-      return null;
-    }
-    const currentKey = `data_${loggedInUser?.username}`;
-    const candidates: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key || !key.startsWith("data_") || /_bak(_prev)?$/.test(key) || key === currentKey) {
-        continue;
-      }
-      candidates.push(key);
-    }
-    // Prefer the Guest save (the most common "I played locally then made an account" case).
-    candidates.sort((a, b) => (a === "data_Guest" ? -1 : b === "data_Guest" ? 1 : 0));
-    for (const key of candidates) {
-      const raw = localStorage.getItem(key);
-      if (!raw) {
-        continue;
-      }
-      for (const asGuest of [true, false]) {
-        try {
-          const decrypted = decrypt(raw, asGuest);
-          if (decrypted && decrypted[0] === "{") {
-            return decrypted;
-          }
-        } catch {
-          // Wrong scheme for this blob — try the other.
-        }
-      }
-    }
-    return null;
+    return this.findImportableLocalSystemCandidate()?.data ?? null;
   }
 
   /**
@@ -2181,7 +2243,7 @@ export class GameData {
 
     // Offline/guest saves have no cloud replica to reconcile.
     if (bypassLogin) {
-      return localEncrypted != null ? this.parseSessionData(decrypt(localEncrypted, true)) : undefined;
+      return localEncrypted == null ? undefined : this.parseSessionData(decrypt(localEncrypted, true));
     }
 
     // A logged-in solo cache is not automatically authoritative: another

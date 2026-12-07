@@ -163,6 +163,41 @@ describe("System - Game Data", () => {
       expect(decrypt(localStorage.getItem("sessionData2_cloud")!, false)).toBe(session2);
       expect(account.loggedInUser?.lastSessionSlot).toBe(2);
     });
+
+    it("decrypts AES local saves without false-alarm URIError and prefers the richest shiny save over an empty Guest save", () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const emptyGuest = JSON.stringify({
+        trainerId: 1,
+        secretId: 1,
+        timestamp: 2000,
+        dexData: {},
+        gameStats: { playTime: 0, battles: 0 },
+      });
+      const richMigrated = JSON.stringify({
+        trainerId: 777,
+        secretId: 888,
+        timestamp: 1000,
+        dexData: {
+          "25": {
+            seenAttr: "3",
+            caughtAttr: "3",
+            natureAttr: 1,
+            seenCount: 1,
+            caughtCount: 1,
+            hatchedCount: 0,
+            ivs: [31, 31, 31, 31, 31, 31],
+          },
+        },
+        gameStats: { playTime: 500, battles: 25 },
+      });
+      localStorage.setItem("data_Guest", encrypt(emptyGuest, true));
+      localStorage.setItem("data_codydotpng", encrypt(richMigrated, false));
+
+      const bundle = game.scene.gameData.findImportableLocalSaveBundle();
+
+      expect(bundle?.system).toBe(richMigrated);
+      expect(errorSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe("cloud sync throttle", () => {
