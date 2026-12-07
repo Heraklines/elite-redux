@@ -318,6 +318,179 @@
     "rules": [],
     "version": 1
   },
+  "fundamental-aspect-light-prism": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5447,
+            "attrIndex": 4,
+            "attrType": "TypeImmunityHealAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5447,
+            "attrIndex": 4,
+            "attrType": "TypeImmunityHealAbAttr",
+            "parameterOverrides": {
+              "immuneType": 9
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5447,
+          "attrIndex": 4,
+          "attrType": "TypeImmunityHealAbAttr"
+        },
+        "key": "a5447-4",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5447,
+            "attrIndex": 4,
+            "attrType": "TypeImmunityHealAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5447,
+            "attrIndex": 4,
+            "attrType": "TypeImmunityHealAbAttr",
+            "parameterOverrides": {
+              "immuneType": 12
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5447,
+          "attrIndex": 4,
+          "attrType": "TypeImmunityHealAbAttr"
+        },
+        "key": "a5447-4-2",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5447,
+            "attrIndex": 4,
+            "attrType": "TypeImmunityHealAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5447,
+            "attrIndex": 4,
+            "attrType": "TypeImmunityHealAbAttr",
+            "parameterOverrides": {
+              "immuneType": 17
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5447,
+          "attrIndex": 4,
+          "attrType": "TypeImmunityHealAbAttr"
+        },
+        "key": "a5447-4-3",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5588,
+            "attrIndex": 1,
+            "attrType": "ReflectStatStageChangeAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5588,
+            "attrIndex": 1,
+            "attrType": "ReflectStatStageChangeAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5588,
+          "attrIndex": 1,
+          "attrType": "ReflectStatStageChangeAbAttr"
+        },
+        "key": "a5588-1",
+        "prerequisiteHooks": []
+      }
+    ],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-taken",
+            "params": {
+              "multiplier": 0.5
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.effectiveness",
+            "params": {
+              "cmp": "gt",
+              "n": 1
+            }
+          }
+        ],
+        "key": "reduce-super-effective",
+        "when": {
+          "block": "calc.damage-taken"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.reflect-stat-drop"
+          }
+        ],
+        "if": [
+          {
+            "block": "stage.just-changed",
+            "params": {
+              "direction": "lowered"
+            }
+          }
+        ],
+        "key": "reflect-stat-drops",
+        "when": {
+          "block": "cancel.stat-reflect"
+        }
+      }
+    ],
+    "description": "Absorbs Fire, Electric, and Fairy moves to heal 25% HP. Halves super-effective damage and reflects stat drops.",
+    "flags": {},
+    "generation": 9,
+    "id": 20030,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Fundamental Aspect: Light Prism",
+    "rules": [],
+    "version": 2
+  },
   "new-ability": {
     "componentRules": [],
     "description": "Arcane Force + Psychic Surge (cannot be replaced)",
