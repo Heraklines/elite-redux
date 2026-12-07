@@ -11,7 +11,6 @@ import { getDailyRunStarters, startDailyEventChallenges } from "#data/daily-seed
 import { modifierTypes } from "#data/data-lists";
 import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
 import { CoopLobbyController, type LobbyPlayer } from "#data/elite-redux/coop/coop-lobby";
-import { isCoopNetworkingConfigured } from "#data/elite-redux/coop/coop-webrtc-connect";
 import {
   type CoopResumeCandidate,
   coopResumeBlockMessage,
@@ -29,6 +28,7 @@ import {
   startLocalCoopSession,
 } from "#data/elite-redux/coop/coop-runtime";
 import type { CoopNetcodeMode, CoopResumeCommitment, CoopSessionKind } from "#data/elite-redux/coop/coop-transport";
+import { isCoopNetworkingConfigured } from "#data/elite-redux/coop/coop-webrtc-connect";
 import { markBootMilestone } from "#data/elite-redux/er-boot-diagnostics";
 import { buildInfernoFeed } from "#data/elite-redux/er-community-challenge-inferno";
 import { applyCommunityChallengeToRun } from "#data/elite-redux/er-community-challenge-launch";
@@ -2265,6 +2265,12 @@ export class TitlePhase extends Phase {
 
   // TODO: Refactor this
   end(): void {
+    // Never let a stale Co-op/Showdown runtime (e.g. from backing out of a local CPU-P2
+    // lobby or logging out and back in) leak into a normal solo run.
+    const launchingMode = this.loaded ? globalScene.gameMode?.modeId : this.gameMode;
+    if (launchingMode !== GameModes.COOP && launchingMode !== GameModes.SHOWDOWN) {
+      clearCoopRuntime();
+    }
     if (!this.loaded && !globalScene.gameMode.isDaily) {
       globalScene.loadBgm(globalScene.arena.bgm);
       globalScene.gameMode = getGameMode(this.gameMode);

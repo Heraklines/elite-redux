@@ -91,6 +91,14 @@ on:
         description: Staff attribution for the catalog entry
         required: false
         type: string
+      asset_host:
+        description: Asset CDN host for er-assets (raw bypasses jsDelivr 50 MB package limit)
+        required: false
+        default: raw
+        type: choice
+        options:
+          - raw
+          - jsdelivr
 
 permissions:
   contents: write
@@ -282,6 +290,11 @@ jobs:
           echo "$SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "Could not resolve immutable er-assets/main SHA" >&2; exit 1; }
           echo "ER_ASSETS_SHA=$SHA" >> "$GITHUB_ENV"
           echo "er-assets pin for this deploy: $SHA"
+          # Temporary stopgap: default staging to raw.githubusercontent.com because jsDelivr
+          # rejects cold er-assets@<sha> files with HTTP 403 (>50 MB GitHub package cap).
+          if [ "${{ inputs.asset_host || 'raw' }}" = "raw" ]; then
+            echo "ER_ASSETS_HOST=raw" >> "$GITHUB_ENV"
+          fi
 
       # jsDelivr caches per-SHA, so a fresh pin is COLD on the CDN edge and the first
       # player fetches after a deploy can transiently fail; the game loader has no
@@ -291,7 +304,11 @@ jobs:
       # build, and fail closed if that immutable revision cannot be served.
       - name: Warm + verify the er-assets pin on jsDelivr
         run: |
-          BASE="https://cdn.jsdelivr.net/gh/Heraklines/er-assets@${ER_ASSETS_SHA}"
+          if [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
+            BASE="https://raw.githubusercontent.com/Heraklines/er-assets/${ER_ASSETS_SHA}"
+          else
+            BASE="https://cdn.jsdelivr.net/gh/Heraklines/er-assets@${ER_ASSETS_SHA}"
+          fi
           FILES="
             images/items.png
             images/items.json
@@ -360,9 +377,14 @@ jobs:
             test -f "dist/$f" || { echo "MISSING dist/$f"; exit 1; }
           done
           echo "=== er-assets pins in dist/_redirects ==="
-          PINS=$(grep -o 'er-assets@[0-9a-f]*' dist/_redirects | sort -u)
-          echo "$PINS"
-          test "$PINS" = "er-assets@${ER_ASSETS_SHA}"
+          if [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
+            grep -q "raw.githubusercontent.com/Heraklines/er-assets/${ER_ASSETS_SHA}/" dist/_redirects
+            ! grep -q 'cdn.jsdelivr.net/gh/Heraklines/er-assets@' dist/_redirects
+          else
+            PINS=$(grep -o 'er-assets@[0-9a-f]*' dist/_redirects | sort -u)
+            echo "$PINS"
+            test "$PINS" = "er-assets@${ER_ASSETS_SHA}"
+          fi
 
       - name: Verify staging promotion contract
         run: node --test test/browser/coop-public-ui/deploy-staging-contract.test.mjs

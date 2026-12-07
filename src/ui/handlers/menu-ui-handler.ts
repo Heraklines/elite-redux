@@ -3,6 +3,7 @@ import { loggedInUser, updateUserInfo } from "#app/account";
 import { globalScene } from "#app/global-scene";
 import { handleTutorial, Tutorial } from "#app/tutorial";
 import { bypassLogin, isBeta, isDev } from "#constants/app-constants";
+import { clearCoopRuntime } from "#data/elite-redux/coop/coop-runtime";
 import { submitBugReport } from "#data/elite-redux/er-bug-report";
 import { isErEndlessContinuationActive } from "#data/elite-redux/er-endless-continuation";
 import { getFunModeConfig, isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
@@ -165,7 +166,10 @@ export class MenuUiHandler extends MessageUiHandler {
         options: [MenuOptions.EGG_GACHA],
       },
       // Debug runs never touch the account's eggs or vouchers.
-      { condition: isFunDebugModeActive(globalScene.gameMode?.isFun), options: [MenuOptions.EGG_GACHA, MenuOptions.EGG_LIST] },
+      {
+        condition: isFunDebugModeActive(globalScene.gameMode?.isFun),
+        options: [MenuOptions.EGG_GACHA, MenuOptions.EGG_LIST],
+      },
       { condition: bypassLogin, options: [MenuOptions.LOG_OUT] },
       { condition: !globalScene.currentBattle, options: [MenuOptions.SAVE_AND_QUIT] },
       // Showdown 1v1 (D4): a versus match is ephemeral (never saved) - hide Save and Quit and offer
@@ -199,13 +203,9 @@ export class MenuUiHandler extends MessageUiHandler {
               ? "Rift Ledger"
               : i18next.t(`menuUiHandler:${toCamelCase(MenuOptions[o])}`),
     );
-    this.optionSelectText = addTextObject(
-      0,
-      0,
-      this.menuLabels.join("\n"),
-      TextStyle.WINDOW,
-      { maxLines: MenuUiHandler.VISIBLE_MENU_ROWS },
-    );
+    this.optionSelectText = addTextObject(0, 0, this.menuLabels.join("\n"), TextStyle.WINDOW, {
+      maxLines: MenuUiHandler.VISIBLE_MENU_ROWS,
+    });
     this.optionSelectText.setLineSpacing(12);
 
     this.scale = getTextStyleOptions(TextStyle.WINDOW).scale;
@@ -929,6 +929,7 @@ export class MenuUiHandler extends MessageUiHandler {
         case MenuOptions.LOG_OUT: {
           success = true;
           const doLogout = () => {
+            clearCoopRuntime();
             ui.setMode(UiMode.LOADING, {
               buttonActions: [],
               fadeOut: () =>
@@ -1038,9 +1039,7 @@ export class MenuUiHandler extends MessageUiHandler {
       Math.min(this.menuScrollTop, Math.max(0, this.menuOptions.length - MenuUiHandler.VISIBLE_MENU_ROWS)),
     );
     this.optionSelectText?.setText(
-      this.menuLabels
-        .slice(this.menuScrollTop, this.menuScrollTop + MenuUiHandler.VISIBLE_MENU_ROWS)
-        .join("\n"),
+      this.menuLabels.slice(this.menuScrollTop, this.menuScrollTop + MenuUiHandler.VISIBLE_MENU_ROWS).join("\n"),
     );
     this.menuScrollUpArrow?.setVisible(this.menuScrollTop > 0);
     this.menuScrollDownArrow?.setVisible(
@@ -1054,11 +1053,7 @@ export class MenuUiHandler extends MessageUiHandler {
     }
 
     this.cursorObj.setScale(this.scale * 6);
-    this.cursorObj.setPositionRelative(
-      this.menuBg,
-      7,
-      6 + (18 + (this.cursor - this.menuScrollTop) * 96) * this.scale,
-    );
+    this.cursorObj.setPositionRelative(this.menuBg, 7, 6 + (18 + (this.cursor - this.menuScrollTop) * 96) * this.scale);
 
     return ret;
   }
