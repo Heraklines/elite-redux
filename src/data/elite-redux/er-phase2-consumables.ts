@@ -323,6 +323,8 @@ export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier 
       applyErUltimateAbility(playerPokemon, choices[randSeedInt(choices.length)]);
       return true;
     }
+    // Spent now, not at the pick, so a reroll on this reward screen can't offer this mon a second capsule.
+    custom.erUltimateCapsuleUsed = true;
     globalScene.phaseManager.unshiftNew(
       "ErUltimateAbilityCapsulePhase",
       globalScene.getPlayerParty().indexOf(playerPokemon),

@@ -79,6 +79,20 @@ Growl!`,
     expect(lead.x).toBeCloseTo(xInTriple - tripleLeftX);
   }, 120000);
 
+  it("a never-placed Pokemon gets the triple centre lift and loses it in a single", async () => {
+    game.override.battleStyle("triple");
+    await game.classicMode.startBattle(SpeciesId.BAYLEEF, SpeciesId.MAREEP, SpeciesId.SPEAROW, SpeciesId.SNORLAX);
+    const fresh = game.scene.getPlayerParty()[3];
+    const startY = fresh.y;
+
+    await fresh.setFieldPosition(FieldPosition.CENTER);
+    expect(fresh.y).toBeCloseTo(startY - 8); // player triple CENTER sits 8 px higher
+
+    game.scene.currentBattle.setFormat(SINGLE_FORMAT);
+    await fresh.setFieldPosition(FieldPosition.CENTER);
+    expect(fresh.y).toBeCloseTo(startY);
+  }, 120000);
+
   it("Honey Gather pays out from the bench after a win", async () => {
     game.override.battleStyle("single").moveset([MoveId.TACKLE]).enemyLevel(1).startingLevel(100);
     await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.COMBEE);

@@ -2011,8 +2011,6 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // a 3-wide side spreads + staggers so all three sprites stay separated). See battle-format.
     const arr = globalScene.currentBattle?.arrangement;
     const capacity = arr ? (this.isPlayer() ? arr.playerCapacity : arr.enemyCapacity) : 1;
-    // Callers place the sprite from this offset, so remember which format it was laid out for.
-    this.fieldLayoutCapacity = capacity;
     return fieldSpriteOffset(this.fieldPosition, capacity, this.isPlayer());
   }
 
@@ -2074,7 +2072,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
       // The sprite moves by a relative delta, so the old offset must use the format it was laid out
       // for: a triple's LEFT lead entering a single otherwise moved only 32 of its 58 px and stayed off-centre.
-      const oldCapacity = this.fieldLayoutCapacity ?? sideCapacity;
+      // A sprite never placed yet sits at the constructor's spot, the single-battle centre.
+      const oldCapacity = this.fieldLayoutCapacity ?? 1;
+      this.fieldLayoutCapacity = sideCapacity;
       if (fieldPosition === this.fieldPosition && oldCapacity === sideCapacity) {
         resolve();
         return;
