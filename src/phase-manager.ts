@@ -83,6 +83,7 @@ import { ErAbilityCapsulePhase } from "#phases/er-ability-capsule-phase";
 import { ErClosedCircuitBurstPhase } from "#phases/er-closed-circuit-burst-phase";
 import { ErCrossroadsPhase } from "#phases/er-crossroads-phase";
 import { ErDexNavPhase } from "#phases/er-dex-nav-phase";
+import { FusionSummaryPhase } from "#phases/fusion-summary-phase";
 import { ErGreaterAbilityCapsulePhase } from "#phases/er-greater-ability-capsule-phase";
 import { ErGreaterAbilityRandomizerPhase } from "#phases/er-greater-ability-randomizer-phase";
 import { ErGreaterMoveRandomizerPhase } from "#phases/er-greater-move-randomizer-phase";
@@ -286,6 +287,7 @@ const PHASES = Object.freeze({
   ExpPhase,
   FaintPhase,
   FormChangePhase,
+  FusionSummaryPhase,
   GameOverPhase,
   GameOverModifierRewardPhase,
   HideAbilityPhase,

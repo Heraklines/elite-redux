@@ -687,7 +687,9 @@ export class BattleInfoOverlay {
     applyChallenges(ChallengeType.PASSIVE_ACCESS, mon, challengePassive);
     const isWildCaught = !isEnemy && mon.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
     const innates = mon.getPassiveAbilities();
-    for (let slot = 0; slot < Math.min(innates.length, 3); slot++) {
+    // Fusion Builder mons can keep up to 6 innates; everything else has 3.
+    const innateCount = mon.getBaseInnateSlotCount();
+    for (let slot = 0; slot < Math.min(innates.length, innateCount); slot++) {
       const ability = innates[slot];
       if (!ability || !ability.id) {
         continue;
@@ -723,10 +725,11 @@ export class BattleInfoOverlay {
         // Pokemon.canApplyAbility) - otherwise a fusion-owned innate that IS live in
         // battle would still render here as "Locked".
         const slotPassiveAttr = mon.innateSlotPassiveAttr(passiveSlot);
-        if (!isSlotUnlocked(slotPassiveAttr, passiveSlot)) {
+        const slotBit = mon.innateSlotBit(slot);
+        if (!isSlotUnlocked(slotPassiveAttr, slotBit)) {
           locked = true;
           label = "Innate (Locked)";
-        } else if (!isSlotEnabled(slotPassiveAttr, passiveSlot)) {
+        } else if (!isSlotEnabled(slotPassiveAttr, slotBit)) {
           locked = true;
           label = "Innate (Disabled)";
         }
@@ -736,13 +739,13 @@ export class BattleInfoOverlay {
 
     const avalancheIds = mon.getAvalancheAbilityIds();
     let avalancheNumber = 5;
-    for (const ability of innates.slice(3)) {
+    for (const ability of innates.slice(innateCount)) {
       if (ability?.id && avalancheIds.has(ability.id) && !rows.some(row => row.abilityId === ability.id)) {
         rows.push({ label: `Ability ${avalancheNumber++}`, abilityId: ability.id, locked: false });
       }
     }
     if (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
-      for (const ability of innates.slice(3)) {
+      for (const ability of innates.slice(innateCount)) {
         if (
           ability?.id
           && !avalancheIds.has(ability.id)

@@ -2,6 +2,7 @@ import type { Ability } from "#abilities/ability";
 import { loggedInUser } from "#app/account";
 import { globalScene } from "#app/global-scene";
 import { starterColors } from "#app/global-vars/starter-colors";
+import { FUSION_GRADE_LETTERS } from "#data/elite-redux/fusion-builder";
 import { isSlotEnabled, isSlotUnlocked, type PassiveSlot } from "#app/ui/handlers/starter-select-ui-handler";
 import { getStarterValueFriendshipCap, speciesStarterCosts } from "#balance/starters";
 import { allAbilities, allMoves } from "#data/data-lists";
@@ -1307,6 +1308,30 @@ export class SummaryUiHandler extends UiHandler {
         // ER N-type substrate: lay out ALL types (a Primal Regigigas is sextuple-
         // typed) on the existing 34px stride, not just the first two.
         types.forEach((type, index) => profileContainer.add(getTypeIcon(index, type)));
+        // Fusion Builder doubled type: the same chip twice and a red "x2".
+        const doubledType = this.pokemon?.getDoubledType();
+        if (doubledType != null) {
+          profileContainer.add(getTypeIcon(1, doubledType));
+          const x2 = addTextObject(typeLabel.width * typeLabel.scale + 9 + 34 * 2, 32, "x2", TextStyle.WINDOW_ALT);
+          x2.setOrigin(0, 1);
+          x2.setColor("#f83030");
+          profileContainer.add(x2);
+        }
+        // Fusion Builder mons: the grade picked for each part, in the PROFILE header bar.
+        const fusionGrades = this.pokemon?.getErFusionBuild()?.grades;
+        if (fusionGrades) {
+          const [inn, typ, sta, mov, abi] = fusionGrades.map(g => FUSION_GRADE_LETTERS[g]);
+          const fusionText = addTextObject(
+            128,
+            1,
+            `Inn ${inn} Typ ${typ} Sta ${sta} Mov ${mov} Abi ${abi}`,
+            TextStyle.WINDOW_ALT,
+            { fontSize: "34px" },
+          );
+          fusionText.setOrigin(0, 0);
+          fusionText.setColor("#f8f8f8");
+          profileContainer.add(fusionText);
+        }
 
         if (this.pokemon?.getLuck()) {
           const luckLabelText = addTextObject(
@@ -2185,7 +2210,7 @@ export class SummaryUiHandler extends UiHandler {
       label: string;
       ability: Ability;
       /** undefined for the main ability (always active). */
-      slot?: PassiveSlot;
+      slot?: number;
       /** ER Black Shiny gift row — distinct styling, never locked. */
       gift?: boolean;
       avalanche?: boolean;
@@ -2204,7 +2229,9 @@ export class SummaryUiHandler extends UiHandler {
     // so the page reflects runtime ability changes rather than static species data.
     // When previewing an evolution, source its registered innate triple instead.
     const innateAbilities = viewAbilities ? viewAbilities.innates : mon.getPassiveAbilities();
-    for (let slot = 0; slot < 3; slot++) {
+    // Fusion Builder mons can keep up to 6 innates; everything else shows 3.
+    const innateCount = viewOnly ? 3 : mon.getBaseInnateSlotCount();
+    for (let slot = 0; slot < innateCount; slot++) {
       const ability = innateAbilities[slot];
       if (ability == null || ability.id === AbilityId.NONE) {
         continue;
@@ -2212,14 +2239,14 @@ export class SummaryUiHandler extends UiHandler {
       rows.push({
         label: i18next.t("pokemonSummary:innateLabel"),
         ability,
-        slot: slot as PassiveSlot,
+        slot,
       });
     }
 
     if (!viewOnly) {
       const avalancheIds = mon.getAvalancheAbilityIds();
       let avalancheNumber = 5;
-      for (const ability of innateAbilities.slice(3)) {
+      for (const ability of innateAbilities.slice(innateCount)) {
         if (
           ability
           && ability.id !== AbilityId.NONE
@@ -2230,7 +2257,7 @@ export class SummaryUiHandler extends UiHandler {
         }
       }
       if (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
-        for (const ability of innateAbilities.slice(3)) {
+        for (const ability of innateAbilities.slice(innateCount)) {
           if (
             ability
             && ability.id !== AbilityId.NONE
@@ -2312,9 +2339,12 @@ export class SummaryUiHandler extends UiHandler {
         lockIconKey = "icon_lock";
         reason = i18next.t("pokemonSummary:abilitySealedRun");
       } else if (row.slot !== undefined) {
-        const unlocked = isSlotUnlocked(passiveAttr, row.slot);
-        const enabled = isSlotEnabled(passiveAttr, row.slot);
-        const levelReq = isEnemy ? enemyLevelForSlot[row.slot] : 0;
+        // A Fusion Builder innate reads the unlock bit of the half and slot it came from.
+        const slotAttr = mon.getErFusionBuild() ? mon.innateSlotPassiveAttr(row.slot) : passiveAttr;
+        const slotBit = mon.innateSlotBit(row.slot) as PassiveSlot;
+        const unlocked = isSlotUnlocked(slotAttr, slotBit);
+        const enabled = isSlotEnabled(slotAttr, slotBit);
+        const levelReq = isEnemy ? (enemyLevelForSlot[row.slot] ?? 24) : 0;
         const challengePassive = new BooleanHolder(false);
         applyChallenges(ChallengeType.PASSIVE_ACCESS, mon, challengePassive);
         const allInOneActive = globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne;

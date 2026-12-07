@@ -1791,6 +1791,10 @@ export class SelectModifierPhase extends BattlePhase {
                 return;
               }
               const modifier = modifierType.newModifier(party[base], party[partner], build)!; //TODO: is the bang correct?
+              if (build && !globalScene.gameMode.isCoop) {
+                // Solo only: show the fused mon on the Summary screen once the reward is done.
+                globalScene.phaseManager.unshiftNew("FusionSummaryPhase", party[base]);
+              }
               this.applyModifier(modifier, cost, true);
             });
           };
