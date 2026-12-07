@@ -1502,5 +1502,122 @@
     "name": "Tyrant King",
     "rules": [],
     "version": 2
+  },
+  "ultra-phase": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5304,
+            "attrIndex": 0,
+            "attrType": "ChanceDodgeAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5304,
+            "attrIndex": 0,
+            "attrType": "ChanceDodgeAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5304,
+          "attrIndex": 0,
+          "attrType": "ChanceDodgeAbAttr"
+        },
+        "key": "a5304-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 26,
+            "attrIndex": 0,
+            "attrType": "AttackTypeImmunityAbAttr",
+            "kind": "holder"
+          },
+          {
+            "abilityId": 26,
+            "attrIndex": 0,
+            "attrType": "AttackTypeImmunityAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 26,
+            "attrIndex": 0,
+            "attrType": "AttackTypeImmunityAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 26,
+          "attrIndex": 0,
+          "attrType": "AttackTypeImmunityAbAttr"
+        },
+        "key": "a26-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 26,
+            "attrIndex": 2,
+            "attrType": "AbilityStudioSourceAbilityAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 26,
+          "attrIndex": 2,
+          "attrType": "AbilityStudioSourceAbilityAbAttr"
+        },
+        "key": "a26-2",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 99,
+            "attrIndex": 0,
+            "attrType": "AlwaysHitAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 99,
+            "attrIndex": 0,
+            "attrType": "AlwaysHitAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 99,
+          "attrIndex": 0,
+          "attrType": "AlwaysHitAbAttr"
+        },
+        "key": "a99-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Each time an attack is about to hit me, there is a 20% chance it misses completely. Immune to Ground moves While I have this, every game rule that checks for the ability you pick treats me as having it. While I have this, my moves never miss and foes' moves aimed at me never miss, even against a foe that is flying or underground.",
+    "flags": {},
+    "generation": 9,
+    "id": 20031,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Ultra Phase",
+    "rules": [],
+    "version": 1
   }
 }
