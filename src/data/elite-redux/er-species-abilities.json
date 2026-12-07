@@ -336,6 +336,15 @@
       5426
     ]
   },
+  "SPECIES_IRON_BUNDLE": {
+    "ability2": 5120,
+    "hidden": 53,
+    "innates": [
+      282,
+      3,
+      3
+    ]
+  },
   "SPECIES_IRON_EXO": {
     "ability1": 20002,
     "ability2": 20002,
