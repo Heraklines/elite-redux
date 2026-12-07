@@ -72,6 +72,37 @@ describe.skipIf(!RUN)("ER Shattered Psyche: knocking out the fused foe", () => {
     expect(absorbed.isOnField() && !absorbed.isFainted(), "absorbed foe left standing").toBe(false);
   }, 60000);
 
+  it("wild double: Roaring out a 1 HP fusion brings the absorbed foe back alive, with no battle end", async () => {
+    game.override.battleType(BattleType.WILD).moveset([MoveId.PROTECT, MoveId.ROAR]);
+    await game.classicMode.startBattle(SpeciesId.MEW, SpeciesId.SNORLAX);
+    game.scene.getPlayerField()[1].summonData.ability = AbilityId.BALL_FETCH;
+    const [e0, e1] = game.scene.getEnemyField();
+    game.move.select(MoveId.PROTECT, 0);
+    game.move.select(MoveId.PROTECT, 1);
+    await game.toNextTurn();
+    const fused = [e0, e1].find(e => e.isActive(true))!;
+    const absorbed = fused === e0 ? e1 : e0;
+    fused.hp = 1;
+    const pm = globalScene.phaseManager;
+    const pushNew = pm.pushNew.bind(pm);
+    let battleEnds = 0;
+    pm.pushNew = ((name: string, ...args: unknown[]) => {
+      if (name === "BattleEndPhase") {
+        battleEnds++;
+      }
+      return (pushNew as (...a: unknown[]) => unknown)(name, ...args);
+    }) as typeof pm.pushNew;
+
+    game.move.select(MoveId.ROAR, 0, fused.getBattlerIndex());
+    game.move.select(MoveId.PROTECT, 1);
+    await game.toNextTurn();
+
+    // Before: the absorbed half got 0 HP, fainted out of nowhere, and the battle ended twice.
+    expect(battleEnds, "no battle-end tail").toBe(0);
+    expect(absorbed.hp, "the absorbed half keeps at least 1 HP").toBeGreaterThan(0);
+    expect(absorbed.isOnField(), "it is back on its seat").toBe(true);
+  }, 60000);
+
   it("trainer double: no foe is left standing at 0 HP and the battle goes on", async () => {
     game.override.battleType(BattleType.TRAINER).randomTrainer({ trainerType: TrainerType.ACE_TRAINER });
     await game.classicMode.startBattle(SpeciesId.MEW, SpeciesId.SNORLAX);

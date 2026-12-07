@@ -339,10 +339,13 @@ export function erShatteredPsycheOnLeaveField(pokemon: Pokemon, battleOver = fal
   }
   shatteredPsycheLedger.delete(pokemon.id);
   const { primaryHp, constituentHp } = splitFusedHp(pokemon.hp, rec.primaryMax, rec.constituentMax);
+  // A fusion that leaves alive (switch, Roar, flee) never hands either half 0 HP: rounding 1 HP down
+  // to 0 used to faint the absorbed half out of nowhere and, in wild doubles, end the battle twice.
+  const minHp = pokemon.hp > 0 ? 1 : 0;
   restoreFusionIdentity(pokemon, rec.primaryFusion);
   pokemon.setStat(Stat.HP, rec.primaryMax);
-  pokemon.hp = Math.max(0, Math.min(rec.primaryMax, primaryHp));
-  rec.constituent.hp = Math.max(0, Math.min(rec.constituentMax, constituentHp));
+  pokemon.hp = Math.max(minHp, Math.min(rec.primaryMax, primaryHp));
+  rec.constituent.hp = Math.max(minHp, Math.min(rec.constituentMax, constituentHp));
   shatteredPsycheAbsorbed.delete(rec.constituent);
 
   if (rec.constituentWasOnField && rec.constituent.active) {
