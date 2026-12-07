@@ -139,6 +139,15 @@
     "ability2": 192,
     "hidden": 118
   },
+  "SPECIES_CERULEDGE": {
+    "ability2": 5157,
+    "hidden": 3,
+    "innates": [
+      4,
+      153,
+      5169
+    ]
+  },
   "SPECIES_CLEFABLE_MEGA_Y": {
     "ability1": 20013,
     "ability2": 20013,
