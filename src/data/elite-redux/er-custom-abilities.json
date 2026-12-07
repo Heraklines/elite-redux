@@ -1,126 +1,4 @@
 {
-  "advent-horizon": {
-    "componentRules": [],
-    "composition": [
-      {
-        "chance": 100,
-        "do": [
-          {
-            "block": "effect.negate"
-          }
-        ],
-        "if": [
-          {
-            "block": "move.flag",
-            "params": {
-              "flag": "WEATHER_BASED"
-            }
-          }
-        ],
-        "key": "weather-move-immunity",
-        "when": {
-          "block": "calc.move-immunity"
-        }
-      },
-      {
-        "chance": 100,
-        "do": [
-          {
-            "block": "effect.stat-stage",
-            "params": {
-              "stages": 1,
-              "stat": "SPATK",
-              "target": "holder"
-            }
-          }
-        ],
-        "if": [
-          {
-            "block": "move.flag",
-            "params": {
-              "flag": "WEATHER_BASED"
-            }
-          },
-          {
-            "block": "side.is",
-            "params": {
-              "kind": "foe"
-            }
-          }
-        ],
-        "key": "weather-move-boost",
-        "when": {
-          "block": "event.before-hit-lands"
-        }
-      },
-      {
-        "chance": 100,
-        "do": [
-          {
-            "block": "effect.trap-foe"
-          }
-        ],
-        "if": [],
-        "key": "trap-foes",
-        "when": {
-          "block": "calc.trap-check"
-        }
-      },
-      {
-        "chance": 100,
-        "do": [
-          {
-            "block": "effect.clear-weather",
-            "params": {
-              "keepExtreme": false
-            }
-          },
-          {
-            "block": "effect.set-terrain",
-            "params": {
-              "terrain": "NONE"
-            }
-          }
-        ],
-        "if": [],
-        "key": "clear-field-on-entry",
-        "when": {
-          "block": "event.on-entry"
-        }
-      },
-      {
-        "chance": 100,
-        "do": [
-          {
-            "block": "effect.heal-fraction-of-max-hp",
-            "params": {
-              "denominator": 16,
-              "target": "holder"
-            }
-          }
-        ],
-        "if": [],
-        "key": "turn-recovery",
-        "when": {
-          "block": "event.end-of-turn"
-        }
-      }
-    ],
-    "description": "Blocks weather-based moves and raises Sp. Atk by 1 when a foe's weather-based move is about to hit. Traps eligible foes, clears weather and terrain on entry, and restores 1/16 max HP each turn.",
-    "flags": {
-      "uncopiable": true,
-      "unreplaceable": true,
-      "unsuppressable": true
-    },
-    "generation": 9,
-    "id": 20029,
-    "includes": [],
-    "mechanics": [],
-    "modifiers": [],
-    "name": "Advent Horizon",
-    "rules": [],
-    "version": 2
-  },
   "assault-wasp": {
     "componentRules": [
       {
@@ -924,6 +802,153 @@
     "mechanics": [],
     "modifiers": [],
     "name": "Sky Sovereign ",
+    "rules": [],
+    "version": 1
+  },
+  "new-ability-25": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5017,
+            "attrIndex": 0,
+            "attrType": "TypeConversionAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5017,
+            "attrIndex": 0,
+            "attrType": "TypeConversionAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5017,
+          "attrIndex": 0,
+          "attrType": "TypeConversionAbAttr"
+        },
+        "key": "a5017-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5017,
+            "attrIndex": 1,
+            "attrType": "StabAddAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5017,
+            "attrIndex": 1,
+            "attrType": "StabAddAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5017,
+          "attrIndex": 1,
+          "attrType": "StabAddAbAttr"
+        },
+        "key": "a5017-1",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5017,
+            "attrIndex": 2,
+            "attrType": "AteConditionalStatusAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5017,
+            "attrIndex": 2,
+            "attrType": "AteConditionalStatusAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5017,
+          "attrIndex": 2,
+          "attrType": "AteConditionalStatusAbAttr"
+        },
+        "key": "a5017-2",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5476,
+            "attrIndex": 0,
+            "attrType": "PostTurnHurtNonTypedAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5476,
+            "attrIndex": 0,
+            "attrType": "PostTurnHurtNonTypedAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5476,
+          "attrIndex": 0,
+          "attrType": "PostTurnHurtNonTypedAbAttr"
+        },
+        "key": "a5476-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5569,
+            "attrIndex": 0,
+            "attrType": "TypeImmunityHighestAttackStatStageAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5569,
+            "attrIndex": 0,
+            "attrType": "TypeImmunityHighestAttackStatStageAbAttr",
+            "parameterOverrides": {
+              "immuneType": 9
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5569,
+          "attrIndex": 0,
+          "attrType": "TypeImmunityHighestAttackStatStageAbAttr"
+        },
+        "key": "a5569-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Normal moves become Fire. Fire moves are empowered. Non-Fire-types take 1/8 dmg every turn when on field. Absorb Fire moves and Raise highest attack stat by 1.",
+    "flags": {},
+    "generation": 9,
+    "id": 20033,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Blazing Monarch",
     "rules": [],
     "version": 1
   },
