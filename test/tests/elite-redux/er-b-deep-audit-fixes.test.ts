@@ -110,6 +110,16 @@ describe("Group B deep audit — B1, B2, B3, B5", () => {
     expect(mod.apply(mon)).toBe(false);
   });
 
+  it("B1 Ultimate capsule pool is the 27 picked abilities, all real, signatures left out", () => {
+    const names = ER_ULTIMATE_CAPSULE_ABILITIES.map(id => allAbilities[id]?.name);
+    expect(new Set(ER_ULTIMATE_CAPSULE_ABILITIES).size).toBe(27);
+    expect(names.every(n => typeof n === "string" && n.length > 0)).toBe(true);
+    expect(names).toEqual(expect.arrayContaining(["Predator", "Hyper Aggressive", "Fatal Precision", "Intimidate"]));
+    // Prismatic Fur (5176) and Extermination Vector (20003) are signature abilities, not capsule picks.
+    expect(ER_ULTIMATE_CAPSULE_ABILITIES).not.toContain(5176);
+    expect(ER_ULTIMATE_CAPSULE_ABILITIES).not.toContain(20003);
+  });
+
   it("B1 Lucky Clover enforces 1/mon maxStack and forces max damage roll (1.0x vs 0.85x)", async () => {
     expect(ER_COMMUNITY_ITEM_CONFIG.luckyClover.maxStack).toBe(1);
 

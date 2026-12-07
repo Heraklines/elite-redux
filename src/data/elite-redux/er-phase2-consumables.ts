@@ -13,24 +13,44 @@ import { randSeedInt } from "#utils/common";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import i18next from "i18next";
 
-/** Curated pool of top-tier abilities offered by the Ultimate Ability Capsule. */
+/** Elite Redux custom abilities in the capsule pool (no AbilityId enum entries). */
+const ER_PREDATOR = 5101 as AbilityId;
+const ER_HYPER_AGGRESSIVE = 5096 as AbilityId;
+const ER_FATAL_PRECISION = 5078 as AbilityId;
+
+/**
+ * Ultimate Ability Capsule pool (27): the old 16 plus the most-carried strong general abilities
+ * (docs/plans/ultimate-capsule-pool.md). Signature abilities like Prismatic Fur and
+ * Extermination Vector stay out. Watch list: Hyper Aggressive and Fatal Precision.
+ */
 export const ER_ULTIMATE_CAPSULE_ABILITIES: readonly AbilityId[] = [
-  AbilityId.HUGE_POWER,
-  AbilityId.PURE_POWER,
-  AbilityId.MAGIC_GUARD,
+  AbilityId.LEVITATE,
+  ER_PREDATOR,
+  AbilityId.INTIMIDATE,
+  AbilityId.OVERCOAT,
+  ER_HYPER_AGGRESSIVE,
+  AbilityId.OPPORTUNIST,
   AbilityId.REGENERATOR,
   AbilityId.PRANKSTER,
-  AbilityId.SPEED_BOOST,
   AbilityId.UNAWARE,
-  AbilityId.MULTISCALE,
-  AbilityId.PROTEAN,
-  AbilityId.ADAPTABILITY,
-  AbilityId.TOUGH_CLAWS,
-  AbilityId.SHEER_FORCE,
+  AbilityId.SPEED_BOOST,
   AbilityId.TECHNICIAN,
+  AbilityId.MAGIC_GUARD,
+  AbilityId.STAMINA,
+  ER_FATAL_PRECISION,
+  AbilityId.THICK_FAT,
   AbilityId.SERENE_GRACE,
+  AbilityId.TOUGH_CLAWS,
+  AbilityId.SKILL_LINK,
+  AbilityId.PROTEAN,
+  AbilityId.STRONG_JAW,
+  AbilityId.ADAPTABILITY,
+  AbilityId.GUTS,
+  AbilityId.MULTISCALE,
+  AbilityId.HUGE_POWER,
+  AbilityId.PURE_POWER,
+  AbilityId.SHEER_FORCE,
   AbilityId.STURDY,
-  AbilityId.LEVITATE,
 ];
 
 /**
