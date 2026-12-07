@@ -470,6 +470,16 @@
       5479
     ]
   },
+  "SPECIES_NIDOQUEEN_MEGA": {
+    "ability1": 20028,
+    "ability2": 20028,
+    "hidden": 20028,
+    "innates": [
+      5082,
+      5480,
+      4
+    ]
+  },
   "SPECIES_PHANTOWL": {
     "ability2": 5123
   },
