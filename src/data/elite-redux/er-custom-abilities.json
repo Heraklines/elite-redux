@@ -1701,7 +1701,7 @@
         "prerequisiteHooks": []
       }
     ],
-    "description": "Each time an attack is about to hit me, there is a 20% chance it misses completely. Immune to Ground moves While I have this, every game rule that checks for the ability you pick treats me as having it. While I have this, my moves never miss and foes' moves aimed at me never miss, even against a foe that is flying or underground.",
+    "description": "20% chance to evade single target attacks, Immune to ground type moves, Moves never miss.",
     "flags": {},
     "generation": 9,
     "id": 20031,
