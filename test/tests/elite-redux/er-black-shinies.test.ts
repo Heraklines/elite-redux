@@ -28,7 +28,10 @@ import {
   maybeUpgradeToErBlackShiny,
   playerHasErBlackShiny,
 } from "#data/elite-redux/er-black-shinies";
+import { DEFAULT_FUN_MODE_CONFIG, resetFunModeConfig, setFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { CustomPokemonData } from "#data/pokemon/pokemon-data";
+import { getGameMode } from "#app/game-mode";
+import { GameModes } from "#enums/game-modes";
 import { SpeciesId } from "#enums/species-id";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
@@ -104,6 +107,30 @@ describe.skipIf(!RUN)("ER Black Shinies (#349)", () => {
       const slots = mon.getAbilitySlots();
       expect(slots.length).toBeLessThanOrEqual(4);
       expect(slots.map(s => s.ability.id)).not.toContain(gift);
+    });
+
+    it("All in 1 lists only the species' own choices, never the gift (no double Gift row)", () => {
+      const mon = game.scene.getPlayerPokemon()!;
+      applyErBlackShinyKit(mon);
+      const gift = getErActiveGiftAbilityId(mon)!;
+      game.scene.gameMode = getGameMode(GameModes.FUN);
+      setFunModeConfig({ ...DEFAULT_FUN_MODE_CONFIG, allInOne: true });
+      try {
+        const form = mon.getSpeciesForm();
+        const choices = [form.ability1, form.ability2, form.abilityHidden];
+        const allInOne = mon.getAllInOneAbilityIds();
+        expect(allInOne).not.toContain(mon.getAbility().id);
+        for (const id of allInOne) {
+          expect(choices).toContain(id);
+        }
+        if (!choices.includes(gift)) {
+          expect(allInOne).not.toContain(gift);
+        }
+        // The gift is still live in the passive flow.
+        expect(mon.getPassiveAbilities().map(a => a?.id)).toContain(gift);
+      } finally {
+        resetFunModeConfig();
+      }
     });
 
     it("the ACTIVE gift flows through getPassiveAbilities; cycling switches it", () => {

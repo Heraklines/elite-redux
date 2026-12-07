@@ -1286,7 +1286,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
               done();
             } else if (++polls >= 100) {
               const missing = Array.from(requiredTextureKeys).filter(k => !globalScene.textures.exists(k));
-              recordAssetDiag("timeout", missing.join(","), `pokemon.loadAssets timed out species=${this.species?.name}`);
+              recordAssetDiag(
+                "timeout",
+                missing.join(","),
+                `pokemon.loadAssets timed out species=${this.species?.name}`,
+              );
               done();
             }
           },
@@ -3068,7 +3072,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     ignoreOverride = false,
     ignoreEndlessTypeFlux = false,
   ): boolean {
-    return this.getTypes(includeTeraType, returnOriginalTypesIfStellar, ignoreOverride, false, ignoreEndlessTypeFlux).includes(type);
+    return this.getTypes(
+      includeTeraType,
+      returnOriginalTypesIfStellar,
+      ignoreOverride,
+      false,
+      ignoreEndlessTypeFlux,
+    ).includes(type);
   }
 
   /**
@@ -3265,22 +3275,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     for (const abilityId of getMoodyCoordinatorExtraAbilityIds(this.id)) {
       appendUniqueAbility(allAbilities[abilityId]);
     }
-    if (globalScene?.gameMode?.isFun && getFunModeConfig().allInOne) {
-      const activeId = this.getAbility().id;
-      const speciesForm = this.getSpeciesForm();
-      const choiceIds = [speciesForm.ability1, speciesForm.ability2, speciesForm.abilityHidden];
-      for (let idx = 0; idx < choiceIds.length; idx++) {
-        let abilityId = choiceIds[idx];
-        if (abilityId === AbilityId.NONE) {
-          continue;
-        }
-        if (getFunModeConfig().randomizeAbilities) {
-          abilityId = getFunRandomAbilityId(this.id, idx) ?? abilityId;
-        }
-        if (abilityId !== activeId) {
-          appendUniqueAbility(allAbilities[abilityId]);
-        }
-      }
+    for (const abilityId of this.getAllInOneAbilityIds()) {
+      appendUniqueAbility(allAbilities[abilityId]);
     }
     const avalancheSlots: RandomizableAvalancheAbilitySlot[] = [];
     const resolveAvalancheAbility = (key: string, fallbackId: AbilityId): Ability => {
@@ -3599,6 +3595,30 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public isEndlessAvalancheAbility(abilityId: AbilityId): boolean {
     this.getPassiveAbilities();
     return endlessAvalancheAbilityIds.get(this)?.has(abilityId) === true;
+  }
+
+  /** Fun Mode "All in 1": the species' other ability choices (randomized when Ability Randomizer is on), minus the active one. */
+  public getAllInOneAbilityIds(): AbilityId[] {
+    if (!globalScene?.gameMode?.isFun || !getFunModeConfig().allInOne) {
+      return [];
+    }
+    const activeId = this.getAbility().id;
+    const speciesForm = this.getSpeciesForm();
+    const choiceIds = [speciesForm.ability1, speciesForm.ability2, speciesForm.abilityHidden];
+    const ids: AbilityId[] = [];
+    for (let idx = 0; idx < choiceIds.length; idx++) {
+      let abilityId = choiceIds[idx];
+      if (abilityId === AbilityId.NONE) {
+        continue;
+      }
+      if (getFunModeConfig().randomizeAbilities) {
+        abilityId = getFunRandomAbilityId(this.id, idx) ?? abilityId;
+      }
+      if (abilityId !== activeId && !ids.includes(abilityId)) {
+        ids.push(abilityId);
+      }
+    }
+    return ids;
   }
 
   /** Runtime-added Ability Avalanche sources from Fun Mode or Endless. */

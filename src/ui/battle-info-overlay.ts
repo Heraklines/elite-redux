@@ -741,15 +741,14 @@ export class BattleInfoOverlay {
         rows.push({ label: `Ability ${avalancheNumber++}`, abilityId: ability.id, locked: false });
       }
     }
-    if (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
-      for (const ability of innates.slice(3)) {
-        if (
-          ability?.id
-          && !avalancheIds.has(ability.id)
-          && !rows.some(row => row.abilityId === ability.id)
-        ) {
-          rows.push({ label: "All in 1", abilityId: ability.id, locked: false });
-        }
+    const giftIds = getErSharedGiftAbilityIdsFor(mon);
+    for (const abilityId of mon.getAllInOneAbilityIds()) {
+      if (
+        !avalancheIds.has(abilityId)
+        && !giftIds.includes(abilityId)
+        && !rows.some(row => row.abilityId === abilityId)
+      ) {
+        rows.push({ label: "All in 1", abilityId, locked: false });
       }
     }
 

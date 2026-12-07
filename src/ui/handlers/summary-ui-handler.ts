@@ -2229,16 +2229,15 @@ export class SummaryUiHandler extends UiHandler {
           rows.push({ label: `Ability ${avalancheNumber++}`, ability, avalanche: true });
         }
       }
-      if (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
-        for (const ability of innateAbilities.slice(3)) {
-          if (
-            ability
-            && ability.id !== AbilityId.NONE
-            && !avalancheIds.has(ability.id)
-            && !rows.some(row => row.ability.id === ability.id)
-          ) {
-            rows.push({ label: "All in 1", ability, temporary: true });
-          }
+      // Only the species' own other choices: a black shiny's gift has its own Gift row below.
+      const giftId = isErBlackShiny(mon) ? getErActiveGiftAbilityId(mon) : null;
+      for (const abilityId of mon.getAllInOneAbilityIds()) {
+        if (abilityId === giftId) {
+          continue;
+        }
+        const ability = allAbilities[abilityId];
+        if (ability && !rows.some(row => row.ability.id === ability.id)) {
+          rows.push({ label: "All in 1", ability, temporary: true });
         }
       }
     }
