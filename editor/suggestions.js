@@ -74,6 +74,8 @@
   let aggregateRoot = null;
   let selectedId = "";
   let revealId = "";
+  let landPending = false;
+  const collapsedGroups = new Set();
   let status = "open";
   let query = "";
   let showIgnored = false;
@@ -93,6 +95,106 @@
       .replace(/^SPECIES_/, "")
       .replace(/[_:.]+/g, " ")
       .replace(/\b\w/g, char => char.toUpperCase());
+
+  // ---- Presentation helpers (inbox rows, inspector, contextual cards) ----
+  const GROUP_ICONS = {
+    eggmoves: "egg-common.webp",
+    species: "crest-cost-gem.webp",
+    learnsets: "skill-stat.webp",
+    tms: "skill-water.webp",
+    abilities: "nav-studio.webp",
+    items: "nav-items.webp",
+    game: "nav-balance.webp",
+    customtrainers: "nav-trainers.webp",
+  };
+  const STATUS_LABELS = { open: "Open", approved: "Approved", dismissed: "Dismissed", applied: "Applied" };
+  const STATUS_TONES = { open: "is-gold", approved: "is-ok", dismissed: "is-danger", applied: "is-info" };
+  const STATUS_EMPTY_DETAILS = {
+    approved: "Approved suggestions are staged as unsaved edits — approve one from Open to see it here.",
+    dismissed: "Suggestions you dismiss from Open are kept here, so a decision can be revisited.",
+    applied: "Approved edits move here once Save commits them to the game files.",
+  };
+  const AVATAR_TONES = ["is-emerald", "is-sapphire", "is-amethyst", "is-gold", "is-ruby"];
+  const ICON_CHEVRON =
+    '<svg class="sug-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_ARROW =
+    '<svg class="sug-arrow-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_SEARCH =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  const ICON_REFRESH =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13.2 6.4A5.4 5.4 0 0 0 3.1 5.2M2.8 9.6a5.4 5.4 0 0 0 10.1 1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2.6 2.4v3.2h3.2M13.4 13.6v-3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_CHECK =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_CROSS =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  const ICON_INFO =
+    '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  const uiIcon = (file, size = 20) =>
+    `<img src="./assets/ui/${file}" alt="" width="${size}" height="${size}" class="sug-ui-ico" />`;
+
+  function avatarHtml(name, size = "") {
+    const label = String(name || "Trainer");
+    let hash = 0;
+    for (const char of label) {
+      hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    }
+    return `<span class="sug-avatar ${AVATAR_TONES[hash % AVATAR_TONES.length]}${size ? ` ${size}` : ""}" aria-hidden="true">${esc(label[0].toUpperCase())}</span>`;
+  }
+
+  function statusBadge(value) {
+    return `<span class="bf-badge ${STATUS_TONES[value] || ""} sug-status ${esc(value)}">${esc(STATUS_LABELS[value] || titleCase(value))}</span>`;
+  }
+
+  function timeAgo(value) {
+    const ms = Date.now() - Number(value || 0);
+    if (!value || !Number.isFinite(ms) || ms < 0) {
+      return "";
+    }
+    const minutes = Math.round(ms / 60000);
+    if (minutes < 1) {
+      return "just now";
+    }
+    if (minutes < 60) {
+      return `${minutes} min ago`;
+    }
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) {
+      return `${hours} h ago`;
+    }
+    const days = Math.round(hours / 24);
+    return `${days} day${days === 1 ? "" : "s"} ago`;
+  }
+
+  /** Row/inspector art: real species sprite or item icon, else the section's hand-painted icon. */
+  function artHtml(item, context, size = 32) {
+    if (context?.file && item.entityType === "pokemon") {
+      const url = bridge()?.speciesSprite?.(item.entityKey);
+      if (url) {
+        return `<span class="sug-art is-mon" style="--sug-art:${size}px"><img src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()" /></span>`;
+      }
+    }
+    if (item.entityType === "item") {
+      const icon = bridge()?.itemIconHtml?.(item.entityKey);
+      if (icon) {
+        return `<span class="sug-art is-item" style="--sug-art:${size}px">${icon}</span>`;
+      }
+    }
+    return `<span class="sug-art" style="--sug-art:${size}px">${uiIcon(GROUP_ICONS[context?.tab] || "nav-suggestions.webp", Math.round(size * 0.75))}</span>`;
+  }
+
+  const dash = value => (value === "-" || value === "" ? "—" : value);
+
+  /** Before → after chips; rows named in `bad` (label → message) get an invalid "after" chip and its reason. */
+  function diffChipsHtml(rows, bad = new Map()) {
+    const type = value =>
+      value ? `<i class="sug-type" style="--sug-t:var(--bf-t-${value})">${esc(titleCase(value))}</i>` : "";
+    return `<div class="sug-diff">${rows
+      .map(row => {
+        const issue = bad.get(row.label);
+        return `<div class="sug-diff-row${issue ? " is-bad" : ""}"><span class="sug-diff-field">${esc(row.label)}</span><span class="sug-chip is-old">${type(row.beforeType)}<span class="sug-chip-v">${esc(dash(row.before))}</span></span>${ICON_ARROW}<span class="sug-chip is-new${issue ? " is-bad" : ""}"${issue ? ` data-tip="${esc(issue)}"` : ""}>${type(row.afterType)}<span class="sug-chip-v">${esc(dash(row.after))}</span></span>${issue ? `<p class="sug-diff-err" role="alert">${esc(issue)}</p>` : ""}</div>`;
+      })
+      .join("")}</div>`;
+  }
 
   function localDemoItems() {
     try {
@@ -123,23 +225,27 @@
     }
   }
 
+  // Demo community profiles: each author has their own record (a veteran, regulars, a newcomer).
+  const DEMO_AUTHORS = {
+    UmbraKai: { applied: 12, total: 15, stats: [8425, 31, 184, 126, 41872, 17] },
+    Sable: { applied: 4, total: 9, stats: [3960, 12, 71, 38, 18240, 9] },
+    BalanceNerd: { applied: 0, total: 2, stats: [640, 1, 6, 2, 3115, 1] },
+    LeafG: { applied: 2, total: 5, stats: [2185, 7, 40, 19, 12608, 5] },
+    CyrusT: { applied: 0, total: 1, stats: [95, 0, 0, 0, 884, 0] },
+  };
+
   function demoAuthor(name, offset, extra = {}) {
+    const profile = DEMO_AUTHORS[name] || { applied: 0, total: 1, stats: [0, 0, 0, 0, 0, 0] };
+    const [achievementPoints, sessionsWon, ribbons, shinySpecies, highestDamage, uniqueRelics] = profile.stats;
     return {
       author: name,
       status: "open",
       createdAt: Date.now() - offset,
       sourceRevision: "demo",
       demoRevision: 3,
-      authorSuggestionCount: 7,
-      authorAppliedCount: 3,
-      authorStats: {
-        achievementPoints: 8425,
-        sessionsWon: 31,
-        ribbons: 184,
-        shinySpecies: 126,
-        highestDamage: 41872,
-        uniqueRelics: 17,
-      },
+      authorSuggestionCount: profile.total,
+      authorAppliedCount: profile.applied,
+      authorStats: { achievementPoints, sessionsWon, ribbons, shinySpecies, highestDamage, uniqueRelics },
       ...extra,
     };
   }
@@ -507,36 +613,33 @@
     });
   }
 
+  // The rail draws one badge per pillar from these per-tab counts (app.js syncPillarChrome).
   function syncNavBadges() {
     for (const tab of Object.keys(TAB_LABELS)) {
       const button = document.querySelector(`nav.tabs [data-tab="${tab}"]`);
       if (!button) {
         continue;
       }
-      button.querySelector("[data-sug-badge]")?.remove();
       const count = tabCount(tab);
-      if (!count) {
-        continue;
+      if (count) {
+        button.dataset.sugCount = String(count);
+      } else {
+        delete button.dataset.sugCount;
       }
-      const badge = document.createElement("span");
-      badge.dataset.sugBadge = tab;
-      badge.setAttribute("role", "button");
-      badge.tabIndex = 0;
-      badge.title = `${count} open suggestion${count === 1 ? "" : "s"}. Review first.`;
-      badge.textContent = String(count);
-      activateBadge(badge, () => {
-        const item = openItems().find(entry => contexts(entry).some(context => context.tab === tab));
-        if (item) {
-          navigateTo(item.id, tab);
-        }
-      });
-      button.appendChild(badge);
     }
     const total = openItems().length;
     const aggregate = document.querySelector("#suggestion-nav-count");
     if (aggregate) {
       aggregate.className = total ? "suggestion-count" : "";
       aggregate.textContent = total ? String(total) : "";
+    }
+    window.erSyncPillarChrome?.();
+  }
+
+  function reviewFirst(tab) {
+    const item = openItems().find(entry => contexts(entry).some(context => context.tab === tab));
+    if (item) {
+      navigateTo(item.id, tab);
     }
   }
 
@@ -546,13 +649,25 @@
     badge.setAttribute("role", "button");
     badge.tabIndex = 0;
     badge.textContent = String(relevant.length);
-    badge.title = `${relevant.length} open suggestion${relevant.length === 1 ? "" : "s"}`;
+    badge.dataset.tip = `${relevant.length} open suggestion${relevant.length === 1 ? "" : "s"} · click to review`;
+    badge.setAttribute("aria-label", badge.dataset.tip);
     activateBadge(badge, () => navigateTo(relevant[0].id, tab, key));
     return badge;
   }
 
   function moveName(value) {
-    return typeof value === "number" ? bridge()?.moveLabel?.(value) || `Move ${value}` : titleCase(value);
+    return typeof value === "number"
+      ? bridge()?.moveLabel?.(value) || `Move ${value}`
+      : bridge()?.moveLabel?.(value) || titleCase(value);
+  }
+  /** Lower-case move type ("fire") for a move id or constant, or "" when unknown. */
+  function moveType(value) {
+    if (value === undefined || value === null || value === "") {
+      return "";
+    }
+    const label = moveName(value);
+    const move = (bridge()?.catalogs?.().MOVES_RICH || []).find(entry => entry.id === value || entry.name === label);
+    return /^[a-z]+$/i.test(move?.type || "") ? move.type.toLowerCase() : "";
   }
   function abilityName(value) {
     return value ? bridge()?.abilityLabel?.(value) || `Ability ${value}` : "None";
@@ -676,6 +791,8 @@
             label: `Egg Move ${index + 1}`,
             before: formatValue(before[index], `${index}`, context),
             after: formatValue(after[index], `${index}`, context),
+            beforeType: moveType(before[index]),
+            afterType: moveType(after[index]),
           });
         }
       }
@@ -757,10 +874,10 @@
         const held = (value.heldItems || [])
           .map(
             entry =>
-              `${bridge()?.heldItemLabel?.(entry.item) || titleCase(entry.item)}${entry.count > 1 ? ` x${entry.count}` : ""}`,
+              `@${bridge()?.heldItemLabel?.(entry.item) || titleCase(entry.item)}${entry.count > 1 ? ` ×${entry.count}` : ""}`,
           )
           .join(", ");
-        return `<li><strong>${esc(trainerMemberName(member))}</strong> - ${esc(moves)}${held ? ` - ${esc(held)}` : ""}</li>`;
+        return `<li><strong>${esc(trainerMemberName(member))}</strong> · ${esc(moves)}${held ? ` · ${esc(held)}` : ""}</li>`;
       })
       .join("")}</ol>`;
   }
@@ -775,11 +892,54 @@
     return `<div class="sug-preview"><div><h4>Identity</h4><div class="kv"><strong>${esc(value.name || "Unnamed trainer")}</strong></div><div class="kv"><b>Class:</b> ${esc(bridge()?.classLabel?.(value.trainerClass) || titleCase(value.trainerClass))}</div>${value.trainerSprite ? `<div class="kv"><b>Art:</b> ${esc(bridge()?.spriteLabel?.(value.trainerSprite) || titleCase(value.trainerSprite))}</div>` : ""}</div><div><h4>Spawn rules</h4><div class="kv"><b>Battle:</b> ${esc(titleCase(value.battleType || "single"))}</div><div class="kv"><b>Waves:</b> ${esc(wave)}</div><div class="kv"><b>Difficulty:</b> ${esc((value.difficulties || []).map(titleCase).join(", ") || "Any")}</div></div><div class="full"><h4>Team</h4>${trainerTeamHtml(value.team)}</div><div class="full"><h4>Dialogue and presentation</h4>${value.introDialogue ? `<div class="kv"><b>Intro:</b> ${esc(value.introDialogue)}</div>` : ""}${value.victoryDialogue ? `<div class="kv"><b>Defeated:</b> ${esc(value.victoryDialogue)}</div>` : ""}${value.defeatDialogue ? `<div class="kv"><b>Victory:</b> ${esc(value.defeatDialogue)}</div>` : ""}${value.battleBgm ? `<div class="kv"><b>Music:</b> ${esc(bridge()?.bgmLabel?.(value.battleBgm) || titleCase(value.battleBgm))}</div>` : ""}${value.trainerEffect ? `<div class="kv"><b>Effect:</b> ${esc(bridge()?.fxLabel?.(value.trainerEffect) || titleCase(value.trainerEffect))}</div>` : ""}</div></div>`;
   }
 
-  function rowsHtml(rows, item) {
-    return `<div class="sug-rows">${rows.map(row => `<div class="sug-row"><strong class="lb">${esc(row.label)}</strong><div class="sug-col-labels"><span>Current</span><span></span><span>Proposed</span><span>Author</span></div><div class="sug-values"><span class="sug-old">${esc(row.before)}</span><span class="sug-arr">-&gt;</span><span class="sug-new">${esc(row.after)}</span><span class="sug-by"><span class="sug-avatar">${esc(item.author?.[0]?.toUpperCase() || "?")}</span>${esc(item.author || "Trainer")}</span></div></div>`).join("")}</div>`;
-  }
   const contextFor = (item, tab, key) =>
     contexts(item).find(context => context.tab === tab && context.key === key) || firstContext(item, tab);
+
+  /** Field-rule problems of a suggestion's proposed value in one context, as diff-row label → message. */
+  function validationFor(item, context) {
+    const bad = new Map();
+    if (context.key === "__config") {
+      return bad;
+    }
+    const before = contextValue(item, context, "before");
+    const after = contextValue(item, context, "after");
+    const value =
+      before === null || before === undefined ? after : approvedEntityValue(context.file, context.key, before, after);
+    const issue = bridge()?.validateSuggestion?.(context.file, context.key, value);
+    if (issue) {
+      bad.set(fieldLabel(issue.field, context), issue.message);
+    }
+    return bad;
+  }
+
+  /** First rule problem across every context of a suggestion (blocks Approve), or "". */
+  function blockingIssue(item) {
+    for (const context of contexts(item)) {
+      const first = [...validationFor(item, context).values()][0];
+      if (first) {
+        return first;
+      }
+    }
+    return "";
+  }
+
+  function approveButtonHtml(item) {
+    const issue = blockingIssue(item);
+    return `<button type="button" class="bf-btn is-primary approve" data-sug-action="approve" data-sug-id="${esc(item.id)}"${issue ? ` data-sug-blocked="1" disabled data-tip-title="Can't approve as proposed" data-tip="${esc(issue)}. Edit the value in place, or dismiss."` : ""}>${ICON_CHECK}Approve &amp; stage</button>`;
+  }
+
+  /** Body of a suggestion for one context: diff chips, or a full preview for a brand-new trainer. */
+  function suggestionBodyHtml(item, context) {
+    const before = contextValue(item, context, "before");
+    const after = contextValue(item, context, "after");
+    if (context.file === "custom-trainers" && (!before || !after)) {
+      return trainerPreviewHtml(after);
+    }
+    const rows = diffRows(before, after, context);
+    return rows.length > 0
+      ? diffChipsHtml(rows, validationFor(item, context))
+      : '<div class="sug-note">No changed values in this context.</div>';
+  }
 
   function suggestionItemHtml(item, tab, key) {
     const context = contextFor(item, tab, key);
@@ -787,18 +947,41 @@
       return "";
     }
     const before = contextValue(item, context, "before");
-    const after = contextValue(item, context, "after");
-    const isNewTrainer = context.file === "custom-trainers" && (before === null || before === undefined) && after;
-    const rows = diffRows(before, after, context);
-    const body = isNewTrainer
-      ? trainerPreviewHtml(after)
-      : context.file === "custom-trainers" && (!before || !after)
-        ? trainerPreviewHtml(after)
-        : rowsHtml(rows, item);
-    const identity = isNewTrainer
-      ? `<div class="sug-item-head"><span class="sug-avatar">${esc(item.author?.[0]?.toUpperCase() || "?")}</span><strong>${esc(item.author || "Trainer")}</strong><span class="sug-newtag">NEW TRAINER</span></div>`
+    const isNewTrainer = context.file === "custom-trainers" && (before === null || before === undefined);
+    // Counter and Next walk the same list: every open suggestion on this tab.
+    const sameTab = openItems().filter(entry => contexts(entry).some(entryContext => entryContext.tab === tab));
+    const at = sameTab.findIndex(entry => entry.id === item.id) + 1;
+    const position = sameTab.length > 1 && at > 0 ? `${at} of ${sameTab.length}` : "";
+    const next = position
+      ? `<button type="button" class="bf-btn is-sm sug-next" data-sug-next="${esc(item.id)}" data-tip="Suggestion ${(at % sameTab.length) + 1} of ${sameTab.length} on this page">Next ${ICON_ARROW}</button>`
       : "";
-    return `<article class="sug-item" data-suggestion-item="${esc(item.id)}">${identity}${body || '<div class="sug-note">No changed values in this context.</div>'}<div class="sug-review-reason-label">Reasoning</div><div class="sug-reason-line">${esc(item.reason || "No reasoning was provided.")}</div><div class="sug-item-actions"><button type="button" class="approve" data-sug-action="approve" data-sug-id="${esc(item.id)}">Approve &amp; stage</button><button type="button" class="dismiss" data-sug-action="dismiss" data-sug-id="${esc(item.id)}">Dismiss</button><button type="button" data-sug-next="${esc(item.id)}">Next</button></div></article>`;
+    const st = item.authorStats || {};
+    const meta =
+      [
+        st.sessionsWon == null ? "" : `${Number(st.sessionsWon).toLocaleString()} wins`,
+        st.achievementPoints == null ? "" : `${Number(st.achievementPoints).toLocaleString()} pts`,
+      ]
+        .filter(Boolean)
+        .join(" · ") || `${Number(item.authorAppliedCount || 0)} of ${Number(item.authorSuggestionCount || 0)} applied`;
+    // Same head / diff / quote / actions anatomy as the Pokédex Hub card (.hub-sug-card).
+    return `<article class="sug-item" data-suggestion-item="${esc(item.id)}">
+      <div class="sug-ctx-head">
+        <span class="sug-ctx-badge">${uiIcon("nav-suggestions.webp", 20)}</span>
+        <span class="sug-ctx-title"><span class="sug-ctx-title-pre">Community </span>suggestion</span>
+        ${position ? `<span class="sug-ctx-pos" aria-label="Suggestion ${esc(position)}">${esc(position)}</span>` : ""}
+        ${isNewTrainer ? '<span class="bf-badge is-gold">New trainer</span>' : ""}
+        <span class="sug-ctx-author">${avatarHtml(item.author, "is-sm")}<span><strong>${esc(item.author || "Trainer")}</strong><small>${esc(meta)}</small></span></span>
+        ${next}
+        <button type="button" class="bf-btn is-sm is-icon is-ghost sug-ctx-close" data-sug-close aria-label="Close suggestion">${ICON_CROSS}</button>
+      </div>
+      ${suggestionBodyHtml(item, context)}
+      <p class="sug-reason-line">${esc(item.reason || "No reasoning was provided.")}</p>
+      <div class="sug-item-actions">
+        ${approveButtonHtml(item)}
+        <button type="button" class="bf-btn is-danger dismiss" data-sug-action="dismiss" data-sug-id="${esc(item.id)}">${ICON_CROSS}Dismiss</button>
+        <button type="button" class="bf-btn sug-open-inbox" data-sug-inbox="${esc(item.id)}" data-tip="Review it beside every other open suggestion">Open in Inbox ${ICON_ARROW}</button>
+      </div>
+    </article>`;
   }
 
   function makeContextPanel(tab, key, relevant, options = {}) {
@@ -807,7 +990,8 @@
     panel.className = `sug-ctx${options.drawer ? " sug-review-drawer" : ""}`;
     panel.id = `suggestion-review-${active.id}`;
     panel.tabIndex = -1;
-    panel.innerHTML = `<div class="sug-ctx-head"><span>${esc(options.title || "Proposed changes")}</span><span class="suggestion-count">${relevant.length}</span></div>${suggestionItemHtml(active, tab, key)}`;
+    panel.setAttribute("aria-label", `Community suggestion for ${options.title || TAB_LABELS[tab] || "this field"}`);
+    panel.innerHTML = suggestionItemHtml(active, tab, key);
     if (error && reviewErrorId === active.id) {
       panel.insertAdjacentHTML("beforeend", reviewErrorHtml());
     }
@@ -817,7 +1001,7 @@
 
   function bindReviewActions(container, tab, key) {
     container.querySelectorAll("[data-sug-id]").forEach(button => {
-      button.disabled = pendingReviews.has(button.dataset.sugId);
+      button.disabled = pendingReviews.has(button.dataset.sugId) || button.dataset.sugBlocked === "1";
     });
     container.querySelectorAll("[data-sug-action]").forEach(button =>
       button.addEventListener("click", event => {
@@ -831,6 +1015,95 @@
         navigateNext(button.dataset.sugNext, tab, key);
       }),
     );
+    container.querySelectorAll("[data-sug-inbox]").forEach(button =>
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        selectedId = button.dataset.sugInbox;
+        revealId = "";
+        bridge()?.navigate?.({ tab: "suggestions" });
+      }),
+    );
+    container.querySelectorAll("[data-sug-close]").forEach(button =>
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        revealId = "";
+        const panel = button.closest(".sug-ctx");
+        if (panel) {
+          closeContextPanel(panel);
+        } else {
+          bridge()?.render?.();
+        }
+      }),
+    );
+  }
+
+  /**
+   * FLIP: whatever follows `anchor` in the layout (its later siblings, and theirs up the tree) glides from where it
+   * was instead of jumping when `mutate` reflows the page. Transform only; instant under reduced motion.
+   */
+  function sugFlip(anchor, mutate) {
+    if (!sugMotionOk() || !anchor?.isConnected || typeof Element.prototype.animate !== "function") {
+      mutate();
+      return Promise.resolve();
+    }
+    const movers = [];
+    for (let node = anchor; node && node !== document.body && node.id !== "content"; node = node.parentElement) {
+      for (let sibling = node.nextElementSibling; sibling; sibling = sibling.nextElementSibling) {
+        movers.push(sibling);
+      }
+    }
+    const before = movers.map(element => element.getBoundingClientRect());
+    mutate();
+    const view = window.innerHeight;
+    const animations = [];
+    movers.forEach((element, index) => {
+      const was = before[index];
+      const now = element.getBoundingClientRect();
+      const dx = was.left - now.left;
+      const dy = was.top - now.top;
+      const near = Math.min(was.top, now.top) < view && Math.max(was.bottom, now.bottom) > 0;
+      if (!element.isConnected || now.width === 0 || !near || (Math.abs(dx) < 1 && Math.abs(dy) < 1)) {
+        return;
+      }
+      animations.push(
+        element
+          .animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }], {
+            duration: 360,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+            composite: "add",
+          })
+          .finished.catch(() => {}),
+      );
+    });
+    return Promise.all(animations);
+  }
+
+  /** Take an inline review card off the page: it slides back up, then the layout below closes the gap (FLIP). */
+  function removeContextPanel(panel) {
+    return sugFlip(panel, () => {
+      panel.remove();
+      document.querySelectorAll(".sug-open").forEach(element => element.classList.remove("sug-open"));
+      document.querySelectorAll(".sug-review-open").forEach(element => element.classList.remove("sug-review-open"));
+      document.querySelectorAll(".sug-land").forEach(element => element.classList.remove("sug-land"));
+    });
+  }
+
+  function closeContextPanel(panel) {
+    if (!sugMotionOk()) {
+      void removeContextPanel(panel);
+      return;
+    }
+    panel.classList.add("is-closing");
+    panel.inert = true;
+    let gone = false;
+    const finish = () => {
+      if (!gone) {
+        gone = true;
+        void removeContextPanel(panel);
+      }
+    };
+    panel.addEventListener("animationend", event => event.target === panel && finish());
+    setTimeout(finish, 400);
   }
 
   function decorateCards(root, tab, selector, keyFromElement, insertTarget) {
@@ -851,7 +1124,11 @@
       if (revealId && relevant.some(item => item.id === revealId)) {
         const target = insertTarget === undefined ? element : insertTarget(element);
         element.classList.add("sug-open");
-        target?.appendChild(makeContextPanel(tab, key, relevant));
+        if (tab === "items") {
+          element.after(makeContextPanel(tab, key, relevant));
+        } else {
+          target?.appendChild(makeContextPanel(tab, key, relevant));
+        }
       }
     }
   }
@@ -893,7 +1170,9 @@
         }
         const relevant = itemsFor("game", context.key);
         if (!row.querySelector(".sug-ent")) {
-          row.querySelector(".klabel")?.appendChild(entityBadge("game", context.key, relevant));
+          const badge = entityBadge("game", context.key, relevant);
+          badge.classList.add("bf-badge", "is-gold");
+          (row.querySelector(".bk-name") || row.querySelector(".klabel"))?.appendChild(badge);
         }
         if (revealId && relevant.some(entry => entry.id === revealId) && !row.querySelector(".sug-ctx")) {
           row.appendChild(makeContextPanel("game", context.key, relevant));
@@ -926,21 +1205,31 @@
       ),
     );
     if (newItems.length > 0) {
-      const firstSection = root.querySelector(".section");
+      // The proposal count lives in the roster header; the revealed proposal replaces the config area.
+      const main = root.querySelector(".ctr-layout-main") || root.querySelector(".ctr-stage") || root;
+      const railHead = root.querySelector(".ctr-rail-h");
       const strip = document.createElement("div");
       strip.className = "sug-strip";
       const label = document.createElement("span");
       label.className = "sug-new-proposals";
-      label.textContent = "New trainer proposals ";
+      label.textContent = `${newItems.length} proposed boss${newItems.length === 1 ? "" : "es"}`;
       const first = firstContext(newItems[0], "customtrainers");
       label.appendChild(entityBadge("customtrainers", first.key, newItems));
       strip.appendChild(label);
+      (railHead || main).append(strip);
       const revealed = newItems.find(item => item.id === revealId);
       if (revealed) {
         const context = firstContext(revealed, "customtrainers");
-        strip.appendChild(makeContextPanel("customtrainers", context.key, [revealed]));
+        main.prepend(makeContextPanel("customtrainers", context.key, [revealed]));
       }
-      firstSection?.insertBefore(strip, firstSection.querySelector(".ctr-density"));
+    }
+    // An edit proposal sits directly under the form section holding the field it changes.
+    const panel = revealId ? root.querySelector(`.ctr-layout-main > #suggestion-review-${CSS.escape(revealId)}`) : null;
+    const item = panel && items.find(entry => entry.id === revealId);
+    const field = item ? landingTargets(item, "customtrainers", root)[0] : null;
+    const section = field?.closest(".ctr-sec, fieldset, section");
+    if (section && section !== panel && root.querySelector(".ctr-layout-main")?.contains(section)) {
+      section.after(panel);
     }
   }
 
@@ -962,11 +1251,191 @@
     } else if (tab === "customtrainers") {
       decorateCustomTrainers(root);
     }
-    requestAnimationFrame(() => {
-      const panel = revealId ? document.querySelector(`#suggestion-review-${CSS.escape(revealId)}`) : null;
-      panel?.scrollIntoView({ block: "center", behavior: "auto" });
-      panel?.focus({ preventScroll: true });
-    });
+    if (landPending) {
+      landPending = false;
+      // Land once layout transitions (e.g. the rail folding to compact) settle; scrolling mid-transition misses the field.
+      requestAnimationFrame(() => {
+        const moving = (document.getAnimations?.() || []).filter(
+          animation => animation instanceof CSSTransition && animation.playState === "running",
+        );
+        void Promise.all(moving.map(animation => animation.finished.catch(() => {}))).then(() => land(tab, root));
+      });
+    }
+  }
+
+  // ---- Landing: put the reviewer on the exact field a suggestion changes ----
+  const HUB_TABS = new Set(["eggmoves", "species", "learnsets", "tms", "abilities"]);
+  const TRAINER_FIELD_IDS = {
+    name: "ctr-name",
+    id: "ctr-id",
+    trainerClass: "ctr-class",
+    trainerSprite: "ctr-sprite",
+    battleBgm: "ctr-bgm",
+    introDialogue: "ctr-intro",
+    victoryDialogue: "ctr-victory",
+    defeatDialogue: "ctr-defeat",
+    trainerEffect: "ctr-effect",
+    minWave: "ctr-minwave",
+    maxWave: "ctr-maxwave",
+    endless: "ctr-endless",
+    weight: "ctr-weight",
+    battleType: "ctr-battletype",
+    challenge: "ctr-challenge",
+    windowSize: "ctr-density-window",
+    windowChancePct: "ctr-density-chance",
+  };
+  const ITEM_FIELD_CLASSES = { tier: "it-tier", weight: "it-weight", maxStack: "it-stack" };
+
+  /** Top-level keys (objects) or indices (arrays) whose values differ. */
+  function changedKeys(before, after) {
+    if (Array.isArray(before) || Array.isArray(after)) {
+      const a = Array.isArray(before) ? before : [];
+      const b = Array.isArray(after) ? after : [];
+      return [...new Array(Math.max(a.length, b.length)).keys()].filter(index => !equal(a[index], b[index]));
+    }
+    if (before && after && typeof before === "object" && typeof after === "object") {
+      return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+        key => !equal(before[key], after[key]),
+      );
+    }
+    return equal(before, after) ? [] : [""];
+  }
+
+  /** DOM elements for the exact fields `item` changes on the rendered `tab`. */
+  function landingTargets(item, tab, root) {
+    const context = tab === "pokedex" ? contexts(item).find(entry => HUB_TABS.has(entry.tab)) : firstContext(item, tab);
+    if (!context) {
+      return [];
+    }
+    const before = contextValue(item, context, "before");
+    const after = contextValue(item, context, "after");
+    const key = CSS.escape(context.key);
+    const pick = selector => [...root.querySelectorAll(selector)];
+    const found = [];
+    if (context.file === "egg-moves") {
+      for (const index of changedKeys(before, after)) {
+        found.push(
+          ...pick(`input.slot[data-slot="${index}"][data-const="${key}"]`).map(
+            el => el.closest(".hub-move-tile") || el,
+          ),
+        );
+      }
+    } else if (context.file === "species-tuning") {
+      for (const field of changedKeys(before, after)) {
+        if (field === "cost") {
+          found.push(
+            ...pick(`input.sp-cost[data-const="${key}"]`).map(el => el.closest(".hub-cost-medallion-wrap") || el),
+          );
+        } else if (field === "eggTier") {
+          found.push(
+            ...pick("[data-hub-egg-tier]")
+              .slice(0, 1)
+              .map(el => el.parentElement),
+          );
+        }
+      }
+    } else if (context.file === "species-abilities") {
+      for (const field of changedKeys(before, after)) {
+        const slots =
+          field === "innates"
+            ? changedKeys(before?.innates, after?.innates).map(index => `innate${index}`)
+            : [String(field)];
+        for (const slot of slots) {
+          found.push(
+            ...pick(`input.abil-input[data-slot="${CSS.escape(slot)}"]`).map(el => el.closest(".abil-slot") || el),
+          );
+        }
+      }
+    } else if (context.file === "learnsets" || context.file === "tm-learnsets") {
+      const learn = context.file === "learnsets";
+      const ids = entries => new Map((entries || []).map(entry => (learn ? [entry[1], entry[0]] : [entry, true])));
+      const was = ids(before);
+      const now = ids(after);
+      const current = bridge()?.currentValue?.(context.file, context.key) || [];
+      for (const move of new Set([...was.keys(), ...now.keys()])) {
+        if (was.get(move) === now.get(move)) {
+          continue;
+        }
+        if (learn) {
+          const index = current.findIndex(entry => entry[1] === move);
+          found.push(...pick(`.ls-row[data-idx="${index}"], .hub-ls-row[data-idx="${index}"]`).slice(0, 1));
+        } else {
+          const rows = pick(`[data-moveid="${move}"]`);
+          found.push(...rows.filter(el => !el.classList.contains("pal-move")).slice(0, 1));
+          if (found.length === 0) {
+            found.push(...rows.slice(0, 1));
+          }
+        }
+      }
+    } else if (context.file === "item-tuning") {
+      for (const field of changedKeys(before, after)) {
+        if (ITEM_FIELD_CLASSES[field]) {
+          found.push(...pick(`.${ITEM_FIELD_CLASSES[field]}[data-key="${key}"]`));
+        }
+      }
+    } else if (context.file === "balance-tuning") {
+      found.push(...pick(`[data-balkey="${key}"]`).slice(0, 1));
+    } else if ((context.file === "custom-trainers" || context.file === "custom-trainers-config") && before && after) {
+      for (const field of changedKeys(before, after)) {
+        const el = TRAINER_FIELD_IDS[field] && root.querySelector(`#${TRAINER_FIELD_IDS[field]}`);
+        if (el) {
+          found.push(el);
+        }
+      }
+    }
+    return [...new Set(found.filter(Boolean))];
+  }
+
+  function scrollParent(element) {
+    for (let node = element?.parentElement; node && node !== document.body; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) {
+        return node;
+      }
+    }
+    return document.scrollingElement;
+  }
+
+  /** Scroll so `elements` (review card + exact fields) share the viewport of their scroller. */
+  function bringIntoView(elements) {
+    const list = elements.filter(Boolean);
+    if (list.length === 0) {
+      return;
+    }
+    const scroller = scrollParent(list[0]);
+    const box =
+      scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect();
+    const rects = list.map(element => element.getBoundingClientRect());
+    const top = Math.min(...rects.map(rect => rect.top));
+    const bottom = Math.max(...rects.map(rect => rect.bottom));
+    const room = box.bottom - box.top - 32;
+    const delta = bottom - top <= room ? (top + bottom) / 2 - (box.top + box.bottom) / 2 : top - box.top - 16;
+    scroller.scrollTop += delta;
+  }
+
+  function land(tab, root) {
+    const item = items.find(entry => entry.id === revealId);
+    if (!item) {
+      return;
+    }
+    const panel = document.querySelector(`#suggestion-review-${CSS.escape(revealId)}`);
+    // The Hub's own suggestion card lights its field itself; elsewhere ring the changed controls.
+    const hubCard = tab === "pokedex" && root.querySelector(".hub-sug-card");
+    const targets = hubCard ? [] : landingTargets(item, tab, root);
+    document.querySelectorAll(".sug-land").forEach(element => element.classList.remove("sug-land"));
+    targets.forEach(element => element.classList.add("sug-land"));
+    for (const target of targets) {
+      const own = scrollParent(target);
+      if (panel && own !== scrollParent(panel)) {
+        bringIntoView([target]);
+      }
+    }
+    const activeRow = tab === "pokedex" ? root.querySelector(".hub-mon-row.active") : null;
+    if (activeRow) {
+      bringIntoView([activeRow]);
+    }
+    bringIntoView([panel, ...targets.filter(target => !panel || scrollParent(target) === scrollParent(panel))]);
+    panel?.focus({ preventScroll: true });
   }
 
   function navigateTo(id, preferredTab = "", preferredKey = "") {
@@ -982,21 +1451,17 @@
     }
     revealId = id;
     selectedId = id;
+    landPending = true;
     bridge()?.navigate?.(context);
   }
 
+  /** Next walks the card's "n of m" list (every open suggestion on the tab), wrapping, on the field it changes. */
   function navigateNext(id, tab, key) {
-    const sameTarget = itemsFor(tab, key);
-    const sameIndex = sameTarget.findIndex(item => item.id === id);
-    if (sameTarget[sameIndex + 1]) {
-      navigateTo(sameTarget[sameIndex + 1].id, tab, key);
-      return;
-    }
     const sameTab = openItems().filter(item => contexts(item).some(context => context.tab === tab));
     const index = sameTab.findIndex(item => item.id === id);
     const next = sameTab[index + 1] || sameTab[0];
     if (next && next.id !== id) {
-      navigateTo(next.id, tab);
+      navigateTo(next.id, tab, itemsFor(tab, key).some(item => item.id === next.id) ? key : "");
     }
   }
 
@@ -1089,6 +1554,48 @@
     return result;
   }
 
+  function sugMotionOk() {
+    return typeof window.matchMedia === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  /**
+   * Approve/dismiss feedback: the reviewed row and its cards play a short exit before the view redraws. An inline
+   * card with nothing queued behind it then leaves the page and the layout below glides up before the redraw.
+   */
+  function reviewFeedback(id, outcome) {
+    if (!sugMotionOk()) {
+      return Promise.resolve();
+    }
+    const selector = `.sug-rowitem[data-suggestion="${CSS.escape(id)}"], #suggestion-review-${CSS.escape(id)}`;
+    const targets = [...document.querySelectorAll(selector)];
+    const inspector =
+      aggregateRoot?.isConnected && aggregateRoot.dataset.sugShown === id && aggregateRoot.querySelector(".sug-insp");
+    if (inspector) {
+      targets.push(inspector);
+    }
+    targets.forEach(element => element.classList.add(`is-${outcome}`));
+    const panel = targets.find(element => element.matches(".sug-ctx:not(.hub-sug-card)"));
+    const exit = targets.length > 0 ? new Promise(resolve => setTimeout(resolve, 380)) : Promise.resolve();
+    return exit.then(() => (panel?.isConnected && !revealId ? removeContextPanel(panel) : undefined));
+  }
+
+  /**
+   * Reverses an approval's staged edit: every entity it touched gets its pre-approval value back (an entity that
+   * did not exist is removed again). One applyChanges call, so no render ever sees a half-restored entity.
+   */
+  function approvalRestorer(item) {
+    const restore = {};
+    for (const context of contexts(item)) {
+      if (context.key === "__config") {
+        restore[context.file] = bridge()?.currentValue?.(context.file);
+      } else {
+        restore[context.file] ||= {};
+        restore[context.file][context.key] = bridge()?.currentValue?.(context.file, context.key);
+      }
+    }
+    return () => bridge()?.applyChanges?.(restore);
+  }
+
   async function reviewById(id, action) {
     const item = items.find(entry => entry.id === id);
     if (!item || pendingReviews.has(id)) {
@@ -1106,6 +1613,7 @@
       const context = firstContext(item);
       const remaining = context ? itemsFor(context.tab, context.key).filter(entry => entry.id !== id) : [];
       const changes = action === "approve" ? approvedChanges(item) : null;
+      const restoreEdit = action === "approve" && demo ? approvalRestorer(item) : null;
       await staffRequest("/community/editor-suggestions/staff/review", { id, action });
       if (action === "approve") {
         stage({ ...item, status: "approved", changes });
@@ -1118,6 +1626,31 @@
         persistDemoReview(item, nextStatus);
       }
       revealId = remaining[0]?.id || "";
+      const { entity, field } = titleParts(item, context);
+      const what = field ? `${entity} · ${field}` : entity;
+      const redraw = () => {
+        syncNavBadges();
+        bridge()?.activeTab?.() === "suggestions" ? drawAggregate() : bridge()?.render?.();
+      };
+      // Demo reviews live on this device, so either decision can be taken back from its toast.
+      const reopen = demo
+        ? () => {
+            if (restoreEdit) {
+              restoreEdit();
+              staged = staged.filter(entry => entry.id !== item.id);
+              persistStaged();
+              appliedStaged.delete(item.id);
+            }
+            item.status = "open";
+            persistDemoReview(item, "open");
+            redraw();
+          }
+        : undefined;
+      bridge()?.notify?.(
+        action === "approve" ? `Approved ${what} — staged as an unsaved edit; Save commits it.` : `Dismissed ${what}.`,
+        reopen,
+      );
+      await reviewFeedback(id, nextStatus);
     } catch (cause) {
       error =
         cause.name === "TimeoutError"
@@ -1144,32 +1677,109 @@
     if (context.file === "custom-trainers" && (before === null || before === undefined)) {
       return "New custom trainer";
     }
-    return (
-      diffRows(before, after, context)
-        .slice(0, 2)
-        .map(row => row.label)
-        .join(", ") || item.entityLabel
+    const labels = diffRows(before, after, context).map(row =>
+      context.file === "tm-learnsets" ? `${row.label}: ${row.after === "-" ? row.before : row.after}` : row.label,
     );
+    if (labels.length === 0) {
+      return item.entityLabel;
+    }
+    return labels.length > 2 ? `${labels.slice(0, 2).join(", ")} & ${labels.length - 2} more` : labels.join(", ");
+  }
+
+  /** "Zygarde" + "Egg Move 2"; the field part is dropped when it only repeats the entity. */
+  function titleParts(item, context) {
+    const entity = item.entityLabel || titleCase(item.entityKey) || "Suggestion";
+    const field = summaryFor(item, context);
+    return { entity, field: field && field !== entity ? field : "" };
+  }
+
+  /** Where a suggestion opens: species sections all land in the Pokédex Hub. */
+  const HUB_SECTION_NAMES = {
+    eggmoves: "Egg moves",
+    species: "Starter & egg pool",
+    learnsets: "Level-up learnset",
+    tms: "TM pool",
+    abilities: "Abilities",
+  };
+  const gotoLabel = tab =>
+    HUB_SECTION_NAMES[tab]
+      ? "Pokédex"
+      : { game: "Balance Knobs", items: "Items", customtrainers: "Custom Trainers" }[tab]
+        || TAB_LABELS[tab]
+        || "Editor";
+  /** Precise target for the goto tooltip: "Zygarde › Egg moves › Egg Move 2". */
+  function gotoTip(item, context) {
+    const { entity, field } = titleParts(item, context);
+    return [entity, HUB_SECTION_NAMES[context.tab], field].filter(Boolean).join(" › ");
+  }
+  function gotoButtonHtml(item, context, cls) {
+    return `<button type="button" class="bf-btn ${cls}" data-sug-goto="${esc(item.id)}" data-sug-tab="${esc(context.tab)}" data-tip="${esc(gotoTip(item, context))}"><span>Open in ${esc(gotoLabel(context.tab))}</span>${ICON_ARROW}</button>`;
+  }
+
+  function rowHtml(item, context, focusable) {
+    const { entity, field } = titleParts(item, context);
+    const active = selectedId === item.id;
+    return `<div class="sug-rowitem${active ? " active" : ""}" data-suggestion="${esc(item.id)}" role="option" aria-selected="${active}" tabindex="${focusable ? 0 : -1}">
+      <span class="sug-radio" aria-hidden="true"></span>
+      ${artHtml(item, context, 32)}
+      <span class="sug-main"><strong class="sug-entity">${esc(entity)}</strong>${field ? `<span class="sug-field">${esc(field)}</span>` : ""}</span>
+      ${statusBadge(item.status)}
+      <span class="sug-by">${avatarHtml(item.author, "is-sm")}<span class="sug-by-name">${esc(item.author || "Trainer")}</span></span>
+      ${context ? gotoButtonHtml(item, context, "is-sm sug-goto") : '<span class="sug-goto-none"></span>'}
+    </div>`;
   }
 
   function renderAggregateRows(list) {
+    // Group by destination: every species-section suggestion for one Pokémon opens the same Hub page.
     const groups = new Map();
     for (const item of list) {
       const context = firstContext(item);
       const tab = context?.tab || "other";
-      if (!groups.has(tab)) {
-        groups.set(tab, []);
+      const hub = Boolean(HUB_SECTION_NAMES[tab]);
+      const id = hub ? `pokedex:${item.entityKey}` : tab;
+      if (!groups.has(id)) {
+        groups.set(id, {
+          label: hub
+            ? `Pokédex · ${item.entityLabel || titleCase(item.entityKey)}`
+            : gotoLabel(tab) === "Editor"
+              ? "Other"
+              : gotoLabel(tab),
+          icon: hub ? "nav-pokedex.webp" : GROUP_ICONS[tab] || "nav-suggestions.webp",
+          entries: [],
+        });
       }
-      groups.get(tab).push({ item, context });
+      groups.get(id).entries.push({ item, context });
     }
     if (list.length === 0) {
-      return `<div class="sug-empty">${loading ? "Loading suggestions..." : error || "No suggestions match this view."}</div>`;
+      if (loading) {
+        return `<div class="sug-loading" aria-busy="true">${'<div class="bf-skel sug-skel-row"></div>'.repeat(5)}</div>`;
+      }
+      const filtered = query.trim() || status !== "open";
+      const heading = error
+        ? "Could not load suggestions"
+        : query.trim()
+          ? "No suggestions match this search"
+          : filtered
+            ? `No ${status === "all" ? "" : `${String(STATUS_LABELS[status] || "").toLowerCase()} `}suggestions yet`
+            : "Inbox clear";
+      const detail =
+        error
+        || (query.trim()
+          ? `Nothing matches “${query.trim()}” in ${status === "all" ? "any" : String(STATUS_LABELS[status]).toLowerCase()} suggestions.`
+          : filtered
+            ? STATUS_EMPTY_DETAILS[status] || "Community suggestions appear here as players submit them."
+            : "Every community suggestion has been reviewed.");
+      return `<div class="bf-empty sug-empty">${uiIcon("nav-suggestions.webp", 40)}<strong>${esc(heading)}</strong><span>${esc(detail)}</span></div>`;
     }
+    const focusId = list.some(item => item.id === selectedId) ? selectedId : list[0].id;
     return [...groups.entries()]
-      .map(
-        ([tab, entries]) =>
-          `<section class="sug-group" data-sug-group="${esc(tab)}"><button type="button" class="sug-group-head" data-sug-toggle="${esc(tab)}"><span class="caret">v</span><span>${esc(TAB_LABELS[tab] || "Other")}</span><span class="sug-groupheadbadge">${entries.length}</span></button><div class="sug-group-body">${entries.map(({ item, context }) => `<div class="sug-rowitem${selectedId === item.id ? " active" : ""}" data-suggestion="${esc(item.id)}"><span class="sug-radio"></span><strong class="sug-main">${esc(item.entityLabel)}</strong><span class="sug-status ${esc(item.status)}">${esc(item.status)}</span><span class="sug-excerpt">${esc(summaryFor(item, context))}</span><span class="sug-by"><span class="sug-avatar">${esc(item.author?.[0]?.toUpperCase() || "?")}</span>${esc(item.author || "Trainer")}</span>${context ? `<button type="button" class="sug-goto" data-sug-goto="${esc(item.id)}" data-sug-tab="${esc(context.tab)}">Review in ${esc(TAB_LABELS[context.tab])}</button>` : ""}</div>`).join("")}</div></section>`,
-      )
+      .map(([tab, { label, icon, entries }]) => {
+        const open = !collapsedGroups.has(tab);
+        return `<section class="sug-group${open ? "" : " is-collapsed"}" data-sug-group="${esc(tab)}">
+          <button type="button" class="sug-group-head" data-sug-toggle="${esc(tab)}" aria-expanded="${open}">${ICON_CHEVRON}${uiIcon(icon, 20)}<span class="sug-group-name">${esc(label)}</span><span class="bf-count sug-groupheadbadge">${entries.length}</span></button>
+          <div class="sug-group-body" role="listbox" aria-label="${esc(label)} suggestions"${open ? "" : " hidden"}>${entries.map(({ item, context }) => rowHtml(item, context, item.id === focusId)).join("")}</div>
+        </section>`;
+      })
       .join("");
   }
 
@@ -1179,16 +1789,74 @@
 
   function renderInspector(item) {
     if (!item) {
-      return `<h3>Reviewer tools</h3><p class="hint">Select a suggestion to inspect its author and reasoning.</p>`;
+      return `<div class="bf-empty sug-insp-empty">${uiIcon("nav-suggestions.webp", 40)}<strong>No suggestion selected</strong><span>Pick a row to see the proposed change, the reasoning and its author.</span></div>`;
     }
     const stats = item.authorStats || {};
     const context = firstContext(item);
+    const { entity, field } = titleParts(item, context);
     const isIgnored = ignored.has(item.author);
+    const applied = Number(item.authorAppliedCount || 0);
+    const total = Number(item.authorSuggestionCount || 0);
+    const when = timeAgo(item.createdAt);
+    const all = contexts(item);
+    const bodies = all
+      .map(
+        entry =>
+          `${all.length > 1 ? `<div class="sug-insp-ctx">${esc(HUB_SECTION_NAMES[entry.tab] || gotoLabel(entry.tab))}</div>` : ""}${suggestionBodyHtml(item, entry)}`,
+      )
+      .join("");
     const reviewActions =
       item.status === "open"
-        ? `<div class="sug-item-actions"><button type="button" class="approve" data-sug-action="approve" data-sug-id="${esc(item.id)}">Approve &amp; stage</button><button type="button" class="dismiss" data-sug-action="dismiss" data-sug-id="${esc(item.id)}">Dismiss</button></div>`
+        ? `<div class="sug-item-actions sug-insp-actions">${approveButtonHtml(item)}<button type="button" class="bf-btn is-danger dismiss" data-sug-action="dismiss" data-sug-id="${esc(item.id)}">${ICON_CROSS}Dismiss</button></div>`
         : "";
-    return `<h3>Suggestion</h3><strong>${esc(item.entityLabel)}</strong><div class="sug-excerptbox">${esc(summaryFor(item, context))}</div><h4>Reasoning</h4><div class="sug-quote">${esc(item.reason || "No reasoning was provided.")}</div>${reviewActions}<h3>Author</h3><div class="sug-author-button"><span class="sug-avatar">${esc(item.author?.[0]?.toUpperCase() || "?")}</span><span><strong>${esc(item.author || "Trainer")}</strong><small>${item.authorAppliedCount || 0} applied of ${item.authorSuggestionCount || 0} suggestions</small></span></div><div class="sug-stats">${stat("Achievement points", stats.achievementPoints)}${stat("Runs won", stats.sessionsWon)}${stat("Ribbons", stats.ribbons)}${stat("Shiny species", stats.shinySpecies)}${stat("Highest damage", stats.highestDamage)}${stat("Unique relics", stats.uniqueRelics)}</div><p class="hint">Aggregate game stats are visible only to authenticated editor staff.</p><button class="sug-ignore" data-ignore="${esc(item.author)}">${isIgnored ? "Show" : "Ignore"} ${esc(item.author)} ${isIgnored ? "again" : "on this device"}</button>`;
+    const goto = context ? gotoButtonHtml(item, context, "sug-insp-goto") : "";
+    const statusNote = "Aggregate game stats are visible only to authenticated editor staff.";
+    const isProposal = context?.file === "custom-trainers" && (contextValue(item, context, "before") ?? null) === null;
+    const where = context
+      ? HUB_SECTION_NAMES[context.tab]
+        ? `Pokédex · ${HUB_SECTION_NAMES[context.tab]}`
+        : gotoLabel(context.tab)
+      : "";
+    return `<div class="sug-insp">
+      <div class="sug-insp-head">${artHtml(item, context, 48)}<div class="sug-insp-titles">${where ? `<span class="bf-kicker">${esc(where)}</span>` : ""}<h3 class="sug-insp-title">${esc(entity)}${field ? `<span class="sug-insp-field">${esc(field)}</span>` : ""}</h3></div><div class="sug-insp-side">${statusBadge(item.status)}${when ? `<span class="sug-insp-time">${esc(when)}</span>` : ""}</div></div>
+      <section class="sug-insp-sec"><h4 class="sug-insp-label">${isProposal ? "Proposal" : 'Before <span aria-hidden="true">→</span> After'}</h4>${bodies}</section>
+      <section class="sug-insp-sec"><h4 class="sug-insp-label">Reasoning</h4><blockquote class="bf-plaque sug-quote">${esc(item.reason || "No reasoning was provided.")}</blockquote></section>
+      ${reviewActions}
+      ${goto}
+      <section class="sug-author-card">
+        <div class="sug-author-head">${avatarHtml(item.author, "is-lg")}<div class="sug-author-id"><strong>${esc(item.author || "Trainer")}</strong><small>${applied} applied of ${total} suggestion${total === 1 ? "" : "s"}</small></div><span class="sug-author-info" tabindex="0" role="img" data-tip="${statusNote}" aria-label="${statusNote}">${ICON_INFO}</span></div>
+        <div class="sug-meter" role="img" aria-label="${applied} of ${total} applied"><span style="width:${total ? Math.round((applied / total) * 100) : 0}%"></span></div>
+        <div class="sug-stats">${stat("Achievement pts", stats.achievementPoints)}${stat("Runs won", stats.sessionsWon)}${stat("Ribbons", stats.ribbons)}${stat("Shiny species", stats.shinySpecies)}${stat("Max damage", stats.highestDamage)}${stat("Unique relics", stats.uniqueRelics)}</div>
+      </section>
+      <button type="button" class="bf-btn sug-ignore" data-ignore="${esc(item.author)}">${isIgnored ? `Show ${esc(item.author)} again` : `Ignore ${esc(item.author)} on this device`}</button>
+    </div>`;
+  }
+
+  function statusCount(value) {
+    return items.filter(
+      item => (value === "all" || item.status === value) && (showIgnored || !ignored.has(item.author)),
+    ).length;
+  }
+
+  function toolbarHtml() {
+    const statuses = ["open", "approved", "dismissed", "applied", "all"];
+    const label = value => (value === "all" ? "All" : STATUS_LABELS[value]);
+    const tabs = statuses
+      .map(
+        value =>
+          `<button type="button" class="sug-tab" role="tab" aria-selected="${status === value}" tabindex="${status === value ? 0 : -1}" data-sug-status="${value}">${label(value)}<span class="sug-tab-n">${statusCount(value)}</span></button>`,
+      )
+      .join("");
+    const ignoredCount = items.filter(item => ignored.has(item.author)).length;
+    const canShowIgnored = ignored.size > 0;
+    return `<div class="sug-toolbarline">
+      <div id="sug-status" class="sug-tabs" role="tablist" aria-label="Suggestion status">${tabs}</div>
+      <div class="sug-filterrow">
+        <label class="sug-search">${ICON_SEARCH}<input id="sug-search" class="bf-input" type="search" placeholder="Filter by Pokémon, field, tab, or author" value="${esc(query)}" aria-label="Filter suggestions"></label>
+        <label class="sug-check${canShowIgnored ? "" : " is-disabled"}"${canShowIgnored ? "" : ' data-tip="No authors are ignored on this device."'}><input id="sug-ignored" type="checkbox"${showIgnored ? " checked" : ""}${canShowIgnored ? "" : " disabled"}><span>Show ignored${ignoredCount ? ` <span class="sug-tab-n">${ignoredCount}</span>` : ""}</span></label>
+        <button type="button" id="sug-refresh" class="bf-btn${loading ? " is-busy" : ""}"${loading ? " disabled" : ""}>${ICON_REFRESH}${loading ? "Refreshing" : "Refresh"}</button>
+      </div>
+    </div>`;
   }
 
   function drawAggregate() {
@@ -1197,27 +1865,96 @@
     }
     const list = visibleItems();
     const selected = list.find(item => item.id === selectedId) || list[0] || null;
+    const selectionChanged = (selected?.id || "") !== aggregateRoot.dataset.sugShown;
     if (selected && selected.id !== selectedId) {
       selectedId = selected.id;
     }
-    aggregateRoot.innerHTML = `<div class="sug-shell"><section class="sug-index"><div class="sug-toolbarline"><select id="sug-status"><option value="open">Open</option><option value="approved">Approved</option><option value="dismissed">Dismissed</option><option value="applied">Applied</option><option value="all">All</option></select><input id="sug-search" class="grow" type="search" placeholder="Filter by Pokemon, field, tab, or author" value="${esc(query)}"><label class="check"><input id="sug-ignored" type="checkbox"${showIgnored ? " checked" : ""}${ignored.size > 0 ? "" : " disabled"}> Show ignored</label><button type="button" id="sug-refresh" class="push-right">Refresh</button></div>${renderAggregateRows(list)}</section><aside class="sug-inspector">${renderInspector(selected)}</aside></div>`;
-    aggregateRoot.querySelector("#sug-status").value = status;
-    aggregateRoot.querySelector(".sug-index").insertAdjacentHTML("afterbegin", reviewErrorHtml());
+    const listScroll = aggregateRoot.querySelector(".sug-index")?.scrollTop || 0;
+    const inspectorScroll = aggregateRoot.querySelector(".sug-inspector")?.scrollTop || 0;
+    const rowFocused = document.activeElement?.closest?.("[data-suggestion]");
+    const authors = new Set(openItems().map(item => item.author)).size;
+    const newest = openItems().reduce((max, item) => Math.max(max, Number(item.createdAt || 0)), 0);
+    const summary = loaded
+      ? [
+          `${openItems().length} open`,
+          `${authors} author${authors === 1 ? "" : "s"}`,
+          newest ? `newest ${timeAgo(newest)}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "Loading community suggestions…";
+    aggregateRoot.dataset.sugShown = selected?.id || "";
+    // Entrance motion is gated: the row cascade plays when the list itself changes (visit, status tab, first load),
+    // never on search keystrokes; the inspector cross-fades only when the selection changes.
+    const listKey = `${status}|${loaded}`;
+    const fresh = aggregateRoot.dataset.sugList !== listKey;
+    aggregateRoot.dataset.sugList = listKey;
+    const leaving = selectionChanged && !fresh && sugMotionOk() ? aggregateRoot.querySelector(".sug-insp") : null;
+    // The shared pillar sub-bar carries the page title and summary; with nothing listed the inspector folds away.
+    const subbar =
+      typeof window.pillarSubbarHtml === "function" ? window.pillarSubbarHtml("suggestions", { meta: summary }) : "";
+    aggregateRoot.innerHTML = `${subbar}<div class="sug-shell${list.length === 0 ? " is-empty" : ""}${fresh ? " is-fresh" : ""}" data-status="${esc(status)}"><section class="sug-index" aria-label="Suggestions Review Inbox">
+      ${subbar ? "" : `<div class="sug-pagehead">${uiIcon("nav-suggestions.webp", 32)}<div><h2 class="sug-pagetitle">Suggestions Review Inbox</h2><p class="sug-pagesub">${esc(summary)}</p></div></div>`}
+      ${toolbarHtml()}
+      <div class="sug-groups">${reviewErrorHtml()}${renderAggregateRows(list)}</div>
+    </section><aside class="sug-inspector${selectionChanged ? " is-swapping" : ""}" aria-label="Suggestion details"${list.length === 0 ? " hidden" : ""}>${renderInspector(selected)}</aside></div>`;
+    aggregateRoot.querySelector(".sug-index").scrollTop = listScroll;
+    const inspector = aggregateRoot.querySelector(".sug-inspector");
+    inspector.scrollTop = selectionChanged ? 0 : inspectorScroll;
+    if (leaving && list.length > 0) {
+      // The previous card fades out on top while the new one rises in underneath.
+      leaving.classList.add("is-leaving");
+      leaving.setAttribute("aria-hidden", "true");
+      leaving.inert = true;
+      leaving.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
+      leaving.style.setProperty("--sug-leave-y", `${-inspectorScroll}px`);
+      inspector.append(leaving);
+      const drop = () => leaving.remove();
+      leaving.addEventListener("animationend", event => event.target === leaving && drop());
+      setTimeout(drop, 500);
+    }
+    if (rowFocused) {
+      aggregateRoot.querySelector(".sug-rowitem.active")?.focus({ preventScroll: true });
+    }
     bindAggregate();
+  }
+
+  function selectRow(id, focus = false) {
+    selectedId = id;
+    drawAggregate();
+    const row = aggregateRoot.querySelector(".sug-rowitem.active");
+    if (focus && row) {
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: "nearest" });
+    }
   }
 
   function bindAggregate() {
     bindReviewActions(aggregateRoot, "", "");
-    aggregateRoot.querySelector("#sug-status")?.addEventListener("change", event => {
-      status = event.target.value;
+    const tabs = [...aggregateRoot.querySelectorAll("[data-sug-status]")];
+    const pickStatus = value => {
+      status = value;
       selectedId = "";
       drawAggregate();
+      aggregateRoot.querySelector(`[data-sug-status="${status}"]`)?.focus();
+    };
+    tabs.forEach((button, index) => {
+      button.addEventListener("click", () => pickStatus(button.dataset.sugStatus));
+      button.addEventListener("keydown", event => {
+        const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (step) {
+          event.preventDefault();
+          pickStatus(tabs[(index + step + tabs.length) % tabs.length].dataset.sugStatus);
+        }
+      });
     });
     aggregateRoot.querySelector("#sug-search")?.addEventListener("input", event => {
       query = event.target.value;
       selectedId = "";
       drawAggregate();
-      aggregateRoot.querySelector("#sug-search")?.focus();
+      const search = aggregateRoot.querySelector("#sug-search");
+      search?.focus();
+      search?.setSelectionRange(query.length, query.length);
     });
     aggregateRoot.querySelector("#sug-ignored")?.addEventListener("change", event => {
       showIgnored = event.target.checked;
@@ -1225,14 +1962,33 @@
       drawAggregate();
     });
     aggregateRoot.querySelector("#sug-refresh")?.addEventListener("click", () => void load(true));
-    aggregateRoot.querySelectorAll("[data-suggestion]").forEach(row =>
+    const rows = [...aggregateRoot.querySelectorAll(".sug-groups [data-suggestion]")];
+    rows.forEach((row, index) => {
       row.addEventListener("click", event => {
         if (!event.target.closest("[data-sug-goto]")) {
-          selectedId = row.dataset.suggestion;
-          drawAggregate();
+          selectRow(row.dataset.suggestion);
         }
-      }),
-    );
+      });
+      row.addEventListener("keydown", event => {
+        if (event.target !== row) {
+          return;
+        }
+        const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+        if (step) {
+          event.preventDefault();
+          const next = rows[index + step];
+          if (next) {
+            selectRow(next.dataset.suggestion, true);
+          }
+        } else if (event.key === " ") {
+          event.preventDefault();
+          selectRow(row.dataset.suggestion, true);
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          row.querySelector("[data-sug-goto]")?.click();
+        }
+      });
+    });
     aggregateRoot.querySelectorAll("[data-sug-goto]").forEach(button =>
       button.addEventListener("click", event => {
         event.stopPropagation();
@@ -1241,18 +1997,53 @@
     );
     aggregateRoot.querySelectorAll("[data-sug-toggle]").forEach(button =>
       button.addEventListener("click", () => {
+        const tab = button.dataset.sugToggle;
+        const open = collapsedGroups.has(tab);
+        if (open) {
+          collapsedGroups.delete(tab);
+        } else {
+          collapsedGroups.add(tab);
+        }
+        const group = button.closest(".sug-group");
         const body = button.nextElementSibling;
-        body.hidden = !body.hidden;
-        button.querySelector(".caret").textContent = body.hidden ? ">" : "v";
+        button.setAttribute("aria-expanded", String(open));
+        group?.classList.remove("is-opening", "is-closing");
+        group?.classList.toggle("is-collapsed", !open);
+        if (!group || !sugMotionOk()) {
+          body.hidden = !open;
+          return;
+        }
+        // Rows fold away, then the body hides and the groups below glide up (FLIP); reopening glides them down
+        // while the rows cascade back in.
+        void group.offsetWidth;
+        group.classList.add(open ? "is-opening" : "is-closing");
+        if (open) {
+          void sugFlip(body, () => {
+            body.hidden = false;
+          });
+          return;
+        }
+        setTimeout(() => {
+          group.classList.remove("is-closing");
+          void sugFlip(body, () => {
+            body.hidden = collapsedGroups.has(tab);
+          });
+        }, 120);
       }),
     );
-    aggregateRoot.querySelector("[data-ignore]")?.addEventListener("click", event => {
-      const author = event.currentTarget.dataset.ignore;
-      ignored.has(author) ? ignored.delete(author) : ignored.add(author);
-      localStorage.setItem(IGNORED_KEY, JSON.stringify([...ignored]));
-      selectedId = "";
-      drawAggregate();
-    });
+    aggregateRoot.querySelectorAll("[data-ignore]").forEach(button =>
+      button.addEventListener("click", event => {
+        const author = event.currentTarget.dataset.ignore;
+        if (ignored.has(author)) {
+          ignored.delete(author);
+        } else {
+          ignored.add(author);
+        }
+        localStorage.setItem(IGNORED_KEY, JSON.stringify([...ignored]));
+        selectedId = "";
+        drawAggregate();
+      }),
+    );
   }
 
   function mergeMissing(target, source) {
@@ -1283,10 +2074,40 @@
     },
     render(container) {
       aggregateRoot = container;
+      // A fresh visit replays the list cascade and the inspector entrance once.
+      delete container.dataset.sugList;
+      delete container.dataset.sugShown;
       drawAggregate();
       void load();
     },
     decorate,
+    reviewFirst,
+    speciesCount(speciesConst) {
+      if (!speciesConst) {
+        return 0;
+      }
+      const tabs = new Set(["eggmoves", "species", "learnsets", "tms", "abilities"]);
+      return openItems().filter(item =>
+        contexts(item).some(context => tabs.has(context.tab) && context.key === speciesConst),
+      ).length;
+    },
+    sectionCount(tab, key) {
+      return itemsFor(tab, key).length;
+    },
+    mountInlineReview(container, tab, key, title) {
+      if (!container) {
+        return false;
+      }
+      const relevant = itemsFor(tab, key);
+      container.innerHTML = "";
+      if (relevant.length === 0) {
+        return false;
+      }
+      container.appendChild(
+        makeContextPanel(tab, key, relevant, { title: title || TAB_LABELS[tab] || "Proposed changes" }),
+      );
+      return true;
+    },
     stagedCount() {
       return 0;
     },
@@ -1318,6 +2139,33 @@
       }
       staged = staged.filter(item => !applied.includes(item.id));
       persistStaged();
+    },
+    /** Open suggestions for one Pokédex Hub section, each reduced to its before/after value for that section. */
+    hubEntries(tab, key) {
+      return itemsFor(tab, key).map(item => {
+        const context = contextFor(item, tab, key);
+        return {
+          id: item.id,
+          author: item.author || "Trainer",
+          authorStats: clone(item.authorStats) || null,
+          authorSuggestionCount: item.authorSuggestionCount ?? null,
+          authorAppliedCount: item.authorAppliedCount ?? null,
+          createdAt: item.createdAt || null,
+          reason: item.reason || "",
+          before: context ? clone(contextValue(item, context, "before")) : undefined,
+          after: context ? clone(contextValue(item, context, "after")) : undefined,
+          pending: pendingReviews.has(item.id),
+          error: reviewErrorId === item.id ? error : "",
+          revealed: item.id === revealId,
+        };
+      });
+    },
+    review(id, action) {
+      return reviewById(id, action);
+    },
+    /** Preselect one suggestion so the inbox opens on it (the Hub card's "Open in Inbox"). */
+    hubSelect(id) {
+      selectedId = id;
     },
   };
 

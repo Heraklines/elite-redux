@@ -1,0 +1,3481 @@
+/* =========================================================================
+   Battle Frontier Emerald · V8 design foundation
+   Shared by every surface. Token NAMES are a contract: surfaces reference
+   them; values may be tuned here only. Loaded after the inline <style>
+   blocks in index.html, so equal-specificity rules here win.
+   ========================================================================= */
+:root {
+  /* Surfaces (dark emerald, low → high elevation) */
+  --bf-s0: #0a1413; /* page / wells */
+  --bf-s1: #0f1f1c; /* panels */
+  --bf-s2: #142a26; /* raised cards, inputs */
+  --bf-s3: #1a3530; /* hover */
+  --bf-s4: #21433c; /* selected / pressed */
+  --bf-line: #24453e; /* hairlines */
+  --bf-line-2: #2f5a50; /* control borders */
+  --bf-line-gold: rgba(217, 177, 92, 0.55);
+  --bf-line-gold-soft: rgba(217, 177, 92, 0.28);
+
+  /* Accents */
+  --bf-gold: #d9b15c;
+  --bf-gold-hi: #f5d683;
+  --bf-gold-lo: #9c7a35;
+  --bf-champagne: #f5b942; /* dirty / modified */
+  --bf-emerald: #10b981;
+  --bf-emerald-hi: #34d399;
+  --bf-emerald-lo: #0b7a57;
+  --bf-sapphire: #38bdf8;
+  --bf-ruby: #f43f5e;
+  --bf-amethyst: #a78bfa;
+
+  /* Text */
+  --bf-text: #eef5f1;
+  --bf-text-2: #b8d0c8;
+  --bf-text-3: #84a399; /* muted, ≥4.5:1 on s1 */
+  --bf-text-dis: #5b7a71;
+
+  /* Ivory parchment plaques */
+  --bf-ivory: #f6efdd;
+  --bf-ivory-2: #ecdfc0;
+  --bf-ivory-line: #cdb98a;
+  --bf-ink: #1c2a25;
+  --bf-ink-2: #52604f;
+
+  /* Type */
+  --bf-font-display: "Cinzel", Georgia, serif;
+  --bf-font-ui: "Inter", system-ui, sans-serif;
+  --bf-font-num: "JetBrains Mono", ui-monospace, monospace;
+  --bf-fs-micro: 10.5px; /* caps kickers, letter-spacing .08em */
+  --bf-fs-xs: 11.5px;
+  --bf-fs-sm: 12.5px;
+  --bf-fs-md: 13.5px; /* body */
+  --bf-fs-lg: 15px;
+  --bf-fs-xl: 18px;
+  --bf-fs-2xl: 24px;
+  --bf-fs-3xl: 30px;
+
+  /* 4px spacing grid */
+  --bf-1: 4px;
+  --bf-2: 8px;
+  --bf-3: 12px;
+  --bf-4: 16px;
+  --bf-5: 20px;
+  --bf-6: 24px;
+  --bf-8: 32px;
+
+  /* Control heights — every button / input / select / chip uses one of these */
+  --bf-h-xs: 22px; /* inline chips, badges */
+  --bf-h-sm: 28px; /* dense rows, toolbars */
+  --bf-h: 32px; /* default */
+  --bf-h-lg: 40px; /* primary page actions */
+
+  /* Radii */
+  --bf-r-xs: 4px;
+  --bf-r-sm: 6px;
+  --bf-r: 8px;
+  --bf-r-lg: 12px;
+  --bf-r-pill: 999px;
+
+  /* Elevation */
+  --bf-sh-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px rgba(0, 0, 0, 0.35);
+  --bf-sh-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 6px 18px rgba(0, 0, 0, 0.38);
+  --bf-sh-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--bf-line-gold-soft);
+  /* Keyboard focus (V9): 2px obsidian gap, crisp gold ring, soft halo — reads on every surface. */
+  --bf-focus: 0 0 0 2px #06110f, 0 0 0 3.5px var(--bf-gold-hi), 0 0 14px rgba(245, 214, 131, 0.38);
+
+  /* Motion */
+  --bf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bf-dur-1: 120ms;
+  --bf-dur-2: 220ms;
+  --bf-dur-3: 360ms;
+
+  /* 18 types */
+  --bf-t-normal: #a8a77a;
+  --bf-t-fire: #ee8130;
+  --bf-t-water: #6390f0;
+  --bf-t-electric: #f7d02c;
+  --bf-t-grass: #7ac74c;
+  --bf-t-ice: #96d9d6;
+  --bf-t-fighting: #c22e28;
+  --bf-t-poison: #a33ea1;
+  --bf-t-ground: #e2bf65;
+  --bf-t-flying: #a98ff3;
+  --bf-t-psychic: #f95587;
+  --bf-t-bug: #a6b91a;
+  --bf-t-rock: #b6a136;
+  --bf-t-ghost: #735797;
+  --bf-t-dragon: #6f35fc;
+  --bf-t-dark: #705746;
+  --bf-t-steel: #b7b7ce;
+  --bf-t-fairy: #d685ad;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bf-dur-1: 0ms;
+    --bf-dur-2: 0ms;
+    --bf-dur-3: 0ms;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   V9 craft & motion foundation — shared tokens, keyframes and opt-in
+   utilities. Token and keyframe NAMES are a contract like the V8 ones.
+   ------------------------------------------------------------------------- */
+:root {
+  /* Depth ladder: canvas → recessed well → card → elevated → floating */
+  --bf-canvas: #06110f;
+  --bf-well: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  --bf-rim: inset 0 1px 0 rgba(238, 205, 126, 0.12);
+  --bf-sh-3: inset 0 1px 0 rgba(238, 205, 126, 0.16), 0 10px 24px rgba(0, 0, 0, 0.45);
+  --bf-glow-gold: 0 0 0 1px var(--bf-line-gold), 0 0 16px rgba(245, 214, 131, 0.28);
+  --bf-glow-emerald: 0 0 0 1px rgba(52, 211, 153, 0.55), 0 0 18px rgba(16, 185, 129, 0.32);
+  --bf-glow-dirty: 0 0 0 1px rgba(245, 185, 66, 0.7), 0 0 14px rgba(245, 185, 66, 0.35);
+
+  /* Standard + hero control heights (compact stays --bf-h = 32px) */
+  --bf-h-md: 36px;
+  --bf-h-xl: 44px;
+
+  /* Motion */
+  --bf-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --bf-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --bf-dur-4: 520ms;
+  --bf-stagger: 22ms;
+  --bf-lift: -1px;
+}
+
+@keyframes bf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes bf-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bf-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes bf-slide-r {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@keyframes bf-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes bf-fill-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bf-fill-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes bf-sheen {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+@keyframes bf-dirty-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(245, 185, 66, 0.55),
+      0 0 0 rgba(245, 185, 66, 0);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(245, 185, 66, 0.85),
+      0 0 14px rgba(245, 185, 66, 0.38);
+  }
+}
+@keyframes bf-aura {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+@keyframes bf-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes bf-eq {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes bf-ripple {
+  from {
+    opacity: 0.55;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+/* Staggered entrance: children of .bf-stagger rise in, 22ms apart, first 8 only */
+.bf-stagger > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.bf-stagger > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.bf-stagger > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.bf-stagger > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.bf-stagger > :nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.bf-stagger > :nth-child(6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+.bf-stagger > :nth-child(7) {
+  animation-delay: calc(var(--bf-stagger) * 6);
+}
+.bf-stagger > :nth-child(n + 8) {
+  animation-delay: calc(var(--bf-stagger) * 7);
+}
+/* Rows past the first viewport skip the entrance: nobody sees them arrive. */
+.bf-stagger > :nth-child(n + 13) {
+  animation: none;
+}
+
+/* Tactile lift + antique-gold sheen sweep (opt-in; uses ::after) */
+.bf-tactile {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease);
+}
+.bf-tactile::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.16), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.bf-tactile:hover {
+  transform: translateY(var(--bf-lift));
+}
+.bf-tactile:hover::after {
+  animation: bf-sheen 700ms var(--bf-ease-out);
+}
+.bf-tactile:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Staged edits: champagne glow pulse */
+.bf-dirty-glow {
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bf-dur-4: 0ms;
+    --bf-stagger: 0ms;
+    --bf-lift: 0px;
+  }
+  .bf-stagger > *,
+  .bf-tactile:hover::after,
+  .bf-dirty-glow {
+    animation: none;
+  }
+  .bf-dirty-glow {
+    box-shadow: var(--bf-glow-dirty);
+  }
+  .bf-tactile:hover,
+  .bf-tactile:active {
+    transform: none;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Primitives (opt-in classes; bare elements are styled by the shell layer)
+   ------------------------------------------------------------------------- */
+
+/* Kicker + display title */
+.bf-kicker {
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bf-text-3);
+}
+.bf-title {
+  font: 700 var(--bf-fs-lg) / 1.2 var(--bf-font-display);
+  letter-spacing: 0.02em;
+  color: var(--bf-gold-hi);
+  margin: 0;
+}
+
+/* Buttons — spec-09 state matrix:
+   default dark · hover emerald · focus gold glow · active pressed emerald ·
+   dirty champagne + corner notch · error ruby · disabled flat grey.
+   V9 craft: gold rim light on a softly domed face, -1px hover lift, a crisp 50ms press
+   detent that springs back on release; primary/gold faces add an antique-gold sheen. */
+.bf-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, #18332d 0%, var(--bf-s2) 100%);
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    var(--bf-rim),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+.bf-btn:hover:not(:disabled) {
+  background: #123a30;
+  border-color: var(--bf-emerald-hi);
+  color: #d6fff0;
+  transform: translateY(var(--bf-lift));
+  box-shadow:
+    var(--bf-rim),
+    0 4px 10px rgba(0, 0, 0, 0.42);
+}
+.bf-btn:focus-visible,
+.bf-btn:focus-visible:hover:not(:disabled) {
+  outline: none;
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+.bf-btn:active:not(:disabled),
+.bf-btn[aria-pressed="true"],
+.bf-btn.is-on {
+  background: #0c3a2c;
+  border-color: var(--bf-emerald);
+  color: #b9f5dc;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+.bf-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+  transition-duration: 50ms;
+}
+/* Antique-gold sheen sweep across filled faces on hover (clipped to the face). */
+.bf-btn:is(.is-primary, .is-gold) {
+  overflow: hidden;
+}
+.bf-btn:is(.is-primary, .is-gold)::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 248, 225, 0.38), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.bf-btn:is(.is-primary, .is-gold):hover:not(:disabled)::after {
+  animation: bf-sheen 760ms var(--bf-ease-out);
+}
+.bf-btn.is-dirty {
+  border-color: var(--bf-champagne);
+  background: linear-gradient(225deg, var(--bf-champagne) 0 6px, transparent 6.5px), rgba(245, 185, 66, 0.18);
+  color: #ffe7b0;
+}
+.bf-btn[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.12);
+  color: #ff9aac;
+}
+.bf-btn:disabled {
+  border-color: #2a3a37;
+  background: #1a2a27;
+  color: var(--bf-text-dis);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.bf-btn.is-sm {
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-2);
+  font-size: var(--bf-fs-xs);
+}
+.bf-btn.is-md {
+  height: var(--bf-h-md);
+  padding: 0 14px;
+  font-size: var(--bf-fs-sm);
+}
+.bf-btn.is-lg {
+  height: var(--bf-h-lg);
+  padding: 0 var(--bf-4);
+  font-size: var(--bf-fs-md);
+}
+.bf-btn.is-xl {
+  height: var(--bf-h-xl);
+  padding: 0 var(--bf-5);
+  border-radius: 10px;
+  font-size: var(--bf-fs-md);
+  letter-spacing: 0.01em;
+}
+.bf-btn.is-icon {
+  width: var(--bf-h);
+  padding: 0;
+}
+.bf-btn.is-sm.is-icon {
+  width: var(--bf-h-sm);
+}
+.bf-btn.is-md.is-icon {
+  width: var(--bf-h-md);
+}
+.bf-btn.is-lg.is-icon {
+  width: var(--bf-h-lg);
+}
+.bf-btn.is-xl.is-icon {
+  width: var(--bf-h-xl);
+}
+.bf-btn.is-primary {
+  border-color: #4fe3ae;
+  background: linear-gradient(180deg, #19b884, #0b7a57);
+  color: #f2fff9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.bf-btn.is-primary:hover:not(:disabled) {
+  border-color: var(--bf-emerald-hi);
+  background: linear-gradient(180deg, #2cd096, #0e8a63);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 4px 12px rgba(16, 185, 129, 0.32);
+}
+.bf-btn.is-primary:active:not(:disabled) {
+  background: linear-gradient(180deg, #0b7a57, #0a6a4c);
+  color: #e8fff6;
+}
+.bf-btn.is-gold {
+  border-color: #fbecc7;
+  background: linear-gradient(180deg, #f7e8c4, #d6b267);
+  color: #1d1505;
+  box-shadow: inset 0 1px 0 #fffaf0;
+}
+.bf-btn.is-gold:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: linear-gradient(180deg, #fff3d9, #e3c27c);
+  color: #120c02;
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 4px 12px rgba(245, 214, 131, 0.3);
+}
+.bf-btn.is-gold:active:not(:disabled) {
+  border-color: #e9cf91;
+  background: linear-gradient(180deg, #d6b267, #c29a4c);
+  color: #1d1505;
+}
+.bf-btn.is-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--bf-text-2);
+  box-shadow: none;
+}
+.bf-btn.is-ghost:hover:not(:disabled) {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s3);
+  color: var(--bf-text);
+  transform: none;
+  box-shadow: none;
+}
+.bf-btn.is-danger {
+  border-color: rgba(244, 63, 94, 0.55);
+  color: #ffc2cd;
+}
+.bf-btn.is-danger:hover:not(:disabled) {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.16);
+  color: #ffe1e7;
+}
+.bf-btn.is-primary:disabled,
+.bf-btn.is-gold:disabled {
+  border-color: #2a3a37;
+  background: #1a2a27;
+  color: var(--bf-text-dis);
+  text-shadow: none;
+  box-shadow: none;
+}
+.bf-btn:is(.is-primary, .is-gold, .is-ghost, .is-danger):focus-visible,
+.bf-btn:is(.is-primary, .is-gold, .is-ghost, .is-danger):focus-visible:hover:not(:disabled) {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+
+/* Inputs / selects / numbers — recessed wells (V9 --bf-well) that light emerald under the
+   pointer and take the gold focus ring on top of the well. */
+.bf-input,
+.bf-select {
+  height: var(--bf-h);
+  min-width: 0;
+  padding: 0 var(--bf-3);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.bf-select {
+  padding-right: 30px;
+  background: var(--bf-s0) var(--bf-chevron) right 10px center / 12px no-repeat;
+  appearance: none;
+  cursor: pointer;
+}
+.bf-input.is-sm,
+.bf-select.is-sm {
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-2);
+  font-size: var(--bf-fs-xs);
+}
+.bf-select.is-sm {
+  padding-right: 26px;
+  background-position: right 8px center;
+}
+.bf-input.is-md,
+.bf-select.is-md {
+  height: var(--bf-h-md);
+}
+.bf-input.is-xl,
+.bf-select.is-xl {
+  height: var(--bf-h-xl);
+  padding: 0 var(--bf-4);
+  border-radius: 10px;
+  font-size: var(--bf-fs-md);
+}
+.bf-select.is-xl {
+  padding-right: 36px;
+  background-position: right 14px center;
+}
+.bf-input::placeholder {
+  color: var(--bf-text-3);
+}
+.bf-input:hover:not(:disabled),
+.bf-select:hover:not(:disabled) {
+  border-color: var(--bf-emerald-hi);
+  box-shadow:
+    var(--bf-well),
+    inset 0 0 0 1px rgba(52, 211, 153, 0.12);
+}
+.bf-input:focus-visible,
+.bf-select:focus-visible,
+.bf-input:focus-visible:hover:not(:disabled),
+.bf-select:focus-visible:hover:not(:disabled) {
+  outline: none;
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus), var(--bf-well);
+}
+.bf-input.is-num {
+  font-family: var(--bf-font-num);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bf-input.is-dirty,
+.bf-select.is-dirty {
+  border-color: var(--bf-champagne);
+  background-color: rgba(245, 185, 66, 0.12);
+  background-image: linear-gradient(225deg, var(--bf-champagne) 0 6px, transparent 6.5px);
+  background-position: 0 0;
+  background-size: auto;
+}
+.bf-select.is-dirty {
+  background-image: linear-gradient(225deg, var(--bf-champagne) 0 6px, transparent 6.5px), var(--bf-chevron);
+  background-position:
+    0 0,
+    right 10px center;
+  background-size: auto, 12px;
+}
+.bf-input[aria-invalid="true"],
+.bf-select[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background-color: rgba(244, 63, 94, 0.1);
+  color: #ffd2da;
+}
+.bf-input:disabled,
+.bf-select:disabled {
+  border-color: #2a3a37;
+  background-color: #1a2a27;
+  color: var(--bf-text-dis);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* Number stepper: <span class="bf-stepper"><button data-step="-1">−</button>
+   <input type="number" class="bf-input is-num"><button data-step="1">+</button></span>
+   (kit.js wires the buttons; the field stays a plain number input). */
+.bf-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  height: var(--bf-h);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-1) var(--bf-ease);
+}
+.bf-stepper > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-lg) / 1 var(--bf-font-ui);
+  box-shadow: none;
+}
+.bf-stepper > button:hover:not(:disabled) {
+  border: 0;
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--bf-emerald-hi);
+}
+.bf-stepper > button:active:not(:disabled) {
+  background: rgba(16, 185, 129, 0.28);
+  transform: scale(0.9);
+}
+.bf-stepper > .bf-input {
+  width: 44px;
+  height: 100%;
+  padding: 0 var(--bf-1);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+  appearance: textfield;
+}
+.bf-stepper > .bf-input::-webkit-inner-spin-button,
+.bf-stepper > .bf-input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.bf-stepper > .bf-input:hover:not(:disabled),
+.bf-stepper > .bf-input:focus-visible {
+  box-shadow: none;
+}
+.bf-stepper:hover {
+  border-color: var(--bf-emerald-hi);
+}
+.bf-stepper:focus-within {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+.bf-stepper.is-dirty {
+  border-color: var(--bf-champagne);
+  background: rgba(245, 185, 66, 0.12);
+}
+.bf-stepper[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.1);
+}
+.bf-stepper:has(:disabled) {
+  border-color: #2a3a37;
+  background: #1a2a27;
+  box-shadow: none;
+}
+.bf-stepper:has(:disabled) > * {
+  color: var(--bf-text-dis);
+  opacity: 1;
+}
+
+/* Toggle switch: <input type="checkbox" role="switch" class="bf-toggle"> */
+input[type="checkbox"].bf-toggle {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  background: #18302b;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  vertical-align: middle;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+input[type="checkbox"].bf-toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bf-text-3);
+  transform-origin: 7px 50%;
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    background-color var(--bf-dur-1) var(--bf-ease);
+}
+/* Press: the knob stretches toward its destination (a tactile "squish"). */
+input[type="checkbox"].bf-toggle:active:not(:disabled)::after {
+  transform: scaleX(1.25);
+}
+input[type="checkbox"].bf-toggle:hover:not(:disabled) {
+  border-color: var(--bf-emerald-hi);
+}
+input[type="checkbox"].bf-toggle:checked {
+  border-color: var(--bf-emerald-hi);
+  background: var(--bf-emerald);
+}
+input[type="checkbox"].bf-toggle:checked::after {
+  transform: translateX(16px);
+  background: #f2fff9;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+input[type="checkbox"].bf-toggle:checked:active:not(:disabled)::after {
+  transform: translateX(12.5px) scaleX(1.25);
+}
+input[type="checkbox"].bf-toggle:focus-visible {
+  outline: none;
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+input[type="checkbox"].bf-toggle.is-dirty:checked {
+  border-color: #ffd98a;
+  background: var(--bf-champagne);
+}
+input[type="checkbox"].bf-toggle[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.25);
+}
+input[type="checkbox"].bf-toggle[aria-invalid="true"]::after {
+  background: var(--bf-ruby);
+}
+input[type="checkbox"].bf-toggle:disabled {
+  border-color: #2a3a37;
+  background: #1a2a27;
+  cursor: not-allowed;
+}
+input[type="checkbox"].bf-toggle:disabled::after {
+  background: var(--bf-text-dis);
+}
+
+/* Filter chips / pills */
+.bf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-sm);
+  padding: 0 10px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s1);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--bf-rim);
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+.bf-chip:hover:not(:disabled) {
+  border-color: var(--bf-emerald-hi);
+  background: var(--bf-s2);
+  color: var(--bf-text);
+}
+.bf-chip:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 50ms;
+}
+.bf-chip:focus-visible,
+.bf-chip:is([aria-pressed="true"], .is-on):focus-visible {
+  outline: none;
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+.bf-chip[aria-pressed="true"],
+.bf-chip.is-on {
+  border-color: var(--bf-emerald-hi);
+  background: rgba(16, 185, 129, 0.18);
+  color: #d6fff0;
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 10px rgba(16, 185, 129, 0.22);
+}
+.bf-chip[aria-pressed="true"]:hover:not(:disabled),
+.bf-chip.is-on:hover:not(:disabled) {
+  background: rgba(16, 185, 129, 0.26);
+  color: #ffffff;
+}
+.bf-chip:disabled {
+  border-color: #2a3a37;
+  background: #1a2a27;
+  color: var(--bf-text-dis);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.bf-chip .bf-chip-n {
+  padding: 2px 5px;
+  border-radius: var(--bf-r-xs);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--bf-text-3);
+  font: 600 10px / 1 var(--bf-font-num);
+}
+.bf-chip[aria-pressed="true"] .bf-chip-n,
+.bf-chip.is-on .bf-chip-n {
+  color: #a7f3d0;
+}
+
+/* Shared selection vocabulary (spec 09 control matrix):
+   - Filter chips (.bf-chip[aria-pressed]) are 28px pills; selected = the emerald state above.
+   - Segmented view / tier switches (.bf-seg) are a recessed jewel well of 28px chips; the selected
+     one is a gold plate with ink text (surfaces may glide the plate; it is static without JS).
+   - Sort (.bf-sort) is a caps micro "SORT" label beside a 32px .bf-select well. */
+.bf-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+}
+.bf-seg > .bf-chip {
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-3);
+  border: 0;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  box-shadow: none;
+}
+.bf-seg > .bf-chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+}
+.bf-seg > .bf-chip:is([aria-pressed="true"], .is-on),
+.bf-seg > .bf-chip:is([aria-pressed="true"], .is-on):hover:not(:disabled) {
+  background: linear-gradient(180deg, #fbe7ac 0%, var(--bf-gold-hi) 38%, var(--bf-gold) 100%);
+  color: var(--bf-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(120, 86, 24, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.bf-seg > .bf-chip:is([aria-pressed="true"], .is-on) .bf-chip-n {
+  background: rgba(28, 42, 37, 0.2);
+  color: var(--bf-ink);
+}
+.bf-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.bf-sort > .bf-select {
+  height: var(--bf-h);
+  border-color: var(--bf-line);
+  background-color: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.bf-sort > .bf-select:hover:not(:disabled) {
+  border-color: var(--bf-line-gold);
+}
+.bf-sort > .bf-select:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-well), var(--bf-focus);
+}
+
+/* Badges (non-interactive labels: square corners so they never read as chips) */
+.bf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-s2);
+  color: var(--bf-text-2);
+  font: 700 10px / 1 var(--bf-font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.bf-badge.is-ok {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+}
+.bf-badge.is-warn {
+  border-color: rgba(245, 185, 66, 0.55);
+  background: rgba(245, 185, 66, 0.12);
+  color: #fde3a7;
+}
+.bf-badge.is-danger {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.12);
+  color: #fecdd3;
+}
+.bf-badge.is-info {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.12);
+  color: #bae6fd;
+}
+.bf-badge.is-gold {
+  border-color: var(--bf-line-gold);
+  background: rgba(217, 177, 92, 0.14);
+  color: var(--bf-gold-hi);
+}
+
+/* Round counter (suggestion counts, totals) */
+.bf-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid #fff0b8;
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, #f8d878, #d99b26);
+  color: #1d1505;
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.7),
+    0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* Dirty marker dot */
+.bf-dirty-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bf-champagne);
+  box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.22);
+}
+
+/* Ivory parchment plaque (9-slice; slice 116 matches the painted corners) */
+.bf-plaque {
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-ivory.webp") 116 fill / 22px stretch;
+  color: var(--bf-ink);
+}
+
+/* Dark gold filigree frame (9-slice; slice 118 matches the painted corners) */
+.bf-frame {
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
+}
+
+/* Popover menu: <div class="bf-menu" role="menu"><button class="bf-menu-item"> */
+.bf-menu {
+  display: grid;
+  min-width: 168px;
+  padding: var(--bf-1);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r);
+  background: #0d1d1a;
+  box-shadow: var(--bf-rim), var(--bf-sh-pop);
+  transform-origin: top right;
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-out);
+}
+.bf-menu > hr {
+  height: 1px;
+  margin: var(--bf-1) 0;
+  border: 0;
+  background: var(--bf-line);
+}
+.bf-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border: 0;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.bf-menu-item:hover:not(:disabled),
+.bf-menu-item:focus-visible {
+  outline: none;
+  border: 0;
+  background: rgba(16, 185, 129, 0.16);
+  color: #d6fff0;
+}
+.bf-menu-item.is-danger {
+  color: #ff9aac;
+}
+.bf-menu-item.is-danger:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.14);
+  color: #ffd2da;
+}
+
+/* Empty / loading: the empty-state emblem floats gently (restarting at rest on re-render,
+   so typing into a search never makes it jump). */
+.bf-empty {
+  display: grid;
+  place-items: center;
+  gap: var(--bf-2);
+  padding: var(--bf-6);
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
+  text-align: center;
+}
+.bf-empty > img:first-child {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 12px rgba(52, 211, 153, 0.18));
+  animation: bf-float 4.8s ease-in-out infinite;
+}
+.bf-skel {
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(90deg, var(--bf-s2) 25%, var(--bf-s3) 50%, var(--bf-s2) 75%);
+  background-size: 200% 100%;
+  animation: bf-skel 1.2s linear infinite;
+}
+@keyframes bf-skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bf-skel,
+  .bf-menu,
+  .bf-empty > img:first-child {
+    animation: none;
+  }
+}
+
+/* Tooltip layer (spec 09 anatomy): elements carry data-tip="…" (+ data-tip-title,
+   data-tip-pos="right"); ui/kit.js positions one fixed bubble (#bf-tip) that is never
+   clipped by scroll parents and sets data-side + --bf-tip-a for the arrow notch. */
+#bf-tip {
+  position: fixed;
+  z-index: 10000;
+  max-width: 280px;
+  padding: 10px var(--bf-3);
+  border: 1px solid var(--bf-gold);
+  border-radius: var(--bf-r);
+  background: #102621;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+  text-wrap: pretty;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px) scale(0.97);
+  transform-origin: var(--bf-tip-a, 50%) 100%;
+  transition:
+    opacity 100ms var(--bf-ease),
+    transform 100ms var(--bf-ease);
+}
+#bf-tip[data-side="bottom"] {
+  transform: translateY(-3px) scale(0.97);
+  transform-origin: var(--bf-tip-a, 50%) 0;
+}
+#bf-tip[data-side="right"] {
+  transform: translateX(-3px) scale(0.97);
+  transform-origin: 0 var(--bf-tip-a, 50%);
+}
+#bf-tip.is-on {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease-out),
+    transform var(--bf-dur-2) var(--bf-ease-spring);
+}
+#bf-tip b {
+  display: block;
+  margin-bottom: var(--bf-1);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-sm) / 1.3 var(--bf-font-display);
+  letter-spacing: 0.02em;
+}
+#bf-tip::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: solid var(--bf-gold);
+  border-width: 0 1px 1px 0;
+  background: #102621;
+}
+#bf-tip[data-side="top"]::after {
+  bottom: -5px;
+  left: calc(var(--bf-tip-a, 50%) - 4px);
+  transform: rotate(45deg);
+}
+#bf-tip[data-side="bottom"]::after {
+  top: -5px;
+  left: calc(var(--bf-tip-a, 50%) - 4px);
+  transform: rotate(225deg);
+}
+#bf-tip[data-side="right"]::after {
+  top: calc(var(--bf-tip-a, 50%) - 4px);
+  left: -5px;
+  transform: rotate(135deg);
+}
+
+/* =========================================================================
+   SHELL LAYER — document, bare controls, header ribbon, left rail, pillar
+   sub-bar, shared mixins, dialogs and the status toast.
+   Bare-element selectors keep the specificity of the pre-V8 inline rules
+   so every surface class rule still wins over them.
+   ========================================================================= */
+:root {
+  color-scheme: dark;
+
+  /* Shell geometry */
+  --bf-header-h: 56px;
+  --bf-rail-w: 242px;
+  --bf-rail-w-compact: 68px;
+  --bf-subbar-h: 52px;
+  --bf-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23d9b15c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* Legacy aliases read by pre-V8 surface CSS (values unchanged). */
+  --bg: #081211;
+  --bg-2: #0c1a18;
+  --panel: #102420;
+  --panel2: #16302a;
+  --panel3: #1e4239;
+  --line: #294e45;
+  --gold: #d9b15c;
+  --gold-bright: #f5d683;
+  --gold-deep: #9c7a35;
+  --gold-border: rgba(217, 177, 92, 0.62);
+  --gold-border-soft: rgba(217, 177, 92, 0.34);
+  --emerald: #10b981;
+  --emerald-bright: #34d399;
+  --emerald-glow: rgba(16, 185, 129, 0.36);
+  --text: #f0f6f2;
+  --muted: #98bab0;
+  --accent: #10b981;
+  --ok: #22c55e;
+  --warn: #f5b942;
+  --danger: #f43f5e;
+  --ivory: #f6eedc;
+  --ivory-2: #eadbb9;
+  --ivory-ink: #1a2824;
+  --ivory-line: #ccb98d;
+  --rail-w: var(--bf-rail-w);
+  --header-h: var(--bf-header-h);
+  --ease: var(--bf-ease);
+  --font-display: var(--bf-font-display);
+  --font-ui: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: var(--bf-font-ui);
+  --font-mono: var(--bf-font-num);
+  --font-pixel: "Pixelify Sans", "Space Grotesk", monospace;
+  --corner-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M1 13V3a2 2 0 0 1 2-2h10' fill='none' stroke='%23f5d683' stroke-width='2'/%3E%3Ccircle cx='3.5' cy='3.5' r='1.3' fill='%23f5d683'/%3E%3C/svg%3E");
+}
+
+/* ---- Document grid ------------------------------------------------------ */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 600px at 54% -80px, rgba(24, 122, 92, 0.22), transparent 64%),
+    radial-gradient(640px 420px at 90% 10%, rgba(217, 177, 92, 0.08), transparent 62%),
+    linear-gradient(180deg, #0b1816 0%, #07100f 100%);
+  color: var(--text);
+  font: var(--bf-fs-md) / 1.46 var(--bf-font-ui);
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  grid-template-rows: var(--header-h) minmax(0, 1fr);
+  grid-template-areas:
+    "header header"
+    "nav main";
+  overflow: hidden;
+  transition: grid-template-columns var(--bf-dur-2) var(--bf-ease);
+}
+body.rail-compact {
+  --rail-w: var(--bf-rail-w-compact);
+}
+
+/* Scrollbars: an emerald jewel thumb (specular top-left highlight) riding in an engraved
+   obsidian groove with a faint gold inner edge; antique gold under the pointer and while
+   dragged. Width stays 10px so no scroll container's layout changes. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #071311;
+  box-shadow:
+    inset 1px 0 0 rgba(245, 214, 131, 0.08),
+    inset 0 0 4px rgba(0, 0, 0, 0.6);
+}
+::-webkit-scrollbar-track:horizontal {
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.08),
+    inset 0 0 4px rgba(0, 0, 0, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(90deg, #3d8a72, #1f5546) padding-box;
+  box-shadow: inset 1px 1px 0 rgba(200, 255, 230, 0.22);
+}
+::-webkit-scrollbar-thumb:horizontal {
+  background: linear-gradient(180deg, #3d8a72, #1f5546) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(90deg, var(--bf-gold-hi), var(--bf-gold-lo)) padding-box;
+  box-shadow: inset 1px 1px 0 rgba(255, 246, 214, 0.5);
+}
+::-webkit-scrollbar-thumb:horizontal:hover {
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold-lo)) padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--bf-gold-hi) padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: #071311;
+}
+/* Engines without the WebKit pseudo-elements get the same palette via the standard API. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: #2f6b5a #071311;
+  }
+}
+
+/* ---- Bare controls --------------------------------------------------------- */
+input,
+select,
+textarea,
+button {
+  background: var(--bf-s1);
+  color: var(--text);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  padding: 6px 10px;
+  font: inherit;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+/* Single-line fields: 18px line box + 6px padding + 1px border = 32px (--bf-h). */
+input,
+select {
+  line-height: 18px;
+}
+textarea {
+  line-height: 1.45;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--bf-text-3);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: none;
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+select option {
+  background: #0e201d;
+  color: var(--text);
+}
+button {
+  cursor: pointer;
+}
+button:not(:disabled):hover {
+  border-color: var(--bf-emerald-hi);
+  background: #123a30;
+}
+/* Bare buttons press with a quick timing change only; deliberate detents live on .bf-btn,
+   header controls and each surface's own controls, so dense grids never jitter by a pixel. */
+button:not(:disabled):active {
+  transition-duration: 50ms;
+}
+/* Chrome reserves the datalist picker's width even when hidden, clipping long values. */
+input[list]::-webkit-calendar-picker-indicator {
+  width: 0;
+  margin: 0;
+  padding: 0;
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+button.primary {
+  background: linear-gradient(180deg, #19b884 0%, #0b7a57 100%);
+  border: 1px solid #4fe3ae;
+  color: #f2fff9;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 14px rgba(16, 185, 129, 0.35);
+}
+button.primary:not(:disabled):hover {
+  background: linear-gradient(180deg, #2cd096 0%, #0e8a63 100%);
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 20px rgba(52, 211, 153, 0.5);
+}
+
+/* Checkbox + radio: 16px emerald marks with dirty (.is-dirty) and error (aria-invalid) states.
+   The check mark springs up from a 6px seed when ticked (a transition, so re-rendered boxes
+   never animate — only a real state change does). */
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1.5px solid var(--bf-line-2);
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-s0) center / 6px no-repeat;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  vertical-align: middle;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    background-size var(--bf-dur-2) var(--bf-ease-spring),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+input[type="checkbox"]:checked {
+  background-size: 14px;
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input[type="checkbox"]:hover:not(:disabled),
+input[type="radio"]:hover:not(:disabled) {
+  border-color: var(--bf-emerald-hi);
+}
+input[type="checkbox"]:checked {
+  border-color: var(--bf-emerald-hi);
+  background-color: rgba(16, 185, 129, 0.22);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.2 2.6 2.6L12 5.4' fill='none' stroke='%2334d399' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+input[type="radio"]:checked {
+  border-color: var(--bf-emerald-hi);
+  background: radial-gradient(circle, var(--bf-emerald-hi) 0 3.5px, var(--bf-s0) 4px);
+}
+input[type="checkbox"].is-dirty {
+  border-color: var(--bf-champagne);
+}
+input[type="checkbox"].is-dirty:checked {
+  background-color: rgba(245, 185, 66, 0.25);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.2 2.6 2.6L12 5.4' fill='none' stroke='%23f5b942' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+input[type="checkbox"][aria-invalid="true"],
+input[type="radio"][aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background-color: rgba(244, 63, 94, 0.15);
+}
+input[type="checkbox"][aria-invalid="true"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m5 5 6 6m0-6-6 6' fill='none' stroke='%23f43f5e' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+input[type="radio"][aria-invalid="true"]:checked {
+  background: radial-gradient(circle, var(--bf-ruby) 0 3.5px, rgba(244, 63, 94, 0.15) 4px);
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 1;
+  border-color: #2a3a37;
+  background-color: #1a2a27;
+  filter: grayscale(1);
+}
+
+/* Sliders + progress: native track with the emerald accent (filled part for free). */
+input[type="range"] {
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--bf-emerald);
+  cursor: pointer;
+}
+input[type="range"]:focus-visible {
+  border: 0;
+  border-radius: var(--bf-r-pill);
+}
+progress {
+  accent-color: var(--bf-emerald);
+}
+
+input[type="file"] {
+  background: rgba(8, 18, 17, 0.82);
+  border: 1.5px dashed var(--gold-border);
+  padding: 8px 10px;
+  color: var(--muted);
+}
+input[type="file"]::file-selector-button {
+  background: linear-gradient(180deg, #f3e2bc 0%, #d4b064 100%);
+  color: #181104;
+  border: 1px solid #f7e6bf;
+  border-radius: 6px;
+  padding: 5px 12px;
+  margin-right: 10px;
+  font: 700 12px var(--font-ui);
+  cursor: pointer;
+}
+
+/* ---- Header ribbon ------------------------------------------------------- */
+body > header {
+  grid-area: header;
+  position: relative;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--bf-header-h);
+  padding: 0 var(--bf-4) 0 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(5, 16, 13, 0.6) 0%,
+      rgba(5, 16, 13, 0) 28%,
+      rgba(5, 16, 13, 0) 72%,
+      rgba(5, 16, 13, 0.6) 100%
+    ),
+    url("../assets/ui/header-ribbon.webp") center / cover no-repeat,
+    #0c2620;
+  /* Engraved double rule: gold line · obsidian groove · faint gold line (moodboard bevel). */
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.32),
+    inset 0 -1px 0 var(--bf-gold),
+    inset 0 -3px 0 rgba(5, 14, 12, 0.9),
+    inset 0 -4px 0 rgba(245, 214, 131, 0.26),
+    0 1px 0 rgba(0, 0, 0, 0.55),
+    0 8px 24px rgba(0, 0, 0, 0.42);
+}
+/* A cut gold jewel where the brand column meets the engraved rule; it rides the rail edge. */
+body > header::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: calc(var(--rail-w) - 6px);
+  width: 12px;
+  height: 12px;
+  border: 1px solid #0b1a17;
+  background: linear-gradient(135deg, #fff3cf 0%, var(--bf-gold-hi) 35%, var(--bf-gold) 60%, var(--bf-gold-lo) 100%);
+  box-shadow: 0 0 10px rgba(245, 214, 131, 0.5);
+  transform: rotate(45deg) scale(0.78);
+  pointer-events: none;
+  transition: left var(--bf-dur-2) var(--bf-ease);
+}
+body > header h1 {
+  display: none;
+}
+/* The brand cell is the rail's cap: it follows the rail's width (and its collapse timing), so its gold
+   divider and the jewel always sit on the rail edge. Compact: the crest alone, centred in 68px. */
+.hdr-brand {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  width: var(--rail-w);
+  height: 100%;
+  padding: 0 var(--bf-4);
+  border-right: 1px solid var(--bf-line-gold-soft);
+  overflow: hidden;
+  transition: width var(--bf-dur-2) var(--bf-ease);
+}
+body.rail-compact .hdr-title-stack {
+  opacity: 0;
+}
+/* Crest medallion: gold-ringed round seal on a breathing emerald halo, with a gleam that
+   crosses it every few seconds (all opacity/transform; ambient and quiet). */
+.hdr-brand::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--bf-4) + 18px);
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(52, 211, 153, 0.34) 0%,
+    rgba(245, 214, 131, 0.12) 42%,
+    rgba(52, 211, 153, 0) 70%
+  );
+  animation: bf-aura 5.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.hdr-crest-wrap {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px var(--bf-gold),
+    0 0 0 3px rgba(5, 14, 12, 0.92),
+    0 0 0 4px rgba(245, 214, 131, 0.38),
+    0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.hdr-crest-wrap::after {
+  content: "";
+  position: absolute;
+  inset: -4px auto -4px 0;
+  width: 14px;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 214, 0.7), transparent);
+  transform: translateX(-24px) skewX(-18deg);
+  animation: bf-crest-gleam 7.2s var(--bf-ease-out) 1.2s infinite;
+  pointer-events: none;
+}
+@keyframes bf-crest-gleam {
+  0%,
+  84% {
+    transform: translateX(-24px) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(48px) skewX(-18deg);
+  }
+}
+.hdr-crest {
+  display: block;
+  width: 36px;
+  height: 36px;
+  background: var(--bf-s0);
+  object-fit: cover;
+  transform: scale(1.12);
+}
+.hdr-title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-1);
+  min-width: 0;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
+}
+.hdr-title-main {
+  font: 700 var(--bf-fs-xl) / 1 var(--bf-font-display);
+  letter-spacing: 0.04em;
+  /* Gilded wordmark: struck-gold gradient through the glyphs. */
+  background: linear-gradient(180deg, #fff8e4 8%, #f7dc95 52%, #cf9f4a 100%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.75));
+  white-space: nowrap;
+}
+.hdr-title-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 var(--bf-fs-micro) / 1.1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a7f3d0;
+  white-space: nowrap;
+}
+.hdr-title-sub .crumb-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bf-gold-hi);
+  box-shadow: 0 0 6px rgba(245, 214, 131, 0.8);
+}
+
+/* Page title (the active pillar, moodboard "PRO CONSOLE // …" slot) + search + sort. */
+.hdr-tools {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  min-width: 0;
+  padding: 0 var(--bf-4) 0 var(--bf-5);
+}
+/* "← Abra": the way back after a Hub → Studio jump (shown only while it applies). */
+body > header .hdr-back {
+  flex: none;
+  gap: var(--bf-1);
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-2) 0 var(--bf-1);
+  color: var(--bf-gold-hi);
+}
+body > header .hdr-back[hidden] {
+  display: none;
+}
+.hdr-page {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  font: 700 var(--bf-fs-lg) / 1 var(--bf-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bf-gold-hi);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+/* Filigree lead-in: a hairline that ends in a gold diamond (wide screens only; below 1440px
+   the band belongs to the search field). */
+.hdr-page::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 8px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 8'%3E%3Cpath d='M0 4h13.5' stroke='%23d9b15c' stroke-opacity='.75'/%3E%3Cpath d='m17.5 .9 3.1 3.1-3.1 3.1L14.4 4z' fill='%23f5d683'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(245, 214, 131, 0.55));
+}
+@media (max-width: 1439px) {
+  .hdr-page::before {
+    display: none;
+  }
+}
+.hdr-page::after {
+  content: "";
+  width: 1px;
+  height: 20px;
+  background: linear-gradient(180deg, transparent, var(--bf-line-gold), transparent);
+}
+.hdr-search-wrap {
+  position: relative;
+  flex: 0 1 360px;
+  min-width: 168px;
+  display: flex;
+  align-items: center;
+}
+.hdr-search-wrap svg {
+  position: absolute;
+  left: 11px;
+  width: 16px;
+  height: 16px;
+  color: var(--bf-text-3);
+  pointer-events: none;
+  transition:
+    color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+/* Search: a recessed well; focus adds the gold ring plus the storyboard's emerald
+   "quick focus glow". */
+#search {
+  width: 100%;
+  height: var(--bf-h);
+  padding: 0 34px 0 34px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: rgba(5, 14, 12, 0.72);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+#search::placeholder {
+  color: var(--bf-text-3);
+}
+#search:hover {
+  border-color: var(--bf-line-gold);
+}
+#search:focus-visible {
+  border-color: var(--bf-gold-hi);
+  background: rgba(5, 14, 12, 0.9);
+  box-shadow:
+    var(--bf-focus),
+    0 0 22px rgba(52, 211, 153, 0.28),
+    var(--bf-well);
+}
+.hdr-search-wrap:focus-within svg {
+  color: var(--bf-gold-hi);
+  transform: scale(1.1);
+}
+/* Tabs that ignore the global search (Ability Studio, Assets, …) drop it: the page title
+   alone fills the band, as on the moodboards. Pillar sub-tabs that only pause it (Add a Mon)
+   keep it in place, dimmed, with the reason on hover. */
+.hdr-search-wrap.is-hidden,
+.hdr-sort.is-hidden {
+  display: none;
+}
+.hdr-tools:has(.hdr-search-wrap.is-hidden) .hdr-page::after {
+  display: none;
+}
+.hdr-search-wrap:has(#search:disabled),
+.hdr-sort:has(#sort:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+#search:disabled,
+#sort:disabled {
+  pointer-events: none;
+}
+#search::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.hdr-kbd {
+  position: absolute;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--bf-line-2);
+  border-bottom-width: 2px;
+  border-radius: var(--bf-r-xs);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  pointer-events: none;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
+}
+#search:focus ~ .hdr-kbd,
+#search:not(:placeholder-shown) ~ .hdr-kbd {
+  opacity: 0;
+}
+.hdr-sort {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--bf-h);
+  padding-left: var(--bf-3);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: rgba(5, 14, 12, 0.72);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.hdr-sort > span {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  padding-right: var(--bf-2);
+  border-right: 1px solid var(--bf-line-gold-soft);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bf-text-3);
+}
+.hdr-sort:hover {
+  border-color: var(--bf-line-gold);
+}
+.hdr-sort:focus-within {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus), var(--bf-well);
+}
+#sort {
+  height: 30px;
+  padding: 0 30px 0 8px;
+  border: 0;
+  border-radius: var(--bf-r);
+  background: transparent var(--bf-chevron) right 10px center / 12px no-repeat;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  appearance: none;
+  cursor: pointer;
+}
+#sort:focus-visible {
+  box-shadow: none;
+}
+/* Below 1440px the header band is shared by title + search + sort + four actions: the
+   select's own value names the sort, so its "Sort" caption goes. */
+@media (max-width: 1439px) {
+  .hdr-sort {
+    padding-left: 0;
+  }
+  .hdr-sort > span {
+    display: none;
+  }
+}
+
+/* Actions: Staff Auth · Undo · Save N changes · Commit & Deploy */
+.hdr-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin-left: auto;
+}
+/* Header actions share the kit's craft: rim-lit faces, -1px lift, 50ms press detent with a
+   spring release, and a gold focus ring. */
+body > header button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, rgba(22, 46, 40, 0.82) 0%, rgba(5, 14, 12, 0.72) 100%);
+  color: #f3e4bc;
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  box-shadow:
+    var(--bf-rim),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+body > header button:not(:disabled):hover {
+  border-color: var(--bf-gold);
+  background: rgba(26, 53, 48, 0.92);
+  color: var(--bf-text);
+  transform: translateY(var(--bf-lift));
+  box-shadow:
+    inset 0 1px 0 rgba(238, 205, 126, 0.2),
+    0 4px 10px rgba(0, 0, 0, 0.45);
+}
+body > header button:not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+  transition-duration: 50ms;
+}
+body > header button:focus-visible,
+body > header button:focus-visible:not(:disabled):hover {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+/* One disabled recipe for every header action: spec 09's grey-filled control at full opacity
+   (a faded outline read as a hole in the header). */
+body > header button:disabled,
+body > header #deploy:disabled {
+  border-color: var(--bf-line);
+  background: var(--bf-s2);
+  color: var(--bf-text-dis);
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  opacity: 1;
+  cursor: not-allowed;
+}
+/* Nothing to save is a reassuring state, not a dead button: Save becomes an "All saved" status
+   pill with an emerald check (same 128px footprint, so the header never shifts). */
+body > header #save:disabled {
+  border-color: transparent;
+  background: rgba(52, 211, 153, 0.06);
+  color: var(--bf-text-3);
+  font-weight: 600;
+  text-shadow: none;
+  box-shadow: none;
+  opacity: 1;
+  cursor: default;
+}
+body > header #save:disabled::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--bf-emerald-hi);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+#undo::before,
+#deploy::before {
+  content: "";
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  mask: var(--bf-ico) center / contain no-repeat;
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+#undo {
+  --bf-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E");
+}
+/* Icon micro-motions: Undo's arrow winds back, Deploy's arrow lifts. */
+#undo:not(:disabled):hover::before {
+  transform: rotate(-28deg);
+}
+#deploy:not(:disabled):hover::before {
+  transform: translateY(-2px);
+}
+#save,
+#deploy {
+  overflow: hidden;
+}
+#save {
+  min-width: 128px;
+  border-color: #4fe3ae;
+  background: linear-gradient(180deg, #19b884 0%, #0b7a57 100%);
+  color: #f2fff9;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 14px rgba(16, 185, 129, 0.38);
+}
+body > header #save:not(:disabled):hover {
+  border-color: var(--bf-gold-hi);
+  background: linear-gradient(180deg, #2cd096 0%, #0e8a63 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    0 0 20px rgba(52, 211, 153, 0.5);
+}
+/* Staged changes: the emerald Save wears the spec's champagne corner notch and a slow
+   champagne glow pulse; a single gold sheen crosses it the moment the first change lands. */
+body > header #save:not(:disabled):not([aria-invalid="true"]) {
+  border-color: #ffd98a;
+  background:
+    linear-gradient(225deg, var(--bf-champagne) 0 6px, transparent 6.5px),
+    linear-gradient(180deg, #19b884 0%, #0b7a57 100%);
+  animation: bf-save-dirty 2.4s ease-in-out infinite;
+}
+body > header #save:not(:disabled):not([aria-invalid="true"]):hover {
+  background:
+    linear-gradient(225deg, var(--bf-champagne) 0 6px, transparent 6.5px),
+    linear-gradient(180deg, #2cd096 0%, #0e8a63 100%);
+}
+#save::after,
+#deploy::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 250, 230, 0.5), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+body > header #save:not(:disabled):not([aria-invalid="true"])::after {
+  animation: bf-sheen 900ms var(--bf-ease-out) 120ms;
+}
+body > header #deploy:not(:disabled):hover::after {
+  animation: bf-sheen 760ms var(--bf-ease-out);
+}
+@keyframes bf-save-dirty {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 0 0 1px rgba(245, 185, 66, 0.35),
+      0 0 8px rgba(245, 185, 66, 0.18);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 0 0 1px rgba(245, 185, 66, 0.7),
+      0 0 18px rgba(245, 185, 66, 0.5);
+  }
+}
+/* Blocking issues: Save turns ruby ("N issues to fix"); a click jumps to the first one. */
+body > header #save[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.16);
+  color: #ffc2cd;
+  text-shadow: none;
+  box-shadow: none;
+}
+body > header #save[aria-invalid="true"]:not(:disabled):hover {
+  border-color: #fb7185;
+  background: rgba(244, 63, 94, 0.26);
+  color: #ffe1e7;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+/* The coloured Save / Deploy fills carry ID selectors, so their focus ring is restated here
+   (and it outranks the dirty pulse while the keyboard is on Save). */
+body > header #save:not(:disabled):focus-visible,
+body > header #deploy:not(:disabled):focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-focus),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  animation: none;
+}
+#deploy {
+  --bf-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3Cpath d='M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3'/%3E%3C/svg%3E");
+  border-color: #fbecc7;
+  background: linear-gradient(180deg, #f7e8c4 0%, #d6b267 100%);
+  color: #1d1505;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 2px 8px rgba(0, 0, 0, 0.4);
+}
+body > header #deploy:not(:disabled):hover {
+  border-color: #ffffff;
+  background: linear-gradient(180deg, #fff3d9 0%, #e3c27c 100%);
+  color: #120c02;
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    0 0 14px rgba(245, 214, 131, 0.3);
+}
+/* Ability Studio owns its Undo / Save / review path inside the studio toolbar. */
+body.studio-active #undo,
+body.studio-active #save,
+body.studio-active #deploy {
+  display: none;
+}
+
+/* Staff Auth chip + popover */
+.staff-auth-wrap {
+  position: relative;
+  display: flex;
+}
+body.community-mode .staff-auth-wrap {
+  display: none;
+}
+#staff-auth-btn svg {
+  flex: none;
+  color: var(--bf-gold-hi);
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+#staff-auth-btn:not(:disabled):hover svg {
+  transform: scale(1.12);
+}
+/* The check is drawn on (stroke offset) when credentials become complete. */
+#staff-auth-btn .auth-check {
+  opacity: 0;
+  stroke-dasharray: 10;
+  stroke-dashoffset: 10;
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease),
+    stroke-dashoffset var(--bf-dur-3) var(--bf-ease-out) 80ms;
+}
+#staff-auth-btn .auth-led {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bf-text-dis);
+}
+body > header #staff-auth-btn[aria-expanded="true"] {
+  border-color: var(--bf-gold-hi);
+  background: rgba(33, 67, 60, 0.95);
+}
+body > header #staff-auth-btn[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.12);
+}
+#staff-auth-btn[aria-invalid="true"] .auth-led {
+  background: var(--bf-ruby);
+  box-shadow: 0 0 6px var(--bf-ruby);
+}
+#staff-auth-btn.authed {
+  border-color: rgba(52, 211, 153, 0.7);
+  color: #c9f7e4;
+}
+#staff-auth-btn.authed svg {
+  color: var(--bf-emerald-hi);
+}
+#staff-auth-btn.authed .auth-check {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+#staff-auth-btn.authed .auth-led {
+  background: var(--bf-emerald-hi);
+  box-shadow: 0 0 6px var(--bf-emerald-hi);
+  animation: bf-led 2.8s ease-in-out infinite;
+}
+@keyframes bf-led {
+  50% {
+    opacity: 0.45;
+  }
+}
+#staff-auth-lbl {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Staff Auth popover: springs open from its chip (origin at the arrow), fields cascade in
+   30ms apart; closes quicker (160ms, easing in, sinking 4px) than it opens, like the storyboard's Esc fade-out. */
+#staff-auth-pop {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-3);
+  width: 320px;
+  padding: var(--bf-4);
+  border: 1px solid var(--bf-gold);
+  border-radius: var(--bf-r-lg);
+  background: linear-gradient(180deg, #142c27 0%, #0d1d1a 100%);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(245, 214, 131, 0.16),
+    inset 0 0 0 1px rgba(245, 214, 131, 0.08);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: calc(100% - var(--auth-anchor, 62px)) -6px;
+  transition:
+    opacity 160ms cubic-bezier(0.4, 0, 1, 1),
+    transform 160ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 160ms;
+}
+/* Arrow centred over the chip (--auth-anchor = half the chip's width, set by app.js). */
+#staff-auth-pop::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: calc(var(--auth-anchor, 62px) - 6px);
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid var(--bf-gold);
+  border-left: 1px solid var(--bf-gold);
+  background: #142c27;
+  transform: rotate(45deg);
+}
+/* Visible at once on open (no visibility fade-in) so its first field can take focus. */
+#staff-auth-pop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease-out),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+#staff-auth-pop.open > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+#staff-auth-pop.open > :nth-child(2) {
+  animation-delay: 30ms;
+}
+#staff-auth-pop.open > :nth-child(3) {
+  animation-delay: 60ms;
+}
+#staff-auth-pop.open > :nth-child(4) {
+  animation-delay: 90ms;
+}
+.staff-auth-seal {
+  flex: none;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+/* Complete credentials re-strike the seal in emerald with a little stamp. */
+.staff-auth-wrap:has(#staff-auth-btn.authed) .staff-auth-seal {
+  content: url("../assets/ui/seal-emerald.webp");
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring);
+}
+/* Seal · title over its kicker (two rows beside the 28px seal). */
+.staff-auth-head {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
+  padding-bottom: var(--bf-3);
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+}
+.staff-auth-head .staff-auth-seal {
+  grid-row: span 2;
+}
+.staff-auth-head strong {
+  font: 700 var(--bf-fs-lg) / 1.15 var(--bf-font-display);
+  color: var(--bf-gold-hi);
+}
+.staff-auth-head small {
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bf-text-3);
+}
+#staff-auth-pop label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 600 var(--bf-fs-xs) / 1.2 var(--bf-font-ui);
+  color: var(--bf-text-2);
+}
+#staff-auth-pop input {
+  width: 100%;
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border-color: var(--bf-line-2);
+  background: var(--bf-s0);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  box-shadow: var(--bf-well);
+}
+#staff-auth-pop input:hover {
+  border-color: var(--bf-line-gold);
+}
+#staff-auth-pop input:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus), var(--bf-well);
+}
+.staff-auth-hint {
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+  color: var(--bf-text-3);
+}
+/* Save / Deploy without a password: the popover asks for it (ruby field + action-specific hint). */
+.staff-auth-hint.is-alert {
+  color: #ffc2cd;
+}
+.staff-auth-hint.is-alert::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  background: var(--bf-ruby);
+  box-shadow: 0 0 6px var(--bf-ruby);
+}
+#staff-auth-pop input[aria-invalid="true"] {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.08);
+  box-shadow:
+    0 0 0 1px rgba(244, 63, 94, 0.4),
+    var(--bf-well);
+}
+#staff-auth-pop input[aria-invalid="true"]:focus-visible {
+  border-color: var(--bf-ruby);
+  box-shadow:
+    0 0 0 2px var(--bf-canvas),
+    0 0 0 3.5px var(--bf-ruby),
+    0 0 12px rgba(244, 63, 94, 0.35);
+}
+
+/* ---- Left rail ------------------------------------------------------------- */
+nav.tabs {
+  grid-area: nav;
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-1);
+  min-height: 0;
+  padding: var(--bf-3);
+  background: linear-gradient(180deg, #0d201c 0%, #091614 60%, #07100f 100%);
+  border-right: 1px solid var(--bf-line-gold);
+  box-shadow: inset -1px 0 0 rgba(245, 214, 131, 0.07);
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.rail-section-lbl {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  height: 28px;
+  padding: 0 var(--bf-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #b79c63;
+  white-space: nowrap;
+}
+/* Engraved hairline that trails each section label to the rail edge. */
+.rail-section-lbl::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(217, 177, 92, 0.42), rgba(217, 177, 92, 0));
+}
+.rail-section-lbl:not(:first-child) {
+  margin-top: var(--bf-3);
+}
+nav.tabs button.pillar-btn {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--bf-3) 0 var(--bf-2);
+  border: 1px solid transparent;
+  border-radius: var(--bf-r);
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-md) / 1 var(--bf-font-ui);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+nav.tabs button.pillar-btn:not(:disabled):active {
+  transform: none;
+}
+nav.tabs button.pillar-btn .nav-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+nav.tabs button.pillar-btn .nav-ico img {
+  width: 28px;
+  height: 28px;
+}
+nav.tabs button.pillar-btn .nav-lbl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+nav.tabs button.pillar-btn:not(:disabled):hover {
+  border-color: var(--bf-line-gold-soft);
+  background: rgba(26, 53, 48, 0.72);
+  color: var(--bf-text);
+  box-shadow: var(--bf-rim);
+}
+nav.tabs button.pillar-btn:hover .nav-ico {
+  transform: translateY(-1px) scale(1.08);
+}
+nav.tabs button.pillar-btn:active .nav-ico {
+  transform: scale(0.94);
+  transition-duration: 60ms;
+}
+nav.tabs button.pillar-btn:focus-visible,
+nav.tabs button.pillar-btn:focus-visible:not(:disabled):hover {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+/* Active pillar without the glider (kit.js not loaded): the tile is painted on the button.
+   kit.js marks <html> with .bf-gliders before any render it could race, so a freshly rendered
+   active control is born transparent (no fade from the painted state). */
+:root:not(.bf-gliders) nav.tabs button.pillar-btn.active,
+:root:not(.bf-gliders) nav.tabs button.pillar-btn.pillar-active,
+:root:not(.bf-gliders) nav.tabs button.pillar-btn.active:not(:disabled):hover,
+.bf-rail-glider {
+  border: 1px solid var(--bf-gold-hi);
+  background: linear-gradient(90deg, #1b654e 0%, #134537 62%, #0f3329 100%);
+  color: #fef6df;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 200, 0.28),
+    0 0 16px rgba(16, 185, 129, 0.26);
+}
+/* With kit.js, one illuminated tile (.bf-rail-glider) glides between pillars on a spring and
+   the active button itself stays transparent above it. */
+:root.bf-gliders nav.tabs button.pillar-btn:is(.active, .pillar-active),
+:root.bf-gliders nav.tabs button.pillar-btn:is(.active, .pillar-active):not(:disabled):hover {
+  border-color: transparent;
+  background: transparent;
+  color: #fef6df;
+  box-shadow: none;
+}
+:root.bf-gliders nav.tabs button.pillar-btn:is(.active, .pillar-active):focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+.bf-rail-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--bf-r);
+  pointer-events: none;
+}
+.bf-rail-glider[hidden] {
+  display: none;
+}
+nav.tabs.is-live .bf-rail-glider {
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+/* The tile's gold light bar on its leading edge. */
+.bf-rail-glider::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: -1px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #fff3cf, var(--bf-gold-hi) 50%, var(--bf-gold));
+  box-shadow: 0 0 10px rgba(245, 214, 131, 0.8);
+}
+body.rail-compact .bf-rail-glider::before {
+  top: 12px;
+  bottom: 12px;
+}
+nav.tabs button.nav-sub-hidden {
+  display: none;
+}
+/* Unsaved pip: a champagne dot ringed in the rail colour, pinned to the icon's bottom-right
+   corner (never in the label flow, so labels never re-ellipsize). Suggestions are the gold
+   number pill at the row's end instead. */
+.pillar-dirty-dot {
+  position: absolute;
+  top: calc(var(--bf-6) + var(--bf-1));
+  left: var(--bf-8);
+  width: 10px;
+  height: 10px;
+  border: 2px solid #0b1a17;
+  border-radius: 50%;
+  background: var(--bf-champagne);
+  box-shadow: 0 0 8px rgba(245, 185, 66, 0.55);
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring);
+}
+nav.tabs button.pillar-btn .pillar-sug-badge,
+#suggestion-nav-count:not(:empty) {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid #fff0b8;
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, #f8d878 0%, #d99b26 100%);
+  color: #1d1505;
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.7),
+    0 1px 3px rgba(0, 0, 0, 0.45);
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring);
+}
+#suggestion-nav-count:empty {
+  display: none;
+}
+
+/* Compact icon rail (68px): 44px tiles, corner badges, labels via tooltips. Section labels
+   keep their 28px row (drawn as a gold rule) so no tile moves vertically between modes. */
+body.rail-compact nav.tabs button.pillar-btn {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+  gap: 0;
+}
+body.rail-compact nav.tabs button.pillar-btn .nav-lbl {
+  display: none;
+}
+body.rail-compact .rail-section-lbl {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+  font-size: 0;
+}
+body.rail-compact .rail-section-lbl::before {
+  content: "";
+  width: 20px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--bf-gold), transparent);
+}
+body.rail-compact .rail-section-lbl::after {
+  display: none;
+}
+/* Compact: the count shrinks to an 8px gold pip inside the 44px tile's corner (clear of the 28px
+   icon and the glider's border); the number moves into the tile's tooltip title. */
+body.rail-compact nav.tabs button.pillar-btn .pillar-sug-badge,
+body.rail-compact #suggestion-nav-count:not(:empty) {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  min-width: 0;
+  height: 8px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  box-shadow:
+    0 0 0 2px #0b1a17,
+    0 0 6px rgba(245, 214, 131, 0.7);
+  color: transparent;
+  font-size: 0;
+}
+body.rail-compact .pillar-dirty-dot {
+  left: calc(var(--bf-6) + var(--bf-1));
+}
+.rail-footer {
+  flex: none;
+  margin-top: auto;
+  padding-top: var(--bf-3);
+  border-top: 1px solid var(--bf-line-gold-soft);
+}
+#rail-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  width: 100%;
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border: 1px solid transparent;
+  border-radius: var(--bf-r);
+  background: transparent;
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+}
+#rail-toggle:not(:disabled):hover {
+  border-color: var(--bf-line-2);
+  background: rgba(26, 53, 48, 0.72);
+  color: var(--bf-text);
+}
+#rail-toggle:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+#rail-toggle svg {
+  flex: none;
+  transition: transform var(--bf-dur-2) var(--bf-ease);
+}
+body.rail-compact #rail-toggle {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+body.rail-compact #rail-toggle span {
+  display: none;
+}
+body.rail-compact #rail-toggle svg {
+  transform: scaleX(-1);
+}
+
+/* ---- Main workspace + pillar sub-bar --------------------------------------- */
+main#content {
+  grid-area: main;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden auto;
+}
+body.studio-active main#content {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+main#content > .section {
+  margin: 16px 20px;
+  max-width: none;
+}
+/* Every pillar opens with this 52px row (sub-view tabs · surface slot · Review N · meta).
+   flex:none keeps it 52px inside flex workspaces; the fill is opaque so scrolled content
+   never reads through the sticky bar. */
+.pillar-subbar {
+  position: sticky;
+  top: 0;
+  z-index: 22;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  height: var(--bf-subbar-h);
+  padding: 0 var(--bf-5);
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.06),
+    0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.pillar-sub-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  min-width: 0;
+}
+.pillar-sub-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin-left: auto;
+}
+.pillar-sub-meta {
+  display: inline-flex;
+  align-items: center;
+  height: var(--bf-h-xs);
+  padding: 0 10px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Sub-bar switcher: one 32px pill per sub-tab (moodboard "view switcher bar"). With kit.js
+   the active pill is one .bf-sub-glider that glides between tabs (FLIP translate, never scaled)
+   and lights the sub-bar's gold rule beneath it; without it the button paints itself. */
+.pillar-subbar .pillar-seg {
+  position: relative;
+  gap: var(--bf-2);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.pillar-subbar .pillar-seg button {
+  position: relative;
+  z-index: 1;
+  height: var(--bf-h);
+  padding: 0 var(--bf-4);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: rgba(5, 14, 12, 0.55);
+  color: var(--bf-text-2);
+  box-shadow: var(--bf-rim);
+  transition:
+    color var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.pillar-subbar .pillar-seg button:not(:disabled):hover {
+  border-color: var(--bf-gold);
+  background: rgba(26, 53, 48, 0.85);
+  color: var(--bf-text);
+}
+.pillar-subbar .pillar-seg button:not(:disabled):active {
+  transform: none;
+  background: rgba(16, 40, 35, 0.95);
+}
+:root:not(.bf-gliders) .pillar-subbar .pillar-seg button.active,
+:root:not(.bf-gliders) .pillar-subbar .pillar-seg button.active:not(:disabled):hover,
+.bf-sub-glider {
+  border: 1px solid var(--bf-gold-hi);
+  background: linear-gradient(180deg, rgba(245, 214, 131, 0.22), rgba(217, 177, 92, 0.07));
+  color: var(--bf-gold-hi);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 195, 0.22),
+    0 0 0 1px rgba(245, 214, 131, 0.18),
+    0 0 12px rgba(245, 214, 131, 0.16);
+}
+:root.bf-gliders .pillar-subbar .pillar-seg button.active,
+:root.bf-gliders .pillar-subbar .pillar-seg button.active:not(:disabled):hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--bf-gold-hi);
+  box-shadow: none;
+}
+.pillar-subbar .pillar-seg button:focus-visible,
+:root.bf-gliders .pillar-subbar .pillar-seg button.active:focus-visible {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+.bf-sub-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  height: var(--bf-h);
+  border-radius: var(--bf-r);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+/* The light it casts on the sub-bar's gold rule (sits exactly on the 1px rule: the pill is
+   centred in the 51px content box, so the rule is 10.5px below its padding box). */
+.bf-sub-glider::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 10.5px);
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(245, 214, 131, 0),
+    var(--bf-gold-hi) 25%,
+    #fff3cf 50%,
+    var(--bf-gold-hi) 75%,
+    rgba(245, 214, 131, 0)
+  );
+  box-shadow: 0 0 8px 1px rgba(245, 214, 131, 0.55);
+}
+
+/* Segmented control (pillar sub-tabs, Hub learnset/TM switch, …) */
+.pillar-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: 10px;
+  background: rgba(5, 14, 12, 0.72);
+}
+.pillar-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-3);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+}
+.pillar-seg button:not(:disabled):hover {
+  border-color: transparent;
+  background: rgba(26, 53, 48, 0.85);
+  color: var(--bf-text);
+}
+.pillar-seg button:focus-visible {
+  box-shadow: var(--bf-focus);
+}
+.pillar-seg button.active,
+.pillar-seg button.active:not(:disabled):hover {
+  border-color: var(--bf-gold-hi);
+  background: linear-gradient(180deg, #1e5f4b 0%, #133f32 100%);
+  color: #fff6dc;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 195, 0.25),
+    0 0 10px rgba(16, 185, 129, 0.22);
+}
+/* Unsaved pip on a sub-tab: pinned to the pill's top-right corner so the pill never grows. */
+.pillar-seg button:has(.sub-dot) {
+  position: relative;
+}
+.pillar-seg .sub-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--bf-s1);
+  border-radius: 50%;
+  background: var(--bf-champagne);
+  box-shadow: 0 0 6px rgba(245, 185, 66, 0.5);
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring);
+}
+/* While the glider travels, inactive pills drop their outline (no double border under the moving
+   plate) and the arriving label inks in as the plate lands rather than ahead of it. */
+.pillar-subbar .pillar-seg.is-gliding button:not(.active) {
+  border-color: transparent;
+  box-shadow: none;
+}
+.pillar-subbar .pillar-seg.is-gliding button.active {
+  animation: bf-sub-ink 340ms var(--bf-ease-out);
+}
+@keyframes bf-sub-ink {
+  0%,
+  35% {
+    color: var(--bf-text-2);
+  }
+}
+/* A pillar with a single view names it on a static plaque: gold diamond pip · display caps. */
+.pillar-seg.is-single {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.pillar-title {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  margin: 0;
+  padding-right: var(--bf-2);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.pillar-title::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 var(--bf-1);
+  border: 1px solid var(--bf-gold);
+  background: linear-gradient(135deg, #fff3cf, var(--bf-gold));
+  box-shadow: 0 0 6px rgba(245, 214, 131, 0.6);
+  transform: rotate(45deg);
+}
+.pillar-title .sub-dot {
+  position: static;
+  flex: none;
+}
+.pillar-seg .sub-sug {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, #f8d878, #d99b26);
+  color: #1d1505;
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-num);
+}
+
+/* ---- Shared mixins --------------------------------------------------------- */
+/* Gold-filigree 9-slice panel (.section is the legacy name of the same frame). */
+.bf-panel,
+.section {
+  position: relative;
+  padding: 12px 15px;
+  border: 10px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 fill / 16px stretch;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #122924 0%, #0d1f1b 100%) padding-box;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+.section {
+  margin: 16px;
+  max-width: 980px;
+}
+.section h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid rgba(217, 177, 92, 0.32);
+  font: 700 16px / 1.2 var(--font-display);
+  color: var(--gold-bright);
+  letter-spacing: 0.03em;
+}
+/* Empty state: faded Frontier crest above the message. */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--bf-3);
+  padding: 40px;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
+  text-align: center;
+}
+.empty::before {
+  content: "";
+  width: 40px;
+  height: 40px;
+  background: url("../assets/frontier-crest.webp") center / contain no-repeat;
+  opacity: 0.45;
+  filter: grayscale(0.5);
+  animation: bf-float 4.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty::before {
+    animation: none;
+  }
+}
+
+/* Small status labels + usage-tier badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--bf-r-pill);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  border: 1px solid var(--gold-border-soft);
+  background: rgba(8, 18, 17, 0.78);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.badge.override {
+  background: rgba(245, 185, 66, 0.2);
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+}
+.badge.edited {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.badge.tier-OU {
+  background: linear-gradient(180deg, #6e2432, #46131d);
+  color: #ffd4dc;
+  border-color: #f43f5e;
+}
+.badge.tier-UU {
+  background: linear-gradient(180deg, #6b4816, #432b0a);
+  color: #fde68a;
+  border-color: #f59e0b;
+}
+.badge.tier-RU {
+  background: linear-gradient(180deg, #4b3175, #2e1b4d);
+  color: #e9d5ff;
+  border-color: #a78bfa;
+}
+.badge.tier-PU {
+  background: linear-gradient(180deg, #175c44, #0d3a2a);
+  color: #a7f3d0;
+  border-color: #34d399;
+}
+.badge.tier-NU {
+  background: linear-gradient(180deg, #184e6e, #0e3147);
+  color: #bae6fd;
+  border-color: #38bdf8;
+}
+
+/* 18 Pokémon type crests (spec 09): type-coloured rim, tinted dark fill, light type ink.
+   .pt-* keep their gradients because surfaces (Hub move tiles) use them as colour fills. */
+.pk-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 9px;
+  border: 1px solid var(--tc, var(--bf-line-2));
+  border-radius: var(--bf-r-pill);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pk-type[class*="pt-"] {
+  background: color-mix(in srgb, var(--tc) 20%, #0b1715);
+  color: color-mix(in srgb, var(--tc) 50%, #ffffff);
+  text-shadow: none;
+}
+.pt-NORMAL {
+  --tc: var(--bf-t-normal);
+  background: linear-gradient(180deg, #a8a77a, #7d7c54);
+}
+.pt-FIRE {
+  --tc: var(--bf-t-fire);
+  background: linear-gradient(180deg, #ee8130, #c25515);
+}
+.pt-WATER {
+  --tc: var(--bf-t-water);
+  background: linear-gradient(180deg, #6390f0, #3460c2);
+}
+.pt-ELECTRIC {
+  --tc: var(--bf-t-electric);
+  background: linear-gradient(180deg, #f7d02c, #c59b0c);
+  color: #1d1503;
+  text-shadow: none;
+}
+.pt-GRASS {
+  --tc: var(--bf-t-grass);
+  background: linear-gradient(180deg, #4db86b, #2c8244);
+}
+.pt-ICE {
+  --tc: var(--bf-t-ice);
+  background: linear-gradient(180deg, #67d4d4, #349d9d);
+  color: #062222;
+  text-shadow: none;
+}
+.pt-FIGHTING {
+  --tc: var(--bf-t-fighting);
+  background: linear-gradient(180deg, #c22e28, #8c1a16);
+}
+.pt-POISON {
+  --tc: var(--bf-t-poison);
+  background: linear-gradient(180deg, #a33ea1, #722170);
+}
+.pt-GROUND {
+  --tc: var(--bf-t-ground);
+  background: linear-gradient(180deg, #d8b256, #a37e2a);
+}
+.pt-FLYING {
+  --tc: var(--bf-t-flying);
+  background: linear-gradient(180deg, #8e86f3, #5c54c4);
+}
+.pt-PSYCHIC {
+  --tc: var(--bf-t-psychic);
+  background: linear-gradient(180deg, #f04d84, #be255a);
+}
+.pt-BUG {
+  --tc: var(--bf-t-bug);
+  background: linear-gradient(180deg, #9db820, #6f860c);
+}
+.pt-ROCK {
+  --tc: var(--bf-t-rock);
+  background: linear-gradient(180deg, #b6a136, #84721a);
+}
+.pt-GHOST {
+  --tc: var(--bf-t-ghost);
+  background: linear-gradient(180deg, #735797, #4c3668);
+}
+.pt-DRAGON {
+  --tc: var(--bf-t-dragon);
+  background: linear-gradient(180deg, #6f35fc, #4719bd);
+}
+.pt-DARK {
+  --tc: var(--bf-t-dark);
+  background: linear-gradient(180deg, #695343, #423328);
+}
+.pt-STEEL {
+  --tc: var(--bf-t-steel);
+  background: linear-gradient(180deg, #8da0b8, #5c6e85);
+}
+.pt-FAIRY {
+  --tc: var(--bf-t-fairy);
+  background: linear-gradient(180deg, #e07db5, #b44b86);
+}
+.bf-ui-ico {
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+
+/* ---- Dialogs (community login / reason; .bf-dialog for any surface) ------- */
+/* Rise in on a spring over a fading, blurring backdrop; sink out in 160ms. Exit uses
+   discrete transitions of display/overlay so the closing frame can animate. */
+dialog.community-dialog,
+dialog.bf-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 fill / 22px stretch;
+  border-radius: 6px;
+  background: #0f241f padding-box;
+  color: var(--bf-text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  transition:
+    opacity 160ms var(--bf-ease),
+    transform 160ms var(--bf-ease),
+    overlay 160ms allow-discrete,
+    display 160ms allow-discrete;
+}
+dialog.community-dialog[open],
+dialog.bf-dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease-out),
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    overlay var(--bf-dur-3) allow-discrete,
+    display var(--bf-dur-3) allow-discrete;
+}
+@starting-style {
+  dialog.community-dialog[open],
+  dialog.bf-dialog[open] {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+dialog.community-dialog::backdrop,
+dialog.bf-dialog::backdrop {
+  background: rgba(3, 9, 8, 0);
+  backdrop-filter: blur(0);
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    backdrop-filter var(--bf-dur-2) var(--bf-ease),
+    overlay var(--bf-dur-2) allow-discrete,
+    display var(--bf-dur-2) allow-discrete;
+}
+dialog.community-dialog[open]::backdrop,
+dialog.bf-dialog[open]::backdrop {
+  background: rgba(3, 9, 8, 0.72);
+  backdrop-filter: blur(2px);
+}
+@starting-style {
+  dialog.community-dialog[open]::backdrop,
+  dialog.bf-dialog[open]::backdrop {
+    background: rgba(3, 9, 8, 0);
+    backdrop-filter: blur(0);
+  }
+}
+.community-dialog form {
+  display: grid;
+  gap: var(--bf-3);
+  padding: var(--bf-3) var(--bf-4) var(--bf-4);
+}
+.community-dialog h2 {
+  margin: 0;
+  padding-bottom: var(--bf-3);
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+  font: 700 var(--bf-fs-xl) / 1.2 var(--bf-font-display);
+  letter-spacing: 0.02em;
+  color: var(--bf-gold-hi);
+}
+.community-dialog p {
+  margin: 0;
+  color: var(--bf-text-2);
+  font: 400 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+}
+.community-dialog label {
+  display: grid;
+  gap: 6px;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 1.2 var(--bf-font-ui);
+}
+.community-dialog input,
+.community-dialog textarea {
+  width: 100%;
+  border-color: var(--bf-line-2);
+  background: var(--bf-s0);
+  font: 500 var(--bf-fs-sm) / 1.4 var(--bf-font-ui);
+}
+.community-dialog input {
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+}
+.community-dialog textarea {
+  min-height: 96px;
+  padding: var(--bf-2) var(--bf-3);
+  resize: vertical;
+}
+/* Themed resize grip: two engraved gold hairlines in the corner instead of the native grabber. */
+.community-dialog textarea::-webkit-resizer {
+  background: linear-gradient(
+    135deg,
+    transparent 50%,
+    var(--bf-line-gold) 50% 58%,
+    transparent 58% 70%,
+    var(--bf-line-gold) 70% 78%,
+    transparent 78%
+  );
+}
+.community-dialog input:hover,
+.community-dialog textarea:hover {
+  border-color: var(--bf-line-gold);
+}
+.community-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--bf-2);
+  padding-top: var(--bf-1);
+}
+.community-dialog-actions button {
+  height: var(--bf-h);
+  padding: 0 var(--bf-4);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+#community-login-status {
+  min-height: 18px;
+  color: var(--bf-champagne);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+}
+#community-login-status:empty {
+  display: none;
+}
+
+/* ---- Community mode chrome ----------------------------------------------- */
+.community-only {
+  display: none;
+}
+body.community-mode .community-only {
+  display: inline-flex;
+}
+body.community-mode #author,
+body.community-mode #password,
+body.community-mode #deploy,
+body.community-mode nav.tabs [data-tab="trainers"],
+body.community-mode nav.tabs [data-tab="assets"],
+body.community-mode nav.tabs [data-tab="addmon"],
+body.community-mode nav.tabs [data-tab="tournaments"],
+body.community-mode nav.tabs [data-tab="stats"] {
+  display: none;
+}
+#community-access {
+  align-items: center;
+  height: var(--bf-h);
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+}
+#community-access[data-state="eligible"] {
+  color: var(--bf-emerald-hi);
+}
+#community-access[data-state="locked"],
+#community-access[data-state="error"] {
+  color: var(--bf-champagne);
+}
+
+/* ---- Status toast (#status; app.js setStatus) ------------------------------ */
+/* Docked bottom-right of the viewport: every sub-bar can carry a working control at its right
+   end (Review N suggestions, Bulk actions), so the toast never sits over chrome; it covers only
+   scrolling content for a moment. Sticky save bars (Add a Mon, the Studio inspector's actions)
+   lift it clear. Rises in on a spring, leaves faster (160ms, sinking); notices that time out
+   show their remaining life as a hairline (--bf-toast-life, set by setStatus). */
+#status {
+  position: fixed;
+  right: var(--bf-5);
+  bottom: var(--bf-toast-lift, var(--bf-5));
+  z-index: 9000;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bf-3);
+  max-width: min(480px, calc(100vw - 40px));
+  padding: 10px var(--bf-4) 10px var(--bf-3);
+  overflow: hidden;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-left: 3px solid var(--bf-tone, var(--bf-gold));
+  border-radius: var(--bf-r);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--bf-tone, var(--bf-gold)) 12%, transparent), transparent 42%),
+    #0d1d1a;
+  box-shadow: var(--bf-rim), var(--bf-sh-pop);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px) scale(0.98);
+  transform-origin: bottom right;
+  pointer-events: none;
+  cursor: pointer;
+  transition:
+    opacity 160ms var(--bf-ease),
+    transform 160ms var(--bf-ease),
+    visibility 160ms;
+}
+body:has(#content .pbk-am-bar, #content .ers .rd-acts) {
+  --bf-toast-lift: 88px;
+}
+#status::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--bf-tone, var(--bf-gold));
+  box-shadow: 0 0 8px var(--bf-tone, var(--bf-gold));
+}
+#status.is-on:not(:empty) {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease-out),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+#status.is-on:not(:empty):not([data-tone="busy"])::before {
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring) 60ms both;
+}
+/* Remaining-life hairline for notices that dismiss themselves (kit.js restarts it per message). */
+#status::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--bf-tone, var(--bf-gold)), transparent);
+  opacity: 0;
+  transform-origin: left;
+}
+#status.is-on:is([data-tone="info"], [data-tone="ok"])::after {
+  opacity: 0.7;
+  animation: bf-toast-life var(--bf-toast-life, 2500ms) linear both;
+}
+@keyframes bf-toast-life {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+#status[data-tone="ok"] {
+  --bf-tone: var(--bf-emerald-hi);
+}
+#status[data-tone="error"] {
+  --bf-tone: var(--bf-ruby);
+}
+#status[data-tone="busy"]::before {
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border: 2px solid rgba(217, 177, 92, 0.3);
+  border-top-color: var(--bf-gold-hi);
+  background: none;
+  box-shadow: none;
+  animation: bf-spin 0.9s linear infinite;
+}
+@keyframes bf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Press ripple (kit.js: Undo / Revert / Reset / header actions) --------- */
+/* A fixed host clipped to the pressed button's box and radius, so no button needs
+   overflow:hidden (corner badges and dirty pips stay visible). */
+.bf-ripple-host {
+  position: fixed;
+  z-index: 9500;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bf-ripple-host > span {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 240, 196, 0.55) 0%,
+    rgba(245, 214, 131, 0.22) 45%,
+    rgba(245, 214, 131, 0) 70%
+  );
+}
+
+/* ---- Reduced motion: every V9 shell animation and transition is off -------- */
+@media (prefers-reduced-motion: reduce) {
+  .bf-btn,
+  .hdr-brand,
+  .hdr-title-stack,
+  body > header::after,
+  .bf-chip,
+  .bf-input,
+  .bf-select,
+  .bf-stepper > button,
+  body > header button,
+  #undo::before,
+  #deploy::before,
+  #staff-auth-btn svg,
+  #staff-auth-btn .auth-check,
+  #staff-auth-pop,
+  #staff-auth-pop.open,
+  #search,
+  .hdr-search-wrap svg,
+  .hdr-sort,
+  nav.tabs button.pillar-btn,
+  nav.tabs button.pillar-btn .nav-ico,
+  nav.tabs.is-live .bf-rail-glider,
+  .pillar-subbar .pillar-seg button,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="checkbox"].bf-toggle,
+  input[type="checkbox"].bf-toggle::after,
+  #bf-tip,
+  #bf-tip.is-on,
+  #status,
+  #status.is-on:not(:empty),
+  dialog.community-dialog,
+  dialog.bf-dialog,
+  dialog.community-dialog[open],
+  dialog.bf-dialog[open],
+  dialog.community-dialog::backdrop,
+  dialog.bf-dialog::backdrop {
+    transition: none;
+  }
+  .hdr-brand::before,
+  .hdr-crest-wrap::after,
+  .bf-btn:is(.is-primary, .is-gold):hover:not(:disabled)::after,
+  body > header #save:not(:disabled):not([aria-invalid="true"]),
+  body > header #save:not(:disabled):not([aria-invalid="true"])::after,
+  body > header #deploy:not(:disabled):hover::after,
+  #staff-auth-btn.authed .auth-led,
+  #staff-auth-pop.open > *,
+  .staff-auth-wrap:has(#staff-auth-btn.authed) .staff-auth-seal,
+  .pillar-dirty-dot,
+  nav.tabs button.pillar-btn .pillar-sug-badge,
+  #suggestion-nav-count:not(:empty),
+  .pillar-seg .sub-dot,
+  .pillar-subbar .pillar-seg.is-gliding button.active,
+  #status.is-on:not(:empty):not([data-tone="busy"])::before,
+  #status[data-tone="busy"]::before,
+  #status.is-on:is([data-tone="info"], [data-tone="ok"])::after {
+    animation: none;
+  }
+  /* Static stand-ins for the living details. */
+  body > header #save:not(:disabled):not([aria-invalid="true"]) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      var(--bf-glow-dirty);
+  }
+  #status.is-on:is([data-tone="info"], [data-tone="ok"])::after {
+    opacity: 0;
+  }
+  .bf-btn:hover:not(:disabled),
+  .bf-btn:active:not(:disabled),
+  .bf-chip:active:not(:disabled),
+  .bf-stepper > button:active:not(:disabled),
+  body > header button:not(:disabled):hover,
+  body > header button:not(:disabled):active,
+  button:not(:disabled):active,
+  #undo:not(:disabled):hover::before,
+  #deploy:not(:disabled):hover::before,
+  #staff-auth-btn:not(:disabled):hover svg,
+  nav.tabs button.pillar-btn:hover .nav-ico,
+  nav.tabs button.pillar-btn:active .nav-ico,
+  .hdr-search-wrap:focus-within svg,
+  input[type="checkbox"].bf-toggle:active:not(:disabled)::after {
+    transform: none;
+  }
+  input[type="checkbox"].bf-toggle:checked:active:not(:disabled)::after {
+    transform: translateX(16px);
+  }
+  #staff-auth-pop,
+  #status {
+    transform: none;
+  }
+  dialog.community-dialog,
+  dialog.bf-dialog {
+    transform: none;
+  }
+}

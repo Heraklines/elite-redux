@@ -108,24 +108,41 @@
     return window.communitySuggestions?.describe?.(item) || [];
   }
 
+  const STATUS_TONES = { pending: "is-gold", approved: "is-ok", applied: "is-info", rejected: "is-danger" };
+  const ARROW =
+    '<svg class="sug-arrow-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const dash = value => (value === "-" || value === "" ? "—" : value);
+
+  function diffRowHtml(row) {
+    return `<div class="sug-diff-row"><span class="sug-diff-field">${esc(row.label)}</span><span class="sug-chip is-old">${esc(dash(row.before))}</span>${ARROW}<span class="sug-chip is-new">${esc(dash(row.after))}</span></div>`;
+  }
+
+  /** Up to three changes inline; any further rows fold into a "Show N more" disclosure. */
   function diffHtml(item) {
-    const groups = describe(item);
-    const count = groups.reduce((sum, group) => sum + group.rows.length, 0);
-    if (!count) {
-      return `<div class="mine-suggestion-empty-diff">The proposed data is attached to this suggestion.</div>`;
+    const rows = describe(item).flatMap(group => group.rows);
+    if (rows.length === 0) {
+      return `<p class="mine-empty-diff">The proposed data is attached to this suggestion.</p>`;
     }
-    return `<details class="mine-suggestion-diff"><summary>View ${count} proposed change${count === 1 ? "" : "s"}</summary>${groups.map(group => `<section><h4>${esc(group.tabLabel)}</h4>${group.rows.map(row => `<div class="mine-diff-row"><span>${esc(row.label)}</span><del>${esc(row.before)}</del><span aria-hidden="true">-&gt;</span><ins>${esc(row.after)}</ins></div>`).join("")}</section>`).join("")}</details>`;
+    const shown = rows.slice(0, 3).map(diffRowHtml).join("");
+    const rest = rows.slice(3);
+    return `<div class="sug-diff mine-diff">${shown}${rest.length > 0 ? `<details class="mine-more"><summary>Show ${rest.length} more change${rest.length === 1 ? "" : "s"}</summary><div class="sug-diff">${rest.map(diffRowHtml).join("")}</div></details>` : ""}</div>`;
   }
 
   function suggestionCard(item) {
     const meta = STATUS_META[item.status] || { label: item.status || "Unknown", className: "unknown" };
-    const reviewed = item.reviewedAt ? `<span>Reviewed ${esc(formatDate(item.reviewedAt))}</span>` : "";
-    const applied = item.appliedAt ? `<span>Applied ${esc(formatDate(item.appliedAt))}</span>` : "";
+    const groups = describe(item);
+    const field = groups[0]?.rows[0]?.label;
+    const title = item.entityLabel || item.entityKey || "Suggestion";
+    const dates = [
+      `Submitted ${formatDate(item.createdAt)}`,
+      item.reviewedAt ? `Reviewed ${formatDate(item.reviewedAt)}` : "",
+      item.appliedAt ? `Applied ${formatDate(item.appliedAt)}` : "",
+    ].filter(Boolean);
     const withdraw =
       item.status === "open"
-        ? `<button type="button" class="mine-withdraw" data-mine-withdraw="${esc(item.id)}">Withdraw</button>`
+        ? `<button type="button" class="bf-btn is-sm is-danger mine-withdraw" data-mine-withdraw="${esc(item.id)}">Withdraw</button>`
         : "";
-    return `<article class="mine-suggestion-card"><header><div><h3>${esc(item.entityLabel || item.entityKey || "Suggestion")}</h3><span class="mine-suggestion-date">Submitted ${esc(formatDate(item.createdAt))}</span></div><span class="mine-status ${esc(meta.className)}">${esc(meta.label)}</span></header>${item.reason ? `<p class="mine-reason">${esc(item.reason)}</p>` : `<p class="mine-reason muted">No reasoning supplied.</p>`}${diffHtml(item)}<footer>${reviewed}${applied}<span class="grow"></span>${withdraw}</footer></article>`;
+    return `<article class="mine-card"><div class="mine-card-head"><h3>${esc(title)}${field && field !== title ? `<span> · ${esc(field)}</span>` : ""}</h3><span class="bf-badge ${STATUS_TONES[meta.className] || ""} mine-status ${esc(meta.className)}">${esc(meta.label)}</span></div>${diffHtml(item)}<p class="mine-reason${item.reason ? "" : " is-muted"}">${esc(item.reason || "No reasoning supplied.")}</p><div class="mine-card-foot"><span>${esc(dates.join(" · "))}</span>${withdraw}</div></article>`;
   }
 
   function drawMine() {
@@ -133,7 +150,7 @@
       return;
     }
     if (!token) {
-      mineRoot.innerHTML = `<section class="mine-suggestions-empty"><h2>My Suggestions</h2><p>Log in with your game account to see every suggestion you have submitted and its review status.</p><button type="button" class="primary" id="mine-login">Log in</button></section>`;
+      mineRoot.innerHTML = `<section class="mine-suggestions"><div class="bf-empty mine-empty"><img src="./assets/ui/nav-suggestions.webp" alt="" width="40" height="40" /><strong>My Suggestions</strong><span>Log in with your game account to see every suggestion you have submitted and its review status.</span><button type="button" class="bf-btn is-gold" id="mine-login">Log in</button></div></section>`;
       mineRoot.querySelector("#mine-login")?.addEventListener("click", () => $("#community-login-dialog").showModal());
       return;
     }
@@ -142,14 +159,20 @@
     const accountCopy = demo
       ? `Demo suggestions saved for ${esc(username)} in this browser.`
       : `Only suggestions submitted by the logged-in account ${esc(username)} are shown here.`;
-    mineRoot.innerHTML = `<div class="mine-suggestions"><div class="mine-suggestions-head"><div><h2>My Suggestions</h2><p>${accountCopy}</p></div><button type="button" id="mine-refresh">Refresh</button></div><div class="mine-filters">${filters
+    const filterLabel = (STATUS_META[mineFilter]?.label || mineFilter).toLowerCase();
+    const body = mineLoading
+      ? `<div class="mine-list">${'<div class="bf-skel mine-skel"></div>'.repeat(3)}</div>`
+      : mineError
+        ? `<div class="sug-review-error" role="alert">${esc(mineError)}</div>`
+        : visible.length > 0
+          ? `<div class="mine-list">${visible.map(suggestionCard).join("")}</div>`
+          : `<div class="bf-empty mine-empty"><img src="./assets/ui/nav-suggestions.webp" alt="" width="40" height="40" /><strong>No ${mineFilter === "all" ? "" : `${filterLabel} `}suggestions</strong><span>Your submitted suggestions will appear here.</span></div>`;
+    mineRoot.innerHTML = `<section class="mine-suggestions"><div class="mine-head"><div><h2>My Suggestions</h2><p>${accountCopy}</p></div><button type="button" class="bf-btn" id="mine-refresh">Refresh</button></div><div class="mine-filters" role="radiogroup" aria-label="Status">${filters
       .map(filter => {
         const meta = filter === "all" ? { label: "All" } : STATUS_META[filter];
-        return `<button type="button" data-mine-filter="${filter}" class="${mineFilter === filter ? "active" : ""}">${esc(meta.label)} <span>${mineCount(filter)}</span></button>`;
+        return `<button type="button" class="bf-chip" role="radio" aria-checked="${mineFilter === filter}" aria-pressed="${mineFilter === filter}" data-mine-filter="${filter}">${esc(meta.label)}<span class="bf-chip-n">${mineCount(filter)}</span></button>`;
       })
-      .join(
-        "",
-      )}</div>${mineLoading ? `<div class="mine-loading">Loading suggestions...</div>` : mineError ? `<div class="mine-error">${esc(mineError)}</div>` : visible.length > 0 ? `<div class="mine-suggestion-list">${visible.map(suggestionCard).join("")}</div>` : `<div class="mine-suggestions-empty"><h3>No ${mineFilter === "all" ? "" : (STATUS_META[mineFilter]?.label || mineFilter).toLowerCase() + " "}suggestions</h3><p>Your submitted suggestions will appear here.</p></div>`}</div>`;
+      .join("")}</div>${body}</section>`;
     mineRoot.querySelector("#mine-refresh")?.addEventListener("click", () => void refreshMine(true));
     mineRoot.querySelectorAll("[data-mine-filter]").forEach(button =>
       button.addEventListener("click", () => {
@@ -392,7 +415,12 @@
       heading.textContent = "PKRM Community Editor";
     }
     const suggestionTab = document.querySelector('nav.tabs [data-tab="suggestions"]');
-    if (suggestionTab) {
+    const suggestionLabel = suggestionTab?.querySelector(".nav-lbl");
+    if (suggestionLabel) {
+      suggestionLabel.textContent = "My Suggestions";
+      suggestionTab.dataset.tipTitle = "My Suggestions";
+      suggestionTab.dataset.tip = "Suggestions you sent and their review status.";
+    } else if (suggestionTab) {
       suggestionTab.innerHTML = `My Suggestions <span id="suggestion-nav-count"></span>`;
     }
     updateAccount();

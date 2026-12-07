@@ -1,0 +1,18 @@
+{
+  "attrsFull": 339,
+  "attrsPartlyOrBetter": 2871,
+  "abilitiesFull": 62,
+  "attrsNotStartedMax": 4,
+  "verifiedClasses": [
+    "AttackTypeImmunityAbAttr",
+    "BerserkOnThresholdAbAttr",
+    "FloatAbAttr",
+    "HpThresholdFormChangeAbAttr",
+    "IgnoreContactAbAttr",
+    "PostDamageForceSwitchAbAttr",
+    "PostDefendContactApplyStatusEffectAbAttr",
+    "PostSummonCopyAbilityAbAttr",
+    "PostSummonWeatherChangeAbAttr",
+    "ReceivedMoveDamageMultiplierAbAttr"
+  ]
+}

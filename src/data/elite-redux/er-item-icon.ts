@@ -9,43 +9,57 @@
 //
 // Most item icons are FRAMES in the shared "items" texture atlas, addressed by
 // a `ModifierType.iconImage` frame name. ER custom items (tactical/reactive held
-// items, elemental Gems, terrain/ward seeds) are instead STANDALONE textures,
-// loaded by key via `loadImage` in loading-scene under the `er_*` convention -
-// they are NOT frames in the atlas. Building their sprite the vanilla way
-// (`scene.add.sprite(x, y, "items", "er_eject_pack")`) asks the atlas for a frame
-// it does not have: Phaser logs `Texture "items" has no frame "er_eject_pack"`
-// and renders a blank / whole-atlas fallback. That is exactly what blanked ER
-// items on the post-battle reward screen (live log 2026-07-18).
-//
-// This resolver is the single place that picks the right source: if the key is
-// its own loaded texture, draw it directly; otherwise fall back to the atlas
-// frame. It mirrors the check the biome shop grid and the summary/held-item
-// getIcon overrides already do, consolidated so every surface behaves the same.
-//
-// Sizing: the standalone er_* textures are 24x24 vs the atlas's ~32x32 frames.
-// Following the getIcon house convention (dee012ee), they are drawn at their
-// NATURAL size here - callers apply whatever per-surface scale they already use
-// for the atlas frame; the resolver only chooses the texture, never rescales.
+// items, elemental Gems, terrain/ward seeds, and Item Studio uploaded icons)
+// are STANDALONE textures, loaded by key via `loadImage` in loading-scene
+// (from `items/er` or `items/custom` in er-assets) or lazily registered from a
+// base64 preview `customIconDataUrl`.
 // =============================================================================
 
 import { globalScene } from "#app/global-scene";
 
+const CUSTOM_ICON_DATA_URLS = new Map<string, string>();
+const PENDING_BASE64_LOADS = new Set<string>();
+
+/** Register an inline data-URL fallback texture for a custom item icon key. */
+export function registerCustomItemIconDataUrl(textureKey: string, dataUrl: string): void {
+  if (!textureKey || !dataUrl || !dataUrl.startsWith("data:image/")) {
+    return;
+  }
+  CUSTOM_ICON_DATA_URLS.set(textureKey, dataUrl);
+}
+
+/** Ensure any inline custom item icon data URL is registered in Phaser's texture cache. */
+export function ensureCustomItemIconTexture(textureKey?: string | null): void {
+  if (!textureKey || !globalScene?.textures) {
+    return;
+  }
+  if (globalScene.textures.exists(textureKey) || PENDING_BASE64_LOADS.has(textureKey)) {
+    return;
+  }
+  const dataUrl = CUSTOM_ICON_DATA_URLS.get(textureKey);
+  if (!dataUrl || typeof globalScene.textures.addBase64 !== "function") {
+    return;
+  }
+  PENDING_BASE64_LOADS.add(textureKey);
+  try {
+    globalScene.textures.addBase64(textureKey, dataUrl);
+  } catch {
+    PENDING_BASE64_LOADS.delete(textureKey);
+  }
+}
+
 /**
  * Build the icon sprite for a `ModifierType.iconImage` at (x, y), transparently
- * handling both atlas frames and ER standalone `er_*` textures.
- *
- * @param x - local x position
- * @param y - local y position
- * @param iconImage - the ModifierType's `iconImage` (an atlas frame name, or an
- *   `er_*` standalone texture key)
+ * handling atlas frames, ER standalone `er_*` textures, and Item Studio custom icons.
  */
 export function addItemIconSprite(x: number, y: number, iconImage?: string | null): Phaser.GameObjects.Sprite {
+  ensureCustomItemIconTexture(iconImage);
   // An atlas frame wins: the ball icons "pb"/"gb"/... are items-atlas frames, but "pb" is also the key of the
   // ball-opening atlas, which would draw its first frame (an open ring) instead of the closed ball.
   if (iconImage != null && globalScene.textures.exists("items") && globalScene.textures.get("items").has?.(iconImage)) {
     return globalScene.add.sprite(x, y, "items", iconImage);
   }
-  // A standalone er_* item is loaded as its OWN texture key - draw it directly.
+  // A standalone er_* or custom item icon is loaded as its OWN texture key - draw it directly.
   if (iconImage != null && globalScene.textures.exists(iconImage)) {
     return globalScene.add.sprite(x, y, iconImage);
   }

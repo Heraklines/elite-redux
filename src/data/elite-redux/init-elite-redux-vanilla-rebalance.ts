@@ -104,6 +104,7 @@ import {
   SelfStatDropImmunityAbAttr,
   StabBoostAbAttr,
   StatMultiplierAbAttr,
+  type StatMultiplierAbAttrParams,
   StatusEffectImmunityAbAttr,
   TypeImmunityStatStageChangeAbAttr,
   UserFieldBattlerTagImmunityAbAttr,
@@ -113,6 +114,8 @@ import type { Ability } from "#abilities/ability";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import { allAbilities, allMoves } from "#data/data-lists";
+import { gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
+import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import {
   AllyHigherStatMultiplierAbAttr,
   BallRecoveryAbAttr,
@@ -194,6 +197,7 @@ import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
 import { BerryModifier, FieldEffectModifier } from "#modifiers/modifier";
 import type { Move } from "#moves/move";
+import type { PokemonAttackCondition } from "#types/ability-types";
 import { NumberHolder, randSeedInt } from "#utils/common";
 import i18next from "i18next";
 
@@ -629,7 +633,9 @@ const ABILITY_PATCHERS: ReadonlyMap<AbilityId, (ability: MutableAbility) => void
         new ProvenanceBypassSpeedChanceAbAttr(30, "quick-draw:proc"),
         new MovePowerBoostAbAttr(
           (user, target) =>
-            hasCommandAbilityProvenance(user, "quick-draw:proc") && (target?.hasAbility(AbilityId.QUICK_DRAW) ?? false),
+            hasCommandAbilityProvenance(user, "quick-draw:proc")
+            && target != null
+            && abilityQuery(target, ENGINE_QUERY.QUICK_DRAW_TARGET),
           2,
         ),
       );
@@ -1553,14 +1559,18 @@ const ABILITY_PATCHERS: ReadonlyMap<AbilityId, (ability: MutableAbility) => void
     AbilityId.PLUS,
     ab => {
       ab.attrs = ab.attrs.filter(a => !(a instanceof StatMultiplierAbAttr));
-      ab.attrs.push(new MovePowerBoostAbAttr(user => user.getAllies().some(a => a.hasAbility(AbilityId.MINUS)), 2));
+      ab.attrs.push(
+        new MovePowerBoostAbAttr(user => user.getAllies().some(a => abilityQuery(a, ENGINE_QUERY.MINUS_PAIRING)), 2),
+      );
     },
   ],
   [
     AbilityId.MINUS,
     ab => {
       ab.attrs = ab.attrs.filter(a => !(a instanceof StatMultiplierAbAttr));
-      ab.attrs.push(new MovePowerBoostAbAttr(user => user.getAllies().some(a => a.hasAbility(AbilityId.PLUS)), 2));
+      ab.attrs.push(
+        new MovePowerBoostAbAttr(user => user.getAllies().some(a => abilityQuery(a, ENGINE_QUERY.PLUS_PAIRING)), 2),
+      );
     },
   ],
 
@@ -1881,7 +1891,7 @@ const ABILITY_PATCHERS: ReadonlyMap<AbilityId, (ability: MutableAbility) => void
 // holder destroys every Berry held by opposing Pokemon (to almost any holder
 // a Black Sludge is a dead item anyway). The two lose-an-item clauses have no
 // pokerogue equivalent and are deliberately skipped.
-class ErTransmuteOpposingBerriesAbAttr extends PostSummonAbAttr {
+export class ErTransmuteOpposingBerriesAbAttr extends PostSummonAbAttr {
   constructor() {
     super(true);
   }
@@ -1924,7 +1934,7 @@ class ErTransmuteOpposingBerriesAbAttr extends PostSummonAbAttr {
   }
 }
 
-class ClearOpponentStatBuffsOnSummonAbAttr extends PostSummonAbAttr {
+export class ClearOpponentStatBuffsOnSummonAbAttr extends PostSummonAbAttr {
   constructor() {
     super(true);
   }
@@ -2244,13 +2254,13 @@ function patchWeatherSummoner(ability: MutableAbility, weather: WeatherType, tur
  * from Mystical Rock. Re-apply the extender on top of ER's base so the bonus is preserved
  * (mirrors arena.trySetWeather's own FieldEffectModifier hook). No-op without the item.
  */
-function erFieldTurnsWithItems(pokemon: Pokemon, baseTurns: number): number {
+export function erFieldTurnsWithItems(pokemon: Pokemon, baseTurns: number): number {
   const dur = new NumberHolder(baseTurns);
   globalScene.applyModifier(FieldEffectModifier, pokemon.isPlayer(), pokemon, dur);
   return dur.value;
 }
 
-class ErWeatherSummonAbAttr extends PostSummonWeatherChangeAbAttr {
+export class ErWeatherSummonAbAttr extends PostSummonWeatherChangeAbAttr {
   private readonly erTurns: number;
 
   constructor(weather: WeatherType, turns: number) {
@@ -2272,7 +2282,7 @@ class ErWeatherSummonAbAttr extends PostSummonWeatherChangeAbAttr {
 }
 
 /** Same as ErWeatherSummonAbAttr but for the post-biome-change weather setter. */
-class ErBiomeChangeWeatherAbAttr extends PostBiomeChangeWeatherChangeAbAttr {
+export class ErBiomeChangeWeatherAbAttr extends PostBiomeChangeWeatherChangeAbAttr {
   private readonly erTurns: number;
 
   constructor(weather: WeatherType, turns: number) {
@@ -2310,7 +2320,7 @@ function patchTerrainSummoner(ability: MutableAbility, turns: number): void {
   }
 }
 
-class ErTerrainSummonAbAttr extends PostSummonTerrainChangeAbAttr {
+export class ErTerrainSummonAbAttr extends PostSummonTerrainChangeAbAttr {
   private readonly erTurns: number;
 
   constructor(terrain: TerrainType, turns: number) {
@@ -2448,7 +2458,15 @@ function patchBadDreams(ability: MutableAbility): void {
 }
 
 /** ER Bad Dreams: 1/4 max HP per turn instead of vanilla's 1/8. */
-class ErBadDreamsAbAttr extends PostTurnHurtIfSleepingAbAttr {
+export class ErBadDreamsAbAttr extends PostTurnHurtIfSleepingAbAttr {
+  /** Share of each sleeping foe's max HP lost per turn, in percent (ability studio param; the default is ER's 25). */
+  public readonly damagePercent: number;
+
+  constructor(damagePercent = 25) {
+    super();
+    this.damagePercent = damagePercent;
+  }
+
   public override apply(params: Parameters<PostTurnHurtIfSleepingAbAttr["apply"]>[0]): void {
     if (params.simulated) {
       return;
@@ -2463,7 +2481,7 @@ class ErBadDreamsAbAttr extends PostTurnHurtIfSleepingAbAttr {
         continue;
       }
       // 1/4 max HP (ER) instead of vanilla's 1/8.
-      const damage = Math.max(1, Math.floor(opp.getMaxHp() / 4));
+      const damage = Math.max(1, Math.floor((opp.getMaxHp() * this.damagePercent) / 100));
       opp.damageAndUpdate(damage, { result: HitResult.INDIRECT });
     }
   }
@@ -2582,12 +2600,34 @@ function patchDefeatistThreshold(ability: MutableAbility): void {
   conditions.push(p => p.getHpRatio() <= 1 / 3);
 }
 
-class ErDefeatistStatMultiplierAbAttr extends StatMultiplierAbAttr {
-  public override canApply(params: Parameters<StatMultiplierAbAttr["canApply"]>[0]): boolean {
-    if (!super.canApply(params)) {
-      return false;
-    }
-    return params.pokemon.getHpRatio() <= 1 / 3;
+export class ErDefeatistStatMultiplierAbAttr extends StatMultiplierAbAttr {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: StatMultiplierAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Ability studio: the former literal threshold `1 / 3` is now the percent argument `hpPercent` (default 33). The game's own
+   * `getHpRatio()` is rounded to two decimals, so `ratio <= 1 / 3` and `ratio <= 33 / 100` agree for every possible ratio.
+   */
+  private readonly hpPercent: number;
+
+  constructor(stat: BattleStat, multiplier: number, condition?: PokemonAttackCondition, hpPercent = 33) {
+    super(stat, multiplier, condition);
+    this.hpPercent = hpPercent;
+  }
+
+  /** Tier B split (ability studio spec 3.1), original clause order: `guards`, then `gate`. */
+  public override canApply(params: StatMultiplierAbAttrParams): boolean {
+    return gatedCanApply<StatMultiplierAbAttrParams>(this, params);
+  }
+
+  /** Clause 1: the parent's test (the stat is the one this attr multiplies, and the optional attack condition). */
+  public guards(params: StatMultiplierAbAttrParams): boolean {
+    return super.canApply(params);
+  }
+
+  /** Clause 2, the replaceable condition: my HP ratio is at most a third. */
+  public gate(params: StatMultiplierAbAttrParams): boolean {
+    return params.pokemon.getHpRatio() <= this.hpPercent / 100;
   }
 }
 
@@ -2712,18 +2752,31 @@ function patchMagicianPredicate(ability: MutableAbility): void {
   }
 }
 
-class ErMagicianStealAbAttr extends PostAttackStealHeldItemAbAttr {
+export class ErMagicianStealAbAttr extends PostAttackStealHeldItemAbAttr {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride:
+    | ((params: Parameters<PostAttackStealHeldItemAbAttr["canApply"]>[0]) => boolean)
+    | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `canApply = gate && residual`, the original clause order, no guards.
+   * The residual is the inherited steal rule, which draws a random number, so it must stay behind the gate.
+   */
   public override canApply(params: Parameters<PostAttackStealHeldItemAbAttr["canApply"]>[0]): boolean {
-    // Require the move to NOT make contact (ER convention).
-    if (
-      params.move.doesFlagEffectApply({
-        flag: MoveFlags.MAKES_CONTACT,
-        user: params.pokemon,
-        target: params.opponent,
-      })
-    ) {
-      return false;
-    }
+    return gatedCanApply<Parameters<PostAttackStealHeldItemAbAttr["canApply"]>[0]>(this, params);
+  }
+
+  /** The replaceable condition (ER convention): the move does NOT make contact. */
+  public gate(params: Parameters<PostAttackStealHeldItemAbAttr["canApply"]>[0]): boolean {
+    return !params.move.doesFlagEffectApply({
+      flag: MoveFlags.MAKES_CONTACT,
+      user: params.pokemon,
+      target: params.opponent,
+    });
+  }
+
+  /** Feasibility that stays in the class: the inherited steal rule (damaging move, real hit, a takeable item, one random pick). */
+  public residual(params: Parameters<PostAttackStealHeldItemAbAttr["canApply"]>[0]): boolean {
     return super.canApply(params);
   }
 }

@@ -29,6 +29,7 @@ import {
   abilityStudioAbilityReferencesSource,
   abilityStudioRuntimeComponentIsActive,
 } from "#data/elite-redux/ability-studio/runtime-capabilities";
+import type { AbilityStudioRuntimeComponentRule } from "#data/elite-redux/ability-studio/runtime-components";
 import {
   ABILITY_STUDIO_DIRECT_SOURCE_ABILITY_IDS,
   AbilityStudioRuntimeCapabilityAbAttr,
@@ -75,6 +76,30 @@ class GuardedReusableEffectAbAttr extends PostAttackAbAttr {
 
   override apply(_params: PostMoveInteractionAbAttrParams): void {
     this.state.applications++;
+  }
+}
+
+/** Picks in canApply and acts on the pick in apply, like ScavengerLootAbAttr (lootItem) and Magician (stolenItem). */
+class PicksInCanApplyAbAttr extends PostAttackAbAttr {
+  private pick: string | undefined;
+  private readonly state: { checks: number; log: string[]; rolls?: boolean[] };
+
+  constructor(state: { checks: number; log: string[]; rolls?: boolean[] }) {
+    super(() => true, true);
+    this.state = state;
+  }
+
+  /** Each call draws once; `rolls` (default all pass) decides whether the draw succeeds. */
+  override canApply(_params: PostMoveInteractionAbAttrParams): boolean {
+    this.state.checks++;
+    const ok = this.state.rolls?.shift() ?? true;
+    this.pick = ok ? `pick-${this.state.checks}` : undefined;
+    return ok;
+  }
+
+  override apply(_params: PostMoveInteractionAbAttrParams): void {
+    this.state.log.push(this.pick ?? "nothing picked");
+    this.pick = undefined;
   }
 }
 
@@ -496,6 +521,83 @@ describe("Ability Studio", () => {
     expect(compiled.attrs[1].getCondition()?.(pokemon as never)).toBe(false);
     compiled.attrs[0].apply({ pokemon, simulated: false } as never);
     expect(compiled.attrs[1].getCondition()?.(pokemon as never)).toBe(true);
+  });
+
+  it("applies an attr on the same instance its own event IF gate checked (Scavenger, Magician)", () => {
+    const state = { checks: 0, log: [] as string[], rolls: [] as boolean[] };
+    const source = new AbBuilder(AbilityId.BLAZE, 3).attr(PicksInCanApplyAbAttr, state).build();
+    const ref = { abilityId: AbilityId.BLAZE, attrIndex: 0, attrType: "PicksInCanApplyAbAttr" };
+    const compileRule = (rule: AbilityStudioRuntimeComponentRule) =>
+      compileAbilityStudioBlueprint(
+        { ...blueprint, includes: [], modifiers: [], rules: [], componentRules: [rule] },
+        id => (id === AbilityId.BLAZE ? source : undefined),
+      ).attrs.find(attr => attr.constructor.name === "PicksInCanApplyAbAttr")!;
+    const dispatch = (roll: number) => ({
+      pokemon: { battleData: {}, randBattleSeedInt: () => roll },
+      simulated: false,
+    });
+
+    // The gate and the effect share one clone: the effect acts on the pick the gate just made.
+    const carrier = compileRule({
+      key: "loot",
+      hook: ref,
+      chance: 100,
+      conditions: [{ ...ref, kind: "event" }],
+      effects: [ref],
+    });
+    const first = dispatch(0);
+    expect(carrier.canApply(first as never)).toBe(true);
+    carrier.apply(first as never);
+    // Before the fix the effect ran on a second clone that never saw canApply: "nothing picked".
+    expect(state.log).toEqual(["pick-1"]);
+
+    // A stale pick is never used. Dispatch 1: the HP condition fails, so the gate runs and picks, then the chance fails.
+    // Dispatch 2: the HP condition passes and short-circuits the `any` rule before the gate, so the effect must check
+    // again and act on a fresh pick, not on dispatch 1's.
+    state.checks = 0;
+    state.log.length = 0;
+    const anyRule = compileRule({
+      key: "loot-any",
+      hook: ref,
+      chance: 50,
+      conditionLogic: "any",
+      conditions: [
+        { kind: "holder-hp", minPercent: 50 },
+        { ...ref, kind: "event" },
+      ],
+      effects: [ref],
+    });
+    const at = (hpRatio: number, roll: number) => ({
+      pokemon: { battleData: {}, randBattleSeedInt: () => roll, getHpRatio: () => hpRatio },
+      simulated: false,
+    });
+    expect(anyRule.canApply(at(0.1, 99) as never)).toBe(false);
+    expect(state.checks).toBe(1);
+    const second = at(1, 0);
+    expect(anyRule.canApply(second as never)).toBe(true);
+    anyRule.apply(second as never);
+    expect(state.log).toEqual(["pick-2"]);
+
+    // A gate that RAN and failed ends the attempt, even when another `any` condition lets the rule fire: one draw, no
+    // loot, no second roll by the effect (ScavengerLootAbAttr: a failed draw is the end of that attempt).
+    state.checks = 0;
+    state.log.length = 0;
+    state.rolls = [false, true];
+    const gateFirst = compileRule({
+      key: "loot-gate-first",
+      hook: ref,
+      chance: 100,
+      conditionLogic: "any",
+      conditions: [
+        { ...ref, kind: "event" },
+        { kind: "holder-hp", minPercent: 50 },
+      ],
+      effects: [ref],
+    });
+    // The HP condition passes, but the only effect is the failed draw: nothing is left to do, so the rule does not fire.
+    expect(gateFirst.canApply(at(1, 0) as never)).toBe(false);
+    expect(state.checks).toBe(1);
+    expect(state.log).toEqual([]);
   });
 
   it("observes an event IF gate across different runtime hooks", () => {

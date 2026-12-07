@@ -40,6 +40,12 @@
 //   ALLOWED_ORIGIN        — the editor's origin (or "*")
 // =============================================================================
 
+// The pure, game-free vocabulary (spec section 5): the validator core takes the vocabulary as an argument and
+// imports no registry, and the vocabulary itself is the bundled JSON the catalog generator writes. A drift
+// test (test/tests/elite-redux/decomp/catalog.test.ts) compares its hash with the one the game computes.
+import bundledVocabulary from "../../../editor/data/vocabulary.json";
+import { validateCompositionWith } from "../../../src/data/elite-redux/ability-studio/vocabulary/validate-core";
+import type { VocabularyJson } from "../../../src/data/elite-redux/ability-studio/vocabulary/vocabulary-json";
 import {
   type CustomTrainerConflict,
   commitCustomTrainersWithRetry,
@@ -115,6 +121,21 @@ const DEFAULT_WORKFLOW_FILE = "deploy-staging.yml";
 
 type ValidationResult = { ok: true } | { ok: false; error: string };
 
+/** The vocabulary the worker validates `composition` against (bundled at deploy time, never read from the game). */
+export const BUNDLED_VOCABULARY = bundledVocabulary as unknown as VocabularyJson;
+
+/**
+ * Plain-language problems with a V2 `composition` array (block ids exist, params match their schema and range,
+ * `requires` is covered by what the trigger provides, no unknown fields); empty when valid.
+ */
+export function validateComposition(
+  rules: unknown,
+  path = "composition",
+  vocabulary: VocabularyJson = BUNDLED_VOCABULARY,
+): string[] {
+  return validateCompositionWith(rules, vocabulary, path);
+}
+
 interface EditableFile {
   /** Repo path the delta is merged into (the ONLY paths this Worker writes). */
   path: string;
@@ -181,6 +202,17 @@ function validateSpeciesTuningDelta(delta: unknown): ValidationResult {
       } else if (field === "cost") {
         if (value !== null && !(isFiniteNumber(value) && value >= 1 && value <= 50)) {
           return { ok: false, error: `${key}.cost: must be 1-50 or null` };
+        }
+      } else if (field === "baseStats") {
+        if (
+          value !== null
+          && !(
+            Array.isArray(value)
+            && value.length === 6
+            && value.every(v => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 255)
+          )
+        ) {
+          return { ok: false, error: `${key}.baseStats: must be 6 integers 1-255 or null` };
         }
       } else {
         return { ok: false, error: `${key}: unknown field "${field}"` };
@@ -851,8 +883,19 @@ export function validateCustomAbilitiesDelta(
     if (!isPlainObject(value)) {
       return { ok: false, error: `${key}: ability must be an object or null` };
     }
-    if (value.version !== 1) {
-      return { ok: false, error: `${key}.version: must be 1` };
+    // Version 2 is the block (WHEN / IF / DO) form and must carry a non-empty `composition` array.
+    // The game validates the blocks themselves when it compiles the ability.
+    if (value.version !== 1 && value.version !== 2) {
+      return { ok: false, error: `${key}.version: must be 1 or 2` };
+    }
+    if (value.composition !== undefined && (!Array.isArray(value.composition) || value.composition.length > 24)) {
+      return { ok: false, error: `${key}.composition: must be an array of at most 24 rules` };
+    }
+    if (value.version === 2 && (!Array.isArray(value.composition) || value.composition.length === 0)) {
+      return { ok: false, error: `${key}.composition: version 2 needs at least one block rule` };
+    }
+    if (value.version === 1 && value.composition !== undefined) {
+      return { ok: false, error: `${key}.composition: needs version 2` };
     }
     if (!Number.isInteger(value.id) || (value.id as number) < 20000 || (value.id as number) > 29999) {
       return { ok: false, error: `${key}.id: must be 20000-29999` };
@@ -938,6 +981,12 @@ export function validateCustomAbilitiesDelta(
         componentRuleKeys.add(ruleKey);
       }
     }
+    if (value.composition !== undefined) {
+      const problems = validateComposition(value.composition, `${key}.composition`);
+      if (problems.length > 0) {
+        return { ok: false, error: problems[0] };
+      }
+    }
     if (!Array.isArray(value.rules) || value.rules.length > 24) {
       return { ok: false, error: `${key}.rules: must contain at most 24 entries` };
     }
@@ -948,6 +997,7 @@ export function validateCustomAbilitiesDelta(
       value.includes.length
         + (Array.isArray(value.mechanics) ? value.mechanics.length : 0)
         + (Array.isArray(value.componentRules) ? value.componentRules.length : 0)
+        + (Array.isArray(value.composition) ? value.composition.length : 0)
         + value.rules.length
         + value.modifiers.length
       === 0
@@ -1051,6 +1101,74 @@ export function validateCustomAbilitiesDelta(
   return { ok: true };
 }
 
+const CUSTOM_ITEM_TIERS = new Set(["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"]);
+function validateCustomItemsDelta(delta: unknown): ValidationResult {
+  if (!isPlainObject(delta)) {
+    return { ok: false, error: "delta must be an object" };
+  }
+  for (const [key, entry] of Object.entries(delta)) {
+    if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(key)) {
+      return { ok: false, error: `bad custom item key: ${key}` };
+    }
+    if (entry === null) {
+      continue;
+    }
+    if (!isPlainObject(entry)) {
+      return { ok: false, error: `${key}: must be an object or null` };
+    }
+    if (typeof entry.name !== "string" || entry.name.trim().length === 0 || entry.name.length > 48) {
+      return { ok: false, error: `${key}.name: required (1-48 chars)` };
+    }
+    if (
+      typeof entry.description !== "string"
+      || entry.description.trim().length === 0
+      || entry.description.length > 300
+    ) {
+      return { ok: false, error: `${key}.description: required (1-300 chars)` };
+    }
+    if (entry.kind !== "held" && entry.kind !== "consumable" && entry.kind !== "passive") {
+      return { ok: false, error: `${key}.kind: must be "held", "consumable", or "passive"` };
+    }
+    if (!CUSTOM_ITEM_TIERS.has(String(entry.tier))) {
+      return { ok: false, error: `${key}.tier: invalid tier` };
+    }
+    if (!(isFiniteNumber(entry.weight) && entry.weight >= 0 && entry.weight <= 1000)) {
+      return { ok: false, error: `${key}.weight: must be 0-1000` };
+    }
+    if (!(Number.isInteger(entry.maxStack) && (entry.maxStack as number) >= 1 && (entry.maxStack as number) <= 99)) {
+      return { ok: false, error: `${key}.maxStack: must be 1-99` };
+    }
+    if (entry.charges !== undefined && entry.charges !== null) {
+      if (!isPlainObject(entry.charges)) {
+        return { ok: false, error: `${key}.charges: must be an object` };
+      }
+      const maxCh = entry.charges.maxCharges;
+      if (!Number.isInteger(maxCh) || (maxCh as number) < 1 || (maxCh as number) > 99) {
+        return { ok: false, error: `${key}.charges.maxCharges: must be 1-99` };
+      }
+      const startCh = entry.charges.startCharges;
+      if (
+        startCh !== undefined
+        && (!Number.isInteger(startCh) || (startCh as number) < 0 || (startCh as number) > (maxCh as number))
+      ) {
+        return { ok: false, error: `${key}.charges.startCharges: must be 0..maxCharges` };
+      }
+      const rw = entry.charges.rechargeWaves;
+      if (rw !== undefined && (!Number.isInteger(rw) || (rw as number) < 0 || (rw as number) > 999)) {
+        return { ok: false, error: `${key}.charges.rechargeWaves: must be 0-999` };
+      }
+    }
+    if (
+      entry.customIconUrl !== undefined
+      && entry.customIconUrl !== ""
+      && (typeof entry.customIconUrl !== "string" || entry.customIconUrl.length > 260)
+    ) {
+      return { ok: false, error: `${key}.customIconUrl: invalid path/URL` };
+    }
+  }
+  return { ok: true };
+}
+
 /** The ONLY repo paths this Worker will ever write. */
 const EDITABLE_FILES: Record<string, EditableFile> = {
   "egg-moves": {
@@ -1107,6 +1225,11 @@ const EDITABLE_FILES: Record<string, EditableFile> = {
     path: "src/data/elite-redux/er-species-abilities.json",
     label: "species abilities",
     validate: validateSpeciesAbilitiesDelta,
+  },
+  "custom-items": {
+    path: "src/data/elite-redux/er-custom-items.json",
+    label: "custom items",
+    validate: validateCustomItemsDelta,
   },
   "custom-abilities": {
     path: "src/data/elite-redux/er-custom-abilities.json",
@@ -1802,7 +1925,18 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
     return json({ ok: false, error: `github read failed: ${getRes.status}` }, 502, env);
   }
 
-  const merged = sortKeysDeep(deepMerge(existing, body.delta)) as Record<string, unknown>;
+  let effectiveDelta = body.delta;
+  let itemIconsAssetsCommit: string | undefined;
+  if (body.file === "custom-items" && isPlainObject(body.delta)) {
+    const offloaded = await offloadCustomItemIconsToAssets(body.delta, body.author, env);
+    if (!offloaded.ok) {
+      return json({ ok: false, error: offloaded.error }, 502, env);
+    }
+    effectiveDelta = offloaded.delta;
+    itemIconsAssetsCommit = offloaded.assetsCommit;
+  }
+
+  const merged = sortKeysDeep(deepMerge(existing, effectiveDelta)) as Record<string, unknown>;
   if (body.file === "custom-abilities") {
     const mergedValidation = validateCustomAbilitiesDelta(merged);
     if (!mergedValidation.ok) {
@@ -1838,7 +1972,14 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
     }
   }
   return json(
-    { ok: true, commit: committed.commit?.sha, url: committed.commit?.html_url, deployed, deployError },
+    {
+      ok: true,
+      commit: committed.commit?.sha,
+      url: committed.commit?.html_url,
+      ...(itemIconsAssetsCommit ? { assetsCommit: itemIconsAssetsCommit } : {}),
+      deployed,
+      deployError,
+    },
     200,
     env,
   );
@@ -2257,6 +2398,239 @@ async function handleTrainerSpriteUpload(body: TrainerSpriteUploadBody, env: Env
       catalogCommit: catalog.commit,
       key,
       entry: { key, ...trainerSpriteCatalogEntry(body) },
+    },
+    200,
+    env,
+  );
+}
+
+interface ItemIconUploadBody {
+  password?: string;
+  key?: string;
+  label?: string;
+  pngBase64?: string;
+  tags?: string[];
+  author?: string;
+  license?: string;
+  rightsConfirmed?: boolean;
+}
+
+interface CustomItemIconManifestEntry {
+  key: string;
+  label: string;
+  file: string;
+  tags: string[];
+  author: string;
+  license: string;
+  updatedAt: string;
+}
+
+interface CustomItemIconManifest {
+  version: 1;
+  icons: Record<string, CustomItemIconManifestEntry>;
+}
+
+const CUSTOM_ITEM_ICON_MANIFEST_PATH = "images/items/custom/manifest.json";
+
+function parseImageDataBase64(raw: string): { ext: "png" | "webp"; base64: string } | null {
+  const trimmed = String(raw || "").trim();
+  const m = trimmed.match(/^data:image\/(png|webp);base64,([A-Za-z0-9+/=\s]+)$/i);
+  const b64 = (m ? m[2] : trimmed).replace(/\s+/g, "");
+  if (b64.length < 16 || b64.length > 2_000_000) {
+    return null;
+  }
+  if (b64.startsWith("iVBORw0KGgo")) {
+    return { ext: "png", base64: b64 };
+  }
+  if (b64.startsWith("UklGR")) {
+    return { ext: "webp", base64: b64 };
+  }
+  return null;
+}
+
+async function readCustomItemIconManifest(env: Env): Promise<CustomItemIconManifest> {
+  const repo = env.ASSETS_REPO || "Heraklines/er-assets";
+  const branch = env.ASSETS_BRANCH || "main";
+  const url = `https://api.github.com/repos/${repo}/contents/${CUSTOM_ITEM_ICON_MANIFEST_PATH}?ref=${encodeURIComponent(branch)}`;
+  try {
+    const res = await fetch(url, { headers: ghHeaders(env) });
+    if (res.ok) {
+      const meta = (await res.json()) as { content?: string };
+      if (meta.content) {
+        const parsed = JSON.parse(fromBase64(meta.content)) as Partial<CustomItemIconManifest>;
+        if (parsed && isPlainObject(parsed.icons)) {
+          return { version: 1, icons: parsed.icons as Record<string, CustomItemIconManifestEntry> };
+        }
+      }
+    }
+  } catch {
+    // Missing or unreadable manifest starts fresh.
+  }
+  return { version: 1, icons: {} };
+}
+
+async function offloadCustomItemIconsToAssets(
+  delta: Record<string, unknown>,
+  author: string | undefined,
+  env: Env,
+): Promise<{ ok: true; delta: Record<string, unknown>; assetsCommit?: string } | { ok: false; error: string }> {
+  const pending: {
+    itemKey: string;
+    iconKey: string;
+    label: string;
+    ext: "png" | "webp";
+    base64: string;
+    kind: string;
+  }[] = [];
+  for (const [itemKey, rawEntry] of Object.entries(delta)) {
+    if (!isPlainObject(rawEntry)) {
+      continue;
+    }
+    const dataUrl = typeof rawEntry.customIconDataUrl === "string" ? rawEntry.customIconDataUrl : "";
+    if (!dataUrl.startsWith("data:image/")) {
+      continue;
+    }
+    const parsed = parseImageDataBase64(dataUrl);
+    if (!parsed) {
+      continue;
+    }
+    const cleanSlug = itemKey
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 48);
+    const iconKey = cleanSlug.startsWith("er_custom_") ? cleanSlug : `er_custom_${cleanSlug || "item"}`;
+    pending.push({
+      itemKey,
+      iconKey,
+      label: String(rawEntry.name || itemKey).slice(0, 80),
+      ext: parsed.ext,
+      base64: parsed.base64,
+      kind: String(rawEntry.kind || "held"),
+    });
+  }
+  if (pending.length === 0) {
+    return { ok: true, delta };
+  }
+  const manifest = await readCustomItemIconManifest(env);
+  const now = new Date().toISOString();
+  const cleanAuthor = typeof author === "string" ? author.slice(0, 80).trim() : "";
+  const assetEntries: { path: string; contentBase64: string }[] = [];
+  const nextDelta: Record<string, unknown> = { ...delta };
+  for (const item of pending) {
+    const filePath = `images/items/custom/${item.iconKey}.${item.ext}`;
+    assetEntries.push({ path: filePath, contentBase64: item.base64 });
+    manifest.icons[item.iconKey] = {
+      key: item.iconKey,
+      label: item.label,
+      file: filePath,
+      tags: [item.kind, "item-studio"],
+      author: cleanAuthor,
+      license: "original",
+      updatedAt: now,
+    };
+    const prevObj = nextDelta[item.itemKey] as Record<string, unknown>;
+    nextDelta[item.itemKey] = {
+      ...prevObj,
+      icon: item.iconKey,
+      customIconUrl: filePath,
+      customIconDataUrl: "",
+    };
+  }
+  manifest.icons = sortKeysDeep(manifest.icons) as Record<string, CustomItemIconManifestEntry>;
+  assetEntries.push({
+    path: CUSTOM_ITEM_ICON_MANIFEST_PATH,
+    contentBase64: toBase64(`${JSON.stringify(manifest, null, 2)}
+`),
+  });
+  const committed = await commitAssetTree(
+    env,
+    assetEntries,
+    `editor: custom item icon${pending.length === 1 ? ` ${pending[0].iconKey}` : `s (${pending.length})`}`,
+  );
+  if (!committed.ok) {
+    return { ok: false, error: committed.error };
+  }
+  return { ok: true, delta: nextDelta, assetsCommit: committed.commit };
+}
+
+/**
+ * Upload a standalone custom item icon (PNG/WebP) to Heraklines/er-assets under
+ * `images/items/custom/<key>.<ext>` and register it in `images/items/custom/manifest.json`
+ * so both the Assets tab and Item Studio can reuse it across future items.
+ */
+async function handleItemIconUpload(body: ItemIconUploadBody, env: Env): Promise<Response> {
+  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+    return json({ ok: false, error: "unauthorized" }, 401, env);
+  }
+  const rawKey = String(body.key || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const label = String(body.label || "").trim();
+  const license = body.license || "original";
+  if (!/^[a-z0-9_]{2,64}$/.test(rawKey) || label.length === 0 || label.length > 80) {
+    return json({ ok: false, error: "key or label is invalid" }, 400, env);
+  }
+  if (!new Set(["original", "cc0", "cc-by", "permission", "unknown"]).has(license)) {
+    return json({ ok: false, error: "unknown license value" }, 400, env);
+  }
+  if (body.rightsConfirmed === false) {
+    return json({ ok: false, error: "rights confirmation is required" }, 400, env);
+  }
+  const parsed = parseImageDataBase64(body.pngBase64 || "");
+  if (!parsed) {
+    return json({ ok: false, error: "PNG or WebP image is missing, invalid, or over ~1.5MB" }, 400, env);
+  }
+  const tags = Array.isArray(body.tags)
+    ? body.tags
+        .map(t => String(t || "").trim())
+        .filter(t => t.length > 0 && t.length <= 32)
+        .slice(0, 12)
+    : [];
+  const key = rawKey.startsWith("er_custom_") ? rawKey : `er_custom_${rawKey}`;
+  const filePath = `images/items/custom/${key}.${parsed.ext}`;
+  const manifest = await readCustomItemIconManifest(env);
+  const entry: CustomItemIconManifestEntry = {
+    key,
+    label,
+    file: filePath,
+    tags,
+    author: typeof body.author === "string" ? body.author.slice(0, 80).trim() : "",
+    license,
+    updatedAt: new Date().toISOString(),
+  };
+  manifest.icons[key] = entry;
+  manifest.icons = sortKeysDeep(manifest.icons) as Record<string, CustomItemIconManifestEntry>;
+
+  const assets = await commitAssetTree(
+    env,
+    [
+      { path: filePath, contentBase64: parsed.base64 },
+      {
+        path: CUSTOM_ITEM_ICON_MANIFEST_PATH,
+        contentBase64: toBase64(`${JSON.stringify(manifest, null, 2)}
+`),
+      },
+    ],
+    `editor: custom item icon ${key}`,
+  );
+  if (!assets.ok) {
+    return json({ ok: false, error: assets.error }, 502, env);
+  }
+  const repo = env.ASSETS_REPO || "Heraklines/er-assets";
+  const branch = env.ASSETS_BRANCH || "main";
+  return json(
+    {
+      ok: true,
+      key,
+      path: filePath,
+      url: `https://cdn.jsdelivr.net/gh/${repo}@${branch}/${filePath}`,
+      rawUrl: `https://raw.githubusercontent.com/${repo}/${branch}/${filePath}`,
+      assetsCommit: assets.commit,
+      entry,
+      manifest,
     },
     200,
     env,
@@ -2864,6 +3238,15 @@ export default {
         return json({ ok: false, error: "invalid JSON body" }, 400, env);
       }
       return handleTrainerSpriteUpload(body, env);
+    }
+    if (url.pathname === "/upload-item-icon" && request.method === "POST") {
+      let body: ItemIconUploadBody;
+      try {
+        body = (await request.json()) as ItemIconUploadBody;
+      } catch {
+        return json({ ok: false, error: "invalid JSON body" }, 400, env);
+      }
+      return handleItemIconUpload(body, env);
     }
     if (url.pathname === "/import-media" && request.method === "POST") {
       let body: MediaImportBody;

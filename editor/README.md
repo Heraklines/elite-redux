@@ -63,7 +63,73 @@ node scripts/gen-editor-data.mjs
 # tables after the full init chain — this is what fixed the missing-starter
 # gap; the old egg-move-key roster dropped e.g. Pikachu):
 ER_SCENARIO=1 npx vitest run test/tests/elite-redux/tools/dump-editor-data.test.ts
+
+# vocabulary.json + blocks.json + instances.json (the Ability Studio block
+# library: triggers with their station of the turn, conditions, effects, safety
+# rules, one entry per class declaration with its summary template, param paths
+# and rng flag, and each ability rule's block), then gates.json (the library form
+# of each legacy gate for "Unpack"). Small, committed, and read straight from the
+# hand-written declarations; a test pins their hash to the game vocabulary, so a
+# stale file fails CI:
+ER_WRITE_CATALOG=1 npx vitest run test/tests/elite-redux/tools/dump-catalog.test.ts
+ER_SCENARIO=1 npx vitest run test/tests/elite-redux/tools/dump-composition-data.test.ts
+npx biome format --write editor/data/gates.json
+
+# studio-icons.webp + studio-icons.json (party-icon atlas of every Pokemon that
+# holds an ability, for the Ability Studio; loaded only when it shows an icon).
+# Needs the er-assets sprites (the `assets` submodule or any checkout of it):
+node scripts/elite-redux/build-studio-icons.mjs --sprites <er-assets>/images/pokemon/elite-redux \
+  [--stats <species-stats.json>] --out editor/data
 ```
+
+`ability-studio-model.js` folds those files (plus `ability-components.json`,
+`species-abilities.json` and, when the stats site answers, `species-stats.json`)
+into the one model the Ability Studio views read; app.js passes them to
+`erAbilityStudio.init`.
+
+### Ability Studio block builder
+
+`composition-builder.js` is the WHEN / IF / DO builder for the V2 `composition`
+field (abilities that open as version 1 keep opening and saving byte-for-byte
+until someone clicks **Upgrade to blocks**, which only adds `composition: []`).
+It loads before `ability-studio.js`; without the three data files above the
+studio simply keeps the classic builder. The golden recipes can be authored and
+battle-tested through the real editor in Chrome with
+`ER_BROWSER=1 npx vitest run test/tests/elite-redux/editor/composition-builder.browser.test.ts`.
+
+### Ability Studio diagram (Flow view)
+
+The Abilities tab's **Ability Studio** mode opens on a diagram of every ability
+(WHEN → IF → chance → DO) with a library rail (blocks, conditions, moments and
+"X + Y" to borrow another ability's rules), a rule inspector, checks and an AI
+bar that uses the same AI endpoint as the blueprint editor and shows its answer
+step by step before it is applied. Files, all loaded before `ability-studio.js`:
+`ability-studio-core.js` (working model, undo, what-if, checks; moment and
+condition fit come from `composition-builder.js`), `ability-studio-blueprint.js`
+(saving), `ability-studio-shell.js`, `ability-studio-flow.js`,
+`ability-studio-library.js` and `ability-studio-flow.css` (scoped under `.ers`).
+
+The game's own abilities are never edited in place: an edited ability is saved
+as a blueprint, a new ability with an id from 20000, through the usual Save /
+Commit & Deploy. Untouched abilities are `includes`d whole; otherwise each rule
+is a `componentRule` with the changed settings as `parameterOverrides`, and a
+rule that was unpacked or whose moment or conditions changed goes to
+`composition`, as does a new rule whose block form can replace it (Unpack in
+the inspector does what the blueprint editor's Unpack button does). A change
+the game can't save yet is listed with the checks and
+blocks the save. "Give to a Pokémon" is done in Assignments. The older
+blueprint editor stays one click away ("Blueprint editor"). A saved blueprint
+reopens in the diagram; what the diagram can't show exactly (an "any" rule, a
+wrapper chance on a rule with its own chance, …) is carried through unchanged,
+and saving after a rename only writes every rule back as it was. Below 1480px
+the library rail steps aside while a rule's inspector is open. The in-game text
+box loads Pixelify Sans from Google Fonts when the diagram first opens (monospace
+when unreachable).
+`test/tests/elite-redux/editor/ability-studio-flow.test.ts` opens every ability
+in the diagram and checks saving, round trips and Unpack;
+`ER_BROWSER=1 … ability-studio-flow.browser.test.ts` checks in Chrome that
+nothing of the diagram sits under the open inspector (every ability at
+1280x800, a sample at 1440x900).
 
 The `Refresh ER Editor` GitHub workflow now runs these generators and validates
 their cross-references on every push to `feat/elite-redux-port`, then deploys a

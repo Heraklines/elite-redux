@@ -115,7 +115,7 @@ export function getErHeadCount(pokemon: Pokemon): number {
  */
 export class ErMultiHeadedAbAttr extends AddSecondStrikeAbAttr {
   constructor() {
-    super(true);
+    super(1, true);
   }
 
   override apply(params: AddSecondStrikeAbAttrParams): void {

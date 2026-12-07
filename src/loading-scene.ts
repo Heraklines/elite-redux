@@ -16,6 +16,7 @@ import { hasAllLocalizedSprites, localPing } from "#utils/common";
 import { enumValueToKey, getEnumValues } from "#utils/enums";
 import i18next from "i18next";
 import type { GameObjects } from "phaser";
+import erCustomItemsJson from "./data/elite-redux/er-custom-items.json";
 
 export class LoadingScene extends SceneBase {
   public static readonly KEY = "loading";
@@ -124,6 +125,7 @@ export class LoadingScene extends SceneBase {
       .loadImage("er_dark_gem", "items/er")
       .loadImage("er_steel_gem", "items/er")
       .loadImage("er_fairy_gem", "items/er")
+      .loadCustomItemIcons()
       // ER: in-battle "Info" screen backgrounds (ROM gAbilitiesInfo menu, tiles
       // recoloured per page) + overlay sprites.
       .loadImage("er_binfo_side_player", "elite-redux/battle-info", "side-player.png")
@@ -786,6 +788,26 @@ export class LoadingScene extends SceneBase {
         lang = "en";
       }
       this.loadImage(`${timedEventManager.getEventBannerFilename()}-${lang}`, "events");
+    }
+    return this;
+  }
+
+  private loadCustomItemIcons(): this {
+    const catalog = erCustomItemsJson as Record<string, { customIconUrl?: string } | undefined>;
+    const seen = new Set<string>();
+    for (const entry of Object.values(catalog)) {
+      const url = (entry?.customIconUrl || "").trim();
+      const match = url.match(/(?:^|\/)items\/custom\/([a-z0-9_-]{2,64}\.(?:png|webp))$/i);
+      if (!match) {
+        continue;
+      }
+      const filename = match[1];
+      const texKey = filename.replace(/\.(?:png|webp)$/i, "").toLowerCase();
+      if (seen.has(texKey)) {
+        continue;
+      }
+      seen.add(texKey);
+      this.loadImage(texKey, "items/custom", filename);
     }
     return this;
   }

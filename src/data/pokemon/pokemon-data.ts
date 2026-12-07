@@ -515,8 +515,11 @@ export class PokemonTempSummonData {
    * the corresponding spent keys remain in waveData for the whole battle.
    */
   public abilityEntryWindows: Set<string> = new Set<string>();
-  /** Toxic Spill entry snapshot; clears with this temporary summon state on switch. */
-  public erPoisonWeakness = false;
+  /**
+   * Toxic Spill entry snapshot: the type this battler is weak to (at least x2) while it stays in, or null for none.
+   * Clears with this temporary summon state on switch.
+   */
+  public erWeakToType: PokemonType | null = null;
   /** Telekinetic forces this battler's next turn to resolve through Struggle. */
   public erTelekineticStruggle = false;
 }
@@ -628,14 +631,6 @@ export class PokemonWaveData {
    * the rest of the wave data; transient (not serialized).
    */
   public entryEffectsFired: Set<string> = new Set<string>();
-  /**
-   * Whether a "consume on first defend" ability (ER Drakelp Head 932) has already
-   * spent its one-shot this battle — it weakens only the FIRST damaging hit taken
-   * and drops that attacker's Attack once, then is inert for the rest of the
-   * encounter. Resets with the rest of the wave data (per-battle); transient (not
-   * serialized).
-   */
-  public firstDefendConsumed = false;
 }
 
 /**

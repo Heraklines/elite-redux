@@ -64,6 +64,16 @@
     "ability1": 5020,
     "hidden": 118
   },
+  "SPECIES_BEEDRILL_MEGA": {
+    "ability1": 20026,
+    "ability2": 20026,
+    "hidden": 20026,
+    "innates": [
+      5511,
+      97,
+      26
+    ]
+  },
   "SPECIES_BEEFENDER": {
     "hidden": 118
   },
@@ -351,6 +361,21 @@
       10
     ]
   },
+  "SPECIES_LATIAS_MEGA": {
+    "ability1": 20025,
+    "ability2": 20025,
+    "hidden": 20025,
+    "innates": [
+      26,
+      5025,
+      5214
+    ]
+  },
+  "SPECIES_LATIOS_MEGA": {
+    "ability1": 20024,
+    "ability2": 20024,
+    "hidden": 20024
+  },
   "SPECIES_LUCARIO_MEGA": {
     "ability1": 20008,
     "ability2": 20008,
@@ -488,6 +513,14 @@
   "SPECIES_SILCOON": {
     "ability2": 192,
     "hidden": 118
+  },
+  "SPECIES_SKULBERUS": {
+    "hidden": 23,
+    "innates": [
+      5044,
+      173,
+      5085
+    ]
   },
   "SPECIES_SLOWKING_MEGA": {
     "ability1": 20020,

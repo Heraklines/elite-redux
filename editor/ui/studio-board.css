@@ -1,0 +1,3178 @@
+/* =========================================================================
+   Battle Frontier Emerald V8 · Ability Studio editing board
+   The open ability: header (name, holders, checks, save), the effects palette
+   (.dock), What players read (.idt), the AI composer + Try it bar (.lt), the
+   turn track (.bd-track), the moment lanes (.bc) with their rule cards (.card),
+   placing (.placing / .dragging) and Try it (.tried / .sweep).
+   Scoped to .ers (the studio root); tokens from ui/shell.css; no !important.
+   ========================================================================= */
+
+.ers {
+  --sb-dock: 264px;
+  --sb-track: 64px;
+}
+@media (max-width: 1340px) {
+  .ers {
+    --sb-dock: 240px;
+  }
+}
+
+/* ---------- workspace: palette | board | side panel, one screen, no page scroll ---------- */
+.ers .ers-view.ws {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  height: calc(100vh - var(--ws-y, var(--stick)));
+  min-height: 460px;
+  overflow: hidden;
+}
+.ers .ws > .col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--bf-3) var(--bf-4) 0;
+  overflow: hidden;
+}
+.ers .ws .stage {
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow: hidden auto;
+  margin: 0 calc(-1 * var(--bf-2));
+  padding: 0 var(--bf-2) var(--bf-4);
+  scrollbar-width: thin;
+  scrollbar-color: var(--bf-line-2) transparent;
+}
+
+/* =========================================================================
+   Header
+   ========================================================================= */
+/* One frame with the shell's pillar sub-bar: same height, padding, surface and rule. */
+.ers .sh {
+  flex: none;
+  gap: var(--bf-3);
+  height: var(--bf-subbar-h);
+  min-height: 0;
+  padding: 0 var(--bf-5);
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.ers:not(.is-home) .sh-l {
+  gap: var(--bf-2);
+}
+.ers .sh .sh-back {
+  flex: none;
+  width: var(--bf-h);
+  height: var(--bf-h);
+  color: var(--bf-text-2);
+}
+.ers .sh .sh-crest {
+  flex: none;
+  margin-right: var(--bf-2);
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+.ers .sh .idn {
+  flex: 0 1 auto;
+  gap: 0;
+  min-width: 0;
+}
+.ers .sh .idn .nm.ers-nm {
+  field-sizing: content;
+  width: auto;
+  min-width: 6ch;
+  max-width: 440px;
+  height: var(--bf-h);
+  margin: 0 0 0 calc(-1 * var(--bf-2));
+  padding: 0 var(--bf-2);
+  border: 1px solid transparent;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-2xl) / 30px var(--bf-font-display);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+}
+.ers .sh .idn .nm.ers-nm:hover {
+  border-color: var(--bf-line-2);
+}
+.ers .sh .idn .nm.ers-nm:focus {
+  outline: 0;
+  border-color: var(--bf-gold);
+  background: var(--bf-s0);
+  box-shadow: var(--bf-focus);
+}
+.ers .sh .meta {
+  gap: 0;
+  height: 18px;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 18px var(--bf-font-ui);
+}
+.ers .sh .meta > * + *::before {
+  content: "·";
+  margin: 0 var(--bf-2);
+  color: var(--bf-text-dis);
+}
+.ers .sh .meta .num {
+  color: var(--bf-gold);
+  font: 600 var(--bf-fs-xs) / 18px var(--bf-font-num);
+}
+.ers .sh .becomes {
+  color: var(--bf-champagne);
+}
+.ers .sh .becomes b {
+  color: var(--bf-text);
+}
+/* Holders medallion: who has it, their party icons and the count */
+.ers .sh .mons-lk {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  margin-left: auto;
+  padding: 0 var(--bf-3) 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s1));
+  box-shadow: var(--bf-sh-1);
+  color: var(--bf-text);
+  cursor: pointer;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background var(--bf-dur-1) var(--bf-ease);
+}
+.ers .sh .mons-lk:hover {
+  border-color: var(--bf-gold-hi);
+  background: linear-gradient(180deg, var(--bf-s4), var(--bf-s2));
+}
+.ers .sh .mons-lk:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .sh .mons-k {
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ers .sh .mons-lk .mons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--bf-h-sm);
+}
+.ers .sh .mons-lk .mons .pki {
+  margin: 0;
+}
+.ers .sh .mons-lk .mons .pki:nth-child(n + 5) {
+  display: none;
+}
+.ers .sh .mons-lk .num {
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-num);
+}
+.ers .sh .mons-w {
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+/* Actions: checks pill, undo, more, save */
+.ers:not(.is-home) .sh-r,
+.ers:not(.is-home) .sh-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.ers .sh .sh-acts .btn {
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border-radius: var(--bf-r);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .sh .sh-acts .btn.icon {
+  width: var(--bf-h);
+  padding: 0;
+  justify-content: center;
+}
+.ers .sh .pill.chk-p {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  padding: 0 var(--bf-3) 0 var(--bf-1);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s2);
+  box-shadow: none;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .sh .pill.chk-p i {
+  display: grid;
+  place-items: center;
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
+  border-radius: 50%;
+  font: 800 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  font-style: normal;
+}
+.ers .sh .pill.chk-p.ok {
+  border-color: color-mix(in srgb, var(--bf-emerald) 60%, transparent);
+  background: color-mix(in srgb, var(--bf-emerald) 16%, var(--bf-s1));
+  color: var(--bf-emerald-hi);
+}
+.ers .sh .pill.chk-p.ok i {
+  background: var(--bf-emerald);
+  color: var(--bf-s0);
+}
+.ers .sh .pill.chk-p.note {
+  border-color: color-mix(in srgb, var(--bf-champagne) 60%, transparent);
+  background: color-mix(in srgb, var(--bf-champagne) 14%, var(--bf-s1));
+  color: var(--bf-champagne);
+}
+.ers .sh .pill.chk-p.note i {
+  background: var(--bf-champagne);
+  color: var(--bf-s0);
+}
+.ers .sh .pill.chk-p.bad {
+  border-color: color-mix(in srgb, var(--bf-ruby) 60%, transparent);
+  background: color-mix(in srgb, var(--bf-ruby) 14%, var(--bf-s1));
+  color: #ffb4c0;
+}
+.ers .sh .pill.chk-p.bad i {
+  background: var(--bf-ruby);
+  color: var(--bf-text);
+}
+.ers .sh .pill.chk-p:hover {
+  filter: brightness(1.12);
+}
+.ers .sh .pill.chk-p:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .sh .pill.st.chg {
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s2);
+  color: var(--bf-champagne);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers:not(.is-home) .sh .save {
+  height: var(--bf-h);
+  gap: var(--bf-2);
+  padding: 0 var(--bf-2) 0 var(--bf-3);
+  border: 1px solid var(--bf-gold-hi);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold));
+  color: var(--bf-ink);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  box-shadow: var(--bf-sh-1);
+}
+.ers:not(.is-home) .sh .save:disabled {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s2);
+  color: var(--bf-text-dis);
+  box-shadow: none;
+}
+.ers:not(.is-home) .sh .save .cnt {
+  min-width: 20px;
+  height: 20px;
+  border-radius: var(--bf-r-pill);
+  background: rgba(28, 42, 37, 0.18);
+  font: 700 var(--bf-fs-xs) / 20px var(--bf-font-num);
+}
+.ers:not(.is-home) .sh .save:disabled .cnt {
+  background: var(--bf-s3);
+}
+.ers:not(.is-home) .sh .save.warn {
+  border-color: var(--bf-champagne);
+  background: var(--bf-champagne);
+}
+
+/* =========================================================================
+   Effects palette
+   ========================================================================= */
+.ers .ws .dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  width: var(--sb-dock);
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: var(--bf-3) var(--bf-3) 0;
+  border: 0;
+  border-right: 1px solid var(--bf-line-gold-soft);
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0) 45%);
+  box-shadow: inset -1px 0 0 rgba(238, 205, 126, 0.05);
+  overflow: hidden;
+  transition: width var(--bf-dur-2) var(--bf-ease);
+}
+.ers .dock .dk-h {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--bf-1);
+  margin: 0;
+}
+.ers .dock .dk-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  height: var(--bf-h);
+  padding: 2px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+}
+.ers .dock .dk-tabs button {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bf-1);
+  height: 26px;
+  padding: 0 var(--bf-2);
+  border: 0;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .dock .dk-tabs button:hover {
+  color: var(--bf-text);
+}
+/* the active tab: a raised gold-rimmed key with a lit underline */
+.ers .dock .dk-tabs button.on {
+  background: linear-gradient(180deg, var(--bf-s4), var(--bf-s3));
+  color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-rim),
+    inset 0 0 0 1px var(--bf-line-gold-soft),
+    inset 0 -2px 0 var(--bf-gold),
+    0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.ers .dock .dk-tabs button:focus-visible,
+.ers .dock .dk-min:focus-visible,
+.ers .dock .dk-c:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .dock .dk-tabs em {
+  padding: 0 5px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-micro) / 16px var(--bf-font-num);
+  font-style: normal;
+}
+.ers .dock .dk-min {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--bf-h);
+  height: var(--bf-h);
+  padding: 0;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-s1);
+  color: var(--bf-text-3);
+  cursor: pointer;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    color var(--bf-dur-2) var(--bf-ease);
+}
+.ers .dock .dk-min:hover {
+  border-color: var(--bf-line-gold);
+  color: var(--bf-gold-hi);
+  transform: translateY(var(--bf-lift));
+}
+.ers .dock .dk-min:active {
+  transform: scale(0.95);
+}
+.ers .dock:not(.min) .dk-min .ic {
+  transform: rotate(180deg);
+}
+.ers .dock .dk-q {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  order: 0;
+  margin: 0;
+}
+.ers .dock .dk-q .ic {
+  position: absolute;
+  left: 10px;
+  color: var(--bf-text-3);
+  pointer-events: none;
+  transition: color var(--bf-dur-2) var(--bf-ease);
+}
+.ers .dock .dk-q:focus-within .ic {
+  color: var(--bf-gold-hi);
+}
+.ers .dock .dk-q input {
+  width: 100%;
+  height: var(--bf-h);
+  padding: 0 var(--bf-2) 0 32px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  color: var(--bf-text);
+  font: 400 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .dock .dk-q input::placeholder {
+  color: var(--bf-text-3);
+}
+.ers .dock .dk-q input:hover {
+  border-color: var(--bf-line-gold-soft);
+}
+.ers .dock .dk-q input:focus {
+  outline: 0;
+  border-color: var(--bf-gold);
+  box-shadow: var(--bf-well), var(--bf-focus);
+}
+/* Kinds of effects: every chip visible, wrapped, never cut off */
+.ers .dock .dk-cats,
+.ers .dock .dk-abs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  mask-image: none;
+}
+/* a jewel chip: rimmed pill, its kind's colour as a lit gem */
+.ers .dock .dk-c,
+.ers .dock .dk-abs .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-rim);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.ers .dock .dk-c i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.ers .dock .dk-c:hover,
+.ers .dock .dk-abs .chip:hover {
+  border-color: var(--bf-line-gold);
+  color: var(--bf-text);
+  transform: translateY(var(--bf-lift));
+}
+.ers .dock .dk-c:active,
+.ers .dock .dk-abs .chip:active {
+  transform: scale(0.96);
+}
+.ers .dock .dk-c.on,
+.ers .dock .dk-abs .chip.on {
+  border-color: var(--bf-gold);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bf-gold) 30%, var(--bf-s2)),
+    color-mix(in srgb, var(--bf-gold) 12%, var(--bf-s1))
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.25),
+    0 0 10px rgba(245, 214, 131, 0.22);
+  color: var(--bf-gold-hi);
+}
+.ers .dock .dk-c.on i {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--c) 30%, transparent),
+    0 0 6px var(--c);
+}
+.ers .dock .dk-abs .chip em {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+/* the effects sit in a recessed well under the filters */
+.ers .dock .dk-grid {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--bf-2));
+  padding: var(--bf-1) var(--bf-1) var(--bf-4);
+  border: 1px solid var(--bf-line);
+  border-bottom: 0;
+  border-radius: var(--bf-r-lg) var(--bf-r-lg) 0 0;
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bf-line-2) transparent;
+}
+.ers .dock .dk-grid.sb-in > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) backwards;
+}
+.ers .dock .dk-grid.sb-in > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ers .dock .dk-grid.sb-in > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ers .dock .dk-grid.sb-in > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ers .dock .dk-grid.sb-in > :nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.ers .dock .dk-grid.sb-in > :nth-child(6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+.ers .dock .dk-grid.sb-in > :nth-child(7) {
+  animation-delay: calc(var(--bf-stagger) * 6);
+}
+.ers .dock .dk-grid.sb-in > :nth-child(n + 8) {
+  animation-delay: calc(var(--bf-stagger) * 7);
+}
+.ers .dock .dk-note {
+  margin: var(--bf-2) var(--bf-2);
+  color: var(--bf-text-3);
+  font: 400 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
+}
+.ers .dock .dk-sec {
+  margin: var(--bf-2) var(--bf-2) var(--bf-1);
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* One effect: a round gold-rimmed medallion with its painting, its full name, its moment and how many abilities use
+   it. Resting tiles stay flat rows; hover raises a rimmed card with a gold sheen; picked, it is framed in lit gold. */
+.ers .dock .ef {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 52px;
+  margin: 0;
+  padding: 6px var(--bf-2) 6px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--bf-r);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bf-text);
+  text-align: left;
+  cursor: grab;
+  overflow: hidden;
+  transform: none;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ers .dock .ef::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.14), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.ers .dock .ef:hover {
+  border-color: var(--bf-line-gold-soft);
+  background-color: var(--bf-s2);
+  box-shadow: var(--bf-sh-3);
+  transform: translateY(var(--bf-lift));
+}
+.ers .dock .ef:hover::after {
+  animation: bf-sheen 700ms var(--bf-ease-out);
+}
+.ers .dock .ef:active {
+  transform: scale(0.985);
+  box-shadow: var(--bf-sh-1);
+}
+.ers .dock .ef:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .dock .ef.on {
+  border-color: var(--bf-gold-hi);
+  background-color: color-mix(in srgb, var(--bf-gold) 14%, var(--bf-s2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.22),
+    0 0 0 1px color-mix(in srgb, var(--bf-gold) 55%, transparent),
+    0 0 16px rgba(245, 214, 131, 0.26);
+  transform: none;
+}
+.ers .dock .ef.on .ef-t b {
+  color: var(--bf-gold-hi);
+}
+/* picked up by a drag: the slot it left stays outlined */
+.ers .dock .ef.lifted {
+  border: 1px dashed var(--bf-line-gold);
+  background-color: transparent;
+  box-shadow: none;
+  opacity: 0.4;
+  transform: none;
+}
+.ers .dock .ef-i {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1.5px solid var(--bf-gold-lo);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 30%, var(--bf-s3)), var(--bf-canvas) 80%);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(238, 205, 126, 0.12),
+    0 0 0 2px var(--bf-canvas);
+  color: var(--bf-gold-hi);
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .dock .ef:hover .ef-i {
+  border-color: var(--bf-gold-hi);
+  transform: rotate(-6deg) scale(1.06);
+}
+.ers .dock .ef.on .ef-i {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    0 0 0 2px var(--bf-canvas),
+    0 0 0 3px color-mix(in srgb, var(--bf-gold) 60%, transparent),
+    0 0 12px rgba(245, 214, 131, 0.45);
+}
+.ers .dock .ef.lifted .ef-i {
+  filter: saturate(0.3);
+  transform: none;
+}
+.ers .dock .ef-art {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+.ers .dock .ef-t {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+}
+.ers .dock .ef-t b {
+  display: block;
+  overflow: visible;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 16px var(--bf-font-ui);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: none;
+}
+.ers .dock .ef-t small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+  white-space: nowrap;
+}
+.ers .dock .ef-t small .ic {
+  flex: none;
+  color: var(--bf-text-3);
+}
+.ers .dock .ef-n {
+  margin-left: auto;
+  padding-left: var(--bf-1);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-micro) / 14px var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.ers .dock .ef-n::after {
+  content: " abilities";
+  color: var(--bf-text-3);
+  font-family: var(--bf-font-ui);
+  font-weight: 500;
+}
+.ers .dock .ef.all {
+  margin-top: var(--bf-2);
+  border: 1px dashed var(--bf-line-gold);
+}
+.ers .dock .ef.all .ef-i {
+  color: var(--bf-gold-hi);
+}
+/* Folded palette: a slim spine with the button to bring it back */
+.ers .ws .dock.min {
+  width: 48px;
+  align-items: center;
+  padding: var(--bf-3) var(--bf-1);
+}
+.ers .dock.min .dk-vt {
+  writing-mode: vertical-rl;
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* =========================================================================
+   What players read
+   ========================================================================= */
+/* Its caption row sits on the canvas; the text itself is an ivory game page in the antique-gold 9-slice frame (the
+   same plaque as the Rule Preview), so it reads as the in-game summary page and still as the field you type in. */
+.ers .ws .idt {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+}
+.ers .idt .idt-h {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  height: var(--bf-h-sm);
+  margin: 0 0 var(--bf-1);
+  padding: 0 var(--bf-1);
+}
+.ers .idt .idt-h label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(245, 214, 131, 0.25);
+}
+/* a small cut-gold lozenge before the caption */
+.ers .idt .idt-h label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--bf-gold-hi);
+  background: linear-gradient(135deg, #fff1c4, var(--bf-gold) 60%, var(--bf-gold-lo));
+  box-shadow: 0 0 6px rgba(245, 214, 131, 0.55);
+  transform: rotate(45deg);
+}
+.ers .idt .idt-mk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+.ers .ws.sb-pick .idt-mk {
+  animation: bf-fade var(--bf-dur-2) var(--bf-ease-out);
+}
+/* the legend swatch is the mark itself: an amber under-highlight on ivory */
+.ers .idt .idt-mk::before {
+  content: "";
+  width: 16px;
+  height: 10px;
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: 2px;
+  background:
+    linear-gradient(transparent 50%, rgba(214, 150, 26, 0.55) 50%, rgba(214, 150, 26, 0.55) 90%, transparent 90%),
+    var(--bf-ivory);
+}
+/* characters used, over a thin gold budget meter */
+.ers .idt .idt-h .cnt {
+  position: relative;
+  margin-left: auto;
+  padding-bottom: 5px;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.ers .idt .idt-h .cnt::before,
+.ers .idt .idt-h .cnt::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+}
+.ers .idt .idt-h .cnt::before {
+  background: var(--bf-line);
+}
+.ers .idt .idt-h .cnt::after {
+  background: linear-gradient(90deg, var(--bf-gold-lo), var(--bf-gold-hi));
+  box-shadow: 0 0 4px rgba(245, 214, 131, 0.5);
+  transform: scaleX(var(--f, 0));
+  transform-origin: left;
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .idt .idt-h .lk {
+  height: var(--bf-h-sm);
+  margin: 0;
+  padding: 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .idt .idt-h .lk:hover {
+  border-color: var(--bf-gold-hi);
+  box-shadow: var(--bf-rim), var(--bf-glow-gold);
+  transform: translateY(var(--bf-lift));
+}
+.ers .idt .idt-h .lk:active {
+  transform: scale(0.97);
+}
+.ers .idt .idt-h .lk:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+/* The text box and the mirror under it share every metric, so a marked phrase sits exactly under its words. */
+.ers .idt .idt-box {
+  position: relative;
+  border: 12px solid transparent;
+  border-image: url("../assets/ui/frame-ivory.webp") 116 fill / 16px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.5),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+  transition: box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .idt .idt-box .ers-desc,
+.ers .idt .idt-mir {
+  margin: 0;
+  padding: 2px var(--bf-2);
+  border: 0;
+  font: 500 14px / 21px var(--bf-font-ui);
+  letter-spacing: 0.002em;
+  word-spacing: 0;
+  font-kerning: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.ers .idt .idt-box .ers-desc {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 25px;
+  border-radius: var(--bf-r-xs);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bf-ink);
+  resize: none;
+}
+.ers .idt .idt-box .ers-desc::placeholder {
+  color: var(--bf-ink-2);
+  font-style: italic;
+}
+.ers .idt .idt-box:hover {
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.5),
+    0 6px 16px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--bf-line-gold-soft);
+}
+.ers .idt .idt-box:focus-within {
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.5),
+    0 6px 16px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--bf-gold-hi),
+    0 0 18px rgba(245, 214, 131, 0.35);
+}
+.ers .idt .idt-box .ers-desc:focus {
+  outline: 0;
+}
+.ers .idt .idt-box .ers-desc.new {
+  box-shadow: inset 0 0 0 1px var(--bf-champagne);
+}
+.ers .idt .idt-mir {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ers .idt .idt-mir mark {
+  padding: 0;
+  border-radius: 2px;
+  background: linear-gradient(
+    transparent 56%,
+    rgba(214, 150, 26, 0.4) 56%,
+    rgba(214, 150, 26, 0.4) 92%,
+    transparent 92%
+  );
+  box-shadow: none;
+  color: transparent;
+}
+
+/* =========================================================================
+   AI composer + Try it
+   ========================================================================= */
+/* One framed command strip: describe a change for the AI | play a situation. Gold-rimmed panel, the input sunk into
+   a well, the ruby Try it a cut gem. While an effect is being placed, the placing bar (.bd-hint) lies over it. */
+.ers .ws .lt {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 0;
+  height: var(--bf-h-lg);
+  margin: 0;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+  overflow: visible;
+  container: sb-lt / inline-size;
+}
+.ers .lt .composer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ers .lt .c-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: 100%;
+  padding: 0 var(--bf-1) 0 var(--bf-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.ers .lt .c-bar:focus-within {
+  border: 0;
+  border-radius: var(--bf-r) 0 0 var(--bf-r);
+  background: transparent;
+  box-shadow: none;
+}
+.ers .lt .c-ai {
+  flex: none;
+  color: var(--bf-amethyst);
+  filter: drop-shadow(0 0 4px rgba(167, 139, 250, 0.55));
+}
+.ers .lt .c-lbl {
+  flex: none;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+}
+.ers .lt .ers-ai {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--bf-h);
+  padding: 0 var(--bf-2);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  color: var(--bf-text);
+  font: 400 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .lt .ers-ai::placeholder {
+  color: var(--bf-text-3);
+}
+.ers .lt .ers-ai:hover {
+  border-color: var(--bf-line-2);
+}
+/* the composer is the amethyst AI: its well lights violet while you write */
+.ers .lt .ers-ai:focus {
+  outline: 0;
+  border-color: var(--bf-amethyst);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 1px color-mix(in srgb, var(--bf-amethyst) 60%, transparent),
+    0 0 12px rgba(167, 139, 250, 0.3);
+}
+.ers .lt .ers-aigo {
+  flex: none;
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s2));
+  box-shadow: var(--bf-rim);
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .lt .ers-aigo:hover:not(:disabled) {
+  border-color: var(--bf-gold-hi);
+  background: linear-gradient(180deg, var(--bf-s4), var(--bf-s3));
+  box-shadow: var(--bf-rim), var(--bf-glow-gold);
+  transform: translateY(var(--bf-lift));
+}
+.ers .lt .ers-aigo:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.ers .lt .ers-aigo:disabled {
+  color: var(--bf-text-dis);
+  border-color: var(--bf-line-2);
+  background: var(--bf-s1);
+  box-shadow: none;
+}
+/* Fixed width: trying a situation swaps the buttons inside, the composer beside it never moves. */
+.ers .lt .try {
+  display: flex;
+  flex: 0 0 400px;
+  align-items: center;
+  gap: var(--bf-2);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--bf-1) 0 var(--bf-3);
+  border: 0;
+  border-left: 1px solid var(--bf-line-gold-soft);
+  border-radius: 0 var(--bf-r) var(--bf-r) 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* A narrow strip (side panel open at 1280) keeps the composer's name; the situation drops its caption instead. The
+   width is the same whether a situation plays or not, so pressing Try it never moves or relabels anything. */
+@container sb-lt (max-width: 900px) {
+  .ers .lt .try {
+    flex-basis: 340px;
+  }
+  .ers .lt .try-l {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* Narrower still (side panel open at 1280): the composer's caption goes too, so its input keeps room to type. */
+@container sb-lt (max-width: 700px) {
+  .ers .lt .c-lbl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* A situation is playing: the strip's right half is lit champagne from below; the verdict chips hang under it in a
+   tray (the strip makes room for it), so the situation keeps its full name and the composer never moves. */
+.ers .lt .try.on {
+  position: relative;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bf-champagne) 12%, transparent));
+  box-shadow: inset 0 -2px 0 var(--bf-champagne);
+}
+.ers .ws .lt:has(.try.on .try-sum) {
+  margin-bottom: 26px;
+}
+.ers .ws:has(.bd.sweep) .lt:has(.try.on .try-sum) {
+  animation: ers-tray-room var(--bf-dur-2) var(--bf-ease-out) both;
+}
+@keyframes ers-tray-room {
+  from {
+    margin-bottom: 0;
+  }
+}
+.ers .lt .try.on .try-sum {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  right: var(--bf-3);
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--bf-champagne) 45%, transparent);
+  border-top: 0;
+  border-radius: 0 0 var(--bf-r-sm) var(--bf-r-sm);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bf-champagne) 10%, var(--bf-s1)), var(--bf-s1));
+  box-shadow: var(--bf-sh-1);
+}
+.ers .lt .try-l {
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ers .lt .try select {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 176px;
+  height: var(--bf-h);
+  padding: 0 28px 0 var(--bf-2);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-sm);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23d9b15c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 8px center / 14px,
+    var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  appearance: none;
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color var(--bf-dur-2) var(--bf-ease);
+}
+.ers .lt .try select:hover {
+  border-color: var(--bf-line-gold);
+}
+.ers .lt .try select:focus-visible {
+  outline: 0;
+  border-color: var(--bf-gold);
+  box-shadow: var(--bf-well), var(--bf-focus);
+}
+.ers .lt .try .btn {
+  flex: none;
+  height: var(--bf-h);
+  gap: 6px;
+  padding: 0 var(--bf-3);
+  border-radius: var(--bf-r-sm);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .lt .try .btn.icon {
+  width: var(--bf-h);
+  padding: 0;
+  justify-content: center;
+}
+/* Try it: a cut ruby gem in an antique-gold bezel. Hover lifts it into its own glow, a press seats it (0.96), and the
+   play that follows bursts a ring out of it (gated on the board's one-shot .sweep). */
+.ers .lt .try .try-go,
+.ers .lt .try [data-act="bd-play"] {
+  position: relative;
+  border: 1px solid #e3b65e;
+  background:
+    radial-gradient(120% 90% at 50% 0, rgba(255, 196, 206, 0.45), transparent 55%),
+    linear-gradient(180deg, #d93253, #8f1530);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2px 4px rgba(60, 0, 15, 0.5),
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 3px 10px rgba(214, 48, 79, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(80, 0, 20, 0.6);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease);
+}
+.ers .lt .try .try-go:hover,
+.ers .lt .try [data-act="bd-play"]:hover {
+  border-color: var(--bf-gold-hi);
+  background:
+    radial-gradient(120% 90% at 50% 0, rgba(255, 210, 218, 0.55), transparent 55%),
+    linear-gradient(180deg, #e63d5e, #9c1835);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 4px rgba(60, 0, 15, 0.5),
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 6px 18px rgba(214, 48, 79, 0.5);
+  transform: translateY(var(--bf-lift));
+}
+.ers .lt .try .try-go:active,
+.ers .lt .try [data-act="bd-play"]:active {
+  box-shadow:
+    inset 0 2px 5px rgba(60, 0, 15, 0.6),
+    0 0 0 1px rgba(0, 0, 0, 0.45);
+  transform: scale(0.96);
+}
+.ers .lt .try .try-go:focus-visible,
+.ers .lt .try [data-act="bd-play"]:focus-visible {
+  outline: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    var(--bf-focus);
+}
+.ers .lt .try [data-act="bd-play"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--bf-champagne);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.ers .ws:has(.bd.sweep) .lt .try [data-act="bd-play"]::after {
+  animation: sb-burst 520ms var(--bf-ease-out);
+}
+@keyframes sb-burst {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35, 1.6);
+  }
+}
+.ers .lt .try-sum {
+  display: inline-flex;
+  flex: none;
+  gap: var(--bf-1);
+}
+.ers .ws:has(.bd.sweep) .lt .try-sum b {
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring) backwards;
+  animation-delay: calc(var(--n, 9) * 90ms);
+}
+.ers .lt .try-sum b {
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid transparent;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s3);
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-micro) / 20px var(--bf-font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ers .lt .try-sum b.yes {
+  border-color: color-mix(in srgb, var(--bf-emerald) 45%, transparent);
+  background: color-mix(in srgb, var(--bf-emerald) 22%, var(--bf-s1));
+  color: var(--bf-emerald-hi);
+}
+.ers .lt .try-sum b.roll {
+  border-color: color-mix(in srgb, var(--bf-champagne) 45%, transparent);
+  background: color-mix(in srgb, var(--bf-champagne) 20%, var(--bf-s1));
+  color: var(--bf-champagne);
+}
+.ers .lt .try-sum b.maybe {
+  border-color: color-mix(in srgb, var(--bf-amethyst) 45%, transparent);
+  background: color-mix(in srgb, var(--bf-amethyst) 20%, var(--bf-s1));
+  color: #cfc1ff;
+}
+.ers .lt .try-sum b.no {
+  border-color: color-mix(in srgb, var(--bf-ruby) 40%, transparent);
+  background: color-mix(in srgb, var(--bf-ruby) 18%, var(--bf-s1));
+  color: #ffb4c0;
+}
+
+/* =========================================================================
+   The turn track
+   ========================================================================= */
+.ers .stage .bd {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  min-height: 100%;
+}
+/* The turn track, after the design system's turn-phase spec: idle moments are dark beveled orbs, moments with rules
+   are lit gold drops, the selected rule's moment is an emerald orb that breathes. Sticky over the lanes. */
+.ers .bd .bd-track {
+  --sb-dot: 30px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  margin: 0 calc(-1 * var(--bf-2));
+  padding: var(--bf-2) var(--bf-2) var(--bf-2);
+  background: var(--bf-s0);
+}
+.ers .bd-track .bd-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bf-text-3);
+  cursor: pointer;
+  transition: color var(--bf-dur-2) var(--bf-ease);
+}
+.ers .bd-track .bd-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--sb-dot);
+  height: var(--sb-dot);
+  border: 1px solid var(--bf-line-2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, var(--bf-s3), var(--bf-canvas) 78%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.6);
+  color: var(--bf-text-3);
+  transition:
+    transform var(--bf-dur-2) var(--bf-ease-spring),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .bd-track .bd-node b {
+  max-width: 100%;
+  color: inherit;
+  font: 700 var(--bf-fs-micro) / 12px var(--bf-font-ui);
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: normal;
+}
+.ers .bd-track .bd-node em {
+  position: absolute;
+  top: -5px;
+  left: calc(50% + 7px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--bf-gold);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-canvas);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-micro) / 16px var(--bf-font-num);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* One continuous rail behind the orbs, from the first moment's centre to the last's: a gold filament. */
+.ers .bd-track::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--bf-2) + var(--sb-dot) / 2 - 1px);
+  left: calc(var(--bf-2) + (100% - 2 * var(--bf-2)) / (2 * var(--n)));
+  right: calc(var(--bf-2) + (100% - 2 * var(--bf-2)) / (2 * var(--n)));
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--bf-line-2),
+    color-mix(in srgb, var(--bf-gold) 45%, var(--bf-line-2)) 50%,
+    var(--bf-line-2)
+  );
+  box-shadow: 0 0 6px rgba(217, 177, 92, 0.18);
+}
+.ers .bd-track::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--bf-3);
+  background: linear-gradient(180deg, var(--bf-s0), transparent);
+  pointer-events: none;
+}
+.ers .bd-track .bd-link {
+  display: none;
+}
+.ers .bd-track .bd-node.has {
+  color: var(--bf-text);
+}
+.ers .bd-track .bd-node.has .bd-dot {
+  border-color: var(--bf-gold-hi);
+  background: radial-gradient(circle at 50% 28%, #fff0c2, var(--bf-gold) 55%, var(--bf-gold-lo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 3px rgba(110, 76, 20, 0.45),
+    0 0 0 3px rgba(245, 214, 131, 0.12),
+    0 0 14px rgba(245, 214, 131, 0.42);
+  color: var(--bf-ink);
+}
+.ers .bd-track .bd-node:hover {
+  color: var(--bf-text);
+}
+.ers .bd-track .bd-node:hover .bd-dot {
+  border-color: var(--bf-gold-hi);
+  transform: translateY(var(--bf-lift)) scale(1.08);
+}
+.ers .bd-track .bd-node:active .bd-dot {
+  transform: scale(0.94);
+}
+.ers .bd-track .bd-node:focus-visible {
+  outline: 0;
+  border-radius: var(--bf-r);
+  box-shadow: var(--bf-focus);
+}
+/* the moment of the selected rule: an emerald orb with a slow aura */
+.ers .bd-track .bd-node.cur {
+  color: var(--bf-emerald-hi);
+}
+.ers .bd-track .bd-node.cur .bd-dot {
+  border-color: #a7f3d0;
+  background: radial-gradient(circle at 50% 28%, #c9fbe4, var(--bf-emerald) 55%, var(--bf-emerald-lo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 3px rgba(4, 60, 40, 0.5),
+    0 0 16px rgba(52, 211, 153, 0.55);
+  color: #04261a;
+}
+.ers .bd-track .bd-node.cur .bd-dot::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid rgba(52, 211, 153, 0.6);
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+  pointer-events: none;
+  animation: bf-aura 2.4s ease-in-out infinite;
+}
+.ers .bd-track .bd-node.cur em {
+  border-color: var(--bf-emerald-hi);
+  color: var(--bf-emerald-hi);
+}
+
+/* =========================================================================
+   Moment lanes: only the moments with rules; the others appear while placing
+   ========================================================================= */
+.ers .bd .bd-cols {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: var(--bf-3);
+  min-height: 0;
+  padding: 0;
+}
+/* the end of the turn: a gold hairline with a cut-gold stud under the last lane, like the end mark of a page */
+.ers .bd:not(.none) .bd-cols::after {
+  content: "";
+  align-self: center;
+  width: min(60%, 360px);
+  height: 9px;
+  background:
+    radial-gradient(circle, var(--bf-gold-hi) 0 2px, var(--bf-gold-lo) 2.5px, transparent 3.5px) center / 9px 9px
+    no-repeat,
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--bf-line-gold-soft) 30%,
+      var(--bf-line-gold) 44%,
+      transparent 47%,
+      transparent 53%,
+      var(--bf-line-gold) 56%,
+      var(--bf-line-gold-soft) 70%,
+      transparent
+    )
+    center / 100% 1px no-repeat;
+  pointer-events: none;
+}
+/* A lane is a tray with a notched tab: the moment's tab (icon, name, count) sits on the tray's top edge, after the
+   screen-18B board. The lane itself draws nothing, so placing glows follow the tab-and-tray shape (drop-shadow). */
+.ers .bd-cols .bc {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  order: 0;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  scroll-margin-top: calc(var(--sb-track) + var(--bf-2));
+  border: 0;
+  border-radius: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+  container: sb-lane / inline-size;
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    filter var(--bf-dur-2) var(--bf-ease);
+}
+.ers .bd-cols .bc:not(.has) {
+  display: none;
+}
+.ers .bd-cols .bc .bc-h {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 0;
+  height: 30px;
+  margin: 0 0 -1px;
+  padding: 0 var(--bf-3) 0 6px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-bottom: 0;
+  border-radius: var(--bf-r) var(--bf-r) 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--k) 14%, var(--bf-s2)), var(--bf-s1));
+  box-shadow: var(--bf-rim);
+  color: var(--bf-text);
+  opacity: 1;
+  transition: border-color var(--bf-dur-2) var(--bf-ease);
+}
+.ers .bc .bc-ic {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid color-mix(in srgb, var(--k) 60%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--k) 55%, var(--bf-s2)), var(--bf-s0));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--k) 35%, transparent);
+  color: var(--bf-text);
+}
+.ers .bd-cols .bc .bc-n {
+  display: block;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ers .bd-cols .bc .bc-s {
+  display: none;
+}
+.ers .bd-cols .bc .bc-h em {
+  min-width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0 5px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-canvas);
+  box-shadow: none;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-micro) / 16px var(--bf-font-num);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.ers .bd-cols .bc .bc-b {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  padding: var(--bf-2);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: 0 var(--bf-r-lg) var(--bf-r-lg) var(--bf-r-lg);
+  background: linear-gradient(180deg, var(--bf-s1), color-mix(in srgb, var(--bf-s1) 60%, var(--bf-canvas)));
+  box-shadow: var(--bf-sh-1);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease);
+}
+/* A wide lane (side panel closed) sets its cards two by two. */
+@container sb-lane (min-width: 880px) {
+  .ers .bd-cols .bc .bc-b {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    align-items: start;
+  }
+}
+/* Opening an ability: the track's moments and the lanes (their tab and tray) rise in, in turn order (22 ms apart).
+   On the lane's children, so the lane's own ers-glow while placing never swaps with it. */
+.ers .ws.sb-in .bd-track .bd-node,
+.ers .ws.sb-in .bd-cols .bc.has > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--bf-stagger));
+}
+/* a track moment clicked: its lane flashes gold twice */
+.ers .bd-cols .bc.ping {
+  animation: sb-ping var(--bf-dur-3) var(--bf-ease) 2;
+}
+@keyframes sb-ping {
+  50% {
+    filter: drop-shadow(0 0 8px rgba(245, 214, 131, 0.55));
+  }
+}
+.ers .stage .bd-empty {
+  margin: 0;
+  padding: var(--bf-3) var(--bf-4);
+  border: 1px dashed var(--bf-line-gold);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  color: var(--bf-text-2);
+  font: 400 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+}
+.ers .stage .bd-empty b {
+  color: var(--bf-gold-hi);
+}
+/* A brand-new ability: every moment is an open slot, 3 by 3 (a whole dashed tile, no tab) */
+.ers .bd.none .bd-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bf-2);
+}
+.ers .bd.none .bd-cols .bc {
+  display: flex;
+  min-height: 96px;
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ers .bd.none .bd-cols .bc .bc-h {
+  align-self: stretch;
+  height: 36px;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ers .bd.none .bd-cols .bc .bc-n {
+  letter-spacing: 0.04em;
+}
+.ers .bd.none .bc .bc-b {
+  flex: 1;
+  padding-top: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* =========================================================================
+   Rule cards
+   ========================================================================= */
+/* A rule card: a raised plate with a gold top rim and its moment's colour as a thin spine. Hover lifts it 1px into a
+   deeper shadow; picking it seats it with a small spring and an emerald glow. */
+.ers .stage .card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--bf-2);
+  min-width: 0;
+  padding: var(--bf-2) var(--bf-3) var(--bf-3);
+  border: 1px solid var(--bf-line-2);
+  border-left: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s2) 44px);
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+  color: var(--bf-text);
+  cursor: pointer;
+  transform: none;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ers .stage .card::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: -1px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: var(--k, var(--bf-gold));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--k, var(--bf-gold)) 60%, transparent);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.ers .stage .card:hover {
+  border-color: var(--bf-line-gold);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s2) 44px);
+  box-shadow: var(--bf-sh-3);
+  transform: translateY(var(--bf-lift));
+}
+.ers .stage .card:active {
+  transform: scale(0.995);
+}
+.ers .stage .card:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+.ers .stage .card.sel {
+  border-color: var(--bf-emerald-hi);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bf-emerald) 16%, var(--bf-s3)),
+    color-mix(in srgb, var(--bf-emerald) 8%, var(--bf-s2)) 44px
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 0 1px var(--bf-emerald-hi),
+    0 0 22px rgba(52, 211, 153, 0.28);
+}
+.ers .ws.sb-pick .stage .card.sel:not(.added) {
+  animation: sb-pick var(--bf-dur-3) var(--bf-ease-spring);
+}
+@keyframes sb-pick {
+  from {
+    transform: scale(0.985);
+  }
+}
+.ers .stage .card.warn {
+  border-color: color-mix(in srgb, var(--bf-champagne) 70%, transparent);
+}
+.ers .stage .card.isnew {
+  border-color: var(--bf-champagne);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bf-champagne) 12%, var(--bf-s3)),
+    color-mix(in srgb, var(--bf-champagne) 6%, var(--bf-s2)) 44px
+  );
+}
+/* picked up by a drag: the place it left stays outlined */
+.ers .stage .card.lifted {
+  border-style: dashed;
+  border-color: var(--bf-line-gold);
+  box-shadow: none;
+  opacity: 0.35;
+  transform: none;
+}
+/* the When / If / Do rows share one keyword gutter */
+.ers .card .kw {
+  flex: none;
+  width: 40px;
+  margin: 0;
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-micro) / 22px var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ers .card .cd-top {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 28px;
+  color: var(--bf-text-2);
+  font-size: var(--bf-fs-sm);
+}
+/* the rule's number sits at the right of its header, before its coverage seal: "Rule 2" */
+.ers .card .cd-n {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  order: 2;
+  width: auto;
+  height: var(--bf-h-xs);
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.ers .card .cd-n::before {
+  content: "Rule\00a0";
+  font-family: var(--bf-font-ui);
+}
+.ers .card .cd-top .bfb {
+  order: 3;
+}
+.ers .card .cd-top .cd-m {
+  order: 4;
+}
+.ers .card .cd-w {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 18px var(--bf-font-ui);
+  white-space: normal;
+  text-overflow: clip;
+}
+/* Coverage seals: a pressed wax seal on a jewel pill (emerald = built from blocks, gold = partly, amethyst = one
+   piece). The seal turns a little when its card is hovered. */
+.ers .card .bfb {
+  flex: none;
+  height: 24px;
+  font-size: var(--bf-fs-micro);
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.ers .card .bfb::before {
+  width: 20px;
+  height: 20px;
+  margin-left: -2px;
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+.ers .stage .card:hover .bfb::before {
+  transform: rotate(-12deg) scale(1.1);
+}
+.ers .card .bfb.full {
+  border-color: color-mix(in srgb, var(--bf-emerald) 55%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bf-emerald) 26%, var(--bf-s2)),
+    color-mix(in srgb, var(--bf-emerald) 12%, var(--bf-s1))
+  );
+  color: var(--bf-emerald-hi);
+}
+.ers .card .bfb.part {
+  border-color: color-mix(in srgb, var(--bf-gold) 60%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bf-gold) 24%, var(--bf-s2)),
+    color-mix(in srgb, var(--bf-gold) 10%, var(--bf-s1))
+  );
+  color: var(--bf-gold-hi);
+}
+.ers .card .bfb.one {
+  border-color: color-mix(in srgb, var(--bf-amethyst) 55%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bf-amethyst) 24%, var(--bf-s2)),
+    color-mix(in srgb, var(--bf-amethyst) 10%, var(--bf-s1))
+  );
+  color: #d7cbff;
+}
+.ers .card .bfb.none {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s1);
+  color: var(--bf-text-3);
+}
+.ers .card .cd-m {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  margin: 0 -4px 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-text-3);
+  cursor: pointer;
+}
+.ers .card .cd-m .ic path {
+  stroke-width: 2.6;
+}
+.ers .card .cd-m:hover,
+.ers .card .cd-m[aria-expanded="true"] {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s1);
+  color: var(--bf-text);
+}
+.ers .card .cd-m:focus-visible {
+  outline: 0;
+  box-shadow: var(--bf-focus);
+}
+/* IF: condition chips */
+.ers .card .cd-if {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--bf-2);
+  margin: 0;
+  padding: 0;
+  font-size: var(--bf-fs-sm);
+}
+.ers .card .cd-cl .cd .anyof {
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-micro);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ers .card .cd-cl {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+  min-width: 0;
+}
+.ers .card .cd-cl .cd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  min-height: var(--bf-h-xs);
+  padding: 1px var(--bf-2);
+  border: 1px solid color-mix(in srgb, var(--bf-sapphire) 45%, transparent);
+  border-radius: var(--bf-r-sm);
+  background: color-mix(in srgb, var(--bf-sapphire) 12%, var(--bf-s1));
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 18px var(--bf-font-ui);
+}
+.ers .card .cd-cl .cd .tok,
+.ers .card .cd-cl .cd .tk {
+  margin: 0;
+  padding: 0;
+  color: var(--bf-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ers .card .cd-cl .cd .not {
+  margin: 0 2px 0 -4px;
+  padding: 0 4px;
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-ruby);
+  color: #fff;
+  font: 800 var(--bf-fs-micro) / 16px var(--bf-font-ui);
+  letter-spacing: 0.04em;
+}
+.ers .card .cd-cl .cd.lg {
+  border-style: dashed;
+  border-color: var(--bf-line-2);
+  background: transparent;
+  color: var(--bf-text-3);
+  font-style: normal;
+}
+.ers .card .cd-cl .cd.pass {
+  border-color: color-mix(in srgb, var(--bf-emerald) 60%, transparent);
+  color: var(--bf-emerald-hi);
+}
+.ers .card .cd-cl .cd.fail {
+  border-color: color-mix(in srgb, var(--bf-ruby) 60%, transparent);
+  color: #ffb4c0;
+  text-decoration: line-through;
+}
+/* DO: the ivory plaque with the effect's art, its values and its sentence */
+.ers .card .cd-do {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bf-2);
+}
+.ers .card .cd-plq {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--bf-3);
+  min-width: 0;
+  padding: var(--bf-2) var(--bf-3) var(--bf-2) var(--bf-2);
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-ivory), var(--bf-ivory-2));
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    inset 0 -3px 8px rgba(150, 110, 40, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+  color: var(--bf-ink);
+}
+.ers .card .cd-art {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(60, 40, 10, 0.35));
+}
+/* values and sentence share one line when they fit: "×0.8 DAMAGE  Damage I take is multiplied by ×0.8" */
+.ers .card .cd-bd {
+  display: flex;
+  flex: 1 1 auto;
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 2px var(--bf-3);
+  min-width: 0;
+}
+.ers .card .tls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--bf-1) var(--bf-3);
+  margin: 0;
+}
+/* A value tile reads caption-then-value: the field name is a tiny kicker above the value (and its badge). */
+.ers .card .tl {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: start;
+  gap: 2px var(--bf-1);
+  min-height: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--bf-r-xs);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bf-ink);
+  text-align: left;
+}
+.ers .card button.tl {
+  cursor: pointer;
+}
+.ers .card button.tl:hover {
+  background: rgba(156, 122, 53, 0.16);
+}
+.ers .card .tl b {
+  color: var(--bf-ink);
+  font: 800 var(--bf-fs-lg) / 20px var(--bf-font-ui);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ers .card .tl.up b {
+  color: #0b7a57;
+}
+.ers .card .tl.down b {
+  color: #b4233f;
+}
+.ers .card .tl.mul b,
+.ers .card .tl.pct b,
+.ers .card .tl.num b,
+.ers .card .tl.frac b {
+  font-family: var(--bf-font-num);
+}
+.ers .card .tl small {
+  grid-row: 1;
+  grid-column: 1 / span 2;
+  color: var(--bf-ink-2);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ers .card .tl b,
+.ers .card .tl .tl-b {
+  grid-row: 2;
+}
+/* A status already shows its full name: the three-letter code would say it twice. */
+.ers .card .tl.st .tl-b {
+  display: none;
+}
+.ers .card .tl-b {
+  align-self: center;
+  padding: 0 4px;
+  border-radius: var(--bf-r-xs);
+  color: #fff;
+  font: 800 var(--bf-fs-micro) / 16px var(--bf-font-ui);
+  font-style: normal;
+}
+.ers .card .tl.word b {
+  font-size: var(--bf-fs-md);
+}
+.ers .card .cd-ph {
+  margin: 0;
+  color: var(--bf-ink-2);
+  font: 500 var(--bf-fs-sm) / 18px var(--bf-font-ui);
+}
+.ers .card .cd-ph .tk,
+.ers .card .cd-ph .tok {
+  margin: 0;
+  padding: 0 2px;
+  border-radius: var(--bf-r-xs);
+  background: rgba(156, 122, 53, 0.14);
+  color: var(--bf-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.ers .card .cd-ph button.tk:hover {
+  background: rgba(156, 122, 53, 0.3);
+}
+.ers .card .cd-ch {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.ers .card .cd-plq .ring .rg-bg {
+  stroke: rgba(82, 96, 79, 0.25);
+}
+.ers .card .cd-plq .ring .rg-fg {
+  stroke: #c98a12;
+}
+.ers .card .cd-plq .ring b {
+  color: var(--bf-ink);
+  font: 800 var(--bf-fs-micro) / 1 var(--bf-font-num);
+}
+.ers .card .cd-ch:hover .ring,
+.ers .card .cd-ch:focus-visible .ring {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bf-gold);
+}
+.ers .card .cd-ch:focus-visible {
+  outline: 0;
+}
+/* flags, follow-ups, warnings, provenance, Try it verdict */
+.ers .card .cd-fl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+  margin: 0 0 0 48px;
+}
+.ers .card .fl-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid color-mix(in srgb, var(--bf-emerald) 50%, transparent);
+  border-radius: var(--bf-r-pill);
+  background: color-mix(in srgb, var(--bf-emerald) 14%, var(--bf-s1));
+  color: var(--bf-emerald-hi);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  cursor: pointer;
+}
+.ers .card .fl-on:hover {
+  border-color: var(--bf-emerald-hi);
+}
+.ers .card .cd-fu {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin: 0 0 0 48px;
+  padding: var(--bf-1) var(--bf-2);
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+}
+.ers .card .cd-fu b {
+  color: var(--bf-text);
+}
+.ers .card .cd-fu > span:not(.ring) {
+  flex: 1;
+}
+.ers .card .cd-fu .ic {
+  flex: none;
+  color: var(--bf-text-3);
+}
+.ers .card .cd-fu .ring b {
+  font-size: 9px;
+}
+.ers .card .cd-warn {
+  margin: 0 0 0 48px;
+  padding: var(--bf-1) var(--bf-2);
+  border-radius: var(--bf-r-sm);
+  background: color-mix(in srgb, var(--bf-champagne) 14%, transparent);
+  color: var(--bf-champagne);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+}
+.ers .card .cd-from {
+  margin: 0 0 0 48px;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+}
+.ers .card .cd-try {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin: 0 0 0 48px;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+}
+
+/* =========================================================================
+   Placing an effect (click a tile, or drag a tile or a card)
+   ========================================================================= */
+/* Storyboard strip A: grab (the ghost lifts 1.06 and tilts −3°) → glide (fitting lanes and track moments breathe
+   gold, the others dim) → hover drop (the pad under the ghost lifts, its + orb springs) → settle (the new card rises
+   and a gold ring settles into it). */
+.ers.placing .bd-cols .bc.ok {
+  display: flex;
+  border-color: var(--bf-gold);
+  background-color: transparent;
+  box-shadow: none;
+  animation: ers-glow 1.4s ease-in-out infinite;
+  cursor: copy;
+}
+.ers.placing .bd-cols .bc.over {
+  background-color: transparent;
+  transform: none;
+}
+.ers.placing .bd.none .bd-cols .bc.ok {
+  background-color: color-mix(in srgb, var(--bf-gold) 6%, var(--bf-s1));
+}
+.ers.placing .bd.none .bd-cols .bc.over {
+  background-color: color-mix(in srgb, var(--bf-gold) 14%, var(--bf-s1));
+}
+.ers.placing .bd-cols .bc.ok .bc-h,
+.ers.placing .bd-cols .bc.ok .bc-b {
+  border-color: var(--bf-gold);
+}
+.ers.placing .bd-cols .bc.ok .bc-n {
+  color: var(--bf-gold-hi);
+}
+/* a lane that only unfolds to take the piece rises into place */
+.ers.placing .bd-cols .bc.ok:not(.has) > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) backwards;
+}
+/* A column that takes the piece glows gold, whatever its moment's colour. The glow is a box-shadow (no filter
+   buffer on a lane-sized element), a gold hairline with a halo that breathes 4px → 14px. */
+@keyframes ers-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--bf-gold),
+      0 0 4px rgba(245, 214, 131, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px var(--bf-gold),
+      0 0 14px rgba(245, 214, 131, 0.6);
+  }
+}
+.ers.placing .bc .bc-drop {
+  display: none;
+}
+.ers.placing .bc.ok .bc-drop {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bf-2);
+  min-height: 48px;
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px dashed var(--bf-gold);
+  border-radius: var(--bf-r);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+  text-align: center;
+  transition:
+    transform var(--bf-dur-2) var(--bf-ease-spring),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers.placing .bc.ok .bc-plus {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 28%, #fff0c2, var(--bf-gold) 58%, var(--bf-gold-lo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 0 10px rgba(245, 214, 131, 0.45);
+  color: var(--bf-ink);
+  transition: transform var(--bf-dur-2) var(--bf-ease-spring);
+}
+/* the magnet: the pad under the ghost lifts and lights, its orb springs up */
+.ers.placing .bc.over .bc-b {
+  background-color: color-mix(in srgb, var(--bf-gold) 6%, var(--bf-s1));
+}
+.ers.placing .bc.over .bc-drop {
+  border-style: solid;
+  border-color: var(--bf-gold-hi);
+  background-color: color-mix(in srgb, var(--bf-gold) 16%, var(--bf-canvas));
+  box-shadow:
+    inset 0 0 12px rgba(245, 214, 131, 0.2),
+    0 0 16px rgba(245, 214, 131, 0.3);
+  transform: translateY(-2px);
+}
+.ers.placing .bc.over .bc-plus {
+  transform: scale(1.3);
+}
+.ers.placing .bd-cols .bc.has.no {
+  opacity: 0.45;
+  filter: saturate(0.35);
+  cursor: not-allowed;
+}
+.ers.placing .bd.none .bc.no {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ers.placing .bd.none .bc.no .bc-drop {
+  display: block;
+  position: static;
+  width: auto;
+  padding: 0 var(--bf-3) var(--bf-2);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.35 var(--bf-font-ui);
+}
+.ers.placing .bd.none .bc.no .bc-plus,
+.ers.placing .bc.has.no:hover .bc-drop {
+  display: none;
+}
+/* the track while placing: fitting moments wear a turning dashed gold ring, the others dim and are crossed out in
+   ruby (their tooltip says why) */
+.ers.placing .bd-track .bd-node.ok {
+  color: var(--bf-gold-hi);
+}
+.ers.placing .bd-track .bd-node.ok .bd-dot {
+  border-color: var(--bf-gold-hi);
+  background: radial-gradient(
+    circle at 50% 28%,
+    color-mix(in srgb, var(--bf-gold) 55%, var(--bf-s3)),
+    var(--bf-canvas)
+  );
+  color: var(--bf-gold-hi);
+  box-shadow: 0 0 12px rgba(245, 214, 131, 0.4);
+}
+.ers.placing .bd-track .bd-node.ok .bd-dot::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 1.5px dashed var(--bf-gold-hi);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: sb-orbit 6s linear infinite;
+}
+@keyframes sb-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.ers.placing .bd-track .bd-node.no {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ers.placing .bd-track .bd-node.no .bd-dot::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  right: 3px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--bf-ruby);
+  transform: rotate(-45deg);
+  pointer-events: none;
+}
+.ers.placing .bd-track .bd-node.over .bd-dot {
+  background: radial-gradient(circle at 50% 28%, #fff0c2, var(--bf-gold) 58%, var(--bf-gold-lo));
+  box-shadow: 0 0 20px rgba(245, 214, 131, 0.7);
+  color: var(--bf-ink);
+  transform: scale(1.2);
+}
+/* The placing bar lies over the AI / Try it strip (same 40px), so nothing on the board moves or hides under it. */
+.ers .lt .bd-hint {
+  position: absolute;
+  inset: -1px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin: 0;
+  padding: 0 var(--bf-1) 0 6px;
+  border: 1px solid var(--bf-gold);
+  border-radius: var(--bf-r);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bf-gold) 18%, var(--bf-s2)),
+    color-mix(in srgb, var(--bf-gold) 8%, var(--bf-s1))
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.2),
+    var(--bf-glow-gold);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-sm) / 1.3 var(--bf-font-ui);
+  animation: bf-slide-down var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .bd-hint .bd-hint-i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 28%, #fff0c2, var(--bf-gold) 58%, var(--bf-gold-lo));
+  box-shadow: 0 0 10px rgba(245, 214, 131, 0.5);
+  color: var(--bf-ink);
+}
+.ers .bd-hint .bd-hint-t {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--bf-2);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ers .bd-hint .bd-hint-t b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bf-text);
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+.ers .bd-hint .bd-hint-t span {
+  flex: none;
+  color: var(--bf-gold-hi);
+  font-size: var(--bf-fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.ers .bd-hint .btn {
+  flex: none;
+  height: var(--bf-h-sm);
+}
+/* the ghost: a compact gold-framed tile (or card) that lifts off with a spring */
+.ers .dghost {
+  width: auto;
+  max-width: 260px;
+  border: 1px solid var(--bf-gold-hi);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-s4), var(--bf-s2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.22),
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 0 22px rgba(245, 214, 131, 0.32),
+    0 18px 40px rgba(0, 0, 0, 0.6);
+  transform: translate(calc(-1 * var(--gx)), calc(-1 * var(--gy))) rotate(-3deg) scale(1.06);
+  animation: sb-grab var(--bf-dur-2) var(--bf-ease-spring);
+}
+@keyframes sb-grab {
+  from {
+    transform: translate(calc(-1 * var(--gx)), calc(-1 * var(--gy))) rotate(0) scale(1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  }
+}
+.ers .dghost.ef {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--bf-2);
+  padding: 6px var(--bf-3) 6px 6px;
+}
+.ers .dghost.ef .ef-i {
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--bf-gold-hi);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 30%, var(--bf-s3)), var(--bf-canvas) 80%);
+  box-shadow: 0 0 10px rgba(245, 214, 131, 0.45);
+}
+.ers .dghost.ef .ef-art {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.ers .dghost.ef .ef-t b {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 16px var(--bf-font-ui);
+}
+.ers .dghost.ef .ef-t small,
+.ers .dghost.card .cd-if,
+.ers .dghost.card .cd-fl,
+.ers .dghost.card .cd-fu,
+.ers .dghost.card .cd-warn,
+.ers .dghost.card .cd-from,
+.ers .dghost.card .cd-try,
+.ers .dghost.card .cd-ph,
+.ers .dghost.card .cd-m {
+  display: none;
+}
+/* settle: the new card rises (ers-card-in) and a gold ring contracts into its frame */
+.ers .stage .card.added::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--bf-gold-hi);
+  border-radius: inherit;
+  box-shadow: inset 0 0 18px rgba(245, 214, 131, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  animation: sb-settle var(--bf-dur-4) var(--bf-ease-out) 120ms;
+}
+@keyframes sb-settle {
+  from {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+/* the rule card's ⋯ menu */
+.ers .pop .rmenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+}
+.ers .pop .rmenu .mi {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h);
+  padding: 0 var(--bf-3) 0 var(--bf-2);
+  border-radius: var(--bf-r-sm);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .pop .rmenu .mi svg {
+  flex: none;
+  color: var(--bf-gold);
+}
+.ers .pop .rmenu .mi:hover,
+.ers .pop .rmenu .mi:focus-visible {
+  outline: 0;
+  background: var(--bf-s3);
+}
+.ers .pop .rmenu .mi.bad {
+  margin-top: var(--bf-1);
+  border-top: 1px solid var(--bf-line);
+  border-radius: 0 0 var(--bf-r-sm) var(--bf-r-sm);
+  color: #ff9aac;
+}
+.ers .pop .rmenu .mi.bad svg {
+  color: var(--bf-ruby);
+}
+.ers .pop .rmenu .mi.bad:hover {
+  background: color-mix(in srgb, var(--bf-ruby) 14%, var(--bf-s2));
+}
+
+/* =========================================================================
+   Try it
+   ========================================================================= */
+/* Storyboard strip B. Trigger: the ruby gem seats and bursts (bar). Sweep: a laser with a champagne comet tail
+   crosses the turn track left to right; each moment of the situation flashes as the beam passes, then its lane and the
+   rules in it answer. Result: rules that fire glow emerald (rolls champagne), the ones that wait fade to 0.42. */
+.ers .bd-track .bd-ph {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(100% - 3px),
+      #fff6d8 calc(100% - 3px),
+      #fff6d8 calc(100% - 1px),
+      transparent calc(100% - 1px)
+    ),
+    linear-gradient(
+      90deg,
+      transparent 62%,
+      rgba(245, 185, 66, 0.08) 80%,
+      rgba(245, 214, 131, 0.32) 97%,
+      rgba(255, 236, 190, 0.6) calc(100% - 3px),
+      transparent 100%
+    );
+  box-shadow: none;
+  mask-image: linear-gradient(180deg, transparent, #000 18%, #000 70%, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+@keyframes ers-sweep {
+  0% {
+    opacity: 1;
+    transform: translateX(-100%);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+/* the beam reaches moment i at (i + ½) / n of the sweep: moments, lanes and cards answer exactly then */
+.ers .bd.sweep .bd-node,
+.ers .bd.sweep .bc {
+  --d: calc((var(--i) + 0.5) * (var(--n) * 90ms + 100ms) / var(--n));
+}
+.ers .bd.sweep .bd-node.lit .bd-dot {
+  animation: sb-hit 600ms var(--bf-ease-out) var(--d) backwards;
+}
+@keyframes sb-hit {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.28);
+    box-shadow:
+      0 0 0 6px rgba(245, 185, 66, 0.22),
+      0 0 26px rgba(255, 236, 190, 0.85);
+  }
+}
+@keyframes ers-col-hit {
+  30% {
+    filter: drop-shadow(0 0 10px rgba(245, 185, 66, 0.55));
+  }
+}
+.ers .bd.tried .bd-track .bd-node {
+  opacity: 0.45;
+}
+.ers .bd.tried .bd-track .bd-node.lit {
+  opacity: 1;
+  color: var(--bf-champagne);
+}
+.ers .bd.tried .bd-track .bd-node.lit .bd-dot {
+  border-color: var(--bf-champagne);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 0 3px rgba(245, 185, 66, 0.22),
+    0 0 16px rgba(245, 185, 66, 0.45);
+}
+.ers .bd.tried .bd-cols .bc.lit {
+  background-color: transparent;
+}
+.ers .bd.tried .bd-cols .bc.lit .bc-h,
+.ers .bd.tried .bd-cols .bc.lit .bc-b {
+  border-color: color-mix(in srgb, var(--bf-champagne) 55%, transparent);
+}
+.ers .bd.tried .card.f-idle {
+  opacity: 0.42;
+  filter: saturate(0.5);
+}
+.ers .bd.tried .card.f-no {
+  opacity: 0.7;
+  border-color: color-mix(in srgb, var(--bf-ruby) 55%, transparent);
+}
+.ers .bd.tried .card.f-yes {
+  border-color: var(--bf-emerald-hi);
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 0 1px var(--bf-emerald-hi),
+    0 0 20px rgba(52, 211, 153, 0.3);
+}
+.ers .bd.tried .card.f-roll {
+  border-color: var(--bf-champagne);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.18),
+    0 0 0 1px var(--bf-champagne),
+    0 0 20px rgba(245, 185, 66, 0.28);
+}
+.ers .bd.tried .card.f-maybe {
+  border-color: var(--bf-amethyst);
+}
+/* a roll keeps breathing champagne: it fires only some of the time */
+.ers .bd.tried .card .fire.roll {
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
+}
+.ers .card .fire,
+.ers .bd-log .fire {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2) 0 4px;
+  border-radius: var(--bf-r-pill);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ers .fire i {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 10px;
+}
+.ers .fire.yes {
+  background: color-mix(in srgb, var(--bf-emerald) 20%, var(--bf-s1));
+  color: var(--bf-emerald-hi);
+}
+.ers .fire.yes i {
+  background: var(--bf-emerald);
+  color: var(--bf-s0);
+}
+.ers .fire.roll {
+  background: color-mix(in srgb, var(--bf-champagne) 18%, var(--bf-s1));
+  color: var(--bf-champagne);
+}
+.ers .fire.roll i {
+  background: var(--bf-champagne);
+  color: var(--bf-s0);
+}
+.ers .fire.no {
+  background: color-mix(in srgb, var(--bf-ruby) 16%, var(--bf-s1));
+  color: #ffb4c0;
+}
+.ers .fire.no i {
+  background: var(--bf-ruby);
+  color: #fff;
+}
+.ers .fire.maybe {
+  background: color-mix(in srgb, var(--bf-amethyst) 18%, var(--bf-s1));
+  color: #d7cbff;
+}
+.ers .fire.maybe i {
+  background: var(--bf-amethyst);
+  color: var(--bf-s0);
+}
+.ers .fire.idle {
+  background: var(--bf-s3);
+  color: var(--bf-text-3);
+}
+.ers .fire.idle i {
+  background: var(--bf-line-2);
+}
+/* the turn log: what ran in this situation, in turn order; why on hover */
+.ers .bd .bd-log {
+  flex: none;
+  margin: 0;
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid color-mix(in srgb, var(--bf-champagne) 45%, transparent);
+  border-radius: var(--bf-r-lg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bf-champagne) 6%, var(--bf-s1)), var(--bf-s1) 40px);
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+}
+/* the log rises in once the beam has crossed the turn */
+.ers .bd.sweep .bd-log {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) calc(var(--n) * 90ms) backwards;
+}
+.ers .bd-log .lg-h {
+  display: flex;
+  align-items: baseline;
+  gap: var(--bf-2);
+  margin: 0 0 var(--bf-1);
+  color: var(--bf-champagne);
+  font: 700 var(--bf-fs-micro) / 20px var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ers .bd-log .lg-h span {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 20px var(--bf-font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ers .bd-log ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ers .bd-log .lg {
+  display: grid;
+  grid-template-columns: 20px 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 28px;
+  border-top: 1px solid var(--bf-line);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+.ers .bd-log .lg:first-child {
+  border-top: 0;
+}
+.ers .bd-log .lg-n {
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.ers .bd-log .lg-m {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ers .bd-log .lg-t {
+  color: var(--bf-text);
+}
+.ers .bd-log .lg.none {
+  display: block;
+  padding: var(--bf-1) 0;
+  color: var(--bf-text-3);
+}
+.ers .bd-log .lg-idle {
+  margin: var(--bf-1) 0 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+
+/* =========================================================================
+   Dirty state: champagne marks what changed since the ability was opened
+   ========================================================================= */
+.ers .card .tl.is-dirty {
+  background: color-mix(in srgb, var(--bf-champagne) 55%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--bf-champagne) 55%, transparent),
+    0 0 0 4px var(--bf-gold-lo);
+}
+.ers .bd-cols .card.is-dirty {
+  border-color: color-mix(in srgb, var(--bf-champagne) 60%, var(--bf-line-gold));
+}
+/* a staged edit breathes champagne until it is saved (a selected, new or tried card keeps its own glow) */
+.ers .bd:not(.tried) .bd-cols .card.is-dirty:not(.sel, .added) {
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
+}
+.ers .card .cd-top .bf-dirty-dot {
+  flex: none;
+}
+.ers .bd-cols .bc.is-dirty .bc-h .bc-n {
+  color: var(--bf-champagne);
+}
+.ers .bd-track .bd-node.is-dirty .bd-dot {
+  border-color: var(--bf-champagne);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 0 3px color-mix(in srgb, var(--bf-champagne) 28%, transparent),
+    0 0 14px rgba(245, 185, 66, 0.45);
+}
+.ers .bd-track .bd-node.is-dirty b::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--bf-1);
+  border-radius: 50%;
+  background: var(--bf-champagne);
+  vertical-align: 1px;
+}
+/* Placing never reflows a lane: the drop slot is a full-width bar under its cards. */
+.ers.placing .bd-cols .bc.ok .bc-drop {
+  grid-column: 1 / -1;
+  min-height: var(--bf-h-lg);
+}
+
+/* =========================================================================
+   Reduced motion: no entrance, sweep, glow, orbit or sheen (ability-studio-board.css already stops every animation
+   and transition in the studio); hover and press keep their colours and lose their movement.
+   ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .ers .dock .dk-grid.sb-in > *,
+  .ers .dock .ef:hover::after,
+  .ers .ws.sb-in .bd-track .bd-node,
+  .ers .ws.sb-in .bd-cols .bc.has > *,
+  .ers .ws.sb-pick .stage .card.sel:not(.added),
+  .ers .ws.sb-pick .idt-mk,
+  .ers .bd-track .bd-node.cur .bd-dot::after,
+  .ers.placing .bd-cols .bc.ok,
+  .ers.placing .bd-cols .bc.ok:not(.has) > *,
+  .ers.placing .bd-track .bd-node.ok .bd-dot::before,
+  .ers .lt .bd-hint,
+  .ers .dghost,
+  .ers .stage .card.added::after,
+  .ers .bd.sweep .bd-ph,
+  .ers .bd.sweep .bd-node.lit .bd-dot,
+  .ers .bd.sweep .bd-log,
+  .ers .bd.tried .card .fire.roll,
+  .ers .bd:not(.tried) .bd-cols .card.is-dirty:not(.sel, .added),
+  .ers .ws:has(.bd.sweep) .lt .try [data-act="bd-play"]::after,
+  .ers .ws:has(.bd.sweep) .lt .try-sum b {
+    animation: none;
+  }
+  .ers .dock .ef:hover,
+  .ers .dock .ef:active,
+  .ers .dock .ef:hover .ef-i,
+  .ers .dock .dk-c:hover,
+  .ers .dock .dk-c:active,
+  .ers .dock .dk-min:hover,
+  .ers .idt .idt-h .lk:hover,
+  .ers .lt .ers-aigo:hover:not(:disabled),
+  .ers .lt .try .try-go:hover,
+  .ers .lt .try [data-act="bd-play"]:hover,
+  .ers .lt .try [data-act="bd-play"]:active,
+  .ers .bd-track .bd-node:hover .bd-dot,
+  .ers .bd-track .bd-node:active .bd-dot,
+  .ers .stage .card:hover,
+  .ers .stage .card:active,
+  .ers .stage .card:hover .bfb::before,
+  .ers.placing .bc.over .bc-drop,
+  .ers.placing .bc.over .bc-plus {
+    transform: none;
+  }
+  .ers.placing .bd-cols .bc.ok {
+    box-shadow:
+      0 0 0 1px var(--bf-gold),
+      0 0 8px rgba(245, 214, 131, 0.45);
+  }
+  .ers .bd:not(.tried) .bd-cols .card.is-dirty:not(.sel, .added) {
+    box-shadow: var(--bf-glow-dirty);
+  }
+  .ers .idt.dirty .idt-box {
+    box-shadow:
+      var(--bf-glow-dirty),
+      0 6px 16px rgba(0, 0, 0, 0.45);
+  }
+  .ers .idt.dirty .idt-box,
+  .ers .bd.sweep .card .cd-stamp,
+  .ers .ws:is(:has(.side.enter), :has(.side.leaving)) .stage,
+  .ers .ws .side:is(.enter, .leaving) {
+    animation: none;
+  }
+  .ers .dghost {
+    transform: translate(calc(-1 * var(--gx)), calc(-1 * var(--gy)));
+  }
+}
+
+/* =========================================================================
+   V9 polish (CritStudio): dirty plaque, Try it stamp, placing, scroll edges, focus
+   ========================================================================= */
+/* What players read: a staged edit breathes champagne like a changed rule card, with its dot after the label. */
+.ers .idt.dirty .idt-box {
+  box-shadow:
+    0 0 0 1px rgba(245, 185, 66, 0.7),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+  animation: bf-dirty-pulse 2.4s var(--bf-ease) infinite;
+}
+.ers .idt .idt-h .bf-dirty-dot {
+  margin-left: calc(-1 * var(--bf-1));
+}
+/* Try it: the verdict is a stamp on the card's header (no new row, nothing reflows); it pops when the beam reaches
+   its lane. A rule of another moment says nothing: its 0.42 fade already says "not now". */
+.ers .card .cd-top {
+  position: relative;
+}
+.ers .card .cd-stamp {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--bf-h-sm) + var(--bf-1));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+}
+/* the stamp takes the place of "Rule n" and the coverage seal while the verdict shows (their room is kept) */
+.ers .card:has(.cd-stamp) .cd-top > :is(.cd-n, .bfb) {
+  visibility: hidden;
+}
+.ers .bd.sweep .card .cd-stamp {
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring) calc(var(--d, 0ms) + 80ms) backwards;
+}
+/* The beam's moment names read as two words on one line: TURN START, not TURNSTART (nor TURN / START). */
+.ers .bd-track .bd-node b {
+  max-width: none;
+  letter-spacing: 0.03em;
+  word-spacing: 0.2em;
+  white-space: nowrap;
+}
+/* ×1.5 reads in the card's own face (tabular figures), not the mono with its full-cell dot. */
+.ers .card .tl.mul b {
+  font-family: var(--bf-font-ui);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+/* The DO plaque's title tiles and the phrase under them share one left edge (the tile keeps its hover padding). */
+.ers .card .cd-plq .tls {
+  margin-left: -2px;
+}
+/* Placing: a lane holding one card keeps it full width beside its drop bar; a lane that only unfolds for the piece
+   is a compact pad, so every lit moment fits on screen. */
+.ers.placing .bd-cols .bc-b > .card:only-of-type {
+  grid-column: 1 / -1;
+}
+.ers.placing .bd-cols .bc.ok:not(.has) .bc-b {
+  padding: 4px;
+}
+.ers.placing .bd-cols .bc.ok:not(.has) .bc-drop {
+  min-height: 36px;
+  padding-block: 4px;
+}
+/* Tooltips stay shut while a piece is carried: nothing pops over the placing bar or under the ghost. */
+body:has(.ers.placing) #bf-tip,
+body:has(.ers.dragging) #bf-tip {
+  display: none;
+}
+/* Scroll edges: rules slide under the stuck turn track into a soft shadow, not a hard cut. */
+.ers .bd .bd-track {
+  box-shadow: 0 10px 12px -10px rgba(0, 0, 0, 0.7);
+}
+/* The palette's chosen kind still shows the keyboard ring when focused. */
+.ers .dock .dk-c.on:focus-visible,
+.ers .dock .dk-abs .chip.on:focus-visible {
+  box-shadow: var(--bf-focus);
+}
+/* The palette well's empty states: an emblem, the reason and a way back, centred in the well. */
+.ers .dock .dk-grid:has(> .dk-empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+}
+.ers .dock .dk-empty {
+  grid-column: 1 / -1;
+  padding: var(--bf-5) var(--bf-3);
+  text-align: center;
+}
+.ers .dock .dk-empty b {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1.35 var(--bf-font-ui);
+}
+.ers .dock .dk-empty span {
+  max-width: 26ch;
+}
+/* The header keeps a slot for the change count, so the first edit never shifts the Holders pill. */
+.ers .sh .pill.st.chg.is-slot {
+  visibility: hidden;
+}
+/* A toast on the board sits over the palette's foot (left and width set by S.toast). */
+.ers .toast.on-dock {
+  bottom: var(--bf-3);
+  flex-wrap: wrap;
+  gap: var(--bf-1) var(--bf-3);
+  width: max-content;
+  text-align: center;
+  justify-content: center;
+}
+/* The ability name in Cinzel selects in soft gold, not the system olive. */
+.ers .sh input::selection {
+  background: rgba(245, 214, 131, 0.28);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ers .idt.dirty .idt-box,
+  .ers .bd.sweep .card .cd-stamp {
+    animation: none;
+  }
+  .ers .idt.dirty .idt-box {
+    box-shadow:
+      var(--bf-glow-dirty),
+      0 6px 16px rgba(0, 0, 0, 0.45);
+  }
+}
+/* The palette's chosen kind / donor uses the kit's emerald active chip (.bf-chip[aria-pressed="true"]). */
+.ers .dock .dk-c.on,
+.ers .dock .dk-abs .chip.on {
+  border-color: var(--bf-emerald-hi);
+  background: rgba(16, 185, 129, 0.18);
+  color: #d6fff0;
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 10px rgba(16, 185, 129, 0.22);
+}
+.ers .dock .dk-c.on:hover,
+.ers .dock .dk-abs .chip.on:hover {
+  background: rgba(16, 185, 129, 0.26);
+  color: #ffffff;
+}
+.ers .dock .dk-abs .chip.on em {
+  color: #a7f3d0;
+}
+.ers .dock .dk-c.on:focus-visible,
+.ers .dock .dk-abs .chip.on:focus-visible {
+  box-shadow: var(--bf-focus);
+}
+
+/* Quick-add '+' badge on 'From an ability' rule tiles + applied AI blueprint summary card */
+.ers .ef.rule {
+  position: relative;
+}
+.ers .ef-add {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: #f9e4ad;
+  background: rgba(16, 52, 42, 0.92);
+  border: 1px solid rgba(217, 177, 92, 0.55);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease;
+}
+.ers .ef-add:hover {
+  background: linear-gradient(180deg, #1f6b53, #134535);
+  border-color: #f5d683;
+  transform: scale(1.08);
+}
+.ers .bd-extra-card {
+  margin: 10px 0 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(19, 50, 42, 0.92), rgba(11, 30, 26, 0.95));
+  border: 1px solid rgba(217, 177, 92, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 205, 0.14);
+}
+.ers .bd-extra-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #f9e4ad;
+  font-size: 12.5px;
+}
+.ers .bd-extra-h small {
+  color: #9bc0b3;
+  font-size: 11px;
+}
+.ers .bd-extra-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #e4f2ec;
+  font-size: 12.5px;
+}
+
+/* Per-part selectable checkboxes in AI draft review card */
+.ers .rv-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0 10px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.ers .rv-part {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgba(8, 22, 19, 0.72);
+  border: 1px solid rgba(217, 177, 92, 0.28);
+  font-size: 12px;
+  line-height: 1.35;
+  color: #d7ebe3;
+  cursor: pointer;
+}
+.ers .rv-part.on {
+  border-color: rgba(245, 214, 131, 0.55);
+  background: rgba(16, 44, 36, 0.85);
+}
+.ers .rv-part.rem.on {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(64, 20, 24, 0.55);
+}
+.ers .rv-part input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: #34d399;
+  cursor: pointer;
+}
+.ers .rv-part b {
+  color: #f9e4ad;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ers .rv-part.rem b {
+  color: #fca5a5;
+}
+.ers .rv-part span {
+  flex: 1;
+  min-width: 0;
+}

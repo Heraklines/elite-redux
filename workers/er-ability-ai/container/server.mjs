@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import readline from "node:readline";
+import { pathToFileURL } from "node:url";
 
 const port = Number(process.env.PORT || 8080);
 const codexHome = process.env.CODEX_HOME || "/var/lib/ability-ai/codex";
@@ -15,6 +16,9 @@ const codexEffort = process.env.CODEX_EFFORT || "high";
 const nimModel = process.env.NVIDIA_NIM_MODEL || "moonshotai/kimi-k3";
 const nimFallbackModel = process.env.NVIDIA_NIM_FALLBACK_MODEL || "deepseek-ai/deepseek-v4-flash-0731";
 const nimKey = process.env.NVIDIA_NIM_API_KEY || "";
+const openaiKey = process.env.OPENAI_API_KEY || "";
+const openaiModel = process.env.OPENAI_MODEL || "gpt-6.1-terra";
+const openaiEffort = process.env.OPENAI_REASONING_EFFORT || "medium";
 const maxGenerateBodyBytes = 8_388_608;
 let activeTurn = null;
 let generationBusy = false;
@@ -372,6 +376,9 @@ function primitiveSchemasForCatalog(catalog) {
 }
 
 function isPrimitiveStatRuleRequest(payload) {
+  if (activeVocabularyAssets) {
+    return false;
+  }
   const prompt = normalizedSearchText(payload.prompt);
   const namesAbility = (payload.abilityIndex || []).some(ability => {
     const name = normalizedSearchText(ability.name);
@@ -418,6 +425,12 @@ function assemblyPlanSchemaForSearch(searchContext, catalog, payload) {
   schema.properties.draft.properties.modifiers.items = primitiveSchemas.modifierSchema;
   if (isPrimitiveStatRuleRequest(payload)) {
     schema.properties.draft.properties.componentRules = { type: "array", maxItems: 0 };
+  }
+  if (searchContext.vocabulary) {
+    const composition = compositionSchemaFor(searchContext.vocabulary);
+    Object.assign(schema.$defs, composition.defs);
+    schema.properties.draft.properties.composition = composition.property;
+    schema.properties.draft.required.push("composition");
   }
   return schema;
 }
@@ -944,7 +957,12 @@ function validateBlueprintShape(result, payload) {
   if (typeof result.explanation !== "string" || result.explanation.trim().length === 0) {
     throw new Error("The model did not explain the generated draft");
   }
-  if (blueprint.version !== 1 || !Number.isInteger(blueprint.id) || blueprint.id < 20000 || blueprint.id > 29999) {
+  if (
+    (blueprint.version !== 1 && blueprint.version !== 2)
+    || !Number.isInteger(blueprint.id)
+    || blueprint.id < 20000
+    || blueprint.id > 29999
+  ) {
     throw new Error("The model returned invalid blueprint identity fields");
   }
   if (typeof blueprint.name !== "string" || blueprint.name.trim().length < 2 || blueprint.name.length > 40) {
@@ -963,7 +981,13 @@ function validateBlueprintShape(result, payload) {
       throw new Error(`The model returned an invalid ${key} list`);
     }
   }
-  if (Object.keys(limits).every(key => blueprint[key].length === 0)) {
+  if (
+    blueprint.composition !== undefined
+    && (!Array.isArray(blueprint.composition) || blueprint.composition.length > 32)
+  ) {
+    throw new Error("The model returned an invalid composition list");
+  }
+  if (Object.keys(limits).every(key => blueprint[key].length === 0) && blueprint.composition?.length === 0) {
     throw new Error("The model returned an empty ability blueprint");
   }
   const componentKeys = new Set();
@@ -1109,6 +1133,7 @@ function validateSources(result, payload) {
       validateParameterOverrides(effect, candidate.parameters, payload, `DO ${sourceKey(effect)}`);
     }
   }
+  validateCompositionBlueprint(result);
 }
 
 function requestedMoveIds(payload) {
@@ -1155,6 +1180,9 @@ function blueprintMoveIds(result, payload) {
     rule.conditions?.forEach(collect);
     rule.effects?.forEach(collect);
   }
+  for (const moveId of compositionMoveIds(result.blueprint, payload)) {
+    ids.add(moveId);
+  }
   return ids;
 }
 
@@ -1180,18 +1208,25 @@ function requestedStatChanges(prompt) {
 }
 
 function blueprintHasStatChange(result, expected) {
-  return (result.blueprint.rules || []).some(rule =>
-    (rule.effects || []).some(
-      effect =>
-        effect.kind === "stat-stage"
-        && effect.target === expected.target
-        && effect.stat === expected.stat
-        && Number(effect.stages) === expected.stages,
-    ),
+  return (
+    compositionHasStatChange(result.blueprint, expected)
+    || (result.blueprint.rules || []).some(rule =>
+      (rule.effects || []).some(
+        effect =>
+          effect.kind === "stat-stage"
+          && effect.target === expected.target
+          && effect.stat === expected.stat
+          && Number(effect.stages) === expected.stages,
+      ),
+    )
   );
 }
 
-function blueprintMovePower(result, moveId) {
+function blueprintMovePower(result, moveId, payload = {}) {
+  const composed = compositionMovePower(result.blueprint, payload, moveId);
+  if (composed !== null) {
+    return composed;
+  }
   const sources = [];
   for (const rule of result.blueprint.componentRules || []) {
     sources.push(rule.hook, ...(rule.prerequisiteHooks || []), ...(rule.conditions || []), ...(rule.effects || []));
@@ -1239,7 +1274,7 @@ function validatePromptRequirements(result, payload) {
   const powerMatch = payload.prompt.match(/\b(\d{1,3})\s*(?:BP|base power)\b/i);
   if (powerMatch) {
     const expectedPower = Number(powerMatch[1]);
-    const wrongPowerMove = requiredMoves.find(moveId => blueprintMovePower(result, moveId) !== expectedPower);
+    const wrongPowerMove = requiredMoves.find(moveId => blueprintMovePower(result, moveId, payload) !== expectedPower);
     if (wrongPowerMove !== undefined) {
       const move = payload.moveIndex.find(candidate => Number(candidate.id) === wrongPowerMove);
       throw new Error(`Generated draft did not set ${move?.name || wrongPowerMove} to ${expectedPower} BP`);
@@ -1348,11 +1383,54 @@ function componentSearchScore(query, terms, rule, role = "any", requestedMoves =
   return score;
 }
 
+const FIELD_AND_COMMON_MOVE_NAMES = new Set([
+  "psychic terrain",
+  "electric terrain",
+  "grassy terrain",
+  "misty terrain",
+  "sandstorm",
+  "hail",
+  "snowscape",
+  "rain dance",
+  "sunny day",
+  "trick room",
+  "gravity",
+  "tailwind",
+  "mist",
+  "safeguard",
+  "reflect",
+  "light screen",
+  "toxic",
+  "recover",
+  "rest",
+  "protect",
+  "substitute",
+  "growth",
+  "curse",
+  "counter",
+  "bide",
+  "focus energy",
+  "transform",
+  "metronome",
+  "mimic",
+  "sketch",
+]);
+
 function requestedMoveEntries(payload) {
   const query = normalizedSearchText(payload.prompt);
   return (payload.moveIndex || []).filter(move => {
     const name = normalizedSearchText(move.name);
-    return name.length >= 3 && containsCatalogName(query, name);
+    if (name.length < 3 || !containsCatalogName(query, name)) {
+      return false;
+    }
+    if (FIELD_AND_COMMON_MOVE_NAMES.has(name)) {
+      const explicitUse = new RegExp(
+        `\\b(?:use|uses|cast|casts|fire|fires|launch|launches|execute|executes|with the move|move)\\s+${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+        "i",
+      );
+      return explicitUse.test(query);
+    }
+    return true;
   });
 }
 
@@ -1415,7 +1493,7 @@ function catalogValueScore(query, value) {
   return score;
 }
 
-function executeCatalogSearch(payload, rawPlan) {
+function executeCatalogSearch(payload, rawPlan, assets = activeVocabularyAssets) {
   const plan = normalizeCatalogSearchPlan(rawPlan, payload);
   const requestedMoves = requestedMoveEntries(payload);
   const components = new Map();
@@ -1490,7 +1568,9 @@ function executeCatalogSearch(payload, rawPlan) {
       type: move.type,
       category: move.category,
       power: move.power,
+      enumName: moveEnumName(move.name),
     })),
+    vocabulary: assets ? vocabularyContextFor(assets, payload.prompt) : undefined,
     components: [...components.values()].slice(0, 120).map((component, index) => ({
       componentId: `c${index}`,
       selectableParts: {
@@ -1556,10 +1636,12 @@ function expandAssemblyPlan(result, searchContext) {
   if (!draft) {
     throw new Error("The model returned an empty ability blueprint");
   }
+  const composition = Array.isArray(draft.composition) ? draft.composition : [];
   return {
     explanation: result.explanation,
     blueprint: {
-      version: 1,
+      // Version 2 only means the blueprint carries `composition`; everything else stays a version 1 blueprint.
+      version: composition.length > 0 ? 2 : 1,
       id: 20000,
       name: draft.name,
       description: draft.description,
@@ -1577,6 +1659,17 @@ function expandAssemblyPlan(result, searchContext) {
         conditions: (rule.conditions || []).map(part => expandAssemblyPart(part, searchContext, "condition")),
         effects: (rule.effects || []).map(part => expandAssemblyPart(part, searchContext, "effect")),
       })),
+      ...(composition.length > 0
+        ? {
+            composition: composition.map(rule => ({
+              key: rule.key,
+              when: { block: rule.when?.block },
+              if: rule.if || [],
+              do: rule.do || [],
+              chance: rule.chance ?? 100,
+            })),
+          }
+        : {}),
       rules: draft.rules || [],
       modifiers: draft.modifiers || [],
       flags: draft.flags,
@@ -1637,6 +1730,18 @@ function normalizePrimitiveAliases(result) {
     eva: "EVA",
     evasion: "EVA",
   };
+  normalizeCompositionParams(result);
+  if (
+    Array.isArray(result.blueprint?.modifiers)
+    && result.blueprint.modifiers.length > 0
+    && ((result.blueprint.composition || []).length > 0
+      || (result.blueprint.componentRules || []).length > 0
+      || (result.blueprint.rules || []).length > 0)
+  ) {
+    result.blueprint.modifiers = result.blueprint.modifiers.filter(
+      mod => !(mod && typeof mod.multiplier === "number" && mod.multiplier === 1 && !mod.type && !mod.category),
+    );
+  }
   for (const rule of [...(result.blueprint.rules || []), ...(result.blueprint.componentRules || [])]) {
     const triggerKey = normalizedPrimitiveAlias(rule.trigger);
     if (rule.trigger != null) {
@@ -1685,24 +1790,818 @@ CATALOG SEARCH PLAN SCHEMA:
 ${JSON.stringify(_catalogSearchPlanSchema)}`;
 }
 
-function modelPrompt(payload, searchContext = executeCatalogSearch(payload, null), planSchema = assemblyPlanSchema) {
-  return `You assemble Elite Redux Pokemon abilities from a closed catalog. Return exactly one compact assembly plan matching ASSEMBLY PLAN SCHEMA and nothing else: no markdown, commentary, or code fences. Never write code, commands, files, runtime class names, ability ids for runtime components, or unsupported mechanics. The worker expands catalog component IDs into exact runtime objects after your response. Before returning, verify that the draft has at least one include, componentRule, primitive rule, or modifier and that every componentRule has one hook and at least one effect.
+// ---------------------------------------------------------------------------------------------
+// Vocabulary-first search and composition (spec section 5, AI server).
+//
+// The container ships three generated files next to this script (written by the catalog writer,
+// test/tests/elite-redux/tools/catalog-writer.ts): vocabulary.json (WHEN, IF, DO, guards, slots),
+// blocks.json (one entry per class declaration: label, synonyms, examples) and validate-composition.mjs (the
+// game's own validator, bundled). The request is searched against them FIRST, by label, synonyms and examples.
+// Whole-attr components (componentCandidates) stay as the fallback for mechanics the vocabulary cannot build.
+// The plan schema's enums and the composition rules come from the same data, so a vocabulary change needs no
+// change here (the AI regression set gates vocabulary changes).
 
-Triggers, conditions, and effects are independent. Recombine them freely. componentRules may mix catalog component selections with configurable primitive conditions and effects. Prefer primitive rules whenever PRIMITIVE CATALOG expresses the requested mechanic exactly. Event IF components can be observed under their native dispatcher and consumed by any WHEN hook. Hook-bound DO/THEN components can be armed by any WHEN hook and execute once through their native dispatcher. Use includes only when the user explicitly wants the complete existing ability.
+const assetDirectory =
+  process.env.ABILITY_AI_ASSET_DIR
+  || (typeof process.argv?.[1] === "string" ? process.argv[1].replace(/[\\/][^\\/]*$/, "") : "")
+  || "/app";
+
+let vocabularyAssetsPromise;
+// The assets of the request being generated (one request runs at a time), read by validateSources.
+let activeVocabularyAssets = null;
+
+function setActiveVocabularyAssets(assets) {
+  activeVocabularyAssets = assets;
+}
+
+const vocabularyStopWords = new Set([
+  "a",
+  "ability",
+  "after",
+  "all",
+  "an",
+  "and",
+  "any",
+  "are",
+  "as",
+  "at",
+  "be",
+  "by",
+  "can",
+  "do",
+  "for",
+  "from",
+  "get",
+  "gets",
+  "has",
+  "have",
+  "i",
+  "if",
+  "in",
+  "is",
+  "it",
+  "its",
+  "make",
+  "makes",
+  "me",
+  "my",
+  "of",
+  "on",
+  "or",
+  "pokemon",
+  "so",
+  "that",
+  "the",
+  "then",
+  "this",
+  "to",
+  "up",
+  "when",
+  "whenever",
+  "while",
+  "with",
+]);
+
+function vocabStem(word) {
+  let stem = word;
+  if (stem.length > 4 && stem.endsWith("ies")) {
+    stem = `${stem.slice(0, -3)}y`;
+  } else if (stem.length > 5 && stem.endsWith("ing")) {
+    stem = stem.slice(0, -3);
+  } else if (stem.length > 4 && stem.endsWith("ed")) {
+    stem = stem.slice(0, -2);
+  } else if (stem.length > 3 && stem.endsWith("s") && !stem.endsWith("ss")) {
+    stem = stem.slice(0, -1);
+  }
+  if (stem.length > 3 && stem.at(-1) === stem.at(-2) && !/[aeiouls]/.test(stem.at(-1))) {
+    stem = stem.slice(0, -1);
+  }
+  return stem;
+}
+
+function vocabWords(value) {
+  return normalizedSearchText(String(value ?? "").replace(/\{[^}]*\}/g, " "))
+    .split(" ")
+    .filter(word => word.length >= 2 && !vocabularyStopWords.has(word))
+    .map(vocabStem);
+}
+
+function vocabPhrase(value) {
+  const words = vocabWords(value);
+  return words.length === 0 ? "" : ` ${words.join(" ")} `;
+}
+
+function paramWords(params) {
+  return (params || []).flatMap(param => [param.label, param.id]);
+}
+
+function vocabularyEntry(kind, def, extra = {}) {
+  const field = values => new Set(values.flatMap(value => vocabWords(value)));
+  const synonyms = def.synonyms || [];
+  const examples = def.examples || [];
+  const entry = {
+    kind,
+    id: def.id,
+    def,
+    usable: extra.usable !== false,
+    labelTerms: field([def.label]),
+    synonymTerms: field(synonyms),
+    exampleTerms: field(examples),
+    idTerms: field([def.id.replace(/[._-]+/g, " ")]),
+    otherTerms: field([def.group, def.summary, def.whenLabel, ...(extra.other || []), ...paramWords(def.params)]),
+    synonymPhrases: synonyms.map(vocabPhrase).filter(Boolean),
+    examplePhrases: examples.map(vocabPhrase).filter(Boolean),
+    labelPhrase: vocabPhrase(def.label),
+    optionTerms: new Set(
+      (def.params || []).flatMap(param =>
+        Array.isArray(param.options)
+          ? param.options.flatMap(option => vocabWords(String(option).replace(/_/g, " ")))
+          : [],
+      ),
+    ),
+  };
+  entry.allTerms = new Set([
+    ...entry.labelTerms,
+    ...entry.synonymTerms,
+    ...entry.exampleTerms,
+    ...entry.idTerms,
+    ...entry.otherTerms,
+  ]);
+  return entry;
+}
+
+const vocabularyIndexes = new WeakMap();
+
+/** Entries for every trigger, condition, effect and block, plus the inverse document frequency of every word. */
+function buildVocabularyIndex(vocabulary, blocks) {
+  const cached = vocabularyIndexes.get(vocabulary);
+  if (cached && cached.blocks === blocks) {
+    return cached;
+  }
+  const entries = [];
+  for (const when of vocabulary.whens) {
+    entries.push(vocabularyEntry("when", when, { usable: when.composable === true && when.kind !== "while-active" }));
+  }
+  for (const condition of vocabulary.conditions) {
+    entries.push(vocabularyEntry("condition", condition, { usable: condition.escapeHatch !== true }));
+  }
+  for (const effect of vocabulary.effects) {
+    entries.push(
+      vocabularyEntry("effect", effect, { usable: effect.implemented === true && effect.kind !== "package" }),
+    );
+  }
+  for (const block of blocks || []) {
+    entries.push(vocabularyEntry("block", block, { other: [block.kind] }));
+  }
+  const documentFrequency = new Map();
+  for (const entry of entries) {
+    for (const term of entry.allTerms) {
+      documentFrequency.set(term, (documentFrequency.get(term) || 0) + 1);
+    }
+  }
+  const index = { vocabulary, blocks, entries, documentFrequency };
+  vocabularyIndexes.set(vocabulary, index);
+  return index;
+}
+
+function scoreVocabularyEntry(index, entry, query) {
+  let score = 0;
+  const total = index.entries.length;
+  for (const term of query.terms) {
+    const weight = Math.log(1 + total / (index.documentFrequency.get(term) || total));
+    if (entry.labelTerms.has(term)) {
+      score += 6 * weight;
+    }
+    if (entry.synonymTerms.has(term)) {
+      score += 5 * weight;
+    }
+    if (entry.exampleTerms.has(term)) {
+      score += 3 * weight;
+    }
+    if (entry.idTerms.has(term)) {
+      score += 3 * weight;
+    }
+    if (entry.otherTerms.has(term)) {
+      score += weight;
+    }
+    if (entry.optionTerms.has(term)) {
+      score += 3 * weight;
+    }
+  }
+  for (const phrase of entry.synonymPhrases) {
+    if ((phrase.trim().includes(" ") || phrase.length >= 7) && query.phrase.includes(phrase)) {
+      score += 25;
+    }
+  }
+  for (const phrase of entry.examplePhrases) {
+    if (query.phrase.includes(phrase)) {
+      score += 40;
+    }
+  }
+  if (entry.labelPhrase && query.phrase.includes(entry.labelPhrase)) {
+    score += 20;
+  }
+  return score;
+}
+
+const vocabularyResultLimits = { when: 120, condition: 175, effect: 160, block: 14, notBuildable: 6 };
+
+/**
+ * Ranks the vocabulary against a request. Blocks (whole-class declarations) are searched too, and what a
+ * matching block is built from (its trigger, its effect, its condition atoms) is boosted, so "wimp out" finds
+ * the force-switch effect and the after-taking-damage trigger even though those words are not in their labels.
+ */
+function searchVocabulary(vocabulary, blocks, prompt) {
+  const index = buildVocabularyIndex(vocabulary, blocks);
+  const query = { terms: new Set(vocabWords(prompt)), phrase: vocabPhrase(prompt) };
+  const scored = new Map(
+    index.entries.map(entry => [
+      `${entry.kind}:${entry.id}`,
+      { entry, score: scoreVocabularyEntry(index, entry, query) },
+    ]),
+  );
+  const blockHits = [...scored.values()]
+    .filter(hit => hit.entry.kind === "block" && hit.score > 0)
+    .sort((left, right) => right.score - left.score)
+    .slice(0, vocabularyResultLimits.block);
+  for (const { entry, score } of blockHits) {
+    const block = entry.def;
+    const boosts = [
+      ["when", block.when],
+      ["effect", block.effect?.id],
+      ...(block.conditions || []).map(condition => ["condition", condition.lib]),
+    ];
+    for (const [kind, id] of boosts) {
+      const target = id ? scored.get(`${kind}:${id}`) : undefined;
+      if (target) {
+        target.score += score * 0.6;
+      }
+    }
+  }
+  const ranked = kind =>
+    [...scored.values()]
+      .filter(hit => hit.entry.kind === kind && hit.score > 0)
+      .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
+  // Every buildable trigger and implemented effect is offered (ranked by relevance first), so natural-language
+  // paraphrases ("can never miss", "doubles stat changes", "block crits") never miss a live effect or trigger.
+  const everyUsableWhen = [...scored.values()]
+    .filter(hit => hit.entry.kind === "when" && hit.entry.usable)
+    .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
+  const everyUsableCondition = [...scored.values()]
+    .filter(hit => hit.entry.kind === "condition" && hit.entry.usable)
+    .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
+  const everyUsableEffect = [...scored.values()]
+    .filter(hit => hit.entry.kind === "effect" && hit.entry.usable)
+    .sort((left, right) => right.score - left.score || (left.entry.id < right.entry.id ? -1 : 1));
+  return {
+    whens: everyUsableWhen.slice(0, vocabularyResultLimits.when),
+    conditions: everyUsableCondition.slice(0, vocabularyResultLimits.condition),
+    effects: everyUsableEffect.slice(0, vocabularyResultLimits.effect),
+    blocks: blockHits,
+    notBuildable: ["when", "effect"]
+      .flatMap(kind =>
+        ranked(kind)
+          .filter(hit => !hit.entry.usable)
+          .slice(0, vocabularyResultLimits.notBuildable),
+      )
+      .sort((left, right) => right.score - left.score)
+      .slice(0, vocabularyResultLimits.notBuildable),
+  };
+}
+
+function compactParam(param) {
+  const card = { id: param.id, label: param.label };
+  if (param.control === "select") {
+    card.type = "select";
+    card.options = param.options;
+  } else if (param.control === "boolean") {
+    card.type = "boolean";
+  } else if (param.control === "text") {
+    card.type = "text";
+  } else {
+    card.type = param.integer === true ? "integer" : "number";
+    card.min = param.min;
+    card.max = param.max;
+  }
+  card.default = param.default;
+  return card;
+}
+
+function whenCard(when) {
+  return {
+    id: when.id,
+    label: when.label,
+    kind: when.kind,
+    provides: when.provides,
+    ...(when.modifies === undefined ? {} : { modifies: when.modifies }),
+  };
+}
+
+function conditionCard(condition) {
+  return {
+    id: condition.id,
+    label: condition.label,
+    requires: condition.requires,
+    ...(condition.whoParam === undefined ? {} : { whoParam: condition.whoParam }),
+    ...(condition.pure === false ? { rollsDice: true } : {}),
+    params: (condition.params || []).map(compactParam),
+  };
+}
+
+function effectCard(effect) {
+  return {
+    id: effect.id,
+    label: effect.label,
+    kind: effect.kind,
+    ...(effect.modifies === undefined ? {} : { modifies: effect.modifies }),
+    requires: effect.requires,
+    params: (effect.params || []).map(compactParam),
+    ...(effect.guards?.length > 0 ? { lockedSafetyRules: effect.guards } : {}),
+    ...(effect.feasibility?.length > 0 ? { alsoRequires: effect.feasibility } : {}),
+  };
+}
+
+function recipeCard(block) {
+  return {
+    id: block.id,
+    label: block.label,
+    summary: block.summary,
+    when: block.when,
+    ...(block.effect ? { effect: block.effect.id } : {}),
+    conditions: (block.conditions || []).map(condition => condition.lib).filter(Boolean),
+    examples: block.examples,
+  };
+}
+
+/** Can `effect` run under `when` (slots, kind and the calculated value)? Mirrors validateEffect of the shared validator. */
+function effectFitsWhen(effect, when) {
+  if (!(effect.requires || []).every(slot => when.provides.includes(slot))) {
+    return false;
+  }
+  if (effect.kind === "calc") {
+    return when.kind === "calc" && when.modifies === effect.modifies;
+  }
+  return effect.kind === "event" && when.kind === "event";
+}
+
+/** The plain-language composition rules, derived from the vocabulary actually offered to the model. */
+function compositionRuleLines(cards) {
+  const limits = activeVocabularyAssets?.limits || {
+    rules: 32,
+    conditionsPerRule: 16,
+    effectsPerRule: 8,
+    groupDepth: 4,
+  };
+  const lines = [
+    "A composition rule is WHEN (the trigger) + IF (a list of conditions that must ALL hold) + DO (a list of effects) + chance (1-100, default 100, rolled after every IF).",
+    "Reference triggers, conditions and effects only by the ids listed in VOCABULARY. Triggers take no settings. Give a condition or effect only the settings it advertises; leave a setting out to take its default.",
+    "A block can be used only when everything it requires is provided by the trigger (requires is a subset of provides). The schema lists only compatible ids per trigger.",
+    'Triggers of kind calc ("While the game calculates ...") change a value in the middle of a calculation: they accept only effects of kind calc whose modifies equals the trigger\'s modifies, only conditions that never roll dice or remember things (no rng.chance, time.once-per, time.nth-use), and chance must be 100. Triggers of kind event accept effects of kind event only.',
+    'Conditions can only make a rule fire less often. For OR use {"any": [...]}, for NOT use {"not": condition}, for AND list them or use {"all": [...]}. Do not recreate a locked safety rule (lockedSafetyRules) as a condition; it always runs.',
+    `Limits: ${limits.rules} rules, ${limits.conditionsPerRule} conditions per rule, ${limits.effectsPerRule} effects per rule, groups nested at most ${limits.groupDepth} deep. Distinct WHEN clauses need distinct rules.`,
+    "Effects under notBuildableYet are listed so they can be named but cannot run. If the request needs one, build the closest safe composition and say what is missing in explanation.",
+  ];
+  const eventEffects = cards.effects.filter(effect => effect.kind === "event").map(effect => effect.id);
+  lines.push(
+    `Event triggers (kind: event) accept any event effect whose requires is a subset of provides: ${eventEffects.join(", ")}`,
+  );
+  for (const when of cards.whens) {
+    if (when.kind === "event") {
+      lines.push(`${when.id} (event) provides ${when.provides.join(", ")}`);
+    } else {
+      const effects = cards.effects.filter(effect => effectFitsWhen(effect, when)).map(effect => effect.id);
+      lines.push(
+        `${when.id} (calc, modifies ${when.modifies}) provides ${when.provides.join(", ")}; calc effects: ${effects.join(", ") || "none offered"}`,
+      );
+    }
+  }
+  return lines;
+}
+
+/** The vocabulary part of the search context: cards for the best matches, recipes, and the composition rules. */
+function vocabularyContextFor(assets, prompt) {
+  const hits = searchVocabulary(assets.vocabulary, assets.blocks, prompt);
+  const cards = {
+    whens: hits.whens.map(hit => whenCard(hit.entry.def)),
+    conditions: hits.conditions.map(hit => conditionCard(hit.entry.def)),
+    effects: hits.effects.map(hit => effectCard(hit.entry.def)),
+  };
+  // An effect that fits none of the offered triggers is useless, and a trigger without a fitting effect cannot
+  // build a rule: pull in the best compatible partner so every offered trigger can end in at least one effect.
+  const everyWhen = assets.vocabulary.whens.filter(when => when.composable === true);
+  for (const when of everyWhen) {
+    if (cards.whens.some(card => card.id === when.id) && !cards.effects.some(effect => effectFitsWhen(effect, when))) {
+      const partner = assets.vocabulary.effects.find(
+        effect => effect.implemented === true && effectFitsWhen(effect, when),
+      );
+      if (partner) {
+        cards.effects.push(effectCard(partner));
+      }
+    }
+  }
+  return {
+    hash: assets.vocabulary.hash,
+    whens: cards.whens,
+    conditions: cards.conditions,
+    effects: cards.effects,
+    recipes: hits.blocks.map(hit => recipeCard(hit.entry.def)),
+    notBuildableYet: hits.notBuildable.map(hit => ({ id: hit.entry.id, label: hit.entry.def.label })),
+    rules: compositionRuleLines(cards),
+  };
+}
+
+/**
+ * The `composition` part of the assembly plan schema, built from the vocabulary cards: the trigger enum, and per
+ * group of triggers that provide the same things, enums of the conditions and effects that can run there. Each block
+ * has ONE definition (typed params with their enums and ranges) shared by every group.
+ */
+function compositionSchemaFor(vocabularyContext) {
+  const whenIds = vocabularyContext.whens.map(when => when.id);
+  const conditionIds = vocabularyContext.conditions.map(card => card.id);
+  const effectIds = vocabularyContext.effects.map(card => card.id);
+  const nodeRef = { $ref: "#/$defs/compositionConditionNode" };
+  const paramMap = {
+    type: "object",
+    additionalProperties: { anyOf: [{ type: "string" }, { type: "number" }, { type: "boolean" }] },
+  };
+  const defs = {
+    compositionConditionNode: {
+      anyOf: [
+        {
+          type: "object",
+          properties: {
+            block: { enum: conditionIds },
+            params: paramMap,
+          },
+          required: ["block"],
+          additionalProperties: false,
+        },
+        {
+          type: "object",
+          properties: { all: { type: "array", items: nodeRef, minItems: 1, maxItems: 16 } },
+          required: ["all"],
+          additionalProperties: false,
+        },
+        {
+          type: "object",
+          properties: { any: { type: "array", items: nodeRef, minItems: 1, maxItems: 16 } },
+          required: ["any"],
+          additionalProperties: false,
+        },
+        {
+          type: "object",
+          properties: { not: nodeRef },
+          required: ["not"],
+          additionalProperties: false,
+        },
+      ],
+    },
+    compositionEffectBlock: {
+      type: "object",
+      properties: {
+        block: { enum: effectIds },
+        params: paramMap,
+      },
+      required: ["block"],
+      additionalProperties: false,
+    },
+  };
+  const ruleItem =
+    whenIds.length > 0 && effectIds.length > 0
+      ? {
+          type: "object",
+          properties: {
+            key: { type: "string", pattern: "^[a-z0-9-]{2,48}$" },
+            when: {
+              type: "object",
+              properties: { block: { enum: whenIds } },
+              required: ["block"],
+              additionalProperties: false,
+            },
+            if: { type: "array", items: nodeRef, maxItems: 16 },
+            do: {
+              type: "array",
+              items: { $ref: "#/$defs/compositionEffectBlock" },
+              minItems: 1,
+              maxItems: 8,
+            },
+            chance: { type: "integer", minimum: 1, maximum: 100 },
+          },
+          required: ["key", "when", "if", "do", "chance"],
+          additionalProperties: false,
+        }
+      : { not: {} };
+  return {
+    defs,
+    property: { type: "array", maxItems: 32, items: ruleItem },
+  };
+}
+
+async function readVocabularyAssets() {
+  const read = async name => JSON.parse(await readFile(`${assetDirectory}/${name}`, "utf8"));
+  const vocabulary = await read("vocabulary.json");
+  const catalog = await read("blocks.json");
+  const validator = await import(pathToFileURL(`${assetDirectory}/validate-composition.mjs`).href);
+  if (typeof validator.validateCompositionWith !== "function") {
+    throw new Error("validate-composition.mjs does not export validateCompositionWith");
+  }
+  // blocks.json carries the hash of the vocabulary it was generated with; a stale one is ignored, not trusted.
+  const blocks = catalog.vocabularyHash === vocabulary.hash ? catalog.blocks : [];
+  return {
+    vocabulary,
+    blocks,
+    validate: (rules, path) => validator.validateCompositionWith(rules, vocabulary, path),
+    limits: validator.VALIDATOR_LIMITS,
+  };
+}
+
+/** The vocabulary assets of this container, or null when they are missing (the older component-only flow then runs). */
+function loadVocabularyAssets() {
+  vocabularyAssetsPromise ??= readVocabularyAssets().catch(error => {
+    console.error(JSON.stringify({ event: "ability-vocabulary-unavailable", message: error.message || String(error) }));
+    return null;
+  });
+  return vocabularyAssetsPromise;
+}
+
+let itemAssetsPromise = null;
+
+async function readItemAssets() {
+  const read = async name => JSON.parse(await readFile(`${assetDirectory}/${name}`, "utf8"));
+  const itemVocabulary = await read("item-vocabulary.json");
+  const itemCatalog = await read("item-catalog.json");
+  return {
+    vocabulary: itemVocabulary,
+    catalog: Array.isArray(itemCatalog?.items) ? itemCatalog.items : [],
+  };
+}
+
+function loadItemAssets() {
+  itemAssetsPromise ??= readItemAssets().catch(error => {
+    console.error(JSON.stringify({ event: "item-vocabulary-unavailable", message: error.message || String(error) }));
+    return null;
+  });
+  return itemAssetsPromise;
+}
+
+/** Plain-language problems the shared validator finds in the composition the model produced; throws so the repair loop sees them. */
+function validateCompositionBlueprint(result, assets = activeVocabularyAssets) {
+  const rules = result.blueprint?.composition;
+  if (!Array.isArray(rules) || rules.length === 0) {
+    return;
+  }
+  if (!assets) {
+    throw new Error("The ability builder cannot check compositions right now");
+  }
+  const problems = assets.validate(rules, "composition");
+  if (problems.length > 0) {
+    throw new Error(`The composition was rejected: ${problems.slice(0, 6).join("; ")}`);
+  }
+}
+
+/**
+ * Models write "fire" for FIRE and "Steam Eruption" for STEAM_ERUPTION. A select value that matches an option
+ * ignoring case and punctuation is corrected before validation; a text move id becomes the enum name.
+ */
+function normalizeCompositionParams(result) {
+  const assets = activeVocabularyAssets;
+  if (!assets || !Array.isArray(result.blueprint?.composition)) {
+    return;
+  }
+  const whenDefs = new Map((assets.vocabulary.whens || []).map(def => [def.id, def]));
+  const defs = new Map([...assets.vocabulary.conditions, ...assets.vocabulary.effects].map(def => [def.id, def]));
+  const loose = value =>
+    String(value)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "");
+  const selectAliases = {
+    sun: "SUNNY",
+    sunlight: "SUNNY",
+    harshsunlight: "SUNNY",
+    sunnyday: "SUNNY",
+    sand: "SANDSTORM",
+    raindance: "RAIN",
+    burned: "BURN",
+    paralyzed: "PARALYSIS",
+    para: "PARALYSIS",
+    poisoned: "POISON",
+    badlypoisoned: "TOXIC",
+    asleep: "SLEEP",
+    frozen: "FREEZE",
+    attack: "ATK",
+    defense: "DEF",
+    specialattack: "SPATK",
+    spattack: "SPATK",
+    specialdefense: "SPDEF",
+    spdefense: "SPDEF",
+    speed: "SPD",
+    accuracy: "ACC",
+    evasion: "EVA",
+    self: "holder",
+    user: "holder",
+    me: "holder",
+    foe: "other",
+    opponent: "other",
+    target: "other",
+    attacker: "other",
+    defender: "other",
+    allies: "holder-side",
+    team: "holder-side",
+    myside: "holder-side",
+    foes: "opposing-side",
+    opponents: "opposing-side",
+    enemyside: "opposing-side",
+  };
+  const usedKeys = new Set();
+  for (let idx = 0; idx < result.blueprint.composition.length; idx++) {
+    const rule = result.blueprint.composition[idx];
+    let baseKey =
+      String(rule.key || `rule-${idx + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || `rule-${idx + 1}`;
+    if (baseKey.length < 2) {
+      baseKey = `rule-${idx + 1}`;
+    }
+    let uniqueKey = baseKey;
+    let suffix = 2;
+    while (usedKeys.has(uniqueKey)) {
+      uniqueKey = `${baseKey.slice(0, 44)}-${suffix++}`;
+    }
+    usedKeys.add(uniqueKey);
+    rule.key = uniqueKey;
+    if (typeof rule.when?.block === "string") {
+      let wb = rule.when.block.trim().toLowerCase();
+      if (wb === "calc.always-hit-check") {
+        wb = "calc.accuracy";
+      }
+      rule.when.block = wb;
+      const wDef = whenDefs.get(wb);
+      if (wDef?.kind === "calc") {
+        rule.chance = 100;
+      }
+    }
+    for (const ref of [...(rule.if || []).flatMap(node => conditionBlockRefs(node)), ...(rule.do || [])]) {
+      const def = defs.get(ref.block);
+      if (!def || !ref.params) {
+        continue;
+      }
+      for (const param of def.params || []) {
+        const value = ref.params[param.id];
+        if (value === undefined || value === null) {
+          continue;
+        }
+        if (param.control === "select" && typeof value === "string") {
+          const opts = param.options || [];
+          const key = loose(value);
+          const mapped = selectAliases[key];
+          const option =
+            opts.find(candidate => loose(candidate) === key)
+            || (mapped ? opts.find(candidate => loose(candidate) === loose(mapped)) : undefined);
+          if (option !== undefined) {
+            ref.params[param.id] = option;
+          }
+        } else if (param.control === "text" && param.id === "moveId" && typeof value === "string") {
+          ref.params[param.id] = moveEnumName(value);
+        } else if ((param.control === "number" || param.control === "slider") && typeof value === "string") {
+          const parsed = Number(value);
+          if (Number.isFinite(parsed)) {
+            ref.params[param.id] = param.integer ? Math.round(parsed) : parsed;
+          }
+        } else if (param.control === "boolean" && typeof value === "string") {
+          if (value.toLowerCase() === "true") {
+            ref.params[param.id] = true;
+          } else if (value.toLowerCase() === "false") {
+            ref.params[param.id] = false;
+          }
+        }
+      }
+    }
+  }
+}
+
+function conditionBlockRefs(node, found = []) {
+  if (!node || typeof node !== "object") {
+    return found;
+  }
+  if (typeof node.block === "string") {
+    found.push(node);
+  }
+  for (const child of [...(node.all || []), ...(node.any || []), ...(node.not ? [node.not] : [])]) {
+    conditionBlockRefs(child, found);
+  }
+  return found;
+}
+
+/** Every effect and condition reference of the composition rules, in order. */
+function compositionBlockRefs(blueprint) {
+  return (blueprint.composition || []).flatMap(rule => [
+    ...(rule.if || []).flatMap(node => conditionBlockRefs(node)),
+    ...(rule.do || []),
+  ]);
+}
+
+function moveEnumName(name) {
+  return String(name || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+}
+
+/** Moves a composition mentions (a scripted follow-up, an is-move or last-move condition), by move id. */
+function compositionMoveIds(blueprint, payload) {
+  const ids = new Set();
+  for (const ref of compositionBlockRefs(blueprint)) {
+    const moveName = ref.params?.moveId;
+    if (typeof moveName !== "string") {
+      continue;
+    }
+    const move = (payload.moveIndex || []).find(candidate => moveEnumName(candidate.name) === moveEnumName(moveName));
+    if (move) {
+      ids.add(Number(move.id));
+    }
+  }
+  return ids;
+}
+
+function compositionMovePower(blueprint, payload, moveId) {
+  for (const ref of compositionBlockRefs(blueprint)) {
+    if (ref.block !== "effect.scripted-move") {
+      continue;
+    }
+    const move = (payload.moveIndex || []).find(
+      candidate => moveEnumName(candidate.name) === moveEnumName(ref.params?.moveId),
+    );
+    if (move && Number(move.id) === moveId) {
+      return Number(ref.params?.power ?? 50);
+    }
+  }
+  return null;
+}
+
+function compositionHasStatChange(blueprint, expected) {
+  return (blueprint.composition || []).some(rule =>
+    (rule.do || []).some(
+      effect =>
+        effect.block === "effect.stat-stage"
+        && (effect.params?.target ?? "holder") === expected.target
+        && (effect.params?.stat ?? "ATK") === expected.stat
+        && Number(effect.params?.stages ?? 1) === expected.stages,
+    ),
+  );
+}
+
+function modelPrompt(payload, searchContext = executeCatalogSearch(payload, null), planSchema = assemblyPlanSchema) {
+  const { vocabulary, ...contextWithoutVocabulary } = searchContext;
+  const vocabularyGuidance = vocabulary
+    ? `
+VOCABULARY FIRST (MANDATORY): Build EVERY expressible clause as V2 draft.composition rules from VOCABULARY (do NOT put clauses in legacy draft.rules or draft.modifiers when VOCABULARY can express them — e.g. use calc.move-power + effect.multiply-power instead of modifiers, and event.* + effect.stat-stage / effect.cure-status / effect.heal-percent instead of draft.rules). Use draft.componentRules, rules, or modifiers ONLY for mechanics VOCABULARY genuinely cannot express, and never express the same clause twice. This applies identically to custom abilities AND custom held battle items (treat the item holder as holder).
+
+CHARGE & COUNTER MECHANICS (for abilities with stacks/charges/counters):
+- Use effect.gain-charge (on event.* triggers), charge.compare (in IF[]), effect.spend-charge (atomic cost in event.* DO[]), effect.set-charge, effect.multiply-power-per-charge / effect.multiply-damage-per-charge / effect.multiply-stat-per-charge (on calc.* triggers), and effect.negate-with-charge (on cancel.* triggers). Use slot="default" or any short slot name like "frost" or "soul".
+
+MULTI-CLAUSE COMPLETENESS (CRITICAL — NEVER DROP A CLAUSE): Before outputting JSON, list every distinct clause in the user's request (power/damage boosts, stat multipliers, priority, type conversion, accuracy/never-miss, crit force/block/stage/damage, STAB, protection bypass, Sturdy/endure, Unaware, Simple/Contrary, immunities, status/stat/heal/cure/recoil/drain, weather/terrain/screens/hazards, item removal/theft, forced switches, scripted moves) and emit a matching draft.composition rule for EVERY SINGLE ONE. Distinct triggers or distinct calc modifies targets MUST be separate composition rules:
+- Type conversion + power boost (e.g. Pixilate/Galvanize): 1 rule on calc.move-type (effect.change-move-type) + 1 separate rule on calc.move-power (effect.multiply-power, matching the converted or original move type).
+- Weather-gated boost + priority + end-of-turn cure: 3 separate rules (calc.move-power with field.weather-in-effect + move.type, calc.priority with field.weather-in-effect + move.type + effect.change-priority, event.end-of-turn with effect.cure-status).
+- Never miss (optionally checking target status/HP/type): calc.accuracy (provides holder, other, move, moveUser, simulated) + effect.always-hit (or effect.set-accuracy / effect.raise-base-accuracy).
+- Always crit (optionally checking target status/HP): calc.crit-roll (provides holder, other, move, moveUser) + effect.force-crit. Block crits: cancel.crit + effect.block-crit.
+- Bypass Substitute/screens/Safeguard (optionally filtered by move type/flag): cancel.infiltrate (provides holder, other, move, moveUser, simulated) + effect.bypass-protections.
+- Unaware (ignore foe stat changes): calc.ignore-stat-stages + effect.ignore-stat-changes. Simple/Contrary: calc.stage-change-amount + effect.multiply-stat-changes.
+- Sturdy (survive lethal hit at 1 HP from full HP): calc.damage-taken + if:[hp.full] + effect.survive-lethal-hit.
+- Stat multipliers (Huge Power, Swift Swim, Fur Coat): calc.stat-value + effect.multiply-stat.
+- Status/stat-drop/indirect/OHKO/forced-switch/weather-damage immunity: the matching cancel.* trigger + effect.negate (or cancel.stat-reflect + effect.reflect-stat-drop; cancel.reflect-status-move + effect.reflect-move).
+- Drain/recoil on hit: event.after-my-hit (provides damage) + effect.drain / effect.recoil.
+- Scripted move (on entry or after hit): use effect.scripted-move (or effect.scripted-move-at) with moveId set to the move's enumName and power set to the requested BP.
+- OR conditions ("Ghost or Dark moves", "Fire or Water moves"): ONE condition {"any": [{"block": "move.type", "params": {"type": "GHOST"}}, {"block": "move.type", "params": {"type": "DARK"}}]}.
+- Check every condition's requires against its trigger's provides list, and every calc effect's modifies against its trigger's modifies. Calc rules always have chance: 100. Recipes show how known abilities are built; reuse their trigger and effect ids, never their names.`
+    : "";
+  const vocabularySections = vocabulary
+    ? `VOCABULARY (ranked by the search; hash ${vocabulary.hash}):
+${JSON.stringify({ whens: vocabulary.whens, conditions: vocabulary.conditions, effects: vocabulary.effects, recipes: vocabulary.recipes, notBuildableYet: vocabulary.notBuildableYet })}
+
+COMPOSITION RULES:
+${vocabulary.rules.map(line => `- ${line}`).join("\n")}
+
+`
+    : "";
+  return `You assemble Elite Redux Pokemon abilities from a closed catalog. Return exactly one compact assembly plan matching ASSEMBLY PLAN SCHEMA and nothing else: no markdown, commentary, or code fences. Never write code, commands, files, runtime class names, ability ids for runtime components, or unsupported mechanics. The worker expands catalog component IDs into exact runtime objects after your response. Before returning, verify that the draft has at least one composition rule, include, componentRule, primitive rule, or modifier and that every componentRule has one hook and at least one effect. Leave draft.modifiers, draft.rules, and draft.componentRules EMPTY whenever draft.composition already expresses every clause — NEVER emit a no-op multiplier: 1 modifier. When multiple event effects happen on the same trigger with the same conditions (e.g. on KO heal 25% HP AND raise Speed by 1), put all of them in that composition rule's do[] array instead of using componentRules.
+
+Triggers, conditions, and effects are independent. Recombine them freely. ${vocabulary ? "Prefer V2 draft.composition rules from VOCABULARY for every clause VOCABULARY can express; only use componentRules, primitive rules, or modifiers as fallbacks for clauses outside VOCABULARY." : "componentRules may mix catalog component selections with configurable primitive conditions and effects. Prefer primitive rules whenever PRIMITIVE CATALOG expresses the requested mechanic exactly."} Event IF components can be observed under their native dispatcher and consumed by any WHEN hook. Hook-bound DO/THEN components can be armed by any WHEN hook and execute once through their native dispatcher. Use includes only when the user explicitly wants the complete existing ability.
 
 The worker executed every requested search against the complete runtime catalog and expanded the exact matches below. Select a runtime hook, condition, or effect only by its componentId and selectableParts. A component is valid as a hook only when selectableParts.hook is true. A condition or effect partIndex must appear in selectableParts.conditionIndexes or selectableParts.effectIndexes for that role. For hooks set partIndex to null. Use parameterOverrides only with paths advertised by the selected component's parameters. An optionsRef points to the zero-based list in COMPONENT OPTION SETS; choose the option value, never its label. Move parameters must use an id from the move matches in CATALOG SEARCH RESULTS. Ability parameters must use an id from the ability matches in CATALOG SEARCH RESULTS. Leave optional parameters absent unless requested. A trigger's holder is the ability owner, not the move target. Damaging scripted moves normally target an opponent. Chance is 1-100 and defaults to 100 unless requested. Primitive conditions and effects must use PRIMITIVE CATALOG. If the request cannot be represented exactly, create the closest safe draft and state the limitation in explanation. Keep name and description player-facing and precise.
 
 Every requested clause must appear in the mechanics. Distinct WHEN clauses require distinct rules. A component may be reused in multiple IF or DO/THEN entries with separate parameterOverrides. For "after a Fire or Water move", use conditionLogic:"any" with conditions:[{"kind":"move","filter":{"type":"FIRE"}},{"kind":"move","filter":{"type":"WATER"}}]. Do not invent a condition kind for OR or put several types into filter.type. If CATALOG SEARCH RESULTS lists a requested move, use a runtime component whose editable parameter control is "move" and set its parameterOverrides to that move id; set an advertised power parameter when the request specifies BP. Never approximate a scripted move with a primitive move filter or a move-list status proc. Never add an included ability unless the user explicitly names that complete ability and it appears in the ability matches.
-${isPrimitiveStatRuleRequest(payload) ? "This request is fully expressible as a primitive stat-stage rule. Leave componentRules empty and implement it only in draft.rules." : ""}
+${isPrimitiveStatRuleRequest(payload) ? "This request is fully expressible as a primitive stat-stage rule. Leave componentRules empty and implement it only in draft.rules." : ""}${vocabularyGuidance}
 
-PRIMITIVE CATALOG:
+${vocabularySections}PRIMITIVE CATALOG:
 ${JSON.stringify(payload.primitiveCatalog)}
 
 COMPONENT OPTION SETS:
 ${JSON.stringify(payload.componentOptionSets || [])}
 
 CATALOG SEARCH RESULTS (every component has a short componentId for selection):
-${JSON.stringify(searchContext)}
+${JSON.stringify(contextWithoutVocabulary)}
 
 FINAL REQUEST TO IMPLEMENT:
 ${payload.prompt}
@@ -1953,7 +2852,66 @@ async function _runCodex(payload, emit) {
   }
 }
 
+async function requestOpenAiJson(body, schema, source, timeoutMs) {
+  let response;
+  try {
+    response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${openaiKey}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        model: openaiModel,
+        input: body.messages,
+        max_output_tokens: 16_000,
+        reasoning: { effort: openaiEffort },
+        store: false,
+        text: { format: { type: "json_schema", name: "ability_assembly_plan", strict: false, schema } },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    if (error.name === "TimeoutError" || error.name === "AbortError") {
+      throw new Error(`The ${source} timed out`, { cause: error });
+    }
+    throw new Error(`Could not connect to the ${source}. Please retry.`, { cause: error });
+  }
+  if (!response.ok) {
+    // Provider error bodies stay in the server log; the browser only sees the status.
+    const providerError = (await response.text().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 1000);
+    console.error(JSON.stringify({ event: "ability-model-http-error", status: response.status, providerError }));
+    throw new Error(`The ability builder could not complete the request (${response.status}). Please retry.`);
+  }
+  const resultBody = await response.json();
+  const content = (resultBody?.output ?? [])
+    .filter(item => item?.type === "message")
+    .flatMap(item => item.content ?? [])
+    .filter(part => part?.type === "output_text")
+    .map(part => part.text)
+    .join("");
+  console.log(JSON.stringify({ event: "ability-model-usage", model: openaiModel, usage: resultBody?.usage }));
+  try {
+    return stripNulls(extractJson(content, source, false));
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        event: "ability-model-invalid-output",
+        model: openaiModel,
+        status: resultBody?.status,
+        contentLength: content.length,
+        preview: content.slice(0, 400),
+      }),
+    );
+    throw error;
+  }
+}
+
 async function requestNimJson(model, body, schema, source, timeoutMs, forceGuidedJson = false) {
+  if (openaiKey && model === openaiModel) {
+    return await requestOpenAiJson(body, schema, source, Math.max(timeoutMs, 150_000));
+  }
   let response;
   try {
     response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
@@ -2026,52 +2984,56 @@ async function runNimModel(model, body, payload, searchContext, planSchema, emit
   const generationTimeout = model === "deepseek-ai/deepseek-v4-flash-0731" ? 25_000 : 60_000;
   const forceGuidedJson = model === "nvidia/nemotron-3-nano-30b-a3b" && isPrimitiveStatRuleRequest(payload);
   let plan = await requestNimJson(model, body, planSchema, "ability model", generationTimeout, forceGuidedJson);
-  let result;
-  try {
-    result = expandAssemblyPlan(plan, searchContext);
-    normalizePrimitiveAliases(result);
-    normalizeRuntimeSourceReferences(result, payload);
-    normalizeComponentRuleHooks(result);
-    normalizeScriptedMoveTargets(result, payload);
-    validateSources(result, payload);
-    validatePromptRequirements(result, payload);
-    return result;
-  } catch (error) {
-    emit({ type: "status", message: "Correcting a rejected draft" });
-    const repairBody = {
-      ...body,
-      messages: [
-        ...body.messages,
+  const history = [...body.messages];
+  const maxRepairs = 2;
+  for (let attempt = 0; attempt <= maxRepairs; attempt++) {
+    try {
+      const result = expandAssemblyPlan(plan, searchContext);
+      normalizePrimitiveAliases(result);
+      normalizeRuntimeSourceReferences(result, payload);
+      normalizeComponentRuleHooks(result);
+      normalizeScriptedMoveTargets(result, payload);
+      validateSources(result, payload);
+      validatePromptRequirements(result, payload);
+      return result;
+    } catch (error) {
+      if (attempt >= maxRepairs) {
+        throw error;
+      }
+      emit({ type: "status", message: `Correcting a rejected draft (${attempt + 1}/${maxRepairs})` });
+      history.push(
         { role: "assistant", content: JSON.stringify(plan) },
         {
           role: "user",
-          content: `The assembly plan was rejected by deterministic validation: ${error.message || String(error)}. Return a corrected complete assembly plan. Use only componentIds from the search results and only advertised parameter paths. Represent stat changes as a separate primitive rule unless the search results advertise an exact stat-change component. Preserve every requested clause.`,
+          content: `The assembly plan was rejected by deterministic validation: ${error.message || String(error)}. Return a corrected complete assembly plan preserving EVERY requested clause. For draft.composition: verify each trigger's provides list and modifies field in VOCABULARY; put conditions requiring other/move/damage only on triggers that provide those slots; split distinct calc effects (different modifies) or distinct WHEN moments into separate composition rules; use only advertised param names and option values; keep chance=100 on calc rules.`,
         },
-      ],
-      temperature: 0,
-    };
-    plan = await requestNimJson(model, repairBody, planSchema, "ability repair model", 45_000, forceGuidedJson);
-    result = expandAssemblyPlan(plan, searchContext);
-    normalizePrimitiveAliases(result);
+      );
+      const repairBody = {
+        ...body,
+        messages: [...history],
+        temperature: 0,
+      };
+      plan = await requestNimJson(model, repairBody, planSchema, "ability repair model", 45_000, forceGuidedJson);
+    }
   }
-  normalizeRuntimeSourceReferences(result, payload);
-  normalizeComponentRuleHooks(result);
-  normalizeScriptedMoveTargets(result, payload);
-  validateSources(result, payload);
-  validatePromptRequirements(result, payload);
-  return result;
 }
 
 async function runNim(payload, emit) {
-  if (!nimKey) {
+  if (!openaiKey && !nimKey) {
     throw new Error("The ability builder is temporarily unavailable");
   }
-  const models = [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
-  emit({ type: "status", message: "Searching the complete ability catalog" });
+  const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
+  setActiveVocabularyAssets(await loadVocabularyAssets());
+  emit({
+    type: "status",
+    message: activeVocabularyAssets
+      ? "Searching the ability vocabulary, then the complete ability catalog"
+      : "Searching the complete ability catalog",
+  });
   const searchContext = executeCatalogSearch(payload, null);
   emit({
     type: "status",
-    message: `Building from ${searchContext.components.length} matched runtime mechanics`,
+    message: `Building from ${searchContext.vocabulary ? `${searchContext.vocabulary.effects.length} matched effects and ` : ""}${searchContext.components.length} matched runtime mechanics`,
   });
   const planSchema = assemblyPlanSchemaForSearch(searchContext, payload.primitiveCatalog || {}, payload);
   const modelSearchContext = isPrimitiveStatRuleRequest(payload)
@@ -2094,7 +3056,7 @@ async function runNim(payload, emit) {
       { role: "user", content: userContent },
     ],
     temperature: 0.1,
-    max_tokens: 3000,
+    max_tokens: 4500,
     stream: false,
   };
   let lastError = new Error("The ability builder is temporarily unavailable");
@@ -2169,6 +3131,830 @@ async function generate(request, response) {
   }
 }
 
+function validateGenerateItemPayload(payload) {
+  if (!payload || typeof payload !== "object") {
+    throw Object.assign(new Error("Invalid request"), { status: 400 });
+  }
+  if (typeof payload.prompt !== "string" || payload.prompt.trim().length < 3 || payload.prompt.length > 4000) {
+    throw Object.assign(new Error("Describe the item in 3-4000 characters"), { status: 400 });
+  }
+  payload.prompt = payload.prompt.trim();
+  const hint = String(payload.kindHint || "auto").toLowerCase();
+  payload.kindHint = ["held", "consumable", "passive"].includes(hint) ? hint : "auto";
+  payload.requestId = typeof payload.requestId === "string" ? payload.requestId : randomUUID();
+  return payload;
+}
+
+function compactItemEffectCard(def) {
+  return {
+    id: def.id,
+    label: def.label,
+    summary: def.summary,
+    category: def.category,
+    ...(def.requiresPokemon === undefined ? {} : { requiresPokemon: def.requiresPokemon }),
+    ...(def.usesPicker ? { usesPicker: def.usesPicker } : {}),
+    params: (def.params || []).map(compactParam),
+  };
+}
+
+function rankItemRecipes(catalog, prompt, kindHint) {
+  const queryTerms = new Set(vocabWords(prompt));
+  const phrase = vocabPhrase(prompt);
+  const scored = (catalog || []).map(entry => {
+    const text = vocabPhrase(
+      `${entry.name} ${entry.description} ${entry.kind} ${entry.category} ${(entry.tags || []).join(" ")}`,
+    );
+    let score = 0;
+    for (const term of queryTerms) {
+      if (text.includes(term)) {
+        score += Math.min(term.length, 8);
+      }
+    }
+    if (phrase.includes(vocabPhrase(entry.name))) {
+      score += 40;
+    }
+    if (kindHint !== "auto" && entry.kind === kindHint) {
+      score += 12;
+    }
+    return { entry, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 12).map(s => s.entry);
+  // Always ensure at least one recipe of each kind is present when kindHint is auto
+  for (const kind of ["held", "consumable", "passive"]) {
+    if (!top.some(e => e.kind === kind)) {
+      const sample = (catalog || []).find(e => e.kind === kind);
+      if (sample) {
+        top.push(sample);
+      }
+    }
+  }
+  return top.slice(0, 14).map(e => ({
+    id: e.id,
+    name: e.name,
+    kind: e.kind,
+    tier: e.tier,
+    icon: e.icon,
+    blueprint: e.blueprint,
+  }));
+}
+
+function itemPlanSchemaFor(itemAssets, battleVocab) {
+  const iv = itemAssets.vocabulary;
+  const comp = compositionSchemaFor(battleVocab);
+  const consumableIds = (iv.consumableEffects || []).map(e => e.id);
+  const passiveIds = (iv.passiveEffects || []).map(e => e.id);
+  const paramMap = {
+    type: "object",
+    additionalProperties: { anyOf: [{ type: "string" }, { type: "number" }, { type: "boolean" }] },
+  };
+  return {
+    type: "object",
+    $defs: {
+      ...comp.defs,
+      consumableEffectBlock: {
+        type: "object",
+        properties: {
+          block: { enum: consumableIds },
+          params: paramMap,
+        },
+        required: ["block"],
+        additionalProperties: false,
+      },
+      passiveEffectBlock: {
+        type: "object",
+        properties: {
+          block: { enum: passiveIds },
+          params: paramMap,
+        },
+        required: ["block"],
+        additionalProperties: false,
+      },
+    },
+    properties: {
+      explanation: { type: "string", minLength: 1, maxLength: 1200 },
+      item: {
+        type: "object",
+        properties: {
+          name: { type: "string", minLength: 2, maxLength: 48 },
+          description: { type: "string", minLength: 4, maxLength: 300 },
+          kind: { enum: iv.kinds || ["held", "consumable", "passive"] },
+          tier: { enum: iv.tiers || ["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"] },
+          weight: { type: "integer", minimum: 0, maximum: 1000 },
+          maxStack: { type: "integer", minimum: 1, maximum: 99 },
+          icon: { type: "string", minLength: 1, maxLength: 64 },
+          iconTint: { type: ["string", "null"] },
+          consumable: { type: ["boolean", "null"] },
+          transferable: { type: ["boolean", "null"] },
+          stackMode: { enum: [null, ...(iv.stackModes || ["none", "additive", "multiplicative"])] },
+          speciesFilter: {
+            type: ["object", "null"],
+            properties: {
+              species: { type: ["array", "null"], items: { type: "string" }, maxItems: 16 },
+              types: { type: ["array", "null"], items: { type: "string" }, maxItems: 6 },
+              notFullyEvolved: { type: ["boolean", "null"] },
+            },
+            additionalProperties: false,
+          },
+          charges: {
+            type: ["object", "null"],
+            properties: {
+              maxCharges: { type: "integer", minimum: 1, maximum: 99 },
+              startCharges: { type: ["integer", "null"], minimum: 0, maximum: 99 },
+              rechargeWaves: { type: ["integer", "null"], minimum: 0, maximum: 999 },
+              rechargeAmount: { type: ["integer", "null"], minimum: 0, maximum: 99 },
+              drainOnSteal: { type: ["boolean", "null"] },
+              resetScope: { enum: [null, "never", "battle", "wave", "switch"] },
+            },
+            required: ["maxCharges"],
+            additionalProperties: false,
+          },
+          composition: comp.property,
+          ui: {
+            type: ["object", "null"],
+            properties: {
+              partyPicker: { type: "boolean" },
+              partyFilter: {
+                enum: iv.partyFilters || ["any", "injured", "fainted", "statused", "can-evolve", "has-moves"],
+              },
+              listPicker: {
+                enum: iv.listPickers || [
+                  "none",
+                  "known-moves",
+                  "learnable-moves",
+                  "tm-moves",
+                  "abilities",
+                  "innates",
+                  "natures",
+                  "stats",
+                  "types",
+                  "custom-list",
+                ],
+              },
+              listTitle: { type: ["string", "null"] },
+              customOptions: {
+                type: ["array", "null"],
+                maxItems: 12,
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string", minLength: 1, maxLength: 40 },
+                    label: { type: "string", minLength: 1, maxLength: 64 },
+                    description: { type: ["string", "null"] },
+                    effects: {
+                      type: "array",
+                      items: { $ref: "#/$defs/consumableEffectBlock" },
+                      minItems: 1,
+                      maxItems: 6,
+                    },
+                  },
+                  required: ["id", "label", "effects"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["partyPicker", "partyFilter", "listPicker"],
+            additionalProperties: false,
+          },
+          effects: {
+            type: "array",
+            items: { $ref: "#/$defs/consumableEffectBlock" },
+            maxItems: 12,
+          },
+          passiveEffects: {
+            type: "array",
+            items: { $ref: "#/$defs/passiveEffectBlock" },
+            maxItems: 12,
+          },
+        },
+        required: ["name", "description", "kind", "tier", "weight", "maxStack", "icon"],
+        additionalProperties: false,
+      },
+    },
+    required: ["explanation", "item"],
+    additionalProperties: false,
+  };
+}
+
+function itemModelPrompt(payload, itemAssets, battleVocab, planSchema) {
+  const iv = itemAssets.vocabulary;
+  const recipes = rankItemRecipes(itemAssets.catalog, payload.prompt, payload.kindHint);
+  const iconSet = [
+    ...new Set([
+      ...(Array.isArray(payload.availableIcons)
+        ? payload.availableIcons.slice(0, 120).map(x =>
+            String(x || "")
+              .trim()
+              .toLowerCase(),
+          )
+        : []),
+      ...itemAssets.catalog.map(e =>
+        String(e.icon || "")
+          .trim()
+          .toLowerCase(),
+      ),
+      "leftovers",
+      "er_life_orb",
+      "er_rocky_helmet",
+      "er_assault_vest",
+      "er_air_balloon",
+      "er_weakness_policy",
+      "er_expert_belt",
+      "er_muscle_band",
+      "er_wise_glasses",
+      "er_covert_cloak",
+      "er_red_card",
+      "er_eject_button",
+      "er_safety_goggles",
+      "er_clear_amulet",
+      "er_mental_herb",
+      "er_throat_spray",
+      "er_zoom_lens",
+      "white_herb",
+      "eviolite",
+      "scope_lens",
+      "wide_lens",
+      "quick_claw",
+      "kings_rock",
+      "flame_orb",
+      "toxic_orb",
+      "black_sludge",
+      "shell_bell",
+      "focus_band",
+      "sitrus_berry",
+      "lum_berry",
+      "leppa_berry",
+      "mystical_rock",
+      "charcoal",
+      "hyper_potion",
+      "max_potion",
+      "full_restore",
+      "revive",
+      "max_revive",
+      "sacred_ash",
+      "max_elixir",
+      "pp_max",
+      "rare_candy",
+      "rarer_candy",
+      "mint",
+      "relic_gold",
+      "ability_capsule",
+      "memory_mushroom",
+      "x_attack",
+      "dire_hit",
+      "lure",
+      "exp_charm",
+      "super_exp_charm",
+      "amulet_coin",
+      "healing_charm",
+      "shiny_charm",
+      "catching_charm",
+      "berry_pouch",
+      "golden_pokeball",
+      "coin_case",
+      "mega_bracelet",
+      "tera_orb",
+      "dynamax_band",
+      "map",
+      "iv_scanner",
+      "lock_capsule",
+      "voucher",
+    ]),
+  ];
+  const currentBlock =
+    payload.currentItem && typeof payload.currentItem === "object"
+      ? `\nCURRENT ITEM (if the user asks to edit, tweak, or add to it, preserve untouched fields and apply the requested changes; if they describe a brand-new item, design it from scratch):\n${JSON.stringify(payload.currentItem)}\n`
+      : "";
+  return `You are the Elite Redux / PokeRogue Item Studio AI Composer. Build a complete, runnable, 100%-valid CustomItemBlueprint JSON matching ITEM PLAN SCHEMA and nothing else (no markdown, no code fences).
+
+CHOOSE THE RIGHT ITEM KIND${payload.kindHint === "auto" ? "" : ` (user selected tab hint: "${payload.kindHint}" — use this kind unless the prompt explicitly describes a different kind)`}:
+1. "held" (Held Battle Item — equipped on one Pokemon in battle):
+   - Express EVERY battle mechanic as V2 composition[] rules using BATTLE VOCABULARY (triggers, conditions, effects).
+   - For hybrid items that have a passive effect AND pop/consume on a specific trigger (like Air Balloon: Ground immunity + pops when hit), set consumable: false and put {"block": "effect.consume-held-item"} in the DO[] of ONLY the trigger that consumes it! For pure single-use items whose single rule consumes it, you may use {"block": "effect.consume-held-item"} (preferred) or consumable: true.
+   - Use stackMode: "additive" or "multiplicative" whenever the prompt asks for stack scaling (e.g. "+10% per stack" -> maxStack > 1, stackMode: "additive"; "compounds per stack" -> stackMode: "multiplicative").
+   - Use speciesFilter ({ species: [...], types: [...], notFullyEvolved: true }) when the item only works for specific species, types, or unevolved Pokemon (also include mon.not-fully-evolved / mon.species / mon.has-type in composition if desired).
+   - CHARGE SYSTEM (Ward Stones, rechargeable shields, kinetic batteries, buildup/discharge items — works on BOTH "held" AND "passive" items!):
+     * Configure item.charges = { maxCharges, startCharges, rechargeWaves, rechargeAmount, drainOnSteal, resetScope } whenever the item has charges!
+       - For Ward-Stone-style defensive items that start full and recharge over won waves: startCharges = maxCharges, rechargeWaves = N (e.g. 10/15/20), rechargeAmount = 0 (full refill) or k (+k per interval), drainOnSteal = true (if stolen stones arrive empty), resetScope = "never".
+       - For buildup items that earn charges during battle: startCharges = 0, rechargeWaves = 0, resetScope = "battle" (or "switch" or "never").
+     * To BLOCK an incoming status / CC / crit / OHKO / stat drop / indirect damage by spending charges: use cancel.status-immunity (+ status.incoming), cancel.battle-effect-immunity (+ tag.incoming with tags="ANY_CC" for flinch/confusion/infatuation/Encore/Taunt/Disable/Torment/Frostbite/Bleed/Fear, or specific tag names), cancel.one-hit-ko, cancel.stat-protect-field, cancel.weather-damage, or cancel.indirect-damage with DO: [{"block": "effect.negate-with-charge", "params": {"cost": 1, "ignoreSelf": true, "slot": "default"}}]; and on cancel.crit use {"block": "effect.block-crit-with-charge", "params": {"cost": 1, "slot": "default"}}!
+     * To GAIN charges on any condition (hit, attack, KO, end of turn, weather, move type, etc.): use {"block": "effect.gain-charge", "params": {"target": "holder", "amount": 1, "max": maxCharges, "slot": "default"}} on the matching event.* trigger.
+     * To CHECK charges in IF[]: use {"block": "charge.compare", "params": {"who": "holder", "cmp": "gte", "compareTo": "number"|"max", "n": k, "slot": "default"}}.
+     * To SPEND charges atomically on an event.* trigger (if not enough charges, the whole rule skips!): put {"block": "effect.spend-charge", "params": {"target": "holder", "amount": k, "all": false|true, "slot": "default"}} in DO[] alongside the payoff effects (heal, stat-stage, damage, status, etc.).
+     * To SCALE move power, damage dealt/taken, or stats by current stored charges: use effect.multiply-power-per-charge (calc.move-power), effect.multiply-damage-per-charge (calc.damage-dealt with +%, or calc.damage-taken with -%), or effect.multiply-stat-per-charge (calc.stat-value).
+   - Leave ui, effects, passiveEffects absent/empty on held items.
+2. "consumable" (Consumable / Picker UI Item — used from the reward shop / bag with optional party picker and list picker):
+   - Configure ui: { partyPicker, partyFilter, listPicker, listTitle, customOptions }.
+   - If the item lets the player pick between multiple distinct choices (like a Shrine, Multi-Elixir, Choice Bundle, or Option Menu), set listPicker: "custom-list" and put each choice in ui.customOptions[] with its own label, description, and effects[] array!
+   - If the item lets the player pick a Pokemon's move, learnable move, TM move, ability, innate, nature, stat, or Tera type, set listPicker to "known-moves" | "learnable-moves" | "tm-moves" | "abilities" | "innates" | "natures" | "stats" | "types" and set the effect's param to "chosen-move" | "chosen-ability" | "chosen-nature" | "chosen-stat" | "chosen-type"!
+   - If the item affects the ENTIRE PARTY or is a global reward/temp wave buff (Sacred Ash, Rarer Candy, Nugget, Voucher, X-Items, Dire Hit, Lure), set partyPicker: false (and scope: "party" where applicable).
+   - Chain multiple effects in effects[] (or inside each customOption's effects[]) for multi-effect bundles (e.g. Full Restore = item.heal-hp-percent + item.cure-status; Battle Bundle = item.heal-hp-percent + item.temp-stat-boost + item.temp-crit-boost).
+   - Leave composition and passiveEffects empty on consumable items.
+3. "passive" (Run-Wide / Party Passive Relic — permanent run charm, key item, or Party-Wide Battle Aura):
+   - Express run-wide charms, shop/economy perks, and mechanic unlocks in passiveEffects[] using PASSIVE EFFECTS vocabulary.
+   - CRITICAL SUPERPOWER: If the prompt ALSO asks for a party-wide or team-wide in-battle effect (e.g. "all party Pokemon deal +15% Fire damage", "every team member cures status at turn end", "party gains +1 priority on entry"), put those battle rules in composition[] right alongside passiveEffects[]! The runtime automatically applies composition[] on a passive item to EVERY player Pokemon in battle!
+   - Leave ui and effects empty on passive items.
+
+MULTI-CLAUSE COMPLETENESS (CRITICAL — NEVER DROP A CLAUSE):
+- List every requested effect, condition, stat, type, scope, duration, stack behavior, species restriction, or picker option, and represent EVERY SINGLE ONE using valid vocabulary IDs and advertised param names/options.
+- Distinct battle triggers or distinct calc modifies targets MUST be separate composition[] rules. Calc rules MUST have chance: 100 and MUST NOT use rng.chance, time.once-per, or time.nth-use.
+- Pick a fitting sprite key from AVAILABLE ICONS (and optional #RRGGBB iconTint when a tinted color fits the theme).
+
+ITEM VOCABULARY (consumable effects & run-wide passive effects):
+${JSON.stringify({
+  kinds: iv.kinds,
+  tiers: iv.tiers,
+  stackModes: iv.stackModes,
+  partyFilters: iv.partyFilters,
+  listPickers: iv.listPickers,
+  consumableEffects: (iv.consumableEffects || []).map(compactItemEffectCard),
+  passiveEffects: (iv.passiveEffects || []).map(compactItemEffectCard),
+})}
+
+BATTLE VOCABULARY (for held items AND party-wide passive battle auras; hash ${battleVocab.hash}):
+${JSON.stringify({
+  whens: battleVocab.whens,
+  conditions: battleVocab.conditions,
+  effects: battleVocab.effects,
+})}
+
+BATTLE COMPOSITION RULES:
+${battleVocab.rules.map(line => `- ${line}`).join("\n")}
+
+VERIFIED ITEM RECIPES (examples of real decomposed items across all 3 kinds):
+${JSON.stringify(recipes)}
+
+AVAILABLE ICONS:
+${JSON.stringify(iconSet)}
+${currentBlock}
+USER REQUEST:
+${payload.prompt}
+
+ITEM PLAN SCHEMA:
+${JSON.stringify(planSchema)}
+
+Return exactly one valid JSON object matching ITEM PLAN SCHEMA.`;
+}
+
+function normalizeItemEffectList(list, defsById) {
+  if (!Array.isArray(list)) {
+    return [];
+  }
+  const loose = value =>
+    String(value)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "");
+  const aliasMap = {
+    attack: "ATK",
+    defense: "DEF",
+    specialattack: "SPATK",
+    spatk: "SPATK",
+    specialdefense: "SPDEF",
+    spdef: "SPDEF",
+    speed: "SPD",
+    accuracy: "ACC",
+    allstats: "ALL",
+    all6: "ALL",
+    wholeparty: "party",
+    team: "party",
+    chosen: "chosen-stat",
+    selected: "chosen-stat",
+    selectedstat: "chosen-stat",
+    selectednature: "chosen-nature",
+    selectedmove: "chosen-move",
+    selectedability: "chosen-ability",
+    selectedtype: "chosen-type",
+    regular: "REGULAR",
+    plus: "PLUS",
+    premium: "PREMIUM",
+    pokeball: "POKEBALL",
+    greatball: "GREAT_BALL",
+    ultraball: "ULTRA_BALL",
+    rogueball: "ROGUE_BALL",
+    masterball: "MASTER_BALL",
+  };
+  return list
+    .filter(ref => ref && typeof ref === "object" && typeof ref.block === "string")
+    .map(ref => {
+      const def = defsById.get(ref.block);
+      const next = { block: ref.block, params: ref.params && typeof ref.params === "object" ? { ...ref.params } : {} };
+      if (!def) {
+        return next;
+      }
+      for (const param of def.params || []) {
+        const val = next.params[param.id];
+        if (val === undefined || val === null) {
+          continue;
+        }
+        if (param.control === "select" && typeof val === "string") {
+          const opts = param.options || [];
+          const k = loose(val);
+          const mapped = aliasMap[k];
+          const found =
+            opts.find(o => loose(o) === k) || (mapped ? opts.find(o => loose(o) === loose(mapped)) : undefined);
+          if (found !== undefined) {
+            next.params[param.id] = found;
+          }
+        } else if ((param.control === "number" || param.control === "slider") && typeof val === "string") {
+          const parsed = Number(val);
+          if (Number.isFinite(parsed)) {
+            next.params[param.id] = param.integer ? Math.round(parsed) : parsed;
+          }
+        } else if (param.control === "boolean" && typeof val === "string") {
+          if (val.toLowerCase() === "true") {
+            next.params[param.id] = true;
+          } else if (val.toLowerCase() === "false") {
+            next.params[param.id] = false;
+          }
+        }
+      }
+      return next;
+    });
+}
+
+function normalizeGeneratedItem(result, itemAssets, battleAssets) {
+  const iv = itemAssets.vocabulary;
+  const item = result?.item;
+  if (!item || typeof item !== "object") {
+    throw new Error("Response is missing item object");
+  }
+  item.version = 1;
+  item.name = String(item.name || "Custom Item")
+    .trim()
+    .slice(0, 48);
+  item.description = String(item.description || "")
+    .trim()
+    .slice(0, 300);
+  if (!["held", "consumable", "passive"].includes(item.kind)) {
+    item.kind = "held";
+  }
+  if (["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"].includes(String(item.tier || "").toUpperCase())) {
+    item.tier = String(item.tier).toUpperCase();
+  } else {
+    item.tier = "ULTRA";
+  }
+  item.weight = Math.max(0, Math.min(1000, Math.round(Number(item.weight ?? 8))));
+  item.maxStack = Math.max(1, Math.min(99, Math.round(Number(item.maxStack ?? (item.kind === "consumable" ? 1 : 1)))));
+  item.icon = String(
+    item.icon || (item.kind === "passive" ? "shiny_charm" : item.kind === "consumable" ? "full_restore" : "leftovers"),
+  )
+    .trim()
+    .toLowerCase();
+  if (typeof item.iconTint === "string" && !/^#[0-9a-fA-F]{6}$/.test(item.iconTint.trim())) {
+    item.iconTint = undefined;
+  }
+
+  const consDefs = new Map((iv.consumableEffects || []).map(d => [d.id, d]));
+  const passDefs = new Map((iv.passiveEffects || []).map(d => [d.id, d]));
+
+  if (Array.isArray(item.composition) && item.composition.length > 0) {
+    item.composition = item.composition.map((rule, idx) => {
+      const normalized = { ...rule };
+      if (typeof normalized.when === "string") {
+        normalized.when = { block: normalized.when };
+      }
+      if (!Array.isArray(normalized.if)) {
+        normalized.if = [];
+      }
+      if (!Array.isArray(normalized.do)) {
+        normalized.do = [];
+      }
+      if (typeof normalized.chance !== "number" || !Number.isFinite(normalized.chance)) {
+        normalized.chance = 100;
+      }
+      normalized.chance = Math.max(1, Math.min(100, Math.round(normalized.chance)));
+      if (!normalized.key) {
+        normalized.key = `rule-${idx + 1}`;
+      }
+      return normalized;
+    });
+    setActiveVocabularyAssets(battleAssets);
+    normalizeCompositionParams({ blueprint: { composition: item.composition } });
+  } else {
+    item.composition = [];
+  }
+
+  if (item.charges && typeof item.charges === "object" && (item.kind === "held" || item.kind === "passive")) {
+    const rawMax = Math.round(Number(item.charges.maxCharges ?? 0));
+    if (Number.isFinite(rawMax) && rawMax >= 1) {
+      const maxCharges = Math.max(1, Math.min(99, rawMax));
+      const rawStart =
+        item.charges.startCharges === null || item.charges.startCharges === undefined
+          ? maxCharges
+          : Math.round(Number(item.charges.startCharges));
+      const rawWaves = Math.round(Number(item.charges.rechargeWaves ?? 0));
+      const rawAmt = Math.round(Number(item.charges.rechargeAmount ?? 0));
+      const scope = ["never", "battle", "wave", "switch"].includes(String(item.charges.resetScope || ""))
+        ? String(item.charges.resetScope)
+        : "never";
+      item.charges = {
+        maxCharges,
+        startCharges: Math.max(0, Math.min(maxCharges, Number.isFinite(rawStart) ? rawStart : maxCharges)),
+        rechargeWaves: Math.max(0, Math.min(999, Number.isFinite(rawWaves) ? rawWaves : 0)),
+        rechargeAmount: Math.max(0, Math.min(maxCharges, Number.isFinite(rawAmt) ? rawAmt : 0)),
+        drainOnSteal: Boolean(item.charges.drainOnSteal),
+        resetScope: scope,
+      };
+    } else {
+      item.charges = undefined;
+    }
+  } else {
+    item.charges = undefined;
+  }
+
+  if (item.kind === "held") {
+    item.consumable = Boolean(item.consumable);
+    item.transferable = item.transferable !== false;
+    item.stackMode = ["none", "additive", "multiplicative"].includes(item.stackMode) ? item.stackMode : "none";
+    item.ui = undefined;
+    item.effects = undefined;
+    item.passiveEffects = undefined;
+    if (item.speciesFilter && typeof item.speciesFilter === "object") {
+      const sf = {};
+      if (Array.isArray(item.speciesFilter.species) && item.speciesFilter.species.length > 0) {
+        sf.species = item.speciesFilter.species.map(s => String(s).trim()).filter(Boolean);
+      }
+      if (Array.isArray(item.speciesFilter.types) && item.speciesFilter.types.length > 0) {
+        sf.types = item.speciesFilter.types.map(t => String(t).trim().toUpperCase()).filter(Boolean);
+      }
+      if (item.speciesFilter.notFullyEvolved === true) {
+        sf.notFullyEvolved = true;
+      }
+      if (Object.keys(sf).length > 0) {
+        item.speciesFilter = sf;
+      } else {
+        item.speciesFilter = undefined;
+      }
+    } else {
+      item.speciesFilter = undefined;
+    }
+  } else if (item.kind === "consumable") {
+    item.effects = normalizeItemEffectList(item.effects, consDefs);
+    const ui =
+      item.ui && typeof item.ui === "object"
+        ? { ...item.ui }
+        : { partyPicker: true, partyFilter: "any", listPicker: "none" };
+    if (Array.isArray(ui.customOptions) && ui.customOptions.length > 0) {
+      ui.listPicker = "custom-list";
+      ui.customOptions = ui.customOptions.map((opt, idx) => ({
+        id:
+          String(opt.id || `opt-${idx + 1}`)
+            .toLowerCase()
+            .replace(/[^a-z0-9-]+/g, "-")
+            .slice(0, 36) || `opt-${idx + 1}`,
+        label: String(opt.label || `Option ${idx + 1}`)
+          .trim()
+          .slice(0, 64),
+        description: opt.description ? String(opt.description).trim().slice(0, 160) : "",
+        effects: normalizeItemEffectList(opt.effects, consDefs),
+      }));
+    } else {
+      ui.customOptions = undefined;
+    }
+    if (!iv.partyFilters.includes(ui.partyFilter)) {
+      ui.partyFilter = "any";
+    }
+    if (!iv.listPickers.includes(ui.listPicker)) {
+      ui.listPicker = "none";
+    }
+    ui.partyPicker = Boolean(ui.partyPicker);
+    item.ui = ui;
+    item.composition = undefined;
+    item.passiveEffects = undefined;
+    item.consumable = undefined;
+    item.transferable = undefined;
+    item.stackMode = undefined;
+    item.speciesFilter = undefined;
+  } else {
+    // passive
+    item.passiveEffects = normalizeItemEffectList(item.passiveEffects, passDefs);
+    item.stackMode = ["none", "additive", "multiplicative"].includes(item.stackMode) ? item.stackMode : "none";
+    item.ui = undefined;
+    item.effects = undefined;
+    item.consumable = undefined;
+    item.transferable = undefined;
+  }
+  return result;
+}
+
+function validateItemEffectList(list, defsById, label) {
+  const errors = [];
+  for (let i = 0; i < list.length; i++) {
+    const ref = list[i];
+    const def = defsById.get(ref?.block);
+    if (!def) {
+      errors.push(`${label}[${i}]: unknown effect "${ref?.block || ""}"`);
+      continue;
+    }
+    const params = ref.params || {};
+    for (const p of def.params || []) {
+      const val = params[p.id];
+      if (val === undefined) {
+        continue;
+      }
+      if (p.control === "select" && Array.isArray(p.options) && !p.options.includes(String(val))) {
+        errors.push(
+          `${label}[${i}].params.${p.id}: "${val}" is not allowed (valid: ${p.options.slice(0, 8).join(", ")})`,
+        );
+      } else if (
+        (p.control === "number" || p.control === "slider")
+        && (typeof val !== "number" || !Number.isFinite(val))
+      ) {
+        errors.push(`${label}[${i}].params.${p.id}: must be a number`);
+      } else if (p.control === "boolean" && typeof val !== "boolean") {
+        errors.push(`${label}[${i}].params.${p.id}: must be a boolean`);
+      }
+    }
+  }
+  return errors;
+}
+
+function validateGeneratedItem(result, itemAssets, battleAssets) {
+  const iv = itemAssets.vocabulary;
+  const item = result?.item;
+  const errors = [];
+  if (!item || typeof item !== "object") {
+    throw new Error("Missing item blueprint");
+  }
+  if (!item.name || item.name.length < 2) {
+    errors.push("item.name is required");
+  }
+  if (!item.description || item.description.length < 4) {
+    errors.push("item.description is required");
+  }
+  if (item.charges !== undefined) {
+    const ch = item.charges;
+    if (!Number.isInteger(ch.maxCharges) || ch.maxCharges < 1 || ch.maxCharges > 99) {
+      errors.push("item.charges.maxCharges must be an integer 1..99");
+    }
+    if (
+      ch.startCharges !== undefined
+      && (!Number.isInteger(ch.startCharges) || ch.startCharges < 0 || ch.startCharges > ch.maxCharges)
+    ) {
+      errors.push("item.charges.startCharges must be 0..maxCharges");
+    }
+  }
+  if (item.kind === "held") {
+    if (!Array.isArray(item.composition) || item.composition.length === 0) {
+      errors.push("Held Battle Item must have at least one rule in item.composition");
+    } else {
+      errors.push(...battleAssets.validate(item.composition, "item.composition"));
+    }
+  } else if (item.kind === "consumable") {
+    const consDefs = new Map((iv.consumableEffects || []).map(d => [d.id, d]));
+    const hasCustom =
+      item.ui?.listPicker === "custom-list"
+      && Array.isArray(item.ui?.customOptions)
+      && item.ui.customOptions.length > 0;
+    const hasTop = Array.isArray(item.effects) && item.effects.length > 0;
+    if (!hasCustom && !hasTop) {
+      errors.push("Consumable item must define at least one effect in item.effects or ui.customOptions");
+    }
+    errors.push(...validateItemEffectList(item.effects || [], consDefs, "item.effects"));
+    if (item.ui?.listPicker === "custom-list") {
+      if (hasCustom) {
+        item.ui.customOptions.forEach((opt, oi) => {
+          if (!Array.isArray(opt.effects) || opt.effects.length === 0) {
+            errors.push(`ui.customOptions[${oi}] needs at least one effect`);
+          } else {
+            errors.push(...validateItemEffectList(opt.effects, consDefs, `ui.customOptions[${oi}].effects`));
+          }
+        });
+      } else {
+        errors.push("ui.listPicker is custom-list so ui.customOptions must have at least 1 option");
+      }
+    }
+  } else if (item.kind === "passive") {
+    const passDefs = new Map((iv.passiveEffects || []).map(d => [d.id, d]));
+    const hasPassives = Array.isArray(item.passiveEffects) && item.passiveEffects.length > 0;
+    const hasAura = Array.isArray(item.composition) && item.composition.length > 0;
+    if (!hasPassives && !hasAura) {
+      errors.push(
+        "Passive item must define at least one entry in item.passiveEffects or party-wide battle rules in item.composition",
+      );
+    }
+    errors.push(...validateItemEffectList(item.passiveEffects || [], passDefs, "item.passiveEffects"));
+    if (hasAura) {
+      errors.push(...battleAssets.validate(item.composition, "item.composition"));
+    }
+  } else {
+    errors.push(`Invalid item.kind "${item.kind}"`);
+  }
+  if (errors.length > 0) {
+    throw new Error(`Item validation failed: ${errors.slice(0, 8).join("; ")}`);
+  }
+}
+
+async function runGenerateItemModel(model, body, itemAssets, battleAssets, planSchema, emit) {
+  const generationTimeout = model === "deepseek-ai/deepseek-v4-flash-0731" ? 25_000 : 60_000;
+  let draft = await requestNimJson(model, body, planSchema, "item model", generationTimeout, false);
+  const history = [...body.messages];
+  const maxRepairs = 2;
+  for (let attempt = 0; attempt <= maxRepairs; attempt++) {
+    try {
+      normalizeGeneratedItem(draft, itemAssets, battleAssets);
+      validateGeneratedItem(draft, itemAssets, battleAssets);
+      return draft;
+    } catch (error) {
+      if (attempt >= maxRepairs) {
+        throw error;
+      }
+      emit({ type: "status", message: `Refining item draft (${attempt + 1}/${maxRepairs})` });
+      history.push(
+        { role: "assistant", content: JSON.stringify(draft) },
+        {
+          role: "user",
+          content: `Your item draft was rejected by deterministic validation: ${error.message || String(error)}. Return a corrected complete JSON object preserving EVERY requested clause. Verify every battle composition rule's trigger provides/modifies and chance=100 for calc triggers, and every consumable/passive effect id and param option against ITEM VOCABULARY.`,
+        },
+      );
+      draft = await requestNimJson(
+        model,
+        { ...body, messages: [...history], temperature: 0 },
+        planSchema,
+        "item repair model",
+        45_000,
+        false,
+      );
+    }
+  }
+}
+
+async function runGenerateItem(payload, emit) {
+  if (!openaiKey && !nimKey) {
+    throw new Error("The item builder is temporarily unavailable");
+  }
+  const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
+  const battleAssets = await loadVocabularyAssets();
+  const itemAssets = await loadItemAssets();
+  if (!battleAssets || !itemAssets) {
+    throw new Error("Item Studio vocabulary assets are not available on the builder server");
+  }
+  setActiveVocabularyAssets(battleAssets);
+  emit({ type: "status", message: "Searching item vocabulary, recipes, and battle mechanics" });
+  const battleVocab = vocabularyContextFor(battleAssets, payload.prompt);
+  const planSchema = itemPlanSchemaFor(itemAssets, battleVocab);
+  const systemContent =
+    "Return only one compact JSON item plan matching the requested schema. Do not include markdown or hidden reasoning.";
+  const userContent = itemModelPrompt(payload, itemAssets, battleVocab, planSchema);
+  console.log(
+    JSON.stringify({
+      event: "item-model-input",
+      inputCharacters: systemContent.length + userContent.length,
+      kindHint: payload.kindHint,
+    }),
+  );
+  const body = {
+    messages: [
+      { role: "system", content: systemContent },
+      { role: "user", content: userContent },
+    ],
+    temperature: 0.1,
+    max_tokens: 4500,
+    stream: false,
+  };
+  let lastError = new Error("The item builder could not complete the request");
+  for (const [modelIndex, model] of models.entries()) {
+    if (modelIndex > 0) {
+      emit({ type: "status", message: "Trying the backup model" });
+    }
+    try {
+      return await runGenerateItemModel(model, body, itemAssets, battleAssets, planSchema, emit);
+    } catch (error) {
+      console.error(JSON.stringify({ event: "item-model-failed", model, message: error.message || String(error) }));
+      emit({ type: "diagnostic", model, message: error.message || String(error) });
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function generateItem(request, response) {
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  const payload = validateGenerateItemPayload(JSON.parse(await readBody(request)));
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  generationBusy = true;
+  response.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Accel-Buffering": "no",
+  });
+  const emit = event => ndjson(response, event);
+  try {
+    emit({ type: "status", message: "Designing item blueprint from your description" });
+    const result = await runGenerateItem(payload, emit);
+    emit({ type: "result", ...result });
+  } catch (error) {
+    emit({ type: "error", message: error.message || String(error) });
+  } finally {
+    generationBusy = false;
+    response.end();
+  }
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
@@ -2202,6 +3988,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/generate") {
       return await generate(request, response);
+    }
+    if (request.method === "POST" && url.pathname === "/generate-item") {
+      return await generateItem(request, response);
     }
     if (request.method === "POST" && url.pathname === "/cancel") {
       const payload = JSON.parse((await readBody(request, 16_384)) || "{}");

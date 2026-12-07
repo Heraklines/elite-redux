@@ -17,10 +17,17 @@
 //                               every starter-selectable species
 //   editor/data/items.json    — player reward pool entries (key/tier/weight)
 //   editor/data/trainers.json — frequency-knob defaults + factory species list
+//   editor/data/vocabulary.json — the pure ability vocabulary (WHEN, IF, DO, guards, slots) + its hash
+//   editor/data/blocks.json     — one entry per class declaration (label, synonyms, examples, params, ...)
+//   editor/data/instances.json  — (abilityId, attrIndex, block, params, bindings) per declared attr, plus the
+//                                 report of classes that are not declared yet
+//   workers/er-ability-ai/container/{vocabulary,blocks}.json + validate-composition.mjs — the AI server copies
+//   editor/data/ability-components.json is kept for the transition (the editor still reads it).
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { allAbilities, allSpecies } from "#data/data-lists";
 import { describeAbilityStudioComponent } from "#data/elite-redux/ability-studio/component-semantics";
+import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import {
   ABILITY_STUDIO_DIRECT_SOURCE_ABILITY_IDS,
   abilityStudioRuntimeCapabilityHookLabel,
@@ -32,6 +39,7 @@ import {
   abilityStudioRuntimeMethodOwner,
   compileAbilityStudioRuntimeComponentRule,
 } from "#data/elite-redux/ability-studio/runtime-components";
+import { validateComposition } from "#data/elite-redux/ability-studio/vocabulary/validate-composition";
 import { ER_BALANCE_KNOBS } from "#data/elite-redux/er-balance-knobs";
 import { ER_TRAINER_CADENCE } from "#data/elite-redux/er-battle-frequency";
 import { ER_FACTORY_SETS } from "#data/elite-redux/er-factory-sets";
@@ -49,12 +57,15 @@ import {
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { ER_SPRITE_MANIFEST } from "#data/elite-redux/er-sprite-manifest";
 import { ER_FACTORY_TEAM_CHANCE_PCT } from "#data/elite-redux/er-trainer-runtime-hook";
+import { buildDecomposedItemCatalog } from "#data/elite-redux/item-studio/item-catalog-builder";
+import { exportItemVocabulary, validateCustomItemBlueprint } from "#data/elite-redux/item-studio/item-effects";
 import type { AbilityId } from "#enums/ability-id";
 import type { EggTier } from "#enums/egg-type";
 import { ModifierTier } from "#enums/modifier-tier";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { modifierPool } from "#modifiers/modifier-pools";
+import { describeCatalog, writeCatalog } from "#test/tests/elite-redux/tools/catalog-writer";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -299,6 +310,7 @@ describe("tools — dump editor SPA data", () => {
       id: number;
       dex: number | null;
       bst: number;
+      baseStats: number[];
     }[] = [];
     for (const sp of allSpecies) {
       const id = sp.speciesId;
@@ -314,6 +326,7 @@ describe("tools — dump editor SPA data", () => {
         dex: resolveDex(id, sp.name),
         // Base-stat total powers the Custom Trainers tab's BST warning (never a block).
         bst: sp.getBaseStatTotal(),
+        baseStats: [...sp.baseStats],
       });
     }
     allSpeciesIndex.sort((a, b) => a.name.localeCompare(b.name));
@@ -529,6 +542,9 @@ describe("tools — dump editor SPA data", () => {
           copiable: ability.copiable,
           replaceable: ability.replaceable,
         },
+        // A studio blueprint inherits the highest entry order of its source abilities (compile-ability-blueprint.ts);
+        // the editor's Unpack reads it to refuse a change of when the ability acts on entry.
+        postSummonPriority: ability.postSummonPriority,
         rules: ability.attrs.map((attr, index) => {
           const chain = abilityStudioRuntimeClassChain(attr);
           const hook = mechanicHook(attr, chain);
@@ -664,6 +680,38 @@ describe("tools — dump editor SPA data", () => {
       "Cheek Pouch",
     ]);
     writeFileSync("editor/data/ability-components.json", `${JSON.stringify(abilityComponents)}\n`, "utf8");
+
+    // ---- vocabulary.json / blocks.json / instances.json (spec section 5, catalog generator) -------------
+    // Only SERIALISES the hand-written declarations and bindings. Classes without a declaration are
+    // REPORTED here, never an error: the 18 batches are still declaring them (the ratchet lives in L0).
+    const catalog = writeCatalog();
+    // eslint-disable-next-line no-console
+    console.log(describeCatalog(catalog));
+    expect(catalog.blocks.blocks.length).toBe(declRegistry.all().length);
+
+    // ---- item-vocabulary.json / item-catalog.json (Item Studio pure vocabulary + 72 decomposed items) --
+    const itemVocab = exportItemVocabulary();
+    const itemCatalog = buildDecomposedItemCatalog();
+    const itemValidationErrors: string[] = [];
+    for (const entry of itemCatalog) {
+      for (const issue of validateCustomItemBlueprint(entry.blueprint)) {
+        itemValidationErrors.push(`${entry.id}: ${issue.path} — ${issue.message}`);
+      }
+      if (Array.isArray(entry.blueprint.composition) && entry.blueprint.composition.length > 0) {
+        const compIssues = validateComposition(entry.blueprint.composition);
+        for (const ci of compIssues) {
+          itemValidationErrors.push(`${entry.id} composition: ${ci}`);
+        }
+      }
+    }
+    expect(itemValidationErrors, `decomposed item catalog errors: ${itemValidationErrors.join("; ")}`).toEqual([]);
+    const itemVocabJson = `${JSON.stringify(itemVocab, null, 2)}\n`;
+    const itemCatalogJson = `${JSON.stringify({ version: 1, hash: itemVocab.hash, items: itemCatalog }, null, 2)}\n`;
+    writeFileSync("editor/data/item-vocabulary.json", itemVocabJson, "utf8");
+    writeFileSync("workers/er-ability-ai/container/item-vocabulary.json", itemVocabJson, "utf8");
+    writeFileSync("editor/data/item-catalog.json", itemCatalogJson, "utf8");
+    writeFileSync("workers/er-ability-ai/container/item-catalog.json", itemCatalogJson, "utf8");
+    expect(itemCatalog.length).toBeGreaterThanOrEqual(65);
 
     // Sanity: the roster covers every starter-cost entry that is a real species,
     // includes vanilla + ER customs, and lost nobody to a missing const key.

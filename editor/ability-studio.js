@@ -49,6 +49,7 @@
   let componentSearchView = { key: "", abilityLimit: 8, effectLimit: 32, partLimit: 80 };
   let studioDrag = null;
   let community = false;
+  let compositionModel = null;
   let callbacks = {};
   let aiEndpoint = "";
   let loadSavedBlueprints = null;
@@ -56,6 +57,11 @@
   let savedBlueprintRefreshAt = 0;
   let aiAbortController = null;
   let aiRefreshTimer = null;
+  // The Flow view ("diagram"): "flow" shows it, "classic" the blueprint editor below. Built on first use.
+  let studioView = "flow";
+  let studioData = {};
+  let flow = null;
+  let flowProblems = new Map();
   let aiState = {
     prompt: "",
     running: false,
@@ -262,6 +268,11 @@
   function normalizeAiBlueprint(raw) {
     const blueprint = clone(raw || {});
     blueprint.version = primitiveCatalog.schemaVersion;
+    if (compositionModel && Array.isArray(blueprint.composition) && blueprint.composition.length > 0) {
+      blueprint.version = 2;
+    } else {
+      blueprint.composition = undefined;
+    }
     blueprint.id = nextId();
     blueprint.name = String(blueprint.name || "Generated Ability")
       .trim()
@@ -389,43 +400,7 @@
     aiAbortController = new AbortController();
     refreshInspector();
     try {
-      const { componentCandidates, componentOptionSets } = aiComponentContext();
-      const response = await aiRequest(
-        "/generate",
-        {
-          requestId: aiState.requestId,
-          prompt,
-          primitiveCatalog,
-          abilityIndex: aiAbilityContext(),
-          componentCandidates,
-          componentOptionSets,
-          moveIndex: aiMoveContext(),
-        },
-        aiAbortController.signal,
-      );
-      if (!response.body) {
-        throw new Error("The Ability Builder returned an empty response");
-      }
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-        for (const line of lines) {
-          if (line.trim()) {
-            handleAiEvent(JSON.parse(line));
-          }
-        }
-      }
-      if (buffer.trim()) {
-        handleAiEvent(JSON.parse(buffer));
-      }
+      await streamAiGeneration(aiState.requestId, prompt, handleAiEvent, aiAbortController.signal);
     } catch (error) {
       if (error.name !== "AbortError") {
         aiState.error = error.message || String(error);
@@ -435,6 +410,85 @@
       aiAbortController = null;
       refreshInspector();
     }
+  }
+
+  /** Sends one generation request to the Ability Builder and hands every streamed event (one JSON line) to `onEvent`. */
+  async function streamAiGeneration(requestId, prompt, onEvent, signal) {
+    const { componentCandidates, componentOptionSets } = aiComponentContext();
+    const response = await aiRequest(
+      "/generate",
+      {
+        requestId,
+        prompt,
+        primitiveCatalog,
+        abilityIndex: aiAbilityContext(),
+        componentCandidates,
+        componentOptionSets,
+        moveIndex: aiMoveContext(),
+      },
+      signal,
+    );
+    if (!response.body) {
+      throw new Error("The Ability Builder returned an empty response");
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+      for (const line of lines) {
+        if (line.trim()) {
+          onEvent(JSON.parse(line));
+        }
+      }
+    }
+    if (buffer.trim()) {
+      onEvent(JSON.parse(buffer));
+    }
+  }
+
+  /**
+   * The Flow view's AI bar: the same endpoint, but the result comes back as a blueprint (not installed) so the Flow view
+   * can show it step by step before staff apply it. Status events go to `onEvent`.
+   */
+  function requestAiBlueprint(prompt, onEvent, signal) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const requestId = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+      streamAiGeneration(
+        requestId,
+        prompt,
+        event => {
+          if (settled) {
+            return;
+          }
+          if (event.type === "result") {
+            settled = true;
+            try {
+              resolve({ blueprint: normalizeAiBlueprint(event.blueprint), explanation: event.explanation || "" });
+            } catch (error) {
+              reject(error);
+            }
+          } else if (event.type === "error") {
+            settled = true;
+            reject(new Error(event.message || "Ability generation failed"));
+          } else {
+            onEvent(event);
+          }
+        },
+        signal,
+      ).then(() => {
+        if (!settled) {
+          reject(new Error("The AI returned no ability"));
+        }
+      }, reject);
+    });
   }
 
   async function cancelAiAbility() {
@@ -469,7 +523,9 @@
   }
 
   function nextId() {
-    const used = new Set(visibleEntries().map(([, entry]) => entry.id));
+    // Abilities open in the Flow view hold their id before they are saved (a new one, or an edit not yet synced).
+    const held = flow ? [...flow.ids.values(), ...flow.S.cached().map(ability => ability.id)] : [];
+    const used = new Set([...visibleEntries().map(([, entry]) => entry.id), ...held]);
     for (let id = primitiveCatalog.idRange[0]; id <= primitiveCatalog.idRange[1]; id++) {
       if (!used.has(id)) {
         return id;
@@ -511,7 +567,7 @@
 
   function newAbility(name = "New Ability") {
     return {
-      version: primitiveCatalog.schemaVersion,
+      version: compositionModel ? 2 : primitiveCatalog.schemaVersion,
       id: nextId(),
       name,
       description: "Describe the complete battle effect.",
@@ -519,6 +575,7 @@
       includes: [],
       mechanics: [],
       componentRules: [],
+      ...(compositionModel ? { composition: [] } : {}),
       rules: [],
       modifiers: [],
       flags: {},
@@ -723,6 +780,25 @@
     return `<div class="as-chain-item" draggable="true" data-as-drag-part="effect" data-as-drag-rule="${ruleIndex}" data-as-drag-index="${effectIndex}" data-as-drop-part="effect" data-as-drop-rule="${ruleIndex}" data-as-drop-index="${effectIndex}"><span class="as-drag-grip" aria-hidden="true">⠿</span><div class="as-effect-block"><select class="as-kind-select" data-as-component-effect-kind aria-label="Effect type" ${prefix}>${selectOptions(primitiveCatalog.effectKinds, effect.kind)}</select>${fields}</div><button type="button" class="icon danger as-component-part-remove" title="Remove effect" aria-label="Remove ${esc(pretty(effect.kind))}" data-as-action="remove-component-effect" ${prefix}>×</button></div>`;
   }
 
+  function packageBadgeHtml(attrType) {
+    return compositionModel ? window.erCompositionBuilder.badgeHtml(compositionModel, attrType) : "";
+  }
+
+  function unpackHtml(condition, ruleIndex, conditionIndex) {
+    if (!compositionModel || condition.kind !== "event") {
+      return "";
+    }
+    const entry = currentEntry();
+    const info = entry ? compositionModel.unpackInfo(entry, ruleIndex, conditionIndex) : null;
+    if (!info) {
+      return "";
+    }
+    const prefix = `data-as-component-rule="${ruleIndex}" data-as-component-condition="${conditionIndex}"`;
+    return info.available
+      ? `<span class="cb-unpack"><button type="button" class="cb-small" title="Replace this gate with its explicit blocks and locked safety rules. The rebuilt rule is listed with your block rules." data-as-action="unpack-gate" ${prefix}>Unpack</button></span>`
+      : `<span class="cb-unpack cb-unpack-off" title="${esc(info.detail ? `${info.reason} (${info.detail})` : info.reason)}"><button type="button" class="cb-small" disabled ${prefix}>Unpack</button><small>${esc(info.reason)}</small></span>`;
+  }
+
   function componentRuleHtml(rule, index, number) {
     const sourceRule = resolveComponent(rule.hook);
     const trigger = sourceRule?.hook.label || rule.hook.attrType;
@@ -747,7 +823,7 @@
               }
               const definition = componentConditionsByKey.get(componentConditionKey(condition));
               const label = definition?.label || `${condition.attrType} condition`;
-              return `${conditionIndex > 0 ? conditionConnectorHtml(rule, "component", index) : ""}<div class="as-runtime-condition as-runtime-configurable" draggable="true" data-as-drag-part="condition" data-as-drag-rule="${index}" data-as-drag-index="${conditionIndex}" data-as-drop-part="condition" data-as-drop-rule="${index}" data-as-drop-index="${conditionIndex}"><span class="as-drag-grip" aria-hidden="true">⠿</span><div class="as-runtime-component-copy"><b>${esc(label)}</b><small>${esc(condition.kind)}</small>${runtimeParametersHtml(condition, "condition", index, conditionIndex)}</div><button type="button" class="icon danger" title="Remove condition" aria-label="Remove ${esc(label)}" data-as-action="remove-component-condition" data-as-component-rule="${index}" data-as-component-condition="${conditionIndex}">×</button></div>`;
+              return `${conditionIndex > 0 ? conditionConnectorHtml(rule, "component", index) : ""}<div class="as-runtime-condition as-runtime-configurable" draggable="true" data-as-drag-part="condition" data-as-drag-rule="${index}" data-as-drag-index="${conditionIndex}" data-as-drop-part="condition" data-as-drop-rule="${index}" data-as-drop-index="${conditionIndex}"><span class="as-drag-grip" aria-hidden="true">⠿</span><div class="as-runtime-component-copy"><b>${esc(label)}</b><small>${esc(condition.kind)}</small>${unpackHtml(condition, index, conditionIndex)}${runtimeParametersHtml(condition, "condition", index, conditionIndex)}</div><button type="button" class="icon danger" title="Remove condition" aria-label="Remove ${esc(label)}" data-as-action="remove-component-condition" data-as-component-rule="${index}" data-as-component-condition="${conditionIndex}">×</button></div>`;
             })
             .join("")
         : '<span class="as-always">Always</span>';
@@ -757,7 +833,7 @@
       }
       const definition = componentEffectsByKey.get(componentSourceKey(effect));
       const label = definition?.label || effect.attrType;
-      return `<div class="as-chain-item" draggable="true" data-as-drag-part="effect" data-as-drag-rule="${index}" data-as-drag-index="${effectIndex}" data-as-drop-part="effect" data-as-drop-rule="${index}" data-as-drop-index="${effectIndex}"><span class="as-drag-grip" aria-hidden="true">⠿</span><div class="as-runtime-effect as-runtime-configurable"><div class="as-runtime-component-copy"><b>${esc(label)}</b><small>${esc(effect.attrType)}</small>${runtimeParametersHtml(effect, "effect", index, effectIndex)}</div></div><button type="button" class="icon danger as-component-part-remove" title="Remove effect" aria-label="Remove ${esc(label)}" data-as-action="remove-component-effect" data-as-component-rule="${index}" data-as-component-effect="${effectIndex}">×</button></div>`;
+      return `<div class="as-chain-item" draggable="true" data-as-drag-part="effect" data-as-drag-rule="${index}" data-as-drag-index="${effectIndex}" data-as-drop-part="effect" data-as-drop-rule="${index}" data-as-drop-index="${effectIndex}"><span class="as-drag-grip" aria-hidden="true">⠿</span><div class="as-runtime-effect as-runtime-configurable"><div class="as-runtime-component-copy"><b>${esc(label)}</b>${packageBadgeHtml(effect.attrType)}<small>${esc(effect.attrType)}</small>${runtimeParametersHtml(effect, "effect", index, effectIndex)}</div></div><button type="button" class="icon danger as-component-part-remove" title="Remove effect" aria-label="Remove ${esc(label)}" data-as-action="remove-component-effect" data-as-component-rule="${index}" data-as-component-effect="${effectIndex}">×</button></div>`;
     };
     const firstEffect = rule.effects[0] ? effectHtml(rule.effects[0], 0) : "";
     const laterEffects = rule.effects
@@ -957,6 +1033,7 @@
           .join(", then ");
         return `${triggerText}, if ${conditionText}: ${effectText}.`;
       }),
+      ...(compositionModel ? window.erCompositionBuilder.summaryLines(compositionModel, entry) : []),
       ...entry.modifiers.map(modifierSummary),
       ...entry.mechanics.map(reference => {
         const mechanic = resolveMechanic(reference);
@@ -1113,6 +1190,12 @@
   }
 
   function handleKeyDown(event) {
+    if (flowActive()) {
+      return false;
+    }
+    if (compositionModel && currentEntry() && window.erCompositionBuilder.handleKeyDown(event, builderContext())) {
+      return true;
+    }
     const input = event.target.closest(".as-runtime-search")?.querySelector("[data-as-move-search]");
     if (!input) {
       return false;
@@ -1304,7 +1387,7 @@
     if (!loadSavedBlueprints) {
       return false;
     }
-    if (savedBlueprintRefresh) {
+    if (await savedBlueprintRefresh) {
       return savedBlueprintRefresh;
     }
     if (!force && Date.now() - savedBlueprintRefreshAt < 5000) {
@@ -1618,7 +1701,7 @@
     const details = compatible
       ? [parameters, effect.summary || effect.sourceOwner].filter(Boolean).join(" · ")
       : reason;
-    return `<button type="button" data-as-action="choose-component-effect" data-as-id="${effect.source.abilityId}" data-as-index="${effect.source.attrIndex}" data-as-type="${esc(effect.source.attrType)}"${compatible ? "" : ` disabled title="${esc(reason)}"`}><b>${esc(effect.label)}</b><span>${esc(ability.name)} #${ability.id}</span><small>${esc(details)}</small></button>`;
+    return `<button type="button" data-as-action="choose-component-effect" data-as-id="${effect.source.abilityId}" data-as-index="${effect.source.attrIndex}" data-as-type="${esc(effect.source.attrType)}"${compatible ? "" : ` disabled title="${esc(reason)}"`}><b>${esc(effect.label)}</b>${packageBadgeHtml(effect.source.attrType)}<span>${esc(ability.name)} #${ability.id}</span><small>${esc(details)}</small></button>`;
   }
 
   function renderComponentPartSearch(input, results, entry, query) {
@@ -1962,6 +2045,7 @@
       entry.includes.length
         + entry.mechanics.length
         + entry.componentRules.length
+        + (Array.isArray(entry.composition) ? entry.composition.length : 0)
         + entry.rules.length
         + entry.modifiers.length
       === 0
@@ -2043,6 +2127,9 @@
         validateRuntimeParameters(effect, "effect", `Component rule ${number} DO`, errors);
       }
     });
+    if (compositionModel) {
+      errors.push(...window.erCompositionBuilder.entryErrors(compositionModel, entry));
+    }
     const ruleKeys = new Set();
     entry.rules.forEach((rule, index) => {
       if (!rule.key || ruleKeys.has(rule.key)) {
@@ -2143,10 +2230,243 @@
         names.set(normalized, entry.name);
       }
     }
+    for (const [key, problems] of flowProblems) {
+      if (state[key]) {
+        errors.push(...problems.map(problem => `${state[key].name}: ${problem}`));
+      }
+    }
     return [...errors, ...cycleErrors()];
   }
 
+  /* ---- the Flow view (ability-studio-core / -blueprint / -shell / -flow / -library .js) ---- */
+
+  /** Why the Flow view can't open (missing parts, or generated files from different vocabularies); "" when it can. */
+  function flowUnavailableReason() {
+    const parts = [
+      window.erAbilityStudioModel,
+      window.erAbilityStudioCore,
+      window.erAbilityStudioBlueprint,
+      window.erAbilityStudioShell,
+      window.erAbilityStudioBoard,
+    ];
+    if (!compositionModel || parts.some(part => !part)) {
+      return "The Flow view's files or the block library did not load.";
+    }
+    if (!studioData.instances) {
+      return "The rule library (instances.json) did not load.";
+    }
+    return (
+      window.erAbilityStudioModel.consistencyProblem?.({
+        vocabulary: studioData.vocabulary,
+        blocks: studioData.blocks,
+        instances: studioData.instances,
+        gates: studioData.gates,
+      }) || ""
+    );
+  }
+
+  function flowActive() {
+    return mode === "studio" && studioView === "flow" && !!flow;
+  }
+
+  /** Lazy: the folded data and the studio are built the first time the Flow view opens. */
+  function ensureFlow() {
+    if (flow) {
+      return flow;
+    }
+    const data = window.erAbilityStudioModel.build({
+      components: componentCatalog,
+      instances: studioData.instances,
+      vocabulary: studioData.vocabulary,
+      blocks: studioData.blocks,
+      gates: studioData.gates,
+      speciesAbilities: studioData.speciesAbilities,
+      species: studioData.species,
+      stats: studioData.stats,
+    });
+    const S = window.erAbilityStudioCore.create(data, { model: compositionModel, newId: nextId });
+    window.erAbilityStudioBlueprint.install(S, {
+      model: compositionModel,
+      components: componentCatalog,
+      gates: studioData.gates,
+      blocks: studioData.blocks,
+      moves: moveCatalog,
+    });
+    const root = document.createElement("div");
+    root.className = "ers";
+    flow = { S, root, keys: new Map(), ids: new Map(), icons: null };
+    window.erAbilityStudioShell.install(S, {
+      root,
+      model: compositionModel,
+      vocabulary: studioData.vocabulary,
+      ai: aiEndpoint ? requestAiBlueprint : null,
+      save: () => document.getElementById("save")?.click(),
+      deploy: () => document.getElementById("deploy")?.click(),
+      classic: () => {
+        studioView = "classic";
+        callbacks.render?.();
+      },
+      assign: () => {
+        syncFlow();
+        mode = "assignments";
+        callbacks.render?.();
+      },
+      blueprintOf: ability => {
+        const key = flow.keys.get(ability.id);
+        return key && state[key] ? state[key] : null;
+      },
+      savedBlueprints: () => visibleEntries(),
+      openSaved: openSavedInFlow,
+      icons: () => flow.icons,
+      /** The key of the saved blueprint the open ability is (a new ability saved before), or null. */
+      savedKey: ability => {
+        const key = flow.keys.get(ability.id);
+        return key && Object.hasOwn(baseline, key) && state[key] ? key : null;
+      },
+      /** Deletes a saved new ability, as the blueprint editor's Delete does; the next Save sends it. The studio asks
+       * first (its own confirm dialog). */
+      deleteSaved: ability => {
+        const key = flow.keys.get(ability.id);
+        if (!key || !state[key]) {
+          return false;
+        }
+        if (Object.hasOwn(baseline, key)) {
+          state[key] = null;
+        } else {
+          Reflect.deleteProperty(state, key);
+        }
+        flow.keys.delete(ability.id);
+        flowProblems.delete(key);
+        flow.S.closeAbility(ability.id);
+        return true;
+      },
+    });
+    window.erAbilityStudioBoard.install(S, {
+      moves: () => moveCatalog.map(move => move.name),
+      donorItems: (q, all) => window.erItemStudio?.getDonorItems?.(q, all) || [],
+    });
+    // Before the shell's render, so the header can say which new ability the changes save as.
+    S.on(syncFlow);
+    S.mount();
+    loadFlowIcons();
+    loadFlowFont();
+    return flow;
+  }
+
+  /**
+   * The in-game text box uses the game's pixel font (Pixelify Sans, Google Fonts, the same host as the prototype);
+   * loaded once, only when the Flow view opens. The editor sends no Content-Security-Policy, and when the font host
+   * can't be reached the box falls back to the monospace font (ability-studio-flow.css).
+   */
+  function loadFlowFont() {
+    if (document.querySelector("link[data-ers-font]")) {
+      return;
+    }
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500&display=swap";
+    link.dataset.ersFont = "";
+    document.head.appendChild(link);
+  }
+
+  /** The party-icon atlas, loaded once in the background; the studio shows plain dots until it arrives. */
+  function loadFlowIcons() {
+    if (typeof fetch !== "function") {
+      return;
+    }
+    fetch("./data/studio-icons.json")
+      .then(response => (response.ok ? response.json() : null))
+      .then(atlas => {
+        if (!atlas || !flow || !atlas.src) {
+          return;
+        }
+        flow.icons = atlas;
+        flow.root.style.setProperty("--pki-src", `url("./data/${atlas.src}")`);
+        flow.root.style.setProperty("--cols", String(atlas.cols));
+        flow.S.emit();
+      })
+      .catch(() => {});
+  }
+
+  /** Opens a saved blueprint in the Flow view (what the diagram can't draw is carried along unchanged). */
+  function openSavedInFlow(key) {
+    const entry = state[key];
+    if (!entry || !flow) {
+      return;
+    }
+    const { S } = flow;
+    if (!S.has(entry.id)) {
+      S.remember(S.fromBlueprint(entry));
+    }
+    flow.keys.set(entry.id, key);
+    flow.ids.set(entry.id, entry.id);
+    S.openAbility(entry.id);
+  }
+
+  /**
+   * Keeps the blueprint list in step with the Flow view: every changed ability is a blueprint (a new ability, id 20000+)
+   * under its own key, so the editor's Save / Commit & Deploy (buildDelta) sends it like any other blueprint. An
+   * ability changed back to how it was drops its blueprint again (or returns to the saved one).
+   */
+  function syncFlow() {
+    if (!flow) {
+      return;
+    }
+    const { S } = flow;
+    let touched = false;
+    for (const ability of S.cached()) {
+      let key = flow.keys.get(ability.id);
+      const wanted = S.isChanged(ability) && (!ability.isNew || ability.rules.length > 0 || ability.desc.trim() !== "");
+      if (!wanted) {
+        if (key && !eq(state[key], baseline[key])) {
+          if (baseline[key]) {
+            state[key] = clone(baseline[key]);
+          } else {
+            delete state[key];
+            flow.keys.delete(ability.id);
+            flowProblems.delete(key);
+          }
+          touched = true;
+        }
+        continue;
+      }
+      if (!key) {
+        key = uniqueKey(S.blueprintName(ability));
+        flow.keys.set(ability.id, key);
+      }
+      if (!flow.ids.has(ability.id)) {
+        flow.ids.set(ability.id, ability.id >= primitiveCatalog.idRange[0] ? ability.id : nextId());
+      }
+      const { entry, problems } = S.toBlueprint(ability, flow.ids.get(ability.id));
+      const ready = prepareLoadedBlueprint(entry);
+      if (problems.length > 0) {
+        flowProblems.set(key, problems);
+      } else {
+        flowProblems.delete(key);
+      }
+      if (!eq(state[key], ready)) {
+        state[key] = ready;
+        touched = true;
+      }
+    }
+    if (touched) {
+      callbacks.onCatalogChange?.(getCustomCatalog());
+      callbacks.onChange?.();
+    }
+  }
+
+  function renderFlow(root) {
+    const { root: element, S } = ensureFlow();
+    root.replaceChildren(element);
+    S.render();
+  }
+
   function renderContent(root) {
+    const flowOff = flowUnavailableReason();
+    if (studioView === "flow" && !flowOff) {
+      renderFlow(root);
+      return;
+    }
     const entries = visibleEntries();
     if (!selected || !state[selected]) {
       selected = entries[0]?.[0] || null;
@@ -2155,14 +2475,17 @@
     const allIds = new Set(getAbilityCatalog().map(ability => ability.id));
     const entryCycleErrors = entry ? cycleErrors().filter(error => error.startsWith(`${entry.name}:`)) : [];
     const errors = entry ? [...validateEntry(selected, entry, allIds), ...entryCycleErrors] : [];
-    root.innerHTML = `<div class="as-shell">
+    const flowBack = flowOff
+      ? `<div class="as-flow-back"><span>The Ability Studio diagram is switched off: ${esc(flowOff)}</span></div>`
+      : '<div class="as-flow-back"><button type="button" data-as-action="open-flow">← Back to the Ability Studio diagram</button><span>The blueprint editor: older-style rules, included abilities and always-on modifiers.</span></div>';
+    root.innerHTML = `${flowBack}<div class="as-shell">
       <aside class="as-list" aria-label="Created abilities"><div class="as-list-head"><button type="button" class="primary as-new-ability" data-as-action="new-ability">+ New ability</button><label class="as-list-search"><span aria-hidden="true">⌕</span><input aria-label="Search authored abilities" placeholder="Search abilities…" value="${esc(listQuery)}" data-as-list-search></label><div class="as-list-meta"><b>Created abilities</b><span>${entries.length} total</span></div></div><div class="as-list-scroll">${
         entries.length > 0
           ? entries
               .map(([key, ability]) => {
                 const ready = validateEntry(key, ability, allIds).length === 0;
                 const hay = `${ability.name} ${ability.description}`.toLowerCase();
-                return `<button type="button" class="as-ability-row${key === selected ? " active" : ""}${eq(ability, baseline[key]) ? "" : " dirty"}"${key === selected ? ' aria-current="true"' : ""}${listQuery && !hay.includes(listQuery) ? " hidden" : ""} data-as-action="select" data-as-key="${esc(key)}" data-as-hay="${esc(hay)}"><span class="as-ability-mark" aria-hidden="true">◆</span><span class="as-ability-copy"><b>${esc(ability.name)}</b><small>#${ability.id} · ${ability.rules.length + ability.includes.length + ability.mechanics.length + ability.componentRules.length + ability.modifiers.length} blocks</small></span><span class="as-state ${ready ? "ready" : "draft"}">${ready ? "READY" : "DRAFT"}</span></button>`;
+                return `<button type="button" class="as-ability-row${key === selected ? " active" : ""}${eq(ability, baseline[key]) ? "" : " dirty"}"${key === selected ? ' aria-current="true"' : ""}${listQuery && !hay.includes(listQuery) ? " hidden" : ""} data-as-action="select" data-as-key="${esc(key)}" data-as-hay="${esc(hay)}"><span class="as-ability-mark" aria-hidden="true">◆</span><span class="as-ability-copy"><b>${esc(ability.name)}</b><small>#${ability.id} · ${ability.rules.length + ability.includes.length + ability.mechanics.length + ability.componentRules.length + ability.modifiers.length + (Array.isArray(ability.composition) ? ability.composition.length : 0)} blocks</small></span><span class="as-state ${ready ? "ready" : "draft"}">${ready ? "READY" : "DRAFT"}</span></button>`;
               })
               .join("")
           : '<div class="as-list-empty">No authored abilities yet.</div>'
@@ -2171,6 +2494,9 @@
       <aside class="as-inspector" aria-label="Builder, summary, and validation">${entry ? renderInspector(entry, errors) : `${renderAiAssistant()}<div class="as-panel"><h3>Ability Studio</h3><p class="muted">No ability selected.</p></div>`}</aside>
       ${runtimeAbilityDatalistHtml()}
     </div>`;
+    if (compositionModel) {
+      window.erCompositionBuilder.afterRender(root);
+    }
   }
 
   function renderEntry(entry) {
@@ -2189,9 +2515,17 @@
       modifierHtml(modifier, index, modifierOffset + index + 1),
     );
     const blocks = [...rules, ...componentRules, ...mechanics, ...includes, ...modifiers];
+    const builder = compositionModel ? window.erCompositionBuilder : null;
+    const upgraded = builder?.isUpgraded(entry);
+    const blocksSection = builder ? builder.sectionHtml(compositionModel, entry, selected) : "";
+    const classicOpen = !upgraded || blocks.length > 0 || builder.isClassicOpen(selected);
+    const classicHead = upgraded
+      ? `<div class="cb-classic-head"><button type="button" class="cb-classic-toggle" aria-expanded="${classicOpen}" data-cb-action="toggle-classic">${classicOpen ? "Hide" : "Show"} the classic builder (older style rules, included abilities, always-on modifiers)</button></div>`
+      : "";
     return `<section class="as-entry">
       <section class="as-details"><div class="as-section-title"><h3>ABILITY DETAILS</h3><div class="as-entry-actions"><button type="button" data-as-action="duplicate">Duplicate</button><button type="button" class="danger" data-as-action="delete-ability">Delete</button></div></div><div class="as-details-grid"><label><span>Name</span><input class="as-name" maxlength="40" aria-label="Ability name" value="${esc(entry.name)}" data-as-field="name"></label><label><span>Internal ID</span><input aria-label="Internal ability ID" value="${esc(selected)}" readonly></label><label class="as-description"><span>Description</span><textarea maxlength="500" rows="2" aria-label="Ability description" data-as-field="description">${esc(entry.description)}</textarea></label></div></section>
-      <section class="as-compose"><div class="as-section-title"><h3>RULES</h3>${blocks.length > 0 ? `<div class="as-rule-create" data-as-drop-part="new-rule">${componentPartSearchHtml("new-hook", -1, "Add rule: search WHEN triggers…")}</div>` : ""}</div><div class="as-rules">${blocks.length > 0 ? blocks.join("") : emptyRuleHtml()}</div><div class="as-rule-adders"><div class="as-include-picker"><div class="as-include-search"><input id="as-include-picker" type="search" role="combobox" aria-autocomplete="list" aria-controls="as-include-results" aria-expanded="false" aria-label="Search existing abilities" autocomplete="off" placeholder="Search whole ability packages…" data-as-action="open-include-search" data-as-include-search><div id="as-include-results" class="as-include-results" role="listbox" hidden></div></div><button type="button" data-as-action="add-include">+ Include ability</button></div><button type="button" data-as-action="add-modifier">+ Always modifier</button></div></section>
+      ${blocksSection}${classicHead}
+      <section class="as-compose"${classicOpen ? "" : " hidden"}><div class="as-section-title"><h3>RULES</h3>${blocks.length > 0 ? `<div class="as-rule-create" data-as-drop-part="new-rule">${componentPartSearchHtml("new-hook", -1, "Add rule: search WHEN triggers…")}</div>` : ""}</div><div class="as-rules">${blocks.length > 0 ? blocks.join("") : emptyRuleHtml()}</div><div class="as-rule-adders"><div class="as-include-picker"><div class="as-include-search"><input id="as-include-picker" type="search" role="combobox" aria-autocomplete="list" aria-controls="as-include-results" aria-expanded="false" aria-label="Search existing abilities" autocomplete="off" placeholder="Search whole ability packages…" data-as-action="open-include-search" data-as-include-search><div id="as-include-results" class="as-include-results" role="listbox" hidden></div></div><button type="button" data-as-action="add-include">+ Include ability</button></div><button type="button" data-as-action="add-modifier">+ Always modifier</button></div></section>
     </section>`;
   }
 
@@ -2211,6 +2545,7 @@
           + entry.includes.length
           + entry.mechanics.length
           + entry.componentRules.length
+          + (Array.isArray(entry.composition) ? entry.composition.length : 0)
           + entry.modifiers.length
           > 0,
         "At least one mechanic is defined",
@@ -2238,6 +2573,9 @@
         ),
         "Component hook, IF, and DO references resolve",
       ],
+      ...(compositionModel && Array.isArray(entry.composition)
+        ? [[!errors.some(error => error.startsWith("Block rule")), "Block rules fit their trigger and settings"]]
+        : []),
       [!errors.some(error => error.includes("cycle")), "No circular ability references"],
     ];
     return `${renderAiAssistant()}<div class="as-panel"><span class="as-eyebrow">MECHANICS SUMMARY</span><h3>${esc(entry.name)}</h3><div class="as-summary">${lines.length > 0 ? lines.map(line => `<p>${esc(line)}</p>`).join("") : '<p class="muted">No mechanics yet.</p>'}</div></div>
@@ -2380,7 +2718,22 @@
     return true;
   }
 
+  function builderContext() {
+    return {
+      model: compositionModel,
+      entry: currentEntry(),
+      key: selected,
+      notify,
+    };
+  }
+
   function handleInput(element) {
+    if (flowActive()) {
+      return false;
+    }
+    if (compositionModel && currentEntry() && window.erCompositionBuilder.handleInput(element, builderContext())) {
+      return true;
+    }
     if (element.hasAttribute("data-as-move-search")) {
       renderRuntimeMoveSearch(element);
     }
@@ -2577,6 +2930,9 @@
   }
 
   function handleDragStart(event) {
+    if (flowActive()) {
+      return false;
+    }
     const source = event.target.closest?.("[data-as-drag-part]");
     if (!source || !currentEntry()) {
       return false;
@@ -2593,6 +2949,9 @@
   }
 
   function handleDragOver(event) {
+    if (flowActive()) {
+      return false;
+    }
     const zone = event.target.closest?.("[data-as-drop-part]");
     if (!zone || !studioDrag) {
       return false;
@@ -2610,6 +2969,9 @@
   }
 
   function handleDrop(event) {
+    if (flowActive()) {
+      return false;
+    }
     const zone = event.target.closest?.("[data-as-drop-part]");
     const entry = currentEntry();
     if (!zone || !entry || !studioDrag) {
@@ -2697,6 +3059,23 @@
   }
 
   function handleClick(event) {
+    if (flowActive()) {
+      return false;
+    }
+    const viewSwitch = event.target.closest?.("[data-as-action='open-flow'], [data-as-action='open-classic']");
+    if (viewSwitch) {
+      studioView = viewSwitch.dataset.asAction === "open-flow" ? "flow" : "classic";
+      callbacks.render?.();
+      return true;
+    }
+    if (
+      compositionModel
+      && currentEntry()
+      && event.target.closest?.("[data-cb-action]")
+      && window.erCompositionBuilder.handleClick(event, builderContext())
+    ) {
+      return true;
+    }
     const button = event.target.closest("[data-as-action]");
     if (!button) {
       if (!event.target.closest(".as-runtime-search")) {
@@ -2717,6 +3096,29 @@
     const entry = currentEntry();
     if (action === "open-move-search") {
       renderRuntimeMoveSearch(button);
+      return true;
+    }
+    if (action === "unpack-gate") {
+      const info = entry
+        ? compositionModel?.unpackInfo(
+            entry,
+            Number(button.dataset.asComponentRule),
+            Number(button.dataset.asComponentCondition),
+          )
+        : null;
+      if (!info?.available) {
+        return true;
+      }
+      window.erCompositionBuilder.upgradeEntry(entry);
+      entry.componentRules.splice(Number(button.dataset.asComponentRule), 1);
+      // First in the composition: the game compiles every componentRule, then the composition in order, so the rule keeps
+      // its place before the existing composition rules (unpackInfo refuses when it would jump a later same-moment rule).
+      entry.composition.unshift(info.rule);
+      // The removed rule may have been the last source that made the ability work while fainted: keep it as a flag.
+      if (info.keepFlags) {
+        entry.flags = { ...entry.flags, ...info.keepFlags };
+      }
+      notify(true);
       return true;
     }
     if (action === "choose-runtime-move") {
@@ -2987,12 +3389,28 @@
     return true;
   }
 
+  /**
+   * The form that is saved. An ability without block rules is a plain V1 ability: version 1 and no
+   * `composition` key. Only a non-empty composition is saved as version 2. The in-editor entry keeps
+   * its empty `composition`, so the block builder stays open while the author works.
+   */
+  function savedForm(value) {
+    if (!value || typeof value !== "object" || !Array.isArray(value.composition)) {
+      return value;
+    }
+    if (value.composition.length > 0) {
+      return value.version === 2 ? value : { ...value, version: 2 };
+    }
+    const { composition: _empty, ...rest } = value;
+    return { ...rest, version: 1 };
+  }
+
   function buildDelta() {
     const errors = allValidationErrors();
     const delta = {};
     const keys = new Set([...Object.keys(state), ...Object.keys(baseline)]);
     for (const key of keys) {
-      const value = state[key];
+      const value = savedForm(state[key]);
       if (value === null) {
         if (baseline[key] !== undefined) {
           delta[key] = null;
@@ -3079,7 +3497,39 @@
       ),
     );
     community = !!options.community;
+    compositionModel =
+      !community && options.vocabulary && window.erCompositionBuilder
+        ? window.erCompositionBuilder.createModel(options.vocabulary, options.blocks, options.gates, {
+            moveNames: moveCatalog
+              .map(move =>
+                String(move.name || "")
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]+/g, "_")
+                  .replace(/^_+|_+$/g, ""),
+              )
+              .filter(Boolean),
+            // What a blueprint inherits from its source abilities (compile-ability-blueprint.ts), for Unpack.
+            sourceAbilities: Object.fromEntries(
+              componentCatalog.map(ability => [
+                ability.id,
+                { bypassFaint: ability.flags?.bypassFaint, postSummonPriority: ability.postSummonPriority },
+              ]),
+            ),
+          })
+        : null;
     callbacks = options.callbacks || {};
+    studioData = {
+      vocabulary: options.vocabulary,
+      blocks: options.blocks,
+      gates: options.gates,
+      instances: options.instances || null,
+      speciesAbilities: options.speciesAbilities || {},
+      species: Array.isArray(options.species) ? options.species : [],
+      stats: options.stats || null,
+    };
+    flow = null;
+    flowProblems = new Map();
+    studioView = "flow";
     aiEndpoint = String(options.aiEndpoint || "").replace(/\/$/, "");
     loadSavedBlueprints = typeof options.loadSavedBlueprints === "function" ? options.loadSavedBlueprints : null;
     savedBlueprintRefresh = null;
@@ -3113,6 +3563,7 @@
   window.erAbilityStudio = {
     init,
     available: () => !community && !!primitiveCatalog,
+    compositionAvailable: () => !!compositionModel,
     mode: () => mode,
     setMode(value) {
       mode = value === "studio" && !community ? "studio" : "assignments";
@@ -3130,7 +3581,44 @@
     buildDelta,
     markSaved() {
       baseline = clone(state);
+      // What was just saved is the new starting point of the abilities open in the Flow view.
+      for (const ability of flow ? flow.S.cached() : []) {
+        if (flow.keys.has(ability.id)) {
+          ability._orig = flow.S.snap(ability);
+          ability._origObj = clone(ability);
+          ability.isNew = false;
+        }
+      }
+      callbacks.onCatalogChange?.(getCustomCatalog());
+      if (flow) {
+        flow.S.emit();
+        flow.S.savedFlash?.();
+      }
     },
+    openAbility(id) {
+      const numId = Number(id);
+      if (!Number.isFinite(numId)) {
+        return false;
+      }
+      const { S } = ensureFlow();
+      const savedMatch = visibleEntries().find(([, entry]) => entry.id === numId);
+      if (savedMatch) {
+        openSavedInFlow(savedMatch[0]);
+        return true;
+      }
+      if (S.raw(numId)) {
+        S.openAbility(numId);
+        return true;
+      }
+      return false;
+    },
+    /** The Flow view's studio object (tests and debugging). */
+    flowStudio: () => (flow ? flow.S : null),
+    requestAiBlueprint: (prompt, onEvent, signal) =>
+      aiEndpoint
+        ? requestAiBlueprint(prompt, onEvent, signal)
+        : Promise.reject(new Error("AI endpoint not configured")),
+    studioView: () => studioView,
     dirtyCount() {
       return Object.keys(buildDelta().delta).length;
     },

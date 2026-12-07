@@ -38,6 +38,7 @@ import { advanceErMoneyStreaks } from "#data/elite-redux/er-money-streak";
 import { erAdvanceTacticalRecharges } from "#data/elite-redux/er-tactical-items";
 import { recordErTrainingCacheWave } from "#data/elite-redux/er-training-cache";
 import { advanceErWardStoneCharges } from "#data/elite-redux/er-ward-stones";
+import { advanceCustomItemCharges } from "#data/elite-redux/item-studio/custom-item-hook";
 import { endMoodyFormationBattle } from "#data/elite-redux/moody/moody-formation-game-adapter";
 import { notifyMoodyRuntimeBattleEnd } from "#data/elite-redux/moody/moody-runtime-field-engine";
 import { notifyMoodyCoordinatorBattleEnd } from "#data/elite-redux/moody/moody-runtime-game-adapter";
@@ -245,6 +246,7 @@ export class BattleEndPhase extends BattlePhase {
       advanceErMoneyStreaks();
       // ER Ward Stones (#358): player-held stones charge up over won waves.
       advanceErWardStoneCharges();
+      advanceCustomItemCharges();
       erAdvanceCommunityItemCharges();
       // ER Booster Energy: a spent charge recharges after 10 won waves.
       erAdvanceTacticalRecharges();

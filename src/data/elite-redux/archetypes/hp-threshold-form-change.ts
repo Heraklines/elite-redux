@@ -27,6 +27,7 @@
 
 import { PostBattleInitAbAttr, PostDefendAbAttr, PostFaintAbAttr, PostSummonAbAttr, PostTurnAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 import { SpeciesFormChangeManualTrigger } from "#data/pokemon-forms/form-change-triggers";
 import type { Pokemon } from "#field/pokemon";
 import type { AbAttrBaseParams, PostMoveInteractionAbAttrParams } from "#types/ability-types";
@@ -83,7 +84,10 @@ export interface HpThresholdFormChangeOptions {
  * and the change is a no-op — now logged once via a console.warn so the missing
  * wiring is VISIBLE rather than silently swallowed.
  */
-export class HpThresholdFormChangeAbAttr extends PostDefendAbAttr {
+export class HpThresholdFormChangeAbAttr
+  extends PostDefendAbAttr
+  implements GatedAttr<PostMoveInteractionAbAttrParams>
+{
   private readonly hpThreshold: number;
   private readonly targetFormKey: string;
   private readonly cureStatus: boolean;
@@ -109,13 +113,26 @@ export class HpThresholdFormChangeAbAttr extends PostDefendAbAttr {
     this.formAboveThreshold = options.formAboveThreshold ?? false;
   }
 
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /** Tier B (ability studio spec 3.1): the safety rule, then the replaceable HP-and-form test. */
   override canApply(params: PostMoveInteractionAbAttrParams): boolean {
-    return shouldToggleHpThresholdForm(
-      params.pokemon,
-      this.hpThreshold,
-      this.targetFormKey,
-      this.formAboveThreshold,
-    );
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** Safety rule (guard id `not-fainted`): a fainted holder never changes form. */
+  public guards({ pokemon }: PostMoveInteractionAbAttrParams): boolean {
+    return !pokemon.isFainted();
+  }
+
+  /**
+   * The replaceable condition. Exactly one edge is open at a time: enter the target form (HP says "be in it" and
+   * the holder is not) or leave it (HP says "not in it" and the holder is). The test itself is the shared helper
+   * {@linkcode shouldToggleHpThresholdForm}.
+   */
+  public gate({ pokemon }: PostMoveInteractionAbAttrParams): boolean {
+    return shouldToggleHpThresholdForm(pokemon, this.hpThreshold, this.targetFormKey, this.formAboveThreshold);
   }
 
   override apply(params: PostMoveInteractionAbAttrParams): void {

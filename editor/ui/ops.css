@@ -1,0 +1,2962 @@
+/* Battle Frontier Emerald: ops surface (Assets workbench, Suggestions Inbox, contextual
+   suggestion cards, community "My Suggestions"). Loaded after the inline styles so it wins
+   without !important. Every value comes from the ui/shell.css tokens. */
+
+/* =========================================================================
+   Shared ops controls
+   ========================================================================= */
+.ops-assets .ops-field,
+.ops-assets .ops-check,
+.sug-shell .sug-check {
+  min-width: 0;
+}
+.ops-assets .ops-field {
+  display: grid;
+  gap: var(--bf-1);
+  align-content: start;
+}
+.ops-assets .ops-label {
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+.ops-assets .ops-field > .bf-input,
+.ops-assets .ops-field > .bf-select {
+  width: 100%;
+}
+.ops-assets textarea.bf-input {
+  height: 56px;
+  min-height: 56px;
+  padding: 8px var(--bf-3);
+  font: 500 var(--bf-fs-sm) / 18px var(--bf-font-ui);
+  resize: vertical;
+}
+.ops-assets .bf-select {
+  appearance: none;
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23d9b15c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 14px;
+}
+
+/* Checkbox (custom, 16px box on a 28px row) */
+.ops-assets .ops-check,
+.sug-shell .sug-check {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: var(--bf-h-sm);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-sm) / 1.3 var(--bf-font-ui);
+  cursor: pointer;
+}
+.ops-assets .ops-check input,
+.sug-shell .sug-check input {
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-s0) center / 12px no-repeat;
+  cursor: pointer;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .ops-check input:hover,
+.sug-shell .sug-check input:hover:not(:disabled) {
+  border-color: var(--bf-gold);
+}
+.ops-assets .ops-check input:checked,
+.sug-shell .sug-check input:checked {
+  border-color: var(--bf-emerald-hi);
+  background-color: var(--bf-emerald-lo);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='%23f2fff9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.ops-assets .ops-check input:focus-visible,
+.sug-shell .sug-check input:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.ops-assets .ops-check:has(input:checked),
+.sug-shell .sug-check:has(input:checked) {
+  color: var(--bf-text);
+}
+
+/* Visually hidden native file inputs; the paired <label class="bf-btn"> is the control. */
+.ops-assets .ops-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ops-assets .ops-file-btn:has(+ .ops-file-input:focus-visible) {
+  box-shadow: var(--bf-focus);
+}
+
+/* =========================================================================
+   Assets workbench
+   ========================================================================= */
+.ops-assets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--bf-4);
+  height: 100%;
+  min-height: 0;
+  padding: var(--bf-4);
+  box-sizing: border-box;
+}
+.ops-assets .ops-col {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--bf-4);
+  min-width: 0;
+  min-height: 0;
+}
+.ops-assets .ops-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--bf-4);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-lg);
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
+  box-shadow: var(--bf-sh-2);
+}
+.ops-assets .ops-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: var(--bf-h);
+}
+.ops-assets .ops-card-ico {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.ops-assets .ops-card-head .bf-title {
+  white-space: nowrap;
+}
+.ops-assets .ops-card-note {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+}
+
+/* Segmented YouTube | Upload file: one emerald thumb glides under the active half */
+.ops-assets .ops-seg {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin-left: auto;
+  padding: 1px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+}
+.ops-assets .ops-seg::before {
+  content: "";
+  position: absolute;
+  inset: 1px auto 1px 1px;
+  z-index: -1;
+  width: calc(50% - 1px);
+  box-sizing: border-box;
+  border: 1px solid var(--bf-emerald-hi);
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, var(--bf-emerald-lo), #0a5f45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 12px rgba(16, 185, 129, 0.32);
+  transition: transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+.ops-assets .ops-seg:has([data-media-source="upload"].active)::before {
+  transform: translateX(100%);
+}
+.ops-assets .ops-seg button {
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-3);
+  border: 1px solid transparent;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  transition: color var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-seg button:hover:not(.active) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--bf-gold-hi);
+}
+.ops-assets .ops-seg button.active,
+.ops-assets .ops-seg button.active:hover {
+  background: transparent;
+  border-color: transparent;
+  color: #f2fff9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.ops-assets .ops-seg button:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+
+.ops-assets .ops-pane {
+  display: grid;
+  gap: var(--bf-3);
+}
+.ops-assets .ops-pane[hidden] {
+  display: none;
+}
+.ops-assets .ops-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bf-3);
+}
+.ops-assets .ops-grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--bf-3);
+}
+.ops-assets .ops-grid2 .is-wide,
+.ops-assets .ops-grid4 .is-wide {
+  grid-column: span 2;
+}
+/* Sprite uploader: the free-text fields (Label, Key, Tags, Artist) take two columns so names and the tag
+   placeholder never clip; rows read Label·Key / Class·Tags·License / Artist·Source */
+.ops-uploader .ops-grid4
+  > .ops-field:has(:is(#asset-sprite-label, #asset-sprite-key, #asset-sprite-tags, #asset-sprite-author)) {
+  grid-column: span 2;
+}
+.ops-assets .ops-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--bf-3);
+}
+.ops-assets .ops-checks.is-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--bf-5);
+}
+.ops-assets .ops-actions.is-consent {
+  justify-content: space-between;
+  padding-top: var(--bf-3);
+  border-top: 1px solid var(--bf-line);
+}
+.ops-assets .ops-actions.is-consent .ops-check {
+  flex: 1;
+}
+.ops-assets [data-media-pane="upload"] .ops-checks {
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 0 var(--bf-5);
+}
+.ops-assets .ops-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+}
+.ops-assets .ops-actions > .bf-btn {
+  min-width: 168px;
+}
+.ops-assets .bf-btn.is-busy {
+  cursor: progress;
+}
+
+/* Upload file row */
+.ops-assets .ops-file {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+  min-height: var(--bf-h-lg);
+  padding: 0 var(--bf-3) 0 var(--bf-1);
+  border: 1px dashed var(--bf-line-gold);
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+}
+.ops-assets .asset-upload-file {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1.2 var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops-assets .ops-file-hint {
+  margin-left: auto;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+}
+.ops-assets .ops-progress {
+  display: grid;
+  flex: 1;
+  gap: var(--bf-1);
+  min-width: 0;
+}
+.ops-assets .ops-progress progress {
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s3);
+  overflow: hidden;
+  appearance: none;
+}
+.ops-assets .ops-progress progress::-webkit-progress-bar {
+  background: var(--bf-s3);
+}
+.ops-assets .ops-progress progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
+}
+.ops-assets .ops-progress progress::-moz-progress-bar {
+  background: var(--bf-emerald);
+}
+.ops-assets .ops-progress small {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+
+/* Import queue */
+.ops-assets .ops-jobs {
+  display: grid;
+  gap: var(--bf-2);
+  padding-top: var(--bf-3);
+  border-top: 1px solid var(--bf-line);
+}
+.ops-assets .ops-jobs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--bf-h-sm);
+}
+.ops-assets .ops-jobs-head .bf-btn svg {
+  flex: none;
+}
+.ops-assets .asset-jobs {
+  display: grid;
+  max-height: 84px;
+  overflow-y: auto;
+}
+.ops-assets .asset-job {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: var(--bf-h-sm);
+  padding: 0 var(--bf-1);
+  border-radius: var(--bf-r-sm);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  text-decoration: none;
+}
+.ops-assets .asset-job:hover {
+  background: var(--bf-s3);
+}
+.ops-assets .ops-job-title {
+  overflow: hidden;
+  color: var(--bf-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops-assets .asset-job time {
+  color: var(--bf-text-3);
+  font-family: var(--bf-font-num);
+}
+.ops-assets .ops-jobs-empty {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+
+/* Music catalog */
+.ops-assets .ops-catalog .bf-count {
+  background: var(--bf-s3);
+  color: var(--bf-gold-hi);
+}
+.ops-assets .ops-chips {
+  display: flex;
+  gap: var(--bf-1);
+  margin-left: auto;
+}
+.ops-assets .ops-search,
+.sug-shell .sug-search {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.ops-assets .ops-search svg,
+.sug-shell .sug-search svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  color: var(--bf-text-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.ops-assets .ops-search input {
+  width: 100%;
+  padding-left: 32px;
+}
+.ops-assets .ops-tracks {
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(var(--bf-2) * -1);
+  overflow-y: auto;
+  border-top: 1px solid var(--bf-line);
+}
+/* Two-line ledger rows at every width: the title keeps the full row, its key sits underneath; while a track
+   plays, the progress line takes the key's place */
+.ops-assets .ops-track {
+  display: grid;
+  grid-template-columns: var(--bf-h-sm) minmax(0, 1fr) auto auto;
+  grid-template-rows: 18px 14px;
+  align-content: center;
+  align-items: center;
+  gap: 2px var(--bf-3);
+  height: var(--bf-h-lg);
+  padding: 0 var(--bf-2);
+  border-bottom: 1px solid var(--bf-line);
+  transition: background-color var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .ops-play,
+.ops-assets .ops-eq,
+.ops-assets .ops-track-tags {
+  grid-row: 1 / 3;
+}
+.ops-assets .ops-eq {
+  grid-column: 3;
+}
+.ops-assets .ops-track-tags {
+  grid-column: 4;
+}
+.ops-assets .ops-track-main {
+  grid-column: 2;
+  grid-row: 1;
+}
+.ops-assets .ops-track.is-playing .ops-track-main {
+  grid-row: 1 / 3;
+}
+.ops-assets .ops-track > .ops-track-key {
+  grid-column: 2;
+  grid-row: 2;
+  overflow: hidden;
+  font-size: var(--bf-fs-micro);
+  text-overflow: ellipsis;
+}
+.ops-assets .ops-track.is-playing > .ops-track-key {
+  display: none;
+}
+.ops-assets .ops-track[hidden] {
+  display: none;
+}
+.ops-assets .ops-track:hover {
+  background: var(--bf-s2);
+}
+.ops-assets .ops-track-main {
+  display: grid;
+  min-width: 0;
+}
+.ops-assets .ops-track-title {
+  overflow: hidden;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 18px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops-assets .ops-track-detail {
+  overflow: hidden;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops-assets .ops-track-key {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  white-space: nowrap;
+}
+.ops-assets .ops-track-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-1);
+}
+.ops-assets .ops-track-tags:empty {
+  display: none;
+}
+.ops-assets .ops-track-src {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--bf-r-xs);
+  color: var(--bf-text-3);
+}
+.ops-assets .ops-track-src:hover {
+  color: var(--bf-gold-hi);
+}
+/* Play disc: a gold-rimmed button that turns into a spinning grooved record while its track plays */
+.ops-assets .ops-play {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  padding: 0;
+  border: 1px solid var(--bf-line-2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, var(--bf-s3), var(--bf-s1) 70%);
+  box-shadow: var(--bf-rim);
+  color: var(--bf-gold-hi);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .ops-play::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      transparent 0 16%,
+      rgba(255, 255, 255, 0.24) 22%,
+      transparent 28% 64%,
+      rgba(245, 214, 131, 0.22) 70%,
+      transparent 76%
+    ),
+    repeating-radial-gradient(circle, #0a1d18 0 1px, #15392f 1.5px 2.5px);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+.ops-assets .ops-play:not(:disabled):hover {
+  border-color: var(--bf-gold);
+  box-shadow:
+    var(--bf-rim),
+    0 0 10px rgba(245, 214, 131, 0.28);
+  transform: translateY(var(--bf-lift));
+}
+.ops-assets .ops-play:not(:disabled):active {
+  transform: scale(0.94);
+}
+.ops-assets .ops-play:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.ops-assets .ops-play-icon {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  transition: transform var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .ops-play-icon.is-play {
+  transform: translateX(1px);
+}
+.ops-assets .ops-play:not(:disabled):hover .ops-play-icon.is-play {
+  transform: translateX(1px) scale(1.12);
+}
+.ops-assets .ops-play-icon.is-stop,
+.ops-assets .ops-track.is-playing .ops-play-icon.is-play {
+  display: none;
+}
+/* Stop sits on the record's emerald centre label, so the disc reads as playing and as the stop control */
+.ops-assets .ops-track.is-playing .ops-play-icon.is-stop {
+  display: grid;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--bf-emerald-hi), var(--bf-emerald-lo));
+  box-shadow: 0 0 0 1.5px rgba(242, 255, 249, 0.85);
+}
+.ops-assets .ops-play-icon.is-stop svg {
+  width: 7px;
+  height: 7px;
+}
+.ops-assets .ops-track.is-playing {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), rgba(16, 185, 129, 0.03) 70%);
+  box-shadow: inset 3px 0 var(--bf-emerald-hi);
+}
+.ops-assets .ops-track.is-playing .ops-play {
+  border-color: var(--bf-emerald-hi);
+  background: #0b1f1a;
+  color: #f2fff9;
+  box-shadow:
+    0 0 0 3px rgba(16, 185, 129, 0.16),
+    0 0 14px rgba(16, 185, 129, 0.42);
+}
+.ops-assets .ops-track.is-playing .ops-play::before {
+  opacity: 1;
+  transform: none;
+  animation: ops-spin 1.8s linear infinite;
+}
+.ops-assets .ops-track.is-loading .ops-play {
+  border-color: var(--bf-gold);
+  border-top-color: transparent;
+  animation: ops-spin calc(var(--bf-dur-3) * 2) linear infinite;
+}
+/* Equalizer: five bars, each on its own tempo so they never march in step */
+.ops-assets .ops-eq {
+  display: none;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+.ops-assets .ops-track.is-playing .ops-eq {
+  display: inline-flex;
+  animation: bf-fade var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 1.5px 1.5px 0 0;
+  background: linear-gradient(to top, var(--bf-emerald), var(--bf-emerald-hi) 55%, var(--bf-champagne));
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.35);
+  transform-origin: bottom;
+  animation: bf-eq 0.9s ease-in-out infinite;
+}
+.ops-assets .ops-eq i:nth-child(2) {
+  animation-duration: 1.15s;
+  animation-delay: -0.4s;
+}
+.ops-assets .ops-eq i:nth-child(3) {
+  animation-duration: 0.75s;
+  animation-delay: -0.2s;
+}
+.ops-assets .ops-eq i:nth-child(4) {
+  animation-duration: 1.3s;
+  animation-delay: -0.7s;
+}
+.ops-assets .ops-eq i:nth-child(5) {
+  animation-duration: 1s;
+  animation-delay: -0.5s;
+}
+@keyframes ops-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-assets .ops-eq i,
+  .ops-assets .ops-track.is-playing .ops-eq,
+  .ops-assets .ops-track.is-playing .ops-play::before,
+  .ops-assets .ops-track.is-loading .ops-play {
+    animation: none;
+  }
+  .ops-assets .ops-eq i:nth-child(odd) {
+    transform: scaleY(0.6);
+  }
+  .ops-assets .ops-play,
+  .ops-assets .ops-play::before,
+  .ops-assets .ops-play-icon {
+    transition: none;
+  }
+  .ops-assets .ops-play:not(:disabled):hover,
+  .ops-assets .ops-play:not(:disabled):active {
+    transform: none;
+  }
+}
+.ops-assets .ops-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--bf-2);
+  padding: var(--bf-6) var(--bf-4);
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
+  text-align: center;
+}
+.ops-assets #asset-bgm-empty {
+  min-height: 240px;
+}
+.ops-assets .ops-empty > img {
+  margin-bottom: var(--bf-1);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+}
+.ops-assets .ops-empty-title {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-md) / 1.4 var(--bf-font-ui);
+}
+.ops-assets .ops-empty .bf-btn {
+  margin-top: var(--bf-2);
+}
+.ops-assets .ops-empty[hidden] {
+  display: none;
+}
+.ops-assets .ops-card-foot {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+
+/* Sprite uploader */
+.ops-assets .ops-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin-left: auto;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ops-assets .ops-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ops-assets .ops-switch-track {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bf-text-3);
+  transition:
+    transform var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-switch:hover .ops-switch-track {
+  border-color: var(--bf-gold);
+}
+.ops-assets .ops-switch input:checked + .ops-switch-track {
+  border-color: var(--bf-emerald-hi);
+  background: var(--bf-emerald-lo);
+}
+.ops-assets .ops-switch input:checked + .ops-switch-track::after {
+  background: #f2fff9;
+  transform: translateX(14px);
+}
+.ops-assets .ops-switch input:focus-visible + .ops-switch-track {
+  box-shadow: var(--bf-focus);
+}
+.ops-assets .ops-switch:has(input:checked) {
+  color: var(--bf-text);
+}
+.ops-assets .ops-if-pair {
+  display: none;
+}
+.ops-uploader:has(#asset-sprite-gendered:checked) .ops-if-pair {
+  display: contents;
+}
+.ops-uploader:has(#asset-sprite-gendered:checked) .ops-if-single {
+  display: none;
+}
+.ops-assets .ops-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bf-3);
+}
+.ops-assets .ops-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bf-2);
+  min-width: 0;
+}
+/* Sprite canvas: a recessed transparency well framed by gold viewfinder brackets, lit from above, with an
+   emerald pedestal glow the sprite stands on */
+.ops-assets .ops-canvas {
+  position: relative;
+  height: 200px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background:
+    radial-gradient(ellipse 34% 9% at 50% calc(100% - 14px), rgba(16, 185, 129, 0.42), transparent 72%),
+    radial-gradient(ellipse 70% 70% at 50% 0, rgba(245, 214, 131, 0.1), transparent 70%),
+    conic-gradient(var(--bf-s2) 25%, var(--bf-s1) 0 50%, var(--bf-s2) 0 75%, var(--bf-s1) 0) 0 0 / 12px 12px;
+  box-shadow: var(--bf-well);
+  overflow: hidden;
+}
+.ops-assets .ops-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: 1;
+  background:
+    linear-gradient(var(--bf-gold), var(--bf-gold)) top left / 12px 1.5px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) top left / 1.5px 12px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) top right / 12px 1.5px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) top right / 1.5px 12px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) bottom left / 12px 1.5px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) bottom left / 1.5px 12px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) bottom right / 12px 1.5px,
+    linear-gradient(var(--bf-gold), var(--bf-gold)) bottom right / 1.5px 12px;
+  background-repeat: no-repeat;
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-canvas:has(img)::before {
+  opacity: 1;
+}
+.ops-assets .ops-canvas-tag {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-xs);
+  background: rgba(6, 17, 15, 0.86);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Gender medallions on the pair: sapphire ♂, ruby ♀ */
+.ops-uploader:has(#asset-sprite-gendered:checked) .ops-canvas-tag::before {
+  content: "♂";
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #7dd3fc, var(--bf-sapphire) 70%);
+  color: #03202e;
+  font: 800 11px / 1 var(--bf-font-ui);
+  letter-spacing: 0;
+}
+.ops-uploader:has(#asset-sprite-gendered:checked) .ops-slot-f .ops-canvas-tag::before {
+  content: "♀";
+  background: radial-gradient(circle at 40% 35%, #fda4af, #f43f5e 70%);
+  color: #2a0710;
+}
+/* The sprite stands on the pedestal; the box starts 24px down so even an 80px sprite at 2× keeps ≥16px of
+   headroom under the corner brackets */
+.ops-assets .sprite-preview {
+  position: absolute;
+  inset: var(--bf-6) var(--bf-4) var(--bf-3);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.ops-assets .sprite-preview:not(:has(img)) {
+  align-items: center;
+}
+/* Whole-number zoom set by paintPreparedTrainerSprites; the cap only guards odd sizes */
+.ops-assets .sprite-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.5));
+  transform-origin: 50% 100%;
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+.ops-assets .ops-canvas-dim {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  z-index: 2;
+  padding: 3px 6px;
+  border-radius: var(--bf-r-xs);
+  background: rgba(6, 17, 15, 0.86);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ops-assets .ops-canvas-empty {
+  max-width: 200px;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+  text-align: center;
+}
+.ops-uploader:has(#asset-sprite-gendered:checked) .ops-slot-f {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.ops-assets .ops-slot-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: var(--bf-h-sm);
+}
+.ops-assets .ops-slot-file {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.2 var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops-assets .ops-uploader .ops-checks {
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 0 var(--bf-5);
+}
+
+/* Uploaded art */
+.ops-assets .ops-gallery .bf-count,
+.ops-assets .ops-catalog .bf-count {
+  background: var(--bf-s3);
+  color: var(--bf-gold-hi);
+}
+.ops-assets .ops-art-grid {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(var(--bf-2) * -1);
+  overflow-y: auto;
+  border-top: 1px solid var(--bf-line);
+}
+.ops-assets .asset-sprite-track {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-3);
+  height: 72px;
+  padding: 0 var(--bf-2);
+  border-bottom: 1px solid var(--bf-line);
+  transition: background-color var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .asset-sprite-track:hover {
+  background: var(--bf-s2);
+}
+.ops-assets .asset-sprite-thumbs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 56px;
+  height: 56px;
+  padding-bottom: 2px;
+  box-sizing: border-box;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-sm);
+  background: conic-gradient(var(--bf-s2) 25%, var(--bf-s0) 0 50%, var(--bf-s2) 0 75%, var(--bf-s0) 0) 0 0 / 8px 8px;
+  overflow: hidden;
+}
+.ops-assets .asset-sprite-thumb {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+}
+.ops-assets .asset-sprite-track.is-pair .asset-sprite-thumb {
+  max-width: 26px;
+}
+.ops-assets .ops-art-info {
+  display: grid;
+  min-width: 0;
+}
+.ops-assets .ops-art-line {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-width: 0;
+}
+.ops-assets .ops-art-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-sm) / 20px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops-assets .ops-art-meta {
+  overflow: hidden;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops-assets .ops-use {
+  border-color: var(--bf-line-gold);
+  color: var(--bf-gold-hi);
+}
+
+/* =========================================================================
+   Suggestions Inbox
+   ========================================================================= */
+.sug-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  height: 100%;
+  min-height: 0;
+}
+.sug-shell .sug-index {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-4);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--bf-4) var(--bf-6) var(--bf-6);
+  overflow-y: auto;
+  background: var(--bf-s0);
+}
+.sug-shell .sug-pagehead {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+}
+.sug-shell .sug-pagehead .sug-ui-ico {
+  width: 32px;
+  height: 32px;
+}
+.sug-shell .sug-pagetitle {
+  margin: 0;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-xl) / 24px var(--bf-font-display);
+  letter-spacing: 0.02em;
+}
+.sug-shell .sug-pagesub {
+  margin: 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+.sug-shell .sug-toolbarline {
+  position: sticky;
+  top: calc(var(--bf-4) * -1);
+  z-index: 3;
+  display: grid;
+  gap: var(--bf-3);
+  margin: calc(var(--bf-1) * -1) calc(var(--bf-6) * -1) 0;
+  padding: 0 var(--bf-6) var(--bf-3);
+  border-bottom: 1px solid var(--bf-line);
+  background: var(--bf-s0);
+}
+.sug-shell .sug-tabs {
+  display: flex;
+  gap: var(--bf-1);
+  margin: 0 calc(var(--bf-6) * -1);
+  padding: 0 var(--bf-6);
+  border-bottom: 1px solid var(--bf-line);
+}
+.sug-shell .sug-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h-lg);
+  padding: 0 var(--bf-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  transition: color var(--bf-dur-2) var(--bf-ease);
+}
+/* Illuminated rule under each tab: full and glowing on the active one, a half-lit preview on hover */
+.sug-shell .sug-tab::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--bf-2) -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--bf-gold-hi) 18% 82%, transparent);
+  opacity: 0;
+  transform: scaleX(0.2);
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-out),
+    opacity var(--bf-dur-2) var(--bf-ease);
+}
+.sug-shell .sug-tab:not(:disabled):hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--bf-text);
+}
+.sug-shell .sug-tab:not([aria-selected="true"]):hover::after {
+  opacity: 0.45;
+  transform: scaleX(0.5);
+}
+.sug-shell .sug-tab[aria-selected="true"],
+.sug-shell .sug-tab[aria-selected="true"]:not(:disabled):hover {
+  color: var(--bf-gold-hi);
+}
+.sug-shell .sug-tab[aria-selected="true"]::after {
+  opacity: 1;
+  transform: none;
+  box-shadow: 0 0 10px rgba(245, 214, 131, 0.55);
+}
+.sug-shell.is-fresh .sug-tab[aria-selected="true"]::after {
+  animation: sug-rule-in var(--bf-dur-3) var(--bf-ease-out) both;
+}
+@keyframes sug-rule-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+}
+.sug-shell .sug-tab:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(245, 214, 131, 0.75);
+}
+.sug-shell .sug-tab-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 var(--bf-1);
+  box-sizing: border-box;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s3);
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.sug-shell .sug-tab[aria-selected="true"] .sug-tab-n {
+  background: radial-gradient(circle at 50% 30%, var(--bf-gold-hi), var(--bf-gold) 75%);
+  color: #1d1505;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 0 10px rgba(245, 214, 131, 0.4);
+}
+.sug-shell .sug-filterrow {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+}
+.sug-shell .sug-search {
+  flex: 1;
+  min-width: 0;
+}
+.sug-shell .sug-search input {
+  width: 100%;
+  padding-left: 32px;
+}
+.sug-shell .sug-check {
+  flex: none;
+  white-space: nowrap;
+}
+.sug-shell .sug-check.is-disabled {
+  color: var(--bf-text-dis);
+  cursor: not-allowed;
+}
+.sug-shell .sug-check input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.sug-shell #sug-refresh svg {
+  flex: none;
+}
+.sug-shell #sug-refresh.is-busy svg {
+  animation: ops-spin calc(var(--bf-dur-3) * 3) linear infinite;
+}
+
+/* One gold-framed ledger; each tab group is a band inside it */
+.sug-shell .sug-groups {
+  display: grid;
+  gap: var(--bf-3);
+}
+.sug-shell .sug-groups:has(.sug-group) {
+  gap: 0;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  box-shadow: var(--bf-sh-2);
+  overflow: hidden;
+}
+.sug-shell .sug-group + .sug-group {
+  border-top: 1px solid var(--bf-line-gold-soft);
+}
+.sug-shell .sug-group-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  width: 100%;
+  height: var(--bf-h-md);
+  padding: 0 var(--bf-3);
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #17352e, var(--bf-s1));
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  color: var(--bf-gold-hi);
+  text-align: left;
+  overflow: hidden;
+}
+.sug-shell .sug-group-head:not(:disabled):hover {
+  border: 0;
+  background: linear-gradient(180deg, #1c3f37, var(--bf-s2));
+}
+.sug-shell .sug-group-head:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(245, 214, 131, 0.75);
+}
+/* A gold light sweeps the head whenever its group opens or folds */
+.sug-shell .sug-group:is(.is-opening, .is-closing) .sug-group-head::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.18), transparent);
+  pointer-events: none;
+  animation: bf-sheen 640ms var(--bf-ease-out) both;
+}
+/* Chevron medallion: springs a quarter turn between folded (→) and open (↓) */
+.sug-shell .sug-chevron {
+  flex: none;
+  box-sizing: content-box;
+  padding: 3px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: 50%;
+  background: var(--bf-s0);
+  color: var(--bf-gold);
+  transform: rotate(90deg);
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.sug-shell .sug-group-head:hover .sug-chevron {
+  border-color: var(--bf-gold);
+  color: var(--bf-gold-hi);
+}
+.sug-shell .sug-group.is-collapsed .sug-chevron {
+  transform: rotate(0deg);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.sug-shell .sug-group.is-closing .sug-rowitem {
+  animation: sug-fold var(--bf-dur-1) var(--bf-ease) both;
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.sug-shell .sug-group.is-opening .sug-rowitem:nth-child(n + 6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+@keyframes sug-fold {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.sug-shell .sug-ui-ico {
+  flex: none;
+  object-fit: contain;
+}
+.sug-shell .sug-group-name {
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-display);
+  letter-spacing: 0.04em;
+}
+.sug-shell .sug-groupheadbadge {
+  background: var(--bf-s3);
+  color: var(--bf-gold-hi);
+}
+.sug-shell .sug-group-body[hidden] {
+  display: none;
+}
+
+/* Rows: one fixed column template so every row aligns across groups */
+.sug-shell .sug-rowitem {
+  display: grid;
+  grid-template-columns: 16px 32px minmax(0, 1fr) 136px 184px;
+  align-items: center;
+  gap: var(--bf-3);
+  height: 48px;
+  padding: 0 var(--bf-3);
+  border-top: 1px solid var(--bf-line);
+  cursor: pointer;
+  transition: background-color var(--bf-dur-1) var(--bf-ease);
+}
+.sug-shell[data-status="all"] .sug-rowitem {
+  grid-template-columns: 16px 32px minmax(0, 1fr) 88px 136px 184px;
+}
+.sug-shell .sug-rowitem:hover {
+  background: var(--bf-s2);
+}
+.sug-shell .sug-rowitem.active {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), rgba(16, 185, 129, 0.05));
+  box-shadow: inset 3px 0 var(--bf-gold-hi);
+}
+.sug-shell .sug-rowitem:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(245, 214, 131, 0.75);
+}
+.sug-shell .sug-radio {
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--bf-line-2);
+  border-radius: 50%;
+}
+.sug-shell .sug-rowitem:hover .sug-radio {
+  border-color: var(--bf-gold);
+}
+.sug-shell .sug-rowitem.active .sug-radio {
+  border: 2px solid var(--bf-gold-hi);
+  background: radial-gradient(circle, var(--bf-gold-hi) 0 3.5px, transparent 4px);
+}
+.sug-art {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--sug-art, 32px);
+  height: var(--sug-art, 32px);
+  overflow: hidden;
+}
+.sug-art.is-mon img {
+  width: calc(var(--sug-art, 32px) * 1.35);
+  height: calc(var(--sug-art, 32px) * 1.35);
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.sug-art .real-item-spr,
+.sug-art .real-item-img {
+  max-width: 100%;
+  max-height: 100%;
+}
+.sug-shell .sug-main {
+  min-width: 0;
+  overflow: hidden;
+  font: 500 var(--bf-fs-md) / 20px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sug-shell .sug-entity {
+  color: var(--bf-text);
+  font-weight: 700;
+}
+.sug-shell .sug-field {
+  color: var(--bf-text-2);
+}
+.sug-shell .sug-field::before {
+  content: " — ";
+  color: var(--bf-text-3);
+}
+.sug-shell .sug-rowitem .sug-status {
+  display: none;
+}
+.sug-shell[data-status="all"] .sug-rowitem .sug-status {
+  display: inline-flex;
+  justify-self: start;
+}
+.sug-shell .sug-by {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-width: 0;
+}
+.sug-shell .sug-by-name {
+  overflow: hidden;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sug-shell .sug-goto,
+.sug-shell .sug-insp-goto {
+  justify-content: space-between;
+  width: 100%;
+  border-color: var(--bf-line-gold);
+  background: transparent;
+  color: var(--bf-gold-hi);
+}
+.sug-shell .sug-goto > span,
+.sug-shell .sug-insp-goto > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sug-shell .sug-goto:hover:not(:disabled),
+.sug-shell .sug-insp-goto:hover:not(:disabled) {
+  border-color: var(--bf-gold-hi);
+  background: linear-gradient(180deg, #f6e5bd, #d7b468);
+  color: #1d1505;
+}
+.sug-shell .sug-arrow-ico,
+.sug-ctx .sug-arrow-ico {
+  flex: none;
+}
+
+/* Avatars */
+.sug-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+.sug-avatar.is-sm {
+  width: 20px;
+  height: 20px;
+  font-size: var(--bf-fs-micro);
+}
+.sug-avatar.is-lg {
+  width: 40px;
+  height: 40px;
+  font-size: var(--bf-fs-lg);
+}
+.sug-avatar.is-emerald {
+  background: rgba(16, 185, 129, 0.18);
+  color: var(--bf-emerald-hi);
+}
+.sug-avatar.is-sapphire {
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--bf-sapphire);
+}
+.sug-avatar.is-amethyst {
+  background: rgba(167, 139, 250, 0.18);
+  color: var(--bf-amethyst);
+}
+.sug-avatar.is-gold {
+  background: rgba(217, 177, 92, 0.18);
+  color: var(--bf-gold-hi);
+}
+.sug-avatar.is-ruby {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+}
+
+/* Empty + loading */
+.sug-shell .sug-empty,
+.sug-shell .sug-insp-empty {
+  padding: var(--bf-8) var(--bf-4);
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r-lg);
+}
+.sug-shell .sug-insp-empty {
+  border: 0;
+}
+.sug-shell .sug-empty strong,
+.sug-shell .sug-insp-empty strong {
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-md) / 1.2 var(--bf-font-ui);
+}
+.sug-shell .sug-loading {
+  display: grid;
+  gap: var(--bf-2);
+}
+.sug-shell .sug-skel-row {
+  height: 48px;
+}
+.sug-review-error {
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid rgba(244, 63, 94, 0.55);
+  border-radius: var(--bf-r);
+  background: rgba(244, 63, 94, 0.12);
+  color: #fecdd3;
+  font: 600 var(--bf-fs-sm) / 1.4 var(--bf-font-ui);
+  overflow-wrap: anywhere;
+}
+
+/* Inspector */
+.sug-shell .sug-inspector {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--bf-4);
+  overflow-y: auto;
+  border-left: 1px solid var(--bf-line-gold-soft);
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
+}
+.sug-shell .sug-insp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-4);
+}
+.sug-shell .sug-insp-head {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-3);
+}
+.sug-shell .sug-insp-head .bf-kicker {
+  text-wrap: balance;
+}
+.sug-shell .sug-insp-head .sug-art {
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: radial-gradient(circle at 50% 70%, var(--bf-s3), var(--bf-s1));
+}
+.sug-shell .sug-insp-titles {
+  display: grid;
+  gap: var(--bf-1);
+  min-width: 0;
+}
+.sug-shell .sug-insp-title {
+  display: grid;
+  margin: 0;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-lg) / 20px var(--bf-font-ui);
+}
+.sug-shell .sug-insp-field {
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-sm) / 18px var(--bf-font-ui);
+  text-wrap: balance;
+}
+/* Status badge with the age beneath it, on one line each, so the titles never orphan "1 h ago" */
+.sug-shell .sug-insp-side {
+  display: grid;
+  justify-items: end;
+  align-self: start;
+  gap: var(--bf-1);
+}
+.sug-shell .sug-insp-time {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-micro) / 14px var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sug-shell .sug-insp-sec {
+  display: grid;
+  gap: var(--bf-2);
+}
+.sug-shell .sug-insp-label {
+  margin: 0;
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sug-shell .sug-insp-ctx {
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+
+/* Diff chips (inspector + contextual cards) */
+.sug-diff {
+  display: grid;
+  gap: var(--bf-2);
+}
+.sug-diff-row {
+  display: grid;
+  grid-template-columns: fit-content(46%) 14px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: start;
+  gap: var(--bf-1) var(--bf-2);
+}
+.sug-diff-field {
+  grid-column: 1 / -1;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+.sug-diff .sug-arrow-ico {
+  justify-self: center;
+  color: var(--bf-gold);
+}
+/* Diff pills (inspector + every inline card): the old value is a recessed ruby pill, struck through;
+   the new value a raised pill on a gold rim. Single-line values read as pills, long ones as rounded slabs. */
+.sug-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-height: var(--bf-h-sm);
+  padding: 3px var(--bf-3);
+  box-sizing: border-box;
+  border: 1px solid;
+  border-radius: 14px;
+  font: 700 var(--bf-fs-sm) / 1.35 var(--bf-font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+.sug-chip-v {
+  min-width: 0;
+}
+.sug-chip.is-old {
+  border-color: rgba(244, 63, 94, 0.42);
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.08), rgba(244, 63, 94, 0.03)), var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  color: #fda4af;
+  text-decoration: line-through 1.5px var(--bf-ruby);
+}
+.sug-chip.is-new {
+  border-color: var(--bf-gold);
+  background: linear-gradient(180deg, rgba(217, 177, 92, 0.24), rgba(156, 122, 53, 0.12));
+  box-shadow:
+    var(--bf-rim),
+    0 0 12px rgba(245, 214, 131, 0.16);
+  color: var(--bf-gold-hi);
+}
+/* Move type pill inside a chip (egg moves); inline-block so the old chip's strike skips it */
+.sug-type {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--sug-t, var(--bf-s3));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #fff;
+  font: 800 9.5px / 1 var(--bf-font-ui);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  text-transform: uppercase;
+}
+.sug-chip.is-old .sug-type {
+  opacity: 0.6;
+}
+/* Flex items inherit a parent's strike, so with a type pill only the value text is struck */
+.sug-chip.is-old:has(.sug-chip-v) {
+  text-decoration: none;
+}
+.sug-chip.is-old .sug-chip-v {
+  text-decoration: line-through 1.5px var(--bf-ruby);
+}
+
+.sug-shell .sug-plaque,
+.sug-shell .sug-quote {
+  margin: 0;
+  padding: var(--bf-1) var(--bf-2);
+  color: var(--bf-ink);
+  font: 500 var(--bf-fs-md) / 1.5 var(--bf-font-ui);
+  quotes: "“" "”";
+}
+.sug-shell .sug-quote::before {
+  content: open-quote;
+}
+.sug-shell .sug-quote::after {
+  content: close-quote;
+}
+.sug-shell .sug-insp-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--bf-2);
+}
+.sug-shell .sug-insp-actions .bf-btn {
+  height: var(--bf-h-lg);
+  font-size: var(--bf-fs-md);
+}
+.sug-shell .sug-insp-goto {
+  height: var(--bf-h);
+}
+
+/* Author card */
+.sug-shell .sug-author-card {
+  display: grid;
+  gap: var(--bf-3);
+  padding: var(--bf-3);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+}
+.sug-shell .sug-author-head {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+}
+.sug-shell .sug-author-id {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sug-shell .sug-author-id strong {
+  overflow: hidden;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-md) / 18px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sug-shell .sug-author-id small {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+.sug-shell .sug-author-info {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 50%;
+  color: var(--bf-text-3);
+  cursor: help;
+}
+.sug-shell .sug-author-info:hover,
+.sug-shell .sug-author-info:focus-visible {
+  outline: none;
+  color: var(--bf-gold-hi);
+  box-shadow: var(--bf-focus);
+}
+.sug-shell .sug-meter {
+  height: 4px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s3);
+  overflow: hidden;
+}
+.sug-shell .sug-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
+}
+.sug-shell .sug-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bf-2);
+}
+.sug-shell .sug-stat {
+  display: grid;
+  gap: var(--bf-1);
+  padding: var(--bf-2) var(--bf-1);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-s0);
+  text-align: center;
+}
+.sug-shell .sug-stat b {
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-lg) / 18px var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.sug-shell .sug-stat small {
+  overflow: hidden;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sug-shell .sug-ignore {
+  width: 100%;
+}
+
+/* New-trainer preview (inspector + contextual card) */
+.sug-preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bf-3);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
+}
+.sug-preview > div {
+  min-width: 0;
+}
+.sug-preview .full {
+  grid-column: 1 / -1;
+}
+.sug-preview h4 {
+  margin: 0 0 var(--bf-1);
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sug-preview .kv b {
+  color: var(--bf-text-3);
+  font-weight: 600;
+}
+.sug-preview ol {
+  display: grid;
+  gap: var(--bf-1);
+  margin: 0;
+  padding-left: var(--bf-5);
+}
+.sug-shell .sug-inspector .sug-preview {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sug-note {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+
+/* =========================================================================
+   Contextual review card (Items, Game, Custom Trainers, Hub drawer)
+   ========================================================================= */
+.sug-ctx {
+  display: grid;
+  gap: var(--bf-3);
+  margin-top: var(--bf-3);
+  padding: var(--bf-3) var(--bf-4);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-lg);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-sh-2);
+  color: var(--bf-text);
+  outline: none;
+  scroll-margin: var(--bf-6);
+}
+.sug-ctx:focus-visible {
+  box-shadow: var(--bf-sh-2), var(--bf-focus);
+}
+.sug-ctx .sug-item {
+  display: grid;
+  gap: var(--bf-3);
+}
+/* One-line head: badge · title · counter · (New trainer) ··· author · Next · ×; only the author column gives way */
+.sug-ctx .sug-ctx-head {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: var(--bf-h-sm);
+}
+.sug-ctx .sug-ctx-head > :not(.sug-ctx-author) {
+  flex: none;
+}
+/* Narrow cards (Custom Trainers column) drop "Community" so the author keeps its full name and stats */
+.sug-ctx:not(.hub-sug-card) {
+  container-type: inline-size;
+}
+@container (max-width: 640px) {
+  .sug-ctx .sug-ctx-title-pre {
+    display: none;
+  }
+}
+.sug-ctx .sug-ui-ico {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.sug-ctx .sug-ctx-title {
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* "2 of 5" counter: an inset numeral plate beside the title, paired with Next on the right */
+.sug-ctx .sug-ctx-pos {
+  display: inline-flex;
+  align-items: center;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sug-ctx .sug-ctx-author {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-width: 0;
+  margin-left: auto;
+}
+.sug-ctx .sug-ctx-author > :first-child {
+  flex: none;
+}
+.sug-ctx .sug-ctx-author > span {
+  display: grid;
+  min-width: 0;
+}
+.sug-ctx .sug-ctx-author :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sug-ctx .sug-ctx-author strong {
+  font: 700 var(--bf-fs-sm) / 16px var(--bf-font-ui);
+}
+.sug-ctx .sug-ctx-author small {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+}
+/* A new-trainer proposal leads the trainer column; it keeps the section rhythm below it */
+.ctr-layout-main > .sug-ctx:first-child {
+  margin: 0 0 var(--bf-4);
+}
+.sug-ctx .sug-diff-row {
+  grid-template-columns: minmax(88px, max-content) minmax(0, 1fr) 14px minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+.sug-ctx .sug-diff-field {
+  grid-column: auto;
+}
+.sug-ctx .sug-reason-line {
+  margin: 0;
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, var(--bf-ivory), var(--bf-ivory-2));
+  color: var(--bf-ink);
+  font: 500 var(--bf-fs-sm) / 1.45 var(--bf-font-ui);
+}
+.sug-ctx .sug-reason-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--bf-ink-2);
+  font: 700 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Actions: Approve + Dismiss at --bf-h on the left, a bordered "Open in Inbox →" on the right */
+.sug-ctx .sug-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.sug-ctx .sug-item-actions > .bf-btn {
+  height: var(--bf-h);
+}
+.sug-ctx .sug-open-inbox {
+  gap: 6px;
+  margin-left: auto;
+}
+.sug-ctx .sug-open-inbox .sug-arrow-ico {
+  color: var(--bf-gold);
+  transition: transform var(--bf-dur-1) var(--bf-ease);
+}
+.sug-ctx .sug-open-inbox:not(:disabled):hover .sug-arrow-ico {
+  transform: translateX(2px);
+}
+.sug-ctx .sug-next .sug-arrow-ico {
+  color: var(--bf-gold);
+}
+.sug-review-drawer {
+  position: absolute;
+  top: var(--bf-2);
+  right: var(--bf-4);
+  z-index: 8;
+  width: 400px;
+  max-height: calc(100% - var(--bf-4));
+  margin: 0;
+  overflow-y: auto;
+  box-shadow: var(--bf-sh-pop);
+}
+.sug-strip {
+  display: grid;
+  gap: var(--bf-2);
+  margin-bottom: var(--bf-3);
+}
+.sug-strip .sug-ctx {
+  margin-top: 0;
+}
+.sug-new-proposals {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Entity badges on cards/rows outside the Hub */
+.sug-ent {
+  min-width: 18px;
+  height: 18px;
+  margin-left: var(--bf-2);
+  padding: 0 5px;
+  border: 1px solid var(--bf-gold-hi);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-gold);
+  color: #1d1505;
+  font: 700 10.5px / 1 var(--bf-font-num);
+}
+.sug-ent:hover {
+  filter: none;
+  background: var(--bf-gold-hi);
+  color: #1d1505;
+}
+.sug-ent:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+
+/* Landing ring on the exact field a reviewed suggestion changes: two pulses, then it fades out */
+.sug-land {
+  border-radius: var(--bf-r);
+  outline: 2px solid var(--bf-gold-hi);
+  outline-offset: 2px;
+  animation:
+    sug-land-pulse calc(var(--bf-dur-3) * 3) var(--bf-ease) 2,
+    sug-land-fade var(--bf-dur-3) var(--bf-ease) 2.4s forwards;
+}
+@keyframes sug-land-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 214, 131, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(245, 214, 131, 0);
+  }
+}
+@keyframes sug-land-fade {
+  to {
+    outline-color: transparent;
+  }
+}
+/* Inline review cards: the close (×) and the decisions play the entrance in reverse before the card is removed */
+.sug-ctx.is-closing {
+  pointer-events: none;
+  animation: sug-ctx-close var(--bf-dur-2) ease-in both;
+}
+@keyframes sug-ctx-close {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* no pulse; the ring simply clears after a beat */
+  .sug-land {
+    animation: sug-land-fade 1ms linear 3s forwards;
+  }
+  .sug-ctx.is-closing {
+    animation: none;
+  }
+  .sug-ctx .sug-open-inbox .sug-arrow-ico {
+    transition: none;
+  }
+  .sug-ctx .sug-open-inbox:not(:disabled):hover .sug-arrow-ico {
+    transform: none;
+  }
+}
+
+/* =========================================================================
+   1280-wide and below
+   ========================================================================= */
+@media (max-width: 1360px) {
+  .sug-shell {
+    grid-template-columns: minmax(0, 1fr) 336px;
+  }
+  .sug-shell .sug-index {
+    padding-inline: var(--bf-4);
+  }
+  .sug-shell .sug-toolbarline {
+    margin-inline: calc(var(--bf-4) * -1);
+    padding-inline: var(--bf-4);
+  }
+  .sug-shell .sug-tabs {
+    margin-inline: calc(var(--bf-4) * -1);
+    padding-inline: var(--bf-4);
+  }
+}
+
+/* =========================================================================
+   Community mode: My Suggestions
+   ========================================================================= */
+.mine-suggestions {
+  display: grid;
+  align-content: start;
+  gap: var(--bf-4);
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--bf-6);
+}
+.mine-suggestions .mine-head {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-4);
+}
+.mine-suggestions .mine-head h2 {
+  margin: 0 0 var(--bf-1);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-2xl) / 1.2 var(--bf-font-display);
+}
+.mine-suggestions .mine-head p {
+  margin: 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 16px var(--bf-font-ui);
+}
+.mine-suggestions .mine-head .bf-btn {
+  margin-left: auto;
+}
+.mine-suggestions .mine-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+}
+.mine-suggestions .mine-list {
+  display: grid;
+  gap: var(--bf-3);
+}
+.mine-suggestions .mine-skel {
+  height: 152px;
+  border-radius: var(--bf-r-lg);
+}
+.mine-suggestions .mine-card {
+  display: grid;
+  gap: var(--bf-3);
+  padding: var(--bf-4);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-lg);
+  background: linear-gradient(180deg, var(--bf-s1), var(--bf-s0));
+  box-shadow: var(--bf-sh-2);
+}
+.mine-suggestions .mine-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-3);
+}
+.mine-suggestions .mine-card-head h3 {
+  min-width: 0;
+  margin: 0;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-lg) / 20px var(--bf-font-ui);
+}
+.mine-suggestions .mine-card-head h3 span {
+  color: var(--bf-gold-hi);
+  font-weight: 600;
+}
+.mine-suggestions .mine-status {
+  margin-left: auto;
+}
+.mine-suggestions .mine-diff .sug-diff-row {
+  grid-template-columns: minmax(96px, max-content) minmax(0, 1fr) 14px minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+.mine-suggestions .mine-diff .sug-diff-field {
+  grid-column: auto;
+}
+.mine-suggestions .mine-more summary {
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-xs) / 28px var(--bf-font-ui);
+  cursor: pointer;
+}
+.mine-suggestions .mine-reason {
+  margin: 0;
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: var(--bf-r-sm);
+  background: linear-gradient(180deg, var(--bf-ivory), var(--bf-ivory-2));
+  color: var(--bf-ink);
+  font: 500 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+}
+.mine-suggestions .mine-reason.is-muted {
+  color: var(--bf-ink-2);
+  font-style: italic;
+}
+.mine-suggestions .mine-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bf-3);
+  min-height: var(--bf-h-sm);
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+}
+.mine-suggestions .mine-empty-diff {
+  margin: 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+.mine-suggestions .mine-empty {
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r-lg);
+}
+.mine-suggestions .mine-empty strong {
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-md) / 1.2 var(--bf-font-ui);
+}
+
+/* Narrow content (1280-wide viewports): tighter stat tiles */
+@media (max-width: 1360px) {
+  .sug-shell .sug-stats {
+    gap: var(--bf-1);
+  }
+  .sug-shell .sug-stat {
+    padding-inline: 0;
+  }
+}
+
+/* =========================================================================
+   Polish (V8 phase 4): contextual card matches the Hub card anatomy,
+   rule-checked diffs, item art, assets catalog density and readiness
+   ========================================================================= */
+.sug-ctx .sug-ctx-badge {
+  display: grid;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, var(--bf-gold-hi), var(--bf-gold) 70%, var(--bf-gold-lo));
+}
+.sug-ctx .sug-ctx-badge .sug-ui-ico {
+  width: 16px;
+  height: 16px;
+}
+.sug-ctx .sug-diff {
+  gap: var(--bf-1);
+}
+.sug-ctx .sug-diff-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.sug-ctx .sug-diff-field {
+  min-width: 112px;
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1.2 var(--bf-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sug-chip.is-new.is-bad,
+.sug-ctx .sug-chip.is-new.is-bad {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.14);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.22);
+  color: #fecdd3;
+}
+/* Rule problems read like the Balance knob errors: ruby text behind a ▲ */
+.sug-diff-err {
+  display: flex;
+  align-items: baseline;
+  flex-basis: 100%;
+  gap: 6px;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #fb7185;
+  font: 600 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+}
+.sug-diff-err::before {
+  content: "▲";
+  flex: none;
+  color: var(--bf-ruby);
+  font-size: 9px;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+.sug-ctx .sug-reason-line {
+  padding: var(--bf-1) var(--bf-2);
+  border: 10px solid transparent;
+  border-image: url("../assets/ui/frame-ivory.webp") 116 fill / 16px stretch;
+  border-radius: 0;
+  background: none;
+  font-size: var(--bf-fs-md);
+}
+.sug-ctx .sug-ctx-close {
+  width: var(--bf-h-sm);
+  padding: 0;
+}
+.sug-art.is-mon img {
+  width: var(--sug-art, 32px);
+  height: var(--sug-art, 32px);
+}
+.sug-art .real-item-spr {
+  display: inline-block;
+  background: var(--spr-img) var(--spr-pos) / var(--spr-size) no-repeat;
+  image-rendering: pixelated;
+}
+.sug-shell.is-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sug-shell .sug-inspector[hidden] {
+  display: none;
+}
+.sug-shell .sug-main {
+  min-width: 0;
+}
+/* Assets: the catalog gets real height; rows carry a license badge and a playing progress line */
+.ops-assets .ops-catalog {
+  min-height: 420px;
+}
+.ops-assets .ops-tracks {
+  mask-image: linear-gradient(#000 92%, transparent);
+}
+.ops-assets .ops-track-play {
+  display: none;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.ops-assets .ops-track.is-playing .ops-track-play {
+  display: flex;
+}
+.ops-assets .ops-track-prog {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  overflow: hidden;
+}
+.ops-assets .ops-track-prog i {
+  display: block;
+  width: var(--prog, 0%);
+  height: 100%;
+  background: var(--bf-emerald-hi);
+}
+.ops-assets .ops-track-time {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-micro) / 1 var(--bf-font-num);
+}
+.ops-uploader:not(:has(#asset-sprite-gendered:checked)) .ops-slot-f {
+  display: none;
+}
+.ops-uploader:not(:has(#asset-sprite-gendered:checked)) .ops-slots {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1360px) {
+  .ops-assets .ops-uploader .ops-checks {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* =========================================================================
+   V9 craft & motion: depth ladder, tactile controls, gated entrances and
+   review feedback. Every animation/transition here is off under reduced motion.
+   ========================================================================= */
+
+/* ---- Assets: card depth + one entrance cascade per visit ---- */
+.ops-assets .ops-card {
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.ops-assets .ops-uploader {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ops-assets .ops-catalog {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ops-assets .ops-gallery {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ops-assets .ops-card-ico {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+/* Inputs read as recessed wells; focus lights a gold halo */
+.ops-assets .bf-input,
+.ops-assets .bf-select {
+  background-color: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .bf-input:hover:not(:focus),
+.ops-assets .bf-select:hover:not(:focus) {
+  border-color: var(--bf-line-gold-soft);
+}
+.ops-assets .bf-input:focus,
+.ops-assets .bf-select:focus {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.16);
+}
+.ops-assets .ops-check input:checked {
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring);
+}
+
+/* Primary actions: lift + gold sheen on hover, crisp press detent */
+.ops-assets .ops-actions > .bf-btn,
+.sug-shell .sug-insp-actions .bf-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-actions > .bf-btn::after,
+.sug-shell .sug-insp-actions .bf-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 220, 0.3), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.ops-assets .ops-actions > .bf-btn:not(:disabled):hover,
+.sug-shell .sug-insp-actions .bf-btn:not(:disabled):hover {
+  transform: translateY(var(--bf-lift));
+}
+.ops-assets .ops-actions > .bf-btn:not(:disabled):hover::after,
+.sug-shell .sug-insp-actions .bf-btn:not(:disabled):hover::after {
+  animation: bf-sheen 700ms var(--bf-ease-out);
+}
+.ops-assets .ops-actions > .bf-btn.is-gold:not(:disabled):hover {
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 6px 16px rgba(217, 177, 92, 0.3);
+}
+.ops-assets .ops-actions > .bf-btn:not(:disabled):active,
+.sug-shell .sug-insp-actions .bf-btn:not(:disabled):active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* ---- Music import: pane cross-fade, consent bar, queue in a recessed tray ---- */
+.ops-assets .ops-importer .ops-pane:not([hidden]) {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out);
+}
+.ops-assets .ops-importer textarea.bf-input {
+  font-family: var(--bf-font-num);
+  font-size: var(--bf-fs-xs);
+  line-height: 1.6;
+}
+.ops-assets .ops-importer .ops-actions.is-consent {
+  margin-inline: calc(var(--bf-4) * -1);
+  padding-inline: var(--bf-4);
+}
+.ops-assets .ops-importer .ops-jobs {
+  margin: 0 calc(var(--bf-4) * -1) calc(var(--bf-4) * -1);
+  padding: var(--bf-3) var(--bf-4) var(--bf-4);
+  border-radius: 0 0 var(--bf-r-lg) var(--bf-r-lg);
+  background: rgba(6, 17, 15, 0.55);
+  box-shadow: var(--bf-well);
+}
+.ops-assets .ops-jobs-head .bf-btn svg {
+  transition: transform var(--bf-dur-3) var(--bf-ease-out);
+}
+.ops-assets .ops-jobs-head .bf-btn:not(:disabled):hover svg {
+  transform: rotate(180deg);
+}
+.ops-assets .asset-job {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ops-assets .asset-job:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ops-assets .asset-job:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ops-assets .asset-job:nth-child(n + 4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ops-assets .asset-job time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Music catalog: quiet unlicensed tags, glowing progress line ---- */
+.ops-assets .ops-track:hover .ops-play:not(:disabled) {
+  border-color: var(--bf-line-gold);
+}
+.ops-assets .ops-track-tags .license.unknown {
+  border-color: var(--bf-line-2);
+  background: transparent;
+  color: var(--bf-text-3);
+}
+.ops-assets .ops-track-prog {
+  box-shadow: var(--bf-well);
+}
+.ops-assets .ops-track-prog i {
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bf-emerald), var(--bf-emerald-hi));
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.6);
+}
+.ops-assets .ops-track-time,
+.ops-assets .ops-catalog .bf-chip-n {
+  font-variant-numeric: tabular-nums;
+}
+.ops-assets .ops-track.is-playing .ops-track-play {
+  animation: bf-fade var(--bf-dur-2) var(--bf-ease);
+}
+
+/* ---- Trainer sprite pair: spring switch knob ---- */
+.ops-assets .ops-switch-track::after {
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    background-color var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-switch input:checked + .ops-switch-track {
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+}
+
+/* ---- Uploaded art: pedestal thumbs, tactile Use ---- */
+.ops-assets .asset-sprite-thumbs {
+  background:
+    radial-gradient(ellipse 60% 14% at 50% calc(100% - 4px), rgba(16, 185, 129, 0.35), transparent 72%),
+    conic-gradient(var(--bf-s2) 25%, var(--bf-s0) 0 50%, var(--bf-s2) 0 75%, var(--bf-s0) 0) 0 0 / 8px 8px;
+  box-shadow: var(--bf-well);
+  transition: border-color var(--bf-dur-1) var(--bf-ease);
+}
+.ops-assets .asset-sprite-track:hover .asset-sprite-thumbs {
+  border-color: var(--bf-line-gold);
+}
+/* First paint: a gold sheen sweeps the well until the sheet decodes, then the sprite fades in; a missing atlas
+   shows a dim Battle Frontier emblem instead of a bare "?" */
+.ops-assets .asset-sprite-thumbs {
+  position: relative;
+}
+.ops-assets .asset-sprite-thumbs.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 60%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.14), transparent);
+  pointer-events: none;
+  animation: bf-sheen 1.2s linear infinite;
+}
+.ops-assets .asset-sprite-thumb {
+  transition: opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .asset-sprite-thumb.is-pending {
+  opacity: 0;
+}
+.ops-assets .asset-sprite-thumb.is-missing {
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  background: url("../assets/ui/nav-trainers.webp") center / contain no-repeat;
+  filter: grayscale(1) brightness(0.7);
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-assets .asset-sprite-thumbs.is-loading::after {
+    content: none;
+  }
+  .ops-assets .asset-sprite-thumb {
+    transition: none;
+  }
+}
+.ops-assets .ops-art-grid > :nth-child(-n + 8) {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ops-assets .ops-art-grid > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ops-assets .ops-art-grid > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ops-assets .ops-art-grid > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ops-assets .ops-art-grid > :nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.ops-assets .ops-art-grid > :nth-child(n + 6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+.ops-assets .ops-use,
+.sug-shell .sug-goto,
+.sug-shell .sug-insp-goto {
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ops-assets .ops-use:not(:disabled):hover {
+  border-color: var(--bf-gold-hi);
+  background: linear-gradient(180deg, #f6e5bd, #d7b468);
+  color: #1d1505;
+}
+.ops-assets .ops-use .sug-arrow-ico,
+.sug-shell .sug-goto .sug-arrow-ico,
+.sug-shell .sug-insp-goto .sug-arrow-ico {
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ops-assets .ops-use:not(:disabled):hover .sug-arrow-ico,
+.sug-shell .sug-goto:not(:disabled):hover .sug-arrow-ico,
+.sug-shell .sug-insp-goto:not(:disabled):hover .sug-arrow-ico {
+  transform: translateX(3px);
+}
+.sug-shell .sug-goto:not(:disabled):hover,
+.sug-shell .sug-insp-goto:not(:disabled):hover {
+  box-shadow: 0 4px 12px rgba(217, 177, 92, 0.22);
+}
+
+/* ---- Suggestions toolbar: search well with gold focus halo ---- */
+.sug-shell .sug-search input {
+  background-color: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.sug-shell .sug-search input:focus {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.16);
+}
+.sug-shell .sug-search:focus-within svg {
+  color: var(--bf-gold-hi);
+}
+.sug-shell #sug-refresh:not(:disabled):hover svg {
+  transform: rotate(180deg);
+}
+.sug-shell #sug-refresh svg {
+  transition: transform var(--bf-dur-3) var(--bf-ease-out);
+}
+
+/* ---- Grouped ledger: rim light, one cascade per list (visit, status tab, first load) ---- */
+.sug-shell .sug-groups:has(.sug-group) {
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
+}
+.sug-shell.is-fresh .sug-group {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.sug-shell.is-fresh .sug-group:nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.sug-shell.is-fresh .sug-group:nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.sug-shell.is-fresh .sug-group:nth-child(n + 4) {
+  animation-delay: calc(var(--bf-stagger) * 6);
+}
+.sug-shell .sug-rowitem {
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.sug-shell .sug-radio {
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.sug-shell .sug-rowitem:hover .sug-radio {
+  transform: scale(1.08);
+}
+.sug-shell .sug-rowitem.active .sug-radio {
+  box-shadow: 0 0 8px rgba(245, 214, 131, 0.45);
+}
+/* The newly selected row's radio clicks in (only when the selection changes) */
+.sug-shell:has(.sug-inspector.is-swapping) .sug-rowitem.active .sug-radio {
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring);
+}
+.sug-shell .sug-art.is-mon img {
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.sug-shell .sug-rowitem:hover .sug-art.is-mon img {
+  transform: translateY(-2px);
+}
+
+/* ---- Detail panel: new card slides in with its sections cascading; the old card fades out on top ---- */
+.sug-shell .sug-inspector {
+  position: relative;
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) > :nth-child(n + 5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) .sug-insp-head {
+  animation-name: bf-slide-r;
+}
+.sug-shell .sug-insp.is-leaving {
+  position: absolute;
+  inset: var(--bf-4) var(--bf-4) auto;
+  z-index: 1;
+  translate: 0 var(--sug-leave-y, 0);
+  pointer-events: none;
+  animation: sug-leave calc(var(--bf-dur-1) * 1.25) var(--bf-ease) both;
+}
+.sug-shell .sug-insp.is-leaving * {
+  animation: none;
+}
+@keyframes sug-leave {
+  to {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+.sug-shell .sug-insp-head .sug-art {
+  box-shadow:
+    var(--bf-rim),
+    inset 0 -10px 14px -8px rgba(16, 185, 129, 0.35);
+}
+/* Reasoning parchment unrolls from its top rod */
+.sug-shell .sug-inspector.is-swapping .sug-quote {
+  transform-origin: 50% 0;
+  animation: sug-unfurl var(--bf-dur-3) var(--bf-ease-out) calc(var(--bf-stagger) * 3) both;
+}
+@keyframes sug-unfurl {
+  from {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+}
+/* New values pop in after the arrow glides across */
+.sug-shell .sug-inspector.is-swapping .sug-diff .sug-arrow-ico {
+  animation: sug-arrow-in var(--bf-dur-2) var(--bf-ease-out) calc(var(--bf-stagger) * 3) both;
+}
+.sug-shell .sug-inspector.is-swapping .sug-chip.is-new {
+  animation: bf-pop var(--bf-dur-3) var(--bf-ease-spring) calc(var(--bf-stagger) * 5) both;
+}
+@keyframes sug-arrow-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+.sug-shell .sug-inspector.is-swapping .sug-meter span {
+  transform-origin: 0 50%;
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) calc(var(--bf-stagger) * 4) both;
+}
+.sug-shell .sug-stat {
+  box-shadow: var(--bf-well);
+}
+
+/* ---- Approve / dismiss feedback (classes set by reviewFeedback for ~380ms before the redraw) ---- */
+.sug-shell .sug-rowitem.is-approved {
+  animation: sug-row-approve 380ms var(--bf-ease-out) both;
+}
+.sug-shell .sug-rowitem.is-dismissed {
+  animation: sug-row-dismiss 380ms var(--bf-ease-out) both;
+}
+@keyframes sug-row-approve {
+  0% {
+    background-color: rgba(16, 185, 129, 0.45);
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(28px);
+    background-color: rgba(16, 185, 129, 0.12);
+  }
+}
+@keyframes sug-row-dismiss {
+  0% {
+    background-color: rgba(244, 63, 94, 0.32);
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-20px);
+    background-color: rgba(244, 63, 94, 0.08);
+  }
+}
+.sug-shell .sug-insp.is-approved .approve {
+  box-shadow: var(--bf-glow-emerald);
+}
+.sug-shell .sug-insp.is-approved .approve::before,
+.sug-shell .sug-insp.is-dismissed .dismiss::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 255, 249, 0.55), transparent 70%);
+  pointer-events: none;
+  animation: bf-ripple 420ms var(--bf-ease-out) both;
+}
+.sug-shell .sug-insp.is-dismissed .dismiss::before {
+  background: radial-gradient(circle, rgba(253, 164, 175, 0.5), transparent 70%);
+}
+.sug-shell .sug-insp.is-approved .approve svg {
+  animation: bf-pop var(--bf-dur-2) var(--bf-ease-spring);
+}
+/* Wax-seal stamp over the decided card */
+.sug-shell .sug-insp {
+  position: relative;
+}
+.sug-shell .sug-insp:is(.is-approved, .is-dismissed)::after {
+  position: absolute;
+  top: 128px;
+  left: 50%;
+  z-index: 2;
+  padding: var(--bf-2) var(--bf-4);
+  border: 2px solid currentColor;
+  border-radius: var(--bf-r);
+  background: rgba(6, 17, 15, 0.9);
+  box-shadow: var(--bf-sh-pop);
+  font: 700 var(--bf-fs-md) / 1 var(--bf-font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: sug-stamp 300ms var(--bf-ease-spring) both;
+}
+.sug-shell .sug-insp.is-approved::after {
+  content: "Approved · staged";
+  color: var(--bf-emerald-hi);
+}
+.sug-shell .sug-insp.is-dismissed::after {
+  content: "Dismissed";
+  color: #fda4af;
+}
+@keyframes sug-stamp {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) rotate(-8deg) scale(1.5);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) rotate(-4deg);
+  }
+}
+.sug-ctx.is-approved {
+  box-shadow: var(--bf-glow-emerald);
+  animation: sug-ctx-out 380ms var(--bf-ease) both;
+}
+.sug-ctx.is-dismissed {
+  animation: sug-ctx-out 380ms var(--bf-ease) both;
+}
+@keyframes sug-ctx-out {
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.99);
+  }
+}
+
+/* ---- 1280-wide: author moves under the title so "Open in …" keeps its full label ---- */
+@media (max-width: 1360px) {
+  .sug-shell .sug-rowitem {
+    grid-template-columns: 16px 32px minmax(0, 1fr) 188px;
+    grid-template-rows: 20px 16px;
+    row-gap: 2px;
+    align-content: center;
+  }
+  /* All tab: the status badge rides on the author line instead of taking a column from the title */
+  .sug-shell[data-status="all"] .sug-rowitem {
+    grid-template-columns: 16px 32px minmax(0, 1fr) 188px;
+    grid-template-rows: 20px 18px;
+  }
+  .sug-shell[data-status="all"] .sug-rowitem .sug-status {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+    height: 18px;
+  }
+  .sug-shell[data-status="all"] .sug-by {
+    padding-right: 88px;
+  }
+  .sug-shell .sug-rowitem > :not(.sug-main, .sug-by) {
+    grid-row: 1 / 3;
+  }
+  .sug-shell .sug-main {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .sug-shell .sug-by {
+    grid-column: 3;
+    grid-row: 2;
+    gap: 6px;
+  }
+  .sug-shell .sug-by .sug-avatar.is-sm {
+    width: 14px;
+    height: 14px;
+    font-size: 8px;
+  }
+  .sug-shell .sug-by-name {
+    font-size: var(--bf-fs-xs);
+    color: var(--bf-text-3);
+  }
+}
+
+/* ---- Reduced motion: every V9 animation and transform transition above is off ---- */
+@media (prefers-reduced-motion: reduce) {
+  .ops-assets .ops-card,
+  .ops-assets .ops-importer .ops-pane:not([hidden]),
+  .ops-assets .asset-job,
+  .ops-assets .ops-art-grid > *,
+  .ops-assets .ops-track.is-playing .ops-track-play,
+  .ops-assets .sprite-preview img,
+  .ops-uploader:has(#asset-sprite-gendered:checked) .ops-slot-f,
+  .ops-assets .ops-check input:checked,
+  .ops-assets .ops-actions > .bf-btn:not(:disabled):hover::after,
+  .sug-shell .sug-insp-actions .bf-btn:not(:disabled):hover::after,
+  .sug-shell.is-fresh .sug-tab[aria-selected="true"]::after,
+  .sug-shell.is-fresh .sug-group,
+  .sug-shell .sug-group.is-opening .sug-rowitem,
+  .sug-shell .sug-group.is-closing .sug-rowitem,
+  .sug-shell .sug-group:is(.is-opening, .is-closing) .sug-group-head::after,
+  .sug-shell:has(.sug-inspector.is-swapping) .sug-rowitem.active .sug-radio,
+  .sug-shell .sug-inspector.is-swapping > .sug-insp > *,
+  .sug-shell .sug-inspector.is-swapping > .sug-insp:not(.is-leaving) .sug-insp-head,
+  .sug-shell .sug-inspector.is-swapping .sug-quote,
+  .sug-shell .sug-inspector.is-swapping .sug-diff .sug-arrow-ico,
+  .sug-shell .sug-inspector.is-swapping .sug-chip.is-new,
+  .sug-shell .sug-inspector.is-swapping .sug-meter span,
+  .sug-shell .sug-insp.is-leaving,
+  .sug-shell .sug-rowitem:is(.is-approved, .is-dismissed),
+  .sug-shell .sug-insp:is(.is-approved, .is-dismissed)::after,
+  .sug-shell .sug-insp:is(.is-approved, .is-dismissed) :is(.approve, .dismiss)::before,
+  .sug-shell .sug-insp.is-approved .approve svg,
+  .sug-ctx:is(.is-approved, .is-dismissed) {
+    animation: none;
+  }
+  .ops-assets .ops-seg::before,
+  .ops-assets .ops-seg button,
+  .ops-assets .ops-canvas::before,
+  .ops-assets .ops-switch-track::after,
+  .ops-assets .bf-input,
+  .ops-assets .bf-select,
+  .ops-assets .ops-actions > .bf-btn,
+  .ops-assets .ops-jobs-head .bf-btn svg,
+  .ops-assets .asset-sprite-thumbs,
+  .ops-assets .ops-use,
+  .ops-assets .ops-use .sug-arrow-ico,
+  .sug-shell .sug-tab,
+  .sug-shell .sug-tab::after,
+  .sug-shell .sug-tab-n,
+  .sug-shell .sug-chevron,
+  .sug-shell .sug-search input,
+  .sug-shell #sug-refresh svg,
+  .sug-shell .sug-rowitem,
+  .sug-shell .sug-radio,
+  .sug-shell .sug-art.is-mon img,
+  .sug-shell .sug-goto,
+  .sug-shell .sug-goto .sug-arrow-ico,
+  .sug-shell .sug-insp-goto,
+  .sug-shell .sug-insp-goto .sug-arrow-ico,
+  .sug-shell .sug-insp-actions .bf-btn {
+    transition: none;
+  }
+  .ops-assets .ops-actions > .bf-btn:not(:disabled):is(:hover, :active),
+  .ops-assets .ops-jobs-head .bf-btn:not(:disabled):hover svg,
+  .ops-assets .ops-use:not(:disabled):hover .sug-arrow-ico,
+  .sug-shell .sug-insp-actions .bf-btn:not(:disabled):is(:hover, :active),
+  .sug-shell #sug-refresh:not(:disabled):hover svg,
+  .sug-shell .sug-rowitem:hover .sug-radio,
+  .sug-shell .sug-rowitem:hover .sug-art.is-mon img,
+  .sug-shell .sug-goto:not(:disabled):hover .sug-arrow-ico,
+  .sug-shell .sug-insp-goto:not(:disabled):hover .sug-arrow-ico {
+    transform: none;
+  }
+}

@@ -38,6 +38,8 @@ function makeStubPokemon(
     hasAbility: (id: AbilityId) => (opts.comatose ?? false) && id === AbilityId.COMATOSE,
     getActiveAbilitySources: () => [],
     getTypes: () => [],
+    // isComatoseLike also asks which abilities are active (Honk Shoo); the stub has none.
+    getActiveAbilitySources: () => [],
   } as unknown as Pokemon;
 }
 

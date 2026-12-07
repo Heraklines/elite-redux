@@ -813,7 +813,8 @@ export function canApplyErEndlessAvalancheTrigger(
   return !current || (current.avalancheTriggers[`${pokemonKey(pokemon)}:${abilityId}`] ?? 0) < 3;
 }
 
-const AVALANCHE_ECHO_EXCLUDED_ATTRS = [
+/** Attr classes whose name contains one of these are never echoed (read by the Unpack row builder too). */
+export const AVALANCHE_ECHO_EXCLUDED_ATTRS: readonly string[] = [
   "FormChange",
   "Transform",
   "MoveReplace",

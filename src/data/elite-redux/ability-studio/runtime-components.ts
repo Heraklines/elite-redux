@@ -224,6 +224,10 @@ export function abilityStudioRuntimeCapabilityHookLabel(attr: AbAttr): string | 
     : undefined;
 }
 
+/**
+ * The V1 hook classes, kept as the bridge until WHEN_REGISTRY (vocabulary/when-registry.ts) fully
+ * replaces them. A consistency test keeps this set and the WHENs' `legacyHookId` values identical.
+ */
 const HOOK_TYPES = new Set([
   "PostBattleInitAbAttr",
   "PreDefendAbAttr",
@@ -257,7 +261,10 @@ const HOOK_TYPES = new Set([
   "RedirectMoveAbAttr",
   "FlinchEffectAbAttr",
   "CancelInteractionAbAttr",
+  "PostDamageAbAttr",
 ]);
+
+export const ABILITY_STUDIO_RUNTIME_HOOK_TYPES: ReadonlySet<string> = HOOK_TYPES;
 
 export const ABILITY_STUDIO_RUNTIME_HOOK_CONTEXTS: Readonly<Record<string, readonly string[]>> = {
   PostBattleInitAbAttr: ["holder", "battle initialization"],
@@ -292,6 +299,7 @@ export const ABILITY_STUDIO_RUNTIME_HOOK_CONTEXTS: Readonly<Record<string, reado
   RedirectMoveAbAttr: ["holder", "move user", "move", "targets", "redirection state"],
   FlinchEffectAbAttr: ["holder", "flinch state", "simulation state"],
   CancelInteractionAbAttr: ["holder", "cancellation state"],
+  PostDamageAbAttr: ["holder", "attacker", "damage dealt", "simulation state"],
   "source-ability-runtime-check": ["holder", "direct engine check"],
 };
 
@@ -478,6 +486,11 @@ export function compileAbilityStudioRuntimeComponentRule(
     clonedSources.set(key, cloned);
     return cloned;
   };
+  /**
+   * Clones that explicit event gates of this rule run `canApply` on, by source, so the matching effect reuses them, and
+   * the outcome of that `canApply` per dispatch (params object): a pick is current only if the gate passed for it.
+   */
+  const eventGateSources = new Map<string, { instanceKey: string; attr: AbAttr; outcome: WeakMap<object, boolean> }>();
   const conditions = rule.conditions.map(reference => {
     if (!isRuntimeCondition(reference)) {
       if (reference.kind === "move" && !abilityStudioRuntimeHookContext(hookId).includes("move")) {
@@ -506,6 +519,19 @@ export function compileAbilityStudioRuntimeComponentRule(
       return (params: AbAttrBaseParams) => condition(params.pokemon);
     }
     if (abilityStudioRuntimeHookSupports(hookId, abilityStudioRuntimeHookId(source.attr))) {
+      if (reference.kind === "event") {
+        const outcome = new WeakMap<object, boolean>();
+        eventGateSources.set(runtimeSourceBaseKey(reference), {
+          instanceKey: runtimeSourceInstanceKey(configuredSource(reference)),
+          attr: source.attr,
+          outcome,
+        });
+        return (params: AbAttrBaseParams) => {
+          const ok = source.attr.canApply(params as never);
+          outcome.set(params, ok);
+          return ok;
+        };
+      }
       return (params: AbAttrBaseParams) => source.attr.canApply(params as never);
     }
     const satisfied = new WeakSet<object>();
@@ -587,6 +613,15 @@ export function compileAbilityStudioRuntimeComponentRule(
         },
       } as const;
     }
+    // The same attr as an explicit event gate of this rule: run `apply` on the clone whose `canApply` the gate just ran.
+    // Classes that pick in canApply and act on the pick in apply (Scavenger's loot, Magician's stolen item) keep that pick
+    // on the instance; a separate clone would loot nothing or draw a second, unchecked item. Only this direct path shares
+    // it: the paths above rewire the attr they get. The effect follows the gate's outcome for THIS dispatch: passed = act
+    // on the pick; failed = the attempt is over (no second roll); never ran (an `any` rule short-circuited) = check now.
+    const gateSource = eventGateSources.get(runtimeSourceBaseKey(reference));
+    if (gateSource !== undefined && gateSource.instanceKey === runtimeSourceInstanceKey(configuredSource(reference))) {
+      return { attr: gateSource.attr, checkEligibility: true, gateOutcome: gateSource.outcome } as const;
+    }
     return {
       attr: source.attr,
       checkEligibility: !explicitEventGates.has(runtimeSourceBaseKey(reference)),
@@ -594,7 +629,14 @@ export function compileAbilityStudioRuntimeComponentRule(
   });
   const eligibleEffects = new WeakMap<AbAttrBaseParams, readonly boolean[]>();
   const resolveEligibleEffects = (params: AbAttrBaseParams): readonly boolean[] =>
-    effects.map(effect => ("attr" in effect && effect.checkEligibility ? effect.attr.canApply(params as never) : true));
+    effects.map(effect => {
+      if (!("attr" in effect) || !effect.checkEligibility) {
+        return true;
+      }
+      return (
+        ("gateOutcome" in effect ? effect.gateOutcome?.get(params) : undefined) ?? effect.attr.canApply(params as never)
+      );
+    });
   const carrier = cloneRuntimeSourceAttr(configuredSource(rule.hook), hookSource.attr) as AbAttr & {
     apply: (params: AbAttrBaseParams) => void;
     canApply: (params: AbAttrBaseParams) => boolean;

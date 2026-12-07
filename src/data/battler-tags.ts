@@ -55,6 +55,12 @@ import { getPokemonNameWithAffix } from "#app/messages";
 import Overrides from "#app/overrides";
 import { CommonBattleAnim, MoveChargeAnim } from "#data/battle-anims";
 import { allAbilities, allMoves } from "#data/data-lists";
+import {
+  abilityHasEngineQuery,
+  abilityQuery,
+  abilityQueryById,
+  ENGINE_QUERY,
+} from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { healEntranceFromConfusion } from "#data/elite-redux/ability-upgrades/requested-field-effects";
 import { recordDirectCoopCommonAnimPresentation } from "#data/elite-redux/coop/coop-common-anim-presentation";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
@@ -1350,8 +1356,11 @@ export class SeedTag extends SerializableBattlerTag {
     // the voluntary switch command (Pokemon.isTrapped) but not forced switches
     // (Roar / Whirlwind). turnCount 2: applied mid-turn, survives this turn-end,
     // expires at the end of the following turn.
-    if (source.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "TangledSeedAbAttr")) {
-      pokemon.addTag(BattlerTagType.TRAPPED, 2, MoveId.LEECH_SEED, source.id);
+    const tangledSeed = source.getAllActiveAbilityAttrs().find(a => a?.constructor?.name === "TangledSeedAbAttr") as
+      | { trapTurns: number }
+      | undefined;
+    if (tangledSeed) {
+      pokemon.addTag(BattlerTagType.TRAPPED, tangledSeed.trapTurns, MoveId.LEECH_SEED, source.id);
     }
   }
 
@@ -1946,20 +1955,23 @@ export abstract class DamagingTrapTag extends TrappedTag {
 
 /**
  * ER Mycelial Network reaction to an INFESTATION HP-loss tick. Heals each
- * opposing Mycelial Network holder by half the amount `victim` lost; any healing
+ * opposing Mycelial Network holder by its `healShare` (half by default) of the amount `victim` lost; any healing
  * beyond the holder's missing HP spills to that holder's lowest-HP living ally
  * (doubles/triples only — in singles the overflow is wasted).
  */
 function applyMycelialNetworkHeal(victim: Pokemon, dealt: number): void {
-  const heal = Math.floor(dealt / 2);
-  if (heal <= 0) {
-    return;
-  }
   for (const holder of victim.getOpponents()) {
-    if (
-      !holder?.isActive(true)
-      || !holder.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "MycelialNetworkAbAttr")
-    ) {
+    if (!holder?.isActive(true)) {
+      continue;
+    }
+    const attr = holder.getAllActiveAbilityAttrs().find(a => a?.constructor?.name === "MycelialNetworkAbAttr") as
+      | { readonly healShare?: number }
+      | undefined;
+    if (attr === undefined) {
+      continue;
+    }
+    const heal = Math.floor(dealt * (attr.healShare ?? 0.5));
+    if (heal <= 0) {
       continue;
     }
     const holderMissing = holder.getMaxHp() - holder.hp;
@@ -2596,7 +2608,7 @@ export class TruantTag extends AbilityBattlerTag {
   }
 
   lapse(pokemon: Pokemon, lapseType: BattlerTagLapseType): boolean {
-    if (!pokemon.hasAbility(AbilityId.TRUANT)) {
+    if (!abilityQuery(pokemon, ENGINE_QUERY.TRUANT_LOAFING)) {
       // remove tag if mon lacks ability
       return super.lapse(pokemon, lapseType);
     }
@@ -2609,7 +2621,7 @@ export class TruantTag extends AbilityBattlerTag {
     }
 
     // Interrupt move usage in favor of slacking off
-    const passive = pokemon.getAbility().id !== AbilityId.TRUANT;
+    const passive = !abilityHasEngineQuery(pokemon.getAbility(), ENGINE_QUERY.TRUANT_LOAFING, pokemon);
     (globalScene.phaseManager.getCurrentPhase() as MovePhase).cancel();
     // TODO: Ability displays should be handled by the ability
     globalScene.phaseManager.queueAbilityDisplay(pokemon, passive, true);
@@ -2641,7 +2653,7 @@ export class SlowStartTag extends AbilityBattlerTag {
   }
 
   lapse(pokemon: Pokemon, lapseType: BattlerTagLapseType): boolean {
-    if (!pokemon.hasAbility(this.ability)) {
+    if (!abilityQueryById(pokemon, this.ability)) {
       this.turnCount = 1;
     }
 

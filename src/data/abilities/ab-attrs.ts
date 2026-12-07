@@ -10,6 +10,8 @@ import {
   ER_HONK_SHOO_ABILITY_ID,
   ER_REAP_AND_SOW_ABILITY_ID,
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
+import { gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
+import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { suppressAbilityIdForTurns } from "#data/elite-redux/ability-upgrades/attrs/innate-slot-suppression";
 import { clearErAilments, hasErAilment } from "#data/elite-redux/er-status-cure";
 import { SpeciesFormChangeAbilityTrigger, SpeciesFormChangeWeatherTrigger } from "#data/form-change-triggers";
@@ -330,13 +332,28 @@ export abstract class PreDefendAbAttr extends AbAttr {
 }
 
 export class PreDefendFullHpEndureAbAttr extends PreDefendAbAttr {
-  override canApply({ pokemon, damage }: PreDefendModifyDamageAbAttrParams): boolean {
-    return (
-      pokemon.isFullHp()
-      && pokemon.getMaxHp() > 1
-      && damage.value >= pokemon.hp
-      && !pokemon.getTag(BattlerTagType.STURDY)
-    );
+  /**
+   * Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. Declared with
+   * `declare` so it is not an own field of ordinary instances (the runtime configuration snapshot ignores it).
+   */
+  public declare gateOverride: ((params: PreDefendModifyDamageAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `gate`, then `residual`, in the original clause order and with the
+   * original short-circuiting. Subclasses that override `canApply` do not use the split.
+   */
+  override canApply(params: PreDefendModifyDamageAbAttrParams): boolean {
+    return gatedCanApply<PreDefendModifyDamageAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: "I am at full HP" (library atom `hp.full`), clause 1 of the old `canApply`. */
+  public gate({ pokemon }: PreDefendModifyDamageAbAttrParams): boolean {
+    return pokemon.isFullHp();
+  }
+
+  /** The feasibility that stays in the class (clauses 2 to 4 of the old `canApply`): max HP above 1, a lethal hit, not already enduring. */
+  public residual({ pokemon, damage }: PreDefendModifyDamageAbAttrParams): boolean {
+    return pokemon.getMaxHp() > 1 && damage.value >= pokemon.hp && !pokemon.getTag(BattlerTagType.STURDY);
   }
 
   override apply({ pokemon, simulated }: PreDefendModifyDamageAbAttrParams): void {
@@ -358,11 +375,19 @@ export class BlockItemTheftAbAttr extends CancelInteractionAbAttr {
 export interface StabBoostAbAttrParams extends AbAttrBaseParams {
   /** Holds the resolved STAB multiplier after ability application */
   multiplier: NumberHolder;
+  /** Optional move being evaluated for conditional STAB abilities */
+  move?: Move;
+  /** Optional target Pokemon being hit */
+  opponent?: Pokemon;
 }
 
 export class StabBoostAbAttr extends AbAttr {
-  constructor() {
+  /** How much is added to a same-type bonus that already exists (0.5 turns 1.5x into 2x). */
+  private readonly bonus: number;
+
+  constructor(bonus = 0.5) {
     super(false);
+    this.bonus = bonus;
   }
 
   override canApply({ multiplier }: StabBoostAbAttrParams): boolean {
@@ -370,7 +395,7 @@ export class StabBoostAbAttr extends AbAttr {
   }
 
   override apply({ multiplier }: StabBoostAbAttrParams): void {
-    multiplier.value += 0.5;
+    multiplier.value += this.bonus;
   }
 }
 
@@ -420,8 +445,15 @@ export class AlliedFieldDamageReductionAbAttr extends PreDefendAbAttr {
 }
 
 export class ReceivedTypeDamageMultiplierAbAttr extends ReceivedMoveDamageMultiplierAbAttr {
+  /**
+   * The move type this attribute reacts to. Kept as a field only so the ability studio declaration can read it
+   * back from a live instance; the closure passed to `super` below is still the one that decides.
+   */
+  private readonly moveType: PokemonType;
+
   constructor(moveType: PokemonType, damageMultiplier: number) {
     super((_target, user, move) => user.getMoveType(move) === moveType, damageMultiplier, false);
+    this.moveType = moveType;
   }
 }
 
@@ -504,9 +536,15 @@ export class AttackTypeImmunityAbAttr extends TypeImmunityAbAttr {
 }
 
 export class TypeImmunityHealAbAttr extends TypeImmunityAbAttr {
-  // biome-ignore lint/complexity/noUselessConstructor: Changes the type of `immuneType`
-  constructor(immuneType: PokemonType) {
+  /**
+   * The share of max HP restored when a move of the immune type is absorbed (a quarter by default). Kept as a field so
+   * the ability studio declaration can read it back from a live instance.
+   */
+  private readonly healShare: number;
+
+  constructor(immuneType: PokemonType, healShare = 1 / 4) {
     super(immuneType);
+    this.healShare = healShare;
   }
 
   override apply(params: TypeMultiplierAbAttrParams): void {
@@ -517,7 +555,7 @@ export class TypeImmunityHealAbAttr extends TypeImmunityAbAttr {
       globalScene.phaseManager.unshiftNew(
         "PokemonHealPhase",
         pokemon.getBattlerIndex(),
-        toDmgValue(pokemon.getMaxHp() / 4),
+        toDmgValue(pokemon.getMaxHp() * this.healShare),
         i18next.t("abilityTriggers:typeImmunityHeal", {
           pokemonNameWithAffix: getPokemonNameWithAffix(pokemon),
           abilityName,
@@ -578,11 +616,23 @@ export class TypeImmunityAddBattlerTagAbAttr extends TypeImmunityAbAttr {
 }
 
 export class NonSuperEffectiveImmunityAbAttr extends TypeImmunityAbAttr {
+  /**
+   * Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. Declared with
+   * `declare` so it is not an own field of ordinary instances (the runtime configuration snapshot ignores it).
+   */
+  public declare gateOverride: ((params: TypeMultiplierAbAttrParams) => boolean) | undefined;
+
   constructor(condition?: AbAttrCondition) {
     super(null, condition);
   }
 
-  override canApply({ move, typeMultiplier }: TypeMultiplierAbAttrParams): boolean {
+  /** Tier B split (ability studio spec 3.1): the whole old `canApply` is the replaceable gate, there is no residual. */
+  override canApply(params: TypeMultiplierAbAttrParams): boolean {
+    return gatedCanApply<TypeMultiplierAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: "the move deals damage and its type matchup is below super effective". */
+  public gate({ move, typeMultiplier }: TypeMultiplierAbAttrParams): boolean {
     return move.is("AttackMove") && typeMultiplier.value < 2;
   }
 
@@ -604,18 +654,49 @@ export class NonSuperEffectiveImmunityAbAttr extends TypeImmunityAbAttr {
  * When the source is at full HP, incoming attacks will have a maximum 0.5x type effectiveness multiplier.
  */
 export class FullHpResistTypeAbAttr extends PreDefendAbAttr {
-  override canApply({ typeMultiplier, move, pokemon }: TypeMultiplierAbAttrParams): boolean {
-    return (
-      typeMultiplier instanceof NumberHolder
-      && !move?.hasAttr("FixedDamageAttr")
-      && pokemon.isFullHp()
-      && typeMultiplier.value > 0.5
-    );
+  /**
+   * Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. Declared with
+   * `declare` so it is not an own field of ordinary instances (the runtime configuration snapshot ignores it).
+   */
+  public declare gateOverride: ((params: TypeMultiplierAbAttrParams) => boolean) | undefined;
+
+  /**
+   * The type matchup that incoming attacks are capped at (0.5 = "not very effective"). Kept as a field so the ability
+   * studio declaration can read it back from a live instance.
+   */
+  private readonly matchupCeiling: number;
+
+  constructor(matchupCeiling = 0.5) {
+    super();
+    this.matchupCeiling = matchupCeiling;
+  }
+
+  /**
+   * Tier B split (ability studio spec 3.1): `guards`, then `gate`, then `residual`, in the original clause order and
+   * with the original short-circuiting. {@linkcode TimeLimitedEffectivenessFloorAbAttr} overrides `canApply`.
+   */
+  override canApply(params: TypeMultiplierAbAttrParams): boolean {
+    return gatedCanApply<TypeMultiplierAbAttrParams>(this, params);
+  }
+
+  /** Clauses 1 and 2 of the old `canApply`: a real number holder, and not a fixed-damage move (Seismic Toss). */
+  public guards({ typeMultiplier, move }: TypeMultiplierAbAttrParams): boolean {
+    return typeMultiplier instanceof NumberHolder && !move?.hasAttr("FixedDamageAttr");
+  }
+
+  /** The replaceable condition: "I am at full HP" (library atom `hp.full`), clause 3 of the old `canApply`. */
+  public gate({ pokemon }: TypeMultiplierAbAttrParams): boolean {
+    return pokemon.isFullHp();
+  }
+
+  /** The feasibility that stays in the class (clause 4): the matchup is above the ceiling, so there is something to cap. */
+  public residual({ typeMultiplier }: TypeMultiplierAbAttrParams): boolean {
+    return typeMultiplier.value > this.matchupCeiling;
   }
 
   override apply({ typeMultiplier, pokemon }: TypeMultiplierAbAttrParams): void {
-    typeMultiplier.value = 0.5;
-    pokemon.turnData.moveEffectiveness = 0.5;
+    typeMultiplier.value = this.matchupCeiling;
+    pokemon.turnData.moveEffectiveness = this.matchupCeiling;
   }
 
   getTriggerMessage({ pokemon }: TypeMultiplierAbAttrParams, _abilityName: string): string {
@@ -631,8 +712,33 @@ export interface FieldPriorityMoveImmunityAbAttrParams extends AugmentMoveIntera
 }
 
 export class FieldPriorityMoveImmunityAbAttr extends PreDefendAbAttr {
-  override canApply({ move, opponent: attacker, cancelled, pokemon }: FieldPriorityMoveImmunityAbAttrParams): boolean {
-    return !cancelled.value && move.getPriority(attacker) > 0 && !move.isAllyTarget() && attacker.isOpponent(pokemon);
+  /**
+   * Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. Declared with
+   * `declare` so it is not an own field of ordinary instances (the runtime configuration snapshot ignores it).
+   */
+  public declare gateOverride: ((params: FieldPriorityMoveImmunityAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `guards`, then `gate`, then `residual`, in the original clause order and
+   * with the original short-circuiting.
+   */
+  override canApply(params: FieldPriorityMoveImmunityAbAttrParams): boolean {
+    return gatedCanApply<FieldPriorityMoveImmunityAbAttrParams>(this, params);
+  }
+
+  /** Clause 1 of the old `canApply`: another ability has not already blocked the move. */
+  public guards({ cancelled }: FieldPriorityMoveImmunityAbAttrParams): boolean {
+    return !cancelled.value;
+  }
+
+  /** The replaceable condition: "the move's priority is above 0 for the attacker", clause 2 of the old `canApply`. */
+  public gate({ move, opponent: attacker }: FieldPriorityMoveImmunityAbAttrParams): boolean {
+    return move.getPriority(attacker) > 0;
+  }
+
+  /** The feasibility that stays in the class (clauses 3 and 4): not aimed at the attacker's own side, and the attacker is a foe. */
+  public residual({ move, opponent: attacker, pokemon }: FieldPriorityMoveImmunityAbAttrParams): boolean {
+    return !move.isAllyTarget() && attacker.isOpponent(pokemon);
   }
 
   override apply({ cancelled }: FieldPriorityMoveImmunityAbAttrParams): void {
@@ -861,6 +967,12 @@ export class PostDefendHpGatedStatStageChangeAbAttr extends PostDefendAbAttr {
   private readonly guardTag: BattlerTagType | undefined;
 
   /**
+   * Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. Declared with
+   * `declare` so it is not an own field of ordinary instances (the runtime configuration snapshot ignores it).
+   */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /**
    * @param guardTag - optional battler tag that, when already present on the
    *   holder, suppresses the boost. Used by Elite Redux's No Turning Back so the
    *   one-time all-stats boost shares the same guard as its NO_RETREAT self-trap
@@ -877,10 +989,19 @@ export class PostDefendHpGatedStatStageChangeAbAttr extends PostDefendAbAttr {
     this.guardTag = guardTag;
   }
 
+  /**
+   * Tier B split (ability studio spec 3.1): the whole old `canApply` is the replaceable `gate` (every clause is a rule
+   * staff may change: damaging move, not locked out by the guard tag, HP line just crossed). There is no guard and no
+   * residual, so the clause order is exactly the old one.
+   */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
   // TODO: This should trigger after the final hit of multi-strike moves, which requires an aggregated damage total
   // across all strikes (similar to Wimp Out).
   // The structure used for the former can likely be re-used for the latter.
-  override canApply({ pokemon, move, damage }: PostMoveInteractionAbAttrParams): boolean {
+  public gate({ pokemon, move, damage }: PostMoveInteractionAbAttrParams): boolean {
     if (move.category === MoveCategory.STATUS) {
       return false;
     }
@@ -1034,13 +1155,28 @@ export class PreHitResistTypeChangeAbAttr extends AbAttr {
     return bestType;
   }
 
-  override canApply({ pokemon, opponent, move }: AugmentMoveInteractionAbAttrParams): boolean {
-    if (
-      pokemon === opponent
-      || pokemon.isTerastallized
-      || move.category === MoveCategory.STATUS
-      || move.hasAttr("TypelessAttr")
-    ) {
+  /**
+   * Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. Declared with
+   * `declare` so it is not an own field of ordinary instances (the runtime configuration snapshot ignores it).
+   */
+  public declare gateOverride: ((params: AugmentMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `gate`, then `residual`. The old clauses were pure reads (no random draw,
+   * no side effect), so moving the Terastallized and typeless checks into the residual cannot change any outcome.
+   */
+  override canApply(params: AugmentMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<AugmentMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** The replaceable conditions: the hit is not my own move, and it is a damaging move (clauses 1 and 3 of the old `canApply`). */
+  public gate({ pokemon, opponent, move }: AugmentMoveInteractionAbAttrParams): boolean {
+    return pokemon !== opponent && move.category !== MoveCategory.STATUS;
+  }
+
+  /** The feasibility that stays in the class: not Terastallized, the move has a type, a better resisting type exists. */
+  public residual({ pokemon, opponent, move }: AugmentMoveInteractionAbAttrParams): boolean {
+    if (pokemon.isTerastallized || move.hasAttr("TypelessAttr")) {
       return false;
     }
     const moveType = opponent.getMoveType(move);
@@ -1069,8 +1205,25 @@ export class PostDefendTerrainChangeAbAttr extends PostDefendAbAttr {
     this.terrainType = terrainType;
   }
 
-  override canApply({ hitResult }: PostMoveInteractionAbAttrParams): boolean {
-    return hitResult < HitResult.NO_EFFECT && globalScene.arena.canSetTerrain(this.terrainType);
+  /**
+   * Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. Declared with
+   * `declare` so it is not an own field of ordinary instances (the runtime configuration snapshot ignores it).
+   */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1): `gate`, then `residual`, in the original clause order. */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: "the move really hurt me" (not blocked, not immune), clause 1 of the old `canApply`. */
+  public gate({ hitResult }: PostMoveInteractionAbAttrParams): boolean {
+    return hitResult < HitResult.NO_EFFECT;
+  }
+
+  /** The feasibility that stays in the class (clause 2): the terrain can be set right now. */
+  public residual(_params: PostMoveInteractionAbAttrParams): boolean {
+    return globalScene.arena.canSetTerrain(this.terrainType);
   }
 
   override apply({ simulated, pokemon }: PostMoveInteractionAbAttrParams): void {
@@ -1093,13 +1246,27 @@ export class PostDefendPartyStatusHealAbAttr extends PostDefendAbAttr {
     return pokemon.isPlayer() ? globalScene.getPlayerParty() : globalScene.getEnemyParty();
   }
 
-  override canApply({ pokemon, hitResult }: PostMoveInteractionAbAttrParams): boolean {
-    // Direct-hit gate (same as PostDefendTerrainChangeAbAttr): a genuinely
-    // connecting damaging hit. Only fire when a party member actually has a
-    // status to clear (avoid a no-op trigger message).
-    if (hitResult >= HitResult.NO_EFFECT) {
-      return false;
-    }
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1): `gate`, then `residual`, in the original clause order. */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /**
+   * The replaceable condition, clause 1 of the old `canApply`. Direct-hit gate (same as PostDefendTerrainChangeAbAttr):
+   * a genuinely connecting damaging hit. Written as `!(>=)` so it is the old early return exactly.
+   */
+  public gate({ hitResult }: PostMoveInteractionAbAttrParams): boolean {
+    return !(hitResult >= HitResult.NO_EFFECT);
+  }
+
+  /**
+   * The feasibility that stays in the class (clause 2): only fire when a party member actually has a status to clear
+   * (avoid a no-op trigger message).
+   */
+  public residual({ pokemon }: PostMoveInteractionAbAttrParams): boolean {
     return this.getParty(pokemon).some(p => p.status != null);
   }
 
@@ -1119,6 +1286,15 @@ export class PostDefendPartyStatusHealAbAttr extends PostDefendAbAttr {
   }
 }
 
+/**
+ * The parameters of {@linkcode PostDefendContactApplyStatusEffectAbAttr.canApply} after the `prepare` step: the
+ * engine's own object plus the status effect that step picked.
+ */
+export interface PostDefendContactStatusParams extends PostMoveInteractionAbAttrParams {
+  /** The effect `canSetStatus` is asked about (picked by the first of the class's random draws). */
+  pickedEffect?: StatusEffect;
+}
+
 export class PostDefendContactApplyStatusEffectAbAttr extends PostDefendAbAttr {
   private readonly chance: number;
   private readonly effects: readonly StatusEffect[];
@@ -1130,15 +1306,38 @@ export class PostDefendContactApplyStatusEffectAbAttr extends PostDefendAbAttr {
     this.effects = effects;
   }
 
-  override canApply({ pokemon, move, opponent: attacker }: PostMoveInteractionAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostDefendContactStatusParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `prepare` (random draw 1, only with several
+   * effects), then `gate` (contact, attacker has no status, random draw 2 for the chance), then `residual`.
+   * `apply` draws again to pick its own effect, so with several effects the status that lands can differ from the
+   * one `canApply` checked (an existing quirk, preserved).
+   */
+  public override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostDefendContactStatusParams>(this, params);
+  }
+
+  /** Random draw 1 (before any other clause, even when the move makes no contact): which effect canSetStatus checks. */
+  public prepare(params: PostDefendContactStatusParams): PostDefendContactStatusParams {
     const effect =
-      this.effects.length === 1 ? this.effects[0] : this.effects[pokemon.randBattleSeedInt(this.effects.length)];
+      this.effects.length === 1 ? this.effects[0] : this.effects[params.pokemon.randBattleSeedInt(this.effects.length)];
+    return { ...params, pickedEffect: effect };
+  }
+
+  /** The replaceable condition: contact, the attacker has no status yet, and the chance roll (random draw 2). */
+  public gate({ pokemon, move, opponent: attacker }: PostDefendContactStatusParams): boolean {
     return (
       move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon })
       && !attacker.status
       && (this.chance === -1 || pokemon.randBattleSeedInt(100) < this.chance)
-      && attacker.canSetStatus(effect, true, false, pokemon)
     );
+  }
+
+  /** Feasibility that stays in the class: the attacker must be able to receive the status. */
+  public residual({ pokemon, opponent: attacker, pickedEffect }: PostDefendContactStatusParams): boolean {
+    return attacker.canSetStatus(pickedEffect as StatusEffect, true, false, pokemon);
   }
 
   override apply({ opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): void {
@@ -1156,7 +1355,10 @@ export class EffectSporeAbAttr extends PostDefendContactApplyStatusEffectAbAttr 
 
   override canApply(params: PostMoveInteractionAbAttrParams): boolean {
     const attacker = params.opponent;
-    return !(attacker.isOfType(PokemonType.GRASS) || attacker.hasAbility(AbilityId.OVERCOAT)) && super.canApply(params);
+    return (
+      !(attacker.isOfType(PokemonType.GRASS) || abilityQuery(attacker, ENGINE_QUERY.OVERCOAT_POWDER_IMMUNITY))
+      && super.canApply(params)
+    );
   }
 }
 
@@ -1173,12 +1375,28 @@ export class PostDefendContactApplyTagChanceAbAttr extends PostDefendAbAttr {
     this.turnCount = turnCount;
   }
 
-  override canApply({ move, pokemon, opponent }: PostMoveInteractionAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1): `gate`, then `residual`, in the original clause order. */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /**
+   * The replaceable condition, clauses 1 and 2 of the old `canApply`: the move makes contact, then the chance roll
+   * (the random draw only happens for a contact move, because `&&` short-circuits).
+   */
+  public gate({ move, pokemon, opponent }: PostMoveInteractionAbAttrParams): boolean {
     return (
       move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: opponent, target: pokemon })
       && pokemon.randBattleSeedInt(100) < this.chance
-      && opponent.canAddTag(this.tagType)
     );
+  }
+
+  /** The feasibility that stays in the class (clause 3): the attacker can receive the battle effect. */
+  public residual({ opponent }: PostMoveInteractionAbAttrParams): boolean {
+    return opponent.canAddTag(this.tagType);
   }
 
   override apply({ pokemon, simulated, opponent, move }: PostMoveInteractionAbAttrParams): void {
@@ -1230,12 +1448,30 @@ export class PostDefendContactDamageAbAttr extends PostDefendAbAttr {
     this.damageRatio = damageRatio;
   }
 
-  override canApply({ simulated, move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
-    return (
-      !simulated
-      && move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon })
-      && !attacker.hasAbilityWithAttr("BlockNonDirectDamageAbAttr")
-    );
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `guards` (not a simulated call), `gate`
+   * (the move makes contact), `residual` (the attacker does not block indirect damage).
+   */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** Engine plumbing, not a game rule: a simulated call never damages anyone. */
+  public guards({ simulated }: PostMoveInteractionAbAttrParams): boolean {
+    return !simulated;
+  }
+
+  /** The replaceable condition: the move makes contact. */
+  public gate({ move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
+    return move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon });
+  }
+
+  /** Feasibility that stays in the class: an attacker with Magic Guard (and the like) takes no indirect damage. */
+  public residual({ opponent: attacker }: PostMoveInteractionAbAttrParams): boolean {
+    return !attacker.hasAbilityWithAttr("BlockNonDirectDamageAbAttr");
   }
 
   override apply({ opponent: attacker }: PostMoveInteractionAbAttrParams): void {
@@ -1265,11 +1501,22 @@ export class PostDefendPerishSongAbAttr extends PostDefendAbAttr {
     this.turns = turns;
   }
 
-  override canApply({ move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
-    return (
-      move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon })
-      && !attacker.getTag(BattlerTagType.PERISH_SONG)
-    );
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `gate` (contact), then `residual`. */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the move makes contact. */
+  public gate({ move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
+    return move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon });
+  }
+
+  /** Feasibility that stays in the class: the attacker must not already carry the Perish Song countdown. */
+  public residual({ opponent: attacker }: PostMoveInteractionAbAttrParams): boolean {
+    return !attacker.getTag(BattlerTagType.PERISH_SONG);
   }
 
   override apply({ simulated, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): void {
@@ -1316,13 +1563,28 @@ export class PostDefendWeatherChangeAbAttr extends PostDefendAbAttr {
 }
 
 export class PostDefendAbilitySwapAbAttr extends PostDefendAbAttr {
-  override canApply({ move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `gate` (contact), then `residual`. */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the move makes contact. */
+  public gate({ move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
+    return move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon });
+  }
+
+  /** Feasibility that stays in the class: the attacker's ability can be swapped, and the Wandering Spirit pairing rule. */
+  public residual({ opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
     return (
-      move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon })
-      && attacker.getAbility().swappable
+      attacker.getAbility().swappable
       && !(
-        pokemon.hasAbility(AbilityId.WANDERING_SPIRIT)
-        && [AbilityId.MUMMY, AbilityId.LINGERING_AROMA, AbilityId.WANDERING_SPIRIT].some(id => attacker.hasAbility(id))
+        abilityQuery(pokemon, ENGINE_QUERY.WANDERING_SPIRIT_SWAP)
+        && (attacker.hasAbility(AbilityId.MUMMY)
+          || attacker.hasAbility(AbilityId.LINGERING_AROMA)
+          || abilityQuery(attacker, ENGINE_QUERY.WANDERING_SPIRIT_SWAP))
       )
     );
   }
@@ -1350,13 +1612,32 @@ export class PostDefendAbilityGiveAbAttr extends PostDefendAbAttr {
     this.ability = ability;
   }
 
-  override canApply({ move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `gate` (contact), then `residual`. */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the move makes contact. */
+  public gate({ move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
+    return move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon });
+  }
+
+  /**
+   * Feasibility that stays in the class: the attacker's ability can be suppressed, it is not itself a giving ability,
+   * and the Mummy family never overwrites another Mummy-family ability. (The family test is side-effect free, so
+   * evaluating it after the contact test instead of before it changes nothing.)
+   */
+  public residual({ opponent: attacker }: PostMoveInteractionAbAttrParams): boolean {
     const mummyFamily =
       [AbilityId.MUMMY, AbilityId.LINGERING_AROMA].includes(this.ability)
-      && [AbilityId.MUMMY, AbilityId.LINGERING_AROMA, AbilityId.WANDERING_SPIRIT].some(id => attacker.hasAbility(id));
+      && (attacker.hasAbility(AbilityId.MUMMY)
+        || attacker.hasAbility(AbilityId.LINGERING_AROMA)
+        || abilityQuery(attacker, ENGINE_QUERY.WANDERING_SPIRIT_SWAP));
     return (
-      move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon })
-      && attacker.getAbility().suppressable
+      attacker.getAbility().suppressable
       && !attacker.getAbility().hasAttr("PostDefendAbilityGiveAbAttr")
       && !mummyFamily
     );
@@ -1385,7 +1666,20 @@ export class PostDefendMoveDisableAbAttr extends PostDefendAbAttr {
     this.chance = chance;
   }
 
-  override canApply({ move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1). The whole rule is the gate, in the ORIGINAL clause order: the attacker is
+   * not disabled yet, the move makes contact, then the chance roll (the only random draw, never reached for a
+   * non-contact hit or an already disabled attacker). There is no residual.
+   */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: not disabled yet, contact, and the chance roll. */
+  public gate({ move, opponent: attacker, pokemon }: PostMoveInteractionAbAttrParams): boolean {
     return (
       attacker.getTag(BattlerTagType.DISABLED) == null
       && move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: attacker, target: pokemon })
@@ -1708,8 +2002,15 @@ export interface AddSecondStrikeAbAttrParams extends Omit<AugmentMoveInteraction
  * @see {@linkcode MoveId.PARENTAL_BOND | Parental Bond}
  */
 export class AddSecondStrikeAbAttr extends PreAttackAbAttr {
-  constructor(showAbility = false) {
+  /**
+   * How many extra strikes are added (Parental Bond: 1). Behaviour-identical refactor for the ability studio: the
+   * number used to be a literal in {@linkcode apply}. Subclasses call `super()` and override `apply`.
+   */
+  public readonly strikesToAdd: number;
+
+  constructor(strikesToAdd = 1, showAbility = false) {
     super(showAbility);
+    this.strikesToAdd = strikesToAdd;
   }
 
   override canApply({ pokemon, opponent, move }: AddSecondStrikeAbAttrParams): boolean {
@@ -1717,7 +2018,7 @@ export class AddSecondStrikeAbAttr extends PreAttackAbAttr {
   }
 
   override apply({ hitCount }: AddSecondStrikeAbAttrParams): void {
-    hitCount.value += 1;
+    hitCount.value += this.strikesToAdd;
   }
 }
 
@@ -1728,10 +2029,47 @@ export class AddSecondStrikeAbAttr extends PreAttackAbAttr {
  * {@linkcode MultiHitType.TWO_TO_FIVE}. Only fires when the move is still a
  * single hit (so it never shrinks an existing multi-hit move) and passes the
  * standard multi-strike eligibility filter (excludes OHKO/charge/etc.).
+ *
+ * Ability studio refactor (behaviour-identical): the hit counts and the odds are constructor arguments whose
+ * defaults are the old literals (2/3/4/5 hits at 35/35/15/15 percent, on one 20-sided roll, so every percentage is a
+ * multiple of 5), and `canApply` is split into `gate` (still a single hit) and `residual` (the eligibility filter).
  */
 export class AllAttacksMultiHitAbAttr extends PreAttackAbAttr {
-  override canApply({ pokemon, opponent, move, hitCount }: AddSecondStrikeAbAttrParams): boolean {
-    return hitCount.value === 1 && move.canBeMultiStrikeEnhanced(pokemon, false, opponent);
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AddSecondStrikeAbAttrParams) => boolean) | undefined;
+
+  constructor(
+    /** Hit count of the first outcome, the highest rolls (default 2, 35 percent). */
+    public readonly lowHits = 2,
+    /** Hit count of the second outcome (default 3, 35 percent). */
+    public readonly midHits = 3,
+    /** Hit count of the third outcome (default 4, 15 percent). */
+    public readonly highHits = 4,
+    /** Hit count of the last outcome, which gets the remaining percent (default 5, 15 percent). */
+    public readonly topHits = 5,
+    /** Chance in percent (a multiple of 5) of {@linkcode lowHits}. */
+    public readonly lowPct = 35,
+    /** Chance in percent (a multiple of 5) of {@linkcode midHits}. */
+    public readonly midPct = 35,
+    /** Chance in percent (a multiple of 5) of {@linkcode highHits}. */
+    public readonly highPct = 15,
+  ) {
+    super();
+  }
+
+  /** Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `gate` (still one hit), then `residual`. */
+  override canApply(params: AddSecondStrikeAbAttrParams): boolean {
+    return gatedCanApply<AddSecondStrikeAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the move would still hit once. */
+  public gate({ hitCount }: AddSecondStrikeAbAttrParams): boolean {
+    return hitCount.value === 1;
+  }
+
+  /** Feasibility that stays in the class: the move can take extra strikes. */
+  public residual({ pokemon, opponent, move }: AddSecondStrikeAbAttrParams): boolean {
+    return move.canBeMultiStrikeEnhanced(pokemon, false, opponent);
   }
 
   override apply({ pokemon, hitCount }: AddSecondStrikeAbAttrParams): void {
@@ -1739,7 +2077,18 @@ export class AllAttacksMultiHitAbAttr extends PreAttackAbAttr {
     // Skill Link (MaxMultiHitAbAttr) override, so the distribution matches.
     const hitValue = new NumberHolder(pokemon.randBattleSeedInt(20));
     applyAbAttrs("MaxMultiHitAbAttr", { pokemon, hits: hitValue });
-    hitCount.value = hitValue.value >= 13 ? 2 : hitValue.value >= 6 ? 3 : hitValue.value >= 3 ? 4 : 5;
+    // The defaults give the old cut-offs 13, 6 and 3.
+    const lowCut = 20 - this.lowPct / 5;
+    const midCut = 20 - (this.lowPct + this.midPct) / 5;
+    const highCut = 20 - (this.lowPct + this.midPct + this.highPct) / 5;
+    hitCount.value =
+      hitValue.value >= lowCut
+        ? this.lowHits
+        : hitValue.value >= midCut
+          ? this.midHits
+          : hitValue.value >= highCut
+            ? this.highHits
+            : this.topHits;
   }
 }
 
@@ -1811,10 +2160,23 @@ export abstract class VariableMovePowerAbAttr extends PreAttackAbAttr {
 export class AddMoveFlagAbAttr extends AbAttr {
   private readonly filter: (user: Pokemon, move: Move) => boolean;
   private readonly grantedFlags: MoveFlags[];
+  /** The filter in the `(user, target, move)` shape every other power rule uses; `filter` calls it with no target. */
+  private readonly condition: PokemonAttackCondition;
 
-  constructor(options: { filter: (user: Pokemon, move: Move) => boolean; flags: MoveFlags[] }) {
+  /**
+   * @param options - `flags` are granted to the user's moves that pass the filter. `filter` may be left out when
+   *   `condition` is given (the ability studio rebuilds the class that way).
+   * @param condition - Optional replacement of `options.filter` in the `PokemonAttackCondition` shape (the target is
+   *   always `null`: the rule is asked about a move, not about a target).
+   */
+  constructor(
+    options: { filter?: (user: Pokemon, move: Move) => boolean; flags: MoveFlags[] },
+    condition?: PokemonAttackCondition,
+  ) {
     super(false);
-    this.filter = options.filter;
+    const optionFilter = options.filter;
+    this.condition = condition ?? ((user, _target, move) => optionFilter?.(user, move) ?? false);
+    this.filter = (user, move) => this.condition(user, null, move);
     this.grantedFlags = options.flags;
   }
 
@@ -1928,13 +2290,21 @@ export class MoveTypePowerBoostAbAttr extends MovePowerBoostAbAttr {
 
 export class LowHpMoveTypePowerBoostAbAttr extends MoveTypePowerBoostAbAttr {
   protected override readonly skipDuringMovesetGen = true;
-  // biome-ignore lint/complexity/noUselessConstructor: Changes the constructor params
-  constructor(boostedType: PokemonType) {
-    super(boostedType);
+  /** The "my HP is low" rule: the holder's HP ratio (rounded to two decimals) is at most 0.33 unless replaced. */
+  private readonly lowHpCondition: AbAttrCondition;
+
+  /**
+   * @param boostedType - The move type that is boosted.
+   * @param powerMultiplier - The power multiplier, 1.5 by default.
+   * @param lowHpCondition - The rule that decides when HP counts as low; by default `getHpRatio() <= 0.33`.
+   */
+  constructor(boostedType: PokemonType, powerMultiplier = 1.5, lowHpCondition?: AbAttrCondition) {
+    super(boostedType, powerMultiplier);
+    this.lowHpCondition = lowHpCondition ?? (pokemon => pokemon.getHpRatio() <= 0.33);
   }
 
   getCondition(): AbAttrCondition {
-    return pokemon => pokemon.getHpRatio() <= 0.33;
+    return this.lowHpCondition;
   }
 }
 
@@ -2255,23 +2625,45 @@ export class PostAttackApplyStatusEffectAbAttr extends PostAttackAbAttr {
     this.effects = effects;
   }
 
-  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `guards`, then `gate` (the damaging-move test, contact when required, and
+   * the chance roll = random draw 1), then `residual` (the random draw that picks the status, only with several
+   * statuses, then `canSetStatus`). `apply` draws once more to pick its own status, so with several statuses the one
+   * that lands can differ from the one `canApply` checked (an existing quirk, preserved).
+   */
+  public override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /**
+   * Safety rules that need no random draw: the foe is not protected against extra effects (Shield Dust style) and I
+   * did not hit myself. Both were skipped for a simulated call, which stays true. They now run before the
+   * damaging-move test; every one of these checks is free of side effects and draws nothing, so the outcome is the same.
+   */
+  public guards({ simulated, pokemon, opponent }: PostMoveInteractionAbAttrParams): boolean {
+    return simulated || (!opponent.hasAbilityWithAttr("IgnoreMoveEffectsAbAttr") && pokemon !== opponent);
+  }
+
+  /** The replaceable condition: the move is a damaging move, it makes contact when required, and the chance roll. */
+  public gate(params: PostMoveInteractionAbAttrParams): boolean {
     const { simulated, pokemon, move, opponent } = params;
-    if (
+    return (
       super.canApply(params)
       && (simulated
-        || (!opponent.hasAbilityWithAttr("IgnoreMoveEffectsAbAttr")
-          && pokemon !== opponent
-          && (!this.contactRequired
-            || move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: pokemon, target: opponent }))
+        || ((!this.contactRequired
+          || move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: pokemon, target: opponent }))
           && pokemon.randBattleSeedInt(100) < this.chance))
-    ) {
-      const effect =
-        this.effects.length === 1 ? this.effects[0] : this.effects[pokemon.randBattleSeedInt(this.effects.length)];
-      return simulated || opponent.canSetStatus(effect, true, false, pokemon);
-    }
+    );
+  }
 
-    return false;
+  /** Feasibility that stays in the class: the foe must be able to receive the (randomly picked) status. */
+  public residual({ simulated, pokemon, opponent }: PostMoveInteractionAbAttrParams): boolean {
+    const effect =
+      this.effects.length === 1 ? this.effects[0] : this.effects[pokemon.randBattleSeedInt(this.effects.length)];
+    return simulated || opponent.canSetStatus(effect, true, false, pokemon);
   }
 
   apply({ pokemon, opponent }: PostMoveInteractionAbAttrParams): void {
@@ -2304,13 +2696,32 @@ export class PostAttackApplyBattlerTagAbAttr extends PostAttackAbAttr {
     this.effects = effects;
   }
 
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `guards` (two safety rules), then `gate` (damaging move, contact when
+   * required, then the chance roll), no residual. The original clause order was damaging move, Shield Dust style
+   * block, not-self, contact, roll; the guards now run first, which only moves pure checks ahead of each other. The
+   * roll is still the LAST clause, so it is drawn exactly when it was drawn before (even for a chance of 0 or 100).
+   */
   override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /**
+   * Safety rules. Battler tags inflicted by abilities post attacking are also considered additional effects, so a
+   * target whose ability ignores move effects is never affected, and the attacker never targets itself.
+   */
+  public guards({ pokemon, opponent }: PostMoveInteractionAbAttrParams): boolean {
+    return !opponent.hasAbilityWithAttr("IgnoreMoveEffectsAbAttr") && pokemon !== opponent;
+  }
+
+  /** The replaceable condition: a damaging move, contact when required, and the chance roll (the only random draw). */
+  public gate(params: PostMoveInteractionAbAttrParams): boolean {
     const { pokemon, move, opponent } = params;
-    // Battler tags inflicted by abilities post attacking are also considered additional effects.
     return (
       super.canApply(params)
-      && !opponent.hasAbilityWithAttr("IgnoreMoveEffectsAbAttr")
-      && pokemon !== opponent
       && (!this.contactRequired
         || move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: pokemon, target: opponent }))
       && pokemon.randBattleSeedInt(100) < this.chance(pokemon, opponent, move)
@@ -2344,15 +2755,31 @@ export class PostAttackAbilityGiveAbAttr extends PostAttackAbAttr {
     this.ability = ability;
   }
 
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `guards` (never the attacker itself), `gate` (damaging move and contact)
+   * and `residual` (the target's ability can be replaced and is not already this giver). No random draws, so moving
+   * the pure not-self check ahead of the move checks changes nothing.
+   */
   override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  public guards({ pokemon, opponent: target }: PostMoveInteractionAbAttrParams): boolean {
+    return pokemon !== target;
+  }
+
+  /** The replaceable condition: a damaging move that makes contact. */
+  public gate(params: PostMoveInteractionAbAttrParams): boolean {
     const { pokemon, opponent: target, move } = params;
-    return (
-      super.canApply(params)
-      && pokemon !== target
-      && move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: pokemon, target })
-      && target.getAbility().suppressable
-      && !target.getAbility().hasAttr("PostAttackAbilityGiveAbAttr")
-    );
+    return super.canApply(params) && move.doesFlagEffectApply({ flag: MoveFlags.MAKES_CONTACT, user: pokemon, target });
+  }
+
+  /** Feasibility that stays in the class: the target's ability can be replaced and is not already this giver. */
+  public residual({ opponent: target }: PostMoveInteractionAbAttrParams): boolean {
+    return target.getAbility().suppressable && !target.getAbility().hasAttr("PostAttackAbilityGiveAbAttr");
   }
 
   override apply({ simulated, opponent: target }: PostMoveInteractionAbAttrParams): void {
@@ -2379,20 +2806,38 @@ export class PostAttackAbilityGiveAbAttr extends PostAttackAbAttr {
 export class PostAttackRemoveTargetTypeAbAttr extends PostAttackAbAttr {
   private readonly removedType: PokemonType;
 
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
   constructor(removedType: PokemonType) {
     super(undefined, false);
     this.removedType = removedType;
   }
 
+  /**
+   * Tier B split (ability studio spec 3.1): `guards` (the target is not me), `gate` (a damaging move, the target has the
+   * type), `residual` (an active Tera type cannot be stripped). No `prepare`, no random draw. The old order was damaging
+   * move, not me, damaging move again, has the type, Tera test; every clause is a pure read, so moving "not me" first
+   * changes nothing observable. Both damaging-move tests are kept, as in the original.
+   */
   override canApply(params: PostMoveInteractionAbAttrParams): boolean {
-    const { pokemon, opponent, move } = params;
-    return (
-      super.canApply(params)
-      && pokemon !== opponent
-      && move.category !== MoveCategory.STATUS
-      && opponent.isOfType(this.removedType)
-      && !(opponent.isTerastallized && opponent.getTeraType() === this.removedType)
-    );
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** The attacker and the target are different Pokemon. */
+  public guards({ pokemon, opponent }: PostMoveInteractionAbAttrParams): boolean {
+    return pokemon !== opponent;
+  }
+
+  /** The replaceable condition: a damaging move against a target that has the type. */
+  public gate(params: PostMoveInteractionAbAttrParams): boolean {
+    const { opponent, move } = params;
+    return super.canApply(params) && move.category !== MoveCategory.STATUS && opponent.isOfType(this.removedType);
+  }
+
+  /** Feasibility that stays in the class: a target Terastallized into the type keeps it. */
+  public residual({ opponent }: PostMoveInteractionAbAttrParams): boolean {
+    return !(opponent.isTerastallized && opponent.getTeraType() === this.removedType);
   }
 
   override apply(params: PostMoveInteractionAbAttrParams): void {
@@ -2490,7 +2935,24 @@ export class SynchronizeStatusAbAttr extends PostSetStatusAbAttr {
    * - {@linkcode StatusEffect.POISON | Poison}
    * - {@linkcode StatusEffect.TOXIC | Toxic}
    */
-  override canApply({ sourcePokemon, effect }: PostSetStatusAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostSetStatusAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `guards` (a Pokemon must have set the status) then `gate` (the status is
+   * one of the synchronizable ones). There is no residual and no random draw.
+   */
+  override canApply(params: PostSetStatusAbAttrParams): boolean {
+    return gatedCanApply<PostSetStatusAbAttrParams>(this, params);
+  }
+
+  /** Safety rule: a status that no Pokemon set (weather, entry hazards) has nobody to be passed back to. */
+  public guards({ sourcePokemon }: PostSetStatusAbAttrParams): boolean {
+    return Boolean(sourcePokemon);
+  }
+
+  /** The replaceable condition: the status that was set is one of the synchronizable statuses. */
+  public gate({ effect }: PostSetStatusAbAttrParams): boolean {
     /** Synchronizable statuses */
     const syncStatuses = new Set<StatusEffect>([
       StatusEffect.BURN,
@@ -2500,7 +2962,7 @@ export class SynchronizeStatusAbAttr extends PostSetStatusAbAttr {
     ]);
 
     // synchronize does not need to check canSetStatus because the ability shows even if it fails to set the status
-    return (sourcePokemon ?? false) && syncStatuses.has(effect);
+    return syncStatuses.has(effect);
   }
 
   /**
@@ -2613,8 +3075,25 @@ export class PostKnockOutStatStageChangeAbAttr extends PostKnockOutAbAttr {
 }
 
 export class CopyFaintedAllyAbilityAbAttr extends PostKnockOutAbAttr {
-  override canApply({ pokemon, victim }: PostKnockOutAbAttrParams): boolean {
-    return pokemon.isPlayer() === victim.isPlayer() && victim.getAbility().copiable;
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostKnockOutAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `gate` (the fainted Pokemon is on my side) and `residual` (its ability can
+   * be copied). No guards, no random draws; the clause order is the original one.
+   */
+  override canApply(params: PostKnockOutAbAttrParams): boolean {
+    return gatedCanApply<PostKnockOutAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the fainted Pokemon is on the same side as the holder. */
+  public gate({ pokemon, victim }: PostKnockOutAbAttrParams): boolean {
+    return pokemon.isPlayer() === victim.isPlayer();
+  }
+
+  /** Feasibility that stays in the class: the fainted Pokemon's ability can be copied. */
+  public residual({ victim }: PostKnockOutAbAttrParams): boolean {
+    return victim.getAbility().copiable;
   }
 
   override apply({ pokemon, simulated, victim }: PostKnockOutAbAttrParams): void {
@@ -2902,7 +3381,19 @@ export class PostSummonRemoveBattlerTagAbAttr extends PostSummonRemoveEffectAbAt
     this.immuneTags = immuneTags;
   }
 
-  public override canApply({ pokemon }: AbAttrBaseParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): the whole rule is one `gate` ("I am affected by one of the listed battle
+   * effects"). No guards, no residual, no random draws.
+   */
+  public override canApply(params: AbAttrBaseParams): boolean {
+    return gatedCanApply<AbAttrBaseParams>(this, params);
+  }
+
+  /** The replaceable condition: I am affected by at least one of the listed battle effects. */
+  public gate({ pokemon }: AbAttrBaseParams): boolean {
     return this.immuneTags.some(tagType => !!pokemon.getTag(tagType));
   }
 
@@ -3114,7 +3605,21 @@ export class DownloadAbAttr extends PostSummonAbAttr {
   private enemyCountTally: number;
   private stats: BattleStat[];
 
-  override canApply({ pokemon }: AbAttrBaseParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /**
+   * Ability studio split (spec 3.1, pure move of code): `prepare` reads the adjacent foes and writes the two rounded
+   * averages, then `residual` is the feasibility (a foe exists and both averages are above 0). The compare itself is
+   * {@linkcode gate}, which `apply` reads to pick the stat; it is NOT part of `canApply` because both outcomes act.
+   */
+  override canApply(params: AbAttrBaseParams): boolean {
+    this.prepare(params);
+    return this.residual();
+  }
+
+  /** Reads every adjacent foe (empty slots skipped) and stores the rounded average Defense and Sp. Def. */
+  private prepare({ pokemon }: AbAttrBaseParams): void {
     this.enemyDef = 0;
     this.enemySpDef = 0;
     this.enemyCountTally = 0;
@@ -3132,19 +3637,32 @@ export class DownloadAbAttr extends PostSummonAbAttr {
       this.enemyDef += opponent.getEffectiveStat(Stat.DEF);
       this.enemySpDef += opponent.getEffectiveStat(Stat.SPDEF);
     }
+    if (this.enemyCountTally > 0) {
+      this.enemyDef = Math.round(this.enemyDef / this.enemyCountTally);
+      this.enemySpDef = Math.round(this.enemySpDef / this.enemyCountTally);
+    }
+  }
+
+  /** Feasibility that stays in the class: there is a foe to read and both averages are above 0. */
+  private residual(): boolean {
     if (this.enemyCountTally === 0) {
       return false; // no opponents to read -> Download has nothing to compare
     }
-    this.enemyDef = Math.round(this.enemyDef / this.enemyCountTally);
-    this.enemySpDef = Math.round(this.enemySpDef / this.enemyCountTally);
     return this.enemyDef > 0 && this.enemySpDef > 0;
   }
 
-  override apply({ pokemon, simulated }: AbAttrBaseParams): void {
+  /** The replaceable condition: the foes' average Defense is not higher than their average Sp. Def (a tie raises Attack). */
+  public gate(_params: AbAttrBaseParams): boolean {
+    return this.enemyDef <= this.enemySpDef;
+  }
+
+  override apply(params: AbAttrBaseParams): void {
+    const { pokemon, simulated } = params;
     // ER 2.65 dex: "If Special Defense is higher OR EQUAL, raise Attack." On an
     // exact Def==SpDef tie the dex raises Attack (vanilla used strict `<`, which
     // raised Special Attack on a tie).
-    if (this.enemyDef <= this.enemySpDef) {
+    const raiseAttack = this.gateOverride === undefined ? this.gate(params) : this.gateOverride(params);
+    if (raiseAttack) {
       this.stats = [Stat.ATK];
     } else {
       this.stats = [Stat.SPATK];
@@ -3214,10 +3732,28 @@ export class PostSummonHealStatusAbAttr extends PostSummonRemoveEffectAbAttr {
     this.immuneEffects = immuneEffects;
   }
 
-  public override canApply({ pokemon }: AbAttrBaseParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `gate` (my status is one of the listed ones, or any status when the list is
+   * empty) then `residual` (I have a status at all). The two clauses are pure, so running the list test first and the
+   * "has a status" test second gives the same answer as the original `status != null && (...)`. No guards, no random draws.
+   */
+  public override canApply(params: AbAttrBaseParams): boolean {
+    return gatedCanApply<AbAttrBaseParams>(this, params);
+  }
+
+  /** The replaceable condition: my status is one of the listed statuses (any status when the list is empty). */
+  public gate({ pokemon }: AbAttrBaseParams): boolean {
     const status = pokemon.status?.effect;
     const immuneEffects = this.immuneEffects;
-    return status != null && (immuneEffects.length === 0 || immuneEffects.includes(status));
+    return immuneEffects.length === 0 || (status != null && immuneEffects.includes(status));
+  }
+
+  /** Feasibility that stays in the class: there is a status to heal. */
+  public residual({ pokemon }: AbAttrBaseParams): boolean {
+    return pokemon.status?.effect != null;
   }
 
   public override apply({ pokemon }: AbAttrBaseParams): void {
@@ -3873,21 +4409,46 @@ export interface ConfusionOnStatusEffectAbAttrParams extends AbAttrBaseParams {
 export class ConfusionOnStatusEffectAbAttr extends AbAttr {
   /** List of effects to apply confusion after */
   private readonly effects: ReadonlySet<StatusEffect>;
+  /** The battle effect put on the target (confusion unless the settings say otherwise) */
+  private readonly tag: BattlerTagType;
+  /** Shortest duration, in turns (inclusive) */
+  private readonly turnsMin: number;
+  /** Longest duration, in turns (inclusive) */
+  private readonly turnsMax: number;
 
-  constructor(...effects: StatusEffect[]) {
+  /**
+   * @param args - The statuses to react to, optionally followed by one settings object
+   * (`{ tag, turnsMin, turnsMax }`, defaults confusion for 2 to 5 turns).
+   */
+  constructor(...args: (StatusEffect | ConfusionOnStatusEffectSettings)[]) {
     super();
-    this.effects = new Set(effects);
+    const last = args.at(-1);
+    const settings = typeof last === "object" ? last : {};
+    this.effects = new Set(args.filter((arg): arg is StatusEffect => typeof arg === "number"));
+    this.tag = settings.tag ?? BattlerTagType.CONFUSED;
+    this.turnsMin = settings.turnsMin ?? 2;
+    this.turnsMax = settings.turnsMax ?? 5;
   }
 
   override canApply({ opponent, effect }: ConfusionOnStatusEffectAbAttrParams): boolean {
-    return this.effects.has(effect) && !opponent.isFainted() && opponent.canAddTag(BattlerTagType.CONFUSED);
+    return this.effects.has(effect) && !opponent.isFainted() && opponent.canAddTag(this.tag);
   }
 
   override apply({ opponent, simulated, pokemon }: ConfusionOnStatusEffectAbAttrParams): void {
     if (!simulated) {
-      opponent.addTag(BattlerTagType.CONFUSED, pokemon.randBattleSeedIntRange(2, 5), undefined, opponent.id);
+      opponent.addTag(this.tag, pokemon.randBattleSeedIntRange(this.turnsMin, this.turnsMax), undefined, opponent.id);
     }
   }
+}
+
+/** Optional trailing settings of {@linkcode ConfusionOnStatusEffectAbAttr}. */
+export interface ConfusionOnStatusEffectSettings {
+  /** The battle effect to apply (default confusion) */
+  tag?: BattlerTagType;
+  /** Shortest duration in turns (default 2) */
+  turnsMin?: number;
+  /** Longest duration in turns (default 5) */
+  turnsMax?: number;
 }
 
 export interface PreSetStatusAbAttrParams extends AbAttrBaseParams {
@@ -4187,12 +4748,16 @@ export interface EnemyMinDamageRollAbAttrParams extends AbAttrBaseParams {
  * every ability that lacks this attr.
  */
 export class EnemyMinDamageRollAbAttr extends AbAttr {
-  constructor() {
+  /**
+   * @param rollPercent - the damage roll every attack against the holder is forced to, in percent of the top value
+   * (default 85, the floor of the normal 85 to 100 spread; every shipped user keeps it)
+   */
+  constructor(public readonly rollPercent = 85) {
     super(false);
   }
 
   override apply({ rollMultiplier }: EnemyMinDamageRollAbAttrParams): void {
-    rollMultiplier.value = 0.85;
+    rollMultiplier.value = this.rollPercent / 100;
   }
 }
 
@@ -4533,6 +5098,8 @@ export interface SetMoveAccuracyAbAttrParams extends AbAttrBaseParams {
   readonly move: Move;
   /** Holds the move's base accuracy (pre evasion/accuracy stages); overwritten in place. */
   readonly accuracy: NumberHolder;
+  /** Optional target Pokemon for conditional accuracy abilities. */
+  readonly opponent?: Pokemon;
 }
 
 /**
@@ -4553,8 +5120,25 @@ export class SetMoveAccuracyAbAttr extends AbAttr {
     this.accuracyValue = accuracyValue;
   }
 
-  override canApply({ move, accuracy }: SetMoveAccuracyAbAttrParams): boolean {
-    return this.moveIds.includes(move.id) && accuracy.value !== -1 && accuracy.value < this.accuracyValue;
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: SetMoveAccuracyAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `gate` (the move is one of the listed moves),
+   * then `residual` (the move does not always hit and its base accuracy is below the set value). No random draw.
+   */
+  override canApply(params: SetMoveAccuracyAbAttrParams): boolean {
+    return gatedCanApply<SetMoveAccuracyAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the move is one of the listed moves. */
+  public gate({ move }: SetMoveAccuracyAbAttrParams): boolean {
+    return this.moveIds.includes(move.id);
+  }
+
+  /** Feasibility that stays in the class: never-miss moves (-1) are left alone, and accuracy is only ever raised. */
+  public residual({ accuracy }: SetMoveAccuracyAbAttrParams): boolean {
+    return accuracy.value !== -1 && accuracy.value < this.accuracyValue;
   }
 
   override apply({ accuracy }: SetMoveAccuracyAbAttrParams): void {
@@ -4570,15 +5154,19 @@ export interface BonusCritAbAttrParams extends AbAttrBaseParams {
 }
 
 export class BonusCritAbAttr extends AbAttr {
-  constructor() {
+  /** How many critical hit levels this adds (Super Luck: 1) */
+  public stages: number;
+
+  constructor(stages = 1) {
     super(false);
+    this.stages = stages;
   }
 
   /**
-   * Apply the bonus crit ability by increasing the value in the provided number holder by 1
+   * Apply the bonus crit ability by increasing the value in the provided number holder by {@linkcode stages} (default 1)
    */
   override apply({ critStage }: BonusCritAbAttrParams): void {
-    critStage.value += 1;
+    critStage.value += this.stages;
   }
 }
 
@@ -4650,8 +5238,25 @@ export class BlockStatusDamageAbAttr extends CancelInteractionAbAttr {
     this.effects = effects;
   }
 
-  override canApply({ pokemon, cancelled }: AbAttrParamsWithCancel): boolean {
-    return !cancelled.value && !!pokemon.status?.effect && this.effects.includes(pokemon.status.effect);
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrParamsWithCancel) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `guards` (nothing was blocked yet), then
+   * `gate` (the holder has one of the listed statuses). No residual, no random draw.
+   */
+  override canApply(params: AbAttrParamsWithCancel): boolean {
+    return gatedCanApply<AbAttrParamsWithCancel>(this, params);
+  }
+
+  /** Safety rule that stays in the class: damage that an earlier ability already blocked needs no second block. */
+  public guards({ cancelled }: AbAttrParamsWithCancel): boolean {
+    return !cancelled.value;
+  }
+
+  /** The replaceable condition: the holder has one of the listed statuses. */
+  public gate({ pokemon }: AbAttrParamsWithCancel): boolean {
+    return !!pokemon.status?.effect && this.effects.includes(pokemon.status.effect);
   }
 }
 
@@ -4688,7 +5293,16 @@ export class ChangeMovePriorityAbAttr extends AbAttr {
     this.changeAmount = changeAmount;
   }
 
-  override canApply({ pokemon, move }: ChangeMovePriorityAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: ChangeMovePriorityAbAttrParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1): the whole rule is the replaceable `gate`, there is no residual. */
+  override canApply(params: ChangeMovePriorityAbAttrParams): boolean {
+    return gatedCanApply<ChangeMovePriorityAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the constructor closure. */
+  public gate({ pokemon, move }: ChangeMovePriorityAbAttrParams): boolean {
     return this.moveFunc(pokemon, move);
   }
 
@@ -4707,7 +5321,16 @@ export class ChangeMovePriorityInBracketAbAttr extends AbAttr {
     this.moveFunc = moveFunc;
   }
 
-  override canApply({ pokemon, move }: ChangeMovePriorityAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: ChangeMovePriorityAbAttrParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1): the whole rule is the replaceable `gate`, there is no residual. */
+  override canApply(params: ChangeMovePriorityAbAttrParams): boolean {
+    return gatedCanApply<ChangeMovePriorityAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the constructor closure. */
+  public gate({ pokemon, move }: ChangeMovePriorityAbAttrParams): boolean {
     return this.moveFunc(pokemon, move);
   }
 
@@ -4746,12 +5369,25 @@ export class BlockWeatherDamageAttr extends PreWeatherDamageAbAttr {
     this.weatherTypes = weatherTypes;
   }
 
-  override canApply({ weather, cancelled }: PreWeatherEffectAbAttrParams): boolean {
-    if (!weather || cancelled.value) {
-      return false;
-    }
-    const weatherType = weather.weatherType;
-    return this.weatherTypes.length === 0 || this.weatherTypes.includes(weatherType);
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PreWeatherEffectAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `guards` (there is a weather and nothing blocked
+   * the damage yet), then `gate` (the weather is one of the listed ones; an empty list means every weather). No residual.
+   */
+  override canApply(params: PreWeatherEffectAbAttrParams): boolean {
+    return gatedCanApply<PreWeatherEffectAbAttrParams>(this, params);
+  }
+
+  /** Safety rule that stays in the class: no weather, or damage that an earlier ability already blocked, needs no block. */
+  public guards({ weather, cancelled }: PreWeatherEffectAbAttrParams): boolean {
+    return !(!weather || cancelled.value);
+  }
+
+  /** The replaceable condition: the weather is one of the listed ones (an empty list means every weather). */
+  public gate({ weather }: PreWeatherEffectAbAttrParams): boolean {
+    return this.weatherTypes.length === 0 || (!!weather && this.weatherTypes.includes(weather.weatherType));
   }
 
   override apply({ cancelled }: PreWeatherEffectAbAttrParams): void {
@@ -4942,7 +5578,16 @@ export class PostWeatherChangeFormChangeAbAttr extends PostWeatherChangeAbAttr {
     this.formRevertingWeathers = formRevertingWeathers;
   }
 
-  override canApply({ pokemon }: AbAttrBaseParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /** Only the safety rule decides whether this runs; the weather rule below picks WHAT it does (see {@linkcode gate}). */
+  override canApply(params: AbAttrBaseParams): boolean {
+    return this.guards(params);
+  }
+
+  /** Safety rule (guard `weather-form-species-only`): Castform with Forecast or Cherrim with Flower Gift, nothing else. */
+  public guards({ pokemon }: AbAttrBaseParams): boolean {
     const isCastformWithForecast =
       pokemon.species.speciesId === SpeciesId.CASTFORM && this.ability === AbilityId.FORECAST;
     const isCherrimWithFlowerGift =
@@ -4952,19 +5597,29 @@ export class PostWeatherChangeFormChangeAbAttr extends PostWeatherChangeAbAttr {
   }
 
   /**
-   * Calls {@linkcode Arena.triggerWeatherBasedFormChangesToNormal | triggerWeatherBasedFormChangesToNormal} when the
-   * weather changed to form-reverting weather, otherwise calls {@linkcode Arena.triggerWeatherBasedFormChanges | triggerWeatherBasedFormChanges}
+   * The replaceable weather rule: the weather sends me back to my normal form. Reads the ARENA weather, not the `weather` of the
+   * call (the class has always done so, see the TODO in {@linkcode apply}); no weather, or a weather whose id is 0, is never
+   * a reverting weather.
    */
-  override apply({ simulated }: AbAttrBaseParams): void {
-    if (simulated) {
+  public gate(_params: AbAttrBaseParams): boolean {
+    const weatherType = globalScene.arena.weather?.weatherType;
+    return !!weatherType && this.formRevertingWeathers.includes(weatherType);
+  }
+
+  /**
+   * Calls {@linkcode Arena.triggerWeatherBasedFormChangesToNormal | triggerWeatherBasedFormChangesToNormal} when the
+   * weather changed to form-reverting weather (the {@linkcode gate}), otherwise calls {@linkcode Arena.triggerWeatherBasedFormChanges | triggerWeatherBasedFormChanges}
+   *
+   * TODO: investigate why the rule does not use the weatherType parameter and reads the weather from the global scene
+   */
+  override apply(params: AbAttrBaseParams): void {
+    if (params.simulated) {
       return;
     }
 
-    // TODO: investigate why this is not using the weatherType parameter
-    // and is instead reading the weather from the global scene
-    const weatherType = globalScene.arena.weather?.weatherType;
-
-    if (weatherType && this.formRevertingWeathers.includes(weatherType)) {
+    // The weather rule is the replaceable `gate` (ability studio spec 3.1): it picks the branch, not whether this runs.
+    const sendsBackToNormal = this.gateOverride ?? this.gate.bind(this);
+    if (sendsBackToNormal(params)) {
       globalScene.arena.triggerWeatherBasedFormChangesToNormal();
     } else {
       globalScene.arena.triggerWeatherBasedFormChanges();
@@ -4984,7 +5639,19 @@ export class IceFaceFormChangeAbAttr extends PostWeatherChangeAbAttr {
     this.formIndex = formIndex;
   }
 
-  override canApply({ pokemon, weather }: PostWeatherChangeAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostWeatherChangeAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order, all in `gate` (no guard): the holder is in the form
+   * that can change back, then the new weather is hail or snow. Both are pure reads, no residual, no draw.
+   */
+  override canApply(params: PostWeatherChangeAbAttrParams): boolean {
+    return gatedCanApply<PostWeatherChangeAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the holder is in the form it restores from (`formIndex`) AND the new weather is hail or snow. */
+  public gate({ pokemon, weather }: PostWeatherChangeAbAttrParams): boolean {
     return pokemon.formIndex === this.formIndex && (weather === WeatherType.HAIL || weather === WeatherType.SNOW);
   }
 
@@ -5014,7 +5681,19 @@ export class FogRestoreDisguiseFormChangeAbAttr extends PostWeatherChangeAbAttr 
     this.bustedFormIndex = bustedFormIndex;
   }
 
-  override canApply({ pokemon, weather }: PostWeatherChangeAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostWeatherChangeAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order, all in `gate` (no guard): the holder is in its busted
+   * form, then the new weather is fog. Both are pure reads, no residual, no draw.
+   */
+  override canApply(params: PostWeatherChangeAbAttrParams): boolean {
+    return gatedCanApply<PostWeatherChangeAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the holder is in the busted form (`bustedFormIndex`) AND the new weather is fog (either kind). */
+  public gate({ pokemon, weather }: PostWeatherChangeAbAttrParams): boolean {
     return pokemon.formIndex === this.bustedFormIndex && isFogWeather(weather);
   }
 
@@ -5051,7 +5730,19 @@ export class PostSummonFogRestoreDisguiseAbAttr extends PostSummonAbAttr {
     return false;
   }
 
-  override canApply({ pokemon }: AbAttrBaseParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order, all in `gate` (no guard): the holder is in its busted
+   * form, then the weather on the field is fog. Both are pure reads, no residual, no draw.
+   */
+  override canApply(params: AbAttrBaseParams): boolean {
+    return gatedCanApply<AbAttrBaseParams>(this, params);
+  }
+
+  /** The replaceable condition: the holder is in the busted form (`bustedFormIndex`) AND the weather on the field is fog (either kind). */
+  public gate({ pokemon }: AbAttrBaseParams): boolean {
     return pokemon.formIndex === this.bustedFormIndex && isFogWeather(globalScene.arena.weatherType);
   }
 
@@ -5079,8 +5770,25 @@ export class PostWeatherChangeAddBattlerTagAbAttr extends PostWeatherChangeAbAtt
     this.weatherTypes = weatherTypes;
   }
 
-  override canApply({ weather, pokemon }: PostWeatherChangeAbAttrParams): boolean {
-    return this.weatherTypes.includes(weather) && pokemon.canAddTag(this.tagType);
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostWeatherChangeAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `gate` (the new weather is one of the listed
+   * ones), then `residual` (the holder can take the tag, which stays in the class). No guard, no draw.
+   */
+  override canApply(params: PostWeatherChangeAbAttrParams): boolean {
+    return gatedCanApply<PostWeatherChangeAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the weather that was just set is one of the listed ones. */
+  public gate({ weather }: PostWeatherChangeAbAttrParams): boolean {
+    return this.weatherTypes.includes(weather);
+  }
+
+  /** Effect-side feasibility that stays in the class: the holder must be able to take the tag. */
+  public residual({ pokemon }: PostWeatherChangeAbAttrParams): boolean {
+    return pokemon.canAddTag(this.tagType);
   }
 
   override apply({ simulated, pokemon }: PostWeatherChangeAbAttrParams): void {
@@ -5107,7 +5815,19 @@ export class PostWeatherLapseAbAttr extends AbAttr {
 
   apply(_params: Closed<PostWeatherLapseAbAttrParams>): void {}
 
+  /** Set by the ability studio compiler to replace the weather test (the gate) on a freshly built instance. */
+  public declare gateOverride: ((params: PostWeatherLapseAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B (ability studio spec 3.1): the weather test is the GATE and it lives here, not in `canApply`; the engine asks it
+   * BEFORE `canApply` (apply-ab-attrs.ts). Untouched, it is `getWeatherCondition(...weatherTypes)`. A replaced gate is called
+   * with the same two fields the dispatch passes: the holder, and the arena weather that weather-effect-phase.ts hands in.
+   */
   getCondition(): AbAttrCondition {
+    const override = this.gateOverride;
+    if (override !== undefined) {
+      return (pokemon: Pokemon) => override({ pokemon, weather: globalScene.arena.weather });
+    }
     return getWeatherCondition(...this.weatherTypes);
   }
 }
@@ -5199,8 +5919,25 @@ export class PostTerrainChangeAddBattlerTagAttr extends PostTerrainChangeAbAttr 
     this.terrainTypes = terrainTypes;
   }
 
-  override canApply({ pokemon, terrain }: PostTerrainChangeAbAttrParams): boolean {
-    return !!this.terrainTypes.find(t => t === terrain) && pokemon.canAddTag(this.tagType);
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostTerrainChangeAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order, no guard, no prepare, no random draw: `gate` (the new
+   * terrain is one of the listed ones), then `residual` (the holder can take the battle effect).
+   */
+  override canApply(params: PostTerrainChangeAbAttrParams): boolean {
+    return gatedCanApply<PostTerrainChangeAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the terrain that was just set is one of the listed ones. */
+  public gate({ terrain }: PostTerrainChangeAbAttrParams): boolean {
+    return !!this.terrainTypes.find(t => t === terrain);
+  }
+
+  /** Feasibility, stays in the class: the holder can take the battle effect. */
+  public residual({ pokemon }: PostTerrainChangeAbAttrParams): boolean {
+    return pokemon.canAddTag(this.tagType);
   }
 
   override apply({ pokemon, simulated }: PostTerrainChangeAbAttrParams): void {
@@ -5279,8 +6016,25 @@ export class PostTurnStatusHealAbAttr extends PostTurnAbAttr {
     this.effects = effects;
   }
 
-  override canApply({ pokemon }: AbAttrBaseParams): boolean {
-    return pokemon.status != null && this.effects.includes(pokemon.status.effect) && !pokemon.isFullHp();
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `guards` (I have one of the listed statuses),
+   * then the replaceable `gate` (I am not at full HP).
+   */
+  override canApply(params: AbAttrBaseParams): boolean {
+    return gatedCanApply<AbAttrBaseParams>(this, params);
+  }
+
+  /** The listed statuses are what this ability is about (the `statuses` setting), so they stay in the class. */
+  public guards({ pokemon }: AbAttrBaseParams): boolean {
+    return pokemon.status != null && this.effects.includes(pokemon.status.effect);
+  }
+
+  /** The replaceable condition: I am not at full HP. */
+  public gate({ pokemon }: AbAttrBaseParams): boolean {
+    return !pokemon.isFullHp();
   }
 
   override apply(params: AbAttrBaseParams): void {
@@ -5312,7 +6066,21 @@ export class PostTurnResetStatusAbAttr extends PostTurnAbAttr {
     this.allyTarget = allyTarget;
   }
 
-  override canApply({ pokemon }: AbAttrBaseParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `guards` picks who would be cured (and stores
+   * it in `target`, as the old `canApply` did first thing), `prepare` hands that Pokemon to the gate as its `pokemon`,
+   * `gate` is the status test. For the ally mode the pick already ran the same status test, so the gate repeats it
+   * with the same answer; the pick is the only place that looks at the ally.
+   */
+  override canApply(params: AbAttrBaseParams): boolean {
+    return gatedCanApply<AbAttrBaseParams>(this, params);
+  }
+
+  /** Who would be cured: me, or the first adjacent ally that has a status. No one to cure means no trigger. */
+  public guards({ pokemon }: AbAttrBaseParams): boolean {
     if (this.allyTarget) {
       // Triple: heal the first ADJACENT ally that actually has a curable status - a wing has
       // two mons beside it in effect (via the centre), and the old code only ever looked at the
@@ -5323,11 +6091,20 @@ export class PostTurnResetStatusAbAttr extends PostTurnAbAttr {
     } else {
       this.target = pokemon;
     }
+    return this.target != null;
+  }
 
-    const effect = this.target?.status?.effect;
+  /** The gate looks at the Pokemon that would be cured (me, or the picked ally). */
+  public prepare(params: AbAttrBaseParams): AbAttrBaseParams {
+    return { ...params, pokemon: this.target as Pokemon };
+  }
+
+  /** The replaceable condition: the Pokemon to cure has a status or an ER ailment. */
+  public gate({ pokemon }: AbAttrBaseParams): boolean {
+    const effect = pokemon.status?.effect;
     // ER: also fire for an ER ailment tag (FROSTBITE/BLEED/FEAR) even with no
     // vanilla status — Shed Skin / Hydration / Healer should clear those too.
-    return (!!effect && effect !== StatusEffect.FAINT) || (this.target != null && hasErAilment(this.target));
+    return (!!effect && effect !== StatusEffect.FAINT) || hasErAilment(pokemon);
   }
 
   override apply({ simulated }: AbAttrBaseParams): void {
@@ -5442,10 +6219,18 @@ export class PostTurnRestoreBerryAbAttr extends PostTurnAbAttr {
  * @sealed
  */
 export class CudChewConsumeBerryAbAttr extends AbAttr {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1): the whole old `canApply` is the replaceable `gate`. */
+  override canApply(params: AbAttrBaseParams): boolean {
+    return gatedCanApply<AbAttrBaseParams>(this, params);
+  }
+
   /**
    * @returns `true` if the pokemon ate anything last turn
    */
-  override canApply({ pokemon }: AbAttrBaseParams): boolean {
+  public gate({ pokemon }: AbAttrBaseParams): boolean {
     return pokemon.summonData.berriesEatenLast.length > 0;
   }
 
@@ -5500,7 +6285,14 @@ export class CudChewRecordBerryAbAttr extends PostTurnAbAttr {
  * @see {@link https://bulbapedia.bulbagarden.net/wiki/Moody_(Ability) | Moody (Bulbapedia)}
  */
 export class MoodyAbAttr extends PostTurnAbAttr {
-  constructor() {
+  /**
+   * @param raise - Stages the randomly chosen stat goes up by. Defaults to 2, the value of the base game.
+   * @param lower - Stages the second, different, randomly chosen stat goes down by. Defaults to 1.
+   */
+  constructor(
+    private readonly raise = 2,
+    private readonly lower = 1,
+  ) {
     super(true);
   }
   /**
@@ -5520,11 +6312,23 @@ export class MoodyAbAttr extends PostTurnAbAttr {
       if (canRaise.length > 0) {
         const raisedStat = canRaise[pokemon.randBattleSeedInt(canRaise.length)];
         canLower = canLower.filter(s => s !== raisedStat);
-        globalScene.phaseManager.unshiftNew("StatStageChangePhase", pokemon.getBattlerIndex(), true, [raisedStat], 2);
+        globalScene.phaseManager.unshiftNew(
+          "StatStageChangePhase",
+          pokemon.getBattlerIndex(),
+          true,
+          [raisedStat],
+          this.raise,
+        );
       }
       if (canLower.length > 0) {
         const loweredStat = canLower[pokemon.randBattleSeedInt(canLower.length)];
-        globalScene.phaseManager.unshiftNew("StatStageChangePhase", pokemon.getBattlerIndex(), true, [loweredStat], -1);
+        globalScene.phaseManager.unshiftNew(
+          "StatStageChangePhase",
+          pokemon.getBattlerIndex(),
+          true,
+          [loweredStat],
+          -this.lower,
+        );
       }
     }
   }
@@ -5532,17 +6336,39 @@ export class MoodyAbAttr extends PostTurnAbAttr {
 
 /** @sealed */
 export class SpeedBoostAbAttr extends PostTurnAbAttr {
-  constructor() {
+  /**
+   * @param stat - The stat that goes up. Defaults to Speed, the value of the base game.
+   * @param stages - How many stages it goes up by. Defaults to 1.
+   */
+  constructor(
+    private readonly stat: BattleStat = Stat.SPD,
+    private readonly stages = 1,
+  ) {
     super(true);
   }
 
-  override canApply({ simulated, pokemon }: AbAttrBaseParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1): the whole old `canApply` is the replaceable `gate`, clause order kept. */
+  override canApply(params: AbAttrBaseParams): boolean {
+    return gatedCanApply<AbAttrBaseParams>(this, params);
+  }
+
+  /** The replaceable condition: a simulated call passes; a real one needs "did not switch in, did not fail to flee". */
+  public gate({ simulated, pokemon }: AbAttrBaseParams): boolean {
     // todo: Consider moving the `simulated` check to the `apply` method
     return simulated || (!pokemon.turnData.switchedInThisTurn && !pokemon.turnData.failedRunAway);
   }
 
   override apply({ pokemon }: AbAttrBaseParams): void {
-    globalScene.phaseManager.unshiftNew("StatStageChangePhase", pokemon.getBattlerIndex(), true, [Stat.SPD], 1);
+    globalScene.phaseManager.unshiftNew(
+      "StatStageChangePhase",
+      pokemon.getBattlerIndex(),
+      true,
+      [this.stat],
+      this.stages,
+    );
   }
 }
 
@@ -5736,7 +6562,26 @@ export class PostMoveUsedAbAttr extends AbAttr {
 
 /** Triggers after a dance move is used either by the opponent or the player */
 export class PostDancingMoveAbAttr extends PostMoveUsedAbAttr {
-  override canApply({ source, pokemon, move }: PostMoveUsedAbAttrParams): boolean {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveUsedAbAttrParams) => boolean) | undefined;
+
+  /** Tier B split (ability studio spec 3.1): `gate` (the dance test, replaceable) then `residual`, in the original clause order. */
+  override canApply(params: PostMoveUsedAbAttrParams): boolean {
+    return gatedCanApply<PostMoveUsedAbAttrParams>(this, params);
+  }
+
+  /**
+   * The replaceable condition: only dance moves (the PostMoveUsed trigger now fires for ALL moves so ER
+   * copy-by-filter abilities can hook it; gate the vanilla Dancer here).
+   * Uses the user-aware flag check so ER move-flag injection (Taekkyeon:
+   * "all attacks are dances") makes the source's attacks count as dances.
+   */
+  public gate({ source, move }: PostMoveUsedAbAttrParams): boolean {
+    return move.getMove().doesFlagEffectApply({ flag: MoveFlags.DANCE_MOVE, user: source });
+  }
+
+  /** Kept in the class (feasibility): the move cannot come from the Dancer, and the Dancer cannot be semi-invulnerable. */
+  public residual({ source, pokemon }: PostMoveUsedAbAttrParams): boolean {
     /** Tags that prevent Dancer from replicating the move */
     const forbiddenTags = [
       BattlerTagType.FLYING,
@@ -5744,14 +6589,9 @@ export class PostDancingMoveAbAttr extends PostMoveUsedAbAttr {
       BattlerTagType.UNDERGROUND,
       BattlerTagType.HIDDEN,
     ];
-    // Only dance moves (the PostMoveUsed trigger now fires for ALL moves so ER
-    // copy-by-filter abilities can hook it; gate the vanilla Dancer here).
-    // Uses the user-aware flag check so ER move-flag injection (Taekkyeon:
-    // "all attacks are dances") makes the source's attacks count as dances.
     // The move to replicate cannot come from the Dancer.
     return (
-      move.getMove().doesFlagEffectApply({ flag: MoveFlags.DANCE_MOVE, user: source })
-      && source.getBattlerIndex() !== pokemon.getBattlerIndex()
+      source.getBattlerIndex() !== pokemon.getBattlerIndex()
       && !pokemon.summonData.tags.some(tag => forbiddenTags.includes(tag.tagType))
     );
   }
@@ -6365,11 +7205,14 @@ export interface ReduceStatusEffectDurationAbAttrParams extends AbAttrBaseParams
  */
 export class ReduceStatusEffectDurationAbAttr extends AbAttr {
   private readonly statusEffect: StatusEffect;
+  /** How many extra turns are taken off each time the duration is asked for (1 = Early Bird). */
+  private readonly turns: number;
 
-  constructor(statusEffect: StatusEffect) {
+  constructor(statusEffect: StatusEffect, turns = 1) {
     super(false);
 
     this.statusEffect = statusEffect;
+    this.turns = turns;
   }
 
   override canApply({ statusEffect }: ReduceStatusEffectDurationAbAttrParams): boolean {
@@ -6377,7 +7220,7 @@ export class ReduceStatusEffectDurationAbAttr extends AbAttr {
   }
 
   override apply({ duration }: ReduceStatusEffectDurationAbAttrParams): void {
-    duration.value -= 1;
+    duration.value -= this.turns;
   }
 }
 
@@ -6532,11 +7375,25 @@ export class MoveAbilityBypassAbAttr extends AbAttr {
  * the bypass does not fire.
  */
 export class SuperEffectiveMoveAbilityBypassAbAttr extends MoveAbilityBypassAbAttr {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: MoveAbilityBypassAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `guards` (the base class check: the bypass
+   * is not already decided and the constructor's per-move closure agrees), then `gate` (a foe is known and the move is
+   * super effective against it). There is no residual and there is no random draw.
+   */
   override canApply(params: MoveAbilityBypassAbAttrParams): boolean {
-    if (!super.canApply(params)) {
-      return false;
-    }
-    const { pokemon, move, target } = params;
+    return gatedCanApply<MoveAbilityBypassAbAttrParams>(this, params);
+  }
+
+  /** The base class check, kept first and unchanged. */
+  public guards(params: MoveAbilityBypassAbAttrParams): boolean {
+    return super.canApply(params);
+  }
+
+  /** The replaceable condition: a foe is known and the move is super effective against it (fails closed without one). */
+  public gate({ pokemon, move, target }: MoveAbilityBypassAbAttrParams): boolean {
     return target != null && target.getMoveEffectiveness(pokemon, move) > 1;
   }
 }
@@ -6585,6 +7442,10 @@ export class IgnoreProtectFirstTurnAbAttr extends AbAttr {
 export interface InfiltratorAbAttrParams extends AbAttrBaseParams {
   /** Holds a flag indicating that infiltrator's bypass is active */
   bypassed: BooleanHolder;
+  /** Optional move being evaluated for conditional protection bypass */
+  move?: Move;
+  /** Optional target Pokemon */
+  opponent?: Pokemon;
 }
 
 /**
@@ -6731,13 +7592,39 @@ export class IgnoreTypeStatusEffectImmunityAbAttr extends AbAttr {
 
 /** Gives money to the user after the battle. */
 export class MoneyAbAttr extends PostBattleAbAttr {
-  override canApply({ simulated, victory }: PostBattleAbAttrParams): boolean {
-    // TODO: Consider moving the simulated check to the apply method
-    return !simulated && victory;
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostBattleAbAttrParams) => boolean) | undefined;
+
+  /** Share of this wave's prize money that is added to the pile (0.2 = 20%). */
+  private readonly bonusFraction: number;
+
+  /** @param bonusFraction - Share of the wave's prize money added after a win (default 0.2, Honey Gather). */
+  constructor(bonusFraction = 0.2) {
+    super(true);
+    this.bonusFraction = bonusFraction;
+  }
+
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order `!simulated && victory`: `guards` (never pay out in a
+   * simulated preview), then `gate` (the battle was won). There is no residual and there is no random draw.
+   */
+  override canApply(params: PostBattleAbAttrParams): boolean {
+    return gatedCanApply<PostBattleAbAttrParams>(this, params);
+  }
+
+  // TODO: Consider moving the simulated check to the apply method
+  /** Feasibility that stays in the class: a preview never pays out. */
+  public guards({ simulated }: PostBattleAbAttrParams): boolean {
+    return !simulated;
+  }
+
+  /** The replaceable condition: the battle that just ended was won. */
+  public gate({ victory }: PostBattleAbAttrParams): boolean {
+    return victory;
   }
 
   override apply(_params: PostBattleAbAttrParams): void {
-    globalScene.currentBattle.moneyScattered += globalScene.getWaveMoneyAmount(0.2);
+    globalScene.currentBattle.moneyScattered += globalScene.getWaveMoneyAmount(this.bonusFraction);
   }
 }
 
@@ -6770,9 +7657,29 @@ export class PostSummonStatStageChangeOnArenaAbAttr extends PostSummonStatStageC
     this.statResolver = statResolver;
   }
 
+  /**
+   * Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. Declared with
+   * `declare` so it is not an own field of ordinary instances (the runtime configuration snapshot ignores it).
+   */
+  public declare gateOverride: ((params: AbAttrBaseParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `gate`, then `residual`, in the original clause order and with the
+   * original short-circuiting (there are no guards and no frame rewrite).
+   */
   override canApply(params: AbAttrBaseParams): boolean {
+    return gatedCanApply<AbAttrBaseParams>(this, params);
+  }
+
+  /** The replaceable condition (library atom `field.arena-tag`, side holder-side): the tag is up on the holder's own side. */
+  public gate(params: AbAttrBaseParams): boolean {
     const side = params.pokemon.isPlayer() ? ArenaTagSide.PLAYER : ArenaTagSide.ENEMY;
-    return (globalScene.arena.getTagOnSide(this.arenaTagType, side) ?? false) && super.canApply(params);
+    return Boolean(globalScene.arena.getTagOnSide(this.arenaTagType, side) ?? false);
+  }
+
+  /** What stays in the class: the parent's own check (always true today), kept in its original place after the gate. */
+  public residual(params: AbAttrBaseParams): boolean {
+    return super.canApply(params);
   }
 
   override apply(params: AbAttrBaseParams): void {
@@ -6951,11 +7858,23 @@ export class IllusionBreakAbAttr extends AbAttr {
 
 /** @sealed */
 export class PostDefendIllusionBreakAbAttr extends PostDefendAbAttr {
+  /** Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. */
+  public declare gateOverride: ((params: PostMoveInteractionAbAttrParams) => boolean) | undefined;
+
   override apply({ pokemon }: PostMoveInteractionAbAttrParams): void {
     pokemon.breakIllusion();
   }
 
-  override canApply({ pokemon, hitResult }: PostMoveInteractionAbAttrParams): boolean {
+  /**
+   * Tier B split (ability studio spec 3.1) in the ORIGINAL clause order: `gate` (a damaging hit landed), then `residual`
+   * (there is a disguise to drop). No guards, no frame rewrite and no random draw.
+   */
+  override canApply(params: PostMoveInteractionAbAttrParams): boolean {
+    return gatedCanApply<PostMoveInteractionAbAttrParams>(this, params);
+  }
+
+  /** The replaceable condition: the hit did damage (a miss, a block, a status move or indirect damage does not count). */
+  public gate({ hitResult }: PostMoveInteractionAbAttrParams): boolean {
     // TODO: I remember this or a derivative being declared elsewhere - merge the 2 into 1
     // and store it somewhere globally accessible
     const damagingHitResults: ReadonlySet<HitResult> = new Set([
@@ -6964,7 +7883,12 @@ export class PostDefendIllusionBreakAbAttr extends PostDefendAbAttr {
       HitResult.NOT_VERY_EFFECTIVE,
       HitResult.ONE_HIT_KO,
     ]);
-    return damagingHitResults.has(hitResult) && pokemon.summonData.illusion != null;
+    return damagingHitResults.has(hitResult);
+  }
+
+  /** What stays in the class: there is a disguise to drop. */
+  public residual({ pokemon }: PostMoveInteractionAbAttrParams): boolean {
+    return pokemon.summonData.illusion != null;
   }
 }
 
@@ -7064,8 +7988,26 @@ export class PreventBypassSpeedChanceAbAttr extends AbAttr {
  * @sealed
  */
 export class TerrainEventTypeChangeAbAttr extends PostSummonAbAttr {
-  constructor() {
+  /** Type given on Electric Terrain (public so the ability studio can read it back). */
+  public readonly electricTerrainType: PokemonType;
+  /** Type given on Misty Terrain. */
+  public readonly mistyTerrainType: PokemonType;
+  /** Type given on Grassy Terrain. */
+  public readonly grassyTerrainType: PokemonType;
+  /** Type given on Psychic Terrain. */
+  public readonly psychicTerrainType: PokemonType;
+
+  constructor(
+    electricTerrainType: PokemonType = PokemonType.ELECTRIC,
+    mistyTerrainType: PokemonType = PokemonType.FAIRY,
+    grassyTerrainType: PokemonType = PokemonType.GRASS,
+    psychicTerrainType: PokemonType = PokemonType.PSYCHIC,
+  ) {
     super(false);
+    this.electricTerrainType = electricTerrainType;
+    this.mistyTerrainType = mistyTerrainType;
+    this.grassyTerrainType = grassyTerrainType;
+    this.psychicTerrainType = psychicTerrainType;
   }
 
   override canApply({ pokemon }: AbAttrBaseParams): boolean {
@@ -7091,16 +8033,16 @@ export class TerrainEventTypeChangeAbAttr extends PostSummonAbAttr {
     const typeChange: PokemonType[] = [];
     switch (currentTerrain) {
       case TerrainType.ELECTRIC:
-        typeChange.push(PokemonType.ELECTRIC);
+        typeChange.push(this.electricTerrainType);
         break;
       case TerrainType.MISTY:
-        typeChange.push(PokemonType.FAIRY);
+        typeChange.push(this.mistyTerrainType);
         break;
       case TerrainType.GRASSY:
-        typeChange.push(PokemonType.GRASS);
+        typeChange.push(this.grassyTerrainType);
         break;
       case TerrainType.PSYCHIC:
-        typeChange.push(PokemonType.PSYCHIC);
+        typeChange.push(this.psychicTerrainType);
         break;
       case TerrainType.TOXIC:
         typeChange.push(PokemonType.POISON);
@@ -7363,7 +8305,7 @@ export class SummonTerrainAiMovegenMoveStatsAbAttr extends AiMovegenMoveStatsAbA
    */
   constructor(moveType: PokemonType, boostedMove?: [boostedMove: MoveId, boostAmount: number]) {
     super(({ pokemon, move, powerMult }: AiMovegenMoveStatsAbAttrParams) => {
-      if (pokemon.hasAbility(AbilityId.LEVITATE) || pokemon.isOfType(PokemonType.FLYING)) {
+      if (abilityQuery(pokemon, ENGINE_QUERY.LEVITATE_FLOAT) || pokemon.isOfType(PokemonType.FLYING)) {
         return;
       }
       if (move.type === moveType) {
@@ -7392,6 +8334,39 @@ function calculateShellBellRecovery(pokemon: Pokemon): number {
     return toDmgValue(pokemon.turnData.totalDamageDealt / 8) * shellBellModifier.stackCount;
   }
   return 0;
+}
+
+/**
+ * Whether the Pokémon's HP just dropped across `ratio` of its max HP: it was at or above the line
+ * before `damage` landed and (counting a Shell Bell heal as already recovered) is below it now.
+ * This is the `hp.crossed-below` condition atom (exact rounding) of the ability studio vocabulary;
+ * it was moved here verbatim from {@linkcode PostDamageForceSwitchAbAttr.canApply}.
+ *
+ * @param pokemon - The Pokémon that took the damage.
+ * @param damage - The effective damage (for multi-hit moves, the whole turn's damage).
+ * @param ratio - The fraction of max HP that marks the threshold.
+ */
+export function hpCrossedBelow(pokemon: Pokemon, damage: number, ratio: number): boolean {
+  return (
+    pokemon.hp + damage >= pokemon.getMaxHp() * ratio
+    && pokemon.hp - calculateShellBellRecovery(pokemon) < pokemon.getMaxHp() * ratio
+  );
+}
+
+/**
+ * The effective damage for after-taking-damage: Wimp Out and Emergency Exit rewrite the damage of a multi-hit
+ * move to the whole turn's damage (`turnData.damageTaken`) before their crossing test. Only applies when the
+ * source has a last move on record, exactly like the original code (the rewrite sat inside `if (enemyLastMoveUsed)`).
+ * The ability studio frame builder calls the same function, so the `damage` slot is already the effective value.
+ */
+export function effectiveDamageAfterMultiHit(pokemon: Pokemon, source: Pokemon | undefined, damage: number): number {
+  if (source) {
+    const enemyLastMoveUsed = source.getLastXMoves()[0];
+    if (enemyLastMoveUsed && source.turnData.hitCount > 1) {
+      return pokemon.turnData.damageTaken;
+    }
+  }
+  return damage;
 }
 
 export interface PostDamageAbAttrParams extends AbAttrBaseParams {
@@ -7427,8 +8402,25 @@ export class PostDamageForceSwitchAbAttr extends PostDamageAbAttr {
     this.hpRatio = hpRatio;
   }
 
-  // TODO: Refactor to use more early returns
-  public override canApply({ pokemon, source, damage }: PostDamageAbAttrParams): boolean {
+  /**
+   * Set by the ability studio compiler to replace {@linkcode gate} on a freshly built instance. Declared with
+   * `declare` so it is not an own field of ordinary instances (the runtime configuration snapshot ignores it).
+   */
+  public declare gateOverride: ((params: PostDamageAbAttrParams) => boolean) | undefined;
+
+  /**
+   * Tier B split (ability studio spec 3.1): `guards`, then the `prepare` frame rewrite, then `gate`, then
+   * `residual`, in the original clause order and with the original short-circuiting.
+   */
+  public override canApply(params: PostDamageAbAttrParams): boolean {
+    return gatedCanApply<PostDamageAbAttrParams>(this, params);
+  }
+
+  /**
+   * Safety rules that come first (guard ids: not-own-hp-cost-move, not-already-forced-out, sheer-force-negates,
+   * after-final-hit). Moved verbatim out of the old `canApply`; the guard registry holds the same predicates.
+   */
+  public guards({ pokemon, source }: PostDamageAbAttrParams): boolean {
     // Will not activate when the Pokémon's HP is lowered by cutting its own HP
     const forbiddenAttackingMoves = [MoveId.BELLY_DRUM, MoveId.SUBSTITUTE, MoveId.CURSE, MoveId.PAIN_SPLIT];
     const lastMoveUsed = pokemon.getLastXMoves()[0];
@@ -7450,32 +8442,40 @@ export class PostDamageForceSwitchAbAttr extends PostDamageAbAttr {
           // Will not activate if the Pokémon's HP falls below half by a move affected by Sheer Force.
           // TODO: Make this use the sheer force disable condition
         }
-        if (allMoves[enemyLastMoveUsed.move].chance >= 0 && source.hasAbility(AbilityId.SHEER_FORCE)) {
+        if (
+          allMoves[enemyLastMoveUsed.move].chance >= 0
+          && abilityQuery(source, ENGINE_QUERY.SHEER_FORCE_SECONDARY_EFFECTS)
+        ) {
           return false;
         }
         // Activate only after the last hit of multistrike moves
         if (source.turnData.hitsLeft > 1) {
           return false;
         }
-        if (source.turnData.hitCount > 1) {
-          damage = pokemon.turnData.damageTaken;
-        }
       }
     }
+    return true;
+  }
 
-    if (pokemon.hp + damage >= pokemon.getMaxHp() * this.hpRatio) {
-      const shellBellHeal = calculateShellBellRecovery(pokemon);
-      if (pokemon.hp - shellBellHeal < pokemon.getMaxHp() * this.hpRatio) {
-        for (const opponent of pokemon.getOpponents()) {
-          if (!this.helper.getSwitchOutCondition(pokemon, opponent)) {
-            return false;
-          }
-        }
-        return true;
+  /** The frame rewrite: the effective damage of a multi-hit move is the whole turn's damage. */
+  public prepare(params: PostDamageAbAttrParams): PostDamageAbAttrParams {
+    const damage = effectiveDamageAfterMultiHit(params.pokemon, params.source, params.damage);
+    return damage === params.damage ? params : { ...params, damage };
+  }
+
+  /** The replaceable condition (library atom `hp.crossed-below`, exact rounding); receives the effective damage. */
+  public gate({ pokemon, damage }: PostDamageAbAttrParams): boolean {
+    return hpCrossedBelow(pokemon, damage, this.hpRatio);
+  }
+
+  /** Feasibility that stays in the class: a switch must be possible against every opponent. */
+  public residual({ pokemon }: PostDamageAbAttrParams): boolean {
+    for (const opponent of pokemon.getOpponents()) {
+      if (!this.helper.getSwitchOutCondition(pokemon, opponent)) {
+        return false;
       }
     }
-
-    return false;
+    return true;
   }
 
   /**
@@ -7491,7 +8491,7 @@ export class PostDamageForceSwitchAbAttr extends PostDamageAbAttr {
 
 export function isComatoseLike(pokemon: Pokemon): boolean {
   return (
-    pokemon.hasAbility(AbilityId.COMATOSE)
+    abilityQuery(pokemon, ENGINE_QUERY.COMATOSE_SLEEP)
     || pokemon.getActiveAbilitySources().some(source => source.ability.id === (ER_HONK_SHOO_ABILITY_ID as AbilityId))
   );
 }
@@ -7503,8 +8503,8 @@ function getPokemonWithWeatherBasedForms() {
     .getField(true)
     .filter(
       p =>
-        (p.hasAbility(AbilityId.FORECAST) && p.species.speciesId === SpeciesId.CASTFORM)
-        || (p.hasAbility(AbilityId.FLOWER_GIFT) && p.species.speciesId === SpeciesId.CHERRIM),
+        (abilityQuery(p, ENGINE_QUERY.FORECAST_FORM) && p.species.speciesId === SpeciesId.CASTFORM)
+        || (abilityQuery(p, ENGINE_QUERY.FLOWER_GIFT_FORM) && p.species.speciesId === SpeciesId.CHERRIM),
     );
 }
 function hasActiveReapAndSow(pokemon: Pokemon): boolean {

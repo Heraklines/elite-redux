@@ -1,0 +1,1824 @@
+/*
+ * Ability Studio (Flow view). Every rule is scoped under the root class `.ers`, so nothing here reaches the other
+ * editor tabs. One visual system: an 8 px spacing grid (4 for hairline gaps), one type scale (11 / 12 / 13 / 15 / 20),
+ * two radii (6 for controls, 10 for surfaces), colour only where it means something (moment groups, stats going up
+ * or down, problems, the one primary action).
+ * `--ers-top` is the height of the editor's own sticky header and `--stick` the bottom edge of the studio's sticky
+ * header under it (both set by ability-studio-shell.js).
+ */
+
+/* The studio header replaces the editor's Assignments / Ability Studio bar while the studio is open. */
+.ability-mode-bar:has(+ #ability-mode-content > .ers) {
+  display: none;
+}
+
+/* ================= base ================= */
+.ers {
+  --bg: #0d0f15;
+  --surface: #151821;
+  --surface2: #1b1f2b;
+  --surface3: #232838;
+  --line: #2a2f3d;
+  --line2: #3a4155;
+  --text: #e6e8ee;
+  --muted: #a0a6b6;
+  --dim: #6f768a;
+  --accent: #5b8cff;
+  --accentS: rgba(91, 140, 255, 0.14);
+  --amber: #f5b942;
+  --amberS: rgba(245, 185, 66, 0.12);
+  --ok: #5fd07a;
+  --okS: rgba(95, 208, 122, 0.12);
+  --bad: #ef6a6a;
+  --badS: rgba(239, 106, 106, 0.12);
+  --violet: #a78bfa;
+  --ui: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --pix: "Pixelify Sans", ui-monospace, monospace;
+  --r1: 6px;
+  --r2: 10px;
+  --side-w: 360px;
+  --tabs-w: 64px;
+  --lib-w: 296px;
+  --stick: calc(var(--ers-top, 0px) + 56px);
+  position: relative;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px / 1.5 var(--ui);
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+}
+.ers *,
+.ers *::before,
+.ers *::after {
+  box-sizing: border-box;
+}
+.ers[hidden],
+.ers [hidden] {
+  display: none !important;
+}
+/* The editor page styles every `header` as its sticky top bar; inside the studio a header starts plain. */
+.ers header {
+  position: static;
+  top: auto;
+  z-index: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  display: block;
+  gap: normal;
+  flex-wrap: nowrap;
+}
+.ers button,
+.ers input,
+.ers textarea,
+.ers select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.ers button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  text-align: inherit;
+}
+.ers button:disabled {
+  cursor: not-allowed;
+}
+.ers h3,
+.ers h4,
+.ers p,
+.ers ol,
+.ers ul,
+.ers dl,
+.ers dd {
+  margin: 0;
+}
+.ers ol,
+.ers ul {
+  padding: 0;
+  list-style: none;
+}
+.ers :focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.ers ::selection {
+  background: color-mix(in srgb, var(--bf-gold) 40%, transparent);
+}
+.ers,
+.ers * {
+  scrollbar-width: thin;
+  scrollbar-color: #343a4c transparent;
+}
+.ers .num {
+  font-variant-numeric: tabular-nums;
+}
+.ers .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ers .muted {
+  color: var(--muted);
+}
+.ers .dim {
+  color: var(--dim);
+}
+.ers .hint {
+  color: var(--dim);
+  font-size: 12px;
+}
+.ers .sp {
+  flex: 1;
+}
+.ers h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ers h4:first-child {
+  margin-top: 0;
+}
+.ers h4 .dim {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.ers .up {
+  color: var(--ok);
+}
+.ers .down {
+  color: var(--bad);
+}
+
+/* ================= buttons, links, chips ================= */
+.ers .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r1);
+  border: 1px solid var(--line2);
+  background: var(--surface2);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+.ers .btn:hover:not(:disabled) {
+  background: var(--surface3);
+  border-color: #4a5268;
+}
+.ers .btn:disabled {
+  opacity: 0.45;
+}
+.ers .btn.sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.ers .btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+.ers .btn.ghost:hover:not(:disabled) {
+  background: var(--surface2);
+  border-color: transparent;
+  color: var(--text);
+}
+.ers .btn.icon {
+  width: 32px;
+  padding: 0;
+}
+.ers .btn.icon.sm {
+  width: 28px;
+}
+.ers .btn.pri {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.ers .btn.pri:disabled {
+  background: var(--surface2);
+  border-color: var(--line2);
+  color: var(--muted);
+  opacity: 1;
+}
+.ers .btn.bad {
+  color: var(--bad);
+}
+.ers .btn.on {
+  background: var(--accentS);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.ers .lk {
+  color: var(--accent);
+  font-weight: 600;
+  border-radius: 4px;
+}
+.ers .lk:hover {
+  text-decoration: underline;
+}
+.ers .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ers button.chip:hover {
+  color: var(--text);
+  border-color: var(--line2);
+}
+.ers .chip.on {
+  background: var(--accentS);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.ers .chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+.ers .gchip i {
+  background: var(--g);
+}
+.ers .kbd {
+  font-size: 11px;
+  opacity: 0.7;
+  font-weight: 500;
+}
+/* small solid badges: types, statuses, moment groups */
+.ers .tchip {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.ers .tchip.dk {
+  color: #0d0f15;
+  text-shadow: none;
+}
+.ers .tchip.ol {
+  background: transparent !important;
+  color: var(--muted);
+  text-shadow: none;
+  box-shadow: inset 0 0 0 1px var(--line2);
+}
+/* "Built from blocks" / "Partly" / "Not yet" */
+.ers .bfb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.ers .bfb.full {
+  color: var(--ok);
+  background: var(--okS);
+}
+.ers .bfb.part {
+  color: var(--amber);
+  background: var(--amberS);
+}
+.ers .bfb.one {
+  color: var(--muted);
+  border-color: var(--line2);
+}
+.ers .bfb.none {
+  color: var(--dim);
+}
+.ers .sk {
+  display: inline-block;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--surface3), #2d3447, var(--surface3));
+  background-size: 200% 100%;
+  animation: ers-sk 1.1s linear infinite;
+  vertical-align: middle;
+}
+@keyframes ers-sk {
+  to {
+    background-position: -200% 0;
+  }
+}
+.ers .sdot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 2px;
+}
+
+/* ================= studio header ================= */
+.ers .sh {
+  position: sticky;
+  top: var(--ers-top, 0px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 24px;
+  background: rgba(13, 15, 21, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.ers .sh-l {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.ers .sh-r {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.ers .brand {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ers .idn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ers .nm.ers-nm {
+  width: 100%;
+  max-width: 360px;
+  height: 28px;
+  margin: 0 0 0 -6px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r1);
+  background: transparent;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  text-overflow: ellipsis;
+}
+.ers .nm.ers-nm:hover {
+  border-color: var(--line);
+}
+.ers .nm.ers-nm:focus {
+  outline: 0;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.ers .meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ers .meta .lk {
+  font-weight: 500;
+}
+.ers .becomes {
+  color: var(--amber);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ers .becomes b {
+  color: var(--text);
+  font-weight: 600;
+}
+.ers .ask {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 240px;
+  min-width: 140px;
+}
+.ers .ask svg {
+  position: absolute;
+  left: 10px;
+  color: var(--dim);
+  pointer-events: none;
+}
+.ers .ers-ask {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surface);
+}
+.ers .ers-ask:focus {
+  outline: 0;
+  border-color: var(--accent);
+}
+.ers.is-home .ask {
+  flex: 1 1 640px;
+  max-width: 640px;
+}
+.ers.is-home .ers-ask {
+  height: 40px;
+  font-size: 15px;
+  padding-left: 36px;
+}
+.ers.is-home .sh-l {
+  flex: 0 0 auto;
+}
+.ers.is-home .sh-r {
+  margin-left: auto;
+}
+.ers .save .cnt {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.ers .save.warn {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #1a1305;
+}
+.ers .save.warn:hover:not(:disabled) {
+  background: #ffc960;
+  border-color: #ffc960;
+}
+.ers .save.warn .cnt {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.ers .empty {
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ================= workspace ================= */
+.ers .ws {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  min-height: calc(100vh - var(--stick));
+}
+.ers.lib-open .ws {
+  padding-left: var(--lib-w);
+}
+.ers .col {
+  min-width: 0;
+  padding: 16px 24px 48px;
+}
+/* what players read */
+.ers .idt {
+  margin-bottom: 12px;
+}
+.ers .idt-h {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.ers .idt-h label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ers .idt-h .cnt {
+  font-size: 11px;
+  color: var(--dim);
+}
+.ers .idt-h .lk {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+}
+/* the in-game text box, in the game's pixel font */
+.ers .ers-desc {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  resize: none;
+  overflow: hidden;
+  padding: 6px 12px;
+  border: 2px solid #4f5f92;
+  border-radius: var(--r1);
+  background: linear-gradient(#2a3456, #222a45);
+  color: #f3f5ff;
+  font: 400 14px / 20px var(--pix);
+}
+.ers .ers-desc:focus {
+  outline: 0;
+  border-color: var(--accent);
+}
+.ers .ers-desc.new {
+  border-color: var(--amber);
+}
+/* toolbar on top of the rules: AI input, Add a rule, view switch, library */
+.ers .lt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.ers .composer {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.ers .c-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.ers .c-bar:focus-within {
+  border-color: var(--violet);
+}
+.ers .c-ai {
+  display: flex;
+  color: var(--violet);
+}
+.ers .ers-ai {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+.ers .ers-ai:focus {
+  outline: 0;
+}
+.ers .ers-aigo {
+  height: 28px;
+}
+.ers .c-sug {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 25;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surface2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.ers .composer:not(.busy):focus-within .c-sug {
+  display: flex;
+}
+.ers .c-try {
+  font-size: 11px;
+  color: var(--dim);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.ers .seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surface);
+}
+.ers .seg button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ers .seg button.on {
+  background: var(--surface3);
+  color: var(--text);
+}
+/* the AI draft, step by step, then the review */
+.ers .c-tray {
+  margin: -8px 0 16px;
+  padding: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.ers .tkr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ers .spin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--line2);
+  border-top-color: var(--violet);
+  animation: ers-spin 0.8s linear infinite;
+  flex: none;
+}
+@keyframes ers-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ers .pls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+}
+.ers .stp {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 4px;
+  line-height: 18px;
+  color: var(--dim);
+  background: var(--surface2);
+}
+.ers .stp.on {
+  color: var(--text);
+  background: var(--surface3);
+}
+.ers .stp.now {
+  box-shadow: inset 0 0 0 1px var(--violet);
+}
+.ers .tk-now {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+}
+.ers .pc-k {
+  font-weight: 700;
+  color: var(--violet);
+}
+.ers .rv {
+  position: relative;
+}
+.ers .rv-bg {
+  display: none;
+}
+.ers .rv-card {
+  touch-action: pan-y;
+}
+.ers .rv-card.drag {
+  transition: none;
+}
+.ers .tr-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.ers .rv-f {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.ers .rv-f .grip {
+  flex: 1;
+  color: var(--dim);
+  font-size: 12px;
+}
+.ers .xnote {
+  margin: 16px 0 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+.ers .stage .xnote:first-child {
+  margin: 0 0 16px;
+}
+.ers .fl-empty {
+  max-width: 520px;
+  margin: 32px auto;
+  padding: 32px;
+  text-align: center;
+  border: 1px dashed var(--line2);
+  border-radius: var(--r2);
+}
+.ers .fl-empty h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+.ers .fl-empty p {
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+/* ================= tokens: the clickable words of a rule ================= */
+.ers .tk {
+  display: inline;
+  padding: 1px 2px;
+  margin: 0 -2px;
+  border-radius: 4px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: underline dotted rgba(230, 232, 238, 0.35);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  transition: background 0.12s;
+}
+.ers button.tk:hover {
+  background: var(--accentS);
+  text-decoration-color: var(--accent);
+}
+.ers .tk.up {
+  color: var(--ok);
+}
+.ers .tk.down {
+  color: var(--bad);
+}
+.ers .tk.ro {
+  text-decoration: none;
+  color: var(--muted);
+}
+.ers .tk.new,
+.ers .cd.new,
+.ers .tk-when.new {
+  box-shadow: 0 0 0 1px var(--amber);
+  background: var(--amberS);
+}
+.ers .tk.flash,
+.ers .cd.flash,
+.ers .wh.flash {
+  animation: ers-flash 0.9s ease-out;
+}
+@keyframes ers-flash {
+  from {
+    background: rgba(245, 185, 66, 0.45);
+  }
+}
+.ers .tk-ch {
+  color: var(--amber);
+}
+.ers .tk-ch.none {
+  font-weight: 400;
+  text-decoration: none;
+  color: var(--dim);
+}
+.ers .tk-if.none {
+  font-weight: 400;
+  color: var(--dim);
+}
+.ers .tk-kw {
+  color: var(--violet);
+  font-weight: 600;
+  border-radius: 4px;
+  padding: 0 2px;
+}
+.ers .tk-kw:hover {
+  background: var(--accentS);
+}
+.ers .tk-when {
+  font-weight: 700;
+  color: var(--text);
+}
+.ers .tk-more {
+  font-size: 12px;
+  color: var(--dim);
+  border-radius: 4px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.ers .tk-more:hover {
+  color: var(--text);
+  background: var(--surface3);
+}
+.ers .do {
+  display: inline;
+}
+.ers .do-p {
+  color: var(--text);
+}
+.ers .do-l {
+  font-weight: 600;
+  color: var(--text);
+  border-radius: 4px;
+}
+.ers .do-l:hover {
+  color: var(--accent);
+}
+.ers .sets {
+  display: inline;
+}
+.ers .sets > * {
+  margin-left: 8px;
+}
+.ers .kv .k {
+  color: var(--muted);
+}
+/* conditions read as a sentence: "if the move makes contact and the attacker has no status" */
+.ers .cd {
+  display: inline;
+  color: var(--muted);
+  border-radius: 4px;
+}
+.ers .ifs .cd + .cd::before,
+.ers .ni .cd + .cd::before {
+  content: " and ";
+  color: var(--dim);
+}
+.ers .cd .tok {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline dotted rgba(230, 232, 238, 0.35);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+.ers .cd button.tok:hover {
+  background: var(--accentS);
+}
+.ers .cd .not {
+  margin-right: 4px;
+}
+.ers .cd .not,
+.ers .anyof {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bad);
+  letter-spacing: 0.04em;
+}
+.ers .cd.lg {
+  font-style: italic;
+}
+.ers .cd.fail {
+  color: var(--bad);
+  text-decoration: line-through;
+}
+.ers .cd.pass {
+  color: var(--ok);
+}
+/* condition lists that can be edited (popover, Rule tab, picker) */
+.ers .cl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ers .cl .cd {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surface2);
+}
+.ers .cl .cd + .cd::before {
+  content: none;
+}
+.ers .cl .cd .x {
+  margin-left: auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--dim);
+  font-size: 11px;
+  flex: none;
+}
+.ers .cl .cd .x:hover {
+  color: var(--bad);
+  background: var(--badS);
+}
+.ers .cdadd {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.ers .cdadd:hover {
+  background: var(--accentS);
+}
+/* a moment shown on its own (Rule tab) */
+.ers .wh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-left: -4px;
+}
+.ers button.wh:hover {
+  background: var(--accentS);
+}
+.ers .wh .g {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+/* what a rule does in the Test tab and on the rules */
+.ers .fire {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.ers .fire i {
+  font-style: normal;
+}
+.ers .fire.yes {
+  color: var(--ok);
+  background: var(--okS);
+}
+.ers .fire.roll {
+  color: var(--amber);
+  background: var(--amberS);
+}
+.ers .fire.no {
+  color: var(--bad);
+  background: var(--badS);
+}
+.ers .fire.maybe {
+  color: var(--violet);
+  background: rgba(167, 139, 250, 0.14);
+}
+.ers .fire.idle {
+  color: var(--dim);
+}
+/* the outcome marker of a diagram rule */
+.ers .mk {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+.ers .mk.dk {
+  color: #0d0f15;
+  text-shadow: none;
+}
+.ers .mk.ol {
+  background: var(--bg);
+  border: 1px solid var(--line2);
+  color: var(--text);
+  text-shadow: none;
+}
+.ers .mk.tag {
+  color: var(--violet);
+}
+.ers .mk small {
+  display: block;
+  font-size: 10px;
+}
+.ers .mk small.up {
+  color: var(--ok);
+}
+.ers .mk small.down {
+  color: var(--bad);
+}
+.ers .mk i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+/* ================= side panel ================= */
+.ers .side {
+  position: sticky;
+  top: var(--stick);
+  z-index: 10;
+  display: flex;
+  flex-direction: row-reverse;
+  height: calc(100vh - var(--stick));
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+}
+.ers .side-p {
+  display: flex;
+  flex-direction: column;
+  width: var(--side-w);
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+.ers .side-b {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+.ers .side-b > p + * {
+  margin-top: 12px;
+}
+.ers .fp li {
+  position: relative;
+  padding: 2px 0 2px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ers .fp li::before {
+  content: "·";
+  position: absolute;
+  left: 4px;
+}
+.ers .fp li.lock::before {
+  content: "🔒";
+  left: 0;
+  font-size: 9px;
+}
+.ers .hold {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* switches */
+.ers .swl {
+  display: flex;
+  flex-direction: column;
+}
+.ers .sw-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.ers .sw-row > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+.ers .sw-row b {
+  display: block;
+  font-size: 13px;
+}
+.ers .sw-row small {
+  color: var(--dim);
+  font-size: 12px;
+}
+.ers .sw {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--line2);
+  flex: none;
+  transition: background 0.12s;
+}
+.ers .sw::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.12s;
+}
+.ers [aria-checked="true"] > .sw {
+  background: var(--accent);
+}
+.ers [aria-checked="true"] > .sw::after {
+  transform: translateX(12px);
+}
+/* checks */
+.ers .chk {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-radius: var(--r1);
+  background: var(--surface2);
+  font-size: 12px;
+  line-height: 18px;
+}
+.ers .chk i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 11px;
+  text-align: center;
+  background: var(--surface3);
+  color: var(--muted);
+}
+.ers .chk.warn {
+  background: var(--amberS);
+  color: var(--text);
+}
+.ers .chk.warn i {
+  background: var(--amber);
+  color: #1a1305;
+}
+.ers .chk.ok i {
+  background: var(--ok);
+  color: #06140a;
+}
+.ers .pl {
+  counter-reset: pl;
+}
+.ers .pl li {
+  position: relative;
+  padding: 4px 0 4px 24px;
+  color: var(--muted);
+  font-size: 12px;
+  counter-increment: pl;
+}
+.ers .pl li::before {
+  content: counter(pl);
+  position: absolute;
+  left: 0;
+  color: var(--dim);
+}
+.ers .pl b {
+  color: var(--text);
+}
+/* Pokémon tab */
+.ers .pkgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 2px 8px;
+}
+.ers .pkrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px;
+  border-radius: var(--r1);
+  font-size: 12px;
+}
+.ers .pkrow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ers .pkrow:hover {
+  background: var(--surface2);
+}
+.ers .pki {
+  display: inline-block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background: var(--pki-src, none) no-repeat var(--x) var(--y);
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+.ers .pki.none {
+  background: none;
+}
+.ers .pki.sm {
+  width: 32px;
+  height: 28px;
+  margin: -4px -4px -2px -6px;
+  background-position: var(--x) calc(var(--y) - 2px);
+}
+.ers .pki.lg {
+  width: 64px;
+  height: 64px;
+  background-size: calc(var(--cols, 48) * 64px) auto;
+  background-position: calc(var(--x) * 2) calc(var(--y) * 2);
+}
+@keyframes ers-pkbob {
+  50% {
+    background-position: var(--x) calc(var(--y) - 32px);
+  }
+}
+.ers .pkrow:hover .pki {
+  animation: ers-pkbob 0.42s steps(1, end) infinite;
+}
+.ers .moncard {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.ers .use {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ers .u-r {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 80px 40px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.ers .u-n {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ers .bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface3);
+  overflow: hidden;
+}
+.ers .bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ================= popovers ================= */
+.ers .pop {
+  position: fixed;
+  z-index: 70;
+  width: max-content;
+  min-width: 240px;
+  max-width: min(400px, calc(100vw - 16px));
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surface2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.ers .pop h4 {
+  margin-bottom: 8px;
+}
+.ers .pop .hint {
+  margin: 8px 0 0;
+}
+.ers .pop .cl {
+  margin-top: 8px;
+}
+.ers .pop-f {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ers .pop input[type="text"],
+.ers .pop input[type="search"] {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--bg);
+}
+.ers .pop .big {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ers .pop .big input {
+  width: 96px;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--bg);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+.ers .pop .big .u {
+  color: var(--muted);
+  font-size: 15px;
+}
+.ers .pop .step {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r1);
+  background: var(--surface3);
+  font-size: 15px;
+  text-align: center;
+}
+.ers .pop input[type="range"] {
+  width: 100%;
+  margin: 12px 0 4px;
+  accent-color: var(--accent);
+}
+.ers .pop .pre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.ers .pop .bulk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px;
+  border-radius: var(--r1);
+  background: var(--amberS);
+  font-size: 12px;
+}
+.ers .opts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ers .opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--r1);
+  text-align: left;
+}
+.ers .opt > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.ers .opt small {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+}
+.ers .opt:hover:not(:disabled),
+.ers .opt.kb {
+  background: var(--surface3);
+}
+.ers .opt.on {
+  color: var(--accent);
+}
+.ers .opt.off {
+  opacity: 0.55;
+}
+.ers .opt.off small {
+  color: var(--amber);
+}
+.ers .opt .g {
+  margin-top: 6px;
+}
+.ers .tick {
+  color: var(--accent);
+}
+.ers .grp {
+  margin: 8px 8px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.ers .pop .grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.ers .pop .grid button {
+  padding: 2px;
+  border-radius: var(--r1);
+  border: 1px solid transparent;
+}
+.ers .pop .grid button.on {
+  border-color: var(--accent);
+}
+.ers .menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+}
+.ers .mi {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--r1);
+  text-align: left;
+}
+.ers .mi:hover {
+  background: var(--surface3);
+}
+.ers .mi.bad {
+  color: var(--bad);
+}
+
+/* ================= toast, palette, drawer ================= */
+.ers .toast {
+  position: fixed;
+  z-index: 80;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surface3);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.ers .toast .lk {
+  white-space: nowrap;
+}
+.ers .pal {
+  position: fixed;
+  z-index: 70;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surface2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.ers .pal .it {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--r1);
+}
+.ers .pal .it.kb,
+.ers .pal .it:hover {
+  background: var(--surface3);
+}
+.ers .pal .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ers .pal .t small,
+.ers .pal .r {
+  color: var(--dim);
+  font-size: 12px;
+}
+.ers .pal mark {
+  background: none;
+  color: var(--accent);
+}
+.ers .scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(5, 7, 12, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.ers .scrim.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ers .drawer {
+  position: fixed;
+  z-index: 51;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100vw);
+  border-left: 1px solid var(--line2);
+  background: var(--surface);
+  transform: translateX(100%);
+  transition: transform 0.2s;
+}
+.ers .drawer.open {
+  transform: none;
+}
+.ers .dhead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 16px 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.ers .dhead > div {
+  flex: 1;
+}
+.ers .dhead h3 {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.ers .dhead p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ers .dbody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ers .saves {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.ers .ln {
+  display: flex;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.ers .ln i {
+  font-style: normal;
+  font-weight: 700;
+}
+.ers .ln.add {
+  background: var(--okS);
+}
+.ers .ln.add i {
+  color: var(--ok);
+}
+.ers .ln.del {
+  background: var(--badS);
+  color: var(--muted);
+}
+.ers .ln.del i {
+  color: var(--bad);
+}
+.ers .dacts {
+  display: flex;
+  gap: 8px;
+}
+.ers .dacts .btn {
+  flex: 1;
+  height: 40px;
+}
+
+/* ================= motion ================= */
+.ers .flip-in {
+  animation: ers-in 0.25s ease-out;
+}
+@keyframes ers-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ers *,
+  .ers *::before,
+  .ers *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ============================================================================
+   BATTLE FRONTIER EMERALD V4 — True Moodboard Ability Studio Tokens & Home
+   ============================================================================ */
+.ers {
+  --bg: #081211;
+  --surface: #102420;
+  --surface2: #16302a;
+  --surface3: #1e4239;
+  --line: #294e45;
+  --line2: #3c6d61;
+  --gold: #d9b15c;
+  --gold-bright: #f5d683;
+  --text: #f0f6f2;
+  --muted: #98bab0;
+  --dim: #6f9488;
+  --accent: #10b981;
+  --accentS: rgba(16, 185, 129, 0.18);
+  --amber: #f5b942;
+  --amberS: rgba(245, 185, 66, 0.18);
+  --ok: #22c55e;
+  --okS: rgba(34, 197, 94, 0.18);
+  --bad: #f43f5e;
+  --badS: rgba(244, 63, 94, 0.18);
+  --violet: #a78bfa;
+  --ui: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --disp: "Cinzel", "Space Grotesk", Georgia, serif;
+  --pix: "Pixelify Sans", "JetBrains Mono", ui-monospace, monospace;
+  --r1: 8px;
+  --r2: 12px;
+  background: radial-gradient(960px 460px at 50% -90px, rgba(24, 122, 92, 0.2), transparent 64%), #081211;
+  color: var(--text);
+}
+
+/* Studio Header with Brushed Gold Accent Line & Holders Medallion */
+.ers .sh {
+  background: linear-gradient(90deg, #0d231f 0%, #153b31 50%, #0d231f 100%);
+  border-bottom: 1.5px solid rgba(217, 177, 92, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 214, 131, 0.18),
+    0 4px 18px rgba(0, 0, 0, 0.45);
+}
+.ers .sh .brand {
+  font-family: var(--disp);
+  font-weight: 700;
+  color: #f9e4ad;
+  letter-spacing: 0.04em;
+}
+.ers .sh .idn h2,
+.ers .sh .idn .nm {
+  font-family: var(--disp);
+  color: #fff6dc;
+  letter-spacing: 0.02em;
+}
+.ers .sh .mons-lk {
+  background: linear-gradient(180deg, #173830 0%, #0e241e 100%);
+  border: 1.5px solid rgba(217, 177, 92, 0.65);
+  border-radius: 999px;
+  padding: 2px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.22);
+}
+.ers .sh .mons-lk:hover {
+  border-color: var(--gold-bright);
+}
+.ers .sh .btn.primary,
+.ers .btn.primary {
+  background: linear-gradient(180deg, #f7e9c7 0%, #d8b56c 100%);
+  border: 1.5px solid #fff3d1;
+  color: #181103;
+  font-weight: 800;
+  box-shadow:
+    0 3px 14px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 #ffffff;
+}
+.ers .sh .pill.chk-p.ok {
+  background: linear-gradient(180deg, #1ec990 0%, #0d825b 100%);
+  border-color: #6ee7b7;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.36);
+}
+.ers .sh .pill.chk-p.note {
+  background: linear-gradient(180deg, rgba(245, 185, 66, 0.28), rgba(180, 120, 20, 0.28));
+  border-color: var(--gold-bright);
+  color: #fef08a;
+}
+
+/* Sculpted Wax Seal Coverage Badges (.bkt) — Screen 18B! */
+.ers .bkt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.ers .bkt.full {
+  background: radial-gradient(circle at 30% 25%, #34d399, #059669 70%, #065f46 100%);
+  border: 1.5px solid #a7f3d0;
+  color: #031f16;
+}
+.ers .bkt.partly {
+  background: radial-gradient(circle at 30% 25%, #fde68a, #d99b26 70%, #925f0c 100%);
+  border: 1.5px solid #fff5cc;
+  color: #1c1202;
+}
+.ers .bkt.one,
+.ers .bkt.locked {
+  background: radial-gradient(circle at 30% 25%, #c4b5fd, #7c3aed 70%, #4c1d95 100%);
+  border: 1.5px solid #ede9fe;
+  color: #ffffff;
+}
+
+.ers .pop {
+  background: linear-gradient(180deg, #142d27 0%, #0c1d1a 100%);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75);
+}
+/* V5 Hand-Painted Sculpted 3D Wax Seals on Coverage Pills (.bkt) */
+.ers .bkt::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  flex: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+.ers .bkt.full::before {
+  background-image: url("./assets/ui/seal-emerald.webp");
+}
+.ers .bkt.partly::before {
+  background-image: url("./assets/ui/seal-gold.webp");
+}
+.ers .bkt.one::before,
+.ers .bkt.locked::before {
+  background-image: url("./assets/ui/seal-amethyst.webp");
+}
+
+/* V5 Sculpted 3D Wax Seal Medallions on exact .ers .bfb badges */
+.ers .bfb {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 5px !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+}
+.ers .bfb::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  flex: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+.ers .bfb.ok::before,
+.ers .bfb.full::before,
+.ers .bfb.bfb-full::before {
+  background-image: url("./assets/ui/seal-emerald.webp");
+}
+.ers .bfb.part::before,
+.ers .bfb.partly::before,
+.ers .bfb.warn::before,
+.ers .bfb.mid::before,
+.ers .bfb.bfb-part::before {
+  background-image: url("./assets/ui/seal-gold.webp");
+}
+.ers .bfb.one::before,
+.ers .bfb.pkg::before,
+.ers .bfb.raw::before,
+.ers .bfb.dim::before,
+.ers .bfb.no::before,
+.ers .bfb.bfb-one::before {
+  background-image: url("./assets/ui/seal-amethyst.webp");
+}
+
+/* V7: Remove redundant Assignments button in Studio header (handled directly in Pokédex Hub) */
+.ers .sh-acts [data-act="assign"] {
+  display: none !important;
+}

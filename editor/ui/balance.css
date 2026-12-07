@@ -1,0 +1,3500 @@
+/* Battle Frontier Emerald: balance surface. Loaded after the inline styles so it wins without !important.
+   Roots: .bal-shell (Balance Knobs), .tour-wrap (Tournaments), .stats-shell (Stats & Formulas). */
+
+/* =========================================================================
+   Balance Knobs — layout
+   ========================================================================= */
+.bal-shell {
+  --bk-sticky: 76px; /* below the sticky pillar sub-bar */
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: var(--bf-4);
+  align-items: start;
+  padding: var(--bf-4) var(--bf-5) var(--bf-8);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-md) / 1.4 var(--bf-font-ui);
+}
+.bal-shell:not(:has(.bal-jump)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bal-deck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-4);
+  min-width: 0;
+}
+.stats-shell code,
+.tour-wrap code {
+  font-variant-ligatures: none;
+  font-feature-settings:
+    "calt" 0,
+    "liga" 0;
+}
+
+/* ---- Section jump rail ------------------------------------------------- */
+.bal-shell .bal-jump {
+  position: sticky;
+  top: var(--bk-sticky);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: calc(100vh - var(--bk-sticky) - 96px);
+  overflow-y: auto;
+  padding: var(--bf-2);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  box-shadow: var(--bf-sh-1);
+}
+.bal-shell .bal-jump-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-2);
+  margin-bottom: var(--bf-1);
+  border-bottom: 1px solid var(--bf-line);
+}
+.bal-shell .bal-jump-total {
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  color: var(--bf-text-3);
+}
+.bal-shell .bal-jump-btn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-2);
+  width: 100%;
+  min-height: var(--bf-h-lg);
+  padding: var(--bf-1) var(--bf-2);
+  border: 1px solid transparent;
+  border-radius: var(--bf-r);
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-sm) / 1.25 var(--bf-font-ui);
+  text-align: left;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.bal-shell .bal-jump-btn:hover:not(:disabled) {
+  background: var(--bf-s3);
+  border-color: var(--bf-line-2);
+  color: var(--bf-text);
+}
+.bal-shell .bal-jump-btn:active:not(:disabled) {
+  transform: none;
+  background: var(--bf-s4);
+}
+.bal-shell .bal-jump-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+/* The active row's plate is the gliding .bal-jump-ind (V9 layer); the row itself only lights its text. */
+.bal-shell .bal-jump-btn.active {
+  color: var(--bf-gold-hi);
+}
+.bal-shell .bal-jump-ico {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+.bal-shell .bal-jump-ico img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+.bal-shell .bal-jump-name {
+  min-width: 0;
+  white-space: nowrap;
+}
+.bal-shell .bal-jump-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.bal-shell .bal-jump-cnt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  color: var(--bf-text-3);
+}
+.bal-shell .bal-jump-btn.active .bal-jump-cnt {
+  color: var(--bf-gold);
+}
+.bal-shell .bal-jump-mod {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bf-gold);
+  box-shadow: 0 0 0 2px rgba(217, 177, 92, 0.22);
+}
+/* ---- Toolbar: filters, query echo, count, validation note --------------- */
+.bal-shell .bk-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--bf-2) var(--bf-3);
+  min-height: var(--bf-h);
+  white-space: nowrap;
+}
+.bal-shell .bk-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+}
+.bal-shell .bf-chip.bk-filter {
+  height: var(--bf-h-sm);
+}
+.bal-shell .bf-chip.bk-filter:active:not(:disabled) {
+  transform: none;
+}
+.bal-shell .bk-query {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-width: 0;
+  color: var(--bf-text-2);
+  font-size: var(--bf-fs-sm);
+}
+.bal-shell .bk-query q {
+  display: inline-block;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  color: var(--bf-gold-hi);
+  font-family: var(--bf-font-num);
+}
+.bal-shell .bk-count {
+  margin-left: auto;
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  color: var(--bf-text-3);
+}
+.bal-shell .bk-guard {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: var(--bf-r-pill);
+  background: rgba(16, 185, 129, 0.08);
+  color: #a7f3d0;
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  cursor: help;
+}
+.bal-shell .bk-guard svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* ---- Section card + header ---------------------------------------------- */
+.bal-shell .bk-sec {
+  scroll-margin-top: var(--bk-sticky);
+  min-width: 0;
+  padding: var(--bf-1) var(--bf-2) var(--bf-2);
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 / 22px stretch;
+  background: var(--bf-s1) padding-box;
+}
+.bal-shell .bk-sec-head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-3);
+  padding: var(--bf-1) var(--bf-1) var(--bf-3);
+  margin-bottom: var(--bf-1);
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+}
+.bal-shell .bk-sec-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--bf-r);
+  background: radial-gradient(circle at 50% 40%, rgba(217, 177, 92, 0.16), transparent 70%);
+}
+.bal-shell .bk-sec-ico img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+.bal-shell .bk-sec-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bal-shell .bk-sec-title {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 700 var(--bf-fs-xl) / 1.2 var(--bf-font-display);
+  letter-spacing: 0.03em;
+  color: var(--bf-gold-hi);
+}
+.bal-shell .bk-sec-meta {
+  font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+  color: var(--bf-text-3);
+}
+.bal-shell .bk-sec-side {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.bal-shell .bk-sec-body {
+  /* One column grid for every wide knob kind: kind · label · chart · values · status. */
+  --bk-cols: 24px minmax(232px, 1fr) 64px minmax(0, 460px) 112px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-3);
+  padding-top: var(--bf-2);
+}
+
+/* =========================================================================
+   Knob rows (shared grid). Every knob in a ledger is a tile: gradient card, gold
+   specular rim, 8px gutters; state shows as a 3px edge (gold overridden, champagne
+   unsaved, ruby invalid).
+   ========================================================================= */
+.bal-shell .bk-ledger {
+  /* ledger values never need the matrix's 10-cell width: ≤5 cells × 64px, so the name column breathes */
+  --bk-cols: 24px minmax(232px, 1fr) 64px minmax(0, 352px) 112px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+}
+.bal-shell .bk-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--bk-cols);
+  grid-template-areas:
+    "kind label viz val status"
+    ".    err   err err err";
+  align-items: center;
+  column-gap: var(--bf-2);
+  flex-wrap: nowrap;
+}
+.bal-shell .bk-ledger > .bk-row {
+  --bk-edge: transparent;
+  --bk-depth: var(--bf-sh-1);
+  padding: var(--bf-3);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow:
+    inset 3px 0 0 var(--bk-edge),
+    var(--bf-rim),
+    var(--bk-depth);
+  overflow: hidden;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease);
+}
+/* antique-gold sheen that sweeps once across a card on hover */
+.bal-shell .bk-ledger > .bk-row::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.07), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.bal-shell .bk-ledger > .bk-row:hover {
+  --bk-depth: var(--bf-sh-2);
+  border-color: var(--bf-line-gold-soft);
+}
+.bal-shell .bk-ledger > .bk-row:hover::after {
+  animation: bf-sheen 900ms var(--bf-ease-out);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row:hover {
+  --bk-depth: var(--bf-sh-3);
+  transform: translateY(var(--bf-lift));
+}
+.bal-shell .bk-ledger > .bk-row.is-over {
+  --bk-edge: var(--bf-gold);
+}
+.bal-shell .bk-ledger > .bk-row.dirty {
+  --bk-edge: var(--bf-champagne);
+  border-color: rgba(245, 185, 66, 0.45);
+  background:
+    linear-gradient(180deg, rgba(245, 185, 66, 0.07), rgba(245, 185, 66, 0.02)),
+    linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+}
+.bal-shell .bk-ledger > .bk-row.is-err {
+  --bk-edge: var(--bf-ruby);
+  border-color: rgba(244, 63, 94, 0.5);
+  background:
+    linear-gradient(180deg, rgba(244, 63, 94, 0.08), rgba(244, 63, 94, 0.02)),
+    linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+}
+.bal-shell .bk-ledger > .bk-row.sug-land {
+  --bk-edge: var(--bf-gold-hi);
+  --bk-depth: var(--bf-glow-gold);
+  border-color: var(--bf-gold);
+}
+.bal-shell .bk-row > .bk-body {
+  grid-area: val;
+  align-self: start;
+}
+/* Keyed tables, curves and lists of 6+ values: the name line spans the card, values run full width beneath. */
+.bal-shell .bk-row.bk-k-map,
+.bal-shell .bk-row.bk-k-pairs,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) {
+  row-gap: var(--bf-2);
+}
+.bal-shell .bk-row.bk-k-map > .klabel,
+.bal-shell .bk-row.bk-k-pairs > .klabel,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .klabel {
+  grid-column: 2 / 5;
+}
+.bal-shell .bk-row.bk-k-map > .bk-body,
+.bal-shell .bk-row.bk-k-pairs > .bk-body {
+  grid-area: auto;
+  grid-column: 2 / -1;
+  grid-row: 2;
+}
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .bk-body {
+  grid-area: auto;
+  grid-column: 2 / 5;
+  grid-row: 2;
+}
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .bk-viz {
+  grid-area: auto;
+  grid-column: 5;
+  grid-row: 2;
+  align-self: end;
+  height: var(--bf-h);
+}
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) .bk-cells.bal-matrix-row {
+  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+}
+.bal-shell .bk-row.bk-k-map > .bk-err,
+.bal-shell .bk-row.bk-k-pairs > .bk-err,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .bk-err {
+  grid-row: 3;
+}
+.bal-shell .bk-row.bk-k-map > .bk-viz,
+.bal-shell .bk-row.bk-k-pairs > .bk-viz {
+  display: none;
+}
+.bal-shell .bk-row > .sug-ctx {
+  grid-column: 1 / -1;
+}
+
+/* Single values and switches: two knob cards per row (moodboard console density); card anatomy in the V9 layer. */
+.bal-shell .bk-ledger.is-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bal-shell .bk-ledger.is-duo:has(> .bk-row:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* kind tile: a small round jewel (scalar gauge, list bars, keyed rows, curve steps) */
+.bal-shell .bk-kind {
+  grid-area: kind;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--bf-s4), var(--bf-s1) 72%);
+  box-shadow:
+    var(--bf-rim),
+    0 2px 4px rgba(0, 0, 0, 0.45);
+  color: var(--bf-text-3);
+  cursor: help;
+}
+.bal-shell .bk-kind svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bal-shell .bk-kind-matrix,
+.bal-shell .bk-kind-array {
+  color: var(--bf-emerald-hi);
+}
+.bal-shell .bk-kind-map {
+  color: var(--bf-sapphire);
+}
+.bal-shell .bk-kind-pairs {
+  color: var(--bf-amethyst);
+}
+.bal-shell .bk-kind-switch,
+.bal-shell .bk-kind-scalar {
+  color: var(--bf-gold);
+}
+.bal-shell .klabel {
+  grid-area: label;
+  align-self: start;
+  min-width: 0;
+  width: auto;
+}
+.bal-shell .bk-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 24px;
+}
+/* Dirty dot pins to the kind tile's corner so it never reflows the label. */
+.bal-shell .bk-dot {
+  position: absolute;
+  top: -3px;
+  left: -13px;
+  display: block;
+  width: 8px;
+  height: 8px;
+  line-height: 0;
+  pointer-events: none;
+}
+.bal-shell .bk-dot .bf-dirty-dot {
+  pointer-events: auto;
+}
+.bal-shell .bk-mxrow .bk-dot {
+  top: 50%;
+  left: -14px;
+  margin-top: -4px;
+}
+.bal-shell .bk-mxrow .bk-name {
+  white-space: nowrap;
+}
+.bal-shell .bk-label {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-md) / 1.3 var(--bf-font-ui);
+}
+.bal-shell .bk-help {
+  margin: 2px 0 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+  max-width: 64ch;
+}
+.bal-shell .bk-adv {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid rgba(245, 185, 66, 0.5);
+  border-radius: var(--bf-r-xs);
+  background: rgba(245, 185, 66, 0.1);
+  color: #fde3a7;
+  font: 700 10px / 1 var(--bf-font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: help;
+}
+.bal-shell .bk-fx {
+  display: inline-grid;
+  place-items: center;
+  height: var(--bf-h-xs);
+  padding: 0 6px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-xs);
+  background: transparent;
+  color: var(--bf-gold);
+  font: italic 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  cursor: pointer;
+}
+.bal-shell .bk-name > .sug-ent {
+  height: var(--bf-h-xs);
+  cursor: pointer;
+}
+.bal-shell .bk-fx:hover:not(:disabled) {
+  border-color: var(--bf-gold);
+  background: rgba(217, 177, 92, 0.12);
+  color: var(--bf-gold-hi);
+}
+.bal-shell .bk-fx:active:not(:disabled) {
+  transform: none;
+}
+.bal-shell .bk-fx:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+
+/* difficulty crests (knob rows, map entries, telemetry tables) */
+.bal-shell .bal-diff-tag,
+.stats-shell .bal-diff-tag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid;
+  border-radius: var(--bf-r-xs);
+  font: 800 9.5px / 1 var(--bf-font-num);
+  letter-spacing: 0.06em;
+  flex: none;
+}
+.bal-shell .bd-youngster,
+.stats-shell .bd-youngster {
+  border-color: #86efac;
+  background: linear-gradient(180deg, #16a34a, #15803d);
+  color: #f0fdf4;
+}
+.bal-shell .bd-ace,
+.stats-shell .bd-ace {
+  border-color: #93c5fd;
+  background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  color: #eff6ff;
+}
+.bal-shell .bd-elite,
+.stats-shell .bd-elite {
+  border-color: #fef08a;
+  background: linear-gradient(180deg, #eab308, #b45309);
+  color: #1a1002;
+}
+.bal-shell .bd-hell,
+.stats-shell .bd-hell {
+  border-color: #fda4af;
+  background: linear-gradient(180deg, #e11d48, #9f1239);
+  color: #fff1f2;
+}
+.stats-shell .st-diff {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  color: var(--bf-text);
+  white-space: nowrap;
+}
+
+/* viz column: gauge / sparkline */
+.bal-shell .bk-viz {
+  grid-area: viz;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.bal-shell .bk-viz:empty {
+  visibility: hidden;
+}
+.bal-shell .bal-spark {
+  display: block;
+  width: 64px;
+  height: 24px;
+  overflow: visible;
+}
+.bal-shell .bal-spark path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bal-shell .bk-spark-cur {
+  stroke: var(--bf-emerald-hi);
+  stroke-width: 1.75;
+  filter: drop-shadow(0 0 3px rgba(52, 211, 153, 0.7));
+}
+.bal-shell .bal-spark.is-chg .bk-spark-cur {
+  stroke: var(--bf-champagne);
+  filter: drop-shadow(0 0 3px rgba(245, 185, 66, 0.7));
+}
+.bal-shell .bk-spark-def {
+  stroke: var(--bf-text-3);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 2.5;
+}
+.bal-shell .bk-spark-area {
+  fill: url(#bk-g-em);
+}
+.bal-shell .bal-spark.is-chg .bk-spark-area {
+  fill: url(#bk-g-gold);
+}
+.bal-shell .bk-spark-end {
+  fill: var(--bf-emerald-hi);
+  filter: drop-shadow(0 0 2px rgba(52, 211, 153, 0.9));
+}
+.bal-shell .bal-spark.is-chg .bk-spark-end {
+  fill: var(--bf-champagne);
+  filter: drop-shadow(0 0 2px rgba(245, 185, 66, 0.9));
+}
+.bal-shell .bk-gauge {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  cursor: help;
+}
+.bal-shell .bk-gauge-track {
+  position: relative;
+  height: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+}
+.bal-shell .bk-gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--v);
+  min-width: 2px;
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.45);
+}
+.bal-shell .bk-gauge.is-over .bk-gauge-fill {
+  background: linear-gradient(90deg, var(--bf-gold-lo), var(--bf-champagne));
+}
+.bal-shell .bk-gauge-def {
+  position: absolute;
+  top: -4px;
+  left: var(--d);
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--bf-gold-hi);
+  box-shadow: 0 0 0 1px var(--bf-s0);
+}
+.bal-shell .bk-gauge-ends {
+  display: flex;
+  justify-content: space-between;
+  font: 500 var(--bf-fs-micro) / 1 var(--bf-font-num);
+  color: var(--bf-text-3);
+}
+
+/* control column */
+.bal-shell .bk-ctl {
+  grid-area: ctl;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+/* value field: a recessed well; overridden fields carry the spec-09 folded champagne corner */
+.bal-shell .bk-field {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  width: 100%;
+  height: var(--bf-h);
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-1) var(--bf-ease);
+}
+.bal-shell .bk-field:hover {
+  border-color: var(--bf-line-gold);
+}
+.bal-shell .bk-field:focus-within {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    var(--bf-well),
+    0 0 0 3px rgba(245, 214, 131, 0.18),
+    0 0 12px rgba(245, 214, 131, 0.25);
+}
+.bal-shell .bk-row.is-over > .bk-ctl .bk-field::after,
+.bal-shell .bk-entry.is-over .bk-field::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: 4px solid transparent;
+  border-top-color: var(--bf-champagne);
+  border-right-color: var(--bf-champagne);
+  pointer-events: none;
+}
+.bal-shell .bk-field.is-dirty {
+  border-color: var(--bf-champagne);
+  background: rgba(245, 185, 66, 0.08);
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
+}
+.bal-shell .bk-field.is-err {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.1);
+  animation: none;
+}
+.bal-shell .bk-in {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--bf-2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.bal-shell .bk-in:focus-visible {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+/* Units read as a quiet suffix of the value ("1.2 ×", "3,000 ₽"), never as a boxed button. */
+.bal-shell .bk-pre,
+.bal-shell .bk-unit {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0 var(--bf-2) 0 0;
+  background: transparent;
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bal-shell .bk-pre {
+  padding: 0 0 0 var(--bf-2);
+}
+.bal-shell .bk-field:has(.bk-unit) .bk-in {
+  padding-right: var(--bf-1);
+}
+.bal-shell input[type="number"]::-webkit-inner-spin-button,
+.bal-shell input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.bal-shell input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* switch */
+.bal-shell .bk-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-2) 0 var(--bf-1);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  cursor: pointer;
+}
+.bal-shell .bk-switch:hover:not(:disabled) {
+  border-color: var(--bf-gold);
+  background: var(--bf-s2);
+}
+.bal-shell .bk-switch:active:not(:disabled) {
+  transform: none;
+}
+.bal-shell .bk-switch:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.bal-shell .bk-switch-track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s3);
+  transition: background-color var(--bf-dur-2) var(--bf-ease);
+}
+.bal-shell .bk-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bf-text-2);
+  transition: transform var(--bf-dur-2) var(--bf-ease);
+}
+.bal-shell .bk-switch[aria-checked="true"] .bk-switch-track {
+  background: var(--bf-emerald);
+}
+.bal-shell .bk-switch[aria-checked="true"] .bk-switch-thumb {
+  transform: translateX(16px);
+  background: #f2fff9;
+}
+.bal-shell .bk-switch[aria-checked="true"] {
+  color: #d6fff0;
+}
+.bal-shell .bk-switch-txt {
+  min-width: 22px;
+}
+
+/* status column: vs default */
+.bal-shell .bk-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--bf-1);
+  min-width: 0;
+}
+.bal-shell .bk-st {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  text-align: right;
+}
+/* delta badge: ▲/▼ + signed delta in a tactile champagne pill, "was X" beneath */
+.bal-shell .bk-st b {
+  font: 700 var(--bf-fs-sm) / 1.1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  color: var(--bf-gold-hi);
+  white-space: nowrap;
+}
+.bal-shell .bk-st small {
+  font: 500 var(--bf-fs-micro) / 1.1 var(--bf-font-ui);
+  color: var(--bf-text-3);
+  white-space: nowrap;
+}
+.bal-shell .bk-st.is-def b {
+  font: 600 var(--bf-fs-xs) / 1.1 var(--bf-font-ui);
+  color: var(--bf-text-3);
+}
+.bal-shell .bk-st.is-bad b {
+  color: #fecdd3;
+}
+.bal-shell .bk-st.is-over {
+  cursor: help;
+}
+.bal-shell .bk-st.is-over b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid rgba(245, 185, 66, 0.6);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, rgba(245, 185, 66, 0.26), rgba(156, 122, 53, 0.14));
+  box-shadow:
+    var(--bf-rim),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+  font-size: var(--bf-fs-xs);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.bal-shell .bk-st.is-over:hover b {
+  transform: translateY(var(--bf-lift));
+  box-shadow: var(--bf-glow-dirty);
+}
+.bal-shell .bk-st.is-up b::before,
+.bal-shell .bk-st.is-down b::before {
+  content: "";
+  border: 4px solid transparent;
+  border-top-width: 0;
+  border-bottom: 5px solid currentColor;
+}
+.bal-shell .bk-st.is-down b::before {
+  border-top: 5px solid currentColor;
+  border-bottom-width: 0;
+}
+.bal-shell .bk-reset,
+.bal-shell .bk-mini-reset {
+  display: inline-grid;
+  place-items: center;
+  height: var(--bf-h-xs);
+  min-width: var(--bf-h-xs);
+  padding: 0 6px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-s2);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform var(--bf-dur-3) var(--bf-ease-spring),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+/* the knob reset is a round coin that winds back on hover and presses in */
+.bal-shell .bk-reset {
+  width: var(--bf-h-xs);
+  padding: 0;
+  border-radius: 50%;
+}
+.bal-shell .bk-reset:hover:not(:disabled),
+.bal-shell .bk-mini-reset:hover:not(:disabled) {
+  border-color: var(--bf-gold);
+  background: var(--bf-s3);
+  color: var(--bf-gold-hi);
+}
+.bal-shell .bk-reset:hover:not(:disabled) {
+  transform: rotate(-180deg);
+}
+.bal-shell .bk-reset:active:not(:disabled) {
+  transform: rotate(-180deg) scale(0.9);
+  background: var(--bf-s4);
+}
+.bal-shell .bk-mini-reset:active:not(:disabled) {
+  transform: scale(0.95);
+  background: var(--bf-s4);
+}
+.bal-shell .bk-reset:focus-visible,
+.bal-shell .bk-mini-reset:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.bal-shell .bk-err {
+  grid-area: err;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: #fb7185;
+  font: 600 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+}
+.bal-shell .bk-err:empty {
+  display: none;
+}
+.bal-shell .bk-err:not(:empty)::before {
+  content: "▲";
+  flex: none;
+  color: var(--bf-ruby);
+  font-size: 9px;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+
+/* =========================================================================
+   Reward-tier matrix
+   ========================================================================= */
+.bal-shell .bk-matrix {
+  display: flex;
+  flex-direction: column;
+  padding: var(--bf-2) 0;
+  border-bottom: 1px solid var(--bf-line);
+}
+.bal-shell .bk-mx-head,
+.bal-shell .bk-matrix .bk-mxrow {
+  display: grid;
+  grid-template-columns: var(--bk-cols);
+  column-gap: var(--bf-2);
+  align-items: center;
+}
+.bal-shell .bk-mx-tiers,
+.bal-shell .bk-mxrow .bk-cells.bal-matrix-row {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: var(--bf-1);
+  grid-column: 4;
+  grid-row: 1;
+  min-width: 0;
+}
+.bal-shell .bk-mx-head {
+  padding: 0 var(--bf-2) var(--bf-2);
+}
+.bal-shell .bk-mx-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  grid-column: 1 / 4;
+  min-width: 0;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-sm) / 1.2 var(--bf-font-ui);
+}
+.bal-shell .bk-mx-title svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--bf-emerald-hi);
+  stroke-width: 1.4;
+}
+.bal-shell .bk-mx-title em {
+  flex-basis: 100%;
+  padding-left: 20px;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-micro) / 1.2 var(--bf-font-ui);
+  font-style: normal;
+}
+.bal-shell .bal-roman-shield {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  border: 1px solid #f8e3a8;
+  border-radius: 4px 4px 10px 10px;
+  background: linear-gradient(180deg, #e9c878 0%, #a27c34 100%);
+  color: #1d1505;
+  font: 800 var(--bf-fs-xs) / 1 var(--bf-font-display);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  cursor: help;
+}
+.bal-shell .bk-matrix .bk-mxrow {
+  grid-template-areas: none;
+  row-gap: var(--bf-1);
+  padding: var(--bf-1) var(--bf-2);
+  border-bottom: 0;
+  border-radius: var(--bf-r-sm);
+}
+.bal-shell .bk-mxrow .klabel {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+}
+.bal-shell .bk-mxrow .bk-name {
+  flex-wrap: nowrap;
+}
+.bal-shell .bk-mxrow .bk-label {
+  font-size: var(--bf-fs-sm);
+}
+.bal-shell .bk-mxrow .bk-viz {
+  grid-column: 3;
+  grid-row: 1;
+}
+.bal-shell .bk-mxrow .bk-status {
+  grid-column: 5;
+  grid-row: 1;
+}
+.bal-shell .bk-mxrow .bk-err {
+  grid-column: 2 / -1;
+  grid-row: 2;
+}
+.bal-shell .bk-mxrow > .sug-ctx {
+  grid-row: 3;
+}
+/* I–X cells are faceted gems: specular top, shadowed base; the body saturates with the
+   block-relative value (--heat), overridden tiers turn topaz, invalid ones ruby. */
+.bal-shell .bk-cin {
+  width: 100%;
+  min-width: 0;
+  height: var(--bf-h);
+  padding: 0 2px;
+  border: 1px solid color-mix(in srgb, var(--bf-emerald-hi) calc(var(--heat, 0) * 55%), rgba(255, 255, 255, 0.08));
+  border-radius: var(--bf-r-sm);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.09),
+      rgba(255, 255, 255, 0) 46%,
+      rgba(0, 0, 0, 0.18) 54%,
+      rgba(0, 0, 0, 0.28)
+    ),
+    color-mix(in srgb, #0f5e47 calc(var(--heat, 0) * 100%), #0a1b18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+  color: #ecfdf5;
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+  transition:
+    transform var(--bf-dur-2) var(--bf-ease-spring),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease);
+}
+.bal-shell .bk-cin:hover {
+  transform: translateY(var(--bf-lift));
+  border-color: var(--bf-line-gold);
+}
+.bal-shell .bk-cin:focus-visible {
+  outline: none;
+  transform: scale(1.08);
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 0 2px rgba(245, 214, 131, 0.35),
+    0 0 14px rgba(245, 214, 131, 0.45);
+}
+.bal-shell .bk-cin.is-chg {
+  border-color: #f8d27a;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22),
+      rgba(255, 255, 255, 0) 46%,
+      rgba(0, 0, 0, 0.12) 54%,
+      rgba(0, 0, 0, 0.24)
+    ),
+    linear-gradient(180deg, #c98f26, #8a5a12);
+  color: #fff8e6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 10px rgba(245, 185, 66, 0.35);
+}
+.bal-shell .bk-cin.is-bad {
+  border-color: #fb7185;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.16),
+      rgba(255, 255, 255, 0) 46%,
+      rgba(0, 0, 0, 0.14) 54%,
+      rgba(0, 0, 0, 0.26)
+    ),
+    linear-gradient(180deg, #be123c, #7f1d32);
+  color: #fff1f2;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0 10px rgba(244, 63, 94, 0.4);
+}
+
+/* =========================================================================
+   Value lists (non-tier arrays)
+   ========================================================================= */
+.bal-shell .bk-body {
+  min-width: 0;
+}
+.bal-shell .bk-body .bk-cells.bal-matrix-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cells), minmax(48px, 64px));
+  align-items: end;
+  gap: var(--bf-1);
+}
+.bal-shell .bk-cell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.bal-shell .bk-cell-k {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-micro) / 1.1 var(--bf-font-ui);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* =========================================================================
+   Keyed maps
+   ========================================================================= */
+.bal-shell .bk-map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 1), auto);
+  grid-auto-flow: column;
+  gap: var(--bf-1) var(--bf-5);
+}
+.bal-shell .bk-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px 104px 52px;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 32px;
+  padding: 2px var(--bf-1);
+  border-radius: var(--bf-r-sm);
+}
+.bal-shell .bk-map.has-lead .bk-entry {
+  grid-template-columns: 32px minmax(0, 1fr) 40px 104px 52px;
+}
+.bal-shell .bk-entry:hover {
+  background: rgba(26, 53, 48, 0.5);
+}
+.bal-shell .bk-entry-lead {
+  display: grid;
+  place-items: center start;
+}
+.bal-shell .bk-entry-lead img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+/* keys wrap rather than ellipsise (long challenge / biome names at 1280) */
+.bal-shell .bk-entry-k {
+  min-width: 0;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-sm) / 1.25 var(--bf-font-ui);
+  overflow-wrap: anywhere;
+  cursor: help;
+}
+.bal-shell .bk-bar {
+  position: relative;
+  height: 6px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  overflow: hidden;
+}
+.bal-shell .bk-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--v);
+  border-radius: inherit;
+  background: var(--bf-sapphire);
+  opacity: 0.75;
+}
+.bal-shell .bk-entry.is-over .bk-bar::after {
+  background: var(--bf-champagne);
+}
+.bal-shell .bk-entry .bk-field.is-sm {
+  width: 104px;
+}
+.bal-shell .bk-entry.is-over .bk-field {
+  border-color: var(--bf-champagne);
+  background: rgba(245, 185, 66, 0.08);
+}
+.bal-shell .bk-entry.is-bad .bk-field {
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.1);
+}
+.bal-shell .bk-entry .bk-unit {
+  min-width: 32px;
+  padding: 0 6px;
+}
+.bal-shell .bk-mini-reset.is-empty {
+  visibility: hidden;
+}
+
+/* =========================================================================
+   Pair ladders (curves)
+   ========================================================================= */
+.bal-shell .bk-pairs-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  align-items: start;
+  gap: var(--bf-4);
+}
+.bal-shell .bk-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--bf-2);
+  min-width: 0;
+}
+.bal-shell .bk-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--bf-h-sm);
+  padding: 0 2px 0 var(--bf-2);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-s0);
+  line-height: 1;
+}
+.bal-shell .bk-pair:focus-within {
+  border-color: var(--bf-gold-hi);
+  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+}
+.bal-shell .bk-pair.is-chg {
+  border-color: var(--bf-champagne);
+  background: rgba(245, 185, 66, 0.08);
+}
+.bal-shell .bk-pair-u {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+.bal-shell .bk-pair-arrow {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--bf-gold);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bal-shell .bk-pair-cell {
+  width: 44px;
+  height: var(--bf-h-xs);
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--bf-r-xs);
+  background: transparent;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-num);
+  text-align: center;
+}
+.bal-shell .bk-pair-cell:hover {
+  background: var(--bf-s2);
+}
+.bal-shell .bk-pair-cell:focus-visible {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+  background: var(--bf-s2);
+}
+.bal-shell .bk-pair-del {
+  display: grid;
+  place-items: center;
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bf-r-xs);
+  background: transparent;
+  color: var(--bf-text-3);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
+}
+.bal-shell .bk-pair:hover .bk-pair-del,
+.bal-shell .bk-pair:focus-within .bk-pair-del {
+  opacity: 1;
+}
+.bal-shell .bk-pair-del:hover:not(:disabled) {
+  border: 0;
+  background: rgba(244, 63, 94, 0.16);
+  color: #fecdd3;
+}
+.bal-shell .bk-pair-del:active:not(:disabled) {
+  transform: none;
+}
+.bal-shell .bk-pair-del:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.bal-shell .bk-pair-add {
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-3);
+  border: 1px dashed var(--bf-line-gold);
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-gold);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  cursor: pointer;
+}
+.bal-shell .bk-pair-add:hover:not(:disabled) {
+  border-color: var(--bf-gold-hi);
+  background: rgba(217, 177, 92, 0.1);
+  color: var(--bf-gold-hi);
+}
+.bal-shell .bk-pair-add:active:not(:disabled) {
+  transform: none;
+}
+.bal-shell .bk-pair-add:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+/* step chart: a recessed well with an emerald dome light; the curve glows, the default ladder is dashed gold */
+.bal-shell .bk-chart {
+  padding: var(--bf-1);
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  border-radius: var(--bf-r);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(16, 185, 129, 0.08), transparent 60%), var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.bal-shell .bk-step {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.bal-shell .bk-step-grid {
+  stroke: var(--bf-line);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.bal-shell .bk-step-axis {
+  stroke: var(--bf-line-2);
+  stroke-width: 1;
+}
+.bal-shell .bk-step-area {
+  fill: url(#bk-g-em);
+}
+.bal-shell .bk-step-line {
+  fill: none;
+  stroke: var(--bf-emerald-hi);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgba(52, 211, 153, 0.75));
+}
+.bal-shell .bk-step-def {
+  fill: none;
+  stroke: var(--bf-gold);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  opacity: 0.8;
+}
+.bal-shell .bk-step-pt {
+  fill: var(--bf-canvas);
+  stroke: var(--bf-emerald-hi);
+  stroke-width: 1.5;
+}
+.bal-shell .bk-step-tx {
+  fill: var(--bf-text-3);
+  font: 500 10px var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* empty state */
+.bal-shell .bk-empty {
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+}
+.bal-shell .bk-empty q {
+  color: var(--bf-gold-hi);
+  font-family: var(--bf-font-num);
+}
+
+/* Help text lives in the tooltip (label "i" / matrix label); the visible second line is the 1-line spec. */
+.bal-shell .bk-help {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.bal-shell .klabel {
+  position: relative;
+}
+.bal-shell .bk-meta {
+  margin: 2px 0 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-ui);
+}
+.bal-shell .bk-info {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--bf-text-3);
+  cursor: help;
+}
+.bal-shell .bk-info svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.bal-shell .bk-info:hover {
+  border-color: var(--bf-gold);
+  color: var(--bf-gold-hi);
+}
+.bal-shell .bk-mxrow .bk-label {
+  cursor: help;
+}
+.bal-shell .bk-pair .bk-pair-cell[data-pj="0"] {
+  width: 44px;
+  text-align: left;
+}
+.bal-shell .bk-pair-del svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bal-shell .bk-pair .bk-pair-cell[data-pj="1"] {
+  text-align: right;
+}
+
+/* =========================================================================
+   Tournaments
+   ========================================================================= */
+.tour-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-4);
+  max-width: none;
+  padding: var(--bf-4) var(--bf-5) var(--bf-8);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-md) / 1.4 var(--bf-font-ui);
+}
+.tour-wrap .bf-title {
+  font-size: var(--bf-fs-xl);
+}
+.tour-wrap .tr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--bf-3) var(--bf-4);
+}
+.tour-wrap .tr-sub {
+  margin: var(--bf-1) 0 0;
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-sm);
+}
+.tour-wrap .tr-auth {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.tour-wrap .tr-auth-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  cursor: help;
+}
+.tour-wrap .tr-auth-state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bf-text-dis);
+}
+.tour-wrap .tr-auth-state.is-ok {
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+.tour-wrap .tr-auth-state.is-ok::before {
+  background: var(--bf-emerald-hi);
+}
+.tour-wrap #tour-token {
+  width: 232px;
+}
+.tour-wrap .tr-alert {
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid rgba(244, 63, 94, 0.55);
+  border-radius: var(--bf-r);
+  background: rgba(244, 63, 94, 0.1);
+  color: #fecdd3;
+  font-size: var(--bf-fs-sm);
+}
+.tour-wrap .tr-alert.is-info {
+  border-color: color-mix(in srgb, var(--bf-sapphire) 55%, transparent);
+  background: color-mix(in srgb, var(--bf-sapphire) 10%, transparent);
+  color: var(--bf-text-2);
+}
+.tour-wrap .tr-alert.is-info b {
+  color: var(--bf-text);
+}
+.tour-wrap .tr-ghost {
+  display: grid;
+  gap: var(--bf-2);
+  margin-top: var(--bf-3);
+  padding: var(--bf-3) var(--bf-4);
+  border: 1px dashed var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  opacity: 0.72;
+}
+.tour-wrap .tr-ghost-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--bf-text-2);
+  font: 700 var(--bf-fs-md) / 1.2 var(--bf-font-display);
+}
+.tour-wrap .tr-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  align-items: start;
+  gap: var(--bf-4);
+}
+.tour-wrap .tr-card {
+  min-width: 0;
+  padding: var(--bf-4);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  box-shadow: var(--bf-sh-1);
+}
+.tour-wrap .tr-card-h {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: var(--bf-h-sm);
+  margin-bottom: var(--bf-3);
+}
+.tour-wrap .tr-card-h h3 {
+  margin: 0;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-lg) / 1.2 var(--bf-font-display);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.tour-wrap .tr-hint {
+  margin-left: auto;
+  min-width: 0;
+  text-align: right;
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-xs);
+}
+.tour-wrap details.tr-card > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.tour-wrap details.tr-card > summary::-webkit-details-marker {
+  display: none;
+}
+.tour-wrap details.tr-card > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-left: var(--bf-2);
+  border-right: 1.5px solid var(--bf-gold);
+  border-bottom: 1.5px solid var(--bf-gold);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--bf-dur-2) var(--bf-ease);
+}
+.tour-wrap details.tr-card[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+.tour-wrap details.tr-card:not([open]) > summary {
+  margin-bottom: 0;
+}
+.tour-wrap details.tr-card > summary:focus-visible {
+  outline: none;
+  border-radius: var(--bf-r-sm);
+  box-shadow: var(--bf-focus);
+}
+/* form */
+.tour-wrap .tr-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-4);
+}
+.tour-wrap .tr-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--bf-3);
+}
+.tour-wrap .tr-field {
+  display: grid;
+  gap: var(--bf-1);
+  min-width: 0;
+  margin: 0;
+}
+.tour-wrap .tr-field.is-wide {
+  grid-column: span 2;
+}
+.tour-wrap .tr-field > span:first-child {
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tour-wrap .tr-field .bf-input,
+.tour-wrap .tr-field .bf-select {
+  width: 100%;
+}
+.tour-wrap .tr-in {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.tour-wrap .tr-in em {
+  flex: none;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  font-style: normal;
+}
+.tour-wrap .bf-input,
+.tour-wrap .bf-select {
+  color-scheme: dark;
+}
+.tour-wrap .tr-rewards {
+  min-width: 0;
+  margin: 0;
+  padding: var(--bf-1) var(--bf-3) var(--bf-2);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+}
+.tour-wrap .tr-rewards legend {
+  padding: 0 var(--bf-1);
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tour-wrap .tr-rewards legend span {
+  color: var(--bf-text-3);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tour-wrap .tour-reward-place {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-1);
+  margin: 0;
+  padding: var(--bf-2) 0;
+  border-bottom: 1px dashed var(--bf-line);
+}
+.tour-wrap .tour-reward-place:last-child {
+  border-bottom: 0;
+}
+.tour-wrap .tr-place-h {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: var(--bf-h-sm);
+  font-size: var(--bf-fs-sm);
+}
+.tour-wrap .tr-place-none {
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-xs);
+}
+.tour-wrap .tr-place-none[hidden] {
+  display: none;
+}
+.tour-wrap .tr-medal {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #1d1505;
+  font: 800 9.5px / 1 var(--bf-font-num);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.tour-wrap .tr-medal-1 {
+  background: linear-gradient(180deg, #f5d683, #b88a2c);
+}
+.tour-wrap .tr-medal-2 {
+  background: linear-gradient(180deg, #eef2f5, #9aa6ae);
+}
+.tour-wrap .tr-medal-3 {
+  background: linear-gradient(180deg, #e4a87a, #9a5a2e);
+}
+.tour-wrap .tour-reward-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 0 30px;
+}
+.tour-wrap .tour-reward-row[hidden] {
+  display: none;
+}
+.tour-wrap .tour-reward-row .rw-type {
+  width: 152px;
+}
+.tour-wrap .tour-reward-row [data-f="species"] input,
+.tour-wrap .tour-reward-row [data-f="amount"] input {
+  width: 96px;
+}
+.tour-wrap .tour-reward-row [data-f="pool"] input {
+  width: 136px;
+}
+.tour-wrap .tour-reward-row [data-f="effect"] select {
+  width: 200px;
+}
+.tour-wrap .tour-reward-row [data-f="count"] input {
+  width: 56px;
+}
+.tour-wrap .tr-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bf-text-2);
+  font-size: var(--bf-fs-xs);
+}
+.tour-wrap .tr-check input {
+  padding: 0;
+  accent-color: var(--bf-emerald);
+}
+.tour-wrap .tr-rw-del {
+  display: grid;
+  place-items: center;
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-lg);
+}
+.tour-wrap .tr-rw-del:hover:not(:disabled) {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.12);
+  color: #fecdd3;
+}
+.tour-wrap .tr-rw-add {
+  align-self: flex-start;
+  height: var(--bf-h-xs);
+  margin-left: 30px;
+  padding: 0 var(--bf-2);
+  border: 1px dashed var(--bf-line-gold);
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-gold);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+.tour-wrap .tr-rw-add:hover:not(:disabled) {
+  border-color: var(--bf-gold-hi);
+  background: rgba(217, 177, 92, 0.1);
+  color: var(--bf-gold-hi);
+}
+.tour-wrap .tr-form-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.tour-wrap button:active:not(:disabled) {
+  transform: none;
+}
+/* list */
+.tour-wrap .tour-list {
+  display: grid;
+  gap: var(--bf-2);
+}
+.tour-wrap .tour-item {
+  display: grid;
+  /* fixed badge column so every entrant meter starts on the same x */
+  grid-template-columns: minmax(0, 1fr) 200px 104px;
+  align-items: center;
+  gap: var(--bf-4);
+  width: 100%;
+  padding: var(--bf-3);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-s2);
+  color: var(--bf-text);
+  text-align: left;
+  cursor: pointer;
+}
+.tour-wrap .tour-item:hover:not(:disabled) {
+  border-color: var(--bf-gold);
+  background: var(--bf-s3);
+}
+.tour-wrap .tour-item:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.tour-wrap .tr-item-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tour-wrap .tr-item-main b {
+  font: 600 var(--bf-fs-md) / 1.3 var(--bf-font-ui);
+}
+.tour-wrap .tr-item-main span,
+.tour-wrap .tr-item-cap {
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-xs);
+}
+.tour-wrap .tr-item-cap {
+  display: grid;
+  gap: var(--bf-1);
+  font-family: var(--bf-font-num);
+}
+.tour-wrap .tr-meter {
+  height: 6px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s0);
+  overflow: hidden;
+}
+.tour-wrap .tr-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
+}
+.tour-wrap .tr-empty {
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+}
+.tour-wrap .tr-empty b {
+  color: var(--bf-text);
+  font-size: var(--bf-fs-md);
+}
+.tour-wrap .tr-skels {
+  display: grid;
+  gap: var(--bf-2);
+}
+.tour-wrap .tr-skels .bf-skel {
+  height: 56px;
+}
+/* detail */
+.tour-wrap .tr-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-4);
+}
+.tour-wrap .tour-back {
+  align-self: flex-start;
+  margin: 0;
+}
+.tour-wrap .tr-hero-h {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bf-3);
+  margin-bottom: var(--bf-4);
+}
+.tour-wrap .tr-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bf-3) var(--bf-4);
+  margin: 0;
+}
+.tour-wrap .tr-facts dt {
+  margin-bottom: 2px;
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tour-wrap .tr-facts dd {
+  margin: 0;
+  color: var(--bf-text);
+  font-size: var(--bf-fs-sm);
+}
+.tour-wrap .tr-ok {
+  color: var(--bf-emerald-hi);
+}
+.tour-wrap .tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-2);
+  margin: var(--bf-4) 0 0;
+  padding-top: var(--bf-4);
+  border-top: 1px solid var(--bf-line);
+}
+.tour-wrap .tour-actions #tour-delete {
+  margin-left: auto;
+}
+.tour-wrap .tour-table,
+.stats-shell .stats-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+}
+.tour-wrap .tour-table th,
+.stats-shell .stats-table th {
+  padding: 0 var(--bf-3) var(--bf-2);
+  border-bottom: 1px solid var(--bf-line-2);
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1.2 var(--bf-font-ui);
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.tour-wrap .tour-table td,
+.stats-shell .stats-table td {
+  height: 36px;
+  padding: var(--bf-1) var(--bf-3);
+  border-bottom: 1px solid var(--bf-line);
+  color: var(--bf-text-2);
+  font-size: var(--bf-fs-sm);
+}
+.tour-wrap .tour-table tbody tr:hover td,
+.stats-shell .stats-table tbody tr:hover td {
+  background: rgba(26, 53, 48, 0.45);
+}
+.tour-wrap .tour-table .is-num,
+.stats-shell .stats-table .is-num {
+  font-family: var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.tour-wrap .tour-table td.is-num,
+.stats-shell .stats-table td.is-num {
+  white-space: nowrap;
+}
+.tour-wrap .tour-table .is-act {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+.tour-wrap .tour-table small {
+  color: var(--bf-text-3);
+}
+.tour-wrap .tr-none {
+  color: var(--bf-text-3);
+  text-align: center;
+}
+.tour-wrap .tour-kick:hover:not(:disabled) {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.12);
+  color: #fecdd3;
+}
+.tour-wrap .tr-disputed {
+  border-color: rgba(245, 185, 66, 0.5);
+}
+.tour-wrap .tr-dispute {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bf-2);
+  padding: var(--bf-2) 0;
+  border-top: 1px solid var(--bf-line);
+}
+.tour-wrap .tr-dispute > span {
+  margin-right: auto;
+}
+
+/* =========================================================================
+   Stats & Formulas
+   ========================================================================= */
+.stats-shell {
+  display: grid;
+  gap: var(--bf-4);
+  max-width: none;
+  padding: var(--bf-4) var(--bf-5) var(--bf-8);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-md) / 1.4 var(--bf-font-ui);
+}
+.stats-shell .st-panel {
+  min-width: 0;
+  padding: var(--bf-4) var(--bf-5);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  box-shadow: var(--bf-sh-1);
+}
+.stats-shell .bf-title {
+  font-size: var(--bf-fs-xl);
+}
+.stats-shell .st-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--bf-3) var(--bf-4);
+  margin-bottom: var(--bf-4);
+}
+.stats-shell .st-titles {
+  max-width: 720px;
+}
+.stats-shell .st-sub {
+  margin: var(--bf-1) 0 0;
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-sm);
+}
+.stats-shell .stats-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.stats-shell .stats-toolbar .bf-select {
+  width: auto;
+}
+.stats-shell .stats-meta {
+  margin-left: var(--bf-1);
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.stats-shell button:active:not(:disabled) {
+  transform: none;
+}
+.stats-shell .st-empty {
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+}
+.stats-shell .st-empty b {
+  color: var(--bf-text);
+  font-size: var(--bf-fs-md);
+}
+.stats-shell .st-empty span {
+  max-width: 520px;
+}
+.stats-shell .st-empty q {
+  color: var(--bf-gold-hi);
+  font-family: var(--bf-font-num);
+}
+.stats-shell .stats-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--bf-3);
+  margin-bottom: var(--bf-4);
+}
+.stats-shell .stats-metrics.is-six {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: var(--bf-2);
+}
+/* Awaiting (known-empty, not loading): a dashed, unlit tile whose value slot holds a quiet "Awaiting data" tag */
+.stats-shell .stats-metric.is-empty {
+  border-style: dashed;
+  border-color: var(--bf-line-2);
+  background: var(--bf-s1);
+  box-shadow: none;
+}
+.stats-shell .stats-metric.is-empty strong {
+  color: var(--bf-text-dis);
+}
+.stats-shell .stats-metric .st-await-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-xs);
+  padding: 0 var(--bf-2);
+  border: 1px dashed var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+.stats-shell .st-await-v::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--bf-gold-lo);
+  border-radius: 50%;
+}
+.stats-shell .st-await {
+  margin: 0 0 var(--bf-4);
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-sm);
+}
+.stats-shell .stats-table.is-awaiting td {
+  padding: 0;
+}
+.stats-shell .st-empty-row {
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: var(--bf-3);
+  padding: var(--bf-5) var(--bf-4);
+}
+.stats-shell .st-empty-row > img:first-child {
+  animation: none;
+}
+.stats-shell .stats-metric {
+  display: grid;
+  gap: var(--bf-1);
+  min-height: 0;
+  padding: var(--bf-3) var(--bf-4);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+}
+.stats-shell .stats-metric span {
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1.2 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.stats-shell .stats-metric strong {
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-2xl) / 1.1 var(--bf-font-num);
+}
+.stats-shell .st-bands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bf-4);
+}
+.stats-shell .stats-band {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.stats-shell .stats-band.is-wide {
+  grid-column: 1 / -1;
+}
+.stats-shell .stats-band h3 {
+  margin: 0;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-md) / 1.3 var(--bf-font-ui);
+}
+.stats-shell .stats-band header p {
+  margin: 2px 0 var(--bf-2);
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-xs);
+}
+.stats-shell .st-table-wrap {
+  overflow-x: auto;
+}
+.stats-shell .st-none {
+  margin: 0;
+  padding: var(--bf-3);
+  border: 1px dashed var(--bf-line);
+  border-radius: var(--bf-r-sm);
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-xs);
+}
+.stats-shell .st-count {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.stats-shell .st-query {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin-bottom: var(--bf-3);
+  color: var(--bf-text-2);
+  font-size: var(--bf-fs-sm);
+}
+.stats-shell .st-query q {
+  color: var(--bf-gold-hi);
+  font-family: var(--bf-font-num);
+}
+.stats-shell .st-gnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stats-shell .st-gnav .bf-chip {
+  text-decoration: none;
+}
+.stats-shell .st-fgroup {
+  margin-top: var(--bf-5);
+  scroll-margin-top: 76px;
+}
+.stats-shell .st-fgroup-h {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin: 0 0 var(--bf-3);
+  padding-bottom: var(--bf-2);
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-md) / 1.2 var(--bf-font-display);
+  letter-spacing: 0.03em;
+}
+.stats-shell .st-fgroup-h span {
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+/* masonry columns: short cards never leave a hole beside a tall one */
+.stats-shell .formula-grid {
+  columns: 2 360px;
+  column-gap: var(--bf-3);
+}
+.stats-shell .formula-grid > .formula-row {
+  break-inside: avoid;
+  margin-bottom: var(--bf-3);
+}
+.stats-shell .formula-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  min-width: 0;
+  padding: var(--bf-3) var(--bf-4);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-s2);
+}
+.stats-shell .formula-row header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bf-2);
+}
+.stats-shell .formula-row h4 {
+  margin: 0;
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-md) / 1.3 var(--bf-font-ui);
+}
+.stats-shell .formula-row code {
+  display: block;
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-s0);
+  color: var(--bf-gold-hi);
+  font: 500 var(--bf-fs-sm) / 1.5 var(--bf-font-num);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.stats-shell .formula-row dl {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--bf-1) var(--bf-2);
+  margin: 0;
+}
+.stats-shell .formula-row dt {
+  padding-top: 3px;
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1.2 var(--bf-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.stats-shell .formula-row dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+  margin: 0;
+  min-width: 0;
+}
+.stats-shell .formula-row dd span {
+  padding: 1px 6px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-xs);
+  background: var(--bf-s1);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-num);
+  overflow-wrap: anywhere;
+}
+.stats-shell .formula-row .st-src {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-num);
+  overflow-wrap: anywhere;
+}
+.stats-shell .st-note {
+  margin: 0;
+  padding-left: var(--bf-2);
+  border-left: 2px solid var(--bf-line-gold-soft);
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-xs);
+}
+.stats-shell .formula-knobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--bf-1);
+}
+.stats-shell .st-knob {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: var(--bf-h-sm);
+  padding: 0 var(--bf-2);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  cursor: pointer;
+}
+.stats-shell .st-knob:hover:not(:disabled) {
+  border-color: var(--bf-gold);
+  background: rgba(217, 177, 92, 0.1);
+  color: var(--bf-text);
+}
+.stats-shell .st-knob:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.stats-shell .st-knob b {
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  white-space: nowrap;
+}
+.stats-shell .st-knob b.is-over {
+  color: var(--bf-champagne);
+}
+.stats-shell .st-knob svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: var(--bf-gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.stats-shell .st-syntax {
+  margin-top: var(--bf-5);
+  padding-top: var(--bf-3);
+  border-top: 1px solid var(--bf-line);
+}
+.stats-shell .st-syntax summary {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: var(--bf-h-sm);
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  cursor: pointer;
+}
+.stats-shell .st-syntax summary:focus-visible {
+  outline: none;
+  border-radius: var(--bf-r-sm);
+  box-shadow: var(--bf-focus);
+}
+.stats-shell .operation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bf-1) var(--bf-6);
+  margin-top: var(--bf-2);
+}
+.stats-shell .operation-row {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--bf-3);
+  padding: var(--bf-1) 0;
+  border-bottom: 1px solid var(--bf-line);
+}
+.stats-shell .operation-row code {
+  color: var(--bf-gold-hi);
+  font: 500 var(--bf-fs-xs) / 1.4 var(--bf-font-num);
+  overflow-wrap: anywhere;
+}
+.stats-shell .operation-row span {
+  color: var(--bf-text-2);
+  font-size: var(--bf-fs-xs);
+}
+/* formulas: group nav as a sticky column beside the cards */
+.stats-shell .st-formulas {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  column-gap: var(--bf-5);
+  align-items: start;
+}
+.stats-shell .st-formulas > .st-head,
+.stats-shell .st-formulas > .st-query,
+.stats-shell .st-formulas > .st-syntax {
+  grid-column: 1 / -1;
+}
+.stats-shell .st-formulas > .st-gnav + .st-fgroups .st-fgroup:first-child {
+  margin-top: 0;
+}
+.stats-shell .st-formulas:not(:has(.st-gnav)) > .st-fgroups {
+  grid-column: 1 / -1;
+}
+.stats-shell .st-gnav {
+  position: sticky;
+  top: 76px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+.stats-shell .st-gnav .bf-chip {
+  justify-content: space-between;
+  border-radius: var(--bf-r-sm);
+}
+
+/* =========================================================================
+   Compact desktop (≤ 1365px, e.g. 1280×800): narrower rail and fixed columns so labels keep one line
+   ========================================================================= */
+@media (max-width: 1365px) {
+  .bal-shell {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .bal-shell .bk-pairs-body {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+  .stats-shell .st-formulas {
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
+  .tour-wrap .tr-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 456px);
+  }
+  .tour-wrap .tour-item {
+    grid-template-columns: minmax(0, 1fr) 152px 104px;
+    gap: var(--bf-3);
+  }
+  .tour-wrap .tr-create .tr-card-h .tr-hint {
+    display: none;
+  }
+}
+/* Empty view: one centred stack on the 4px rhythm — emblem, title, hint, the action that clears it */
+.bal-shell .bk-empty {
+  align-content: center;
+  justify-items: center;
+  gap: var(--bf-3);
+  min-height: 280px;
+  padding: var(--bf-8) var(--bf-6);
+}
+.bal-shell .bk-empty > img:first-child {
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--bf-1);
+}
+.bal-shell .bk-empty-title {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-md) / 1.4 var(--bf-font-ui);
+}
+.bal-shell .bk-empty-hint {
+  margin-top: calc(-1 * var(--bf-2));
+  color: var(--bf-text-3);
+  font-size: var(--bf-fs-sm);
+}
+.bal-shell .bk-empty .bf-btn {
+  margin-top: var(--bf-1);
+}
+
+/* Compact desktop: the section rail tightens (24px icon, 6px gaps) so every name stays on one
+   line (full name in the tip), the label column gives tier-matrix cells room (10 cells ≥ 32px at
+   1280), and the toolbar keeps its filter chips on one line while a search echo drops below. */
+@media (max-width: 1365px) {
+  .bal-shell .bal-jump-btn {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: var(--bf-1) var(--bf-1) var(--bf-1) 6px;
+  }
+  .bal-shell .bal-jump-cnt {
+    gap: var(--bf-1);
+  }
+  .bal-shell .bal-jump-ico,
+  .bal-shell .bal-jump-ico img {
+    width: 24px;
+    height: 24px;
+  }
+  .bal-shell .bal-jump-name {
+    overflow: hidden;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+  }
+  .bal-shell .bk-sec-body {
+    --bk-cols: 24px minmax(168px, 1fr) 64px minmax(0, 460px) 112px;
+  }
+  .bal-shell .bk-ledger {
+    --bk-cols: 24px minmax(168px, 1fr) 64px minmax(0, 352px) 112px;
+  }
+  .bal-shell .bk-toolbar {
+    flex-wrap: wrap;
+  }
+  .bal-shell .bk-filters {
+    flex-wrap: nowrap;
+  }
+}
+
+/* =========================================================================
+   V9 — craft & motion layer
+   ========================================================================= */
+.bal-shell .bk-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ---- Jump rail: gliding indicator -------------------------------------- */
+.bal-shell .bal-jump-btn {
+  z-index: 1;
+}
+.bal-shell .bal-jump-ind {
+  position: absolute;
+  top: 0;
+  left: var(--bf-2);
+  right: var(--bf-2);
+  height: var(--bal-ind-h, 0);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.24), rgba(16, 185, 129, 0.05) 70%), var(--bf-s2);
+  box-shadow:
+    var(--bf-rim),
+    0 0 14px rgba(245, 214, 131, 0.16),
+    0 4px 10px rgba(0, 0, 0, 0.35);
+  transform: translateY(var(--bal-ind-y, 0));
+  pointer-events: none;
+}
+/* gold edge jewel */
+.bal-shell .bal-jump-ind::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--bf-gold-hi), var(--bf-gold));
+  box-shadow: 0 0 8px rgba(245, 214, 131, 0.8);
+}
+.bal-shell .bal-jump:not(:has(.bal-jump-btn.active)) .bal-jump-ind {
+  opacity: 0;
+}
+.bal-shell .bal-jump.is-live .bal-jump-ind {
+  transition: transform var(--bf-dur-3) var(--bf-ease-out);
+}
+
+/* ---- Duo knob cards ------------------------------------------------------
+   Name across the top; spec left, field + gauge right in a fixed 112px column so every
+   card's field lines up; the delta strip (was · pill · reset) only appears when overridden */
+.bal-shell .bk-ledger.is-duo > .bk-row {
+  grid-template-columns: 24px minmax(0, 1fr) 112px;
+  grid-template-areas:
+    "kind name   name"
+    ".    meta   ctl"
+    ".    meta   viz"
+    ".    status status"
+    ".    err    err";
+  row-gap: 2px;
+  align-content: start;
+}
+.bal-shell .bk-ledger.is-duo > .bk-k-switch {
+  grid-template-areas:
+    "kind name   name"
+    ".    meta   ctl"
+    ".    status status"
+    ".    err    err";
+}
+.bal-shell .bk-ledger.is-duo > .bk-row > .klabel {
+  display: contents;
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-name {
+  grid-area: name;
+  align-self: center;
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-meta {
+  grid-area: meta;
+  align-self: start;
+  margin: 0;
+  padding-top: 7px;
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-dot {
+  top: 5px;
+  left: 3px;
+}
+.bal-shell .bk-ledger.is-duo > .bk-row > .bk-ctl {
+  align-self: start;
+  margin-top: var(--bf-1);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row > .bk-status:not(:empty) {
+  margin-top: var(--bf-2);
+  padding-top: var(--bf-2);
+  border-top: 1px dashed rgba(245, 185, 66, 0.22);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-st {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-st small {
+  font-size: var(--bf-fs-xs);
+}
+.bal-shell .bk-ledger.is-duo > .bk-row .bk-st.is-bad {
+  flex-direction: row;
+}
+/* invalid reads as a ruby pill beside the same reset coin */
+.bal-shell .bk-st.is-bad b {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid rgba(244, 63, 94, 0.6);
+  border-radius: var(--bf-r-pill);
+  background: rgba(244, 63, 94, 0.16);
+  font-size: var(--bf-fs-xs);
+}
+
+/* ---- Suggestion card: never a half-width card beside an empty cell -------- */
+.bal-shell .bk-ledger.is-duo > .bk-row:has(> .sug-ctx) {
+  grid-column: 1 / -1;
+}
+/* the card drops in under its knob with a notch pointing back at it */
+.bal-shell .bk-row > .sug-ctx {
+  position: relative;
+  margin-top: var(--bf-3);
+  border-color: var(--bf-line-gold);
+  background: linear-gradient(180deg, rgba(217, 177, 92, 0.08), transparent 40%), var(--bf-s2);
+  box-shadow:
+    var(--bf-sh-3),
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+  transform-origin: top center;
+  animation: bf-slide-down var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.bal-shell .bk-row > .sug-ctx::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 28px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--bf-line-gold);
+  border-left: 1px solid var(--bf-line-gold);
+  background: #1d3a33;
+  transform: rotate(45deg);
+}
+.bal-shell .bk-row > .sug-ctx .sug-diff-field {
+  flex-basis: 100%;
+}
+/* in a knob card the review opens as the card's lower drawer: edge to edge across the whole grid */
+.bal-shell .bk-ledger > .bk-row:has(> .sug-ctx) {
+  padding-bottom: 0;
+  overflow: visible;
+}
+.bal-shell .bk-ledger > .bk-row:has(> .sug-ctx)::after {
+  content: none;
+}
+.bal-shell .bk-ledger > .bk-row > .sug-ctx {
+  margin: var(--bf-3) calc(-1 * var(--bf-3) - 1px) -1px;
+  border-radius: 0 0 var(--bf-r) var(--bf-r);
+}
+.bal-shell .bk-ledger > .bk-row > .sug-ctx::before {
+  left: 40px;
+}
+.bal-shell .bk-row > .sug-ctx .sug-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-areas:
+    "head head"
+    "diff reason"
+    "acts acts";
+  align-items: center;
+  gap: var(--bf-3) var(--bf-5);
+}
+.bal-shell .bk-row > .sug-ctx .sug-ctx-head {
+  grid-area: head;
+}
+.bal-shell .bk-row > .sug-ctx .sug-item > :nth-child(2) {
+  grid-area: diff;
+}
+.bal-shell .bk-row > .sug-ctx .sug-reason-line {
+  grid-area: reason;
+}
+.bal-shell .bk-row > .sug-ctx .sug-item-actions {
+  grid-area: acts;
+}
+
+/* ---- Reset ripple ------------------------------------------------------- */
+@keyframes bk-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.bal-shell .bk-row.bk-flash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 140% at 85% 50%, rgba(52, 211, 153, 0.22), rgba(52, 211, 153, 0.04) 70%);
+  pointer-events: none;
+  animation: bk-flash 900ms var(--bf-ease-out) both;
+}
+@keyframes bk-ring {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.16, 1.4);
+  }
+}
+@keyframes bk-cell-pop {
+  40% {
+    transform: scale(1.12);
+    border-color: var(--bf-emerald-hi);
+    box-shadow: var(--bf-glow-emerald);
+  }
+}
+@keyframes bk-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes bk-entry-flash {
+  from {
+    background-color: rgba(52, 211, 153, 0.2);
+  }
+}
+.bal-shell .bk-entry.bk-flash {
+  animation: bk-entry-flash 900ms var(--bf-ease-out);
+}
+.bal-shell .bk-flash .bk-ctl,
+.bal-shell .bk-entry.bk-flash .bk-field {
+  position: relative;
+}
+.bal-shell .bk-flash .bk-ctl::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--bf-emerald-hi);
+  border-radius: var(--bf-r);
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+  pointer-events: none;
+  animation: bk-ring 640ms var(--bf-ease-out) both;
+}
+.bal-shell .bk-entry.bk-flash .bk-field {
+  animation: bk-cell-pop 520ms var(--bf-ease-spring);
+}
+.bal-shell .bk-flash .bk-gauge-fill {
+  transform-origin: left center;
+  animation: bf-fill-x 520ms var(--bf-ease-out);
+}
+.bal-shell .bk-flash .bk-cin {
+  animation: bk-cell-pop 460ms var(--bf-ease-spring) both;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(2) {
+  animation-delay: 22ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(3) {
+  animation-delay: 44ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(4) {
+  animation-delay: 66ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(5) {
+  animation-delay: 88ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(6) {
+  animation-delay: 110ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(7) {
+  animation-delay: 132ms;
+}
+.bal-shell .bk-flash .bk-cin:nth-child(n + 8) {
+  animation-delay: 154ms;
+}
+
+/* ---- Entrance (once per arrival on the tab) ------------------------------ */
+.bal-shell.bk-enter .bk-sec:nth-of-type(-n + 3) {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.bal-shell.bk-enter .bk-sec:nth-of-type(2) {
+  animation-delay: 60ms;
+}
+.bal-shell.bk-enter .bk-sec:nth-of-type(3) {
+  animation-delay: 120ms;
+}
+.bal-shell.bk-enter .bal-jump-btn {
+  animation: bf-slide-r var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(2) {
+  animation-delay: 22ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(3) {
+  animation-delay: 44ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(4) {
+  animation-delay: 66ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(5) {
+  animation-delay: 88ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(6) {
+  animation-delay: 110ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(7) {
+  animation-delay: 132ms;
+}
+.bal-shell.bk-enter .bal-jump-btn:nth-of-type(n + 8) {
+  animation-delay: 154ms;
+}
+.bal-shell.bk-enter .bk-spark-cur,
+.bal-shell.bk-enter .bk-step-line {
+  stroke-dasharray: 1;
+  animation: bk-draw 900ms var(--bf-ease-out) 160ms both;
+}
+.bal-shell.bk-enter .bk-spark-area,
+.bal-shell.bk-enter .bk-step-area,
+.bal-shell.bk-enter .bk-spark-end {
+  animation: bf-fade 600ms var(--bf-ease-out) 520ms both;
+}
+
+/* ---- Chart callouts (shared) --------------------------------------------- */
+.bal-shell .bk-spark-hit,
+.bal-shell .bk-step-hit {
+  cursor: crosshair;
+}
+.bal-shell .bk-spark-hit rect,
+.bal-shell .bk-step-hit rect {
+  fill: transparent;
+}
+.bal-shell .bk-spark-hit line,
+.bal-shell .bk-spark-hit circle,
+.bal-shell .bk-step-hit line,
+.bal-shell .bk-step-hit circle {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
+}
+.bal-shell .bk-spark-hit:hover line,
+.bal-shell .bk-spark-hit:hover circle,
+.bal-shell .bk-step-hit:hover line,
+.bal-shell .bk-step-hit:hover circle {
+  opacity: 1;
+}
+.bal-shell .bk-spark-hit line,
+.bal-shell .bk-step-hit line {
+  stroke: rgba(245, 214, 131, 0.45);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+.bal-shell .bk-spark-hit circle {
+  fill: var(--bf-gold-hi);
+  stroke: var(--bf-s0);
+  stroke-width: 1.5;
+}
+.bal-shell .bk-step-hit circle {
+  fill: rgba(245, 214, 131, 0.18);
+  stroke: var(--bf-gold-hi);
+  stroke-width: 1.5;
+}
+/* ---- Duo grid: a lone last card spans the row (no empty cell beside it) -- */
+.bal-shell .bk-ledger.is-duo > .bk-row:last-child:nth-child(odd),
+.bal-shell .bk-ledger.is-duo:has(> .bk-row > .sug-ctx) > .bk-row:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+.bal-shell .bk-ledger.is-duo:has(> .bk-row > .sug-ctx) > .bk-row:last-child:nth-child(odd):not(:has(> .sug-ctx)) {
+  grid-column: auto;
+}
+
+/* ---- Matrix: column band follows the hovered / focused tier -------------- */
+.bal-shell .bal-roman-shield {
+  transition:
+    transform var(--bf-dur-2) var(--bf-ease-spring),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    filter var(--bf-dur-2) var(--bf-ease);
+}
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(1):is(:hover, :focus)) .bal-roman-shield:nth-child(1),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(2):is(:hover, :focus)) .bal-roman-shield:nth-child(2),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(3):is(:hover, :focus)) .bal-roman-shield:nth-child(3),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(4):is(:hover, :focus)) .bal-roman-shield:nth-child(4),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(5):is(:hover, :focus)) .bal-roman-shield:nth-child(5),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(6):is(:hover, :focus)) .bal-roman-shield:nth-child(6),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(7):is(:hover, :focus)) .bal-roman-shield:nth-child(7),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(8):is(:hover, :focus)) .bal-roman-shield:nth-child(8),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(9):is(:hover, :focus)) .bal-roman-shield:nth-child(9),
+.bal-shell .bk-matrix:has(.bk-cin:nth-child(10):is(:hover, :focus)) .bal-roman-shield:nth-child(10) {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.4),
+    0 0 12px rgba(245, 214, 131, 0.55);
+}
+
+/* ---- Tournaments: tactile cards, live state pips, filigree hero ---------- */
+.tour-wrap .tr-card {
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+}
+.tour-wrap .tr-list-card {
+  display: flex;
+  flex-direction: column;
+}
+.tour-wrap .tour-item {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease);
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.tour-wrap .tour-item:nth-child(2) {
+  animation-delay: 22ms;
+}
+.tour-wrap .tour-item:nth-child(3) {
+  animation-delay: 44ms;
+}
+.tour-wrap .tour-item:nth-child(4) {
+  animation-delay: 66ms;
+}
+.tour-wrap .tour-item:nth-child(5) {
+  animation-delay: 88ms;
+}
+.tour-wrap .tour-item:nth-child(6) {
+  animation-delay: 110ms;
+}
+.tour-wrap .tour-item:nth-child(7) {
+  animation-delay: 132ms;
+}
+.tour-wrap .tour-item:nth-child(n + 8) {
+  animation-delay: 154ms;
+}
+.tour-wrap .tour-item::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 214, 131, 0.1), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.tour-wrap .tour-item:hover:not(:disabled) {
+  transform: translateY(var(--bf-lift));
+  border-color: var(--bf-line-gold);
+  background: linear-gradient(180deg, var(--bf-s3), var(--bf-s2));
+  box-shadow: var(--bf-sh-3);
+}
+.tour-wrap .tour-item:hover:not(:disabled)::after {
+  animation: bf-sheen 800ms var(--bf-ease-out);
+}
+.tour-wrap .tour-item:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+.tour-wrap .tr-meter {
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+}
+.tour-wrap .tr-meter i {
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.5);
+  transform-origin: left center;
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) 120ms both;
+}
+@keyframes bk-pip {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  50% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+.tour-wrap .tour-item > .tour-state {
+  justify-self: end;
+}
+/* live states carry a breathing pip */
+.tour-wrap .tour-state.is-ok::before,
+.tour-wrap .tour-state.is-warn::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: bk-pip 1.8s ease-in-out infinite;
+}
+.tour-wrap .tr-season {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bf-2) var(--bf-4);
+  margin-top: var(--bf-4);
+  padding: var(--bf-3) var(--bf-1) 0;
+  border-top: 1px solid var(--bf-line-gold-soft);
+}
+.tour-wrap .tr-list-card .tour-list {
+  margin-bottom: var(--bf-4);
+}
+.tour-wrap .tr-season-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+.tour-wrap .tr-season-stat b {
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-lg) / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.tour-wrap .tr-season-stat.is-ok b {
+  color: #a7f3d0;
+}
+.tour-wrap .tr-season-stat.is-warn b {
+  color: #fde3a7;
+}
+.tour-wrap .tr-season-stat.is-total {
+  margin-left: auto;
+}
+.tour-wrap .tr-season-stat.is-total b {
+  color: var(--bf-gold-hi);
+}
+.tour-wrap .tr-hero {
+  border: 14px solid transparent;
+  border-image: url("../assets/ui/frame-dark.webp") 118 / 22px stretch;
+  border-radius: 0;
+  background: var(--bf-s1) padding-box;
+  box-shadow: none;
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.tour-wrap .tr-hero .tr-facts > div {
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.tour-wrap .tr-hero .tr-facts dd {
+  font-variant-numeric: tabular-nums;
+}
+.tour-wrap .tr-disputed {
+  border-color: rgba(245, 185, 66, 0.55);
+  background: linear-gradient(180deg, rgba(245, 185, 66, 0.07), transparent 50%), var(--bf-s1);
+  animation: bf-dirty-pulse 2.4s ease-in-out infinite;
+}
+
+/* ---- Stats & Formulas: console tiles, in-cell bars, tinted code ---------- */
+.stats-shell .st-panel {
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+}
+.stats-shell .stats-metric {
+  position: relative;
+  border-color: var(--bf-line);
+  background: linear-gradient(180deg, var(--bf-s2), var(--bf-s1));
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.stats-shell .stats-metric:nth-child(2) {
+  animation-delay: 22ms;
+}
+.stats-shell .stats-metric:nth-child(3) {
+  animation-delay: 44ms;
+}
+.stats-shell .stats-metric:nth-child(4) {
+  animation-delay: 66ms;
+}
+.stats-shell .stats-metric:nth-child(5) {
+  animation-delay: 88ms;
+}
+.stats-shell .stats-metric:nth-child(6) {
+  animation-delay: 110ms;
+}
+/* gold hairline crown on every tile */
+.stats-shell .stats-metric::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: var(--bf-4);
+  right: var(--bf-4);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--bf-gold), transparent);
+}
+.stats-shell .stats-metric strong {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 18px rgba(245, 214, 131, 0.25);
+}
+.stats-shell .stats-metric.is-empty strong {
+  text-shadow: none;
+}
+.stats-shell .st-share {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--bf-2);
+}
+.stats-shell .st-share i {
+  position: relative;
+  width: 64px;
+  height: 6px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-canvas);
+  box-shadow: var(--bf-well);
+  overflow: hidden;
+}
+.stats-shell .st-share i::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--v);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bf-emerald-lo), var(--bf-emerald-hi));
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.5);
+  transform-origin: left center;
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) 120ms both;
+}
+.stats-shell .formula-grid:has(> .formula-row:only-child) {
+  columns: 1;
+}
+.stats-shell .formula-row {
+  box-shadow: var(--bf-rim), var(--bf-sh-1);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    border-color var(--bf-dur-2) var(--bf-ease);
+}
+.stats-shell .formula-row:hover {
+  transform: translateY(var(--bf-lift));
+  border-color: var(--bf-line-gold-soft);
+  box-shadow: var(--bf-sh-3);
+}
+.stats-shell .formula-row code {
+  border-color: rgba(0, 0, 0, 0.45);
+  background: var(--bf-canvas);
+  box-shadow:
+    var(--bf-well),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.stats-shell .st-gnav .bf-chip {
+  height: var(--bf-h-sm);
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.stats-shell .st-gnav .bf-chip:hover {
+  transform: translateX(2px);
+  border-color: var(--bf-line-gold);
+  box-shadow: inset 2px 0 0 var(--bf-gold);
+}
+.stats-shell .formula-row code .st-tk-num {
+  color: #93c5fd;
+}
+.stats-shell .formula-row code .st-tk-str {
+  color: #86efac;
+}
+.stats-shell .formula-row code .st-tk-fn {
+  color: #c4b5fd;
+}
+.stats-shell .formula-row code .st-tk-op {
+  color: var(--bf-text-3);
+}
+.stats-shell .formula-row code .st-tk-id {
+  color: var(--bf-gold-hi);
+}
+
+/* =========================================================================
+   V9 phase-3 polish
+   ========================================================================= */
+
+/* ---- Suggestion landing: ring the whole value well, not the borderless input it clips ---- */
+.bal-shell .bk-field:has(> .sug-land) {
+  outline: 2px solid var(--bf-gold-hi);
+  outline-offset: 2px;
+  animation:
+    sug-land-pulse calc(var(--bf-dur-3) * 3) var(--bf-ease) 2,
+    sug-land-fade var(--bf-dur-3) var(--bf-ease) 2.4s forwards;
+}
+.bal-shell .bk-field > .bk-in.sug-land {
+  outline: none;
+  animation: none;
+}
+
+/* ---- Suggestion badge on a knob name: a round gold coin that stays legible on hover ---- */
+.bal-shell .bk-name > .sug-ent {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--bf-r-pill);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.bal-shell .bk-name > .sug-ent:hover {
+  border-color: var(--bf-gold-hi);
+  background: rgba(217, 177, 92, 0.28);
+  color: var(--bf-gold-hi);
+}
+
+/* ---- Inline suggestion card: leaves with the entrance in reverse (approve/dismiss/close) ---- */
+.bal-shell .bk-row > .sug-ctx.is-closing {
+  animation: sug-ctx-close var(--bf-dur-2) ease-in both;
+}
+.bal-shell .bk-row > .sug-ctx:is(.is-approved, .is-dismissed) {
+  animation: sug-ctx-out 380ms var(--bf-ease) both;
+}
+
+/* ---- Spanning single values (a lone last card, or the card hosting a suggestion): the help text fills
+   the middle, the value well and its gauge widen on the right — no dead band across the row ---- */
+.bal-shell .bk-ledger.is-duo:not(:has(> .bk-row > .sug-ctx)) > .bk-row.bk-k-scalar:last-child:nth-child(odd),
+.bal-shell .bk-ledger.is-duo:has(> .bk-row > .sug-ctx) > .bk-row.bk-k-scalar:last-child:nth-child(even),
+.bal-shell .bk-ledger.is-duo > .bk-row.bk-k-scalar:has(> .sug-ctx) {
+  grid-template-columns: 24px minmax(200px, 1.1fr) minmax(0, 0.9fr) 184px;
+  grid-template-areas:
+    "kind name   help   ctl"
+    ".    meta   help   viz"
+    ".    status status status"
+    ".    err    err    err";
+}
+.bal-shell .bk-ledger.is-duo:not(:has(> .bk-row > .sug-ctx)) > .bk-row.bk-k-switch:last-child:nth-child(odd),
+.bal-shell .bk-ledger.is-duo:has(> .bk-row > .sug-ctx) > .bk-row.bk-k-switch:last-child:nth-child(even),
+.bal-shell .bk-ledger.is-duo > .bk-row.bk-k-switch:has(> .sug-ctx) {
+  grid-template-columns: 24px minmax(200px, 1.1fr) minmax(0, 0.9fr) auto;
+  grid-template-areas:
+    "kind name   help   ctl"
+    ".    meta   help   ctl"
+    ".    status status status"
+    ".    err    err    err";
+}
+.bal-shell
+  .bk-ledger.is-duo:not(:has(> .bk-row > .sug-ctx))
+  > .bk-row:is(.bk-k-scalar, .bk-k-switch):last-child:nth-child(odd)
+  .bk-help,
+.bal-shell
+  .bk-ledger.is-duo:has(> .bk-row > .sug-ctx)
+  > .bk-row:is(.bk-k-scalar, .bk-k-switch):last-child:nth-child(even)
+  .bk-help,
+.bal-shell .bk-ledger.is-duo > .bk-row:is(.bk-k-scalar, .bk-k-switch):has(> .sug-ctx) .bk-help {
+  position: static;
+  display: -webkit-box;
+  grid-area: help;
+  align-self: center;
+  width: auto;
+  max-width: 60ch;
+  height: auto;
+  margin: 0 var(--bf-2);
+  padding: 2px 0 2px var(--bf-4);
+  border-left: 1px solid var(--bf-line-gold-soft);
+  overflow: hidden;
+  clip-path: none;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* ---- Tier matrix: Invalid / reset sit at the end of the label cell, so the I–X grid runs to the frame edge ---- */
+.bal-shell .bk-matrix {
+  --bk-cols: 24px minmax(200px, 1fr) 64px minmax(356px, 1.6fr);
+}
+.bal-shell .bk-matrix .bk-mxrow .bk-status {
+  grid-column: 2;
+  justify-self: end;
+}
+.bal-shell .bk-mxrow .bk-st small {
+  display: none;
+}
+.bal-shell .bk-cin::selection {
+  background: rgba(245, 214, 131, 0.35);
+  color: var(--bf-text);
+}
+
+/* ---- Invalid scalar: the gauge turns ruby with an end-cap tick at the rejected value ---- */
+.bal-shell .bk-row.is-err .bk-gauge-fill {
+  background: linear-gradient(90deg, #9f1239, var(--bf-ruby));
+  box-shadow: 0 0 6px rgba(244, 63, 94, 0.5);
+}
+.bal-shell .bk-row.is-err .bk-gauge-fill::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -1px;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: #fb7185;
+  box-shadow:
+    0 0 0 1px var(--bf-s0),
+    0 0 6px rgba(244, 63, 94, 0.8);
+}
+/* the error line already says why; the pill alone carries "Invalid" */
+.bal-shell .bk-row:has(> .bk-err:not(:empty)) .bk-st.is-bad small {
+  display: none;
+}
+
+/* ---- Keyed tables, lists, curves: "▲ 1 of 12 overridden" reads as one line beside its reset, in a
+   status cell that takes the free top-right of the card (the values run full width beneath) ---- */
+.bal-shell .bk-row:is(.bk-k-map, .bk-k-pairs) .bk-st,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) .bk-st {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.bal-shell .bk-row:is(.bk-k-map, .bk-k-pairs) > .klabel,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .klabel {
+  grid-column: 2 / 4;
+}
+.bal-shell .bk-row:is(.bk-k-map, .bk-k-pairs) > .bk-status,
+.bal-shell .bk-row.bk-k-array:has(.bk-cell:nth-child(6)) > .bk-status {
+  grid-column: 4 / -1;
+  grid-row: 1;
+  align-self: start;
+}
+
+/* ---- Section icons: equal optical weight (the painted subjects fill their 128px canvases unevenly) ---- */
+.bal-shell .bal-jump-ico img,
+.bal-shell .bk-sec-ico img {
+  transform: scale(var(--bal-ico-scale, 1));
+}
+.bal-shell img[src$="bal-eggs.webp"],
+.bal-shell img[src$="bal-held.webp"] {
+  --bal-ico-scale: 1.1;
+}
+.bal-shell img[src$="bal-curves.webp"],
+.bal-shell img[src$="bal-ai.webp"] {
+  --bal-ico-scale: 1.14;
+}
+.bal-shell img[src$="bal-shiny.webp"],
+.bal-shell img[src$="bal-friendship.webp"] {
+  --bal-ico-scale: 1.06;
+}
+
+/* ---- Tournament list: one-line meta (full text in the tip), the champion under the state badge;
+   a real back button with a 14px arrow that nudges toward the list ---- */
+.tour-wrap .tr-item-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tour-wrap .tr-item-state {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  min-width: 0;
+}
+.tour-wrap .tr-item-champ {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-micro) / 14px var(--bf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tour-wrap .tour-back svg {
+  color: var(--bf-gold);
+  transition: transform var(--bf-dur-1) var(--bf-ease);
+}
+.tour-wrap .tour-back:hover svg {
+  transform: translateX(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bal-shell .bk-field:has(> .sug-land) {
+    animation: sug-land-fade 1ms linear 3s forwards;
+  }
+  .bal-shell .bk-row > .sug-ctx:is(.is-closing, .is-approved, .is-dismissed) {
+    animation: none;
+  }
+  .bal-shell .bk-name > .sug-ent {
+    transition: none;
+  }
+}
+
+/* ---- Reduced motion: every V9 animation and transition above is off --------- */
+@media (prefers-reduced-motion: reduce) {
+  .bal-shell .bal-jump.is-live .bal-jump-ind,
+  .bal-shell .bk-ledger > .bk-row,
+  .bal-shell .bk-cin,
+  .bal-shell .bal-roman-shield,
+  .bal-shell .bk-st.is-over b,
+  .bal-shell .bk-reset,
+  .bal-shell .bk-mini-reset,
+  .bal-shell .bk-spark-hit line,
+  .bal-shell .bk-spark-hit circle,
+  .bal-shell .bk-step-hit line,
+  .bal-shell .bk-step-hit circle,
+  .tour-wrap .tour-item,
+  .stats-shell .formula-row,
+  .stats-shell .st-gnav .bf-chip {
+    transition: none;
+  }
+  .bal-shell .bk-ledger > .bk-row:hover::after,
+  .bal-shell .bk-field.is-dirty,
+  .bal-shell .bk-row > .sug-ctx,
+  .bal-shell .bk-row.bk-flash::before,
+  .bal-shell .bk-entry.bk-flash,
+  .bal-shell .bk-entry.bk-flash .bk-field,
+  .bal-shell .bk-flash .bk-ctl::after,
+  .bal-shell .bk-flash .bk-gauge-fill,
+  .bal-shell .bk-flash .bk-cin,
+  .bal-shell.bk-enter .bk-sec:nth-of-type(-n + 3),
+  .bal-shell.bk-enter .bal-jump-btn,
+  .bal-shell.bk-enter .bk-spark-cur,
+  .bal-shell.bk-enter .bk-step-line,
+  .bal-shell.bk-enter .bk-spark-area,
+  .bal-shell.bk-enter .bk-step-area,
+  .bal-shell.bk-enter .bk-spark-end,
+  .tour-wrap .tour-item,
+  .tour-wrap .tour-item:hover::after,
+  .tour-wrap .tr-meter i,
+  .tour-wrap .tour-state.is-ok::before,
+  .tour-wrap .tour-state.is-warn::before,
+  .tour-wrap .tr-hero,
+  .tour-wrap .tr-disputed,
+  .stats-shell .stats-metric,
+  .stats-shell .st-share i::after {
+    animation: none;
+  }
+  .bal-shell .bk-flash .bk-ctl::after {
+    content: none;
+  }
+  .bal-shell .bk-ledger.is-duo > .bk-row:hover,
+  .bal-shell .bk-cin:hover,
+  .bal-shell .bk-cin:focus-visible,
+  .bal-shell .bk-st.is-over:hover b,
+  .bal-shell .bk-reset:hover:not(:disabled),
+  .bal-shell .bk-reset:active:not(:disabled),
+  .bal-shell .bk-mini-reset:active:not(:disabled),
+  .tour-wrap .tour-item:hover:not(:disabled),
+  .tour-wrap .tour-item:active:not(:disabled),
+  .stats-shell .formula-row:hover,
+  .stats-shell .st-gnav .bf-chip:hover {
+    transform: none;
+  }
+  .bal-shell .bk-field.is-dirty,
+  .tour-wrap .tr-disputed {
+    box-shadow: var(--bf-glow-dirty);
+  }
+}

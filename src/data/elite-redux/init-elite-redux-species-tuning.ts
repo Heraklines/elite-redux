@@ -30,6 +30,7 @@
 
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
+import { allSpecies } from "#data/data-lists";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import type { EggTier } from "#enums/egg-type";
@@ -41,6 +42,8 @@ export interface ErSpeciesTuningEntry {
   eggTier?: number;
   /** Starter-select point cost. */
   cost?: number;
+  /** Base stats override: [hp, atk, def, spa, spd, spe], each integer 1-255. */
+  baseStats?: number[];
 }
 
 export type ErSpeciesTuning = Record<string, ErSpeciesTuningEntry>;
@@ -50,6 +53,8 @@ export interface InitEliteReduxSpeciesTuningResult {
   eggTiersApplied: number;
   /** Starter-cost overrides applied. */
   costsApplied: number;
+  /** Base-stat overrides applied. */
+  baseStatsApplied?: number;
   /** Entries skipped because the species is not (or no longer) in the target table. */
   skippedAbsent: number;
   /** speciesConsts that didn't resolve to a pokerogue id (id-map drift). */
@@ -76,9 +81,11 @@ export function applyErSpeciesTuning(
   const result: InitEliteReduxSpeciesTuningResult = {
     eggTiersApplied: 0,
     costsApplied: 0,
+    baseStatsApplied: 0,
     skippedAbsent: 0,
     skippedUnmapped: 0,
   };
+  const speciesById = new Map(allSpecies.map(sp => [sp.speciesId, sp]));
 
   const draftIdByConst = new Map<string, number>();
   for (const draft of ER_SPECIES) {
@@ -106,6 +113,20 @@ export function applyErSpeciesTuning(
       if (Object.hasOwn(costs, pkrgId)) {
         costs[pkrgId] = entry.cost;
         result.costsApplied++;
+      } else {
+        result.skippedAbsent++;
+      }
+    }
+    if (
+      Array.isArray(entry.baseStats)
+      && entry.baseStats.length === 6
+      && entry.baseStats.every(v => Number.isInteger(v) && v >= 1 && v <= 255)
+    ) {
+      const sp = speciesById.get(pkrgId);
+      if (sp) {
+        sp.baseStats = [...entry.baseStats];
+        sp.baseTotal = entry.baseStats.reduce((a, b) => a + b, 0);
+        result.baseStatsApplied = (result.baseStatsApplied ?? 0) + 1;
       } else {
         result.skippedAbsent++;
       }

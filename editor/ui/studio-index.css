@@ -1,0 +1,1885 @@
+/* Battle Frontier Emerald: studio-index surface. Loaded after the inline styles so it wins without !important.
+   Ability Studio home index (filters, list, coverage), header actions (+ New ability, ⋯ menu, Save as new ability),
+   the side panel (tabs, rule inspector), the review drawer and the confirm dialog. */
+
+/* ================= home: scroll container ================= */
+/* The shell clips main#content while the Studio is open, so the index scrolls inside its own root. */
+.ers.is-home {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ================= home: page ================= */
+.ers .ers-view.home {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: var(--bf-5) var(--bf-6) var(--bf-8);
+}
+
+/* ================= home: filter panel ================= */
+.ers .home .ix-f {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  margin: 0 0 var(--bf-4);
+  padding: var(--bf-3) var(--bf-4);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-lg);
+  background: linear-gradient(180deg, rgba(20, 42, 38, 0.92), rgba(15, 31, 28, 0.92));
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
+}
+.ers .home .ix-f .fl-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--bf-3);
+}
+.ers .home .ix-f .fl {
+  width: auto;
+  height: var(--bf-h-sm);
+  display: flex;
+  align-items: center;
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bf-gold);
+}
+.ers .home .ix-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-1);
+  min-width: 0;
+}
+.ers .home .ix-f .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-sm);
+  padding: 0 10px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  background: rgba(6, 17, 15, 0.35);
+  color: var(--bf-text-2);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.ers .home .ix-f .chip:hover {
+  border-color: var(--bf-gold);
+  color: var(--bf-text);
+}
+.ers .home .ix-f .chip:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.ers .home .ix-f .chip.on {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.3), rgba(11, 122, 87, 0.3));
+  border-color: var(--bf-emerald-hi);
+  color: #e9fff6;
+}
+.ers .home .ix-f .chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--g, var(--bf-text-3));
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+.ers .home .ix-cn {
+  font: 600 10.5px / 1 var(--bf-font-num);
+  color: var(--bf-text-3);
+}
+.ers .home .ix-f .chip.on .ix-cn {
+  color: var(--bf-emerald-hi);
+}
+.ers .home .ix-f .cntr {
+  height: var(--bf-h-sm);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-num);
+  white-space: nowrap;
+}
+.ers .home .ix-f .cntr b {
+  color: var(--bf-gold-hi);
+  font-weight: 700;
+}
+/* Coverage row: the four states, their share of all abilities, and the "why Partly" note. */
+.ers .home .ix-cov {
+  padding-top: var(--bf-2);
+  border-top: 1px solid var(--bf-line);
+}
+.ers .home .ix-f .fl-row.ix-cov {
+  grid-template-columns: 48px auto minmax(96px, 1fr) auto;
+  align-items: center;
+  row-gap: var(--bf-1);
+}
+.ers .home .ix-note {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 20px var(--bf-font-ui);
+}
+/* Twelve moment groups on one line down to 1280px: tighter chips, and the row spans the counter's column. */
+.ers .home .ix-f .gchip {
+  gap: 4px;
+  padding: 0 7px;
+}
+.ers .home .ix-f .fl-row:has(.gchip) .ix-chips {
+  grid-column: 2 / -1;
+}
+.ers .home .cchip.c-full {
+  --g: var(--bf-emerald-hi);
+}
+.ers .home .cchip.c-part {
+  --g: var(--bf-gold);
+}
+.ers .home .cchip.c-one {
+  --g: var(--bf-amethyst);
+}
+.ers .home .cchip.c-none {
+  --g: var(--bf-text-dis);
+}
+.ers .home .ix-bar {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  min-width: 96px;
+  padding: 2px;
+  border-radius: var(--bf-r-pill);
+  overflow: hidden;
+  background: var(--bf-s0);
+  box-shadow: var(--bf-well);
+}
+.ers .home .ix-bar i {
+  min-width: 2px;
+  border-radius: var(--bf-r-pill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+  transform-origin: 0 50%;
+  transition: opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ers .home .ix-bar .c-full {
+  background: var(--bf-emerald);
+}
+.ers .home .ix-bar .c-part {
+  background: var(--bf-gold);
+}
+.ers .home .ix-bar .c-one {
+  background: var(--bf-amethyst);
+}
+.ers .home .ix-bar .c-none {
+  background: var(--bf-text-dis);
+}
+.ers .home .ix-why {
+  display: inline-flex;
+  justify-self: end;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-sm);
+  padding: 0 10px 0 6px;
+  border: 1px dashed var(--bf-line-gold);
+  border-radius: var(--bf-r-pill);
+  background: rgba(217, 177, 92, 0.08);
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  cursor: help;
+}
+.ers .home .ix-why::before {
+  content: "?";
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bf-gold);
+  color: #1d1505;
+  font: 800 10.5px / 1 var(--bf-font-ui);
+}
+.ers .home .ix-why:hover,
+.ers .home .ix-why:focus-visible {
+  outline: none;
+  border-style: solid;
+  background: rgba(217, 177, 92, 0.16);
+}
+.ers .home .ix-why:focus-visible {
+  box-shadow: var(--bf-focus);
+}
+
+/* ================= home: table ================= */
+.ers .home .ix-tw {
+  position: relative;
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+  box-shadow: var(--bf-rim), var(--bf-sh-2);
+}
+.ers .home .tbl.idx {
+  width: 100%;
+  table-layout: fixed;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
+}
+.ers .home .idx .w-ab {
+  width: 248px;
+}
+.ers .home .idx .w-r {
+  width: 72px;
+}
+.ers .home .idx .w-pk {
+  width: 132px;
+}
+.ers .home .idx .w-cov {
+  width: 168px;
+}
+.ers .home .idx .w-id {
+  width: 104px;
+}
+.ers .home .tbl.idx thead th {
+  position: sticky;
+  top: var(--stick);
+  z-index: 3;
+  height: 40px;
+  padding: 0 var(--bf-4);
+  border-bottom: 1px solid var(--bf-line-gold);
+  background: #132a25;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.ers .home .tbl.idx thead th:first-child {
+  border-top-left-radius: var(--bf-r-lg);
+}
+.ers .home .tbl.idx thead th:last-child {
+  border-top-right-radius: var(--bf-r-lg);
+}
+.ers .home .tbl.idx thead th.r,
+.ers .home .tbl.idx td.r {
+  text-align: center;
+}
+.ers .home .idx th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bf-h-sm);
+  margin: 0 -6px;
+  padding: 0 6px;
+  border-radius: var(--bf-r-sm);
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.ers .home .idx th button:hover {
+  background: var(--bf-s3);
+  color: var(--bf-text);
+}
+.ers .home .idx th button:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.ers .home .idx th button .so {
+  flex: none;
+  color: var(--bf-text-3);
+}
+.ers .home .idx th button.on .so {
+  color: var(--bf-gold-hi);
+}
+.ers .home .tbl.idx tbody tr {
+  position: relative;
+  scroll-margin-top: calc(var(--stick) + 48px);
+  border: 0;
+  outline: none;
+  cursor: pointer;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+/* 56px rows whether the text takes one line or two: 7 + 2 × 20 + 8 + the 1px rule. */
+.ers .home .tbl.idx td {
+  height: 56px;
+  padding: 7px var(--bf-4) 8px;
+  border-bottom: 1px solid var(--bf-line);
+  vertical-align: middle;
+  color: var(--bf-text-2);
+}
+.ers .home .tbl.idx tbody tr:last-child td {
+  border-bottom: 0;
+}
+.ers .home .tbl.idx tbody tr:focus-visible {
+  background: var(--bf-s3);
+}
+.ers .home .tbl.idx tbody tr:focus-visible td {
+  border-bottom-color: var(--bf-line-2);
+}
+.ers .home .tbl.idx tbody tr:focus-visible .nm-t {
+  color: var(--bf-gold-hi);
+}
+/* Name cell: name + changed dot over the moment beads; #id right-aligned on the name line. */
+.ers .home .idx .c-ab {
+  position: relative;
+  padding-right: 72px;
+}
+.ers .home .idx .nm {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-width: 0;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-md) / 20px var(--bf-font-ui);
+}
+.ers .home .idx .nm-t {
+  overflow-wrap: anywhere;
+}
+.ers .home .idx .chg {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bf-champagne);
+  box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.22);
+}
+.ers .home .idx .gb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 12px;
+  margin-top: 4px;
+}
+.ers .home .idx .gb i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--g);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.ers .home .idx .ix-id {
+  position: absolute;
+  top: 50%;
+  right: var(--bf-4);
+  transform: translateY(-50%);
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-num);
+}
+.ers .home .idx .ds {
+  max-width: none;
+  color: var(--bf-text-2);
+  font: 400 var(--bf-fs-sm) / 20px var(--bf-font-ui);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ers .home .idx .c-n,
+.ers .home .idx .pk-n {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-md) / 1 var(--bf-font-num);
+}
+.ers .home .idx .c-pk {
+  white-space: nowrap;
+}
+.ers .home .idx .c-pk .pk {
+  display: inline-flex;
+  gap: 0;
+  height: 24px;
+  margin-right: var(--bf-1);
+  vertical-align: middle;
+  opacity: 0;
+  transform: translateX(8px);
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .home .idx .c-pk .pk .pki.sm {
+  width: 28px;
+  height: 28px;
+  margin: -4px -2px 0;
+  background-position: calc(var(--x) - 2px) calc(var(--y) - 2px);
+}
+.ers .home .idx tr:hover .pk,
+.ers .home .idx tr:focus-visible .pk {
+  opacity: 1;
+  transform: none;
+}
+.ers .home .idx td.r .pk-n {
+  display: inline-block;
+  min-width: 3ch;
+  text-align: right;
+  vertical-align: middle;
+}
+.ers .home .tbl.idx td.c-pk {
+  text-align: right;
+}
+.ers .home .idx .c-pk .pk:empty {
+  display: none;
+}
+/* Header row lines up with the index column below it; the search matches the 32px header controls. */
+.ers.is-home .sh {
+  padding-inline: max(var(--bf-5), calc((100% - 1320px) / 2 + var(--bf-6)));
+}
+/* The search: a recessed well, emerald glow on focus; "/" jumps here from anywhere on home. */
+.ers .sh .ers-ask {
+  height: var(--bf-h);
+  padding-right: 34px;
+  border-color: var(--bf-line-2);
+  background: var(--bf-s0);
+  box-shadow: var(--bf-well);
+  font-size: var(--bf-fs-md);
+  transition:
+    border-color var(--bf-dur-2) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease);
+}
+.ers .sh .ers-ask:hover {
+  border-color: var(--bf-line-gold-soft);
+}
+.ers .sh .ers-ask:focus {
+  outline: none;
+  border-color: var(--bf-emerald-hi);
+  box-shadow: var(--bf-well), var(--bf-glow-emerald);
+}
+.ers .home .tbl.idx.is-empty thead {
+  display: none;
+}
+.ers .home .tbl.idx thead th.c-pk {
+  text-align: right;
+}
+/* Coverage badge: flat pill with a bead, the same four colours as the legend. */
+.ers .home .idx .bfb,
+.ers .ins .in-head .bfb,
+.ers .side-rule .bfb {
+  height: var(--bf-h-xs);
+  gap: 6px;
+  border: 1px solid transparent;
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  letter-spacing: 0;
+  cursor: help;
+}
+.ers .home .idx .bfb::before,
+.ers .ins .in-head .bfb::before,
+.ers .side-rule .bfb::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  background-image: none;
+  filter: none;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+.ers .home .idx .bfb.full,
+.ers .ins .in-head .bfb.full,
+.ers .side-rule .bfb.full {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--bf-emerald-hi);
+}
+.ers .home .idx .bfb.part,
+.ers .ins .in-head .bfb.part,
+.ers .side-rule .bfb.part {
+  border-color: var(--bf-line-gold);
+  background: rgba(217, 177, 92, 0.12);
+  color: var(--bf-gold-hi);
+}
+.ers .home .idx .bfb.one,
+.ers .ins .in-head .bfb.one,
+.ers .side-rule .bfb.one {
+  border-color: rgba(167, 139, 250, 0.5);
+  background: rgba(167, 139, 250, 0.12);
+  color: #d4c6ff;
+}
+.ers .home .idx .bfb.none,
+.ers .ins .in-head .bfb.none,
+.ers .side-rule .bfb.none {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s2);
+  color: var(--bf-text-3);
+}
+/* Show more + empty states */
+.ers .home .ix-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bf-3);
+  padding: var(--bf-3) var(--bf-4);
+  border-top: 1px solid var(--bf-line-gold-soft);
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-sm) / 1 var(--bf-font-num);
+}
+.ers .home .ix-more .idx-more {
+  display: inline-flex;
+  margin: 0;
+  height: var(--bf-h);
+}
+.ers .ix-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bf-2);
+  padding: var(--bf-8) var(--bf-6);
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+  text-align: center;
+}
+.ers .ix-empty b {
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-lg) / 1.3 var(--bf-font-ui);
+}
+.ers .ix-empty .btn {
+  margin-top: var(--bf-2);
+}
+
+/* ================= header actions: + New ability, ⋯, Save as new ability ================= */
+.ers .sh .sh-acts [data-act="new"] {
+  height: var(--bf-h);
+  padding: 0 var(--bf-4) 0 var(--bf-3);
+  border: 1px solid #f8e8c2;
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, #f6e5bd, #d7b468);
+  color: #1d1505;
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.ers .sh .sh-acts [data-act="new"]:hover {
+  background: linear-gradient(180deg, #fbefcf, #e2c07a);
+  border-color: #fff3d6;
+  color: #1d1505;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 14px rgba(0, 0, 0, 0.4),
+    0 0 14px rgba(245, 214, 131, 0.3);
+}
+.ers .sh .sh-acts [data-act="new"]:active {
+  box-shadow:
+    inset 0 1px 3px rgba(80, 55, 10, 0.35),
+    0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.ers .sh .sh-acts [data-act="more"] {
+  width: var(--bf-h);
+  height: var(--bf-h);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s2);
+  color: var(--bf-text-2);
+  font-size: var(--bf-fs-lg);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.ers .sh .sh-acts [data-act="more"]:hover {
+  border-color: var(--bf-gold);
+  color: var(--bf-text);
+  transform: translateY(var(--bf-lift));
+}
+.ers .sh .sh-acts [data-act="more"]:active,
+.ers .sh .sh-acts [data-act="more"][aria-expanded="true"] {
+  transform: scale(0.95);
+}
+.ers .sh .sh-acts [data-act="new"]:focus-visible,
+.ers .sh .sh-acts [data-act="more"]:focus-visible,
+.ers .sh .save:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.ers .sh .save {
+  height: var(--bf-h);
+  padding: 0 var(--bf-2) 0 var(--bf-4);
+  border-radius: var(--bf-r-pill);
+  font: 700 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers .sh .save:disabled {
+  border-color: var(--bf-line-2);
+  background: var(--bf-s1);
+  color: var(--bf-text-dis);
+}
+.ers .sh .save .cnt {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s3);
+  color: var(--bf-text-3);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-num);
+}
+.ers .sh .save.ready {
+  border-color: #f8e8c2;
+  background: linear-gradient(180deg, #f6e5bd, #d7b468);
+  color: #1d1505;
+  box-shadow: 0 0 0 3px rgba(245, 214, 131, 0.18);
+}
+.ers .sh .save.ready:hover:not(:disabled) {
+  border-color: var(--bf-gold-hi);
+  background-image: linear-gradient(var(--bf-gold-hi), var(--bf-gold));
+  box-shadow:
+    0 0 0 3px rgba(245, 214, 131, 0.24),
+    0 0 16px rgba(245, 214, 131, 0.3);
+}
+.ers .sh .save.ready:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.ers .sh .save:disabled .cnt {
+  display: none;
+}
+.ers .sh .save.ready .cnt {
+  background: #1d1505;
+  color: var(--bf-gold-hi);
+}
+.ers .sh .save.warn .cnt {
+  background: rgba(0, 0, 0, 0.2);
+  color: #1a1305;
+}
+/* "Review" (shown on home once something changed): a framed 32px button like its neighbours. */
+.ers.is-home .sh .sh-acts [data-act="changes"] {
+  height: var(--bf-h);
+  padding: 0 var(--bf-3);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: var(--bf-s2);
+  color: var(--bf-gold-hi);
+  font: 600 var(--bf-fs-sm) / 1 var(--bf-font-ui);
+}
+.ers.is-home .sh .sh-acts [data-act="changes"]:hover {
+  border-color: var(--bf-gold);
+  background: var(--bf-s3);
+}
+.ers.is-home .sh .sh-acts [data-act="changes"]:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+
+/* ================= ⋯ menu ================= */
+.ers .pop.pop-menu {
+  min-width: 320px;
+  max-width: 360px;
+  padding: var(--bf-1);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-lg);
+  background: linear-gradient(180deg, #142d27, #0d1d1a);
+  box-shadow: var(--bf-rim), var(--bf-sh-pop);
+  transform-origin: 100% 0;
+  animation: ix-pop var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .ix-menu {
+  min-width: 0;
+  gap: 2px;
+}
+.ers .ix-menu .mi {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--bf-3);
+  height: auto;
+  min-height: 48px;
+  padding: var(--bf-2);
+  border-radius: var(--bf-r);
+  color: var(--bf-text);
+  transition: background-color var(--bf-dur-1) var(--bf-ease);
+}
+.ers .ix-menu .mi:hover,
+.ers .ix-menu .mi:focus-visible {
+  outline: none;
+  background: var(--bf-s3);
+}
+.ers .ix-menu .mi:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--bf-gold);
+}
+.ers .ix-menu .mi-i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: var(--bf-s1);
+  color: var(--bf-gold-hi);
+  box-shadow: var(--bf-rim);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-spring);
+}
+.ers .ix-menu .mi:is(:hover, :focus-visible) .mi-i {
+  border-color: var(--bf-gold);
+  box-shadow:
+    var(--bf-rim),
+    0 0 12px rgba(245, 214, 131, 0.28);
+  transform: scale(1.06);
+}
+.ers .ix-menu .mi-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ers .ix-menu .mi-t b {
+  font: 600 var(--bf-fs-sm) / 1.3 var(--bf-font-ui);
+}
+.ers .ix-menu .mi-t small {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.35 var(--bf-font-ui);
+}
+.ers .ix-menu .mi.bad .mi-i {
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #ff9fb0;
+}
+.ers .ix-menu .mi.bad b {
+  color: #ffc2cd;
+}
+.ers .ix-menu .mi.bad:hover {
+  background: rgba(244, 63, 94, 0.12);
+}
+.ers .ix-menu .mi-sep {
+  display: block;
+  height: 1px;
+  margin: var(--bf-1) var(--bf-2);
+  background: var(--bf-line);
+}
+
+/* ================= side panel: header, tabs ================= */
+.ers .ws .side.open {
+  background: linear-gradient(180deg, #0f221e 0%, #0a1714 100%);
+  border-left: 1px solid var(--bf-line-gold);
+}
+.ers .side .side-h {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  height: 48px;
+  padding: 0 var(--bf-2) 0 var(--bf-4);
+  border-bottom: 0;
+  background: #132b26;
+}
+.ers .side .side-h h3 {
+  flex: 1;
+  min-width: 0;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-lg) / 1.2 var(--bf-font-display);
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ers .side .side-h .btn.icon {
+  width: var(--bf-h-sm);
+  height: var(--bf-h-sm);
+  color: var(--bf-text-2);
+}
+.ers .side .side-h .btn.icon svg {
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .side .side-h .btn.icon:hover svg {
+  transform: rotate(90deg);
+}
+.ers .side .side-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 0 var(--bf-4) var(--bf-2);
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+  background: #132b26;
+}
+.ers .side .side-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--bf-h-sm);
+  border-radius: var(--bf-r-sm);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  white-space: nowrap;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.ers .side .side-tab:hover {
+  background: var(--bf-s3);
+  color: var(--bf-text);
+}
+.ers .side .side-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.ers .side .side-tab[aria-selected="true"] {
+  background: var(--bf-s4);
+  color: var(--bf-gold-hi);
+  box-shadow: inset 0 -2px 0 var(--bf-gold);
+}
+.ers .side .side-tab .num {
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s1);
+  color: var(--bf-text-2);
+  font: 600 10px / 16px var(--bf-font-num);
+  text-align: center;
+}
+.ers .side .side-tab.warn .num {
+  background: var(--bf-champagne);
+  color: #1a1305;
+}
+.ers .side .side-b {
+  padding: var(--bf-4) var(--bf-4) 0;
+}
+.ers .side .side-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+}
+.ers .side .side-pick .muted {
+  margin-bottom: var(--bf-1);
+}
+.ers .side .side-rule {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: 48px;
+  padding: var(--bf-2) var(--bf-3);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s2);
+  text-align: left;
+}
+.ers .side .side-rule:hover {
+  border-color: var(--bf-gold);
+  background: var(--bf-s3);
+}
+.ers .side .side-rule .sr-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ers .side .side-rule .sr-t b {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1.3 var(--bf-font-ui);
+}
+.ers .side .side-rule .sr-t small {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+}
+/* Pokémon tab: two columns of holder cards (moodboard "Who has it"). */
+.ers .side .pkgrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bf-1);
+  margin-bottom: var(--bf-4);
+}
+.ers .side .pkrow {
+  height: auto;
+  min-height: 36px;
+  padding: 2px var(--bf-2) 2px 2px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-s1);
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+  text-align: left;
+}
+.ers .side .pkrow:hover {
+  border-color: var(--bf-gold);
+  background: var(--bf-s3);
+}
+/* Long form names ("Furfrou La Reine") wrap to a second line instead of losing their end. */
+.ers .side .pkrow span {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ================= rule inspector ================= */
+.ers .ins {
+  gap: 0;
+}
+.ers .ins .in-head {
+  gap: var(--bf-2);
+  height: var(--bf-h-xs);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+}
+.ers .ins .cd-n {
+  width: 22px;
+  height: 22px;
+  background: var(--bf-s4);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  box-shadow: inset 0 0 0 1px var(--bf-line-gold-soft);
+}
+.ers .ins .in-t {
+  margin-top: var(--bf-2);
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-lg) / 1.35 var(--bf-font-ui);
+}
+/* Rule Preview: the warm-ivory plaque card of the design system (gold hairline, parchment light from the top-left). */
+.ers .ins .in-pv {
+  position: relative;
+  margin-top: var(--bf-3);
+  padding: var(--bf-3) var(--bf-4) 14px;
+  border: 1px solid #c9a45c;
+  border-radius: var(--bf-r-lg);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+    linear-gradient(180deg, #fbf3df, #efdfb9);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+    inset 0 -2px 6px rgba(150, 110, 40, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 8px 18px rgba(0, 0, 0, 0.42);
+  color: var(--bf-ink);
+}
+.ers .ins .in-k {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  margin: 0 0 var(--bf-2);
+  color: #8a6420;
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ers .ins .in-k::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: #b8862c;
+  transform: rotate(45deg);
+}
+.ers .ins .in-k::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(138, 100, 32, 0.5), transparent);
+}
+.ers .ins .in-s {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #2a2113;
+  font: 500 var(--bf-fs-sm) / 1.55 var(--bf-font-ui);
+}
+.ers .ins .in-sec {
+  margin-top: var(--bf-4);
+}
+.ers .ins .in-sec h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 var(--bf-2);
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ers .ins .in-sec h4 .dim {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ers .ins .in-when {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-2);
+  width: 100%;
+  min-height: var(--bf-h-lg);
+  padding: 6px var(--bf-3);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+  white-space: normal;
+  text-align: left;
+  color: var(--bf-gold-hi);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-1) var(--bf-ease);
+}
+.ers .ins .in-when:hover {
+  border-color: var(--bf-gold);
+  background: var(--bf-s2);
+}
+.ers .ins .in-when:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+.ers .ins .in-when b {
+  color: var(--bf-text);
+  font: 600 var(--bf-fs-sm) / 1.35 var(--bf-font-ui);
+}
+.ers .ins .in-when small {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.3 var(--bf-font-ui);
+}
+.ers .ins .in-when .dim {
+  color: var(--bf-gold);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .ins .in-when:hover .dim {
+  transform: translateX(3px);
+}
+.ers .ins .in-conds {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bf-2);
+}
+.ers .ins .in-conds .cd {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  padding: 4px 12px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-pill);
+  background: var(--bf-s2);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-sm) / 18px var(--bf-font-ui);
+}
+.ers .ins .in-conds .cd .not {
+  margin-right: 6px;
+  color: #ff9fb0;
+  font: 700 var(--bf-fs-micro) / 18px var(--bf-font-ui);
+  letter-spacing: 0.06em;
+}
+.ers .ins .in-conds .cd .tok {
+  color: var(--bf-gold-hi);
+  font-weight: 700;
+}
+.ers .ins .in-lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+.ers .ins .in-lock .ic {
+  flex: none;
+  margin-top: 3px;
+}
+.ers .ins .built {
+  padding: var(--bf-3);
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r);
+  background: rgba(217, 177, 92, 0.06);
+}
+.ers .ins .built.b-packageOnly,
+.ers .ins .built.b-engineQuery {
+  border-color: rgba(167, 139, 250, 0.35);
+  background: rgba(167, 139, 250, 0.06);
+}
+.ers .ins .built .bl {
+  margin: 0 0 var(--bf-2);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+.ers .ins .fp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ers .ins .fp li {
+  position: relative;
+  padding: 0 0 0 var(--bf-4);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+.ers .ins .fp li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--bf-gold);
+  font-size: 0;
+}
+.ers .ins .fp li.lock::before {
+  left: 2px;
+  top: 4px;
+  width: 8px;
+  height: 9px;
+  border-radius: 2px 2px 1px 1px;
+  background: none;
+  border: 1.5px solid var(--bf-text-3);
+  border-top-width: 3px;
+}
+.ers .ins .in-unpack {
+  padding: var(--bf-3);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s2);
+}
+.ers .ins .in-unpack > .muted {
+  margin: 0 0 var(--bf-3);
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+.ers .ins .in-unpack .why {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 var(--bf-3);
+  color: #fde3a7;
+  font: 600 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+.ers .ins .in-unpack .why[data-tip] {
+  cursor: help;
+  text-decoration: underline dotted rgba(253, 227, 167, 0.5);
+  text-underline-offset: 3px;
+}
+.ers .ins .in-unpack .btn {
+  width: 100%;
+  height: var(--bf-h);
+}
+.ers .ins .in-unpack.done {
+  border-color: rgba(52, 211, 153, 0.4);
+  background: rgba(16, 185, 129, 0.08);
+}
+.ers .ins .in-unpack.done > .muted {
+  margin: 0;
+}
+.ers .ins .rd-acts {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--bf-h-sm) var(--bf-h-sm) 1fr 1fr;
+  gap: var(--bf-2);
+  margin: var(--bf-5) calc(-1 * var(--bf-4)) 0;
+  padding: var(--bf-3) var(--bf-4);
+  border-top: 1px solid var(--bf-line-gold-soft);
+  background: linear-gradient(180deg, rgba(13, 29, 26, 0.94), #0b1916);
+  backdrop-filter: blur(4px);
+}
+.ers .ins .rd-acts .btn {
+  height: var(--bf-h-sm);
+  justify-content: center;
+}
+.ers .ins .rd-acts .btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.ers .ins .rd-acts .btn.icon {
+  width: var(--bf-h-sm);
+  padding: 0;
+}
+
+/* ================= review drawer ================= */
+.ers .scrim {
+  background: rgba(3, 10, 9, 0.6);
+  transition: opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ers .drawer {
+  width: min(560px, 100vw);
+  border-left: 1px solid var(--bf-line-gold);
+  background: linear-gradient(180deg, #102420, #0a1714);
+  box-shadow: -24px 0 48px rgba(0, 0, 0, 0.45);
+  transition: transform var(--bf-dur-3) var(--bf-ease-out);
+}
+.ers .drawer .dhead {
+  gap: var(--bf-3);
+  padding: var(--bf-5) var(--bf-4) var(--bf-4) var(--bf-6);
+  border-bottom: 1px solid var(--bf-line-gold-soft);
+  background: #132b26;
+}
+.ers .drawer .dk {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--bf-gold);
+  font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ers .drawer .dhead h3 {
+  margin: 0 0 var(--bf-2);
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-xl) / 1.2 var(--bf-font-display);
+  letter-spacing: 0.03em;
+}
+.ers .drawer .dhead p {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.5 var(--bf-font-ui);
+}
+.ers .drawer .dhead .x {
+  width: var(--bf-h);
+  height: var(--bf-h);
+}
+.ers .drawer .dbody {
+  gap: var(--bf-3);
+  padding: var(--bf-4) var(--bf-6);
+}
+.ers .drawer .diff {
+  padding: var(--bf-3) var(--bf-4) var(--bf-4);
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-lg);
+  background: var(--bf-s1);
+}
+.ers .drawer .diff.is-bad {
+  border-color: rgba(245, 185, 66, 0.55);
+}
+.ers .drawer .diff header {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-2);
+  min-height: var(--bf-h-sm);
+  margin-bottom: var(--bf-2);
+}
+.ers .drawer .diff header b {
+  flex: 1;
+  min-width: 0;
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-md) / 1.3 var(--bf-font-ui);
+}
+.ers .drawer .diff header .btn {
+  height: var(--bf-h-sm);
+}
+.ers .drawer .diff header .btn.bad {
+  color: #ffc2cd;
+}
+.ers .drawer .saves {
+  margin: 0 0 var(--bf-2);
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+.ers .drawer .ln {
+  padding: 4px var(--bf-2);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+.ers .drawer .dfoot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bf-2);
+  padding: var(--bf-4) var(--bf-6) var(--bf-5);
+  border-top: 1px solid var(--bf-line-gold-soft);
+  background: #0d1d1a;
+}
+.ers .drawer .dacts {
+  display: flex;
+  gap: var(--bf-2);
+}
+.ers .drawer .dacts .btn {
+  flex: 1;
+  height: var(--bf-h-lg);
+}
+.ers .drawer .dfoot .muted {
+  color: var(--bf-text-3);
+  font: 500 var(--bf-fs-xs) / 1.45 var(--bf-font-ui);
+}
+.ers .drawer .dbody > p {
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+}
+
+/* ================= confirm dialog ================= */
+.ers .dlg-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: var(--bf-6);
+}
+.ers .dlg-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 10, 9, 0.62);
+  opacity: 0;
+  transition: opacity var(--bf-dur-2) var(--bf-ease);
+}
+.ers .dlg {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: var(--bf-4);
+  width: min(440px, 100%);
+  padding: var(--bf-5) var(--bf-5) var(--bf-4);
+  border: 1px solid var(--bf-line-gold);
+  border-radius: var(--bf-r-lg);
+  background: linear-gradient(180deg, #16302a, #0f221e);
+  box-shadow: var(--bf-sh-pop);
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-3) var(--bf-ease-spring);
+}
+.ers .dlg-wrap.on .dlg-scrim,
+.ers .dlg-wrap.on .dlg {
+  opacity: 1;
+  transform: none;
+}
+.ers .dlg-i {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: 50%;
+  background: var(--bf-s1);
+  color: var(--bf-gold-hi);
+}
+.ers .dlg.danger .dlg-i {
+  border-color: rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.1);
+  color: #ff9fb0;
+}
+.ers .dlg h3 {
+  margin: 0 0 var(--bf-2);
+  color: var(--bf-text);
+  font: 700 var(--bf-fs-lg) / 1.3 var(--bf-font-ui);
+}
+.ers .dlg p {
+  margin: 0;
+  color: var(--bf-text-2);
+  font: 500 var(--bf-fs-sm) / 1.5 var(--bf-font-ui);
+}
+.ers .dlg-a {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--bf-2);
+  margin-top: var(--bf-5);
+}
+.ers .dlg-a .btn {
+  height: var(--bf-h);
+  padding: 0 var(--bf-4);
+}
+.ers .dlg-a .btn.danger {
+  border-color: var(--bf-ruby);
+  background: linear-gradient(180deg, #d93a57, #a8223c);
+  color: #fff4f6;
+}
+.ers .dlg-a .btn.danger:hover {
+  background: linear-gradient(180deg, #e8506b, #b72a45);
+}
+.ers .dlg-a .btn:focus-visible {
+  outline: none;
+  box-shadow: var(--bf-focus);
+}
+
+@keyframes ix-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ers .pop.pop-menu {
+    animation: none;
+  }
+  .ers .side .side-h .btn.icon:hover svg,
+  .ers .ins .in-when:hover .dim,
+  .ers .ins .rd-acts .btn:active:not(:disabled),
+  .ers .sh .sh-acts [data-act="more"]:is(:hover, :active, [aria-expanded="true"]),
+  .ers .sh .save.ready:active:not(:disabled),
+  .ers .ix-menu .mi:is(:hover, :focus-visible) .mi-i {
+    transform: none;
+  }
+}
+
+/* Anchored confirm: beside the button that asked, the drawer stays readable behind a soft scrim. */
+.ers .dlg-wrap.anchored {
+  display: block;
+  padding: 0;
+}
+.ers .dlg-wrap.anchored .dlg-scrim {
+  background: rgba(3, 10, 9, 0.28);
+}
+.ers .dlg-wrap.anchored .dlg {
+  position: fixed;
+  width: 384px;
+  padding: var(--bf-4);
+  transform: translateY(-4px);
+}
+.ers .dlg-wrap.anchored.on .dlg {
+  transform: none;
+}
+.ers .dlg-wrap.anchored .dlg-a {
+  margin-top: var(--bf-4);
+}
+
+/* ================= popovers: number fields, folded moments ================= */
+.ers .pop input[type="number"] {
+  height: var(--bf-h);
+  appearance: textfield;
+}
+.ers .pop input[type="number"]::-webkit-inner-spin-button,
+.ers .pop input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.ers .pop .off-grp > summary {
+  cursor: pointer;
+}
+.ers .pop .off-grp > summary::marker {
+  color: var(--bf-gold);
+}
+
+/* ================= V9 motion & craft (every animation is off under prefers-reduced-motion, see the end) ========= */
+
+/* ---- home: arrival. The filter panel rises and the table fades in once per visit; the first eight rows rise in
+   22ms apart (tbody.bf-stagger, set only when home opens). A filter or a sort fades the list (tbody.ix-swap). ---- */
+.ers .home:has(tbody.bf-stagger) .ix-f {
+  animation: bf-rise var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.ers .home:has(tbody.bf-stagger) .ix-tw {
+  animation: bf-fade var(--bf-dur-3) var(--bf-ease-out) both;
+}
+.ers .home tbody.ix-swap {
+  animation: bf-fade var(--bf-dur-2) var(--bf-ease-out);
+}
+
+/* ---- search: a recessed well with a "/" keycap; focus lights it emerald (motion board: quick-focus glow) ---- */
+.ers.is-home .ask svg {
+  transition:
+    color var(--bf-dur-2) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-spring);
+}
+.ers.is-home .ask:focus-within svg {
+  color: var(--bf-emerald-hi);
+  transform: scale(1.12);
+}
+.ers.is-home .ask::after {
+  content: "/";
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--bf-line-2);
+  border-bottom-width: 2px;
+  border-radius: var(--bf-r-sm);
+  background: var(--bf-s2);
+  color: var(--bf-text-3);
+  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-num);
+  pointer-events: none;
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.ers.is-home .ask:focus-within::after,
+.ers.is-home .ask:has(.ers-ask:not(:placeholder-shown))::after {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.ers.is-home .ers-ask:not(:placeholder-shown) {
+  padding-right: var(--bf-2);
+}
+.ers.is-home .ers-ask::-webkit-search-cancel-button {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-left: var(--bf-2);
+  background: var(--bf-text-3);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 0a8 8 0 110 16A8 8 0 018 0zm-2.6 4.3L4.3 5.4 6.9 8l-2.6 2.6 1.1 1.1L8 9.1l2.6 2.6 1.1-1.1L9.1 8l2.6-2.6-1.1-1.1L8 6.9z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  cursor: pointer;
+  transition: background-color var(--bf-dur-1) var(--bf-ease);
+}
+.ers.is-home .ers-ask::-webkit-search-cancel-button:hover {
+  background: var(--bf-gold-hi);
+}
+
+/* ---- filter chips: one emerald indicator per group glides from the chip that was on to the new one (positioned
+   by ixAfter in ability-studio-shell.js); the chip that just turned on pops its bead ---- */
+.ers .home .ix-chips {
+  position: relative;
+}
+.ers .home .ix-f .chip {
+  position: relative;
+  z-index: 1;
+}
+.ers .home .ix-f .chip:not(.on):hover {
+  transform: translateY(var(--bf-lift));
+}
+.ers .home .ix-f .chip:active {
+  transform: scale(0.96);
+}
+.ers .home .ix-ind {
+  position: absolute;
+  z-index: 0;
+  height: var(--bf-h-sm);
+  border-radius: var(--bf-r-pill);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.42), rgba(11, 122, 87, 0.42));
+  box-shadow:
+    inset 0 0 0 1px var(--bf-emerald-hi),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 14px rgba(16, 185, 129, 0.35);
+  transform-origin: 0 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.ers .home .ix-ind.on {
+  opacity: 1;
+}
+.ers .home .ix-chips:has(> .ix-ind.on) .chip.on {
+  border-color: transparent;
+  background: transparent;
+}
+.ers .home .ix-f .chip.on i {
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.25),
+    0 0 8px var(--g, var(--bf-emerald-hi));
+}
+.ers .home .ix-f .chip.ix-just i {
+  animation: ix-bead var(--bf-dur-3) var(--bf-ease-spring);
+}
+@keyframes ix-bead {
+  from {
+    transform: scale(0.2);
+  }
+}
+.ers .home .ix-f .cntr b {
+  display: inline-block;
+}
+.ers .home .ix-f .cntr b.tick {
+  animation: ix-tick var(--bf-dur-2) var(--bf-ease-out);
+}
+@keyframes ix-tick {
+  from {
+    opacity: 0.35;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---- coverage legend: a jewel bar in a recessed well; its segments fill in on arrival and catch one gold sheen.
+   Hovering, focusing or choosing a state spotlights its segment. ---- */
+.ers .home:has(tbody.bf-stagger) .ix-bar i {
+  animation: bf-fill-x var(--bf-dur-4) var(--bf-ease-out) both;
+}
+.ers .home:has(tbody.bf-stagger) .ix-bar i:nth-child(2) {
+  animation-delay: 80ms;
+}
+.ers .home:has(tbody.bf-stagger) .ix-bar i:nth-child(3) {
+  animation-delay: 160ms;
+}
+.ers .home:has(tbody.bf-stagger) .ix-bar i:nth-child(4) {
+  animation-delay: 240ms;
+}
+.ers .home .ix-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 220, 0.45), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.ers .home:has(tbody.bf-stagger) .ix-bar::after {
+  animation: bf-sheen 1200ms var(--bf-ease-out) 560ms;
+}
+.ers .home .ix-cov:has(.cchip.c-full:is(:hover, :focus-visible, .on)) .ix-bar i:not(.c-full),
+.ers .home .ix-cov:has(.cchip.c-part:is(:hover, :focus-visible, .on)) .ix-bar i:not(.c-part),
+.ers .home .ix-cov:has(.cchip.c-one:is(:hover, :focus-visible, .on)) .ix-bar i:not(.c-one),
+.ers .home .ix-cov:has(.cchip.c-none:is(:hover, :focus-visible, .on)) .ix-bar i:not(.c-none) {
+  opacity: 0.22;
+}
+.ers .home .ix-why {
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-1) var(--bf-ease);
+}
+.ers .home .ix-why:hover {
+  transform: translateY(var(--bf-lift));
+}
+.ers .home .ix-why:active {
+  transform: scale(0.97);
+}
+
+/* ---- rows: hover lifts the row 1px on a soft shadow (transform only: no layout shift), grows the emerald bar
+   and slides the holders in; keyboard focus is one gold ring that glides from row to row (ixRing) ---- */
+.ers .home .idx td.c-ab::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--bf-emerald-hi);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.55);
+  transform: scaleY(0);
+  transition: transform var(--bf-dur-2) var(--bf-ease-out);
+}
+.ers .home .idx tr:is(:hover, :focus-visible) .c-ab::before {
+  transform: none;
+}
+.ers .home .tbl.idx tbody tr:hover {
+  z-index: 1;
+  transform: translateY(var(--bf-lift));
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.1), var(--bf-s2) 30%);
+  box-shadow:
+    inset 0 1px 0 rgba(238, 205, 126, 0.12),
+    0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.ers .home .tbl.idx tbody tr:active {
+  transform: none;
+}
+.ers .home .ix-ring {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  right: 2px;
+  z-index: 2;
+  border: 1px solid var(--bf-gold-hi);
+  border-radius: var(--bf-r);
+  box-shadow:
+    0 0 0 3px rgba(245, 214, 131, 0.12),
+    0 0 18px rgba(245, 214, 131, 0.22),
+    inset 0 0 12px rgba(245, 214, 131, 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--bf-dur-1) var(--bf-ease);
+}
+.ers .home .ix-ring.on {
+  opacity: 1;
+}
+.ers .home .ix-ring.glide {
+  transition:
+    opacity var(--bf-dur-1) var(--bf-ease),
+    transform var(--bf-dur-2) var(--bf-ease-out);
+}
+
+/* ---- sorting: the sorted column carries a faint gold wash and a gold underline; its arrow pops when it changes ---- */
+.ers .home .idx th button:active {
+  transform: scale(0.97);
+}
+.ers .home .tbl.idx thead th[aria-sort] {
+  box-shadow: inset 0 -2px 0 var(--bf-gold);
+}
+.ers .home .idx:has(th.c-ab[aria-sort]) td.c-ab,
+.ers .home .idx:has(th.c-n[aria-sort]) td.c-n,
+.ers .home .idx:has(th.c-pk[aria-sort]) td.c-pk,
+.ers .home .idx:has(th.c-cov[aria-sort]) td.c-cov {
+  background: rgba(217, 177, 92, 0.045);
+}
+.ers .home .idx:has(tbody.ix-sort) th[aria-sort] .so {
+  animation: ix-bead var(--bf-dur-3) var(--bf-ease-spring);
+}
+
+/* ---- side panel: slides in on a spring, its body settles in again when another rule or tab is shown, and a
+   closing panel leaves as a copy that slides out over the board (sideLeave) ---- */
+.ers .side.enter .side-p {
+  animation: ix-side-in var(--bf-dur-3) var(--bf-ease-spring) both;
+}
+@keyframes ix-side-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.ers .ws .side.leaving {
+  overflow: visible;
+}
+.ers .ws .side.leaving > .side-p {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  height: 100%;
+  border-left: 1px solid var(--bf-line-gold);
+  background: linear-gradient(180deg, #0f221e 0%, #0a1714 100%);
+  box-shadow: -16px 0 32px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  animation: ix-side-out var(--bf-dur-2) cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+/* The panel slides off solid first, then fades: a short trail, never a see-through double image. */
+@keyframes ix-side-out {
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+.ers .side.swap .side-b > :not(.ins),
+.ers .side.swap .ins > :not(.rd-acts) {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ers .side.swap .ins > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ers .side.swap .ins > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ers .side.swap .ins > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ers .side.swap .ins > :nth-child(5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+.ers .side.swap .ins > :nth-child(6) {
+  animation-delay: calc(var(--bf-stagger) * 5);
+}
+.ers .side.swap .ins > :nth-child(7) {
+  animation-delay: calc(var(--bf-stagger) * 6);
+}
+.ers .side.swap .ins > :nth-child(n + 8) {
+  animation-delay: calc(var(--bf-stagger) * 7);
+}
+.ers .side.swap .ins .in-pv {
+  animation-name: ix-plaque;
+}
+@keyframes ix-plaque {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+/* ---- ⋯ menu: its choices drop in one after another ---- */
+.ers .pop.pop-menu .ix-menu > * {
+  animation: bf-rise var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ers .pop.pop-menu .ix-menu > :nth-child(2) {
+  animation-delay: calc(var(--bf-stagger) * 1);
+}
+.ers .pop.pop-menu .ix-menu > :nth-child(3) {
+  animation-delay: calc(var(--bf-stagger) * 2);
+}
+.ers .pop.pop-menu .ix-menu > :nth-child(4) {
+  animation-delay: calc(var(--bf-stagger) * 3);
+}
+.ers .pop.pop-menu .ix-menu > :nth-child(n + 5) {
+  animation-delay: calc(var(--bf-stagger) * 4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ers .home:has(tbody.bf-stagger) :is(.ix-f, .ix-tw, .ix-bar i),
+  .ers .home:has(tbody.bf-stagger) .ix-bar::after,
+  .ers .home tbody.ix-swap,
+  .ers .home .ix-f :is(.chip.ix-just i, .cntr b.tick),
+  .ers .home .idx:has(tbody.ix-sort) th[aria-sort] .so,
+  .ers .side.enter .side-p,
+  .ers .ws .side.leaving > .side-p,
+  .ers .side.swap .side-b > :not(.ins),
+  .ers .side.swap .ins > :not(.rd-acts),
+  .ers .pop.pop-menu .ix-menu > * {
+    animation: none;
+  }
+  .ers .home .tbl.idx tbody tr:hover,
+  .ers .home .ix-f .chip:not(.on):hover,
+  .ers .home .ix-f .chip:active,
+  .ers .home .ix-why:is(:hover, :active),
+  .ers .home .idx th button:active,
+  .ers.is-home .ask:focus-within svg {
+    transform: none;
+  }
+}
+
+/* ---- V9 polish (CritStudio) ---- */
+/* A keyboard row shows one cursor: the gliding .ix-ring, not the shell's square ring as well. */
+.ers .home .tbl.idx tbody tr:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+/* "#26" sits on the name line (it lives in .nm; absolute only for its right edge). */
+.ers .home .idx .nm .ix-id {
+  top: auto;
+  line-height: 20px;
+  transform: none;
+}
+/* Right-aligned sortable header: the arrow leads, so the label's last letter lines up with the numbers below. */
+.ers .home .tbl.idx thead th.c-pk button {
+  flex-direction: row-reverse;
+  margin-right: 0;
+}
+/* A tiny share ("Not yet", 2 of 1,284) is a 6px bead, not a 2px sliver. */
+.ers .home .ix-bar i {
+  min-width: 6px;
+}
+/* The side panel opens and closes in 220 ms: its column grows or shrinks with it (no one-frame snap of the board)
+   and the board crossfades while its cards re-wrap. */
+.ers .side.enter .side-p {
+  animation-duration: var(--bf-dur-2);
+}
+.ers .ws .side.enter {
+  animation: ers-side-open var(--bf-dur-2) var(--bf-ease-out) both;
+}
+.ers .ws .side.leaving {
+  animation: ers-side-close var(--bf-dur-2) cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes ers-side-open {
+  from {
+    width: 0;
+  }
+}
+@keyframes ers-side-close {
+  from {
+    width: var(--side-w);
+  }
+}
+.ers .ws:is(:has(.side.enter), :has(.side.leaving)) .stage {
+  animation: ers-board-fade 180ms var(--bf-ease) both;
+}
+@keyframes ers-board-fade {
+  from {
+    opacity: 0.55;
+  }
+}
+/* The inspector's footer lifts off the text that scrolls under it. */
+.ers .ins .rd-acts {
+  box-shadow: 0 -14px 16px -8px rgba(8, 20, 17, 0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ers .ws .side.enter,
+  .ers .ws .side.leaving,
+  .ers .ws:is(:has(.side.enter), :has(.side.leaving)) .stage {
+    animation: none;
+  }
+}
+/* Active filter chips match the kit's emerald active chip (the sliding .ix-ind keeps its own fill when it shows). */
+.ers .home .ix-f .chip.on {
+  border-color: var(--bf-emerald-hi);
+  background: rgba(16, 185, 129, 0.18);
+  color: #d6fff0;
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 10px rgba(16, 185, 129, 0.22);
+}
+.ers .home .ix-f .chip.on .ix-cn {
+  color: #a7f3d0;
+}
+.ers .home .ix-chips:has(> .ix-ind.on) .chip.on {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.ers .home .ix-ind {
+  background: rgba(16, 185, 129, 0.18);
+  box-shadow:
+    inset 0 0 0 1px var(--bf-emerald-hi),
+    inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 0 10px rgba(16, 185, 129, 0.22);
+}

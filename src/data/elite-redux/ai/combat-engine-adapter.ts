@@ -364,13 +364,13 @@ function snapshotMechanics(
         "erImposterCopiedAttackBoost",
       ],
     ],
-    ["entry", mon.tempSummonData, ["turnCount", "waveTurnCount", "erPoisonWeakness", "erTelekineticStruggle"]],
+    ["entry", mon.tempSummonData, ["turnCount", "waveTurnCount", "erWeakToType", "erTelekineticStruggle"]],
     [
       "battle",
       mon.battleData,
       ["hitCount", "hasEatenBerry", "anticipationDodgeUsed", "rudeAwakeningTriggered", "cowardProtectUsed"],
     ],
-    ["wave", mon.waveData, ["endured", "firstDefendConsumed"]],
+    ["wave", mon.waveData, ["endured"]],
     [
       "turn",
       mon.turnData,

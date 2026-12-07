@@ -131,6 +131,7 @@ import { applyErTrainerHeldItems } from "#data/elite-redux/er-trainer-runtime-ho
 import { ErWardStoneModifier, grantErWardStone } from "#data/elite-redux/er-ward-stones";
 import { erBattleFormDumpToBaseSpeciesId } from "#data/elite-redux/init-elite-redux-er-custom-form-changes";
 import { CASCOON_ANGELS_WRATH_MOVES } from "#data/elite-redux/init-elite-redux-movesets";
+import { CustomHeldItemModifier } from "#data/elite-redux/item-studio/init-custom-items";
 import {
   generateEndlessEnemyBoonLoadout,
   generateMoodyEnemyBoonLoadout,
@@ -4416,6 +4417,14 @@ export class BattleScene extends SceneBase {
     // ER Ward Stones (#358): a stone stolen ONTO a player's mon arrives EMPTY
     // and must recharge over won waves (10 Minor / 15 Greater per the spec).
     if (newItemModifier instanceof ErWardStoneModifier && target.isPlayer() && source?.isEnemy()) {
+      newItemModifier.drainCharges();
+    }
+    if (
+      newItemModifier instanceof CustomHeldItemModifier
+      && newItemModifier.shouldDrainOnSteal()
+      && target.isPlayer()
+      && source?.isEnemy()
+    ) {
       newItemModifier.drainCharges();
     }
     const matchingModifier = this.findModifier(

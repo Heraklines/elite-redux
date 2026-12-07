@@ -106,9 +106,12 @@ import { getGraftedTypes } from "#data/elite-redux/abilities/type-graft";
 import {
   ABILITY_STUDIO_RUNTIME_CAPABILITIES,
   type AbilityStudioRuntimeCapability,
+  abilityHasEngineQuery,
+  abilityQuery,
   abilityStudioAbilityHasCapability,
   abilityStudioAbilityReferencesSource,
   abilityStudioRuntimeComponentIsActive,
+  ENGINE_QUERY,
 } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import {
   isAbilityIdSuppressed,
@@ -254,6 +257,7 @@ import {
   erWardStoneTagLabel,
   findErWardStone,
 } from "#data/elite-redux/er-ward-stones";
+import { getCustomHeldItemAttrs, onCustomItemPokemonSwitchOut } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
   absorbMoodyFormationBarrier,
   applyMoodyFormationLethalClamp,
@@ -2200,11 +2204,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
     critStage.value += fieldCritBonus;
-    const jackpotSides = (globalScene.currentBattle as unknown as { erJackpotSides?: Set<boolean> } | undefined)
+    const jackpotSides = (globalScene.currentBattle as unknown as { erJackpotSides?: Map<boolean, number> } | undefined)
       ?.erJackpotSides;
-    if (jackpotSides?.has(source.isPlayer())) {
-      critStage.value += 1;
-    }
+    critStage.value += jackpotSides?.get(source.isPlayer()) ?? 0;
 
     // ER Pretentious: the attacker's accumulated KO crit-stacks. Scanned by name.
     for (const attr of source.getAllActiveAbilityAttrs()) {
@@ -2340,7 +2342,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       PersistentFieldAuraAbAttr.applyAuras(this, stat, statVal);
     }
 
-    const unburdenSpeedProtected = stat === Stat.SPD && !ignoreAbility && this.hasAbility(AbilityId.UNBURDEN);
+    const unburdenSpeedProtected =
+      stat === Stat.SPD && !ignoreAbility && abilityQuery(this, ENGINE_QUERY.UNBURDEN_SPEED);
     const stageMultiplier = wonderRoomSwapped
       ? 1 // ER Wonder Room: swapped ATK/SpAtk ignore stat stages ("buffs")
       : this.getStatStageMultiplier(stat, opponent, move, ignoreOppAbility, isCritical, simulated, ignoreHeldItems);
@@ -2439,7 +2442,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         // Shedinja's kit (Cheating Death / Magic Guard) replaces Wonder Guard, so it
         // fell through to the normal formula (base HP 1 -> ~95 at high level). Key the
         // 1-HP rule on the species line too (its mega baseStats HP is already 1).
-        if (this.hasAbility(AbilityId.WONDER_GUARD, false, true) || this.hasSpecies(SpeciesId.SHEDINJA)) {
+        if (
+          abilityQuery(this, ENGINE_QUERY.WONDER_GUARD_SINGLE_HP, { canApply: false, ignoreOverride: true })
+          || this.hasSpecies(SpeciesId.SHEDINJA)
+        ) {
           statHolder.value = 1;
         }
         if (this.hp > statHolder.value || this.hp === undefined) {
@@ -2696,7 +2702,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (globalScene.gameMode.isCoop && this.customPokemonData?.coopLuck != null) {
       return this.customPokemonData.coopLuck;
     }
-    const jackpotLuck = (this.waveData as unknown as { erJackpotLuck?: boolean }).erJackpotLuck ? 1 : 0;
+    const jackpotLuck = (this.waveData as unknown as { erJackpotLuck?: number }).erJackpotLuck ?? 0;
     const base = this.luck + (this.isFusion() ? this.fusionLuck : 0) + jackpotLuck;
     // ER (#432): a Black Shiny is the rarest shiny tier and grants a flat
     // Luck 5 (a regular shiny caps at 3). Following PokeRogue's highest-tier
@@ -3567,7 +3573,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   public getAllActiveAbilityAttrs(): readonly AbAttrMap[AbAttrString][] {
     const sources = this.getActiveAbilitySources();
-    if (sources.length === 0) {
+    const itemAttrs = getCustomHeldItemAttrs(this);
+    if (sources.length === 0 && itemAttrs.length === 0) {
       return [];
     }
     const result: AbAttrMap[AbAttrString][] = [];
@@ -3579,6 +3586,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           result.push(attr);
         }
       }
+    }
+    if (itemAttrs.length > 0) {
+      result.push(...(itemAttrs as readonly AbAttrMap[AbAttrString][]));
     }
     return result;
   }
@@ -3754,7 +3764,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         || (this.customPokemonData?.erRunUnlockedAbilitySlots?.length ?? 0) > 0
         || this.getPassiveAbilities()
           .slice(0, 3)
-          .some(a => a?.id === AbilityId.TRUANT);
+          .some(a => abilityHasEngineQuery(a, ENGINE_QUERY.TRUANT_LOAFING, this));
     } else if (this.isEnemy()) {
       // ER: enemies ALWAYS have their innates active (no candy-unlock gate) — unlike
       // the player, whose innate slots are gated by `passiveAttr` above. This only
@@ -3810,7 +3820,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // bypassed the unlock gate (the "Battle Bond procced/boosted while locked" bug).
     // When the slot IS unlocked, the form (when a path exists) or the boost fires
     // normally. Excluded explicitly here, the inverse of the STANCE_CHANGE case.
-    if (ability.id === AbilityId.BATTLE_BOND) {
+    if (abilityHasEngineQuery(ability, ENGINE_QUERY.BATTLE_BOND_FORM, this)) {
       return false;
     }
     // ER relocates Stance Change into an INNATE slot (Aegislash #480). Unlike the
@@ -3819,7 +3829,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // on `hasAbility(STANCE_CHANGE)`. Treat it as a driver so its innate slot is
     // never candy/level gated; otherwise Aegislash stays stuck in one form until
     // the slot unlocks (the cause of the "stance change stuck" report).
-    if (ability.id === AbilityId.STANCE_CHANGE) {
+    if (abilityHasEngineQuery(ability, ENGINE_QUERY.STANCE_CHANGE_FORMS, this)) {
       return true;
     }
     return Pokemon.FORM_CHANGE_DRIVER_ATTRS.some(attr =>
@@ -3965,7 +3975,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           || (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne)
           || this.customPokemonData?.erInnateShrineUnlocked === true // ER Ability Capsule run-unlock (maintainer request): the INVERSE of the // Curiosity lock - a slot the player paid a capsule to "unlock an innate for // the run" fires this run without the permanent candy unlock. Stored as the // ER slot index (passiveSlot + 1), serialized run-only on customPokemonData; // never writes starterData.passiveAttr. The Curiosity lock above (which // returns false before reaching here) still wins, so a run-unlocked slot that // is ALSO Curiosity-locked stays dead.
           || this.customPokemonData?.erRunUnlockedAbilitySlots?.includes(passiveSlot + 1) === true
-          || ability.id === AbilityId.TRUANT;
+          || abilityHasEngineQuery(ability, ENGINE_QUERY.TRUANT_LOAFING, this);
         if (!freeInnate && !isSlotActive(passiveAttr, passiveSlot as 0 | 1 | 2)) {
           return false;
         }
@@ -4146,9 +4156,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   public hasAbilityWithAttr(attrType: AbAttrString, canApply = true, ignoreOverride = false): boolean {
     const sources = canApply ? this.getActiveAbilitySources(ignoreOverride) : this.getAbilitySources(ignoreOverride);
-    return sources.some(source =>
-      source.ability.getAttrs(attrType).some(attr => abilityStudioRuntimeComponentIsActive(attr, this)),
-    );
+    if (
+      sources.some(source =>
+        source.ability.getAttrs(attrType).some(attr => abilityStudioRuntimeComponentIsActive(attr, this)),
+      )
+    ) {
+      return true;
+    }
+    const itemAttrs = getCustomHeldItemAttrs(this);
+    return itemAttrs.length > 0 && itemAttrs.some(attr => attr.is(attrType));
   }
 
   /**
@@ -4240,7 +4256,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       && (!!this.getTag(GroundedTag)
         || globalScene.arena?.hasActiveGravity() === true
         || (!this.isOfType(PokemonType.FLYING, true, true)
-          && !this.hasAbility(AbilityId.LEVITATE) // Elite Redux: `FloatAbAttr` (Hover, Fey Flight, …) ungrounds like Levitate.
+          && !abilityQuery(this, ENGINE_QUERY.LEVITATE_FLOAT) // Elite Redux: `FloatAbAttr` (Hover, Fey Flight, …) ungrounds like Levitate.
           && !this.hasAbilityWithAttr("FloatAbAttr")
           && !this.getTag(BattlerTagType.FLOATING)
           && !this.getTag(SemiInvulnerableTag)))
@@ -4633,7 +4649,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         // ER Bone Zone: bone-flagged moves bypass type immunities (0x → 1x) and
         // double resisted damage (<1x → ×2). Needs the move, so gate on it.
         if (move && attr?.constructor?.name === "BoneMoveTypeChartAbAttr") {
-          (attr as unknown as { fire: (m: typeof move, h: NumberHolder) => void }).fire(move, multi);
+          (attr as unknown as { fire: (m: typeof move, h: NumberHolder, s: Pokemon) => void }).fire(
+            move,
+            multi,
+            source,
+          );
         }
         // ER Desert Spirit: in sand, Ground moves hit airborne (0x → 1x).
         if (attr?.constructor?.name === "WeatherGroundAirborneAbAttr") {
@@ -4715,7 +4735,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     // Toxic Spill snapshots every battler present on entry. Existing
     // immunities stay immune; every other Poison matchup becomes weak.
-    if (moveType === PokemonType.POISON && this.tempSummonData.erPoisonWeakness && multi.value > 0) {
+    if (this.tempSummonData.erWeakToType !== null && moveType === this.tempSummonData.erWeakToType && multi.value > 0) {
       multi.value = Math.max(2, multi.value);
     }
     // ER Dojo (#439 §3): martial mastery - moves of the biome's `unresistedType`
@@ -5956,8 +5976,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     // Elite Redux: Exploit Weakness (284) retargets the defender's WEAKER
     // defensive stat when the defender is statused. Source-side; gated on the
-    // cheap status check so the hot path only fires the dispatch vs statused foes.
-    if (this.status != null && this.status.effect !== StatusEffect.NONE && !ignoreSourceAbility) {
+    // the class itself asks whether the defender is statused (its gate), so the call site only keeps the ability-ignore rule.
+    if (!ignoreSourceAbility) {
       applyAbAttrs("LowerDefensiveStatVsStatusedFoeAbAttr", {
         pokemon: source,
         simulated,
@@ -6053,7 +6073,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     applyMoveAttrs("CombinedPledgeStabBoostAttr", source, this, move, stabMultiplier);
 
     if (!ignoreSourceAbility) {
-      applyAbAttrs("StabBoostAbAttr", { pokemon: source, simulated, multiplier: stabMultiplier });
+      applyAbAttrs("StabBoostAbAttr", { pokemon: source, opponent: this, move, simulated, multiplier: stabMultiplier });
     }
 
     if (source.isTerastallized) {
@@ -7221,7 +7241,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       notifyMoodyRuntimeVolatileApplied(this, tagType);
       if (
         (tagType === BattlerTagType.CONFUSED || tagType === BattlerTagType.ER_ENRAGE)
-        && this.hasAbility(AbilityId.BERSERK)
+        && abilityQuery(this, ENGINE_QUERY.BERSERK_VOLATILE_BOOST)
       ) {
         const stat = this.getStat(Stat.SPATK, false) > this.getStat(Stat.ATK, false) ? Stat.SPATK : Stat.ATK;
         globalScene.phaseManager.unshiftNew("StatStageChangePhase", this.getBattlerIndex(), true, [stat], 1);
@@ -7939,6 +7959,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // Category of the move applying the status (null for non-move sources). Lets
     // a status-move-only immunity bypass (ER Mycelium Might) gate on it.
     sourceMoveCategory: MoveCategory | null = null,
+    forApply = false,
   ): boolean {
     if (effect !== StatusEffect.FAINT) {
       // Status-overriding moves (i.e. Rest) fail if their respective status already exists;
@@ -8047,7 +8068,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
     // Check for cancellations from self/ally abilities
     const cancelled = new BooleanHolder(false);
-    applyAbAttrs("StatusEffectImmunityAbAttr", { pokemon: this, effect, cancelled, simulated: quiet });
+    applyAbAttrs("StatusEffectImmunityAbAttr", {
+      pokemon: this,
+      effect,
+      cancelled,
+      simulated: !forApply,
+      sourcePokemon: sourcePokemon ?? undefined,
+    } as unknown as Parameters<typeof applyAbAttrs<"StatusEffectImmunityAbAttr">>[1]);
     if (cancelled.value) {
       return false;
     }
@@ -8133,7 +8160,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
 
     if (
-      !this.canSetStatus(effect, quiet, overrideStatus, sourcePokemon, false, ignoreTypeImmunity, sourceMoveCategory)
+      !this.canSetStatus(
+        effect,
+        quiet,
+        overrideStatus,
+        sourcePokemon,
+        false,
+        ignoreTypeImmunity,
+        sourceMoveCategory,
+        true,
+      )
     ) {
       return false;
     }
@@ -8388,7 +8424,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (globalScene.arena.getTagOnSide(ArenaTagType.SAFEGUARD, defendingSide)) {
       const bypassed = new BooleanHolder(false);
       if (attacker) {
-        applyAbAttrs("InfiltratorAbAttr", { pokemon: attacker, bypassed });
+        applyAbAttrs("InfiltratorAbAttr", { pokemon: attacker, opponent: this, bypassed });
       }
       return !bypassed.value;
     }
@@ -9014,6 +9050,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     applyAbAttrs("PreLeaveFieldAbAttr", { pokemon: this });
     // ER Fault Current (5926): reset the consecutive-active-turn counter on exit.
     erFaultCurrentOnLeaveField(this);
+    onCustomItemPokemonSwitchOut(this);
     // ER Bad Splice (5932): when the holder leaves, restore each opponent's exact
     // prior typing by un-grafting only the types Bad Splice added.
     erBadSpliceOnLeaveField(this);

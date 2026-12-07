@@ -1,0 +1,169 @@
+{
+  "_atlas": { "w": 491, "h": 767 },
+  "items": {
+    "POKEBALL": { "f": "pb", "x": 360, "y": 399, "w": 20, "h": 20 },
+    "RARE_CANDY": { "f": "rare_candy", "x": 229, "y": 400, "w": 23, "h": 23 },
+    "POTION": { "f": "potion", "x": 218, "y": 169, "w": 17, "h": 23 },
+    "SUPER_POTION": { "f": "super_potion", "x": 234, "y": 192, "w": 17, "h": 23 },
+    "ETHER": { "f": "ether", "x": 85, "y": 192, "w": 18, "h": 24 },
+    "MAX_ETHER": { "f": "max_ether", "x": 113, "y": 285, "w": 18, "h": 24 },
+    "LURE": { "f": "lure", "x": 107, "y": 237, "w": 17, "h": 24 },
+    "TEMP_STAT_STAGE_BOOSTER": { "f": "x_attack", "x": 324, "y": 256, "w": 22, "h": 22 },
+    "BERRY": { "f": "sitrus_berry", "x": 323, "y": 168, "w": 20, "h": 22 },
+    "TM_CASE": { "f": "tm_case", "x": 0, "y": 735, "w": 32, "h": 32 },
+    "GREAT_BALL": { "f": "gb", "x": 398, "y": 85, "w": 20, "h": 20 },
+    "PP_UP": { "f": "pp_up", "x": 159, "y": 151, "w": 16, "h": 24 },
+    "FULL_HEAL": { "f": "full_heal", "x": 200, "y": 331, "w": 15, "h": 23 },
+    "REVIVE": { "f": "revive", "x": 479, "y": 54, "w": 12, "h": 17 },
+    "MAX_REVIVE": { "f": "max_revive", "x": 114, "y": 357, "w": 22, "h": 24 },
+    "SACRED_ASH": { "f": "sacred_ash", "x": 322, "y": 21, "w": 24, "h": 20 },
+    "HYPER_POTION": { "f": "hyper_potion", "x": 215, "y": 331, "w": 17, "h": 23 },
+    "MAX_POTION": { "f": "max_potion", "x": 114, "y": 333, "w": 18, "h": 24 },
+    "FULL_RESTORE": { "f": "full_restore", "x": 85, "y": 216, "w": 18, "h": 24 },
+    "ELIXIR": { "f": "elixir", "x": 77, "y": 168, "w": 18, "h": 24 },
+    "MAX_ELIXIR": { "f": "max_elixir", "x": 109, "y": 261, "w": 18, "h": 24 },
+    "DIRE_HIT": { "f": "dire_hit", "x": 263, "y": 303, "w": 22, "h": 22 },
+    "SUPER_LURE": { "f": "super_lure", "x": 175, "y": 307, "w": 17, "h": 24 },
+    "NUGGET": { "f": "nugget", "x": 451, "y": 351, "w": 16, "h": 16 },
+    "EVOLUTION_ITEM": { "f": "fire_stone", "x": 173, "y": 284, "w": 22, "h": 23 },
+    "ER_UPGRADED_MAP": { "f": "map", "x": 208, "y": 0, "w": 27, "h": 22 },
+    "SOOTHE_BELL": { "f": "soothe_bell", "x": 322, "y": 234, "w": 17, "h": 22 },
+    "MEMORY_MUSHROOM": { "f": "big_mushroom", "x": 336, "y": 343, "w": 19, "h": 19 },
+    "ER_ABILITY_CAPSULE": { "f": "ability_capsule", "x": 102, "y": 151, "w": 24, "h": 14 },
+    "ER_EJECT_BUTTON": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_eject_button.png"
+    },
+    "ER_EJECT_PACK": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_eject_pack.png"
+    },
+    "ER_SHED_SHELL": { "f": "shed_shell", "x": 453, "y": 20, "w": 22, "h": 22 },
+    "ER_ADRENALINE_ORB": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_adrenaline_orb.png"
+    },
+    "ER_ROOM_SERVICE": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_room_service.png"
+    },
+    "ER_MENTAL_HERB": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_mental_herb.png"
+    },
+    "ER_BLUNDER_POLICY": { "f": "blunder_policy", "x": 327, "y": 106, "w": 22, "h": 19 },
+    "ER_STICKY_BARB": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_sticky_barb.png"
+    },
+    "BASE_STAT_BOOSTER": { "f": "protein", "x": 165, "y": 175, "w": 16, "h": 24 },
+    "TERA_SHARD": { "f": "bug_tera_shard", "x": 174, "y": 452, "w": 22, "h": 23 },
+    "ULTRA_BALL": { "f": "ub", "x": 343, "y": 165, "w": 20, "h": 20 },
+    "MAX_LURE": { "f": "max_lure", "x": 114, "y": 309, "w": 17, "h": 24 },
+    "BIG_NUGGET": { "f": "big_nugget", "x": 232, "y": 22, "w": 20, "h": 20 },
+    "PP_MAX": { "f": "pp_max", "x": 150, "y": 127, "w": 16, "h": 24 },
+    "FORM_CHANGE_ITEM": { "f": "abomasite", "x": 67, "y": 475, "w": 16, "h": 16 },
+    "AMULET_COIN": { "f": "amulet_coin", "x": 67, "y": 432, "w": 23, "h": 21 },
+    "EVIOLITE": { "f": "eviolite", "x": 143, "y": 222, "w": 15, "h": 15 },
+    "LEEK": { "f": "leek", "x": 206, "y": 400, "w": 23, "h": 23 },
+    "TOXIC_ORB": { "f": "toxic_orb", "x": 387, "y": 212, "w": 18, "h": 18 },
+    "FLAME_ORB": { "f": "flame_orb", "x": 367, "y": 270, "w": 18, "h": 18 },
+    "FROSTBITE_ORB": { "f": "frostbite_orb", "x": 0, "y": 555, "w": 32, "h": 32 },
+    "MYSTICAL_ROCK": { "f": "mystical_rock", "x": 134, "y": 429, "w": 25, "h": 23 },
+    "REVIVER_SEED": { "f": "reviver_seed", "x": 353, "y": 85, "w": 23, "h": 20 },
+    "CANDY_JAR": { "f": "candy_jar", "x": 289, "y": 86, "w": 19, "h": 20 },
+    "ATTACK_TYPE_BOOSTER": { "f": "charcoal", "x": 129, "y": 453, "w": 22, "h": 22 },
+    "RARER_CANDY": { "f": "rarer_candy", "x": 229, "y": 423, "w": 23, "h": 23 },
+    "GOLDEN_PUNCH": { "f": "golden_punch", "x": 66, "y": 289, "w": 24, "h": 24 },
+    "EXP_CHARM": { "f": "exp_charm", "x": 22, "y": 176, "w": 17, "h": 31 },
+    "EXP_SHARE": { "f": "exp_share", "x": 211, "y": 469, "w": 24, "h": 22 },
+    "TERA_ORB": { "f": "tera_orb", "x": 296, "y": 381, "w": 22, "h": 20 },
+    "QUICK_CLAW": { "f": "quick_claw", "x": 334, "y": 322, "w": 19, "h": 21 },
+    "WIDE_LENS": { "f": "wide_lens", "x": 238, "y": 284, "w": 22, "h": 23 },
+    "ER_CHILI_SAMPLE": { "f": "charcoal", "x": 129, "y": 453, "w": 22, "h": 22, "tint": "#ff5533" },
+    "ER_COPPER_ROD": { "f": "quick_claw", "x": 334, "y": 322, "w": 19, "h": 21, "tint": "#d98850" },
+    "ER_RUSTY_CLAW": { "f": "quick_claw", "x": 334, "y": 322, "w": 19, "h": 21, "tint": "#9a5b33" },
+    "ER_SPIKED_KNUCKLES": { "f": "quick_claw", "x": 334, "y": 322, "w": 19, "h": 21, "tint": "#b8c0c8" },
+    "ER_LOADED_DICE": { "f": "loaded_dice", "x": 196, "y": 446, "w": 24, "h": 23 },
+    "ER_LUCKY_HEART": { "f": "healing_charm", "x": 85, "y": 240, "w": 22, "h": 24, "tint": "#ff7faa" },
+    "ER_DEX_NAV": { "f": "dex_nav", "x": 0, "y": 587, "w": 32, "h": 32 },
+    "ER_POWER_HERB": { "f": "power_herb", "x": 0, "y": 651, "w": 32, "h": 32 },
+    "ER_LEARNERS_SHROOM": { "f": "learners_shroom", "x": 0, "y": 683, "w": 32, "h": 32 },
+    "ER_GREATER_ABILITY_CAPSULE": { "f": "ability_capsule", "x": 102, "y": 151, "w": 24, "h": 14, "tint": "#9a4ce0" },
+    "MOVE_RANDOMIZER": { "f": "move_randomizer", "x": 32, "y": 491, "w": 32, "h": 32 },
+    "ER_EXPERT_BELT": { "f": "expert_belt", "x": 143, "y": 199, "w": 24, "h": 23 },
+    "ER_HEAVY_DUTY_BOOTS": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_heavy_duty_boots.png"
+    },
+    "ER_AIR_BALLOON": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_air_balloon.png"
+    },
+    "ER_SAFETY_GOGGLES": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_safety_goggles.png"
+    },
+    "ER_COVERT_CLOAK": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_covert_cloak.png"
+    },
+    "ER_CLEAR_AMULET": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_clear_amulet.png"
+    },
+    "ER_ABILITY_SHIELD": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_ability_shield.png"
+    },
+    "ER_THROAT_SPRAY": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_throat_spray.png"
+    },
+    "ER_PUNCHING_GLOVE": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_punching_glove.png"
+    },
+    "ER_MUSCLE_BAND": { "f": "muscle_band", "x": 119, "y": 213, "w": 24, "h": 24 },
+    "ER_WISE_GLASSES": { "f": "wise_glasses", "x": 282, "y": 474, "w": 23, "h": 17 },
+    "ER_ZOOM_LENS": { "f": "zoom_lens", "x": 351, "y": 298, "w": 21, "h": 21 },
+    "ER_IRON_BALL": { "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_iron_ball.png" },
+    "ER_FLOAT_STONE": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_float_stone.png"
+    },
+    "ER_SMOKE_BALL": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_smoke_ball.png"
+    },
+    "ER_UTILITY_UMBRELLA": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_utility_umbrella.png"
+    },
+    "ABILITY_RANDOMIZER": { "f": "ability_randomizer", "x": 0, "y": 523, "w": 32, "h": 32 },
+    "BERRY_POUCH": { "f": "berry_pouch", "x": 151, "y": 452, "w": 23, "h": 23 },
+    "DNA_SPLICERS": { "f": "dna_splicers", "x": 248, "y": 353, "w": 22, "h": 22 },
+    "ROGUE_BALL": { "f": "rb", "x": 326, "y": 440, "w": 20, "h": 20 },
+    "RELIC_GOLD": { "f": "relic_gold", "x": 325, "y": 479, "w": 15, "h": 11 },
+    "LEFTOVERS": { "f": "leftovers", "x": 394, "y": 21, "w": 15, "h": 22 },
+    "SHELL_BELL": { "f": "shell_bell", "x": 416, "y": 64, "w": 23, "h": 20 },
+    "GRIP_CLAW": { "f": "grip_claw", "x": 66, "y": 337, "w": 24, "h": 24 },
+    "SCOPE_LENS": { "f": "scope_lens", "x": 166, "y": 123, "w": 24, "h": 23 },
+    "BATON": { "f": "baton", "x": 215, "y": 103, "w": 20, "h": 20 },
+    "SOUL_DEW": { "f": "soul_dew", "x": 402, "y": 440, "w": 16, "h": 16 },
+    "CATCHING_CHARM": { "f": "catching_charm", "x": 167, "y": 199, "w": 21, "h": 23 },
+    "ABILITY_CHARM": { "f": "ability_charm", "x": 22, "y": 449, "w": 23, "h": 26 },
+    "MOVE_SLOT_EXPANDER": { "f": "move_slot_expander", "x": 0, "y": 491, "w": 32, "h": 32 },
+    "ER_GREATER_MOVE_RANDOMIZER": { "f": "move_randomizer", "x": 32, "y": 491, "w": 32, "h": 32 },
+    "ER_OMNI_GEM": { "f": "omni_gem", "x": 0, "y": 619, "w": 32, "h": 32 },
+    "ER_METRONOME_ITEM": {
+      "url": "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/er/er_metronome.png"
+    },
+    "ER_BOOSTER_ENERGY": { "f": "booster_energy", "x": 45, "y": 449, "w": 20, "h": 26 },
+    "FOCUS_BAND": { "f": "focus_band", "x": 61, "y": 265, "w": 24, "h": 24 },
+    "KINGS_ROCK": { "f": "kings_rock", "x": 90, "y": 288, "w": 23, "h": 24 },
+    "LOCK_CAPSULE": { "f": "lock_capsule", "x": 460, "y": 57, "w": 19, "h": 22 },
+    "SUPER_EXP_CHARM": { "f": "super_exp_charm", "x": 22, "y": 238, "w": 17, "h": 31 },
+    "RARE_FORM_CHANGE_ITEM": { "f": "abomasite", "x": 67, "y": 475, "w": 16, "h": 16 },
+    "MEGA_BRACELET": { "f": "mega_bracelet", "x": 30, "y": 475, "w": 20, "h": 16 },
+    "DYNAMAX_BAND": { "f": "dynamax_band", "x": 160, "y": 354, "w": 23, "h": 23 },
+    "MASTER_BALL": { "f": "mb", "x": 360, "y": 379, "w": 20, "h": 20 },
+    "SHINY_CHARM": { "f": "shiny_charm", "x": 151, "y": 261, "w": 21, "h": 24 },
+    "HEALING_CHARM": { "f": "healing_charm", "x": 85, "y": 240, "w": 22, "h": 24 },
+    "MULTI_LENS": { "f": "multi_lens", "x": 176, "y": 24, "w": 25, "h": 18 },
+    "MINI_BLACK_HOLE": { "f": "mini_black_hole", "x": 176, "y": 0, "w": 32, "h": 24 },
+    "ER_GREATER_ABILITY_RANDOMIZER": { "f": "ability_randomizer", "x": 0, "y": 523, "w": 32, "h": 32 },
+    "MINT": { "f": "mint_atk", "x": 235, "y": 0, "w": 28, "h": 21 },
+    "SPECIES_STAT_BOOSTER": { "f": "protein", "x": 165, "y": 175, "w": 16, "h": 24 },
+    "RARE_SPECIES_STAT_BOOSTER": { "f": "calcium", "x": 86, "y": 139, "w": 16, "h": 24 },
+    "RARE_EVOLUTION_ITEM": { "f": "dawn_stone", "x": 192, "y": 240, "w": 20, "h": 21 },
+    "IV_SCANNER": { "f": "scanner", "x": 136, "y": 357, "w": 24, "h": 24 },
+    "DAMAGE_CALCULATOR": { "f": "scanner", "x": 136, "y": 357, "w": 24, "h": 24 },
+    "VOUCHER": { "f": "coupon", "x": 235, "y": 106, "w": 23, "h": 19 },
+    "VOUCHER_PLUS": { "f": "pair_of_tickets", "x": 304, "y": 106, "w": 23, "h": 19 },
+    "VOUCHER_PREMIUM": { "f": "mystic_ticket", "x": 281, "y": 106, "w": 23, "h": 19 }
+  }
+}
