@@ -7,7 +7,8 @@
 import type { AbilityId } from "#enums/ability-id";
 import type { Pokemon } from "#field/pokemon";
 
-export type InnateSlot = 0 | 1 | 2;
+/** 0 to 2 are the legacy innates; 3 to 5 are the extra kept innates of a Fusion Builder mon. */
+export type InnateSlot = 0 | 1 | 2 | 3 | 4 | 5;
 
 function suppressedInnateSlots(pokemon: Pokemon): boolean[] {
   const { summonData } = pokemon;
@@ -23,7 +24,7 @@ export function suppressInnateSlotUntilSwitch(pokemon: Pokemon, slot: InnateSlot
 }
 
 /** Whether an innate slot is disabled until the holder next switches out. */
-export function isInnateSlotSuppressed(pokemon: Pokemon, slot: InnateSlot): boolean {
+export function isInnateSlotSuppressed(pokemon: Pokemon, slot: number): boolean {
   return suppressedInnateSlots(pokemon)[slot] === true;
 }
 

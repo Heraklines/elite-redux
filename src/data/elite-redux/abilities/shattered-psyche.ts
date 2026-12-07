@@ -89,6 +89,8 @@ interface FusionIdentity {
   readonly gender: Pokemon["fusionGender"];
   readonly luck: number;
   readonly customPokemonData: Pokemon["fusionCustomPokemonData"];
+  /** Fusion Builder build travels with the fusion fields (refs only make sense with their own partner). */
+  readonly build: Pokemon["erFusionBuild"];
 }
 
 /** Whether a living party member is temporarily contained inside a Shattered Psyche fusion. */
@@ -176,6 +178,7 @@ function applyFusionLook(primary: Pokemon, constituent: Pokemon): void {
   primary.fusionGender = constituent.gender;
   primary.fusionLuck = constituent.luck;
   primary.fusionCustomPokemonData = constituent.customPokemonData;
+  primary.erFusionBuild = null;
   primary.generateName();
 }
 
@@ -189,6 +192,7 @@ function snapshotFusionIdentity(primary: Pokemon): FusionIdentity {
     gender: primary.fusionGender,
     luck: primary.fusionLuck,
     customPokemonData: primary.fusionCustomPokemonData,
+    build: primary.erFusionBuild,
   };
 }
 
@@ -202,6 +206,7 @@ function restoreFusionIdentity(primary: Pokemon, identity: FusionIdentity): void
   primary.fusionGender = identity.gender;
   primary.fusionLuck = identity.luck;
   primary.fusionCustomPokemonData = identity.customPokemonData;
+  primary.erFusionBuild = identity.build;
   primary.generateName();
   primary.calculateStats();
 }

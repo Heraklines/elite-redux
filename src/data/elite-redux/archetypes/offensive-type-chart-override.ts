@@ -77,13 +77,14 @@ export class DefensiveTypeWeaknessNullAbAttr extends AbAttr {
     return this.nulledDefenderType;
   }
 
-  public fire(moveType: PokemonType, defenderTypes: readonly PokemonType[], multi: NumberHolder): void {
+  /** `weight` is 2 when the holder's doubled (Fusion Builder) type is the nulled one: its weakness counted twice. */
+  public fire(moveType: PokemonType, defenderTypes: readonly PokemonType[], multi: NumberHolder, weight = 1): void {
     if (!defenderTypes.includes(this.nulledDefenderType)) {
       return;
     }
     const eff = getTypeDamageMultiplier(moveType, this.nulledDefenderType);
     if (eff > 1) {
-      multi.value /= eff;
+      multi.value /= eff ** weight;
     }
   }
 }

@@ -574,7 +574,7 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
 
     this.shinyIcon.setVisible(pokemon.isShiny());
 
-    this.setTypes(pokemon.getTypes(true, false, undefined, true));
+    this.setTypes(BattleInfo.displayTypes(pokemon));
 
     const stats = this.statOrder.map(() => 0);
 
@@ -751,6 +751,13 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
     return true;
   }
 
+  /** Types to draw. A Fusion Builder doubled type fills both icon slots with the same type. */
+  private static displayTypes(pokemon: Pokemon): PokemonType[] {
+    const types = pokemon.getTypes(true, false, undefined, true);
+    const doubled = pokemon.getDoubledType();
+    return doubled !== null && types.length === 1 && types[0] === doubled ? [doubled, doubled] : types;
+  }
+
   /**
    * Update the type icons to match the pokemon's types
    */
@@ -899,7 +906,7 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
 
     this.updateStatusIcon(pokemon);
 
-    this.setTypes(pokemon.getTypes(true, false, undefined, true));
+    this.setTypes(BattleInfo.displayTypes(pokemon));
 
     if (this.lastHp !== pokemon.hp || this.lastMaxHp !== pokemon.getMaxHp()) {
       this.updatePokemonHp(pokemon, resolve, instant);

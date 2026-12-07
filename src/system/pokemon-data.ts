@@ -2,6 +2,7 @@ import { globalScene } from "#app/global-scene";
 import type { CoopRole } from "#data/elite-redux/coop/coop-transport";
 import type { Gender } from "#data/gender";
 import { CustomPokemonData, PokemonBattleData, PokemonSummonData } from "#data/pokemon-data";
+import { type ErFusionBuild, sanitizeErFusionBuild } from "#data/elite-redux/fusion-builder";
 import { Status } from "#data/status-effect";
 import { BattleType } from "#enums/battle-type";
 import type { BiomeId } from "#enums/biome-id";
@@ -62,6 +63,8 @@ export class PokemonData {
   public fusionGender: Gender;
   public fusionLuck: number;
   public fusionTeraType: PokemonType;
+  /** ER Fusion Builder build; `null` = legacy fusion rules (old saves, enemy fusions). */
+  public erFusionBuild: ErFusionBuild | null;
 
   public boss: boolean;
   public bossSegments: number;
@@ -163,6 +166,7 @@ export class PokemonData {
     this.fusionGender = source.fusionGender;
     this.fusionLuck = source.fusionLuck ?? (source.fusionShiny ? source.fusionVariant + 1 : 0);
     this.fusionTeraType = (source.fusionTeraType ?? 0) as PokemonType;
+    this.erFusionBuild = this.fusionSpecies ? sanitizeErFusionBuild(source.erFusionBuild) : null;
 
     this.boss = (source instanceof EnemyPokemon && !!source.bossSegments) || (!this.player && !!source.boss);
     this.bossSegments = source.bossSegments ?? 0;

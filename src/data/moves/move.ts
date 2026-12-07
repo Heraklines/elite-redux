@@ -8616,7 +8616,7 @@ export class ErSuperEffectiveVsTypeAttr extends MoveTypeChartOverrideAttr {
 
   public override apply(
     _user: Pokemon,
-    _target: Pokemon,
+    target: Pokemon,
     _move: Move,
     args: [multiplier: NumberHolder, types: readonly PokemonType[], moveType: PokemonType],
   ): boolean {
@@ -8635,10 +8635,10 @@ export class ErSuperEffectiveVsTypeAttr extends MoveTypeChartOverrideAttr {
       if (defenderType === this.targetType && !appliedOverride) {
         // Only force the FIRST occurrence of the targetType to the SE multiplier
         // (a target can't list the same type twice in practice, but guard anyway).
-        value *= this.minMultiplier;
+        value *= this.minMultiplier ** target.getDefenderTypeWeight(defenderType);
         appliedOverride = true;
       } else {
-        value *= getTypeDamageMultiplier(moveType, defenderType);
+        value *= getTypeDamageMultiplier(moveType, defenderType) ** target.getDefenderTypeWeight(defenderType);
       }
     }
     multiplier.value = value;
