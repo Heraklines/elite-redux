@@ -36,7 +36,6 @@ function makeStubPokemon(
     // The SLEEP-gated condition (Sweet Dreams) also fires for Comatose holders,
     // so matchesCondition consults hasAbility(COMATOSE) — the stub must provide it.
     hasAbility: (id: AbilityId) => (opts.comatose ?? false) && id === AbilityId.COMATOSE,
-    getActiveAbilitySources: () => [],
     getTypes: () => [],
     // isComatoseLike also asks which abilities are active (Honk Shoo); the stub has none.
     getActiveAbilitySources: () => [],

@@ -4093,9 +4093,24 @@ const LUCK_RANK_TABLE = [
   "EX", // 18
 ];
 
+function toRoman(n: number): string {
+  const numerals: [number, string][] = [
+    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"],
+    [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
+  ];
+  let out = "";
+  for (const [value, numeral] of numerals) {
+    while (n >= value) {
+      out += numeral;
+      n -= value;
+    }
+  }
+  return out;
+}
+
 export function getLuckString(luckValue: number): string {
   if (luckValue > MAX_PARTY_LUCK) {
-    return `EX+${luckValue - MAX_PARTY_LUCK}`;
+    return `Ultra ${toRoman(luckValue - MAX_PARTY_LUCK)}`;
   }
   const idx = Phaser.Math.Clamp(luckValue, 0, MAX_PARTY_LUCK);
   return LUCK_RANK_TABLE[idx];

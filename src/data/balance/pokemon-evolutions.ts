@@ -283,7 +283,7 @@ export class SpeciesFormEvolution {
    * (`preFormKey == null`) skips "partner" forms: a Partner mon is already at final-stage
    * strength, and evolving it would drop it into the plain next stage.
    */
-  private matchesForm(formKey: string | null | undefined): boolean {
+  public matchesForm(formKey: string | null | undefined): boolean {
     if (this.preFormKey == null) {
       return formKey !== "partner";
     }

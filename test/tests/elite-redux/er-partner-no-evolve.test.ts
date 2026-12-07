@@ -7,7 +7,9 @@
 // must not turn a Partner mon into the plain next stage. Explicit partner evolutions still work.
 
 import { EvolutionItem, pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { findCrossEvolution, findUnconditionalEvolution } from "#data/elite-redux/er-phase2-consumables";
 import { SpeciesId } from "#enums/species-id";
+import { getLuckString, MAX_PARTY_LUCK } from "#modifiers/modifier-type";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
@@ -41,5 +43,22 @@ describe("ER Partner forms never evolve into the plain next stage", () => {
     const pikachu = make(SpeciesId.PIKACHU, "partner");
     const evos = pokemonEvolutions[SpeciesId.PIKACHU].filter(e => e.validate(pikachu, false, EvolutionItem.THUNDER_STONE));
     expect(evos.length).toBe(1);
+  });
+
+  it("Stone of Evolution and Evo Splicer can't force a Partner form either", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    for (const id of [SpeciesId.ROWLET, SpeciesId.EEVEE]) {
+      const partner = make(id, "partner");
+      expect(findUnconditionalEvolution(partner)).toBeNull();
+      expect(findCrossEvolution(partner)).toBeNull();
+    }
+    expect(findCrossEvolution(make(SpeciesId.KIRLIA, ""))?.speciesId).toBe(SpeciesId.GALLADE);
+  });
+});
+
+describe("Ultra Luck label", () => {
+  it("shows luck past EX as Ultra plus a roman numeral", () => {
+    expect(getLuckString(MAX_PARTY_LUCK + 1)).toBe("Ultra I");
+    expect(getLuckString(MAX_PARTY_LUCK + 12)).toBe("Ultra XII");
   });
 });

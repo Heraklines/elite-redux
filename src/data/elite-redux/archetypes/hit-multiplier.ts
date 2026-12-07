@@ -128,9 +128,8 @@ export interface HitMultiplierOptions {
  * `hitCount.value` by 1; we override it to add the configured number of
  * extra strikes.
  *
- * Note that the parent doesn't have a constructor — `AddSecondStrikeAbAttr`
- * inherits from `PreAttackAbAttr`. We declare `super()` with no arguments;
- * `PreAttackAbAttr` is an abstract class with the default `AbAttr` ctor.
+ * The parent constructor takes `(strikesToAdd, showAbility)`; this class keeps the
+ * parent's single extra strike and adds its own count in `apply`.
  */
 export class HitMultiplierAbAttr extends AddSecondStrikeAbAttr {
   private readonly extraStrikes: number;

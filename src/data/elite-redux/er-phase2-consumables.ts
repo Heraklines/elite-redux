@@ -205,8 +205,9 @@ export function openFormChangePicker(
 
 /** Finds any direct evolution for `pokemon`, ignoring level/item/time requirements. */
 export function findUnconditionalEvolution(pokemon: PlayerPokemon) {
-  const evos = pokemonEvolutions[pokemon.species.speciesId];
-  if (!evos || evos.length === 0) {
+  // Same form rule as a normal evolution, so a Partner form can't be forced into the plain next stage.
+  const evos = (pokemonEvolutions[pokemon.species.speciesId] ?? []).filter(e => e.matchesForm(pokemon.getFormKey()));
+  if (evos.length === 0) {
     return null;
   }
   return evos[0];
@@ -214,8 +215,9 @@ export function findUnconditionalEvolution(pokemon: PlayerPokemon) {
 
 /** Finds an alternate/branching evolution (2nd+ branch if present, else first evolution). */
 export function findCrossEvolution(pokemon: PlayerPokemon) {
-  const evos = pokemonEvolutions[pokemon.species.speciesId];
-  if (!evos || evos.length === 0) {
+  // Same form rule as a normal evolution, so a Partner form can't be forced into the plain next stage.
+  const evos = (pokemonEvolutions[pokemon.species.speciesId] ?? []).filter(e => e.matchesForm(pokemon.getFormKey()));
+  if (evos.length === 0) {
     return null;
   }
   return evos.length > 1 ? evos[1] : evos[0];
