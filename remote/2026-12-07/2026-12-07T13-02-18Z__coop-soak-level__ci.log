@@ -1,0 +1,53 @@
+===== COOP SOAK RESULT =====
+profile: level
+verdict: FAIL
+waves_requested: 55
+run: 47825639458 (main)
+timestamp: 2026-12-07T13-02-18Z
+
+----- driver lines -----
+[22m[39m[coop-soak] SEED=20261207 WAVES=55 - replay this run with:  SOAK_SEED=20261207 SOAK_WAVES=55 ER_SCENARIO=1 npx vitest run test/tests/elite-redux/coop/coop-soak.test.ts
+[31m[1mSoakInvariantError[22m: [coop-soak] NO-PARK invariant breached at wave 2 (seed 20261207): wave crossing threw (strand/stall): client phase drive to guest command 2:1 HANG on TitlePhase; queued=[], ui=TITLE. Artifact + both logs: /home/runner/work/elite-redux/elite-redux/dev-logs/coop-soak/2026-12-07T13-02-04-022Z__seed-20261207__wave-2. Replay: SOAK_SEED=20261207[39m
+[31m[1mSoakInvariantError[22m: [coop-soak] NO-PARK invariant breached at wave 2 (seed 206780945): wave crossing threw (strand/stall): client phase drive to guest command 2:1 HANG on TitlePhase; queued=[], ui=TITLE. Artifact + both logs: /home/runner/work/elite-redux/elite-redux/dev-logs/coop-soak/2026-12-07T13-02-18-584Z__seed-206780945__wave-2. Replay: SOAK_SEED=206780945[39m
+
+----- vitest result tail -----
+    [90m1087|[39m     if (!Array.isArray(keys)) {
+    [90m1088|[39m       throw new Error("EXP Sprites were not array when fetched!");
+    [90m   |[39m             [31m^[39m
+    [90m1089|[39m     }
+    [90m1090|[39m
+[90m [2m❯[22m runNextTicks node:internal/process/task_queues:[2m65:5[22m[39m
+[90m [2m❯[22m listOnTimeout node:internal/timers:[2m569:9[22m[39m
+[90m [2m❯[22m processTimers node:internal/timers:[2m543:7[22m[39m
+
+[31mThis error originated in "[1mtest/tests/elite-redux/coop/coop-soak.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+[31mThe latest test that might've caused the error is "[1mretained wave boundary keeps one X Attack exact on both clients through natural expiry without recovery[22m". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.[39m
+
+[31m⎯⎯⎯⎯[39m[1m[41m Unhandled Rejection [49m[22m[31m⎯⎯⎯⎯⎯[39m
+[31m[1mError[22m: EXP Sprites were not array when fetched![39m
+[36m [2m❯[22m BattleScene.initExpSprites src/battle-scene.ts:[2m1088:13[22m[39m
+    [90m1086|[39m     const keys = await res.json();
+    [90m1087|[39m     if (!Array.isArray(keys)) {
+    [90m1088|[39m       throw new Error("EXP Sprites were not array when fetched!");
+    [90m   |[39m             [31m^[39m
+    [90m1089|[39m     }
+    [90m1090|[39m
+[90m [2m❯[22m runNextTicks node:internal/process/task_queues:[2m65:5[22m[39m
+[90m [2m❯[22m listOnTimeout node:internal/timers:[2m569:9[22m[39m
+[90m [2m❯[22m processTimers node:internal/timers:[2m543:7[22m[39m
+
+[31mThis error originated in "[1mtest/tests/elite-redux/coop/coop-soak.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+[31mThe latest test that might've caused the error is "[1mretained wave boundary keeps one X Attack exact on both clients through natural expiry without recovery[22m". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.[39m
+[31m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m     Errors [22m [1m[31m4 errors[39m[22m
+[2m   Start at [22m 13:01:14
+[2m   Duration [22m 64.29s[2m (transform 25.91s, setup 31.24s, import 436ms, tests 31.68s, environment 751ms)[22m
+
