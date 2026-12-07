@@ -122,12 +122,12 @@ function auditSeededGauntletPicks(): {
 }
 
 describe("co-op Mystery Encounter registry and exceptional-surface completeness", () => {
-  it("registers every concrete enum event exactly once (91 registry events + one gauntlet-only Bargain)", () => {
+  it("registers every concrete enum event exactly once (92 registry events + one gauntlet-only Bargain)", () => {
     const expectedRegistry = enumMembers().filter(name => name !== "LLM_DIRECTED" && name !== "ER_THE_BARGAIN");
     expect([...registered.keys()].sort(), "no concrete Mystery Event is unregistered or multiply aliased").toEqual(
       expectedRegistry.sort(),
     );
-    expect(registered.size, "the audited biome/gauntlet registry cardinality is explicit").toBe(91);
+    expect(registered.size, "the audited biome/gauntlet registry cardinality is explicit").toBe(92);
     expect(enumMembers()).toContain("ER_THE_BARGAIN");
   });
 

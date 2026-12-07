@@ -29,6 +29,8 @@ export interface FusionBuilderLaunch {
   partner: PlayerPokemon;
   item: FusionItemKind;
   itemName: string;
+  /** Points to spend; leave out for the item's own budget. */
+  budget?: number;
   /** The player confirmed: fuse with this build. */
   onConfirm: (build: ErFusionBuild, swapped: boolean) => void;
   /** The player backed out (B): back to the party screen, nothing spent. */
@@ -59,14 +61,19 @@ function partnerMoveCandidates(partner: PlayerPokemon): { known: MoveId[]; pool:
 }
 
 /** Both orientations (as locked, swapped) for the session. */
-export function buildFusionBuilderSession(base: PlayerPokemon, partner: PlayerPokemon, item: FusionItemKind) {
+export function buildFusionBuilderSession(
+  base: PlayerPokemon,
+  partner: PlayerPokemon,
+  item: FusionItemKind,
+  budget?: number,
+) {
   const allowed = (id: number) => !allAbilities[id]?.hasAttr("NoFusionAbilityAbAttr");
   const side = (b: PlayerPokemon, p: PlayerPokemon) => {
     const pair: FusionPair = { base: halfOfMon(b), partner: halfOfMon(p), allowed };
     const { known, pool } = partnerMoveCandidates(p);
     return { pair, knownMoves: known, movePool: pool };
   };
-  return new FusionBuilderSession([side(base, partner), side(partner, base)], item);
+  return new FusionBuilderSession([side(base, partner), side(partner, base)], item, budget);
 }
 
 const KEY_FOR_BUTTON: Partial<Record<Button, BuilderKey>> = {
@@ -113,7 +120,12 @@ export class FusionBuilderUiHandler extends UiHandler {
   show(args: any[]): boolean {
     super.show(args);
     this.launch = args[0] as FusionBuilderLaunch;
-    this.session = buildFusionBuilderSession(this.launch.base, this.launch.partner, this.launch.item);
+    this.session = buildFusionBuilderSession(
+      this.launch.base,
+      this.launch.partner,
+      this.launch.item,
+      this.launch.budget,
+    );
     this.confirm = null;
     this.flash = 0;
     this.container.setVisible(true);

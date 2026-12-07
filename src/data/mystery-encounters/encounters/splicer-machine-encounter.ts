@@ -1,6 +1,7 @@
 // =============================================================================
 // ER Fusion Builder: the Splicer Machine (spec docs/plans/er-fusion-builder.md section 4).
-// Laboratory / Factory / Power Plant, wave 40+, once per run. Pay money for one 15-point
+// Laboratory / Factory / Power Plant, progression wave 100+ (run wave 50 in Sprint), once per run, a flat ~5% of those
+// biomes' event rolls (see getMysteryEncounter in battle-scene). Pay money for one 15-point
 // Splicer Machine reward; a player who cannot afford it can ask for a free Scrap Splicer.
 // The normal reward screen, openFusionMenu and the builder do the rest.
 // =============================================================================
@@ -8,6 +9,8 @@
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { modifierTypes } from "#data/data-lists";
+import { erBiomeShopResolveTier, erBiomeTierPrice } from "#data/elite-redux/er-biome-economy";
+import { getErProgressionWave } from "#data/elite-redux/er-run-pacing";
 import { MysteryEncounterOptionMode } from "#enums/mystery-encounter-option-mode";
 import { MysteryEncounterTier } from "#enums/mystery-encounter-tier";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
@@ -19,8 +22,43 @@ import { EncounterSceneRequirement, MoneyRequirement } from "#mystery-encounters
 
 const namespace = "mysteryEncounters/splicerMachine";
 
-/** Q-tune: wave-income multiplier for the machine. About 3x a DNA Splicer's shop price (a DNA Splicer is an ULTRA-priced item, about 3 wave units). */
-export const SPLICER_MACHINE_PRICE_MULTIPLIER = 10;
+/** Share of Laboratory / Factory / Power Plant event rolls that become the Splicer Machine (Cody and Hera, 2026-12-06). */
+export const SPLICER_MACHINE_SPAWN_PERCENT = 5;
+/** Earliest progression wave (run wave 50 in Sprint, 100 in normal pacing). */
+export const SPLICER_MACHINE_MIN_PROGRESSION_WAVE = 100;
+/** The machine costs this many times the DNA Splicer's shop price. */
+export const SPLICER_MACHINE_PRICE_FACTOR = 4;
+
+/** 4x what the biome market would charge for a DNA Splicer right now (follows the DNA Splicer's tier). */
+export function splicerMachinePrice(): number {
+  const dna = modifierTypes.DNA_SPLICERS().withIdFromFunc(modifierTypes.DNA_SPLICERS);
+  const tier = erBiomeShopResolveTier("DNA_SPLICERS", dna.getOrInferTier(), "HELD");
+  return SPLICER_MACHINE_PRICE_FACTOR * erBiomeTierPrice(tier, globalScene.arena.biomeId, "HELD");
+}
+
+/** Pay the machine price; the amount is recomputed on every check so wave and biome changes are followed. */
+class MachineMoneyRequirement extends MoneyRequirement {
+  constructor() {
+    super(0);
+  }
+  override meetsRequirement(): boolean {
+    this.requiredMoney = splicerMachinePrice();
+    return globalScene.money >= this.requiredMoney;
+  }
+  override getDialogueToken(): [string, string] {
+    return ["money", String(splicerMachinePrice())];
+  }
+}
+
+/** Progression wave 100+ (Sprint doubles the wave count, so run wave 50). */
+class MachineWaveRequirement extends EncounterSceneRequirement {
+  override meetsRequirement(): boolean {
+    return getErProgressionWave(globalScene.currentBattle.waveIndex) >= SPLICER_MACHINE_MIN_PROGRESSION_WAVE;
+  }
+  override getDialogueToken(): [string, string] {
+    return ["wave", String(globalScene.currentBattle.waveIndex)];
+  }
+}
 
 /** At least 2 unfused party mons (the same check as the Splicer pool weight). */
 class UnfusedPairRequirement extends EncounterSceneRequirement {
@@ -35,18 +73,19 @@ class UnfusedPairRequirement extends EncounterSceneRequirement {
 /** Met only while the machine is NOT affordable: gates the free "Ask for a part" option. */
 class CannotAffordMachineRequirement extends EncounterSceneRequirement {
   override meetsRequirement(): boolean {
-    return !new MoneyRequirement(0, SPLICER_MACHINE_PRICE_MULTIPLIER).meetsRequirement();
+    return !new MachineMoneyRequirement().meetsRequirement();
   }
   override getDialogueToken(): [string, string] {
-    return ["money", String(globalScene.getWaveMoneyAmount(SPLICER_MACHINE_PRICE_MULTIPLIER))];
+    return ["money", String(splicerMachinePrice())];
   }
 }
 
 export const SplicerMachineEncounter: MysteryEncounter = MysteryEncounterBuilder.withEncounterType(
   MysteryEncounterType.ER_SPLICER_MACHINE,
 )
-  .withEncounterTier(MysteryEncounterTier.ULTRA) // Q6: ULTRA start; tune with a seeded odds test
-  .withSceneWaveRangeRequirement(40, CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES[1])
+  .withEncounterTier(MysteryEncounterTier.ULTRA) // label only: the 5% roll bypasses the tier weights
+  .withSceneWaveRangeRequirement(...CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES)
+  .withSceneRequirement(new MachineWaveRequirement())
   .withSceneRequirement(new UnfusedPairRequirement())
   .withMaxAllowedEncounters(1)
   .withIntroSpriteConfigs([
@@ -60,7 +99,7 @@ export const SplicerMachineEncounter: MysteryEncounter = MysteryEncounterBuilder
   .withQuery(`${namespace}:query`)
   .withOption(
     MysteryEncounterOptionBuilder.newOptionWithMode(MysteryEncounterOptionMode.DISABLED_OR_DEFAULT)
-      .withSceneMoneyRequirement(0, SPLICER_MACHINE_PRICE_MULTIPLIER)
+      .withSceneRequirement(new MachineMoneyRequirement())
       .withDialogue({
         buttonLabel: `${namespace}:option.1.label`,
         buttonTooltip: `${namespace}:option.1.tooltip`,
@@ -68,8 +107,7 @@ export const SplicerMachineEncounter: MysteryEncounter = MysteryEncounterBuilder
         selected: [{ text: `${namespace}:option.1.selected` }],
       })
       .withPreOptionPhase(async (): Promise<boolean> => {
-        const encounter = globalScene.currentBattle.mysteryEncounter!;
-        updatePlayerMoney(-(encounter.options[0].requirements[0] as MoneyRequirement).requiredMoney, true, false);
+        updatePlayerMoney(-splicerMachinePrice(), true, false);
         return true;
       })
       .withOptionPhase(async () => {

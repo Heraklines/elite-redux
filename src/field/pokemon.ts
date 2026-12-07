@@ -3489,7 +3489,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const endlessIndexes = endlessAvalancheAbilityIndexes.get(this);
     const rotatingAvalanche = hasErEndlessRift("rotating-avalanche");
     const activeAvalancheGroup = Math.max(0, (globalScene.currentBattle?.turn ?? 1) - 1) % 4;
-    const enemySlotLimit = Math.max(getEnemyPassiveSlotLimit(this), this.getBaseInnateSlotCount());
+    // Only a Fusion Builder mon (4+ kept innates) lifts the limit; the enemy level ramp stays for everyone else.
+    const enemySlotLimit = Math.max(getEnemyPassiveSlotLimit(this), this.getBaseInnateSlotCount() > 3 ? this.getBaseInnateSlotCount() : 0);
     for (let slot = 0; slot < passiveAbilities.length; slot++) {
       const ability = passiveAbilities[slot];
       if (!ability) {
@@ -4288,7 +4289,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return true;
     }
     const passives = this.getPassiveAbilities();
-    const slotLimit = Math.max(getEnemyPassiveSlotLimit(this), this.getBaseInnateSlotCount());
+    const slotLimit = Math.max(getEnemyPassiveSlotLimit(this), this.getBaseInnateSlotCount() > 3 ? this.getBaseInnateSlotCount() : 0);
     for (let slot = 0; slot < this.getBaseInnateSlotCount() && slot < slotLimit; slot++) {
       const pa = passives[slot as 0 | 1 | 2];
       if (pa?.id !== ability) {

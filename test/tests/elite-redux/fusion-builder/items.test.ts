@@ -1,7 +1,9 @@
 import { modifierTypes } from "#data/data-lists";
-import { defaultFusionBuild, FUSION_BUDGETS } from "#data/elite-redux/fusion-builder";
+import { defaultFusionBuild, FUSION_BUDGETS, FUSION_DNA_SPLICER_TIER } from "#data/elite-redux/fusion-builder";
+import { ModifierTier } from "#enums/modifier-tier";
 import { SpeciesId } from "#enums/species-id";
 import { FusePokemonModifier } from "#modifiers/modifier";
+import { modifierPool } from "#modifiers/modifier-pools";
 import { FusePokemonModifierType } from "#modifiers/modifier-type";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
@@ -56,5 +58,12 @@ describe("Fusion Builder M7: splicer items", () => {
     mod.apply(base, partner);
     expect(base.erFusionBuild).toEqual(build);
     expect(base.getBaseInnateSlotCount()).toBe(3);
+  });
+
+  it("pool tiers: Scrap Splicer in GREAT, DNA Splicer in the tier named by FUSION_DNA_SPLICER_TIER", async () => {
+    await game.classicMode.startBattle(SpeciesId.MACHOP, SpeciesId.GASTLY);
+    const has = (tier: ModifierTier, key: string) => modifierPool[tier]?.some(w => w.modifierType.id === key);
+    expect(has(ModifierTier.GREAT, "SCRAP_SPLICERS")).toBe(true);
+    expect(has(FUSION_DNA_SPLICER_TIER, "DNA_SPLICERS")).toBe(true);
   });
 });

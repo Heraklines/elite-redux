@@ -244,6 +244,7 @@ import {
 import { PokemonMove } from "#moves/pokemon-move";
 import { MysteryEncounter } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterSaveData } from "#mystery-encounters/mystery-encounter-save-data";
+import { SPLICER_MACHINE_SPAWN_PERCENT } from "#mystery-encounters/splicer-machine-encounter";
 import { allMysteryEncounters, mysteryEncountersByBiome } from "#mystery-encounters/mystery-encounters";
 import { dedicatedRetryKeys } from "#plugins/cache-busted-loader-plugin";
 import { recordAssetDiag } from "#utils/perf-diagnostics";
@@ -5760,6 +5761,50 @@ export class BattleScene extends SceneBase {
       return encounter;
     }
 
+    const previousEncounterType = this.mysteryEncounterSaveData.encounteredEvents.at(-1)?.type ?? null;
+    /** Everything but the tier check: game mode, challenges, requirements, repeat and max-per-run limits. */
+    const canSpawnEncounter = (encounterType: MysteryEncounterType): boolean => {
+      const encounterCandidate = allMysteryEncounters[encounterType];
+      if (!encounterCandidate) {
+        return false;
+      }
+      const disallowedGameModes = encounterCandidate.disallowedGameModes;
+      if (disallowedGameModes && disallowedGameModes.length > 0 && disallowedGameModes.includes(this.gameMode.modeId)) {
+        return false;
+      }
+      if (encounterCandidate.disallowedChallenges?.some(challenge => this.gameMode.hasChallenge(challenge))) {
+        return false;
+      }
+      if (!encounterCandidate.meetsRequirements()) {
+        return false;
+      }
+      if (previousEncounterType !== null && encounterType === previousEncounterType) {
+        return false;
+      }
+      return !(
+        this.mysteryEncounterSaveData.encounteredEvents.length > 0
+        && encounterCandidate.maxAllowedEncounters
+        && encounterCandidate.maxAllowedEncounters > 0
+        && this.mysteryEncounterSaveData.encounteredEvents.filter(e => e.type === encounterType).length
+          >= encounterCandidate.maxAllowedEncounters
+      );
+    };
+
+    // Fusion Builder: the Splicer Machine takes a flat share of its biomes' rolls, outside the tier weights
+    // (it is left out of the tier pool below). Only rolls when it can spawn, so other runs' seeds are untouched.
+    const splicerMachine = allMysteryEncounters[MysteryEncounterType.ER_SPLICER_MACHINE];
+    if (
+      splicerMachine
+      && mysteryEncountersByBiome.get(this.arena.biomeId)?.includes(MysteryEncounterType.ER_SPLICER_MACHINE)
+      && !timedEventManager.getEventMysteryEncountersDisabled().includes(MysteryEncounterType.ER_SPLICER_MACHINE)
+      && canSpawnEncounter(MysteryEncounterType.ER_SPLICER_MACHINE)
+      && randSeedInt(100) < SPLICER_MACHINE_SPAWN_PERCENT
+    ) {
+      const machine = new MysteryEncounter(splicerMachine);
+      machine.populateDialogueTokensFromRequirements();
+      return machine;
+    }
+
     // See Enum values for base tier weights
     const tierWeights = [
       MysteryEncounterTier.COMMON,
@@ -5797,7 +5842,6 @@ export class BattleScene extends SceneBase {
     }
 
     let availableEncounters: MysteryEncounter[] = [];
-    const previousEncounter = this.mysteryEncounterSaveData.encounteredEvents.at(-1)?.type ?? null; // TODO: This being `null` is a bit weird
     const disabledEncounters = timedEventManager.getEventMysteryEncountersDisabled();
     const biomeMysteryEncounters =
       mysteryEncountersByBiome.get(this.arena.biomeId)?.filter(enc => !disabledEncounters.includes(enc)) ?? [];
@@ -5814,30 +5858,7 @@ export class BattleScene extends SceneBase {
           ) {
             return false;
           }
-          const disallowedGameModes = encounterCandidate.disallowedGameModes;
-          if (
-            disallowedGameModes
-            && disallowedGameModes.length > 0
-            && disallowedGameModes.includes(this.gameMode.modeId)
-          ) {
-            return false;
-          }
-          if (encounterCandidate.disallowedChallenges?.some(challenge => this.gameMode.hasChallenge(challenge))) {
-            return false;
-          }
-          if (!encounterCandidate.meetsRequirements()) {
-            return false;
-          }
-          if (previousEncounter !== null && encounterType === previousEncounter) {
-            return false;
-          }
-          return !(
-            this.mysteryEncounterSaveData.encounteredEvents.length > 0
-            && encounterCandidate.maxAllowedEncounters
-            && encounterCandidate.maxAllowedEncounters > 0
-            && this.mysteryEncounterSaveData.encounteredEvents.filter(e => e.type === encounterType).length
-              >= encounterCandidate.maxAllowedEncounters
-          );
+          return encounterType !== MysteryEncounterType.ER_SPLICER_MACHINE && canSpawnEncounter(encounterType);
         })
         .map(m => allMysteryEncounters[m]);
       // Decrement tier

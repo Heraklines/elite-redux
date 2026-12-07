@@ -7,13 +7,6 @@ import { globalScene } from "#app/global-scene";
 import Overrides from "#app/overrides";
 import { EvolutionItem, pokemonEvolutions } from "#data/balance/pokemon-evolutions";
 import { modifierTypes } from "#data/data-lists";
-import {
-  ErMegaStoneChunkModifier,
-  ErPrimalOrbModifier,
-  findMegaFormChanges,
-  findPrimalFormChanges,
-  openFormChangePicker,
-} from "#data/elite-redux/er-phase2-consumables";
 import type { CoopNextControl } from "#data/elite-redux/coop/authority-v2/contract";
 import { isCoopV2InteractionCutoverActive } from "#data/elite-redux/coop/authority-v2/cutover-interaction";
 import { coopLog, coopWarn, isCoopDebug } from "#data/elite-redux/coop/coop-debug";
@@ -78,10 +71,18 @@ import { erBalanceArr, erBalanceNum } from "#data/elite-redux/er-balance-tuning"
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import type { GreaterAbilityRandomizerChoiceCache } from "#data/elite-redux/er-greater-ability-randomizer";
 import {
+  ErMegaStoneChunkModifier,
+  ErPrimalOrbModifier,
+  findMegaFormChanges,
+  findPrimalFormChanges,
+  openFormChangePicker,
+} from "#data/elite-redux/er-phase2-consumables";
+import {
   erMerchantsSealExtraSlots,
   erMerchantsSealRerollMultiplier,
   erScrapMagnetExtraRewards,
 } from "#data/elite-redux/er-relics";
+import { decodeErFusionBuild, type ErFusionBuild, encodeErFusionBuild } from "#data/elite-redux/fusion-builder";
 import {
   customItemShopCostMultiplier,
   customItemTrainerExtraRewards,
@@ -115,12 +116,6 @@ import {
   PokemonHeldItemModifier,
   TempExtraModifierModifier,
 } from "#modifiers/modifier";
-import {
-  decodeErFusionBuild,
-  encodeErFusionBuild,
-  type ErFusionBuild,
-} from "#data/elite-redux/fusion-builder";
-import type { FusionBuilderLaunch } from "#ui/handlers/fusion-builder-ui-handler";
 import type { CustomModifierSettings, ModifierType, ModifierTypeOption } from "#modifiers/modifier-type";
 import {
   ErAbilityCapsuleModifierType,
@@ -150,6 +145,7 @@ import {
 } from "#modifiers/modifier-type";
 import { BattlePhase } from "#phases/battle-phase";
 import type { ModifierTypeFunc } from "#types/modifier-types";
+import type { FusionBuilderLaunch } from "#ui/handlers/fusion-builder-ui-handler";
 import type { ModifierSelectUiHandler } from "#ui/modifier-select-ui-handler";
 import { SHOP_OPTIONS_ROW_LIMIT } from "#ui/modifier-select-ui-handler";
 import { PartyOption, PartyUiHandler, PartyUiMode } from "#ui/party-ui-handler";
@@ -378,6 +374,8 @@ export class SelectModifierPhase extends BattlePhase {
   private coopRelayedOption = 0;
   /** Co-op: the owner's Fusion Builder pick for a relayed fusion, decoded off the wire. */
   private coopRelayedBuild: ErFusionBuild | null = null;
+  /** Build the local owner just confirmed (biome market relays it with the buy so the watcher fuses the same way). */
+  protected coopOwnerFuseBuild: ErFusionBuild | null = null;
   /** Most recently resolved nested option; subclasses use it in their own typed market payload. */
   protected coopResolvedModifierOption = 0;
   /** Watcher-side (#698): the host's authoritative money AFTER this relayed spend, streamed on the
@@ -1785,6 +1783,7 @@ export class SelectModifierPhase extends BattlePhase {
           const fuse = (base: number, partner: number, build: ErFusionBuild | null): void => {
             globalScene.ui.setMode(this.getModifierSelectMode(), this.isPlayer()).then(() => {
               this.coopResolvedModifierOption = partner;
+              this.coopOwnerFuseBuild = build;
               // Co-op (#633): relay the resolved fusion pair (and its build) so the watcher mirrors it.
               const relay = build ? [base, partner, ...encodeErFusionBuild(build)] : [base, partner];
               if (this.coopFlushPending(relay, cost)) {
@@ -1809,6 +1808,7 @@ export class SelectModifierPhase extends BattlePhase {
             partner: party[spliceSlotIndex],
             item: kind,
             itemName: modifierType.name,
+            budget: (modifierType as FusePokemonModifierType).budget,
             onConfirm: (build: ErFusionBuild, swapped: boolean) =>
               swapped ? fuse(spliceSlotIndex, fromSlotIndex, build) : fuse(fromSlotIndex, spliceSlotIndex, build),
             onCancel: () => this.openFusionMenu(modifierType, cost, modifierSelectCallback),
@@ -2244,6 +2244,7 @@ export class SelectModifierPhase extends BattlePhase {
     slotIndex: number,
     option: number,
     offerKey: string,
+    fuseBuild: ErFusionBuild | null = null,
   ): Modifier | null {
     const target = globalScene.getPlayerParty()[slotIndex];
     if (target == null) {
@@ -2254,7 +2255,7 @@ export class SelectModifierPhase extends BattlePhase {
     }
     if (modifierType instanceof FusePokemonModifierType) {
       const partner = globalScene.getPlayerParty()[option];
-      return partner == null ? null : modifierType.newModifier(target, partner);
+      return partner == null ? null : modifierType.newModifier(target, partner, fuseBuild);
     }
     if (modifierType instanceof PokemonAbilityModifierType) {
       return modifierType.newModifier(target, option - PartyOption.ABILITY_SLOT_0);

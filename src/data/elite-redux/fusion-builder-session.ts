@@ -86,8 +86,10 @@ export class FusionBuilderSession {
   constructor(
     private readonly sides: readonly [BuilderSideInput, BuilderSideInput],
     public readonly item: FusionItemKind,
+    /** Points to spend; defaults to the item's own budget (an event-only mode could pass a money-scaled one, max 15). */
+    budget: number = FUSION_BUDGETS[item],
   ) {
-    this.budget = FUSION_BUDGETS[item];
+    this.budget = budget;
     this.build = this.freshBuild([5, 5, 5, 5, 5]);
   }
 

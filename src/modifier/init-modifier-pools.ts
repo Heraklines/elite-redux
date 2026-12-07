@@ -350,7 +350,8 @@ function initGreatModifierPool() {
         ? 1
         : 0,
     ),
-    // Q8: Scrap Splicer (8 points) in the GREAT tier, weight 12 (spec default; tier and weight still open).
+    // Scrap Splicer (8 points): GREAT tier (Cody and Hera, 2026-12-06), weight 12. The DNA Splicer (12 points)
+    // is retiered by er-item-tuning.json (ULTRA, weight 2); see FUSION_DNA_SPLICER_TIER.
     new WeightedModifierType(
       modifierTypes.SCRAP_SPLICERS,
       (party: readonly Pokemon[]) =>

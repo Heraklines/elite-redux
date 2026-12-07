@@ -1,4 +1,5 @@
 import { AbilityId } from "#enums/ability-id";
+import { ModifierTier } from "#enums/modifier-tier";
 import type { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 
@@ -11,6 +12,13 @@ import { PokemonType } from "#enums/pokemon-type";
 export type FusionHalf = 0 | 1;
 /** A reference to a slot of one half. Refs never store values, so evolution and form changes follow. */
 export type FusionRef = [half: FusionHalf, slot: number];
+
+/**
+ * OPEN QUESTION: the tier the DNA Splicer sits in. Today `er-item-tuning.json` puts it in ULTRA (weight 2);
+ * Hera thinks splicers belong around ULTRA, not settled. Change the JSON and this constant together
+ * (a test checks the live pool matches it).
+ */
+export const FUSION_DNA_SPLICER_TIER = ModifierTier.ULTRA;
 
 export type FusionItemKind = "scrap" | "dna" | "machine";
 
@@ -103,7 +111,11 @@ export function sanitizeErFusionBuild(raw: unknown): ErFusionBuild | null {
 // (see Pokemon.getFusionHalfData) and calls the resolvers. No scene access in here.
 // ---------------------------------------------------------------------------
 
-/** Points per item (spec: Scrap Splicer 8, DNA Splicer 12, Splicer Machine 15). Q8: scrap 8 vs 9 is still open. */
+/**
+ * Points per item (Scrap Splicer 8, DNA Splicer 12, Splicer Machine 15; Cody and Hera, 2026-12-06).
+ * Read through `FusePokemonModifierType.budget`, so a later event-only mode can scale the machine's budget
+ * with the money paid (max 15) without touching the builder.
+ */
 export const FUSION_BUDGETS: Record<FusionItemKind, number> = { scrap: 8, dna: 12, machine: 15 };
 
 /** What the rules need to know about one half of a fusion (current species + form). */
