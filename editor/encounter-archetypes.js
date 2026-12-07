@@ -535,9 +535,9 @@
         waveRange: { min: 25, max: 165 },
         maxPerRun: 1,
         biomeMode: "CUSTOM",
-        biomes: [25, 22], // TEMPLE, RUINS
+        biomes: [29, 22], // TEMPLE, RUINS
         stage: {
-          previewBiome: 25,
+          previewBiome: 29,
           introCue: "CRY_FIRST_MON",
           autoHideIntroVisuals: true,
           actors: [{ id: "guardian", kind: "species", speciesId: 151, x: 0, y: -6, scale: 1.25, hasShadow: true }],
@@ -731,7 +731,7 @@
         maxPerRun: 2,
         biomeMode: "ANY",
         stage: {
-          previewBiome: 21,
+          previewBiome: 22,
           introCue: "NONE",
           autoHideIntroVisuals: true,
           actors: [{ id: "chest", kind: "species", speciesId: 999, x: 0, y: 0, scale: 1.15, hasShadow: true }],
@@ -812,7 +812,18 @@
           previewBiome: 11,
           introCue: "CRY_FIRST_MON",
           autoHideIntroVisuals: true,
-          actors: [{ id: "boss", kind: "species", varRef: "bossMon", x: 0, y: -8, scale: 1.35, hasShadow: true }],
+          actors: [
+            {
+              id: "boss",
+              kind: "species",
+              speciesId: 145,
+              varRef: "bossMon",
+              x: 0,
+              y: -8,
+              scale: 1.35,
+              hasShadow: true,
+            },
+          ],
         },
         introDialogue: [{ text: "Static electricity makes the air crackle as {{bossMon}} locks eyes with you!" }],
         variables: [
@@ -870,7 +881,7 @@
         maxPerRun: 1,
         biomeMode: "ANY",
         stage: {
-          previewBiome: 28,
+          previewBiome: 41,
           introCue: "EXCLAMATION",
           autoHideIntroVisuals: true,
           actors: [{ id: "sci", kind: "trainer", trainerType: 38, x: 0, y: 0, scale: 1.05, hasShadow: true }],
@@ -946,7 +957,7 @@
         maxPerRun: 1,
         biomeMode: "HUMAN_TRANSITABLE",
         stage: {
-          previewBiome: 17,
+          previewBiome: 20,
           introCue: "EXCLAMATION",
           autoHideIntroVisuals: true,
           actors: [{ id: "master", kind: "trainer", trainerType: 6, x: 0, y: 0, scale: 1.05, hasShadow: true }],
@@ -1023,7 +1034,7 @@
         maxPerRun: 1,
         biomeMode: "ANY",
         stage: {
-          previewBiome: 31,
+          previewBiome: 25,
           introCue: "CRY_FIRST_MON",
           autoHideIntroVisuals: true,
           actors: [{ id: "rift", kind: "species", speciesId: 720, x: 0, y: -10, scale: 1.2, hasShadow: true }],
@@ -1040,7 +1051,7 @@
               kind: "DIRECT",
               branch: {
                 dialogue: [{ text: "Gravity melts away as your team emerges among the stars!" }],
-                effects: [{ kind: "warpNextBiome", biomeId: 31 }],
+                effects: [{ kind: "warpNextBiome", biomeId: 25 }],
                 leaveWithoutBattle: true,
               },
             },
@@ -1086,7 +1097,9 @@
           previewBiome: 5,
           introCue: "CRY_FIRST_MON",
           autoHideIntroVisuals: true,
-          actors: [{ id: "stray", kind: "species", varRef: "strayMon", x: 0, y: 4, scale: 1, hasShadow: true }],
+          actors: [
+            { id: "stray", kind: "species", speciesId: 133, varRef: "strayMon", x: 0, y: 4, scale: 1, hasShadow: true },
+          ],
         },
         introDialogue: [{ text: "The injured {{strayMon}} lets out a quiet cry..." }],
         variables: [

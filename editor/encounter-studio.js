@@ -1,9 +1,15 @@
 /**
- * Mystery Encounter Studio v1 — Interactive Editor, 1:1 Stage Preview,
- * Storyboard, Battle Twist Builder, Playable Simulator & Soft-Lock Linter.
+ * Mystery Encounter Studio v1.5 — Visual Director Redesign.
+ *
+ * Relic Forge-inspired UX:
+ *  - Gallery Home (Your Encounters + 8 illustrated Archetype Starter Cards)
+ *  - Full-width Workbench with compact Metadata Pill Ribbon & Popovers
+ *  - Direct-Manipulation 1:1 Stage (click & drag actors, click HUD choices)
+ *  - Plain-English Visual Choice Storyboard
+ *  - Unified Contextual Inspector (Choice + Battle + Rewards together — zero tab-hopping)
+ *  - Zero raw ID inputs (every Species, Trainer, Item, Ability, Move & Effect uses Visual Pickers)
  */
 (() => {
-  const RAW_ASSETS = "https://raw.githubusercontent.com/Heraklines/er-assets/main";
   const STAGING_GAME_URL = "https://elite-redux-staging.pages.dev";
 
   const MOCK_PARTIES = [
@@ -36,7 +42,7 @@
     },
     {
       id: "rich",
-      label: "Wave 120 Rich + Diverse",
+      label: "Wave 120 Rich",
       wave: 120,
       money: 28500,
       biome: "Temple",
@@ -108,64 +114,38 @@
     },
   ];
 
-  const EFFECT_TYPES = [
-    ["giveMoney", "Give Money (₽)"],
-    ["takeMoney", "Take Money (₽)"],
-    ["healParty", "Heal Party (% HP)"],
-    ["damageParty", "Damage Party (% HP)"],
-    ["healTarget", "Heal Target Mon"],
-    ["damageTarget", "Damage Target Mon"],
-    ["inflictStatus", "Inflict Status"],
-    ["cureStatus", "Cure Status"],
-    ["grantExp", "Grant Bonus EXP"],
-    ["grantLevels", "Grant Levels"],
-    ["changeFriendship", "Change Friendship"],
-    ["changeNature", "Change Nature"],
-    ["boostIVs", "Boost IVs"],
-    ["teachMove", "Teach Move"],
-    ["grantAbility", "Grant Ability / Innate (Ability Studio)"],
-    ["giveHeldItem", "Give Held Item (Item Studio)"],
-    ["removeHeldItem", "Remove Held Item"],
-    ["transmuteHeldItem", "Transmute Held Item"],
-    ["givePersistentModifier", "Give Relic / Persistent Mod (Item Studio)"],
-    ["addPokemonToParty", "Recruit Pokémon (incl. Custom Mons)"],
-    ["removePickedPokemon", "Release Chosen Pokémon"],
-    ["queueEncounter", "Queue Follow-Up Encounter"],
-    ["warpNextBiome", "Warp Next Biome"],
-    ["showMessage", "Show Narrative Message"],
-  ];
-
   const SCENE_REQ_TYPES = [
     ["money", "Has Money (₽ or Var)"],
-    ["partySize", "Party Size Range"],
+    ["partySize", "Party Size"],
     ["weather", "Active Weather"],
     ["timeOfDay", "Time of Day"],
     ["waveRange", "Wave Range"],
-    ["waveModulus", "Wave Modulus"],
-    ["previousEncounter", "Seen Previous Encounter"],
-    ["persistentModifier", "Has Persistent Mod / Relic"],
+    ["previousEncounter", "Seen Prior Encounter"],
+    ["persistentModifier", "Has Relic / Charm"],
   ];
 
   const PARTY_REQ_TYPES = [
     ["type", "Has Pokémon Type"],
-    ["moveGroup", "Has Move/Ability Group"],
-    ["species", "Has Specific Species"],
+    ["moveGroup", "Has Move / Ability Group"],
+    ["species", "Has Specific Pokémon"],
     ["move", "Knows Move"],
-    ["canLearnMove", "Can Learn Move"],
-    ["ability", "Has Ability (incl. Custom)"],
-    ["nature", "Has Nature"],
-    ["status", "Has Status Condition"],
+    ["ability", "Has Ability"],
     ["heldItem", "Holds Item"],
+    ["nature", "Has Nature"],
+    ["status", "Has Status"],
     ["level", "Level Range"],
-    ["hpRatio", "HP Ratio Range"],
-    ["friendship", "Friendship Range"],
+    ["hpRatio", "HP Ratio"],
   ];
 
   let catalog = null;
   let speciesList = [];
+  let speciesById = new Map();
   let movesList = [];
+  let movesById = new Map();
   let abilitiesList = [];
+  let abilitiesById = new Map();
   let itemsList = [];
+  let heldItemsList = [];
   let trainerClasses = [];
   let bgmList = [];
   let getCustomItemsFn = () => [];
@@ -175,42 +155,104 @@
 
   let baseline = {};
   let current = {};
+  let viewMode = "gallery"; // "gallery" | "workbench"
   let selectedSlug = null;
-  let activeSubTab = "spawn"; // spawn | stage | choices | battle | sim
+  let inspectorMode = "choice"; // "choice" | "stage" | "sim"
   let activeOptionIdx = 0;
-  let activeBranchCtx = "base"; // base | special | rng:i | sub:i
+  let activeBranchCtx = "base"; // "base" | "special" | "rng:i" | "sub:i"
   let selectedActorIdx = 0;
-  let searchQuery = "";
-  let showVaultModal = false;
+  let openPopover = null; // null | "tier" | "waves" | "biomes" | "spawn" | "vars" | "settings" | "addCast"
+  let gallerySearch = "";
   let rootEl = null;
 
-  // Interactive simulator state
   const sim = {
     presetId: "rich",
-    stage: "intro", // intro | menu | rng | sub | done
+    stage: "intro",
     introStep: 0,
     log: [],
     money: 28500,
     partyHp: 100,
     queued: [],
     warpedBiome: null,
-    pendingOptionIdx: null,
     pendingRngEntries: null,
     pendingSubChoice: null,
     subDepth: 0,
     tokens: {},
   };
 
-  function esc(s) {
-    return String(s ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  // Dragging state for direct-manipulation stage actors
+  let dragState = null;
+
+  const P = () => window.erEncounterPickers;
+  const C = () => window.erEncounterCore;
+  const esc = s => P().esc(s);
+  const humanize = s => P().humanize(s);
+  const clone = v => JSON.parse(JSON.stringify(v));
+
+  function getPickerCtx() {
+    return {
+      speciesList,
+      movesList,
+      abilitiesList,
+      itemsList,
+      heldItems: heldItemsList,
+      trainerClasses,
+      getCustomItems: getCustomItemsFn,
+      getCustomAbilities: getCustomAbilitiesFn,
+      getCustomTrainers: getCustomTrainersFn,
+    };
   }
 
-  function clone(v) {
-    return JSON.parse(JSON.stringify(v));
+  function speciesName(id) {
+    return speciesById.get(Number(id))?.name || `Pokémon #${id}`;
+  }
+
+  function moveName(id) {
+    return movesById.get(Number(id))?.name || `Move #${id}`;
+  }
+
+  function abilityName(id) {
+    const custom = (getCustomAbilitiesFn() || []).find(a => a.id === Number(id));
+    if (custom) {
+      return `★ ${custom.name || custom.const}`;
+    }
+    return abilitiesById.get(Number(id))?.name || `Ability #${id}`;
+  }
+
+  function itemDisplayName(key) {
+    if (!key) {
+      return "Pick Item…";
+    }
+    if (key.startsWith("custom:")) {
+      const slug = key.slice(7);
+      const ci = (getCustomItemsFn() || []).find(x => (x.key || x.slug) === slug);
+      return `★ ${ci?.item?.name || ci?.name || humanize(slug)}`;
+    }
+    const held = heldItemsList.find(h => h.key === key);
+    return held?.label || humanize(key);
+  }
+
+  function trainerDisplayName(actor) {
+    if (actor.kind === "customTrainer") {
+      const ct = (getCustomTrainersFn() || []).find(t => t.key === actor.customTrainerKey);
+      return ct ? `★ ${ct.name || ct.key}` : "Choose Custom Trainer…";
+    }
+    const tc = trainerClasses[actor.trainerType ?? 0];
+    return tc ? humanize(tc.name) : "Trainer";
+  }
+
+  function actorTrainerFile(actor) {
+    if (actor.kind === "trainer") {
+      const tc = trainerClasses[actor.trainerType ?? 0] || trainerClasses[0];
+      const sp = tc?.sprite || "backpacker";
+      const suffix = tc?.genders ? (actor.female ? "_f" : "_m") : "";
+      return `${sp}${suffix}`;
+    }
+    if (actor.kind === "customTrainer") {
+      const ct = (getCustomTrainersFn() || []).find(t => t.key === actor.customTrainerKey);
+      return ct?.spriteKey || "ace_trainer_m";
+    }
+    return null;
   }
 
   function nextAvailableId() {
@@ -248,206 +290,9 @@
 
   function getSelected() {
     if (!selectedSlug || !current[selectedSlug]) {
-      const keys = Object.keys(current).sort();
-      selectedSlug = keys[0] || null;
-    }
-    return selectedSlug ? current[selectedSlug] : null;
-  }
-
-  function notifyChange(rerender = true) {
-    callbacks.onChange?.();
-    if (rerender && rootEl) {
-      renderContent(rootEl);
-    }
-  }
-
-  function allMergedAbilities() {
-    const out = abilitiesList.slice();
-    for (const ca of getCustomAbilitiesFn() || []) {
-      if (ca && ca.id != null) {
-        out.push({ id: ca.id, name: `★ ${ca.name || ca.const || ca.id}` });
-      }
-    }
-    return out;
-  }
-
-  function allMergedItems() {
-    const out = itemsList.slice();
-    for (const ci of getCustomItemsFn() || []) {
-      const key = ci.key || ci.slug;
-      const name = ci.item?.name || ci.name || key;
-      if (key) {
-        out.push({ key: `custom:${key}`, label: `★ ${name} (Item Studio)` });
-      }
-    }
-    return out;
-  }
-
-  function getPreviewTokens(enc, presetOverride) {
-    const preset = presetOverride || MOCK_PARTIES.find(p => p.id === sim.presetId) || MOCK_PARTIES[1];
-    const biomeObj = (catalog?.biomes || []).find(b => b.id === (enc.stage?.previewBiome ?? enc.biomes?.[0] ?? 1));
-    const tokens = {
-      biomeName: biomeObj?.label || preset.biome,
-      wave: String(preset.wave),
-      leadMon: preset.party[0]?.name || "Pikachu",
-      chosenMon: preset.party[0]?.name || "Pikachu",
-      chosenItem: preset.party[0]?.held || "Leftovers",
-      chosenMove: preset.party[0]?.moves?.[0] || "Tackle",
-      playerMoney: `${preset.money.toLocaleString()}₽`,
-    };
-    for (const v of enc.variables || []) {
-      if (!v.name) {
-        continue;
-      }
-      if (v.kind === "waveMoney") {
-        const amt = Math.max(v.minAmount || 0, Math.round(preset.wave * 150 * (v.multiplier || 1)));
-        tokens[v.name] = `${amt.toLocaleString()}₽`;
-      } else if (v.kind === "rolledPokemon") {
-        const spId = v.speciesPool?.[0] || 25;
-        const sp = speciesList.find(s => s.id === spId);
-        tokens[v.name] = sp?.name || "Pikachu";
-      } else if (v.kind === "rolledItem") {
-        tokens[v.name] = humanizeKey(v.itemPool?.[0] || "Leftovers");
-      } else if (v.kind === "rolledMove") {
-        const mvId = v.movePool?.[0] || 85;
-        const mv = movesList.find(m => m.id === mvId);
-        tokens[v.name] = mv?.name || "Thunderbolt";
-      } else if (v.kind === "partyMember") {
-        tokens[v.name] = preset.party[0]?.name || "Pikachu";
-      }
-    }
-    return tokens;
-  }
-
-  const trainerAtlasCache = new Map();
-
-  function parseFirstAtlasFrame(atlas) {
-    if (!atlas || typeof atlas !== "object") {
       return null;
     }
-    if (Array.isArray(atlas.textures) && atlas.textures[0]) {
-      const t = atlas.textures[0];
-      const f = Array.isArray(t.frames) ? t.frames[0] : null;
-      const fr = f?.frame || f;
-      if (fr?.w && fr.h) {
-        return { x: fr.x || 0, y: fr.y || 0, w: fr.w, h: fr.h, sw: t.size?.w || 0, sh: t.size?.h || 0 };
-      }
-    }
-    if (atlas.frames && typeof atlas.frames === "object") {
-      const first = Array.isArray(atlas.frames) ? atlas.frames[0] : Object.values(atlas.frames)[0];
-      const fr = first?.frame || first;
-      if (fr?.w && fr.h) {
-        return {
-          x: fr.x || 0,
-          y: fr.y || 0,
-          w: fr.w,
-          h: fr.h,
-          sw: atlas.meta?.size?.w || 0,
-          sh: atlas.meta?.size?.h || 0,
-        };
-      }
-    }
-    return null;
-  }
-
-  function hydrateTrainerSprites(root) {
-    root.querySelectorAll("[data-es-trainer-file]").forEach(el => {
-      const file = el.dataset.esTrainerFile;
-      if (!file) {
-        return;
-      }
-      const paint = info => {
-        if (!el.isConnected || !info) {
-          return;
-        }
-        const scale = Math.min(2, 108 / Math.max(1, info.h));
-        el.style.width = `${Math.round(info.w * scale)}px`;
-        el.style.height = `${Math.round(info.h * scale)}px`;
-        el.style.backgroundImage = `url("${RAW_ASSETS}/images/trainer/${file}.png")`;
-        el.style.backgroundRepeat = "no-repeat";
-        el.style.backgroundPosition = `${-Math.round(info.x * scale)}px ${-Math.round(info.y * scale)}px`;
-        if (info.sw && info.sh) {
-          el.style.backgroundSize = `${Math.round(info.sw * scale)}px ${Math.round(info.sh * scale)}px`;
-        }
-        el.style.imageRendering = "pixelated";
-        el.classList.add("is-loaded");
-      };
-      if (trainerAtlasCache.has(file)) {
-        paint(trainerAtlasCache.get(file));
-        return;
-      }
-      fetch(`${RAW_ASSETS}/images/trainer/${file}.json`)
-        .then(r => (r.ok ? r.json() : null))
-        .then(atlas => {
-          const info = parseFirstAtlasFrame(atlas);
-          trainerAtlasCache.set(file, info);
-          paint(info);
-        })
-        .catch(() => trainerAtlasCache.set(file, null));
-    });
-  }
-
-  function humanizeKey(k) {
-    return String(k || "")
-      .replace(/^custom:/, "")
-      .replace(/^ER_CUSTOM_/, "")
-      .split(/[_-]+/)
-      .filter(Boolean)
-      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-      .join(" ");
-  }
-
-  function actorTrainerFile(actor) {
-    if (actor.kind === "trainer") {
-      const tc = trainerClasses[actor.trainerType] || trainerClasses[0];
-      const sp = tc?.sprite || "backpacker";
-      const suffix = tc?.genders ? (actor.female ? "_f" : "_m") : "";
-      return `${sp}${suffix}`;
-    }
-    if (actor.kind === "customTrainer") {
-      const ct = (getCustomTrainersFn() || []).find(t => t.key === actor.customTrainerKey);
-      return ct?.spriteKey || "ace_trainer_m";
-    }
-    return null;
-  }
-
-  function actorSpriteUrl(actor, enc) {
-    if (actor.kind === "customSprite") {
-      if (actor.dataUrl) {
-        return actor.dataUrl;
-      }
-      if (actor.spriteKey) {
-        return `${RAW_ASSETS}/images/${actor.fileRoot || "mystery-encounters"}/${actor.spriteKey}.png`;
-      }
-      return "";
-    }
-    if (actor.kind === "species") {
-      let id = actor.speciesId || 25;
-      if (actor.varRef) {
-        const v = (enc.variables || []).find(x => x.name === actor.varRef);
-        if (v?.speciesPool?.[0]) {
-          id = v.speciesPool[0];
-        }
-      }
-      return `${RAW_ASSETS}/images/pokemon/elite-redux/${id}.png`;
-    }
-    if (actor.kind === "trainer") {
-      const tc = trainerClasses[actor.trainerType] || trainerClasses[0];
-      const sp = tc?.sprite || "backpacker";
-      const suffix = tc?.genders ? (actor.female ? "_f" : "_m") : "";
-      return `${RAW_ASSETS}/images/trainer/${sp}${suffix}.png`;
-    }
-    if (actor.kind === "customTrainer") {
-      const ct = (getCustomTrainersFn() || []).find(t => t.key === actor.customTrainerKey);
-      if (ct?.spriteKey) {
-        return `${RAW_ASSETS}/images/trainer/${ct.spriteKey}.png`;
-      }
-      return `${RAW_ASSETS}/images/trainer/ace_trainer_m.png`;
-    }
-    if (actor.kind === "item") {
-      return `${RAW_ASSETS}/images/items/leftovers.png`;
-    }
-    return "";
+    return current[selectedSlug];
   }
 
   function getActiveOption(enc) {
@@ -458,27 +303,159 @@
     return opts[activeOptionIdx] || null;
   }
 
-  function getTargetBranch(opt) {
+  function getBranchInfo(opt) {
     if (!opt) {
-      return null;
+      return { branch: null, path: "" };
     }
+    const op = `options.${activeOptionIdx}`;
     if (activeBranchCtx === "special" && opt.specialOutcome) {
-      return opt.specialOutcome.kind === "DIRECT"
-        ? opt.specialOutcome.branch
-        : opt.specialOutcome.entries?.[0]?.branch || null;
+      if (opt.specialOutcome.kind === "DIRECT") {
+        return { branch: opt.specialOutcome.branch, path: `${op}.specialOutcome.branch` };
+      }
+      return { branch: opt.specialOutcome.entries?.[0]?.branch || null, path: `${op}.specialOutcome.entries.0.branch` };
     }
     if (opt.outcome?.kind === "DIRECT") {
-      return opt.outcome.branch;
+      return { branch: opt.outcome.branch, path: `${op}.outcome.branch` };
     }
     if (opt.outcome?.kind === "WEIGHTED_RNG") {
       const idx = activeBranchCtx.startsWith("rng:") ? Number(activeBranchCtx.slice(4)) : 0;
-      return opt.outcome.entries?.[idx]?.branch || opt.outcome.entries?.[0]?.branch || null;
+      const safe = Math.min(idx, Math.max(0, (opt.outcome.entries || []).length - 1));
+      return { branch: opt.outcome.entries?.[safe]?.branch || null, path: `${op}.outcome.entries.${safe}.branch` };
     }
     if (opt.outcome?.kind === "SUB_CHOICE") {
       const idx = activeBranchCtx.startsWith("sub:") ? Number(activeBranchCtx.slice(4)) : 0;
-      return opt.outcome.choices?.[idx]?.resolution || opt.outcome.choices?.[0]?.resolution || null;
+      const safe = Math.min(idx, Math.max(0, (opt.outcome.choices || []).length - 1));
+      return {
+        branch: opt.outcome.choices?.[safe]?.resolution || null,
+        path: `${op}.outcome.choices.${safe}.resolution`,
+      };
     }
-    return null;
+    return { branch: null, path: "" };
+  }
+
+  function getPreviewTokens(enc, presetOverride) {
+    const preset = presetOverride || MOCK_PARTIES.find(p => p.id === sim.presetId) || MOCK_PARTIES[1];
+    const biomeObj = (catalog?.biomes || []).find(b => b.id === (enc.stage?.previewBiome ?? enc.biomes?.[0] ?? 1));
+    const tokens = {
+      biomeName: biomeObj?.label || preset.biome,
+      wave: String(preset.wave),
+      leadMon: preset.party[0]?.name || "Pikachu",
+      chosenMon: preset.party[0]?.name || "Pikachu",
+      chosenItem: humanize(preset.party[0]?.held || "Leftovers"),
+      chosenMove: humanize(preset.party[0]?.moves?.[0] || "Tackle"),
+      playerMoney: `${preset.money.toLocaleString()}₽`,
+    };
+    for (const v of enc.variables || []) {
+      if (!v.name) {
+        continue;
+      }
+      if (v.kind === "waveMoney") {
+        const amt = Math.max(v.minAmount || 0, Math.round(preset.wave * 150 * (v.multiplier || 1)));
+        tokens[v.name] = `${amt.toLocaleString()}₽`;
+      } else if (v.kind === "rolledPokemon") {
+        const spId = v.speciesPool?.[0] || 151;
+        tokens[v.name] = speciesName(spId);
+      } else if (v.kind === "rolledItem") {
+        tokens[v.name] = itemDisplayName(v.itemPool?.[0] || "LEFTOVERS");
+      } else if (v.kind === "rolledMove") {
+        tokens[v.name] = moveName(v.movePool?.[0] || 85);
+      } else if (v.kind === "partyMember") {
+        tokens[v.name] = preset.party[0]?.name || "Pikachu";
+      }
+    }
+    return tokens;
+  }
+
+  function notifyChange(rerender = true) {
+    callbacks.onChange?.();
+    if (rerender && rootEl) {
+      renderContent(rootEl);
+    }
+  }
+
+  function setByPath(obj, pathStr, val) {
+    const parts = pathStr.split(".");
+    let ref = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const k = parts[i];
+      if (ref[k] === undefined || ref[k] === null) {
+        ref[k] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+      }
+      ref = ref[k];
+    }
+    const last = parts.at(-1);
+    ref[last] = val;
+  }
+
+  function getByPath(obj, pathStr) {
+    return pathStr.split(".").reduce((acc, k) => (acc == null ? undefined : acc[k]), obj);
+  }
+
+  // Live 60fps Stage HUD sync while typing — zero cursor focus loss!
+  function syncLiveHudPreview(enc) {
+    if (!rootEl || !enc) {
+      return;
+    }
+    const tokens = getPreviewTokens(enc);
+    const interp = s => C().interpolateTokens(s, tokens);
+    const tEl = rootEl.querySelector(".es-hud-title");
+    const dEl = rootEl.querySelector(".es-hud-desc");
+    const qEl = rootEl.querySelector(".es-hud-query");
+    if (tEl) {
+      tEl.textContent = interp(enc.title);
+    }
+    if (dEl) {
+      dEl.textContent = interp(enc.description);
+    }
+    if (qEl) {
+      qEl.textContent = interp(enc.query);
+    }
+    const topTitle = rootEl.querySelector(".es-wb-title-input");
+    if (topTitle && document.activeElement !== topTitle) {
+      topTitle.value = enc.title || "";
+    }
+    const opt = getActiveOption(enc);
+    if (opt) {
+      const hudBtn = rootEl.querySelector(`[data-es-hud-opt="${activeOptionIdx}"]`);
+      if (hudBtn) {
+        hudBtn.textContent = `${activeOptionIdx + 1}. ${interp(opt.label)}`;
+      }
+      const cardTitle = rootEl.querySelector(`[data-es-story-opt="${activeOptionIdx}"] .es-story-title`);
+      if (cardTitle) {
+        cardTitle.textContent = interp(opt.label);
+      }
+    }
+    const descMeter = rootEl.querySelector("[data-es-desc-meter]");
+    if (descMeter) {
+      const len = (enc.description || "").length;
+      descMeter.textContent = `${len}/140`;
+      descMeter.classList.toggle("is-over", len > 140);
+    }
+    const lblMeter = rootEl.querySelector("[data-es-label-meter]");
+    if (lblMeter && opt) {
+      const len = (opt.label || "").length;
+      lblMeter.textContent = `${len}/32`;
+      lblMeter.classList.toggle("is-over", len > 32);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // CRUD Actions
+  // -------------------------------------------------------------------------
+
+  function openEncounter(slug) {
+    if (!current[slug]) {
+      return;
+    }
+    selectedSlug = slug;
+    viewMode = "workbench";
+    inspectorMode = "choice";
+    activeOptionIdx = 0;
+    activeBranchCtx = "base";
+    selectedActorIdx = 0;
+    openPopover = null;
+    resetSim();
+    renderContent(rootEl);
   }
 
   function createBlankEncounter() {
@@ -489,8 +466,8 @@
       slug,
       enabled: false,
       version: 1,
-      title: "New Mystery Encounter",
-      description: "A strange presence appears along the trail in {{biomeName}}.",
+      title: "Mysterious Clearing",
+      description: "A strange presence lingers along the path in {{biomeName}}.",
       query: "What will you do?",
       tier: "GREAT",
       weightMultiplier: 1,
@@ -504,20 +481,20 @@
         previewBiome: 5,
         introCue: "NONE",
         autoHideIntroVisuals: true,
-        actors: [{ id: "actor-1", kind: "species", speciesId: 25, x: 0, y: 0, scale: 1, hasShadow: true }],
+        actors: [{ id: "actor-1", kind: "species", speciesId: 25, x: 0, y: 0, scale: 1.1, hasShadow: true }],
       },
-      introDialogue: [{ text: "A curious figure steps onto the path..." }],
+      introDialogue: [{ text: "A curious silhouette watches from the brush..." }],
       variables: [],
       options: [
         {
           id: "opt-1",
           mode: "DEFAULT",
-          label: "Investigate",
+          label: "Investigate Closer",
           tooltipMode: "AUTO",
           outcome: {
             kind: "DIRECT",
             branch: {
-              dialogue: [{ text: "You uncover a modest stash of supplies!" }],
+              dialogue: [{ text: "You uncover a hidden cache of supplies!" }],
               rewards: { guaranteedTiers: ["GREAT"], fillRemaining: true },
             },
           },
@@ -525,7 +502,7 @@
         {
           id: "opt-leave",
           mode: "DEFAULT",
-          label: "Move On",
+          label: "Continue Onward",
           tooltipMode: "AUTO",
           outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
         },
@@ -534,14 +511,17 @@
       fleeAllowed: true,
     };
     selectedSlug = slug;
+    viewMode = "workbench";
+    inspectorMode = "stage";
     activeOptionIdx = 0;
-    activeSubTab = "spawn";
+    activeBranchCtx = "base";
+    openPopover = null;
     resetSim();
     notifyChange(true);
   }
 
   function cloneArchetype(archetypeKey) {
-    const arch = window.erEncounterCore.ARCHETYPES.find(a => a.key === archetypeKey);
+    const arch = C().ARCHETYPES.find(a => a.key === archetypeKey);
     if (!arch) {
       return;
     }
@@ -550,44 +530,56 @@
     const bp = clone(arch.blueprint);
     bp.id = id;
     bp.slug = slug;
-    bp.enabled = false; // Always starts as Draft until staff enables for live pool
+    bp.enabled = false;
     bp.version = 1;
     current[slug] = bp;
     selectedSlug = slug;
+    viewMode = "workbench";
+    inspectorMode = "choice";
     activeOptionIdx = 0;
     activeBranchCtx = "base";
-    showVaultModal = false;
+    openPopover = null;
     resetSim();
     notifyChange(true);
   }
 
-  function duplicateSelected() {
-    const enc = getSelected();
-    if (!enc) {
+  function duplicateEncounter(slug) {
+    const src = current[slug];
+    if (!src) {
       return;
     }
     const id = nextAvailableId();
-    const slug = uniqueSlug(`${enc.slug}-copy`);
-    const copy = clone(enc);
+    const nextSlug = uniqueSlug(`${src.slug}-copy`);
+    const copy = clone(src);
     copy.id = id;
-    copy.slug = slug;
-    copy.title = `${enc.title} (Copy)`;
+    copy.slug = nextSlug;
+    copy.title = `${src.title} (Copy)`;
     copy.enabled = false;
-    current[slug] = copy;
-    selectedSlug = slug;
+    current[nextSlug] = copy;
+    selectedSlug = nextSlug;
+    viewMode = "workbench";
     resetSim();
     notifyChange(true);
   }
 
-  function deleteSelected() {
-    const enc = getSelected();
-    if (!enc) {
+  function deleteEncounter(slug) {
+    if (!current[slug]) {
       return;
     }
-    delete current[enc.slug];
-    selectedSlug = Object.keys(current).sort()[0] || null;
-    activeOptionIdx = 0;
-    resetSim();
+    current[slug] = undefined;
+    const next = {};
+    for (const [k, v] of Object.entries(current)) {
+      if (v) {
+        next[k] = v;
+      }
+    }
+    current = next;
+    if (selectedSlug === slug) {
+      selectedSlug = Object.keys(current).sort()[0] || null;
+      if (!selectedSlug) {
+        viewMode = "gallery";
+      }
+    }
     notifyChange(true);
   }
 
@@ -608,20 +600,19 @@
     sim.partyHp = Math.round(preset.party.reduce((s, p) => s + p.hpPct, 0) / Math.max(1, preset.party.length));
     sim.queued = [];
     sim.warpedBiome = null;
-    sim.pendingOptionIdx = null;
     sim.pendingRngEntries = null;
     sim.pendingSubChoice = null;
     sim.subDepth = 0;
     sim.tokens = enc ? getPreviewTokens(enc, preset) : {};
   }
 
-  function evalSimRequirementGroup(group, preset) {
+  function evalSimReqGroup(group, preset) {
     if (!group?.items || group.items.length === 0) {
       return true;
     }
-    const checkItem = item => {
+    const check = item => {
       if (item.op) {
-        return evalSimRequirementGroup(item, preset);
+        return evalSimReqGroup(item, preset);
       }
       if (item.scope === "scene") {
         if (item.kind === "money") {
@@ -638,7 +629,6 @@
         }
         return true;
       }
-      // Party leaf
       const matches = preset.party.filter(p => {
         if (item.kind === "type") {
           return (item.types || []).some(t => p.types.includes(t));
@@ -681,11 +671,11 @@
       const ok = matches.length >= (item.minCount || 1);
       return item.invert ? !ok : ok;
     };
-    return group.op === "OR" ? group.items.some(checkItem) : group.items.every(checkItem);
+    return group.op === "OR" ? group.items.some(check) : group.items.every(check);
   }
 
-  function simApplyBranch(branch, _enc) {
-    const interp = s => window.erEncounterCore.interpolateTokens(s, sim.tokens);
+  function simApplyBranch(branch) {
+    const interp = s => C().interpolateTokens(s, sim.tokens);
     for (const d of branch.dialogue || []) {
       sim.log.push(d.speaker ? `${interp(d.speaker)}: "${interp(d.text)}"` : interp(d.text));
     }
@@ -700,21 +690,29 @@
         sim.log.push(`(-) Paid ${amt.toLocaleString()}₽ (Left ${sim.money.toLocaleString()}₽)`);
       } else if (fx.kind === "healParty" || fx.kind === "healTarget") {
         sim.partyHp = Math.min(100, sim.partyHp + (fx.percent || 50));
-        sim.log.push(`(+) Healed +${fx.percent || 50}% HP (Avg HP ${sim.partyHp}%)`);
+        sim.log.push(`(+) Healed +${fx.percent || 50}% HP`);
       } else if (fx.kind === "damageParty" || fx.kind === "damageTarget") {
         sim.partyHp = Math.max(1, sim.partyHp - (fx.percent || 25));
-        sim.log.push(`(-) Took ${fx.percent || 25}% HP damage (Avg HP ${sim.partyHp}%)`);
+        sim.log.push(`(-) Took ${fx.percent || 25}% HP damage`);
       } else if (fx.kind === "warpNextBiome") {
         const b = (catalog?.biomes || []).find(x => x.id === fx.biomeId);
         sim.warpedBiome = b?.label || `Biome #${fx.biomeId}`;
         sim.log.push(`(!) Warped next biome → ${sim.warpedBiome}`);
       } else if (fx.kind === "queueEncounter") {
         sim.queued.push(`#${fx.encounterId} (${fx.spawnPercent}%)`);
-        sim.log.push(`(!) Queued follow-up encounter #${fx.encounterId} (${fx.spawnPercent}%)`);
-      } else if (fx.kind === "showMessage") {
-        sim.log.push(interp(fx.text));
+        sim.log.push(`(!) Queued follow-up event #${fx.encounterId} (${fx.spawnPercent}%)`);
+      } else if (fx.kind === "grantAbility") {
+        sim.log.push(
+          `(+) ${fx.slot === "UNLOCK_ALL_INNATES" ? "Unlocked all dormant ER Innates!" : `Granted ${abilityName(fx.abilityId)} (${fx.slot})`}`,
+        );
+      } else if (fx.kind === "giveHeldItem" || fx.kind === "givePersistentModifier") {
+        const nm = fx.itemVarRef ? sim.tokens[fx.itemVarRef] : itemDisplayName(fx.itemKey || fx.modifierKey);
+        sim.log.push(`(+) Received ${nm}`);
+      } else if (fx.kind === "addPokemonToParty") {
+        const nm = fx.varRef ? sim.tokens[fx.varRef] : speciesName(fx.speciesId);
+        sim.log.push(`(+) Recruited ${fx.shiny ? "Shiny ★ " : ""}${nm}`);
       } else {
-        sim.log.push(`• Effect: ${fx.kind}`);
+        sim.log.push(`• ${describeEffectPlain(fx, sim.tokens)}`);
       }
     }
     if (branch.battle) {
@@ -726,32 +724,23 @@
       if (b.twists?.nonLethalSpar) {
         twists.push("Non-Lethal");
       }
-      if (b.twists?.weather) {
-        twists.push("Weather");
-      }
-      if (b.twists?.terrain) {
-        twists.push("Terrain");
-      }
-      sim.log.push(`⚔ Battle Triggered: ${b.kind}${twists.length > 0 ? ` [${twists.join(", ")}]` : ""}`);
+      sim.log.push(`⚔ Battle: ${humanize(b.kind)}${twists.length > 0 ? ` (${twists.join(", ")})` : ""}`);
       if (b.onWinKO) {
-        sim.log.push(
-          `  ↳ On Win (KO): ${b.onWinKO.rewards ? "Rewards Shop + " : ""}${(b.onWinKO.effects || []).length} effect(s)`,
-        );
+        sim.log.push("  ↳ On Win (KO): Victory rewards / effects");
       }
       if (b.onWinCatch) {
-        sim.log.push("  ↳ On Win (Catch): custom split resolution");
+        sim.log.push("  ↳ On Win (Catch): Split catch reward");
       }
       if (b.twists?.nonLethalSpar) {
-        sim.log.push("  ↳ On Loss: Non-lethal recovery (run continues)");
+        sim.log.push("  ↳ On Loss: Safe recovery (run continues)");
       }
     }
     if (branch.rewards) {
       const tiers = (branch.rewards.guaranteedTiers || []).join(", ");
-      const items = (branch.rewards.guaranteedItemKeys || []).join(", ");
-      sim.log.push(`(+) Reward Shop opened${tiers ? ` [Tiers: ${tiers}]` : ""}${items ? ` [Items: ${items}]` : ""}`);
+      sim.log.push(`(+) Reward Shop opened${tiers ? ` (${tiers})` : ""}`);
     }
     if (!branch.battle && !branch.rewards) {
-      sim.log.push("→ Encounter exits cleanly to next wave.");
+      sim.log.push("→ Encounter completes cleanly.");
     }
   }
 
@@ -765,46 +754,45 @@
     if (!opt) {
       return;
     }
-    const primaryOk = evalSimRequirementGroup(opt.primaryRequirements, preset);
-    const specialOk = evalSimRequirementGroup(opt.specialRequirements, preset);
+    const primaryOk = evalSimReqGroup(opt.primaryRequirements, preset);
+    const specialOk = evalSimReqGroup(opt.specialRequirements, preset);
     const disabled = (opt.mode === "DISABLED_OR_DEFAULT" || opt.mode === "DISABLED_OR_SPECIAL") && !primaryOk;
     if (disabled) {
-      sim.log.push(`✖ Option "${opt.label}" is LOCKED for ${preset.label}.`);
-      notifyChange(true);
+      sim.log.push(`🔒 Locked for ${preset.label}.`);
+      renderContent(rootEl);
       return;
     }
     const useSpecial =
       (opt.mode === "DEFAULT_OR_SPECIAL" || opt.mode === "DISABLED_OR_SPECIAL") && opt.specialOutcome && specialOk;
-    sim.log.push(
-      `▶ Chose: "${window.erEncounterCore.interpolateTokens(opt.label, sim.tokens)}"${useSpecial ? " ★ GOLD SPECIAL" : ""}`,
-    );
+    sim.log.push(`▶ Chose "${C().interpolateTokens(opt.label, sim.tokens)}"${useSpecial ? " ★ GOLD SPECIAL" : ""}`);
 
     if (opt.picker?.kind === "PAY_MONEY") {
       const amt = opt.picker.varRef
         ? Number(String(sim.tokens[opt.picker.varRef] || "0").replace(/[^0-9]/g, ""))
         : opt.picker.amount || 0;
       if (sim.money < amt) {
-        sim.log.push(`✖ Cancelled: insufficient money (${sim.money}₽ < ${amt}₽).`);
-        notifyChange(true);
+        sim.log.push(`✖ Not enough money (${sim.money}₽ < ${amt}₽).`);
+        renderContent(rootEl);
         return;
       }
       sim.money -= amt;
       sim.log.push(`(-) Paid ${amt.toLocaleString()}₽ upfront.`);
     } else if (opt.picker?.kind === "PICK_PARTY_MON") {
       sim.tokens.chosenMon = preset.party[0]?.name || "Lead";
-      sim.log.push(`(!) Picked party mon: ${sim.tokens.chosenMon}`);
+      sim.log.push(`(!) Picked Pokémon: ${sim.tokens.chosenMon}`);
     } else if (opt.picker?.kind === "PICK_HELD_ITEM") {
-      if (!preset.party.some(p => p.held)) {
-        sim.log.push("✖ Cancelled: no Pokémon holds an eligible item.");
-        notifyChange(true);
+      const holder = preset.party.find(p => p.held);
+      if (!holder) {
+        sim.log.push("✖ No party Pokémon holds an eligible item.");
+        renderContent(rootEl);
         return;
       }
-      sim.log.push(`(!) Picked held item: ${preset.party.find(p => p.held)?.held}`);
+      sim.log.push(`(!) Picked held item: ${humanize(holder.held)}`);
     }
 
     const out = useSpecial ? opt.specialOutcome : opt.outcome;
     if (out.kind === "DIRECT") {
-      simApplyBranch(out.branch, enc);
+      simApplyBranch(out.branch);
       sim.stage = "done";
     } else if (out.kind === "WEIGHTED_RNG") {
       sim.stage = "rng";
@@ -814,15 +802,147 @@
       sim.pendingSubChoice = out;
       sim.subDepth = 0;
     }
-    notifyChange(true);
+    renderContent(rootEl);
   }
 
   // -------------------------------------------------------------------------
-  // Rendering Helpers
+  // Plain-English Summarizers (Makes the Studio Readable at a Glance!)
   // -------------------------------------------------------------------------
 
+  function describeEffectPlain(fx, tokens) {
+    const t = s => C().interpolateTokens(s || "", tokens);
+    switch (fx.kind) {
+      case "giveMoney":
+        return `Gain ${fx.varRef ? t(`{{${fx.varRef}}}`) : `${fx.amount || 0}₽`}`;
+      case "takeMoney":
+        return `Pay ${fx.varRef ? t(`{{${fx.varRef}}}`) : `${fx.amount || 0}₽`}`;
+      case "healParty":
+        return `Heal party ${fx.percent || 50}%`;
+      case "damageParty":
+        return `Hurt party ${fx.percent || 25}%`;
+      case "healTarget":
+        return `Heal ${humanize(fx.target)} ${fx.percent || 50}%`;
+      case "damageTarget":
+        return `Hurt ${humanize(fx.target)} ${fx.percent || 25}%`;
+      case "grantAbility":
+        return fx.slot === "UNLOCK_ALL_INNATES"
+          ? "Unlock all Innates"
+          : `Grant ${abilityName(fx.abilityId)} (${humanize(fx.slot)})`;
+      case "giveHeldItem":
+        return `Give ${fx.itemVarRef ? t(`{{${fx.itemVarRef}}}`) : itemDisplayName(fx.itemKey)}`;
+      case "givePersistentModifier":
+        return `Give Relic ${fx.itemVarRef ? t(`{{${fx.itemVarRef}}}`) : itemDisplayName(fx.modifierKey)}`;
+      case "transmuteHeldItem":
+        return `Transmute → ${fx.itemVarRef ? t(`{{${fx.itemVarRef}}}`) : itemDisplayName(fx.newItemKey)}`;
+      case "addPokemonToParty":
+        return `Recruit ${fx.varRef ? t(`{{${fx.varRef}}}`) : speciesName(fx.speciesId)}`;
+      case "teachMove":
+        return `Teach ${fx.moveVarRef ? t(`{{${fx.moveVarRef}}}`) : moveName(fx.moveId)}`;
+      case "warpNextBiome": {
+        const b = (catalog?.biomes || []).find(x => x.id === fx.biomeId);
+        return `Warp → ${b?.label || "Biome"}`;
+      }
+      case "queueEncounter":
+        return `Queue Event (${fx.spawnPercent}%)`;
+      case "boostIVs":
+        return `+${fx.amount || 5} IVs`;
+      case "grantLevels":
+        return `+${fx.levels || 1} Lvl`;
+      case "grantExp":
+        return `+${fx.baseExp || 200} EXP`;
+      case "changeFriendship":
+        return `Friendship ${fx.delta >= 0 ? "+" : ""}${fx.delta}`;
+      default:
+        return humanize(fx.kind);
+    }
+  }
+
+  function describeBranchFlowPills(branch, tokens) {
+    if (!branch) {
+      return [`<span class="es-flow-pill">Leave peacefully</span>`];
+    }
+    const pills = [];
+    for (const fx of (branch.effects || []).slice(0, 3)) {
+      const isNeg = [
+        "takeMoney",
+        "damageParty",
+        "damageTarget",
+        "inflictStatus",
+        "removeHeldItem",
+        "removePickedPokemon",
+      ].includes(fx.kind);
+      pills.push(
+        `<span class="es-flow-pill ${isNeg ? "is-neg" : "is-pos"}">${esc(describeEffectPlain(fx, tokens))}</span>`,
+      );
+    }
+    if ((branch.effects || []).length > 3) {
+      pills.push(`<span class="es-flow-pill">+${branch.effects.length - 3} more</span>`);
+    }
+    if (branch.battle) {
+      const b = branch.battle;
+      const twists = [];
+      if (b.twists?.oneVsOneTrial) {
+        twists.push("1v1");
+      }
+      if (b.twists?.nonLethalSpar) {
+        twists.push("Non-Lethal");
+      }
+      pills.push(
+        `<span class="es-flow-pill is-battle">⚔ ${esc(humanize(b.kind))}${twists.length > 0 ? ` · ${twists.join(" ")}` : ""}</span>`,
+      );
+    }
+    if (branch.rewards) {
+      const tier = branch.rewards.guaranteedTiers?.[0];
+      pills.push(`<span class="es-flow-pill is-gold">🎁 ${tier ? `${tier} Shop` : "Reward Shop"}</span>`);
+    }
+    if (pills.length === 0) {
+      pills.push(`<span class="es-flow-pill">Leave peacefully</span>`);
+    }
+    return pills;
+  }
+
+  function renderActorVisual(actor, enc, size = 92) {
+    const tFile = actorTrainerFile(actor);
+    if (tFile) {
+      return `<div class="es-trainer-frame" data-es-trainer-file="${esc(tFile)}" data-es-trainer-h="${size}"></div>`;
+    }
+    if (actor.kind === "species") {
+      let id = actor.speciesId || 25;
+      if (actor.varRef) {
+        const v = (enc.variables || []).find(x => x.name === actor.varRef);
+        if (v?.speciesPool?.[0]) {
+          id = v.speciesPool[0];
+        } else {
+          id = actor.speciesId || 151;
+        }
+      }
+      const sp = speciesById.get(Number(id));
+      return P().pokemonSpriteHtml(sp, id, size, Boolean(actor.isShiny));
+    }
+    if (actor.kind === "item") {
+      let key = actor.itemKey || "LEFTOVERS";
+      if (!actor.itemKey && actor.varRef) {
+        const v = (enc.variables || []).find(x => x.name === actor.varRef);
+        key = v?.itemPool?.[0] || "LEFTOVERS";
+      }
+      return P().itemSpriteHtml(key, getCustomItemsFn(), size > 56 ? 2 : 1.5);
+    }
+    if (actor.kind === "customSprite") {
+      const src =
+        actor.dataUrl
+        || (actor.spriteKey
+          ? `${P().RAW_ASSETS}/images/${actor.fileRoot || "mystery-encounters"}/${actor.spriteKey}.png`
+          : "");
+      if (src) {
+        return `<img class="es-custom-spr" src="${esc(src)}" alt="" style="max-width:${size}px;max-height:${size}px;" />`;
+      }
+      return `<div class="es-actor-fallback">Upload PNG</div>`;
+    }
+    return `<div class="es-actor-fallback">Cast</div>`;
+  }
+
   function renderTooltipHtml(rawText, tokens) {
-    const text = window.erEncounterCore.interpolateTokens(rawText || "", tokens);
+    const text = C().interpolateTokens(rawText || "", tokens);
     return text
       .split("\n")
       .map(line => {
@@ -838,21 +958,135 @@
       .join("");
   }
 
-  function renderTokenBar(enc, targetField) {
+  function renderTokenChips(enc, targetPath) {
     const vars = (enc.variables || []).map(v => v.name).filter(Boolean);
-    const allToks = [...(catalog?.builtinTokens || []).map(t => t.token), ...vars];
+    const toks = [...(catalog?.builtinTokens || []).map(t => t.token), ...vars];
     return `
       <div class="es-token-bar">
-        <span style="font-size:10px;color:var(--bf-text-3);">Insert token:</span>
-        ${allToks.map(t => `<button type="button" class="es-token-chip" data-es-insert-token="{{${esc(t)}}}" data-es-token-target="${esc(targetField)}">{{${esc(t)}}}</button>`).join("")}
-      </div>
-    `;
+        <span class="es-token-lbl">Insert dynamic text:</span>
+        ${toks.map(t => `<button type="button" class="es-token-chip" data-es-insert-token="{{${esc(t)}}}" data-es-token-target="${esc(targetPath)}">{{${esc(t)}}}</button>`).join("")}
+      </div>`;
   }
 
-  function renderRequirementEditor(group, groupPath, title) {
+  // -------------------------------------------------------------------------
+  // VIEW 1: Gallery Home (Relic Forge Style)
+  // -------------------------------------------------------------------------
+
+  function renderGalleryHome() {
+    const slugs = Object.keys(current).sort();
+    const q = gallerySearch.trim().toLowerCase();
+    const myEncs = slugs
+      .map(s => current[s])
+      .filter(e => !q || `${e.title} ${e.slug} ${e.tier} ${e.description}`.toLowerCase().includes(q));
+    const templates = C().ARCHETYPES.filter(
+      a => !q || `${a.blueprint.title} ${a.category} ${a.badge} ${a.summary}`.toLowerCase().includes(q),
+    );
+    const biomes = catalog?.biomes || [];
+
+    return `
+      <div class="es-gallery">
+        <div class="es-gallery-hero">
+          <div>
+            <div class="es-kicker">MYSTERY ENCOUNTER STUDIO · V1</div>
+            <h2 class="es-hero-title">Design Roguelike Encounters Visually</h2>
+            <p class="es-hero-sub">Pick real Pokémon, Trainers, Item Studio Relics & Ability Studio Innates — drag actors on stage, simulate every branch, and 1-click playtest live on Staging.</p>
+          </div>
+          <div class="es-hero-actions">
+            <input type="search" class="es-search es-hero-search" placeholder="Search encounters or templates…" data-es-gallery-search="1" value="${esc(gallerySearch)}" />
+            <button type="button" class="es-btn is-emerald is-lg" data-es-new="1">+ Blank Encounter</button>
+          </div>
+        </div>
+
+        ${
+          myEncs.length > 0
+            ? `
+          <div class="es-gallery-section">
+            <div class="es-gallery-sec-head">
+              <h3>Your Custom Encounters</h3>
+              <span class="es-pill is-live">${myEncs.length} total</span>
+            </div>
+            <div class="es-card-grid">
+              ${myEncs
+                .map(e => {
+                  const biomeObj = biomes.find(b => b.id === (e.stage?.previewBiome ?? e.biomes?.[0] ?? 5));
+                  const bg = biomeObj ? `${P().RAW_ASSETS}/images/arenas/${biomeObj.bgKey}_bg.png` : "";
+                  const leadActor = e.stage?.actors?.[0];
+                  const dirty = JSON.stringify(e) !== JSON.stringify(baseline[e.slug]);
+                  return `
+                  <div class="es-gal-card" data-es-open="${esc(e.slug)}">
+                    <div class="es-gal-banner" style="${bg ? `background-image:url('${esc(bg)}')` : ""}">
+                      <div class="es-gal-banner-scrim"></div>
+                      <div class="es-gal-badges">
+                        <span class="es-pill tier-${esc(e.tier)}">${esc(e.tier)}</span>
+                        <span class="es-pill ${e.enabled ? "is-live" : "is-draft"}">${e.enabled ? "LIVE" : "DRAFT"}</span>
+                      </div>
+                      <div class="es-gal-spr">${leadActor ? renderActorVisual(leadActor, e, 58) : ""}</div>
+                    </div>
+                    <div class="es-gal-body">
+                      <div class="es-gal-title">${dirty ? "● " : ""}${esc(e.title)}</div>
+                      <div class="es-gal-desc">${esc(e.description)}</div>
+                      <div class="es-gal-foot">
+                        <span>#${e.id} · ${(e.options || []).length} choices</span>
+                        <div style="display:flex;gap:5px;">
+                          <button type="button" class="es-btn is-sm is-gold" data-es-open="${esc(e.slug)}">Edit</button>
+                          <button type="button" class="es-btn is-sm" data-es-dup-slug="${esc(e.slug)}" title="Duplicate">⧉</button>
+                          <button type="button" class="es-btn is-sm is-danger" data-es-del-slug="${esc(e.slug)}" title="Delete">🗑</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>`;
+                })
+                .join("")}
+            </div>
+          </div>`
+            : ""
+        }
+
+        <div class="es-gallery-section">
+          <div class="es-gallery-sec-head">
+            <h3>Start From a Curated Archetype</h3>
+            <span class="es-muted">Click any template to clone into a live editable Workbench</span>
+          </div>
+          <div class="es-card-grid">
+            ${templates
+              .map(a => {
+                const bp = a.blueprint;
+                const biomeObj = biomes.find(b => b.id === (bp.stage?.previewBiome ?? 5));
+                const bg = biomeObj ? `${P().RAW_ASSETS}/images/arenas/${biomeObj.bgKey}_bg.png` : "";
+                const leadActor = bp.stage?.actors?.[0];
+                return `
+                <div class="es-gal-card is-template" data-es-clone-archetype="${esc(a.key)}">
+                  <div class="es-gal-banner" style="${bg ? `background-image:url('${esc(bg)}')` : ""}">
+                    <div class="es-gal-banner-scrim"></div>
+                    <div class="es-gal-badges">
+                      <span class="es-pill tier-${esc(bp.tier)}">${esc(a.category)}</span>
+                      <span class="es-pill is-gold-soft">${esc(a.badge)}</span>
+                    </div>
+                    <div class="es-gal-spr">${leadActor ? renderActorVisual(leadActor, bp, 58) : ""}</div>
+                  </div>
+                  <div class="es-gal-body">
+                    <div class="es-gal-title">${esc(bp.title)}</div>
+                    <div class="es-gal-desc">${esc(a.summary)}</div>
+                    <div class="es-gal-foot">
+                      <span>${(bp.options || []).length} choices · ${esc(biomeObj?.label || "Any Biome")}</span>
+                      <button type="button" class="es-btn is-sm is-gold" data-es-clone-archetype="${esc(a.key)}">Use Template →</button>
+                    </div>
+                  </div>
+                </div>`;
+              })
+              .join("")}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // -------------------------------------------------------------------------
+  // Metadata Popover Drawer (Relic Forge-Style Top Pill Bar)
+  // -------------------------------------------------------------------------
+
+  function renderConditionRows(group, groupPath) {
     const g = group || { op: "AND", items: [] };
     const items = g.items || [];
-    const _biomes = catalog?.biomes || [];
     const types = catalog?.types || [];
     const weathers = catalog?.weathers || [];
     const times = catalog?.timesOfDay || [];
@@ -862,1156 +1096,999 @@
     const statuses = catalog?.statuses || [];
 
     return `
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">${esc(title)}</h4>
-          <div style="display:flex;gap:5px;align-items:center;">
-            <select data-es-req-op="${esc(groupPath)}" style="background:var(--bf-s0);border:1px solid var(--bf-line-2);color:var(--bf-text);border-radius:5px;padding:2px 6px;font-size:11px;">
-              <option value="AND" ${g.op === "AND" ? "selected" : ""}>Match ALL (AND)</option>
-              <option value="OR" ${g.op === "OR" ? "selected" : ""}>Match ANY (OR)</option>
-            </select>
-            <button type="button" class="es-btn is-sm" data-es-req-add="${esc(groupPath)}" data-es-req-scope="scene">+ Scene</button>
-            <button type="button" class="es-btn is-sm" data-es-req-add="${esc(groupPath)}" data-es-req-scope="party">+ Party</button>
+      <div class="es-cond-box">
+        <div class="es-cond-head">
+          <select class="es-mini-sel" data-es-req-op="${esc(groupPath)}">
+            <option value="AND" ${g.op === "AND" ? "selected" : ""}>All conditions must match</option>
+            <option value="OR" ${g.op === "OR" ? "selected" : ""}>Any condition can match</option>
+          </select>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="es-btn is-sm" data-es-req-add="${esc(groupPath)}" data-es-req-scope="party">+ Party Rule</button>
+            <button type="button" class="es-btn is-sm" data-es-req-add="${esc(groupPath)}" data-es-req-scope="scene">+ Run / Money Rule</button>
           </div>
         </div>
-        ${items.length === 0 ? `<div style="font-size:11.5px;color:var(--bf-text-3);">No requirements — always active.</div>` : ""}
+        ${items.length === 0 ? `<div class="es-empty-note">No conditions — always satisfied.</div>` : ""}
         ${items
           .map((item, idx) => {
             const p = `${groupPath}.items.${idx}`;
+            let ctrl = "";
             if (item.scope === "scene") {
-              let detail = "";
               if (item.kind === "money") {
-                detail = `
-                  <div class="es-grid-2">
-                    <div class="es-field"><label>Flat Amount (₽)</label><input type="number" min="0" data-es-path="${p}.amount" value="${esc(item.amount ?? 0)}" /></div>
-                    <div class="es-field"><label>Or Variable Ref</label><input type="text" placeholder="e.g. fee" data-es-path="${p}.varRef" value="${esc(item.varRef || "")}" /></div>
-                  </div>`;
+                ctrl = `<input type="number" class="es-inline-num" min="0" data-es-path="${p}.amount" value="${esc(item.amount ?? 0)}" placeholder="₽" /> <span class="es-muted">or var</span> <input type="text" class="es-inline-txt" data-es-path="${p}.varRef" value="${esc(item.varRef || "")}" placeholder="fee" />`;
               } else if (item.kind === "partySize" || item.kind === "waveRange") {
-                detail = `
-                  <div class="es-grid-2">
-                    <div class="es-field"><label>Min</label><input type="number" data-es-path="${p}.min" value="${esc(item.min ?? 1)}" /></div>
-                    <div class="es-field"><label>Max</label><input type="number" data-es-path="${p}.max" value="${esc(item.max ?? (item.kind === "partySize" ? 6 : 180))}" /></div>
-                  </div>`;
+                ctrl = `<input type="number" class="es-inline-num" data-es-path="${p}.min" value="${esc(item.min ?? 1)}" /> to <input type="number" class="es-inline-num" data-es-path="${p}.max" value="${esc(item.max ?? 6)}" />`;
               } else if (item.kind === "weather") {
                 const cur = item.weathers?.[0] ?? 1;
-                detail = `<div class="es-field"><label>Weather</label><select data-es-num-arr="${p}.weathers">${weathers.map(w => `<option value="${w.id}" ${w.id === cur ? "selected" : ""}>${esc(w.label)}</option>`).join("")}</select></div>`;
+                ctrl = `<select class="es-mini-sel" data-es-num-arr="${p}.weathers">${weathers.map(w => `<option value="${w.id}" ${w.id === cur ? "selected" : ""}>${esc(w.label)}</option>`).join("")}</select>`;
               } else if (item.kind === "timeOfDay") {
                 const cur = item.times?.[0] ?? 0;
-                detail = `<div class="es-field"><label>Time of Day</label><select data-es-num-arr="${p}.times">${times.map(t => `<option value="${t.id}" ${t.id === cur ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></div>`;
+                ctrl = `<select class="es-mini-sel" data-es-num-arr="${p}.times">${times.map(t => `<option value="${t.id}" ${t.id === cur ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>`;
               } else if (item.kind === "previousEncounter") {
                 const cur = item.encounterId ?? 0;
-                const customOpts = Object.values(current)
-                  .map(
-                    ce =>
-                      `<option value="${ce.id}" ${ce.id === cur ? "selected" : ""}>★ ${esc(ce.title)} (#${ce.id})</option>`,
-                  )
-                  .join("");
-                detail = `<div class="es-field"><label>Previous Encounter Seen</label><select data-es-num="${p}.encounterId">${customOpts}${builtIns.map(b => `<option value="${b.id}" ${b.id === cur ? "selected" : ""}>${b.isEr ? "[ER] " : ""}${esc(b.label)} (#${b.id})</option>`).join("")}</select></div>`;
+                ctrl = `<select class="es-mini-sel" data-es-num="${p}.encounterId">${builtIns.map(b => `<option value="${b.id}" ${b.id === cur ? "selected" : ""}>${esc(b.label)}</option>`).join("")}</select>`;
               } else if (item.kind === "persistentModifier") {
-                detail = `<div class="es-field"><label>Modifier / Relic Key (or custom:slug)</label><input type="text" data-es-str-arr="${p}.modifierKeys" value="${esc((item.modifierKeys || []).join(", "))}" placeholder="SHINY_CHARM, custom:my-relic" /></div>`;
-              } else if (item.kind === "waveModulus") {
-                detail = `
-                  <div class="es-grid-2">
-                    <div class="es-field"><label>Divisor</label><input type="number" min="2" data-es-path="${p}.divisor" value="${esc(item.divisor ?? 10)}" /></div>
-                    <div class="es-field"><label>Remainders (csv)</label><input type="text" data-es-num-csv="${p}.moduli" value="${esc((item.moduli || [5]).join(","))}" /></div>
-                  </div>`;
+                const key = item.modifierKeys?.[0] || "SHINY_CHARM";
+                ctrl = `<button type="button" class="es-visual-chip" data-es-pick="item" data-es-pick-arr="${p}.modifierKeys">${P().itemSpriteHtml(key, getCustomItemsFn(), 1)} <span>${esc(itemDisplayName(key))}</span></button>`;
               }
               return `
-                <div class="es-row-card">
-                  <div class="es-row-head">
-                    <select data-es-req-kind="${p}" style="background:var(--bf-s0);border:1px solid var(--bf-line-2);color:var(--bf-text);border-radius:5px;padding:3px 6px;font-size:11px;">
-                      ${SCENE_REQ_TYPES.map(([k, lbl]) => `<option value="${k}" ${item.kind === k ? "selected" : ""}>Scene: ${esc(lbl)}</option>`).join("")}
-                    </select>
-                    <button type="button" class="es-btn is-sm is-danger" data-es-req-del="${esc(groupPath)}" data-es-idx="${idx}">✕</button>
-                  </div>
-                  ${detail}
+                <div class="es-cond-row">
+                  <select class="es-mini-sel" data-es-req-kind="${p}">${SCENE_REQ_TYPES.map(([k, l]) => `<option value="${k}" ${item.kind === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+                  <div class="es-cond-ctrl">${ctrl}</div>
+                  <button type="button" class="es-icon-del" data-es-req-del="${esc(groupPath)}" data-es-idx="${idx}">✕</button>
                 </div>`;
             }
 
-            // Party leaf
-            let detail = "";
             if (item.kind === "type") {
               const cur = item.types?.[0] ?? 9;
-              detail = `<div class="es-field"><label>Pokémon Type</label><select data-es-num-arr="${p}.types">${types.map(t => `<option value="${t.id}" ${t.id === cur ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></div>`;
+              ctrl = `<select class="es-mini-sel" data-es-num-arr="${p}.types">${types.map(t => `<option value="${t.id}" ${t.id === cur ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>`;
             } else if (item.kind === "moveGroup") {
-              detail = `<div class="es-field"><label>Move / Ability Group</label><select data-es-path="${p}.group">${moveGroups.map(mg => `<option value="${mg.key}" ${item.group === mg.key ? "selected" : ""}>${esc(mg.label)} — ${esc(mg.desc)}</option>`).join("")}</select></div>`;
+              ctrl = `<select class="es-mini-sel" data-es-path="${p}.group">${moveGroups.map(mg => `<option value="${mg.key}" ${item.group === mg.key ? "selected" : ""}>${esc(mg.label)}</option>`).join("")}</select>`;
             } else if (item.kind === "species") {
-              const cur = item.speciesIds?.[0] ?? 25;
-              detail = `<div class="es-field"><label>Species ID</label><input type="number" data-es-num-arr="${p}.speciesIds" value="${esc(cur)}" /></div>`;
-            } else if (item.kind === "move" || item.kind === "canLearnMove") {
-              const cur = item.moveIds?.[0] ?? 85;
-              detail = `<div class="es-field"><label>Move ID</label><input type="number" data-es-num-arr="${p}.moveIds" value="${esc(cur)}" /></div>`;
+              const sid = item.speciesIds?.[0] ?? 25;
+              ctrl = `<button type="button" class="es-visual-chip" data-es-pick="species" data-es-pick-num-arr="${p}.speciesIds">${P().pokemonSpriteHtml(speciesById.get(sid), sid, 24)} <span>${esc(speciesName(sid))}</span></button>`;
+            } else if (item.kind === "move") {
+              const mid = item.moveIds?.[0] ?? 85;
+              ctrl = `<button type="button" class="es-visual-chip" data-es-pick="move" data-es-pick-num-arr="${p}.moveIds"><span>${esc(moveName(mid))}</span></button>`;
             } else if (item.kind === "ability") {
-              const cur = item.abilityIds?.[0] ?? 22;
-              detail = `<div class="es-field"><label>Ability ID (incl. 20000+ Ability Studio)</label><input type="number" data-es-num-arr="${p}.abilityIds" value="${esc(cur)}" /></div>`;
+              const aid = item.abilityIds?.[0] ?? 22;
+              ctrl = `<button type="button" class="es-visual-chip" data-es-pick="ability" data-es-pick-num-arr="${p}.abilityIds"><span>${esc(abilityName(aid))}</span></button>`;
+            } else if (item.kind === "heldItem") {
+              const key = item.itemKeys?.[0] || "LEFTOVERS";
+              ctrl = `<button type="button" class="es-visual-chip" data-es-pick="item" data-es-pick-arr="${p}.itemKeys">${P().itemSpriteHtml(key, getCustomItemsFn(), 1)} <span>${esc(itemDisplayName(key))}</span></button>`;
             } else if (item.kind === "nature") {
               const cur = item.natures?.[0] ?? 3;
-              detail = `<div class="es-field"><label>Nature</label><select data-es-num-arr="${p}.natures">${natures.map(n => `<option value="${n.id}" ${n.id === cur ? "selected" : ""}>${esc(n.label)}</option>`).join("")}</select></div>`;
+              ctrl = `<select class="es-mini-sel" data-es-num-arr="${p}.natures">${natures.map(n => `<option value="${n.id}" ${n.id === cur ? "selected" : ""}>${esc(n.label)}</option>`).join("")}</select>`;
             } else if (item.kind === "status") {
               const cur = item.statuses?.[0] ?? 1;
-              detail = `<div class="es-field"><label>Status</label><select data-es-num-arr="${p}.statuses">${statuses.map(s => `<option value="${s.id}" ${s.id === cur ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></div>`;
-            } else if (item.kind === "heldItem") {
-              detail = `<div class="es-field"><label>Held Item Key (or custom:slug)</label><input type="text" data-es-str-arr="${p}.itemKeys" value="${esc((item.itemKeys || []).join(", "))}" placeholder="LEFTOVERS, custom:my-item" /></div>`;
-            } else if (item.kind === "level" || item.kind === "hpRatio" || item.kind === "friendship") {
+              ctrl = `<select class="es-mini-sel" data-es-num-arr="${p}.statuses">${statuses.map(s => `<option value="${s.id}" ${s.id === cur ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>`;
+            } else if (item.kind === "level" || item.kind === "hpRatio") {
               const step = item.kind === "hpRatio" ? "0.05" : "1";
-              detail = `
-                <div class="es-grid-2">
-                  <div class="es-field"><label>Min</label><input type="number" step="${step}" data-es-path="${p}.min" value="${esc(item.min ?? 0)}" /></div>
-                  <div class="es-field"><label>Max</label><input type="number" step="${step}" data-es-path="${p}.max" value="${esc(item.max ?? 1)}" /></div>
-                </div>`;
+              ctrl = `<input type="number" step="${step}" class="es-inline-num" data-es-path="${p}.min" value="${esc(item.min ?? 0)}" /> to <input type="number" step="${step}" class="es-inline-num" data-es-path="${p}.max" value="${esc(item.max ?? 1)}" />`;
             }
             return `
-              <div class="es-row-card">
-                <div class="es-row-head">
-                  <select data-es-req-kind="${p}" style="background:var(--bf-s0);border:1px solid var(--bf-line-2);color:var(--bf-text);border-radius:5px;padding:3px 6px;font-size:11px;">
-                    ${PARTY_REQ_TYPES.map(([k, lbl]) => `<option value="${k}" ${item.kind === k ? "selected" : ""}>Party: ${esc(lbl)}</option>`).join("")}
-                  </select>
-                  <button type="button" class="es-btn is-sm is-danger" data-es-req-del="${esc(groupPath)}" data-es-idx="${idx}">✕</button>
-                </div>
-                ${detail}
+              <div class="es-cond-row">
+                <select class="es-mini-sel" data-es-req-kind="${p}">${PARTY_REQ_TYPES.map(([k, l]) => `<option value="${k}" ${item.kind === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+                <div class="es-cond-ctrl">${ctrl}</div>
+                <button type="button" class="es-icon-del" data-es-req-del="${esc(groupPath)}" data-es-idx="${idx}">✕</button>
               </div>`;
           })
           .join("")}
       </div>`;
   }
 
-  function renderEffectsEditor(effects, basePath, _enc) {
-    const list = effects || [];
-    const biomes = catalog?.biomes || [];
-    const natures = catalog?.natures || [];
-    const statuses = catalog?.statuses || [];
-    const builtIns = catalog?.builtInEncounters || [];
-    const _mergedAbilities = allMergedAbilities();
-    const _mergedItems = allMergedItems();
-
-    return `
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">Effects Pipeline (${list.length})</h4>
-          <button type="button" class="es-btn is-sm is-emerald" data-es-fx-add="${esc(basePath)}">+ Add Effect</button>
-        </div>
-        ${list.length === 0 ? `<div style="font-size:11.5px;color:var(--bf-text-3);">No direct mutations on this branch.</div>` : ""}
-        ${list
-          .map((fx, idx) => {
-            const p = `${basePath}.${idx}`;
-            const targetSelect = `
-              <div class="es-field"><label>Target</label>
-                <select data-es-path="${p}.target">
-                  ${["PICKED", "LEAD", "RANDOM", "HIGHEST_LEVEL", "LOWEST_LEVEL", "ALL_PARTY", "VAR"]
-                    .map(t => `<option value="${t}" ${(fx.target || "LEAD") === t ? "selected" : ""}>${t}</option>`)
-                    .join("")}
-                </select>
-              </div>`;
-            let body = "";
-            if (fx.kind === "giveMoney" || fx.kind === "takeMoney") {
-              body = `<div class="es-grid-2">
-                <div class="es-field"><label>Flat ₽</label><input type="number" min="0" data-es-path="${p}.amount" value="${esc(fx.amount ?? 500)}" /></div>
-                <div class="es-field"><label>Or Var Ref</label><input type="text" placeholder="e.g. fee" data-es-path="${p}.varRef" value="${esc(fx.varRef || "")}" /></div>
-              </div>`;
-            } else if (fx.kind === "healParty" || fx.kind === "damageParty") {
-              body = `<div class="es-grid-2">
-                <div class="es-field"><label>% Max HP</label><input type="number" min="1" max="100" data-es-path="${p}.percent" value="${esc(fx.percent ?? 50)}" /></div>
-                ${
-                  fx.kind === "healParty"
-                    ? `<label style="display:flex;align-items:center;gap:6px;font-size:11.5px;margin-top:16px;"><input type="checkbox" data-es-bool="${p}.cureStatus" ${fx.cureStatus ? "checked" : ""} /> Cure Status</label>`
-                    : `<label style="display:flex;align-items:center;gap:6px;font-size:11.5px;margin-top:16px;"><input type="checkbox" data-es-bool="${p}.canFaint" ${fx.canFaint ? "checked" : ""} /> Can Faint</label>`
-                }
-              </div>`;
-            } else if (fx.kind === "healTarget" || fx.kind === "damageTarget") {
-              body = `<div class="es-grid-2">${targetSelect}<div class="es-field"><label>% Max HP</label><input type="number" min="1" max="100" data-es-path="${p}.percent" value="${esc(fx.percent ?? 50)}" /></div></div>`;
-            } else if (fx.kind === "grantAbility") {
-              body = `<div class="es-grid-3">${targetSelect}
-                <div class="es-field"><label>Slot</label>
-                  <select data-es-path="${p}.slot">
-                    ${["PRIMARY", "INNATE_1", "INNATE_2", "INNATE_3", "UNLOCK_ALL_INNATES"].map(s => `<option value="${s}" ${fx.slot === s ? "selected" : ""}>${s}</option>`).join("")}
-                  </select>
-                </div>
-                <div class="es-field"><label>Ability ID (★ Custom)</label>
-                  <input type="number" list="es-abilities-dl" data-es-path="${p}.abilityId" value="${esc(fx.abilityId ?? 90)}" />
-                </div>
-              </div>`;
-            } else if (
-              fx.kind === "giveHeldItem"
-              || fx.kind === "transmuteHeldItem"
-              || fx.kind === "givePersistentModifier"
-            ) {
-              const keyField =
-                fx.kind === "transmuteHeldItem"
-                  ? "newItemKey"
-                  : fx.kind === "givePersistentModifier"
-                    ? "modifierKey"
-                    : "itemKey";
-              body = `<div class="es-grid-2">
-                ${fx.kind === "givePersistentModifier" ? "" : targetSelect}
-                <div class="es-field"><label>Item / Relic Key (★ Item Studio)</label>
-                  <input type="text" list="es-items-dl" data-es-path="${p}.${keyField}" value="${esc(fx[keyField] || "")}" placeholder="LEFTOVERS or custom:slug" />
-                </div>
-                <div class="es-field"><label>Or Item Var Ref</label><input type="text" data-es-path="${p}.itemVarRef" value="${esc(fx.itemVarRef || "")}" placeholder="offerItem" /></div>
-              </div>`;
-            } else if (fx.kind === "addPokemonToParty") {
-              body = `<div class="es-grid-3">
-                <div class="es-field"><label>Species ID</label><input type="number" list="es-species-dl" data-es-path="${p}.speciesId" value="${esc(fx.speciesId ?? 25)}" /></div>
-                <div class="es-field"><label>Or Var Ref</label><input type="text" data-es-path="${p}.varRef" value="${esc(fx.varRef || "")}" /></div>
-                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;margin-top:16px;"><input type="checkbox" data-es-bool="${p}.shiny" ${fx.shiny ? "checked" : ""} /> Shiny ★</label>
-              </div>`;
-            } else if (fx.kind === "teachMove") {
-              body = `<div class="es-grid-3">${targetSelect}
-                <div class="es-field"><label>Move ID</label><input type="number" list="es-moves-dl" data-es-path="${p}.moveId" value="${esc(fx.moveId ?? 85)}" /></div>
-                <div class="es-field"><label>Or Move Var</label><input type="text" data-es-path="${p}.moveVarRef" value="${esc(fx.moveVarRef || "")}" /></div>
-              </div>`;
-            } else if (fx.kind === "warpNextBiome") {
-              body = `<div class="es-field"><label>Target Biome</label>
-                <select data-es-num="${p}.biomeId">${biomes.map(b => `<option value="${b.id}" ${b.id === (fx.biomeId ?? 31) ? "selected" : ""}>${esc(b.label)}</option>`).join("")}</select>
-              </div>`;
-            } else if (fx.kind === "queueEncounter") {
-              const customOpts = Object.values(current)
-                .map(
-                  ce =>
-                    `<option value="${ce.id}" ${ce.id === fx.encounterId ? "selected" : ""}>★ ${esc(ce.title)} (#${ce.id})</option>`,
-                )
-                .join("");
-              body = `<div class="es-grid-2">
-                <div class="es-field"><label>Follow-Up Encounter</label><select data-es-num="${p}.encounterId">${customOpts}${builtIns.map(b => `<option value="${b.id}" ${b.id === fx.encounterId ? "selected" : ""}>${esc(b.label)} (#${b.id})</option>`).join("")}</select></div>
-                <div class="es-field"><label>Spawn % (1..100)</label><input type="number" min="1" max="100" data-es-path="${p}.spawnPercent" value="${esc(fx.spawnPercent ?? 60)}" /></div>
-              </div>`;
-            } else if (fx.kind === "showMessage") {
-              body = `<div class="es-grid-2">
-                <div class="es-field"><label>Speaker (opt)</label><input type="text" data-es-path="${p}.speaker" value="${esc(fx.speaker || "")}" /></div>
-                <div class="es-field"><label>Message Text</label><input type="text" data-es-path="${p}.text" value="${esc(fx.text || "")}" /></div>
-              </div>`;
-            } else if (fx.kind === "inflictStatus") {
-              body = `<div class="es-grid-2">${targetSelect}<div class="es-field"><label>Status</label><select data-es-num="${p}.status">${statuses.map(s => `<option value="${s.id}" ${s.id === fx.status ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></div></div>`;
-            } else if (fx.kind === "changeNature") {
-              body = `<div class="es-grid-2">${targetSelect}<div class="es-field"><label>Nature</label><select data-es-num="${p}.nature">${natures.map(n => `<option value="${n.id}" ${n.id === fx.nature ? "selected" : ""}>${esc(n.label)}</option>`).join("")}</select></div></div>`;
-            } else if (
-              fx.kind === "grantLevels"
-              || fx.kind === "boostIVs"
-              || fx.kind === "changeFriendship"
-              || fx.kind === "grantExp"
-            ) {
-              const numKey =
-                fx.kind === "grantLevels"
-                  ? "levels"
-                  : fx.kind === "boostIVs"
-                    ? "amount"
-                    : fx.kind === "grantExp"
-                      ? "baseExp"
-                      : "delta";
-              body = `<div class="es-grid-2">${targetSelect}<div class="es-field"><label>${numKey}</label><input type="number" data-es-path="${p}.${numKey}" value="${esc(fx[numKey] ?? 5)}" /></div></div>`;
-            } else if (fx.kind === "cureStatus" || fx.kind === "removeHeldItem") {
-              body = targetSelect;
-            }
-
-            return `
-              <div class="es-row-card">
-                <div class="es-row-head">
-                  <select data-es-fx-kind="${p}" style="background:var(--bf-s0);border:1px solid var(--bf-line-2);color:var(--bf-text);border-radius:5px;padding:3px 6px;font-size:11px;max-width:82%;">
-                    ${EFFECT_TYPES.map(([k, lbl]) => `<option value="${k}" ${fx.kind === k ? "selected" : ""}>${esc(lbl)}</option>`).join("")}
-                  </select>
-                  <button type="button" class="es-btn is-sm is-danger" data-es-fx-del="${esc(basePath)}" data-es-idx="${idx}">✕</button>
-                </div>
-                ${body}
-              </div>`;
-          })
-          .join("")}
-      </div>`;
-  }
-
-  function renderTabSpawn(enc) {
+  function renderTopPopover(enc) {
+    if (!openPopover) {
+      return "";
+    }
     const biomes = catalog?.biomes || [];
     const tiers = catalog?.tiers || [];
     const biomeModes = catalog?.biomeModes || [];
     const disallowedModes = catalog?.disallowedModes || [];
-    const _disallowedChallenges = catalog?.disallowedChallenges || [];
-    const descLen = (enc.description || "").length;
+    let body = "";
+    let title = "";
 
-    return `
-      <div class="es-section">
-        <div class="es-section-head"><h4 class="es-section-title">Identity & Narrative</h4></div>
-        <div class="es-grid-2">
-          <div class="es-field"><label>Title</label><input type="text" data-es-path="title" value="${esc(enc.title)}" /></div>
-          <div class="es-field"><label>Slug (kebab-case)</label><input type="text" data-es-slug="1" value="${esc(enc.slug)}" /></div>
+    if (openPopover === "tier") {
+      title = "Rarity Tier & Spawn Weight";
+      body = `
+        <div class="es-seg-row">
+          ${tiers.map(t => `<button type="button" class="es-seg-btn ${enc.tier === t.key ? "is-on" : ""}" data-es-set-tier="${t.key}"><strong>${esc(t.label)}</strong><span>${esc(t.weightHint)}</span></button>`).join("")}
         </div>
-        <div class="es-field">
-          <label>Description <span class="es-meter ${descLen > 140 ? "is-over" : ""}">${descLen}/140</span></label>
-          <textarea data-es-path="description">${esc(enc.description)}</textarea>
-          ${renderTokenBar(enc, "description")}
-        </div>
-        <div class="es-field">
-          <label>Choice Query Prompt</label>
-          <input type="text" data-es-path="query" value="${esc(enc.query)}" />
-        </div>
-      </div>
-
-      <div class="es-section">
-        <div class="es-section-head"><h4 class="es-section-title">Spawn Pool & Pacing</h4></div>
+        <div class="es-field" style="margin-top:10px;">
+          <label>Relative Spawn Weight <strong style="color:var(--bf-gold-hi);">${enc.weightMultiplier ?? 1}×</strong></label>
+          <input type="range" min="0.25" max="3" step="0.25" data-es-path="weightMultiplier" value="${esc(enc.weightMultiplier ?? 1)}" />
+        </div>`;
+    } else if (openPopover === "waves") {
+      title = "Wave Window & Per-Run Limit";
+      body = `
         <div class="es-grid-3">
-          <div class="es-field"><label>Reserved ID</label><input type="number" min="40000" max="49999" data-es-path="id" value="${esc(enc.id)}" /></div>
-          <div class="es-field"><label>Tier</label>
-            <select data-es-path="tier">
-              ${tiers.map(t => `<option value="${t.key}" ${enc.tier === t.key ? "selected" : ""}>${esc(t.label)}</option>`).join("")}
-            </select>
-          </div>
-          <div class="es-field"><label>Weight Mult</label><input type="number" step="0.25" min="0.25" max="3" data-es-path="weightMultiplier" value="${esc(enc.weightMultiplier ?? 1)}" /></div>
-        </div>
-        <div class="es-grid-3">
-          <div class="es-field"><label>Min Wave</label><input type="number" min="1" max="200" data-es-path="waveRange.min" value="${esc(enc.waveRange?.min ?? 15)}" /></div>
-          <div class="es-field"><label>Max Wave</label><input type="number" min="1" max="200" data-es-path="waveRange.max" value="${esc(enc.waveRange?.max ?? 165)}" /></div>
-          <div class="es-field"><label>Max / Run</label><input type="number" min="1" max="99" data-es-path="maxPerRun" value="${esc(enc.maxPerRun ?? 1)}" /></div>
-        </div>
-        <div class="es-field"><label>Biome Eligibility</label>
-          <select data-es-path="biomeMode">
-            ${biomeModes.map(m => `<option value="${m.key}" ${enc.biomeMode === m.key ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
-          </select>
+          <div class="es-field"><label>Earliest Wave</label><input type="number" min="1" max="200" data-es-path="waveRange.min" value="${esc(enc.waveRange?.min ?? 15)}" /></div>
+          <div class="es-field"><label>Latest Wave</label><input type="number" min="1" max="200" data-es-path="waveRange.max" value="${esc(enc.waveRange?.max ?? 165)}" /></div>
+          <div class="es-field"><label>Max Times Per Run</label><input type="number" min="1" max="99" data-es-path="maxPerRun" value="${esc(enc.maxPerRun ?? 1)}" /></div>
+        </div>`;
+    } else if (openPopover === "biomes") {
+      title = "Where Can This Encounter Spawn?";
+      body = `
+        <div class="es-chip-grid" style="margin-bottom:10px;">
+          ${biomeModes.map(m => `<button type="button" class="es-chip ${enc.biomeMode === m.key ? "is-on" : ""}" data-es-set-bmode="${m.key}">${esc(m.label)}</button>`).join("")}
         </div>
         ${
           enc.biomeMode === "CUSTOM"
             ? `
+          <div class="es-muted" style="margin-bottom:6px;">Select which biomes can roll this encounter:</div>
           <div class="es-chip-grid">
             ${biomes.map(b => `<button type="button" class="es-chip ${(enc.biomes || []).includes(b.id) ? "is-on" : ""}" data-es-toggle-biome="${b.id}">${esc(b.label)}</button>`).join("")}
           </div>`
-            : ""
+            : `<div class="es-muted">Click "Specific Biomes…" above if you want to hand-pick individual biomes.</div>`
         }
-        <div class="es-field"><label>Disallowed Game Modes</label>
-          <div class="es-chip-grid">
-            ${disallowedModes.map(m => `<button type="button" class="es-chip ${(enc.disallowedModes || []).includes(m) ? "is-on" : ""}" data-es-toggle-arr="disallowedModes" data-es-val="${m}">${m}</button>`).join("")}
-          </div>
-        </div>
-      </div>
-
-      ${renderRequirementEditor(enc.sceneRequirements, "sceneRequirements", "Scene Spawn Requirements")}
-      ${renderRequirementEditor(enc.partyRequirements, "partyRequirements", "Party Spawn Requirements")}
-    `;
-  }
-
-  function renderTabStage(enc) {
-    const biomes = catalog?.biomes || [];
-    const actors = enc.stage?.actors || [];
-    const vars = enc.variables || [];
-    const customTrainers = getCustomTrainersFn() || [];
-
-    return `
-      <div class="es-section">
-        <div class="es-section-head"><h4 class="es-section-title">Stage Backdrop & Audio</h4></div>
-        <div class="es-grid-2">
-          <div class="es-field"><label>Preview Biome</label>
-            <select data-es-num="stage.previewBiome">
-              ${biomes.map(b => `<option value="${b.id}" ${b.id === (enc.stage?.previewBiome ?? 5) ? "selected" : ""}>${esc(b.label)}</option>`).join("")}
-            </select>
-          </div>
-          <div class="es-field"><label>Intro Theatrical Cue</label>
-            <select data-es-path="stage.introCue">
-              <option value="NONE" ${(enc.stage?.introCue || "NONE") === "NONE" ? "selected" : ""}>None</option>
-              <option value="EXCLAMATION" ${enc.stage?.introCue === "EXCLAMATION" ? "selected" : ""}>! Exclamation Pop</option>
-              <option value="CRY_FIRST_MON" ${enc.stage?.introCue === "CRY_FIRST_MON" ? "selected" : ""}>First Pokémon Cry</option>
-            </select>
-          </div>
-        </div>
-        <div class="es-grid-2">
-          <div class="es-field"><label>BGM Override</label>
-            <select data-es-path="stage.bgm">
-              <option value="">Default Biome / ME Theme</option>
-              ${bgmList.map(b => `<option value="${esc(b.key)}" ${enc.stage?.bgm === b.key ? "selected" : ""}>${esc(b.key)}</option>`).join("")}
-            </select>
-          </div>
-          <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:16px;">
-            <input type="checkbox" data-es-bool="stage.autoHideIntroVisuals" ${enc.stage?.autoHideIntroVisuals === false ? "" : "checked"} /> Auto-hide visuals on option
-          </label>
-        </div>
-      </div>
-
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">Stage Actors (${actors.length}/4)</h4>
-          ${actors.length < 4 ? `<button type="button" class="es-btn is-sm is-emerald" data-es-actor-add="1">+ Add Actor</button>` : ""}
-        </div>
-        ${actors
-          .map((a, idx) => {
-            const p = `stage.actors.${idx}`;
-            let spec = "";
-            if (a.kind === "species") {
-              spec = `<div class="es-grid-3">
-              <div class="es-field"><label>Species ID</label><input type="number" list="es-species-dl" data-es-path="${p}.speciesId" value="${esc(a.speciesId ?? 25)}" /></div>
-              <div class="es-field"><label>Or Var Ref</label><input type="text" data-es-path="${p}.varRef" value="${esc(a.varRef || "")}" /></div>
-              <label style="display:flex;align-items:center;gap:5px;font-size:11px;margin-top:16px;"><input type="checkbox" data-es-bool="${p}.isShiny" ${a.isShiny ? "checked" : ""} /> Shiny</label>
-            </div>`;
-            } else if (a.kind === "trainer") {
-              spec = `<div class="es-grid-2">
-              <div class="es-field"><label>Trainer Class</label>
-                <select data-es-num="${p}.trainerType">
-                  ${trainerClasses.map((tc, ti) => `<option value="${ti}" ${ti === (a.trainerType ?? 0) ? "selected" : ""}>${esc(tc.name)}</option>`).join("")}
-                </select>
-              </div>
-              <label style="display:flex;align-items:center;gap:5px;font-size:11px;margin-top:16px;"><input type="checkbox" data-es-bool="${p}.female" ${a.female ? "checked" : ""} /> Female Variant</label>
-            </div>`;
-            } else if (a.kind === "customTrainer") {
-              spec = `<div class="es-field"><label>Custom Trainer (from Trainers Workbench)</label>
-              <select data-es-path="${p}.customTrainerKey">
-                <option value="">-- Select Custom Trainer --</option>
-                ${customTrainers.map(ct => `<option value="${esc(ct.key)}" ${a.customTrainerKey === ct.key ? "selected" : ""}>★ ${esc(ct.name || ct.key)}</option>`).join("")}
-              </select>
-            </div>`;
-            } else if (a.kind === "item") {
-              spec = `<div class="es-grid-2">
-              <div class="es-field"><label>Item Key (★ Item Studio)</label><input type="text" list="es-items-dl" data-es-path="${p}.itemKey" value="${esc(a.itemKey || "")}" /></div>
-              <div class="es-field"><label>Or Var Ref</label><input type="text" data-es-path="${p}.varRef" value="${esc(a.varRef || "")}" /></div>
-            </div>`;
-            } else if (a.kind === "customSprite") {
-              spec = `<div class="es-grid-2">
-              <div class="es-field"><label>Upload PNG/WebP → er-assets</label><input type="file" accept="image/png,image/webp" data-es-sprite-upload="${idx}" /></div>
-              <div class="es-field"><label>Sprite Key</label><input type="text" data-es-path="${p}.spriteKey" value="${esc(a.spriteKey || "")}" placeholder="auto-set on upload" /></div>
-            </div>`;
-            }
-            return `
-            <div class="es-row-card">
-              <div class="es-row-head">
-                <select data-es-actor-kind="${idx}" style="background:var(--bf-s0);border:1px solid var(--bf-line-2);color:var(--bf-text);border-radius:5px;padding:3px 6px;font-size:11px;">
-                  <option value="species" ${a.kind === "species" ? "selected" : ""}>Pokémon</option>
-                  <option value="trainer" ${a.kind === "trainer" ? "selected" : ""}>Built-in Trainer</option>
-                  <option value="customTrainer" ${a.kind === "customTrainer" ? "selected" : ""}>★ Custom Trainer</option>
-                  <option value="item" ${a.kind === "item" ? "selected" : ""}>Item / Relic Icon</option>
-                  <option value="customSprite" ${a.kind === "customSprite" ? "selected" : ""}>Custom PNG Sprite</option>
-                </select>
-                ${actors.length > 1 ? `<button type="button" class="es-btn is-sm is-danger" data-es-actor-del="${idx}">✕</button>` : ""}
-              </div>
-              ${spec}
-              <div class="es-grid-3">
-                <div class="es-field"><label>X Offset</label><input type="number" data-es-path="${p}.x" value="${esc(a.x ?? 0)}" /></div>
-                <div class="es-field"><label>Y Offset</label><input type="number" data-es-path="${p}.y" value="${esc(a.y ?? 0)}" /></div>
-                <div class="es-field"><label>Scale</label><input type="number" step="0.1" min="0.4" max="2.5" data-es-path="${p}.scale" value="${esc(a.scale ?? 1)}" /></div>
-              </div>
-            </div>`;
-          })
-          .join("")}
-      </div>
-
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">onInit Rolled Variables (${vars.length})</h4>
-          <button type="button" class="es-btn is-sm is-emerald" data-es-var-add="1">+ Add Variable</button>
-        </div>
-        ${vars.length === 0 ? `<div style="font-size:11.5px;color:var(--bf-text-3);">Roll dynamic wave-scaled fees, species, items, or moves once when the encounter spawns.</div>` : ""}
-        ${vars
-          .map((v, idx) => {
-            const p = `variables.${idx}`;
-            let cfg = "";
-            if (v.kind === "waveMoney") {
-              cfg = `<div class="es-grid-2">
-              <div class="es-field"><label>Wave Mult</label><input type="number" step="0.1" data-es-path="${p}.multiplier" value="${esc(v.multiplier ?? 1)}" /></div>
-              <div class="es-field"><label>Min ₽</label><input type="number" data-es-path="${p}.minAmount" value="${esc(v.minAmount ?? 300)}" /></div>
-            </div>`;
-            } else if (v.kind === "rolledPokemon") {
-              cfg = `<div class="es-grid-3">
-              <div class="es-field"><label>Source</label><select data-es-path="${p}.source">${["STARTER_COST", "BIOME", "POOL", "TYPE"].map(s => `<option value="${s}" ${v.source === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-              <div class="es-field"><label>Min Cost</label><input type="number" min="1" max="10" data-es-path="${p}.minCost" value="${esc(v.minCost ?? 2)}" /></div>
-              <div class="es-field"><label>Max Cost</label><input type="number" min="1" max="10" data-es-path="${p}.maxCost" value="${esc(v.maxCost ?? 6)}" /></div>
-            </div>`;
-            } else if (v.kind === "rolledItem") {
-              cfg = `<div class="es-field"><label>Item Pool (csv keys or custom:slug)</label><input type="text" data-es-str-arr="${p}.itemPool" value="${esc((v.itemPool || []).join(", "))}" /></div>`;
-            } else if (v.kind === "partyMember") {
-              cfg = `<div class="es-field"><label>Selector</label><select data-es-path="${p}.selector">${["RANDOM", "LEAD", "HIGHEST_LEVEL", "LOWEST_LEVEL", "HIGHEST_BST"].map(s => `<option value="${s}" ${v.selector === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>`;
-            }
-            return `
-            <div class="es-row-card">
-              <div class="es-row-head">
-                <input type="text" data-es-path="${p}.name" value="${esc(v.name || "")}" placeholder="varName" style="width:110px;background:var(--bf-s0);border:1px solid var(--bf-line-2);color:#7dd3fc;border-radius:5px;padding:3px 6px;font-family:monospace;font-size:11px;" />
-                <select data-es-var-kind="${idx}" style="background:var(--bf-s0);border:1px solid var(--bf-line-2);color:var(--bf-text);border-radius:5px;padding:3px 6px;font-size:11px;">
-                  <option value="waveMoney" ${v.kind === "waveMoney" ? "selected" : ""}>Wave-Scaled ₽</option>
-                  <option value="rolledPokemon" ${v.kind === "rolledPokemon" ? "selected" : ""}>Rolled Pokémon</option>
-                  <option value="rolledItem" ${v.kind === "rolledItem" ? "selected" : ""}>Rolled Item/Relic</option>
-                  <option value="rolledMove" ${v.kind === "rolledMove" ? "selected" : ""}>Rolled Move</option>
-                  <option value="partyMember" ${v.kind === "partyMember" ? "selected" : ""}>Party Member</option>
-                </select>
-                <button type="button" class="es-btn is-sm is-danger" data-es-var-del="${idx}">✕</button>
-              </div>
-              ${cfg}
-            </div>`;
-          })
-          .join("")}
-      </div>
-
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">Intro Dialogue Beats</h4>
-          <button type="button" class="es-btn is-sm" data-es-dialogue-add="introDialogue">+ Beat</button>
-        </div>
-        ${(enc.introDialogue || [])
-          .map(
-            (b, i) => `
-          <div class="es-row-card">
-            <div class="es-grid-2">
-              <div class="es-field"><label>Speaker (optional)</label><input type="text" data-es-path="introDialogue.${i}.speaker" value="${esc(b.speaker || "")}" /></div>
-              <div style="display:flex;justify-content:flex-end;align-items:flex-end;"><button type="button" class="es-btn is-sm is-danger" data-es-dialogue-del="introDialogue" data-es-idx="${i}">✕</button></div>
-            </div>
-            <div class="es-field"><label>Text</label><input type="text" data-es-path="introDialogue.${i}.text" value="${esc(b.text || "")}" /></div>
-          </div>`,
-          )
-          .join("")}
-      </div>
-    `;
-  }
-
-  function renderTabChoices(enc) {
-    const opts = enc.options || [];
-    const opt = getActiveOption(enc);
-    if (!opt) {
-      return "";
-    }
-    const oi = activeOptionIdx;
-    const op = `options.${oi}`;
-    const labelLen = (opt.label || "").length;
-    const isSpecialMode = opt.mode === "DEFAULT_OR_SPECIAL" || opt.mode === "DISABLED_OR_SPECIAL";
-
-    const branchObj = getTargetBranch(opt);
-    let branchPath = `${op}.outcome.branch`;
-    if (activeBranchCtx === "special" && opt.specialOutcome?.kind === "DIRECT") {
-      branchPath = `${op}.specialOutcome.branch`;
-    } else if (opt.outcome?.kind === "WEIGHTED_RNG") {
-      const idx = activeBranchCtx.startsWith("rng:") ? Number(activeBranchCtx.slice(4)) : 0;
-      branchPath = `${op}.outcome.entries.${idx}.branch`;
-    } else if (opt.outcome?.kind === "SUB_CHOICE") {
-      const idx = activeBranchCtx.startsWith("sub:") ? Number(activeBranchCtx.slice(4)) : 0;
-      branchPath = `${op}.outcome.choices.${idx}.resolution`;
-    }
-
-    return `
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">Options Storyboard (${opts.length}/4)</h4>
-          <div style="display:flex;gap:5px;">
-            ${opts.length < 4 ? `<button type="button" class="es-btn is-sm is-emerald" data-es-opt-add="1">+ Option</button>` : ""}
-            ${opts.length > 2 ? `<button type="button" class="es-btn is-sm is-danger" data-es-opt-del="${oi}">Delete Option</button>` : ""}
-          </div>
-        </div>
-        <div class="es-opt-tabs">
-          ${opts.map((o, i) => `<button type="button" class="es-opt-tab ${i === oi ? "is-active" : ""}" data-es-opt-select="${i}">${i + 1}. ${esc(o.label || "Option")}</button>`).join("")}
-        </div>
-      </div>
-
-      <div class="es-section">
-        <div class="es-grid-2">
-          <div class="es-field">
-            <label>Button Label <span class="es-meter ${labelLen > 32 ? "is-over" : ""}">${labelLen}/32</span></label>
-            <input type="text" data-es-path="${op}.label" value="${esc(opt.label)}" />
-          </div>
-          <div class="es-field"><label>Option Mode</label>
-            <select data-es-opt-mode="${oi}">
-              <option value="DEFAULT" ${opt.mode === "DEFAULT" ? "selected" : ""}>Default (Always Available)</option>
-              <option value="DISABLED_OR_DEFAULT" ${opt.mode === "DISABLED_OR_DEFAULT" ? "selected" : ""}>Disabled until Req Met</option>
-              <option value="DEFAULT_OR_SPECIAL" ${opt.mode === "DEFAULT_OR_SPECIAL" ? "selected" : ""}>Default → ★ Gold Special</option>
-              <option value="DISABLED_OR_SPECIAL" ${opt.mode === "DISABLED_OR_SPECIAL" ? "selected" : ""}>Locked → ★ Secret Gold</option>
-            </select>
-          </div>
-        </div>
-        ${renderTokenBar(enc, `${op}.label`)}
-        <div class="es-grid-2">
-          <div class="es-field"><label>Tooltip Mode</label>
-            <select data-es-path="${op}.tooltipMode">
-              <option value="AUTO" ${opt.tooltipMode === "AUTO" ? "selected" : ""}>Auto-Derived (+)/(-)/(!)</option>
-              <option value="MYSTERIOUS" ${opt.tooltipMode === "MYSTERIOUS" ? "selected" : ""}>Mysterious (???)</option>
-              <option value="MANUAL" ${opt.tooltipMode === "MANUAL" ? "selected" : ""}>Manual Override</option>
-            </select>
-          </div>
-          <div class="es-field"><label>Pre-Option Picker (Cancellable)</label>
-            <select data-es-picker-kind="${oi}">
-              <option value="NONE" ${(opt.picker?.kind || "NONE") === "NONE" ? "selected" : ""}>None</option>
-              <option value="PAY_MONEY" ${opt.picker?.kind === "PAY_MONEY" ? "selected" : ""}>Pay Money (₽ or Var)</option>
-              <option value="PICK_PARTY_MON" ${opt.picker?.kind === "PICK_PARTY_MON" ? "selected" : ""}>Pick Party Pokémon</option>
-              <option value="PICK_HELD_ITEM" ${opt.picker?.kind === "PICK_HELD_ITEM" ? "selected" : ""}>Pick Held Item</option>
-              <option value="PICK_MOVE" ${opt.picker?.kind === "PICK_MOVE" ? "selected" : ""}>Pick Move</option>
-            </select>
-          </div>
-        </div>
-        ${
-          opt.picker?.kind === "PAY_MONEY"
-            ? `
-          <div class="es-grid-2">
-            <div class="es-field"><label>Cost ₽</label><input type="number" min="0" data-es-path="${op}.picker.amount" value="${esc(opt.picker.amount ?? 0)}" /></div>
-            <div class="es-field"><label>Or Var Ref</label><input type="text" data-es-path="${op}.picker.varRef" value="${esc(opt.picker.varRef || "")}" placeholder="fee" /></div>
-          </div>`
-            : ""
-        }
-        ${opt.tooltipMode === "MANUAL" ? `<div class="es-field"><label>Manual Tooltip</label><textarea data-es-path="${op}.manualTooltip">${esc(opt.manualTooltip || "")}</textarea></div>` : ""}
-      </div>
-
-      ${opt.mode === "DEFAULT" ? "" : renderRequirementEditor(opt.primaryRequirements, `${op}.primaryRequirements`, "Primary Option Requirements")}
-      ${isSpecialMode ? renderRequirementEditor(opt.specialRequirements, `${op}.specialRequirements`, "★ Gold Special Requirements") : ""}
-
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">Outcome Structure</h4>
-          <select data-es-outcome-kind="${oi}" style="background:var(--bf-s0);border:1px solid var(--bf-line-2);color:var(--bf-text);border-radius:5px;padding:3px 7px;font-size:11px;">
-            <option value="DIRECT" ${opt.outcome?.kind === "DIRECT" ? "selected" : ""}>Direct Outcome</option>
-            <option value="WEIGHTED_RNG" ${opt.outcome?.kind === "WEIGHTED_RNG" ? "selected" : ""}>Weighted RNG Table (%)</option>
-            <option value="SUB_CHOICE" ${opt.outcome?.kind === "SUB_CHOICE" ? "selected" : ""}>Push-Your-Luck / Sub-Choice</option>
+        <div class="es-field" style="margin-top:10px;">
+          <label>Stage Preview Backdrop</label>
+          <select data-es-num="stage.previewBiome">
+            ${biomes.map(b => `<option value="${b.id}" ${b.id === (enc.stage?.previewBiome ?? 5) ? "selected" : ""}>${esc(b.label)}</option>`).join("")}
           </select>
-        </div>
-
-        ${
-          isSpecialMode
-            ? `
-          <div class="es-opt-tabs">
-            <button type="button" class="es-opt-tab ${activeBranchCtx === "special" ? "" : "is-active"}" data-es-branch-ctx="base">Base Outcome</button>
-            <button type="button" class="es-opt-tab ${activeBranchCtx === "special" ? "is-active" : ""}" data-es-branch-ctx="special">★ Gold Special Outcome</button>
-          </div>`
-            : ""
-        }
-
-        ${
-          opt.outcome?.kind === "WEIGHTED_RNG" && activeBranchCtx !== "special"
-            ? `
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;color:var(--bf-text-2);">Weight Total: <strong>${(opt.outcome.entries || []).reduce((s, e) => s + (Number(e.weight) || 0), 0)}%</strong> (must be 100%)</span>
-            <button type="button" class="es-btn is-sm" data-es-rng-add="${oi}">+ RNG Entry</button>
-          </div>
-          <div class="es-opt-tabs">
-            ${(opt.outcome.entries || []).map((e, ri) => `<button type="button" class="es-opt-tab ${activeBranchCtx === `rng:${ri}` || (activeBranchCtx === "base" && ri === 0) ? "is-active" : ""}" data-es-branch-ctx="rng:${ri}">${e.weight}% ${esc(e.label)}</button>`).join("")}
-          </div>
-          ${(() => {
-            const ri = activeBranchCtx.startsWith("rng:") ? Number(activeBranchCtx.slice(4)) : 0;
-            const entry = opt.outcome.entries?.[ri];
-            if (!entry) {
-              return "";
-            }
-            return `<div class="es-grid-2">
-              <div class="es-field"><label>Entry Label</label><input type="text" data-es-path="${op}.outcome.entries.${ri}.label" value="${esc(entry.label)}" /></div>
-              <div class="es-field"><label>Weight (%)</label><input type="number" min="1" max="100" data-es-path="${op}.outcome.entries.${ri}.weight" value="${esc(entry.weight)}" /></div>
-            </div>`;
-          })()}`
-            : ""
-        }
-
-        ${
-          opt.outcome?.kind === "SUB_CHOICE" && activeBranchCtx !== "special"
-            ? `
-          <div class="es-grid-2">
-            <div class="es-field"><label>Sub-Menu Prompt</label><input type="text" data-es-path="${op}.outcome.prompt" value="${esc(opt.outcome.prompt || "")}" /></div>
-            <div class="es-field"><label>Max Loop Depth (1–5)</label><input type="number" min="1" max="5" data-es-path="${op}.outcome.maxDepth" value="${esc(opt.outcome.maxDepth ?? 3)}" /></div>
-          </div>
-          <div class="es-opt-tabs">
-            ${(opt.outcome.choices || []).map((c, ci) => `<button type="button" class="es-opt-tab ${activeBranchCtx === `sub:${ci}` || (activeBranchCtx === "base" && ci === 0) ? "is-active" : ""}" data-es-branch-ctx="sub:${ci}">${esc(c.label)}${c.continueLoop ? " ↻" : ""}</button>`).join("")}
-            ${(opt.outcome.choices || []).length < 4 ? `<button type="button" class="es-btn is-sm" data-es-sub-add="${oi}">+</button>` : ""}
-          </div>
-          ${(() => {
-            const ci = activeBranchCtx.startsWith("sub:") ? Number(activeBranchCtx.slice(4)) : 0;
-            const ch = opt.outcome.choices?.[ci];
-            if (!ch) {
-              return "";
-            }
-            return `<div class="es-grid-2">
-              <div class="es-field"><label>Sub-Choice Label</label><input type="text" data-es-path="${op}.outcome.choices.${ci}.label" value="${esc(ch.label)}" /></div>
-              <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;margin-top:16px;"><input type="checkbox" data-es-bool="${op}.outcome.choices.${ci}.continueLoop" ${ch.continueLoop ? "checked" : ""} /> Loop back (Push-Your-Luck ↻)</label>
-            </div>`;
-          })()}`
-            : ""
-        }
-      </div>
-
-      ${
-        branchObj
-          ? `
-        <div class="es-section">
-          <div class="es-section-head">
-            <h4 class="es-section-title">Branch Dialogue</h4>
-            <button type="button" class="es-btn is-sm" data-es-dialogue-add="${esc(branchPath)}.dialogue">+ Beat</button>
-          </div>
-          ${(branchObj.dialogue || [])
-            .map(
-              (d, di) => `
-            <div class="es-row-card">
-              <div class="es-grid-2">
-                <div class="es-field"><label>Speaker</label><input type="text" data-es-path="${branchPath}.dialogue.${di}.speaker" value="${esc(d.speaker || "")}" /></div>
-                <div style="display:flex;justify-content:flex-end;align-items:flex-end;"><button type="button" class="es-btn is-sm is-danger" data-es-dialogue-del="${esc(branchPath)}.dialogue" data-es-idx="${di}">✕</button></div>
-              </div>
-              <div class="es-field"><label>Text</label><input type="text" data-es-path="${branchPath}.dialogue.${di}.text" value="${esc(d.text || "")}" /></div>
-            </div>`,
-            )
+        </div>`;
+    } else if (openPopover === "spawn") {
+      title = "Optional Spawn Conditions";
+      body = `
+        <div class="es-muted" style="margin-bottom:8px;">Only spawn this encounter when these run or party conditions are met:</div>
+        ${renderConditionRows(enc.sceneRequirements, "sceneRequirements")}
+        <div style="height:8px;"></div>
+        ${renderConditionRows(enc.partyRequirements, "partyRequirements")}`;
+    } else if (openPopover === "vars") {
+      const vars = enc.variables || [];
+      title = "Dynamic Rolled Variables (Computed on Spawn)";
+      body = `
+        <div class="es-muted" style="margin-bottom:8px;">Roll wave-scaled fees, random Pokémon, or mystery items once when the encounter starts, then insert <code>{{varName}}</code> in any dialogue or choice!</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${vars
+            .map((v, idx) => {
+              const p = `variables.${idx}`;
+              let cfg = "";
+              if (v.kind === "waveMoney") {
+                cfg = `<div class="es-grid-2"><div class="es-field"><label>Wave Multiplier</label><input type="number" step="0.1" data-es-path="${p}.multiplier" value="${esc(v.multiplier ?? 1)}" /></div><div class="es-field"><label>Min ₽</label><input type="number" data-es-path="${p}.minAmount" value="${esc(v.minAmount ?? 300)}" /></div></div>`;
+              } else if (v.kind === "rolledPokemon") {
+                cfg = `<div class="es-grid-3"><div class="es-field"><label>Source</label><select data-es-path="${p}.source">${["STARTER_COST", "BIOME", "POOL", "TYPE"].map(s => `<option value="${s}" ${v.source === s ? "selected" : ""}>${humanize(s)}</option>`).join("")}</select></div><div class="es-field"><label>Min Cost</label><input type="number" min="1" max="10" data-es-path="${p}.minCost" value="${esc(v.minCost ?? 2)}" /></div><div class="es-field"><label>Max Cost</label><input type="number" min="1" max="10" data-es-path="${p}.maxCost" value="${esc(v.maxCost ?? 6)}" /></div></div>`;
+              } else if (v.kind === "rolledItem") {
+                const pool = v.itemPool || [];
+                cfg = `<div class="es-chip-grid">${pool.map((k, ki) => `<span class="es-visual-chip">${P().itemSpriteHtml(k, getCustomItemsFn(), 1)} ${esc(itemDisplayName(k))} <button type="button" class="es-chip-x" data-es-arr-rem="${p}.itemPool" data-es-idx="${ki}">✕</button></span>`).join("")}<button type="button" class="es-btn is-sm" data-es-pick="item" data-es-pick-push="${p}.itemPool">+ Add Item</button></div>`;
+              } else if (v.kind === "partyMember") {
+                cfg = `<div class="es-field"><label>Which Party Member?</label><select data-es-path="${p}.selector">${["RANDOM", "LEAD", "HIGHEST_LEVEL", "LOWEST_LEVEL", "HIGHEST_BST"].map(s => `<option value="${s}" ${v.selector === s ? "selected" : ""}>${humanize(s)}</option>`).join("")}</select></div>`;
+              }
+              return `
+              <div class="es-row-card">
+                <div class="es-row-head">
+                  <input type="text" class="es-inline-code" data-es-path="${p}.name" value="${esc(v.name || "")}" placeholder="varName" />
+                  <select class="es-mini-sel" data-es-var-kind="${idx}">
+                    <option value="waveMoney" ${v.kind === "waveMoney" ? "selected" : ""}>Wave-Scaled ₽</option>
+                    <option value="rolledPokemon" ${v.kind === "rolledPokemon" ? "selected" : ""}>Rolled Pokémon</option>
+                    <option value="rolledItem" ${v.kind === "rolledItem" ? "selected" : ""}>Rolled Item / Relic</option>
+                    <option value="rolledMove" ${v.kind === "rolledMove" ? "selected" : ""}>Rolled Move</option>
+                    <option value="partyMember" ${v.kind === "partyMember" ? "selected" : ""}>Party Member</option>
+                  </select>
+                  <button type="button" class="es-icon-del" data-es-var-del="${idx}">✕</button>
+                </div>
+                ${cfg}
+              </div>`;
+            })
             .join("")}
         </div>
-        ${renderEffectsEditor(branchObj.effects, `${branchPath}.effects`, enc)}
-      `
-          : ""
-      }
-    `;
+        <button type="button" class="es-btn is-emerald is-sm" style="margin-top:8px;" data-es-var-add="1">+ Add Dynamic Variable</button>`;
+    } else if (openPopover === "settings") {
+      title = "Audio, Modes & Technical ID";
+      body = `
+        <div class="es-grid-2">
+          <div class="es-field"><label>URL / Test Slug</label><input type="text" data-es-slug="1" value="${esc(enc.slug)}" /></div>
+          <div class="es-field"><label>Save-Safe ID (40000–49999)</label><input type="number" min="40000" max="49999" data-es-path="id" value="${esc(enc.id)}" /></div>
+        </div>
+        <div class="es-field" style="margin-top:8px;">
+          <label>Encounter Music (BGM)</label>
+          <select data-es-path="stage.bgm">
+            <option value="">Default Biome Theme</option>
+            ${bgmList.map(b => `<option value="${esc(b.key)}" ${enc.stage?.bgm === b.key ? "selected" : ""}>${esc(b.key)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="es-field" style="margin-top:8px;">
+          <label>Exclude From Game Modes</label>
+          <div class="es-chip-grid">
+            ${disallowedModes.map(m => `<button type="button" class="es-chip ${(enc.disallowedModes || []).includes(m) ? "is-on" : ""}" data-es-toggle-arr="disallowedModes" data-es-val="${m}">${esc(humanize(m))}</button>`).join("")}
+          </div>
+        </div>`;
+    } else if (openPopover === "addCast") {
+      title = "Add Cast Member to Stage";
+      body = `
+        <div class="es-addcast-grid">
+          <button type="button" class="es-addcast-btn" data-es-add-actor="species"><span>🐾</span><strong>Pokémon</strong><small>Search all 1,962 species & Redux forms</small></button>
+          <button type="button" class="es-addcast-btn" data-es-add-actor="trainer"><span>🧢</span><strong>Trainer / ★ Custom Boss</strong><small>249 built-in classes + Custom Trainers</small></button>
+          <button type="button" class="es-addcast-btn" data-es-add-actor="item"><span>💎</span><strong>Item / ★ Relic Prop</strong><small>Standard items & Item Studio relics</small></button>
+          <button type="button" class="es-addcast-btn" data-es-add-actor="customSprite"><span>🖼</span><strong>Custom PNG Sprite</strong><small>Upload NPC or prop art to er-assets</small></button>
+        </div>`;
+    }
+
+    return `
+      <div class="es-pop-drawer">
+        <div class="es-pop-head">
+          <strong>${esc(title)}</strong>
+          <button type="button" class="es-btn is-sm" data-es-pop-close="1">Done</button>
+        </div>
+        <div class="es-pop-body">${body}</div>
+      </div>`;
   }
 
-  function renderTabBattle(enc) {
+  // -------------------------------------------------------------------------
+  // RIGHT INSPECTOR: Unified Choice Builder + Stage/Story + Playtest
+  // -------------------------------------------------------------------------
+
+  function renderEffectSentenceRow(fx, idx, basePath, enc) {
+    const p = `${basePath}.${idx}`;
+    const targetSel = `
+      <select class="es-mini-sel" data-es-path="${p}.target">
+        ${[
+          ["PICKED", "Chosen Mon"],
+          ["LEAD", "Lead Mon"],
+          ["ALL_PARTY", "Whole Party"],
+          ["RANDOM", "Random Mon"],
+          ["HIGHEST_LEVEL", "Highest Level"],
+          ["LOWEST_LEVEL", "Lowest Level"],
+        ]
+          .map(([k, l]) => `<option value="${k}" ${(fx.target || "LEAD") === k ? "selected" : ""}>${l}</option>`)
+          .join("")}
+      </select>`;
+    const itemVars = (enc.variables || []).filter(v => v.kind === "rolledItem").map(v => v.name);
+    const monVars = (enc.variables || []).filter(v => v.kind === "rolledPokemon").map(v => v.name);
+    const moveVars = (enc.variables || []).filter(v => v.kind === "rolledMove").map(v => v.name);
+
+    let sentence = "";
+    switch (fx.kind) {
+      case "giveMoney":
+      case "takeMoney":
+        sentence = `<span>${fx.kind === "giveMoney" ? "Give" : "Charge"}</span>
+          <input type="number" class="es-inline-num" min="0" data-es-path="${p}.amount" value="${esc(fx.amount ?? 500)}" />
+          <span>₽</span> <span class="es-muted">or var</span>
+          <input type="text" class="es-inline-txt" data-es-path="${p}.varRef" value="${esc(fx.varRef || "")}" placeholder="fee" />`;
+        break;
+      case "healParty":
+        sentence = `<span>Heal whole party by</span>
+          <input type="number" class="es-inline-num" min="1" max="100" data-es-path="${p}.percent" value="${esc(fx.percent ?? 50)}" /><span>% HP</span>
+          <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.cureStatus" ${fx.cureStatus ? "checked" : ""} /> Cure Status</label>
+          <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.reviveFainted" ${fx.reviveFainted ? "checked" : ""} /> Revive</label>`;
+        break;
+      case "damageParty":
+        sentence = `<span>Deal</span>
+          <input type="number" class="es-inline-num" min="1" max="100" data-es-path="${p}.percent" value="${esc(fx.percent ?? 20)}" /><span>% HP recoil to party</span>
+          <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.canFaint" ${fx.canFaint ? "checked" : ""} /> Can faint</label>`;
+        break;
+      case "healTarget":
+      case "damageTarget":
+        sentence = `<span>${fx.kind === "healTarget" ? "Heal" : "Hurt"}</span> ${targetSel} <span>by</span>
+          <input type="number" class="es-inline-num" min="1" max="100" data-es-path="${p}.percent" value="${esc(fx.percent ?? 50)}" /><span>% HP</span>`;
+        break;
+      case "grantAbility":
+        sentence = `<span>On</span> ${targetSel}
+          <select class="es-mini-sel" data-es-path="${p}.slot">
+            <option value="UNLOCK_ALL_INNATES" ${fx.slot === "UNLOCK_ALL_INNATES" ? "selected" : ""}>Unlock ALL ER Innates</option>
+            <option value="PRIMARY" ${fx.slot === "PRIMARY" ? "selected" : ""}>Set Primary Ability</option>
+            <option value="INNATE_1" ${fx.slot === "INNATE_1" ? "selected" : ""}>Set Innate Slot 1</option>
+            <option value="INNATE_2" ${fx.slot === "INNATE_2" ? "selected" : ""}>Set Innate Slot 2</option>
+            <option value="INNATE_3" ${fx.slot === "INNATE_3" ? "selected" : ""}>Set Innate Slot 3</option>
+          </select>
+          ${fx.slot === "UNLOCK_ALL_INNATES" ? "" : `<button type="button" class="es-visual-chip" data-es-pick="ability" data-es-pick-path="${p}.abilityId"><span>★ ${esc(abilityName(fx.abilityId ?? 90))}</span></button>`}`;
+        break;
+      case "giveHeldItem":
+      case "transmuteHeldItem":
+      case "givePersistentModifier": {
+        const keyField =
+          fx.kind === "transmuteHeldItem"
+            ? "newItemKey"
+            : fx.kind === "givePersistentModifier"
+              ? "modifierKey"
+              : "itemKey";
+        const verb =
+          fx.kind === "transmuteHeldItem"
+            ? "Transmute item into"
+            : fx.kind === "givePersistentModifier"
+              ? "Give Relic"
+              : "Give held item";
+        const label = fx.itemVarRef ? `Rolled {{${fx.itemVarRef}}}` : itemDisplayName(fx[keyField]);
+        sentence = `<span>${verb}</span>
+          <button type="button" class="es-visual-chip" data-es-pick="item" data-es-pick-path="${p}.${keyField}" data-es-pick-var-path="${p}.itemVarRef" data-es-pick-vars="${esc(itemVars.join(","))}">
+            ${fx.itemVarRef ? "🎲" : P().itemSpriteHtml(fx[keyField], getCustomItemsFn(), 1)} <span>${esc(label)}</span>
+          </button>
+          ${fx.kind === "givePersistentModifier" ? "" : `<span>to</span> ${targetSel}`}`;
+        break;
+      }
+      case "addPokemonToParty": {
+        const label = fx.varRef ? `Rolled {{${fx.varRef}}}` : speciesName(fx.speciesId ?? 25);
+        sentence = `<span>Recruit</span>
+          <button type="button" class="es-visual-chip" data-es-pick="species" data-es-pick-path="${p}.speciesId" data-es-pick-var-path="${p}.varRef" data-es-pick-vars="${esc(monVars.join(","))}">
+            ${fx.varRef ? "🎲" : P().pokemonSpriteHtml(speciesById.get(fx.speciesId ?? 25), fx.speciesId ?? 25, 24, Boolean(fx.shiny))}
+            <span>${esc(label)}</span>
+          </button>
+          <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.shiny" ${fx.shiny ? "checked" : ""} /> Shiny ★</label>`;
+        break;
+      }
+      case "teachMove": {
+        const label = fx.moveVarRef ? `Rolled {{${fx.moveVarRef}}}` : moveName(fx.moveId ?? 85);
+        sentence = `<span>Teach</span>
+          <button type="button" class="es-visual-chip" data-es-pick="move" data-es-pick-path="${p}.moveId" data-es-pick-var-path="${p}.moveVarRef" data-es-pick-vars="${esc(moveVars.join(","))}">
+            <span>📘 ${esc(label)}</span>
+          </button>
+          <span>to</span> ${targetSel}`;
+        break;
+      }
+      case "warpNextBiome":
+        sentence = `<span>Warp run to</span>
+          <select class="es-mini-sel" data-es-num="${p}.biomeId">${(catalog?.biomes || []).map(b => `<option value="${b.id}" ${b.id === (fx.biomeId ?? 31) ? "selected" : ""}>${esc(b.label)}</option>`).join("")}</select>`;
+        break;
+      case "queueEncounter": {
+        const builtIns = catalog?.builtInEncounters || [];
+        sentence = `<span>Queue</span>
+          <select class="es-mini-sel" data-es-num="${p}.encounterId">${Object.values(current)
+            .map(
+              ce =>
+                `<option value="${ce.id}" ${ce.id === fx.encounterId ? "selected" : ""}>★ ${esc(ce.title)}</option>`,
+            )
+            .join(
+              "",
+            )}${builtIns.map(b => `<option value="${b.id}" ${b.id === fx.encounterId ? "selected" : ""}>${esc(b.label)}</option>`).join("")}</select>
+          <input type="number" class="es-inline-num" min="1" max="100" data-es-path="${p}.spawnPercent" value="${esc(fx.spawnPercent ?? 60)}" /><span>%</span>`;
+        break;
+      }
+      case "showMessage":
+        sentence = `<input type="text" class="es-inline-txt" style="flex:1;" data-es-path="${p}.text" value="${esc(fx.text || "")}" placeholder="Message text…" />`;
+        break;
+      case "inflictStatus":
+        sentence = `<span>Inflict</span> <select class="es-mini-sel" data-es-num="${p}.status">${(catalog?.statuses || []).map(s => `<option value="${s.id}" ${s.id === fx.status ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select> <span>on</span> ${targetSel}`;
+        break;
+      case "changeNature":
+        sentence = `<span>Change</span> ${targetSel} <span>to</span> <select class="es-mini-sel" data-es-num="${p}.nature">${(catalog?.natures || []).map(n => `<option value="${n.id}" ${n.id === fx.nature ? "selected" : ""}>${esc(n.label)}</option>`).join("")}</select>`;
+        break;
+      case "grantLevels":
+      case "boostIVs":
+      case "changeFriendship":
+      case "grantExp": {
+        const key =
+          fx.kind === "grantLevels"
+            ? "levels"
+            : fx.kind === "boostIVs"
+              ? "amount"
+              : fx.kind === "grantExp"
+                ? "baseExp"
+                : "delta";
+        const unit =
+          fx.kind === "grantLevels"
+            ? "levels"
+            : fx.kind === "boostIVs"
+              ? "IVs"
+              : fx.kind === "grantExp"
+                ? "EXP"
+                : "friendship";
+        sentence = `<span>Give</span> <input type="number" class="es-inline-num" data-es-path="${p}.${key}" value="${esc(fx[key] ?? 5)}" /> <span>${unit} to</span> ${targetSel}`;
+        break;
+      }
+      default:
+        sentence = `<span>${esc(humanize(fx.kind))}</span> ${fx.kind === "removePickedPokemon" ? "" : targetSel}`;
+    }
+
+    return `
+      <div class="es-fx-sentence">
+        <div class="es-fx-sentence-body">${sentence}</div>
+        <button type="button" class="es-icon-del" data-es-fx-del="${esc(basePath)}" data-es-idx="${idx}" title="Remove effect">✕</button>
+      </div>`;
+  }
+
+  function renderChoiceInspector(enc) {
     const opt = getActiveOption(enc);
     if (!opt) {
       return "";
     }
     const oi = activeOptionIdx;
     const op = `options.${oi}`;
-    const branch = getTargetBranch(opt);
-    if (!branch) {
-      return "";
-    }
-
-    let branchPath = `${op}.outcome.branch`;
-    if (activeBranchCtx === "special" && opt.specialOutcome?.kind === "DIRECT") {
-      branchPath = `${op}.specialOutcome.branch`;
-    } else if (opt.outcome?.kind === "WEIGHTED_RNG") {
-      const idx = activeBranchCtx.startsWith("rng:") ? Number(activeBranchCtx.slice(4)) : 0;
-      branchPath = `${op}.outcome.entries.${idx}.branch`;
-    } else if (opt.outcome?.kind === "SUB_CHOICE") {
-      const idx = activeBranchCtx.startsWith("sub:") ? Number(activeBranchCtx.slice(4)) : 0;
-      branchPath = `${op}.outcome.choices.${idx}.resolution`;
-    }
-
-    const battle = branch.battle || null;
-    const rewards = branch.rewards || null;
+    const { branch, path: branchPath } = getBranchInfo(opt);
+    const isSpecialMode = opt.mode === "DEFAULT_OR_SPECIAL" || opt.mode === "DISABLED_OR_SPECIAL";
+    const monVars = (enc.variables || []).filter(v => v.kind === "rolledPokemon").map(v => v.name);
     const weathers = catalog?.weathers || [];
     const terrains = catalog?.terrains || [];
     const arenaTags = catalog?.arenaTags || [];
-    const customTrainers = getCustomTrainersFn() || [];
 
     return `
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">Editing Option ${oi + 1}: "${esc(opt.label)}"</h4>
-          <button type="button" class="es-btn is-sm ${battle ? "is-danger" : "is-gold"}" data-es-battle-toggle="${esc(branchPath)}">
-            ${battle ? "Remove Battle" : "+ Attach Battle"}
-          </button>
+      <div class="es-insp-scroll">
+        <!-- 1. BUTTON & AVAILABILITY -->
+        <div class="es-card">
+          <div class="es-card-h">
+            <span>Choice ${oi + 1} Button & Rules</span>
+            ${(enc.options || []).length > 2 ? `<button type="button" class="es-btn is-sm is-danger" data-es-opt-del="${oi}">Delete Choice</button>` : ""}
+          </div>
+          <div class="es-field">
+            <label>Button Text <span class="es-meter ${(opt.label || "").length > 32 ? "is-over" : ""}" data-es-label-meter="1">${(opt.label || "").length}/32</span></label>
+            <input type="text" data-es-live="1" data-es-path="${op}.label" value="${esc(opt.label)}" />
+            ${renderTokenChips(enc, `${op}.label`)}
+          </div>
+          <div class="es-grid-2">
+            <div class="es-field">
+              <label>Availability</label>
+              <select data-es-opt-mode="${oi}">
+                <option value="DEFAULT" ${opt.mode === "DEFAULT" ? "selected" : ""}>Always Available</option>
+                <option value="DISABLED_OR_DEFAULT" ${opt.mode === "DISABLED_OR_DEFAULT" ? "selected" : ""}>Locked Until Condition Met</option>
+                <option value="DEFAULT_OR_SPECIAL" ${opt.mode === "DEFAULT_OR_SPECIAL" ? "selected" : ""}>Normal → ★ Gold Special</option>
+                <option value="DISABLED_OR_SPECIAL" ${opt.mode === "DISABLED_OR_SPECIAL" ? "selected" : ""}>Locked → ★ Secret Gold</option>
+              </select>
+            </div>
+            <div class="es-field">
+              <label>Hover Tooltip</label>
+              <select data-es-path="${op}.tooltipMode">
+                <option value="AUTO" ${opt.tooltipMode === "AUTO" ? "selected" : ""}>Auto (+)/(-)/(!) Summary</option>
+                <option value="MYSTERIOUS" ${opt.tooltipMode === "MYSTERIOUS" ? "selected" : ""}>Mysterious (???)</option>
+                <option value="MANUAL" ${opt.tooltipMode === "MANUAL" ? "selected" : ""}>Custom Text</option>
+              </select>
+            </div>
+          </div>
+          ${opt.tooltipMode === "MANUAL" ? `<div class="es-field"><label>Custom Tooltip</label><textarea data-es-path="${op}.manualTooltip">${esc(opt.manualTooltip || "")}</textarea></div>` : ""}
+          ${opt.mode === "DEFAULT" ? "" : `<div style="margin-top:4px;"><div class="es-sub-lbl">Unlock Condition</div>${renderConditionRows(opt.primaryRequirements, `${op}.primaryRequirements`)}</div>`}
+          ${isSpecialMode ? `<div style="margin-top:4px;"><div class="es-sub-lbl" style="color:var(--bf-gold-hi);">★ Gold Special Condition</div>${renderConditionRows(opt.specialRequirements, `${op}.specialRequirements`)}</div>` : ""}
         </div>
 
-        ${
-          battle
-            ? `
-          <div class="es-grid-2">
-            <div class="es-field"><label>Battle Kind</label>
-              <select data-es-path="${branchPath}.battle.kind">
-                <option value="WILD_SINGLE" ${battle.kind === "WILD_SINGLE" ? "selected" : ""}>Wild Single</option>
-                <option value="WILD_DOUBLE" ${battle.kind === "WILD_DOUBLE" ? "selected" : ""}>Wild Double</option>
-                <option value="BOSS" ${battle.kind === "BOSS" ? "selected" : ""}>Boss (Multi-Bar Shield)</option>
-                <option value="TRAINER" ${battle.kind === "TRAINER" ? "selected" : ""}>Built-in Trainer</option>
-                <option value="CUSTOM_TRAINER" ${battle.kind === "CUSTOM_TRAINER" ? "selected" : ""}>★ Custom Trainer</option>
-              </select>
-            </div>
-            <div class="es-field"><label>Level Offset (+/-)</label><input type="number" data-es-path="${branchPath}.battle.levelAdditiveModifier" value="${esc(battle.levelAdditiveModifier ?? 0)}" /></div>
-          </div>
-
-          ${
-            battle.kind === "CUSTOM_TRAINER"
-              ? `
-            <div class="es-field"><label>Custom Trainer (from Trainers Workbench)</label>
-              <select data-es-path="${branchPath}.battle.customTrainerKey">
-                <option value="">-- Pick Custom Trainer --</option>
-                ${customTrainers.map(ct => `<option value="${esc(ct.key)}" ${battle.customTrainerKey === ct.key ? "selected" : ""}>★ ${esc(ct.name || ct.key)}</option>`).join("")}
-              </select>
-            </div>`
-              : ""
-          }
-
-          ${
-            battle.kind === "TRAINER"
-              ? `
-            <div class="es-field"><label>Built-in Trainer Class</label>
-              <select data-es-num="${branchPath}.battle.trainerType">
-                ${trainerClasses.map((tc, ti) => `<option value="${ti}" ${ti === (battle.trainerType ?? 0) ? "selected" : ""}>${esc(tc.name)}</option>`).join("")}
-              </select>
-            </div>`
-              : ""
-          }
-
-          ${
-            battle.kind === "CUSTOM_TRAINER"
-              ? ""
-              : `
-            <div class="es-section-head" style="margin-top:6px;">
-              <h4 class="es-section-title">Enemy Party (${(battle.enemies || []).length})</h4>
-              <button type="button" class="es-btn is-sm is-emerald" data-es-enemy-add="${esc(branchPath)}.battle.enemies">+ Enemy</button>
-            </div>
-            ${(battle.enemies || [])
-              .map((en, ei) => {
-                const ep = `${branchPath}.battle.enemies.${ei}`;
-                return `
-                <div class="es-row-card">
-                  <div class="es-row-head">
-                    <span>Enemy #${ei + 1}</span>
-                    <button type="button" class="es-btn is-sm is-danger" data-es-enemy-del="${esc(branchPath)}.battle.enemies" data-es-idx="${ei}">✕</button>
-                  </div>
-                  <div class="es-grid-3">
-                    <div class="es-field"><label>Species ID</label><input type="number" list="es-species-dl" data-es-path="${ep}.speciesId" value="${esc(en.speciesId ?? 150)}" /></div>
-                    <div class="es-field"><label>Or Var Ref</label><input type="text" data-es-path="${ep}.varRef" value="${esc(en.varRef || "")}" /></div>
-                    <div class="es-field"><label>Boss Bars</label><input type="number" min="1" max="8" data-es-path="${ep}.bossSegments" value="${esc(en.bossSegments ?? 3)}" /></div>
-                  </div>
-                  <div class="es-grid-3">
-                    <div class="es-field"><label>Omni-Boost (+)</label><input type="number" min="0" max="6" data-es-path="${ep}.omniBoost" value="${esc(en.omniBoost ?? 0)}" /></div>
-                    <div class="es-field"><label>Ability ID (★)</label><input type="number" list="es-abilities-dl" data-es-path="${ep}.abilityId" value="${esc(en.abilityId ?? "")}" placeholder="default" /></div>
-                    <div class="es-field"><label>Innate ID (★)</label><input type="number" list="es-abilities-dl" data-es-path="${ep}.innateAbilityId" value="${esc(en.innateAbilityId ?? "")}" placeholder="default" /></div>
-                  </div>
-                </div>`;
-              })
-              .join("")}`
-          }
-
-          <div class="es-section-head" style="margin-top:6px;"><h4 class="es-section-title">Roguelike Battle Twists</h4></div>
-          <div class="es-grid-2">
-            <div class="es-field"><label>Starting Weather</label>
-              <select data-es-num="${branchPath}.battle.twists.weather">
-                ${weathers.map(w => `<option value="${w.id}" ${w.id === (battle.twists?.weather ?? 0) ? "selected" : ""}>${esc(w.label)}</option>`).join("")}
-              </select>
-            </div>
-            <div class="es-field"><label>Starting Terrain</label>
-              <select data-es-num="${branchPath}.battle.twists.terrain">
-                ${terrains.map(t => `<option value="${t.id}" ${t.id === (battle.twists?.terrain ?? 0) ? "selected" : ""}>${esc(t.label)}</option>`).join("")}
-              </select>
-            </div>
-          </div>
-          <div class="es-chip-grid">
-            ${arenaTags
-              .map(tag => {
-                const on = (battle.twists?.arenaTags || []).some(a => a.tag === tag.key);
-                return `<button type="button" class="es-chip ${on ? "is-on" : ""}" data-es-toggle-arena-tag="${esc(branchPath)}.battle.twists.arenaTags" data-es-tag="${tag.key}" data-es-side="${tag.side}">${esc(tag.label)}</button>`;
-              })
+        <!-- 2. UPFRONT COST / PICKER -->
+        <div class="es-card">
+          <div class="es-card-h"><span>Upfront Cost or Selection (Cancellable)</span></div>
+          <div class="es-picker-strip">
+            ${[
+              ["NONE", "Free"],
+              ["PAY_MONEY", "₽ Pay"],
+              ["PICK_PARTY_MON", "🐾 Pick Mon"],
+              ["PICK_HELD_ITEM", "🎒 Pick Item"],
+              ["PICK_MOVE", "📘 Pick Move"],
+            ]
+              .map(
+                ([k, l]) =>
+                  `<button type="button" class="es-mini-pill ${(opt.picker?.kind || "NONE") === k ? "is-on" : ""}" data-es-set-picker="${oi}:${k}">${l}</button>`,
+              )
               .join("")}
           </div>
-          <div class="es-grid-2" style="font-size:11.5px;gap:6px;">
-            <label><input type="checkbox" data-es-bool="${branchPath}.battle.twists.oneVsOneTrial" ${battle.twists?.oneVsOneTrial ? "checked" : ""} /> 1v1 Trial Duel (only chosen mon)</label>
-            <label><input type="checkbox" data-es-bool="${branchPath}.battle.twists.nonLethalSpar" ${battle.twists?.nonLethalSpar ? "checked" : ""} /> Non-Lethal Spar (loss won't end run)</label>
-            <label><input type="checkbox" data-es-bool="${branchPath}.battle.twists.catchAllowed" ${battle.twists?.catchAllowed === false ? "" : "checked"} /> Catch Allowed</label>
-            <label><input type="checkbox" data-es-bool="${branchPath}.battle.twists.fleeAllowed" ${battle.twists?.fleeAllowed === false ? "" : "checked"} /> Flee Allowed</label>
-          </div>
-
-          <div class="es-section-head" style="margin-top:8px;"><h4 class="es-section-title">Split Victory / Catch / Loss Outcomes</h4></div>
-          <div class="es-grid-2">
-            <div class="es-field"><label>Win (KO) Guaranteed Tier</label>
-              <select data-es-tier-arr="${branchPath}.battle.onWinKO.rewards.guaranteedTiers">
-                <option value="">None / Default</option>
-                ${["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"].map(t => `<option value="${t}" ${battle.onWinKO?.rewards?.guaranteedTiers?.[0] === t ? "selected" : ""}>${t}</option>`).join("")}
-              </select>
-            </div>
-            <div class="es-field"><label>Win (Catch) Bonus Dialogue</label>
-              <input type="text" data-es-single-beat="${branchPath}.battle.onWinCatch.dialogue" value="${esc(battle.onWinCatch?.dialogue?.[0]?.text || "")}" placeholder="Optional split catch message" />
-            </div>
-          </div>
           ${
-            battle.twists?.nonLethalSpar
+            opt.picker?.kind === "PAY_MONEY"
               ? `
-            <div class="es-field"><label>On Loss (Non-Lethal) Message</label>
-              <input type="text" data-es-single-beat="${branchPath}.battle.onLossOrFlee.dialogue" value="${esc(battle.onLossOrFlee?.dialogue?.[0]?.text || "")}" placeholder="Message when player loses spar safely" />
+            <div class="es-grid-2" style="margin-top:6px;">
+              <div class="es-field"><label>Flat Cost (₽)</label><input type="number" min="0" data-es-path="${op}.picker.amount" value="${esc(opt.picker.amount ?? 0)}" /></div>
+              <div class="es-field"><label>Or Dynamic Var</label><input type="text" data-es-path="${op}.picker.varRef" value="${esc(opt.picker.varRef || "")}" placeholder="e.g. fee" /></div>
             </div>`
               : ""
           }
-        `
-            : `<div style="font-size:12px;color:var(--bf-text-3);">No battle attached to this branch. Click "+ Attach Battle" to configure Wild, Boss, Trainer, or Custom Trainer fights with Battle Twists.</div>`
-        }
-      </div>
-
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">Reward Shop Surface (Direct Branch)</h4>
-          <button type="button" class="es-btn is-sm ${rewards ? "is-danger" : "is-emerald"}" data-es-rewards-toggle="${esc(branchPath)}">
-            ${rewards ? "Remove Shop" : "+ Add Reward Shop"}
-          </button>
         </div>
-        ${
-          rewards
-            ? `
-          <div class="es-grid-2">
-            <div class="es-field"><label>Guaranteed Items (csv, ★ Item Studio)</label>
-              <input type="text" list="es-items-dl" data-es-str-arr="${branchPath}.rewards.guaranteedItemKeys" value="${esc((rewards.guaranteedItemKeys || []).join(", "))}" placeholder="LEFTOVERS, custom:my-relic" />
-            </div>
-            <div class="es-field"><label>Guaranteed Tier</label>
-              <select data-es-tier-arr="${branchPath}.rewards.guaranteedTiers">
-                <option value="">None</option>
-                ${["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"].map(t => `<option value="${t}" ${rewards.guaranteedTiers?.[0] === t ? "selected" : ""}>${t}</option>`).join("")}
-              </select>
+
+        <!-- 3. OUTCOME STRUCTURE -->
+        <div class="es-card">
+          <div class="es-card-h">
+            <span>What Happens Next?</span>
+            <div class="es-picker-strip">
+              ${[
+                ["DIRECT", "Direct"],
+                ["WEIGHTED_RNG", "Chance %"],
+                ["SUB_CHOICE", "Loop"],
+              ]
+                .map(
+                  ([k, l]) =>
+                    `<button type="button" class="es-mini-pill ${opt.outcome?.kind === k ? "is-on" : ""}" data-es-set-outcome="${oi}:${k}">${l}</button>`,
+                )
+                .join("")}
             </div>
           </div>
-          <div class="es-grid-3" style="font-size:11.5px;">
-            <label><input type="checkbox" data-es-bool="${branchPath}.rewards.fillRemaining" ${rewards.fillRemaining === false ? "" : "checked"} /> Fill Shop Slots</label>
-            <label><input type="checkbox" data-es-bool="${branchPath}.rewards.allowReroll" ${rewards.allowReroll === false ? "" : "checked"} /> Allow Reroll</label>
-            <label><input type="checkbox" data-es-bool="${branchPath}.rewards.allowLuckUpgrades" ${rewards.allowLuckUpgrades === false ? "" : "checked"} /> Luck Upgrades</label>
-          </div>
-        `
-            : `<div style="font-size:12px;color:var(--bf-text-3);">Optional reward shop opened immediately without battle.</div>`
-        }
-      </div>
-    `;
-  }
 
-  function renderTabSim(enc, lint) {
-    const preset = MOCK_PARTIES.find(p => p.id === sim.presetId) || MOCK_PARTIES[1];
-    const interp = s => window.erEncounterCore.interpolateTokens(s, sim.tokens);
+          ${
+            isSpecialMode
+              ? `
+            <div class="es-branch-tabs">
+              <button type="button" class="es-branch-tab ${activeBranchCtx === "special" ? "" : "is-on"}" data-es-branch-ctx="base">Normal Outcome</button>
+              <button type="button" class="es-branch-tab is-gold ${activeBranchCtx === "special" ? "is-on" : ""}" data-es-branch-ctx="special">★ Gold Special Outcome</button>
+            </div>`
+              : ""
+          }
 
-    return `
-      <div class="es-sim-box">
-        <div class="es-section-head">
-          <h4 class="es-section-title">Playable Walkthrough Simulator</h4>
-          <button type="button" class="es-btn is-sm is-gold" data-es-sim-reset="1">↻ Restart</button>
-        </div>
-        <div class="es-chip-grid">
-          ${MOCK_PARTIES.map(mp => `<button type="button" class="es-chip ${mp.id === sim.presetId ? "is-on" : ""}" data-es-sim-preset="${mp.id}">${esc(mp.label)}</button>`).join("")}
-        </div>
-        <div style="display:flex;gap:10px;font-size:11px;font-family:var(--bf-font-num);color:var(--bf-text-2);flex-wrap:wrap;">
-          <span>Wave ${preset.wave}</span>
-          <span>₽ ${sim.money.toLocaleString()}</span>
-          <span>Avg HP ${sim.partyHp}%</span>
-          ${sim.warpedBiome ? `<span style="color:#7dd3fc;">Warped: ${esc(sim.warpedBiome)}</span>` : ""}
-          ${sim.queued.length > 0 ? `<span style="color:#fcd34d;">Queued: ${esc(sim.queued.join(", "))}</span>` : ""}
-        </div>
-
-        ${
-          sim.stage === "intro"
-            ? `
-          <div class="es-row-card">
-            <div style="font-size:11px;color:var(--bf-gold);font-weight:700;">Intro Beat ${sim.introStep + 1}/${(enc.introDialogue || []).length}</div>
-            <div style="font-size:12.5px;">${esc(interp(enc.introDialogue[sim.introStep]?.text || ""))}</div>
-            <button type="button" class="es-btn is-sm is-emerald" data-es-sim-next-intro="1">Next →</button>
-          </div>`
-            : ""
-        }
-
-        ${
-          sim.stage === "menu"
-            ? `
-          <div style="font-size:12px;color:#7dd3fc;font-weight:600;">${esc(interp(enc.query))}</div>
-          <div style="display:flex;flex-direction:column;gap:5px;">
-            ${(enc.options || [])
-              .map((o, idx) => {
-                const pOk = evalSimRequirementGroup(o.primaryRequirements, preset);
-                const sOk = evalSimRequirementGroup(o.specialRequirements, preset);
-                const locked = (o.mode === "DISABLED_OR_DEFAULT" || o.mode === "DISABLED_OR_SPECIAL") && !pOk;
-                const gold = (o.mode === "DEFAULT_OR_SPECIAL" || o.mode === "DISABLED_OR_SPECIAL") && sOk && !locked;
-                return `<button type="button" class="es-btn ${gold ? "is-gold" : ""}" style="justify-content:space-between;${locked ? "opacity:.5;" : ""}" data-es-sim-opt="${idx}">
-                <span>${idx + 1}. ${esc(interp(o.label))}</span>
-                <span style="font-size:10px;">${locked ? "🔒 LOCKED" : gold ? "★ GOLD" : "PLAY →"}</span>
-              </button>`;
-              })
-              .join("")}
-          </div>`
-            : ""
-        }
-
-        ${
-          sim.stage === "rng" && sim.pendingRngEntries
-            ? `
-          <div style="font-size:11.5px;color:var(--bf-gold);font-weight:700;">Weighted RNG — Force Any Outcome to Test:</div>
-          <div style="display:flex;flex-direction:column;gap:5px;">
-            ${sim.pendingRngEntries.map((e, ri) => `<button type="button" class="es-btn is-gold" data-es-sim-force-rng="${ri}">Force ${e.weight}% — ${esc(e.label)}</button>`).join("")}
-          </div>`
-            : ""
-        }
-
-        ${
-          sim.stage === "sub" && sim.pendingSubChoice
-            ? `
-          <div style="font-size:11.5px;color:#7dd3fc;font-weight:700;">${esc(interp(sim.pendingSubChoice.prompt))} (Depth ${sim.subDepth}/${sim.pendingSubChoice.maxDepth || 3})</div>
-          <div style="display:flex;flex-direction:column;gap:5px;">
-            ${(sim.pendingSubChoice.choices || []).map((c, ci) => `<button type="button" class="es-btn" data-es-sim-sub="${ci}">${esc(interp(c.label))}${c.continueLoop ? " ↻" : ""}</button>`).join("")}
-          </div>`
-            : ""
-        }
-
-        <div class="es-sim-log">
-          ${sim.log.length === 0 ? `<span style="color:var(--bf-text-3);">Step through the encounter above to trace outcomes.</span>` : sim.log.map(line => `<div>${esc(line)}</div>`).join("")}
-        </div>
-      </div>
-
-      <div class="es-section">
-        <div class="es-section-head">
-          <h4 class="es-section-title">Soft-Lock & Reachability Linter</h4>
-          <span class="es-pill ${lint.errors.length > 0 ? "is-err" : lint.warnings.length > 0 ? "is-warn" : "is-ok"}">
-            ${lint.errors.length} Errors · ${lint.warnings.length} Warnings
-          </span>
-        </div>
-        ${lint.errors.length === 0 && lint.warnings.length === 0 ? `<div style="font-size:12px;color:#6ee7b7;">✓ All reachability, token, ID, and balance checks passed!</div>` : ""}
-        ${lint.errors
-          .map(
-            e => `
-          <div class="es-lint-item is-err">
-            <div><strong>${esc(e.code)}</strong>: ${esc(e.message)}</div>
-            <button type="button" class="es-btn is-sm" data-es-tab="${esc(e.tab || "spawn")}">Fix</button>
-          </div>`,
-          )
-          .join("")}
-        ${lint.warnings
-          .map(
-            w => `
-          <div class="es-lint-item is-warn">
-            <div><strong>${esc(w.code)}</strong>: ${esc(w.message)}</div>
-            <button type="button" class="es-btn is-sm" data-es-tab="${esc(w.tab || "spawn")}">Review</button>
-          </div>`,
-          )
-          .join("")}
-      </div>
-
-      <details class="es-section">
-        <summary style="cursor:pointer;font-size:11.5px;font-weight:700;color:var(--bf-text-2);">Inspect Raw Blueprint JSON</summary>
-        <pre style="margin:8px 0 0;max-height:220px;overflow:auto;font-size:10.5px;font-family:var(--bf-font-num);background:var(--bf-s0);padding:8px;border-radius:6px;">${esc(JSON.stringify(enc, null, 2))}</pre>
-      </details>
-    `;
-  }
-
-  function renderVaultModal() {
-    if (!showVaultModal) {
-      return "";
-    }
-    return `
-      <div class="es-modal-backdrop" data-es-vault-backdrop="1">
-        <div class="es-modal">
-          <div class="es-modal-head">
-            <div>
-              <h3 style="margin:0;font-family:var(--bf-font-display);color:var(--bf-gold-hi);font-size:17px;">Archetype Vault — 8 Curated Templates</h3>
-              <div style="font-size:11.5px;color:var(--bf-text-3);">Clone any proven roguelike blueprint into a new Draft encounter in 1 click.</div>
+          ${
+            opt.outcome?.kind === "WEIGHTED_RNG" && activeBranchCtx !== "special"
+              ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="es-muted">Total weight: <strong style="color:${(opt.outcome.entries || []).reduce((s, e) => s + (Number(e.weight) || 0), 0) === 100 ? "#6ee7b7" : "#fb7185"};">${(opt.outcome.entries || []).reduce((s, e) => s + (Number(e.weight) || 0), 0)}%</strong></span>
+              <button type="button" class="es-btn is-sm" data-es-rng-add="${oi}">+ Outcome</button>
             </div>
-            <button type="button" class="es-btn" data-es-vault-close="1">✕ Close</button>
-          </div>
-          <div class="es-vault-grid">
-            ${window.erEncounterCore.ARCHETYPES.map(
-              a => `
-              <div class="es-vault-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <span class="es-pill tier-${a.blueprint.tier}">${esc(a.category)}</span>
-                  <span class="es-pill is-draft">${esc(a.badge)}</span>
-                </div>
-                <h4>${esc(a.blueprint.title)}</h4>
-                <p>${esc(a.summary)}</p>
-                <button type="button" class="es-btn is-gold" data-es-clone-archetype="${esc(a.key)}">Clone Blueprint</button>
-              </div>`,
-            ).join("")}
-          </div>
+            <div class="es-branch-tabs">
+              ${(opt.outcome.entries || []).map((e, ri) => `<button type="button" class="es-branch-tab ${activeBranchCtx === `rng:${ri}` || (activeBranchCtx === "base" && ri === 0) ? "is-on" : ""}" data-es-branch-ctx="rng:${ri}">${e.weight}% ${esc(e.label)}</button>`).join("")}
+            </div>
+            ${(() => {
+              const ri = activeBranchCtx.startsWith("rng:") ? Number(activeBranchCtx.slice(4)) : 0;
+              const entry = opt.outcome.entries?.[ri];
+              if (!entry) {
+                return "";
+              }
+              return `<div class="es-grid-2">
+                <div class="es-field"><label>Roll Label</label><input type="text" data-es-path="${op}.outcome.entries.${ri}.label" value="${esc(entry.label)}" /></div>
+                <div class="es-field"><label>Chance (%)</label><input type="number" min="1" max="100" data-es-path="${op}.outcome.entries.${ri}.weight" value="${esc(entry.weight)}" /></div>
+              </div>`;
+            })()}`
+              : ""
+          }
+
+          ${
+            opt.outcome?.kind === "SUB_CHOICE" && activeBranchCtx !== "special"
+              ? `
+            <div class="es-grid-2">
+              <div class="es-field"><label>Follow-Up Prompt</label><input type="text" data-es-path="${op}.outcome.prompt" value="${esc(opt.outcome.prompt || "")}" /></div>
+              <div class="es-field"><label>Max Loops (1–5)</label><input type="number" min="1" max="5" data-es-path="${op}.outcome.maxDepth" value="${esc(opt.outcome.maxDepth ?? 3)}" /></div>
+            </div>
+            <div class="es-branch-tabs">
+              ${(opt.outcome.choices || []).map((c, ci) => `<button type="button" class="es-branch-tab ${activeBranchCtx === `sub:${ci}` || (activeBranchCtx === "base" && ci === 0) ? "is-on" : ""}" data-es-branch-ctx="sub:${ci}">${esc(c.label)}${c.continueLoop ? " ↻" : ""}</button>`).join("")}
+              ${(opt.outcome.choices || []).length < 4 ? `<button type="button" class="es-btn is-sm" data-es-sub-add="${oi}">+</button>` : ""}
+            </div>
+            ${(() => {
+              const ci = activeBranchCtx.startsWith("sub:") ? Number(activeBranchCtx.slice(4)) : 0;
+              const ch = opt.outcome.choices?.[ci];
+              if (!ch) {
+                return "";
+              }
+              return `<div class="es-grid-2">
+                <div class="es-field"><label>Sub-Choice Label</label><input type="text" data-es-path="${op}.outcome.choices.${ci}.label" value="${esc(ch.label)}" /></div>
+                <label class="es-inline-chk" style="margin-top:18px;"><input type="checkbox" data-es-bool="${op}.outcome.choices.${ci}.continueLoop" ${ch.continueLoop ? "checked" : ""} /> Repeat Loop ↻</label>
+              </div>`;
+            })()}`
+              : ""
+          }
+
+          ${
+            branch
+              ? `
+            <!-- DIALOGUE -->
+            <div class="es-sub-section">
+              <div class="es-sub-head">
+                <span>Dialogue Lines</span>
+                <button type="button" class="es-btn is-sm" data-es-dialogue-add="${esc(branchPath)}.dialogue">+ Line</button>
+              </div>
+              ${(branch.dialogue || [])
+                .map(
+                  (d, di) => `
+                <div class="es-beat-row">
+                  <input type="text" class="es-beat-spk" data-es-path="${branchPath}.dialogue.${di}.speaker" value="${esc(d.speaker || "")}" placeholder="Speaker (opt)" />
+                  <input type="text" class="es-beat-txt" data-es-path="${branchPath}.dialogue.${di}.text" value="${esc(d.text || "")}" placeholder="What happens…" />
+                  <button type="button" class="es-icon-del" data-es-dialogue-del="${esc(branchPath)}.dialogue" data-es-idx="${di}">✕</button>
+                </div>`,
+                )
+                .join("")}
+            </div>
+
+            <!-- EFFECTS -->
+            <div class="es-sub-section">
+              <div class="es-sub-head">
+                <span>Effects (${(branch.effects || []).length})</span>
+                <button type="button" class="es-btn is-sm is-emerald" data-es-pick="effect" data-es-pick-fx-path="${esc(branchPath)}.effects">+ Add Effect</button>
+              </div>
+              ${(branch.effects || []).length === 0 ? `<div class="es-empty-note">No direct effects — add heals, money, items, abilities, or biome warps.</div>` : ""}
+              ${(branch.effects || []).map((fx, fi) => renderEffectSentenceRow(fx, fi, `${branchPath}.effects`, enc)).join("")}
+            </div>
+
+            <!-- INLINE BATTLE BLOCK -->
+            <div class="es-sub-section">
+              <div class="es-sub-head">
+                <span>⚔ Battle & Twists</span>
+                <button type="button" class="es-btn is-sm ${branch.battle ? "is-danger" : "is-gold"}" data-es-battle-toggle="${esc(branchPath)}">
+                  ${branch.battle ? "Remove Battle" : "+ Trigger Battle"}
+                </button>
+              </div>
+              ${
+                branch.battle
+                  ? `
+                <div class="es-battle-panel">
+                  <div class="es-picker-strip">
+                    ${[
+                      ["WILD_SINGLE", "Wild"],
+                      ["WILD_DOUBLE", "Double"],
+                      ["BOSS", "Boss"],
+                      ["TRAINER", "Trainer"],
+                      ["CUSTOM_TRAINER", "★ Custom Boss"],
+                    ]
+                      .map(
+                        ([k, l]) =>
+                          `<button type="button" class="es-mini-pill ${branch.battle.kind === k ? "is-on" : ""}" data-es-set-bkind="${esc(branchPath)}.battle:${k}">${l}</button>`,
+                      )
+                      .join("")}
+                  </div>
+                  ${
+                    branch.battle.kind === "CUSTOM_TRAINER" || branch.battle.kind === "TRAINER"
+                      ? `
+                    <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+                      <button type="button" class="es-visual-chip is-lg" data-es-pick="trainer" data-es-pick-battle-trainer="${esc(branchPath)}.battle">
+                        <span>🧢 ${esc(branch.battle.kind === "CUSTOM_TRAINER" ? (branch.battle.customTrainerKey ? `★ ${branch.battle.customTrainerKey}` : "Choose Custom Trainer…") : humanize(trainerClasses[branch.battle.trainerType ?? 0]?.name || "Trainer"))}</span>
+                      </button>
+                      <div class="es-field" style="width:92px;"><label>Lvl +/-</label><input type="number" data-es-path="${branchPath}.battle.levelAdditiveModifier" value="${esc(branch.battle.levelAdditiveModifier ?? 0)}" /></div>
+                    </div>`
+                      : ""
+                  }
+                  ${
+                    branch.battle.kind === "CUSTOM_TRAINER"
+                      ? ""
+                      : `
+                    <div class="es-sub-head" style="margin-top:8px;">
+                      <span>Enemy Pokémon (${(branch.battle.enemies || []).length})</span>
+                      <button type="button" class="es-btn is-sm is-emerald" data-es-enemy-add="${esc(branchPath)}.battle.enemies">+ Add Enemy</button>
+                    </div>
+                    ${(branch.battle.enemies || [])
+                      .map((en, ei) => {
+                        const ep = `${branchPath}.battle.enemies.${ei}`;
+                        const enLabel = en.varRef ? `Rolled {{${en.varRef}}}` : speciesName(en.speciesId ?? 150);
+                        return `
+                        <div class="es-enemy-card">
+                          <div class="es-enemy-top">
+                            <button type="button" class="es-visual-chip" data-es-pick="species" data-es-pick-path="${ep}.speciesId" data-es-pick-var-path="${ep}.varRef" data-es-pick-vars="${esc(monVars.join(","))}">
+                              ${en.varRef ? "🎲" : P().pokemonSpriteHtml(speciesById.get(en.speciesId ?? 150), en.speciesId ?? 150, 28, Boolean(en.shiny))}
+                              <span>${esc(enLabel)}</span>
+                            </button>
+                            <div style="display:flex;gap:5px;align-items:center;">
+                              <span class="es-muted">Bars</span><input type="number" class="es-inline-num" min="1" max="8" data-es-path="${ep}.bossSegments" value="${esc(en.bossSegments ?? 3)}" />
+                              <span class="es-muted">Omni+</span><input type="number" class="es-inline-num" min="0" max="6" data-es-path="${ep}.omniBoost" value="${esc(en.omniBoost ?? 0)}" />
+                              <button type="button" class="es-icon-del" data-es-enemy-del="${esc(branchPath)}.battle.enemies" data-es-idx="${ei}">✕</button>
+                            </div>
+                          </div>
+                          <div class="es-enemy-chips">
+                            <button type="button" class="es-visual-chip is-xs" data-es-pick="ability" data-es-pick-path="${ep}.abilityId">
+                              Ability: ${esc(en.abilityId ? abilityName(en.abilityId) : "Default")}
+                            </button>
+                            <button type="button" class="es-visual-chip is-xs" data-es-pick="ability" data-es-pick-path="${ep}.innateAbilityId">
+                              Innate: ${esc(en.innateAbilityId ? abilityName(en.innateAbilityId) : "Default")}
+                            </button>
+                          </div>
+                        </div>`;
+                      })
+                      .join("")}`
+                  }
+
+                  <div class="es-sub-lbl" style="margin-top:8px;">Battle Twists</div>
+                  <div class="es-chip-grid">
+                    <button type="button" class="es-chip ${branch.battle.twists?.oneVsOneTrial ? "is-on" : ""}" data-es-toggle-bool="${branchPath}.battle.twists.oneVsOneTrial">⚔ 1v1 Trial Duel</button>
+                    <button type="button" class="es-chip ${branch.battle.twists?.nonLethalSpar ? "is-on" : ""}" data-es-toggle-bool="${branchPath}.battle.twists.nonLethalSpar">🛡 Non-Lethal Spar</button>
+                    <button type="button" class="es-chip ${branch.battle.twists?.catchAllowed === false ? "" : "is-on"}" data-es-toggle-bool="${branchPath}.battle.twists.catchAllowed">⚪ Catchable</button>
+                    <button type="button" class="es-chip ${branch.battle.twists?.fleeAllowed === false ? "" : "is-on"}" data-es-toggle-bool="${branchPath}.battle.twists.fleeAllowed">🏃 Fleeable</button>
+                    ${arenaTags
+                      .slice(0, 8)
+                      .map(tag => {
+                        const on = (branch.battle.twists?.arenaTags || []).some(a => a.tag === tag.key);
+                        return `<button type="button" class="es-chip ${on ? "is-on" : ""}" data-es-toggle-arena-tag="${esc(branchPath)}.battle.twists.arenaTags" data-es-tag="${tag.key}" data-es-side="${tag.side}">${esc(tag.label)}</button>`;
+                      })
+                      .join("")}
+                  </div>
+                  <div class="es-grid-2" style="margin-top:6px;">
+                    <div class="es-field"><label>Weather</label><select data-es-num="${branchPath}.battle.twists.weather">${weathers.map(w => `<option value="${w.id}" ${w.id === (branch.battle.twists?.weather ?? 0) ? "selected" : ""}>${esc(w.label)}</option>`).join("")}</select></div>
+                    <div class="es-field"><label>Terrain</label><select data-es-num="${branchPath}.battle.twists.terrain">${terrains.map(t => `<option value="${t.id}" ${t.id === (branch.battle.twists?.terrain ?? 0) ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></div>
+                  </div>
+                  <div class="es-grid-2" style="margin-top:6px;">
+                    <div class="es-field"><label>Victory (KO) Loot Tier</label>
+                      <select data-es-tier-arr="${branchPath}.battle.onWinKO.rewards.guaranteedTiers">
+                        <option value="">Default</option>
+                        ${["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"].map(t => `<option value="${t}" ${branch.battle.onWinKO?.rewards?.guaranteedTiers?.[0] === t ? "selected" : ""}>${t}</option>`).join("")}
+                      </select>
+                    </div>
+                    <div class="es-field"><label>Victory (Catch) Split Line</label>
+                      <input type="text" data-es-single-beat="${branchPath}.battle.onWinCatch.dialogue" value="${esc(branch.battle.onWinCatch?.dialogue?.[0]?.text || "")}" placeholder="Optional catch dialogue" />
+                    </div>
+                  </div>
+                </div>`
+                  : ""
+              }
+            </div>
+
+            <!-- INLINE REWARD SHOP BLOCK -->
+            <div class="es-sub-section">
+              <div class="es-sub-head">
+                <span>🎁 Reward Shop</span>
+                <button type="button" class="es-btn is-sm ${branch.rewards ? "is-danger" : "is-emerald"}" data-es-rewards-toggle="${esc(branchPath)}">
+                  ${branch.rewards ? "Remove Shop" : "+ Open Reward Shop"}
+                </button>
+              </div>
+              ${
+                branch.rewards
+                  ? `
+                <div class="es-reward-panel">
+                  <div class="es-chip-grid" style="margin-bottom:6px;">
+                    ${(branch.rewards.guaranteedItemKeys || []).map((k, ki) => `<span class="es-visual-chip">${P().itemSpriteHtml(k, getCustomItemsFn(), 1)} ${esc(itemDisplayName(k))} <button type="button" class="es-chip-x" data-es-arr-rem="${branchPath}.rewards.guaranteedItemKeys" data-es-idx="${ki}">✕</button></span>`).join("")}
+                    <button type="button" class="es-btn is-sm" data-es-pick="item" data-es-pick-push="${branchPath}.rewards.guaranteedItemKeys">+ Guaranteed Item / ★ Relic</button>
+                  </div>
+                  <div class="es-grid-2">
+                    <div class="es-field"><label>Guaranteed Tier</label>
+                      <select data-es-tier-arr="${branchPath}.rewards.guaranteedTiers">
+                        <option value="">Any / Standard</option>
+                        ${["COMMON", "GREAT", "ULTRA", "ROGUE", "MASTER"].map(t => `<option value="${t}" ${branch.rewards.guaranteedTiers?.[0] === t ? "selected" : ""}>${t}</option>`).join("")}
+                      </select>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:4px;justify-content:center;font-size:11.5px;">
+                      <label><input type="checkbox" data-es-bool="${branchPath}.rewards.fillRemaining" ${branch.rewards.fillRemaining === false ? "" : "checked"} /> Fill remaining slots</label>
+                      <label><input type="checkbox" data-es-bool="${branchPath}.rewards.allowReroll" ${branch.rewards.allowReroll === false ? "" : "checked"} /> Allow reroll</label>
+                    </div>
+                  </div>
+                </div>`
+                  : ""
+              }
+            </div>
+          `
+              : ""
+          }
         </div>
       </div>`;
   }
 
-  function renderContent(root) {
-    rootEl = root;
-    const enc = getSelected();
-    const slugs = Object.keys(current).sort();
-    const filteredSlugs = slugs.filter(s => {
-      if (!searchQuery) {
-        return true;
-      }
-      const e = current[s];
-      return `${s} ${e.title} ${e.id} ${e.tier}`.toLowerCase().includes(searchQuery.toLowerCase());
-    });
+  function renderStageStoryInspector(enc) {
+    const actors = enc.stage?.actors || [];
+    const monVars = (enc.variables || []).filter(v => v.kind === "rolledPokemon").map(v => v.name);
+    const itemVars = (enc.variables || []).filter(v => v.kind === "rolledItem").map(v => v.name);
 
-    const lint = enc ? window.erEncounterCore.lintEncounter(enc, current) : { ok: true, errors: [], warnings: [] };
-    const tokens = enc ? getPreviewTokens(enc) : {};
-    const interp = s => window.erEncounterCore.interpolateTokens(s, tokens);
-    const previewBiome = enc
-      ? (catalog?.biomes || []).find(b => b.id === (enc.stage?.previewBiome ?? enc.biomes?.[0] ?? 5))
-      : null;
-    const bgUrl = previewBiome ? `${RAW_ASSETS}/images/arenas/${previewBiome.bgKey}_bg.png` : "";
-    const activeOpt = enc ? getActiveOption(enc) : null;
-    const isDirtyEnc = enc ? JSON.stringify(current[enc.slug]) !== JSON.stringify(baseline[enc.slug]) : false;
-
-    const mergedAbilities = allMergedAbilities();
-    const mergedItems = allMergedItems();
-
-    root.innerHTML = `
-      <datalist id="es-species-dl">${speciesList
-        .slice(0, 1200)
-        .map(s => `<option value="${s.id}">${esc(s.name)}</option>`)
-        .join("")}</datalist>
-      <datalist id="es-moves-dl">${movesList
-        .slice(0, 1000)
-        .map(m => `<option value="${m.id}">${esc(m.name)}</option>`)
-        .join("")}</datalist>
-      <datalist id="es-abilities-dl">${mergedAbilities
-        .slice(0, 1400)
-        .map(a => `<option value="${a.id}">${esc(a.name)}</option>`)
-        .join("")}</datalist>
-      <datalist id="es-items-dl">${mergedItems
-        .slice(0, 500)
-        .map(i => `<option value="${esc(i.key)}">${esc(i.label)}</option>`)
-        .join("")}</datalist>
-
-      <div class="es-shell">
-        <!-- LEFT RAIL -->
-        <aside class="es-panel">
-          <div class="es-rail-head">
-            <h3 class="es-rail-title">
-              <span>Encounters</span>
-              <span style="font-size:11px;font-family:var(--bf-font-num);color:var(--bf-text-3);">${slugs.length}</span>
-            </h3>
-            <div class="es-rail-actions">
-              <button type="button" class="es-btn is-emerald is-sm" data-es-new="1">+ Blank</button>
-              <button type="button" class="es-btn is-gold is-sm" data-es-vault-open="1">✦ Vault (8)</button>
-            </div>
-            <input type="search" class="es-search" placeholder="Filter encounters…" data-es-search="1" value="${esc(searchQuery)}" />
+    return `
+      <div class="es-insp-scroll">
+        <!-- STORY & DIALOGUE BOX -->
+        <div class="es-card">
+          <div class="es-card-h"><span>Encounter Story & Dialogue Box</span></div>
+          <div class="es-field">
+            <label>Description <span class="es-meter ${(enc.description || "").length > 140 ? "is-over" : ""}" data-es-desc-meter="1">${(enc.description || "").length}/140</span></label>
+            <textarea data-es-live="1" data-es-path="description">${esc(enc.description)}</textarea>
+            ${renderTokenChips(enc, "description")}
           </div>
-          <div class="es-list">
-            ${filteredSlugs.length === 0 ? `<div style="padding:14px 8px;text-align:center;font-size:12px;color:var(--bf-text-3);">No custom encounters yet.<br/>Open <strong>✦ Vault</strong> to clone a template!</div>` : ""}
-            ${filteredSlugs
-              .map(slug => {
-                const item = current[slug];
-                const dirty = JSON.stringify(item) !== JSON.stringify(baseline[slug]);
-                return `
-                <button type="button" class="es-card-item ${slug === selectedSlug ? "is-selected" : ""}" data-es-select="${esc(slug)}">
-                  <div class="es-card-top">
-                    <span class="es-card-name">${dirty ? "● " : ""}${esc(item.title || slug)}</span>
-                    <span class="es-pill ${item.enabled ? "is-live" : "is-draft"}">${item.enabled ? "LIVE" : "DRAFT"}</span>
+          <div class="es-field">
+            <label>Choice Prompt Question</label>
+            <input type="text" data-es-live="1" data-es-path="query" value="${esc(enc.query)}" />
+          </div>
+        </div>
+
+        <!-- CAST ON STAGE (VISUAL CARDS + PICKERS!) -->
+        <div class="es-card">
+          <div class="es-card-h">
+            <span>Cast on Stage (${actors.length}/4)</span>
+            ${actors.length < 4 ? `<button type="button" class="es-btn is-sm is-emerald" data-es-pop="addCast">+ Add Cast</button>` : ""}
+          </div>
+          <div class="es-muted">Tip: Click &amp; drag any sprite directly on the Stage to position it!</div>
+          ${actors
+            .map((a, idx) => {
+              const p = `stage.actors.${idx}`;
+              const isSel = idx === selectedActorIdx;
+              let pickerBtn = "";
+              if (a.kind === "species") {
+                const nm = a.varRef ? `Rolled {{${a.varRef}}}` : speciesName(a.speciesId ?? 25);
+                pickerBtn = `<button type="button" class="es-btn is-gold is-sm" data-es-pick="species" data-es-pick-path="${p}.speciesId" data-es-pick-var-path="${p}.varRef" data-es-pick-vars="${esc(monVars.join(","))}">Choose Pokémon: ${esc(nm)} ▾</button>
+                <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.isShiny" ${a.isShiny ? "checked" : ""} /> Shiny ★</label>`;
+              } else if (a.kind === "trainer" || a.kind === "customTrainer") {
+                pickerBtn = `<button type="button" class="es-btn is-gold is-sm" data-es-pick="trainer" data-es-pick-actor-trainer="${idx}">Choose Trainer: ${esc(trainerDisplayName(a))} ▾</button>
+                ${a.kind === "trainer" ? `<label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.female" ${a.female ? "checked" : ""} /> Female</label>` : ""}`;
+              } else if (a.kind === "item") {
+                const nm = a.varRef ? `Rolled {{${a.varRef}}}` : itemDisplayName(a.itemKey);
+                pickerBtn = `<button type="button" class="es-btn is-gold is-sm" data-es-pick="item" data-es-pick-path="${p}.itemKey" data-es-pick-var-path="${p}.varRef" data-es-pick-vars="${esc(itemVars.join(","))}">Choose Item: ${esc(nm)} ▾</button>`;
+              } else if (a.kind === "customSprite") {
+                pickerBtn = `<label class="es-btn is-gold is-sm" style="cursor:pointer;">Upload PNG / WebP<input type="file" accept="image/png,image/webp" data-es-sprite-upload="${idx}" style="display:none;" /></label>`;
+              }
+
+              return `
+              <div class="es-cast-card ${isSel ? "is-selected" : ""}" data-es-select-actor="${idx}">
+                <div class="es-cast-thumb">${renderActorVisual(a, enc, 50)}</div>
+                <div class="es-cast-info">
+                  <div class="es-cast-top">
+                    <span class="es-pill is-draft">${esc(humanize(a.kind))}</span>
+                    <div style="display:flex;gap:4px;">
+                      ${actors.length > 1 ? `<button type="button" class="es-icon-del" data-es-actor-del="${idx}">✕</button>` : ""}
+                    </div>
                   </div>
-                  <div class="es-card-meta">
-                    <span class="es-pill tier-${esc(item.tier)}">${esc(item.tier)}</span>
-                    <span>#${item.id}</span>
-                    <span>${(item.options || []).length} opts</span>
+                  <div class="es-cast-pick-row">${pickerBtn}</div>
+                  <div class="es-cast-sliders">
+                    <label>Size <strong>${(a.scale ?? 1).toFixed(1)}×</strong><input type="range" min="0.5" max="2.2" step="0.1" data-es-path="${p}.scale" value="${esc(a.scale ?? 1)}" /></label>
+                    <span class="es-muted">Pos (${Math.round(a.x || 0)}, ${Math.round(a.y || 0)})</span>
                   </div>
-                </button>`;
-              })
+                </div>
+              </div>`;
+            })
+            .join("")}
+        </div>
+
+        <!-- INTRO CUE & OPENING DIALOGUE -->
+        <div class="es-card">
+          <div class="es-card-h">
+            <span>Opening Cutscene & Cue</span>
+            <button type="button" class="es-btn is-sm" data-es-dialogue-add="introDialogue">+ Opening Line</button>
+          </div>
+          <div class="es-picker-strip">
+            ${[
+              ["NONE", "No Cue"],
+              ["EXCLAMATION", "! Exclamation Pop"],
+              ["CRY_FIRST_MON", "🔊 Pokémon Cry"],
+            ]
+              .map(
+                ([k, l]) =>
+                  `<button type="button" class="es-mini-pill ${(enc.stage?.introCue || "NONE") === k ? "is-on" : ""}" data-es-set-cue="${k}">${l}</button>`,
+              )
               .join("")}
           </div>
-        </aside>
+          ${(enc.introDialogue || [])
+            .map(
+              (b, i) => `
+            <div class="es-beat-row">
+              <input type="text" class="es-beat-spk" data-es-path="introDialogue.${i}.speaker" value="${esc(b.speaker || "")}" placeholder="Speaker (opt)" />
+              <input type="text" class="es-beat-txt" data-es-path="introDialogue.${i}.text" value="${esc(b.text || "")}" placeholder="Opening dialogue…" />
+              <button type="button" class="es-icon-del" data-es-dialogue-del="introDialogue" data-es-idx="${i}">✕</button>
+            </div>`,
+            )
+            .join("")}
+        </div>
+      </div>`;
+  }
 
-        <!-- CENTER STAGE -->
-        <section class="es-center">
+  function renderSimInspector(enc, lint) {
+    const preset = MOCK_PARTIES.find(p => p.id === sim.presetId) || MOCK_PARTIES[1];
+    const interp = s => C().interpolateTokens(s, sim.tokens);
+
+    return `
+      <div class="es-insp-scroll">
+        <div class="es-card is-sim">
+          <div class="es-card-h">
+            <span>Playtest Walkthrough</span>
+            <button type="button" class="es-btn is-sm is-gold" data-es-sim-reset="1">↻ Restart</button>
+          </div>
+          <div class="es-chip-grid">
+            ${MOCK_PARTIES.map(mp => `<button type="button" class="es-chip ${mp.id === sim.presetId ? "is-on" : ""}" data-es-sim-preset="${mp.id}">${esc(mp.label)}</button>`).join("")}
+          </div>
+          <div class="es-sim-stats">
+            <span>Wave ${preset.wave}</span>
+            <span>₽ ${sim.money.toLocaleString()}</span>
+            <span>Avg HP ${sim.partyHp}%</span>
+            ${sim.warpedBiome ? `<span style="color:#7dd3fc;">→ ${esc(sim.warpedBiome)}</span>` : ""}
+          </div>
+
           ${
-            enc
+            sim.stage === "intro"
               ? `
-            <div class="es-panel es-topbar">
-              <div class="es-topbar-left">
-                <h2 class="es-topbar-title">${esc(enc.title)}</h2>
-                <span class="es-pill tier-${esc(enc.tier)}">${esc(enc.tier)}</span>
-                <span style="font-size:11px;font-family:var(--bf-font-num);color:var(--bf-text-3);">#${enc.id}</span>
-              </div>
-              <div class="es-topbar-actions">
-                <button type="button" class="es-btn is-sm ${enc.enabled ? "is-emerald" : ""}" data-es-toggle-enabled="1" title="Draft encounters don't spawn randomly, but can still be playtested via ?testEncounter">
-                  ${enc.enabled ? "● LIVE IN POOL" : "○ DRAFT (TEST ONLY)"}
-                </button>
-                <button type="button" class="es-pill ${lint.errors.length > 0 ? "is-err" : lint.warnings.length > 0 ? "is-warn" : "is-ok"}" style="cursor:pointer;" data-es-tab="sim">
-                  ${lint.errors.length > 0 ? `${lint.errors.length} Err` : "✓ 0 Err"}${lint.warnings.length > 0 ? ` · ${lint.warnings.length} Warn` : ""}
-                </button>
-                <button type="button" class="es-btn is-sm is-gold" data-es-test-staging="1" title="${isDirtyEnc ? "Save & Deploy first to playtest latest edits on staging" : "Launch elite-redux-staging.pages.dev straight into this encounter"}">
-                  ▶ Test Live in Staging
-                </button>
-                <button type="button" class="es-btn is-sm" data-es-dup="1" title="Duplicate encounter">⧉</button>
-                <button type="button" class="es-btn is-sm is-danger" data-es-del="1" title="Delete encounter">🗑</button>
-              </div>
-            </div>
+            <div class="es-row-card">
+              <div style="font-size:11px;color:var(--bf-gold);font-weight:700;">Opening Line ${sim.introStep + 1}/${(enc.introDialogue || []).length}</div>
+              <div style="font-size:12.5px;">${esc(interp(enc.introDialogue[sim.introStep]?.text || ""))}</div>
+              <button type="button" class="es-btn is-sm is-emerald" data-es-sim-next-intro="1">Continue →</button>
+            </div>`
+              : ""
+          }
 
-            <div class="es-panel es-stage-wrap">
-              <div class="es-stage-canvas">
+          ${
+            sim.stage === "menu"
+              ? `
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              ${(enc.options || [])
+                .map((o, idx) => {
+                  const pOk = evalSimReqGroup(o.primaryRequirements, preset);
+                  const sOk = evalSimReqGroup(o.specialRequirements, preset);
+                  const locked = (o.mode === "DISABLED_OR_DEFAULT" || o.mode === "DISABLED_OR_SPECIAL") && !pOk;
+                  const gold = (o.mode === "DEFAULT_OR_SPECIAL" || o.mode === "DISABLED_OR_SPECIAL") && sOk && !locked;
+                  return `<button type="button" class="es-btn ${gold ? "is-gold" : ""}" style="justify-content:space-between;${locked ? "opacity:.48;" : ""}" data-es-sim-opt="${idx}">
+                  <span>${idx + 1}. ${esc(interp(o.label))}</span>
+                  <span style="font-size:10px;">${locked ? "🔒 LOCKED" : gold ? "★ GOLD" : "CHOOSE →"}</span>
+                </button>`;
+                })
+                .join("")}
+            </div>`
+              : ""
+          }
+
+          ${
+            sim.stage === "rng" && sim.pendingRngEntries
+              ? `
+            <div class="es-sub-lbl" style="color:var(--bf-gold-hi);">Force Any Chance Outcome:</div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              ${sim.pendingRngEntries.map((e, ri) => `<button type="button" class="es-btn is-gold" data-es-sim-force-rng="${ri}">🎲 Force ${e.weight}% — ${esc(e.label)}</button>`).join("")}
+            </div>`
+              : ""
+          }
+
+          ${
+            sim.stage === "sub" && sim.pendingSubChoice
+              ? `
+            <div class="es-sub-lbl" style="color:#7dd3fc;">${esc(interp(sim.pendingSubChoice.prompt))} (${sim.subDepth}/${sim.pendingSubChoice.maxDepth || 3})</div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              ${(sim.pendingSubChoice.choices || []).map((c, ci) => `<button type="button" class="es-btn" data-es-sim-sub="${ci}">${esc(interp(c.label))}${c.continueLoop ? " ↻" : ""}</button>`).join("")}
+            </div>`
+              : ""
+          }
+
+          <div class="es-sim-log">
+            ${sim.log.length === 0 ? `<span class="es-muted">Click through your encounter above to verify every branch!</span>` : sim.log.map(line => `<div>${esc(line)}</div>`).join("")}
+          </div>
+        </div>
+
+        <div class="es-card">
+          <div class="es-card-h">
+            <span>Safety & Reachability Checks</span>
+            <span class="es-pill ${lint.errors.length > 0 ? "is-err" : lint.warnings.length > 0 ? "is-warn" : "is-ok"}">
+              ${lint.errors.length > 0 ? `${lint.errors.length} Fix` : "✓ Ready"}${lint.warnings.length > 0 ? ` · ${lint.warnings.length} Tip` : ""}
+            </span>
+          </div>
+          ${lint.errors.length === 0 && lint.warnings.length === 0 ? `<div style="font-size:12px;color:#6ee7b7;">✓ No soft-locks, broken tokens, or invalid references detected.</div>` : ""}
+          ${lint.errors.map(e => `<div class="es-lint-item is-err"><div><strong>${esc(e.code)}</strong>: ${esc(e.message)}</div><button type="button" class="es-btn is-sm" data-es-jump-err="${esc(e.tab || "choice")}">Fix</button></div>`).join("")}
+          ${lint.warnings.map(w => `<div class="es-lint-item is-warn"><div><strong>${esc(w.code)}</strong>: ${esc(w.message)}</div></div>`).join("")}
+        </div>
+
+        <details class="es-card">
+          <summary style="cursor:pointer;font-size:11.5px;font-weight:700;color:var(--bf-text-2);">Raw Blueprint JSON</summary>
+          <pre style="margin:8px 0 0;max-height:200px;overflow:auto;font-size:10.5px;font-family:var(--bf-font-num);background:var(--bf-s0);padding:8px;border-radius:6px;">${esc(JSON.stringify(enc, null, 2))}</pre>
+        </details>
+      </div>`;
+  }
+
+  // -------------------------------------------------------------------------
+  // VIEW 2: Full-Width Visual Workbench
+  // -------------------------------------------------------------------------
+
+  function renderWorkbench(enc) {
+    const lint = C().lintEncounter(enc, current);
+    const tokens = getPreviewTokens(enc);
+    const interp = s => C().interpolateTokens(s, tokens);
+    const previewBiome = (catalog?.biomes || []).find(b => b.id === (enc.stage?.previewBiome ?? enc.biomes?.[0] ?? 5));
+    const bgUrl = previewBiome ? `${P().RAW_ASSETS}/images/arenas/${previewBiome.bgKey}_bg.png` : "";
+    const activeOpt = getActiveOption(enc);
+    const spawnReqCount = (enc.sceneRequirements?.items?.length || 0) + (enc.partyRequirements?.items?.length || 0);
+    const biomeLabel = enc.biomeMode === "CUSTOM" ? `${(enc.biomes || []).length} Biomes` : humanize(enc.biomeMode);
+
+    return `
+      <div class="es-workbench">
+        <!-- ROW 1: TOP STUDIO BAR -->
+        <div class="es-wb-bar">
+          <div class="es-wb-left">
+            <button type="button" class="es-btn is-sm" data-es-back-gallery="1">← Gallery</button>
+            <input type="text" class="es-wb-title-input" data-es-live="1" data-es-path="title" value="${esc(enc.title)}" aria-label="Encounter title" />
+            <span class="es-id-tag">#${enc.id}</span>
+          </div>
+          <div class="es-wb-right">
+            <button type="button" class="es-btn is-sm ${enc.enabled ? "is-emerald" : ""}" data-es-toggle-enabled="1" title="Draft encounters only launch via Test Live in Staging; Live encounters spawn in runs.">
+              ${enc.enabled ? "● Live in Pool" : "○ Draft"}
+            </button>
+            <button type="button" class="es-pill ${lint.errors.length > 0 ? "is-err" : lint.warnings.length > 0 ? "is-warn" : "is-ok"}" style="cursor:pointer;" data-es-insp="sim">
+              ${lint.errors.length > 0 ? `${lint.errors.length} Fix` : "✓ Ready"}
+            </button>
+            <button type="button" class="es-btn is-sm is-gold" data-es-test-staging="1">▶ Test Live in Staging</button>
+          </div>
+        </div>
+
+        <!-- ROW 2: RELIC FORGE METADATA PILL RIBBON -->
+        <div class="es-ribbon">
+          <button type="button" class="es-rib-pill ${openPopover === "tier" ? "is-open" : ""}" data-es-pop="tier">
+            <span class="es-dot tier-${esc(enc.tier)}"></span> ${esc(humanize(enc.tier))} · ${enc.weightMultiplier ?? 1}× ▾
+          </button>
+          <button type="button" class="es-rib-pill ${openPopover === "waves" ? "is-open" : ""}" data-es-pop="waves">
+            Waves ${enc.waveRange?.min ?? 15}–${enc.waveRange?.max ?? 165} · Max ${enc.maxPerRun ?? 1}/run ▾
+          </button>
+          <button type="button" class="es-rib-pill ${openPopover === "biomes" ? "is-open" : ""}" data-es-pop="biomes">
+            🗺 ${esc(biomeLabel)} ▾
+          </button>
+          <button type="button" class="es-rib-pill ${openPopover === "spawn" ? "is-open" : ""}" data-es-pop="spawn">
+            🎯 Spawn Rules${spawnReqCount ? ` (${spawnReqCount})` : ""} ▾
+          </button>
+          <button type="button" class="es-rib-pill ${openPopover === "vars" ? "is-open" : ""}" data-es-pop="vars">
+            🎲 Dynamic Vars (${(enc.variables || []).length}) ▾
+          </button>
+          <button type="button" class="es-rib-pill ${openPopover === "settings" ? "is-open" : ""}" data-es-pop="settings">
+            ⚙ Settings ▾
+          </button>
+        </div>
+
+        ${renderTopPopover(enc)}
+
+        <!-- ROW 3: MAIN 2-COLUMN VISUAL DIRECTOR -->
+        <div class="es-wb-grid">
+          <!-- LEFT: DIRECT-MANIPULATION STAGE + VISUAL CHOICE STORYBOARD -->
+          <div class="es-stage-col">
+            <div class="es-stage-frame">
+              <div class="es-stage-canvas" data-es-stage-canvas="1">
                 ${bgUrl ? `<img class="es-stage-bg" src="${esc(bgUrl)}" alt="" onerror="this.style.display='none'" />` : ""}
-                <div class="es-stage-tint"></div>
-                <div class="es-stage-badge-row">
-                  <span class="es-pill is-live" style="background:rgba(9,17,22,0.8);">${esc(previewBiome?.label || "Any Biome")} · W${enc.waveRange?.min || 15}–${enc.waveRange?.max || 165}</span>
-                  <span class="es-pill is-draft" style="background:rgba(9,17,22,0.8);">${esc(enc.biomeMode)} · 1:1 Preview</span>
+                <div class="es-stage-top-bar">
+                  <button type="button" class="es-stage-pill" data-es-pop="biomes">🗺 ${esc(previewBiome?.label || "Forest")} ▾</button>
+                  <button type="button" class="es-stage-pill is-gold" data-es-pop="addCast">+ Add Cast</button>
                 </div>
                 <div class="es-stage-actors">
                   ${(enc.stage?.actors || [])
                     .map((a, ai) => {
-                      const tFile = actorTrainerFile(a);
-                      const src = tFile ? "" : actorSpriteUrl(a, enc);
                       const style = `margin-left:${(a.x || 0) * 2}px;margin-bottom:${-(a.y || 0) * 1.5}px;transform:translateX(-50%) scale(${a.scale || 1});opacity:${a.alpha ?? 1};`;
                       return `
-                      <div class="es-actor-node ${ai === selectedActorIdx ? "is-selected" : ""}" style="${style}" data-es-select-actor="${ai}">
-                        ${
-                          tFile
-                            ? `<div class="es-trainer-frame" data-es-trainer-file="${esc(tFile)}"></div>`
-                            : src
-                              ? `<img src="${esc(src)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><div class="es-actor-fallback" style="display:none;">${esc(a.kind)}</div>`
-                              : `<div class="es-actor-fallback">${esc(a.kind)}</div>`
-                        }
+                      <div class="es-actor-node ${ai === selectedActorIdx && inspectorMode === "stage" ? "is-selected" : ""}" style="${style}" data-es-drag-actor="${ai}" title="Click to edit · Drag to move">
+                        ${renderActorVisual(a, enc, 94)}
                         ${a.hasShadow === false ? "" : `<div class="es-actor-shadow"></div>`}
                       </div>`;
                     })
                     .join("")}
                 </div>
                 <div class="es-hud-box">
-                  <div>
+                  <div class="es-hud-narrative" data-es-insp="stage" title="Click to edit Encounter Story">
                     <div class="es-hud-title">${esc(interp(enc.title))}</div>
                     <div class="es-hud-desc">${esc(interp(enc.description))}</div>
                     <div class="es-hud-query">${esc(interp(enc.query))}</div>
@@ -2020,7 +2097,7 @@
                     ${(enc.options || [])
                       .map(
                         (o, oi) => `
-                      <button type="button" class="es-hud-opt ${oi === activeOptionIdx ? "is-active" : ""} ${o.mode.includes("SPECIAL") ? "is-special" : ""} ${o.mode.startsWith("DISABLED") ? "is-disabled" : ""}" data-es-opt-select="${oi}">
+                      <button type="button" class="es-hud-opt ${oi === activeOptionIdx ? "is-active" : ""} ${o.mode.includes("SPECIAL") ? "is-special" : ""} ${o.mode.startsWith("DISABLED") ? "is-disabled" : ""}" data-es-hud-opt="${oi}">
                         ${oi + 1}. ${esc(interp(o.label))}
                       </button>`,
                       )
@@ -2033,142 +2110,347 @@
                 activeOpt
                   ? `
                 <div class="es-hud-tooltip">
-                  <div style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--bf-gold);margin-bottom:3px;">
-                    Option ${activeOptionIdx + 1} Live Tooltip (${esc(activeOpt.tooltipMode)})
-                  </div>
-                  ${renderTooltipHtml(window.erEncounterCore.deriveOptionTooltip(activeOpt, activeBranchCtx === "special"), tokens)}
+                  <span class="es-tip-k">HOVER PREVIEW · CHOICE ${activeOptionIdx + 1}</span>
+                  <div class="es-tip-lines">${renderTooltipHtml(C().deriveOptionTooltip(activeOpt, activeBranchCtx === "special"), tokens)}</div>
                 </div>`
                   : ""
               }
+            </div>
 
-              <div class="es-pulse-strip">
-                <div class="es-pulse-cell">
-                  <span class="es-pulse-k">Rolled Variables</span>
-                  <span class="es-pulse-v">${(enc.variables || []).length > 0 ? (enc.variables || []).map(v => `<code>{{${esc(v.name)}}}</code> = ${esc(tokens[v.name] || "?")}`).join(" · ") : "None"}</span>
-                </div>
-                <div class="es-pulse-cell">
-                  <span class="es-pulse-k">Option Branches</span>
-                  <span class="es-pulse-v">${(enc.options || []).map((o, i) => `${i + 1}. ${esc(o.outcome?.kind || "DIRECT")}${o.mode.includes("SPECIAL") ? " ★" : ""}`).join(" · ")}</span>
-                </div>
+            <!-- VISUAL CHOICE STORYBOARD -->
+            <div class="es-storyboard">
+              <div class="es-sb-head">
+                <h4>Player Choices (${(enc.options || []).length}/4)</h4>
+                ${(enc.options || []).length < 4 ? `<button type="button" class="es-btn is-sm is-emerald" data-es-opt-add="1">+ Add Choice</button>` : ""}
+              </div>
+              <div class="es-story-list">
+                ${(enc.options || [])
+                  .map((o, oi) => {
+                    const isActive = oi === activeOptionIdx && inspectorMode === "choice";
+                    const modeBadge =
+                      o.mode === "DEFAULT"
+                        ? `<span class="es-pill is-ok">Always</span>`
+                        : o.mode === "DISABLED_OR_DEFAULT"
+                          ? `<span class="es-pill is-draft">🔒 Conditional</span>`
+                          : `<span class="es-pill tier-ULTRA">★ Gold Special</span>`;
+                    let flowHtml = "";
+                    if (o.outcome?.kind === "DIRECT") {
+                      flowHtml = describeBranchFlowPills(o.outcome.branch, tokens).join(
+                        `<span class="es-arrow">→</span>`,
+                      );
+                    } else if (o.outcome?.kind === "WEIGHTED_RNG") {
+                      flowHtml = (o.outcome.entries || [])
+                        .map(e => `<span class="es-flow-pill is-gold">🎲 ${e.weight}% ${esc(e.label)}</span>`)
+                        .join(" ");
+                    } else if (o.outcome?.kind === "SUB_CHOICE") {
+                      flowHtml = `<span class="es-flow-pill is-gold">↻ Push-Your-Luck (${(o.outcome.choices || []).length} sub-choices)</span>`;
+                    }
+                    return `
+                    <button type="button" class="es-story-card ${isActive ? "is-active" : ""}" data-es-story-opt="${oi}">
+                      <div class="es-story-top">
+                        <span class="es-story-num">${oi + 1}</span>
+                        <span class="es-story-title">${esc(interp(o.label))}</span>
+                        ${modeBadge}
+                      </div>
+                      <div class="es-story-flow">${flowHtml}</div>
+                    </button>`;
+                  })
+                  .join("")}
               </div>
             </div>
-          `
-              : `
-            <div class="es-panel es-empty-hero">
-              <h3>Mystery Encounter Studio</h3>
-              <p>Design Co-op-safe roguelike encounters with visual stage framing, rolled variables, Battle Twists (1v1 Trials, Non-Lethal Sparring, Weather/Terrain/Rooms), Cross-Studio rewards, and 1-click live Staging playtesting.</p>
-              <div style="display:flex;gap:10px;">
-                <button type="button" class="es-btn is-gold" data-es-vault-open="1">✦ Browse 8 Archetype Templates</button>
-                <button type="button" class="es-btn is-emerald" data-es-new="1">+ Create Blank Encounter</button>
-              </div>
-            </div>
-          `
-          }
-        </section>
+          </div>
 
-        <!-- RIGHT WORKBENCH -->
-        <aside class="es-panel">
-          ${
-            enc
-              ? `
-            <div class="es-tabs">
-              <button type="button" class="es-tab-btn ${activeSubTab === "spawn" ? "is-active" : ""}" data-es-tab="spawn">1. Spawn</button>
-              <button type="button" class="es-tab-btn ${activeSubTab === "stage" ? "is-active" : ""}" data-es-tab="stage">2. Stage</button>
-              <button type="button" class="es-tab-btn ${activeSubTab === "choices" ? "is-active" : ""}" data-es-tab="choices">3. Choices</button>
-              <button type="button" class="es-tab-btn ${activeSubTab === "battle" ? "is-active" : ""}" data-es-tab="battle">4. Battle</button>
-              <button type="button" class="es-tab-btn ${activeSubTab === "sim" ? "is-active" : ""}" data-es-tab="sim">5. Sim${lint.errors.length > 0 ? ` (${lint.errors.length})` : ""}</button>
+          <!-- RIGHT: 3-MODE CONTEXTUAL INSPECTOR -->
+          <aside class="es-insp-col">
+            <div class="es-insp-tabs">
+              <button type="button" class="es-insp-tab ${inspectorMode === "choice" ? "is-active" : ""}" data-es-insp="choice">Choice ${activeOptionIdx + 1}</button>
+              <button type="button" class="es-insp-tab ${inspectorMode === "stage" ? "is-active" : ""}" data-es-insp="stage">Stage &amp; Story</button>
+              <button type="button" class="es-insp-tab ${inspectorMode === "sim" ? "is-active" : ""}" data-es-insp="sim">Playtest${lint.errors.length > 0 ? ` (${lint.errors.length})` : ""}</button>
             </div>
-            <div class="es-tab-body">
-              ${activeSubTab === "spawn" ? renderTabSpawn(enc) : ""}
-              ${activeSubTab === "stage" ? renderTabStage(enc) : ""}
-              ${activeSubTab === "choices" ? renderTabChoices(enc) : ""}
-              ${activeSubTab === "battle" ? renderTabBattle(enc) : ""}
-              ${activeSubTab === "sim" ? renderTabSim(enc, lint) : ""}
-            </div>
-          `
-              : `<div class="es-empty-hero"><p>Select or create an encounter on the left to start authoring.</p></div>`
-          }
-        </aside>
-      </div>
-      ${renderVaultModal()}
-    `;
-    hydrateTrainerSprites(root);
+            ${inspectorMode === "choice" ? renderChoiceInspector(enc) : ""}
+            ${inspectorMode === "stage" ? renderStageStoryInspector(enc) : ""}
+            ${inspectorMode === "sim" ? renderSimInspector(enc, lint) : ""}
+          </aside>
+        </div>
+      </div>`;
+  }
+
+  function renderContent(root) {
+    rootEl = root;
+    const enc = getSelected();
+    if (viewMode === "workbench" && !enc) {
+      viewMode = "gallery";
+    }
+
+    root.innerHTML = `
+      <div class="es-root">
+        ${viewMode === "gallery" ? renderGalleryHome() : renderWorkbench(enc)}
+        ${P().renderModal(getPickerCtx())}
+      </div>`;
+
+    P().hydrateTrainerSprites(root);
+    bindStageDragging(root);
   }
 
   // -------------------------------------------------------------------------
-  // Deep Path Mutator Helpers
+  // Direct-Manipulation Mouse Dragging on Stage Actors
   // -------------------------------------------------------------------------
 
-  function setByPath(obj, pathStr, val) {
-    const parts = pathStr.split(".");
-    let ref = obj;
-    for (let i = 0; i < parts.length - 1; i++) {
-      const k = parts[i];
-      if (ref[k] === undefined || ref[k] === null) {
-        ref[k] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+  function bindStageDragging(root) {
+    const canvas = root.querySelector("[data-es-stage-canvas]");
+    if (!canvas) {
+      return;
+    }
+    canvas.addEventListener("pointerdown", e => {
+      const node = e.target.closest("[data-es-drag-actor]");
+      if (!node) {
+        return;
       }
-      ref = ref[k];
-    }
-    const last = parts.at(-1);
-    if (val === undefined) {
-      delete ref[last];
-    } else {
-      ref[last] = val;
-    }
-  }
-
-  function getByPath(obj, pathStr) {
-    return pathStr.split(".").reduce((acc, k) => (acc == null ? undefined : acc[k]), obj);
+      const idx = Number(node.dataset.esDragActor);
+      const enc = getSelected();
+      const actor = enc?.stage?.actors?.[idx];
+      if (!actor) {
+        return;
+      }
+      e.preventDefault();
+      dragState = {
+        idx,
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: actor.x || 0,
+        origY: actor.y || 0,
+        moved: false,
+        node,
+      };
+      const onMove = ev => {
+        if (!dragState) {
+          return;
+        }
+        const dx = ev.clientX - dragState.startX;
+        const dy = ev.clientY - dragState.startY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+          dragState.moved = true;
+        }
+        const nx = Math.max(-140, Math.min(140, Math.round(dragState.origX + dx / 2)));
+        const ny = Math.max(-60, Math.min(60, Math.round(dragState.origY + dy / 1.5)));
+        actor.x = nx;
+        actor.y = ny;
+        dragState.node.style.marginLeft = `${nx * 2}px`;
+        dragState.node.style.marginBottom = `${-ny * 1.5}px`;
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        const wasMoved = dragState?.moved;
+        dragState = null;
+        selectedActorIdx = idx;
+        inspectorMode = "stage";
+        if (wasMoved) {
+          notifyChange(true);
+        } else {
+          renderContent(rootEl);
+        }
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
   }
 
   // -------------------------------------------------------------------------
-  // Event Delegation (Click & Input)
+  // Event Handling (Delegated from app.js)
   // -------------------------------------------------------------------------
+
+  function createDefaultEffect(kind) {
+    if (kind === "giveMoney" || kind === "takeMoney") {
+      return { kind, amount: 500 };
+    }
+    if (kind === "healParty" || kind === "damageParty") {
+      return { kind, percent: 50, cureStatus: kind === "healParty" };
+    }
+    if (kind === "healTarget" || kind === "damageTarget") {
+      return { kind, target: "PICKED", percent: 50 };
+    }
+    if (kind === "grantAbility") {
+      return { kind, target: "PICKED", abilityId: 90, slot: "INNATE_1" };
+    }
+    if (kind === "giveHeldItem") {
+      return { kind, target: "LEAD", itemKey: "LEFTOVERS", count: 1 };
+    }
+    if (kind === "transmuteHeldItem") {
+      return { kind, target: "PICKED", newItemKey: "LEFTOVERS" };
+    }
+    if (kind === "givePersistentModifier") {
+      return { kind, modifierKey: "GOLDEN_POKEBALL", count: 1 };
+    }
+    if (kind === "addPokemonToParty") {
+      return { kind, speciesId: 151, levelOffset: 0 };
+    }
+    if (kind === "teachMove") {
+      return { kind, target: "PICKED", moveId: 85 };
+    }
+    if (kind === "warpNextBiome") {
+      return { kind, biomeId: 31 };
+    }
+    if (kind === "queueEncounter") {
+      return { kind, encounterId: 0, spawnPercent: 60 };
+    }
+    if (kind === "showMessage") {
+      return { kind, text: "A mysterious power stirs..." };
+    }
+    if (kind === "inflictStatus") {
+      return { kind, target: "LEAD", status: 1 };
+    }
+    if (kind === "cureStatus" || kind === "removeHeldItem") {
+      return { kind, target: "LEAD" };
+    }
+    if (kind === "changeNature") {
+      return { kind, target: "PICKED", nature: 3 };
+    }
+    if (kind === "grantLevels") {
+      return { kind, target: "LEAD", levels: 2 };
+    }
+    if (kind === "grantExp") {
+      return { kind, target: "ALL_PARTY", baseExp: 200 };
+    }
+    if (kind === "boostIVs") {
+      return { kind, target: "PICKED", amount: 5 };
+    }
+    if (kind === "changeFriendship") {
+      return { kind, target: "ALL_PARTY", delta: 15 };
+    }
+    return { kind };
+  }
+
+  function openVisualPickerFromButton(btn, enc) {
+    const kind = btn.dataset.esPick;
+    const varOptions = (btn.dataset.esPickVars || "").split(",").filter(Boolean);
+    const titles = {
+      species: "Choose a Pokémon",
+      trainer: "Choose a Trainer or ★ Custom Boss",
+      item: "Choose an Item or ★ Item Studio Relic",
+      ability: "Choose an Ability or ★ Ability Studio Custom",
+      move: "Choose a Move",
+      effect: "Add an Effect to This Choice",
+    };
+
+    P().open({
+      kind,
+      title: titles[kind] || "Select",
+      varOptions,
+      onPick: res => {
+        if (kind === "effect" && btn.dataset.esPickFxPath) {
+          const arr = getByPath(enc, btn.dataset.esPickFxPath) || [];
+          arr.push(createDefaultEffect(res.value));
+          setByPath(enc, btn.dataset.esPickFxPath, arr);
+          notifyChange(true);
+          return;
+        }
+        if (btn.dataset.esPickActorTrainer !== undefined) {
+          const idx = Number(btn.dataset.esPickActorTrainer);
+          const a = enc.stage.actors[idx];
+          if (a) {
+            if (res.customTrainerKey) {
+              a.kind = "customTrainer";
+              a.customTrainerKey = res.customTrainerKey;
+              a.trainerType = undefined;
+            } else {
+              a.kind = "trainer";
+              a.trainerType = Number(res.value);
+              a.customTrainerKey = undefined;
+            }
+            notifyChange(true);
+          }
+          return;
+        }
+        if (btn.dataset.esPickBattleTrainer) {
+          const battle = getByPath(enc, btn.dataset.esPickBattleTrainer);
+          if (battle) {
+            if (res.customTrainerKey) {
+              battle.kind = "CUSTOM_TRAINER";
+              battle.customTrainerKey = res.customTrainerKey;
+            } else {
+              battle.kind = "TRAINER";
+              battle.trainerType = Number(res.value);
+            }
+            notifyChange(true);
+          }
+          return;
+        }
+        if (btn.dataset.esPickPush) {
+          const arr = getByPath(enc, btn.dataset.esPickPush) || [];
+          if (res.value && !arr.includes(res.value)) {
+            arr.push(res.value);
+          }
+          setByPath(enc, btn.dataset.esPickPush, arr);
+          notifyChange(true);
+          return;
+        }
+        if (btn.dataset.esPickArr) {
+          setByPath(enc, btn.dataset.esPickArr, [res.value]);
+          notifyChange(true);
+          return;
+        }
+        if (btn.dataset.esPickNumArr) {
+          setByPath(enc, btn.dataset.esPickNumArr, [Number(res.value)]);
+          notifyChange(true);
+          return;
+        }
+        if (btn.dataset.esPickPath) {
+          const varPath = btn.dataset.esPickVarPath;
+          if (res.varRef && varPath) {
+            setByPath(enc, varPath, res.varRef);
+            setByPath(enc, btn.dataset.esPickPath, undefined);
+          } else {
+            if (varPath) {
+              setByPath(enc, varPath, undefined);
+            }
+            const val = kind === "item" ? res.value : Number(res.value);
+            setByPath(enc, btn.dataset.esPickPath, val);
+          }
+          notifyChange(true);
+        }
+      },
+    });
+    renderContent(rootEl);
+  }
 
   function handleClick(e) {
-    if (e.target.dataset?.esVaultBackdrop) {
-      showVaultModal = false;
-      renderContent(rootEl);
+    if (P().handleClick(e, () => renderContent(rootEl))) {
       return true;
     }
-    const btn = e.target.closest(
-      "[data-es-new],[data-es-vault-open],[data-es-vault-close],[data-es-clone-archetype],[data-es-select],[data-es-tab],[data-es-toggle-enabled],[data-es-dup],[data-es-del],[data-es-test-staging],[data-es-toggle-biome],[data-es-toggle-arr],[data-es-insert-token],[data-es-actor-add],[data-es-actor-del],[data-es-select-actor],[data-es-var-add],[data-es-var-del],[data-es-dialogue-add],[data-es-dialogue-del],[data-es-opt-select],[data-es-opt-add],[data-es-opt-del],[data-es-branch-ctx],[data-es-rng-add],[data-es-sub-add],[data-es-req-add],[data-es-req-del],[data-es-fx-add],[data-es-fx-del],[data-es-battle-toggle],[data-es-enemy-add],[data-es-enemy-del],[data-es-toggle-arena-tag],[data-es-rewards-toggle],[data-es-sim-reset],[data-es-sim-preset],[data-es-sim-next-intro],[data-es-sim-opt],[data-es-sim-force-rng],[data-es-sim-sub]",
+
+    const el = e.target.closest(
+      "[data-es-new],[data-es-clone-archetype],[data-es-open],[data-es-dup-slug],[data-es-del-slug],[data-es-back-gallery],[data-es-toggle-enabled],[data-es-test-staging],[data-es-pop],[data-es-pop-close],[data-es-set-tier],[data-es-set-bmode],[data-es-toggle-biome],[data-es-toggle-arr],[data-es-add-actor],[data-es-insp],[data-es-hud-opt],[data-es-story-opt],[data-es-opt-add],[data-es-opt-del],[data-es-set-picker],[data-es-set-outcome],[data-es-branch-ctx],[data-es-rng-add],[data-es-sub-add],[data-es-insert-token],[data-es-dialogue-add],[data-es-dialogue-del],[data-es-fx-del],[data-es-battle-toggle],[data-es-set-bkind],[data-es-enemy-add],[data-es-enemy-del],[data-es-toggle-bool],[data-es-toggle-arena-tag],[data-es-rewards-toggle],[data-es-arr-rem],[data-es-req-add],[data-es-req-del],[data-es-var-add],[data-es-var-del],[data-es-select-actor],[data-es-actor-del],[data-es-set-cue],[data-es-pick],[data-es-sim-reset],[data-es-sim-preset],[data-es-sim-next-intro],[data-es-sim-opt],[data-es-sim-force-rng],[data-es-sim-sub],[data-es-jump-err]",
     );
-    if (!btn) {
+    if (!el) {
       return false;
     }
 
-    if (btn.dataset.esNew) {
+    if (el.dataset.esNew) {
       createBlankEncounter();
       return true;
     }
-    if (btn.dataset.esVaultOpen) {
-      showVaultModal = true;
-      renderContent(rootEl);
+    if (el.dataset.esCloneArchetype) {
+      cloneArchetype(el.dataset.esCloneArchetype);
       return true;
     }
-    if (btn.dataset.esVaultClose) {
-      showVaultModal = false;
-      renderContent(rootEl);
+    if (el.dataset.esDupSlug) {
+      e.stopPropagation();
+      duplicateEncounter(el.dataset.esDupSlug);
       return true;
     }
-    if (btn.dataset.esCloneArchetype) {
-      cloneArchetype(btn.dataset.esCloneArchetype);
+    if (el.dataset.esDelSlug) {
+      e.stopPropagation();
+      deleteEncounter(el.dataset.esDelSlug);
       return true;
     }
-    if (btn.dataset.esSelect) {
-      selectedSlug = btn.dataset.esSelect;
-      activeOptionIdx = 0;
-      activeBranchCtx = "base";
-      resetSim();
-      renderContent(rootEl);
+    if (el.dataset.esOpen) {
+      openEncounter(el.dataset.esOpen);
       return true;
     }
-    if (btn.dataset.esTab) {
-      activeSubTab = btn.dataset.esTab;
-      if (activeSubTab === "sim") {
-        resetSim();
-      }
+    if (el.dataset.esBackGallery) {
+      viewMode = "gallery";
+      openPopover = null;
       renderContent(rootEl);
       return true;
     }
@@ -2178,26 +2460,41 @@
       return true;
     }
 
-    if (btn.dataset.esToggleEnabled) {
+    if (el.dataset.esPick) {
+      openVisualPickerFromButton(el, enc);
+      return true;
+    }
+    if (el.dataset.esToggleEnabled) {
       enc.enabled = !enc.enabled;
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esDup) {
-      duplicateSelected();
+    if (el.dataset.esTestStaging) {
+      window.open(`${STAGING_GAME_URL}/?testEncounter=${encodeURIComponent(enc.slug)}`, "_blank", "noopener");
       return true;
     }
-    if (btn.dataset.esDel) {
-      deleteSelected();
+    if (el.dataset.esPop) {
+      openPopover = openPopover === el.dataset.esPop ? null : el.dataset.esPop;
+      renderContent(rootEl);
       return true;
     }
-    if (btn.dataset.esTestStaging) {
-      const url = `${STAGING_GAME_URL}/?testEncounter=${encodeURIComponent(enc.slug)}`;
-      window.open(url, "_blank", "noopener");
+    if (el.dataset.esPopClose) {
+      openPopover = null;
+      renderContent(rootEl);
       return true;
     }
-    if (btn.dataset.esToggleBiome) {
-      const id = Number(btn.dataset.esToggleBiome);
+    if (el.dataset.esSetTier) {
+      enc.tier = el.dataset.esSetTier;
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esSetBmode) {
+      enc.biomeMode = el.dataset.esSetBmode;
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esToggleBiome) {
+      const id = Number(el.dataset.esToggleBiome);
       enc.biomes = enc.biomes || [];
       const i = enc.biomes.indexOf(id);
       if (i >= 0) {
@@ -2208,81 +2505,75 @@
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esToggleArr) {
-      const key = btn.dataset.esToggleArr;
-      const val = btn.dataset.esVal;
-      enc[key] = enc[key] || [];
-      const i = enc[key].indexOf(val);
+    if (el.dataset.esToggleArr) {
+      const k = el.dataset.esToggleArr;
+      const v = el.dataset.esVal;
+      enc[k] = enc[k] || [];
+      const i = enc[k].indexOf(v);
       if (i >= 0) {
-        enc[key].splice(i, 1);
+        enc[k].splice(i, 1);
       } else {
-        enc[key].push(val);
+        enc[k].push(v);
       }
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esInsertToken) {
-      const tok = btn.dataset.esInsertToken;
-      const target = btn.dataset.esTokenTarget;
-      const prev = String(getByPath(enc, target) || "");
-      setByPath(enc, target, prev ? `${prev} ${tok}` : tok);
+    if (el.dataset.esAddActor) {
+      const k = el.dataset.esAddActor;
+      openPopover = null;
+      const offsetX = (enc.stage.actors.length % 2 === 0 ? -1 : 1) * 28;
+      const actor = { id: `actor-${Date.now()}`, kind: k, x: offsetX, y: 0, scale: 1, hasShadow: true };
+      if (k === "species") {
+        actor.speciesId = 150;
+      } else if (k === "trainer") {
+        actor.trainerType = 0;
+      } else if (k === "item") {
+        actor.itemKey = "LEFTOVERS";
+      } else {
+        actor.spriteKey = "";
+      }
+      enc.stage.actors.push(actor);
+      selectedActorIdx = enc.stage.actors.length - 1;
+      inspectorMode = "stage";
       notifyChange(true);
+      // Immediately open the Visual Picker for the brand new actor!
+      if (k === "species" || k === "trainer" || k === "item") {
+        const fakeBtn = {
+          dataset:
+            k === "species"
+              ? {
+                  esPick: "species",
+                  esPickPath: `stage.actors.${selectedActorIdx}.speciesId`,
+                  esPickVarPath: `stage.actors.${selectedActorIdx}.varRef`,
+                }
+              : k === "trainer"
+                ? { esPick: "trainer", esPickActorTrainer: String(selectedActorIdx) }
+                : {
+                    esPick: "item",
+                    esPickPath: `stage.actors.${selectedActorIdx}.itemKey`,
+                    esPickVarPath: `stage.actors.${selectedActorIdx}.varRef`,
+                  },
+        };
+        openVisualPickerFromButton(fakeBtn, enc);
+      }
       return true;
     }
-    if (btn.dataset.esSelectActor !== undefined) {
-      selectedActorIdx = Number(btn.dataset.esSelectActor);
+    if (el.dataset.esInsp) {
+      inspectorMode = el.dataset.esInsp;
+      if (inspectorMode === "sim") {
+        resetSim();
+      }
       renderContent(rootEl);
       return true;
     }
-    if (btn.dataset.esActorAdd) {
-      enc.stage.actors.push({
-        id: `actor-${Date.now()}`,
-        kind: "species",
-        speciesId: 25,
-        x: 24,
-        y: 0,
-        scale: 1,
-        hasShadow: true,
-      });
-      notifyChange(true);
-      return true;
-    }
-    if (btn.dataset.esActorDel !== undefined) {
-      enc.stage.actors.splice(Number(btn.dataset.esActorDel), 1);
-      notifyChange(true);
-      return true;
-    }
-    if (btn.dataset.esVarAdd) {
-      enc.variables = enc.variables || [];
-      enc.variables.push({ name: `var${enc.variables.length + 1}`, kind: "waveMoney", multiplier: 1, minAmount: 300 });
-      notifyChange(true);
-      return true;
-    }
-    if (btn.dataset.esVarDel !== undefined) {
-      enc.variables.splice(Number(btn.dataset.esVarDel), 1);
-      notifyChange(true);
-      return true;
-    }
-    if (btn.dataset.esDialogueAdd) {
-      const arr = getByPath(enc, btn.dataset.esDialogueAdd) || [];
-      arr.push({ text: "" });
-      setByPath(enc, btn.dataset.esDialogueAdd, arr);
-      notifyChange(true);
-      return true;
-    }
-    if (btn.dataset.esDialogueDel) {
-      const arr = getByPath(enc, btn.dataset.esDialogueDel) || [];
-      arr.splice(Number(btn.dataset.esIdx), 1);
-      notifyChange(true);
-      return true;
-    }
-    if (btn.dataset.esOptSelect !== undefined) {
-      activeOptionIdx = Number(btn.dataset.esOptSelect);
+    if (el.dataset.esHudOpt !== undefined || el.dataset.esStoryOpt !== undefined) {
+      activeOptionIdx = Number(el.dataset.esHudOpt ?? el.dataset.esStoryOpt);
       activeBranchCtx = "base";
+      inspectorMode = "choice";
       renderContent(rootEl);
       return true;
     }
-    if (btn.dataset.esOptAdd) {
+    if (el.dataset.esOptAdd) {
       enc.options.push({
         id: `opt-${Date.now()}`,
         mode: "DEFAULT",
@@ -2292,17 +2583,71 @@
       });
       activeOptionIdx = enc.options.length - 1;
       activeBranchCtx = "base";
+      inspectorMode = "choice";
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esOptDel !== undefined) {
-      enc.options.splice(Number(btn.dataset.esOptDel), 1);
+    if (el.dataset.esOptDel !== undefined) {
+      enc.options.splice(Number(el.dataset.esOptDel), 1);
       activeOptionIdx = Math.max(0, activeOptionIdx - 1);
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esBranchCtx) {
-      activeBranchCtx = btn.dataset.esBranchCtx;
+    if (el.dataset.esSetPicker) {
+      const [oi, kind] = el.dataset.esSetPicker.split(":");
+      const opt = enc.options[Number(oi)];
+      if (opt) {
+        opt.picker = kind === "NONE" ? { kind: "NONE" } : kind === "PAY_MONEY" ? { kind, amount: 500 } : { kind };
+        notifyChange(true);
+      }
+      return true;
+    }
+    if (el.dataset.esSetOutcome) {
+      const [oi, kind] = el.dataset.esSetOutcome.split(":");
+      const opt = enc.options[Number(oi)];
+      if (opt) {
+        if (kind === "DIRECT") {
+          opt.outcome = { kind: "DIRECT", branch: { leaveWithoutBattle: true } };
+        } else if (kind === "WEIGHTED_RNG") {
+          opt.outcome = {
+            kind: "WEIGHTED_RNG",
+            entries: [
+              {
+                id: "r1",
+                label: "Jackpot",
+                weight: 70,
+                branch: { rewards: { guaranteedTiers: ["GREAT"], fillRemaining: true } },
+              },
+              {
+                id: "r2",
+                label: "Backfire",
+                weight: 30,
+                branch: { effects: [{ kind: "damageParty", percent: 20, canFaint: false }], leaveWithoutBattle: true },
+              },
+            ],
+          };
+        } else {
+          opt.outcome = {
+            kind: "SUB_CHOICE",
+            prompt: "Push your luck again?",
+            maxDepth: 3,
+            choices: [
+              {
+                label: "Keep Going",
+                continueLoop: true,
+                resolution: { effects: [{ kind: "giveMoney", amount: 500 }] },
+              },
+              { label: "Stop Safely", continueLoop: false, resolution: { leaveWithoutBattle: true } },
+            ],
+          };
+        }
+        activeBranchCtx = "base";
+        notifyChange(true);
+      }
+      return true;
+    }
+    if (el.dataset.esBranchCtx) {
+      activeBranchCtx = el.dataset.esBranchCtx;
       const opt = getActiveOption(enc);
       if (activeBranchCtx === "special" && opt && !opt.specialOutcome) {
         opt.specialOutcome = {
@@ -2313,8 +2658,8 @@
       renderContent(rootEl);
       return true;
     }
-    if (btn.dataset.esRngAdd !== undefined) {
-      const opt = enc.options[Number(btn.dataset.esRngAdd)];
+    if (el.dataset.esRngAdd !== undefined) {
+      const opt = enc.options[Number(el.dataset.esRngAdd)];
       if (opt?.outcome?.kind === "WEIGHTED_RNG") {
         opt.outcome.entries.push({
           id: `rng-${Date.now()}`,
@@ -2326,8 +2671,8 @@
       }
       return true;
     }
-    if (btn.dataset.esSubAdd !== undefined) {
-      const opt = enc.options[Number(btn.dataset.esSubAdd)];
+    if (el.dataset.esSubAdd !== undefined) {
+      const opt = enc.options[Number(el.dataset.esSubAdd)];
       if (opt?.outcome?.kind === "SUB_CHOICE") {
         opt.outcome.choices.push({
           label: "Sub-Option",
@@ -2338,48 +2683,35 @@
       }
       return true;
     }
-    if (btn.dataset.esReqAdd) {
-      const gp = btn.dataset.esReqAdd;
-      const scope = btn.dataset.esReqScope;
-      let g = getByPath(enc, gp);
-      if (!g) {
-        g = { op: "AND", items: [] };
-        setByPath(enc, gp, g);
-      }
-      g.items.push(
-        scope === "scene"
-          ? { scope: "scene", kind: "money", amount: 500 }
-          : { scope: "party", kind: "type", types: [9] },
-      );
+    if (el.dataset.esInsertToken) {
+      const prev = String(getByPath(enc, el.dataset.esTokenTarget) || "");
+      setByPath(enc, el.dataset.esTokenTarget, prev ? `${prev} ${el.dataset.esInsertToken}` : el.dataset.esInsertToken);
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esReqDel) {
-      const g = getByPath(enc, btn.dataset.esReqDel);
-      if (g?.items) {
-        g.items.splice(Number(btn.dataset.esIdx), 1);
-      }
+    if (el.dataset.esDialogueAdd) {
+      const arr = getByPath(enc, el.dataset.esDialogueAdd) || [];
+      arr.push({ text: "" });
+      setByPath(enc, el.dataset.esDialogueAdd, arr);
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esFxAdd) {
-      const arr = getByPath(enc, btn.dataset.esFxAdd) || [];
-      arr.push({ kind: "healParty", percent: 50, cureStatus: true });
-      setByPath(enc, btn.dataset.esFxAdd, arr);
+    if (el.dataset.esDialogueDel) {
+      const arr = getByPath(enc, el.dataset.esDialogueDel) || [];
+      arr.splice(Number(el.dataset.esIdx), 1);
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esFxDel) {
-      const arr = getByPath(enc, btn.dataset.esFxDel);
+    if (el.dataset.esFxDel) {
+      const arr = getByPath(enc, el.dataset.esFxDel);
       if (Array.isArray(arr)) {
-        arr.splice(Number(btn.dataset.esIdx), 1);
+        arr.splice(Number(el.dataset.esIdx), 1);
       }
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esBattleToggle) {
-      const bp = btn.dataset.esBattleToggle;
-      const branch = getByPath(enc, bp);
+    if (el.dataset.esBattleToggle) {
+      const branch = getByPath(enc, el.dataset.esBattleToggle);
       if (branch) {
         if (branch.battle) {
           branch.battle = undefined;
@@ -2395,37 +2727,58 @@
       }
       return true;
     }
-    if (btn.dataset.esEnemyAdd) {
-      const arr = getByPath(enc, btn.dataset.esEnemyAdd) || [];
+    if (el.dataset.esSetBkind) {
+      const [bp, kind] = el.dataset.esSetBkind.split(":");
+      const b = getByPath(enc, bp);
+      if (b) {
+        b.kind = kind;
+        if (kind === "TRAINER" && b.trainerType == null) {
+          b.trainerType = 0;
+        }
+        if ((kind === "WILD_SINGLE" || kind === "WILD_DOUBLE" || kind === "BOSS") && b.enemies?.length === 0) {
+          b.enemies = [{ speciesId: 150, isBoss: kind === "BOSS", bossSegments: 3 }];
+        }
+        notifyChange(true);
+      }
+      return true;
+    }
+    if (el.dataset.esEnemyAdd) {
+      const arr = getByPath(enc, el.dataset.esEnemyAdd) || [];
       arr.push({ speciesId: 150, isBoss: false, levelOffset: 0 });
-      setByPath(enc, btn.dataset.esEnemyAdd, arr);
+      setByPath(enc, el.dataset.esEnemyAdd, arr);
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esEnemyDel) {
-      const arr = getByPath(enc, btn.dataset.esEnemyDel);
+    if (el.dataset.esEnemyDel) {
+      const arr = getByPath(enc, el.dataset.esEnemyDel);
       if (Array.isArray(arr)) {
-        arr.splice(Number(btn.dataset.esIdx), 1);
+        arr.splice(Number(el.dataset.esIdx), 1);
       }
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esToggleArenaTag) {
-      const arr = getByPath(enc, btn.dataset.esToggleArenaTag) || [];
-      const tag = btn.dataset.esTag;
-      const side = btn.dataset.esSide || "BOTH";
+    if (el.dataset.esToggleBool) {
+      const cur = Boolean(getByPath(enc, el.dataset.esToggleBool));
+      setByPath(enc, el.dataset.esToggleBool, !cur);
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esToggleArenaTag) {
+      const arr = getByPath(enc, el.dataset.esToggleArenaTag) || [];
+      const tag = el.dataset.esTag;
+      const side = el.dataset.esSide || "BOTH";
       const i = arr.findIndex(a => a.tag === tag);
       if (i >= 0) {
         arr.splice(i, 1);
       } else {
         arr.push({ tag, side, turns: 5 });
       }
-      setByPath(enc, btn.dataset.esToggleArenaTag, arr);
+      setByPath(enc, el.dataset.esToggleArenaTag, arr);
       notifyChange(true);
       return true;
     }
-    if (btn.dataset.esRewardsToggle) {
-      const branch = getByPath(enc, btn.dataset.esRewardsToggle);
+    if (el.dataset.esRewardsToggle) {
+      const branch = getByPath(enc, el.dataset.esRewardsToggle);
       if (branch) {
         if (branch.rewards) {
           branch.rewards = undefined;
@@ -2441,22 +2794,90 @@
       }
       return true;
     }
+    if (el.dataset.esArrRem) {
+      const arr = getByPath(enc, el.dataset.esArrRem);
+      if (Array.isArray(arr)) {
+        arr.splice(Number(el.dataset.esIdx), 1);
+      }
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esReqAdd) {
+      const gp = el.dataset.esReqAdd;
+      const scope = el.dataset.esReqScope;
+      let g = getByPath(enc, gp);
+      if (!g) {
+        g = { op: "AND", items: [] };
+        setByPath(enc, gp, g);
+      }
+      g.items.push(
+        scope === "scene"
+          ? { scope: "scene", kind: "money", amount: 500 }
+          : { scope: "party", kind: "type", types: [9] },
+      );
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esReqDel) {
+      const g = getByPath(enc, el.dataset.esReqDel);
+      if (g?.items) {
+        g.items.splice(Number(el.dataset.esIdx), 1);
+      }
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esVarAdd) {
+      enc.variables = enc.variables || [];
+      enc.variables.push({ name: `var${enc.variables.length + 1}`, kind: "waveMoney", multiplier: 1, minAmount: 300 });
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esVarDel !== undefined) {
+      enc.variables.splice(Number(el.dataset.esVarDel), 1);
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esSelectActor !== undefined) {
+      selectedActorIdx = Number(el.dataset.esSelectActor);
+      renderContent(rootEl);
+      return true;
+    }
+    if (el.dataset.esActorDel !== undefined) {
+      enc.stage.actors.splice(Number(el.dataset.esActorDel), 1);
+      selectedActorIdx = Math.max(0, selectedActorIdx - 1);
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esSetCue) {
+      enc.stage.introCue = el.dataset.esSetCue;
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esJumpErr) {
+      const t = el.dataset.esJumpErr;
+      inspectorMode = t === "stage" ? "stage" : "choice";
+      if (t === "spawn") {
+        openPopover = "biomes";
+      }
+      renderContent(rootEl);
+      return true;
+    }
 
-    // Simulator controls
-    if (btn.dataset.esSimReset) {
+    // Simulator
+    if (el.dataset.esSimReset) {
       resetSim();
       renderContent(rootEl);
       return true;
     }
-    if (btn.dataset.esSimPreset) {
-      resetSim(btn.dataset.esSimPreset);
+    if (el.dataset.esSimPreset) {
+      resetSim(el.dataset.esSimPreset);
       renderContent(rootEl);
       return true;
     }
-    if (btn.dataset.esSimNextIntro) {
+    if (el.dataset.esSimNextIntro) {
       const beat = enc.introDialogue?.[sim.introStep];
       if (beat) {
-        sim.log.push(window.erEncounterCore.interpolateTokens(beat.text, sim.tokens));
+        sim.log.push(C().interpolateTokens(beat.text, sim.tokens));
       }
       sim.introStep++;
       if (sim.introStep >= (enc.introDialogue || []).length) {
@@ -2465,26 +2886,26 @@
       renderContent(rootEl);
       return true;
     }
-    if (btn.dataset.esSimOpt !== undefined) {
-      simSelectOption(Number(btn.dataset.esSimOpt));
+    if (el.dataset.esSimOpt !== undefined) {
+      simSelectOption(Number(el.dataset.esSimOpt));
       return true;
     }
-    if (btn.dataset.esSimForceRng !== undefined) {
-      const entry = sim.pendingRngEntries?.[Number(btn.dataset.esSimForceRng)];
+    if (el.dataset.esSimForceRng !== undefined) {
+      const entry = sim.pendingRngEntries?.[Number(el.dataset.esSimForceRng)];
       if (entry) {
         sim.log.push(`🎲 Forced ${entry.weight}% — ${entry.label}`);
-        simApplyBranch(entry.branch, enc);
+        simApplyBranch(entry.branch);
         sim.stage = "done";
       }
       renderContent(rootEl);
       return true;
     }
-    if (btn.dataset.esSimSub !== undefined) {
-      const ch = sim.pendingSubChoice?.choices?.[Number(btn.dataset.esSimSub)];
+    if (el.dataset.esSimSub !== undefined) {
+      const ch = sim.pendingSubChoice?.choices?.[Number(el.dataset.esSimSub)];
       if (ch) {
         sim.subDepth++;
-        sim.log.push(`↳ Sub-choice: ${window.erEncounterCore.interpolateTokens(ch.label, sim.tokens)}`);
-        simApplyBranch(ch.resolution, enc);
+        sim.log.push(`↳ Sub-choice: ${C().interpolateTokens(ch.label, sim.tokens)}`);
+        simApplyBranch(ch.resolution);
         if (!ch.continueLoop || sim.subDepth >= (sim.pendingSubChoice.maxDepth || 3) || ch.resolution.battle) {
           sim.stage = "done";
         }
@@ -2497,14 +2918,22 @@
   }
 
   function handleInput(e) {
+    if (P().handleInput(e, rootEl, getPickerCtx())) {
+      return true;
+    }
     const el = e.target;
-    if (!el?.closest(".es-shell,.es-modal")) {
+    if (!el?.closest(".es-root")) {
       return false;
     }
 
-    if (el.dataset.esSearch !== undefined) {
-      searchQuery = el.value;
+    if (el.dataset.esGallerySearch !== undefined) {
+      gallerySearch = el.value;
       renderContent(rootEl);
+      const inp = rootEl.querySelector("[data-es-gallery-search]");
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(gallerySearch.length, gallerySearch.length);
+      }
       return true;
     }
 
@@ -2522,7 +2951,14 @@
       if (nextSlug !== oldSlug) {
         enc.slug = nextSlug;
         current[nextSlug] = enc;
-        delete current[oldSlug];
+        current[oldSlug] = undefined;
+        const clean = {};
+        for (const [k, v] of Object.entries(current)) {
+          if (v) {
+            clean[k] = v;
+          }
+        }
+        current = clean;
         selectedSlug = nextSlug;
         notifyChange(true);
       }
@@ -2550,9 +2986,15 @@
     }
 
     if (el.dataset.esPath) {
-      const raw = el.type === "number" ? (el.value === "" ? undefined : Number(el.value)) : el.value;
+      const raw =
+        el.type === "number" || el.type === "range" ? (el.value === "" ? undefined : Number(el.value)) : el.value;
       setByPath(enc, el.dataset.esPath, raw);
-      notifyChange(e.type === "change");
+      if (el.dataset.esLive && e.type === "input") {
+        syncLiveHudPreview(enc);
+        callbacks.onChange?.();
+      } else {
+        notifyChange(e.type === "change" || el.type === "range");
+      }
       return true;
     }
     if (el.dataset.esNum) {
@@ -2570,24 +3012,6 @@
       notifyChange(true);
       return true;
     }
-    if (el.dataset.esNumCsv) {
-      const arr = el.value
-        .split(",")
-        .map(s => Number(s.trim()))
-        .filter(n => Number.isFinite(n));
-      setByPath(enc, el.dataset.esNumCsv, arr.length > 0 ? arr : [0]);
-      notifyChange(true);
-      return true;
-    }
-    if (el.dataset.esStrArr) {
-      const arr = el.value
-        .split(",")
-        .map(s => s.trim())
-        .filter(Boolean);
-      setByPath(enc, el.dataset.esStrArr, arr);
-      notifyChange(e.type === "change");
-      return true;
-    }
     if (el.dataset.esTierArr) {
       setByPath(enc, el.dataset.esTierArr, el.value ? [el.value] : []);
       notifyChange(true);
@@ -2598,31 +3022,18 @@
       notifyChange(e.type === "change");
       return true;
     }
-    if (el.dataset.esActorKind !== undefined) {
-      const idx = Number(el.dataset.esActorKind);
-      const prev = enc.stage.actors[idx] || {};
-      const k = el.value;
-      const base = {
-        id: prev.id || `actor-${idx}`,
-        kind: k,
-        x: prev.x || 0,
-        y: prev.y || 0,
-        scale: prev.scale || 1,
-        hasShadow: true,
-      };
-      if (k === "species") {
-        base.speciesId = 25;
-      } else if (k === "trainer") {
-        base.trainerType = 0;
-      } else if (k === "customTrainer") {
-        base.customTrainerKey = (getCustomTrainersFn() || [])[0]?.key || "";
-      } else if (k === "item") {
-        base.itemKey = "LEFTOVERS";
-      } else if (k === "customSprite") {
-        base.spriteKey = "";
+    if (el.dataset.esOptMode !== undefined) {
+      const opt = enc.options[Number(el.dataset.esOptMode)];
+      if (opt) {
+        opt.mode = el.value;
+        if ((opt.mode === "DEFAULT_OR_SPECIAL" || opt.mode === "DISABLED_OR_SPECIAL") && !opt.specialOutcome) {
+          opt.specialOutcome = {
+            kind: "DIRECT",
+            branch: { dialogue: [{ text: "Special outcome!" }], leaveWithoutBattle: true },
+          };
+        }
+        notifyChange(true);
       }
-      enc.stage.actors[idx] = base;
-      notifyChange(true);
       return true;
     }
     if (el.dataset.esVarKind !== undefined) {
@@ -2641,73 +3052,6 @@
         enc.variables[idx] = { name, kind: "partyMember", selector: "RANDOM" };
       }
       notifyChange(true);
-      return true;
-    }
-    if (el.dataset.esOptMode !== undefined) {
-      const opt = enc.options[Number(el.dataset.esOptMode)];
-      if (opt) {
-        opt.mode = el.value;
-        if ((opt.mode === "DEFAULT_OR_SPECIAL" || opt.mode === "DISABLED_OR_SPECIAL") && !opt.specialOutcome) {
-          opt.specialOutcome = {
-            kind: "DIRECT",
-            branch: { dialogue: [{ text: "Special outcome!" }], leaveWithoutBattle: true },
-          };
-        }
-        notifyChange(true);
-      }
-      return true;
-    }
-    if (el.dataset.esPickerKind !== undefined) {
-      const opt = enc.options[Number(el.dataset.esPickerKind)];
-      if (opt) {
-        const k = el.value;
-        opt.picker = k === "NONE" ? { kind: "NONE" } : k === "PAY_MONEY" ? { kind: k, amount: 500 } : { kind: k };
-        notifyChange(true);
-      }
-      return true;
-    }
-    if (el.dataset.esOutcomeKind !== undefined) {
-      const opt = enc.options[Number(el.dataset.esOutcomeKind)];
-      if (opt) {
-        const k = el.value;
-        if (k === "DIRECT") {
-          opt.outcome = { kind: "DIRECT", branch: { leaveWithoutBattle: true } };
-        } else if (k === "WEIGHTED_RNG") {
-          opt.outcome = {
-            kind: "WEIGHTED_RNG",
-            entries: [
-              {
-                id: "r1",
-                label: "Jackpot",
-                weight: 70,
-                branch: { rewards: { guaranteedTiers: ["GREAT"], fillRemaining: true } },
-              },
-              {
-                id: "r2",
-                label: "Backfire",
-                weight: 30,
-                branch: { effects: [{ kind: "damageParty", percent: 20, canFaint: false }], leaveWithoutBattle: true },
-              },
-            ],
-          };
-        } else {
-          opt.outcome = {
-            kind: "SUB_CHOICE",
-            prompt: "Continue pushing your luck?",
-            maxDepth: 3,
-            choices: [
-              {
-                label: "Keep Going",
-                continueLoop: true,
-                resolution: { effects: [{ kind: "giveMoney", amount: 500 }] },
-              },
-              { label: "Leave Safely", continueLoop: false, resolution: { leaveWithoutBattle: true } },
-            ],
-          };
-        }
-        activeBranchCtx = "base";
-        notifyChange(true);
-      }
       return true;
     }
     if (el.dataset.esReqOp) {
@@ -2736,78 +3080,28 @@
         next = { scope: "scene", kind: k, encounterId: 0 };
       } else if (k === "persistentModifier") {
         next = { scope: "scene", kind: k, modifierKeys: ["SHINY_CHARM"] };
-      } else if (k === "waveModulus") {
-        next = { scope: "scene", kind: k, divisor: 10, moduli: [5] };
       } else if (k === "type") {
         next = { scope: "party", kind: k, types: [9] };
       } else if (k === "moveGroup") {
         next = { scope: "party", kind: k, group: "CHARMING_MOVES" };
       } else if (k === "species") {
         next = { scope: "party", kind: k, speciesIds: [25] };
-      } else if (k === "move" || k === "canLearnMove") {
+      } else if (k === "move") {
         next = { scope: "party", kind: k, moveIds: [85] };
       } else if (k === "ability") {
         next = { scope: "party", kind: k, abilityIds: [22] };
+      } else if (k === "heldItem") {
+        next = { scope: "party", kind: k, itemKeys: ["LEFTOVERS"] };
       } else if (k === "nature") {
         next = { scope: "party", kind: k, natures: [3] };
       } else if (k === "status") {
         next = { scope: "party", kind: k, statuses: [1] };
-      } else if (k === "heldItem") {
-        next = { scope: "party", kind: k, itemKeys: ["LEFTOVERS"] };
       } else if (k === "level") {
         next = { scope: "party", kind: k, min: 1, max: 100 };
       } else if (k === "hpRatio") {
         next = { scope: "party", kind: k, min: 0, max: 0.5 };
-      } else if (k === "friendship") {
-        next = { scope: "party", kind: k, min: 100, max: 255 };
       }
       setByPath(enc, el.dataset.esReqKind, next);
-      notifyChange(true);
-      return true;
-    }
-    if (el.dataset.esFxKind) {
-      const k = el.value;
-      let next = { kind: k };
-      if (k === "giveMoney" || k === "takeMoney") {
-        next = { kind: k, amount: 500 };
-      } else if (k === "healParty" || k === "damageParty") {
-        next = { kind: k, percent: 50 };
-      } else if (k === "healTarget" || k === "damageTarget") {
-        next = { kind: k, target: "PICKED", percent: 50 };
-      } else if (k === "grantAbility") {
-        next = { kind: k, target: "PICKED", abilityId: 90, slot: "INNATE_1" };
-      } else if (k === "giveHeldItem") {
-        next = { kind: k, target: "LEAD", itemKey: "LEFTOVERS", count: 1 };
-      } else if (k === "transmuteHeldItem") {
-        next = { kind: k, target: "PICKED", newItemKey: "LEFTOVERS" };
-      } else if (k === "givePersistentModifier") {
-        next = { kind: k, modifierKey: "GOLDEN_POKEBALL", count: 1 };
-      } else if (k === "addPokemonToParty") {
-        next = { kind: k, speciesId: 25, levelOffset: 0 };
-      } else if (k === "teachMove") {
-        next = { kind: k, target: "PICKED", moveId: 85 };
-      } else if (k === "warpNextBiome") {
-        next = { kind: k, biomeId: 31 };
-      } else if (k === "queueEncounter") {
-        next = { kind: k, encounterId: 0, spawnPercent: 60 };
-      } else if (k === "showMessage") {
-        next = { kind: k, text: "A mysterious force ripples..." };
-      } else if (k === "inflictStatus") {
-        next = { kind: k, target: "LEAD", status: 1 };
-      } else if (k === "cureStatus" || k === "removeHeldItem") {
-        next = { kind: k, target: "LEAD" };
-      } else if (k === "changeNature") {
-        next = { kind: k, target: "PICKED", nature: 3 };
-      } else if (k === "grantLevels") {
-        next = { kind: k, target: "LEAD", levels: 2 };
-      } else if (k === "grantExp") {
-        next = { kind: k, target: "ALL_PARTY", baseExp: 200 };
-      } else if (k === "boostIVs") {
-        next = { kind: k, target: "PICKED", amount: 5 };
-      } else if (k === "changeFriendship") {
-        next = { kind: k, target: "ALL_PARTY", delta: 15 };
-      }
-      setByPath(enc, el.dataset.esFxKind, next);
       notifyChange(true);
       return true;
     }
@@ -2816,7 +3110,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Public Studio API (matches erItemStudio contract in app.js)
+  // Public Studio API
   // -------------------------------------------------------------------------
 
   function dirtyCount() {
@@ -2841,7 +3135,7 @@
         continue;
       }
       if (b) {
-        const res = window.erEncounterCore.lintEncounter(b, current);
+        const res = C().lintEncounter(b, current);
         if (!res.ok) {
           errors.push(`Encounter "${b.title || k}": ${res.errors[0].message}`);
         }
@@ -2863,9 +3157,13 @@
   function init(opts) {
     catalog = opts.catalog || null;
     speciesList = opts.species || [];
+    speciesById = new Map(speciesList.map(s => [Number(s.id), s]));
     movesList = opts.moves || [];
+    movesById = new Map(movesList.map(m => [Number(m.id), m]));
     abilitiesList = opts.abilities || [];
-    itemsList = (opts.items || []).map(it => ({ key: it.key || it.id || it.name, label: it.name || it.key }));
+    abilitiesById = new Map(abilitiesList.map(a => [Number(a.id), a]));
+    itemsList = opts.items || [];
+    heldItemsList = opts.heldItems || [];
     trainerClasses = opts.trainerClasses || [];
     bgmList = opts.bgm || [];
     getCustomItemsFn = opts.getCustomItems || (() => []);
@@ -2875,6 +3173,7 @@
     baseline = clone(opts.encounters && typeof opts.encounters === "object" ? opts.encounters : {});
     current = clone(baseline);
     selectedSlug = Object.keys(current).sort()[0] || null;
+    viewMode = "gallery";
     resetSim();
   }
 

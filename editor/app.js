@@ -12372,6 +12372,7 @@ async function init() {
         moves: MOVES_RICH,
         abilities: ABILS_RICH,
         items: ITEMS,
+        heldItems: Array.isArray(heldItemsData) ? heldItemsData : [],
         trainerClasses: Array.isArray(trainerClassesData) ? trainerClassesData : [],
         bgm: Array.isArray(bgmData) ? bgmData : [],
         encounters: customEncountersLive,
@@ -13737,7 +13738,7 @@ function loadBattleFrontierAssetMaps() {
     .then(d => {
       if (d && d.items) {
         BF_ITEM_ICONS = d;
-        if (activeTab === "items" || activeTab === "itemstudio") {
+        if (activeTab === "items" || activeTab === "itemstudio" || activeTab === "encounters") {
           render();
         }
       }
