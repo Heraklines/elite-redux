@@ -34,6 +34,16 @@
       182
     ]
   },
+  "SPECIES_ARCANINE_MEGA": {
+    "ability1": 20033,
+    "ability2": 20033,
+    "hidden": 20033,
+    "innates": [
+      275,
+      154,
+      181
+    ]
+  },
   "SPECIES_ARCANINE_MEGA_REDUX": {
     "hidden": 1,
     "innates": [
