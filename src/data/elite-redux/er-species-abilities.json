@@ -460,6 +460,16 @@
   "SPECIES_MUNCHLAX": {
     "ability1": 118
   },
+  "SPECIES_NIDOKING_MEGA": {
+    "ability1": 20027,
+    "ability2": 20027,
+    "hidden": 20027,
+    "innates": [
+      4,
+      5144,
+      5479
+    ]
+  },
   "SPECIES_PHANTOWL": {
     "ability2": 5123
   },
