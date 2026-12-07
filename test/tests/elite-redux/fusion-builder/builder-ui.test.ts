@@ -1,0 +1,64 @@
+import type { ErFusionBuild } from "#data/elite-redux/fusion-builder";
+import { Button } from "#enums/buttons";
+import { SpeciesId } from "#enums/species-id";
+import { UiMode } from "#enums/ui-mode";
+import { GameManager } from "#test/framework/game-manager";
+import type { FusionBuilderUiHandler } from "#ui/handlers/fusion-builder-ui-handler";
+import Phaser from "phaser";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+describe("Fusion Builder M5: builder screen handler", () => {
+  let phaserGame: Phaser.Game;
+  let game: GameManager;
+
+  beforeAll(() => {
+    phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+  beforeEach(() => {
+    game = new GameManager(phaserGame);
+  });
+
+  async function open() {
+    await game.classicMode.startBattle(SpeciesId.MACHOP, SpeciesId.GASTLY);
+    const [base, partner] = game.scene.getPlayerParty();
+    const calls: { confirm: [ErFusionBuild, boolean][]; cancel: number } = { confirm: [], cancel: 0 };
+    await game.scene.ui.setMode(UiMode.FUSION_BUILDER, {
+      base,
+      partner,
+      item: "dna",
+      itemName: "DNA Splicer",
+      onConfirm: (b: ErFusionBuild, swapped: boolean) => calls.confirm.push([b, swapped]),
+      onCancel: () => calls.cancel++,
+    });
+    const handler = game.scene.ui.getHandler<FusionBuilderUiHandler>();
+    return { handler, calls };
+  }
+
+  it("opens, redraws on every key without throwing, and B cancels", async () => {
+    const { handler, calls } = await open();
+    expect(handler.getSession()?.budget).toBe(12);
+    for (const b of [Button.DOWN, Button.RIGHT, Button.LEFT, Button.UP, Button.CYCLE_SHINY]) {
+      handler.processInput(b);
+    }
+    handler.processInput(Button.CANCEL);
+    expect(calls.cancel).toBe(1);
+  });
+
+  it("Start with spare points asks, Yes fuses with the current build", async () => {
+    const { handler, calls } = await open();
+    handler.processInput(Button.MENU); // Start key: all F, 12 unused
+    handler.processInput(Button.ACTION); // Yes
+    expect(calls.confirm).toHaveLength(1);
+    expect(calls.confirm[0][0].grades).toEqual([5, 5, 5, 5, 5]);
+    expect(calls.confirm[0][1]).toBe(false);
+  });
+
+  it("No in the confirm box stays on the screen", async () => {
+    const { handler, calls } = await open();
+    handler.processInput(Button.MENU);
+    handler.processInput(Button.RIGHT); // cursor to No
+    handler.processInput(Button.ACTION);
+    expect(calls.confirm).toHaveLength(0);
+    expect(handler.getSession()).not.toBeNull();
+  });
+});

@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { globalScene } from "#app/global-scene";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { FusionBuilderSession, type BuilderEvent, type BuilderKey } from "#data/elite-redux/fusion-builder-session";
@@ -265,7 +266,7 @@ export class FusionBuilderUiHandler extends UiHandler {
     this.text(6, 4, "Fusion Builder", TextStyle.WINDOW, "60px");
     this.text(112, 4, `${ITEM_NAMES[s.item]}: ${names[0]} + ${names[1]}`, TextStyle.WINDOW, "48px");
     const pointsColor = s.over ? "#f87878" : undefined;
-    this.text(236, 3, `Points ${s.spent}/${s.budget}`, TextStyle.WINDOW, "52px", this.flash ? "#f8d038" : pointsColor);
+    this.text(236, 3, `Points ${s.spent}/${s.budget}${s.over ? ` (${s.spent - s.budget} over)` : s.spent < s.budget ? ` (${s.budget - s.spent} left)` : ""}`, TextStyle.WINDOW, "52px", this.flash ? "#f8d038" : pointsColor);
     for (let i = 0; i < s.budget; i++) {
       const lit = i < s.spent;
       this.rect(236 + i * 5, 12, 4, 5, lit ? (s.over ? 0xf87878 : 0x78c850) : 0x404040, 1);
@@ -295,6 +296,7 @@ export class FusionBuilderUiHandler extends UiHandler {
         }
       }
       this.text(10, y + 16, this.rowSummary(part), TextStyle.WINDOW, "40px");
+      this.text(39, y + 5, `${fusionGradeCost(g)}pt`, TextStyle.WINDOW, "40px");
     });
 
     // Right panel: preview / moves view / picker
@@ -330,7 +332,7 @@ export class FusionBuilderUiHandler extends UiHandler {
       case "stats":
         return `Stats: ${["best", "mostly best", "average", "mostly lower", "base mon's", "lowest"][s.grades[2]]}`;
       case "moves":
-        return ["Moves: both + eggs", "Moves: both", "Moves: base + level-up", "Moves: 4 picked", "Moves: base's own", "Moves: base's own"][s.grades[3]];
+        return ["Moves: both + eggs", "Moves: both", "Moves: base + level-up", `Moves: ${s.build_moves().length} of 4 picked`, "Moves: base's own", "Moves: base's own"][s.grades[3]];
       case "ability":
         return `Ability: ${this.abilityName(p.abilityId)}`;
     }
@@ -345,10 +347,13 @@ export class FusionBuilderUiHandler extends UiHandler {
     PERMANENT_STATS.forEach((stat, i) => {
       const y = 44 + i * 9;
       const value = p.stats[i];
-      this.text(178, y, getShortenedStatKey(stat), TextStyle.WINDOW, "44px");
+      this.text(178, y, i18next.t(getShortenedStatKey(stat)), TextStyle.WINDOW, "44px");
       this.text(206, y, String(value), TextStyle.WINDOW, "44px");
       const color = value > base[i] ? 0x78c850 : value < base[i] ? 0xf87878 : 0xa0a0a0;
-      this.rect(226, y + 2, Math.max(1, Math.round((Math.min(value, 255) / 255) * 88)), 4, color, 1);
+      this.rect(226, y + 2, Math.max(1, Math.round((Math.min(value, 255) / 255) * 70)), 4, color, 1);
+      if (value !== base[i]) {
+        this.text(298, y, `${value > base[i] ? "+" : ""}${value - base[i]}`, TextStyle.WINDOW, "40px", value > base[i] ? "#78c850" : "#f87878");
+      }
     });
     this.text(178, 100, `Ability: ${this.abilityName(p.abilityId)}`, TextStyle.WINDOW, "44px");
     this.text(178, 110, "Innates", TextStyle.WINDOW, "44px");
@@ -366,7 +371,7 @@ export class FusionBuilderUiHandler extends UiHandler {
       ["Level-up: both, any level", "TMs: both", "Egg moves: both"],
       ["Level-up: both", "TMs: both", "Egg moves: base only"],
       ["Level-up: base + partner (now)", "TMs: base only", "Egg moves: base only"],
-      ["Level-up: base only", "TMs: base only", "Learn now: 4 picked"],
+      ["Level-up: base only", "TMs: base only", `Learn now: ${s.build_moves().length} of 4 picked`],
       ["Base mon's own moves"],
       ["Base mon's own moves"],
     ][g];
