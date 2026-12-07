@@ -82,6 +82,7 @@ import { GhostTrainerEditorUiHandler } from "#ui/ghost-trainer-editor-ui-handler
 import { FunAbilityReviewUiHandler } from "#ui/handlers/fun-ability-review-ui-handler";
 import { KeyboardBindingUiHandler } from "#ui/keyboard-binding-ui-handler";
 import { LearnMoveBatchUiHandler } from "#ui/learn-move-batch-ui-handler";
+import { FusionBuilderUiHandler } from "#ui/fusion-builder-ui-handler";
 import { LlmDirectorThemePickerUiHandler } from "#ui/llm-director-theme-picker-ui-handler";
 import { LoadingModalUiHandler } from "#ui/loading-modal-ui-handler";
 import { LoginFormUiHandler } from "#ui/login-form-ui-handler";
@@ -351,6 +352,7 @@ export class UI extends Phaser.GameObjects.Container {
       new MoodyChoiceUiHandler(),
       new MoodyEnemyPanelUiHandler(),
       new MoodySectionReportUiHandler(),
+      new FusionBuilderUiHandler(),
     ];
   }
 

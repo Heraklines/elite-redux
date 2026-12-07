@@ -9,6 +9,7 @@ import { CommandUiHandler } from "#ui/command-ui-handler";
 import { openErMapOverlay } from "#ui/er-map-ui-handler";
 import { FightUiHandler } from "#ui/fight-ui-handler";
 import { FunModeSelectUiHandler } from "#ui/fun-mode-select-ui-handler";
+import { FusionBuilderUiHandler } from "#ui/fusion-builder-ui-handler";
 import { LearnMoveBatchUiHandler } from "#ui/learn-move-batch-ui-handler";
 import type { MessageUiHandler } from "#ui/message-ui-handler";
 import { MoodyLedgerUiHandler } from "#ui/moody-ledger-ui-handler";
@@ -193,6 +194,8 @@ export class UiInputs {
       SummaryUiHandler,
       // Fun Mode select: Stats steps the advertised [F] Filter category backwards.
       FunModeSelectUiHandler,
+      // ER Fusion Builder: Select toggles the right panel between the preview and the moves view.
+      FusionBuilderUiHandler,
     ];
     const uiHandler = globalScene.ui?.getHandler();
     if (whitelist.some(handler => uiHandler instanceof handler)) {
@@ -241,6 +244,10 @@ export class UiInputs {
         // was dead here, and the user's next "get me out" press landed on the exposed StarterSelect -
         // where MENU maps to buttonTouch -> tryStart -> an empty versus battle (the softlock). Route it
         // into the editor's own MENU handler instead.
+        globalScene.ui.processInput(Button.MENU);
+        break;
+      case UiMode.FUSION_BUILDER:
+        // ER Fusion Builder: Start = Fuse (opens the confirm box).
         globalScene.ui.processInput(Button.MENU);
         break;
       case UiMode.SHOWDOWN_TEAM_MENU:
@@ -323,6 +330,8 @@ export class UiInputs {
       // mirroring the summary strip. Without this whitelist the button is swallowed
       // here and never reaches LearnMoveBatchUiHandler.processInput.
       LearnMoveBatchUiHandler,
+      // ER Fusion Builder: R swaps base and partner, Y resets every row.
+      FusionBuilderUiHandler,
       StarterSelectUiHandler,
       // Showdown (Team Menu): the hotkey bar's R (rename) / N (delete) / E (edit) are CYCLE_SHINY /
       // CYCLE_NATURE / CYCLE_ABILITY. Without this entry buttonCycleOption swallowed them here and the

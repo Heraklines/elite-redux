@@ -350,6 +350,17 @@ function initGreatModifierPool() {
         ? 1
         : 0,
     ),
+    // Q8: Scrap Splicer (8 points) in the GREAT tier, weight 12 (spec default; tier and weight still open).
+    new WeightedModifierType(
+      modifierTypes.SCRAP_SPLICERS,
+      (party: readonly Pokemon[]) =>
+        !(globalScene.gameMode.isClassic && timedEventManager.areFusionsBoosted())
+        && !globalScene.gameMode.isSplicedOnly
+        && party.filter(p => !p.fusionSpecies).length > 1
+          ? 12
+          : 0,
+      12,
+    ),
     new WeightedModifierType(
       modifierTypes.DNA_SPLICERS,
       (party: readonly Pokemon[]) => {
