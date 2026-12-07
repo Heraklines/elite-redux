@@ -1374,7 +1374,13 @@
           if (t.dataset.key) {
             env.openSaved(t.dataset.key);
           } else {
-            S.openAbility(+t.dataset.id);
+            const openId = +t.dataset.id;
+            const savedMatch = env.savedBlueprints().find(([, e]) => e.id === openId);
+            if (savedMatch) {
+              env.openSaved(savedMatch[0]);
+            } else {
+              S.openAbility(openId);
+            }
           }
           scrollTo(0, 0);
           break;
@@ -1631,7 +1637,7 @@
             if (state.draft.view) {
               state.draft.view.name = v;
             }
-          } else {
+          } else if (S.realAb()?.name !== v) {
             S.ops.setName(v);
           }
         }
@@ -1770,18 +1776,17 @@
         return;
       }
       if (t.classList?.contains("ers-nm")) {
-        const v = t.value.trim().slice(0, 40);
-        if (v) {
+        const rawVal = t.value.slice(0, 40);
+        if (rawVal.trim()) {
           if (state.draft) {
-            state.draft.customName = v;
+            state.draft.customName = rawVal.trim();
             if (state.draft.view) {
-              state.draft.view.name = v;
+              state.draft.view.name = rawVal;
             }
           } else {
             const real = S.realAb();
-            if (real && real.name !== v) {
-              real.name = v;
-              S.emit();
+            if (real && real.name !== rawVal) {
+              S.ops.setName(rawVal);
             }
           }
         }
@@ -1799,7 +1804,7 @@
 
     /* ================= shared panels ================= */
     S.h.head = a =>
-      `<label class="sr" for="ers-nm">Ability name</label><input id="ers-nm" class="nm ers-nm" maxlength="40" value="${esc(a.name)}" ${state.draft?.waiting ? "readonly" : ""} spellcheck="false" title="Rename it: the new ability is saved under this name">`;
+      `<label class="sr" for="ers-nm">Ability name</label><input id="ers-nm" class="nm ers-nm" maxlength="40" value="${esc(a.name)}" ${state.draft?.waiting ? "readonly" : ""} spellcheck="false" title="Click to rename this ability">`;
     S.h.textPanel = a =>
       `<div class="idt-box"><div class="idt-mir" aria-hidden="true">${mirror(a.desc)}\n</div><textarea id="ers-desc" rows="1" maxlength="500" class="ers-desc${state.draft?.textNew ? " new" : ""}" placeholder="What players read on the summary screen" ${state.draft ? "readonly" : ""} spellcheck="true">${esc(a.desc)}</textarea></div>`;
     /** The rules read back as plain sentences (the decomposition's own wording), to compare with the in-game text. */
@@ -1999,8 +2004,12 @@
     const idxRow = (a, changed, first) => {
       if (a._savedKey) {
         const rulesN = a._ruleCount || 0;
+        const mons = (a.h || [])
+          .slice(0, 3)
+          .map(h => S.h.mon(h[0], "sm"))
+          .join("");
         return `<tr data-act="open" data-key="${esc(a._savedKey)}" tabindex="${first ? 0 : -1}"${changed ? ` class="is-chg"` : ""}><td class="c-ab"><div class="nm"><span class="nm-t">${esc(a.n)}</span>${changed ? `<i class="chg" data-tip="Changed, not saved yet"></i>` : ""}<small class="num ix-id">#${a.id}</small></div></td><td class="hide-s c-ds"><div class="ds"${a.d.length > 150 ? ` data-tip="${esc(a.d)}"` : ""}>${esc(a.d) || `<span class="dim">No text yet</span>`}</div></td>
-    <td class="r num c-n">${rulesN}</td><td class="r num c-pk"><span class="pk-n">0</span></td><td class="r hide-s c-cov"><span class="cov c-full"><i></i>Custom</span></td></tr>`;
+    <td class="r num c-n">${rulesN}</td><td class="r num c-pk">${mons ? `<span class="pk">${mons}</span>` : ""}<span class="pk-n">${fmtN(a.hn || 0)}</span></td><td class="r hide-s c-cov"><span class="cov c-full"><i></i>Custom</span></td></tr>`;
       }
       const m = rawMeta(a);
       const labels = a.r.map((r, i) => `${i + 1}. ${D.blocks[r.b]?.l || "Rule"}`);
@@ -2116,7 +2125,9 @@
       const changed = new Set(S.changedIds());
       const k = S.norm(state.q).trim();
       const savedAll = env.savedBlueprints();
-      const counts = { all: D.abilities.length + savedAll.length, changed: changed.size, saved: savedAll.length };
+      const savedIds = new Set(savedAll.map(([, e]) => e.id));
+      const baseOnlyCount = D.abilities.filter(a => !savedIds.has(a.id)).length;
+      const counts = { all: baseOnlyCount + savedAll.length, changed: changed.size, saved: savedAll.length };
       const was = ixBefore(el);
       const shown = root.getClientRects().length > 0;
       // The app draws home a few times while the Studio opens: draws during the arrival keep it (and ixPaint skips
@@ -2149,29 +2160,38 @@
       }
       const cov = state.homeBk || null;
       const savedRows =
-        state.homeState === "all" && !state.homeGroup && !cov
+        (state.homeState === "all" || state.homeState === "changed") && !state.homeGroup && !cov
           ? savedAll
-              .filter(([, e]) => !k || S.norm(e.name).includes(k) || S.norm(e.description).includes(k))
-              .map(([savedKey, e]) => ({
-                id: e.id,
-                n: e.name,
-                d: e.description || "",
-                r: [],
-                hn: 0,
-                h: [],
-                _savedKey: savedKey,
-                _ruleCount:
-                  (e.rules?.length || 0)
-                  + (e.componentRules?.length || 0)
-                  + (e.mechanics?.length || 0)
-                  + (e.includes?.length || 0)
-                  + (e.modifiers?.length || 0),
-              }))
+              .filter(
+                ([, e]) =>
+                  (state.homeState !== "changed" || changed.has(e.id))
+                  && (!k || S.norm(e.name).includes(k) || S.norm(e.description).includes(k)),
+              )
+              .map(([savedKey, e]) => {
+                const raw = S.raw(e.id);
+                return {
+                  id: e.id,
+                  n: e.name,
+                  d: e.description || "",
+                  r: [],
+                  hn: raw?.hn || 0,
+                  h: raw?.h || [],
+                  _savedKey: savedKey,
+                  _ruleCount:
+                    (e.composition?.length || 0)
+                    + (e.rules?.length || 0)
+                    + (e.componentRules?.length || 0)
+                    + (e.mechanics?.length || 0)
+                    + (e.includes?.length || 0)
+                    + (e.modifiers?.length || 0),
+                };
+              })
           : [];
       const list = [
         ...D.abilities.filter(
           a =>
-            (!state.homeGroup || rawMeta(a).groups.includes(state.homeGroup))
+            !savedIds.has(a.id)
+            && (!state.homeGroup || rawMeta(a).groups.includes(state.homeGroup))
             && (!cov || rawMeta(a).cov === cov)
             && (state.homeState !== "changed" || changed.has(a.id))
             && (!k || S.norm(a.n).includes(k) || S.norm(a.d).includes(k)),
@@ -2551,20 +2571,24 @@
     /* ================= studio header ================= */
     /** The one primary action, updated in place so its states morph (CSS transitions) instead of being redrawn. */
     let saveWas = "";
-    function drawSave(n, blocked, savesAs = "") {
+    function drawSave(n, blocked, savesAs = "", inPlace = false) {
       const btn = $(".sh .save");
       const kind = n === 0 ? "off" : blocked > 0 ? "warn" : "ready";
       // The status pill says "Can't save yet"; the button keeps its name and turns amber (it opens the checks then).
-      const text = n > 1 ? "Save as new abilities" : "Save as new ability";
+      const text = inPlace ? "Save changes" : n > 1 ? "Save abilities" : "Save as new ability";
       btn.disabled = n === 0;
       btn.classList.toggle("warn", kind === "warn");
       btn.classList.toggle("ready", kind === "ready");
       btn.dataset.tip =
         n === 0
-          ? "Change something first: every change is saved as a new ability"
+          ? inPlace
+            ? "Change the name, text, or rules to update this custom ability in place"
+            : "Change something first: edits to built-in abilities save as a new custom copy"
           : blocked > 0
             ? "Something can’t be saved yet: click to see why"
-            : `${savesAs}Save ${n === 1 ? "the changed ability" : `all ${n} changed abilities`} as new abilities. Your name and the editor password are in Staff Auth.`;
+            : inPlace
+              ? `${savesAs}Update ${n === 1 ? "this custom ability" : `all ${n} custom abilities`} in place. Your name and the editor password are in Staff Auth.`
+              : `${savesAs}Save ${n === 1 ? "the changed ability" : `all ${n} changed abilities`}. Your name and the editor password are in Staff Auth.`;
       const label = $(".sv-t", btn);
       const cnt = $(".cnt", btn);
       if (label.textContent !== text) {
@@ -2625,8 +2649,14 @@
           .slice(0, 6)
           .map(h => S.h.mon(h[0], "sm"))
           .join("");
+        const isSavedCustom = Boolean(env.savedKey?.(real));
+        const modeNote = isSavedCustom
+          ? "Custom · edits &amp; rename save in place"
+          : real.isNew
+            ? "New custom ability"
+            : "Built-in · edits save as a new custom copy";
         $(".sh-l").innerHTML =
-          `<button type="button" class="btn ghost icon sh-back" data-act="home" aria-label="Back to all abilities" data-tip="All abilities">${ICON.back}</button><img class="sh-crest" src="./assets/ui/nav-studio.webp" alt="" width="40" height="40" /><div class="idn">${S.h.head(a)}<div class="meta"><span class="num">#${a.id}</span><span>${a.rules.length} rule${a.rules.length === 1 ? "" : "s"}</span></div></div><button type="button" class="mons-lk" data-act="tab" data-tab="mons" data-tip="Who has it: click for the list by slot"><span class="mons-k">Holders</span>${icons ? `<span class="mons">${icons}</span>` : ""}<b class="num">${a.holderCount}</b><span class="mons-w">Pokémon</span></button>`;
+          `<button type="button" class="btn ghost icon sh-back" data-act="home" aria-label="Back to all abilities" data-tip="All abilities">${ICON.back}</button><img class="sh-crest" src="./assets/ui/nav-studio.webp" alt="" width="40" height="40" /><div class="idn">${S.h.head(a)}<div class="meta"><span class="num">#${a.id}</span><span>${a.rules.length + (a.extra?.count || 0)} rule${a.rules.length + (a.extra?.count || 0) === 1 ? "" : "s"}</span><span>${modeNote}</span></div></div><button type="button" class="mons-lk" data-act="tab" data-tab="mons" data-tip="Who has it: click for the list by slot"><span class="mons-k">Holders</span>${icons ? `<span class="mons">${icons}</span>` : ""}<b class="num">${a.holderCount}</b><span class="mons-w">Pokémon</span></button>`;
         const nChg = changed
           ? Math.max(1, diffLines(real._origObj, real, real.isNew).filter(l => l[0] === "add").length)
           : 0;
@@ -2657,7 +2687,9 @@
       }`;
       const opened = home ? null : S.realAb();
       const bpNow = opened && S.isChanged(opened) ? env.blueprintOf(opened) : null;
-      drawSave(n, blocked.length, bpNow ? `Saves as ${bpNow.name} #${bpNow.id}. ` : "");
+      const allSavedInPlace =
+        n > 0 ? ids.every(id => Boolean(env.savedKey?.(S.get(id)))) : Boolean(opened && env.savedKey?.(opened));
+      drawSave(n, blocked.length, bpNow ? `Saves as ${bpNow.name} #${bpNow.id}. ` : "", allSavedInPlace);
       if (nmSel) {
         const nextNm = $("#ers-nm");
         if (nextNm) {

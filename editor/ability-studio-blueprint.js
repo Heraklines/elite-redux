@@ -462,11 +462,17 @@
     }
 
     const isNamedAfterSource = a => {
+      if (a.loaded || a.isNew) {
+        return false;
+      }
       const raw = S.raw(a.id);
       return !!raw && a.name.trim().toLowerCase() === raw.n.trim().toLowerCase();
     };
-    /** The name the saved blueprint gets: an existing ability keeps its name with "(edited)" until it is renamed. */
-    S.blueprintName = a => (isNamedAfterSource(a) ? `${a.name.slice(0, 31)} (edited)` : a.name);
+    /** The name the saved blueprint gets: a forked built-in ability keeps its name with "(edited)" until renamed; saved custom abilities keep their exact edited name. */
+    S.blueprintName = a => {
+      const trimmed = String(a.name || "").trim();
+      return isNamedAfterSource(a) ? `${trimmed.slice(0, 31)} (edited)` : trimmed;
+    };
 
     /** The blueprint flags for working flags `f`. */
     const flagsFor = f => ({

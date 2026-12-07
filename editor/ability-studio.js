@@ -2396,7 +2396,14 @@
     }
     const { S } = flow;
     if (!S.has(entry.id)) {
-      S.remember(S.fromBlueprint(entry));
+      const loadedAb = S.fromBlueprint(entry);
+      const raw = S.raw(entry.id);
+      if (raw) {
+        loadedAb.holders = raw.h.map(h => [h[0], h[1]]);
+        loadedAb.holderCount = raw.hn;
+        loadedAb.extraHolders = raw.hn - raw.h.length;
+      }
+      S.remember(loadedAb);
     }
     flow.keys.set(entry.id, key);
     flow.ids.set(entry.id, entry.id);
@@ -2432,9 +2439,24 @@
         }
         continue;
       }
+      const desiredName = S.blueprintName(ability);
       if (!key) {
-        key = uniqueKey(S.blueprintName(ability));
+        key = uniqueKey(desiredName);
         flow.keys.set(ability.id, key);
+      } else if (!Object.hasOwn(baseline, key)) {
+        const baseSlug =
+          String(desiredName || "new-ability")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 48) || "new-ability";
+        if (key !== baseSlug && !key.startsWith(`${baseSlug}-`)) {
+          delete state[key];
+          flowProblems.delete(key);
+          key = uniqueKey(desiredName);
+          flow.keys.set(ability.id, key);
+          touched = true;
+        }
       }
       if (!flow.ids.has(ability.id)) {
         flow.ids.set(ability.id, ability.id >= primitiveCatalog.idRange[0] ? ability.id : nextId());
@@ -3586,6 +3608,15 @@
       // What was just saved is the new starting point of the abilities open in the Flow view.
       for (const ability of flow ? flow.S.cached() : []) {
         if (flow.keys.has(ability.id)) {
+          const savedKey = flow.keys.get(ability.id);
+          const savedEntry = savedKey ? state[savedKey] : null;
+          if (savedEntry) {
+            ability.name = savedEntry.name;
+            if (ability.loaded) {
+              ability.loaded.entry = clone(savedEntry);
+              ability.loaded.flags = clone(ability.flags);
+            }
+          }
           ability._orig = flow.S.snap(ability);
           ability._origObj = clone(ability);
           ability.isNew = false;
