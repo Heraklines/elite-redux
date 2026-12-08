@@ -1,6 +1,7 @@
 import { fusionDev, fusionItemForBudget, grantFusionItem } from "#app/dev-tools/fusion-dev";
 import Overrides from "#app/overrides";
 import { FUSION_BUDGETS } from "#data/elite-redux/fusion-builder";
+import { Button } from "#enums/buttons";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
@@ -87,5 +88,22 @@ describe("Fusion Builder dev tools", () => {
       expect(game.scene.ui.getHandler<FusionBuilderUiHandler>().getSession()?.budget).toBe(budget);
     }
     expect(() => fusionDev.fuse(0, 0, 8)).toThrow();
+  });
+
+  it("confirming the dev builder opens the summary at once; closing it returns to the command screen", async () => {
+    await game.classicMode.startBattle(SpeciesId.MACHOP, SpeciesId.GASTLY);
+    const base = game.scene.getPlayerParty()[0];
+    fusionDev.fuse(0, 1, 8);
+    await vi.waitFor(() => expect(game.scene.ui.getMode()).toBe(UiMode.FUSION_BUILDER));
+    const ui = game.scene.ui;
+    ui.getHandler<FusionBuilderUiHandler>().processInput(Button.MENU); // Start
+    ui.getHandler<FusionBuilderUiHandler>().processInput(Button.ACTION); // Yes
+    await vi.waitFor(() => expect(ui.getMode()).toBe(UiMode.SUMMARY));
+    expect(base.fusionSpecies).not.toBeNull();
+    // Before: a FusionSummaryPhase was queued and only opened after a move was picked.
+    expect(game.scene.phaseManager.hasPhaseOfType("FusionSummaryPhase")).toBe(false);
+    expect(game.scene.phaseManager.getCurrentPhase()?.phaseName).toBe("CommandPhase");
+    ui.getHandler().processInput(Button.CANCEL);
+    await vi.waitFor(() => expect(ui.getMode()).toBe(UiMode.COMMAND));
   });
 });

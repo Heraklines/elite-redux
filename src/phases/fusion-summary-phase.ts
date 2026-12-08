@@ -18,6 +18,9 @@ export class FusionSummaryPhase extends Phase {
       this.end();
       return;
     }
-    globalScene.ui.setMode(UiMode.SUMMARY, this.pokemon, SummaryUiMode.DEFAULT, Page.PROFILE, () => this.end());
+    globalScene.ui.setMode(UiMode.SUMMARY, this.pokemon, SummaryUiMode.DEFAULT, Page.PROFILE, () => {
+      // The summary calls back before its own setMode(MESSAGE); end a tick later so the next screen wins.
+      void Promise.resolve().then(() => this.end());
+    });
   }
 }

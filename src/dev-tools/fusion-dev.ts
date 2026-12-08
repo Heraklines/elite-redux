@@ -22,6 +22,7 @@ import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import { UiMode } from "#enums/ui-mode";
 import { splicerMachinePrice } from "#mystery-encounters/splicer-machine-encounter";
 import type { FusionBuilderLaunch } from "#ui/handlers/fusion-builder-ui-handler";
+import { Page, SummaryUiMode } from "#ui/handlers/summary-ui-handler";
 import { PartyUiMode } from "#ui/party-ui-handler";
 
 export const FUSION_DEV_BUDGETS = [8, 12, 15] as const;
@@ -122,8 +123,8 @@ export function openFusionBuilder(slotA: number, slotB: number, budget: number):
   const fuse = (b: typeof base, p: typeof partner, build: ErFusionBuild): void => {
     void globalScene.ui.setMode(UiMode.MESSAGE).then(() => {
       globalScene.addModifier(type.newModifier(b, p, build), false, true);
-      globalScene.phaseManager.unshiftNew("FusionSummaryPhase", b);
-      restoreCommandScreen();
+      // Open the summary now: a queued FusionSummaryPhase only ran once a move was picked (2026-12-07 playtest).
+      void globalScene.ui.setMode(UiMode.SUMMARY, b, SummaryUiMode.DEFAULT, Page.PROFILE, () => restoreCommandScreen());
     });
   };
   void closeDevOverlays().then(() =>
