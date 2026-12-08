@@ -165,6 +165,25 @@ describe("Fusion Builder M2: stats and ability offered grades", () => {
     expect(validateFusionBuild(p, b, 15).errors).toEqual([]);
     expect(fusionOfferedGrades(p).ability[2]).toBe(true);
   });
+  it("nested ladder holds when either current ability is a hidden one", () => {
+    for (const [bi, pi] of [[2, 0], [0, 2], [2, 2], [1, 1]] as const) {
+      const p = pair(
+        { abilities: [A.OVERGROW, A.CHLOROPHYLL, A.BLAZE], abilityIndex: bi },
+        { abilities: [A.TORRENT, A.SWIFT_SWIM, A.DAMP], abilityIndex: pi },
+      );
+      const ids = (g: number) => new Set(fusionAbilityChoices(p, g).map(c => c.id));
+      for (let g = 0; g < 3; g++) {
+        expect([...ids(g + 1)].every(id => ids(g).has(id))).toBe(true);
+      }
+      // keeping the base's current ability is a valid default at every paid grade
+      const offered = fusionOfferedGrades(p).ability;
+      for (const g of [0, 1, 2, 3].filter(g => offered[g])) {
+        const b = defaultFusionBuild(p, { item: "dna", grades: [5, 5, 5, 5, g] });
+        expect(validateFusionBuild(p, b, 15).errors).toEqual([]);
+        expect(b.ability && p.base.abilities[b.ability[1]]).toBe(p.base.abilities[bi]);
+      }
+    }
+  });
   it("partner ability1 == ability2 == base's: C and D are greyed", () => {
     const p = pair(
       { abilities: [A.OVERGROW, A.NONE, A.NONE] },

@@ -299,10 +299,11 @@ export function fusionAbilityChoices(pair: FusionPair, grade: number): FusionAbi
     case 0:
       return all;
     case 1:
-      return all.filter(c => !c.hidden || normalIds(1).includes(c.id));
+      // Either current counts even when it is a hidden ability, so B holds everything C and D give.
+      return all.filter(c => !c.hidden || normalIds(1).includes(c.id) || c.id === baseCur || c.id === partnerCur);
     case 2:
       // Nested: the base's normal abilities plus the partner's current (everything D gives, and more).
-      return all.filter(c => normalIds(0).includes(c.id) || c.id === partnerCur);
+      return all.filter(c => normalIds(0).includes(c.id) || c.id === baseCur || c.id === partnerCur);
     case 3:
       return all.filter(c => c.id === baseCur || c.id === partnerCur);
     default:
@@ -408,7 +409,9 @@ export function defaultFusionBuild(pair: FusionPair, input: FusionDefaultsInput)
 
   // Ability first: innates may not repeat it.
   const choices = fusionAbilityChoices(pair, gAbi);
-  const ability: FusionRef | null = gAbi === FUSION_GRADE_F || gAbi === 4 ? null : (choices[0]?.ref ?? null);
+  // Default to keeping the base's current ability when the grade offers it, else the first choice.
+  const keepCur = choices.find(c => c.id === currentAbilityId(pair, 0)) ?? choices[0];
+  const ability: FusionRef | null = gAbi === FUSION_GRADE_F || gAbi === 4 ? null : (keepCur?.ref ?? null);
   const abilityId = ability ? (halfOf(pair, ability[0]).abilities[ability[1]] ?? AbilityId.NONE) : currentAbilityId(pair, 0);
 
   const innateCands = fusionInnateCandidates(pair).filter(c => c.id !== abilityId);
