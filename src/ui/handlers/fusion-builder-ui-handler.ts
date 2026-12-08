@@ -8,8 +8,13 @@ import {
   FUSION_PARTS,
   type FusionItemKind,
   type FusionPart,
+  fusionAbilityChoices,
   fusionGradeCost,
+  fusionInnateKeepCount,
+  fusionTypeCandidates,
+  fusionTypeKeepCount,
   makeFusionHalf,
+  resolveFusionStats,
   type FusionPair,
 } from "#data/elite-redux/fusion-builder";
 import { Button } from "#enums/buttons";
@@ -371,28 +376,87 @@ export class FusionBuilderUiHandler extends UiHandler {
     }
   }
 
+  /** Rule text and optional count for each grade A..F of a row (the ladder panel, mockup style 3). */
+  private gradeLadder(part: FusionPart): { rule: string; count?: string }[] {
+    const s = this.session!;
+    const { pair } = s;
+    switch (part) {
+      case "innates": {
+        const m = s.innateCandidates().length;
+        return [0, 1, 2, 3, 4, 5].map(g => ({ rule: `Keep ${fusionInnateKeepCount(g, m)} of ${m}` }));
+      }
+      case "types": {
+        const n = fusionTypeCandidates(pair).length;
+        return [0, 1, 2, 3, 4, 5].map(g => ({
+          rule: g === 0 ? `All ${n}, or one doubled` : `Keep ${fusionTypeKeepCount(g, n)} of ${n}`,
+        }));
+      }
+      case "stats": {
+        const rules = ["Higher of each stat", "Mostly the higher", "Average of both", "Mostly the lower", "Base mon's own", "Lower of each stat"];
+        return rules.map((rule, g) => ({
+          rule,
+          count: String(resolveFusionStats(g, pair.base.baseStats, pair.partner.baseStats).reduce((a, b) => a + b, 0)),
+        }));
+      }
+      case "moves":
+        return [
+          "Both, any level, TMs, eggs",
+          "Both up to now, TMs",
+          "Base + partner up to now",
+          "Base + 4 picked moves",
+          "Same as F",
+          "Base mon's own",
+        ].map(rule => ({ rule }));
+      case "ability": {
+        const rules = ["Any, hidden included", "Any normal ability", "Partner's normal ability", "Either mon's current", "Same as F", "Base mon's own"];
+        return rules.map((rule, g) => ({ rule, count: String(g >= 4 ? 1 : fusionAbilityChoices(pair, g).length) }));
+      }
+    }
+  }
+
   private drawPreview(): void {
     const s = this.session!;
     const p = s.preview();
-    this.text(178, 22, "Result", TextStyle.WINDOW, "52px");
-    this.text(178, 32, p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / "), TextStyle.WINDOW, "46px");
-    const base = s.pair.base.baseStats;
-    PERMANENT_STATS.forEach((stat, i) => {
-      const y = 44 + i * 9;
-      const value = p.stats[i];
-      this.text(178, y, i18next.t(getShortenedStatKey(stat)), TextStyle.WINDOW, "44px");
-      this.text(206, y, String(value), TextStyle.WINDOW, "44px");
-      const color = value > base[i] ? 0x78c850 : value < base[i] ? 0xf87878 : 0xa0a0a0;
-      this.rect(226, y + 2, Math.max(1, Math.round((Math.min(value, 255) / 255) * 70)), 4, color, 1);
-      if (value !== base[i]) {
-        this.text(298, y, `${value > base[i] ? "+" : ""}${value - base[i]}`, TextStyle.WINDOW, "40px", value > base[i] ? "#78c850" : "#f87878");
+    const part = FUSION_PARTS[s.cursorRow];
+    const offered = s.offered[part];
+    const countHead = part === "stats" ? "Total" : part === "ability" ? "Picks" : "";
+    this.text(178, 21, `${PART_LABELS[part]} grades`, TextStyle.WINDOW, "46px");
+    if (countHead) {
+      this.text(296, 22, countHead, TextStyle.WINDOW, "38px");
+    }
+    const ladder = this.gradeLadder(part);
+    [5, 4, 3, 2, 1, 0].forEach((grade, i) => {
+      const row = ladder[grade]; // F on top, matching the boxes' left-to-right order
+      const y = 31 + i * 9;
+      const chosen = s.grades[s.cursorRow] === grade;
+      const color = chosen ? "#9cc4f5" : undefined;
+      const parts = [
+        this.text(178, y, chosen ? ">" : "", TextStyle.WINDOW, "40px", color),
+        this.text(184, y, FUSION_GRADE_LETTERS[grade], TextStyle.WINDOW, "40px", color),
+        this.text(192, y, `${fusionGradeCost(grade)}pt`, TextStyle.WINDOW, "40px", color),
+        this.text(210, y, row.rule, TextStyle.WINDOW, "40px", color),
+        this.text(300, y, row.count ?? "", TextStyle.WINDOW, "40px", color),
+      ];
+      if (!offered[grade]) {
+        parts.forEach(t => t.setAlpha(0.35));
       }
     });
-    this.text(178, 100, `Ability: ${this.abilityName(p.abilityId)}`, TextStyle.WINDOW, "44px");
-    this.text(178, 110, "Innates", TextStyle.WINDOW, "44px");
+    this.rect(178, 86, 136, 1, 0x6d6380, 1);
+
+    // Compact result under the ladder
+    this.text(178, 88, p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / "), TextStyle.WINDOW, "42px");
+    const base = s.pair.base.baseStats;
+    PERMANENT_STATS.forEach((stat, i) => {
+      const x = 178 + (i % 3) * 46;
+      const y = 97 + Math.floor(i / 3) * 8;
+      const value = p.stats[i];
+      const color = value > base[i] ? "#78c850" : value < base[i] ? "#f87878" : undefined;
+      this.text(x, y, `${i18next.t(getShortenedStatKey(stat))} ${value}`, TextStyle.WINDOW, "38px", color);
+    });
+    this.text(178, 114, `Ability: ${this.abilityName(p.abilityId)}`, TextStyle.WINDOW, "40px");
     p.innateIds.forEach((id, i) => {
       const col = i < 3 ? 0 : 1;
-      this.text(178 + col * 70, 120 + (i % 3) * 9, this.abilityName(id), TextStyle.WINDOW, "38px");
+      this.text(178 + col * 70, 124 + (i % 3) * 9, this.abilityName(id), TextStyle.WINDOW, "38px");
     });
   }
 
