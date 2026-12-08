@@ -741,6 +741,10 @@ export class BattleInfoOverlay {
         rows.push({ label: `Ability ${avalancheNumber++}`, abilityId: ability.id, locked: false });
       }
     }
+    const prodigalId = mon.customPokemonData?.erProdigalAbility ?? -1;
+    if (prodigalId > 0 && !rows.some(row => row.abilityId === prodigalId)) {
+      rows.push({ label: "Prodigal", abilityId: prodigalId, locked: false });
+    }
     const giftIds = getErSharedGiftAbilityIdsFor(mon);
     for (const abilityId of mon.getAllInOneAbilityIds()) {
       if (

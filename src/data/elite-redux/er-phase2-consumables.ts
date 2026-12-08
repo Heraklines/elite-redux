@@ -55,11 +55,23 @@ export const ER_ULTIMATE_CAPSULE_ABILITIES: readonly AbilityId[] = [
 
 /**
  * Collects distinct abilities and innates from earlier evolutionary stages of
- * `pokemon` (excluding its current active ability).
+ * `pokemon` that it doesn't already have.
  */
 export function getProdigalPreEvoAbilities(pokemon: PlayerPokemon): AbilityId[] {
-  const currentAbility = pokemon.getAbility().id;
-  const seen = new Set<AbilityId>([AbilityId.NONE, currentAbility]);
+  if (erProdigalPickPending.has(pokemon)) {
+    return [];
+  }
+  // The three real innates plus the stored gift; wave-only extras (Avalanche, an ally's gift) don't count.
+  const innates = pokemon
+    .getPassiveAbilities()
+    .slice(0, 3)
+    .flatMap(ab => (ab ? [ab.id] : []));
+  const seen = new Set<AbilityId>([
+    AbilityId.NONE,
+    pokemon.getAbility().id,
+    ...innates,
+    pokemon.customPokemonData.erProdigalAbility as AbilityId,
+  ]);
   const results: AbilityId[] = [];
 
   let cursor = pokemon.species.speciesId;
@@ -297,17 +309,32 @@ export class ErPrimalOrbModifier extends ConsumablePokemonModifier {
   }
 }
 
+/** Mons whose Prodigal pick is still open, so a second capsule on the same reward screen shows "no effect". */
+export const erProdigalPickPending = new WeakSet<PlayerPokemon>();
+
+/** Give the Pokemon `abilityId` as an extra always-on ability; a later capsule swaps it for another. */
+export function applyErProdigalAbility(pokemon: PlayerPokemon, abilityId: AbilityId): void {
+  pokemon.customPokemonData.erProdigalAbility = abilityId;
+  const abilityName = allAbilities[abilityId]?.name ?? "an ability";
+  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} recalled ${abilityName} from its earlier form!`);
+}
+
 export class ErProdigalAbilityCapsuleModifier extends ConsumablePokemonModifier {
   override apply(playerPokemon: PlayerPokemon): boolean {
     const candidates = getProdigalPreEvoAbilities(playerPokemon);
     if (candidates.length === 0) {
       return false;
     }
-    const chosen = candidates[0];
-    playerPokemon.customPokemonData.ability = chosen;
-    const abilityName = allAbilities[chosen]?.name ?? "an ability";
-    globalScene.phaseManager.queueMessage(
-      `${playerPokemon.getNameToRender()} recalled ${abilityName} from its earlier form!`,
+    // shortcut: co-op takes the first choice, because the picker is not relayed to the partner yet.
+    if (globalScene.gameMode.isCoop) {
+      applyErProdigalAbility(playerPokemon, candidates[0]);
+      return true;
+    }
+    erProdigalPickPending.add(playerPokemon);
+    globalScene.phaseManager.unshiftNew(
+      "ErUltimateAbilityCapsulePhase",
+      globalScene.getPlayerParty().indexOf(playerPokemon),
+      "prodigal",
     );
     return true;
   }

@@ -3292,7 +3292,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return (overrideId == null ? undefined : allAbilities[overrideId]) ?? allAbilities[fallbackId];
     };
     if (globalScene?.gameMode?.isFun && getFunModeConfig().abilityAvalanche) {
-      const excludedIds = [this.getAbility().id, ...presentIds];
+      const excludedIds = [this.getAbility().id, ...presentIds, this.customPokemonData.erProdigalAbility as AbilityId];
       const avalancheIds = new Set<AbilityId>();
       for (const [index, generatedId] of getFunAbilityAvalancheIds(
         this.id,
@@ -3311,7 +3311,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       funAvalancheAbilityIds.delete(this);
     }
     if (isErEndlessContinuationActive()) {
-      const excludedIds = [this.getAbility().id, ...presentIds];
+      const excludedIds = [this.getAbility().id, ...presentIds, this.customPokemonData.erProdigalAbility as AbilityId];
       const wave = globalScene.currentBattle?.waveIndex ?? 1;
       const count = this.isPlayer() ? getErEndlessPlayerAvalancheCount(wave) : getErEndlessEnemyAvalancheCount(wave);
       const avalancheIds = new Set<AbilityId>();
@@ -3354,6 +3354,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // the passive list makes combat + every abilities screen pick them up.
     for (const giftId of getErSharedGiftAbilityIdsFor(this)) {
       appendUniqueAbility(allAbilities[giftId]);
+    }
+    const prodigalId = this.customPokemonData.erProdigalAbility;
+    if (prodigalId > 0) {
+      appendUniqueAbility(allAbilities[prodigalId]);
     }
     return slots;
   }

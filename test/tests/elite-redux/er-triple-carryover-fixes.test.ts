@@ -10,10 +10,11 @@
 //  - Honey Gather from the bench (pays out, just with no banner).
 
 import { SINGLE_FORMAT } from "#data/battle-format";
-import { getErUltimateCapsuleChoices } from "#data/elite-redux/er-phase2-consumables";
+import { getErUltimateCapsuleChoices, getProdigalPreEvoAbilities } from "#data/elite-redux/er-phase2-consumables";
 import { AbilityId } from "#enums/ability-id";
 import { Button } from "#enums/buttons";
 import { UiMode } from "#enums/ui-mode";
+import { modifierTypes } from "#data/data-lists";
 import { ErUltimateAbilityCapsulePhase } from "#phases/er-ultimate-ability-capsule-phase";
 import { BattleType } from "#enums/battle-type";
 import { FieldPosition } from "#enums/field-position";
@@ -123,5 +124,38 @@ Growl!`,
 
     await vi.waitFor(() => expect(mon.customPokemonData.ability).toBe(choices[1]));
     expect((mon.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean }).erUltimateCapsuleUsed).toBe(true);
+  }, 120000);
+  // Tester report: the Prodigal capsule replaced the main ability instead of gifting one.
+  it("Prodigal Ability Capsule adds the picked earlier-form ability and keeps the main ability", async () => {
+    game.override.battleStyle("single");
+    await game.classicMode.startBattle(SpeciesId.RAICHU);
+    const mon = game.scene.getPlayerParty()[0];
+    const mainBefore = mon.getAbility().id;
+    const passivesBefore = mon.getPassiveAbilities().map(a => a?.id);
+    const choices = getProdigalPreEvoAbilities(mon);
+    expect(choices.length).toBeGreaterThan(1);
+    expect(choices.some(id => id === mainBefore || passivesBefore.includes(id)), "offers only new abilities").toBe(false);
+
+    // Using the capsule queues the picker; until it is answered a second capsule has no effect.
+    const unshift = vi.spyOn(game.scene.phaseManager, "unshiftNew").mockImplementation(() => {});
+    expect(modifierTypes.ER_PRODIGAL_ABILITY_CAPSULE().newModifier(mon)!.apply(mon)).toBe(true);
+    expect(unshift).toHaveBeenCalledWith("ErUltimateAbilityCapsulePhase", 0, "prodigal");
+    expect(getProdigalPreEvoAbilities(mon), "second capsule while the pick is open").toEqual([]);
+    unshift.mockRestore();
+
+    new ErUltimateAbilityCapsulePhase(0, "prodigal").start();
+    await vi.waitFor(() => expect(game.scene.ui.getMode()).toBe(UiMode.ER_BARGAIN));
+    await new Promise(resolve => setTimeout(resolve, 700)); // the picker ignores input for its first 600 ms
+    const picker = game.scene.ui.getHandler();
+    picker.processInput(Button.DOWN);
+    picker.processInput(Button.ACTION);
+
+    await vi.waitFor(() => expect(mon.customPokemonData.erProdigalAbility).toBe(choices[1]));
+    expect(mon.getAbility().id, "main ability untouched").toBe(mainBefore);
+    const passives = mon.getPassiveAbilities();
+    const slot = passives.findIndex(a => a?.id === choices[1]);
+    expect(slot, "gift sits past the three innates").toBeGreaterThanOrEqual(3);
+    expect(mon.canApplyAbility(true, slot), "gift is live").toBe(true);
+    expect(getProdigalPreEvoAbilities(mon)).not.toContain(choices[1]);
   }, 120000);
 });

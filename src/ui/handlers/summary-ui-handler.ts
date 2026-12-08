@@ -2255,6 +2255,11 @@ export class SummaryUiHandler extends UiHandler {
     // Innates were added earlier only so the extra rows above could skip duplicates of them.
     rows.sort((a, b) => Number(a.slot !== undefined) - Number(b.slot !== undefined));
 
+    const prodigal = viewOnly ? undefined : allAbilities[mon.customPokemonData.erProdigalAbility];
+    if (prodigal && !rows.some(row => row.ability.id === prodigal.id)) {
+      rows.push({ label: "Prodigal", ability: prodigal, avalanche: true });
+    }
+
     // ER Black Shinies (#349): the GIFT row — the 5th, switchable ability.
     // Shown ONLY for black shinies (conditional UI per the maintainer spec),
     // rendered in a distinct bold-italic style and never candy-locked. Skipped
