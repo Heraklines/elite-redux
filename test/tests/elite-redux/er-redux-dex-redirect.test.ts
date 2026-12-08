@@ -19,7 +19,9 @@ import { AbilityId } from "#enums/ability-id";
 import { DexAttr } from "#enums/dex-attr";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { UiMode } from "#enums/ui-mode";
 import { GameManager } from "#test/framework/game-manager";
+import type { StarterSelectUiHandler } from "#ui/starter-select-ui-handler";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -123,4 +125,33 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     // The RDX entry still gains the unlock.
     expect(gameData.dexData[customId].caughtAttr).not.toBe(0n);
   });
+  // Tester report: a black shiny Sawk Redux from the live game vanished from starter select after
+  // import. The migration moves it onto the RDX entry, but the grid hid every RDX Redux tile whose
+  // base also has a Redux form, so the unlock (and its black shiny) had nowhere to show.
+  it("a migrated redux-only black shiny shows up in starter select; uncaught duplicates stay hidden", async () => {
+    await game.runToTitle();
+    const gameData = game.scene.gameData;
+    const sawkReduxId = allSpecies.find(sp => sp.speciesId >= 10000 && sp.name === "Sawk Redux")!.speciesId;
+    const reduxBit = DexAttr.DEFAULT_FORM << BigInt(getPokemonSpecies(SpeciesId.SAWK).forms.findIndex(f => f.formKey === "redux"));
+    gameData.dexData[SpeciesId.SAWK].caughtAttr = DexAttr.MALE | DexAttr.SHINY | DexAttr.DEFAULT_VARIANT | reduxBit;
+    gameData.dexData[sawkReduxId].caughtAttr = 0n;
+    gameData.starterData[SpeciesId.SAWK].erBlackShiny = true;
+    gameData.starterData[SpeciesId.SAWK].abilityAttr = 1;
+
+    migrateErReduxDexHijack(gameData);
+    expect(gameData.starterData[sawkReduxId].erBlackShiny).toBe(true);
+
+    const handler = game.scene.ui.handlers[UiMode.STARTER_SELECT] as StarterSelectUiHandler;
+    expect(handler.show([() => {}])).toBe(true);
+    const internals = handler as unknown as {
+      uncaughtHiddenReduxIds: Set<number>;
+      filteredStarterContainers: { species: { speciesId: number } }[];
+    };
+    const shown = new Set(internals.filteredStarterContainers.map(c => c.species.speciesId));
+    expect(internals.uncaughtHiddenReduxIds.has(sawkReduxId), "Sawk Redux is a consolidated duplicate").toBe(true);
+    expect(shown.has(sawkReduxId), "caught Sawk Redux tile").toBe(true);
+    const uncaughtDupes = [...internals.uncaughtHiddenReduxIds].filter(id => !gameData.dexData[id]?.caughtAttr);
+    expect(uncaughtDupes.length).toBeGreaterThan(0);
+    expect(uncaughtDupes.filter(id => shown.has(id)), "uncaught duplicates on the grid").toEqual([]);
+  }, 60000);
 });

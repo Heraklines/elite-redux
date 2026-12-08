@@ -869,7 +869,8 @@ export class UI extends Phaser.GameObjects.Container {
     promptDelay?: number | null,
   ): void {
     const pokename: string[] = [];
-    const repname = ["#POKEMON1", "#POKEMON2"];
+    // One placeholder per field slot: triples have 3, and a missing one made join(undefined) insert ",".
+    const repname = globalScene.getPlayerField().map((_, p) => `#POKEMON${p + 1}`);
     for (let p = 0; p < globalScene.getPlayerField().length; p++) {
       pokename.push(globalScene.getPlayerField()[p].getNameToRender());
       text = text.split(pokename[p]).join(repname[p]);
@@ -879,8 +880,9 @@ export class UI extends Phaser.GameObjects.Container {
       let showMessageAndCallback = () => callback?.();
       for (let p = messagePages.length - 1; p >= 0; p--) {
         const originalFunc = showMessageAndCallback;
-        messagePages[p] = messagePages[p].split(repname[0]).join(pokename[0]);
-        messagePages[p] = messagePages[p].split(repname[1]).join(pokename[1]);
+        for (let s = 0; s < repname.length; s++) {
+          messagePages[p] = messagePages[p].split(repname[s]).join(pokename[s]);
+        }
         showMessageAndCallback = () => this.showText(messagePages[p], null, originalFunc, null, true);
       }
       showMessageAndCallback();

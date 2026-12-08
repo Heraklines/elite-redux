@@ -640,6 +640,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private scrollCursor: number;
 
   private allSpecies: PokemonSpecies[] = [];
+  /** Redux duplicates of a base starter's Redux form; the grid shows them only once caught. */
+  private readonly uncaughtHiddenReduxIds = new Set<number>();
   private lastSpecies: PokemonSpecies;
   private speciesLoaded: Map<SpeciesId, boolean> = new Map<SpeciesId, boolean>();
 
@@ -1275,8 +1277,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       if (erBattleFormDumpToBaseSpeciesId(species.speciesId) !== undefined || (species.speciesId as number) === 10438) {
         continue;
       }
-      // Consolidate duplicate separate-ID Redux starters (e.g. Chimchar Redux 10782) when the
-      // base starter already carries a starter-selectable Redux form cycled via L1 / F.
+      // Separate-ID Redux starters (e.g. Chimchar Redux 10782) whose base starter also has a
+      // starter-selectable Redux form: the grid hides them only while uncaught (see the filter),
+      // because catches, hatches and the save migration all store Redux unlocks on this entry.
       if (species.speciesId >= 10000 && /\sRedux$/i.test(species.name)) {
         const baseName = species.name.replace(/\sRedux$/i, "").toLowerCase();
         const hasBaseWithReduxForm = allSpecies.some(
@@ -1289,7 +1292,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             ),
         );
         if (hasBaseWithReduxForm) {
-          continue;
+          this.uncaughtHiddenReduxIds.add(species.speciesId);
         }
       }
 
@@ -5555,6 +5558,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       // First, ensure you have the caught attributes for the species else default to bigint 0
       const { dexEntry, starterDataEntry: starterData } = this.getSpeciesData(container.species.speciesId);
       const caughtAttr = dexEntry?.caughtAttr ?? BigInt(0);
+      // Real save entry, not getSpeciesData: Sandbox reports everything caught, which would bring the duplicates back.
+      if (
+        this.uncaughtHiddenReduxIds.has(container.species.speciesId)
+        && !globalScene.gameData.dexData[container.species.speciesId]?.caughtAttr
+      ) {
+        return;
+      }
       const isStarterProgressable = Object.hasOwn(speciesEggMoves, container.species.speciesId);
 
       // ER free-text search: Name (substring) + Ability Text (regex over the

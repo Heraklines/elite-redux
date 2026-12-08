@@ -2645,7 +2645,7 @@ const modifierTypeInitObj = Object.freeze({
   ER_PRODIGAL_ABILITY_CAPSULE: () =>
     erCustomConsumableType(
       "Prodigal Ability Capsule",
-      "Grants a Pokémon an ability or innate from an earlier evolution in its line.",
+      "Gives a Pokémon an extra ability of your choice from an earlier evolution in its line. Using another swaps it.",
       "ability_capsule",
       0x26c6da,
       ModifierTier.MASTER,
@@ -2655,7 +2655,7 @@ const modifierTypeInitObj = Object.freeze({
   ER_ULTIMATE_ABILITY_CAPSULE: () =>
     erCustomConsumableType(
       "Ultimate Ability Capsule",
-      "Replaces a Pokémon's primary ability with a top-tier ability (once per Pokémon).",
+      "Replaces a Pokémon's primary ability with a top-tier ability of your choice (once per Pokémon).",
       "ability_capsule",
       0xffca28,
       ModifierTier.MASTER,

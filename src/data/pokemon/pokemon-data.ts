@@ -190,6 +190,8 @@ export class CustomPokemonData {
    * survive battles and save reloads without making Black Shiny gifts targetable.
    */
   public erAvalancheAbilityOverrides: Record<string, AbilityId> = {};
+  /** Extra always-on ability recalled from an earlier evolution by the Prodigal Ability Capsule; -1 when none. */
+  public erProdigalAbility: AbilityId | -1 = -1;
 
   constructor(data?: CustomPokemonData | Partial<CustomPokemonData>) {
     this.spriteScale = data?.spriteScale ?? -1;
@@ -221,6 +223,7 @@ export class CustomPokemonData {
       ? [...data.erEndlessAvalancheAbilities]
       : [];
     this.erAvalancheAbilityOverrides = normalizeAvalancheAbilityOverrides(data?.erAvalancheAbilityOverrides);
+    this.erProdigalAbility = data?.erProdigalAbility ?? -1;
   }
 }
 

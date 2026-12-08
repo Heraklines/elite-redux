@@ -630,6 +630,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
   /** The position of this Pokémon on the field */
   public fieldPosition: FieldPosition;
+  /** Side capacity the sprite's current offset was laid out for (offsets differ per battle format). */
+  private fieldLayoutCapacity: number | undefined;
 
   public maskEnabled: boolean;
   public maskSprite: Phaser.GameObjects.Sprite | null;
@@ -1300,7 +1302,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
               done();
             } else if (++polls >= 100) {
               const missing = Array.from(requiredTextureKeys).filter(k => !globalScene.textures.exists(k));
-              recordAssetDiag("timeout", missing.join(","), `pokemon.loadAssets timed out species=${this.species?.name}`);
+              recordAssetDiag(
+                "timeout",
+                missing.join(","),
+                `pokemon.loadAssets timed out species=${this.species?.name}`,
+              );
               done();
             }
           },
@@ -2078,12 +2084,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // Triple+: thin the stacked bars and shift them off the sprites (player down, enemy up).
       this.battleInfo.applyTripleThin(sideCapacity, this.isPlayer());
 
-      if (fieldPosition === this.fieldPosition) {
+      // The sprite moves by a relative delta, so the old offset must use the format it was laid out
+      // for: a triple's LEFT lead entering a single otherwise moved only 32 of its 58 px and stayed off-centre.
+      // A sprite never placed yet sits at the constructor's spot, the single-battle centre.
+      const oldCapacity = this.fieldLayoutCapacity ?? 1;
+      this.fieldLayoutCapacity = sideCapacity;
+      if (fieldPosition === this.fieldPosition && oldCapacity === sideCapacity) {
         resolve();
         return;
       }
 
-      const initialOffset = this.getFieldPositionOffset();
+      const initialOffset = fieldSpriteOffset(this.fieldPosition, oldCapacity, this.isPlayer());
 
       this.fieldPosition = fieldPosition;
 
@@ -2115,6 +2126,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           subTag.sprite.x += relX;
           subTag.sprite.y += relY;
         }
+        resolve(); // the instant path never resolved, so awaiting it hung
       }
     });
   }
@@ -3173,7 +3185,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     ignoreOverride = false,
     ignoreEndlessTypeFlux = false,
   ): boolean {
-    return this.getTypes(includeTeraType, returnOriginalTypesIfStellar, ignoreOverride, false, ignoreEndlessTypeFlux).includes(type);
+    return this.getTypes(
+      includeTeraType,
+      returnOriginalTypesIfStellar,
+      ignoreOverride,
+      false,
+      ignoreEndlessTypeFlux,
+    ).includes(type);
   }
 
   /**
@@ -3392,22 +3410,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     for (const abilityId of getMoodyCoordinatorExtraAbilityIds(this.id)) {
       appendUniqueAbility(allAbilities[abilityId]);
     }
-    if (globalScene?.gameMode?.isFun && getFunModeConfig().allInOne) {
-      const activeId = this.getAbility().id;
-      const speciesForm = this.getSpeciesForm();
-      const choiceIds = [speciesForm.ability1, speciesForm.ability2, speciesForm.abilityHidden];
-      for (let idx = 0; idx < choiceIds.length; idx++) {
-        let abilityId = choiceIds[idx];
-        if (abilityId === AbilityId.NONE) {
-          continue;
-        }
-        if (getFunModeConfig().randomizeAbilities) {
-          abilityId = getFunRandomAbilityId(this.id, idx) ?? abilityId;
-        }
-        if (abilityId !== activeId) {
-          appendUniqueAbility(allAbilities[abilityId]);
-        }
-      }
+    for (const abilityId of this.getAllInOneAbilityIds()) {
+      appendUniqueAbility(allAbilities[abilityId]);
     }
     const avalancheSlots: RandomizableAvalancheAbilitySlot[] = [];
     const resolveAvalancheAbility = (key: string, fallbackId: AbilityId): Ability => {
@@ -3415,7 +3419,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return (overrideId == null ? undefined : allAbilities[overrideId]) ?? allAbilities[fallbackId];
     };
     if (globalScene?.gameMode?.isFun && getFunModeConfig().abilityAvalanche) {
-      const excludedIds = [this.getAbility().id, ...presentIds];
+      const excludedIds = [this.getAbility().id, ...presentIds, this.customPokemonData.erProdigalAbility as AbilityId];
       const avalancheIds = new Set<AbilityId>();
       for (const [index, generatedId] of getFunAbilityAvalancheIds(
         this.id,
@@ -3434,7 +3438,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       funAvalancheAbilityIds.delete(this);
     }
     if (isErEndlessContinuationActive()) {
-      const excludedIds = [this.getAbility().id, ...presentIds];
+      const excludedIds = [this.getAbility().id, ...presentIds, this.customPokemonData.erProdigalAbility as AbilityId];
       const wave = globalScene.currentBattle?.waveIndex ?? 1;
       const count = this.isPlayer() ? getErEndlessPlayerAvalancheCount(wave) : getErEndlessEnemyAvalancheCount(wave);
       const avalancheIds = new Set<AbilityId>();
@@ -3477,6 +3481,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // the passive list makes combat + every abilities screen pick them up.
     for (const giftId of getErSharedGiftAbilityIdsFor(this)) {
       appendUniqueAbility(allAbilities[giftId]);
+    }
+    const prodigalId = this.customPokemonData.erProdigalAbility;
+    if (prodigalId > 0) {
+      appendUniqueAbility(allAbilities[prodigalId]);
     }
     return slots;
   }
@@ -3772,6 +3780,30 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public isEndlessAvalancheAbility(abilityId: AbilityId): boolean {
     this.getPassiveAbilities();
     return endlessAvalancheAbilityIds.get(this)?.has(abilityId) === true;
+  }
+
+  /** Fun Mode "All in 1": the species' other ability choices (randomized when Ability Randomizer is on), minus the active one. */
+  public getAllInOneAbilityIds(): AbilityId[] {
+    if (!globalScene?.gameMode?.isFun || !getFunModeConfig().allInOne) {
+      return [];
+    }
+    const activeId = this.getAbility().id;
+    const speciesForm = this.getSpeciesForm();
+    const choiceIds = [speciesForm.ability1, speciesForm.ability2, speciesForm.abilityHidden];
+    const ids: AbilityId[] = [];
+    for (let idx = 0; idx < choiceIds.length; idx++) {
+      let abilityId = choiceIds[idx];
+      if (abilityId === AbilityId.NONE) {
+        continue;
+      }
+      if (getFunModeConfig().randomizeAbilities) {
+        abilityId = getFunRandomAbilityId(this.id, idx) ?? abilityId;
+      }
+      if (abilityId !== activeId && !ids.includes(abilityId)) {
+        ids.push(abilityId);
+      }
+    }
+    return ids;
   }
 
   /** Runtime-added Ability Avalanche sources from Fun Mode or Endless. */

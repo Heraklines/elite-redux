@@ -2256,16 +2256,15 @@ export class SummaryUiHandler extends UiHandler {
           rows.push({ label: `Ability ${avalancheNumber++}`, ability, avalanche: true });
         }
       }
-      if (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne) {
-        for (const ability of innateAbilities.slice(innateCount)) {
-          if (
-            ability
-            && ability.id !== AbilityId.NONE
-            && !avalancheIds.has(ability.id)
-            && !rows.some(row => row.ability.id === ability.id)
-          ) {
-            rows.push({ label: "All in 1", ability, temporary: true });
-          }
+      // Only the species' own other choices: a black shiny's gift has its own Gift row below.
+      const giftId = isErBlackShiny(mon) ? getErActiveGiftAbilityId(mon) : null;
+      for (const abilityId of mon.getAllInOneAbilityIds()) {
+        if (abilityId === giftId) {
+          continue;
+        }
+        const ability = allAbilities[abilityId];
+        if (ability && !rows.some(row => row.ability.id === ability.id)) {
+          rows.push({ label: "All in 1", ability, temporary: true });
         }
       }
     }
@@ -2282,6 +2281,11 @@ export class SummaryUiHandler extends UiHandler {
     // Selectable abilities (Ability, Ability N, All in 1, Temporary) first, innates after.
     // Innates were added earlier only so the extra rows above could skip duplicates of them.
     rows.sort((a, b) => Number(a.slot !== undefined) - Number(b.slot !== undefined));
+
+    const prodigal = viewOnly ? undefined : allAbilities[mon.customPokemonData.erProdigalAbility];
+    if (prodigal && !rows.some(row => row.ability.id === prodigal.id)) {
+      rows.push({ label: "Prodigal", ability: prodigal, avalanche: true });
+    }
 
     // ER Black Shinies (#349): the GIFT row — the 5th, switchable ability.
     // Shown ONLY for black shinies (conditional UI per the maintainer spec),

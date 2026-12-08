@@ -13,33 +13,65 @@ import { randSeedInt } from "#utils/common";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import i18next from "i18next";
 
-/** Curated pool of top-tier abilities offered by the Ultimate Ability Capsule. */
+/** Elite Redux custom abilities in the capsule pool (no AbilityId enum entries). */
+const ER_PREDATOR = 5101 as AbilityId;
+const ER_HYPER_AGGRESSIVE = 5096 as AbilityId;
+const ER_FATAL_PRECISION = 5078 as AbilityId;
+
+/**
+ * Ultimate Ability Capsule pool (27): the old 16 plus the most-carried strong general abilities
+ * (docs/plans/ultimate-capsule-pool.md). Signature abilities like Prismatic Fur and
+ * Extermination Vector stay out. Watch list: Hyper Aggressive and Fatal Precision.
+ */
 export const ER_ULTIMATE_CAPSULE_ABILITIES: readonly AbilityId[] = [
-  AbilityId.HUGE_POWER,
-  AbilityId.PURE_POWER,
-  AbilityId.MAGIC_GUARD,
+  AbilityId.LEVITATE,
+  ER_PREDATOR,
+  AbilityId.INTIMIDATE,
+  AbilityId.OVERCOAT,
+  ER_HYPER_AGGRESSIVE,
+  AbilityId.OPPORTUNIST,
   AbilityId.REGENERATOR,
   AbilityId.PRANKSTER,
-  AbilityId.SPEED_BOOST,
   AbilityId.UNAWARE,
-  AbilityId.MULTISCALE,
-  AbilityId.PROTEAN,
-  AbilityId.ADAPTABILITY,
-  AbilityId.TOUGH_CLAWS,
-  AbilityId.SHEER_FORCE,
+  AbilityId.SPEED_BOOST,
   AbilityId.TECHNICIAN,
+  AbilityId.MAGIC_GUARD,
+  AbilityId.STAMINA,
+  ER_FATAL_PRECISION,
+  AbilityId.THICK_FAT,
   AbilityId.SERENE_GRACE,
+  AbilityId.TOUGH_CLAWS,
+  AbilityId.SKILL_LINK,
+  AbilityId.PROTEAN,
+  AbilityId.STRONG_JAW,
+  AbilityId.ADAPTABILITY,
+  AbilityId.GUTS,
+  AbilityId.MULTISCALE,
+  AbilityId.HUGE_POWER,
+  AbilityId.PURE_POWER,
+  AbilityId.SHEER_FORCE,
   AbilityId.STURDY,
-  AbilityId.LEVITATE,
 ];
 
 /**
  * Collects distinct abilities and innates from earlier evolutionary stages of
- * `pokemon` (excluding its current active ability).
+ * `pokemon` that it doesn't already have.
  */
 export function getProdigalPreEvoAbilities(pokemon: PlayerPokemon): AbilityId[] {
-  const currentAbility = pokemon.getAbility().id;
-  const seen = new Set<AbilityId>([AbilityId.NONE, currentAbility]);
+  if (erProdigalPickPending.has(pokemon)) {
+    return [];
+  }
+  // The real innates (3, or up to 6 on a built fusion); wave-only extras (Avalanche, an ally's gift) don't count.
+  const innates = pokemon
+    .getPassiveAbilities()
+    .slice(0, pokemon.getBaseInnateSlotCount())
+    .flatMap(ab => (ab ? [ab.id] : []));
+  const seen = new Set<AbilityId>([
+    AbilityId.NONE,
+    pokemon.getAbility().id,
+    ...innates,
+    pokemon.customPokemonData.erProdigalAbility as AbilityId,
+  ]);
   const results: AbilityId[] = [];
 
   let cursor = pokemon.species.speciesId;
@@ -277,39 +309,72 @@ export class ErPrimalOrbModifier extends ConsumablePokemonModifier {
   }
 }
 
+/** Mons whose Prodigal pick is still open, so a second capsule on the same reward screen shows "no effect". */
+export const erProdigalPickPending = new WeakSet<PlayerPokemon>();
+
+/** Give the Pokemon `abilityId` as an extra always-on ability; a later capsule swaps it for another. */
+export function applyErProdigalAbility(pokemon: PlayerPokemon, abilityId: AbilityId): void {
+  pokemon.customPokemonData.erProdigalAbility = abilityId;
+  const abilityName = allAbilities[abilityId]?.name ?? "an ability";
+  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} recalled ${abilityName} from its earlier form!`);
+}
+
 export class ErProdigalAbilityCapsuleModifier extends ConsumablePokemonModifier {
   override apply(playerPokemon: PlayerPokemon): boolean {
     const candidates = getProdigalPreEvoAbilities(playerPokemon);
     if (candidates.length === 0) {
       return false;
     }
-    const chosen = candidates[0];
-    playerPokemon.customPokemonData.ability = chosen;
-    const abilityName = allAbilities[chosen]?.name ?? "an ability";
-    globalScene.phaseManager.queueMessage(
-      `${playerPokemon.getNameToRender()} recalled ${abilityName} from its earlier form!`,
+    // shortcut: co-op takes the first choice, because the picker is not relayed to the partner yet.
+    if (globalScene.gameMode.isCoop) {
+      applyErProdigalAbility(playerPokemon, candidates[0]);
+      return true;
+    }
+    erProdigalPickPending.add(playerPokemon);
+    globalScene.phaseManager.unshiftNew(
+      "ErUltimateAbilityCapsulePhase",
+      globalScene.getPlayerParty().indexOf(playerPokemon),
+      "prodigal",
     );
     return true;
   }
 }
 
+/** The abilities the Ultimate Ability Capsule offers this Pokemon (the pool minus its current ability). */
+export function getErUltimateCapsuleChoices(pokemon: PlayerPokemon): AbilityId[] {
+  const current = pokemon.getAbility().id;
+  return ER_ULTIMATE_CAPSULE_ABILITIES.filter(a => a !== current);
+}
+
+/** Set the capsule's ability as the Pokemon's primary ability and mark the capsule used. */
+export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: AbilityId): void {
+  const custom = pokemon.customPokemonData as unknown as { ability?: AbilityId; erUltimateCapsuleUsed?: boolean };
+  custom.ability = abilityId;
+  custom.erUltimateCapsuleUsed = true;
+  const abilityName = allAbilities[abilityId]?.name ?? "a new ability";
+  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s ability became ${abilityName}!`);
+}
+
 export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier {
   override apply(playerPokemon: PlayerPokemon): boolean {
-    const custom = playerPokemon.customPokemonData as unknown as {
-      ability?: AbilityId;
-      erUltimateCapsuleUsed?: boolean;
-    };
+    const custom = playerPokemon.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean };
     if (custom.erUltimateCapsuleUsed) {
       return false;
     }
-    const current = playerPokemon.getAbility().id;
-    const pool = ER_ULTIMATE_CAPSULE_ABILITIES.filter(a => a !== current);
-    const chosen = pool.length > 0 ? pool[randSeedInt(pool.length)] : ER_ULTIMATE_CAPSULE_ABILITIES[0];
-    custom.ability = chosen;
+    const choices = getErUltimateCapsuleChoices(playerPokemon);
+    if (choices.length === 0) {
+      return false;
+    }
+    // shortcut: co-op keeps the old seeded random pick, because the picker is not relayed to the partner yet.
+    if (globalScene.gameMode.isCoop) {
+      applyErUltimateAbility(playerPokemon, choices[randSeedInt(choices.length)]);
+      return true;
+    }
+    // Spent now, not at the pick, so a reroll on this reward screen can't offer this mon a second capsule.
     custom.erUltimateCapsuleUsed = true;
-    const abilityName = allAbilities[chosen]?.name ?? "a new ability";
-    globalScene.phaseManager.queueMessage(
-      `${playerPokemon.getNameToRender()}'s ability became ${abilityName}!`,
+    globalScene.phaseManager.unshiftNew(
+      "ErUltimateAbilityCapsulePhase",
+      globalScene.getPlayerParty().indexOf(playerPokemon),
     );
     return true;
   }

@@ -151,7 +151,7 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
     label: "Colorful Mons",
     category: "modes",
     description:
-      "All 17 type Plates appear in Master Ball tier and add their type to any holder (up to 6 types). Opponents gain a bonus Plate type that changes every 10 waves.",
+      "All 17 type Plates appear in Master Ball tier and add their type to any holder (up to 6 types). Opponents gain a bonus Plate type that changes every 10 waves (every 5 in Sprint).",
   },
 ];
 

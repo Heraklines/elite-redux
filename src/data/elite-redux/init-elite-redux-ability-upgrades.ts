@@ -320,7 +320,7 @@ const REQUESTED_VANILLA_DESCRIPTIONS: ReadonlyMap<AbilityId, string> = new Map([
   [AbilityId.EMERGENCY_EXIT, "Switches out below half HP and guarantees escape from wild battles."],
   [
     AbilityId.FOREWARN,
-    "Reveals an opposing move and treats attacks as not very effective for the first two turns, once per battle.",
+    "Casts an 80 BP Future Sight on entry. Once per battle, attacks it takes count as not very effective for its first two turns.",
   ],
   [AbilityId.DAZZLING, "Protects the holder's side from priority moves and multiplies accuracy by 1.2x."],
   [AbilityId.PERISH_BODY, "Contact starts a perish count for both battlers. Also applies Aftermath when knocked out."],
@@ -711,7 +711,7 @@ export function initEliteReduxAbilityUpgrades(): AbilityUpgradeResult {
           activeWindowKey: "upgrade:forewarn:two-turn-soothsayer",
         }),
     ],
-    "Reveals an opposing move and treats attacks as not very effective for the first two turns once per battle.",
+    "Casts an 80 BP Future Sight on entry. Once per battle, attacks it takes count as not very effective for its first two turns.",
   );
   patchVanilla(
     AbilityId.DEFEATIST,
