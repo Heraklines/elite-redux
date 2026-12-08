@@ -88,7 +88,9 @@
   }
 
   const bridge = () => window.erAppBridge;
-  const password = () => (document.querySelector("#password")?.value || "").trim();
+  const password = () =>
+    window.erGetEditorPassword?.()
+    ?? (document.querySelector("#password")?.value || "").replace(/[\u200B-\u200D\uFEFF\u00AD\r\n]/g, "").trim();
   const persistStaged = () => localStorage.setItem(STAGED_KEY, JSON.stringify(staged));
   const titleCase = value =>
     String(value || "")

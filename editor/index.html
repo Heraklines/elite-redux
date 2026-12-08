@@ -212,7 +212,7 @@
         }
       }
     </style>
-    <link rel="stylesheet" href="./ui/shell.css?v=20261207-studio-deploy" />
+    <link rel="stylesheet" href="./ui/shell.css?v=20261208-auth1" />
     <link rel="stylesheet" href="./ui/pokedex.css?v=20261205-lab" />
     <link rel="stylesheet" href="./ui/pokedex-bulk.css?v=20261205-lab" />
     <link rel="stylesheet" href="./ui/studio-board.css?v=20261205-lab" />
@@ -261,19 +261,28 @@
             <span id="staff-auth-lbl">Staff Auth</span>
             <span class="auth-led" aria-hidden="true"></span>
           </button>
-          <div id="staff-auth-pop" role="region" aria-label="Staff credentials">
+          <div id="staff-auth-pop" role="region" aria-label="Staff credentials" inert>
             <div class="staff-auth-head">
               <img class="staff-auth-seal" src="./assets/ui/seal-gold.webp" alt="" width="28" height="28" />
               <strong>Frontier Staff Seal</strong>
               <small>Commit auth</small>
             </div>
             <label>Commit author
-              <input id="author" type="text" placeholder="Your name (for the commit)" />
+              <input id="author" name="er-commit-author" type="text" placeholder="Your name (for the commit)" autocomplete="nickname" data-1p-ignore data-lpignore="true" data-bwignore="true" />
             </label>
             <label>Editor password
-              <input id="password" type="password" placeholder="Editor password" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <span class="staff-pw-wrap">
+                <input id="password" name="er-staff-passphrase" type="password" placeholder="Editor password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <button id="staff-pw-toggle" type="button" class="staff-pw-eye" aria-label="Show password" aria-pressed="false" title="Show or hide password">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+                </button>
+              </span>
             </label>
-            <div class="staff-auth-hint" aria-live="polite">Stored in this browser session only. Sent only when you save or deploy.</div>
+            <div class="staff-auth-foot">
+              <button id="staff-auth-verify" type="button" class="bf-btn is-sm">Verify</button>
+              <button id="staff-auth-clear" type="button" class="bf-btn is-sm is-ghost" hidden>Clear</button>
+            </div>
+            <div class="staff-auth-hint" aria-live="polite">Stored in this browser session only. Verified live against the save API.</div>
           </div>
         </div>
         <button id="community-login" type="button" class="community-only">Log in</button>
@@ -398,8 +407,8 @@
     <script src="./encounter-studio.js?v=20261207-me2"></script>
     <script src="./move-archetypes.js?v=20261207-ms1"></script>
     <script src="./move-studio.js?v=20261207-ms1"></script>
-    <script src="./app.js?v=20261207-sprites1"></script>
-    <script src="./suggestions.js?v=20261205-bf4"></script>
+    <script src="./app.js?v=20261208-auth1"></script>
+    <script src="./suggestions.js?v=20261208-auth1"></script>
     <script src="./ui/kit.js?v=20261205-lab"></script>
   </body>
 </html>

@@ -4622,7 +4622,7 @@ function pbkAmRefresh() {
     hueWarn.hidden = !clash;
     hueWarn.textContent = clash ? `${clash} matches normal` : "";
   }
-  const auth = Boolean(($("#password")?.value || "").trim());
+  const auth = Boolean(getEditorPassword());
   const issuesBtn = $("#pbk-am-issues");
   if (issuesBtn) {
     const state = issues.length > 0 ? "bad" : auth ? "ok" : "auth";
@@ -5317,8 +5317,9 @@ async function saveMon() {
     $("#mon-status").dataset.issues = "1"; // pbkAmRefresh keeps this message in step with the live issues
     return;
   }
-  const password = ($("#password")?.value || "").trim();
+  const password = getEditorPassword();
   if (!password) {
+    openStaffAuth({ invalid: true, action: "save" });
     monSetStatus("Enter the editor password in Staff Auth (top bar) first.", ERR);
     return;
   }
@@ -5372,6 +5373,9 @@ async function saveMon() {
       });
       const upData = await upRes.json().catch(() => ({}));
       if (!upRes.ok || !upData.ok) {
+        if (upRes.status === 401 || upData.error === "unauthorized") {
+          handleStaffUnauthorized("upload sprites");
+        }
         monSetStatus(`Sprite upload failed: ${upData.error || upRes.status}`, ERR);
         return;
       }
@@ -5390,9 +5394,13 @@ async function saveMon() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) {
+      if (res.status === 401 || data.error === "unauthorized") {
+        handleStaffUnauthorized("save");
+      }
       monSetStatus(`Save failed: ${data.error || res.status}`, ERR);
       return;
     }
+    markStaffAuthVerified(password);
     MONS_LIVE[speciesConst] = entry;
     monSpritesDirty = false;
     pbkAm.baseline = pbkAmSnapshot();
@@ -9652,7 +9660,7 @@ function bindCustomItemIconAssetCard(root) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          password: (document.getElementById("password")?.value || "").trim(),
+          password: getEditorPassword(),
           key,
           label,
           pngBase64: preparedItemIcon.pngBase64,
@@ -9855,7 +9863,7 @@ async function onAssetFileChange(input) {
 }
 
 async function queueMediaImport() {
-  const password = (document.getElementById("password")?.value || "").trim();
+  const password = getEditorPassword();
   const urls = (document.getElementById("asset-media-urls")?.value || "")
     .split(/\r?\n/)
     .map(value => value.trim())
@@ -9958,7 +9966,7 @@ async function abortMediaUpload(password, session) {
 }
 
 async function uploadMediaFile() {
-  const password = (document.getElementById("password")?.value || "").trim();
+  const password = getEditorPassword();
   const file = document.getElementById("asset-media-file")?.files?.[0];
   if (!file) {
     throw new Error("Choose an audio or video file");
@@ -10050,7 +10058,7 @@ async function uploadMediaFile() {
 }
 
 async function refreshMediaJobs() {
-  const password = (document.getElementById("password")?.value || "").trim();
+  const password = getEditorPassword();
   const response = await fetch(`${WORKER_URL}/media-jobs`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -10097,7 +10105,7 @@ async function uploadTrainerSprite() {
     );
   }
   const body = {
-    password: (document.getElementById("password")?.value || "").trim(),
+    password: getEditorPassword(),
     key: document
       .getElementById("asset-sprite-key")
       ?.value.trim()
@@ -11974,8 +11982,8 @@ async function commit({ deploy }) {
     focusFirstInvalidField(firstIssue);
     return;
   }
-  // Trim: pasted / autofilled passwords often carry a stray space that would 401.
-  const password = ($("#password")?.value || "").trim();
+  // Strip whitespace + invisible zero-width characters (e.g. from Discord copy-paste).
+  const password = getEditorPassword();
   if (!password) {
     // The popover itself asks (ruby field + action-specific hint); a toast would only repeat it.
     openStaffAuth({ invalid: true, action: deploy ? "deploy" : "save" });
@@ -11999,6 +12007,15 @@ async function commit({ deploy }) {
         body: JSON.stringify({ password }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || data.error === "unauthorized") {
+        handleStaffUnauthorized("deploy");
+        setStatus("Deploy failed: wrong editor password — check Staff Auth (top right) and try again.", ERR);
+        return;
+      }
+      if (res.ok && data.ok) {
+        markStaffAuthVerified(password);
+        closeStaffAuth();
+      }
       setStatus(
         !res.ok || !data.ok
           ? `Deploy failed: ${data.error || res.status}`
@@ -12029,8 +12046,21 @@ async function commit({ deploy }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        setStatus(`Save of ${file} failed: ${data.error || res.status} (earlier files saved fine)`, ERR);
+        const earlier = i > 0 ? ` (earlier files saved fine: ${files.slice(0, i).join(", ")})` : "";
+        if (res.status === 401 || data.error === "unauthorized") {
+          handleStaffUnauthorized(deploy ? "deploy" : "save");
+          setStatus(
+            `Save of ${file} failed: wrong editor password — check Staff Auth (top right) and try again${earlier}.`,
+            ERR,
+          );
+          return;
+        }
+        setStatus(`Save of ${file} failed: ${data.error || res.status}${earlier}`, ERR);
         return;
+      }
+      if (i === 0) {
+        markStaffAuthVerified(password);
+        closeStaffAuth();
       }
       lastSha = data.commit ? data.commit.slice(0, 7) : "";
       if (wantDeploy && !data.deployed) {
@@ -12933,7 +12963,7 @@ function tEsc(s) {
  */
 async function tourApi(path, { method = "GET", body } = {}) {
   const token = tourToken();
-  const editorPw = (document.getElementById("password")?.value || "").trim();
+  const editorPw = getEditorPassword();
   if (!editorPw && !token) {
     throw new Error("Enter the editor password (top right) — or paste a game session token below.");
   }
@@ -13032,7 +13062,7 @@ async function tourAction(fn, reload = "detail") {
 }
 
 function renderTournaments(root) {
-  const pw = Boolean((document.getElementById("password")?.value || "").trim());
+  const pw = Boolean(getEditorPassword());
   const tok = Boolean(tourToken());
   const auth = `<div class="tr-auth">
       <span class="tr-auth-state${pw || tok ? " is-ok" : ""}" data-tip-title="Tournament admin auth" data-tip="The editor password (top right) authorizes tournament admin. A pasted game session token is an optional alternative that attributes the organizer to your account.">${pw ? "Editor password set" : tok ? "Session token set" : "No credentials yet"}</span>
@@ -13082,7 +13112,7 @@ function tourFormHtml(p, t) {
         <label class="tr-field"><span>Series</span><select class="bf-select" id="${p}-series">${opts(TOUR_SERIES, t?.seriesFormat ?? "single")}</select></label>
       </div>
       ${tourRewardFieldsHtml(p, t?.rewardPool)}
-      <div class="tr-form-foot"><button type="button" class="bf-btn is-primary" id="${p === "tc" ? "tour-create" : "tour-edit"}"${(document.getElementById("password")?.value || "").trim() || tourToken() ? "" : ' disabled data-tip="Enter the editor password (top right) or a game session token first"'}>${p === "tc" ? "Create tournament" : "Save edits"}</button></div>
+      <div class="tr-form-foot"><button type="button" class="bf-btn is-primary" id="${p === "tc" ? "tour-create" : "tour-edit"}"${getEditorPassword() || tourToken() ? "" : ' disabled data-tip="Enter the editor password (top right) or a game session token first"'}>${p === "tc" ? "Create tournament" : "Save edits"}</button></div>
     </div>`;
 }
 
@@ -13904,8 +13934,167 @@ function moveDescFor(moveConst, moveNameStr) {
   return (k2 && BF_MOVE_DESCS[k2]) || "";
 }
 
-/** Opens the Staff Auth popover; `invalid` marks the chip and password field red (and the hint names `action`) until a password is typed. */
-function openStaffAuth({ invalid = false, action = "save" } = {}) {
+const STAFF_AUTHOR_STORAGE_KEY = "er-editor:staff-author:v1";
+const STAFF_PW_SESSION_KEY = "er-editor:staff-pw:v1";
+let staffAuthState = "empty"; // "empty" | "unverified" | "checking" | "verified" | "invalid"
+let staffVerifiedPw = "";
+let staffVerifySeq = 0;
+let staffVerifyTimer = 0;
+let staffAuthOpenedAt = 0;
+let syncStaffAuthUi = () => {};
+
+/** Strip whitespace and invisible copy-paste chars (zero-width spaces / BOM) from the editor password. */
+function cleanEditorPassword(raw) {
+  return String(raw || "")
+    .replace(/[\u200B-\u200D\uFEFF\u00AD\r\n]/g, "")
+    .trim();
+}
+
+function getEditorPassword() {
+  return cleanEditorPassword(document.getElementById("password")?.value || "");
+}
+window.erGetEditorPassword = getEditorPassword;
+
+function persistVerifiedSessionPassword(pw) {
+  try {
+    if (pw) {
+      sessionStorage.setItem(STAFF_PW_SESSION_KEY, pw);
+    } else {
+      sessionStorage.removeItem(STAFF_PW_SESSION_KEY);
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+function setStaffHint(text, tone = "") {
+  const hint = document.querySelector("#staff-auth-pop .staff-auth-hint");
+  if (!hint) {
+    return;
+  }
+  hint.dataset.def ??= hint.textContent;
+  hint.textContent = text || hint.dataset.def;
+  hint.classList.toggle("is-alert", tone === "alert");
+  hint.classList.toggle("is-ok", tone === "ok");
+}
+
+function markStaffAuthVerified(pw) {
+  const clean = cleanEditorPassword(pw);
+  if (!clean) {
+    return;
+  }
+  clearTimeout(staffVerifyTimer);
+  staffVerifiedPw = clean;
+  staffAuthState = "verified";
+  persistVerifiedSessionPassword(clean);
+  syncStaffAuthUi();
+  setStaffHint("Password verified for this browser session.", "ok");
+}
+
+function handleStaffUnauthorized(action = "save") {
+  clearTimeout(staffVerifyTimer);
+  staffVerifiedPw = "";
+  staffAuthState = "invalid";
+  persistVerifiedSessionPassword("");
+  syncStaffAuthUi();
+  openStaffAuth({ invalid: true, action, reason: "wrong" });
+}
+
+/** Closes the Staff Auth popover safely: blurs hidden inputs, resets password visibility, and marks `inert` so stray keystrokes can never corrupt `#password`. */
+function closeStaffAuth({ restoreFocus = false } = {}) {
+  const authBtn = document.getElementById("staff-auth-btn");
+  const authPop = document.getElementById("staff-auth-pop");
+  const passIn = document.getElementById("password");
+  const eyeBtn = document.getElementById("staff-pw-toggle");
+  if (!authPop) {
+    return;
+  }
+  const hadFocus = authPop.contains(document.activeElement);
+  if (hadFocus && document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+  if (passIn && passIn.type === "text") {
+    passIn.type = "password";
+    eyeBtn?.setAttribute("aria-pressed", "false");
+    eyeBtn?.setAttribute("aria-label", "Show password");
+  }
+  authPop.classList.remove("open");
+  authPop.inert = true;
+  authBtn?.setAttribute("aria-expanded", "false");
+  if (restoreFocus && hadFocus) {
+    // Focus goes home without re-announcing the chip's tooltip over the closing popover.
+    authBtn?.setAttribute("data-tip-quiet", "");
+    authBtn?.focus();
+  }
+}
+
+/** Live-checks `#password` against `${WORKER_URL}/auth-check` (stateless, zero side effects). */
+async function verifyStaffPassword({ closeOnSuccess = false, silentNetworkError = true } = {}) {
+  const pw = getEditorPassword();
+  if (!pw) {
+    staffAuthState = "empty";
+    staffVerifiedPw = "";
+    persistVerifiedSessionPassword("");
+    syncStaffAuthUi();
+    setStaffHint("", "");
+    return false;
+  }
+  if (staffAuthState === "verified" && pw === staffVerifiedPw) {
+    if (closeOnSuccess) {
+      closeStaffAuth();
+    }
+    return true;
+  }
+  const seq = ++staffVerifySeq;
+  staffAuthState = "checking";
+  syncStaffAuthUi();
+  setStaffHint("Checking editor password…", "");
+  try {
+    const res = await fetch(`${WORKER_URL}/auth-check`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: pw }),
+    });
+    if (seq !== staffVerifySeq || getEditorPassword() !== pw) {
+      return false;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      markStaffAuthVerified(pw);
+      if (closeOnSuccess) {
+        closeStaffAuth();
+      }
+      return true;
+    }
+    if (res.status === 401) {
+      staffVerifiedPw = "";
+      staffAuthState = "invalid";
+      persistVerifiedSessionPassword("");
+      syncStaffAuthUi();
+      setStaffHint("Wrong editor password — click the eye icon to check for typos, Caps Lock, or autofill.", "alert");
+      return false;
+    }
+    staffAuthState = "unverified";
+    syncStaffAuthUi();
+    setStaffHint(`Could not verify right now (HTTP ${res.status}).`, "");
+    return false;
+  } catch {
+    if (seq !== staffVerifySeq) {
+      return false;
+    }
+    staffAuthState = "unverified";
+    syncStaffAuthUi();
+    if (silentNetworkError) {
+      setStaffHint("", "");
+    } else {
+      setStaffHint("Could not reach the save API to verify — your password will be checked on save.", "");
+    }
+    return false;
+  }
+}
+
+/** Opens the Staff Auth popover; `invalid` marks the chip and password field red (and the hint names `action`) until a valid password is typed. */
+function openStaffAuth({ invalid = false, action = "save", reason = "missing" } = {}) {
   const authBtn = document.getElementById("staff-auth-btn");
   const authPop = document.getElementById("staff-auth-pop");
   if (!authBtn || !authPop) {
@@ -13913,20 +14102,27 @@ function openStaffAuth({ invalid = false, action = "save" } = {}) {
   }
   // The arrow (and the spring's origin) sit over the chip's centre, whatever its label width.
   authPop.style.setProperty("--auth-anchor", `${authBtn.offsetWidth / 2}px`);
+  staffAuthOpenedAt = performance.now();
+  authPop.inert = false;
   authPop.classList.add("open");
   authBtn.setAttribute("aria-expanded", "true");
   if (invalid) {
     authBtn.setAttribute("aria-invalid", "true");
     document.getElementById("password")?.setAttribute("aria-invalid", "true");
-    const hint = authPop.querySelector(".staff-auth-hint");
-    if (hint) {
-      hint.dataset.def ??= hint.textContent;
-      hint.textContent = `Enter the editor password to ${action}.`;
-      hint.classList.add("is-alert");
-    }
+    setStaffHint(
+      reason === "wrong"
+        ? `Password rejected for ${action} — click the eye icon to inspect or re-enter it.`
+        : `Enter the editor password to ${action}.`,
+      "alert",
+    );
   }
   const authorIn = document.getElementById("author");
-  ((authorIn?.value || "").trim() ? document.getElementById("password") : authorIn)?.focus();
+  const passIn = document.getElementById("password");
+  const target = reason === "wrong" || (authorIn?.value || "").trim() ? passIn : authorIn;
+  target?.focus();
+  if (reason === "wrong" && passIn) {
+    passIn.select();
+  }
 }
 
 function initBattleFrontierChrome() {
@@ -13936,54 +14132,181 @@ function initBattleFrontierChrome() {
   const authLbl = document.getElementById("staff-auth-lbl");
   const authorIn = document.getElementById("author");
   const passIn = document.getElementById("password");
+  const eyeBtn = document.getElementById("staff-pw-toggle");
+  const verifyBtn = document.getElementById("staff-auth-verify");
+  const clearBtn = document.getElementById("staff-auth-clear");
+
+  // Restore saved author name (localStorage) and session-scoped verified password (sessionStorage).
+  try {
+    const savedAuthor = localStorage.getItem(STAFF_AUTHOR_STORAGE_KEY);
+    if (authorIn && savedAuthor && !authorIn.value) {
+      authorIn.value = savedAuthor;
+    }
+    const savedPw = cleanEditorPassword(sessionStorage.getItem(STAFF_PW_SESSION_KEY) || "");
+    if (passIn && savedPw && !passIn.value) {
+      passIn.value = savedPw;
+      staffAuthState = "unverified";
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+
   const syncAuthBadge = () => {
     if (!authBtn || !authLbl) {
       return;
     }
     const name = (authorIn?.value || "").trim();
-    const hasPass = Boolean((passIn?.value || "").trim());
-    authBtn.classList.toggle("authed", Boolean(name && hasPass));
-    if (hasPass) {
-      authBtn.removeAttribute("aria-invalid");
-      passIn.removeAttribute("aria-invalid");
-      const hint = authPop?.querySelector(".staff-auth-hint.is-alert");
-      if (hint) {
-        hint.textContent = hint.dataset.def;
-        hint.classList.remove("is-alert");
-      }
+    const pw = getEditorPassword();
+    if (!pw) {
+      staffAuthState = "empty";
+      staffVerifiedPw = "";
+    } else if (staffAuthState === "verified" && pw !== staffVerifiedPw) {
+      staffAuthState = "unverified";
+    } else if (staffAuthState === "empty") {
+      staffAuthState = "unverified";
     }
-    authLbl.textContent = name ? name : hasPass ? "Auth Ready" : "Staff Auth";
+    const isVerified = staffAuthState === "verified";
+    const isInvalid = staffAuthState === "invalid";
+    authBtn.classList.toggle("authed", isVerified);
+    authBtn.dataset.authState = staffAuthState;
+    if (isInvalid) {
+      authBtn.setAttribute("aria-invalid", "true");
+      passIn?.setAttribute("aria-invalid", "true");
+    } else if (pw) {
+      authBtn.removeAttribute("aria-invalid");
+      passIn?.removeAttribute("aria-invalid");
+    }
+    if (clearBtn) {
+      clearBtn.hidden = !pw;
+    }
+    if (verifyBtn) {
+      verifyBtn.disabled = !pw || staffAuthState === "checking";
+      verifyBtn.textContent = staffAuthState === "checking" ? "Checking…" : isVerified ? "Verified ✓" : "Verify";
+    }
+    authLbl.textContent = name
+      ? name
+      : isVerified
+        ? "Verified"
+        : isInvalid
+          ? "Bad Password"
+          : pw
+            ? "Unverified"
+            : "Staff Auth";
     authPop?.style.setProperty("--auth-anchor", `${authBtn.offsetWidth / 2}px`);
   };
+  syncStaffAuthUi = syncAuthBadge;
   syncAuthBadge();
-  authorIn?.addEventListener("input", syncAuthBadge);
-  passIn?.addEventListener("input", syncAuthBadge);
+
+  // If a session password was restored on load, verify it quietly in the background.
+  if (getEditorPassword()) {
+    void verifyStaffPassword({ silentNetworkError: true });
+  }
+
+  authorIn?.addEventListener("input", () => {
+    try {
+      const v = authorIn.value.trim();
+      if (v) {
+        localStorage.setItem(STAFF_AUTHOR_STORAGE_KEY, v);
+      } else {
+        localStorage.removeItem(STAFF_AUTHOR_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage restrictions
+    }
+    syncAuthBadge();
+  });
+
+  const onPassEdited = () => {
+    const pw = getEditorPassword();
+    clearTimeout(staffVerifyTimer);
+    if (!pw) {
+      staffAuthState = "empty";
+      staffVerifiedPw = "";
+      persistVerifiedSessionPassword("");
+      setStaffHint("", "");
+      syncAuthBadge();
+      return;
+    }
+    if (pw === staffVerifiedPw) {
+      staffAuthState = "verified";
+      setStaffHint("Password verified for this browser session.", "ok");
+      syncAuthBadge();
+      return;
+    }
+    staffAuthState = "unverified";
+    setStaffHint("Checking editor password…", "");
+    syncAuthBadge();
+    staffVerifyTimer = setTimeout(() => {
+      void verifyStaffPassword({ silentNetworkError: true });
+    }, 550);
+  };
+  passIn?.addEventListener("input", onPassEdited);
+  passIn?.addEventListener("change", () => {
+    const pw = getEditorPassword();
+    if (pw && pw !== staffVerifiedPw) {
+      clearTimeout(staffVerifyTimer);
+      void verifyStaffPassword({ silentNetworkError: true });
+    }
+  });
+  passIn?.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      clearTimeout(staffVerifyTimer);
+      void verifyStaffPassword({ closeOnSuccess: true, silentNetworkError: false });
+    }
+  });
+  eyeBtn?.addEventListener("click", e => {
+    e.stopPropagation();
+    if (!passIn) {
+      return;
+    }
+    const reveal = passIn.type === "password";
+    passIn.type = reveal ? "text" : "password";
+    eyeBtn.setAttribute("aria-pressed", String(reveal));
+    eyeBtn.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+    passIn.focus();
+  });
+  verifyBtn?.addEventListener("click", e => {
+    e.stopPropagation();
+    clearTimeout(staffVerifyTimer);
+    void verifyStaffPassword({ closeOnSuccess: true, silentNetworkError: false });
+  });
+  clearBtn?.addEventListener("click", e => {
+    e.stopPropagation();
+    clearTimeout(staffVerifyTimer);
+    staffVerifySeq++;
+    if (passIn) {
+      passIn.value = "";
+      passIn.focus();
+    }
+    staffVerifiedPw = "";
+    staffAuthState = "empty";
+    persistVerifiedSessionPassword("");
+    setStaffHint("", "");
+    syncAuthBadge();
+  });
+
   authBtn?.addEventListener("click", e => {
     e.stopPropagation();
     if (authPop?.classList.contains("open")) {
-      authPop.classList.remove("open");
-      authBtn.setAttribute("aria-expanded", "false");
+      closeStaffAuth();
     } else {
       openStaffAuth();
     }
   });
   document.addEventListener("click", e => {
     // Save / Deploy open the popover themselves when the password is missing.
-    if (authPop?.classList.contains("open") && !e.target.closest(".staff-auth-wrap, #save, #deploy")) {
-      authPop.classList.remove("open");
-      authBtn?.setAttribute("aria-expanded", "false");
+    if (
+      authPop?.classList.contains("open")
+      && performance.now() - staffAuthOpenedAt > 50
+      && !e.target.closest(".staff-auth-wrap, #save, #deploy")
+    ) {
+      closeStaffAuth();
     }
   });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && authPop?.classList.contains("open")) {
-      const hadFocus = authPop.contains(document.activeElement);
-      authPop.classList.remove("open");
-      authBtn?.setAttribute("aria-expanded", "false");
-      if (hadFocus) {
-        // Focus goes home without re-announcing the chip's tooltip over the closing popover.
-        authBtn?.setAttribute("data-tip-quiet", "");
-        authBtn?.focus();
-      }
+      closeStaffAuth({ restoreFocus: true });
       return;
     }
     // "/" jumps to the header search (the hint chip inside the field shows the key).
