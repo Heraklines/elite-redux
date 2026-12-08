@@ -145,7 +145,7 @@ import {
 } from "#modifiers/modifier-type";
 import { BattlePhase } from "#phases/battle-phase";
 import type { ModifierTypeFunc } from "#types/modifier-types";
-import type { FusionBuilderLaunch } from "#ui/handlers/fusion-builder-ui-handler";
+import { type FusionBuilderLaunch, isValidFusionBuild } from "#ui/handlers/fusion-builder-ui-handler";
 import type { ModifierSelectUiHandler } from "#ui/modifier-select-ui-handler";
 import { SHOP_OPTIONS_ROW_LIMIT } from "#ui/modifier-select-ui-handler";
 import { PartyOption, PartyUiHandler, PartyUiMode } from "#ui/party-ui-handler";
@@ -1762,7 +1762,12 @@ export class SelectModifierPhase extends BattlePhase {
       const modifier = modifierType.newModifier(
         party[this.coopRelayedSlot],
         party[this.coopRelayedOption],
-        this.coopRelayedBuild,
+        this.checkedFuseBuild(
+          modifierType as FusePokemonModifierType,
+          party[this.coopRelayedSlot],
+          party[this.coopRelayedOption],
+          this.coopRelayedBuild,
+        ),
       );
       this.coopRelayedBuild = null;
       if (modifier != null) {
@@ -2255,7 +2260,7 @@ export class SelectModifierPhase extends BattlePhase {
     }
     if (modifierType instanceof FusePokemonModifierType) {
       const partner = globalScene.getPlayerParty()[option];
-      return partner == null ? null : modifierType.newModifier(target, partner, fuseBuild);
+      return partner == null ? null : modifierType.newModifier(target, partner, this.checkedFuseBuild(modifierType, target, partner, fuseBuild));
     }
     if (modifierType instanceof PokemonAbilityModifierType) {
       return modifierType.newModifier(target, option - PartyOption.ABILITY_SLOT_0);
@@ -2276,6 +2281,19 @@ export class SelectModifierPhase extends BattlePhase {
       return modifierType.newModifier(target, option);
     }
     return modifierType.newModifier(target);
+  }
+
+  /** A relayed build is only trusted when it is legal for this item and pair; otherwise the fusion falls back to no build. */
+  private checkedFuseBuild(
+    type: FusePokemonModifierType,
+    base: PlayerPokemon | undefined,
+    partner: PlayerPokemon | undefined,
+    build: ErFusionBuild | null,
+  ): ErFusionBuild | null {
+    if (build == null || base == null || partner == null) {
+      return null;
+    }
+    return build.item === type.kind && isValidFusionBuild(base, partner, build, type.budget) ? build : null;
   }
 
   private getGreaterAbilityRandomizerChoiceCache(offerKey: string): GreaterAbilityRandomizerChoiceCache {
@@ -3494,7 +3512,7 @@ export class SelectModifierPhase extends BattlePhase {
       }
       this.coopRelayedSlot = data[1] ?? -1;
       this.coopRelayedOption = data[2] ?? 0;
-      this.coopRelayedBuild = decodeErFusionBuild(data);
+      this.coopRelayedBuild = decodeErFusionBuild(data, 3);
       if (projectionOnly) {
         const modifierType = this.typeOptions[action.choice]?.type;
         const continuation =
@@ -3527,7 +3545,7 @@ export class SelectModifierPhase extends BattlePhase {
     if (act === COOP_ACT_SHOP) {
       this.coopRelayedSlot = data[2] ?? -1;
       this.coopRelayedOption = data[3] ?? 0;
-      this.coopRelayedBuild = decodeErFusionBuild(data);
+      this.coopRelayedBuild = decodeErFusionBuild(data, 4);
       if (projectionOnly) {
         const shopOptions = getPlayerShopModifierTypeOptionsForWave(
           this.coopRewardWave(),

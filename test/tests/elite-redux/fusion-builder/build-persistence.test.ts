@@ -1,5 +1,6 @@
 import {
   decodeErFusionBuild,
+  FUSION_BUILD_RELAY_TAG,
   encodeErFusionBuild,
   type ErFusionBuild,
   sanitizeErFusionBuild,
@@ -125,14 +126,22 @@ describe("Fusion Builder M1: persistence on Pokemon", () => {
 describe("Fusion Builder M9: relay encoding", () => {
   it("round-trips, including after other numbers and a cost tag", () => {
     const wire = [1, 4, 2, ...encodeErFusionBuild(BUILD), 0x434f, 300];
-    expect(decodeErFusionBuild(wire)).toEqual(BUILD);
+    expect(decodeErFusionBuild(wire, 3)).toEqual(BUILD);
   });
   it("round-trips null types / ability / doubled", () => {
     const b: ErFusionBuild = { ...BUILD, types: [[0, 0]], doubled: null, ability: null, moves: [] };
-    expect(decodeErFusionBuild(encodeErFusionBuild(b))).toEqual(b);
+    expect(decodeErFusionBuild(encodeErFusionBuild(b), 0)).toEqual(b);
+  });
+  it("a money or cost equal to the tag in the prefix does not move the decode start", () => {
+    // Biome market relay: [partySlot, resultingMoney, option, cost, ...build], money = cost = the tag value.
+    const wire = [2, FUSION_BUILD_RELAY_TAG, 1, FUSION_BUILD_RELAY_TAG, ...encodeErFusionBuild(BUILD)];
+    expect(decodeErFusionBuild(wire, 4)).toEqual(BUILD);
+    // No build sent (older host): the tag-valued money is not read as one.
+    expect(decodeErFusionBuild([2, FUSION_BUILD_RELAY_TAG, 1, 300], 4)).toBeNull();
+    expect(decodeErFusionBuild([2, 5, 1, FUSION_BUILD_RELAY_TAG, ...encodeErFusionBuild(BUILD)], 4)).toEqual(BUILD);
   });
   it("returns null with no tag or a truncated build", () => {
-    expect(decodeErFusionBuild([1, 2])).toBeNull();
-    expect(decodeErFusionBuild(encodeErFusionBuild(BUILD).slice(0, 5))).toBeNull();
+    expect(decodeErFusionBuild([1, 2], 0)).toBeNull();
+    expect(decodeErFusionBuild(encodeErFusionBuild(BUILD).slice(0, 5), 0)).toBeNull();
   });
 });

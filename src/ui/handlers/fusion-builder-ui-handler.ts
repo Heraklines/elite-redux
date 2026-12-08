@@ -14,6 +14,7 @@ import {
   fusionTypeCandidates,
   fusionTypeKeepCount,
   makeFusionHalf,
+  validateFusionBuild,
   resolveFusionStats,
   type FusionPair,
 } from "#data/elite-redux/fusion-builder";
@@ -65,6 +66,18 @@ function partnerMoveCandidates(partner: PlayerPokemon): { known: MoveId[]; pool:
   return { known, pool };
 }
 
+const allowed = (id: number) => !allAbilities[id]?.hasAttr("NoFusionAbilityAbAttr");
+const fusionPairOf = (b: PlayerPokemon, p: PlayerPokemon): FusionPair => ({
+  base: halfOfMon(b),
+  partner: halfOfMon(p),
+  allowed,
+});
+
+/** Co-op receipt check: is `build` legal for this pair and budget? (The move pool is not checked: clients may differ on TMs.) */
+export function isValidFusionBuild(base: PlayerPokemon, partner: PlayerPokemon, build: ErFusionBuild, budget: number): boolean {
+  return validateFusionBuild(fusionPairOf(base, partner), build, budget).valid;
+}
+
 /** Both orientations (as locked, swapped) for the session. */
 export function buildFusionBuilderSession(
   base: PlayerPokemon,
@@ -72,9 +85,8 @@ export function buildFusionBuilderSession(
   item: FusionItemKind,
   budget?: number,
 ) {
-  const allowed = (id: number) => !allAbilities[id]?.hasAttr("NoFusionAbilityAbAttr");
   const side = (b: PlayerPokemon, p: PlayerPokemon) => {
-    const pair: FusionPair = { base: halfOfMon(b), partner: halfOfMon(p), allowed };
+    const pair = fusionPairOf(b, p);
     const { known, pool } = partnerMoveCandidates(p);
     return { pair, knownMoves: known, movePool: pool };
   };

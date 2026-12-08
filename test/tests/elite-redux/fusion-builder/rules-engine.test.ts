@@ -144,6 +144,20 @@ describe("Fusion Builder M2: stats and ability offered grades", () => {
     expect(fusionAbilityChoices(p, 2).map(c => c.id)).toEqual([A.BLAZE, A.SOLAR_POWER]); // partner's ability1/2
     expect(fusionAbilityChoices(p, 3).map(c => c.id)).toEqual([A.OVERGROW, A.BLAZE]); // current of each
   });
+  it("a partner ability the base also lists still counts for B (base hidden) and C (partner ability1/2)", () => {
+    const p = pair(
+      { abilities: [A.OVERGROW, A.CHLOROPHYLL, A.BLAZE], abilityIndex: 0 },
+      { abilities: [A.BLAZE, A.OVERGROW, A.SOLAR_POWER], abilityIndex: 1 },
+    );
+    const ids = (g: number) => fusionAbilityChoices(p, g).map(c => c.id);
+    expect(ids(2)).toEqual([A.OVERGROW, A.BLAZE]); // partner's ability1/2, both also on the base
+    expect(ids(1)).toContain(A.BLAZE); // base hidden, but the partner's ability1: a non-hidden of one half
+    expect(ids(1)).not.toContain(A.SOLAR_POWER);
+    const b = defaultFusionBuild(p, { item: "dna", grades: [5, 5, 5, 5, 2] });
+    expect(b.ability).not.toBeNull();
+    expect(validateFusionBuild(p, b, 15).errors).toEqual([]);
+    expect(fusionOfferedGrades(p).ability[2]).toBe(true);
+  });
   it("partner ability1 == ability2 == base's: C and D are greyed", () => {
     const p = pair(
       { abilities: [A.OVERGROW, A.NONE, A.NONE] },

@@ -293,13 +293,15 @@ export function fusionAbilityChoices(pair: FusionPair, grade: number): FusionAbi
   const all = fusionAbilityCandidates(pair);
   const baseCur = currentAbilityId(pair, 0);
   const partnerCur = currentAbilityId(pair, 1);
+  // The candidate list dedupes base-first, so a shared ability keeps the base's ref: match by id, not by ref.
+  const normalIds = (h: FusionHalf) => halfOf(pair, h).abilities.slice(0, 2);
   switch (grade) {
     case 0:
       return all;
     case 1:
-      return all.filter(c => !c.hidden);
+      return all.filter(c => !c.hidden || normalIds(1).includes(c.id));
     case 2:
-      return all.filter(c => c.ref[0] === 1 && c.ref[1] < 2);
+      return all.filter(c => normalIds(1).includes(c.id));
     case 3:
       return all.filter(c => c.id === baseCur || c.id === partnerCur);
     default:
@@ -604,10 +606,9 @@ export function encodeErFusionBuild(b: ErFusionBuild): number[] {
   ];
 }
 
-/** Reads a build back from the first `FUSION_BUILD_RELAY_TAG` in `data`; null when absent or malformed. */
-export function decodeErFusionBuild(data: readonly number[]): ErFusionBuild | null {
-  const start = data.indexOf(FUSION_BUILD_RELAY_TAG);
-  if (start < 0) {
+/** Reads a build back from `data[start]`, which must be `FUSION_BUILD_RELAY_TAG` (never searched for: money or cost may equal it); null when absent or malformed. */
+export function decodeErFusionBuild(data: readonly number[], start: number): ErFusionBuild | null {
+  if (data[start] !== FUSION_BUILD_RELAY_TAG) {
     return null;
   }
   let i = start + 1;
