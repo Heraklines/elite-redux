@@ -1,0 +1,231 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:72321d7bdf453c60b0aeb5acca6a0f144be67eed:run-47959550111.1
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0
+platform: Win32
+screen:   1920x1080 @1x  devmem:4 GB
+boot:     boot-start@0ms -> loading-complete@66196ms -> title-shown@112904ms
+lastSess: ok (reached title)
+mode:     0  diff:ace  wave:?  phase:TitlePhase
+seed:     QSOYHInltNJZFiR27WlLUHQw
+party:    
+enemy:    
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:72321d7bdf453c60b0aeb5acca6a0f144be67eed:run-47959550111.1","source":"github","sha":"72321d7bdf453c60b0aeb5acca6a0f144be67eed","workflow":{"provider":"github-actions","runId":"47959550111","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=3692 hitches=24 worstFrame=24000.8ms assetEvents=58
+Recent hitches:
+  [02:17:00.971] frame 209.4ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:17:01.017] frame 2308.8ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:17:04.222] frame 2266.7ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:17:04.457] frame 180.6ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:17:04.693] frame 218.9ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:17:04.969] frame 250.0ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:17:07.464] frame 100.3ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:17:42.084] frame 135.0ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:17:49.634] frame 149.1ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:17:50.664] frame 313.7ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [02:18:17.171] frame 24000.8ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=9 i=0)
+  [02:18:31.871] frame 14898.6ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=9 i=0)
+  [02:18:32.024] frame 183.7ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=9 i=0)
+  [02:18:33.162] frame 102.0ms raf:UnavailablePhase/UNAVAILABLE phase=UnavailablePhase ui=UNAVAILABLE wave=- biome=0 loader=(idle p=9 i=0)
+  [02:18:33.456] frame 107.0ms raf:UnavailablePhase/UNAVAILABLE phase=UnavailablePhase ui=UNAVAILABLE wave=- biome=0 loader=(idle p=9 i=0)
+  [02:18:39.502] sync-span 282.3ms save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=9 i=0) detail=bytes=398560
+  [02:18:39.804] frame 569.1ms raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(busy p=0 i=10)
+  [02:18:39.811] frame 176.8ms raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(busy p=0 i=10)
+  [02:18:39.918] frame 100.0ms raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(busy p=0 i=10)
+  [02:18:40.541] frame 126.8ms raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(busy p=0 i=10)
+  [02:18:41.238] frame 134.8ms raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(busy p=0 i=4)
+  [02:18:41.432] frame 154.0ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(busy p=0 i=1)
+  [02:18:45.363] frame 118.5ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(idle p=0 i=0)
+  [02:18:51.333] frame 5350.5ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(idle p=0 i=0)
+Recent asset events:
+  [02:18:17.288] retry key=./images/pokemon/variant/_masterlist.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.292] retry key=./battle-anims/common-use-item.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.293] retry key=./battle-anims/common-health-up.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.294] retry key=./battle-anims/common-terastallize.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.296] retry key=./battle-anims/common-poison.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.299] retry key=./battle-anims/common-toxic.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.300] retry key=./battle-anims/common-paralysis.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.300] retry key=./battle-anims/common-sleep.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.301] retry key=./battle-anims/common-frozen.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.303] retry key=./battle-anims/common-burn.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.304] retry key=./battle-anims/common-confusion.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.305] retry key=./battle-anims/common-attract.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.306] retry key=./battle-anims/common-bind.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.308] retry key=./battle-anims/common-wrap.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.309] retry key=./battle-anims/common-curse-no-ghost.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.310] retry key=./battle-anims/common-leech-seed.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.311] retry key=./battle-anims/common-fire-spin.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.312] retry key=./battle-anims/common-protect.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.313] retry key=./battle-anims/common-covet.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.313] retry key=./battle-anims/common-whirlpool.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.313] retry key=./battle-anims/common-bide.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.321] retry key=./battle-anims/common-sand-tomb.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.322] retry key=./battle-anims/common-quick-guard.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.323] retry key=./battle-anims/common-wide-guard.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.324] retry key=./battle-anims/common-curse.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.325] retry key=./battle-anims/common-magma-storm.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.326] retry key=./battle-anims/common-clamp.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.327] retry key=./battle-anims/common-snap-trap.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.327] retry key=./battle-anims/common-thunder-cage.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.328] retry key=./battle-anims/common-infestation.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.328] retry key=./battle-anims/common-order-up-curly.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.329] retry key=./battle-anims/common-order-up-droopy.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.329] retry key=./battle-anims/common-order-up-stretchy.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.330] retry key=./battle-anims/common-raging-bull-fire.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.332] retry key=./battle-anims/common-raging-bull-water.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.333] retry key=./battle-anims/common-salt-cure.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.333] retry key=./battle-anims/common-powder.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.334] retry key=./battle-anims/common-sunny.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.334] retry key=./battle-anims/common-rain.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.335] retry key=./battle-anims/common-sandstorm.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.336] retry key=./battle-anims/common-hail.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.336] retry key=./battle-anims/common-snow.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.337] retry key=./battle-anims/common-wind.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.337] retry key=./battle-anims/common-heavy-rain.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.338] retry key=./battle-anims/common-harsh-sun.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.338] retry key=./battle-anims/common-strong-winds.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.340] retry key=./battle-anims-er/eerie-fog.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.340] retry key=./battle-anims/common-misty-terrain.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.341] retry key=./battle-anims/common-electric-terrain.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.341] retry key=./battle-anims/common-grassy-terrain.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.342] retry key=./battle-anims/common-psychic-terrain.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.342] retry key=./battle-anims/common-lock-on.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.343] retry key=./battle-anims/tackle.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.343] retry key=./battle-anims/tail-whip.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.344] retry key=./battle-anims/focus-energy.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.344] retry key=./battle-anims/struggle.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.345] retry key=./starter-colors.json err=signal is aborted without reason; retrying with cache-buster
+  [02:18:17.345] retry key=./exp-sprites.json err=signal is aborted without reason; retrying with cache-buster
+
+----- CONSOLE -----
+[02:16:58.566] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[02:17:00.973] LOG: [hitch:frame] 209.4ms label=raf:none/none phase=none ui=none wave=- biome=none heap=171.7MB
+[02:17:01.017] WARN: [hitch:frame] 2308.8ms label=raf:none/none phase=none ui=none wave=- biome=none heap=171.7MB
+[02:17:01.021] LOG: [ER] build {"version":1,"id":"github:72321d7bdf453c60b0aeb5acca6a0f144be67eed:run-47959550111.1","source":"github","sha":"72321d7bdf453c60b0aeb5acca6a0f144be67eed","workflow":{"provider":"github-actions","runId":"47959550111","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[02:17:01.075] LOG: [dev-tools] loaded — 12 picker scenarios + Send Logs button
+[02:17:04.222] WARN: [hitch:frame] 2266.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=77.1MB
+[02:17:04.457] LOG: [hitch:frame] 180.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=77.1MB
+[02:17:04.693] LOG: [hitch:frame] 218.9ms label=raf:none/none phase=none ui=none wave=- biome=none heap=77.2MB
+[02:17:04.969] WARN: [hitch:frame] 250.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=77.4MB
+[02:17:07.465] LOG: [hitch:frame] 100.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=80.4MB
+[02:17:42.085] LOG: [hitch:frame] 135.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=85.1MB
+[02:17:49.634] LOG: [hitch:frame] 149.1ms label=raf:none/none phase=none ui=none wave=- biome=none heap=89.1MB
+[02:17:50.665] WARN: [hitch:frame] 313.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=89.1MB
+[02:17:52.977] DEBUG: Destroying loading scene
+[02:17:52.977] DEBUG: Destroyed loading scene
+[02:17:54.228] LOG: Seed: QSOYHInltNJZFiR27WlLUHQw
+[02:17:54.228] LOG: Wave Seed: QSOYHInltNJZFiR27WlLUHQw 0
+[02:18:16.845] LOG: %cStart Phase LoginPhase color:green;
+[02:18:17.175] WARN: [hitch:frame] 24000.8ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=9 inflight=0) heap=135.5MB
+[02:18:17.289] LOG: [asset:retry] key=./images/pokemon/variant/_masterlist.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.292] LOG: [asset:retry] key=./battle-anims/common-use-item.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.293] LOG: [asset:retry] key=./battle-anims/common-health-up.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.294] LOG: [asset:retry] key=./battle-anims/common-terastallize.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.296] LOG: [asset:retry] key=./battle-anims/common-poison.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.299] LOG: [asset:retry] key=./battle-anims/common-toxic.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.300] LOG: [asset:retry] key=./battle-anims/common-paralysis.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.300] LOG: [asset:retry] key=./battle-anims/common-sleep.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.301] LOG: [asset:retry] key=./battle-anims/common-frozen.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.303] LOG: [asset:retry] key=./battle-anims/common-burn.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.304] LOG: [asset:retry] key=./battle-anims/common-confusion.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.305] LOG: [asset:retry] key=./battle-anims/common-attract.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.306] LOG: [asset:retry] key=./battle-anims/common-bind.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.308] LOG: [asset:retry] key=./battle-anims/common-wrap.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.309] LOG: [asset:retry] key=./battle-anims/common-curse-no-ghost.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.310] LOG: [asset:retry] key=./battle-anims/common-leech-seed.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.311] LOG: [asset:retry] key=./battle-anims/common-fire-spin.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.312] LOG: [asset:retry] key=./battle-anims/common-protect.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.313] LOG: [asset:retry] key=./battle-anims/common-covet.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.313] LOG: [asset:retry] key=./battle-anims/common-whirlpool.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.313] LOG: [asset:retry] key=./battle-anims/common-bide.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.321] LOG: [asset:retry] key=./battle-anims/common-sand-tomb.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.322] LOG: [asset:retry] key=./battle-anims/common-quick-guard.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.323] LOG: [asset:retry] key=./battle-anims/common-wide-guard.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.324] LOG: [asset:retry] key=./battle-anims/common-curse.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.325] LOG: [asset:retry] key=./battle-anims/common-magma-storm.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.326] LOG: [asset:retry] key=./battle-anims/common-clamp.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.327] LOG: [asset:retry] key=./battle-anims/common-snap-trap.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.327] LOG: [asset:retry] key=./battle-anims/common-thunder-cage.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.328] LOG: [asset:retry] key=./battle-anims/common-infestation.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.328] LOG: [asset:retry] key=./battle-anims/common-order-up-curly.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.329] LOG: [asset:retry] key=./battle-anims/common-order-up-droopy.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.329] LOG: [asset:retry] key=./battle-anims/common-order-up-stretchy.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.330] LOG: [asset:retry] key=./battle-anims/common-raging-bull-fire.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.332] LOG: [asset:retry] key=./battle-anims/common-raging-bull-water.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.333] LOG: [asset:retry] key=./battle-anims/common-salt-cure.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.333] LOG: [asset:retry] key=./battle-anims/common-powder.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.334] LOG: [asset:retry] key=./battle-anims/common-sunny.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.334] LOG: [asset:retry] key=./battle-anims/common-rain.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.335] LOG: [asset:retry] key=./battle-anims/common-sandstorm.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.336] LOG: [asset:retry] key=./battle-anims/common-hail.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.336] LOG: [asset:retry] key=./battle-anims/common-snow.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.337] LOG: [asset:retry] key=./battle-anims/common-wind.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.337] LOG: [asset:retry] key=./battle-anims/common-heavy-rain.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.338] LOG: [asset:retry] key=./battle-anims/common-harsh-sun.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.338] LOG: [asset:retry] key=./battle-anims/common-strong-winds.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.340] LOG: [asset:retry] key=./battle-anims-er/eerie-fog.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.340] LOG: [asset:retry] key=./battle-anims/common-misty-terrain.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.341] LOG: [asset:retry] key=./battle-anims/common-electric-terrain.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.341] LOG: [asset:retry] key=./battle-anims/common-grassy-terrain.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.342] LOG: [asset:retry] key=./battle-anims/common-psychic-terrain.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.342] LOG: [asset:retry] key=./battle-anims/common-lock-on.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.343] LOG: [asset:retry] key=./battle-anims/tackle.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.343] LOG: [asset:retry] key=./battle-anims/tail-whip.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.344] LOG: [asset:retry] key=./battle-anims/focus-energy.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.344] LOG: [asset:retry] key=./battle-anims/struggle.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.345] LOG: [asset:retry] key=./starter-colors.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:17.345] LOG: [asset:retry] key=./exp-sprites.json err=signal is aborted without reason; retrying with cache-buster
+[02:18:25.342] ERROR: [unhandledrejection] Error: Unexpected error during BattleScene preLoad!
+Reason: AbortError: signal is aborted without reason
+Error: Unexpected error during BattleScene preLoad!
+Reason: AbortError: signal is aborted without reason
+    at https://elite-redux-staging.pages.dev/assets/battle-scene-BWi4gd5O.js:1234:12174
+    at async BattleScene.preload (https://elite-redux-staging.pages.dev/assets/battle-scene-BWi4gd5O.js:1234:12019)
+[02:18:25.359] WARN: Could not load animation file for move 'tackle' AbortError: signal is aborted without reason
+AbortError: signal is aborted without reason
+    at https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:2:362
+[02:18:25.360] WARN: Could not load animation file for move 'tail-whip' AbortError: signal is aborted without reason
+AbortError: signal is aborted without reason
+    at https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:2:362
+[02:18:25.360] WARN: Could not load animation file for move 'focus-energy' AbortError: signal is aborted without reason
+AbortError: signal is aborted without reason
+    at https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:2:362
+[02:18:25.360] WARN: Could not load animation file for move 'struggle' AbortError: signal is aborted without reason
+AbortError: signal is aborted without reason
+    at https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:2:362
+[02:18:25.362] WARN: Could not load starter colours; using seeded defaults for this scene AbortError: signal is aborted without reason
+AbortError: signal is aborted without reason
+    at https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:2:362
+[02:18:25.369] ERROR: [unhandledrejection] AbortError: signal is aborted without reason
+AbortError: signal is aborted without reason
+    at https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:2:362
+[02:18:31.888] WARN: [hitch:frame] 14898.6ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=9 inflight=0) heap=108.2MB
+[02:18:32.025] LOG: [hitch:frame] 183.7ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=9 inflight=0) heap=108.2MB
+[02:18:32.068] WARN: Could not get account info! AbortError: signal is aborted without reason
+AbortError: signal is aborted without reason
+    at https://elite-redux-staging.pages.dev/assets/BBCodeText-ClmKE301.js:1:2563
+[02:18:32.076] LOG: %cStart Phase UnavailablePhase color:green;
+[02:18:33.162] LOG: [hitch:frame] 102.0ms label=raf:UnavailablePhase/UNAVAILABLE phase=UnavailablePhase ui=UNAVAILABLE wave=- biome=0 loader=(loading=false pending=9 inflight=0) heap=109.2MB
+[02:18:33.457] LOG: [hitch:frame] 107.0ms label=raf:UnavailablePhase/UNAVAILABLE phase=UnavailablePhase ui=UNAVAILABLE wave=- biome=0 loader=(loading=false pending=9 inflight=0) heap=108.5MB
+[02:18:37.795] LOG: %cStart Phase LoginPhase color:green;
+[02:18:38.192] LOG: Client Session: hcJr4i28F2NyWEssjvgGbpzFvIXxXrwC
+[02:18:39.502] WARN: [hitch:sync-span] 282.3ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=9 inflight=0) heap=118.1MB detail=bytes=398560
+[02:18:39.644] LOG: %cStart Phase TitlePhase color:green;
+[02:18:39.663] LOG: Getting Session Slot id: %d 0
+[02:18:39.804] WARN: [hitch:frame] 569.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=0 inflight=10) heap=116.6MB
+[02:18:39.811] LOG: [hitch:frame] 176.8ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=0 inflight=10) heap=116.6MB
+[02:18:39.918] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=0 inflight=10) heap=116.6MB
+[02:18:40.541] LOG: [hitch:frame] 126.8ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=0 inflight=10) heap=109.1MB
+[02:18:41.238] LOG: [hitch:frame] 134.8ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=0 inflight=4) heap=110MB
+[02:18:41.331] LOG: use seasonal splash messages true
+[02:18:41.335] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[02:18:41.433] LOG: [hitch:frame] 154.0ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=1) heap=110.1MB
+[02:18:45.368] LOG: [hitch:frame] 118.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111MB
+[02:18:51.334] WARN: [hitch:frame] 5350.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.8MB
+[02:18:53.666] LOG: [coop:lobby] start announce name=TPgame1110 protocol=p33
+
+----- REPLAY TRACE (JSON) -----
+(none)
