@@ -1,0 +1,178 @@
+{
+  "invariant": "no-park",
+  "seed": 828633,
+  "wave": 2,
+  "detail": "wave crossing threw (strand/stall): client phase drive to guest command 2:1 HANG on TitlePhase; queued=[], ui=TITLE",
+  "replay": "SOAK_SEED=828633",
+  "phaseState": {
+    "hostPhase": "CommandPhase",
+    "guestPhase": "TitlePhase",
+    "hostInteractionCounter": 1,
+    "guestInteractionCounter": 1,
+    "hostWave": 2,
+    "hostBattleType": 0,
+    "hostPlayerField": [
+      {
+        "id": 2358948657,
+        "battlerIndex": 0,
+        "speciesId": 890,
+        "speciesName": "Eternatus",
+        "hp": 2065,
+        "maxHp": 2065,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 34,
+            "ppUsed": 0
+          },
+          {
+            "id": 247,
+            "ppUsed": 0
+          },
+          {
+            "id": 53,
+            "ppUsed": 0
+          },
+          {
+            "id": 85,
+            "ppUsed": 1
+          }
+        ],
+        "coopOwner": "host"
+      },
+      {
+        "id": 2362669912,
+        "battlerIndex": 1,
+        "speciesId": 384,
+        "speciesName": "Rayquaza",
+        "hp": 1715,
+        "maxHp": 1715,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 34,
+            "ppUsed": 1
+          },
+          {
+            "id": 247,
+            "ppUsed": 0
+          },
+          {
+            "id": 53,
+            "ppUsed": 0
+          },
+          {
+            "id": 85,
+            "ppUsed": 0
+          }
+        ],
+        "coopOwner": "guest"
+      }
+    ],
+    "hostEnemyField": [
+      {
+        "id": 3234275823,
+        "battlerIndex": 2,
+        "speciesId": 831,
+        "speciesName": "Wooloo",
+        "hp": 14,
+        "maxHp": 14,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 45,
+            "ppUsed": 0
+          },
+          {
+            "id": 111,
+            "ppUsed": 0
+          },
+          {
+            "id": 24,
+            "ppUsed": 0
+          },
+          {
+            "id": 281,
+            "ppUsed": 0
+          }
+        ]
+      },
+      {
+        "id": 4038943839,
+        "battlerIndex": 3,
+        "speciesId": 504,
+        "speciesName": "Patrat",
+        "hp": 14,
+        "maxHp": 14,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 158,
+            "ppUsed": 0
+          },
+          {
+            "id": 116,
+            "ppUsed": 0
+          },
+          {
+            "id": 747,
+            "ppUsed": 0
+          },
+          {
+            "id": 43,
+            "ppUsed": 0
+          }
+        ]
+      }
+    ],
+    "guestPlayerField": [],
+    "guestEnemyField": []
+  },
+  "actionScript": [
+    "content seed=test preseeded=true",
+    "wave 1 turn 1: replay guest crossed cmd:1:1 through real public COMMAND=opened",
+    "wave 1: host slot move=85 guest slot move=34",
+    "wave 1 turn 1: progress enemyHp=[16:0/14,263:0/14] playerHp=[890:2065/2065,384:1715/1715]",
+    "wave 1: reward shop owner=host leave"
+  ]
+}
