@@ -596,7 +596,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   position: relative;
   display: grid;
   grid-template-columns: 148px minmax(0, 1fr) minmax(280px, 312px);
-  grid-template-rows: 72px 44px 48px;
+  grid-template-rows: minmax(72px, auto) 44px 48px;
   grid-template-areas:
     "ped id stats"
     "ped evo stats"
@@ -705,15 +705,19 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell .hub-hero-types {
   order: 1;
-  flex: none;
+  flex: 0 1 auto;
 }
 /* Meta yields width (the constant truncates) instead of wrapping to a third line. */
 .hub-shell .hub-hero-meta {
   order: 2;
-  flex: 1 1 0;
+  flex: 1 1 140px;
   min-width: 0;
   flex-wrap: nowrap;
   overflow: hidden;
+}
+.hub-shell .hub-hero-meta > .bf-badge {
+  flex: none;
+  white-space: nowrap;
 }
 .hub-shell .hub-hero-meta .hub-const {
   min-width: 0;
@@ -792,6 +796,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 }
 .hub-shell .hub-hero-types {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   min-height: 22px;
 }
@@ -804,7 +809,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   display: flex;
   align-items: center;
   gap: var(--bf-2);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-height: var(--bf-h-xs);
 }
 .hub-shell .hub-const {
@@ -958,7 +963,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   height: 44px;
   overflow-x: auto;
@@ -1150,8 +1155,29 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   color: var(--bf-ink-2);
 }
 .hub-shell .hub-plaque-note {
-  font: 600 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  font: 600 var(--bf-fs-xs) / 1.2 var(--bf-font-ui);
   color: var(--bf-ink-2);
+}
+.hub-shell .hub-plaque-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--bf-h-sm);
+  padding: 0 10px;
+  border: 1px solid var(--bf-ivory-line);
+  border-radius: var(--bf-r);
+  background: var(--bf-ivory-2);
+  color: var(--bf-ink);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease);
+}
+.hub-shell .hub-plaque-link:hover {
+  background: var(--bf-ivory);
+  border-color: var(--bf-ink-2);
 }
 .hub-shell .hub-eggseg {
   position: relative;

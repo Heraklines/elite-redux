@@ -16,7 +16,7 @@ const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/src/data/e
 const LOCAL_DEMO =
   new URLSearchParams(location.search).has("demo") || new URLSearchParams(location.search).has("suggestion-demo");
 const LIVE_BASE = LOCAL_DEMO ? "../src/data/elite-redux" : RAW_BASE;
-const SPRITE_BASE = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/pokemon/elite-redux";
+const SPRITE_BASE = "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/pokemon/elite-redux";
 const TRAINER_SPRITE_BASE = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/trainer";
 const CUSTOM_ITEM_ICONS_MANIFEST_URLS = [
   "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/custom/manifest.json",
@@ -390,7 +390,8 @@ function usagePctOf(s) {
 
 function currentEggTierOf(s) {
   const cur = sp.current[s.const];
-  return cur && cur.eggTier !== null && cur.eggTier !== "" ? Number(cur.eggTier) : s.eggTier;
+  const raw = cur && cur.eggTier !== undefined && cur.eggTier !== null && cur.eggTier !== "" ? cur.eggTier : s.eggTier;
+  return raw === undefined || raw === null || raw === "" ? null : Number(raw);
 }
 
 // ---- Dirty tracking ----------------------------------------------------------
@@ -15075,14 +15076,10 @@ function hubSprLoad(img) {
     hubSprFail(img);
     return;
   }
-  delete img.dataset.hubSpr;
   // A vertical frame strip (64×1280) keeps only its first square frame.
   const w = img.naturalWidth;
   const url = hubSprKeyOut(img, img.naturalHeight > w * 1.5 ? { x: 0, y: 0, w, h: w } : null);
-  hubSprCache.set(key, url);
-  if (url) {
-    img.src = url;
-  }
+  hubSprApply(key, url);
 }
 
 /** Vanilla atlas fetches by base path, so each fallback URL is requested at most once. */
@@ -15132,23 +15129,34 @@ function hubSprFail(img) {
 const hubPlural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function hubTypesHtml(s) {
-  const types = hubDex?.get(s.id)?.types || [];
+  const meta = Array.isArray(s?.types) && s.types.length > 0 ? s : spByConst.get(s?.const);
+  const runtimeForm = isRuntimeSpeciesForm(s);
+  const localTypes = Array.isArray(meta?.types) && meta.types.length > 0 ? meta.types : null;
+  const types = localTypes || (runtimeForm ? null : hubDex?.get(s.id)?.types) || [];
   if (types.length > 0) {
     return `<div class="hub-hero-types">${types.map(t => hubTypeChip(t, "is-lg")).join("")}</div>`;
   }
-  return hubDexState === "idle" || hubDexState === "loading"
+  return !runtimeForm && (hubDexState === "idle" || hubDexState === "loading")
     ? '<div class="hub-hero-types" aria-busy="true"><span class="hub-type is-lg is-skel bf-skel"></span><span class="hub-type is-lg is-skel bf-skel"></span></div>'
     : '<div class="hub-hero-types"><span class="hub-hero-note">Types not published</span></div>';
 }
 
 function hubStatsHtml(s) {
-  const d = hubDex?.get(s.id);
-  const loading = !d && (hubDexState === "idle" || hubDexState === "loading");
-  const vals = d?.baseStats?.length === 6 ? d.baseStats.map(Number) : null;
+  const meta = spByConst.get(s?.const) || s;
+  const runtimeForm = isRuntimeSpeciesForm(s);
+  const liveVals = sp.current[s?.const]?.baseStats;
+  const localVals =
+    Array.isArray(liveVals) && liveVals.length === 6
+      ? liveVals.map(Number)
+      : Array.isArray(meta?.baseStats) && meta.baseStats.length === 6
+        ? meta.baseStats.map(Number)
+        : null;
+  const d = !localVals && !runtimeForm ? hubDex?.get(s.id) : null;
+  const loading = !localVals && !d && !runtimeForm && (hubDexState === "idle" || hubDexState === "loading");
+  const vals = localVals || (d?.baseStats?.length === 6 ? d.baseStats.map(Number) : null);
+  const bst = vals ? vals.reduce((a, b) => a + b, 0) : 0;
   const head = `<div class="hub-stats-head"><span class="hub-stats-title">Base stats</span>${
-    vals
-      ? `<span class="hub-bst" data-tip="Base stat total">BST <b>${d.bst || vals.reduce((a, b) => a + b, 0)}</b></span>`
-      : ""
+    vals ? `<span class="hub-bst" data-tip="Base stat total">BST <b>${bst}</b></span>` : ""
   }</div>`;
   if (!vals && !loading) {
     return `<div class="hub-hero-stats is-empty">${head}<p class="hub-hero-note">${
@@ -15215,6 +15223,9 @@ function hubFormParent(s) {
   if (!s) {
     return null;
   }
+  if (isRuntimeSpeciesForm(s)) {
+    return spByConst.get(s.baseConst) || spById.get(s.id) || null;
+  }
   const variant = hubLineVariant(s);
   if (s.dex !== null && s.dex !== undefined) {
     const sameDex = POKEDEX_SPECIES.filter(p => p.dex === s.dex && hubLineVariant(p) === variant);
@@ -15246,7 +15257,7 @@ function hubRootBase(s) {
   if (!s) {
     return null;
   }
-  let root = s.id;
+  let root = isRuntimeSpeciesForm(s) ? (hubFormParent(s)?.id ?? s.id) : s.id;
   if (!(EVOS[root]?.from?.length > 0 || EVOS[root]?.to?.length > 0)) {
     const parent = hubFormParent(s);
     if (parent) {
@@ -15268,26 +15279,28 @@ function hubRootBase(s) {
 /** The whole evolution line by stage, plus same-dex and prefix-matched Mega & alternate forms, clickable. */
 function hubEvoHtml(s) {
   const root = hubRootBase(s)?.id ?? s.id;
-  const stages = [];
-  const seen = new Set([root]);
+  const idStages = [];
+  const seenIds = new Set([root]);
   let level = [root];
-  while (level.length > 0 && stages.length < 6) {
-    stages.push(level);
+  while (level.length > 0 && idStages.length < 6) {
+    idStages.push(level);
     const next = [];
     for (const id of level) {
       for (const to of EVOS[id]?.to || []) {
-        if (!seen.has(to) && spById.has(to)) {
-          seen.add(to);
+        if (!seenIds.has(to) && spById.has(to)) {
+          seenIds.add(to);
           next.push(to);
         }
       }
     }
     level = next;
   }
+  const stages = idStages.map(ids => ids.map(id => spById.get(id)?.const).filter(Boolean)).filter(st => st.length > 0);
+  const seenConsts = new Set(stages.flat());
   // Append Mega and alternate forms that belong to the SAME regional/Redux variant as a species in this line.
   const lineMembers = stages
     .flat()
-    .map(id => spById.get(id))
+    .map(c => spByConst.get(c))
     .filter(Boolean);
   const lineDexVariants = new Set(
     lineMembers.filter(m => m.dex !== null && m.dex !== undefined).map(m => `${m.dex}|${hubLineVariant(m)}`),
@@ -15295,15 +15308,27 @@ function hubEvoHtml(s) {
   const linePrefixEntries = lineMembers.map(m => ({ pre: `${m.const}_`, variant: hubLineVariant(m) }));
   const forms = [];
   for (const cand of POKEDEX_SPECIES) {
-    if (seen.has(cand.id) || !spById.has(cand.id)) {
+    if (seenIds.has(cand.id) || seenConsts.has(cand.const) || !spById.has(cand.id)) {
       continue;
     }
     const candVariant = hubLineVariant(cand);
     const byDex = cand.dex !== null && cand.dex !== undefined && lineDexVariants.has(`${cand.dex}|${candVariant}`);
     const byPrefix = !byDex && linePrefixEntries.some(e => e.variant === candVariant && cand.const.startsWith(e.pre));
     if (byDex || byPrefix) {
-      seen.add(cand.id);
-      forms.push(cand.id);
+      seenIds.add(cand.id);
+      seenConsts.add(cand.const);
+      forms.push(cand.const);
+    }
+  }
+  // Also append newcomer/runtime battle forms (e.g. Mega Y Kingdra, Mega Z Lucario, Partner Rowlet) keyed by baseConst.
+  const lineConsts = new Set([...stages.flat(), ...forms]);
+  for (const cand of TRAINER_SPECIES_FORMS) {
+    if (!cand?.const || seenConsts.has(cand.const)) {
+      continue;
+    }
+    if (cand.baseConst && lineConsts.has(cand.baseConst)) {
+      seenConsts.add(cand.const);
+      forms.push(cand.const);
     }
   }
   if (forms.length > 0) {
@@ -15313,22 +15338,29 @@ function hubEvoHtml(s) {
     return '<div class="hub-evo"><span class="hub-evo-label">Evolution</span><span class="hub-hero-note">Does not evolve</span></div>';
   }
   const formSet = new Set(forms);
-  const chip = (id, compact) => {
-    const rel = spById.get(id);
+  const chip = (speciesConst, compact) => {
+    const rel = spByConst.get(speciesConst);
+    if (!rel) {
+      return "";
+    }
     const fullLabel = `${rel.name}${hubFormOf(rel) && !rel.name.includes(hubFormOf(rel)) ? ` (${hubFormOf(rel)})` : ""}`;
     let shortLabel = fullLabel;
-    if (formSet.has(id)) {
+    if (formSet.has(speciesConst)) {
       const base =
-        (rel.dex !== null && rel.dex !== undefined
-          ? POKEDEX_SPECIES.find(p => p.dex === rel.dex && !formSet.has(p.id))
-          : null) || hubFormParent(rel);
+        (isRuntimeSpeciesForm(rel) ? spByConst.get(rel.baseConst) : null)
+        || (rel.dex !== null && rel.dex !== undefined
+          ? POKEDEX_SPECIES.find(p => p.dex === rel.dex && !formSet.has(p.const))
+          : null)
+        || hubFormParent(rel);
       if (base && rel.name.startsWith(`${base.name} `)) {
         shortLabel = rel.name.slice(base.name.length + 1);
+      } else if (base && rel.name.endsWith(` ${base.name}`)) {
+        shortLabel = rel.name.slice(0, -(base.name.length + 1));
       }
     }
     const img = hubSprImg(rel, compact ? 32 : 28, "", "");
     const name = compact ? "" : `<span>${esc(shortLabel)}</span>`;
-    if (id === s.id) {
+    if (speciesConst === s.const) {
       return `<span class="hub-evo-chip is-here${compact ? " is-compact" : ""}" aria-current="true"${compact || shortLabel !== fullLabel ? ` data-tip="${esc(fullLabel)}"` : ""} aria-label="${esc(fullLabel)}">${img}${name}</span>`;
     }
     if (!spByConst.has(rel.const)) {
@@ -15338,10 +15370,10 @@ function hubEvoHtml(s) {
     return `<button type="button" class="hub-evo-chip${compact ? " is-compact" : ""}${dirty ? " is-dirty" : ""}" data-pdpick="${rel.const}" data-tip="Open ${esc(fullLabel)}${dirty ? " (unsaved edits)" : ""}" aria-label="Open ${esc(fullLabel)}">${img}${name}</button>`;
   };
   const arrow = '<span class="hub-evo-arrow" aria-hidden="true">›</span>';
-  const cols = stages.map(ids => {
-    const compact = ids.length > 2;
-    const inner = ids.map(id => chip(id, compact)).join("");
-    return ids.length > 1
+  const cols = stages.map(consts => {
+    const compact = consts.length > 2;
+    const inner = consts.map(c => chip(c, compact)).join("");
+    return consts.length > 1
       ? `<span class="hub-evo-branch${compact ? " is-fan" : ""}" role="group" aria-label="Branches">${inner}</span>`
       : inner;
   });
@@ -15357,6 +15389,13 @@ function hubHeroFit(shell) {
       line.classList.toggle("is-clip-end", line.scrollLeft + line.clientWidth < line.scrollWidth - 1);
       line.classList.toggle("is-clip-start", line.scrollLeft > 1);
     };
+    const here = line.querySelector(".is-here");
+    if (here && line.scrollWidth > line.clientWidth + 1) {
+      const targetRight = here.offsetLeft + here.offsetWidth;
+      if (targetRight > line.clientWidth) {
+        line.scrollLeft = targetRight - line.clientWidth + 4;
+      }
+    }
     line.addEventListener("scroll", edge, { passive: true });
     edge();
   }
@@ -15389,9 +15428,9 @@ function hubMonRowHtml(s) {
   if (!isStarter) {
     const formParent = hubFormParent(s);
     const rootBase = hubRootBase(s);
-    if (formParent && formParent.id !== s.id) {
+    if (formParent && formParent.const !== s.const) {
       relHint = `Form of ${formParent.name}`;
-    } else if (rootBase && rootBase.id !== s.id) {
+    } else if (rootBase && rootBase.const !== s.const) {
       relHint = `Evo of ${rootBase.name}`;
     }
   }
@@ -15402,7 +15441,7 @@ function hubMonRowHtml(s) {
       <span class="hub-mon-sub">${s.dex === null || s.dex === undefined ? "" : `<span class="hub-mon-dex">${pbkDex(s)}</span>`}${
         relHint ? `<span class="hub-mon-dex">${esc(relHint)}</span>` : ""
       }${tier ? `<span class="hub-tier t-${tier}">${tier}</span>` : ""}${
-        eggTier === null || eggTier === undefined
+        eggTier === null || eggTier === undefined || !HUB_EGG_ICONS[eggTier]
           ? ""
           : `<img class="hub-mon-egg" src="./assets/ui/${HUB_EGG_ICONS[eggTier]}.webp" alt="${EGG_TIER_NAMES[eggTier]} egg" width="14" height="14" />`
       }${dirty ? '<span class="bf-dirty-dot" aria-label="Unsaved edits"></span>' : ""}${
@@ -15640,6 +15679,30 @@ function hubRevertBtn(section, label, dirty) {
 
 function hubPlaqueHtml(s, sug, runtimeForm) {
   const curSp = sp.current[s.const] || {};
+  const isStarter = curSp.cost !== undefined || s.cost !== undefined;
+  if (!isStarter) {
+    const root = hubRootBase(s);
+    const starterRoot =
+      root
+      && root.const !== s.const
+      && spByConst.has(root.const)
+      && (sp.current[root.const]?.cost !== undefined || root.cost !== undefined)
+        ? root
+        : null;
+    return `<div class="hub-ivory-plaque" aria-label="Starter and egg pool">
+      <div class="hub-plaque-head"><span class="hub-plaque-title">Starter &amp; Egg Pool</span></div>
+      <div class="hub-plaque-body">
+        <div class="hub-plaque-field"><span class="hub-plaque-note">${
+          runtimeForm ? "Battle form — not in the starter or egg pool" : "Not in the starter or egg pool"
+        }</span></div>
+        ${
+          starterRoot
+            ? `<div class="hub-plaque-field"><button type="button" class="hub-plaque-link" data-pdpick="${starterRoot.const}" data-tip="Open ${esc(starterRoot.name)} to edit starter cost &amp; egg tier">Edit on ${esc(starterRoot.name)} →</button></div>`
+            : ""
+        }
+      </div>
+    </div>`;
+  }
   const dirty = !jsonEq(sp.current[s.const], sp.baseline[s.const]);
   const curTier =
     curSp.eggTier === null || curSp.eggTier === "" || curSp.eggTier === undefined ? null : Number(curSp.eggTier);
@@ -15694,7 +15757,7 @@ function hubHeroHtml(s, sug, runtimeForm) {
         s.dex === null || s.dex === undefined ? "" : `<span class="hub-dex-num">${pbkDex(s)}</span>`
       }<code class="hub-const" data-tip="Species constant">${esc(s.const)}</code>${
         runtimeForm
-          ? '<span class="bf-badge is-info" data-tip="Battle form: abilities and moves come from its base species">Battle form</span>'
+          ? '<span class="bf-badge is-info" data-tip="Battle form: bespoke types, stats &amp; abilities; moves come from its base species">Battle form</span>'
           : ""
       }</div>
       ${hubTypesHtml(s)}
@@ -15749,7 +15812,52 @@ function hubEggRowHtml(s, i, val, base, sug) {
   </div>`;
 }
 
+function hubEggReadOnlyRowHtml(i, val) {
+  const info = val ? moveInfoByConst(val) : null;
+  const name = info?.name || (val ? prettify(val) : "");
+  const desc = val ? moveDescFor(val, info?.name) : "";
+  const cls = [
+    "hub-egg-row",
+    "is-readonly",
+    val ? "" : "is-empty",
+    i === 3 ? "is-rare" : "",
+    info && HUB_TYPES.includes(String(info.type).toUpperCase()) ? `t-${String(info.type).toLowerCase()}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const stats = info
+    ? `${hubCatTag(info.category, false)}<span class="hub-egg-stats"><span class="hub-num">${hubPow(info)}${info.power > 1 ? "<small>BP</small>" : ""}</span><span class="hub-num">${hubAcc(info)}</span><span class="hub-num">${info.pp ?? "—"}<small>PP</small></span></span>`
+    : "";
+  return `<div class="${cls}" role="listitem">
+    <span class="hub-egg-n"${i === 3 ? ' data-tip="Slot 4 is the rare egg move"' : ""}>${i === 3 ? "★" : i + 1}</span>
+    <div class="hub-egg-pick"><span class="hub-egg-name">${val ? `<b>${esc(name)}</b>` : '<span class="hub-egg-ph">Empty</span>'}</span></div>
+    ${val ? `<div class="hub-egg-meta">${info ? hubTypeChip(info.type) : ""}${stats}</div>` : ""}
+    ${val && desc ? `<p class="hub-egg-desc">${esc(desc)}</p>` : ""}
+  </div>`;
+}
+
 function hubEggHtml(s, sug) {
+  if (!Object.hasOwn(egg.current, s.const)) {
+    const root = hubRootBase(s);
+    const starterRoot = root && root.const !== s.const && Object.hasOwn(egg.current, root.const) ? root : null;
+    const inherited = starterRoot ? egg.current[starterRoot.const] || [] : [];
+    return `<section class="hub-card hub-egg" aria-label="Egg moves">
+      <div class="hub-sec-head">
+        <h3><img src="./assets/ui/egg-common.webp" alt="" width="20" height="20" />Egg Moves</h3>
+        <span class="hub-sec-sub">${starterRoot ? `Inherited from ${esc(starterRoot.name)}` : "Not in the egg pool"}</span>
+        <span class="hub-sec-tools">${
+          starterRoot
+            ? `<button type="button" class="bf-btn is-sm is-ghost" data-pdpick="${starterRoot.const}" data-tip="Open ${esc(starterRoot.name)} to edit egg moves">Edit on ${esc(starterRoot.name)} →</button>`
+            : ""
+        }</span>
+      </div>
+      ${
+        starterRoot
+          ? `<div class="hub-egg-list" role="list">${[0, 1, 2, 3].map(i => hubEggReadOnlyRowHtml(i, inherited[i] || "")).join("")}</div>`
+          : '<div class="bf-empty" style="padding:18px 12px"><span>This Pokémon does not hatch from eggs and has no starter egg moves.</span></div>'
+      }
+    </section>`;
+  }
   const cur = egg.current[s.const] || [];
   const base = egg.baseline[s.const] || [];
   const dirty = !jsonEq(cur, base);
@@ -15830,7 +15938,7 @@ function hubAbilHtml(s, sug, runtimeForm) {
   return `<section class="hub-card hub-abil" aria-label="Abilities and ER innates">
     <div class="hub-sec-head">
       <h3><img src="./assets/ui/nav-studio.webp" alt="" width="20" height="20" />Abilities &amp; Innates</h3>
-      <span class="hub-sec-sub">${runtimeForm ? "Inherited from the base species" : '<span class="hub-abil-key"><i></i>3 active<i class="is-innate"></i>3 ER innate</span>'}</span>
+      <span class="hub-sec-sub">${runtimeForm ? (s.abilities ? "Bespoke battle form kit (read-only)" : "Inherited from the base species") : '<span class="hub-abil-key"><i></i>3 active<i class="is-innate"></i>3 ER innate</span>'}</span>
       <span class="hub-sec-tools">${hubSugHeadHtml(sug, "abilities", "the abilities")}${runtimeForm ? "" : hubRevertBtn("abil", "ability", dirty)}</span>
     </div>
     <div class="hub-abil-grid" data-pick-group><span class="hub-abil-glabel">Active</span><span class="hub-abil-glabel is-innate">ER innates</span>${[
@@ -16865,23 +16973,42 @@ function renderPokedexHub(root) {
   hubLoadDex();
   const query = ($("#search")?.value || "").trim();
   const qLow = query.toLowerCase();
+  const qKey = speciesSearchKey(query);
+  const qTokens = qKey.split(" ").filter(Boolean);
   const qDex = qLow.startsWith("#") ? qLow.slice(1) : qLow;
+  const isDexQuery = Boolean(qDex && /^\d+$/.test(qDex));
+  const universe = pokedexSpeciesUniverse();
   const starterByConst = new Map(SPECIES.map(s => [s.const, s]));
+  const matchRank = s => {
+    if (isDexQuery && String(s.dex ?? "") === qDex) {
+      return 0;
+    }
+    let best = 99;
+    if (qKey) {
+      for (const value of speciesSearchValues(s)) {
+        const key = speciesSearchKey(value);
+        if (key === qKey) {
+          best = Math.min(best, 0);
+        } else if (key.startsWith(qKey)) {
+          best = Math.min(best, 1);
+        } else if (key.includes(qKey)) {
+          best = Math.min(best, 2);
+        } else if (qTokens.length > 0 && qTokens.every(tok => key.includes(tok))) {
+          best = Math.min(best, 3);
+        }
+      }
+    }
+    if (best === 99 && (s.name.toLowerCase().includes(qLow) || s.const.toLowerCase().includes(qLow))) {
+      best = 4;
+    }
+    return best;
+  };
   const allSorted = query
-    ? POKEDEX_SPECIES.filter(
-        s =>
-          s.name.toLowerCase().includes(qLow)
-          || s.const.toLowerCase().includes(qLow)
-          || (qDex && /^\d+$/.test(qDex) && String(s.dex ?? "") === qDex),
-      )
-        .map(s => starterByConst.get(s.const) || s)
-        .sort((a, b) => {
-          const an = a.name.toLowerCase();
-          const bn = b.name.toLowerCase();
-          const aRank = an === qLow ? 0 : an.startsWith(qLow) ? 1 : 2;
-          const bRank = bn === qLow ? 0 : bn.startsWith(qLow) ? 1 : 2;
-          return aRank - bRank || (a.dex ?? 99999) - (b.dex ?? 99999) || a.name.localeCompare(b.name);
-        })
+    ? universe
+        .map(s => ({ s: starterByConst.get(s.const) || s, rank: matchRank(s) }))
+        .filter(e => e.rank < 99)
+        .sort((a, b) => a.rank - b.rank || (a.s.dex ?? 99999) - (b.s.dex ?? 99999) || a.s.name.localeCompare(b.s.name))
+        .map(e => e.s)
     : sortedSpecies();
   const tierCount = { all: allSorted.length, modified: 0 };
   const dirtyOf = new Map();
@@ -16930,7 +17057,7 @@ function renderPokedexHub(root) {
     dossierHtml = `${hubHeroHtml(s, sug, runtimeForm)}<div class="hub-bento">${hubEggHtml(s, sug)}${hubAbilHtml(s, sug, runtimeForm)}${hubSugDrawerHtml(sug, "eggmoves", s)}${hubSugDrawerHtml(sug, "abilities", s)}</div>${hubBaseStatsHtml(s, runtimeForm)}${hubMovesHtml(s, sug, runtimeForm)}`;
   }
 
-  const metaHtml = `<span class="hub-browser-count"><b>${visible.length.toLocaleString()}</b> of ${(query ? POKEDEX_SPECIES.length : SPECIES.length).toLocaleString()}</span>
+  const metaHtml = `<span class="hub-browser-count"><b>${visible.length.toLocaleString()}</b> of ${(query ? universe.length : SPECIES.length).toLocaleString()}</span>
             ${query ? `<button type="button" class="hub-search-chip" data-hub-clear-search data-tip="Clear the header search">“${esc(query)}”<span aria-hidden="true">✕</span></button>` : ""}
             <button type="button" class="hub-mod-toggle" data-hub-tier="${hubTierFilter === "modified" ? "all" : "modified"}" aria-pressed="${hubTierFilter === "modified"}" data-tip="Only Pokémon with unsaved edits"><span class="bf-dirty-dot"></span>Modified<b>${tierCount.modified}</b></button>`;
   let shell = prev;

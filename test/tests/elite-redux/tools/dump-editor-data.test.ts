@@ -65,6 +65,7 @@ import type { AbilityId } from "#enums/ability-id";
 import type { EggTier } from "#enums/egg-type";
 import { ModifierTier } from "#enums/modifier-tier";
 import { MoveId } from "#enums/move-id";
+import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { modifierPool } from "#modifiers/modifier-pools";
 import { describeCatalog, writeCatalog } from "#test/tests/elite-redux/tools/catalog-writer";
@@ -305,12 +306,29 @@ describe("tools — dump editor SPA data", () => {
     // EVERY registered species (not just starters), so the Pokedex Editor can
     // select + edit the learnset/TM/abilities of evolutions and forms too. Other
     // tabs keep the starter-only species.json above.
+    const typeName = (t: PokemonType): string | null => {
+      const name = PokemonType[t];
+      return typeof name === "string" && name !== "UNKNOWN" ? name : null;
+    };
+    const speciesTypes = (sp: (typeof allSpecies)[number]): string[] => {
+      const raw: PokemonType[] = [sp.type1];
+      if (sp.type2 !== null && sp.type2 !== sp.type1) {
+        raw.push(sp.type2);
+      }
+      for (const extra of sp.getExtraTypes()) {
+        if (!raw.includes(extra)) {
+          raw.push(extra);
+        }
+      }
+      return raw.map(typeName).filter((name): name is string => name !== null);
+    };
     const allSpeciesIndex: {
       const: string;
       name: string;
       slug: string | null;
       id: number;
       dex: number | null;
+      types: string[];
       bst: number;
       baseStats: number[];
     }[] = [];
@@ -326,6 +344,7 @@ describe("tools — dump editor SPA data", () => {
         slug: slugByConst.get(speciesConst) ?? null,
         id,
         dex: resolveDex(id, sp.name),
+        types: speciesTypes(sp),
         // Base-stat total powers the Custom Trainers tab's BST warning (never a block).
         bst: sp.getBaseStatTotal(),
         baseStats: [...sp.baseStats],
@@ -377,7 +396,9 @@ describe("tools — dump editor SPA data", () => {
         formIndex,
         formKey: def.formKey,
         dex: resolveDex(def.baseSpecies, base.name),
+        types: def.types.map(typeName).filter((name): name is string => name !== null),
         bst: def.stats.reduce((sum, stat) => sum + stat, 0),
+        baseStats: [...def.stats],
         abilities: {
           ability1: def.actives[0],
           ability2: def.actives[1],

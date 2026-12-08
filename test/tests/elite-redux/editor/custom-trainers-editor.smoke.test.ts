@@ -381,7 +381,7 @@ describe("Custom Trainers editor — round-4 smoke (jsdom)", () => {
     const reloaded = ct.ctrLiveToEdit({ id: 70123, name: "Form", trainerClass: "ACE_TRAINER", team: saved.team });
     expect(reloaded.team[0]).toMatchObject({ species: mega.const, formIndex: 1 });
 
-    const atlasUrl = `https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/pokemon/elite-redux/${mega.slug}/front.json`;
+    const atlasUrl = `https://raw.githubusercontent.com/Heraklines/er-assets/main/images/pokemon/elite-redux/${mega.slug}/front.json`;
     ct.pokemonAtlasCache.set(atlasUrl, {
       textures: [{ size: { w: 64, h: 2816 }, frames: [{ frame: { x: 0, y: 0, w: 64, h: 64 } }] }],
     });
