@@ -61,11 +61,11 @@
     ]
   },
   "SPECIES_ARMAROUGE": {
-    "hidden": 18,
+    "hidden": 126,
     "innates": [
       4,
       5478,
-      126
+      18
     ]
   },
   "SPECIES_AURORUS": {
