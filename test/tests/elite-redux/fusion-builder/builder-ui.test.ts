@@ -34,14 +34,31 @@ describe("Fusion Builder M5: builder screen handler", () => {
     return { handler, calls };
   }
 
-  it("opens, redraws on every key without throwing, and B cancels", async () => {
+  it("opens, redraws on every key without throwing, and B on an untouched build cancels", async () => {
     const { handler, calls } = await open();
     expect(handler.getSession()?.budget).toBe(12);
-    for (const b of [Button.DOWN, Button.RIGHT, Button.LEFT, Button.UP, Button.CYCLE_SHINY]) {
+    for (const b of [Button.DOWN, Button.RIGHT, Button.LEFT, Button.UP]) {
       handler.processInput(b);
     }
     handler.processInput(Button.CANCEL);
     expect(calls.cancel).toBe(1);
+  });
+
+  it("B on a changed build asks first; No keeps the build, Yes leaves", async () => {
+    const { handler, calls } = await open();
+    handler.processInput(Button.RIGHT); // innates F -> E: spends a point
+    const spent = handler.getSession()!.spent;
+    expect(spent).toBeGreaterThan(0);
+    handler.processInput(Button.CANCEL);
+    expect(calls.cancel).toBe(0);
+    handler.processInput(Button.ACTION); // cursor starts on No
+    expect(calls.cancel).toBe(0);
+    expect(handler.getSession()!.spent).toBe(spent);
+    handler.processInput(Button.CANCEL);
+    handler.processInput(Button.LEFT); // to Yes
+    handler.processInput(Button.ACTION);
+    expect(calls.cancel).toBe(1);
+    expect(calls.confirm).toHaveLength(0);
   });
 
   it("Start with spare points asks, Yes fuses with the current build", async () => {

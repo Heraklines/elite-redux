@@ -101,7 +101,7 @@ export class FusionBuilderUiHandler extends UiHandler {
   private launch: FusionBuilderLaunch | null = null;
   private session: FusionBuilderSession | null = null;
   /** Yes/No confirm box; `null` when closed. cursor 0 = Yes. */
-  private confirm: { message: string; cursor: number } | null = null;
+  private confirm: { message: string; cursor: number; leave?: boolean } | null = null;
   private flash = 0;
 
   constructor() {
@@ -176,10 +176,18 @@ export class FusionBuilderUiHandler extends UiHandler {
         ui.playError();
         this.render();
         return false;
-      case "exit":
+      case "exit": {
         ui.playSelect();
+        const s = this.session!;
+        if (s.spent > 0 || s.swapped) {
+          // B used to drop a finished build with no warning (2026-12-07 playtest).
+          this.confirm = { message: "Leave without fusing?", cursor: 1, leave: true };
+          this.render();
+          return true;
+        }
         this.launch!.onCancel();
         return true;
+      }
       case "askFuse": {
         const s = this.session!;
         const base = this.launchNames();
@@ -222,7 +230,10 @@ export class FusionBuilderUiHandler extends UiHandler {
       return true;
     }
     if (button === Button.ACTION || button === Button.SUBMIT) {
-      if (confirm.cursor === 0) {
+      if (confirm.cursor === 0 && confirm.leave) {
+        ui.playSelect();
+        this.launch!.onCancel();
+      } else if (confirm.cursor === 0) {
         ui.playSelect();
         const build = this.session!.currentBuild();
         this.launch!.onConfirm(build, this.session!.swapped);
@@ -323,7 +334,7 @@ export class FusionBuilderUiHandler extends UiHandler {
 
     // Bottom bar
     this.dynamic.add(addWindow(0, 166, 320, 14));
-    this.text(6, 168, "D-pad Grade  A Pick  R Swap  Y Reset  Select Moves  Start Fuse  B Back", TextStyle.WINDOW, "38px");
+    this.text(6, 168, this.controlsHint(), TextStyle.WINDOW, "38px");
 
     if (this.confirm) {
       this.dynamic.add(addWindow(60, 70, 200, 44));
@@ -331,6 +342,16 @@ export class FusionBuilderUiHandler extends UiHandler {
       this.text(100, 98, `${this.confirm.cursor === 0 ? ">" : " "} Yes`, TextStyle.WINDOW, "52px");
       this.text(170, 98, `${this.confirm.cursor === 1 ? ">" : " "} No`, TextStyle.WINDOW, "52px");
     }
+  }
+
+  /**
+   * Key names for the last-used device: on keyboard the pad names were wrong (Y swaps, Start is M).
+   * shortcut: keyboard text uses the default bindings, not remaps; read the remap table if players rebind.
+   */
+  private controlsHint(): string {
+    return globalScene.inputMethod === "gamepad"
+      ? "D-pad Grade  A Pick  R Swap  Y Reset  Select Moves  Start Fuse  B Back"
+      : "Arrows Grade  Space Pick  R Swap  V Reset  C Moves  M/Esc Fuse  X Back";
   }
 
   private rowSummary(part: FusionPart): string {

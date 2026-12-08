@@ -116,7 +116,7 @@
       "description": "Causes certain Pokémon to change form."
     },
     "FusePokemonModifierType": {
-      "description": "Fuse two Pokémon with a {{budget}}-point builder."
+      "description": "Fuse two Pokémon with a builder worth {{budget}} points."
     },
     "TerastallizeModifierType": {
       "name": "{{teraType}} Tera Shard",

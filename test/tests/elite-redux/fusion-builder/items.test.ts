@@ -30,8 +30,8 @@ describe("Fusion Builder M7: splicer items", () => {
   });
 
   it("descriptions state the point budget", () => {
-    expect((modifierTypes.SCRAP_SPLICERS() as FusePokemonModifierType).getDescription()).toContain("8-point");
-    expect((modifierTypes.DNA_SPLICERS() as FusePokemonModifierType).getDescription()).toContain("12-point");
+    expect((modifierTypes.SCRAP_SPLICERS() as FusePokemonModifierType).getDescription()).toContain("worth 8 points");
+    expect((modifierTypes.DNA_SPLICERS() as FusePokemonModifierType).getDescription()).toContain("worth 12 points");
   });
 
   it("no build: newModifier + apply is legacy (no build stored)", async () => {
