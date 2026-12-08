@@ -44,6 +44,14 @@ describe("Fusion Builder M5: builder screen handler", () => {
     expect(calls.cancel).toBe(1);
   });
 
+  it("the touch hint names the on-screen button labels, not keyboard keys", async () => {
+    const { handler } = await open();
+    game.scene.inputMethod = "touch";
+    const hint = (handler as unknown as { controlsHint(): string }).controlsHint();
+    expect(hint).toContain("Menu Fuse");
+    expect(hint).not.toContain("Space");
+  });
+
   it("B on a changed build asks first; No keeps the build, Yes leaves", async () => {
     const { handler, calls } = await open();
     handler.processInput(Button.RIGHT); // innates F -> E: spends a point

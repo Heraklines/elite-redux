@@ -33,7 +33,7 @@ function normalizeAvalancheAbilityOverrides(value: unknown): Record<string, Abil
   return Object.fromEntries(
     Object.entries(value).filter(
       ([key, abilityId]) =>
-        /^(fun|endless):\d+$/.test(key) && typeof abilityId === "number" && Number.isSafeInteger(abilityId),
+        /^(fun|endless|built):\d+$/.test(key) && typeof abilityId === "number" && Number.isSafeInteger(abilityId),
     ),
   ) as Record<string, AbilityId>;
 }
@@ -192,6 +192,8 @@ export class CustomPokemonData {
   public erAvalancheAbilityOverrides: Record<string, AbilityId> = {};
   /** Extra always-on ability recalled from an earlier evolution by the Prodigal Ability Capsule; -1 when none. */
   public erProdigalAbility: AbilityId | -1 = -1;
+  /** Set once an Ultimate Ability Capsule is spent on this mon (one per mon). */
+  public erUltimateCapsuleUsed = false;
 
   constructor(data?: CustomPokemonData | Partial<CustomPokemonData>) {
     this.spriteScale = data?.spriteScale ?? -1;
@@ -224,6 +226,7 @@ export class CustomPokemonData {
       : [];
     this.erAvalancheAbilityOverrides = normalizeAvalancheAbilityOverrides(data?.erAvalancheAbilityOverrides);
     this.erProdigalAbility = data?.erProdigalAbility ?? -1;
+    this.erUltimateCapsuleUsed = data?.erUltimateCapsuleUsed ?? false;
   }
 }
 

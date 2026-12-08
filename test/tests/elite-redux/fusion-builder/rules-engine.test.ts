@@ -45,12 +45,10 @@ const pair = (base: Partial<FusionHalfData>, partner: Partial<FusionHalfData>): 
 const typesOffered = (n: number) => {
   const slots = [T.FIRE, T.WATER, T.GRASS, T.ELECTRIC, T.ICE, T.ROCK].slice(0, n);
   const cut = Math.min(2, Math.ceil(n / 2));
-  return fusionOfferedGrades(
-    pair({ typeSlots: slots.slice(0, cut) }, { typeSlots: slots.slice(cut) }),
-  ).types;
+  return fusionOfferedGrades(pair({ typeSlots: slots.slice(0, cut) }, { typeSlots: slots.slice(cut) })).types;
 };
 
-describe("Fusion Builder M2: stat grades (3.3)", () => {
+describe("Fusion Builder M2: stat grades", () => {
   it("every grade, partner stronger", () => {
     expect([0, 1, 2, 3, 4, 5].map(g => fusionStatValue(g, 50, 100))).toEqual([100, 88, 75, 63, 50, 50]);
   });
@@ -65,7 +63,7 @@ describe("Fusion Builder M2: stat grades (3.3)", () => {
   });
 });
 
-describe("Fusion Builder M2: types table (3.2)", () => {
+describe("Fusion Builder M2: types table", () => {
   it("kept counts", () => {
     expect([0, 1, 2, 3, 4, 5].map(g => fusionTypeKeepCount(g, 4))).toEqual([4, 3, 2, 1, 1, 1]);
     expect([0, 1, 2, 3, 4, 5].map(g => fusionTypeKeepCount(g, 6))).toEqual([6, 5, 4, 3, 2, 1]);
@@ -86,7 +84,7 @@ describe("Fusion Builder M2: types table (3.2)", () => {
   });
 });
 
-describe("Fusion Builder M2: innates (3.1)", () => {
+describe("Fusion Builder M2: innates", () => {
   it("M = 6 offers every grade", () => {
     const p = pair({}, { innates: [A.INTIMIDATE, A.LEVITATE, A.STATIC] });
     expect(fusionInnateCandidates(p)).toHaveLength(6);
@@ -115,7 +113,13 @@ describe("Fusion Builder M2: innates (3.1)", () => {
     const withAbility = { ...build, ability: [1, 0] as [0 | 1, number] };
     // partner ability index 0 = OVERGROW is not an innate, so nothing is removed
     expect(resolveFusionInnates(p, withAbility)).toEqual([A.BLAZE, A.GUTS, A.INTIMIDATE]);
-    const staleRef = { ...build, innates: [[0, 2], [0, 0]] as [0 | 1, number][] };
+    const staleRef = {
+      ...build,
+      innates: [
+        [0, 2],
+        [0, 0],
+      ] as [0 | 1, number][],
+    };
     expect(resolveFusionInnates(p, staleRef)).toEqual([A.BLAZE]); // empty slot skipped
   });
 });
@@ -125,16 +129,22 @@ describe("Fusion Builder M2: stats and ability offered grades", () => {
     expect(fusionOfferedGrades(pair({}, {})).stats).toEqual([false, false, false, false, false, true]);
   });
   it("different stats: D (total 260) is greyed because E (base mon's own, 300) is cheaper and higher", () => {
-    const o = fusionOfferedGrades(pair({ baseStats: [10, 90, 50, 50, 50, 50] }, { baseStats: [90, 10, 50, 50, 50, 50] }));
+    const o = fusionOfferedGrades(
+      pair({ baseStats: [10, 90, 50, 50, 50, 50] }, { baseStats: [90, 10, 50, 50, 50, 50] }),
+    );
     expect(o.stats).toEqual([true, true, true, false, true, true]);
   });
   it("a strong base keeps every grade whose total beats all cheaper ones", () => {
-    const o = fusionOfferedGrades(pair({ baseStats: [90, 10, 50, 50, 50, 50] }, { baseStats: [10, 90, 60, 60, 60, 60] }));
+    const o = fusionOfferedGrades(
+      pair({ baseStats: [90, 10, 50, 50, 50, 50] }, { baseStats: [10, 90, 60, 60, 60, 60] }),
+    );
     // totals A 420, B 372, C 320, D 272, E 300, F 220: D loses to E
     expect(o.stats).toEqual([true, true, true, false, true, true]);
   });
   it("E equals F when the base is the weaker half everywhere: E is greyed", () => {
-    const o = fusionOfferedGrades(pair({ baseStats: [10, 10, 10, 10, 10, 10] }, { baseStats: [90, 90, 90, 90, 90, 90] }));
+    const o = fusionOfferedGrades(
+      pair({ baseStats: [10, 10, 10, 10, 10, 10] }, { baseStats: [90, 90, 90, 90, 90, 90] }),
+    );
     expect(o.stats[4]).toBe(false);
     expect(o.stats[5]).toBe(true);
   });
@@ -166,7 +176,12 @@ describe("Fusion Builder M2: stats and ability offered grades", () => {
     expect(fusionOfferedGrades(p).ability[2]).toBe(true);
   });
   it("nested ladder holds when either current ability is a hidden one", () => {
-    for (const [bi, pi] of [[2, 0], [0, 2], [2, 2], [1, 1]] as const) {
+    for (const [bi, pi] of [
+      [2, 0],
+      [0, 2],
+      [2, 2],
+      [1, 1],
+    ] as const) {
       const p = pair(
         { abilities: [A.OVERGROW, A.CHLOROPHYLL, A.BLAZE], abilityIndex: bi },
         { abilities: [A.TORRENT, A.SWIFT_SWIM, A.DAMP], abilityIndex: pi },
@@ -185,10 +200,7 @@ describe("Fusion Builder M2: stats and ability offered grades", () => {
     }
   });
   it("partner ability1 == ability2 == base's: C and D are greyed", () => {
-    const p = pair(
-      { abilities: [A.OVERGROW, A.NONE, A.NONE] },
-      { abilities: [A.OVERGROW, A.OVERGROW, A.NONE] },
-    );
+    const p = pair({ abilities: [A.OVERGROW, A.NONE, A.NONE] }, { abilities: [A.OVERGROW, A.OVERGROW, A.NONE] });
     const o = fusionOfferedGrades(p).ability;
     expect(o[2]).toBe(false);
     expect(o[3]).toBe(false);
@@ -203,16 +215,20 @@ describe("Fusion Builder M2: stats and ability offered grades", () => {
   });
 });
 
-describe("Fusion Builder M2: moves (3.4)", () => {
+describe("Fusion Builder M2: moves", () => {
   it("policy per grade", () => {
     expect(fusionMovePolicy(0)).toMatchObject({ partnerLevelMoves: "all", partnerTms: true, partnerEggMoves: true });
-    expect(fusionMovePolicy(1)).toMatchObject({ partnerLevelMoves: "reached", partnerTms: true, partnerEggMoves: false });
+    expect(fusionMovePolicy(1)).toMatchObject({
+      partnerLevelMoves: "reached",
+      partnerTms: true,
+      partnerEggMoves: false,
+    });
     expect(fusionMovePolicy(2)).toMatchObject({ partnerLevelMoves: "reached", partnerTms: false });
     expect(fusionMovePolicy(3)).toMatchObject({ partnerLevelMoves: "none", offerNow: "picks" });
     expect(fusionMovePolicy(4)).toMatchObject({ partnerLevelMoves: "none", offerNow: "none" });
     expect(fusionMovePolicy(5)).toMatchObject({ partnerLevelMoves: "none", offerNow: "none" });
   });
-  it("Q5: F is plain base-own, so E is greyed; A to D offered", () => {
+  it("F is plain base-own, so E is greyed; A to D offered", () => {
     expect(fusionOfferedGrades(pair({}, { speciesId: 9999 })).moves).toEqual([true, true, true, true, false, true]);
   });
   it("same species: only F", () => {
@@ -233,10 +249,15 @@ describe("Fusion Builder M2: types resolver", () => {
       T.FIRE,
       T.FLYING,
     ]);
-    expect(resolveFusionTypes(p, defaultFusionBuild(p, { item: "dna", grades: [5, 5, 5, 5, 5] })).types).toEqual([T.FIRE]);
+    expect(resolveFusionTypes(p, defaultFusionBuild(p, { item: "dna", grades: [5, 5, 5, 5, 5] })).types).toEqual([
+      T.FIRE,
+    ]);
   });
   it("doubled: only that type, flagged", () => {
-    const b = { ...defaultFusionBuild(p, { item: "dna", grades: [5, 0, 5, 5, 5] }), doubled: [1, 0] as [0 | 1, number] };
+    const b = {
+      ...defaultFusionBuild(p, { item: "dna", grades: [5, 0, 5, 5, 5] }),
+      doubled: [1, 0] as [0 | 1, number],
+    };
     expect(resolveFusionTypes(p, b)).toEqual({ types: [T.WATER], doubled: T.WATER });
   });
   it("a ref that became empty is skipped; all empty falls back to the first candidate", () => {
@@ -266,7 +287,11 @@ describe("Fusion Builder M2: defaults and validation", () => {
               continue;
             }
             const grades = [i, t, 5, m, a] as [number, number, number, number, number];
-            const b = defaultFusionBuild(p, { item: "machine", grades, partnerKnownMoves: [MoveId.TACKLE, MoveId.SURF] });
+            const b = defaultFusionBuild(p, {
+              item: "machine",
+              grades,
+              partnerKnownMoves: [MoveId.TACKLE, MoveId.SURF],
+            });
             const v = validateFusionBuild(p, b, 99, [MoveId.TACKLE, MoveId.SURF]);
             expect(v.errors, JSON.stringify(grades)).toEqual([]);
             tried++;
@@ -293,7 +318,19 @@ describe("Fusion Builder M2: defaults and validation", () => {
     const b = defaultFusionBuild(p, { item: "dna", grades: [5, 1, 5, 5, 5] });
     expect(validateFusionBuild(p, { ...b, doubled: [0, 0] }, 12).errors.join()).toMatch(/doubled/);
     expect(validateFusionBuild(p, { ...b, types: [[0, 0]] }, 12).errors.join()).toMatch(/types: need/);
-    expect(validateFusionBuild(p, { ...b, innates: [[0, 0], [0, 0]] }, 12).errors.length).toBeGreaterThan(0);
+    expect(
+      validateFusionBuild(
+        p,
+        {
+          ...b,
+          innates: [
+            [0, 0],
+            [0, 0],
+          ],
+        },
+        12,
+      ).errors.length,
+    ).toBeGreaterThan(0);
     const m = defaultFusionBuild(p, { item: "dna", grades: [5, 5, 5, 3, 5], partnerKnownMoves: [MoveId.TACKLE] });
     expect(validateFusionBuild(p, { ...m, moves: [MoveId.SURF] }, 12, [MoveId.TACKLE]).errors.join()).toMatch(/pool/);
   });

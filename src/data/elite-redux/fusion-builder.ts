@@ -4,7 +4,7 @@ import type { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 
 /**
- * ER Fusion Builder: the saved build of one fused mon (spec: docs/plans/er-fusion-builder.md, 3.10).
+ * ER Fusion Builder: the saved build of one fused mon.
  * `null` / missing on a mon means legacy fusion rules (exactly the pre-builder code path).
  */
 
@@ -15,7 +15,7 @@ export type FusionRef = [half: FusionHalf, slot: number];
 
 /**
  * OPEN QUESTION: the tier the DNA Splicer sits in. Today `er-item-tuning.json` puts it in ULTRA (weight 2);
- * Hera thinks splicers belong around ULTRA, not settled. Change the JSON and this constant together
+ * the right tier for splicers is not final. Change the JSON and this constant together
  * (a test checks the live pool matches it).
  */
 export const FUSION_DNA_SPLICER_TIER = ModifierTier.ULTRA;
@@ -112,7 +112,7 @@ export function sanitizeErFusionBuild(raw: unknown): ErFusionBuild | null {
 // ---------------------------------------------------------------------------
 
 /**
- * Points per item (Scrap Splicer 8, DNA Splicer 12, Splicer Machine 15; Cody and Hera, 2026-12-06).
+ * Points per item (Scrap Splicer 8, DNA Splicer 12, Splicer Machine 15).
  * Read through `FusePokemonModifierType.budget`, so a later event-only mode can scale the machine's budget
  * with the money paid (max 15) without touching the builder.
  */
@@ -182,12 +182,12 @@ function offeredByKeys(keys: readonly string[]): boolean[] {
   return keys.map((k, g) => !keys.some((k2, g2) => g2 > g && k2 === k));
 }
 
-/** Offered grades by subset rule (3.0): greyed if everything it gives a cheaper grade also gives. */
+/** Offered grades by subset rule: greyed if everything it gives a cheaper grade also gives. */
 function offeredBySubset(sets: readonly ReadonlySet<number>[]): boolean[] {
   return sets.map((s, g) => !sets.some((s2, g2) => g2 > g && [...s].every(x => s2.has(x))));
 }
 
-// ---- Innates (3.1) ----
+// ---- Innates ----
 
 export const FUSION_INNATE_COUNTS = [6, 5, 4, 3, 2, 1] as const;
 
@@ -210,7 +210,7 @@ export function fusionInnateKeepCount(grade: number, candidateCount: number): nu
   return Math.min(FUSION_INNATE_COUNTS[grade], candidateCount);
 }
 
-// ---- Types (3.2) ----
+// ---- Types ----
 
 /** Distinct real types of both halves, base first. Refs are [half, raw slot]. */
 export function fusionTypeCandidates(pair: FusionPair): { ref: FusionRef; type: PokemonType }[] {
@@ -235,7 +235,7 @@ export function fusionTypeKeepCount(grade: number, n: number): number {
   return grade === FUSION_GRADE_A ? n : Math.max(1, n - grade);
 }
 
-// ---- Stats (3.3) ----
+// ---- Stats ----
 
 /** One stat at a grade. `own` = the base mon's stat, `other` = the partner's. */
 export function fusionStatValue(grade: number, own: number, other: number): number {
@@ -257,7 +257,7 @@ export function fusionStatValue(grade: number, own: number, other: number): numb
   }
 }
 
-// ---- Ability (3.5) ----
+// ---- Ability ----
 
 export interface FusionAbilityChoice {
   ref: FusionRef;
@@ -311,7 +311,7 @@ export function fusionAbilityChoices(pair: FusionPair, grade: number): FusionAbi
   }
 }
 
-// ---- Moves (3.4) ----
+// ---- Moves ----
 
 export interface FusionMovePolicy {
   /** Partner level-up moves: none, up to the current level, or any level (relearn pool only). */
@@ -323,8 +323,8 @@ export interface FusionMovePolicy {
 }
 
 /**
- * Q5: Moves grade F's 3-move-slot lock is NOT built (Cody has not confirmed it). F behaves as plain
- * base-own, same as E, so E is greyed (3.0) and the row offers A, B, C, D and F.
+ * Moves grade F's 3-move-slot lock is NOT built (the rule is unconfirmed). F behaves as plain
+ * base-own, same as E, so E is greyed and the row offers A, B, C, D and F.
  */
 export function fusionMovePolicy(grade: number): FusionMovePolicy {
   switch (grade) {
@@ -341,7 +341,7 @@ export function fusionMovePolicy(grade: number): FusionMovePolicy {
   }
 }
 
-// ---- Offered / greyed grades per part (3.0) ----
+// ---- Offered / greyed grades per part ----
 
 /** `offered[g]` for g = 0 (A) .. 5 (F), per part, for this pair. Greyed grades are `false`. */
 export function fusionOfferedGrades(pair: FusionPair): Record<FusionPart, boolean[]> {
@@ -365,9 +365,7 @@ export function fusionOfferedGrades(pair: FusionPair): Record<FusionPart, boolea
   );
 
   // Same species: the partner adds nothing, every grade is plain base-own.
-  const moves = offeredByKeys(
-    [0, 1, 2, 3, 4, 5].map(g => (sameSpecies ? "own" : g <= 3 ? String(g) : "own")),
-  );
+  const moves = offeredByKeys([0, 1, 2, 3, 4, 5].map(g => (sameSpecies ? "own" : g <= 3 ? String(g) : "own")));
 
   const abilityIds = [...new Set([0, 1, 2, 3, 4, 5].flatMap(g => fusionAbilityChoices(pair, g).map(c => c.id)))];
   const ability = offeredBySubset(
@@ -403,7 +401,7 @@ export interface FusionDefaultsInput {
   partnerKnownMoves?: readonly MoveId[];
 }
 
-/** A valid build for `grades` with the spec's default picks (3.1 to 3.5). */
+/** A valid build for `grades` with the default picks. */
 export function defaultFusionBuild(pair: FusionPair, input: FusionDefaultsInput): ErFusionBuild {
   const [gInn, gTyp, , gMov, gAbi] = input.grades;
 
@@ -538,7 +536,10 @@ export function resolveFusionAbility(pair: FusionPair, build: ErFusionBuild): Ab
 }
 
 /** Kept innates in order with the ref each came from. Empty refs and duplicates are skipped, and so is the chosen ability. */
-export function resolveFusionInnateEntries(pair: FusionPair, build: ErFusionBuild): { id: AbilityId; ref: FusionRef }[] {
+export function resolveFusionInnateEntries(
+  pair: FusionPair,
+  build: ErFusionBuild,
+): { id: AbilityId; ref: FusionRef }[] {
   const abilityId = resolveFusionAbility(pair, build) ?? currentAbilityId(pair, 0);
   const out: { id: AbilityId; ref: FusionRef }[] = [];
   for (const ref of build.innates) {

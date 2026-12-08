@@ -73,10 +73,10 @@ describe("Fusion Builder M3: six innate slots", () => {
     expect(live).toEqual(ids.filter((_, i) => i !== 4));
   });
 
-  it("slots 3 to 5 are never targetable by slot-based swaps (getAbilitySlots stays at the first 3 innates)", async () => {
+  it("all six kept innates are targetable by slot-based swaps (capsules, randomizer)", async () => {
     const { base } = await sixInnateMon();
-    expect(base.getAbilitySlots().map(s => s.slot)).toEqual([0, 1, 2, 3]);
-    expect(base.getRandomizableAbilitySlots().every(s => s.slot <= 3)).toBe(true);
+    expect(base.getAbilitySlots().map(s => s.slot)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(base.getRandomizableAbilitySlots().map(s => s.slot)).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 
   it("legacy fusion still has 3 base innate slots and no extras", async () => {

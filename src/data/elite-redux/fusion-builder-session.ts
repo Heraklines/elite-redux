@@ -32,7 +32,7 @@ import type { PokemonType } from "#enums/pokemon-type";
 /**
  * Fusion Builder screen logic with no Phaser in it, so every rule of the screen is unit-testable:
  * grade rows, picker overlays, budget, swap, reset, confirm. The UI handler only renders this and
- * forwards buttons (spec: docs/plans/er-fusion-builder.md sections 1 to 3).
+ * forwards buttons.
  */
 
 export type BuilderKey = "UP" | "DOWN" | "LEFT" | "RIGHT" | "ACTION" | "CANCEL" | "SWAP" | "RESET" | "START" | "MOVES";

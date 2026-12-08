@@ -502,6 +502,18 @@ interface RandomizableAvalancheAbilitySlot {
   readonly key: string;
   readonly ability: Ability;
 }
+/** Override-map key for a Fusion Builder kept innate 4 to 6 (ER slot 4 to 6); kept apart from Avalanche keys. */
+function builtExtraOverrideKey(slot: number): string {
+  return `built:${slot}`;
+}
+
+/** Drop randomizer overrides of kept innates 4 to 6: they belong to one build and must not carry into the next. */
+function clearBuiltExtraOverrides(data: CustomPokemonData): void {
+  for (const slot of [4, 5, 6]) {
+    delete data.erAvalancheAbilityOverrides[builtExtraOverrideKey(slot)];
+  }
+}
+
 const randomizableAvalancheAbilitySlots = new WeakMap<Pokemon, readonly RandomizableAvalancheAbilitySlot[]>();
 /** True while `cancel.airborne` is being answered, so a rule that asks "am I grounded?" does not recurse. */
 let erAirborneCheckActive = false;
@@ -3071,7 +3083,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     return type === this.getDoubledType() ? 2 : 1;
   }
 
-  /** Evolution 3 -> 2 abilities: the build's ability pick follows the half's index remap (spec 3.5). */
+  /** Evolution 3 -> 2 abilities: the build's ability pick follows the half's index remap. */
   public remapErFusionAbilityRef(half: 0 | 1, preEvoAbilityCount: number, abilityCount: number): void {
     const build = this.getErFusionBuild();
     if (build?.ability?.[0] === half && build.ability[1] === 2 && preEvoAbilityCount === 3 && abilityCount === 2) {
@@ -3359,7 +3371,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           if (globalScene?.gameMode?.isFun && getFunModeConfig().randomizeAbilities) {
             return getFunRandomAbilityId(this.id, i + 6) ?? abilityId;
           }
-          return abilityId;
+          return this.getBuiltExtraOverride(i + 3) ?? abilityId;
         });
 
     // Apply transform override (`summonData.passiveAbilities`) per-slot. A slot
@@ -3509,7 +3521,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const rotatingAvalanche = hasErEndlessRift("rotating-avalanche");
     const activeAvalancheGroup = Math.max(0, (globalScene.currentBattle?.turn ?? 1) - 1) % 4;
     // Only a Fusion Builder mon (4+ kept innates) lifts the limit; the enemy level ramp stays for everyone else.
-    const enemySlotLimit = Math.max(getEnemyPassiveSlotLimit(this), this.getBaseInnateSlotCount() > 3 ? this.getBaseInnateSlotCount() : 0);
+    const enemySlotLimit = Math.max(
+      getEnemyPassiveSlotLimit(this),
+      this.getBaseInnateSlotCount() > 3 ? this.getBaseInnateSlotCount() : 0,
+    );
     for (let slot = 0; slot < passiveAbilities.length; slot++) {
       const ability = passiveAbilities[slot];
       if (!ability) {
@@ -3586,10 +3601,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   public getAbilitySlots(): { slot: number; ability: Ability }[] {
     const slots: { slot: number; ability: Ability }[] = [{ slot: 0, ability: this.getAbility() }];
-    // Only the 3 real innate slots are selectable — the ER Black Shiny GIFT
-    // (appended past index 2 by getPassiveAbilities) must NEVER be targetable
-    // by the Ability Randomizer (maintainer rule, #349).
-    const passives = this.getPassiveAbilities().slice(0, 3);
+    // Only the real innate slots (3, or up to 6 for a Fusion Builder mon) are selectable — the
+    // ER Black Shiny GIFT (appended past the base count by getPassiveAbilities) must NEVER be
+    // targetable by the Ability Randomizer (maintainer rule, #349).
+    const passives = this.getPassiveAbilities().slice(0, this.getBaseInnateSlotCount());
     for (let i = 0; i < passives.length; i++) {
       const ability = passives[i];
       if (ability != null && ability.id !== AbilityId.NONE) {
@@ -3603,23 +3618,32 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public getRandomizableAbilitySlots(): { slot: number; ability: Ability }[] {
     const slots = this.getAbilitySlots();
     const avalancheSlots = randomizableAvalancheAbilitySlots.get(this) ?? [];
-    return [...slots, ...avalancheSlots.map(({ ability }, index) => ({ slot: index + 4, ability }))];
+    // Avalanche slots are numbered after the last base innate slot (4 normally, 7 for a six-innate build).
+    const firstAvalancheSlot = this.getBaseInnateSlotCount() + 1;
+    return [...slots, ...avalancheSlots.map(({ ability }, index) => ({ slot: index + firstAvalancheSlot, ability }))];
   }
 
   /**
    * Persistently override the ability occupying a given slot (0 = active
-   * ability, 1-3 = ER innate slots, 4+ = visible Avalanche additions). Stored on
+   * ability, 1-3 = ER innate slots (up to 6 for a Fusion Builder mon), then the
+   * visible Avalanche additions). Stored on
    * {@linkcode CustomPokemonData} so it survives the run. Used by the ER Ability
    * Randomizer consumable.
    */
   public setAbilityOverrideForSlot(slot: number, abilityId: AbilityId): void {
-    if (slot >= 4) {
+    const baseCount = this.getBaseInnateSlotCount();
+    if (slot > baseCount) {
       const avalancheSlot = this.getRandomizableAbilitySlots().find(entry => entry.slot === slot);
-      const source = randomizableAvalancheAbilitySlots.get(this)?.[slot - 4];
+      const source = randomizableAvalancheAbilitySlots.get(this)?.[slot - baseCount - 1];
       if (avalancheSlot == null || source == null) {
         return;
       }
       this.customPokemonData.erAvalancheAbilityOverrides[source.key] = abilityId;
+      return;
+    }
+    if (slot >= 4) {
+      // Kept innates 4 to 6 have no passive field of their own, so their override rides in the persisted override map.
+      this.customPokemonData.erAvalancheAbilityOverrides[builtExtraOverrideKey(slot)] = abilityId;
       return;
     }
     const owner = this.getAbilitySlotOwner(slot, true);
@@ -3630,6 +3654,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (owner.usesFormDerivedAbilities) {
       owner.data.abilityOverridesForm = true;
     }
+  }
+
+  private getBuiltExtraOverride(listIndex: number): AbilityId | undefined {
+    return this.customPokemonData.erAvalancheAbilityOverrides[builtExtraOverrideKey(listIndex + 1)];
   }
 
   private getAbilityOverrideForSlot(slot: number): AbilityId | undefined {
@@ -3708,9 +3736,24 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
   /** Which innate slot bit (0 to 2) of its source species decides if innate list entry `slot` is unlocked. */
   public innateSlotBit(slot: number): 0 | 1 | 2 {
-    // Transformed: the copied innates are not this mon's build entries, so the build refs don't apply.
-    const ref = this.summonData.passiveAbilities ? undefined : this.erFusionInnateEntries()?.[slot]?.ref;
+    const ref = this.innateBuiltRef(slot);
     return (ref ? ref[1] : Math.min(slot, 2)) as 0 | 1 | 2;
+  }
+
+  /** The build ref of innate list entry `slot`; none while transformed, since the copied innates are not this mon's build entries. */
+  private innateBuiltRef(slot: number): FusionRef | undefined {
+    return this.summonData.passiveAbilities ? undefined : this.erFusionInnateEntries()?.[slot]?.ref;
+  }
+
+  /**
+   * The species whose starter data holds the permanent unlock of innate list entry `slot`, and the bit
+   * (0 to 2) within it. Mirrors the owner and bit {@linkcode innateSlotPassiveAttr} reads.
+   */
+  public innateUnlockOwner(slot: number): { species: PokemonSpecies; bit: 0 | 1 | 2 } {
+    const ref = this.innateBuiltRef(slot);
+    const fusionOwned =
+      this.isFusion() && this.fusionSpecies != null && (ref ? ref[0] === 1 : slot === 0 || slot === 2);
+    return { species: fusionOwned ? this.fusionSpecies! : this.species, bit: this.innateSlotBit(slot) };
   }
 
   private resolveDerivedPassiveIds(): readonly [AbilityId, AbilityId, AbilityId] {
@@ -4085,7 +4128,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // divergent per-account state). Gated strictly to co-op + a present snapshot, so solo /
     // non-merged mons fall through to the unchanged local-account read below.
     // Fusion Builder: a kept innate reads the snapshot of the half it came from, by its source slot.
-    const builtSource = this.erFusionInnateEntries()?.[slot]?.ref;
+    const builtSource = this.innateBuiltRef(slot);
     const bit = builtSource ? builtSource[1] : slot;
     const coopSnapshot =
       builtSource?.[0] === 1
@@ -4335,7 +4378,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return true;
     }
     const passives = this.getPassiveAbilities();
-    const slotLimit = Math.max(getEnemyPassiveSlotLimit(this), this.getBaseInnateSlotCount() > 3 ? this.getBaseInnateSlotCount() : 0);
+    const slotLimit = Math.max(
+      getEnemyPassiveSlotLimit(this),
+      this.getBaseInnateSlotCount() > 3 ? this.getBaseInnateSlotCount() : 0,
+    );
     for (let slot = 0; slot < this.getBaseInnateSlotCount() && slot < slotLimit; slot++) {
       const pa = passives[slot as 0 | 1 | 2];
       if (pa?.id !== ability) {
@@ -4963,7 +5009,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
             moveType,
             types,
             multi,
-            this.getDefenderTypeWeight((attr as unknown as { getNulledDefenderType: () => PokemonType }).getNulledDefenderType()),
+            this.getDefenderTypeWeight(
+              (attr as unknown as { getNulledDefenderType: () => PokemonType }).getNulledDefenderType(),
+            ),
           );
         }
       }
@@ -5666,6 +5714,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     this.fusionLuck = 0;
     this.fusionCustomPokemonData = null;
     this.erFusionBuild = null;
+    clearBuiltExtraOverrides(this.customPokemonData);
 
     this.generateName();
     this.calculateStats();
@@ -10239,6 +10288,13 @@ export class PlayerPokemon extends Pokemon {
    */
   fuse(pokemon: PlayerPokemon, build: ErFusionBuild | null = null): void {
     this.erFusionBuild = sanitizeErFusionBuild(build);
+    clearBuiltExtraOverrides(this.customPokemonData);
+    if (this.erFusionBuild?.ability) {
+      // getAbility reads a capsule or randomizer override first, which would waste the paid ability pick.
+      // The capsule ability is gone, so the one-Ultimate-Capsule limit is freed too.
+      this.customPokemonData.ability = -1;
+      this.customPokemonData.erUltimateCapsuleUsed = false;
+    }
     this.fusionSpecies = pokemon.species;
     this.fusionFormIndex = pokemon.formIndex;
     this.fusionAbilityIndex = pokemon.abilityIndex;

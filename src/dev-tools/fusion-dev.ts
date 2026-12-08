@@ -123,7 +123,7 @@ export function openFusionBuilder(slotA: number, slotB: number, budget: number):
   const fuse = (b: typeof base, p: typeof partner, build: ErFusionBuild): void => {
     void globalScene.ui.setMode(UiMode.MESSAGE).then(() => {
       globalScene.addModifier(type.newModifier(b, p, build), false, true);
-      // Open the summary now: a queued FusionSummaryPhase only ran once a move was picked (2026-12-07 playtest).
+      // Open the summary now: a queued FusionSummaryPhase only ran once a move was picked.
       void globalScene.ui.setMode(UiMode.SUMMARY, b, SummaryUiMode.DEFAULT, Page.PROFILE, () => restoreCommandScreen());
     });
   };

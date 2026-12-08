@@ -1,5 +1,5 @@
 // =============================================================================
-// ER Fusion Builder: the Splicer Machine (spec docs/plans/er-fusion-builder.md section 4).
+// ER Fusion Builder: the Splicer Machine.
 // Laboratory / Factory / Power Plant, progression wave 100+ (run wave 50 in Sprint), once per run, a flat ~5% of those
 // biomes' event rolls (see getMysteryEncounter in battle-scene). Pay money for one 15-point
 // Splicer Machine reward; a player who cannot afford it can ask for a free Scrap Splicer.
@@ -14,7 +14,11 @@ import { getErProgressionWave } from "#data/elite-redux/er-run-pacing";
 import { MysteryEncounterOptionMode } from "#enums/mystery-encounter-option-mode";
 import { MysteryEncounterTier } from "#enums/mystery-encounter-tier";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
-import { leaveEncounterWithoutBattle, setEncounterRewards, updatePlayerMoney } from "#mystery-encounters/encounter-phase-utils";
+import {
+  leaveEncounterWithoutBattle,
+  setEncounterRewards,
+  updatePlayerMoney,
+} from "#mystery-encounters/encounter-phase-utils";
 import type { MysteryEncounter } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterBuilder } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterOptionBuilder } from "#mystery-encounters/mystery-encounter-option";
@@ -22,7 +26,7 @@ import { EncounterSceneRequirement, MoneyRequirement } from "#mystery-encounters
 
 const namespace = "mysteryEncounters/splicerMachine";
 
-/** Share of Laboratory / Factory / Power Plant event rolls that become the Splicer Machine (Cody and Hera, 2026-12-06). */
+/** Share of Laboratory / Factory / Power Plant event rolls that become the Splicer Machine. */
 export const SPLICER_MACHINE_SPAWN_PERCENT = 5;
 /** Earliest progression wave (run wave 50 in Sprint, 100 in normal pacing). */
 export const SPLICER_MACHINE_MIN_PROGRESSION_WAVE = 100;

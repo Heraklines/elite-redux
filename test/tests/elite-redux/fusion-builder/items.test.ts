@@ -1,5 +1,6 @@
 import { modifierTypes } from "#data/data-lists";
 import { defaultFusionBuild, FUSION_BUDGETS, FUSION_DNA_SPLICER_TIER } from "#data/elite-redux/fusion-builder";
+import { CustomPokemonData } from "#data/pokemon/pokemon-data";
 import { ModifierTier } from "#enums/modifier-tier";
 import { SpeciesId } from "#enums/species-id";
 import { FusePokemonModifier } from "#modifiers/modifier";
@@ -27,6 +28,15 @@ describe("Fusion Builder M7: splicer items", () => {
     const machine = modifierTypes.SPLICER_MACHINE() as FusePokemonModifierType;
     expect([scrap.budget, dna.budget, machine.budget]).toEqual([8, 12, 15]);
     expect([scrap.kind, dna.kind, machine.kind]).toEqual(["scrap", "dna", "machine"]);
+  });
+
+  it("Splicer Machine has a tier, so its reward pokeball draws", () => {
+    expect((modifierTypes.SPLICER_MACHINE() as FusePokemonModifierType).tier).toBe(ModifierTier.ROGUE);
+  });
+
+  it("the one-capsule-per-mon flag survives a CustomPokemonData copy", () => {
+    expect(new CustomPokemonData({ erUltimateCapsuleUsed: true }).erUltimateCapsuleUsed).toBe(true);
+    expect(new CustomPokemonData().erUltimateCapsuleUsed).toBe(false);
   });
 
   it("descriptions state the point budget", () => {

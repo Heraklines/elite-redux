@@ -19,8 +19,8 @@ const ER_HYPER_AGGRESSIVE = 5096 as AbilityId;
 const ER_FATAL_PRECISION = 5078 as AbilityId;
 
 /**
- * Ultimate Ability Capsule pool (27): the old 16 plus the most-carried strong general abilities
- * (docs/plans/ultimate-capsule-pool.md). Signature abilities like Prismatic Fur and
+ * Ultimate Ability Capsule pool (27): the old 16 plus the most-carried strong general abilities.
+ * Signature abilities like Prismatic Fur and
  * Extermination Vector stay out. Watch list: Hyper Aggressive and Fatal Precision.
  */
 export const ER_ULTIMATE_CAPSULE_ABILITIES: readonly AbilityId[] = [
@@ -348,7 +348,7 @@ export function getErUltimateCapsuleChoices(pokemon: PlayerPokemon): AbilityId[]
 
 /** Set the capsule's ability as the Pokemon's primary ability and mark the capsule used. */
 export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: AbilityId): void {
-  const custom = pokemon.customPokemonData as unknown as { ability?: AbilityId; erUltimateCapsuleUsed?: boolean };
+  const custom = pokemon.customPokemonData;
   custom.ability = abilityId;
   custom.erUltimateCapsuleUsed = true;
   const abilityName = allAbilities[abilityId]?.name ?? "a new ability";
@@ -357,7 +357,7 @@ export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: Abilit
 
 export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier {
   override apply(playerPokemon: PlayerPokemon): boolean {
-    const custom = playerPokemon.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean };
+    const custom = playerPokemon.customPokemonData;
     if (custom.erUltimateCapsuleUsed) {
       return false;
     }

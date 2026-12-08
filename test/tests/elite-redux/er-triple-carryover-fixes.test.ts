@@ -123,7 +123,7 @@ Growl!`,
     picker.processInput(Button.ACTION);
 
     await vi.waitFor(() => expect(mon.customPokemonData.ability).toBe(choices[1]));
-    expect((mon.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean }).erUltimateCapsuleUsed).toBe(true);
+    expect(mon.customPokemonData.erUltimateCapsuleUsed).toBe(true);
   }, 120000);
   // Tester report: the Prodigal capsule replaced the main ability instead of gifting one.
   it("Prodigal Ability Capsule adds the picked earlier-form ability and keeps the main ability", async () => {
@@ -134,7 +134,10 @@ Growl!`,
     const passivesBefore = mon.getPassiveAbilities().map(a => a?.id);
     const choices = getProdigalPreEvoAbilities(mon);
     expect(choices.length).toBeGreaterThan(1);
-    expect(choices.some(id => id === mainBefore || passivesBefore.includes(id)), "offers only new abilities").toBe(false);
+    expect(
+      choices.some(id => id === mainBefore || passivesBefore.includes(id)),
+      "offers only new abilities",
+    ).toBe(false);
 
     // Using the capsule queues the picker; until it is answered a second capsule has no effect.
     const unshift = vi.spyOn(game.scene.phaseManager, "unshiftNew").mockImplementation(() => {});

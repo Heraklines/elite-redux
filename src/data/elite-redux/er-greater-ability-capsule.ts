@@ -35,13 +35,13 @@ import {
   type ErRunUnlockableInnate,
 } from "#data/elite-redux/er-ability-capsule";
 import type { PlayerPokemon } from "#field/pokemon";
-import { isSlotUnlocked, type PassiveSlot, unlockSlot } from "#utils/passive-utils";
+import { isSlotUnlocked, unlockSlot } from "#utils/passive-utils";
 
 /** Minimum run-unlockable innate slots needed for option (B) "run-unlock two innates". */
 export const GREATER_CAPSULE_RUN_UNLOCK_COUNT = 2;
 
 /**
- * The innate slots (ER index 1-3) on `pokemon` that the Greater Capsule may act on:
+ * The innate slots (ER index 1 to the base innate count, up to 6 on a built fusion) on `pokemon` that the Greater Capsule may act on:
  * the same currently-LOCKED, non-Curiosity-locked innate slots the normal capsule
  * offers for its run-unlock (see {@linkcode erRunUnlockableInnateSlots}). Both the
  * permanent unlock (A) and the run-unlock (B) draw from this set - a slot that is
@@ -52,7 +52,7 @@ export function greaterCapsuleUnlockableInnateSlots(pokemon: PlayerPokemon): ErR
 }
 
 /**
- * The innate slots (ER index 1-3) on `pokemon` that option (A) may PERMANENTLY
+ * The innate slots (ER index 1 to the base innate count, up to 6 on a built fusion) on `pokemon` that option (A) may PERMANENTLY
  * unlock: every innate slot whose PERMANENT (candy) `passiveAttr` bit is NOT yet
  * set, minus Curiosity-hard-locked slots. Crucially this keys off the permanent
  * unlock state, NOT `canApplyAbility` - so a slot that is merely RUN-unlocked
@@ -74,9 +74,9 @@ export function greaterCapsulePermanentlyUnlockableInnateSlots(pokemon: PlayerPo
 
 /** True if innate `slot`'s permanent (candy) unlock bit is already set on its owning species. */
 function isInnateSlotPermanentlyUnlocked(pokemon: PlayerPokemon, slot: number): boolean {
-  const passiveSlot = (slot - 1) as PassiveSlot;
-  const starterData = globalScene.gameData.starterData[permanentUnlockOwnerRootId(pokemon, passiveSlot)];
-  return !!starterData && isSlotUnlocked(starterData.passiveAttr, passiveSlot);
+  const { species, bit } = pokemon.innateUnlockOwner(slot - 1);
+  const starterData = globalScene.gameData.starterData[species.getRootSpeciesId()];
+  return !!starterData && isSlotUnlocked(starterData.passiveAttr, bit);
 }
 
 /** Whether option (A) "permanently unlock one innate" is available for `pokemon`. */
@@ -95,22 +95,7 @@ export function greaterCapsuleHasAnyOption(pokemon: PlayerPokemon): boolean {
 }
 
 /**
- * The species that OWNS innate `slot`'s permanent unlock. For a fusion the innate
- * slots 0 and 2 (ER slots 1 and 3) belong to the FUSION species and slot 1 (ER
- * slot 2) to the base - mirroring {@linkcode PlayerPokemon.innateSlotPassiveAttr}
- * / `getAbilitySlotOwner` - so the unlock must be written to the species that owns
- * it. For a non-fusion every slot uses the base species.
- */
-function permanentUnlockOwnerRootId(pokemon: PlayerPokemon, passiveSlot: PassiveSlot): number {
-  const owner =
-    pokemon.isFusion() && pokemon.fusionSpecies && (passiveSlot === 0 || passiveSlot === 2)
-      ? pokemon.fusionSpecies
-      : pokemon.species;
-  return owner.getRootSpeciesId();
-}
-
-/**
- * Option (A): PERMANENTLY unlock the given innate slot (ER index 1-3) for the
+ * Option (A): PERMANENTLY unlock the given innate slot (ER index 1 up to 6) for the
  * species that owns it. Sets the slot's UNLOCKED + ENABLED bits in that species'
  * `starterData.passiveAttr` and persists the account save - identical to the
  * Innate Shrine's permanent attune write and the candy "unlock innate" purchase,
@@ -120,12 +105,12 @@ function permanentUnlockOwnerRootId(pokemon: PlayerPokemon, passiveSlot: Passive
  * @returns the resulting `passiveAttr`, or `null` if nothing was written.
  */
 export function greaterCapsulePermanentlyUnlockInnate(pokemon: PlayerPokemon, slot: number): number | null {
-  if (slot < 1 || slot > 3) {
+  if (slot < 1 || slot > pokemon.getBaseInnateSlotCount()) {
     return null;
   }
-  const passiveSlot = (slot - 1) as PassiveSlot;
-  const rootId = permanentUnlockOwnerRootId(pokemon, passiveSlot);
-  const starterData = globalScene.gameData.starterData[rootId];
+  // The owner species and bit come from the pokemon itself (a Fusion Builder mon maps each innate to its source half and slot).
+  const { species, bit: passiveSlot } = pokemon.innateUnlockOwner(slot - 1);
+  const starterData = globalScene.gameData.starterData[species.getRootSpeciesId()];
   if (!starterData) {
     return null;
   }

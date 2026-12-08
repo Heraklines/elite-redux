@@ -2660,10 +2660,7 @@ const modifierTypeInitObj = Object.freeze({
       0xffca28,
       ModifierTier.MASTER,
       (type, args) => new ErUltimateAbilityCapsuleModifier(type, (args[0] as PlayerPokemon).id),
-      p =>
-        (p.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean })?.erUltimateCapsuleUsed
-          ? PartyUiHandler.NoEffectMessage
-          : null,
+      p => (p.customPokemonData?.erUltimateCapsuleUsed ? PartyUiHandler.NoEffectMessage : null),
     ),
   ER_EVO_SPLICER: () =>
     erCustomConsumableType(
@@ -3159,10 +3156,16 @@ const modifierTypeInitObj = Object.freeze({
     })("", "scanner", (type, _args) => new SpeedOrderModifier(type)),
 
   DNA_SPLICERS: () => new FusePokemonModifierType("modifierType:ModifierType.DNA_SPLICERS", "dna_splicers", "dna"),
-  // Scrap Splicer: budget 8, GREAT tier (Cody and Hera, 2026-12-06). Shop pool entry is in init-modifier-pools.
-  SCRAP_SPLICERS: () => new FusePokemonModifierType("modifierType:ModifierType.SCRAP_SPLICERS", "dna_splicers", "scrap"),
+  // Scrap Splicer: budget 8, GREAT tier. Shop pool entry is in init-modifier-pools.
+  SCRAP_SPLICERS: () =>
+    new FusePokemonModifierType("modifierType:ModifierType.SCRAP_SPLICERS", "dna_splicers", "scrap"),
   // Splicer Machine event reward (15 points); in no shop pool.
-  SPLICER_MACHINE: () => new FusePokemonModifierType("modifierType:ModifierType.SPLICER_MACHINE", "dna_splicers", "machine"),
+  // ROGUE tier: it is in no pool, and a reward with no tier draws a blank pokeball on the reward screen.
+  SPLICER_MACHINE: () => {
+    const type = new FusePokemonModifierType("modifierType:ModifierType.SPLICER_MACHINE", "dna_splicers", "machine");
+    type.setTier(ModifierTier.ROGUE);
+    return type;
+  },
 
   MINI_BLACK_HOLE: () =>
     new TurnHeldItemTransferModifierType("modifierType:ModifierType.MINI_BLACK_HOLE", "mini_black_hole"),

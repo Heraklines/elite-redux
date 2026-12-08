@@ -43,7 +43,11 @@ export interface FusionBuilderLaunch {
   onCancel: () => void;
 }
 
-const ITEM_NAMES: Record<FusionItemKind, string> = { scrap: "Scrap Splicer", dna: "DNA Splicer", machine: "Splicer Machine" };
+const ITEM_NAMES: Record<FusionItemKind, string> = {
+  scrap: "Scrap Splicer",
+  dna: "DNA Splicer",
+  machine: "Splicer Machine",
+};
 const PART_LABELS: Record<FusionPart, string> = {
   innates: "Innates",
   types: "Types",
@@ -55,7 +59,13 @@ const PART_LABELS: Record<FusionPart, string> = {
 const typeName = (t: PokemonType): string => PokemonType[t].charAt(0) + PokemonType[t].slice(1).toLowerCase();
 
 function halfOfMon(mon: PlayerPokemon) {
-  return makeFusionHalf(mon.getSpeciesForm(true), mon.species, mon.formIndex, mon.abilityIndex, mon.customPokemonData.types);
+  return makeFusionHalf(
+    mon.getSpeciesForm(true),
+    mon.species,
+    mon.formIndex,
+    mon.abilityIndex,
+    mon.customPokemonData.types,
+  );
 }
 
 /** Grade D move candidates of a partner: its known moves, level-up moves up to its level, and its TMs. */
@@ -74,7 +84,12 @@ const fusionPairOf = (b: PlayerPokemon, p: PlayerPokemon): FusionPair => ({
 });
 
 /** Co-op receipt check: is `build` legal for this pair and budget? (The move pool is not checked: clients may differ on TMs.) */
-export function isValidFusionBuild(base: PlayerPokemon, partner: PlayerPokemon, build: ErFusionBuild, budget: number): boolean {
+export function isValidFusionBuild(
+  base: PlayerPokemon,
+  partner: PlayerPokemon,
+  build: ErFusionBuild,
+  budget: number,
+): boolean {
   return validateFusionBuild(fusionPairOf(base, partner), build, budget).valid;
 }
 
@@ -108,7 +123,7 @@ const KEY_FOR_BUTTON: Partial<Record<Button, BuilderKey>> = {
 };
 
 /**
- * ER Fusion Builder screen (spec section 2.2 to 2.6). All rules live in {@linkcode FusionBuilderSession};
+ * ER Fusion Builder screen. All rules live in {@linkcode FusionBuilderSession};
  * this class only draws it and forwards buttons. Pickers and the confirm box are sub-states of this one
  * handler (no mode switches), so the mode stack cannot desync.
  */
@@ -207,7 +222,7 @@ export class FusionBuilderUiHandler extends UiHandler {
         ui.playSelect();
         const s = this.session!;
         if (s.spent > 0 || s.swapped) {
-          // B used to drop a finished build with no warning (2026-12-07 playtest).
+          // B used to drop a finished build with no warning.
           this.confirm = { message: "Leave without fusing?", cursor: 1, leave: true };
           this.render();
           return true;
@@ -317,7 +332,14 @@ export class FusionBuilderUiHandler extends UiHandler {
     this.text(6, 4, "Fusion Builder", TextStyle.WINDOW, "60px");
     this.text(112, 4, `${ITEM_NAMES[s.item]}: ${names[0]} + ${names[1]}`, TextStyle.WINDOW, "48px");
     const pointsColor = s.over ? "#f87878" : undefined;
-    this.text(236, 3, `Points ${s.spent}/${s.budget}${s.over ? ` (${s.spent - s.budget} over)` : s.spent < s.budget ? ` (${s.budget - s.spent} left)` : ""}`, TextStyle.WINDOW, "52px", this.flash ? "#f8d038" : pointsColor);
+    this.text(
+      236,
+      3,
+      `Points ${s.spent}/${s.budget}${s.over ? ` (${s.spent - s.budget} over)` : s.spent < s.budget ? ` (${s.budget - s.spent} left)` : ""}`,
+      TextStyle.WINDOW,
+      "52px",
+      this.flash ? "#f8d038" : pointsColor,
+    );
     for (let i = 0; i < s.budget; i++) {
       const lit = i < s.spent;
       this.rect(236 + i * 5, 12, 4, 5, lit ? (s.over ? 0xf87878 : 0x78c850) : 0x404040, 1);
@@ -377,9 +399,15 @@ export class FusionBuilderUiHandler extends UiHandler {
    * shortcut: keyboard text uses the default bindings, not remaps; read the remap table if players rebind.
    */
   private controlsHint(): string {
-    return globalScene.inputMethod === "gamepad"
-      ? "D-pad Grade  A Pick  R Swap  Y Reset  Select Moves  Start Fuse  B Back"
-      : "Arrows Grade  Space Pick  R Swap  V Reset  C Moves  M/Esc Fuse  X Back";
+    switch (globalScene.inputMethod) {
+      case "gamepad":
+        return "D-pad Grade  A Pick  R Swap  Y Reset  Select Moves  Start Fuse  B Back";
+      case "touch":
+        // Labels match the on-screen buttons (R = swap, V = reset, C = moves, Menu = fuse).
+        return "D-pad Grade  A Pick  R Swap  V Reset  C Moves  Menu Fuse  B Back";
+      default:
+        return "Arrows Grade  Space Pick  R Swap  V Reset  C Moves  M/Esc Fuse  X Back";
+    }
   }
 
   private rowSummary(part: FusionPart): string {
@@ -389,11 +417,18 @@ export class FusionBuilderUiHandler extends UiHandler {
       case "innates":
         return `Keep ${p.innateIds.length} of ${s.innateCandidates().length + (s.preview().abilityId ? 0 : 0)} innates`;
       case "types":
-        return (p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / "));
+        return p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / ");
       case "stats":
         return `Stats: ${["best", "mostly best", "average", "mostly lower", "base mon's", "lowest"][s.grades[2]]}`;
       case "moves":
-        return ["Moves: both + eggs", "Moves: both", "Moves: base + level-up", `Moves: ${s.build_moves().length} of 4 picked`, "Moves: base's own", "Moves: base's own"][s.grades[3]];
+        return [
+          "Moves: both + eggs",
+          "Moves: both",
+          "Moves: base + level-up",
+          `Moves: ${s.build_moves().length} of 4 picked`,
+          "Moves: base's own",
+          "Moves: base's own",
+        ][s.grades[3]];
       case "ability":
         return `Ability: ${this.abilityName(p.abilityId)}`;
     }
@@ -438,7 +473,14 @@ export class FusionBuilderUiHandler extends UiHandler {
           "Base mon's own",
         ].map(rule => ({ rule }));
       case "ability": {
-        const rules = ["Any, hidden included", "Any normal ability", "Base's normal + partner's", "Either mon's current", "Same as F", "Base mon's own"];
+        const rules = [
+          "Any, hidden included",
+          "Any normal ability",
+          "Base's normal + partner's",
+          "Either mon's current",
+          "Same as F",
+          "Base mon's own",
+        ];
         return rules.map((rule, g) => ({ rule, count: String(g >= 4 ? 1 : fusionAbilityChoices(pair, g).length) }));
       }
     }
@@ -474,7 +516,13 @@ export class FusionBuilderUiHandler extends UiHandler {
     this.rect(178, 86, 136, 1, 0x6d6380, 1);
 
     // Compact result under the ladder
-    this.text(178, 88, p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / "), TextStyle.WINDOW, "42px");
+    this.text(
+      178,
+      88,
+      p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / "),
+      TextStyle.WINDOW,
+      "42px",
+    );
     const base = s.pair.base.baseStats;
     PERMANENT_STATS.forEach((stat, i) => {
       const x = 178 + (i % 3) * 46;
@@ -504,7 +552,9 @@ export class FusionBuilderUiHandler extends UiHandler {
     ][g];
     lines.forEach((l, i) => this.text(178, 34 + i * 10, l, TextStyle.WINDOW, "44px"));
     if (g === 3) {
-      s.build_moves().forEach((m, i) => this.text(178, 70 + i * 10, allMoves[m]?.name ?? String(m), TextStyle.WINDOW, "44px"));
+      s.build_moves().forEach((m, i) =>
+        this.text(178, 70 + i * 10, allMoves[m]?.name ?? String(m), TextStyle.WINDOW, "44px"),
+      );
     }
   }
 

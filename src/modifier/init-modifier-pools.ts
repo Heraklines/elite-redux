@@ -350,7 +350,7 @@ function initGreatModifierPool() {
         ? 1
         : 0,
     ),
-    // Scrap Splicer (8 points): GREAT tier (Cody and Hera, 2026-12-06), weight 12. The DNA Splicer (12 points)
+    // Scrap Splicer (8 points): GREAT tier, weight 12. The DNA Splicer (12 points)
     // is retiered by er-item-tuning.json (ULTRA, weight 2); see FUSION_DNA_SPLICER_TIER.
     new WeightedModifierType(
       modifierTypes.SCRAP_SPLICERS,
@@ -874,11 +874,7 @@ function initMasterModifierPool() {
       party.some(p => getProdigalPreEvoAbilities(p).length > 0) ? 2 : 0,
     ),
     new WeightedModifierType(modifierTypes.ER_ULTIMATE_ABILITY_CAPSULE, party =>
-      party.some(
-        p => !(p.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean })?.erUltimateCapsuleUsed,
-      )
-        ? 2
-        : 0,
+      party.some(p => !p.customPokemonData?.erUltimateCapsuleUsed) ? 2 : 0,
     ),
     new WeightedModifierType(modifierTypes.ER_EVO_SPLICER, party =>
       party.some(p => findCrossEvolution(p) != null) ? 2 : 0,
