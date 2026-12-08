@@ -254,7 +254,8 @@ export class FusionBuilderSession {
     const g = this.build.grades[FUSION_PARTS.indexOf(part)];
     switch (part) {
       case "innates":
-        return this.innateCandidates().length > this.innateWant();
+        // Opens even when every innate is kept, as a read-only list so the descriptions can be read.
+        return this.innateCandidates().length > 0;
       case "types":
         return g === FUSION_GRADE_A || fusionTypeCandidates(this.pair).length > this.typeWant();
       case "moves":
@@ -387,6 +388,9 @@ export class FusionBuilderSession {
       return [h as 0 | 1, s];
     };
     if (part === "innates") {
+      if (this.innateCandidates().length <= this.innateWant()) {
+        return { type: "error" }; // all kept: nothing to change
+      }
       const r = ref();
       const at = this.build.innates.findIndex(x => sameRef(x, r));
       if (at >= 0) {

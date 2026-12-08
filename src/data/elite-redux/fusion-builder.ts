@@ -301,7 +301,8 @@ export function fusionAbilityChoices(pair: FusionPair, grade: number): FusionAbi
     case 1:
       return all.filter(c => !c.hidden || normalIds(1).includes(c.id));
     case 2:
-      return all.filter(c => normalIds(1).includes(c.id));
+      // Nested: the base's normal abilities plus the partner's current (everything D gives, and more).
+      return all.filter(c => normalIds(0).includes(c.id) || c.id === partnerCur);
     case 3:
       return all.filter(c => c.id === baseCur || c.id === partnerCur);
     default:
@@ -353,10 +354,13 @@ export function fusionOfferedGrades(pair: FusionPair): Record<FusionPart, boolea
     [0, 1, 2, 3, 4, 5].map(g => (g === FUSION_GRADE_A ? "A" : String(fusionTypeKeepCount(g, n)))),
   );
 
-  const stats = offeredByKeys(
-    [0, 1, 2, 3, 4, 5].map(g =>
-      pair.base.baseStats.map((s, i) => fusionStatValue(g, s, pair.partner.baseStats[i])).join(","),
-    ),
+  const statRows = [0, 1, 2, 3, 4, 5].map(g =>
+    pair.base.baseStats.map((s, i) => fusionStatValue(g, s, pair.partner.baseStats[i])),
+  );
+  const statTotals = statRows.map(r => r.reduce((a, b) => a + b, 0));
+  // Also greyed: a grade whose total is lower than a cheaper grade's (e.g. E "base mon's own" beating D).
+  const stats = offeredByKeys(statRows.map(r => r.join(","))).map(
+    (on, g) => on && !statTotals.some((t, g2) => g2 > g && t > statTotals[g]),
   );
 
   // Same species: the partner adds nothing, every grade is plain base-own.

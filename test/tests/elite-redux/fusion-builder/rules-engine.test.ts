@@ -124,9 +124,14 @@ describe("Fusion Builder M2: stats and ability offered grades", () => {
   it("same-species halves: every stat equals, only F is offered", () => {
     expect(fusionOfferedGrades(pair({}, {})).stats).toEqual([false, false, false, false, false, true]);
   });
-  it("different stats: all offered, E only if the base is not the weaker everywhere", () => {
+  it("different stats: D (total 260) is greyed because E (base mon's own, 300) is cheaper and higher", () => {
     const o = fusionOfferedGrades(pair({ baseStats: [10, 90, 50, 50, 50, 50] }, { baseStats: [90, 10, 50, 50, 50, 50] }));
-    expect(o.stats).toEqual([true, true, true, true, true, true]);
+    expect(o.stats).toEqual([true, true, true, false, true, true]);
+  });
+  it("a strong base keeps every grade whose total beats all cheaper ones", () => {
+    const o = fusionOfferedGrades(pair({ baseStats: [90, 10, 50, 50, 50, 50] }, { baseStats: [10, 90, 60, 60, 60, 60] }));
+    // totals A 420, B 372, C 320, D 272, E 300, F 220: D loses to E
+    expect(o.stats).toEqual([true, true, true, false, true, true]);
   });
   it("E equals F when the base is the weaker half everywhere: E is greyed", () => {
     const o = fusionOfferedGrades(pair({ baseStats: [10, 10, 10, 10, 10, 10] }, { baseStats: [90, 90, 90, 90, 90, 90] }));
@@ -138,19 +143,21 @@ describe("Fusion Builder M2: stats and ability offered grades", () => {
       { abilities: [A.OVERGROW, A.NONE, A.CHLOROPHYLL], abilityIndex: 0 },
       { abilities: [A.BLAZE, A.SOLAR_POWER, A.NONE], abilityIndex: 0 },
     );
-    expect(fusionOfferedGrades(p).ability).toEqual([true, true, true, true, false, true]);
+    // C = base normals + partner's current = {Overgrow, Blaze}, the same as D, so C is greyed.
+    expect(fusionOfferedGrades(p).ability).toEqual([true, true, false, true, false, true]);
     expect(fusionAbilityChoices(p, 0).map(c => c.id)).toEqual([A.OVERGROW, A.CHLOROPHYLL, A.BLAZE, A.SOLAR_POWER]);
     expect(fusionAbilityChoices(p, 1).map(c => c.id)).toEqual([A.OVERGROW, A.BLAZE, A.SOLAR_POWER]); // no hidden
-    expect(fusionAbilityChoices(p, 2).map(c => c.id)).toEqual([A.BLAZE, A.SOLAR_POWER]); // partner's ability1/2
+    expect(fusionAbilityChoices(p, 2).map(c => c.id)).toEqual([A.OVERGROW, A.BLAZE]); // base normals + partner current
     expect(fusionAbilityChoices(p, 3).map(c => c.id)).toEqual([A.OVERGROW, A.BLAZE]); // current of each
   });
-  it("a partner ability the base also lists still counts for B (base hidden) and C (partner ability1/2)", () => {
+  it("a shared ability is matched by id for B (base hidden, partner ability1) and C (base normals + partner current)", () => {
     const p = pair(
       { abilities: [A.OVERGROW, A.CHLOROPHYLL, A.BLAZE], abilityIndex: 0 },
       { abilities: [A.BLAZE, A.OVERGROW, A.SOLAR_POWER], abilityIndex: 1 },
     );
     const ids = (g: number) => fusionAbilityChoices(p, g).map(c => c.id);
-    expect(ids(2)).toEqual([A.OVERGROW, A.BLAZE]); // partner's ability1/2, both also on the base
+    expect(ids(2)).toEqual([A.OVERGROW, A.CHLOROPHYLL]); // base normals; partner's current (Overgrow) is one of them
+    expect(ids(3)).toEqual([A.OVERGROW]); // both currents are Overgrow
     expect(ids(1)).toContain(A.BLAZE); // base hidden, but the partner's ability1: a non-hidden of one half
     expect(ids(1)).not.toContain(A.SOLAR_POWER);
     const b = defaultFusionBuild(p, { item: "dna", grades: [5, 5, 5, 5, 2] });

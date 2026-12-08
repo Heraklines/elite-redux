@@ -415,7 +415,14 @@ export class FusionBuilderUiHandler extends UiHandler {
         }));
       }
       case "stats": {
-        const rules = ["Higher of each stat", "Mostly the higher", "Average of both", "Mostly the lower", "Base mon's own", "Lower of each stat"];
+        const rules = [
+          "Higher of each stat",
+          "75% toward higher",
+          "Halfway between",
+          "25% toward higher",
+          "Base mon's own",
+          "Lower of each stat",
+        ];
         return rules.map((rule, g) => ({
           rule,
           count: String(resolveFusionStats(g, pair.base.baseStats, pair.partner.baseStats).reduce((a, b) => a + b, 0)),
@@ -431,7 +438,7 @@ export class FusionBuilderUiHandler extends UiHandler {
           "Base mon's own",
         ].map(rule => ({ rule }));
       case "ability": {
-        const rules = ["Any, hidden included", "Any normal ability", "Partner's normal ability", "Either mon's current", "Same as F", "Base mon's own"];
+        const rules = ["Any, hidden included", "Any normal ability", "Base's normal + partner's", "Either mon's current", "Same as F", "Base mon's own"];
         return rules.map((rule, g) => ({ rule, count: String(g >= 4 ? 1 : fusionAbilityChoices(pair, g).length) }));
       }
     }
@@ -507,7 +514,9 @@ export class FusionBuilderUiHandler extends UiHandler {
     const entries = s.pickerEntries();
     const header =
       picker.part === "innates"
-        ? `Pick ${s.innateWant()} innates (${Math.max(0, s.innateWant() - s.currentBuild().innates.length)} left)`
+        ? s.innateCandidates().length <= s.innateWant()
+          ? `All ${s.innateCandidates().length} innates kept`
+          : `Pick ${s.innateWant()} innates (${Math.max(0, s.innateWant() - s.currentBuild().innates.length)} left)`
         : picker.part === "types"
           ? s.grades[1] === 0
             ? "All types, or doubled"

@@ -6,8 +6,8 @@
   "option": {
     "1": {
       "label": "Use the machine",
-      "tooltip": "(-) Pay {{money, money}}\n(+) Fuse two Pokemon with a 15-point builder",
-      "disabledTooltip": "Not enough money.",
+      "tooltip": "(-) Pay {{option1Money, money}}\n(+) Fuse two Pokemon with a 15-point builder",
+      "disabledTooltip": "Costs {{option1Money, money}}. Not enough money.",
       "selected": "The researcher charges the machine and calls for two Pokemon."
     },
     "2": {

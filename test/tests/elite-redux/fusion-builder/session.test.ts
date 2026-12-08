@@ -167,6 +167,17 @@ describe("Fusion Builder M5: screen logic", () => {
       expect(s.validation().valid).toBe(true);
     });
 
+    it("Innates at A (all kept) opens as a read-only list", () => {
+      const s = make();
+      press(s, "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT");
+      expect(s.gradeLetter("innates")).toBe("A");
+      expect(s.press("ACTION").type).toBe("pickerOpened");
+      expect(s.pickerEntries().every(e => e.checked)).toBe(true);
+      expect(s.press("ACTION").type).toBe("error"); // nothing to change
+      expect(s.press("CANCEL").type).toBe("pickerClosed");
+      expect(s.preview().innateIds).toHaveLength(6);
+    });
+
     it("Stats has no picker", () => {
       const s = make();
       press(s, "DOWN", "DOWN");
