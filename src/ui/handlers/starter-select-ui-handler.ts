@@ -12,7 +12,6 @@ import {
   getCoopBrowserRegisteredInteractionFixtureStarters,
 } from "#app/dev-tools/registry";
 import { globalScene } from "#app/global-scene";
-import { applyPokemonIconTexture } from "#ui/pokemon-icon-fallback";
 import { starterColors } from "#app/global-vars/starter-colors";
 import Overrides from "#app/overrides";
 import { handleTutorial, Tutorial } from "#app/tutorial";
@@ -53,9 +52,10 @@ import {
   FUN_DEBUG_STARTER_VALUE_LIMIT,
   listFunDebugStarterStages,
 } from "#data/elite-redux/er-fun-debug";
-import { getFunModeConfig, isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
+import { isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import { resetGenericTrainerTracking } from "#data/elite-redux/er-generic-trainer-run-state";
 import { resetErGhostRunState } from "#data/elite-redux/er-ghost-teams";
+import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
 import { addTreasureFragments, resetErMapNodes } from "#data/elite-redux/er-map-nodes";
 import { resetErMoneyStreaks } from "#data/elite-redux/er-money-streak";
 import { type ErDifficulty, setErDifficulty } from "#data/elite-redux/er-run-difficulty";
@@ -79,6 +79,12 @@ import {
   type ErShinyLabSourcePixels,
   renderErShinyLabLook,
 } from "#data/elite-redux/er-shiny-lab-renderer";
+import {
+  formatStarterFormLabel,
+  GROTOM_FAMILY_IDS,
+  getStarterFormPip,
+  getStarterSiblingIds,
+} from "#data/elite-redux/er-starter-form-pip";
 import { resetErRunTrainerTracking } from "#data/elite-redux/er-trainer-runtime-hook";
 import { resetErTrainingCacheState } from "#data/elite-redux/er-training-cache";
 import {
@@ -87,13 +93,6 @@ import {
   onErUsageTiersLoaded,
   preloadErUsageTiers,
 } from "#data/elite-redux/er-usage-tiers";
-import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
-import {
-  formatStarterFormLabel,
-  getStarterFormPip,
-  getStarterSiblingIds,
-  GROTOM_FAMILY_IDS,
-} from "#data/elite-redux/er-starter-form-pip";
 import { erBattleFormDumpToBaseSpeciesId } from "#data/elite-redux/init-elite-redux-er-custom-form-changes";
 import { copyTextToClipboard } from "#data/elite-redux/showdown/showdown-clipboard";
 import { isMegaStage, listEvolutionStages, listMegaStages } from "#data/elite-redux/showdown/showdown-evolutions";
@@ -173,6 +172,7 @@ import { FilterText, FilterTextRow } from "#ui/filter-text";
 import { MessageUiHandler } from "#ui/message-ui-handler";
 import { MoveInfoOverlay } from "#ui/move-info-overlay";
 import { PokemonIconAnimHelper, PokemonIconAnimMode } from "#ui/pokemon-icon-anim-helper";
+import { applyPokemonIconTexture } from "#ui/pokemon-icon-fallback";
 import { ScrollBar } from "#ui/scroll-bar";
 import { DomShowdownEditorTextInput, DomShowdownPasteInput } from "#ui/showdown-editor-text-input";
 import type {
@@ -1275,23 +1275,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       if (erBattleFormDumpToBaseSpeciesId(species.speciesId) !== undefined || (species.speciesId as number) === 10438) {
         continue;
       }
-      // Consolidate duplicate separate-ID Redux starters (e.g. Chimchar Redux 10782) when the
-      // base starter already carries a starter-selectable Redux form cycled via L1 / F.
-      if (species.speciesId >= 10000 && /\sRedux$/i.test(species.name)) {
-        const baseName = species.name.replace(/\sRedux$/i, "").toLowerCase();
-        const hasBaseWithReduxForm = allSpecies.some(
-          base =>
-            base.speciesId < 10000
-            && base.name.toLowerCase() === baseName
-            && Object.hasOwn(speciesStarterCosts, base.speciesId)
-            && base.forms.some(
-              f => f.isStarterSelectable && (f.formKey.toLowerCase().includes("redux") || f.formName.toLowerCase().includes("redux")),
-            ),
-        );
-        if (hasBaseWithReduxForm) {
-          continue;
-        }
-      }
+      // Keep separate-ID Redux starters (10xxx, e.g. Chimchar Redux 10782) in the starter grid
+      // and RDX tab across all modes: er-redux-dex-redirect (#410) migrates and stores all Redux
+      // unlocks, candies, passives, and egg moves on the 10xxx entry (stripping the redux bit from
+      // the vanilla base species), so hiding 10xxx starters made all Redux forms unselectable
+      // outside Sandbox.
 
       starterSpecies.push(species.speciesId);
       this.speciesLoaded.set(species.speciesId, false);
@@ -1801,9 +1789,44 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       // Deep copy the JSON (avoid re-loading from disk)
       this.originalStarterPreferences = deepCopy(this.starterPreferences);
 
-      this.allSpecies.forEach((species, s) => {
+      this.allSpecies.forEach((initialSpecies, s) => {
+        let species = initialSpecies;
+        let { dexEntry } = this.getSpeciesData(species.speciesId);
+        // If a consolidated regional/Grotom tile is currently showing an uncaught sibling (e.g.
+        // player caught Alolan Vulpix before Kanto Vulpix, or left Sandbox after cycling),
+        // switch the tile in-place to the first unlocked sibling so it stays selectable.
+        if (!dexEntry.caughtAttr) {
+          const siblings = getStarterSiblingIds(species.speciesId).filter(id => Object.hasOwn(speciesStarterCosts, id));
+          const unlockedSiblingId = siblings.find(
+            id => id !== species.speciesId && !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
+          );
+          const targetId = unlockedSiblingId ?? (siblings.length > 1 ? siblings[0] : undefined);
+          if (targetId !== undefined && targetId !== species.speciesId) {
+            species = getPokemonSpecies(targetId as SpeciesId);
+            this.allSpecies[s] = species;
+            const swappedContainer = this.starterContainers[s];
+            swappedContainer.species = species;
+            if (!this.speciesLoaded.has(species.speciesId)) {
+              this.speciesLoaded.set(species.speciesId, false);
+            }
+            dexEntry = this.getSpeciesData(species.speciesId).dexEntry;
+            const swappedProps = globalScene.gameData.getSpeciesDexAttrProps(
+              species,
+              globalScene.gameData.getSpeciesDefaultDexAttr(species, false, true),
+            );
+            applyPokemonIconTexture(
+              swappedContainer.icon,
+              globalScene.textures,
+              species,
+              swappedProps.female,
+              swappedProps.formIndex,
+              swappedProps.shiny,
+              swappedProps.variant,
+            );
+            swappedContainer.icon.setScale(0.5 * species.getIconScale(swappedProps.formIndex));
+          }
+        }
         const icon = this.starterContainers[s].icon;
-        const { dexEntry } = this.getSpeciesData(species.speciesId);
 
         // Initialize the StarterAttributes for this species
         this.starterPreferences[species.speciesId] = this.initStarterPrefs(species, this.starterPreferences);
@@ -5832,11 +5855,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     // Hide all cursors and previously-visible off-screen containers in O(N) boolean checks
     // without doing expensive dex lookups or layout work on off-screen tiles.
-    for (let c = 0; c < this.pokerusCursorObjs.length; c++) {
-      this.pokerusCursorObjs[c].setVisible(false);
+    for (const cursorObj of this.pokerusCursorObjs) {
+      cursorObj.setVisible(false);
     }
-    for (let c = 0; c < this.starterCursorObjs.length; c++) {
-      this.starterCursorObjs[c].setVisible(false);
+    for (const cursorObj of this.starterCursorObjs) {
+      cursorObj.setVisible(false);
     }
     for (let i = 0; i < total; i++) {
       if (i < onScreenFirstIndex || i > onScreenLastIndex) {
@@ -5940,11 +5963,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       } else if (globalScene.candyUpgradeDisplay === 1) {
         container.candyUpgradeIcon.setVisible(false);
         container.candyUpgradeOverlayIcon.setVisible(false);
-        this.setUpgradeAnimation(
-          container.icon,
-          container.species,
-          container.species === this.lastSpecies,
-        );
+        this.setUpgradeAnimation(container.icon, container.species, container.species === this.lastSpecies);
       }
     }
 
@@ -8016,7 +8035,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
               setErRunPacing(supportsErSprintPacing(globalScene.gameMode.modeId) ? pacing : "normal");
               resetErSprintVoucherCredit();
               resetErTrainingCacheState();
-      resetMagicRunState();
+              resetMagicRunState();
               // Co-op (#633): the HOST publishes the authoritative run config
               // (difficulty + challenges) so the guest mirrors it - the run stays
               // coherent (both players get the same difficulty + challenge set).

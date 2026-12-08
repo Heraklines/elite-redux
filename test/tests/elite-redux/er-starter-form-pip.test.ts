@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { formatStarterFormLabel, getStarterFormPip } from "#data/elite-redux/er-starter-form-pip";
+import type { PokemonSpecies, PokemonSpeciesForm } from "#data/pokemon-species";
 import { AbilityId } from "#enums/ability-id";
 import { PokemonType } from "#enums/pokemon-type";
-import type { PokemonSpecies, PokemonSpeciesForm } from "#data/pokemon-species";
-import { formatStarterFormLabel, getStarterFormPip } from "#data/elite-redux/er-starter-form-pip";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
 
 function makeForm(overrides: Partial<PokemonSpeciesForm> = {}): PokemonSpeciesForm {
   return {
@@ -115,5 +117,14 @@ describe("er-starter-form-pip (Option D)", () => {
     expect(formatStarterFormLabel("", species, FORM0)).toBe("");
     expect(formatStarterFormLabel("", species, FORM0 | FORM1)).toBe("< Normal >");
     expect(formatStarterFormLabel("Redux", species, FORM0 | FORM1)).toBe("< Redux >");
+  });
+
+  it("keeps all 10xxx Redux starters visible in StarterSelectUiHandler (never hidden behind vanilla base tiles)", () => {
+    const handlerSource = readFileSync(resolve(process.cwd(), "src/ui/handlers/starter-select-ui-handler.ts"), "utf8");
+    // Regression guard for PR #3 (d241a3eafc): er-redux-dex-redirect (#410) migrates all
+    // Redux unlocks/candies onto the 10xxx custom species and strips the redux bit from vanilla
+    // entries, so skipping 10xxx Redux starters in setup() hides them in all normal modes.
+    expect(handlerSource).not.toContain("hasBaseWithReduxForm");
+    expect(handlerSource).not.toMatch(/species\.speciesId\s*>=\s*10000\s*&&\s*\/\\sRedux\$\/i/);
   });
 });
