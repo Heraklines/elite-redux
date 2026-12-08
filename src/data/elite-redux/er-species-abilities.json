@@ -60,6 +60,14 @@
       18
     ]
   },
+  "SPECIES_ARMAROUGE": {
+    "hidden": 18,
+    "innates": [
+      4,
+      5478,
+      126
+    ]
+  },
   "SPECIES_AURORUS": {
     "ability2": 174
   },
