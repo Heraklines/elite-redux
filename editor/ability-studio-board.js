@@ -1087,23 +1087,51 @@
             : pal.dq.trim()
               ? []
               : seed.map(id => [id, S.get(id).name, S.get(id).rules.length]);
-        const itemDonors = typeof env?.donorItems === "function" ? env.donorItems(pal.dq) : [];
+        const dqTrim = pal.dq.trim();
+        const dqLow = dqTrim.toLowerCase();
+        const rawItemDonors = typeof env?.donorItems === "function" ? env.donorItems(dqTrim) : [];
+        const itemDonors = dqTrim ? rawItemDonors.slice(0, 10) : rawItemDonors.slice(0, 8);
         const activeItemDonor = pal.itemDonor
-          ? itemDonors.find(x => x.key === pal.itemDonor)
-            || (env?.donorItems?.("") || []).find(x => x.key === pal.itemDonor)
+          ? rawItemDonors.find(x => x.key === pal.itemDonor)
+            || (env?.donorItems?.("", true) || []).find(x => x.key === pal.itemDonor)
           : null;
         const don = activeItemDonor ? null : pal.donor == null ? null : S.get(pal.donor);
-        const itemChips = itemDonors.map(
-          it =>
-            `<button type="button" class="chip dk-item-chip${pal.itemDonor === it.key ? " on" : ""}" data-act="bd-item-donor" data-item-key="${esc(it.key)}" aria-pressed="${pal.itemDonor === it.key}"><span class="dk-item-spr">${it.spriteHtml}</span>${esc(it.name)} <em class="num">${it.rules.length}</em></button>`,
-        );
-        const abChips = list.map(
-          ([id, n, r]) =>
-            `<button type="button" class="chip${!pal.itemDonor && id === pal.donor ? " on" : ""}" data-act="bd-donor" data-id="${id}" aria-pressed="${!pal.itemDonor && id === pal.donor}">${esc(n)} <em class="num">${r}</em></button>`,
-        );
+        const nameScore = name => {
+          if (!dqLow) {
+            return 2;
+          }
+          const nl = String(name || "").toLowerCase();
+          if (nl === dqLow) {
+            return 0;
+          }
+          if (nl.startsWith(dqLow)) {
+            return 1;
+          }
+          if (nl.includes(dqLow)) {
+            return 2;
+          }
+          return 3;
+        };
+        const chipEntries = [
+          ...list.map(([id, n, r], idx) => ({
+            score: nameScore(n),
+            kind: 0,
+            idx,
+            html: `<button type="button" class="chip${!pal.itemDonor && id === pal.donor ? " on" : ""}" data-act="bd-donor" data-id="${id}" aria-pressed="${!pal.itemDonor && id === pal.donor}">${esc(n)} <em class="num">${r}</em></button>`,
+          })),
+          ...itemDonors.map((it, idx) => ({
+            score: nameScore(it.name),
+            kind: 1,
+            idx,
+            html: `<button type="button" class="chip dk-item-chip${pal.itemDonor === it.key ? " on" : ""}" data-act="bd-item-donor" data-item-key="${esc(it.key)}" aria-pressed="${pal.itemDonor === it.key}"><span class="dk-item-spr">${it.spriteHtml}</span>${esc(it.name)} <em class="num">${it.rules.length}</em></button>`,
+          })),
+        ];
+        if (dqTrim) {
+          chipEntries.sort((x, y) => x.score - y.score || x.kind - y.kind || x.idx - y.idx);
+        }
         chips =
-          itemChips.length + abChips.length > 0
-            ? `<div class="dk-abs" role="group" aria-label="Abilities and items to copy from">${itemChips.join("")}${abChips.join("")}</div>`
+          chipEntries.length > 0
+            ? `<div class="dk-abs" role="group" aria-label="Abilities and items to copy from">${chipEntries.map(c => c.html).join("")}</div>`
             : "";
         body = `<div class="dk-grid">${
           activeItemDonor
@@ -1115,14 +1143,14 @@
                 .join("")}`
             : don
               ? `<h4 class="dk-sec">Rules of ${esc(don.name)}</h4>${don.rules.map(r => ruleTile(don, r)).join("")}<button type="button" class="ef all" data-act="bd-copyall" data-id="${don.id}"><span class="ef-i">${ic("copy", 16)}</span><span class="ef-t"><b>Copy all ${don.rules.length} rule${don.rules.length === 1 ? "" : "s"}</b><small><span>Each at its own moment</span></small></span></button>`
-              : pal.dq.trim() && found.length === 0
+              : dqTrim && found.length === 0 && itemDonors.length === 0
                 ? dkEmpty(
-                    `No ability called “${esc(pal.dq.trim())}” has rules to copy.`,
-                    "Try another name, or pick one of the abilities you opened.",
+                    `No ability or item called “${esc(dqTrim)}” has rules to copy.`,
+                    "Try another name, or pick one of the abilities or items above.",
                   )
                 : dkEmpty(
-                    "Pick an ability above to borrow its rules.",
-                    "Its rules show here: drag one onto a moment, or copy them all.",
+                    "Pick an ability or item above to borrow its rules.",
+                    "Its rules show here: click or drag one onto your ability.",
                     false,
                   )
         }</div>`;
@@ -1166,7 +1194,7 @@
       if (g) {
         g.scrollTop = scroll;
         // A new list (tab, kind, donor) rises in; typing in the search only swaps the tiles.
-        const list = `${pal.tab}:${pal.cat}:${pal.donor}`;
+        const list = `${pal.tab}:${pal.cat}:${pal.donor}:${pal.itemDonor || ""}`;
         g.classList.toggle("sb-in", list !== sbDockList);
         sbDockList = list;
         // One Tab stop for the whole well (the last tile used, else the first); the arrows move inside it.
@@ -1184,6 +1212,12 @@
       }
       if (i.dataset.dk === "copy") {
         pal.dq = i.value;
+        if (pal.itemDonor && pal.dq.trim()) {
+          const hits = typeof env?.donorItems === "function" ? env.donorItems(pal.dq.trim()) : [];
+          if (!hits.some(x => x.key === pal.itemDonor)) {
+            pal.itemDonor = null;
+          }
+        }
       } else {
         pal.q = i.value;
       }
@@ -1638,10 +1672,23 @@
           const ruleObj = dItem?.rules?.[ri];
           if (ruleObj) {
             S.edit(ab => {
-              ab.extra = ab.extra || { composition: [], rules: [], count: 0 };
+              ab.extra = ab.extra || {
+                includes: [],
+                mechanics: [],
+                componentRules: [],
+                composition: [],
+                rules: [],
+                count: 0,
+              };
               ab.extra.composition = ab.extra.composition || [];
               ab.extra.composition.push(JSON.parse(JSON.stringify(ruleObj.comp)));
-              ab.extra.count = (ab.extra.composition?.length || 0) + (ab.extra.rules?.length || 0);
+              ab.extra.count =
+                (ab.extra.includes?.length || 0)
+                + (ab.extra.mechanics?.length || 0)
+                + (ab.extra.componentRules?.length || 0)
+                + (ab.extra.composition?.length || 0)
+                + (ab.extra.rules?.length || 0)
+                + (ab.extra.modifiers?.length || 0);
               state.sel = `comp:${ab.extra.composition.length - 1}`;
             });
           }
@@ -1655,7 +1702,13 @@
                 return;
               }
               ab.extra.composition.splice(ci, 1);
-              ab.extra.count = Math.max(0, (ab.extra.count || 1) - 1);
+              ab.extra.count =
+                (ab.extra.includes?.length || 0)
+                + (ab.extra.mechanics?.length || 0)
+                + (ab.extra.componentRules?.length || 0)
+                + (ab.extra.composition?.length || 0)
+                + (ab.extra.rules?.length || 0)
+                + (ab.extra.modifiers?.length || 0);
               if (ab.extra.count === 0) {
                 ab.extra = null;
               }
@@ -1784,6 +1837,8 @@
         case "bd-clearq":
           if (pal.tab === "copy") {
             pal.dq = "";
+            pal.itemDonor = null;
+            pal.donor = null;
           } else {
             pal.q = "";
           }
@@ -1791,6 +1846,7 @@
           $("input[data-dk]", dock)?.focus({ preventScroll: true });
           break;
         case "bd-donor":
+          pal.itemDonor = null;
           pal.donor = +t.dataset.id;
           drawDock();
           break;
