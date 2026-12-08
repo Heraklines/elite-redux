@@ -712,7 +712,7 @@ export class BattleInfoOverlay {
         challengePassive.value
         || allInOneActive
         || isWildCaught
-        || slot < youngsterFree
+        || mon.innateSlotBit(slot) < youngsterFree
         || globalScene.gameMode?.isDaily === true
         || mon.customPokemonData?.erInnateShrineUnlocked === true // ER Innate Shrine (#514): shrine-attuned mon's slots are unlocked for the run.
         || mon.customPokemonData?.erRunUnlockedAbilitySlots?.includes(slot + 1) === true

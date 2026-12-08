@@ -160,6 +160,15 @@ describe("Fusion Builder: combat and slot fixes", () => {
     expect(base.canApplyAbility(true, 4)).toBe(false);
   });
 
+  it("a capsule run-unlock frees the list position the capsule wrote (same key as er-ability-capsule)", async () => {
+    const { base } = await sixInnateMon();
+    base.level = 1;
+    expect(base.canApplyAbility(true, 3)).toBe(false);
+    base.customPokemonData.erRunUnlockedAbilitySlots = [4]; // capsule on list position 3 (source slot 0)
+    expect(base.canApplyAbility(true, 3)).toBe(true);
+    expect(base.canApplyAbility(true, 4)).toBe(false);
+  });
+
   it("the innate list follows abilityIndex when no ability is picked", async () => {
     const { base, ids } = await sixInnateMon();
     const species = base.getSpeciesForm(true) as unknown as { ability2: AbilityId };

@@ -3700,8 +3700,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
   /** Which innate slot bit (0 to 2) of its source species decides if innate list entry `slot` is unlocked. */
   public innateSlotBit(slot: number): 0 | 1 | 2 {
-    const ref = this.erFusionInnateEntries()?.[slot]?.ref;
-    return (ref ? ref[1] : slot) as 0 | 1 | 2;
+    // Transformed: the copied innates are not this mon's build entries, so the build refs don't apply.
+    const ref = this.summonData.passiveAbilities ? undefined : this.erFusionInnateEntries()?.[slot]?.ref;
+    return (ref ? ref[1] : Math.min(slot, 2)) as 0 | 1 | 2;
   }
 
   private resolveDerivedPassiveIds(): readonly [AbilityId, AbilityId, AbilityId] {
@@ -4161,7 +4162,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           || globalScene.gameMode?.isDaily === true // ER Innate Shrine (#514): a mon attuned at the Temple shrine has all its // innate slots unlocked for the run.
           || (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne)
           || this.customPokemonData?.erInnateShrineUnlocked === true // ER Ability Capsule run-unlock (maintainer request): the INVERSE of the // Curiosity lock - a slot the player paid a capsule to "unlock an innate for // the run" fires this run without the permanent candy unlock. Stored as the // ER slot index (passiveSlot + 1), serialized run-only on customPokemonData; // never writes starterData.passiveAttr. The Curiosity lock above (which // returns false before reaching here) still wins, so a run-unlocked slot that // is ALSO Curiosity-locked stays dead.
-          || this.customPokemonData?.erRunUnlockedAbilitySlots?.includes(this.innateSlotBit(passiveSlot) + 1) === true
+          || this.customPokemonData?.erRunUnlockedAbilitySlots?.includes(passiveSlot + 1) === true // list position, same key the capsules write
           || abilityHasEngineQuery(ability, ENGINE_QUERY.TRUANT_LOAFING, this);
         if (!freeInnate && !isSlotActive(passiveAttr, this.innateSlotBit(passiveSlot))) {
           return false;

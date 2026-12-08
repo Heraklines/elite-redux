@@ -2359,7 +2359,7 @@ export class SummaryUiHandler extends UiHandler {
           && (challengePassive.value
             || allInOneActive
             || isWildCaught
-            || row.slot < erYoungsterFreeInnateSlots(mon.level)
+            || mon.innateSlotBit(row.slot) < erYoungsterFreeInnateSlots(mon.level)
             || globalScene.gameMode?.isDaily === true
             || mon.customPokemonData?.erInnateShrineUnlocked === true
             || mon.customPokemonData?.erRunUnlockedAbilitySlots?.includes(row.slot + 1) === true
