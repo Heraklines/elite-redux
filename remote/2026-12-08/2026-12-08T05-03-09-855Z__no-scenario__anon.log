@@ -1,0 +1,436 @@
+url:      http://localhost:8123/
+build:    unknown
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0
+platform: Win32
+screen:   2560x1440 @1.5x  devmem:?
+boot:     boot-start@0ms -> loading-complete@12615ms -> title-shown@16678ms
+lastSess: ok (reached title)
+mode:     0  diff:youngster  wave:6  phase:LevelCapPhase
+seed:     078QB856lSajODFH0ijEv0ah
+party:    Sprigatito(L7 24hp f0 [Tail Whip/Fury Swipes/Hone Claws/Fertile Fangs])
+enemy:    Sandshrew(L8 f0 [Mud-Slap/Sand Attack/Defense Curl/Slash])
+
+----- COMMENT -----
+Fusion Test
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"unknown","source":"unknown","sha":null,"workflow":null,"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=68403 hitches=26 worstFrame=4115.4ms assetEvents=0
+Recent hitches:
+  [04:55:51.047] frame 769.7ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [04:56:03.612] frame 4115.4ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(busy p=0 i=10)
+  [04:56:17.604] frame 715.2ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__1(44ms)]
+  [04:56:18.841] async-span 1280.0ms species.loadAssets:pkmn__1 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=0) spans=[species.loadAssets:pkmn__1, species.loadAssets:pkmn__4] detail=complete
+  [04:56:37.262] frame 666.7ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+  [04:56:59.691] async-span 2039.0ms pokemon.loadAssets:Sprigatito phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=5 i=4) spans=[pokemon.loadAssets:Charmander, pokemon.loadAssets:Patrat, species.loadAssets:pkmn__504, pokemon.loadAssets:Sprigatito, encounter.assets:w1] detail=ok
+  [04:56:59.713] async-span 2023.0ms species.loadAssets:pkmn__504 phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=0 i=7) spans=[pokemon.loadAssets:Charmander, pokemon.loadAssets:Patrat, pokemon.loadAssets:Sprigatito, encounter.assets:w1] detail=complete
+  [04:56:59.718] async-span 2024.0ms pokemon.loadAssets:Sprigatito phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=0 i=7) spans=[pokemon.loadAssets:Charmander, pokemon.loadAssets:Patrat, encounter.assets:w1] detail=ok
+  [04:57:00.508] async-span 2847.0ms pokemon.loadAssets:Charmander phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=7 i=1) spans=[pokemon.loadAssets:Patrat, encounter.assets:w1] detail=ok
+  [04:57:00.630] async-span 2940.0ms pokemon.loadAssets:Patrat phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=6 i=8) spans=[encounter.assets:w1] detail=ok
+  [04:57:00.630] async-span 2937.0ms encounter.assets:w1 phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(busy p=6 i=8) detail=type=WILD leads=2 bench=1
+  [04:59:12.316] frame 109.1ms raf:CommandPhase/FUSION_BUILDER phase=CommandPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [05:00:52.111] frame 115.2ms raf:CommandPhase/SUMMARY phase=CommandPhase ui=SUMMARY wave=1 biome=0 loader=(idle p=0 i=0)
+  [05:00:52.537] frame 157.6ms raf:CommandPhase/SUMMARY phase=CommandPhase ui=SUMMARY wave=1 biome=0 loader=(idle p=0 i=0)
+  [05:01:17.563] async-span 2187.0ms pokemon.loadAssets:Seedot phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(busy p=0 i=7) spans=[species.loadAssets:pkmn__273, encounter.assets:w2] detail=ok
+  [05:01:17.565] async-span 2188.0ms species.loadAssets:pkmn__273 phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(busy p=0 i=7) spans=[encounter.assets:w2] detail=complete
+  [05:01:17.566] async-span 2187.0ms encounter.assets:w2 phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(busy p=0 i=7) detail=type=WILD leads=2 bench=0
+  [05:01:17.684] frame 163.6ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(busy p=0 i=7)
+  [05:01:44.657] async-span 2054.0ms trainer.loadAssets:youngster_m phase=NextEncounterPhase ui=MESSAGE wave=3 biome=0 loader=(busy p=0 i=0) spans=[encounter.assets:w3] detail=keys-ready
+  [05:01:44.657] async-span 2055.0ms encounter.assets:w3 phase=NextEncounterPhase ui=MESSAGE wave=3 biome=0 loader=(idle p=0 i=0) detail=type=TRAINER leads=3 bench=1
+  [05:02:16.480] async-span 2052.0ms pokemon.loadAssets:Torchic phase=NextEncounterPhase ui=MESSAGE wave=4 biome=0 loader=(busy p=0 i=9) spans=[encounter.assets:w4] detail=ok
+  [05:02:16.480] async-span 2037.0ms encounter.assets:w4 phase=NextEncounterPhase ui=MESSAGE wave=4 biome=0 loader=(busy p=0 i=9) detail=type=TRAINER leads=3 bench=1
+  [05:02:31.615] async-span 2061.0ms encounter.assets:w5 phase=NextEncounterPhase ui=MESSAGE wave=5 biome=0 loader=(idle p=0 i=0) detail=type=MYSTERY_ENCOUNTER leads=3 bench=0
+  [05:03:00.988] async-span 2058.0ms pokemon.loadAssets:Sandshrew phase=NewBiomeEncounterPhase ui=MESSAGE wave=6 biome=12 loader=(busy p=0 i=8) spans=[species.loadAssets:pkmn__27, encounter.assets:w6] detail=ok
+  [05:03:00.990] async-span 2057.0ms species.loadAssets:pkmn__27 phase=NewBiomeEncounterPhase ui=MESSAGE wave=6 biome=12 loader=(busy p=0 i=8) spans=[encounter.assets:w6] detail=complete
+  [05:03:00.990] async-span 2056.0ms encounter.assets:w6 phase=NewBiomeEncounterPhase ui=MESSAGE wave=6 biome=12 loader=(busy p=0 i=8) detail=type=WILD leads=2 bench=0
+
+----- CONSOLE -----
+[04:55:46.585] LOG: Manifest not found: SyntaxError: JSON.parse: unexpected end of data at line 1 column 1 of the JSON data
+[04:55:48.519] DEBUG: [vite] connected.
+[04:55:50.236] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[04:55:51.047] WARN: [hitch:frame] 769.7ms label=raf:none/none phase=none ui=none wave=- biome=none
+[04:55:51.056] LOG: [ER] build {"version":1,"id":"unknown","source":"unknown","sha":null,"workflow":null,"deployment":null}
+[04:55:51.166] LOG: [dev-tools] window.dev ready — try dev.summary('BOUFFALANT')
+[04:55:51.350] LOG: [dev-tools] loaded — 12 picker scenarios + Send Logs button
+[04:55:59.501] DEBUG: Destroying loading scene
+[04:55:59.501] DEBUG: Destroyed loading scene
+[04:55:59.807] LOG: Seed: 078QB856lSajODFH0ijEv0ah
+[04:55:59.807] LOG: Wave Seed: 078QB856lSajODFH0ijEv0ah 0
+[04:56:03.419] LOG: %cStart Phase LoginPhase color:green;
+[04:56:03.437] LOG: Client Session: ylKLDrILt1R9pM19PEinMfIHtGFCcNJ3
+[04:56:03.556] LOG: %cStart Phase TitlePhase color:green;
+[04:56:03.575] LOG: use seasonal splash messages true
+[04:56:03.575] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[04:56:03.612] WARN: [hitch:frame] 4115.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=10)
+[04:56:16.756] LOG: %cStart Phase SelectStarterPhase color:green;
+[04:56:17.604] WARN: [hitch:frame] 715.2ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1(44ms)] loader=(loading=true pending=0 inflight=3)
+[04:56:18.841] WARN: [hitch:async-span] 1280.0ms label=species.loadAssets:pkmn__1 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1, species.loadAssets:pkmn__4] loader=(loading=true pending=0 inflight=0) detail=complete
+[04:56:31.416] LOG: %cStart Phase TitlePhase color:green;
+[04:56:31.426] LOG: use seasonal splash messages true
+[04:56:31.426] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[04:56:36.461] LOG: %cStart Phase SelectStarterPhase color:green;
+[04:56:37.262] WARN: [hitch:frame] 666.7ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0
+[04:56:57.126] LOG: Getting Session Slot id: %d 0
+[04:56:57.126] LOG: Getting Session Slot id: %d 1
+[04:56:57.126] LOG: Getting Session Slot id: %d 2
+[04:56:57.127] LOG: Getting Session Slot id: %d 3
+[04:56:57.128] LOG: Getting Session Slot id: %d 4
+[04:56:57.663] LOG: Wave Seed: 189RC967mTbkPEGI1jkFw1bi 1
+[04:56:57.664] LOG: %cStart Phase EncounterPhase color:green;
+[04:56:57.671] LOG: Starting species pool tier: COMMON
+[04:56:57.693] LOG: Pokemon: Wild Patrat | Species ID: 504 | Level: 3 | Nature: Quiet (+SpAtk/-Spd)
+[04:56:57.693] LOG: Stats (IVs): HP: 15 (5), Atk: 9 (31), Def: 7 (8), Spatk: 8 (27), Spdef: 7 (7), Spd: 8 (21)
+[04:56:57.693] LOG: Ability: Run Away | Passive Ability: Analytic 
+[04:56:57.693] LOG: Moveset: ["Hyper Fang","Stuff Cheeks","Leer","Hypnosis"]
+[04:56:59.691] WARN: [hitch:async-span] 2039.0ms label=pokemon.loadAssets:Sprigatito phase=EncounterPhase ui=MESSAGE wave=1 biome=0 spans=[pokemon.loadAssets:Charmander, pokemon.loadAssets:Patrat, species.loadAssets:pkmn__504, pokemon.loadAssets:Sprigatito, encounter.assets:w1] loader=(loading=true pending=5 inflight=4) detail=ok
+[04:56:59.713] WARN: [hitch:async-span] 2023.0ms label=species.loadAssets:pkmn__504 phase=EncounterPhase ui=MESSAGE wave=1 biome=0 spans=[pokemon.loadAssets:Charmander, pokemon.loadAssets:Patrat, pokemon.loadAssets:Sprigatito, encounter.assets:w1] loader=(loading=true pending=0 inflight=7) detail=complete
+[04:56:59.718] WARN: [hitch:async-span] 2024.0ms label=pokemon.loadAssets:Sprigatito phase=EncounterPhase ui=MESSAGE wave=1 biome=0 spans=[pokemon.loadAssets:Charmander, pokemon.loadAssets:Patrat, encounter.assets:w1] loader=(loading=true pending=0 inflight=7) detail=ok
+[04:57:00.508] WARN: [hitch:async-span] 2847.0ms label=pokemon.loadAssets:Charmander phase=EncounterPhase ui=MESSAGE wave=1 biome=0 spans=[pokemon.loadAssets:Patrat, encounter.assets:w1] loader=(loading=true pending=7 inflight=1) detail=ok
+[04:57:00.630] WARN: [hitch:async-span] 2940.0ms label=pokemon.loadAssets:Patrat phase=EncounterPhase ui=MESSAGE wave=1 biome=0 spans=[encounter.assets:w1] loader=(loading=true pending=6 inflight=8) detail=ok
+[04:57:00.630] WARN: [hitch:async-span] 2937.0ms label=encounter.assets:w1 phase=EncounterPhase ui=MESSAGE wave=1 biome=0 loader=(loading=true pending=6 inflight=8) detail=type=WILD leads=2 bench=1
+[04:57:00.711] DEBUG: Session data saved to slot 0!
+[04:57:00.712] LOG: Wave Seed: 189RC967mTbkPEGI1jkFw1bi 1
+[04:57:02.063] LOG: %cStart Phase SummonPhase color:green;
+[04:57:02.963] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[04:57:02.964] LOG: %cStart Phase CheckSwitchPhase color:green;
+[04:57:03.686] LOG: %cStart Phase InitEncounterPhase color:green;
+[04:57:03.688] LOG: %cStart Phase PostSummonPhase color:green;
+[04:57:03.688] LOG: Ran PSP for: Sprigatito
+[04:57:03.689] LOG: %cStart Phase PostSummonPhase color:green;
+[04:57:03.689] LOG: %cStart Phase ShowAbilityPhase color:green;
+[04:57:04.194] LOG: %cStart Phase MovePhase color:green;
+[04:57:04.195] LOG: %cUser: Sprigatito
+Move: HEAL_BELL
+Use Mode: FOLLOW_UP color:orchid
+[04:57:04.197] LOG: %cStart Phase MessagePhase color:green;
+[04:57:04.558] LOG: %cStart Phase MoveEffectPhase color:green;
+[04:57:04.583] LOG: %cStart Phase PokemonHealPhase color:green;
+[04:57:04.583] LOG: %cStart Phase MessagePhase color:green;
+[04:57:05.261] LOG: %cStart Phase ResetStatusPhase color:green;
+[04:57:05.264] LOG: %cStart Phase ResetStatusPhase color:green;
+[04:57:05.264] LOG: %cStart Phase MessagePhase color:green;
+[04:57:05.872] LOG: %cStart Phase MoveEndPhase color:green;
+[04:57:05.874] LOG: %cStart Phase HideAbilityPhase color:green;
+[04:57:05.946] LOG: %cStart Phase PostSummonPhase color:green;
+[04:57:05.946] LOG: Ran PSP for: Patrat
+[04:57:05.947] LOG: %cStart Phase TurnInitPhase color:green;
+[04:57:05.947] LOG: %cStart Phase CommandPhase color:green;
+[04:59:12.316] LOG: [hitch:frame] 109.1ms label=raf:CommandPhase/FUSION_BUILDER phase=CommandPhase ui=FUSION_BUILDER wave=1 biome=0
+[05:00:52.111] LOG: [hitch:frame] 115.2ms label=raf:CommandPhase/SUMMARY phase=CommandPhase ui=SUMMARY wave=1 biome=0
+[05:00:52.537] LOG: [hitch:frame] 157.6ms label=raf:CommandPhase/SUMMARY phase=CommandPhase ui=SUMMARY wave=1 biome=0
+[05:00:57.839] LOG: Move: FERTILE_FANGS Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Sprirmander
+[05:00:57.840] LOG: %cStart Phase FusionSummaryPhase color:green;
+[05:00:59.594] LOG: %cStart Phase EnemyCommandPhase color:green;
+[05:00:59.597] LOG: Battle Seed: SFLysf2f8BPnM9Ul
+[05:00:59.599] LOG: %cStart Phase TurnStartPhase color:green;
+[05:00:59.600] LOG: %cStart Phase MovePhase color:green;
+[05:00:59.600] LOG: %cUser: Sprirmander
+Move: FERTILE_FANGS
+Use Mode: NORMAL color:orchid
+[05:00:59.601] LOG: %cStart Phase MessagePhase color:green;
+[05:00:59.987] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:01:00.670] LOG: Move: Fertile Fangs | Base damage: 7.266285714285715 | Power: 38.400000000000006 | Source attack: 12 | Target defense: 7
+[05:01:00.671] LOG: Move: Fertile Fangs | Attack damage: 9
+[05:01:00.674] LOG: %cStart Phase DamageAnimPhase color:green;
+[05:01:00.680] LOG: %cStart Phase MoveEndPhase color:green;
+[05:01:00.680] LOG: %cStart Phase MovePhase color:green;
+[05:01:00.680] LOG: %cUser: Patrat
+Move: HYPER_FANG
+Use Mode: NORMAL color:orchid
+[05:01:00.683] LOG: %cStart Phase MessagePhase color:green;
+[05:01:01.054] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:01:01.391] LOG: Move: Hyper Fang | Base damage: 4.314472727272728 | Power: 44.2 | Source attack: 9 | Target defense: 11
+[05:01:01.392] LOG: Move: Hyper Fang | Attack damage: 6
+[05:01:01.393] LOG: %cStart Phase DamageAnimPhase color:green;
+[05:01:01.402] LOG: %cStart Phase MoveEndPhase color:green;
+[05:01:01.402] LOG: %cStart Phase CheckInterludePhase color:green;
+[05:01:01.402] LOG: %cStart Phase WeatherEffectPhase color:green;
+[05:01:01.402] LOG: %cStart Phase PositionalTagPhase color:green;
+[05:01:01.402] LOG: %cStart Phase BerryPhase color:green;
+[05:01:01.403] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[05:01:01.403] LOG: %cStart Phase TurnEndPhase color:green;
+[05:01:01.404] LOG: %cStart Phase PokemonHealPhase color:green;
+[05:01:01.704] LOG: %cStart Phase TurnInitPhase color:green;
+[05:01:01.704] LOG: %cStart Phase CommandPhase color:green;
+[05:01:02.725] LOG: Move: FERTILE_FANGS Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Sprirmander
+[05:01:02.726] LOG: %cStart Phase EnemyCommandPhase color:green;
+[05:01:02.729] LOG: Battle Seed: SFLysf2f8BPnM9Ul
+[05:01:02.730] LOG: %cStart Phase TurnStartPhase color:green;
+[05:01:02.730] LOG: %cStart Phase MovePhase color:green;
+[05:01:02.731] LOG: %cUser: Sprirmander
+Move: FERTILE_FANGS
+Use Mode: NORMAL color:orchid
+[05:01:02.732] LOG: %cStart Phase MessagePhase color:green;
+[05:01:03.115] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:01:03.793] LOG: Move: Fertile Fangs | Base damage: 7.266285714285715 | Power: 38.400000000000006 | Source attack: 12 | Target defense: 7
+[05:01:03.793] LOG: Move: Fertile Fangs | Attack damage: 9
+[05:01:03.796] LOG: %cStart Phase DamageAnimPhase color:green;
+[05:01:03.801] LOG: %cStart Phase FaintPhase color:green;
+[05:01:04.638] LOG: %cStart Phase MessagePhase color:green;
+[05:01:05.143] LOG: %cStart Phase VictoryPhase color:green;
+[05:01:05.144] LOG: [coop:account] account-write scope OPEN (achievement-egg-reward) depth=1
+[05:01:05.149] LOG: %cStart Phase ExpPhase color:green;
+[05:01:08.012] LOG: %cStart Phase MoveEndPhase color:green;
+[05:01:08.013] LOG: %cStart Phase TurnInitPhase color:green;
+[05:01:08.013] LOG: %cStart Phase CheckInterludePhase color:green;
+[05:01:08.013] LOG: %cStart Phase WeatherEffectPhase color:green;
+[05:01:08.013] LOG: %cStart Phase PositionalTagPhase color:green;
+[05:01:08.013] LOG: %cStart Phase BerryPhase color:green;
+[05:01:08.013] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[05:01:08.013] LOG: %cStart Phase TurnEndPhase color:green;
+[05:01:08.014] LOG: %cStart Phase PokemonHealPhase color:green;
+[05:01:08.305] LOG: %cStart Phase BattleEndPhase color:green;
+[05:01:08.305] LOG: Battle Score: 14 (2 Turns x0.84)
+[05:01:08.305] LOG: Total Score: 14
+[05:01:08.309] LOG: %cStart Phase EggLapsePhase color:green;
+[05:01:08.309] LOG: %cStart Phase EggLapsePhase color:green;
+[05:01:08.309] LOG: %cStart Phase SelectModifierPhase color:green;
+[05:01:08.309] LOG: Wave Seed: 189RC967mTbkPEGI1jkFw1bi 1
+[05:01:15.354] LOG: %cStart Phase NewBattlePhase color:green;
+[05:01:15.354] LOG: Wave Seed: 29:SD:78nUclQFHJ2klGx2cj 2
+[05:01:15.360] LOG: %cStart Phase NextEncounterPhase color:green;
+[05:01:15.361] LOG: Starting species pool tier: UNCOMMON
+[05:01:15.379] LOG: Pokemon: Wild Seedot | Species ID: 273 | Level: 4 | Nature: Calm (+SpDef/-Atk)
+[05:01:15.379] LOG: Stats (IVs): HP: 18 (23), Atk: 9 (30), Def: 9 (13), Spatk: 8 (16), Spdef: 9 (28), Spd: 7 (13)
+[05:01:15.379] LOG: Ability: Scare | Passive Ability: Overgrow 
+[05:01:15.379] LOG: Moveset: ["Explosion","Harden","Synthesis","Growth"]
+[05:01:17.564] WARN: [hitch:async-span] 2187.0ms label=pokemon.loadAssets:Seedot phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 spans=[species.loadAssets:pkmn__273, encounter.assets:w2] loader=(loading=true pending=0 inflight=7) detail=ok
+[05:01:17.565] WARN: [hitch:async-span] 2188.0ms label=species.loadAssets:pkmn__273 phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 spans=[encounter.assets:w2] loader=(loading=true pending=0 inflight=7) detail=complete
+[05:01:17.566] WARN: [hitch:async-span] 2187.0ms label=encounter.assets:w2 phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(loading=true pending=0 inflight=7) detail=type=WILD leads=2 bench=0
+[05:01:17.684] LOG: [hitch:frame] 163.6ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=2 biome=0 loader=(loading=true pending=0 inflight=7)
+[05:01:17.686] DEBUG: Session data saved to slot 0!
+[05:01:17.688] LOG: Wave Seed: 29:SD:78nUclQFHJ2klGx2cj 2
+[05:01:19.032] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[05:01:19.032] LOG: %cStart Phase InitEncounterPhase color:green;
+[05:01:19.033] LOG: %cStart Phase ShowAbilityPhase color:green;
+[05:01:19.547] LOG: %cStart Phase MovePhase color:green;
+[05:01:19.547] LOG: %cUser: Sprirmander
+Move: HEAL_BELL
+Use Mode: FOLLOW_UP color:orchid
+[05:01:19.552] LOG: %cStart Phase MessagePhase color:green;
+[05:01:19.916] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:01:19.942] LOG: %cStart Phase PokemonHealPhase color:green;
+[05:01:19.944] LOG: %cStart Phase MessagePhase color:green;
+[05:01:20.679] LOG: %cStart Phase ResetStatusPhase color:green;
+[05:01:20.680] LOG: %cStart Phase MessagePhase color:green;
+[05:01:21.292] LOG: %cStart Phase MoveEndPhase color:green;
+[05:01:21.292] LOG: %cStart Phase HideAbilityPhase color:green;
+[05:01:21.360] LOG: %cStart Phase PostSummonPhase color:green;
+[05:01:21.360] LOG: Ran PSP for: Seedot
+[05:01:21.360] LOG: %cStart Phase PostSummonPhase color:green;
+[05:01:21.361] LOG: %cStart Phase ShowAbilityPhase color:green;
+[05:01:21.875] LOG: %cStart Phase StatStageChangePhase color:green;
+[05:01:21.875] LOG: Battle Seed: 1t0AOUOcUxnVhDAK
+[05:01:22.463] LOG: %cStart Phase MessagePhase color:green;
+[05:01:23.165] LOG: %cStart Phase HideAbilityPhase color:green;
+[05:01:23.238] LOG: %cStart Phase TurnInitPhase color:green;
+[05:01:23.239] LOG: %cStart Phase CommandPhase color:green;
+[05:01:24.494] LOG: Move: FURY_SWIPES Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Sprirmander
+[05:01:24.496] LOG: %cStart Phase EnemyCommandPhase color:green;
+[05:01:24.497] LOG: Applied X Defense 
+[05:01:24.500] LOG: %cStart Phase TurnStartPhase color:green;
+[05:01:24.501] LOG: %cStart Phase MovePhase color:green;
+[05:01:24.501] LOG: %cUser: Sprirmander
+Move: FURY_SWIPES
+Use Mode: NORMAL color:orchid
+[05:01:24.502] LOG: %cStart Phase MessagePhase color:green;
+[05:01:24.873] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:01:25.181] LOG: Move: Fury Swipes | Base damage: 3.180952380952381 | Power: 11.071428571428573 | Source attack: 12 | Target defense: 9
+[05:01:25.182] LOG: Move: Fury Swipes | Attack damage: 2
+[05:01:25.185] LOG: %cStart Phase DamageAnimPhase color:green;
+[05:01:25.191] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:01:25.503] LOG: Move: Fury Swipes | Base damage: 3.180952380952381 | Power: 11.071428571428573 | Source attack: 12 | Target defense: 9
+[05:01:25.504] LOG: Move: Fury Swipes | Attack damage: 3
+[05:01:25.507] LOG: %cStart Phase DamageAnimPhase color:green;
+[05:01:25.513] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:01:25.822] LOG: Move: Fury Swipes | Base damage: 3.180952380952381 | Power: 11.071428571428573 | Source attack: 12 | Target defense: 9
+[05:01:25.823] LOG: Move: Fury Swipes | Attack damage: 2
+[05:01:25.827] LOG: %cStart Phase DamageAnimPhase color:green;
+[05:01:25.833] LOG: %cStart Phase DamageAnimPhase color:green;
+[05:01:25.834] LOG: %cStart Phase MessagePhase color:green;
+[05:01:26.444] LOG: %cStart Phase MoveEndPhase color:green;
+[05:01:26.444] LOG: %cStart Phase MovePhase color:green;
+[05:01:26.444] LOG: %cUser: Seedot
+Move: EXPLOSION
+Use Mode: NORMAL color:orchid
+[05:01:26.449] LOG: %cStart Phase MessagePhase color:green;
+[05:01:26.813] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:01:28.374] LOG: Applied X Defense 
+[05:01:28.374] LOG: Move: Explosion | Base damage: 7.518681318681319 | Power: 110.71428571428572 | Source attack: 9 | Target defense: 13
+[05:01:28.375] LOG: Move: Explosion | Attack damage: 6
+[05:01:28.377] LOG: %cStart Phase DamageAnimPhase color:green;
+[05:01:28.385] LOG: %cStart Phase DamageAnimPhase color:green;
+[05:01:28.385] LOG: %cStart Phase FaintPhase color:green;
+[05:01:29.221] LOG: %cStart Phase MessagePhase color:green;
+[05:01:29.657] LOG: %cStart Phase VictoryPhase color:green;
+[05:01:29.658] LOG: %cStart Phase ExpPhase color:green;
+[05:01:30.560] LOG: %cStart Phase LevelUpPhase color:green;
+[05:01:36.068] LOG: %cStart Phase MoveEndPhase color:green;
+[05:01:36.068] LOG: %cStart Phase CheckInterludePhase color:green;
+[05:01:36.068] LOG: %cStart Phase WeatherEffectPhase color:green;
+[05:01:36.068] LOG: %cStart Phase PositionalTagPhase color:green;
+[05:01:36.068] LOG: %cStart Phase BerryPhase color:green;
+[05:01:36.069] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[05:01:36.069] LOG: %cStart Phase TurnEndPhase color:green;
+[05:01:36.070] LOG: %cStart Phase PokemonHealPhase color:green;
+[05:01:36.362] LOG: %cStart Phase BattleEndPhase color:green;
+[05:01:36.362] LOG: Battle Score: 19 (1 Turns x1)
+[05:01:36.362] LOG: Total Score: 33
+[05:01:36.366] LOG: %cStart Phase EggLapsePhase color:green;
+[05:01:36.366] LOG: %cStart Phase EggLapsePhase color:green;
+[05:01:36.366] LOG: %cStart Phase SelectModifierPhase color:green;
+[05:01:36.366] LOG: Wave Seed: 29:SD:78nUclQFHJ2klGx2cj 2
+[05:01:40.701] LOG: %cStart Phase LevelUpPhase color:green;
+[05:01:41.895] LOG: %cStart Phase NewBattlePhase color:green;
+[05:01:41.895] LOG: Wave Seed: 3:;TE;89oVdmRGIK3lmHy3dk 3
+[05:01:41.897] LOG: %cStart Phase ReturnPhase color:green;
+[05:01:42.240] LOG: %cStart Phase ShowTrainerPhase color:green;
+[05:01:42.579] LOG: %cStart Phase NextEncounterPhase color:green;
+[05:01:42.580] LOG: COMMON
+[05:01:42.580] LOG: Patrat
+[05:01:42.592] LOG: Pokemon: Foe Patrat | Species ID: 504 | Level: 4 | Nature: Docile (-)
+[05:01:42.592] LOG: Stats (IVs): HP: 18 (21), Atk: 10 (1), Def: 9 (28), Spatk: 8 (26), Spdef: 8 (2), Spd: 11 (0)
+[05:01:42.592] LOG: Ability: Run Away | Passive Ability: Analytic 
+[05:01:42.592] LOG: Moveset: ["Hyper Fang","Hypnosis","Stuff Cheeks","Leer"]
+[05:01:42.593] LOG: COMMON
+[05:01:42.593] LOG: Weedle
+[05:01:42.602] LOG: Pokemon: Foe Weedle | Species ID: 13 | Level: 4 | Nature: Adamant (+Atk/-SpAtk)
+[05:01:42.602] LOG: Stats (IVs): HP: 17 (16), Atk: 9 (20), Def: 7 (1), Spatk: 5 (28), Spdef: 6 (30), Spd: 10 (28)
+[05:01:42.602] LOG: Ability: Infiltrator | Passive Ability: Swarm 
+[05:01:42.602] LOG: Moveset: ["Lunge","Poison Sting"]
+[05:01:44.657] WARN: [hitch:async-span] 2054.0ms label=trainer.loadAssets:youngster_m phase=NextEncounterPhase ui=MESSAGE wave=3 biome=0 spans=[encounter.assets:w3] loader=(loading=true pending=0 inflight=0) detail=keys-ready
+[05:01:44.657] WARN: [hitch:async-span] 2055.0ms label=encounter.assets:w3 phase=NextEncounterPhase ui=MESSAGE wave=3 biome=0 detail=type=TRAINER leads=3 bench=1
+[05:01:44.660] LOG: Generated AI funcs
+[05:01:44.742] DEBUG: Session data saved to slot 0!
+[05:01:44.745] LOG: Wave Seed: 3:;TE;89oVdmRGIK3lmHy3dk 3
+[05:01:45.415] LOG: Youngster Warren
+[05:01:45.940] LOG: Dialogue saved as seen: dialogue:youngster.encounter.10
+[05:01:46.029] LOG: Youngster Warren
+[05:01:46.961] LOG: %cStart Phase SummonPhase color:green;
+[05:01:46.961] LOG: Warren
+[05:01:47.780] LOG: %cStart Phase SummonPhase color:green;
+[05:01:48.684] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[05:01:48.685] LOG: %cStart Phase InitEncounterPhase color:green;
+[05:01:48.689] LOG: %cStart Phase PostSummonPhase color:green;
+[05:01:48.689] LOG: Ran PSP for: Sprirmander
+[05:01:48.690] LOG: %cStart Phase PostSummonPhase color:green;
+[05:01:48.691] LOG: %cStart Phase ShowAbilityPhase color:green;
+[05:01:49.198] LOG: %cStart Phase MovePhase color:green;
+[05:01:49.198] LOG: %cUser: Sprirmander
+Move: HEAL_BELL
+Use Mode: FOLLOW_UP color:orchid
+[05:01:49.202] LOG: %cStart Phase MessagePhase color:green;
+[05:01:49.568] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:01:49.594] LOG: %cStart Phase PokemonHealPhase color:green;
+[05:01:49.595] LOG: %cStart Phase MessagePhase color:green;
+[05:01:50.331] LOG: %cStart Phase ResetStatusPhase color:green;
+[05:01:50.332] LOG: %cStart Phase MessagePhase color:green;
+[05:01:50.949] LOG: %cStart Phase MoveEndPhase color:green;
+[05:01:50.950] LOG: %cStart Phase HideAbilityPhase color:green;
+[05:01:51.022] LOG: %cStart Phase PostSummonPhase color:green;
+[05:01:51.023] LOG: Ran PSP for: Patrat
+[05:01:51.023] LOG: %cStart Phase TurnInitPhase color:green;
+[05:01:51.023] LOG: %cStart Phase CommandPhase color:green;
+[05:01:56.222] LOG: %cStart Phase BattleEndPhase color:green;
+[05:01:56.231] LOG: %cStart Phase SelectModifierPhase color:green;
+[05:01:56.231] LOG: Wave Seed: 3:;TE;89oVdmRGIK3lmHy3dk 3
+[05:02:04.206] LOG: %cStart Phase BattleEndPhase color:green;
+[05:02:04.209] LOG: %cStart Phase SelectModifierPhase color:green;
+[05:02:04.209] LOG: Wave Seed: 3:;TE;89oVdmRGIK3lmHy3dk 3
+[05:02:08.903] LOG: %cStart Phase BattleEndPhase color:green;
+[05:02:08.905] LOG: %cStart Phase SelectModifierPhase color:green;
+[05:02:08.905] LOG: Wave Seed: 3:;TE;89oVdmRGIK3lmHy3dk 3
+[05:02:10.017] WARN: Texture "%s" has no frame "%s" pb undefined_open
+[05:02:13.723] LOG: %cStart Phase BattleEndPhase color:green;
+[05:02:13.729] LOG: %cStart Phase NewBattlePhase color:green;
+[05:02:13.729] LOG: Wave Seed: 4;<UF<9:pWenSHJL4mnIz4el 4
+[05:02:13.730] LOG: %cStart Phase ReturnPhase color:green;
+[05:02:14.072] LOG: %cStart Phase ShowTrainerPhase color:green;
+[05:02:14.411] LOG: %cStart Phase NextEncounterPhase color:green;
+[05:02:14.429] LOG: Pokemon: Foe Torchic | Species ID: 255 | Level: 7 | Nature: Adamant (+Atk/-SpAtk)
+[05:02:14.429] LOG: Stats (IVs): HP: 24 (8), Atk: 18 (18), Def: 11 (15), Spatk: 14 (6), Spdef: 12 (18), Spd: 12 (31)
+[05:02:14.429] LOG: Ability: Flock | Passive Ability: Blaze 
+[05:02:14.429] LOG: Moveset: ["Flame Wheel","Mega Kick","Feather Dance","Quick Attack"]
+[05:02:14.443] LOG: Pokemon: Foe Pikipek | Species ID: 731 | Level: 6 | Nature: Jolly (+Spd/-SpAtk)
+[05:02:14.443] LOG: Stats (IVs): HP: 20 (27), Atk: 14 (18), Def: 8 (19), Spatk: 8 (8), Spdef: 9 (12), Spd: 14 (14)
+[05:02:14.443] LOG: Ability: Sheer Force | Passive Ability: Flock 
+[05:02:14.443] LOG: Moveset: ["Growl","Peck","Fury Attack"]
+[05:02:16.480] WARN: [hitch:async-span] 2052.0ms label=pokemon.loadAssets:Torchic phase=NextEncounterPhase ui=MESSAGE wave=4 biome=0 spans=[encounter.assets:w4] loader=(loading=true pending=0 inflight=9) detail=ok
+[05:02:16.481] WARN: [hitch:async-span] 2037.0ms label=encounter.assets:w4 phase=NextEncounterPhase ui=MESSAGE wave=4 biome=0 loader=(loading=true pending=0 inflight=9) detail=type=TRAINER leads=3 bench=1
+[05:02:16.484] LOG: Generated AI funcs
+[05:02:16.559] DEBUG: Session data saved to slot 0!
+[05:02:16.561] LOG: Wave Seed: 4;<UF<9:pWenSHJL4mnIz4el 4
+[05:02:17.666] LOG: Rival Ivy
+[05:02:20.967] LOG: Dialogue saved as seen: dialogue:rivalFemale.encounter.1
+[05:02:21.316] LOG: Rival Ivy
+[05:02:22.710] LOG: %cStart Phase SummonPhase color:green;
+[05:02:22.710] LOG: Ivy
+[05:02:23.514] LOG: %cStart Phase SummonPhase color:green;
+[05:02:24.418] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[05:02:24.419] LOG: %cStart Phase InitEncounterPhase color:green;
+[05:02:24.422] LOG: %cStart Phase PostSummonPhase color:green;
+[05:02:24.422] LOG: Ran PSP for: Sprirmander
+[05:02:24.423] LOG: %cStart Phase PostSummonPhase color:green;
+[05:02:24.423] LOG: %cStart Phase ShowAbilityPhase color:green;
+[05:02:24.934] LOG: %cStart Phase MovePhase color:green;
+[05:02:24.934] LOG: %cUser: Sprirmander
+Move: HEAL_BELL
+Use Mode: FOLLOW_UP color:orchid
+[05:02:24.936] LOG: %cStart Phase MessagePhase color:green;
+[05:02:25.302] LOG: %cStart Phase MoveEffectPhase color:green;
+[05:02:25.329] LOG: %cStart Phase PokemonHealPhase color:green;
+[05:02:25.329] LOG: %cStart Phase MessagePhase color:green;
+[05:02:26.018] LOG: %cStart Phase ResetStatusPhase color:green;
+[05:02:26.019] LOG: %cStart Phase MessagePhase color:green;
+[05:02:26.630] LOG: %cStart Phase MoveEndPhase color:green;
+[05:02:26.630] LOG: %cStart Phase HideAbilityPhase color:green;
+[05:02:26.705] LOG: %cStart Phase PostSummonPhase color:green;
+[05:02:26.705] LOG: Ran PSP for: Torchic
+[05:02:26.707] LOG: %cStart Phase TurnInitPhase color:green;
+[05:02:26.707] LOG: %cStart Phase CommandPhase color:green;
+[05:02:28.863] LOG: %cStart Phase BattleEndPhase color:green;
+[05:02:28.870] LOG: %cStart Phase NewBattlePhase color:green;
+[05:02:28.870] LOG: Wave Seed: 5<=VG=:;qXfoTIKM5noJ{5fm 5
+[05:02:28.871] LOG: %cStart Phase ReturnPhase color:green;
+[05:02:29.213] LOG: %cStart Phase ShowTrainerPhase color:green;
+[05:02:29.551] LOG: %cStart Phase NextEncounterPhase color:green;
+[05:02:31.615] WARN: [hitch:async-span] 2061.0ms label=encounter.assets:w5 phase=NextEncounterPhase ui=MESSAGE wave=5 biome=0 detail=type=MYSTERY_ENCOUNTER leads=3 bench=0
+[05:02:31.697] DEBUG: Session data saved to slot 0!
+[05:02:31.697] LOG: Wave Seed: 5<=VG=:;qXfoTIKM5noJ{5fm 5
+[05:02:36.474] LOG: %cStart Phase MysteryEncounterPhase color:green;
+[05:02:44.929] LOG: %cStart Phase MysteryEncounterOptionSelectedPhase color:green;
+[05:02:45.190] LOG: %cStart Phase MysteryEncounterRewardsPhase color:green;
+[05:02:45.190] LOG: %cStart Phase SelectModifierPhase color:green;
+[05:02:45.190] LOG: Wave Seed: 5<=VG=:;qXfoTIKM5noJ{5fm 5
+[05:02:53.465] LOG: %cStart Phase EggLapsePhase color:green;
+[05:02:53.465] LOG: %cStart Phase PostMysteryEncounterPhase color:green;
+[05:02:53.465] LOG: %cStart Phase SelectBiomePhase color:green;
+[05:02:53.465] LOG: Wave Seed: 5<=VG=:;qXfoTIKM5noJ{5fm 5
+[05:02:54.774] LOG: %cStart Phase PartyHealPhase color:green;
+[05:02:57.566] LOG: %cStart Phase ResetStatusPhase color:green;
+[05:02:57.567] LOG: %cStart Phase SwitchBiomePhase color:green;
+[05:02:58.918] LOG: %cStart Phase NewBattlePhase color:green;
+[05:02:58.918] LOG: Wave Seed: 6=>WH>;<rYgpUJLN6opK|6gn 6
+[05:02:58.919] LOG: %cStart Phase NewBiomeEncounterPhase color:green;
+[05:02:58.920] LOG: Starting species pool tier: UNCOMMON
+[05:02:58.931] LOG: Pokemon: Wild Sandshrew | Species ID: 27 | Level: 8 | Nature: Bashful (-)
+[05:02:58.931] LOG: Stats (IVs): HP: 30 (20), Atk: 19 (30), Def: 19 (6), Spatk: 9 (11), Spdef: 10 (6), Spd: 12 (10)
+[05:02:58.931] LOG: Ability: Sand Veil | Passive Ability: Earthbound 
+[05:02:58.931] LOG: Moveset: ["Mud-Slap","Sand Attack","Defense Curl","Slash"]
+[05:03:00.988] WARN: [hitch:async-span] 2058.0ms label=pokemon.loadAssets:Sandshrew phase=NewBiomeEncounterPhase ui=MESSAGE wave=6 biome=12 spans=[species.loadAssets:pkmn__27, encounter.assets:w6] loader=(loading=true pending=0 inflight=8) detail=ok
+[05:03:00.990] WARN: [hitch:async-span] 2057.0ms label=species.loadAssets:pkmn__27 phase=NewBiomeEncounterPhase ui=MESSAGE wave=6 biome=12 spans=[encounter.assets:w6] loader=(loading=true pending=0 inflight=8) detail=complete
+[05:03:00.990] WARN: [hitch:async-span] 2056.0ms label=encounter.assets:w6 phase=NewBiomeEncounterPhase ui=MESSAGE wave=6 biome=12 loader=(loading=true pending=0 inflight=8) detail=type=WILD leads=2 bench=0
+[05:03:00.990] LOG: Battle Seed: pdEGyst1U5eExam0
+[05:03:01.062] DEBUG: Session data saved to slot 0!
+[05:03:01.064] LOG: Wave Seed: 6=>WH>;<rYgpUJLN6opK|6gn 6
+[05:03:01.743] LOG: %cStart Phase CommonAnimPhase color:green;
+[05:03:01.743] LOG: %cStart Phase MessagePhase color:green;
+[05:03:02.391] LOG: %cStart Phase LevelCapPhase color:green;
+
+----- REPLAY TRACE (JSON) -----
+{"version":2,"seed":"078QB856lSajODFH0ijEv0ah","gameModeId":0,"difficulty":"youngster","challenges":[],"roster":[{"id":1788978215,"player":true,"species":906,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":19,"stats":[24,15,13,15,12,15],"ivs":[15,15,15,15,15,15],"nature":0,"moveset":[{"moveId":39,"ppUsed":0,"ppUp":0},{"moveId":154,"ppUsed":0,"ppUp":0},{"moveId":468,"ppUsed":0,"ppUp":0},{"moveId":5029,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":906,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":11,"isTerastallized":false,"stellarTypesBoosted":[11,0],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,-1,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":215,"targets":[0],"result":1,"useMode":4},{"move":5029,"targets":[2],"result":1,"useMode":1},{"move":5029,"targets":[2],"result":1,"useMode":1},{"move":215,"targets":[0],"result":1,"useMode":4},{"move":154,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":4132766198,"player":true,"species":4,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":20,"stats":[20,10,10,12,10,12],"ivs":[15,15,15,15,15,15],"nature":24,"moveset":[{"moveId":424,"ppUsed":0,"ppUp":0},{"moveId":481,"ppUsed":0,"ppUp":0},{"moveId":45,"ppUsed":0,"ppUp":0},{"moveId":43,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":4,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":9,"isTerastallized":false,"stellarTypesBoosted":[],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"events":[{"type":"command","wave":1,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"command","wave":1,"turn":2,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"interaction","seq":0,"kind":"reward","choice":4},{"type":"interaction","seq":1,"kind":"reward","choice":2},{"type":"command","wave":2,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":1,"target":2}},{"type":"interaction","seq":2,"kind":"reward","choice":1},{"type":"interaction","seq":3,"kind":"reward","choice":1},{"type":"interaction","seq":4,"kind":"me","choice":1},{"type":"interaction","seq":5,"kind":"reward","choice":0},{"type":"interaction","seq":6,"kind":"skip","choice":-1},{"type":"interaction","seq":7,"kind":"biome","choice":12}],"endState":{"waveIndex":6,"money":3600,"party":[{"species":906,"level":7,"hp":24,"maxHp":24}]},"checkpoint":{"wave":1,"seed":"078QB856lSajODFH0ijEv0ah","party":[{"id":1788978215,"player":true,"species":906,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":19,"stats":[24,15,13,15,12,15],"ivs":[15,15,15,15,15,15],"nature":0,"moveset":[{"moveId":39,"ppUsed":0,"ppUp":0},{"moveId":154,"ppUsed":0,"ppUp":0},{"moveId":468,"ppUsed":0,"ppUp":0},{"moveId":5029,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":906,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":11,"isTerastallized":false,"stellarTypesBoosted":[11,0],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,-1,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":215,"targets":[0],"result":1,"useMode":4},{"move":5029,"targets":[2],"result":1,"useMode":1},{"move":5029,"targets":[2],"result":1,"useMode":1},{"move":215,"targets":[0],"result":1,"useMode":4},{"move":154,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":4132766198,"player":true,"species":4,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":128,"levelExp":0,"gender":0,"hp":20,"stats":[20,10,10,12,10,12],"ivs":[15,15,15,15,15,15],"nature":24,"moveset":[{"moveId":424,"ppUsed":0,"ppUp":0},{"moveId":481,"ppUsed":0,"ppUp":0},{"moveId":45,"ppUsed":0,"ppUp":0},{"moveId":43,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":4,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":9,"isTerastallized":false,"stellarTypesBoosted":[],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"modifiers":[{"player":true,"typeId":"MAP","args":[],"stackCount":1,"className":"MapModifier"}],"money":1200,"pokeballCounts":{"0":5,"1":0,"2":0,"3":0,"4":0}}}
