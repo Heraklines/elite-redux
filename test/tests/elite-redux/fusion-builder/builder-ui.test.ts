@@ -78,4 +78,46 @@ describe("Fusion Builder M5: builder screen handler", () => {
     expect(calls.confirm).toHaveLength(0);
     expect(handler.getSession()).not.toBeNull();
   });
+
+  // The reward screen opens the next surface with setModeWithoutClear, which never clears this handler.
+  async function openWithoutClearNext(next: "cancel" | "confirm") {
+    await game.classicMode.startBattle(SpeciesId.MACHOP, SpeciesId.GASTLY);
+    const [base, partner] = game.scene.getPlayerParty();
+    const ui = game.scene.ui;
+    let next$: Promise<void> | null = null;
+    const go = () => {
+      next$ = ui.setModeWithoutClear(UiMode.MESSAGE);
+    };
+    await ui.setMode(UiMode.FUSION_BUILDER, {
+      base,
+      partner,
+      item: "dna",
+      itemName: "DNA Splicer",
+      onConfirm: go,
+      onCancel: go,
+    });
+    const handler = ui.getHandler<FusionBuilderUiHandler>();
+    const container = (handler as unknown as { container: Phaser.GameObjects.Container }).container;
+    expect(container.visible).toBe(true);
+    if (next === "cancel") {
+      handler.processInput(Button.CANCEL);
+    } else {
+      handler.processInput(Button.MENU);
+      handler.processInput(Button.ACTION);
+    }
+    await next$;
+    return { container, ui };
+  }
+
+  it("B hides the builder before the next screen opens", async () => {
+    const { container, ui } = await openWithoutClearNext("cancel");
+    expect(container.visible).toBe(false);
+    expect(ui.getMode()).toBe(UiMode.MESSAGE);
+  });
+
+  it("confirming hides the builder before the next screen opens", async () => {
+    const { container, ui } = await openWithoutClearNext("confirm");
+    expect(container.visible).toBe(false);
+    expect(ui.getMode()).toBe(UiMode.MESSAGE);
+  });
 });

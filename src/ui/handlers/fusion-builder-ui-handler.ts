@@ -159,6 +159,16 @@ export class FusionBuilderUiHandler extends UiHandler {
     this.confirm = null;
   }
 
+  /**
+   * Hide the builder before handing off. The openers reach the next screen with setModeWithoutClear
+   * (reward party surface), which never clears this handler, so it stayed drawn on top.
+   */
+  private leave(next: (launch: FusionBuilderLaunch) => void): void {
+    const launch = this.launch!;
+    this.clear();
+    next(launch);
+  }
+
   /** Test hook: the live session. */
   getSession(): FusionBuilderSession | null {
     return this.session;
@@ -202,7 +212,7 @@ export class FusionBuilderUiHandler extends UiHandler {
           this.render();
           return true;
         }
-        this.launch!.onCancel();
+        this.leave(l => l.onCancel());
         return true;
       }
       case "askFuse": {
@@ -249,11 +259,12 @@ export class FusionBuilderUiHandler extends UiHandler {
     if (button === Button.ACTION || button === Button.SUBMIT) {
       if (confirm.cursor === 0 && confirm.leave) {
         ui.playSelect();
-        this.launch!.onCancel();
+        this.leave(l => l.onCancel());
       } else if (confirm.cursor === 0) {
         ui.playSelect();
         const build = this.session!.currentBuild();
-        this.launch!.onConfirm(build, this.session!.swapped);
+        const swapped = this.session!.swapped;
+        this.leave(l => l.onConfirm(build, swapped));
       } else {
         this.confirm = null;
         this.render();
