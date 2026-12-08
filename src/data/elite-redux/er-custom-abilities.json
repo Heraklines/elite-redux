@@ -1383,6 +1383,142 @@
     "rules": [],
     "version": 2
   },
+  "supreme-victory-star": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 249,
+            "attrIndex": 0,
+            "attrType": "AllyMoveCategoryPowerBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 249,
+            "attrIndex": 0,
+            "attrType": "AllyMoveCategoryPowerBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 249,
+          "attrIndex": 0,
+          "attrType": "AllyMoveCategoryPowerBoostAbAttr"
+        },
+        "key": "a249-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 162,
+            "attrIndex": 0,
+            "attrType": "StatMultiplierAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 162,
+            "attrIndex": 0,
+            "attrType": "StatMultiplierAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 162,
+          "attrIndex": 0,
+          "attrType": "StatMultiplierAbAttr"
+        },
+        "key": "a162-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 162,
+            "attrIndex": 1,
+            "attrType": "AllyStatMultiplierAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 162,
+            "attrIndex": 1,
+            "attrType": "AllyStatMultiplierAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 162,
+          "attrIndex": 1,
+          "attrType": "AllyStatMultiplierAbAttr"
+        },
+        "key": "a162-1",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 162,
+            "attrIndex": 2,
+            "attrType": "AiMovegenMoveStatsAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 162,
+            "attrIndex": 2,
+            "attrType": "AiMovegenMoveStatsAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 162,
+          "attrIndex": 2,
+          "attrType": "AiMovegenMoveStatsAbAttr"
+        },
+        "key": "a162-2",
+        "prerequisiteHooks": []
+      }
+    ],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.raise-crit-stage",
+            "params": {
+              "stages": 1
+            }
+          }
+        ],
+        "if": [],
+        "key": "scope-lens-r1",
+        "when": {
+          "block": "calc.crit-stage"
+        }
+      }
+    ],
+    "description": "Boosts the user's and their ally's accuracy by 1.2x when active in a double battle. Allies next to the Pokémon in battle deal 30% increased damage. Raise crit stage by 1 on damage calculation.",
+    "flags": {},
+    "generation": 9,
+    "id": 20029,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Supreme Victory Star",
+    "rules": [],
+    "version": 2
+  },
   "tyrant-king": {
     "componentRules": [],
     "composition": [
