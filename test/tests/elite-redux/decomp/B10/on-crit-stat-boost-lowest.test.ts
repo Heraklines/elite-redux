@@ -141,4 +141,21 @@ describe("B10: crit boosts the lowest stats (OnCritStatBoostLowestAbAttr)", () =
       globalScene.currentBattle.turn = turn;
     }
   });
+
+  it("a new wave frees the turn memory even at the same turn number", async () => {
+    const { holder, foe } = await startWorld(phaserGame);
+    const attr = site().attr as unknown as OnCritStatBoostLowestAbAttr;
+    vi.spyOn(globalScene.phaseManager, "unshiftNew").mockImplementation((() => undefined) as never);
+    forgetTurn(holder);
+    foe.turnData.attacksReceived = [{ critical: true } as never];
+    attr.apply(paramsOf(holder, foe));
+    expect(attr.canApply(paramsOf(holder, foe))).toBe(false);
+    const wave = globalScene.currentBattle.waveIndex;
+    globalScene.currentBattle.waveIndex = wave + 1;
+    try {
+      expect(attr.canApply(paramsOf(holder, foe))).toBe(true);
+    } finally {
+      globalScene.currentBattle.waveIndex = wave;
+    }
+  });
 });
