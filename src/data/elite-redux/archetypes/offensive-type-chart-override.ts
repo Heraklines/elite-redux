@@ -114,11 +114,18 @@ export class OffensiveTypeChartOverrideAbAttr extends AbAttr {
    * = 1.0, NOT 2.0. The old code set `multi.value = newMultiplier` outright, which
    * made every dual-type-with-Rock target take super-effective Fire damage.
    */
-  public fire(moveType: PokemonType, defenderTypes: readonly PokemonType[], multi: NumberHolder): void {
+  public fire(
+    moveType: PokemonType,
+    defenderTypes: readonly PokemonType[],
+    multi: NumberHolder,
+    weightOf: (type: PokemonType) => number = () => 1,
+  ): void {
     for (const rule of this.rules) {
       if (rule.attackType !== moveType || !defenderTypes.includes(rule.defenderType)) {
         continue;
       }
+      // A Fusion Builder doubled type counts twice: both the natural factor and its replacement.
+      const weight = weightOf(rule.defenderType);
       const natural = getTypeDamageMultiplier(moveType, rule.defenderType);
       if (natural === 0) {
         // Immunity (natural 0x): can't divide it back out, and the 0 has already
@@ -132,13 +139,13 @@ export class OffensiveTypeChartOverrideAbAttr extends AbAttr {
             consumed = true;
             continue;
           }
-          rest *= getTypeDamageMultiplier(moveType, dt);
+          rest *= getTypeDamageMultiplier(moveType, dt) ** weightOf(dt);
         }
-        multi.value = rest * rule.newMultiplier;
+        multi.value = rest * rule.newMultiplier ** weight;
       } else {
         // Swap out the matched type's natural component for newMultiplier while
         // preserving every other multiplier already folded into `multi.value`.
-        multi.value = (multi.value / natural) * rule.newMultiplier;
+        multi.value = (multi.value / natural ** weight) * rule.newMultiplier ** weight;
       }
       return;
     }

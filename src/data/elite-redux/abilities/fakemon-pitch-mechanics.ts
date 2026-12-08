@@ -2022,6 +2022,7 @@ export class MiracleBladeTypeChartAbAttr extends AbAttr {
     multi: NumberHolder,
     moveType?: PokemonType,
     user?: Pokemon | null,
+    weightOf: (type: PokemonType) => number = () => 1,
   ): void {
     if (!gatedCanApply<MiracleBladeGateParams>(this, { move, defenderTypes, user })) {
       return;
@@ -2039,12 +2040,14 @@ export class MiracleBladeTypeChartAbAttr extends AbAttr {
           consumed = true;
           continue;
         }
-        rest *= getTypeDamageMultiplier(moveType, defenderType);
+        rest *= getTypeDamageMultiplier(moveType, defenderType) ** weightOf(defenderType);
       }
-      multi.value = rest * this.factor;
+      multi.value = rest * this.factor ** weightOf(this.defenderType);
       return;
     }
-    multi.value = (multi.value / natural) * this.factor;
+    // A Fusion Builder doubled type counts twice: both the natural factor and its replacement.
+    const weight = weightOf(this.defenderType);
+    multi.value = (multi.value / natural ** weight) * this.factor ** weight;
   }
 }
 

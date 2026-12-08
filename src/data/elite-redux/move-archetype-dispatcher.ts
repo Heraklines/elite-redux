@@ -443,7 +443,7 @@ export class BestEffectivenessChartOverrideAttr extends ErSuperEffectiveVsTypeAt
 
   public override apply(
     _user: Pokemon,
-    _target: Pokemon,
+    target: Pokemon,
     _move: Move,
     args: [multiplier: NumberHolder, types: readonly PokemonType[], moveType: PokemonType],
   ): boolean {
@@ -455,7 +455,7 @@ export class BestEffectivenessChartOverrideAttr extends ErSuperEffectiveVsTypeAt
     for (const attackType of this.attackTypes) {
       let combined = 1;
       for (const defenderType of types) {
-        combined *= getTypeDamageMultiplier(attackType, defenderType);
+        combined *= getTypeDamageMultiplier(attackType, defenderType) ** target.getDefenderTypeWeight(defenderType);
       }
       if (combined > best) {
         best = combined;

@@ -7486,7 +7486,7 @@ export type { MoveTypeChartOverrideAttr };
 export class FreezeDryAttr extends MoveTypeChartOverrideAttr {
   public override apply(
     _user: Pokemon,
-    _target: Pokemon,
+    target: Pokemon,
     _move: Move,
     args: [multiplier: NumberHolder, types: readonly PokemonType[], moveType: PokemonType],
   ): boolean {
@@ -7496,8 +7496,9 @@ export class FreezeDryAttr extends MoveTypeChartOverrideAttr {
     }
 
     // Replace whatever the prior "normal" water effectiveness was with a guaranteed 2x multi
+    // (a Fusion Builder doubled Water counts that factor twice, on both sides)
     const normalEff = getTypeDamageMultiplier(moveType, PokemonType.WATER);
-    multiplier.value *= 2 / normalEff;
+    multiplier.value *= (2 / normalEff) ** target.getDefenderTypeWeight(PokemonType.WATER);
     return true;
   }
 }
