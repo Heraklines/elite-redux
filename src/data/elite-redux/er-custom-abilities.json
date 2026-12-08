@@ -149,6 +149,145 @@
     "rules": [],
     "version": 1
   },
+  "blinding-one": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5304,
+            "attrIndex": 0,
+            "attrType": "ChanceDodgeAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5304,
+            "attrIndex": 0,
+            "attrType": "ChanceDodgeAbAttr",
+            "parameterOverrides": {
+              "chance": 25
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5304,
+          "attrIndex": 0,
+          "attrType": "ChanceDodgeAbAttr"
+        },
+        "key": "a5304-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 26,
+            "attrIndex": 0,
+            "attrType": "AttackTypeImmunityAbAttr",
+            "kind": "holder"
+          },
+          {
+            "abilityId": 26,
+            "attrIndex": 0,
+            "attrType": "AttackTypeImmunityAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 26,
+            "attrIndex": 0,
+            "attrType": "AttackTypeImmunityAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 26,
+          "attrIndex": 0,
+          "attrType": "AttackTypeImmunityAbAttr"
+        },
+        "key": "a26-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 26,
+            "attrIndex": 1,
+            "attrType": "MoveTypePowerBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 26,
+            "attrIndex": 1,
+            "attrType": "MoveTypePowerBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 26,
+          "attrIndex": 1,
+          "attrType": "MoveTypePowerBoostAbAttr"
+        },
+        "key": "a26-1",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 26,
+            "attrIndex": 2,
+            "attrType": "AbilityStudioSourceAbilityAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 26,
+          "attrIndex": 2,
+          "attrType": "AbilityStudioSourceAbilityAbAttr"
+        },
+        "key": "a26-2",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 5072,
+            "attrIndex": 3,
+            "attrType": "EnemyMinDamageRollAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5072,
+          "attrIndex": 3,
+          "attrType": "EnemyMinDamageRollAbAttr"
+        },
+        "key": "a5072-3",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "25% to evade single target attacks, Immune to ground type attacks, Enemy attacks deal minimum damage.",
+    "flags": {},
+    "generation": 9,
+    "id": 20031,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Blinding One",
+    "rules": [],
+    "version": 1
+  },
   "convergence": {
     "componentRules": [
       {
