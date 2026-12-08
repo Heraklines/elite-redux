@@ -1424,6 +1424,102 @@
     "rules": [],
     "version": 2
   },
+  "singularity": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.clear-weather",
+            "params": {
+              "keepExtreme": false
+            }
+          },
+          {
+            "block": "effect.set-terrain",
+            "params": {
+              "terrain": "NONE"
+            }
+          }
+        ],
+        "if": [],
+        "key": "clear-field",
+        "when": {
+          "block": "event.on-entry"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.heal-fraction-of-max-hp",
+            "params": {
+              "denominator": 16
+            }
+          }
+        ],
+        "if": [],
+        "key": "recover",
+        "when": {
+          "block": "event.end-of-turn"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.trap-foe"
+          }
+        ],
+        "if": [],
+        "key": "trap-foes",
+        "when": {
+          "block": "calc.trap-check"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "block": "side.is",
+            "params": {
+              "kind": "foe"
+            }
+          },
+          {
+            "block": "move.flag",
+            "params": {
+              "flag": "PULSE_MOVE"
+            }
+          }
+        ],
+        "key": "block-pulses",
+        "when": {
+          "block": "calc.move-immunity"
+        }
+      }
+    ],
+    "description": "On entry, clears weather and terrain. Restores 1/16 max HP each turn, traps susceptible foes, and blocks opposing pulse moves.",
+    "flags": {
+      "uncopiable": true,
+      "unreplaceable": true,
+      "unsuppressable": true
+    },
+    "generation": 9,
+    "id": 20036,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Singularity",
+    "rules": [],
+    "version": 2
+  },
   "speed-boost-edited": {
     "componentRules": [
       {
