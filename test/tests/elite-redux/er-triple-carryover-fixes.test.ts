@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// Triple-battle carry-over bugs from a staging playtest:
+// Triple-battle carry-over bugs:
 //  - the 3rd player mon's name vanished from messages (", used Growl!");
 //  - a triple's lead stayed off-centre in the next single battle;
 //  - Honey Gather from the bench (pays out, just with no banner).
