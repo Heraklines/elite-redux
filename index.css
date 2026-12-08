@@ -218,7 +218,7 @@ input:-internal-autofill-selected {
     [data-ui-mode="BALL"]
   ):not([data-ui-mode="TARGET_SELECT"]):not([data-ui-mode="MODIFIER_SELECT"]):not(
     [data-ui-mode="SHOWDOWN_SET_EDITOR"]
-  )
+  ):not([data-ui-mode="FUSION_BUILDER"])
   #apadStats {
   display: none;
 }
@@ -265,7 +265,8 @@ input:-internal-autofill-selected {
     [data-ui-mode="RUN_INFO"],
     [data-ui-mode="SHOWDOWN_TEAM_MENU"],
     [data-ui-mode="SHOWDOWN_SET_EDITOR"],
-    [data-ui-mode="MOODY_LEDGER"]
+    [data-ui-mode="MOODY_LEDGER"],
+    [data-ui-mode="FUSION_BUILDER"]
   )
   #apadCycleShiny,
 #touchControls:not(.config-mode):not(
@@ -291,7 +292,8 @@ input:-internal-autofill-selected {
     [data-ui-mode="STARTER_SELECT"],
     [data-ui-mode="POKEDEX"],
     [data-ui-mode="POKEDEX_PAGE"],
-    [data-ui-mode="SHOWDOWN_TEAM_MENU"]
+    [data-ui-mode="SHOWDOWN_TEAM_MENU"],
+    [data-ui-mode="FUSION_BUILDER"]
   )
   #apadCycleTera {
   display: none;

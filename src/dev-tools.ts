@@ -17,6 +17,7 @@
 // =============================================================================
 
 import type { BattleScene } from "#app/battle-scene";
+import { fusionDev } from "#app/dev-tools/fusion-dev";
 import { getGameMode } from "#app/game-mode";
 import defaultOverrides from "#app/overrides";
 import { allSpecies } from "#data/data-lists";
@@ -58,6 +59,8 @@ export function installDevTools(scene: BattleScene): void {
     },
     UiMode,
     SpeciesId,
+    /** Fusion Builder helpers: grant(8|12|15), event(), fuse(slotA, slotB, budget), menu(). */
+    fusion: fusionDev,
 
     /** Resolve a species by id / enum-key / display name. */
     species: resolveSpecies,

@@ -116,7 +116,7 @@
       "description": "Causes certain Pokémon to change form."
     },
     "FusePokemonModifierType": {
-      "description": "Combines two Pokémon (transfers Ability, splits base stats and types, shares move pool)."
+      "description": "Fuse two Pokémon with a builder worth {{budget}} points."
     },
     "TerastallizeModifierType": {
       "name": "{{teraType}} Tera Shard",
@@ -252,6 +252,10 @@
     "IV_SCANNER": { "name": "IV Scanner", "description": "Enables scanning the IVs of wild Pokémon." },
 
     "DNA_SPLICERS": { "name": "DNA Splicers" },
+
+    "SCRAP_SPLICERS": { "name": "Scrap Splicer" },
+
+    "SPLICER_MACHINE": { "name": "Splicer Machine" },
 
     "MINI_BLACK_HOLE": { "name": "Mini Black Hole" },
 

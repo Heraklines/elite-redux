@@ -58,6 +58,17 @@ import { getDailyEventSeedBoss, isDailyForcedWaveHiddenAbility } from "#data/dai
 import { isDailyEventSeed, isDailyFinalBoss } from "#data/daily-seed/daily-seed-utils";
 import { isDamageNullified } from "#data/damage-nullification";
 import { allAbilities, allMoves } from "#data/data-lists";
+import {
+  type ErFusionBuild,
+  type FusionPair,
+  type FusionRef,
+  fusionMovePolicy,
+  fusionStatValue,
+  makeFusionHalf,
+  resolveFusionInnateEntries,
+  resolveFusionTypes,
+  sanitizeErFusionBuild,
+} from "#data/elite-redux/fusion-builder";
 import { erBadSpliceOnLeaveField } from "#data/elite-redux/abilities/bad-splice";
 import {
   hasMultiHeadedAttr,
@@ -492,6 +503,18 @@ interface RandomizableAvalancheAbilitySlot {
   readonly key: string;
   readonly ability: Ability;
 }
+/** Override-map key for a Fusion Builder kept innate 4 to 6 (ER slot 4 to 6); kept apart from Avalanche keys. */
+function builtExtraOverrideKey(slot: number): string {
+  return `built:${slot}`;
+}
+
+/** Drop randomizer overrides of kept innates 4 to 6: they belong to one build and must not carry into the next. */
+function clearBuiltExtraOverrides(data: CustomPokemonData): void {
+  for (const slot of [4, 5, 6]) {
+    delete data.erAvalancheAbilityOverrides[builtExtraOverrideKey(slot)];
+  }
+}
+
 const randomizableAvalancheAbilitySlots = new WeakMap<Pokemon, readonly RandomizableAvalancheAbilitySlot[]>();
 /** True while `cancel.airborne` is being answered, so a rule that asks "am I grounded?" does not recurse. */
 let erAirborneCheckActive = false;
@@ -594,6 +617,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public fusionLuck: number;
   public fusionCustomPokemonData: CustomPokemonData | null;
   public fusionTeraType: PokemonType;
+  /** ER Fusion Builder build; `null` = legacy fusion rules. Only honoured while `fusionSpecies` is set. */
+  public erFusionBuild: ErFusionBuild | null = null;
 
   public customPokemonData: CustomPokemonData = new CustomPokemonData();
 
@@ -618,6 +643,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
   /** The position of this Pokémon on the field */
   public fieldPosition: FieldPosition;
+  /** Side capacity the sprite's current offset was laid out for (offsets differ per battle format). */
+  private fieldLayoutCapacity: number | undefined;
 
   public maskEnabled: boolean;
   public maskSprite: Phaser.GameObjects.Sprite | null;
@@ -713,6 +740,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.fusionLuck = dataSource.fusionLuck;
       this.fusionCustomPokemonData = dataSource.fusionCustomPokemonData;
       this.fusionTeraType = dataSource.fusionTeraType;
+      this.erFusionBuild = this.fusionSpecies ? sanitizeErFusionBuild(dataSource.erFusionBuild) : null;
       this.usedTMs = dataSource.usedTMs ?? [];
       this.customPokemonData = new CustomPokemonData(dataSource.customPokemonData);
       this.teraType = dataSource.teraType;
@@ -2069,12 +2097,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // Triple+: thin the stacked bars and shift them off the sprites (player down, enemy up).
       this.battleInfo.applyTripleThin(sideCapacity, this.isPlayer());
 
-      if (fieldPosition === this.fieldPosition) {
+      // The sprite moves by a relative delta, so the old offset must use the format it was laid out
+      // for: a triple's LEFT lead entering a single otherwise moved only 32 of its 58 px and stayed off-centre.
+      // A sprite never placed yet sits at the constructor's spot, the single-battle centre.
+      const oldCapacity = this.fieldLayoutCapacity ?? 1;
+      this.fieldLayoutCapacity = sideCapacity;
+      if (fieldPosition === this.fieldPosition && oldCapacity === sideCapacity) {
         resolve();
         return;
       }
 
-      const initialOffset = this.getFieldPositionOffset();
+      const initialOffset = fieldSpriteOffset(this.fieldPosition, oldCapacity, this.isPlayer());
 
       this.fieldPosition = fieldPosition;
 
@@ -2106,6 +2139,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           subTag.sprite.x += relX;
           subTag.sprite.y += relY;
         }
+        resolve(); // the instant path never resolved, so awaiting it hung
       }
     });
   }
@@ -2505,8 +2539,12 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       const fusionBaseStats = this.getFusionSpeciesForm(true).baseStats.slice(0);
       applyChallenges(ChallengeType.FLIP_STAT, this, fusionBaseStats);
 
+      const statGrade = this.getErFusionBuild()?.grades[2];
       for (const s of PERMANENT_STATS) {
-        baseStats[s] = Math.ceil((baseStats[s] + fusionBaseStats[s]) / 2);
+        baseStats[s] =
+          statGrade === undefined
+            ? Math.ceil((baseStats[s] + fusionBaseStats[s]) / 2)
+            : fusionStatValue(statGrade, baseStats[s], fusionBaseStats[s]);
       }
     } else if (globalScene.gameMode.isSplicedOnly) {
       for (const s of PERMANENT_STATS) {
@@ -2844,6 +2882,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         }
       }
     }
+    // ER Fusion Builder Moves grade A: the partner half's unlocked egg moves too.
+    if (this.fusionSpecies && this.getErFusionMovePolicy()?.partnerEggMoves) {
+      const partnerRoot = this.fusionSpecies.getRootSpeciesId(true);
+      if (partnerRoot in speciesEggMoves && partnerRoot !== species) {
+        for (let i = 0; i < 4; i++) {
+          if (globalScene.gameData.starterData[partnerRoot]?.eggMoves & (1 << i)) {
+            moves.push(speciesEggMoves[partnerRoot][i]);
+          }
+        }
+      }
+    }
     return moves;
   }
 
@@ -2869,7 +2918,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       .map(m => (Array.isArray(m) ? m[1] : m));
     const rootSpeciesId =
       this.metSpecies in speciesEggMoves ? this.metSpecies : this.getSpeciesForm(true).getRootSpeciesId(true);
-    const eggMoves: MoveId[] = speciesEggMoves[rootSpeciesId] ?? [];
+    const eggMoves: MoveId[] = [...(speciesEggMoves[rootSpeciesId] ?? [])];
+    if (this.fusionSpecies && this.getErFusionMovePolicy()?.partnerEggMoves) {
+      eggMoves.push(...(speciesEggMoves[this.fusionSpecies.getRootSpeciesId(true)] ?? []));
+    }
     // Level-up moves up to the CURRENT level only (the "not learned from
     // level up yet" exception), same source the Memory Mushroom uses.
     const reachedLevelMoves = this.getLearnableLevelMoves();
@@ -2891,6 +2943,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     if (Array.isArray(this.usedTMs) && this.usedTMs.length > 0) {
       levelMoves = this.usedTMs.filter(m => !levelMoves.includes(m)).concat(levelMoves);
+    }
+    // ER Fusion Builder Moves grade D: the picked partner moves stay in the relearn pool.
+    const erPicks = this.getErFusionBuild();
+    if (erPicks && this.getErFusionMovePolicy()?.offerNow === "picks") {
+      levelMoves = levelMoves.concat(erPicks.moves);
     }
     // Dedupe by moveId AND drop already-known moves. A move can sit in BOTH the
     // (ER-expanded) level-up learnset and the egg-move pool - e.g. Drifloon's
@@ -3004,6 +3061,67 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   /**
    * Helper to {@linkcode getTypes} that handles computing a Pokemon's normal typing.
    */
+  /** The Fusion Builder build, honoured only while this mon is fused. `null` = legacy fusion rules. */
+  public getErFusionBuild(): ErFusionBuild | null {
+    return this.fusionSpecies ? this.erFusionBuild : null;
+  }
+
+  /**
+   * ER Fusion Builder doubled type (grade A types): the one type this mon counts twice, or `null`.
+   * Off while Terastallized (the tera typing wins) and whenever an in-battle type change is active
+   * (`summonData.types`: Soak, Roost, Transform, Camouflage, Color Change and so on).
+   */
+  public getDoubledType(): PokemonType | null {
+    const build = this.getErFusionBuild();
+    if (!build?.doubled || this.isTerastallized || this.summonData.types.length > 0) {
+      return null;
+    }
+    return resolveFusionTypes(this.getFusionPair()!, build).doubled;
+  }
+
+  /** Times a defending type counts in the type chart: 2 for the doubled type, else 1. */
+  public getDefenderTypeWeight(type: PokemonType): 1 | 2 {
+    return type === this.getDoubledType() ? 2 : 1;
+  }
+
+  /** Evolution 3 -> 2 abilities: the build's ability pick follows the half's index remap. */
+  public remapErFusionAbilityRef(half: 0 | 1, preEvoAbilityCount: number, abilityCount: number): void {
+    const build = this.getErFusionBuild();
+    if (build?.ability?.[0] === half && build.ability[1] === 2 && preEvoAbilityCount === 3 && abilityCount === 2) {
+      build.ability = [half, 1];
+    }
+  }
+
+  /** Move rules of the build's Moves grade; `null` = legacy (today's code path everywhere). */
+  public getErFusionMovePolicy() {
+    const build = this.getErFusionBuild();
+    return build ? fusionMovePolicy(build.grades[3]) : null;
+  }
+
+  /** ER Fusion Builder: both halves as the rules engine reads them (current species + form). `null` if not fused. */
+  public getFusionPair(): FusionPair | null {
+    if (!this.fusionSpecies) {
+      return null;
+    }
+    return {
+      base: makeFusionHalf(
+        this.getSpeciesForm(true),
+        this.species,
+        this.formIndex,
+        this.abilityIndex,
+        this.customPokemonData.types,
+      ),
+      partner: makeFusionHalf(
+        this.getFusionSpeciesForm(true),
+        this.fusionSpecies,
+        this.fusionFormIndex,
+        this.fusionAbilityIndex,
+        this.fusionCustomPokemonData?.types,
+      ),
+      allowed: id => !allAbilities[id]?.hasAttr("NoFusionAbilityAbAttr"),
+    };
+  }
+
   private getBaseTypes(ignoreOverride = false, useIllusion = false): PokemonType[] {
     if (!ignoreOverride && this.summonData.types.length > 0 && (!this.summonData.illusion || !useIllusion)) {
       return this.summonData.types;
@@ -3011,6 +3129,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
     const speciesForm = this.getSpeciesForm(ignoreOverride, useIllusion);
     const fusionSpeciesForm = this.getFusionSpeciesForm(ignoreOverride, useIllusion);
+
+    // ER Fusion Builder: a build replaces the legacy "base type1 + partner type2" rule.
+    const erBuild = fusionSpeciesForm && !(useIllusion && this.summonData.illusion) ? this.getErFusionBuild() : null;
+    if (erBuild) {
+      const { types } = resolveFusionTypes(this.getFusionPair()!, erBuild);
+      return types.length > 1 ? types : [types[0], PokemonType.UNKNOWN];
+    }
 
     // TODO: This `map` call is only needed due to the fact that these arrays use -1 as defaults
     const customTypes = this.customPokemonData.types.map(t => (t === PokemonType.UNKNOWN ? undefined : t));
@@ -3121,6 +3246,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
     let abilityId = this.getSpeciesForm(ignoreOverride).getAbility(this.abilityIndex);
+    const erAbilityRef = this.getErFusionBuild()?.ability;
+    if (erAbilityRef) {
+      // ER Fusion Builder ability pick: a ref into one half's current form, so evolution follows.
+      const half = erAbilityRef[0] === 0 ? this.getSpeciesForm(ignoreOverride) : this.getFusionSpeciesForm(ignoreOverride);
+      const picked = half?.getAbility(erAbilityRef[1]);
+      if (picked != null && picked !== AbilityId.NONE) {
+        abilityId = picked;
+      }
+    }
     if (abilityId === AbilityId.NONE) {
       abilityId = this.species.ability1;
     }
@@ -3229,11 +3363,21 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (slot0 === null) {
       slot0 = derivedIds[0] === AbilityId.NONE ? null : allAbilities[derivedIds[0]];
     }
+    // ER Fusion Builder: kept innates 4 to 6 (list entries 3 to 5), in front of Avalanche / gift extras.
+    // While transformed, the copied target's entries 4 to 6 replace this mon's own kept innates.
+    const transformOverride = this.summonData.passiveAbilities;
+    const builtExtraIds = transformOverride
+      ? transformOverride.slice(3).map(abilityId => abilityId ?? AbilityId.NONE)
+      : (this.erFusionInnateIds() ?? []).slice(3).map((abilityId, i) => {
+          if (globalScene?.gameMode?.isFun && getFunModeConfig().randomizeAbilities) {
+            return getFunRandomAbilityId(this.id, i + 6) ?? abilityId;
+          }
+          return this.getBuiltExtraOverride(i + 3) ?? abilityId;
+        });
 
     // Apply transform override (`summonData.passiveAbilities`) per-slot. A slot
     // override of `undefined` means "no override for this slot" (keep derived).
     // A slot override of `AbilityId.NONE` means "explicitly empty this slot".
-    const transformOverride = this.summonData.passiveAbilities;
     const customSlot1 = this.getAbilityOverrideForSlot(2);
     const customSlot2 = this.getAbilityOverrideForSlot(3);
     const slot1Id = customSlot1 ?? transformOverride?.[1] ?? derivedIds[1];
@@ -3259,6 +3403,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       slot1Id === AbilityId.NONE ? null : allAbilities[slot1Id],
       slot2Id === AbilityId.NONE ? null : allAbilities[slot2Id],
     ];
+    for (const abilityId of builtExtraIds) {
+      slots.push(abilityId === AbilityId.NONE ? null : (allAbilities[abilityId] ?? null));
+    }
     const presentIds = new Set(slots.flatMap(ability => (ability ? [ability.id] : [])));
     const appendUniqueAbility = (ability: Ability | null | undefined): boolean => {
       if (!ability || presentIds.has(ability.id)) {
@@ -3276,22 +3423,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     for (const abilityId of getMoodyCoordinatorExtraAbilityIds(this.id)) {
       appendUniqueAbility(allAbilities[abilityId]);
     }
-    if (globalScene?.gameMode?.isFun && getFunModeConfig().allInOne) {
-      const activeId = this.getAbility().id;
-      const speciesForm = this.getSpeciesForm();
-      const choiceIds = [speciesForm.ability1, speciesForm.ability2, speciesForm.abilityHidden];
-      for (let idx = 0; idx < choiceIds.length; idx++) {
-        let abilityId = choiceIds[idx];
-        if (abilityId === AbilityId.NONE) {
-          continue;
-        }
-        if (getFunModeConfig().randomizeAbilities) {
-          abilityId = getFunRandomAbilityId(this.id, idx) ?? abilityId;
-        }
-        if (abilityId !== activeId) {
-          appendUniqueAbility(allAbilities[abilityId]);
-        }
-      }
+    for (const abilityId of this.getAllInOneAbilityIds()) {
+      appendUniqueAbility(allAbilities[abilityId]);
     }
     const avalancheSlots: RandomizableAvalancheAbilitySlot[] = [];
     const resolveAvalancheAbility = (key: string, fallbackId: AbilityId): Ability => {
@@ -3299,7 +3432,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return (overrideId == null ? undefined : allAbilities[overrideId]) ?? allAbilities[fallbackId];
     };
     if (globalScene?.gameMode?.isFun && getFunModeConfig().abilityAvalanche) {
-      const excludedIds = [this.getAbility().id, ...presentIds];
+      const excludedIds = [this.getAbility().id, ...presentIds, this.customPokemonData.erProdigalAbility as AbilityId];
       const avalancheIds = new Set<AbilityId>();
       for (const [index, generatedId] of getFunAbilityAvalancheIds(
         this.id,
@@ -3318,7 +3451,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       funAvalancheAbilityIds.delete(this);
     }
     if (isErEndlessContinuationActive()) {
-      const excludedIds = [this.getAbility().id, ...presentIds];
+      const excludedIds = [this.getAbility().id, ...presentIds, this.customPokemonData.erProdigalAbility as AbilityId];
       const wave = globalScene.currentBattle?.waveIndex ?? 1;
       const count = this.isPlayer() ? getErEndlessPlayerAvalancheCount(wave) : getErEndlessEnemyAvalancheCount(wave);
       const avalancheIds = new Set<AbilityId>();
@@ -3362,6 +3495,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     for (const giftId of getErSharedGiftAbilityIdsFor(this)) {
       appendUniqueAbility(allAbilities[giftId]);
     }
+    const prodigalId = this.customPokemonData.erProdigalAbility;
+    if (prodigalId > 0) {
+      appendUniqueAbility(allAbilities[prodigalId]);
+    }
     return slots;
   }
 
@@ -3384,7 +3521,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const endlessIndexes = endlessAvalancheAbilityIndexes.get(this);
     const rotatingAvalanche = hasErEndlessRift("rotating-avalanche");
     const activeAvalancheGroup = Math.max(0, (globalScene.currentBattle?.turn ?? 1) - 1) % 4;
-    const enemySlotLimit = getEnemyPassiveSlotLimit(this);
+    // Only a Fusion Builder mon (4+ kept innates) lifts the limit; the enemy level ramp stays for everyone else.
+    const enemySlotLimit = Math.max(
+      getEnemyPassiveSlotLimit(this),
+      this.getBaseInnateSlotCount() > 3 ? this.getBaseInnateSlotCount() : 0,
+    );
     for (let slot = 0; slot < passiveAbilities.length; slot++) {
       const ability = passiveAbilities[slot];
       if (!ability) {
@@ -3397,7 +3538,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           continue;
         }
       }
-      const isAlwaysOnExtraSlot = slot >= 3;
+      const isAlwaysOnExtraSlot = slot >= this.getBaseInnateSlotCount();
       const isFormChangeDriver = this.abilityDrivesFormChange(ability);
       if (!isAlwaysOnExtraSlot && slot >= enemySlotLimit && !isFormChangeDriver) {
         continue;
@@ -3461,10 +3602,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   public getAbilitySlots(): { slot: number; ability: Ability }[] {
     const slots: { slot: number; ability: Ability }[] = [{ slot: 0, ability: this.getAbility() }];
-    // Only the 3 real innate slots are selectable — the ER Black Shiny GIFT
-    // (appended past index 2 by getPassiveAbilities) must NEVER be targetable
-    // by the Ability Randomizer (maintainer rule, #349).
-    const passives = this.getPassiveAbilities().slice(0, 3);
+    // Only the real innate slots (3, or up to 6 for a Fusion Builder mon) are selectable — the
+    // ER Black Shiny GIFT (appended past the base count by getPassiveAbilities) must NEVER be
+    // targetable by the Ability Randomizer (maintainer rule, #349).
+    const passives = this.getPassiveAbilities().slice(0, this.getBaseInnateSlotCount());
     for (let i = 0; i < passives.length; i++) {
       const ability = passives[i];
       if (ability != null && ability.id !== AbilityId.NONE) {
@@ -3478,23 +3619,32 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public getRandomizableAbilitySlots(): { slot: number; ability: Ability }[] {
     const slots = this.getAbilitySlots();
     const avalancheSlots = randomizableAvalancheAbilitySlots.get(this) ?? [];
-    return [...slots, ...avalancheSlots.map(({ ability }, index) => ({ slot: index + 4, ability }))];
+    // Avalanche slots are numbered after the last base innate slot (4 normally, 7 for a six-innate build).
+    const firstAvalancheSlot = this.getBaseInnateSlotCount() + 1;
+    return [...slots, ...avalancheSlots.map(({ ability }, index) => ({ slot: index + firstAvalancheSlot, ability }))];
   }
 
   /**
    * Persistently override the ability occupying a given slot (0 = active
-   * ability, 1-3 = ER innate slots, 4+ = visible Avalanche additions). Stored on
+   * ability, 1-3 = ER innate slots (up to 6 for a Fusion Builder mon), then the
+   * visible Avalanche additions). Stored on
    * {@linkcode CustomPokemonData} so it survives the run. Used by the ER Ability
    * Randomizer consumable.
    */
   public setAbilityOverrideForSlot(slot: number, abilityId: AbilityId): void {
-    if (slot >= 4) {
+    const baseCount = this.getBaseInnateSlotCount();
+    if (slot > baseCount) {
       const avalancheSlot = this.getRandomizableAbilitySlots().find(entry => entry.slot === slot);
-      const source = randomizableAvalancheAbilitySlots.get(this)?.[slot - 4];
+      const source = randomizableAvalancheAbilitySlots.get(this)?.[slot - baseCount - 1];
       if (avalancheSlot == null || source == null) {
         return;
       }
       this.customPokemonData.erAvalancheAbilityOverrides[source.key] = abilityId;
+      return;
+    }
+    if (slot >= 4) {
+      // Kept innates 4 to 6 have no passive field of their own, so their override rides in the persisted override map.
+      this.customPokemonData.erAvalancheAbilityOverrides[builtExtraOverrideKey(slot)] = abilityId;
       return;
     }
     const owner = this.getAbilitySlotOwner(slot, true);
@@ -3505,6 +3655,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (owner.usesFormDerivedAbilities) {
       owner.data.abilityOverridesForm = true;
     }
+  }
+
+  private getBuiltExtraOverride(listIndex: number): AbilityId | undefined {
+    return this.customPokemonData.erAvalancheAbilityOverrides[builtExtraOverrideKey(listIndex + 1)];
   }
 
   private getAbilityOverrideForSlot(slot: number): AbilityId | undefined {
@@ -3548,10 +3702,70 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     return [baseOwner("ability"), fusionOwner("passive"), baseOwner("passive2"), fusionOwner("passive3")][slot] ?? null;
   }
 
+  /** Memo for {@linkcode erFusionInnateIds}: the build's innates only change with the build or either half's form. */
+  private erInnateMemo: {
+    key: string;
+    build: ErFusionBuild;
+    entries: { id: AbilityId; ref: FusionRef }[];
+  } | null = null;
+
+  private erFusionInnateEntries(): readonly { id: AbilityId; ref: FusionRef }[] | null {
+    const build = this.getErFusionBuild();
+    if (!build || !this.fusionSpecies) {
+      return null;
+    }
+    // abilityIndex and the ability pick decide which ability the innate list skips (see resolveFusionInnateEntries).
+    const key = `${this.species.speciesId}:${this.formIndex}:${this.fusionSpecies.speciesId}:${this.fusionFormIndex}:${this.abilityIndex}:${build.ability?.join(",") ?? ""}`;
+    if (this.erInnateMemo?.build !== build || this.erInnateMemo.key !== key) {
+      this.erInnateMemo = { key, build, entries: resolveFusionInnateEntries(this.getFusionPair()!, build) };
+    }
+    return this.erInnateMemo.entries;
+  }
+
+  /** ER Fusion Builder: the kept innates (up to 6, base first), or `null` when this mon has no build. */
+  public erFusionInnateIds(): readonly AbilityId[] | null {
+    return this.erFusionInnateEntries()?.map(e => e.id) ?? null;
+  }
+
+  /**
+   * How many innate list entries are the mon's own (kept innates), before Avalanche / gift / temporary extras.
+   * 3 for everything legacy; up to 6 for a Fusion Builder mon.
+   */
+  public getBaseInnateSlotCount(): number {
+    return Math.max(3, this.summonData.passiveAbilities?.length ?? this.erFusionInnateEntries()?.length ?? 0);
+  }
+
+  /** Which innate slot bit (0 to 2) of its source species decides if innate list entry `slot` is unlocked. */
+  public innateSlotBit(slot: number): 0 | 1 | 2 {
+    const ref = this.innateBuiltRef(slot);
+    return (ref ? ref[1] : Math.min(slot, 2)) as 0 | 1 | 2;
+  }
+
+  /** The build ref of innate list entry `slot`; none while transformed, since the copied innates are not this mon's build entries. */
+  private innateBuiltRef(slot: number): FusionRef | undefined {
+    return this.summonData.passiveAbilities ? undefined : this.erFusionInnateEntries()?.[slot]?.ref;
+  }
+
+  /**
+   * The species whose starter data holds the permanent unlock of innate list entry `slot`, and the bit
+   * (0 to 2) within it. Mirrors the owner and bit {@linkcode innateSlotPassiveAttr} reads.
+   */
+  public innateUnlockOwner(slot: number): { species: PokemonSpecies; bit: 0 | 1 | 2 } {
+    const ref = this.innateBuiltRef(slot);
+    const fusionOwned =
+      this.isFusion() && this.fusionSpecies != null && (ref ? ref[0] === 1 : slot === 0 || slot === 2);
+    return { species: fusionOwned ? this.fusionSpecies! : this.species, bit: this.innateSlotBit(slot) };
+  }
+
   private resolveDerivedPassiveIds(): readonly [AbilityId, AbilityId, AbilityId] {
     const baseIds = this.species.getPassiveAbilities(this.formIndex);
     if (!this.isFusion() || !this.fusionSpecies) {
       return baseIds;
+    }
+    const builtIds = this.erFusionInnateIds();
+    if (builtIds) {
+      // The first 3 kept innates fill the legacy triple; kept innates 4-6 are appended in getPassiveAbilities.
+      return [builtIds[0] ?? AbilityId.NONE, builtIds[1] ?? AbilityId.NONE, builtIds[2] ?? AbilityId.NONE];
     }
     const fusionIds = this.fusionSpecies.getPassiveAbilities(this.fusionFormIndex);
     return [fusionIds[0], baseIds[1], fusionIds[2]];
@@ -3610,6 +3824,30 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     return endlessAvalancheAbilityIds.get(this)?.has(abilityId) === true;
   }
 
+  /** Fun Mode "All in 1": the species' other ability choices (randomized when Ability Randomizer is on), minus the active one. */
+  public getAllInOneAbilityIds(): AbilityId[] {
+    if (!globalScene?.gameMode?.isFun || !getFunModeConfig().allInOne) {
+      return [];
+    }
+    const activeId = this.getAbility().id;
+    const speciesForm = this.getSpeciesForm();
+    const choiceIds = [speciesForm.ability1, speciesForm.ability2, speciesForm.abilityHidden];
+    const ids: AbilityId[] = [];
+    for (let idx = 0; idx < choiceIds.length; idx++) {
+      let abilityId = choiceIds[idx];
+      if (abilityId === AbilityId.NONE) {
+        continue;
+      }
+      if (getFunModeConfig().randomizeAbilities) {
+        abilityId = getFunRandomAbilityId(this.id, idx) ?? abilityId;
+      }
+      if (abilityId !== activeId && !ids.includes(abilityId)) {
+        ids.push(abilityId);
+      }
+    }
+    return ids;
+  }
+
   /** Runtime-added Ability Avalanche sources from Fun Mode or Endless. */
   public getAvalancheAbilityIds(): ReadonlySet<AbilityId> {
     this.getPassiveAbilities();
@@ -3654,7 +3892,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public setTempPassives(passives: readonly (Ability | null)[]): void {
     // Capture the previous resolved passives so we can fire onLose attrs per slot.
     const previous = this.getPassiveAbilities();
-    for (let slot = 0; slot < 3; slot++) {
+    const slotCount = Math.max(this.getBaseInnateSlotCount(), passives.length);
+    for (let slot = 0; slot < slotCount; slot++) {
       // Fire onLose for any pre-existing slot whose id differs from the new value
       // so abilities like Drought (primal weather) correctly clean up.
       if (previous[slot] !== null && previous[slot]?.id !== passives[slot]?.id) {
@@ -3662,8 +3901,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
     this.summonData.passiveAbilities = passives.map(p => (p === null ? AbilityId.NONE : p.id));
-    for (let slot = 0; slot < 3; slot++) {
-      if (passives[slot] !== null && previous[slot]?.id !== passives[slot]?.id) {
+    for (let slot = 0; slot < slotCount; slot++) {
+      if (passives[slot] != null && previous[slot]?.id !== passives[slot]?.id) {
         applyOnGainAbAttrs({ pokemon: this, passive: true, passiveSlot: slot as 0 | 1 | 2 });
       }
     }
@@ -3770,12 +4009,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // so a fusion whose 3rd innate is unlocked only on the fusion species counts.
       const isWildCaught = this.metWave > 0 && !gameMode.isFreshStartChallenge?.();
       basePassive =
-        ([0, 1, 2] as const).some(s => isSlotActive(this.innateSlotPassiveAttr(s), s))
+        Array.from({ length: this.getBaseInnateSlotCount() }, (_, s) => s).some(s =>
+          isSlotActive(this.innateSlotPassiveAttr(s), this.innateSlotBit(s)),
+        )
         || ((erYoungsterFreeInnateSlots(this.level) > 0 || gameMode.isDaily || isWildCaught)
           && this.getPassiveAbilities().some(a => a != null)) // ER (#381): a TRUANT innate is always live (it is a nerf). // ER Ability Capsule run-unlock (maintainer request): a run-unlocked innate // makes the mon "have a passive" this run, so the candy-unlock gate at the // top of canApplyAbility (which short-circuits when hasPassive() is false) // lets the run-only innate through. Run-scoped; never a permanent unlock.
         || (this.customPokemonData?.erRunUnlockedAbilitySlots?.length ?? 0) > 0
         || this.getPassiveAbilities()
-          .slice(0, 3)
+          .slice(0, this.getBaseInnateSlotCount())
           .some(a => abilityHasEngineQuery(a, ENGINE_QUERY.TRUANT_LOAFING, this));
     } else if (this.isEnemy()) {
       // ER: enemies ALWAYS have their innates active (no candy-unlock gate) — unlike
@@ -3875,7 +4116,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * panel) read the unlock from the same owning species the battle-time gates do,
    * keeping "shown locked" in sync with "actually live".
    */
-  public innateSlotPassiveAttr(slot: 0 | 1 | 2): number {
+  public innateSlotPassiveAttr(slot: number): number {
     // Fresh Start challenge strips permanent candy unlocks so starters behave as freshly unlocked.
     if (globalScene.gameMode?.isFreshStartChallenge?.()) {
       return 0;
@@ -3885,8 +4126,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // shared mon's active innates would be gated by each player's own candy unlocks (a
     // divergent per-account state). Gated strictly to co-op + a present snapshot, so solo /
     // non-merged mons fall through to the unchanged local-account read below.
-    if (globalScene.gameMode.isCoop && this.customPokemonData?.coopPassiveAttr != null) {
-      return this.customPokemonData.coopPassiveAttr[slot] ?? 0;
+    // Fusion Builder: a kept innate reads the snapshot of the half it came from, by its source slot.
+    const builtSource = this.innateBuiltRef(slot);
+    const bit = builtSource ? builtSource[1] : slot;
+    const coopSnapshot =
+      builtSource?.[0] === 1
+        ? (this.fusionCustomPokemonData?.coopPassiveAttr ?? this.customPokemonData?.coopPassiveAttr)
+        : this.customPokemonData?.coopPassiveAttr;
+    if (globalScene.gameMode.isCoop && coopSnapshot != null) {
+      return coopSnapshot[bit] ?? 0;
     }
     // ER Omniform (5929): every family member reads candy unlocks from its
     // registered family HEAD. The transient original snapshot handles a holder
@@ -3901,7 +4149,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       formIndex: this.formIndex,
     };
     const slotOwnerIdentity =
-      this.isFusion() && this.fusionSpecies && (slot === 0 || slot === 2)
+      this.isFusion()
+      && this.fusionSpecies
+      && (builtSource ? builtSource[0] === 1 : slot === 0 || slot === 2)
         ? { speciesId: this.fusionSpecies.speciesId, formIndex: this.fusionFormIndex }
         : selfIdentity;
     const unlockOwnerIdentity =
@@ -3955,7 +4205,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const drivesFormChange = passive && this.abilityDrivesFormChange(ability);
     // Runtime-added slots (Ability Avalanche and Black Shiny gifts) are exempt
     // from base-innate unlock gates, but still respect ability suppression.
-    const isAlwaysOnExtraSlot = passive && passiveSlot >= 3;
+    const isAlwaysOnExtraSlot = passive && passiveSlot >= this.getBaseInnateSlotCount();
     if (passive && !isAlwaysOnExtraSlot && !this.hasPassive() && !drivesFormChange) {
       return false;
     }
@@ -3969,7 +4219,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       if (!overridden) {
         // #611: read the unlock from the species that OWNS this slot (the fusion
         // species for the fusion-owned slots 0/2). See `innateSlotPassiveAttr`.
-        const passiveAttr = this.innateSlotPassiveAttr(passiveSlot as 0 | 1 | 2);
+        const passiveAttr = this.innateSlotPassiveAttr(passiveSlot);
         // ER Youngster mode (#368): innate slots are TEMP-unlocked by level
         // for the run (no candy purchase needed; nothing persisted) — the
         // same 1/15/24 ramp enemies use. Candy unlocks still count too.
@@ -3982,13 +4232,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         const freeInnate =
           challengePassive.value
           || isWildCaught
-          || passiveSlot < erYoungsterFreeInnateSlots(this.level)
+          || this.innateSlotBit(passiveSlot) < erYoungsterFreeInnateSlots(this.level)
           || globalScene.gameMode?.isDaily === true // ER Innate Shrine (#514): a mon attuned at the Temple shrine has all its // innate slots unlocked for the run.
           || (globalScene.gameMode?.isFun === true && getFunModeConfig().allInOne)
           || this.customPokemonData?.erInnateShrineUnlocked === true // ER Ability Capsule run-unlock (maintainer request): the INVERSE of the // Curiosity lock - a slot the player paid a capsule to "unlock an innate for // the run" fires this run without the permanent candy unlock. Stored as the // ER slot index (passiveSlot + 1), serialized run-only on customPokemonData; // never writes starterData.passiveAttr. The Curiosity lock above (which // returns false before reaching here) still wins, so a run-unlocked slot that // is ALSO Curiosity-locked stays dead.
-          || this.customPokemonData?.erRunUnlockedAbilitySlots?.includes(passiveSlot + 1) === true
+          || this.customPokemonData?.erRunUnlockedAbilitySlots?.includes(passiveSlot + 1) === true // list position, same key the capsules write
           || abilityHasEngineQuery(ability, ENGINE_QUERY.TRUANT_LOAFING, this);
-        if (!freeInnate && !isSlotActive(passiveAttr, passiveSlot as 0 | 1 | 2)) {
+        if (!freeInnate && !isSlotActive(passiveAttr, this.innateSlotBit(passiveSlot))) {
           return false;
         }
       }
@@ -4003,7 +4253,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (globalScene.movesetGenInProgress) {
       return true;
     }
-    if (passive && passiveSlot < 3 && isInnateSlotSuppressed(this, passiveSlot as 0 | 1 | 2)) {
+    if (passive && passiveSlot < this.getBaseInnateSlotCount() && isInnateSlotSuppressed(this, passiveSlot)) {
       return false;
     }
     if (isAbilityIdSuppressed(this, ability.id)) {
@@ -4127,8 +4377,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return true;
     }
     const passives = this.getPassiveAbilities();
-    const slotLimit = getEnemyPassiveSlotLimit(this);
-    for (let slot = 0; slot < 3 && slot < slotLimit; slot++) {
+    const slotLimit = Math.max(
+      getEnemyPassiveSlotLimit(this),
+      this.getBaseInnateSlotCount() > 3 ? this.getBaseInnateSlotCount() : 0,
+    );
+    for (let slot = 0; slot < this.getBaseInnateSlotCount() && slot < slotLimit; slot++) {
       const pa = passives[slot as 0 | 1 | 2];
       if (pa?.id !== ability) {
         continue;
@@ -4150,8 +4403,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       const challengePassive = new BooleanHolder(false);
       applyChallenges(ChallengeType.PASSIVE_ACCESS, this, challengePassive);
       const isWildCaught = this.metWave > 0 && !globalScene.gameMode?.isFreshStartChallenge?.();
-      const passiveAttr = this.innateSlotPassiveAttr(slot as 0 | 1 | 2);
-      if (overridden || challengePassive.value || isWildCaught || isSlotActive(passiveAttr, slot as 0 | 1 | 2)) {
+      const passiveAttr = this.innateSlotPassiveAttr(slot);
+      if (overridden || challengePassive.value || isWildCaught || isSlotActive(passiveAttr, this.innateSlotBit(slot))) {
         return true;
       }
     }
@@ -4629,6 +4882,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
 
     const multi = new NumberHolder(1);
+    const doubledType = this.getDoubledType();
     for (const defenderType of types) {
       const typeMulti = getTypeDamageMultiplier(moveType, defenderType);
       // If the target is immune to the type in question, check for effects that would ignore said nullification
@@ -4642,6 +4896,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         continue;
       }
       multi.value *= typeMulti;
+      if (defenderType === doubledType) {
+        multi.value *= typeMulti; // Fusion Builder doubled type: x2 becomes x4, x0.5 becomes x0.25, x0 stays x0
+      }
     }
 
     // Apply any typing changes from Freeze-Dry, etc.
@@ -4676,11 +4933,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           // Down, Trash Heap, ...).
           const cond = attr.getCondition?.();
           if (!cond || cond(source)) {
-            (attr as unknown as { fire: (mt: PokemonType, dts: PokemonType[], h: NumberHolder) => void }).fire(
-              moveType,
-              types,
-              multi,
-            );
+            (
+              attr as unknown as {
+                fire: (mt: PokemonType, dts: PokemonType[], h: NumberHolder, w: (t: PokemonType) => number) => void;
+              }
+            ).fire(moveType, types, multi, t => this.getDefenderTypeWeight(t));
           }
         }
         // ER Bone Zone: bone-flagged moves bypass type immunities (0x → 1x) and
@@ -4705,9 +4962,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
                 h: NumberHolder,
                 mt?: PokemonType,
                 u?: Pokemon | null,
+                w?: (t: PokemonType) => number,
               ) => void;
             }
-          ).fire(move, types, multi, moveType, source);
+          ).fire(move, types, multi, moveType, source, t => this.getDefenderTypeWeight(t));
         }
         if (move && typeof (attr as { getSecondaryMoveType?: unknown }).getSecondaryMoveType === "function") {
           const secondary = (
@@ -4742,10 +5000,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       const defAttrs = this.getAllActiveAbilityAttrs();
       for (const attr of defAttrs) {
         if (attr?.constructor?.name === "DefensiveTypeWeaknessNullAbAttr") {
-          (attr as unknown as { fire: (mt: PokemonType, dts: readonly PokemonType[], h: NumberHolder) => void }).fire(
+          (
+            attr as unknown as {
+              fire: (mt: PokemonType, dts: readonly PokemonType[], h: NumberHolder, weight?: number) => void;
+            }
+          ).fire(
             moveType,
             types,
             multi,
+            this.getDefenderTypeWeight(
+              (attr as unknown as { getNulledDefenderType: () => PokemonType }).getNulledDefenderType(),
+            ),
           );
         }
       }
@@ -5031,13 +5296,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   ): LevelMoves {
     const ret: LevelMoves = [];
     let levelMoves: LevelMoves = [];
+    const erMovePolicy = this.getErFusionMovePolicy();
     if (!startingLevel) {
       startingLevel = this.level;
     }
     if (learnSituation === LearnMoveSituation.EVOLUTION_FUSED && this.fusionSpecies) {
       // For fusion evolutions, get ONLY the moves of the component mon that evolved
-      levelMoves = this.getFusionSpeciesForm(true)
-        .getLevelMoves()
+      // (ER Fusion Builder: Moves grade D/E/F never offers the partner half's evolution moves)
+      levelMoves = (erMovePolicy?.partnerLevelMoves === "none" ? [] : this.getFusionSpeciesForm(true).getLevelMoves())
         .filter(
           lm =>
             (includeEvolutionMoves && lm[0] === EVOLVE_MOVE)
@@ -5077,7 +5343,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
               || lm[0] > 0,
           );
       }
-      if (this.fusionSpecies && learnSituation !== LearnMoveSituation.EVOLUTION_FUSED_BASE) {
+      if (
+        this.fusionSpecies
+        && learnSituation !== LearnMoveSituation.EVOLUTION_FUSED_BASE
+        && erMovePolicy?.partnerLevelMoves !== "none"
+      ) {
         // For fusion evolutions, get ONLY the moves of the component mon that evolved
         if (simulateEvolutionChain) {
           const fusionEvolutionChain = this.fusionSpecies.getSimulatedEvolutionChain(
@@ -5145,6 +5415,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
      */
     if (levelMoves) {
       Pokemon.getUniqueMoves(levelMoves, ret);
+    }
+
+    // ER Fusion Builder Moves grade A: the relearn pool also holds the partner's moves of levels not reached yet.
+    if (this.fusionSpecies && includeRelearnerMoves && erMovePolicy?.partnerLevelMoves === "all") {
+      for (const lm of this.getFusionSpeciesForm(true).getLevelMoves()) {
+        if (lm[0] > this.level && !ret.some(r => r[1] === lm[1])) {
+          ret.push(lm);
+        }
+      }
     }
 
     return globalScene.gameMode.isFun ? getFunRandomLevelMoves(this.id, ret) : ret;
@@ -5433,6 +5712,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     this.fusionGender = 0;
     this.fusionLuck = 0;
     this.fusionCustomPokemonData = null;
+    this.erFusionBuild = null;
+    clearBuiltExtraOverrides(this.customPokemonData);
 
     this.generateName();
     this.calculateStats();
@@ -6097,8 +6378,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
     const stabMultiplier = new NumberHolder(1);
 
+    // ER Fusion Builder doubled type: its STAB is x2 (x2.5 with Adaptability) instead of x1.5 (x2).
+    const doubledStab = matchesSourceType && source.getDoubledType() === source.getMoveType(move);
     if (matchesSourceType && moveType !== PokemonType.STELLAR) {
-      stabMultiplier.value += 0.5;
+      stabMultiplier.value += doubledStab ? 1 : 0.5;
     }
 
     // ER dual-type move primitive (Batch 3): a dual-type move (Closed Circuit's
@@ -6117,7 +6400,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       stabMultiplier.value += source.getTeraTypeBoost(sourceTeraType, moveType, matchesSourceType);
     }
 
-    return Math.min(stabMultiplier.value, 2.25);
+    return Math.min(stabMultiplier.value, doubledStab ? 2.5 : 2.25);
   }
 
   /**
@@ -9423,6 +9706,8 @@ export class PlayerPokemon extends Pokemon {
 
   generateCompatibleTms(): void {
     this.compatibleTms = [];
+    // ER Fusion Builder: Moves grade C and below take TMs from the base only.
+    const partnerTms = !!this.fusionSpecies && (this.getErFusionMovePolicy()?.partnerTms ?? true);
 
     const tms = Object.keys(tmSpecies);
     for (const tm of tms) {
@@ -9432,13 +9717,13 @@ export class PlayerPokemon extends Pokemon {
         if (Array.isArray(p)) {
           const [pkm, form] = p;
           if (
-            (pkm === this.species.speciesId || (this.fusionSpecies && pkm === this.fusionSpecies.speciesId))
+            (pkm === this.species.speciesId || (partnerTms && pkm === this.fusionSpecies?.speciesId))
             && form === this.getFormKey()
           ) {
             compatible = true;
             break;
           }
-        } else if (p === this.species.speciesId || (this.fusionSpecies && p === this.fusionSpecies.speciesId)) {
+        } else if (p === this.species.speciesId || (partnerTms && p === this.fusionSpecies?.speciesId)) {
           compatible = true;
           break;
         }
@@ -9700,6 +9985,7 @@ export class PlayerPokemon extends Pokemon {
           if (this.fusionAbilityIndex === 2 && preEvoAbilityCount === 3 && abilityCount === 2) {
             this.fusionAbilityIndex = 1;
           }
+          this.remapErFusionAbilityRef(1, preEvoAbilityCount, abilityCount);
         } else {
           // Prevent pokemon with an illegal ability value from breaking things
           console.warn("this.fusionAbilityIndex is somehow an illegal value, please report this");
@@ -9714,6 +10000,7 @@ export class PlayerPokemon extends Pokemon {
           if (this.abilityIndex === 2 && preEvoAbilityCount === 3 && abilityCount === 2) {
             this.abilityIndex = 1;
           }
+          this.remapErFusionAbilityRef(0, preEvoAbilityCount, abilityCount);
         } else {
           // Prevent pokemon with an illegal ability value from breaking things
           console.warn("this.abilityIndex is somehow an illegal value, please report this");
@@ -9901,6 +10188,7 @@ export class PlayerPokemon extends Pokemon {
         newPokemon.fusionGender = this.fusionGender;
         newPokemon.fusionLuck = this.fusionLuck;
         newPokemon.fusionTeraType = this.fusionTeraType;
+        newPokemon.erFusionBuild = this.erFusionBuild;
         newPokemon.usedTMs = this.usedTMs;
         // Co-op (#633, P1g): the evolved mon INHERITS the evolving mon's owner so
         // an evolution never shifts a mon between halves or breaks the per-player
@@ -9998,7 +10286,15 @@ export class PlayerPokemon extends Pokemon {
    * Fuse another PlayerPokemon into this one
    * @param pokemon - The PlayerPokemon to fuse to this one
    */
-  fuse(pokemon: PlayerPokemon): void {
+  fuse(pokemon: PlayerPokemon, build: ErFusionBuild | null = null): void {
+    this.erFusionBuild = sanitizeErFusionBuild(build);
+    clearBuiltExtraOverrides(this.customPokemonData);
+    if (this.erFusionBuild?.ability) {
+      // getAbility reads a capsule or randomizer override first, which would waste the paid ability pick.
+      // The capsule ability is gone, so the one-Ultimate-Capsule limit is freed too.
+      this.customPokemonData.ability = -1;
+      this.customPokemonData.erUltimateCapsuleUsed = false;
+    }
     this.fusionSpecies = pokemon.species;
     this.fusionFormIndex = pokemon.formIndex;
     this.fusionAbilityIndex = pokemon.abilityIndex;
@@ -10054,11 +10350,17 @@ export class PlayerPokemon extends Pokemon {
     globalScene.removePartyMemberModifiers(fusedPartyMemberIndex);
     globalScene.getPlayerParty().splice(fusedPartyMemberIndex, 1)[0];
     const newPartyMemberIndex = globalScene.getPlayerParty().indexOf(this);
-    pokemon
-      .getMoveset(true)
-      .map((m: PokemonMove) =>
-        globalScene.phaseManager.unshiftNew("LearnMovePhase", newPartyMemberIndex, m.getMove().id),
-      );
+    // Which moves get offered right now depends on the Moves grade (no build = today's: the partner's known moves).
+    const offerNow = this.getErFusionMovePolicy()?.offerNow ?? "partnerKnown";
+    const offered =
+      offerNow === "partnerKnown"
+        ? pokemon.getMoveset(true).map((m: PokemonMove) => m.getMove().id)
+        : offerNow === "picks"
+          ? this.erFusionBuild!.moves
+          : [];
+    for (const moveId of offered) {
+      globalScene.phaseManager.unshiftNew("LearnMovePhase", newPartyMemberIndex, moveId);
+    }
     pokemon.destroy();
     this.updateFusionPalette();
   }

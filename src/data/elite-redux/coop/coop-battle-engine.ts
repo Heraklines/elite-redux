@@ -25,6 +25,7 @@ import { EntryHazardTag } from "#data/arena-tag";
 import type { BattleFormat } from "#data/battle-format";
 import { getBattlerTag, SerializableBattlerTag, SubstituteTag } from "#data/battler-tags";
 import type { CoopWaveProgressionPresentationV2 } from "#data/elite-redux/coop/authority-v2/adapters/wave-terminal";
+import { sanitizeErFusionBuild } from "#data/elite-redux/fusion-builder";
 import { coopAllowAccountWrite } from "#data/elite-redux/coop/coop-account-gate";
 import {
   isCoopAuthoritativeGuestGated,
@@ -3013,6 +3014,7 @@ function applyAuthoritativeMonData(mon: Pokemon, data: PokemonData, authoritativ
     mon.fusionGender = data.fusionGender;
     mon.fusionLuck = data.fusionLuck;
     mon.fusionTeraType = data.fusionTeraType;
+    mon.erFusionBuild = mon.fusionSpecies ? sanitizeErFusionBuild(data.erFusionBuild) : null;
     mon.customPokemonData = new CustomPokemonData(data.customPokemonData);
     mon.fusionCustomPokemonData = new CustomPokemonData(data.fusionCustomPokemonData);
     mon.summonData = new PokemonSummonData(data.summonData);

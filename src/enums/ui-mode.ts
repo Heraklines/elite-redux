@@ -108,4 +108,6 @@ export enum UiMode {
   MOODY_ENEMY_PANEL,
   /** Fun Mode "Moody Mode": shared section report (biome transition / bounty / borrowed future / recap). */
   MOODY_SECTION_REPORT,
+  /** ER Fusion Builder: spend the splicer's points on innates, types, stats, moves and ability. */
+  FUSION_BUILDER,
 }

@@ -68,6 +68,7 @@ import { COOP_BIOME_SHOP_CHOICE_KINDS } from "#data/elite-redux/coop/coop-seq-re
 import { erRecordBiomeShopPurchase, erRecordBlackMarketPurchase } from "#data/elite-redux/er-achievement-detection";
 import { erAchvRun } from "#data/elite-redux/er-achievement-run-state";
 import { erBiomeStockCount } from "#data/elite-redux/er-biome-economy";
+import { decodeErFusionBuild, encodeErFusionBuild } from "#data/elite-redux/fusion-builder";
 import { customItemShopCostMultiplier } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
   applyMoodyCoordinatorMarketPrice,
@@ -79,7 +80,7 @@ import {
 } from "#data/elite-redux/moody/moody-runtime-game-adapter";
 import { ModifierTier } from "#enums/modifier-tier";
 import { UiMode } from "#enums/ui-mode";
-import { HealShopCostModifier, type Modifier, PersistentModifier } from "#modifiers/modifier";
+import { FusePokemonModifier, HealShopCostModifier, type Modifier, PersistentModifier } from "#modifiers/modifier";
 import type { ModifierTypeOption } from "#modifiers/modifier-type";
 import { getPlayerShopModifierTypeOptionsForWave, PokemonModifierType } from "#modifiers/modifier-type";
 import type { ModifierSelectCallback } from "#phases/select-modifier-phase";
@@ -1354,7 +1355,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
         }
         const modifier =
           opt.type instanceof PokemonModifierType
-            ? this.buildPokemonModifier(opt.type, partySlot, nestedOption, `biome:${slot}`)
+            ? this.buildPokemonModifier(opt.type, partySlot, nestedOption, `biome:${slot}`, decodeErFusionBuild(data, 4))
             : opt.type.newModifier();
         if (modifier == null) {
           failCoopSharedSession(
@@ -1570,13 +1571,19 @@ export class BiomeShopPhase extends SelectModifierPhase {
       const pokemonId = (modifier as unknown as { pokemonId?: number }).pokemonId;
       const partySlot = typeof pokemonId === "number" ? party.findIndex(p => p?.id === pokemonId) : -1;
       const resultingMoney = Overrides.WAIVE_ROLL_FEE_OVERRIDE ? globalScene.money : globalScene.money - cost;
+      // Fusion Builder: a splicer buy also carries the confirmed build (trailing ints, ignored by older readers).
+      const fuseBuildData =
+        modifier instanceof FusePokemonModifier && this.coopOwnerFuseBuild
+          ? encodeErFusionBuild(this.coopOwnerFuseBuild)
+          : [];
+      this.coopOwnerFuseBuild = null;
       const prepared = commitRewardOwnerIntent(
         {
           surface: "market",
           pinned: this.coopBiomeStart,
           label: "biomeShop",
           choice: coopBoughtSlot,
-          data: [partySlot, resultingMoney, this.coopResolvedModifierOption, cost],
+          data: [partySlot, resultingMoney, this.coopResolvedModifierOption, cost, ...fuseBuildData],
           terminal: false,
           localRole: getCoopController()?.role ?? "guest",
           wave: this.coopRewardWave(),
@@ -1590,7 +1597,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
         return false;
       }
       const relay = getCoopInteractionRelay();
-      const proposalData = [partySlot, resultingMoney, this.coopResolvedModifierOption, cost];
+      const proposalData = [partySlot, resultingMoney, this.coopResolvedModifierOption, cost, ...fuseBuildData];
       const resend = (): void =>
         relay?.sendInteractionChoice(
           coopBiomeShopSeq(this.coopBiomeStart),

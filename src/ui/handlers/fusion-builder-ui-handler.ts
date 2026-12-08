@@ -1,0 +1,618 @@
+import i18next from "i18next";
+import { globalScene } from "#app/global-scene";
+import { allAbilities, allMoves } from "#data/data-lists";
+import { FusionBuilderSession, type BuilderEvent, type BuilderKey } from "#data/elite-redux/fusion-builder-session";
+import {
+  type ErFusionBuild,
+  FUSION_GRADE_LETTERS,
+  FUSION_PARTS,
+  type FusionItemKind,
+  type FusionPart,
+  fusionAbilityChoices,
+  fusionGradeCost,
+  fusionInnateKeepCount,
+  fusionTypeCandidates,
+  fusionTypeKeepCount,
+  makeFusionHalf,
+  validateFusionBuild,
+  resolveFusionStats,
+  type FusionPair,
+} from "#data/elite-redux/fusion-builder";
+import { Button } from "#enums/buttons";
+import type { MoveId } from "#enums/move-id";
+import { PokemonType } from "#enums/pokemon-type";
+import { getShortenedStatKey, PERMANENT_STATS } from "#enums/stat";
+import { TextStyle } from "#enums/text-style";
+import { UiMode } from "#enums/ui-mode";
+import type { PlayerPokemon } from "#field/pokemon";
+import { addTextObject } from "#ui/text";
+import { UiHandler } from "#ui/ui-handler";
+import { addWindow } from "#ui/ui-theme";
+
+/** What the opener passes to `setMode(UiMode.FUSION_BUILDER, launch)`. */
+export interface FusionBuilderLaunch {
+  base: PlayerPokemon;
+  partner: PlayerPokemon;
+  item: FusionItemKind;
+  itemName: string;
+  /** Points to spend; leave out for the item's own budget. */
+  budget?: number;
+  /** The player confirmed: fuse with this build. */
+  onConfirm: (build: ErFusionBuild, swapped: boolean) => void;
+  /** The player backed out (B): back to the party screen, nothing spent. */
+  onCancel: () => void;
+}
+
+const ITEM_NAMES: Record<FusionItemKind, string> = {
+  scrap: "Scrap Splicer",
+  dna: "DNA Splicer",
+  machine: "Splicer Machine",
+};
+const PART_LABELS: Record<FusionPart, string> = {
+  innates: "Innates",
+  types: "Types",
+  stats: "Stats",
+  moves: "Moves",
+  ability: "Ability",
+};
+
+const typeName = (t: PokemonType): string => PokemonType[t].charAt(0) + PokemonType[t].slice(1).toLowerCase();
+
+function halfOfMon(mon: PlayerPokemon) {
+  return makeFusionHalf(
+    mon.getSpeciesForm(true),
+    mon.species,
+    mon.formIndex,
+    mon.abilityIndex,
+    mon.customPokemonData.types,
+  );
+}
+
+/** Grade D move candidates of a partner: its known moves, level-up moves up to its level, and its TMs. */
+function partnerMoveCandidates(partner: PlayerPokemon): { known: MoveId[]; pool: MoveId[] } {
+  const known = partner.getMoveset(true).map(m => m.getMove().id);
+  const levelUp = partner.getLevelMoves(1, true, false, true).map(lm => lm[1]);
+  const pool = [...new Set([...known, ...levelUp, ...partner.compatibleTms])].filter(m => !!m && !!allMoves[m]);
+  return { known, pool };
+}
+
+const allowed = (id: number) => !allAbilities[id]?.hasAttr("NoFusionAbilityAbAttr");
+const fusionPairOf = (b: PlayerPokemon, p: PlayerPokemon): FusionPair => ({
+  base: halfOfMon(b),
+  partner: halfOfMon(p),
+  allowed,
+});
+
+/** Co-op receipt check: is `build` legal for this pair and budget? (The move pool is not checked: clients may differ on TMs.) */
+export function isValidFusionBuild(
+  base: PlayerPokemon,
+  partner: PlayerPokemon,
+  build: ErFusionBuild,
+  budget: number,
+): boolean {
+  return validateFusionBuild(fusionPairOf(base, partner), build, budget).valid;
+}
+
+/** Both orientations (as locked, swapped) for the session. */
+export function buildFusionBuilderSession(
+  base: PlayerPokemon,
+  partner: PlayerPokemon,
+  item: FusionItemKind,
+  budget?: number,
+) {
+  const side = (b: PlayerPokemon, p: PlayerPokemon) => {
+    const pair = fusionPairOf(b, p);
+    const { known, pool } = partnerMoveCandidates(p);
+    return { pair, knownMoves: known, movePool: pool };
+  };
+  return new FusionBuilderSession([side(base, partner), side(partner, base)], item, budget);
+}
+
+const KEY_FOR_BUTTON: Partial<Record<Button, BuilderKey>> = {
+  [Button.UP]: "UP",
+  [Button.DOWN]: "DOWN",
+  [Button.LEFT]: "LEFT",
+  [Button.RIGHT]: "RIGHT",
+  [Button.ACTION]: "ACTION",
+  [Button.SUBMIT]: "ACTION",
+  [Button.CANCEL]: "CANCEL",
+  [Button.CYCLE_SHINY]: "SWAP",
+  [Button.CYCLE_TERA]: "RESET",
+  [Button.MENU]: "START",
+  [Button.STATS]: "MOVES",
+};
+
+/**
+ * ER Fusion Builder screen. All rules live in {@linkcode FusionBuilderSession};
+ * this class only draws it and forwards buttons. Pickers and the confirm box are sub-states of this one
+ * handler (no mode switches), so the mode stack cannot desync.
+ */
+export class FusionBuilderUiHandler extends UiHandler {
+  private container!: Phaser.GameObjects.Container;
+  private dynamic!: Phaser.GameObjects.Container;
+  private launch: FusionBuilderLaunch | null = null;
+  private session: FusionBuilderSession | null = null;
+  /** Yes/No confirm box; `null` when closed. cursor 0 = Yes. */
+  private confirm: { message: string; cursor: number; leave?: boolean } | null = null;
+  private flash = 0;
+
+  constructor() {
+    super(UiMode.FUSION_BUILDER);
+  }
+
+  setup(): void {
+    const sc = globalScene.scaledCanvas;
+    this.container = globalScene.add.container(0, -sc.height);
+    this.container.setVisible(false);
+    this.getUi().add(this.container);
+    this.dynamic = globalScene.add.container(0, 0);
+    this.container.add(this.dynamic);
+  }
+
+  show(args: any[]): boolean {
+    super.show(args);
+    this.launch = args[0] as FusionBuilderLaunch;
+    this.session = buildFusionBuilderSession(
+      this.launch.base,
+      this.launch.partner,
+      this.launch.item,
+      this.launch.budget,
+    );
+    this.confirm = null;
+    this.flash = 0;
+    this.container.setVisible(true);
+    this.render();
+    return true;
+  }
+
+  clear(): void {
+    super.clear();
+    this.container.setVisible(false);
+    this.dynamic.removeAll(true);
+    this.launch = null;
+    this.session = null;
+    this.confirm = null;
+  }
+
+  /**
+   * Hide the builder before handing off. The openers reach the next screen with setModeWithoutClear
+   * (reward party surface), which never clears this handler, so it stayed drawn on top.
+   */
+  private leave(next: (launch: FusionBuilderLaunch) => void): void {
+    const launch = this.launch!;
+    this.clear();
+    next(launch);
+  }
+
+  /** Test hook: the live session. */
+  getSession(): FusionBuilderSession | null {
+    return this.session;
+  }
+
+  processInput(button: Button): boolean {
+    const session = this.session;
+    const launch = this.launch;
+    if (!session || !launch) {
+      return false;
+    }
+    if (this.confirm) {
+      return this.processConfirm(button);
+    }
+    const key = KEY_FOR_BUTTON[button];
+    if (!key) {
+      return false;
+    }
+    const event = session.press(key);
+    return this.handleEvent(event);
+  }
+
+  private handleEvent(event: BuilderEvent): boolean {
+    const ui = this.getUi();
+    switch (event.type) {
+      case "none":
+        return false;
+      case "error":
+        if (event.flashPoints) {
+          this.flash = 1;
+        }
+        ui.playError();
+        this.render();
+        return false;
+      case "exit": {
+        ui.playSelect();
+        const s = this.session!;
+        if (s.spent > 0 || s.swapped) {
+          // B used to drop a finished build with no warning.
+          this.confirm = { message: "Leave without fusing?", cursor: 1, leave: true };
+          this.render();
+          return true;
+        }
+        this.leave(l => l.onCancel());
+        return true;
+      }
+      case "askFuse": {
+        const s = this.session!;
+        const base = this.launchNames();
+        this.confirm = {
+          message:
+            event.unused > 0
+              ? `${event.unused} point${event.unused === 1 ? "" : "s"} unused. Fuse anyway?`
+              : `Fuse ${base[0]} and ${base[1]}?`,
+          cursor: 0,
+        };
+        void s;
+        ui.playSelect();
+        this.render();
+        return true;
+      }
+      case "move":
+      case "changed":
+      case "pickerOpened":
+      case "pickerClosed":
+      case "movesView":
+      case "swap":
+      case "reset":
+        ui.playSelect();
+        this.render();
+        return true;
+    }
+  }
+
+  private processConfirm(button: Button): boolean {
+    const ui = this.getUi();
+    const confirm = this.confirm!;
+    if (button === Button.LEFT || button === Button.RIGHT || button === Button.UP || button === Button.DOWN) {
+      confirm.cursor = confirm.cursor === 0 ? 1 : 0;
+      this.render();
+      return true;
+    }
+    if (button === Button.CANCEL) {
+      this.confirm = null;
+      this.render();
+      return true;
+    }
+    if (button === Button.ACTION || button === Button.SUBMIT) {
+      if (confirm.cursor === 0 && confirm.leave) {
+        ui.playSelect();
+        this.leave(l => l.onCancel());
+      } else if (confirm.cursor === 0) {
+        ui.playSelect();
+        const build = this.session!.currentBuild();
+        const swapped = this.session!.swapped;
+        this.leave(l => l.onConfirm(build, swapped));
+      } else {
+        this.confirm = null;
+        this.render();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  private launchNames(): [string, string] {
+    const s = this.session!;
+    const { base, partner } = this.launch!;
+    const [a, b] = s.swapped ? [partner, base] : [base, partner];
+    return [a.getName(), b.getName()];
+  }
+
+  // ---- drawing ----
+  private text(x: number, y: number, content: string, style = TextStyle.WINDOW, size = "56px", color?: string) {
+    const t = addTextObject(x, y, content, style, { fontSize: size, ...(color ? { color } : {}) });
+    t.setOrigin(0, 0);
+    this.dynamic.add(t);
+    return t;
+  }
+
+  private rect(x: number, y: number, w: number, h: number, fill: number, alpha = 1, stroke?: number) {
+    const g = globalScene.add.graphics();
+    g.fillStyle(fill, alpha).fillRect(x, y, w, h);
+    if (stroke !== undefined) {
+      g.lineStyle(1, stroke, 1).strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    }
+    this.dynamic.add(g);
+    return g;
+  }
+
+  private abilityName(id: number): string {
+    return allAbilities[id]?.name ?? "None";
+  }
+
+  /** Redraw everything from the session. The screen is small (320x180), so a full redraw per key is cheap. */
+  private render(): void {
+    const s = this.session;
+    if (!s) {
+      return;
+    }
+    this.dynamic.removeAll(true);
+    const names = this.launchNames();
+
+    // Top bar
+    this.dynamic.add(addWindow(0, 0, 320, 18));
+    this.text(6, 4, "Fusion Builder", TextStyle.WINDOW, "60px");
+    this.text(112, 4, `${ITEM_NAMES[s.item]}: ${names[0]} + ${names[1]}`, TextStyle.WINDOW, "48px");
+    const pointsColor = s.over ? "#f87878" : undefined;
+    this.text(
+      236,
+      3,
+      `Points ${s.spent}/${s.budget}${s.over ? ` (${s.spent - s.budget} over)` : s.spent < s.budget ? ` (${s.budget - s.spent} left)` : ""}`,
+      TextStyle.WINDOW,
+      "52px",
+      this.flash ? "#f8d038" : pointsColor,
+    );
+    for (let i = 0; i < s.budget; i++) {
+      const lit = i < s.spent;
+      this.rect(236 + i * 5, 12, 4, 5, lit ? (s.over ? 0xf87878 : 0x78c850) : 0x404040, 1);
+    }
+    this.flash = 0;
+
+    // Left panel: the five rows
+    this.dynamic.add(addWindow(0, 18, 172, 148));
+    const offered = s.offered;
+    FUSION_PARTS.forEach((part, row) => {
+      const y = 22 + row * 28;
+      const g = s.grades[row];
+      this.text(10, y + 2, PART_LABELS[part], TextStyle.WINDOW, "56px");
+      if (s.cursorRow === row && !s.picker) {
+        this.text(2, y + 2, ">", TextStyle.WINDOW, "56px");
+      }
+      for (let k = 0; k < 6; k++) {
+        const grade = 5 - k; // F first
+        const x = 60 + k * 18;
+        const isOffered = offered[part][grade];
+        const chosen = grade === g;
+        this.rect(x, y, 16, 14, chosen ? 0x68a0e8 : 0x202020, isOffered ? 1 : 0.35, 0xf8f8f8);
+        const letter = this.text(x + 5, y + 3, FUSION_GRADE_LETTERS[grade], TextStyle.WINDOW, "46px");
+        letter.setAlpha(isOffered ? 1 : 0.35);
+        if (s.cursorRow === row && !s.picker) {
+          this.text(x + 6, y + 15, String(fusionGradeCost(grade)), TextStyle.WINDOW, "36px");
+        }
+      }
+      this.text(10, y + 16, this.rowSummary(part), TextStyle.WINDOW, "40px");
+      this.text(39, y + 5, `${fusionGradeCost(g)}pt`, TextStyle.WINDOW, "40px");
+    });
+
+    // Right panel: preview / moves view / picker
+    this.dynamic.add(addWindow(172, 18, 148, 148));
+    if (s.picker) {
+      this.drawPicker();
+    } else if (s.movesView) {
+      this.drawMovesView();
+    } else {
+      this.drawPreview();
+    }
+
+    // Bottom bar
+    this.dynamic.add(addWindow(0, 166, 320, 14));
+    this.text(6, 168, this.controlsHint(), TextStyle.WINDOW, "38px");
+
+    if (this.confirm) {
+      this.dynamic.add(addWindow(60, 70, 200, 44));
+      this.text(70, 78, this.confirm.message, TextStyle.WINDOW, "52px");
+      this.text(100, 98, `${this.confirm.cursor === 0 ? ">" : " "} Yes`, TextStyle.WINDOW, "52px");
+      this.text(170, 98, `${this.confirm.cursor === 1 ? ">" : " "} No`, TextStyle.WINDOW, "52px");
+    }
+  }
+
+  /**
+   * Key names for the last-used device: on keyboard the pad names were wrong (Y swaps, Start is M).
+   * shortcut: keyboard text uses the default bindings, not remaps; read the remap table if players rebind.
+   */
+  private controlsHint(): string {
+    switch (globalScene.inputMethod) {
+      case "gamepad":
+        return "D-pad Grade  A Pick  R Swap  Y Reset  Select Moves  Start Fuse  B Back";
+      case "touch":
+        // Labels match the on-screen buttons (R = swap, V = reset, C = moves, Menu = fuse).
+        return "D-pad Grade  A Pick  R Swap  V Reset  C Moves  Menu Fuse  B Back";
+      default:
+        return "Arrows Grade  Space Pick  R Swap  V Reset  C Moves  M/Esc Fuse  X Back";
+    }
+  }
+
+  private rowSummary(part: FusionPart): string {
+    const s = this.session!;
+    const p = s.preview();
+    switch (part) {
+      case "innates":
+        return `Keep ${p.innateIds.length} of ${s.innateCandidates().length + (s.preview().abilityId ? 0 : 0)} innates`;
+      case "types":
+        return p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / ");
+      case "stats":
+        return `Stats: ${["best", "mostly best", "average", "mostly lower", "base mon's", "lowest"][s.grades[2]]}`;
+      case "moves":
+        return [
+          "Moves: both + eggs",
+          "Moves: both",
+          "Moves: base + level-up",
+          `Moves: ${s.build_moves().length} of 4 picked`,
+          "Moves: base's own",
+          "Moves: base's own",
+        ][s.grades[3]];
+      case "ability":
+        return `Ability: ${this.abilityName(p.abilityId)}`;
+    }
+  }
+
+  /** Rule text and optional count for each grade A..F of a row (the ladder panel, mockup style 3). */
+  private gradeLadder(part: FusionPart): { rule: string; count?: string }[] {
+    const s = this.session!;
+    const { pair } = s;
+    switch (part) {
+      case "innates": {
+        const m = s.innateCandidates().length;
+        return [0, 1, 2, 3, 4, 5].map(g => ({ rule: `Keep ${fusionInnateKeepCount(g, m)} of ${m}` }));
+      }
+      case "types": {
+        const n = fusionTypeCandidates(pair).length;
+        return [0, 1, 2, 3, 4, 5].map(g => ({
+          rule: g === 0 ? `All ${n}, or one doubled` : `Keep ${fusionTypeKeepCount(g, n)} of ${n}`,
+        }));
+      }
+      case "stats": {
+        const rules = [
+          "Higher of each stat",
+          "75% toward higher",
+          "Halfway between",
+          "25% toward higher",
+          "Base mon's own",
+          "Lower of each stat",
+        ];
+        return rules.map((rule, g) => ({
+          rule,
+          count: String(resolveFusionStats(g, pair.base.baseStats, pair.partner.baseStats).reduce((a, b) => a + b, 0)),
+        }));
+      }
+      case "moves":
+        return [
+          "Both, any level, TMs, eggs",
+          "Both up to now, TMs",
+          "Base + partner up to now",
+          "Base + 4 picked moves",
+          "Same as F",
+          "Base mon's own",
+        ].map(rule => ({ rule }));
+      case "ability": {
+        const rules = [
+          "Any, hidden included",
+          "Any normal ability",
+          "Base's normal + partner's",
+          "Either mon's current",
+          "Same as F",
+          "Base mon's own",
+        ];
+        return rules.map((rule, g) => ({ rule, count: String(g >= 4 ? 1 : fusionAbilityChoices(pair, g).length) }));
+      }
+    }
+  }
+
+  private drawPreview(): void {
+    const s = this.session!;
+    const p = s.preview();
+    const part = FUSION_PARTS[s.cursorRow];
+    const offered = s.offered[part];
+    const countHead = part === "stats" ? "Total" : part === "ability" ? "Picks" : "";
+    this.text(178, 21, `${PART_LABELS[part]} grades`, TextStyle.WINDOW, "46px");
+    if (countHead) {
+      this.text(296, 22, countHead, TextStyle.WINDOW, "38px");
+    }
+    const ladder = this.gradeLadder(part);
+    [5, 4, 3, 2, 1, 0].forEach((grade, i) => {
+      const row = ladder[grade]; // F on top, matching the boxes' left-to-right order
+      const y = 31 + i * 9;
+      const chosen = s.grades[s.cursorRow] === grade;
+      const color = chosen ? "#9cc4f5" : undefined;
+      const parts = [
+        this.text(178, y, chosen ? ">" : "", TextStyle.WINDOW, "40px", color),
+        this.text(184, y, FUSION_GRADE_LETTERS[grade], TextStyle.WINDOW, "40px", color),
+        this.text(192, y, `${fusionGradeCost(grade)}pt`, TextStyle.WINDOW, "40px", color),
+        this.text(210, y, row.rule, TextStyle.WINDOW, "40px", color),
+        this.text(300, y, row.count ?? "", TextStyle.WINDOW, "40px", color),
+      ];
+      if (!offered[grade]) {
+        parts.forEach(t => t.setAlpha(0.35));
+      }
+    });
+    this.rect(178, 86, 136, 1, 0x6d6380, 1);
+
+    // Compact result under the ladder
+    this.text(
+      178,
+      88,
+      p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / "),
+      TextStyle.WINDOW,
+      "42px",
+    );
+    const base = s.pair.base.baseStats;
+    PERMANENT_STATS.forEach((stat, i) => {
+      const x = 178 + (i % 3) * 46;
+      const y = 97 + Math.floor(i / 3) * 8;
+      const value = p.stats[i];
+      const color = value > base[i] ? "#78c850" : value < base[i] ? "#f87878" : undefined;
+      this.text(x, y, `${i18next.t(getShortenedStatKey(stat))} ${value}`, TextStyle.WINDOW, "38px", color);
+    });
+    this.text(178, 114, `Ability: ${this.abilityName(p.abilityId)}`, TextStyle.WINDOW, "40px");
+    p.innateIds.forEach((id, i) => {
+      const col = i < 3 ? 0 : 1;
+      this.text(178 + col * 70, 124 + (i % 3) * 9, this.abilityName(id), TextStyle.WINDOW, "38px");
+    });
+  }
+
+  private drawMovesView(): void {
+    const s = this.session!;
+    this.text(178, 22, "Moves", TextStyle.WINDOW, "52px");
+    const g = s.grades[3];
+    const lines = [
+      ["Level-up: both, any level", "TMs: both", "Egg moves: both"],
+      ["Level-up: both", "TMs: both", "Egg moves: base only"],
+      ["Level-up: base + partner (now)", "TMs: base only", "Egg moves: base only"],
+      ["Level-up: base only", "TMs: base only", `Learn now: ${s.build_moves().length} of 4 picked`],
+      ["Base mon's own moves"],
+      ["Base mon's own moves"],
+    ][g];
+    lines.forEach((l, i) => this.text(178, 34 + i * 10, l, TextStyle.WINDOW, "44px"));
+    if (g === 3) {
+      s.build_moves().forEach((m, i) =>
+        this.text(178, 70 + i * 10, allMoves[m]?.name ?? String(m), TextStyle.WINDOW, "44px"),
+      );
+    }
+  }
+
+  private drawPicker(): void {
+    const s = this.session!;
+    const picker = s.picker!;
+    const entries = s.pickerEntries();
+    const header =
+      picker.part === "innates"
+        ? s.innateCandidates().length <= s.innateWant()
+          ? `All ${s.innateCandidates().length} innates kept`
+          : `Pick ${s.innateWant()} innates (${Math.max(0, s.innateWant() - s.currentBuild().innates.length)} left)`
+        : picker.part === "types"
+          ? s.grades[1] === 0
+            ? "All types, or doubled"
+            : `Keep ${s.typeWant()} type${s.typeWant() === 1 ? "" : "s"}`
+          : picker.part === "moves"
+            ? "Pick up to 4 moves"
+            : "Pick an ability";
+    this.text(178, 22, header, TextStyle.WINDOW, "46px");
+    const rows = 10;
+    const top = Math.max(0, Math.min(picker.cursor - Math.floor(rows / 2), entries.length - rows));
+    entries.slice(top, top + rows).forEach((e, i) => {
+      const y = 34 + i * 12;
+      const idx = top + i;
+      if (idx === picker.cursor) {
+        this.text(174, y, ">", TextStyle.WINDOW, "46px");
+      }
+      this.rect(182, y + 1, 7, 7, e.checked ? 0xf8f8f8 : 0x202020, 1, 0xf8f8f8);
+      this.text(193, y, this.entryLabel(picker.part, e), TextStyle.WINDOW, "42px");
+    });
+    // Description of the highlighted row
+    const cur = entries[picker.cursor];
+    const desc = cur ? this.entryDescription(picker.part, cur) : "";
+    if (desc) {
+      this.dynamic.add(addWindow(0, 120, 172, 46));
+      this.text(6, 124, desc.slice(0, 120), TextStyle.WINDOW, "38px").setWordWrapWidth(1000);
+    }
+  }
+
+  private entryLabel(part: FusionPart, e: { key: string; label: string; type?: PokemonType }): string {
+    if (e.type !== undefined) {
+      return e.label ? `${e.label}: ${typeName(e.type)}` : typeName(e.type);
+    }
+    if (part === "moves") {
+      return allMoves[Number(e.key.slice(1))]?.name ?? e.label;
+    }
+    return e.key === "all" ? e.label : this.abilityName(Number(e.label));
+  }
+
+  private entryDescription(part: FusionPart, e: { key: string; label: string }): string {
+    if (part === "moves") {
+      const m = allMoves[Number(e.key.slice(1))];
+      return m ? `${m.name}  Pow ${m.power} Acc ${m.accuracy} PP ${m.pp}` : "";
+    }
+    if (part === "innates" || part === "ability") {
+      return allAbilities[Number(e.label)]?.description ?? "";
+    }
+    return "";
+  }
+}

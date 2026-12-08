@@ -5133,7 +5133,7 @@ export class StatStageChangeAttr extends MoveEffectAttr {
           if (this.selfTarget) {
             noEffect = !user.getMoveset().find(m => {
               const mv = m.getMove();
-              return mv.is("AttackMove") && mv.category === MoveCategory.PHYSICAL;
+              return mv.is("AttackMove") && mv.category === MoveCategory.SPECIAL;
             });
           }
           break;
@@ -5141,12 +5141,13 @@ export class StatStageChangeAttr extends MoveEffectAttr {
           if (!this.selfTarget) {
             noEffect = !user.getMoveset().find(m => {
               const mv = m.getMove();
-              return mv.is("AttackMove") && mv.category === MoveCategory.PHYSICAL;
+              return mv.is("AttackMove") && mv.category === MoveCategory.SPECIAL;
             });
           }
           break;
       }
-      if (noEffect) {
+      // levels is 0 when the stat is already at +/-6: no gain, so no score (it used to add 2 forever).
+      if (noEffect || levels === 0) {
         continue;
       }
       ret += levels * 4 + (levels > 0 ? -2 : 2);
@@ -7484,7 +7485,7 @@ export abstract class MoveTypeChartOverrideAttr extends MoveAttr {
 export class FreezeDryAttr extends MoveTypeChartOverrideAttr {
   public override apply(
     _user: Pokemon,
-    _target: Pokemon,
+    target: Pokemon,
     _move: Move,
     args: [multiplier: NumberHolder, types: readonly PokemonType[], moveType: PokemonType],
   ): boolean {
@@ -7494,8 +7495,9 @@ export class FreezeDryAttr extends MoveTypeChartOverrideAttr {
     }
 
     // Replace whatever the prior "normal" water effectiveness was with a guaranteed 2x multi
+    // (a Fusion Builder doubled Water counts that factor twice, on both sides)
     const normalEff = getTypeDamageMultiplier(moveType, PokemonType.WATER);
-    multiplier.value *= 2 / normalEff;
+    multiplier.value *= (2 / normalEff) ** target.getDefenderTypeWeight(PokemonType.WATER);
     return true;
   }
 }
@@ -8614,7 +8616,7 @@ export class ErSuperEffectiveVsTypeAttr extends MoveTypeChartOverrideAttr {
 
   public override apply(
     _user: Pokemon,
-    _target: Pokemon,
+    target: Pokemon,
     _move: Move,
     args: [multiplier: NumberHolder, types: readonly PokemonType[], moveType: PokemonType],
   ): boolean {
@@ -8633,10 +8635,10 @@ export class ErSuperEffectiveVsTypeAttr extends MoveTypeChartOverrideAttr {
       if (defenderType === this.targetType && !appliedOverride) {
         // Only force the FIRST occurrence of the targetType to the SE multiplier
         // (a target can't list the same type twice in practice, but guard anyway).
-        value *= this.minMultiplier;
+        value *= this.minMultiplier ** target.getDefenderTypeWeight(defenderType);
         appliedOverride = true;
       } else {
-        value *= getTypeDamageMultiplier(moveType, defenderType);
+        value *= getTypeDamageMultiplier(moveType, defenderType) ** target.getDefenderTypeWeight(defenderType);
       }
     }
     multiplier.value = value;

@@ -64,7 +64,7 @@ describe("B1 Phase 2 items audit (shop pools, usability gates, and battle effect
     expect(weightOf(ModifierTier.MASTER, "ER_PRIMAL_ORB")).toBeGreaterThan(0);
     // Snorlax hasn't used Ultimate Capsule yet -> weight > 0
     expect(weightOf(ModifierTier.MASTER, "ER_ULTIMATE_ABILITY_CAPSULE")).toBeGreaterThan(0);
-    (snorlax.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean }).erUltimateCapsuleUsed = true;
+    snorlax.customPokemonData.erUltimateCapsuleUsed = true;
     expect(weightOf(ModifierTier.MASTER, "ER_ULTIMATE_ABILITY_CAPSULE")).toBe(0);
   });
 

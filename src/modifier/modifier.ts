@@ -10,6 +10,7 @@ import { erIsHeldItemSuppressed } from "#data/elite-redux/abilities/item-suppres
 import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { claimCommandAbilityProvenance } from "#data/elite-redux/ability-upgrades/attrs/innate-slot-suppression";
 import type { CoopWaveProgressionPresentationV2 } from "#data/elite-redux/coop/authority-v2/adapters/wave-terminal";
+import type { ErFusionBuild } from "#data/elite-redux/fusion-builder";
 import { erBalanceNum } from "#data/elite-redux/er-balance-tuning";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { ER_COMMUNITY_ITEM_CONFIG, type ErCommunityItemKind } from "#data/elite-redux/er-community-items";
@@ -3157,11 +3158,14 @@ export class EvolutionItemModifier extends ConsumablePokemonModifier {
 
 export class FusePokemonModifier extends ConsumablePokemonModifier {
   public fusePokemonId: number;
+  /** ER Fusion Builder build; `undefined` = legacy fusion rules. */
+  public build: ErFusionBuild | undefined;
 
-  constructor(type: ModifierType, pokemonId: number, fusePokemonId: number) {
+  constructor(type: ModifierType, pokemonId: number, fusePokemonId: number, build?: ErFusionBuild) {
     super(type, pokemonId);
 
     this.fusePokemonId = fusePokemonId;
+    this.build = build;
   }
 
   /**
@@ -3183,7 +3187,7 @@ export class FusePokemonModifier extends ConsumablePokemonModifier {
    * @returns always Promise<true>
    */
   override apply(playerPokemon: PlayerPokemon, playerPokemon2: PlayerPokemon): boolean {
-    playerPokemon.fuse(playerPokemon2);
+    playerPokemon.fuse(playerPokemon2, this.build ?? null);
     return true;
   }
 }

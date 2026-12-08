@@ -89,6 +89,8 @@ interface FusionIdentity {
   readonly gender: Pokemon["fusionGender"];
   readonly luck: number;
   readonly customPokemonData: Pokemon["fusionCustomPokemonData"];
+  /** Fusion Builder build travels with the fusion fields (refs only make sense with their own partner). */
+  readonly build: Pokemon["erFusionBuild"];
 }
 
 /** Whether a living party member is temporarily contained inside a Shattered Psyche fusion. */
@@ -176,6 +178,7 @@ function applyFusionLook(primary: Pokemon, constituent: Pokemon): void {
   primary.fusionGender = constituent.gender;
   primary.fusionLuck = constituent.luck;
   primary.fusionCustomPokemonData = constituent.customPokemonData;
+  primary.erFusionBuild = null;
   primary.generateName();
 }
 
@@ -189,6 +192,7 @@ function snapshotFusionIdentity(primary: Pokemon): FusionIdentity {
     gender: primary.fusionGender,
     luck: primary.fusionLuck,
     customPokemonData: primary.fusionCustomPokemonData,
+    build: primary.erFusionBuild,
   };
 }
 
@@ -202,6 +206,7 @@ function restoreFusionIdentity(primary: Pokemon, identity: FusionIdentity): void
   primary.fusionGender = identity.gender;
   primary.fusionLuck = identity.luck;
   primary.fusionCustomPokemonData = identity.customPokemonData;
+  primary.erFusionBuild = identity.build;
   primary.generateName();
   primary.calculateStats();
 }
@@ -332,17 +337,20 @@ export function erShatteredPsycheMaybeFuse(): void {
  * back to each constituent PROPORTIONALLY, restore its own max HP, and clear the
  * blended look. The absorbed constituent is not re-summoned.
  */
-export function erShatteredPsycheOnLeaveField(pokemon: Pokemon): void {
+export function erShatteredPsycheOnLeaveField(pokemon: Pokemon, battleOver = false): void {
   const rec = shatteredPsycheLedger.get(pokemon.id);
   if (!rec) {
     return;
   }
   shatteredPsycheLedger.delete(pokemon.id);
   const { primaryHp, constituentHp } = splitFusedHp(pokemon.hp, rec.primaryMax, rec.constituentMax);
+  // A fusion that leaves alive (switch, Roar, flee) never hands either half 0 HP: rounding 1 HP down
+  // to 0 used to faint the absorbed half out of nowhere and, in wild doubles, end the battle twice.
+  const minHp = pokemon.hp > 0 ? 1 : 0;
   restoreFusionIdentity(pokemon, rec.primaryFusion);
   pokemon.setStat(Stat.HP, rec.primaryMax);
-  pokemon.hp = Math.max(0, Math.min(rec.primaryMax, primaryHp));
-  rec.constituent.hp = Math.max(0, Math.min(rec.constituentMax, constituentHp));
+  pokemon.hp = Math.max(minHp, Math.min(rec.primaryMax, primaryHp));
+  rec.constituent.hp = Math.max(minHp, Math.min(rec.constituentMax, constituentHp));
   shatteredPsycheAbsorbed.delete(rec.constituent);
 
   if (rec.constituentWasOnField && rec.constituent.active) {
@@ -352,6 +360,11 @@ export function erShatteredPsycheOnLeaveField(pokemon: Pokemon): void {
     rec.constituent.getSprite()?.setVisible(true);
     rec.constituent.showInfo();
     rec.constituent.updateInfo(true);
+    // Its share of a knocked-out fusion is 0 HP. Without its own faint it stood on the field at 0 HP:
+    // a wild battle never ended and a trainer never refilled the slot (the "No Target" soft-lock).
+    if (rec.constituent.hp <= 0 && !battleOver) {
+      globalScene.phaseManager.unshiftNew("FaintPhase", rec.constituent.getBattlerIndex());
+    }
   }
   pokemon.updateInfo(true);
 }
@@ -360,7 +373,7 @@ export function erShatteredPsycheOnLeaveField(pokemon: Pokemon): void {
 export function erShatteredPsycheEndBattle(): void {
   for (const [primaryId, rec] of [...shatteredPsycheLedger.entries()]) {
     if (rec.primary.active) {
-      erShatteredPsycheOnLeaveField(rec.primary);
+      erShatteredPsycheOnLeaveField(rec.primary, true);
       continue;
     }
     shatteredPsycheAbsorbed.delete(rec.constituent);

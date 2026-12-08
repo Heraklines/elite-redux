@@ -543,11 +543,10 @@ export function initMoveAnim(move: MoveId): Promise<void> {
         }
         cachedFetch(url)
           .then(response => {
-            const contentType = response.headers.get("content-type");
-            if (!response.ok || contentType?.indexOf("application/json") === -1) {
-              useDefaultAnim(move, defaultMoveAnim);
-              logMissingMoveAnim(move, response.status, response.statusText);
-              return resolve();
+            // Status only: the raw asset host serves these files as text/plain, and a non-JSON body
+            // (a CDN error page) already fails in json(). Throwing lets .catch apply the default once.
+            if (!response.ok) {
+              throw new Error(`${response.status} ${response.statusText}`);
             }
             return response.json();
           })
@@ -654,18 +653,13 @@ export function initMoveChargeAnim(chargeAnim: ChargeAnim): Promise<void> {
       }
       cachedFetch(`./battle-anims/${toKebabCase(chargeAnimKey)}.json`)
         .then(response => {
-          const contentType = response.headers.get("content-type");
-          if (!response.ok || contentType?.indexOf("application/json") === -1) {
-            populateMoveChargeAnim(chargeAnim, undefined);
-            resolve();
-            return;
+          // Status only, as in initMoveAnim: the raw asset host serves JSON as text/plain.
+          if (!response.ok) {
+            throw new Error(`${response.status} ${response.statusText}`);
           }
           return response.json();
         })
         .then(ca => {
-          if (ca === undefined) {
-            return; // already handled on the not-ok branch above
-          }
           if (Array.isArray(ca)) {
             populateMoveChargeAnim(chargeAnim, ca[0]);
             populateMoveChargeAnim(chargeAnim, ca[1]);

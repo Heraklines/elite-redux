@@ -583,14 +583,15 @@ export function isColorfulMonsUncapped(speciesId: number, formKey: string): bool
 }
 
 /**
- * Deterministic designated Plate for opposing Pokemon on each 10-floor segment
+ * Deterministic designated Plate for opposing Pokemon on each 10-floor segment (5 in Sprint)
  * (waves 1-10, 11-20, ...) in Colorful Mons.
  */
 export function getColorfulMonsFloorPlate(waveIndex: number, runSeed = ""): ColorfulMonsPlateEntry | null {
   if (!currentConfig.colorfulMons) {
     return null;
   }
-  const block = Math.floor(Math.max(0, waveIndex - 1) / 10);
+  // Sprint halves the run, so the Plate changes every 5 floors instead of 10.
+  const block = Math.floor(Math.max(0, waveIndex - 1) / (isErSprintRun() ? 5 : 10));
   let seedHash = 0x517cc1b7;
   for (let i = 0; i < runSeed.length; i++) {
     seedHash = Math.imul(seedHash ^ runSeed.charCodeAt(i), 0x01000193);

@@ -2409,7 +2409,10 @@ export class PartyUiHandler extends MessageUiHandler {
               }
             }
           } else {
-            const slotLabel = slot === 0 ? "Ability" : slot <= 3 ? `Innate ${slot}` : `Ability ${slot + 1}`;
+            const innateCount = pokemon.getBaseInnateSlotCount();
+            // Avalanche slots follow the innates and read "Ability 5" on, as in the battle info.
+            const slotLabel =
+              slot === 0 ? "Ability" : slot <= innateCount ? `Innate ${slot}` : `Ability ${slot - innateCount + 4}`;
             optionName = `${slotLabel}: ${entry.ability.name}`;
           }
         }

@@ -47,7 +47,7 @@ export class PokemonTransformPhase extends PokemonPhase {
     // call later still runs after loadAssets so the displayed ability icon /
     // PostSummon triggers fire in the right phase order, but the data model
     // is already correct before any animation work.
-    user.setTempPassives(target.getPassiveAbilities());
+    user.setTempPassives(target.getPassiveAbilities().slice(0, target.getBaseInnateSlotCount()));
 
     // Power Trick's effect is removed after using Transform
     user.removeTag(BattlerTagType.POWER_TRICK);
@@ -108,7 +108,7 @@ export class PokemonTransformPhase extends PokemonPhase {
         // the target's complete ability identity, not just its active ability.
         // Matches the "transform copies all 3 passives" requirement from the
         // elite-redux fusion/transform 4-ability audit (task #77).
-        user.setTempPassives(target.getPassiveAbilities());
+        user.setTempPassives(target.getPassiveAbilities().slice(0, target.getBaseInnateSlotCount()));
       }),
     );
 

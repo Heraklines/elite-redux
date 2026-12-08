@@ -148,14 +148,16 @@ export class AchvsUiHandler extends MessageUiHandler {
     // --- Left category nav -------------------------------------------------------------
     this.navContainer = globalScene.add.container(0, bodyTop);
     this.buildNavEntries();
-    this.navRowHeight = Math.max(9, Math.floor((bodyHeight - 8) / this.navEntries.length));
+    // Fit every entry inside the nav band; a forced minimum pushed "Vouchers" under the detail panel.
+    this.navRowHeight = Math.min(10, Math.floor((bodyHeight - 4) / this.navEntries.length));
+    const navFont = this.navRowHeight >= 9 ? "54px" : "46px";
     this.navLabels = [];
     this.navCounts = [];
     this.navCursorObj = this.rect(2, 0, this.navWidth - 4, this.navRowHeight, HIGHLIGHT, 0.32);
     this.navContainer.add(this.navCursorObj);
     this.navEntries.forEach((_entry, i) => {
-      const y = 5 + i * this.navRowHeight;
-      const label = addTextObject(5, y, "", TextStyle.WINDOW, { fontSize: "54px" }).setOrigin(0);
+      const y = 3 + i * this.navRowHeight;
+      const label = addTextObject(5, y, "", TextStyle.WINDOW, { fontSize: navFont }).setOrigin(0);
       const count = addTextObject(this.navWidth - 5, y, "", TextStyle.WINDOW, { fontSize: "46px" }).setOrigin(1, 0);
       this.navLabels.push(label);
       this.navCounts.push(count);

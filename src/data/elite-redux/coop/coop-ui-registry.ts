@@ -102,6 +102,11 @@ export const COOP_UI_REGISTRY: Record<UiMode, CoopUiClass> = {
   // back to the relayed per-move LearnMovePhase, so it can never softlock.
   [UiMode.LEARN_MOVE_BATCH]: "mirrored",
 
+  // Fusion Builder screen: only the reward owner opens it; the chosen build travels with the relayed
+  // fusion pick (select-modifier-phase.ts encodeErFusionBuild) and the watcher applies it with no UI.
+  // REVIEW: the owner's builder button presses are not cursor-mirrored.
+  [UiMode.FUSION_BUILDER]: "local-only",
+
   // ---- LOCAL-ONLY: legitimately per-client ----
 
   // Ubiquitous chrome / message boxes (exempt from the tripwire, see COOP_UI_TRIPWIRE_EXEMPT).

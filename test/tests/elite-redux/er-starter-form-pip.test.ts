@@ -119,12 +119,12 @@ describe("er-starter-form-pip (Option D)", () => {
     expect(formatStarterFormLabel("Redux", species, FORM0 | FORM1)).toBe("< Redux >");
   });
 
-  it("keeps all 10xxx Redux starters visible in StarterSelectUiHandler (never hidden behind vanilla base tiles)", () => {
+  it("keeps caught 10xxx Redux starters visible in StarterSelectUiHandler via uncaughtHiddenReduxIds", () => {
     const handlerSource = readFileSync(resolve(process.cwd(), "src/ui/handlers/starter-select-ui-handler.ts"), "utf8");
-    // Regression guard for PR #3 (d241a3eafc): er-redux-dex-redirect (#410) migrates all
-    // Redux unlocks/candies onto the 10xxx custom species and strips the redux bit from vanilla
-    // entries, so skipping 10xxx Redux starters in setup() hides them in all normal modes.
-    expect(handlerSource).not.toContain("hasBaseWithReduxForm");
-    expect(handlerSource).not.toMatch(/species\.speciesId\s*>=\s*10000\s*&&\s*\/\\sRedux\$\/i/);
+    // Regression guard for PR #3 (d241a3eafc) + PR #4 (bb7efcdafd): er-redux-dex-redirect (#410)
+    // stores Redux unlocks on the 10xxx custom species, so setup() must register them into
+    // uncaughtHiddenReduxIds (not skip with continue) and updateStarters() must show them once caught.
+    expect(handlerSource).toContain("this.uncaughtHiddenReduxIds.add(species.speciesId)");
+    expect(handlerSource).toContain("!globalScene.gameData.dexData[container.species.speciesId]?.caughtAttr");
   });
 });

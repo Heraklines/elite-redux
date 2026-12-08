@@ -12,6 +12,7 @@ import { allMoves, modifierTypes } from "#data/data-lists";
 import { erHasRunUnlockableInnate } from "#data/elite-redux/er-ability-capsule";
 import { erBiomeShopResolveTier, erBiomeTierPrice, rollErBiomeShopStock } from "#data/elite-redux/er-biome-economy";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
+import { type ErFusionBuild, FUSION_BUDGETS, type FusionItemKind } from "#data/elite-redux/fusion-builder";
 import { ER_COMMUNITY_ITEM_CONFIG, type ErCommunityItemKind } from "#data/elite-redux/er-community-items";
 import { erGemItemType } from "#data/elite-redux/er-elemental-gems";
 import { getErTemporaryLuck } from "#data/elite-redux/er-fairy-luck";
@@ -1840,11 +1841,21 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
 }
 
 export class FusePokemonModifierType extends PokemonModifierType {
-  constructor(localeKey: string, iconImage: string) {
+  /** ER Fusion Builder: which splicer this is; decides the point budget (8 / 12 / 15). */
+  public readonly kind: FusionItemKind;
+
+  constructor(localeKey: string, iconImage: string, kind: FusionItemKind = "dna") {
     super(
       localeKey,
       iconImage,
-      (_type, args) => new FusePokemonModifier(this, (args[0] as PlayerPokemon).id, (args[1] as PlayerPokemon).id),
+      // args[2] = the Fusion Builder build; absent = legacy fusion rules.
+      (_type, args) =>
+        new FusePokemonModifier(
+          this,
+          (args[0] as PlayerPokemon).id,
+          (args[1] as PlayerPokemon).id,
+          args[2] as ErFusionBuild | undefined,
+        ),
       (pokemon: PlayerPokemon) => {
         const selectStatus = new BooleanHolder(pokemon.isFusion());
         applyChallenges(ChallengeType.POKEMON_FUSION, pokemon, selectStatus);
@@ -1854,10 +1865,16 @@ export class FusePokemonModifierType extends PokemonModifierType {
         return null;
       },
     );
+    this.kind = kind;
   }
 
   getDescription(): string {
-    return i18next.t("modifierType:ModifierType.FusePokemonModifierType.description");
+    return i18next.t("modifierType:ModifierType.FusePokemonModifierType.description", { budget: this.budget });
+  }
+
+  /** Points the builder gets from this item. */
+  get budget(): number {
+    return FUSION_BUDGETS[this.kind];
   }
 }
 
@@ -2628,7 +2645,7 @@ const modifierTypeInitObj = Object.freeze({
   ER_PRODIGAL_ABILITY_CAPSULE: () =>
     erCustomConsumableType(
       "Prodigal Ability Capsule",
-      "Grants a Pokémon an ability or innate from an earlier evolution in its line.",
+      "Gives a Pokémon an extra ability of your choice from an earlier evolution in its line. Using another swaps it.",
       "ability_capsule",
       0x26c6da,
       ModifierTier.MASTER,
@@ -2638,15 +2655,12 @@ const modifierTypeInitObj = Object.freeze({
   ER_ULTIMATE_ABILITY_CAPSULE: () =>
     erCustomConsumableType(
       "Ultimate Ability Capsule",
-      "Replaces a Pokémon's primary ability with a top-tier ability (once per Pokémon).",
+      "Replaces a Pokémon's primary ability with a top-tier ability of your choice (once per Pokémon).",
       "ability_capsule",
       0xffca28,
       ModifierTier.MASTER,
       (type, args) => new ErUltimateAbilityCapsuleModifier(type, (args[0] as PlayerPokemon).id),
-      p =>
-        (p.customPokemonData as unknown as { erUltimateCapsuleUsed?: boolean })?.erUltimateCapsuleUsed
-          ? PartyUiHandler.NoEffectMessage
-          : null,
+      p => (p.customPokemonData?.erUltimateCapsuleUsed ? PartyUiHandler.NoEffectMessage : null),
     ),
   ER_EVO_SPLICER: () =>
     erCustomConsumableType(
@@ -3141,7 +3155,17 @@ const modifierTypeInitObj = Object.freeze({
       }
     })("", "scanner", (type, _args) => new SpeedOrderModifier(type)),
 
-  DNA_SPLICERS: () => new FusePokemonModifierType("modifierType:ModifierType.DNA_SPLICERS", "dna_splicers"),
+  DNA_SPLICERS: () => new FusePokemonModifierType("modifierType:ModifierType.DNA_SPLICERS", "dna_splicers", "dna"),
+  // Scrap Splicer: budget 8, GREAT tier. Shop pool entry is in init-modifier-pools.
+  SCRAP_SPLICERS: () =>
+    new FusePokemonModifierType("modifierType:ModifierType.SCRAP_SPLICERS", "dna_splicers", "scrap"),
+  // Splicer Machine event reward (15 points); in no shop pool.
+  // ROGUE tier: it is in no pool, and a reward with no tier draws a blank pokeball on the reward screen.
+  SPLICER_MACHINE: () => {
+    const type = new FusePokemonModifierType("modifierType:ModifierType.SPLICER_MACHINE", "dna_splicers", "machine");
+    type.setTier(ModifierTier.ROGUE);
+    return type;
+  },
 
   MINI_BLACK_HOLE: () =>
     new TurnHeldItemTransferModifierType("modifierType:ModifierType.MINI_BLACK_HOLE", "mini_black_hole"),

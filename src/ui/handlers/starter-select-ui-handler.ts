@@ -640,6 +640,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private scrollCursor: number;
 
   private allSpecies: PokemonSpecies[] = [];
+  /** Redux duplicates of a base starter's Redux form; the grid shows them only once caught. */
+  private readonly uncaughtHiddenReduxIds = new Set<number>();
   private lastSpecies: PokemonSpecies;
   private speciesLoaded: Map<SpeciesId, boolean> = new Map<SpeciesId, boolean>();
 
@@ -1275,11 +1277,26 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       if (erBattleFormDumpToBaseSpeciesId(species.speciesId) !== undefined || (species.speciesId as number) === 10438) {
         continue;
       }
-      // Keep separate-ID Redux starters (10xxx, e.g. Chimchar Redux 10782) in the starter grid
-      // and RDX tab across all modes: er-redux-dex-redirect (#410) migrates and stores all Redux
-      // unlocks, candies, passives, and egg moves on the 10xxx entry (stripping the redux bit from
-      // the vanilla base species), so hiding 10xxx starters made all Redux forms unselectable
-      // outside Sandbox.
+      // Separate-ID Redux starters (e.g. Chimchar Redux 10782) whose base starter also has a
+      // starter-selectable Redux form: the grid hides them only while uncaught (see the filter),
+      // because catches, hatches and the save migration all store Redux unlocks on this entry.
+      if (species.speciesId >= 10000 && /\sRedux$/i.test(species.name)) {
+        const baseName = species.name.replace(/\sRedux$/i, "").toLowerCase();
+        const hasBaseWithReduxForm = allSpecies.some(
+          base =>
+            base.speciesId < 10000
+            && base.name.toLowerCase() === baseName
+            && Object.hasOwn(speciesStarterCosts, base.speciesId)
+            && base.forms.some(
+              f =>
+                f.isStarterSelectable
+                && (f.formKey.toLowerCase().includes("redux") || f.formName.toLowerCase().includes("redux")),
+            ),
+        );
+        if (hasBaseWithReduxForm) {
+          this.uncaughtHiddenReduxIds.add(species.speciesId);
+        }
+      }
 
       starterSpecies.push(species.speciesId);
       this.speciesLoaded.set(species.speciesId, false);
@@ -5578,6 +5595,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       // First, ensure you have the caught attributes for the species else default to bigint 0
       const { dexEntry, starterDataEntry: starterData } = this.getSpeciesData(container.species.speciesId);
       const caughtAttr = dexEntry?.caughtAttr ?? BigInt(0);
+      // Real save entry, not getSpeciesData: Sandbox reports everything caught, which would bring the duplicates back.
+      if (
+        this.uncaughtHiddenReduxIds.has(container.species.speciesId)
+        && !globalScene.gameData.dexData[container.species.speciesId]?.caughtAttr
+      ) {
+        return;
+      }
       const isStarterProgressable = Object.hasOwn(speciesEggMoves, container.species.speciesId);
 
       // ER free-text search: Name (substring) + Ability Text (regex over the

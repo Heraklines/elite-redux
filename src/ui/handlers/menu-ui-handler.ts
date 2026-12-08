@@ -1,5 +1,6 @@
 import { pokerogueApi } from "#api/api";
 import { loggedInUser, updateUserInfo } from "#app/account";
+import { isDevToolsEnabled } from "#app/dev-tools/registry";
 import { globalScene } from "#app/global-scene";
 import { handleTutorial, Tutorial } from "#app/tutorial";
 import { bypassLogin, isBeta, isDev } from "#constants/app-constants";
@@ -44,6 +45,8 @@ enum MenuOptions {
   ENDLESS_RIFT_LEDGER,
   // Showdown 1v1 (D4): concede the duel. Shown only inside a live showdown battle.
   FORFEIT,
+  // Dev builds only (isDevToolsEnabled): Fusion Builder test menu, shown inside a run.
+  FUSION_DEV,
 }
 
 let wikiUrl = "https://wiki.pokerogue.net/start";
@@ -113,6 +116,7 @@ export class MenuUiHandler extends MessageUiHandler {
       },
       { condition: getMoodyEnemyBoonLoadout() == null, options: [MenuOptions.MOODY_ENEMY] },
       { condition: !isErEndlessContinuationActive(), options: [MenuOptions.ENDLESS_RIFT_LEDGER] },
+      { condition: !isDevToolsEnabled() || !globalScene.currentBattle, options: [MenuOptions.FUSION_DEV] },
     ];
 
     this.menuOptions = getEnumValues(MenuOptions).filter(m => {
@@ -186,6 +190,7 @@ export class MenuUiHandler extends MessageUiHandler {
       },
       { condition: getMoodyEnemyBoonLoadout() == null, options: [MenuOptions.MOODY_ENEMY] },
       { condition: !isErEndlessContinuationActive(), options: [MenuOptions.ENDLESS_RIFT_LEDGER] },
+      { condition: !isDevToolsEnabled() || !globalScene.currentBattle, options: [MenuOptions.FUSION_DEV] },
     ];
 
     this.menuOptions = getEnumValues(MenuOptions).filter(m => {
@@ -201,7 +206,9 @@ export class MenuUiHandler extends MessageUiHandler {
             ? "Enemy Boons"
             : o === MenuOptions.ENDLESS_RIFT_LEDGER
               ? "Rift Ledger"
-              : i18next.t(`menuUiHandler:${toCamelCase(MenuOptions[o])}`),
+              : o === MenuOptions.FUSION_DEV
+                ? "Fusion Dev"
+                : i18next.t(`menuUiHandler:${toCamelCase(MenuOptions[o])}`),
     );
     this.optionSelectText = addTextObject(0, 0, this.menuLabels.join("\n"), TextStyle.WINDOW, {
       maxLines: MenuUiHandler.VISIBLE_MENU_ROWS,
@@ -760,6 +767,11 @@ export class MenuUiHandler extends MessageUiHandler {
           ui.playSelect();
           return true;
         }
+      }
+      if (this.menuOptions[this.cursor] === MenuOptions.FUSION_DEV) {
+        ui.playSelect();
+        void import("#app/dev-tools/fusion-dev").then(m => m.openFusionDevMenu());
+        return true;
       }
       if (this.menuOptions[this.cursor] === MenuOptions.ENDLESS_RIFT_LEDGER) {
         ui.setOverlayMode(UiMode.ENDLESS_RIFT_LEDGER);

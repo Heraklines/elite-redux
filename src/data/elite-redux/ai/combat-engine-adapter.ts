@@ -912,7 +912,9 @@ function baseTypeMultiplier(
   return (
     targetMons.reduce(
       (sum, target) =>
-        sum + target.getTypes().reduce((multiplier, type) => multiplier * getTypeDamageMultiplier(moveType, type), 1),
+        sum + target
+          .getTypes()
+          .reduce((multiplier, type) => multiplier * getTypeDamageMultiplier(moveType, type) ** target.getDefenderTypeWeight(type), 1),
       0,
     ) / targetMons.length
   );
