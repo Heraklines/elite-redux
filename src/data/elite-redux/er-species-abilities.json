@@ -608,6 +608,13 @@
       118
     ]
   },
+  "SPECIES_VICTINI_PRIMAL": {
+    "innates": [
+      20029,
+      5431,
+      163
+    ]
+  },
   "SPECIES_VOLCANION": {
     "innates": [
       5114,
