@@ -495,6 +495,117 @@
     "version": 1,
     "weight": 1
   },
+  "new-held-item-4": {
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-dealt",
+            "params": {
+              "multiplier": 1.35
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.damaging"
+          },
+          {
+            "any": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "SLICING_MOVE"
+                }
+              },
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "HORN_BASED"
+                }
+              }
+            ]
+          }
+        ],
+        "key": "first-sun-edge",
+        "when": {
+          "block": "calc.damage-dealt"
+        }
+      },
+      {
+        "chance": 20,
+        "do": [
+          {
+            "block": "effect.inflict-status",
+            "params": {
+              "status": "BURN",
+              "target": "holder-side"
+            }
+          },
+          {
+            "block": "effect.inflict-status",
+            "params": {
+              "status": "BURN",
+              "target": "opposing-side"
+            }
+          }
+        ],
+        "if": [],
+        "key": "first-sun-burn",
+        "when": {
+          "block": "event.end-of-turn"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.hurt-percent-of-max-hp",
+            "params": {
+              "fraction": 0.0625,
+              "targets": "everyone-else"
+            }
+          },
+          {
+            "block": "effect.damage-hp",
+            "params": {
+              "amount": 16,
+              "basedOn": "target",
+              "target": "holder",
+              "unit": "fraction"
+            }
+          }
+        ],
+        "if": [],
+        "key": "first-sun-damage",
+        "when": {
+          "block": "event.end-of-turn"
+        }
+      }
+    ],
+    "consumable": false,
+    "customIconDataUrl": "",
+    "customIconUrl": "images/items/custom/er_custom_new_held_item_4.png",
+    "description": "Slicing and horn moves deal 35% more damage. At turn end, all Pokémon lose 1/16 of their max HP, and there is a 20% chance to burn everyone on the field.",
+    "icon": "er_custom_new_held_item_4",
+    "iconTint": "",
+    "id": "new-held-item-4",
+    "kind": "held",
+    "lapsingWaves": 0,
+    "maxStack": 1,
+    "name": "sword of the first sun",
+    "speciesFilter": {
+      "notFullyEvolved": false,
+      "species": [],
+      "types": []
+    },
+    "stackMode": "none",
+    "tier": "ROGUE",
+    "transferable": true,
+    "version": 1,
+    "weight": 2
+  },
   "new-passive-relic": {
     "composition": [
       {
