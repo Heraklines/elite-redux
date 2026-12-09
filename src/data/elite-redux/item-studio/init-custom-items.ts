@@ -147,7 +147,7 @@ function parseTint(hex: string | undefined): number | null {
   return Number.parseInt(cleaned, 16);
 }
 
-function compileItemBattleAttrs(bp: CustomItemBlueprint): AbAttr[] {
+function compileItemBattleAttrs(bp: CustomItemBlueprint, itemKey?: string): { attrs: AbAttr[]; skippedRules: number } {
   if (bp.studioBlueprint) {
     const sb = bp.studioBlueprint;
     const hasAny =
@@ -157,13 +157,27 @@ function compileItemBattleAttrs(bp: CustomItemBlueprint): AbAttr[] {
       || (sb.modifiers?.length ?? 0) > 0
       || (sb.includes?.length ?? 0) > 0;
     if (hasAny) {
-      return compileAbilityStudioBlueprint(sb, id => allAbilities[id]);
+      const compiled = compileAbilityStudioBlueprint(sb, id => allAbilities[id]) as unknown as
+        | AbAttr[]
+        | { attrs?: AbAttr[] };
+      const attrs = Array.isArray(compiled) ? compiled : Array.isArray(compiled?.attrs) ? compiled.attrs : [];
+      return { attrs, skippedRules: 0 };
     }
   }
   if (Array.isArray(bp.composition) && bp.composition.length > 0) {
-    return compileComposition(bp.composition as CompositionRuleV2[]);
+    const attrs: AbAttr[] = [];
+    let skippedRules = 0;
+    for (const rule of bp.composition as CompositionRuleV2[]) {
+      try {
+        attrs.push(...compileComposition([rule]));
+      } catch (err) {
+        skippedRules++;
+        console.warn(`[initCustomItems] Skipping rule "${rule?.key ?? "unknown"}" on item "${itemKey ?? bp.id}":`, err);
+      }
+    }
+    return { attrs, skippedRules };
   }
-  return [];
+  return { attrs: [], skippedRules: 0 };
 }
 
 function matchesSpeciesFilter(pokemon: Pokemon, bp: CustomItemBlueprint): boolean {
@@ -1899,6 +1913,7 @@ export interface InitCustomItemsResult {
   consumableRegistered: number;
   passiveRegistered: number;
   skippedInvalid: number;
+  skippedRules: number;
 }
 
 /**
@@ -1914,6 +1929,7 @@ export function initCustomItems(
     consumableRegistered: 0,
     passiveRegistered: 0,
     skippedInvalid: 0,
+    skippedRules: 0,
   };
   registerCustomHeldItemDispatcher(applyCustomHeldItemAttrs);
   registerCustomHeldItemAttrProvider(getCustomHeldItemAttrsForPokemon);
@@ -1949,7 +1965,9 @@ export function initCustomItems(
     if (bp.kind === "held" || bp.kind === "passive") {
       let attrs: AbAttr[];
       try {
-        attrs = compileItemBattleAttrs(bp);
+        const compiled = compileItemBattleAttrs(bp, key);
+        attrs = compiled.attrs;
+        result.skippedRules += compiled.skippedRules;
       } catch (err) {
         console.warn(`[initCustomItems] Skipping custom item "${key}" (${bp.name}):`, err);
         result.skippedInvalid++;

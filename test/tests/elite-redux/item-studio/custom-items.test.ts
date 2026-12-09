@@ -1,6 +1,16 @@
 import { initGlobalScene } from "#app/global-scene";
 import { allMoves, modifierTypes } from "#data/data-lists";
-import { resolveBattlerTagType } from "#data/elite-redux/ability-studio/vocabulary/evaluate/conditions";
+import { compileComposition } from "#data/elite-redux/ability-studio/vocabulary/evaluate/compile-composition";
+import {
+  resolveArenaTagType,
+  resolveBattlerTagType,
+  resolveEnumValue,
+  resolvePokemonType,
+  resolveStat,
+  resolveStatusEffect,
+  resolveTerrainType,
+  resolveWeatherType,
+} from "#data/elite-redux/ability-studio/vocabulary/evaluate/conditions";
 import {
   applyCustomHeldItemAttrs,
   CustomConsumableItemModifier,
@@ -9,13 +19,18 @@ import {
   resolveCustomItemIconKey,
 } from "#data/elite-redux/item-studio/init-custom-items";
 import { SHOWDOWN_ITEM_POOL } from "#data/elite-redux/showdown/showdown-item-pool";
+import { TerrainType } from "#data/terrain";
+import { ArenaTagType } from "#enums/arena-tag-type";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { HitResult } from "#enums/hit-result";
 import { ModifierTier } from "#enums/modifier-tier";
+import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
+import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
+import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
 import { modifierPool } from "#modifiers/modifier-pools";
 import { PokemonHeldItemModifierType } from "#modifiers/modifier-type";
@@ -137,6 +152,7 @@ describe("Item Studio runtime (initCustomItems)", () => {
     const res = initCustomItems();
     const expectedCount = Object.keys(customItemsJson).length;
     expect(res.skippedInvalid).toBe(0);
+    expect(res.skippedRules).toBe(0);
     expect(res.registered).toBe(expectedCount);
 
     // Thermal Coat must live in ROGUE pool with preserved id AND ROGUE tier (never white/undefined)
@@ -391,5 +407,95 @@ describe("Item Studio runtime (initCustomItems)", () => {
       damage: dmgHolder,
     } as never);
     expect(dmgHolder.value).toBe(Math.floor(200 * 1.15));
+  });
+
+  it("resolves natural human wording across every engine enum in both conditions and effects", () => {
+    expect(resolveArenaTagType("Stealth Rocks")).toBe(ArenaTagType.STEALTH_ROCK);
+    expect(resolveArenaTagType("Rocks")).toBe(ArenaTagType.STEALTH_ROCK);
+    expect(resolveArenaTagType("T-Spikes")).toBe(ArenaTagType.TOXIC_SPIKES);
+    expect(resolveArenaTagType("Webs")).toBe(ArenaTagType.STICKY_WEB);
+    expect(resolveArenaTagType("Smokescreen")).toBe(ArenaTagType.ER_SMOKESCREEN);
+
+    expect(resolveWeatherType("Sun")).toBe(WeatherType.SUNNY);
+    expect(resolveWeatherType("Sunny Day")).toBe(WeatherType.SUNNY);
+    expect(resolveWeatherType("Rain Dance")).toBe(WeatherType.RAIN);
+    expect(resolveWeatherType("Sand")).toBe(WeatherType.SANDSTORM);
+
+    expect(resolveTerrainType("Grassy Terrain")).toBe(TerrainType.GRASSY);
+    expect(resolveTerrainType("Electric Terrain")).toBe(TerrainType.ELECTRIC);
+    expect(resolveTerrainType("Toxic Terrain")).toBe(TerrainType.TOXIC);
+
+    expect(resolveStatusEffect("Burned")).toBe(StatusEffect.BURN);
+    expect(resolveStatusEffect("Frozen")).toBe(StatusEffect.FREEZE);
+    expect(resolveStatusEffect("Paralyzed")).toBe(StatusEffect.PARALYSIS);
+    expect(resolveStatusEffect("Badly Poisoned")).toBe(StatusEffect.TOXIC);
+
+    expect(resolveEnumValue(MoveFlags, "Slicing")).toBe(MoveFlags.SLICING_MOVE);
+    expect(resolveEnumValue(MoveFlags, "Contact")).toBe(MoveFlags.MAKES_CONTACT);
+    expect(resolveEnumValue(MoveFlags, "Horn")).toBe(MoveFlags.HORN_BASED);
+
+    expect(resolveStat("Sp. Atk")).toBe(Stat.SPATK);
+    expect(resolveStat("Special Defense")).toBe(Stat.SPDEF);
+    expect(resolveStat("Speed")).toBe(Stat.SPD);
+    expect(resolvePokemonType("Normal")).toBe(PokemonType.NORMAL);
+
+    // Compiling natural human spellings in free-text IF + DO blocks must succeed cleanly
+    const attrs = compileComposition([
+      {
+        key: "human-wording-test",
+        when: { block: "event.after-hit" },
+        if: [
+          { block: "tag.has", params: { tag: "Bleed", who: "other" } },
+          { block: "field.arena-tag", params: { tag: "Smokescreen", side: "holder-side" } },
+          { block: "field.weather-in-effect", params: { weathers: "Sun, Rain Dance" } },
+          { block: "field.terrain-unhidden", params: { terrains: "Grassy Terrain, Electric Terrain" } },
+          { block: "status.has-any", params: { statuses: "Burned, Paralyzed", who: "other" } },
+        ],
+        do: [
+          { block: "effect.apply-tag", params: { tag: "Frostbite", target: "other" } },
+          { block: "effect.arena-tag", params: { tag: "Stealth Rocks", side: "opposing-side" } },
+          { block: "effect.stat-stage-on-highest", params: { stats: "Sp. Atk, Speed", stages: 1, target: "holder" } },
+        ],
+        chance: 100,
+      },
+    ]);
+    expect(attrs.length).toBe(1);
+  });
+
+  it("isolates a single malformed rule inside initCustomItems without breaking boot or other rules", () => {
+    const res = initCustomItems({
+      "resilient-charm": {
+        version: 1,
+        id: "resilient-charm",
+        name: "Resilient Charm",
+        description: "Valid rule keeps working even if a second rule has a bad parameter.",
+        kind: "held",
+        tier: "ULTRA",
+        weight: 4,
+        maxStack: 1,
+        icon: "leftovers",
+        composition: [
+          {
+            key: "good-rule",
+            when: { block: "calc.damage-dealt" },
+            if: [{ block: "move.damaging" }],
+            do: [{ block: "effect.multiply-damage-dealt", params: { multiplier: 1.2 } }],
+            chance: 100,
+          },
+          {
+            key: "bad-rule",
+            when: { block: "calc.damage-dealt" },
+            if: [{ block: "tag.has", params: { tag: "TotallyMadeUpEffect999", who: "other" } }],
+            do: [{ block: "effect.multiply-damage-dealt", params: { multiplier: 1.5 } }],
+            chance: 100,
+          },
+        ],
+      },
+    });
+    expect(res.registered).toBe(1);
+    expect(res.skippedInvalid).toBe(0);
+    expect(res.skippedRules).toBe(1);
+    const poolEntry = modifierPool[ModifierTier.ULTRA].find(w => w.modifierType.id === "ER_CUSTOM_RESILIENT_CHARM");
+    expect(poolEntry?.modifierType.tier).toBe(ModifierTier.ULTRA);
   });
 });

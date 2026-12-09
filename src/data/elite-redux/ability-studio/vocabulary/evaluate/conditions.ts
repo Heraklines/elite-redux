@@ -79,21 +79,7 @@ export function crossedBelow(pokemon: Pokemon, damage: number, ratio: number, ro
  * Looks `name` up as written, then as the constant a player name stands for ("Heavy rain" -> HEAVY_RAIN). A digit string
  * is rejected: on a numeric enum it would hit the reverse mapping and return a name instead of a value.
  */
-function enumValue<T extends Record<string, string | number>>(table: T, name: string, what: string): T[keyof T] {
-  if (/^\s*\d+\s*$/.test(name)) {
-    throw new Error(`"${name}" is not a known ${what}`);
-  }
-  if (name in table) {
-    return table[name] as T[keyof T];
-  }
-  const constant = constantName(name);
-  if (!(constant in table)) {
-    throw new Error(`"${name}" is not a known ${what}`);
-  }
-  return table[constant] as T[keyof T];
-}
-
-/** Player-friendly aliases for BattlerTagType values (e.g. "Bleed" -> ER_BLEED, "Flinch" -> FLINCHED). */
+/** Player-friendly aliases per engine enum, so natural human wording always resolves cleanly. */
 const BATTLER_TAG_ALIASES: Readonly<Record<string, BattlerTagType>> = {
   BLEEDING: BattlerTagType.ER_BLEED,
   FLINCH: BattlerTagType.FLINCHED,
@@ -124,44 +110,220 @@ const BATTLER_TAG_ALIASES: Readonly<Record<string, BattlerTagType>> = {
   FROSTBITTEN: BattlerTagType.ER_FROSTBITE,
 };
 
+const ARENA_TAG_ALIASES: Readonly<Record<string, ArenaTagType>> = {
+  STEALTH_ROCKS: ArenaTagType.STEALTH_ROCK,
+  ROCKS: ArenaTagType.STEALTH_ROCK,
+  SR: ArenaTagType.STEALTH_ROCK,
+  SPIKE: ArenaTagType.SPIKES,
+  TOXIC_SPIKE: ArenaTagType.TOXIC_SPIKES,
+  T_SPIKES: ArenaTagType.TOXIC_SPIKES,
+  TSPIKES: ArenaTagType.TOXIC_SPIKES,
+  STICKY_WEBS: ArenaTagType.STICKY_WEB,
+  WEBS: ArenaTagType.STICKY_WEB,
+  WEB: ArenaTagType.STICKY_WEB,
+  SCREEN: ArenaTagType.LIGHT_SCREEN,
+  VEIL: ArenaTagType.AURORA_VEIL,
+  SMOKE_SCREEN: ArenaTagType.ER_SMOKESCREEN,
+};
+
+const WEATHER_ALIASES: Readonly<Record<string, WeatherType>> = {
+  SUN: WeatherType.SUNNY,
+  SUNLIGHT: WeatherType.SUNNY,
+  SUNNY_DAY: WeatherType.SUNNY,
+  HARSH_SUNLIGHT: WeatherType.HARSH_SUN,
+  DESOLATE_LAND: WeatherType.HARSH_SUN,
+  RAIN_DANCE: WeatherType.RAIN,
+  PRIMORDIAL_SEA: WeatherType.HEAVY_RAIN,
+  SAND: WeatherType.SANDSTORM,
+  DELTA_STREAM: WeatherType.STRONG_WINDS,
+  WIND: WeatherType.STRONG_WINDS,
+  WINDS: WeatherType.STRONG_WINDS,
+  TEMPEST: WeatherType.TEMPEST_STORM,
+};
+
+const TERRAIN_ALIASES: Readonly<Record<string, TerrainType>> = {
+  ELECTRIC_TERRAIN: TerrainType.ELECTRIC,
+  GRASSY_TERRAIN: TerrainType.GRASSY,
+  GRASS: TerrainType.GRASSY,
+  MISTY_TERRAIN: TerrainType.MISTY,
+  MIST: TerrainType.MISTY,
+  PSYCHIC_TERRAIN: TerrainType.PSYCHIC,
+  TOXIC_TERRAIN: TerrainType.TOXIC,
+  POISON_TERRAIN: TerrainType.TOXIC,
+};
+
+const STATUS_ALIASES: Readonly<Record<string, StatusEffect>> = {
+  BURNED: StatusEffect.BURN,
+  BRN: StatusEffect.BURN,
+  FROZEN: StatusEffect.FREEZE,
+  FRZ: StatusEffect.FREEZE,
+  PARALYZED: StatusEffect.PARALYSIS,
+  PARALYSED: StatusEffect.PARALYSIS,
+  PARA: StatusEffect.PARALYSIS,
+  PAR: StatusEffect.PARALYSIS,
+  POISONED: StatusEffect.POISON,
+  PSN: StatusEffect.POISON,
+  BADLY_POISONED: StatusEffect.TOXIC,
+  BAD_POISON: StatusEffect.TOXIC,
+  TOX: StatusEffect.TOXIC,
+  ASLEEP: StatusEffect.SLEEP,
+  SLEEPING: StatusEffect.SLEEP,
+  SLP: StatusEffect.SLEEP,
+  FAINTED: StatusEffect.FAINT,
+};
+
+const MOVE_FLAG_ALIASES: Readonly<Record<string, MoveFlags>> = {
+  CONTACT: MoveFlags.MAKES_CONTACT,
+  CONTACT_MOVE: MoveFlags.MAKES_CONTACT,
+  SOUND: MoveFlags.SOUND_BASED,
+  SOUND_MOVE: MoveFlags.SOUND_BASED,
+  BITE: MoveFlags.BITING_MOVE,
+  BITING: MoveFlags.BITING_MOVE,
+  PULSE: MoveFlags.PULSE_MOVE,
+  AURA: MoveFlags.PULSE_MOVE,
+  PUNCH: MoveFlags.PUNCHING_MOVE,
+  PUNCHING: MoveFlags.PUNCHING_MOVE,
+  SLICE: MoveFlags.SLICING_MOVE,
+  SLICING: MoveFlags.SLICING_MOVE,
+  RECKLESS: MoveFlags.RECKLESS_MOVE,
+  RECOIL: MoveFlags.RECKLESS_MOVE,
+  BALL: MoveFlags.BALLBOMB_MOVE,
+  BOMB: MoveFlags.BALLBOMB_MOVE,
+  BULLET: MoveFlags.BALLBOMB_MOVE,
+  BALL_BOMB: MoveFlags.BALLBOMB_MOVE,
+  POWDER: MoveFlags.POWDER_MOVE,
+  DANCE: MoveFlags.DANCE_MOVE,
+  WIND: MoveFlags.WIND_MOVE,
+  TRIAGE: MoveFlags.TRIAGE_MOVE,
+  HEAL: MoveFlags.TRIAGE_MOVE,
+  HEALING: MoveFlags.TRIAGE_MOVE,
+  AIR: MoveFlags.AIR_BASED,
+  WING: MoveFlags.AIR_BASED,
+  ARROW: MoveFlags.ARROW_BASED,
+  BONE: MoveFlags.BONE_BASED,
+  DRILL: MoveFlags.DRILL_BASED,
+  FIELD: MoveFlags.FIELD_BASED,
+  HAMMER: MoveFlags.HAMMER_BASED,
+  HORN: MoveFlags.HORN_BASED,
+  KICK: MoveFlags.KICKING_MOVE,
+  KICKING: MoveFlags.KICKING_MOVE,
+  LUNAR: MoveFlags.LUNAR_MOVE,
+  THROW: MoveFlags.THROW_BASED,
+  WEATHER: MoveFlags.WEATHER_BASED,
+};
+
+const STAT_ALIASES: Readonly<Record<string, Stat>> = {
+  ATTACK: Stat.ATK,
+  DEFENSE: Stat.DEF,
+  DEFENCE: Stat.DEF,
+  SPECIAL_ATTACK: Stat.SPATK,
+  SP_ATK: Stat.SPATK,
+  SP_ATTACK: Stat.SPATK,
+  SPA: Stat.SPATK,
+  SPECIAL_DEFENSE: Stat.SPDEF,
+  SPECIAL_DEFENCE: Stat.SPDEF,
+  SP_DEF: Stat.SPDEF,
+  SP_DEFENSE: Stat.SPDEF,
+  SPD_DEF: Stat.SPDEF,
+  SPEED: Stat.SPD,
+  SPE: Stat.SPD,
+  ACCURACY: Stat.ACC,
+  EVASION: Stat.EVA,
+  EVASIVENESS: Stat.EVA,
+};
+
+const MOVE_CATEGORY_ALIASES: Readonly<Record<string, MoveCategory>> = {
+  PHYS: MoveCategory.PHYSICAL,
+  SPEC: MoveCategory.SPECIAL,
+  STAT: MoveCategory.STATUS,
+};
+
+const ENUM_ALIAS_MAP = new Map<unknown, Readonly<Record<string, string | number>>>([
+  [BattlerTagType, BATTLER_TAG_ALIASES],
+  [ArenaTagType, ARENA_TAG_ALIASES],
+  [WeatherType, WEATHER_ALIASES],
+  [TerrainType, TERRAIN_ALIASES],
+  [StatusEffect, STATUS_ALIASES],
+  [MoveFlags, MOVE_FLAG_ALIASES],
+  [Stat, STAT_ALIASES],
+  [MoveCategory, MOVE_CATEGORY_ALIASES],
+]);
+
 /**
- * Resolves a battle effect (BattlerTagType) from an enum key, a player name ("Leech Seed", "Bleed"),
- * an Elite Redux `ER_*`-prefixed tag ("Bleed" -> `ER_BLEED`), or a common alias ("Flinch" -> `FLINCHED`).
+ * Resolves `name` against an engine enum table, trying exact key, constant spelling ("Heavy rain" -> HEAVY_RAIN),
+ * automatic Elite Redux `ER_` prefix ("Bleed" -> ER_BLEED, "Smokescreen" -> ER_SMOKESCREEN), and friendly aliases.
+ * Digit strings are rejected so numeric enum reverse-mappings can never leak back as values.
  */
-export function resolveBattlerTagType(name: string): BattlerTagType | undefined {
+export function resolveEnumValue<T extends Record<string, string | number>>(
+  table: T,
+  name: string,
+): T[keyof T] | undefined {
   const trimmed = name.trim();
   if (!trimmed || /^\d+$/.test(trimmed)) {
     return;
   }
-  const table = BattlerTagType as unknown as Record<string, BattlerTagType | undefined>;
   if (Object.hasOwn(table, trimmed)) {
-    return table[trimmed];
+    return table[trimmed] as T[keyof T];
   }
   const constant = constantName(trimmed);
   if (Object.hasOwn(table, constant)) {
-    return table[constant];
+    return table[constant] as T[keyof T];
   }
   const erKey = `ER_${constant}`;
   if (Object.hasOwn(table, erKey)) {
-    return table[erKey];
+    return table[erKey] as T[keyof T];
   }
-  return BATTLER_TAG_ALIASES[constant];
+  const aliases = ENUM_ALIAS_MAP.get(table);
+  if (aliases && Object.hasOwn(aliases, constant)) {
+    return aliases[constant] as T[keyof T];
+  }
+  return;
+}
+
+function enumValue<T extends Record<string, string | number>>(table: T, name: string, what: string): T[keyof T] {
+  const resolved = resolveEnumValue(table, name);
+  if (resolved === undefined) {
+    throw new Error(`"${name}" is not a known ${what}`);
+  }
+  return resolved;
+}
+
+export function resolveBattlerTagType(name: string): BattlerTagType | undefined {
+  return resolveEnumValue(BattlerTagType, name) as BattlerTagType | undefined;
 }
 
 export function battlerTagOf(name: string): BattlerTagType {
-  const tag = resolveBattlerTagType(name);
-  if (tag === undefined) {
-    throw new Error(`"${name}" is not a known battle effect`);
-  }
-  return tag;
+  return enumValue(BattlerTagType, name, "battle effect") as BattlerTagType;
 }
 
-/**
- * A move name from a setting: a vanilla move (MoveId) or an Elite Redux custom move (ErMoveId, ids from 5000 up).
- * The vanilla table is asked first; a few names (SWIRLY_ROOM, IVORY_IMPACT) are in both with the same value.
- * A player name ("Steam eruption") is tried as its constant after the name as written. Both enums are numeric, so a
- * digit string such as "33" hits the reverse mapping (a name, not an id) and is rejected like any unknown text.
- */
+export function resolveArenaTagType(name: string): ArenaTagType | undefined {
+  return resolveEnumValue(ArenaTagType, name) as ArenaTagType | undefined;
+}
+
+export function resolveWeatherType(name: string): WeatherType | undefined {
+  return resolveEnumValue(WeatherType, name) as WeatherType | undefined;
+}
+
+export function resolveTerrainType(name: string): TerrainType | undefined {
+  return resolveEnumValue(TerrainType, name) as TerrainType | undefined;
+}
+
+export function resolveStatusEffect(name: string): StatusEffect | undefined {
+  return resolveEnumValue(StatusEffect, name) as StatusEffect | undefined;
+}
+
+export function resolvePokemonType(name: string): PokemonType | undefined {
+  return resolveEnumValue(PokemonType, name) as PokemonType | undefined;
+}
+
+export function resolveStat(name: string): Stat | undefined {
+  return resolveEnumValue(Stat, name) as Stat | undefined;
+}
+
+export function resolveMoveCategory(name: string): MoveCategory | undefined {
+  return resolveEnumValue(MoveCategory, name) as MoveCategory | undefined;
+}
+
 export function moveIdOf(name: string): number {
   for (const candidate of [name, constantName(name)]) {
     for (const table of [MoveId, ErMoveId] as unknown as Record<string, unknown>[]) {
@@ -575,7 +737,7 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
       if (status === "NONE") {
         return target.status == null;
       }
-      return target.status?.effect === StatusEffect[status as keyof typeof StatusEffect];
+      return target.status?.effect === resolveStatusEffect(status);
     };
   },
   "status.confused": p => frame => {

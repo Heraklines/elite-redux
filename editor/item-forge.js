@@ -88,6 +88,53 @@
     NONE: ["No status", "#64748b"],
   };
   const STATUS_LIST_NAMES = ["Burn", "Paralysis", "Poison", "Toxic", "Sleep", "Freeze"];
+  const BATTLE_EFFECT_NAMES = [
+    "Bleed",
+    "Frostbite",
+    "Fear",
+    "Flinch",
+    "Confusion",
+    "Infatuation",
+    "Taunt",
+    "Encore",
+    "Torment",
+    "Disable",
+    "Leech Seed",
+    "Curse",
+    "Drowsy",
+    "Trapped",
+    "Perish Song",
+    "Enrage",
+    "Drenched",
+    "Despair",
+    "Quashed",
+    "Breached",
+    "Embedded",
+    "Confected",
+    "Decay Poison",
+    "Parasitic Spores",
+  ];
+  const FIELD_EFFECT_NAMES = [
+    "Stealth Rock",
+    "Spikes",
+    "Toxic Spikes",
+    "Sticky Web",
+    "Reflect",
+    "Light Screen",
+    "Aurora Veil",
+    "Tailwind",
+    "Safeguard",
+    "Mist",
+    "Trick Room",
+    "Inverse Room",
+    "Magic Room",
+    "Wonder Room",
+    "Gravity",
+    "Smokescreen",
+    "Hot Coals",
+    "Foamy Web",
+    "Creeping Thorns",
+  ];
   const CMP_WORDS = { lt: "below", lte: "at most", eq: "exactly", gte: "at least", gt: "above" };
   const GROUP_INFO = {
     all: { chip: "All of", joiner: "and", tag: "AND" },
@@ -244,6 +291,8 @@
         ? opts.catalog.items
         : [];
     const abilityList = Array.isArray(opts.abilities) ? opts.abilities : [];
+    const abilityNames = abilityList.map(ab => ab?.name).filter(Boolean);
+    const speciesNames = (Array.isArray(opts.species) ? opts.species : []).map(sp => sp?.name).filter(Boolean);
     const moveNames = (Array.isArray(opts.moves) ? opts.moves : []).map(move => move?.name).filter(Boolean);
     const gateTable = isObject(opts.gates?.gates) ? opts.gates.gates : {};
     const customItems = () => {
@@ -400,6 +449,28 @@
       if (id === "moveId") {
         return "move";
       }
+      if (id === "ability") {
+        return "ability";
+      }
+      if (id === "species") {
+        return "species";
+      }
+      if (
+        id === "hazard"
+        || (id === "tag"
+          && (owner?.id === "field.arena-tag" || owner?.id === "effect.arena-tag" || /field effect/i.test(label)))
+      ) {
+        return "field-effect";
+      }
+      if (
+        id === "tag"
+        && (/battle effect/i.test(label)
+          || /^tag\./.test(String(owner?.id || ""))
+          || owner?.id === "effect.apply-tag"
+          || owner?.id === "effect.remove-tag")
+      ) {
+        return "battle-effect";
+      }
       if (listOptions(param, owner).length > 0) {
         return "list";
       }
@@ -441,6 +512,9 @@
       }
       if (id === "terrains") {
         return selectOptionsFor("terrain");
+      }
+      if (id === "tags") {
+        return BATTLE_EFFECT_NAMES;
       }
       const anyOf = /Any of:\s*(.+)$/i.exec(label);
       if (anyOf) {
@@ -1905,7 +1979,19 @@
           )
           .join("")}</div>`;
       } else {
-        control = `<input type="text" class="ff-text" maxlength="120" value="${esc(current)}" data-forge-ctl="text" ${attrs} ${focus} aria-label="${esc(label)}"${kind === "move" && moveNames.length > 0 ? ' list="ff-move-names"' : ""}>`;
+        const listId =
+          kind === "move" && moveNames.length > 0
+            ? "ff-move-names"
+            : kind === "battle-effect"
+              ? "ff-battle-effects"
+              : kind === "field-effect"
+                ? "ff-field-effects"
+                : kind === "ability" && abilityNames.length > 0
+                  ? "ff-ability-names"
+                  : kind === "species" && speciesNames.length > 0
+                    ? "ff-species-names"
+                    : "";
+        control = `<input type="text" class="ff-text" maxlength="120" value="${esc(current)}" data-forge-ctl="text" ${attrs} ${focus} aria-label="${esc(label)}"${listId ? ` list="${listId}"` : ""}>`;
       }
       return `<div class="ff-ctl ff-ctl-${kind}"><span class="ff-ctl-label">${esc(stripParen(label) || label)}</span>${control}</div>`;
     }
@@ -2047,6 +2133,10 @@
           ${chanceCtl}
         </section>
         ${moveNames.length > 0 ? `<datalist id="ff-move-names">${moveNames.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>` : ""}
+        <datalist id="ff-battle-effects">${BATTLE_EFFECT_NAMES.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>
+        <datalist id="ff-field-effects">${FIELD_EFFECT_NAMES.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>
+        ${abilityNames.length > 0 ? `<datalist id="ff-ability-names">${abilityNames.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>` : ""}
+        ${speciesNames.length > 0 ? `<datalist id="ff-species-names">${speciesNames.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>` : ""}
       </div>`;
     }
 
@@ -2309,9 +2399,48 @@
         return `${head}<div class="ff-opts ff-opts-grid" role="group" aria-label="${title}">${chips}</div>
           <div class="ff-pop-foot"><button type="button" class="ff-btn ff-btn-ghost" data-pop-act="clear-list">Clear</button><button type="button" class="ff-btn ff-btn-gold" data-pop-act="apply-list" data-pop-autofocus>Apply</button></div>`;
       }
-      return `${head}<div class="ff-pop-input ff-pop-text"><input type="text" class="ff-text" maxlength="120" value="${esc(value ?? "")}" data-pop-input data-pop-autofocus aria-label="${title}"${kind === "move" && moveNames.length > 0 ? ' list="ff-pop-moves"' : ""}><button type="button" class="ff-btn ff-btn-gold ff-apply" data-pop-act="apply">Apply</button></div>
-        ${kind === "move" && moveNames.length > 0 ? `<datalist id="ff-pop-moves">${moveNames.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>` : ""}
-        <p class="ff-pop-hint">Enter applies · Esc cancels</p>`;
+      const popPresets =
+        kind === "battle-effect" ? BATTLE_EFFECT_NAMES : kind === "field-effect" ? FIELD_EFFECT_NAMES : [];
+      const popListId =
+        kind === "move" && moveNames.length > 0
+          ? "ff-pop-moves"
+          : kind === "ability" && abilityNames.length > 0
+            ? "ff-pop-abilities"
+            : kind === "species" && speciesNames.length > 0
+              ? "ff-pop-species"
+              : popPresets.length > 0
+                ? "ff-pop-effects"
+                : "";
+      const popListNames =
+        kind === "move"
+          ? moveNames
+          : kind === "ability"
+            ? abilityNames
+            : kind === "species"
+              ? speciesNames
+              : popPresets;
+      const presetChips =
+        popPresets.length > 0
+          ? `<div class="ff-opts ff-opts-grid" role="group" aria-label="Quick picks">${popPresets
+              .map(
+                name =>
+                  `<button type="button" class="ff-opt${
+                    String(value ?? "")
+                      .trim()
+                      .toLowerCase() === name.toLowerCase()
+                      ? " is-on"
+                      : ""
+                  }" data-pop-act="choose" data-value="${esc(name)}" data-pop-nav aria-pressed="${
+                    String(value ?? "")
+                      .trim()
+                      .toLowerCase() === name.toLowerCase()
+                  }">${esc(name)}</button>`,
+              )
+              .join("")}</div>`
+          : "";
+      return `${head}${presetChips}<div class="ff-pop-input ff-pop-text"><input type="text" class="ff-text" maxlength="120" value="${esc(value ?? "")}" data-pop-input data-pop-autofocus aria-label="${title}"${popListId ? ` list="${popListId}"` : ""}><button type="button" class="ff-btn ff-btn-gold ff-apply" data-pop-act="apply">Apply</button></div>
+        ${popListId ? `<datalist id="${popListId}">${popListNames.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>` : ""}
+        <p class="ff-pop-hint">Pick one above or type any name · Enter applies · Esc cancels</p>`;
     }
 
     function pickerPopHtml(spec) {

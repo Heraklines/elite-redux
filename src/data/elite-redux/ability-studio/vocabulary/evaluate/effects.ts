@@ -72,7 +72,18 @@ import type { BlockRef } from "../composition-types";
 import { getEffect } from "../effects";
 import { type ParamValues, withParamDefaults } from "../params";
 import { constantName } from "../player-names";
-import { abilityIdOf, moveIdOf, resolveBattlerTagType } from "./conditions";
+import {
+  abilityIdOf,
+  moveIdOf,
+  resolveArenaTagType,
+  resolveBattlerTagType,
+  resolveMoveCategory,
+  resolvePokemonType,
+  resolveStat,
+  resolveStatusEffect,
+  resolveTerrainType,
+  resolveWeatherType,
+} from "./conditions";
 import { type Frame, holderLikeOf } from "./frame";
 import { erHasPassableStages, erQueueStagePass } from "./stage-pass";
 
@@ -154,14 +165,13 @@ function namesOf(text: string): string[] {
     .map(part => constantName(part));
 }
 
-const STAGE_STATS: readonly string[] = ["ATK", "DEF", "SPATK", "SPDEF", "SPD", "ACC", "EVA"];
-
 function statListOf(text: string): BattleStat[] {
   const stats = namesOf(text).map(name => {
-    if (!STAGE_STATS.includes(name)) {
+    const stat = resolveStat(name);
+    if (stat === undefined || stat === Stat.HP) {
       throw new Error(`"${name}" is not a stat that has stages`);
     }
-    return Stat[name as keyof typeof Stat] as BattleStat;
+    return stat as BattleStat;
   });
   if (stats.length === 0) {
     throw new Error("name at least one stat");
@@ -173,10 +183,14 @@ function statListOf(text: string): BattleStat[] {
 function statusListOf(text: string, single: string): StatusEffect[] | undefined {
   const names = namesOf(text);
   if (names.length === 0) {
-    return single === "ANY" ? undefined : [StatusEffect[single as keyof typeof StatusEffect]];
+    if (single === "ANY") {
+      return;
+    }
+    const resolved = resolveStatusEffect(single);
+    return resolved === undefined ? undefined : [resolved];
   }
   return names.map(name => {
-    const status = StatusEffect[name as keyof typeof StatusEffect];
+    const status = resolveStatusEffect(name);
     if (typeof status !== "number" || status === StatusEffect.NONE) {
       throw new Error(`"${name}" is not a status condition`);
     }
@@ -186,7 +200,7 @@ function statusListOf(text: string, single: string): StatusEffect[] | undefined 
 
 function typesOf(text: string): PokemonType[] {
   return namesOf(text).map(name => {
-    const type = PokemonType[name as keyof typeof PokemonType];
+    const type = resolvePokemonType(name);
     if (typeof type !== "number") {
       throw new Error(`"${name}" is not a type`);
     }
@@ -207,13 +221,15 @@ const REMOVABLE_FIELD_EFFECTS: Readonly<Record<string, ArenaTagType>> = {
   TAILWIND: ArenaTagType.TAILWIND,
 };
 
+const REMOVABLE_FIELD_EFFECT_SET = new Set<ArenaTagType>(Object.values(REMOVABLE_FIELD_EFFECTS));
+
 function fieldEffectsOf(text: string): ArenaTagType[] {
   const tags = namesOf(text).map(name => {
-    const tag = REMOVABLE_FIELD_EFFECTS[name];
-    if (tag === undefined) {
+    const resolved = REMOVABLE_FIELD_EFFECTS[name] ?? resolveArenaTagType(name);
+    if (resolved === undefined || !REMOVABLE_FIELD_EFFECT_SET.has(resolved)) {
       throw new Error(`"${name}" is not a field effect this block may remove`);
     }
-    return tag;
+    return resolved;
   });
   if (tags.length === 0) {
     throw new Error("name at least one field effect");
@@ -431,7 +447,7 @@ function faintedAllyStatParts(share: number, cap: number, stat: string): EffectP
   if (stat === "current") {
     return run;
   }
-  const wanted = Stat[stat as keyof typeof Stat];
+  const wanted = resolveStat(stat) ?? Stat[stat as keyof typeof Stat];
   return { run, feasible: ({ frame }) => frame.stat === wanted };
 }
 
@@ -615,12 +631,12 @@ const COMPLETION_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     if (stat === "current") {
       return run;
     }
-    const wanted = Stat[stat as keyof typeof Stat];
+    const wanted = resolveStat(stat) ?? Stat[stat as keyof typeof Stat];
     return { run, feasible: ({ frame }) => frame.stat === wanted };
   },
   // SpeedBonusToStatAbAttr.apply (speed-bonus-to-stat.ts:139-145); StatBlendAbAttr.apply (stat-blend.ts:64-67).
   "effect.add-stat-share": v => {
-    const sourceStat = Stat[String(v.sourceStat) as keyof typeof Stat];
+    const sourceStat = resolveStat(String(v.sourceStat)) ?? Stat[String(v.sourceStat) as keyof typeof Stat];
     const share = Number(v.share);
     const replace = v.replace === true;
     const run: EffectRunner = context => {
@@ -631,7 +647,7 @@ const COMPLETION_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     if (v.stat === "any") {
       return run;
     }
-    const wanted = Stat[String(v.stat) as keyof typeof Stat];
+    const wanted = resolveStat(String(v.stat)) ?? Stat[String(v.stat) as keyof typeof Stat];
     return { run, feasible: ({ frame }) => frame.stat === wanted };
   },
   // FaintedAllyStatMultiplierAbAttr.apply (requested-combat-riders.ts:411-415).
@@ -867,8 +883,9 @@ const COMPLETION_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   // archetypes/post-attack-remove-target-type.ts:69-76 (NORMAL, plain getTypes()).
   "effect.remove-type": v => {
     const who = String(v.who);
-    const type = PokemonType[String(v.type) as keyof typeof PokemonType];
-    const fallback = PokemonType[String(v.fallback) as keyof typeof PokemonType];
+    const type = resolvePokemonType(String(v.type)) ?? PokemonType[String(v.type) as keyof typeof PokemonType];
+    const fallback =
+      resolvePokemonType(String(v.fallback)) ?? PokemonType[String(v.fallback) as keyof typeof PokemonType];
     const teraRules = v.teraRules === true;
     const run: EffectRunner = ({ frame }) => {
       const pokemon = holderLikeOf(frame, who);
@@ -894,7 +911,7 @@ const COMPLETION_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   "effect.change-own-type": v => {
     const who = String(v.who);
     const moveType = v.type === "move-type";
-    const fixed = PokemonType[String(v.type) as keyof typeof PokemonType];
+    const fixed = resolvePokemonType(String(v.type)) ?? PokemonType[String(v.type) as keyof typeof PokemonType];
     return ({ frame }) => {
       const pokemon = holderLikeOf(frame, who);
       if (frame.simulated || pokemon === undefined) {
@@ -1561,7 +1578,7 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     if (stat === "current") {
       return run;
     }
-    const want = Stat[stat as keyof typeof Stat];
+    const want = resolveStat(stat) ?? Stat[stat as keyof typeof Stat];
     return {
       run,
       feasible: ({ frame }) => frame.stat === want,
@@ -1741,7 +1758,7 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     };
   },
   "effect.change-move-type": v => {
-    const wanted = PokemonType[String(v.type) as keyof typeof PokemonType];
+    const wanted = resolvePokemonType(String(v.type)) ?? PokemonType[String(v.type) as keyof typeof PokemonType];
     return context => {
       if (wanted !== undefined) {
         holderField<NumberHolderLike>(context, "moveType").value = wanted;
@@ -1749,7 +1766,8 @@ const GENERALIZED_CALC_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     };
   },
   "effect.change-move-category": v => {
-    const wanted = MoveCategory[String(v.category) as keyof typeof MoveCategory];
+    const wanted =
+      resolveMoveCategory(String(v.category)) ?? MoveCategory[String(v.category) as keyof typeof MoveCategory];
     return context => {
       if (wanted !== undefined) {
         holderField<NumberHolderLike>(context, "moveCategory").value = wanted;
@@ -2020,8 +2038,7 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
     };
   },
   "effect.arena-tag": v => {
-    const rawTag = constantName(String(v.tag));
-    const tagType = ArenaTagType[rawTag as keyof typeof ArenaTagType];
+    const tagType = resolveArenaTagType(String(v.tag));
     const sideSel = String(v.side);
     return ({ frame }) => {
       if (frame.simulated || tagType === undefined) {
@@ -2049,7 +2066,7 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   },
   "effect.add-type": v => {
     const target = String(v.target) as AbilityStudioTarget;
-    const wanted = PokemonType[String(v.type) as keyof typeof PokemonType];
+    const wanted = resolvePokemonType(String(v.type)) ?? PokemonType[String(v.type) as keyof typeof PokemonType];
     return ({ frame }) => {
       if (frame.simulated || wanted === undefined) {
         return;
@@ -2539,13 +2556,14 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
     return instantHealParts(String(v.target), false, base => toDmgValue(base.getMaxHp() * (percent / 100)));
   },
   "effect.set-weather": v => {
+    const weather = resolveWeatherType(String(v.weather)) ?? WeatherType[v.weather as keyof typeof WeatherType];
+    const weatherKey = typeof weather === "number" ? WeatherType[weather] : String(v.weather);
     const turns = Number(v.turns);
     if (!(turns > 0)) {
-      return v1Effect({ kind: "set-weather", weather: v.weather as never });
+      return v1Effect({ kind: "set-weather", weather: weatherKey as never });
     }
     // ErWeatherSummonAbAttr: the inherited PostSummonWeatherChangeAbAttr.canApply (ab-attrs.ts), then its apply
     // (init-elite-redux-vanilla-rebalance.ts:2270-2281): set, then overwrite the turns.
-    const weather = WeatherType[v.weather as keyof typeof WeatherType];
     return {
       run: ({ frame }) => {
         if (frame.simulated) {
@@ -2571,13 +2589,14 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
     };
   },
   "effect.set-terrain": v => {
+    const terrain = resolveTerrainType(String(v.terrain)) ?? TerrainType[v.terrain as keyof typeof TerrainType];
+    const terrainKey = typeof terrain === "number" ? TerrainType[terrain] : String(v.terrain);
     const turns = Number(v.turns);
     if (!(turns > 0)) {
-      return v1Effect({ kind: "set-terrain", terrain: v.terrain as never });
+      return v1Effect({ kind: "set-terrain", terrain: terrainKey as never });
     }
     // ErTerrainSummonAbAttr: the inherited PostSummonTerrainChangeAbAttr.canApply (`arena.canSetTerrain`), then its
     // apply (init-elite-redux-vanilla-rebalance.ts:2328-2338): set, then overwrite the turns.
-    const terrain = TerrainType[v.terrain as keyof typeof TerrainType];
     return {
       run: ({ frame }) => {
         if (frame.simulated) {

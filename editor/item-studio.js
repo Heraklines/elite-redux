@@ -618,6 +618,58 @@
     return itemProblems(item).map(p => `${item.name || key}: ${p.message}`);
   }
 
+  function trimRuleNode(node) {
+    if (!node || typeof node !== "object") {
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach(trimRuleNode);
+      return;
+    }
+    if (node.params && typeof node.params === "object") {
+      for (const [pk, pv] of Object.entries(node.params)) {
+        if (typeof pv === "string") {
+          node.params[pk] = pv.trim();
+        }
+      }
+    }
+    if (Array.isArray(node.all)) {
+      node.all.forEach(trimRuleNode);
+    }
+    if (Array.isArray(node.any)) {
+      node.any.forEach(trimRuleNode);
+    }
+    if (node.not) {
+      trimRuleNode(node.not);
+    }
+    if (Array.isArray(node.if)) {
+      node.if.forEach(trimRuleNode);
+    }
+    if (Array.isArray(node.do)) {
+      node.do.forEach(trimRuleNode);
+    }
+  }
+
+  function sanitizeItemForSave(raw) {
+    const clean = clone(raw);
+    if (typeof clean.name === "string") {
+      clean.name = clean.name.trim();
+    }
+    if (typeof clean.description === "string") {
+      clean.description = clean.description.trim();
+    }
+    if (typeof clean.icon === "string") {
+      clean.icon = clean.icon.trim();
+    }
+    if (typeof clean.customIconUrl === "string") {
+      clean.customIconUrl = clean.customIconUrl.trim();
+    }
+    if (Array.isArray(clean.composition)) {
+      clean.composition.forEach(trimRuleNode);
+    }
+    return clean;
+  }
+
   function buildDelta() {
     const delta = {};
     const errors = [];
@@ -631,11 +683,12 @@
       if (cur === null) {
         delta[k] = null;
       } else {
-        const errs = validateItem(k, cur);
+        const cleaned = sanitizeItemForSave(cur);
+        const errs = validateItem(k, cleaned);
         if (errs.length > 0) {
           errors.push(...errs);
         }
-        delta[k] = clone(cur);
+        delta[k] = cleaned;
       }
     }
     return { delta, errors };
@@ -1704,6 +1757,7 @@
       gates: forgeOpts.gates || null,
       blocks: forgeOpts.blocks || null,
       abilities: Array.isArray(forgeOpts.abilities) ? forgeOpts.abilities : [],
+      species: Array.isArray(forgeOpts.species) ? forgeOpts.species : [],
       moves: movesList,
       customItems: () => visibleEntries().filter(([k]) => k !== selectedKey),
       spriteHtml: (itemLike, scale) => itemSpriteHtml(itemLike || {}, scale ?? 1),

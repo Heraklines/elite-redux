@@ -1213,7 +1213,14 @@
         control = `<input type="checkbox" aria-label="${label}" ${current === true ? "checked" : ""} ${attrs}>`;
         break;
       default: {
-        const list = def.id === "moveId" && model.moveNames.length > 0 ? ' list="cb-move-names"' : "";
+        let list = "";
+        if (def.id === "moveId" && model.moveNames.length > 0) {
+          list = ' list="cb-move-names"';
+        } else if (def.id === "hazard" || (def.id === "tag" && /field effect/i.test(String(def.label || "")))) {
+          list = ' list="cb-field-effects"';
+        } else if (def.id === "tag" || def.id === "tags") {
+          list = ' list="cb-battle-effects"';
+        }
         control = `<input type="text" maxlength="120" value="${esc(current)}" aria-label="${label}" ${list} ${attrs}>`;
       }
     }
@@ -1545,10 +1552,59 @@
     const rules = entry.composition;
     const errors = model.validate(rules);
     const newRulePicker = ui.picker && ui.picker.part === "new-rule" ? pickerHtml(model, undefined) : "";
+    const battleEffectSuggestions = [
+      "Bleed",
+      "Frostbite",
+      "Fear",
+      "Flinch",
+      "Confusion",
+      "Infatuation",
+      "Taunt",
+      "Encore",
+      "Torment",
+      "Disable",
+      "Leech Seed",
+      "Curse",
+      "Drowsy",
+      "Trapped",
+      "Perish Song",
+      "Enrage",
+      "Drenched",
+      "Despair",
+      "Quashed",
+      "Breached",
+      "Embedded",
+      "Confected",
+      "Decay Poison",
+      "Parasitic Spores",
+    ];
+    const fieldEffectSuggestions = [
+      "Stealth Rock",
+      "Spikes",
+      "Toxic Spikes",
+      "Sticky Web",
+      "Reflect",
+      "Light Screen",
+      "Aurora Veil",
+      "Tailwind",
+      "Safeguard",
+      "Mist",
+      "Trick Room",
+      "Inverse Room",
+      "Magic Room",
+      "Wonder Room",
+      "Gravity",
+      "Smokescreen",
+      "Hot Coals",
+      "Foamy Web",
+      "Creeping Thorns",
+    ];
     const moveList =
-      model.moveNames.length > 0
+      (model.moveNames.length > 0
         ? `<datalist id="cb-move-names">${model.moveNames.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>`
-        : "";
+        : "")
+      + `<datalist id="cb-battle-effects">${battleEffectSuggestions.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>`
+      + `<datalist id="cb-field-effects">${fieldEffectSuggestions.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>`;
     const stale = model.stale
       ? '<p class="cb-warning" role="alert">The block data in this editor is older than the game data. Regenerate it with the editor data tool before building new rules.</p>'
       : "";

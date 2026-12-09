@@ -1952,7 +1952,8 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
   let effectiveDelta = body.delta;
   let itemIconsAssetsCommit: string | undefined;
   if (body.file === "custom-items" && isPlainObject(body.delta)) {
-    const offloaded = await offloadCustomItemIconsToAssets(body.delta, body.author, env);
+    const sanitizedDelta = sanitizeCustomItemsDelta(body.delta);
+    const offloaded = await offloadCustomItemIconsToAssets(sanitizedDelta, body.author, env);
     if (!offloaded.ok) {
       return json({ ok: false, error: offloaded.error }, 502, env);
     }
@@ -2551,6 +2552,53 @@ async function offloadCustomEncounterSpritesToAssets(
     return { ok: false, error: committed.error };
   }
   return { ok: true, delta: nextDelta, assetsCommit: committed.commit };
+}
+
+function trimCompositionStrings(node: unknown): unknown {
+  if (Array.isArray(node)) {
+    return node.map(trimCompositionStrings);
+  }
+  if (!isPlainObject(node)) {
+    return node;
+  }
+  const copy: Record<string, unknown> = { ...node };
+  if (isPlainObject(copy.params)) {
+    const cleanParams: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(copy.params)) {
+      cleanParams[k] = typeof v === "string" ? v.trim() : v;
+    }
+    copy.params = cleanParams;
+  }
+  for (const field of ["all", "any", "if", "do"]) {
+    if (Array.isArray(copy[field])) {
+      copy[field] = copy[field].map(trimCompositionStrings);
+    }
+  }
+  if (copy.not !== undefined) {
+    copy.not = trimCompositionStrings(copy.not);
+  }
+  return copy;
+}
+
+function sanitizeCustomItemsDelta(delta: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(delta)) {
+    if (!isPlainObject(entry)) {
+      out[key] = entry;
+      continue;
+    }
+    const clean: Record<string, unknown> = { ...entry };
+    for (const f of ["name", "description", "icon", "customIconUrl"]) {
+      if (typeof clean[f] === "string") {
+        clean[f] = (clean[f] as string).trim();
+      }
+    }
+    if (Array.isArray(clean.composition)) {
+      clean.composition = clean.composition.map(trimCompositionStrings);
+    }
+    out[key] = clean;
+  }
+  return out;
 }
 
 async function offloadCustomItemIconsToAssets(
