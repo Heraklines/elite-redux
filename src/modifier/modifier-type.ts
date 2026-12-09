@@ -291,7 +291,8 @@ export class ModifierType {
    * @param func
    */
   withIdFromFunc(func: ModifierTypeFunc): ModifierType {
-    this.id = Object.keys(modifierTypeInitObj).find(k => modifierTypeInitObj[k] === func)!; // TODO: is this bang correct?
+    // modifierTypes also holds ER custom items, which the vanilla init object lacks.
+    this.id = Object.keys(modifierTypes).find(k => modifierTypes[k] === func) ?? this.id;
     return this;
   }
 

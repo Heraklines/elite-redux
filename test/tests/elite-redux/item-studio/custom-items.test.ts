@@ -121,4 +121,11 @@ describe("Item Studio runtime (initCustomItems)", () => {
       (entry!.modifierType as { newModifier: (p: unknown) => unknown }).newModifier({ id: 1 }),
     ).not.toThrow();
   });
+
+  it("withIdFromFunc gives a custom item its id (mystery encounter rewards go through it)", () => {
+    const shipped = JSON.parse(readFileSync(resolve(process.cwd(), "src/data/elite-redux/er-custom-items.json"), "utf8"));
+    initCustomItems(shipped);
+    const func = modifierTypes.ER_CUSTOM_NEW_HELD_ITEM;
+    expect(func().withIdFromFunc(func).id).toBe("ER_CUSTOM_NEW_HELD_ITEM");
+  });
 });
