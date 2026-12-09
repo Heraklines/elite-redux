@@ -2,6 +2,7 @@ import { globalScene } from "#app/global-scene";
 import { pokemonEvolutions, pokemonPrevolutions } from "#data/balance/pokemon-evolutions";
 import { allAbilities } from "#data/data-lists";
 import { pokemonFormChanges, type SpeciesFormChange } from "#data/pokemon-forms";
+import type { Ability } from "#abilities/ability";
 import { AbilityId } from "#enums/ability-id";
 import { SpeciesFormKey } from "#enums/species-form-key";
 import { UiMode } from "#enums/ui-mode";
@@ -340,19 +341,43 @@ export class ErProdigalAbilityCapsuleModifier extends ConsumablePokemonModifier 
   }
 }
 
-/** The abilities the Ultimate Ability Capsule offers this Pokemon (the pool minus its current ability). */
+/** The abilities the Ultimate Ability Capsule offers this Pokemon (the pool minus every ability it already has). */
 export function getErUltimateCapsuleChoices(pokemon: PlayerPokemon): AbilityId[] {
-  const current = pokemon.getAbility().id;
-  return ER_ULTIMATE_CAPSULE_ABILITIES.filter(a => a !== current);
+  const owned = new Set([pokemon.getAbility().id, ...pokemon.getPassiveAbilities().map(a => a?.id)]);
+  return ER_ULTIMATE_CAPSULE_ABILITIES.filter(a => !owned.has(a));
 }
 
-/** Set the capsule's ability as the Pokemon's primary ability and mark the capsule used. */
-export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: AbilityId): void {
+/**
+ * The slots the Ultimate Ability Capsule may replace: never one a Bargain sin locked, and on a fused mon only
+ * the primary ability and Innate 2, the two that are stored on the mon itself and survive a splice or unsplice.
+ */
+export function getErUltimateCapsuleSlots(pokemon: PlayerPokemon): { slot: number; ability: Ability }[] {
+  const locked = pokemon.customPokemonData.erLockedAbilitySlots;
+  return pokemon
+    .getAbilitySlots()
+    .filter(s => !locked.includes(s.slot) && (!pokemon.isFusion() || s.slot === 0 || s.slot === 2));
+}
+
+/**
+ * Put the capsule's ability in a slot (0 = primary ability, 1+ = innate) and mark the capsule used.
+ * A replaced innate is unlocked for the run, so the capsule never lands on a candy-locked slot that does nothing.
+ */
+export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: AbilityId, slot = 0): void {
   const custom = pokemon.customPokemonData;
-  custom.ability = abilityId;
   custom.erUltimateCapsuleUsed = true;
+  custom.erUltimateCapsuleSlot = slot;
   const abilityName = allAbilities[abilityId]?.name ?? "a new ability";
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s ability became ${abilityName}!`);
+  if (slot === 0) {
+    custom.ability = abilityId;
+    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s ability became ${abilityName}!`);
+    return;
+  }
+  pokemon.setAbilityOverrideForSlot(slot, abilityId);
+  if (slot <= 3 && !custom.erRunUnlockedAbilitySlots.includes(slot)) {
+    custom.erRunUnlockedAbilitySlots = [...custom.erRunUnlockedAbilitySlots, slot];
+  }
+  pokemon.updateInfo();
+  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} gained the innate ${abilityName}!`);
 }
 
 export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier {
@@ -362,12 +387,13 @@ export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier 
       return false;
     }
     const choices = getErUltimateCapsuleChoices(playerPokemon);
-    if (choices.length === 0) {
+    const slots = getErUltimateCapsuleSlots(playerPokemon);
+    if (choices.length === 0 || slots.length === 0) {
       return false;
     }
-    // shortcut: co-op keeps the old seeded random pick, because the picker is not relayed to the partner yet.
+    // shortcut: co-op keeps the old seeded random pick on the first open slot, because the picker is not relayed to the partner yet.
     if (globalScene.gameMode.isCoop) {
-      applyErUltimateAbility(playerPokemon, choices[randSeedInt(choices.length)]);
+      applyErUltimateAbility(playerPokemon, choices[randSeedInt(choices.length)], slots[0].slot);
       return true;
     }
     // Spent now, not at the pick, so a reroll on this reward screen can't offer this mon a second capsule.

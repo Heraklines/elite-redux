@@ -10299,9 +10299,12 @@ export class PlayerPokemon extends Pokemon {
     clearBuiltExtraOverrides(this.customPokemonData);
     if (this.erFusionBuild?.ability) {
       // getAbility reads a capsule or randomizer override first, which would waste the paid ability pick.
-      // The capsule ability is gone, so the one-Ultimate-Capsule limit is freed too.
+      // A capsule on the primary ability is gone with it, so the one-Ultimate-Capsule limit is freed too.
       this.customPokemonData.ability = -1;
-      this.customPokemonData.erUltimateCapsuleUsed = false;
+      if (this.customPokemonData.erUltimateCapsuleSlot <= 0) {
+        this.customPokemonData.erUltimateCapsuleUsed = false;
+        this.customPokemonData.erUltimateCapsuleSlot = -1;
+      }
     }
     this.fusionSpecies = pokemon.species;
     this.fusionFormIndex = pokemon.formIndex;
