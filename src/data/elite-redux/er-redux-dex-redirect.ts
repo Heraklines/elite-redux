@@ -35,6 +35,7 @@
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { pokemonPrevolutions } from "#balance/pokemon-evolutions";
 import { getStarterValueFriendshipCap, speciesStarterCosts } from "#balance/starters";
+import { MAX_STARTER_CANDY_COUNT } from "#constants/game-constants";
 import { allSpecies } from "#data/data-lists";
 import { enSpeciesName } from "#data/elite-redux/er-canonical-names";
 import { mergeErShinyLabSaveData } from "#data/elite-redux/er-shiny-lab-effects";
@@ -219,7 +220,7 @@ export function migrateErReduxStrandedProgress(gameData: GameData): void {
       // Candy progress adds up; a full bar turns into candy the way addFriendship does.
       const friendship = (to.friendship ?? 0) + (from.friendship ?? 0);
       const cap = getStarterValueFriendshipCap(speciesStarterCosts[destRootId] ?? 1);
-      to.candyCount += Math.floor(friendship / cap);
+      to.candyCount = Math.min(to.candyCount + Math.floor(friendship / cap), MAX_STARTER_CANDY_COUNT);
       to.friendship = friendship % cap;
       const eggs = remapEggMoves(from.eggMoves ?? 0, vanillaId, destRootId);
       to.eggMoves |= eggs.moved;
