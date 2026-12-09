@@ -355,6 +355,146 @@
     "version": 1,
     "weight": 1
   },
+  "new-held-item-3": {
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.change-own-type",
+            "params": {
+              "type": "NORMAL",
+              "who": "holder"
+            }
+          },
+          {
+            "block": "effect.change-own-type",
+            "params": {
+              "type": "NORMAL",
+              "who": "other"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.target-kind",
+            "params": {
+              "kind": "single"
+            }
+          },
+          {
+            "block": "move.damaging"
+          },
+          {
+            "block": "side.is",
+            "params": {
+              "kind": "foe"
+            }
+          }
+        ],
+        "key": "mundane-change-types",
+        "when": {
+          "block": "event.before-i-use-move"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.change-move-type",
+            "params": {
+              "type": "NORMAL"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.target-kind",
+            "params": {
+              "kind": "single"
+            }
+          },
+          {
+            "block": "move.damaging"
+          }
+        ],
+        "key": "mundane-normal-type",
+        "when": {
+          "block": "calc.move-type"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.grant-stab",
+            "params": {
+              "multiplier": 1.1
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.target-kind",
+            "params": {
+              "kind": "single"
+            }
+          },
+          {
+            "block": "move.damaging"
+          }
+        ],
+        "key": "mundane-stab",
+        "when": {
+          "block": "calc.stab"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.ignore-target-abilities"
+          }
+        ],
+        "if": [
+          {
+            "block": "move.target-kind",
+            "params": {
+              "kind": "single"
+            }
+          },
+          {
+            "block": "move.damaging"
+          }
+        ],
+        "key": "mundane-ability-bypass",
+        "when": {
+          "block": "calc.ability-bypass"
+        }
+      }
+    ],
+    "consumable": false,
+    "customIconDataUrl": "",
+    "customIconUrl": "images/items/custom/er_custom_new_held_item_3.png",
+    "description": "Before a single-target attack against a foe, changes both Pokémon to Normal type. Single-target attacks become Normal type, gain 1.5× STAB, and ignore target abilities.",
+    "icon": "er_custom_new_held_item_3",
+    "iconTint": "",
+    "id": "new-held-item-3",
+    "kind": "held",
+    "lapsingWaves": 0,
+    "maxStack": 1,
+    "name": "Mundane Glasses ",
+    "speciesFilter": {
+      "notFullyEvolved": false,
+      "species": [],
+      "types": []
+    },
+    "stackMode": "none",
+    "tier": "ULTRA",
+    "transferable": true,
+    "version": 1,
+    "weight": 1
+  },
   "new-passive-relic": {
     "composition": [
       {
