@@ -1542,6 +1542,69 @@
     "rules": [],
     "version": 2
   },
+  "sidestep": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-accuracy-against-me",
+            "params": {
+              "multiplier": 0.67
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.target-kind",
+            "params": {
+              "kind": "single"
+            }
+          },
+          {
+            "block": "move.damaging"
+          }
+        ],
+        "key": "sidestep",
+        "when": {
+          "block": "calc.incoming-accuracy"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.scripted-move",
+            "params": {
+              "aim": "other",
+              "moveId": "LOW_KICK",
+              "power": 10
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.damaging"
+          }
+        ],
+        "key": "low-kick-counter",
+        "when": {
+          "block": "event.after-hit"
+        }
+      }
+    ],
+    "description": "Single-target attacks have 33% less accuracy against this Pokémon. Counters damaging hits with a 10 BP Low Kick.",
+    "flags": {},
+    "generation": 9,
+    "id": 20038,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "SideStep",
+    "rules": [],
+    "version": 2
+  },
   "singularity": {
     "componentRules": [],
     "composition": [
