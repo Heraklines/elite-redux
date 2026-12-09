@@ -380,6 +380,11 @@
       62
     ]
   },
+  "SPECIES_KECLEON": {
+    "ability1": 158,
+    "ability2": 148,
+    "hidden": 147
+  },
   "SPECIES_KINGAMBIT_REDUX": {
     "ability1": 128,
     "ability2": 101,
