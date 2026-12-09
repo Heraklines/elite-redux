@@ -141,7 +141,7 @@ function validateRequirementGroup(
       });
       return;
     }
-    if ("op" in item) {
+    if ("op" in item && "items" in item) {
       validateRequirementGroup(
         item as unknown as RequirementGroup,
         itemPath,

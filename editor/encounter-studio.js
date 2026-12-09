@@ -719,7 +719,7 @@
       return true;
     }
     const check = item => {
-      if (item.op) {
+      if (item.op && Array.isArray(item.items)) {
         return evalSimReqGroup(item, preset);
       }
       if (item.scope === "scene") {

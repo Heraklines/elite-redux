@@ -352,7 +352,7 @@
     const weathers = [];
     const scanReqs = g => {
       for (const it of g?.items || []) {
-        if (it.op) {
+        if (it.op && Array.isArray(it.items)) {
           scanReqs(it);
         } else if (it.scope === "scene" && it.kind === "weather") {
           weathers.push(...(it.weathers || []));

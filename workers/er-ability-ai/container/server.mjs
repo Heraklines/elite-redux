@@ -5863,14 +5863,142 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
   }
 
   // Intro dialogue
-  enc.introDialogue = (Array.isArray(enc.introDialogue) ? enc.introDialogue : [])
-    .filter(b => b && typeof b.text === "string" && b.text.trim())
-    .slice(0, 6)
-    .map(b =>
-      b.speaker?.trim()
-        ? { speaker: b.speaker.trim().slice(0, 32), text: b.text.trim().slice(0, 220) }
-        : { text: b.text.trim().slice(0, 220) },
-    );
+  const encByName = new Map((cat.builtInEncounters || []).map(e => [loose(e.label || e.key), e.id]));
+  const normDialogue = list =>
+    (Array.isArray(list) ? list : [])
+      .map(b => (typeof b === "string" ? { text: b } : b))
+      .filter(b => b && typeof b.text === "string" && b.text.trim())
+      .slice(0, 6)
+      .map(b =>
+        b.speaker?.trim()
+          ? { speaker: b.speaker.trim().slice(0, 32), text: b.text.trim().slice(0, 220) }
+          : { text: b.text.trim().slice(0, 220) },
+      );
+
+  const normReqLeaf = raw => {
+    if (!raw || typeof raw !== "object") {
+      return null;
+    }
+    if (Array.isArray(raw.items)) {
+      return normReqGroup(raw);
+    }
+    const out = { ...raw };
+    if (out.scope !== "scene" && out.scope !== "party") {
+      out.scope = [
+        "money",
+        "partySize",
+        "weather",
+        "timeOfDay",
+        "waveRange",
+        "previousEncounter",
+        "persistentModifier",
+        "runFlag",
+        "runCounter",
+      ].includes(out.kind)
+        ? "scene"
+        : "party";
+    }
+    if (out.scope === "scene") {
+      if (out.kind === "money") {
+        if (out.amount === undefined && typeof out.value === "number") {
+          out.amount = out.value;
+        }
+        if (out.amount === undefined && !out.varRef) {
+          out.amount = Math.max(100, Math.round(Number(out.waveMultiplier || 1) * 500));
+        }
+        out.value = undefined;
+        out.op = undefined;
+        out.waveMultiplier = undefined;
+      } else if (out.kind === "weather") {
+        const rawW = Array.isArray(out.weathers) ? out.weathers : out.weather === undefined ? [1] : [out.weather];
+        out.weathers = rawW.map(w => resolveNum(w, weatherByName, 1));
+        out.weather = undefined;
+      } else if (out.kind === "timeOfDay") {
+        const rawT = Array.isArray(out.times) ? out.times : out.time === undefined ? [0] : [out.time];
+        out.times = rawT.map(t => Number(t) || 0);
+        out.time = undefined;
+      } else if (out.kind === "persistentModifier") {
+        out.modifierKeys = Array.isArray(out.modifierKeys)
+          ? out.modifierKeys
+          : out.modifierKey
+            ? [String(out.modifierKey)]
+            : ["SHINY_CHARM"];
+        out.modifierKey = undefined;
+      } else if (out.kind === "runFlag") {
+        out.key = String(out.key || "story.flag")
+          .replace(/[^a-zA-Z0-9_.-]/g, "_")
+          .slice(0, 48);
+        out.expected = out.expected !== false;
+      } else if (out.kind === "runCounter") {
+        out.key = String(out.key || "story.counter")
+          .replace(/[^a-zA-Z0-9_.-]/g, "_")
+          .slice(0, 48);
+        out.op = [">=", "<=", ">", "<", "=="].includes(out.op) ? out.op : ">=";
+        out.value = Number.isFinite(Number(out.value)) ? Number(out.value) : 1;
+      }
+    } else if (out.kind === "type") {
+      const rawTp = Array.isArray(out.types) ? out.types : out.type === undefined ? [0] : [out.type];
+      out.types = rawTp.map(t => resolveNum(t, typeByName, 0));
+      out.type = undefined;
+    } else if (out.kind === "species") {
+      const rawSp = Array.isArray(out.speciesIds)
+        ? out.speciesIds
+        : out.speciesId === undefined
+          ? [25]
+          : [out.speciesId];
+      out.speciesIds = rawSp.map(sp => resolveNum(sp, speciesByName, 25));
+      out.speciesId = undefined;
+    } else if (out.kind === "move") {
+      const rawMv = Array.isArray(out.moveIds) ? out.moveIds : out.moveId === undefined ? [33] : [out.moveId];
+      out.moveIds = rawMv.map(mv => resolveNum(mv, moveByName, 33));
+      out.moveId = undefined;
+    } else if (out.kind === "ability") {
+      const rawAb = Array.isArray(out.abilityIds)
+        ? out.abilityIds
+        : out.abilityId === undefined
+          ? [22]
+          : [out.abilityId];
+      out.abilityIds = rawAb.map(ab => Number(ab) || 22);
+      out.abilityId = undefined;
+    } else if (out.kind === "heldItem") {
+      out.itemKeys = Array.isArray(out.itemKeys) ? out.itemKeys : out.itemKey ? [String(out.itemKey)] : ["LEFTOVERS"];
+      out.itemKey = undefined;
+    } else if (out.kind === "nature") {
+      const rawN = Array.isArray(out.natures) ? out.natures : out.nature === undefined ? [0] : [out.nature];
+      out.natures = rawN.map(n => Number(n) || 0);
+      out.nature = undefined;
+    } else if (out.kind === "status") {
+      const rawSt = Array.isArray(out.statuses) ? out.statuses : out.status === undefined ? [1] : [out.status];
+      out.statuses = rawSt.map(st => resolveNum(st, statusByName, 1));
+      out.status = undefined;
+    }
+    return out;
+  };
+
+  const normReqGroup = raw => {
+    if (!raw) {
+      return;
+    }
+    if (Array.isArray(raw)) {
+      const items = raw.map(normReqLeaf).filter(Boolean);
+      return items.length > 0 ? { op: "AND", items } : undefined;
+    }
+    if (typeof raw === "object") {
+      if (Array.isArray(raw.items)) {
+        const items = raw.items.map(normReqLeaf).filter(Boolean);
+        return items.length > 0 ? { op: raw.op === "OR" ? "OR" : "AND", items } : undefined;
+      }
+      if (raw.kind) {
+        const leaf = normReqLeaf(raw);
+        return leaf ? { op: "AND", items: [leaf] } : undefined;
+      }
+    }
+    return;
+  };
+
+  enc.sceneRequirements = normReqGroup(enc.sceneRequirements);
+  enc.partyRequirements = normReqGroup(enc.partyRequirements);
+  enc.introDialogue = normDialogue(enc.introDialogue);
 
   // Variables
   if (Array.isArray(enc.variables)) {
@@ -5878,6 +6006,15 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
       .filter(v => v && typeof v.name === "string" && /^[a-zA-Z_][a-zA-Z0-9_]{0,24}$/.test(v.name.trim()))
       .map(v => {
         const out = { ...v, name: v.name.trim() };
+        if (out.kind === "waveMoney") {
+          if (out.multiplier === undefined && out.waveMultiplier !== undefined) {
+            out.multiplier = Number(out.waveMultiplier) || 1;
+          }
+          if (out.multiplier === undefined) {
+            out.multiplier = 1;
+          }
+          out.waveMultiplier = undefined;
+        }
         if (out.pokemonType !== undefined) {
           out.pokemonType = resolveNum(out.pokemonType, typeByName, 0);
         }
@@ -5937,6 +6074,15 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
         if (out.kind === "warpNextBiome") {
           out.biomeId = resolveNum(out.biomeId, biomeByName, 5);
         }
+        if (out.kind === "queueEncounter") {
+          out.encounterId = resolveNum(out.encounterId, encByName, cat.builtInEncounters?.[0]?.id ?? 0);
+          out.spawnPercent = Math.max(1, Math.min(100, Math.round(Number(out.spawnPercent ?? 60))));
+        }
+        if (out.kind === "setRunFlag" || out.kind === "incRunCounter") {
+          out.key = String(out.key || "story.flag")
+            .replace(/[^a-zA-Z0-9_.-]/g, "_")
+            .slice(0, 48);
+        }
         if (out.kind === "applyRunAura" && Array.isArray(out.rules)) {
           const synth = { blueprint: { composition: out.rules } };
           normalizeCompositionParams(synth);
@@ -5947,6 +6093,86 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
   };
 
   // Normalize options & branches
+  const normOutcome = raw => {
+    if (!raw || typeof raw !== "object") {
+      return { kind: "DIRECT", branch: { leaveWithoutBattle: true } };
+    }
+    const kind = String(raw.kind || "DIRECT");
+    if (kind === "WEIGHTED_RNG") {
+      const src = Array.isArray(raw.entries) ? raw.entries : Array.isArray(raw.branches) ? raw.branches : [];
+      const entries = src
+        .filter(e => e && typeof e === "object")
+        .slice(0, 6)
+        .map((e, ei) => {
+          const branch =
+            e.branch && typeof e.branch === "object"
+              ? e.branch
+              : {
+                  dialogue: e.dialogue,
+                  effects: e.effects,
+                  battle: e.battle,
+                  rewards: e.rewards,
+                  leaveWithoutBattle: e.leaveWithoutBattle,
+                };
+          return {
+            label: String(e.label || `Outcome ${ei + 1}`)
+              .trim()
+              .slice(0, 32),
+            weight: Math.max(1, Math.round(Number(e.weight ?? Math.floor(100 / Math.max(1, src.length))))),
+            branch,
+          };
+        });
+      if (entries.length > 0) {
+        const sum = entries.reduce((acc, e) => acc + e.weight, 0);
+        if (sum !== 100) {
+          entries.at(-1).weight = Math.max(1, entries.at(-1).weight + (100 - sum));
+        }
+        return { kind: "WEIGHTED_RNG", entries };
+      }
+      return { kind: "DIRECT", branch: { leaveWithoutBattle: true } };
+    }
+    if (kind === "SUB_CHOICE") {
+      const src = Array.isArray(raw.choices) ? raw.choices : [];
+      const choices = src
+        .filter(c => c && typeof c === "object")
+        .slice(0, 4)
+        .map((c, ci) => ({
+          id: String(c.id || `sub-${ci + 1}`).slice(0, 32),
+          label: String(c.label || `Step ${ci + 1}`)
+            .trim()
+            .slice(0, 32),
+          tooltip: c.tooltip ? String(c.tooltip).slice(0, 120) : undefined,
+          continueLoop: Boolean(c.continueLoop),
+          resolution:
+            c.resolution && typeof c.resolution === "object"
+              ? c.resolution
+              : c.branch && typeof c.branch === "object"
+                ? c.branch
+                : { leaveWithoutBattle: true },
+        }));
+      if (choices.length > 0) {
+        return {
+          kind: "SUB_CHOICE",
+          prompt: String(raw.prompt || "What will you do next?").slice(0, 80),
+          maxDepth: Math.max(1, Math.min(5, Math.round(Number(raw.maxDepth ?? 3)))),
+          choices,
+        };
+      }
+      return { kind: "DIRECT", branch: { leaveWithoutBattle: true } };
+    }
+    const branch =
+      raw.branch && typeof raw.branch === "object"
+        ? raw.branch
+        : {
+            dialogue: raw.dialogue,
+            effects: raw.effects,
+            battle: raw.battle,
+            rewards: raw.rewards,
+            leaveWithoutBattle: raw.leaveWithoutBattle,
+          };
+    return { kind: "DIRECT", branch };
+  };
+
   enc.options = (Array.isArray(enc.options) ? enc.options : []).slice(0, 4).map((opt, idx) => {
     const out = { ...opt };
     out.id = String(out.id || `opt-${idx + 1}`)
@@ -5955,29 +6181,39 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
     out.label = String(out.label || `Option ${idx + 1}`)
       .trim()
       .slice(0, 40);
-    out.mode = ENC_OPTION_MODES.has(String(out.mode || "DEFAULT")) ? String(out.mode) : "DEFAULT";
-    out.tooltipMode = ENC_TOOLTIP_MODES.has(String(out.tooltipMode || "AUTO")) ? String(out.tooltipMode) : "AUTO";
+    const rawMode = String(out.mode || "DEFAULT");
+    out.mode = ENC_OPTION_MODES.has(rawMode) ? rawMode : "DEFAULT";
+    const rawTm = String(out.tooltipMode || "AUTO");
+    out.tooltipMode = ENC_TOOLTIP_MODES.has(rawTm) ? rawTm : "AUTO";
+    out.primaryRequirements = normReqGroup(out.primaryRequirements);
+    out.specialRequirements = normReqGroup(out.specialRequirements);
+    out.outcome = normOutcome(out.outcome);
+    if (out.specialOutcome) {
+      out.specialOutcome = normOutcome(out.specialOutcome);
+    }
     if (!out.picker || typeof out.picker !== "object") {
       out.picker = { kind: "NONE" };
+    } else if (out.picker.filter) {
+      out.picker = { ...out.picker, filter: normReqGroup(out.picker.filter) };
     }
     return out;
   });
 
   walkEncounterBranches(enc, branch => {
-    if (Array.isArray(branch.dialogue)) {
-      branch.dialogue = branch.dialogue
-        .filter(b => b && typeof b.text === "string" && b.text.trim())
-        .map(b =>
-          b.speaker?.trim()
-            ? { speaker: b.speaker.trim().slice(0, 32), text: b.text.trim().slice(0, 220) }
-            : { text: b.text.trim().slice(0, 220) },
-        );
+    if (branch.dialogue !== undefined) {
+      branch.dialogue = normDialogue(branch.dialogue);
     }
     branch.effects = normEffects(branch.effects);
     if (branch.battle && typeof branch.battle === "object") {
       const b = branch.battle;
       if (!["WILD_SINGLE", "WILD_DOUBLE", "BOSS", "TRAINER", "CUSTOM_TRAINER"].includes(b.kind)) {
         b.kind = "BOSS";
+      }
+      if (b.twists?.mirrorPlayerParty && b.kind === "CUSTOM_TRAINER" && !b.customTrainerKey) {
+        b.kind = "BOSS";
+        if (!Array.isArray(b.enemies)) {
+          b.enemies = [];
+        }
       }
       if (Array.isArray(b.enemies)) {
         b.enemies = b.enemies.slice(0, 6).map(normEnemy);
@@ -6018,6 +6254,9 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
       }
       for (const rk of ["onWinKO", "onWinCatch", "onLossOrFlee"]) {
         if (b[rk] && typeof b[rk] === "object") {
+          if (b[rk].dialogue !== undefined) {
+            b[rk].dialogue = normDialogue(b[rk].dialogue);
+          }
           b[rk].effects = normEffects(b[rk].effects);
         }
       }

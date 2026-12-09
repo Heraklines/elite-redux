@@ -255,7 +255,7 @@ export function compilePartyLeaf(leaf: PartyRequirementLeaf): EncounterPokemonRe
 }
 
 function isGroup(item: RequirementLeaf | RequirementGroup): item is RequirementGroup {
-  return "op" in item;
+  return "op" in item && "items" in item;
 }
 
 export function compileGroupAsSceneRequirement(group: RequirementGroup | undefined): EncounterSceneRequirement | null {
