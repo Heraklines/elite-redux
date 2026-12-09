@@ -126,15 +126,18 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     expect(gameData.dexData[customId].caughtAttr).not.toBe(0n);
   });
   // Tester report: a black shiny Sawk Redux from the live game vanished from starter select after
-  // import. The migration moves it onto the RDX entry, but the grid hid every RDX Redux tile whose
-  // base also has a Redux form, so the unlock (and its black shiny) had nowhere to show.
-  it("a migrated redux-only black shiny shows up in starter select; uncaught duplicates stay hidden", async () => {
+  // import. The migration moves it onto the RDX entry, and the starter grid keeps all 10xxx Redux
+  // entries directly in the RDX tab/grid (gated only by the standard Caught/Uncaught filter).
+  it("a migrated redux-only black shiny shows up in starter select alongside all 10xxx Redux starters", async () => {
     await game.runToTitle();
     const gameData = game.scene.gameData;
     const sawkReduxId = allSpecies.find(sp => sp.speciesId >= 10000 && sp.name === "Sawk Redux")!.speciesId;
-    const reduxBit = DexAttr.DEFAULT_FORM << BigInt(getPokemonSpecies(SpeciesId.SAWK).forms.findIndex(f => f.formKey === "redux"));
+    const chimcharReduxId = allSpecies.find(sp => sp.speciesId >= 10000 && sp.name === "Chimchar Redux")!.speciesId;
+    const reduxBit =
+      DexAttr.DEFAULT_FORM << BigInt(getPokemonSpecies(SpeciesId.SAWK).forms.findIndex(f => f.formKey === "redux"));
     gameData.dexData[SpeciesId.SAWK].caughtAttr = DexAttr.MALE | DexAttr.SHINY | DexAttr.DEFAULT_VARIANT | reduxBit;
     gameData.dexData[sawkReduxId].caughtAttr = 0n;
+    gameData.dexData[chimcharReduxId].caughtAttr = 0n;
     gameData.starterData[SpeciesId.SAWK].erBlackShiny = true;
     gameData.starterData[SpeciesId.SAWK].abilityAttr = 1;
 
@@ -144,14 +147,13 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     const handler = game.scene.ui.handlers[UiMode.STARTER_SELECT] as StarterSelectUiHandler;
     expect(handler.show([() => {}])).toBe(true);
     const internals = handler as unknown as {
-      uncaughtHiddenReduxIds: Set<number>;
+      allSpecies: { speciesId: number }[];
       filteredStarterContainers: { species: { speciesId: number } }[];
     };
+    const inGrid = new Set(internals.allSpecies.map(sp => sp.speciesId));
     const shown = new Set(internals.filteredStarterContainers.map(c => c.species.speciesId));
-    expect(internals.uncaughtHiddenReduxIds.has(sawkReduxId), "Sawk Redux is a consolidated duplicate").toBe(true);
-    expect(shown.has(sawkReduxId), "caught Sawk Redux tile").toBe(true);
-    const uncaughtDupes = [...internals.uncaughtHiddenReduxIds].filter(id => !gameData.dexData[id]?.caughtAttr);
-    expect(uncaughtDupes.length).toBeGreaterThan(0);
-    expect(uncaughtDupes.filter(id => shown.has(id)), "uncaught duplicates on the grid").toEqual([]);
+    expect(inGrid.has(sawkReduxId), "Sawk Redux stays in starter grid").toBe(true);
+    expect(inGrid.has(chimcharReduxId), "Chimchar Redux stays in starter grid").toBe(true);
+    expect(shown.has(sawkReduxId), "caught Sawk Redux tile appears").toBe(true);
   }, 60000);
 });

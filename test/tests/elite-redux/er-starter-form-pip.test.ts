@@ -119,12 +119,12 @@ describe("er-starter-form-pip (Option D)", () => {
     expect(formatStarterFormLabel("Redux", species, FORM0 | FORM1)).toBe("< Redux >");
   });
 
-  it("keeps caught 10xxx Redux starters visible in StarterSelectUiHandler via uncaughtHiddenReduxIds", () => {
+  it("keeps all 10xxx Redux starters visible in StarterSelectUiHandler (never hidden by setup or uncaught filter)", () => {
     const handlerSource = readFileSync(resolve(process.cwd(), "src/ui/handlers/starter-select-ui-handler.ts"), "utf8");
-    // Regression guard for PR #3 (d241a3eafc) + PR #4 (bb7efcdafd): er-redux-dex-redirect (#410)
-    // stores Redux unlocks on the 10xxx custom species, so setup() must register them into
-    // uncaughtHiddenReduxIds (not skip with continue) and updateStarters() must show them once caught.
-    expect(handlerSource).toContain("this.uncaughtHiddenReduxIds.add(species.speciesId)");
-    expect(handlerSource).toContain("!globalScene.gameData.dexData[container.species.speciesId]?.caughtAttr");
+    // Regression guard: er-redux-dex-redirect (#410) stores all Redux unlocks/candies on the
+    // 10xxx custom species, and all 10xxx Redux starters belong directly in the RDX tab/grid.
+    expect(handlerSource).not.toContain("uncaughtHiddenReduxIds");
+    expect(handlerSource).not.toContain("hasBaseWithReduxForm");
+    expect(handlerSource).not.toMatch(/species\.speciesId\s*>=\s*10000\s*&&\s*\/\\sRedux\$\/i/);
   });
 });
