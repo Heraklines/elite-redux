@@ -476,7 +476,7 @@
           {
             "block": "effect.damage-hp",
             "params": {
-              "amount": 16,
+              "amount": 20,
               "basedOn": "target",
               "target": "holder",
               "unit": "fraction"
