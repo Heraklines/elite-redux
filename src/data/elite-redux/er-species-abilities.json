@@ -630,6 +630,11 @@
       163
     ]
   },
+  "SPECIES_VIRIZION": {
+    "ability1": 20039,
+    "ability2": 20039,
+    "hidden": 20039
+  },
   "SPECIES_VOLCANION": {
     "innates": [
       5114,
