@@ -1,1 +1,163 @@
-{}
+{
+  "new-held-item": {
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "any": [
+              {
+                "block": "status.incoming",
+                "params": {
+                  "status": "BURN"
+                }
+              },
+              {
+                "block": "status.incoming",
+                "params": {
+                  "status": "FREEZE"
+                }
+              }
+            ]
+          }
+        ],
+        "key": "thermal-status",
+        "when": {
+          "block": "cancel.status-immunity"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "block": "move.damaging"
+          },
+          {
+            "any": [
+              {
+                "block": "move.type",
+                "params": {
+                  "type": "FIRE"
+                }
+              },
+              {
+                "block": "move.type",
+                "params": {
+                  "type": "ICE"
+                }
+              }
+            ]
+          }
+        ],
+        "key": "thermal-immunity",
+        "when": {
+          "block": "calc.move-immunity"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.heal-percent",
+            "params": {
+              "percent": 25,
+              "target": "holder"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.damaging"
+          },
+          {
+            "any": [
+              {
+                "block": "move.type",
+                "params": {
+                  "type": "FIRE"
+                }
+              },
+              {
+                "block": "move.type",
+                "params": {
+                  "type": "ICE"
+                }
+              }
+            ]
+          }
+        ],
+        "key": "thermal-healing",
+        "when": {
+          "block": "event.before-hit-lands"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "any": [
+              {
+                "block": "move.type",
+                "params": {
+                  "type": "FIRE"
+                }
+              },
+              {
+                "block": "move.type",
+                "params": {
+                  "type": "ICE"
+                }
+              },
+              {
+                "block": "move.category",
+                "params": {
+                  "category": "STATUS"
+                }
+              }
+            ]
+          }
+        ],
+        "key": "thermal-move-restriction",
+        "when": {
+          "block": "cancel.move-selection"
+        }
+      }
+    ],
+    "consumable": false,
+    "customIconDataUrl": "",
+    "customIconUrl": "images/items/custom/er_custom_new_held_item.png",
+    "description": "Prevents burn and freeze. Blocks damaging Fire and Ice moves and attempts to heal 25% max HP when they are about to hit. The holder cannot select Fire, Ice, or status moves.",
+    "icon": "er_custom_new_held_item",
+    "iconTint": "",
+    "id": "new-held-item",
+    "kind": "held",
+    "lapsingWaves": 0,
+    "maxStack": 1,
+    "name": "Thermal Coat",
+    "speciesFilter": {
+      "notFullyEvolved": false,
+      "species": [],
+      "types": []
+    },
+    "stackMode": "none",
+    "tier": "ROGUE",
+    "transferable": true,
+    "version": 1,
+    "weight": 1
+  }
+}
