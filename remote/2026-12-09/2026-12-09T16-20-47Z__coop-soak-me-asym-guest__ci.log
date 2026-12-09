@@ -1,0 +1,437 @@
+[log] [coop-soak] SEED=828633 WAVES=13 - replay this run with:  SOAK_SEED=828633 SOAK_WAVES=13 ER_SCENARIO=1 npx vitest run test/tests/elite-redux/coop/coop-soak.test.ts
+[log] %cStart Phase: TitlePhase color:green
+[log] %cStart Phase: EncounterPhase color:green
+[log] %cStart Phase: SummonPhase color:green
+[log] %cStart Phase: ToggleDoublePositionPhase color:green
+[log] %cStart Phase: SummonPhase color:green
+[log] %cStart Phase: CheckSwitchPhase color:green
+[log] %cStart Phase: CheckSwitchPhase color:green
+[log] %cStart Phase: InitEncounterPhase color:green
+[log] %cStart Phase: PostSummonPhase color:green
+[log] %cStart Phase: PostSummonPhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=6 k=message total=7 live=false
+[log] %cStart Phase: ShowAbilityPhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=7 k=showAbility total=8 live=false
+[log] %cStart Phase: StatStageChangePhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=8 k=message total=9 live=false
+[log] [coop:turn] host recorder: append turn=1 seq=9 k=statStage total=10 live=false
+[log] %cStart Phase: MessagePhase color:green
+[log] %cStart Phase: HideAbilityPhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=10 k=hideAbility total=11 live=false
+[log] %cStart Phase: ShowAbilityPhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=11 k=showAbility total=12 live=false
+[log] %cStart Phase: MessagePhase color:green
+[log] %cStart Phase: HideAbilityPhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=12 k=hideAbility total=13 live=false
+[log] %cStart Phase: PostSummonPhase color:green
+[log] %cStart Phase: PostSummonPhase color:green
+[log] %cStart Phase: ShowAbilityPhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=13 k=showAbility total=14 live=false
+[log] %cStart Phase: StatStageChangePhase color:green
+[log] %cStart Phase: StatStageChangePhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=14 k=message total=15 live=false
+[log] [coop:turn] host recorder: append turn=1 seq=15 k=statStage total=16 live=false
+[log] %cStart Phase: MessagePhase color:green
+[log] %cStart Phase: StatStageChangePhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=16 k=message total=17 live=false
+[log] [coop:turn] host recorder: append turn=1 seq=17 k=statStage total=18 live=false
+[log] %cStart Phase: MessagePhase color:green
+[log] %cStart Phase: StatStageChangePhase color:green
+[log] %cStart Phase: StatStageChangePhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=18 k=message total=19 live=false
+[log] [coop:turn] host recorder: append turn=1 seq=19 k=statStage total=20 live=false
+[log] %cStart Phase: MessagePhase color:green
+[log] %cStart Phase: StatStageChangePhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=20 k=message total=21 live=false
+[log] [coop:turn] host recorder: append turn=1 seq=21 k=statStage total=22 live=false
+[log] %cStart Phase: MessagePhase color:green
+[log] %cStart Phase: HideAbilityPhase color:green
+[log] [coop:turn] host recorder: append turn=1 seq=22 k=hideAbility total=23 live=false
+[log] %cStart Phase: PostSummonPhase color:green
+[log] %cStart Phase: PostSummonPhase color:green
+[log] %cStart Phase: PostSummonPhase color:green
+[log] %cStart Phase: TurnInitPhase color:green
+[log] %cStart Phase: CommandPhase color:green
+[log] [coop:transport] state host connecting -> connected
+[log] [coop:transport] state guest connecting -> connected
+[log] [coop:stream] streamer CONSTRUCT timeout=1200000ms recoveryTimeout=12000ms onMessage registered
+[log] [coop:stream] guest REGISTER onGhostPool handler (bufferedEarly=false)
+[log] [coop:stream] host REGISTER onStateSyncRequest handler (was=false)
+[log] [coop:stream] host REGISTER onEnemyPartyRequest handler (was=false)
+[log] [coop:stream] guest REGISTER onWaveResolved handler (was=false)
+[log] [coop:stream] guest REGISTER onWaveEndState handler (was=false)
+[log] [coop:stream] watcher REGISTER onMeChecksum handler (was=false)
+[log] [coop:turn] host recorder: REGISTER live emitter (was=false)
+[log] [coop:stream] streamer CONSTRUCT timeout=1200000ms recoveryTimeout=12000ms onMessage registered
+[log] [coop:stream] guest REGISTER onGhostPool handler (bufferedEarly=false)
+[log] [coop:stream] host REGISTER onStateSyncRequest handler (was=false)
+[log] [coop:stream] host REGISTER onEnemyPartyRequest handler (was=false)
+[log] [coop:stream] guest REGISTER onWaveResolved handler (was=false)
+[log] [coop:stream] guest REGISTER onWaveEndState handler (was=false)
+[log] [coop:stream] watcher REGISTER onMeChecksum handler (was=false)
+[log] [coop:turn] host recorder: REGISTER live emitter (was=true)
+[log] [coop:session] coopAuthoritativeGuestPredicate INSTALLED
+[warn] [coop:heal] playerModifier ADD typeId=MAP stack=1 (guest lacked it) -> added
+[log] [coop:adopt] erMoneyStreaks host entries=0 -> restored (#837/#348)
+[log] [coop:adopt] biomeOverstayAnchor host=null -> restored (#837/#504)
+[log] [coop:adopt] erBiomeStructure host length=11 startWave=1 -> restored (#841 item 5)
+[log] [coop:adopt] erRelicBattleState host wave=1 -> restored (#837)
+[log] [coop:adopt] erLastGenericTrainerType host=none -> restored
+[log] [coop:adopt] erMapState host nodes=0 travelTarget=- fragments=0 -> restored (#865/#841 item 1)
+[log] [coop:adopt] erPendingNodes host count=4 revealed=2 -> restored (#865)
+[log] [coop:resync] guest apply authoritativeState tick=1 wave=1 turn=1 party=6/2 field=4
+[log] [coop:resync] presentation settle boundary=resync-stable side=player desired=visible ids=[2358948657,2362669912] changed=0 phase=LoginPhase
+[log] [coop:resync] presentation settle boundary=resync-stable side=enemy desired=visible ids=[1292114401,3057440265] changed=0 phase=LoginPhase
+[log] [coop:launch] session connect role=host partnerRole=guest netcode=authoritative username=Host version=er-coop-62 tiebreak=0.2922205299806939
+[log] [coop:transport] send host t=hello role=host v=er-coop-62 epoch=1839957230549141 tiebreak=0.2922205299806939
+[log] [coop:checksum] dataFingerprint compute moveMap=e9b828360aafb9e2(1032) movesData=f7955842578fa3cc(1110) movesName=27e4bf14fb453c94(1110) movesets=93d30a892bdea074(1962) abilitiesData=edfd692d46666f47(1304) abilitiesName=c9a52245e82ce743(1304)
+[log] [coop-fp] local moveMap=e9b828360aafb9e2(1032) movesData=f7955842578fa3cc(1110) movesName=27e4bf14fb453c94(1110) movesets=93d30a892bdea074(1962) abilitiesData=edfd692d46666f47(1304) abilitiesName=c9a52245e82ce743(1304)
+[log] [coop:transport] send host t=dataFingerprint fp
+[log] [coop:launch] session connect role=guest partnerRole=host netcode=authoritative username=Guest version=er-coop-62 tiebreak=0.6874814929270172
+[log] [coop:transport] send guest t=hello role=guest v=er-coop-62 epoch=0 tiebreak=0.6874814929270172
+[log] [coop:checksum] dataFingerprint compute moveMap=e9b828360aafb9e2(1032) movesData=f7955842578fa3cc(1110) movesName=27e4bf14fb453c94(1110) movesets=93d30a892bdea074(1962) abilitiesData=edfd692d46666f47(1304) abilitiesName=c9a52245e82ce743(1304)
+[log] [coop-fp] local moveMap=e9b828360aafb9e2(1032) movesData=f7955842578fa3cc(1110) movesName=27e4bf14fb453c94(1110) movesets=93d30a892bdea074(1962) abilitiesData=edfd692d46666f47(1304) abilitiesName=c9a52245e82ce743(1304)
+[log] [coop:transport] send guest t=dataFingerprint fp
+[log] [coop:transport] recv guest t=hello role=host v=er-coop-62 epoch=1839957230549141 tiebreak=0.2922205299806939 handlers=1
+[log] [coop:launch] hello recv partner=Host partnerRole=host (local role=guest; no conflict)
+[log] [coop:launch] RUN IDENTITY host-hello-new-epoch-same-run run=1a444856-0407-4ff6-a4d5-31fa2473373b checkpointRev=0
+[log] [coop:launch] EPOCH ADOPT epoch=1839957230549141 from same-run host hello
+[log] [coop:v2-recovery] hard epoch boundary 0->1839957230549141; retired prior authoritative log
+[log] [coop:transport] send guest t=hello role=guest v=er-coop-62 epoch=1839957230549141 tiebreak=0.6874814929270172
+[log] [coop:session] capabilities NEGOTIATED local=[authority.v2shadow,durability.journal,opSurface.abilityPicker,opSurface.bargain,opSurface.biome,opSurface.catchFull,opSurface.colosseum,opSurface.faintSwitch,opSurface.learnMove,opSurface.me.v2,opSurface.revival,opSurface.reward,opSurface.stormglass,opSurface.wave,renderer.allowlistEnforce] peer=[authority.v2shadow,durability.journal,opSurface.abilityPicker,opSurface.bargain,opSurface.biome,opSurface.catchFull,opSurface.colosseum,opSurface.faintSwitch,opSurface.learnMove,opSurface.me.v2,opSurface.revival,opSurface.reward,opSurface.stormglass,opSurface.wave,renderer.allowlistEnforce] -> effective=[authority.v2shadow,durability.journal,opSurface.abilityPicker,opSurface.bargain,opSurface.biome,opSurface.catchFull,opSurface.colosseum,opSurface.faintSwitch,opSurface.learnMove,opSurface.me.v2,opSurface.revival,opSurface.reward,opSurface.stormglass,opSurface.wave,renderer.allowlistEnforce]
+[log] [coop:v2-shadow] harness built role=replica seat=1 session=1a444856-0407-4ff6-a4d5-31fa2473373b
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:transport] recv guest t=dataFingerprint fp handlers=1
+[log] [coop:checksum] MATCH - data tables identical across clients
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:transport] recv host t=hello role=guest v=er-coop-62 epoch=0 tiebreak=0.6874814929270172 handlers=1
+[log] [coop:launch] hello recv partner=Guest partnerRole=guest (local role=host; no conflict)
+[log] [coop:v2-shadow] harness built role=authority seat=0 session=1a444856-0407-4ff6-a4d5-31fa2473373b
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:transport] recv host t=dataFingerprint fp handlers=1
+[log] [coop:checksum] MATCH - data tables identical across clients
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:transport] recv host t=hello role=guest v=er-coop-62 epoch=1839957230549141 tiebreak=0.6874814929270172 handlers=1
+[log] [coop:launch] hello recv partner=Guest partnerRole=guest (local role=host; no conflict)
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:replay] guest RECV entry presentation wave=1 stateTick=2 events=0 buffered
+[log] [coop:replay] guest RECV enemyPartySync wave=1 count=2 -> buffered (no waiter)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: awaiting retained entry presentation
+[log] [coop:adopt] erMoneyStreaks host entries=0 -> restored (#837/#348)
+[log] [coop:adopt] biomeOverstayAnchor host=null -> restored (#837/#504)
+[log] [coop:adopt] erBiomeStructure host length=11 startWave=1 -> restored (#841 item 5)
+[log] [coop:adopt] erRelicBattleState host wave=1 -> restored (#837)
+[log] [coop:adopt] erLastGenericTrainerType host=none -> restored
+[log] [coop:adopt] erMapState host nodes=0 travelTarget=- fragments=0 -> restored (#865/#841 item 1)
+[log] [coop:adopt] erPendingNodes host count=4 revealed=2 -> restored (#865)
+[log] [coop:resync] guest apply authoritativeState tick=2 wave=1 turn=1 party=6/2 field=4
+[log] [coop:resync] presentation settle boundary=resync-stable side=player desired=visible ids=[2358948657,2362669912] changed=0 phase=CoopReplayTurnPhase
+[log] [coop:resync] presentation settle boundary=resync-stable side=enemy desired=visible ids=[1292114401,3057440265] changed=0 phase=CoopReplayTurnPhase
+[log] [coop:replay] guest replay turn=1: rendering 0 event(s)
+[log] [coop:replay] guest replay turn=1: rendered phases [none]
+[log] [coop:replay] guest replay turn=1: retained entry presentation queued stateTick=2 events=0; awaiting exact outcome proof
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest pre-command presentation PROVED wave=1 turn=1 events=0
+[log] [coop:renderer] cleared unmatched authoritative-guest player trainer
+[log] [coop:stream] guest consumeEnemyParty wave=1 -> 2 enemies
+[log] [coop:stream] guest discarded stale enemyParty carrier before command wave=1 tick=2 applied=2
+[log] [coop:battle] CommandPhase slot=0 turn=1 owner=host role=guest -> partner path
+[log] [coop:stream] guest consumeEnemyParty wave=1 -> null (buffered=none)
+[log] [coop:rendezvous] next-command barrier ARRIVE+AWAIT cmd:1:1 slot=1
+[log] [coop:rendezvous] ARRIVE point=cmd:1:1 (send) role=guest
+[log] [coop:transport] send guest t=rendezvous point=cmd:1:1
+[log] [coop:rendezvous] AWAIT point=cmd:1:1 timeoutMs=2000 -> network-wait role=guest
+[log] [coop:transport] recv host t=rendezvous point=cmd:1:1 handlers=1
+[log] [coop:rendezvous] RECV arrival point=cmd:1:1 -> BUFFER (no waiter yet) role=host
+[log] [coop:stream] guest consumeEnemyParty wave=1 -> null (buffered=none)
+[log] [coop:replay] guest IGNORE duplicate consumed entry presentation wave=1
+[log] [coop:replay] guest RECV enemyPartySync wave=1 count=2 -> buffered (no waiter)
+[log] [coop:replay] guest IGNORE duplicate consumed entry presentation wave=1
+[log] [coop:replay] guest RECV enemyPartySync wave=1 count=2 -> buffered (no waiter)
+[warn] [coop:heal] heldItems monId=2358948657 bi=0 removed=[LEFTOVERS] added=[LEFTOVERS] -> applied
+[warn] [coop:heal] heldItems bi=0 host=[LEFTOVERS] -> applied (rewrote to host set)
+[log] [coop:replay] guest IGNORE duplicate consumed entry presentation wave=1
+[log] [coop:replay] guest RECV enemyPartySync wave=1 count=2 -> buffered (no waiter)
+[log] [coop:replay] guest IGNORE duplicate consumed entry presentation wave=1
+[log] [coop:replay] guest RECV enemyPartySync wave=1 count=2 -> buffered (no waiter)
+[log] [coop:stream] guest consumeEnemyParty wave=1 -> 2 enemies
+[log] [coop:stream] guest discarded stale enemyParty carrier before command wave=1 tick=2 applied=2
+[log] [coop:rendezvous] next-command barrier cmd:1:1 SYNC pass (partner already arrived)
+[log] [coop:stream] guest consumeEnemyParty wave=1 -> null (buffered=none)
+[log] [coop-soak:wave-start] {"seed":828633,"wave":1,"wavesRequested":13,"wavesCompleted":0,"elapsedMs":1378,"hostPhase":"CommandPhase","guestPhase":"CommandPhase"}
+[log] [coop:interaction] interactionCounter() read -> 0 (role=host)
+[log] [coop:interaction] interactionCounter() read -> 0 (role=guest)
+[log] [coop:interaction] interactionCounter() read -> 0 (role=guest)
+[log] [coop:checksum] capture digest=57bdcf75a18430d3 field=4 biome=0 seed=test weather=0 terrain=0 money=0 party=[890,384,493,150,382,888] partyLevels=[500,500,500,500,500,500] arenaTags=0 modifiers=2 heldItemsDigest=1 pokeballs=[0:5,1:0,2:0,3:0,4:0] mons=[bi0:sp890/hp2065-2065/st0/ab5258/form0/tera0:3/boss0:0 bi1:sp384/hp1715-1715/st0/ab5144/form0/tera0:15/boss0:0 bi2:sp16/hp14-14/st0/ab62/form0/tera0:2/boss0:0 bi3:sp263/hp14-14/st0/ab5109/form0/tera0:0/boss0:0]
+[log] [coop:interaction] interactionCounter() read -> 0 (role=guest)
+[log] [coop:replay] guest IGNORE duplicate consumed entry presentation wave=1
+[log] [coop:replay] guest RECV enemyPartySync wave=1 count=2 -> buffered (no waiter)
+[log] [coop:replay] guest RECV turnResolution e=1839957230549141 wave=1 turn=1 events=13 checksum=db566353004192ff -> buffered (no waiter)
+[log] [coop:replay] guest RECV waveResolved wave=1 outcome=win transition=WAVE_VICTORY/next2/biome0/egg1/wild
+[log] [coop:runtime] recv waveResolved wave=1 outcome=win role=guest netcode=authoritative
+[log] [coop:runtime] ignore raw waveResolved for correctness wave=1 outcome=win; awaiting retained transaction
+[log] [coop:v2-replica] admit rev=1 kind=WAVE_ADVANCE result=admitted frontier=1/0/0
+[log] [coop:transport] send guest t=authorityReceipt t=authorityReceipt
+[log] [coop:transport] send guest t=authorityReceipt t=authorityReceipt
+[log] [coop:transport] send guest t=authorityReceipt t=authorityReceipt
+[log] [coop:v2-replica] apply rev=1 kind=WAVE_ADVANCE resume=admitted outcome=applied control=AWAIT_SUCCESSOR/WSHADOW%2FADV%2Fw1/e1839957230549141/w1/t1/INTERACTION_COMMIT/interactionAddresses:*/controlAddresses:*/nextWave:1/next:* frontier=1/1/1
+[log] [coop:transport] recv host t=authorityReceipt t=authorityReceipt handlers=1
+[log] [coop:transport] recv host t=authorityReceipt t=authorityReceipt handlers=1
+[log] [coop:transport] recv host t=authorityReceipt t=authorityReceipt handlers=1
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: live pump start mode=turn
+[log] [coop:transport] send guest t=requestTurnCommit e=1839957230549141 wave=1 turn=1 rev=pending
+[log] [coop:transport] send guest t=requestTurnCommit e=1839957230549141 wave=1 turn=1 rev=10
+[log] [coop:replay] guest awaitTurn turn=1 RESOLVE (buffered race) events=13
+[log] [coop:transport] recv host t=requestTurnCommit e=1839957230549141 wave=1 turn=1 rev=pending handlers=1
+[log] [coop:transport] send host t=turnResolution e=1839957230549141 wave=1 turn=1 rev=10 events=13 checksum=db566353004192ff
+[log] [coop:transport] recv host t=requestTurnCommit e=1839957230549141 wave=1 turn=1 rev=10 handlers=1
+[log] [coop:transport] send host t=turnResolution e=1839957230549141 wave=1 turn=1 rev=10 events=13 checksum=db566353004192ff
+[log] [coop:transport] recv guest t=turnResolution e=1839957230549141 wave=1 turn=1 rev=10 events=13 checksum=db566353004192ff handlers=1
+[log] [coop:transport] recv guest t=turnResolution e=1839957230549141 wave=1 turn=1 rev=10 events=13 checksum=db566353004192ff handlers=1
+[log] [coop:replay] guest consume live events turn=1 count=0
+[log] [coop:replay] guest replay turn=1: RESOLVE renderedLive=0 remaining=13 batch=13
+[log] [coop:replay] guest replay turn=1: rendering 13 event(s)
+[log] [coop:replay] guest replay turn=1: present k=moveUsed
+[log] [coop:replay] guest replay turn=1: present k=moveAnim
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: present k=hp
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: present k=faint
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: present k=message
+[log] [coop:replay] guest replay turn=1: present k=hp
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: present k=message
+[log] [coop:replay] guest replay turn=1: present k=moveUsed
+[log] [coop:replay] guest replay turn=1: present k=moveAnim
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: present k=hp
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: present k=faint
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: present k=hp
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:replay] guest replay turn=1: present k=message
+[log] [coop:replay] guest replay turn=1: rendered phases [moveUsed=2 moveAnim=2 hp=4 faint=2 message=3]
+[log] [coop:replay] guest replay turn=1: unshift CoopFinalizeTurnPhase (checkpoint apply deferred)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:stream] guest IGNORE idempotent turn duplicate e=1839957230549141 wave=1 turn=1 rev=10
+[log] [coop:stream] guest IGNORE idempotent turn duplicate e=1839957230549141 wave=1 turn=1 rev=10
+[log] [coop:replay] present move bi=0 moveId=85 targets=1
+[log] [coop:replay] present hp bi=2 14->0/14
+[log] [coop:replay] present faint bi=2 narrate=true
+[log] [coop:replay] present hp bi=0 2065->2061/2065
+[log] [coop:replay] present move bi=1 moveId=34 targets=1
+[log] [coop:replay] present hp bi=3 14->0/14
+[log] [coop:replay] present faint bi=3 narrate=true
+[log] [coop:replay] present hp bi=0 2061->2065/2065
+[log] [coop:checkpoint] guest apply field=4 weather=0 terrain=0 arenaTags=0
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:adopt] erMoneyStreaks host entries=0 -> restored (#837/#348)
+[log] [coop:adopt] biomeOverstayAnchor host=null -> restored (#837/#504)
+[log] [coop:adopt] erBiomeStructure host length=11 startWave=1 -> restored (#841 item 5)
+[log] [coop:adopt] erRelicBattleState host wave=1 -> restored (#837)
+[log] [coop:adopt] erLastGenericTrainerType host=none -> restored
+[log] [coop:adopt] erMapState host nodes=0 travelTarget=- fragments=0 -> restored (#865/#841 item 1)
+[log] [coop:adopt] erPendingNodes host count=4 revealed=2 -> restored (#865)
+[log] [coop:resync] guest apply authoritativeState tick=10 wave=1 turn=1 party=6/2 field=4
+[log] [coop:resync] presentation settle boundary=resync-stable side=player desired=visible ids=[2358948657,2362669912] changed=0 phase=CoopFinalizeTurnPhase
+[log] [coop:resync] presentation settle boundary=wave-start-pre-intro side=enemy desired=visible ids=[] changed=0 phase=CoopFinalizeTurnPhase
+[warn] [coop:heal] heldItems monId=2358948657 bi=0 removed=[LEFTOVERS] added=[LEFTOVERS] -> applied
+[warn] [coop:heal] heldItems bi=0 host=[LEFTOVERS] -> applied (rewrote to host set)
+[log] [coop:interaction] interactionCounter() read -> 0 (role=guest)
+[log] [coop:checksum] capture digest=db566353004192ff field=4 biome=0 seed=test weather=0 terrain=0 money=0 party=[890,384,493,150,382,888] partyLevels=[500,500,500,500,500,500] arenaTags=0 modifiers=2 heldItemsDigest=1 pokeballs=[0:5,1:0,2:0,3:0,4:0] mons=[bi0:sp890/hp2065-2065/st0/ab5258/form0/tera0:3/boss0:0 bi1:sp384/hp1715-1715/st0/ab5144/form0/tera0:15/boss0:0 bi2:sp16/hp0-14/st7/ab62/form0/tera0:2/boss0:0 bi3:sp263/hp0-14/st7/ab5109/form0/tera0:0/boss0:0]
+[log] [coop:transport] send guest t=turnCommitAck e=1839957230549141 wave=1 turn=1 rev=10 stage=materialApplied checksum=db566353004192ff
+[log] [coop:stream] guest ACK turn stage=materialApplied e=1839957230549141 wave=1 turn=1 rev=10
+[log] [coop:checksum] guest finalize materialApplied e=1839957230549141 wave=1 turn=1 rev=10
+[log] [coop:transport] recv host t=turnCommitAck e=1839957230549141 wave=1 turn=1 rev=10 stage=materialApplied checksum=db566353004192ff handlers=1
+[log] [coop:stream] host ACCEPT turn ACK stage=materialApplied key=1839957230549141:1:1:10
+[log] [coop:transport] send guest t=turnCommitAck e=1839957230549141 wave=1 turn=1 rev=10 stage=presentationReady checksum=db566353004192ff
+[log] [coop:stream] guest ACK turn stage=presentationReady e=1839957230549141 wave=1 turn=1 rev=10
+[log] [coop:checksum] guest finalize presentationReady e=1839957230549141 wave=1 turn=1 rev=10
+[log] [coop:replay] guest finalize turn=1: END (checkpoint applied, turn-end queued)
+[log] [coop:transport] recv host t=turnCommitAck e=1839957230549141 wave=1 turn=1 rev=10 stage=presentationReady checksum=db566353004192ff handlers=1
+[log] [coop:stream] host ACCEPT turn ACK stage=presentationReady key=1839957230549141:1:1:10
+[log] [coop:interaction] interactionCounter() read -> 0 (role=host)
+[log] [coop:stream] guest admitted WAVE_ADVANCE continuation e=1839957230549141 wave=1
+[log] [coop:runtime] wave-advance JOURNAL bootstrap wave=1 outcome=win (ACK withheld)
+[log] [coop:runtime] wave-advance JOURNAL queued safe-boundary wake wave=1 unparkedReplay=0
+[log] [coop:runtime] wave-advance op JOURNAL cursor-advanced id=1839957230549141:0:WAVE_ADVANCE:1 rev=1 dataApplied=false continuationReady=false (DATA applies at BattleEnd; retained ACK awaits DATA + destination continuation)
+[log] [coop:transport] send guest t=coopAck cls=op:global seq=1
+[log] [coop:replay] guest RECV waveEndState wave=1 tick=11
+[log] [coop:runtime] ignore raw waveEndState for correctness wave=1 tick=11
+[log] [coop:relay] RECV rewardOptions key=0:0 -> BUFFER rewardOptionsInbox (latest-wins) count=3
+[log] [coop:rendezvous] RECV arrival point=shop:1:0 -> BUFFER (no waiter yet) role=guest
+[log] [coop:transport] recv host t=coopAck cls=op:global seq=1 handlers=1
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:runtime] consume wave-advance wave=1 outcome=win transition=WAVE_VICTORY/next2/biome0/egg1/wild (lastResolved -1 -> 1)
+[log] [coop:replay] guest wave-advance outcome=win wave=1 next=WAVE_VICTORY/wave2 biomeChange=false eggLapse=true victoryKind=wild battleType=WILD queues=VictoryPhase (host-stated)
+[warn] [coop:replay] guest wave-advance wave=1: replacing speculative future queue [CommandPhase,CommandPhase,TurnStartPhase]
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:progression] GUEST applyPartyExp SKIP wave=1 koMon=Zigzagoon (awaiting host waveEndState)
+[log] [coop-diag] VictoryPhase win-branch role=guest battleType=WILD queuesTrainerVictory=false queuesSelectModifier=true wave=1
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop-diag] VictoryTail role=guest wave=1 source=host-stated trainer=false egg=true biomeShop=false biomeChange=false crossroads=false nextWave=2
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:transport] recv guest t=envelope t=envelope handlers=1
+[log] [coop:transport] send guest t=coopAck cls=op:global seq=1
+[log] [coop:transport] recv host t=coopAck cls=op:global seq=1 handlers=1
+[log] [coop:adopt] erMoneyStreaks host entries=0 -> restored (#837/#348)
+[log] [coop:adopt] biomeOverstayAnchor host=null -> restored (#837/#504)
+[log] [coop:adopt] erBiomeStructure host length=11 startWave=1 -> restored (#841 item 5)
+[log] [coop:adopt] erRelicBattleState host wave=1 -> restored (#837)
+[log] [coop:adopt] erLastGenericTrainerType host=none -> restored
+[log] [coop:adopt] erMapState host nodes=0 travelTarget=- fragments=0 -> restored (#865/#841 item 1)
+[log] [coop:adopt] erPendingNodes host count=4 revealed=2 -> restored (#865)
+[log] [coop:resync] guest apply authoritativeState tick=11 wave=1 turn=2 party=6/2 field=4
+[log] [coop:resync] presentation settle boundary=resync-stable side=player desired=visible ids=[2358948657,2362669912] changed=0 phase=BattleEndPhase
+[log] [coop:resync] presentation settle boundary=wave-start-pre-intro side=enemy desired=visible ids=[] changed=0 phase=BattleEndPhase
+[log] [coop:runtime] wave-advance retained DATA boundary admitted wave=1
+[log] [coop:progression] retained WAVE_ADVANCE DATA applied wave=1 tick=11
+[log] [coop:progression] GUEST retained WAVE_ADVANCE BattleEnd release wave=1
+[log] [coop:progression] GUEST automatic victory settlement admitted wave=1 turn=2
+[log] [coop:interaction] interactionCounter() read -> 0 (role=guest)
+[log] [coop:checksum] capture digest=db566353004192ff field=4 biome=0 seed=test weather=0 terrain=0 money=0 party=[890,384,493,150,382,888] partyLevels=[500,500,500,500,500,500] arenaTags=0 modifiers=2 heldItemsDigest=1 pokeballs=[0:5,1:0,2:0,3:0,4:0] mons=[bi0:sp890/hp2065-2065/st0/ab5258/form0/tera0:3/boss0:0 bi1:sp384/hp1715-1715/st0/ab5144/form0/tera0:15/boss0:0 bi2:sp16/hp0-14/st7/ab62/form0/tera0:2/boss0:0 bi3:sp263/hp0-14/st7/ab5109/form0/tera0:0/boss0:0]
+[log] [coop:interaction] interactionCounter() read -> 0 (role=guest)
+[log] [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[log] [coop:owner] isLocalOwnerAtCounter(pinnedCounter=0) parity=0 owner=host role=guest -> false
+[log] [coop:interaction] interactionCounter() read -> 0 (role=guest)
+[log] [coop:reward] owner/watcher decision: pinnedStart=0 liveCounter=0 parity=0 role=guest pick=WATCHER option=ADOPT spoof=false
+[log] [coop:rendezvous] ARRIVE point=shop:1:0 (send) role=guest
+[log] [coop:transport] send guest t=rendezvous point=shop:1:0
+[log] [coop:reward] WATCHER waits for partner's reward picks (start=0 role=guest wave=1)
+[log] [coop:reward] WATCHER awaiting owner reward options (start=0 reroll=0 localCount=0)
+[log] [coop:relay] AWAIT rewardOptions key=0:0 timeoutMs=1200000 -> BUFFER-HIT resolve count=3
+[log] [coop:transport] recv host t=rendezvous point=shop:1:0 handlers=1
+[log] [coop:shop] reconstructRewardOptions OK count=3 ids=[POKEBALL,TEMP_STAT_STAGE_BOOSTER,DIRE_HIT]
+[log] [coop:reward] WATCHER ADOPTED owner reward options (was=0 now=3 ids=[POKEBALL,TEMP_STAT_STAGE_BOOSTER,DIRE_HIT])
+[log] [coop:transport] send guest t=turnCommitAck e=1839957230549141 wave=1 turn=1 rev=10 stage=continuationReady checksum=db566353004192ff
+[log] [coop:stream] guest ACK turn stage=continuationReady e=1839957230549141 wave=1 turn=1 rev=10
+[log] [coop:stream] guest continuation surface=sharedInput e=1839957230549141 wave=1 turn=2 waiting=1 released=1
+[log] [coop:transport] recv host t=turnCommitAck e=1839957230549141 wave=1 turn=1 rev=10 stage=continuationReady checksum=db566353004192ff handlers=1
+[log] [coop:progression] retained WAVE_ADVANCE continuationReady wave=1
+[log] [coop:transport] send guest t=coopAck cls=op:global seq=1
+[log] [coop:transport] send guest t=coopAck cls=op:global seq=1
+[log] [coop:transport] send guest t=coopAck cls=op:global seq=1
+[log] [coop:interaction] mirror begin role=watcher mirrorSeq=0 interactionStart=0 reroll=0
+[log] [coop:interaction] uiMirror beginSession role=watcher mode=6 seq=0 early=0
+[log] [coop:transport] recv host t=coopAck cls=op:global seq=1 handlers=1
+[log] [coop:transport] recv host t=coopAck cls=op:global seq=1 handlers=1
+[log] [coop:transport] recv host t=coopAck cls=op:global seq=1 handlers=1
+[log] [coop:relay] AWAIT interactionChoice seq=0 timeoutMs=1200000 expected=[reward,shop,skip,reroll,check,transfer,lock] -> network-wait
+[log] [coop:transport] recv guest t=envelope t=envelope handlers=1
+[log] [coop:transport] send guest t=coopAck cls=op:global seq=1
+[log] [coop:transport] send guest t=coopAck cls=op:global seq=1
+[log] [coop:transport] send guest t=coopAck cls=op:global seq=1
+[log] [coop:transport] recv host t=coopAck cls=op:global seq=1 handlers=1
+[log] [coop:transport] recv host t=coopAck cls=op:global seq=1 handlers=1
+[log] [coop:transport] recv host t=coopAck cls=op:global seq=1 handlers=1
+[log] [coop:rendezvous] RECV arrival point=shop:1:0 -> DUPLICATE (already seen) role=guest
+[log] [coop:adopt] erMoneyStreaks host entries=0 -> restored (#837/#348)
+[log] [coop:adopt] biomeOverstayAnchor host=null -> restored (#837/#504)
+[log] [coop:adopt] erBiomeStructure host length=11 startWave=1 -> restored (#841 item 5)
+[log] [coop:adopt] erRelicBattleState host wave=1 -> restored (#837)
+[log] [coop:adopt] erLastGenericTrainerType host=none -> restored
+[log] [coop:adopt] erMapState host nodes=0 travelTarget=- fragments=0 -> restored (#865/#841 item 1)
+[log] [coop:adopt] erPendingNodes host count=4 revealed=2 -> restored (#865)
+[log] [coop:resync] guest apply authoritativeState tick=12 wave=1 turn=2 party=6/2 field=4
+[log] [coop:resync] presentation settle boundary=resync-stable side=player desired=visible ids=[2358948657,2362669912] changed=0 phase=SelectModifierPhase
+[log] [coop:resync] presentation settle boundary=wave-start-pre-intro side=enemy desired=visible ids=[] changed=0 phase=SelectModifierPhase
+[log] [coop:relay] DELIVER interactionChoice seq=0 -> waiter kind=skip choice=-1 data=-
+[log] [coop:relay] AWAIT interactionChoice seq=0 RESOLVE kind=skip choice=-1 data=-
+[log] [coop:reward] shop authoritative RESULT applied-before-render kind=REWARD id=1839957230549141:0:REWARD:0 rev=2 tick=12
+[log] [coop:transport] send guest t=coopAck cls=op:global seq=2
+[log] [coop:reward] reward op WATCHER materialize retained choice=-1 terminal=true skippedObsolete=0 id=1839957230549141:0:REWARD:0
+[log] [coop:reward] WATCHER applying relayed action seq=0 act=LEAVE choice=-1 data=-
+[log] [coop:v2-interaction] terminal proof recorded op=1839957230549141:0:REWARD:0 role=guest seat=1 duplicate=0 ambient=1
+[log] [coop:v2-interaction] phase terminal proof op=1839957230549141:0:REWARD:0 route=constructor-fallback accepted=1
+[log] [coop:interaction] interactionCounter() read -> 0 (role=guest)
+[log] [coop:interaction] CoopInteractionTurn.advance INCREMENT (fromCounter=0) counter 0 -> 1
+[log] [coop:interaction] advanceInteraction ADVANCED+BROADCAST (fromCounter=0) counter 0 -> 1 role=guest; send interaction screen=__turn__ choice=1
+[log] [coop:interaction] SEND counter snapshot reason=advance choice=1 role=guest
+[log] [coop:transport] send guest t=interaction screen=__turn__
+[log] [coop:owner] ownerOf(counter=1) seat=1 -> owner=guest
+[log] [coop:owner] ownerOf(counter=1) seat=1 -> owner=guest
+[log] [coop:interaction] interactionCounter() read -> 1 (role=guest)
+[log] [coop:reward] advance interaction (role=guest from=0 counter 0 -> 1)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:transport] recv host t=coopAck cls=op:global seq=2 handlers=1
+[log] [coop:transport] recv host t=interaction screen=__turn__ handlers=1
+[log] [coop:interaction] interactionCounter() read -> 1 (role=guest)
+[log] [coop:interaction] interactionCounter() read -> 1 (role=guest)
+[log] [coop:interaction] RECV interaction broadcast (deferred catch-up net) received=1 localBefore=1 role=guest -> no defer (local >= received)
+[warn] [coop:interaction] CoopInteractionTurn.mergeRemote DEFER (remote=1, counter=1, pendingRemote=1) live counter UNCHANGED (folds in at next advance if still ahead)
+[log] [coop:owner] ownerOf(counter=1) seat=1 -> owner=guest
+[log] [coop:owner] ownerOf(counter=1) seat=1 -> owner=guest
+[log] [coop:interaction] interactionCounter() read -> 1 (role=host)
+[log] [coop:interaction] interactionCounter() read -> 1 (role=guest)
+[log] [coop-soak:wave-complete] {"seed":828633,"wave":1,"wavesRequested":13,"wavesCompleted":1,"waveElapsedMs":2072,"elapsedMs":3450,"findings":0,"hostPhase":"NewBattlePhase","guestPhase":"NewBattlePhase"}
+[log] [coop:replay] guest RECV enemyPartySync wave=2 count=2 -> buffered (no waiter)
+[log] [coop:replay] guest RECV entry presentation wave=2 stateTick=14 events=6 buffered
+[log] [coop:replay] guest RECV enemyPartySync wave=2 count=2 -> buffered (no waiter)
+[log] [coop:rendezvous] RECV arrival point=cmd:2:1 -> BUFFER (no waiter yet) role=guest
+[log] [coop:battletype] wave=2 HOST verdict: WILD - adopting (#867)
+[log] [coop:me] wave=2 HOST verdict: NO ME - local presence roll suppressed (#862)
+[log] [coop:session] isCoopAuthoritativeGuestGated -> true (authoritative GUEST gates a structural mutation)
+[log] [coop:interaction] interactionCounter() read -> 1 (role=guest)
+[log] [coop:stream] guest consumeEnemyParty wave=2 -> 2 enemies
+[log] [coop:enemy] buildCoopEnemy ADOPT trainerSlot=0 species=831 form=0 lv=2 abilityIdx=0 nature=0 gender=1 shiny=false tera=0:0 hp=14/14 moves=4 heldItems=0
+[log] [coop:enemy] buildCoopEnemy ADOPT trainerSlot=0 species=504 form=0 lv=2 abilityIdx=0 nature=0 gender=0 shiny=false tera=0:0 hp=14/14 moves=4 heldItems=0
+[log] [coop:adopt] erMoneyStreaks host entries=0 -> restored (#837/#348)
+[log] [coop:adopt] biomeOverstayAnchor host=null -> restored (#837/#504)
+[log] [coop:adopt] erBiomeStructure host length=11 startWave=1 -> restored (#841 item 5)
+[log] [coop:adopt] erRelicBattleState host wave=2 -> restored (#837)
+[log] [coop:adopt] erLastGenericTrainerType host=none -> restored
+[log] [coop:adopt] erMapState host nodes=0 travelTarget=- fragments=0 -> restored (#865/#841 item 1)
+[log] [coop:adopt] erPendingNodes host count=4 revealed=2 -> restored (#865)
+[log] [coop:resync] guest apply authoritativeState tick=14 wave=2 turn=1 party=6/2 field=4
+[log] [coop:resync] presentation settle boundary=resync-stable side=player desired=visible ids=[2358948657,2362669912] changed=0 phase=NextEncounterPhase
+[log] [coop:resync] presentation settle boundary=resync-stable side=enemy desired=visible ids=[3234275823,4038943839] changed=2 phase=NextEncounterPhase
+[log] [coop:resync] render differ: newly presented id=3234275823 key=pkmn__831 -> load atlas
+[log] [coop:resync] render differ: newly presented id=4038943839 key=pkmn__504 -> load atlas
+[log] [coop:resync] presentation settle boundary=wave-start-pre-intro side=enemy desired=hidden ids=[3234275823,4038943839] changed=2 phase=NextEncounterPhase
+[warn] [coop:runtime] authoritative wild field presentation failed closed {}
+[warn] [coop:runtime] shared session terminal requested: Authoritative wild battlers could not become actionable
+[log] [coop:relay] cancelWaiters() no orphaned waiters selected -> nothing cancelled (live waits spared)
+[log] [coop:launch] clearCoopRuntime role=guest netcode=authoritative gen->9
+[log] [coop:stream] streamer DISPOSE: cancel pending(turns=0 enemyParty=0 meBattle=0 stateSync=0) + null-out all handlers
+[log] [coop:relay] dispose() (no in-flight waiters)
+[log] [coop:pump] end session {"wasOwner":false,"seq":-1,"termSeq":-1}
+[log] [coop:transport] state guest connected -> closed
+[log] [coop:transport] state host connected -> disconnected
+[warn] [coop:runtime] partner channel disconnected -> entering membership recovery (shared waits retained)
+[warn] [coop:runtime] shared session terminal requested: Your partner disconnected and no authenticated rejoin path is available.
+[log] [coop:relay] cancelWaiters() no orphaned waiters selected -> nothing cancelled (live waits spared)
+[log] [coop:turn] host recorder: CLEAR (null-out) live emitter (was=true)
+[log] [coop:session] coopAuthoritativeGuestPredicate CLEARED (-> solo/host/lockstep reads false)
+[log] [coop:session] coopAuthoritativeGuestPredicate INSTALLED
+[log] [coop:interaction] interactionCounter() read -> 1 (role=host)
+[log] [coop:health] tick=9g turn=- wave=- counter=1 assertions=0 wait=969ms machineWaits=coop-rendezvous:cmd:2:1@969ms peerBeat=- lastRx=2s transport=disconnected journal=2/1 queue=0
+[warn] [coop:rendezvous] RENDEZVOUS RECOVERY RETRY point=cmd:2:1 attempt=1/7 after 2000ms - partner never arrived; RETRANSMITTING and KEEPING BOUNDARY CLOSED role=host
+[log] [coop:transport] send DROP (not connected) host t=rendezvous state=disconnected peer=false
+[warn] [coop:rendezvous] RENDEZVOUS RECOVERY RETRY point=cmd:2:1 attempt=2/7 after 2000ms - partner never arrived; RETRANSMITTING and KEEPING BOUNDARY CLOSED role=host
+[log] [coop:transport] send DROP (not connected) host t=rendezvous state=disconnected peer=false
+[warn] [coop:rendezvous] RENDEZVOUS RECOVERY RETRY point=cmd:2:1 attempt=3/7 after 2000ms - partner never arrived; RETRANSMITTING and KEEPING BOUNDARY CLOSED role=host
+[log] [coop:transport] send DROP (not connected) host t=rendezvous state=disconnected peer=false
+[log] [coop:interaction] interactionCounter() read -> 1 (role=host)
+[log] [coop:interaction] interactionCounter() read -> 1 (role=guest)
