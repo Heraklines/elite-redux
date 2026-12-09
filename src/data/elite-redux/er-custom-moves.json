@@ -1,1 +1,28 @@
-{}
+{
+  "custom_move_7000": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 33,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "A custom technique forged in Move Studio.",
+    "flags": [
+      "MAKES_CONTACT"
+    ],
+    "id": 7000,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "New Custom Move",
+    "nativeBlocks": [],
+    "power": 80,
+    "pp": 15,
+    "priority": 0,
+    "slug": "custom_move_7000",
+    "target": "NEAR_OTHER",
+    "type": "NORMAL",
+    "version": 1
+  }
+}
