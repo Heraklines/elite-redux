@@ -66,6 +66,7 @@ import type { CompositionRuleV2 } from "../ability-studio/vocabulary/composition
 import { compileComposition } from "../ability-studio/vocabulary/evaluate/compile-composition";
 import { abilityIdOf, moveIdOf, speciesIdOf } from "../ability-studio/vocabulary/evaluate/conditions";
 import type { ParamValues } from "../ability-studio/vocabulary/params";
+import { validateComposition } from "../ability-studio/vocabulary/validate-composition";
 import customItemsJson from "../er-custom-items.json";
 import { clearErAilments } from "../er-status-cure";
 import {
@@ -87,7 +88,7 @@ import type {
   CustomItemTier,
   ItemEffectRef,
 } from "./item-blueprint";
-import { normalizeLegacyInstantEffect } from "./item-effects";
+import { normalizeLegacyInstantEffect, validateCustomItemBlueprint } from "./item-effects";
 
 const TIER_MAP: Record<CustomItemTier, ModifierTier> = {
   COMMON: ModifierTier.COMMON,
@@ -414,10 +415,10 @@ export class CustomHeldItemModifier extends PokemonHeldItemModifier {
 /**
  * Staff-authored Run-Wide / Party Passive Relic.
  * When it joins the player's modifiers (acquired or stacked), it installs its companion run-wide
- * `passiveEffects` (real PokéRogue persistent modifiers such as Exp. Charm or Amulet Coin) once per
+ * `passiveEffects` (real PokeRogue persistent modifiers such as Exp. Charm or Amulet Coin) once per
  * new stack; query-based passives (shop discounts, meta relic effects) are read live from the
  * modifier list by the run hooks. While active, its `composition` rules also fire as a Party-Wide
- * Battle Aura for every player Pokémon in battle.
+ * Battle Aura for every player Pokemon in battle.
  */
 export class CustomPassiveItemModifier extends PersistentModifier {
   public readonly itemKey: string;
@@ -744,6 +745,19 @@ const PASSIVE_WAVE_ROLLS = new Map<string, { wave: number; won: boolean }>();
 const PASSIVE_LAST_FIRED_WAVE = new Map<string, number>();
 /** Root species the player has caught this run (catch-milestone passives). */
 const PASSIVE_CATCH_SEEN = new Set<number>();
+/** Seed of the run the three stores above belong to; every new run gets a fresh seed. */
+let passiveStateSeed: string | undefined;
+
+/** Drops the run-scoped passive state when a different run is active (a reload keeps its seed). */
+function syncPassiveRunState(): void {
+  const seed = globalScene?.seed;
+  if (seed !== passiveStateSeed) {
+    passiveStateSeed = seed;
+    PASSIVE_WAVE_ROLLS.clear();
+    PASSIVE_LAST_FIRED_WAVE.clear();
+    PASSIVE_CATCH_SEEN.clear();
+  }
+}
 
 function activePassiveRefs(block: string): ActivePassiveRef[] {
   const out: ActivePassiveRef[] = [];
@@ -773,6 +787,7 @@ function passiveNumber(params: ParamValues, id: string, def: number, min: number
 }
 
 function rollOncePerWave(key: string, chancePct: number): boolean {
+  syncPassiveRunState();
   const wave = globalScene?.currentBattle?.waveIndex ?? -1;
   const cached = PASSIVE_WAVE_ROLLS.get(key);
   if (cached && cached.wave === wave) {
@@ -785,6 +800,7 @@ function rollOncePerWave(key: string, chancePct: number): boolean {
 
 /** True (and records the wave) when a fresh-wave passive is due on the current wave. */
 function claimWaveInterval(key: string, everyNWaves: number): boolean {
+  syncPassiveRunState();
   const wave = globalScene?.currentBattle?.waveIndex ?? -1;
   if (wave < 1 || wave % everyNWaves !== 0 || PASSIVE_LAST_FIRED_WAVE.get(key) === wave) {
     return false;
@@ -850,6 +866,7 @@ export function customTrainerExtraRewards(): number {
 }
 
 export function customRecordCatch(rootSpeciesId: number): void {
+  syncPassiveRunState();
   if (PASSIVE_CATCH_SEEN.has(rootSpeciesId)) {
     return;
   }
@@ -1047,7 +1064,7 @@ function consumeHeldModifier(pokemon: Pokemon, mod: CustomHeldItemModifier, item
 /**
  * Execute compiled V2 composition / blueprint rules for every CustomHeldItemModifier held by
  * `params.pokemon` AND every party-wide CustomPassiveItemModifier when `params.pokemon.isPlayer()`.
- * Called from `applyAbAttrsInternal` — O(1) no-op when no custom battle items are registered.
+ * Called from `applyAbAttrsInternal` - O(1) no-op when no custom battle items are registered.
  */
 export function applyCustomHeldItemAttrs<T extends AbAttrString>(
   attrType: T,
@@ -1461,7 +1478,7 @@ export function applyItemEffectRef(
       }
       const speciesId = pokemon.getSpeciesForm?.(true)?.speciesId ?? pokemon.species.speciesId;
       const evos = pokemonEvolutions[speciesId];
-      if (evos?.length === 0) {
+      if (!evos || evos.length === 0) {
         return false;
       }
       const keyFilter = String(p.itemKey ?? "")
@@ -1941,24 +1958,36 @@ export function initCustomItems(
 
   const registry = modifierTypes as unknown as Record<string, () => ModifierType>;
 
+  const seenModKeys = new Set<string>();
   for (const [key, bp] of Object.entries(catalog)) {
-    // `ModifierTier.COMMON` is 0, so test membership rather than truthiness.
-    if (!bp || typeof bp !== "object" || !bp.name || TIER_MAP[bp.tier] === undefined) {
+    // `ModifierTier.COMMON` is 0, so test membership rather than truthiness; hasOwn keeps "toString" out.
+    if (!bp || typeof bp !== "object" || !bp.name || !Object.hasOwn(TIER_MAP, bp.tier)) {
       result.skippedInvalid++;
       continue;
     }
     const modKey = `ER_CUSTOM_${key.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
     let attrs: ReturnType<typeof compileItemBattleAttrs> = [];
     try {
+      if (seenModKeys.has(modKey)) {
+        throw new Error(`duplicate item id ${modKey}`);
+      }
+      const problems = validateCustomItemBlueprint(bp).map(i => `${i.path}: ${i.message}`);
+      if (bp.kind === "held" && (bp.composition?.length ?? 0) > 0) {
+        problems.push(...validateComposition(bp.composition));
+      }
+      if (problems.length > 0) {
+        throw new Error(problems.join("; "));
+      }
       if (bp.kind === "held" || bp.kind === "passive") {
         attrs = compileItemBattleAttrs(bp);
       }
     } catch (err) {
       // One bad editor item must not stop the game from starting.
-      console.error(`[custom-items] skipped "${key}":`, err);
+      console.error(`[custom-items] skipped "${key}": ${err instanceof Error ? err.message : String(err)}`);
       result.skippedInvalid++;
       continue;
     }
+    seenModKeys.add(modKey);
     if (bp.kind === "held") {
       CUSTOM_HELD_ITEMS.set(key, { blueprint: bp, attrs });
       result.heldRegistered++;

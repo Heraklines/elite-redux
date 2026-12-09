@@ -16,6 +16,7 @@
 
 import { globalScene } from "#app/global-scene";
 import Overrides from "#app/overrides";
+import { getValueReductionCandyCounts, speciesStarterCosts } from "#balance/starters";
 import type { PokemonSpecies } from "#data/pokemon-species";
 import { Button } from "#enums/buttons";
 import { SpeciesId } from "#enums/species-id";
@@ -23,6 +24,7 @@ import { UiMode } from "#enums/ui-mode";
 import { GameManager } from "#test/framework/game-manager";
 import { PokedexPageUiHandler } from "#ui/pokedex-page-ui-handler";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
+import i18next from "i18next";
 import Phaser from "phaser";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -122,7 +124,14 @@ describe("ER pokedex candy Reduce-Cost menu freshness", () => {
     expect(afterReduce).toBeDefined();
     const labelTier1 = afterReduce!.label;
 
-    // The displayed reduce-cost label must change to reflect the new reduction.
+    // Each label must carry the real candy price and the real resulting cost for its tier.
+    const baseCost = speciesStarterCosts[starterId];
+    const expectedLabel = (tier: number) =>
+      `×${getValueReductionCandyCounts(baseCost)[tier]} ${i18next.t("starterSelectUiHandler:reduceCost", {
+        newCost: dex.getSpeciesStarterValue(starterId, tier + 1),
+      })}`;
+    expect(labelTier0).toBe(expectedLabel(0));
+    expect(labelTier1).toBe(expectedLabel(1));
     expect(labelTier1).not.toBe(labelTier0);
   });
 });

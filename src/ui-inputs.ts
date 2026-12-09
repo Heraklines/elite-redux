@@ -243,10 +243,7 @@ export class UiInputs {
         this.buttonTouch();
         break;
       case UiMode.SHOWDOWN_SET_EDITOR:
-        // Showdown Set Editor: MENU (Escape) LEAVES the editor back to the grid. Without this the key
-        // was dead here, and the user's next "get me out" press landed on the exposed StarterSelect -
-        // where MENU maps to buttonTouch -> tryStart -> an empty versus battle (the softlock). Route it
-        // into the editor's own MENU handler instead.
+        // Showdown Set Editor: MENU (Escape) leaves the editor back to the grid.
         globalScene.ui.processInput(Button.MENU);
         break;
       case UiMode.FUSION_BUILDER:
@@ -254,10 +251,7 @@ export class UiInputs {
         globalScene.ui.processInput(Button.MENU);
         break;
       case UiMode.SHOWDOWN_TEAM_MENU:
-        // Showdown Team Menu: MENU (Escape) routes into the handler - it closes the rename overlay when
-        // one is up, otherwise backs out to the title. Without this the key hit the `default` return and
-        // was dead here, so the advertised "Esc Back" did nothing AND Esc could never close the rename
-        // overlay (only Backspace/X did, and that path is the "back yanks me to title" bug being fixed).
+        // Showdown Team Menu: MENU (Escape) closes the rename overlay, else backs out to the title.
         globalScene.ui.processInput(Button.MENU);
         break;
       case UiMode.TOURNAMENT_BRACKET:
@@ -270,10 +264,7 @@ export class UiInputs {
       case UiMode.SETTINGS_AUDIO:
       case UiMode.SETTINGS_GAMEPAD:
       case UiMode.SETTINGS_KEYBOARD:
-        // Escape opened this local pause-menu branch, so it must also be able to leave it. Route through
-        // the settings handler's ordinary CANCEL path (navigation reset + mode-chain revert) instead of
-        // bypassing handler cleanup. In co-op the provenance-checked local-overlay lease in UI keeps this
-        // input actionable without releasing or relaying the shared interaction underneath the menu.
+        // Escape leaves the settings menu through the handler's own CANCEL path so its cleanup runs.
         globalScene.ui.processInput(Button.CANCEL);
         break;
       case UiMode.MENU:
@@ -316,36 +307,20 @@ export class UiInputs {
       return;
     }
     const whitelist = [
-      // ER (#356): the fight menu's right panel cycles STATS → DESCRIPTION →
-      // DMG CALC on CYCLE_SHINY (R / RB). Without this entry the button was
-      // swallowed here and never reached FightUiHandler.processInput — the
-      // earlier damage-calc toggle was unreachable for the same reason.
+      // ER (#356): CYCLE_SHINY (R / RB) cycles the fight menu's right panel.
       FightUiHandler,
-      // ER (#562): the fusion-preview's R (CYCLE_SHINY) flips which mon is the base.
-      // Same swallow problem - PartyUiHandler must be whitelisted to receive it.
+      // ER (#562): R (CYCLE_SHINY) flips which mon is the base in the fusion preview.
       PartyUiHandler,
-      // ER (#349): the Black Shiny GIFT row on the Pokemon summary's Abilities page
-      // cycles its 3 gift choices on R (CYCLE_SHINY). Same swallow - without this the
-      // gift-cycle handler in SummaryUiHandler.processInput was unreachable dead code.
+      // ER (#349): R (CYCLE_SHINY) cycles the Black Shiny gift choices on the Abilities page.
       SummaryUiHandler,
-      // ER Omniform (#partner-eevee): the level-up batch Move Learn panel cycles which
-      // evolution's moveset it teaches on CYCLE_FORM (F / controller LB / mobile apad),
-      // mirroring the summary strip. Without this whitelist the button is swallowed
-      // here and never reaches LearnMoveBatchUiHandler.processInput.
+      // ER Omniform (#partner-eevee): CYCLE_FORM picks which evolution's moveset the batch Move Learn panel teaches.
       LearnMoveBatchUiHandler,
       // ER Fusion Builder: R swaps base and partner, Y resets every row.
       FusionBuilderUiHandler,
       StarterSelectUiHandler,
-      // Showdown (Team Menu): the hotkey bar's R (rename) / N (delete) / E (edit) are CYCLE_SHINY /
-      // CYCLE_NATURE / CYCLE_ABILITY. Without this entry buttonCycleOption swallowed them here and the
-      // keys did nothing live (the handler's processInput already routes them) - the maintainer's
-      // "shortcuts don't work" report. This fixes keyboard AND controller at once (pad RB/RC_W/RT map
-      // to the same Button.CYCLE_*), and the mobile apad cycle buttons (CSS-shown for this mode) reach
-      // it through the same dispatch.
+      // Showdown (Team Menu): R / N / E (rename / delete / edit) are CYCLE_SHINY / CYCLE_NATURE / CYCLE_ABILITY.
       ShowdownTeamMenuUiHandler,
-      // Showdown (Set Editor): its F / R / E / N glyph bar (CYCLE_FORM/SHINY/ABILITY/NATURE) cycles
-      // stage / shiny / ability / nature - the same latent swallow. Whitelist it so the advertised
-      // shortcuts work on every input method too.
+      // Showdown (Set Editor): F / R / E / N (CYCLE_FORM/SHINY/ABILITY/NATURE) cycle stage / shiny / ability / nature.
       ShowdownSetEditorUiHandler,
       PokedexUiHandler,
       PokedexPageUiHandler,

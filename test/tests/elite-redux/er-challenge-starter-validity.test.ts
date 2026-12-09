@@ -13,9 +13,7 @@ import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { beforeAll, describe, expect, it } from "vitest";
 
-const RUN = process.env.ER_SCENARIO === "1";
-
-describe.skipIf(!RUN)("ER challenge starter soft-validity", () => {
+describe("ER challenge starter soft-validity", () => {
   let game: GameManager;
 
   beforeAll(() => {

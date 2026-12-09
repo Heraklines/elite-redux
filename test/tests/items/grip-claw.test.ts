@@ -66,7 +66,7 @@ describe("Items - Grip Claw", () => {
     expect(enemy2HeldItemCountsAfter).toBe(enemy2HeldItemCount - 1);
   });
 
-  it("should not steal items when using a targetted, non attack move", async () => {
+  it("should not steal items when using a targeted, non-attack move", async () => {
     await game.classicMode.startBattle(SpeciesId.FEEBAS, SpeciesId.MILOTIC);
 
     const playerPokemon = game.field.getPlayerPokemon();

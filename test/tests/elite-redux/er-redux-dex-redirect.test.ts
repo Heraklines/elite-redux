@@ -93,6 +93,8 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     gameData.dexData[customId].caughtAttr = 0n;
     gameData.starterData[SpeciesId.SPEAROW].candyCount = 9;
     gameData.starterData[customId].candyCount = 0;
+    gameData.starterData[SpeciesId.SPEAROW].abilityAttr = 0b110;
+    gameData.starterData[customId].abilityAttr = 0b1;
 
     migrateErReduxDexHijack(gameData);
 
@@ -104,10 +106,37 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     // ...and the vanilla gen slot reverted to uncaught.
     expect(gameData.dexData[SpeciesId.SPEAROW].caughtAttr).toBe(0n);
     expect(gameData.starterData[SpeciesId.SPEAROW].candyCount).toBe(0);
+    // Ability unlocks earned on redux move too, so a later vanilla Spearow does not start unlocked.
+    expect(gameData.starterData[customId].abilityAttr).toBe(0b111);
+    expect(gameData.starterData[SpeciesId.SPEAROW].abilityAttr).toBe(0);
 
-    // Re-running is a no-op (keyed on the removed redux bit).
+    // Re-running is a no-op (keyed on the removed redux bit): every touched entry is unchanged.
+    const snapshot = () =>
+      JSON.stringify(
+        [SpeciesId.SPEAROW, customId].map(id => [gameData.dexData[id], gameData.starterData[id]]),
+        (_k, v) => (typeof v === "bigint" ? v.toString() : v),
+      );
+    const before = snapshot();
     migrateErReduxDexHijack(gameData);
-    expect(gameData.starterData[customId].candyCount).toBe(9);
+    expect(snapshot()).toBe(before);
+  });
+
+  it("a redux-only NON-root stage (Clawitzer) reverts its vanilla slot without draining its line root's starter data", () => {
+    const gameData = game.scene.gameData;
+    const customId = getErReduxCounterpartId(SpeciesId.CLAWITZER, "redux")!;
+    const reduxBit =
+      DexAttr.DEFAULT_FORM
+      << BigInt(getPokemonSpecies(SpeciesId.CLAWITZER).forms.findIndex(f => f.formKey === "redux"));
+    gameData.dexData[SpeciesId.CLAWITZER].caughtAttr =
+      DexAttr.MALE | DexAttr.NON_SHINY | DexAttr.DEFAULT_VARIANT | reduxBit;
+    gameData.dexData[customId].caughtAttr = 0n;
+    gameData.starterData[SpeciesId.CLAUNCHER].candyCount = 7;
+
+    migrateErReduxDexHijack(gameData);
+
+    expect(gameData.dexData[customId].caughtAttr & DexAttr.DEFAULT_FORM).toBe(DexAttr.DEFAULT_FORM);
+    expect(gameData.dexData[SpeciesId.CLAWITZER].caughtAttr).toBe(0n);
+    expect(gameData.starterData[SpeciesId.CLAUNCHER].candyCount).toBe(7);
   });
 
   it("a save that caught BOTH forms keeps the vanilla slot and only sheds the redux bit", () => {
@@ -237,7 +266,7 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
       passiveAttr: 0b11,
       abilityAttr: 0b100,
       valueReduction: 2,
-      eggMoves: 0b1001,
+      eggMoves: 0b1101,
       classicWinCount: 3,
       candyCount: 4,
       friendship: cap - 5,
@@ -266,20 +295,11 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     expect(rdx.friendship).toBe(10);
     expect((rdx.erShinyLab as { t?: number } | undefined)?.t).toBe(2);
     // A bought egg move lands on the same move in the RDX list; one the RDX list lacks stays bought on vanilla.
-    const from = speciesEggMoves[SpeciesId.SPEAROW];
-    const to = (speciesEggMoves as Record<number, number[]>)[customId] ?? [];
-    let moved = 0;
-    let kept = 0;
-    for (const i of [0, 3]) {
-      const j = to.indexOf(from[i]);
-      if (j >= 0) {
-        moved |= 1 << j;
-      } else {
-        kept |= 1 << i;
-      }
-    }
-    expect(rdx.eggMoves).toBe(moved);
-    expect(vanilla.eggMoves).toBe(kept);
+    // Spearow's list is [731, 887, 14, 843]; Spearow Redux's is [14, 389, 441, 444]: only move 14 (index 2 -> 0) is shared.
+    expect(speciesEggMoves[SpeciesId.SPEAROW]).toEqual([731, 887, 14, 843]);
+    expect((speciesEggMoves as Record<number, number[]>)[customId]).toEqual([14, 389, 441, 444]);
+    expect(rdx.eggMoves).toBe(0b1);
+    expect(vanilla.eggMoves).toBe(0b1001);
     // Seen only as redux: RDX is seen, the vanilla tile goes fully dark.
     expect(gameData.dexData[customId].seenAttr & DexAttr.DEFAULT_FORM).toBe(DexAttr.DEFAULT_FORM);
     expect(gameData.dexData[SpeciesId.SPEAROW].seenAttr).toBe(0n);

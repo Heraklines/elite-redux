@@ -30,11 +30,9 @@ import { getMoodyModeState, MOODY_BOON_BY_ID } from "#data/elite-redux/moody/moo
 import { BiomeId } from "#enums/biome-id";
 import { Button } from "#enums/buttons";
 import { Device } from "#enums/devices";
-import { PlayerGender } from "#enums/player-gender";
 import { SpeciesId } from "#enums/species-id";
 import { TextStyle } from "#enums/text-style";
 import { UiMode } from "#enums/ui-mode";
-import { getBiomeKey } from "#field/arena";
 import type { ModifierTypeOption } from "#modifiers/modifier-type";
 import { SettingKeyboard } from "#system/settings-keyboard";
 import { PartyUiMode } from "#ui/party-ui-handler";
@@ -117,33 +115,7 @@ export const KEEPER_BY_BIOME: Partial<Record<BiomeId, string>> = {
 };
 
 /** The distinct shopkeeper sprites used above (preloaded in loading-scene). */
-export const ER_BIOME_SHOP_KEEPERS = [
-  "baker",
-  "clerk_m",
-  "clerk_f",
-  "clerk_m_2",
-  "aroma_lady",
-  "ranger_m",
-  "ranger_f",
-  "fisherman",
-  "sailor",
-  "scuba_diver_m",
-  "hiker",
-  "worker_m",
-  "worker_f",
-  "backpacker_m",
-  "veteran_m",
-  "parasol_lady",
-  "snow_worker_m",
-  "scientist_m",
-  "scientist_f",
-  "firebreather",
-  "black_belt_m",
-  "hex_maniac",
-  "ruin_maniac",
-  "fairy_tale_girl",
-  "roughneck",
-];
+export const ER_BIOME_SHOP_KEEPERS: string[] = [...new Set([DEFAULT_KEEPER, ...Object.values(KEEPER_BY_BIOME)])];
 
 /**
  * Some biomes use a POKEMON as the shopkeeper instead of a trainer (rendered
@@ -192,11 +164,9 @@ export const SHOP_TYPE_BY_BIOME: Partial<Record<BiomeId, string>> = {
 
 export class BiomeShopUiHandler extends UiHandler {
   private shopContainer: Phaser.GameObjects.Container;
-  private bg: Phaser.GameObjects.Image;
   private bgOverlay: Phaser.GameObjects.Rectangle;
   private gridWindow: Phaser.GameObjects.NineSlice;
   private keeper: Phaser.GameObjects.Sprite;
-  private playerBack: Phaser.GameObjects.Sprite;
   private bannerText: Phaser.GameObjects.Text;
   private itemNameText: Phaser.GameObjects.Text;
   private descText: Phaser.GameObjects.Text;
@@ -237,13 +207,7 @@ export class BiomeShopUiHandler extends UiHandler {
     this.shopContainer.setVisible(false);
     ui.add(this.shopContainer);
 
-    // Native shop framework: keep the live battle arena visible behind a light
-    // dim (no jarring full-screen backdrop swap). Keep `bg` and `playerBack`
-    // instantiated (hidden) for compatibility with existing methods/tests.
-    this.bg = globalScene.add.image(0, 0, "default_bg").setOrigin(0).setVisible(false);
-    this.bg.setDisplaySize(w, h);
-    this.shopContainer.add(this.bg);
-
+    // Native shop framework: keep the live battle arena visible behind a light dim.
     this.bgOverlay = globalScene.add.rectangle(0, 0, w, h, 0x10101c, 0.3).setOrigin(0);
     this.shopContainer.add(this.bgOverlay);
 
@@ -268,9 +232,6 @@ export class BiomeShopUiHandler extends UiHandler {
     this.keeper = globalScene.add.sprite(KEEPER_X, 25, "clerk_m");
     this.keeper.setOrigin(0.5, 1);
     this.shopContainer.add(this.keeper);
-
-    this.playerBack = globalScene.add.sprite(0, 0, "trainer_m_back").setVisible(false);
-    this.shopContainer.add(this.playerBack);
 
     this.bannerText = addTextObject(34, 8, "", TextStyle.HEADER_LABEL, { fontSize: "42px" });
     this.bannerText.setOrigin(0, 0);
@@ -335,9 +296,7 @@ export class BiomeShopUiHandler extends UiHandler {
 
       const shopType = SHOP_TYPE_BY_BIOME[biome] ?? "Market";
       this.bannerText.setText(`${getBiomeName(biome)} ${shopType}`.toUpperCase());
-      this.setBackground(biome);
       this.setKeeper(biome);
-      this.setPlayer();
       this.buildGrid();
       this.cursor = 0;
       this.moveCursorTo(0);
@@ -391,16 +350,6 @@ export class BiomeShopUiHandler extends UiHandler {
     this.leaveIcon.setX(textX - 2);
   }
 
-  /** Native shop framework keeps the live battle arena visible behind the dim overlay. */
-  private setBackground(_biome: BiomeId): void {
-    this.bg.setVisible(false);
-  }
-
-  /** Player back sprite is omitted in native shop mode so the live arena stays clean. */
-  private setPlayer(): void {
-    this.playerBack.setVisible(false);
-  }
-
   private setKeeper(biome: BiomeId): void {
     // Pokemon keeper (Clefairy in Space, Kecleon in caves) fits inside the 20px top-left badge.
     const pkmn = POKEMON_KEEPER_BY_BIOME[biome];
@@ -411,6 +360,8 @@ export class BiomeShopUiHandler extends UiHandler {
       if (globalScene.textures.exists(atlas)) {
         this.keeper.stop();
         this.keeper.setTexture(atlas, frame).setVisible(true).setScale(0.75);
+      } else {
+        this.keeper.setVisible(false);
       }
       return;
     }
@@ -426,34 +377,6 @@ export class BiomeShopUiHandler extends UiHandler {
     } else {
       this.keeper.setVisible(false);
     }
-  }
-
-  /**
-   * Upgrade a Pokemon keeper from its dex icon to the FULL battle sprite once
-   * its atlas loads (sprites are only loaded on demand, never preloaded for the
-   * shop). Async: the icon stands in until this lands. No-ops if the shop has
-   * since closed or the atlas failed.
-   */
-  private loadKeeperPokemonSprite(species: ReturnType<typeof getPokemonSpecies>): void {
-    const spriteKey = species.getSpriteKey(false, 0, false, 0);
-    species
-      // female=false, form 0, non-shiny, variant 0, startLoad, front, spriteOnly
-      .loadAssets(false, 0, false, 0, true, false, true)
-      .then(() => {
-        if (!this.active || !globalScene.textures.exists(spriteKey)) {
-          return;
-        }
-        this.keeper.setTexture(spriteKey).setVisible(true);
-        if (globalScene.anims.exists(spriteKey)) {
-          this.keeper.play(spriteKey);
-        }
-        // Fit the full sprite (~96px) into the keeper slot.
-        this.keeper.setScale(1);
-        const sh = this.keeper.height || 1;
-        const maxH = 116;
-        this.keeper.setScale(sh > maxH ? maxH / sh : 1);
-      })
-      .catch(() => {});
   }
 
   private buildGrid(): void {

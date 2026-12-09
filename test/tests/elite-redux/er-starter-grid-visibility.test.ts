@@ -81,9 +81,8 @@ describe.skipIf(!RUN)("StarterSelectUiHandler pre-PR grid visibility (runtime)",
     }
 
     for (const grotomId of [10069, 10632, 10633, 10634, 10635, 10636]) {
-      if (Object.hasOwn(speciesStarterCosts, grotomId)) {
-        expect(starterIds.has(grotomId)).toBe(true);
-      }
+      expect(Object.hasOwn(speciesStarterCosts, grotomId)).toBe(true);
+      expect(starterIds.has(grotomId)).toBe(true);
     }
 
     const reduxStarters = allSpecies.filter(

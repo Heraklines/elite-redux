@@ -54,6 +54,10 @@ describe.skipIf(!RUN)("ER save-slot robustness (guardrails b + d)", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    // The (d) test leaves a corrupt blob in slot 3; later files must not inherit it.
+    for (const slot of [3, 4]) {
+      localStorage.removeItem(getSessionDataLocalStorageKey(slot));
+    }
   });
 
   it("(b) getSession(-1) resolves undefined and never reads localStorage", async () => {

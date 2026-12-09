@@ -90,8 +90,10 @@ import { getErMoneyStreakEntries, restoreErMoneyStreaks } from "#data/elite-redu
 import { resolveErModifierClass } from "#data/elite-redux/er-persistent-modifiers";
 import {
   getErReduxCounterpartId,
+  getErStarterDataRootId,
   migrateErReduxDexHijack,
   migrateErReduxStrandedProgress,
+  remapEggMoves,
 } from "#data/elite-redux/er-redux-dex-redirect";
 import { getErRelicBattleState, restoreErRelicBattleState } from "#data/elite-redux/er-relic-battle-state";
 import { getErResistBerryEntries, restoreErResistBerries } from "#data/elite-redux/er-resist-berries";
@@ -7243,6 +7245,8 @@ export class GameData {
       dst.valueReduction = Math.max(dst.valueReduction ?? 0, src.valueReduction ?? 0);
       dst.classicWinCount = Math.max(dst.classicWinCount ?? 0, src.classicWinCount ?? 0);
       dst.friendship = Math.max(dst.friendship ?? 0, src.friendship ?? 0);
+      dst.eggMoves |= remapEggMoves(src.eggMoves ?? 0, speciesId, rootId, true).moved;
+      dst.erBlackShiny ||= !!src.erBlackShiny;
       const mergedShinyLab = mergeErShinyLabSaveData(dst.erShinyLab, src.erShinyLab);
       if (mergedShinyLab) {
         dst.erShinyLab = mergedShinyLab;
@@ -7567,18 +7571,14 @@ export class GameData {
    * Increase the number of classic ribbons won with this species.
    * @param species - The species to increment the ribbon count for
    * @param forStarter - If true, will increment the ribbon count for the root species of the given species
+   * @param formKey - The winning mon's form key; a redux form credits its RDX line
    * @returns The number of classic wins after incrementing.
    */
-  incrementRibbonCount(species: PokemonSpecies, forStarter = false): number {
+  incrementRibbonCount(species: PokemonSpecies, forStarter = false, formKey?: string): number {
     const ribbonOwnerSpecies = getPokemonSpecies(erMegaTargetToBaseSpeciesId(species.speciesId) ?? species.speciesId);
+    const starterEntry = this.getStarterDataEntry(getErStarterDataRootId(ribbonOwnerSpecies, formKey, forStarter));
     if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
-      return this.getStarterDataEntry(ribbonOwnerSpecies.getRootSpeciesId(forStarter)).classicWinCount ?? 0;
-    }
-    const speciesIdToIncrement = ribbonOwnerSpecies.getRootSpeciesId(forStarter);
-    const starterEntry = this.getStarterDataEntry(speciesIdToIncrement);
-
-    if (!starterEntry.classicWinCount) {
-      starterEntry.classicWinCount = 0;
+      return starterEntry.classicWinCount ?? 0;
     }
 
     if (!starterEntry.classicWinCount) {
@@ -7603,7 +7603,7 @@ export class GameData {
       globalScene.validateAchv(achvs._10_RIBBONS);
     }
 
-    return ++starterEntry.classicWinCount;
+    return (starterEntry.classicWinCount = (starterEntry.classicWinCount ?? 0) + 1);
   }
 
   /**

@@ -6,7 +6,7 @@ import { SpeciesId } from "#enums/species-id";
 import { GameManager } from "#test/framework/game-manager";
 import { ModifierSelectUiHandler } from "#ui/modifier-select-ui-handler";
 import Phaser from "phaser";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Regression for #853 ("Page freezes completely after shop" / "Evil Nugget
@@ -23,6 +23,18 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
  * soft-lock ("the page froze"), with the last console line being the shop-option
  * generation. The report's item (nugget / big golden-ball shop) is incidental.
  */
+/** Records the row the reward screen's cursor is on when the first input arrives (clear() resets it afterwards). */
+function recordFirstRowCursor(game: GameManager): { row?: number } {
+  const handler = game.scene.ui.handlers.find(h => h instanceof ModifierSelectUiHandler) as any;
+  const seen: { row?: number } = {};
+  const original = handler.processInput.bind(handler);
+  vi.spyOn(handler, "processInput").mockImplementation((button: any) => {
+    seen.row ??= handler.rowCursor;
+    return original(button);
+  });
+  return seen;
+}
+
 describe("Reward shop - Shop cursor target with an empty shop row (#853)", () => {
   let phaserGame: Phaser.Game;
   let game: GameManager;
@@ -54,6 +66,7 @@ describe("Reward shop - Shop cursor target with an empty shop row (#853)", () =>
     game.scene.shopCursorTarget = ShopCursorTarget.SHOP;
 
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
+    const seen = recordFirstRowCursor(game);
     game.move.select(MoveId.SPLASH);
     await game.doKillOpponents();
 
@@ -67,6 +80,7 @@ describe("Reward shop - Shop cursor target with an empty shop row (#853)", () =>
     const handler = game.scene.ui.handlers.find(h => h instanceof ModifierSelectUiHandler) as ModifierSelectUiHandler;
     // The shop row really was empty on that wave (the trigger condition held).
     expect(handler.shopOptionsRows.length).toBe(0);
+    expect(seen.row).toBe(ShopCursorTarget.REWARDS);
   });
 
   it("recovers from an invalid saved cursor target instead of leaving the reward screen inert", async () => {
@@ -76,10 +90,12 @@ describe("Reward shop - Shop cursor target with an empty shop row (#853)", () =>
     game.scene.shopCursorTarget = 999;
 
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
+    const seen = recordFirstRowCursor(game);
     game.move.select(MoveId.SPLASH);
     await game.doKillOpponents();
     await game.toNextWave();
 
     expect(game.scene.currentBattle.waveIndex).toBe(8);
+    expect(seen.row).toBe(ShopCursorTarget.REWARDS);
   });
 });

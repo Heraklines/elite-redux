@@ -2128,7 +2128,7 @@ export function getErShinyLabNameStyle(loadout: ErShinyLabLoadout | null | undef
     return { color: signature.color, boxTint: signature.boxTint };
   }
   if (loadout.palette) {
-    const def = ER_SHINY_LAB_EFFECTS_BY_CATEGORY.palette.find(e => e.id === loadout.palette);
+    const def = getErShinyLabDefinition("palette", loadout.palette);
     if (def) {
       const color = vividNameColor(def.accent);
       return { color, boxTint: deriveNameBoxTint(color) };

@@ -37,6 +37,7 @@ import { SettingKeyboard } from "#system/settings-keyboard";
 import type { DexEntry } from "#types/dex-data";
 import type { DexAttrProps, StarterAttributes } from "#types/save-data";
 import type { OptionSelectConfig } from "#ui/abstract-option-select-ui-handler";
+import { SEEN_TINT, UNSEEN_TINT } from "#ui/dex-icon-tint";
 import { DropDown, DropDownLabel, DropDownOption, DropDownState, DropDownType, SortCriteria } from "#ui/dropdown";
 import { FilterBar } from "#ui/filter-bar";
 import { FilterText, FilterTextRow } from "#ui/filter-text";
@@ -55,6 +56,9 @@ import { enumValueToKey } from "#utils/enums";
 import { getDexNumber, getPokemonSpeciesForm, getPokerusStarters } from "#utils/pokemon-utils";
 import { toCamelCase } from "#utils/strings";
 import i18next from "i18next";
+
+const INDEX_TO_BIOME = new Map(Object.keys(BiomeId).map((key, idx) => [idx, key]));
+INDEX_TO_BIOME.set(35, "Uncatchable");
 
 interface LanguageSetting {
   starterInfoTextSize: string;
@@ -1620,9 +1624,6 @@ export class PokedexUiHandler extends MessageUiHandler {
         .some(type => species.isOfType((type as number) - 1));
 
       // Biome filter
-      const indexToBiome = new Map(Object.keys(BiomeId).map((key, idx) => [idx, key]));
-      indexToBiome.set(35, "Uncatchable");
-
       // The entire evolutionary line is processed from the point of the current species,
       // due to pokemon being automatically [de-]evolved when encountered
       const evoLine: Set<SpeciesId> = new Set([
@@ -1650,7 +1651,7 @@ export class PokedexUiHandler extends MessageUiHandler {
       const fitsBiome =
         this.filterBar
           .getVals(DropDownColumn.BIOME)
-          .some(item => indexToBiome.has(item) && biomes.has(indexToBiome.get(item)!)) || showNoBiome;
+          .some(item => INDEX_TO_BIOME.has(item) && biomes.has(INDEX_TO_BIOME.get(item)!)) || showNoBiome;
 
       // Caught / Shiny filter
       const isNonShinyCaught = !!(caughtAttr & DexAttr.NON_SHINY);
@@ -1954,12 +1955,12 @@ export class PokedexUiHandler extends MessageUiHandler {
           & (this.gameData.dexData[this.getStarterSpeciesId(speciesId)]?.caughtAttr ?? BigInt(0))
           & data.species.getFullUnlocksData();
 
-        if (caughtAttr & data.species.getFullUnlocksData() || globalScene.dexForDevs) {
+        if (caughtAttr || globalScene.dexForDevs) {
           container.icon.clearTint();
         } else if (this.isSeen(data.species, dexEntry)) {
-          container.icon.setTint(0x808080);
+          container.icon.setTint(SEEN_TINT);
         } else {
-          container.icon.setTint(0);
+          container.icon.setTint(UNSEEN_TINT);
         }
 
         const pairs: [boolean | undefined, Phaser.GameObjects.Image][] = [
@@ -2149,7 +2150,7 @@ export class PokedexUiHandler extends MessageUiHandler {
 
     const dexEntry = this.gameData.dexData[species.speciesId];
     const dexAttr = this.getCurrentDexProps(species.speciesId);
-    const props = this.getSanitizedProps(this.gameData.getSpeciesDexAttrProps(this.lastSpecies, dexAttr));
+    const props = this.getSanitizedProps(this.gameData.getSpeciesDexAttrProps(species, dexAttr));
 
     this.trayContainers = [];
     const isFormSeen = this.isSeen(species, dexEntry);
@@ -2168,9 +2169,9 @@ export class PokedexUiHandler extends MessageUiHandler {
       if (isFormCaught || globalScene.dexForDevs) {
         formContainer.icon.clearTint();
       } else if (isFormSeen) {
-        formContainer.icon.setTint(0x808080);
+        formContainer.icon.setTint(SEEN_TINT);
       } else {
-        formContainer.icon.setTint(0);
+        formContainer.icon.setTint(UNSEEN_TINT);
       }
       formContainer.setPosition(5 + (index % 9) * 18, 4 + Math.floor(index / 9) * 17);
       this.formTrayContainer.add(formContainer);
@@ -2207,7 +2208,7 @@ export class PokedexUiHandler extends MessageUiHandler {
       return false;
     }
 
-    cursor = Phaser.Math.Clamp(this.trayContainers.length - 1, cursor, 0);
+    cursor = Phaser.Math.Clamp(cursor, 0, this.trayContainers.length - 1);
     const changed = this.trayCursor !== cursor;
     if (changed) {
       this.trayCursor = cursor;
@@ -2302,7 +2303,7 @@ export class PokedexUiHandler extends MessageUiHandler {
         this.type2Icon.setVisible(true);
 
         this.setSpeciesDetails(species);
-        this.pokemonSprite.setTint(0x808080);
+        this.pokemonSprite.setTint(SEEN_TINT);
       }
     } else {
       this.pokemonNumberText.setText(
@@ -2313,7 +2314,7 @@ export class PokedexUiHandler extends MessageUiHandler {
       this.type1Icon.setVisible(false);
       this.type2Icon.setVisible(false);
       if (species) {
-        this.pokemonSprite.setTint(0x000000);
+        this.pokemonSprite.setTint(UNSEEN_TINT);
         this.setSpeciesDetails(species, {});
       }
     }
@@ -2398,9 +2399,9 @@ export class PokedexUiHandler extends MessageUiHandler {
       if (isFormCaught || globalScene.dexForDevs) {
         this.pokemonSprite.clearTint();
       } else if (isFormSeen) {
-        this.pokemonSprite.setTint(0x808080);
+        this.pokemonSprite.setTint(SEEN_TINT);
       } else {
-        this.pokemonSprite.setTint(0);
+        this.pokemonSprite.setTint(UNSEEN_TINT);
       }
 
       if (isFormCaught || isFormSeen || globalScene.dexForDevs) {
@@ -2449,8 +2450,9 @@ export class PokedexUiHandler extends MessageUiHandler {
 
   updateStarterValueLabel(starter: PokedexMonContainer): void {
     const speciesId = starter.species.speciesId;
-    const baseStarterValue = speciesStarterCosts[speciesId];
-    const starterValue = this.gameData.getSpeciesStarterValue(this.getStarterSpeciesId(speciesId));
+    const starterId = this.getStarterSpeciesId(speciesId);
+    const baseStarterValue = speciesStarterCosts[starterId];
+    const starterValue = this.gameData.getSpeciesStarterValue(starterId);
     starter.cost = starterValue;
     let valueStr = starterValue.toString();
     if (valueStr.startsWith("0.")) {

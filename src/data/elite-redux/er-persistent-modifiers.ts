@@ -77,5 +77,5 @@ for (const resistType of ER_RESIST_BERRY_BY_TYPE.keys()) {
  * back to the vanilla `Modifier[className]` lookup).
  */
 export function resolveErModifierClass(className: string): (new (...args: any[]) => PersistentModifier) | undefined {
-  return ER_PERSISTENT_MODIFIER_CLASSES[className];
+  return Object.hasOwn(ER_PERSISTENT_MODIFIER_CLASSES, className) ? ER_PERSISTENT_MODIFIER_CLASSES[className] : undefined;
 }

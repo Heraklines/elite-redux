@@ -43,7 +43,7 @@ describe("Item Studio runtime (initCustomItems)", () => {
         version: 1,
         id: "tacticians-kit",
         name: "Tactician's Kit",
-        description: "Pick a party Pokémon and choose an upgrade.",
+        description: "Pick a party Pokemon and choose an upgrade.",
         kind: "consumable",
         tier: "ULTRA",
         weight: 6,

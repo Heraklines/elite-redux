@@ -32,6 +32,7 @@
 // it only moves the one wrongly-placed unlock to where it belongs.
 // =============================================================================
 
+import { globalScene } from "#app/global-scene";
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { pokemonPrevolutions } from "#balance/pokemon-evolutions";
 import { getStarterValueFriendshipCap, speciesStarterCosts } from "#balance/starters";
@@ -42,7 +43,9 @@ import { mergeErShinyLabSaveData } from "#data/elite-redux/er-shiny-lab-effects"
 import { DexAttr } from "#enums/dex-attr";
 import { ErSpeciesId } from "#enums/er-species-id";
 import { SpeciesId } from "#enums/species-id";
+import type { PokemonSpecies } from "#data/pokemon-species";
 import type { GameData } from "#system/game-data";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 
 const VANILLA_ID_CUTOFF = 10000;
 /** Bits below DEFAULT_FORM: gender + shiny + variant. */
@@ -94,6 +97,17 @@ export function getErReduxCounterpartId(speciesId: number, formKey: string): Spe
     reduxCounterparts = buildReduxCounterparts();
   }
   return reduxCounterparts.get(speciesId)?.[1] as SpeciesId | undefined;
+}
+
+/** The starterData key (line root) a mon's candy, passives, eggs and wins belong to: the RDX line for a redux-form mon. */
+export function getErStarterDataRootId(
+  species: PokemonSpecies,
+  formKey: string | null | undefined,
+  forStarter = false,
+): SpeciesId {
+  const id = getErReduxCounterpartId(species.speciesId, formKey ?? "") ?? species.speciesId;
+  // getRootStarterSpeciesId pools megas and Pikachu/Raichu the way getStarterDataEntry does.
+  return forStarter ? getPokemonSpecies(id).getRootSpeciesId(true) : globalScene.gameData.getRootStarterSpeciesId(id);
 }
 
 function rootOf(speciesId: number): number {
@@ -154,6 +168,7 @@ export function migrateErReduxDexHijack(gameData: GameData): void {
             destStarter.candyCount += sourceStarter.candyCount ?? 0;
             sourceStarter.candyCount = 0;
             destStarter.abilityAttr |= sourceStarter.abilityAttr ?? 0;
+            sourceStarter.abilityAttr = 0;
             if (sourceStarter.erBlackShiny) {
               destStarter.erBlackShiny = true;
               sourceStarter.erBlackShiny = false;
@@ -244,8 +259,17 @@ export function migrateErReduxStrandedProgress(gameData: GameData): void {
 }
 
 /** Egg-move bits are indexes into each species' own list: carry each bought move to the same move in the other list. */
-function remapEggMoves(bits: number, fromId: number, toId: number): { moved: number; unmatched: number } {
+export function remapEggMoves(
+  bits: number,
+  fromId: number,
+  toId: number,
+  keepBitsWithoutList = false,
+): { moved: number; unmatched: number } {
   const fromMoves = (speciesEggMoves as Record<number, readonly number[] | undefined>)[fromId] ?? [];
+  // A non-root stage has no list of its own: its bits were always read against the line root's list.
+  if (keepBitsWithoutList && fromMoves.length === 0) {
+    return { moved: bits, unmatched: 0 };
+  }
   const toMoves = (speciesEggMoves as Record<number, readonly number[] | undefined>)[toId] ?? [];
   let moved = 0;
   let unmatched = 0;

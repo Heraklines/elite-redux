@@ -23,6 +23,7 @@
 
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { AbilityId } from "#enums/ability-id";
 import { MysteryEncounterOptionMode } from "#enums/mystery-encounter-option-mode";
 import { MysteryEncounterTier } from "#enums/mystery-encounter-tier";
@@ -95,7 +96,7 @@ function buildGuardian(): EnemyPartyConfig {
 function attune(pokemon: Pokemon): void {
   pokemon.customPokemonData.erInnateShrineUnlocked = true;
 
-  const rootId = pokemon.species.getRootSpeciesId();
+  const rootId = getErStarterDataRootId(pokemon.species, pokemon.getFormKey());
   const starterData = globalScene.gameData.starterData[rootId];
   if (starterData) {
     const passives = pokemon.getPassiveAbilities();
