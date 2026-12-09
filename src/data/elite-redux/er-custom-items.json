@@ -119,6 +119,66 @@
     "version": 1,
     "weight": 1
   },
+  "new-consumable-3": {
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.set-weather",
+            "params": {
+              "turns": 0,
+              "weather": "RAIN"
+            }
+          },
+          {
+            "block": "effect.set-terrain",
+            "params": {
+              "terrain": "ELECTRIC",
+              "turns": 0
+            }
+          },
+          {
+            "block": "effect.consume-held-item"
+          }
+        ],
+        "if": [
+          {
+            "block": "move.type",
+            "params": {
+              "effective": true,
+              "type": "FIRE"
+            }
+          }
+        ],
+        "key": "storm-seed-fire-hit",
+        "when": {
+          "block": "event.after-hit"
+        }
+      }
+    ],
+    "consumable": false,
+    "customIconDataUrl": "",
+    "customIconUrl": "images/items/custom/er_custom_new_consumable_3.png",
+    "description": "When hit by a Fire-type move, sets rain and Electric Terrain, then is consumed.",
+    "icon": "er_custom_new_consumable_3",
+    "iconTint": "",
+    "id": "new-consumable-3",
+    "kind": "held",
+    "lapsingWaves": 0,
+    "maxStack": 1,
+    "name": "Storm seed",
+    "speciesFilter": {
+      "notFullyEvolved": false,
+      "species": [],
+      "types": []
+    },
+    "stackMode": "none",
+    "tier": "COMMON",
+    "transferable": true,
+    "version": 1,
+    "weight": 1
+  },
   "new-held-item": {
     "composition": [
       {
