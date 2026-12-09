@@ -36,7 +36,8 @@ import { pokemonPrevolutions } from "#balance/pokemon-evolutions";
 import { allSpecies } from "#data/data-lists";
 import { enSpeciesName } from "#data/elite-redux/er-canonical-names";
 import { DexAttr } from "#enums/dex-attr";
-import type { SpeciesId } from "#enums/species-id";
+import { ErSpeciesId } from "#enums/er-species-id";
+import { SpeciesId } from "#enums/species-id";
 import type { GameData } from "#system/game-data";
 
 const VANILLA_ID_CUTOFF = 10000;
@@ -65,7 +66,10 @@ function buildReduxCounterparts(): Map<number, readonly [number, number]> {
     if (reduxFormIndex < 0) {
       continue;
     }
-    const counterpartId = customByName.get(`${enSpeciesName(sp).toLowerCase()} redux`);
+    // A few RDX customs have their own name (Clawitzer Redux is "Clawtificer"): fall back to the `<CONST>_REDUX` id.
+    const counterpartId =
+      customByName.get(`${enSpeciesName(sp).toLowerCase()} redux`)
+      ?? (ErSpeciesId as Record<string, number>)[`${SpeciesId[sp.speciesId]}_REDUX`];
     if (counterpartId !== undefined) {
       map.set(sp.speciesId, [reduxFormIndex, counterpartId]);
     }

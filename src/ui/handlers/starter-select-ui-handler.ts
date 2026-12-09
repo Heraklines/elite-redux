@@ -1784,6 +1784,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           icon.clearTint();
         } else if (dexEntry.seenAttr) {
           icon.setTint(0x808080);
+        } else {
+          // Reset to the unseen silhouette: an earlier Sandbox visit cleared every tint.
+          icon.setTint(0);
         }
 
         this.setUpgradeAnimation(icon, species);

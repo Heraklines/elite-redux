@@ -24,7 +24,7 @@ import { GameManager } from "#test/framework/game-manager";
 import type { StarterSelectUiHandler } from "#ui/starter-select-ui-handler";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const RUN = process.env.ER_SCENARIO === "1";
 
@@ -156,4 +156,55 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     expect(inGrid.has(chimcharReduxId), "Chimchar Redux stays in starter grid").toBe(true);
     expect(shown.has(sawkReduxId), "caught Sawk Redux tile appears").toBe(true);
   }, 60000);
+
+  it("reopening starter select puts unseen tiles back to a silhouette after their tint was cleared (Sandbox)", async () => {
+    await game.runToTitle();
+    const handler = game.scene.ui.handlers[UiMode.STARTER_SELECT] as StarterSelectUiHandler;
+    expect(handler.show([() => {}])).toBe(true);
+    const internals = handler as unknown as {
+      starterContainers: { species: { speciesId: number }; icon: Phaser.GameObjects.Sprite }[];
+    };
+    const gameData = game.scene.gameData;
+    const unseen = internals.starterContainers.find(
+      c => !gameData.dexData[c.species.speciesId]?.seenAttr && !gameData.dexData[c.species.speciesId]?.caughtAttr,
+    )!;
+    expect(unseen, "the test save has an unseen starter").toBeDefined();
+    unseen.icon.clearTint(); // what a Sandbox visit leaves behind
+    const setTint = vi.spyOn(unseen.icon, "setTint");
+    handler.clear();
+    expect(handler.show([() => {}])).toBe(true);
+    expect(setTint, "unseen tile is set back to a silhouette").toHaveBeenCalledWith(0);
+  }, 60000);
+
+  it("every vanilla species with a redux form maps to its RDX species, even when the custom name differs", () => {
+    const unmapped = allSpecies
+      .filter(sp => sp.speciesId < 10000 && sp.forms?.some(f => f.formKey === "redux"))
+      .filter(sp => getErReduxCounterpartId(sp.speciesId, "redux") === undefined)
+      .map(sp => sp.name);
+    expect(unmapped).toEqual([]);
+    // Clawitzer Redux is named "Clawtificer" in Elite Redux.
+    expect(getErReduxCounterpartId(SpeciesId.CLAWITZER, "redux")).toBe(10689);
+  });
+
+  it("seeing a redux-form Spearow marks Spearow Redux seen, NOT vanilla Spearow", async () => {
+    game.override
+      .battleStyle("single")
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemyMoveset(MoveId.SPLASH)
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const gameData = game.scene.gameData;
+    const customId = spearowReduxId();
+    gameData.dexData[SpeciesId.SPEAROW].seenAttr = 0n;
+    gameData.dexData[customId].seenAttr = 0n;
+
+    const mon = game.scene.getPlayerPokemon()!;
+    mon.species = getPokemonSpecies(SpeciesId.SPEAROW);
+    mon.formIndex = spearowReduxFormIndex();
+    gameData.setPokemonSeen(mon, false);
+
+    expect(gameData.dexData[customId].seenAttr & DexAttr.DEFAULT_FORM).toBe(DexAttr.DEFAULT_FORM);
+    expect(gameData.dexData[SpeciesId.SPEAROW].seenAttr).toBe(0n);
+  });
 });

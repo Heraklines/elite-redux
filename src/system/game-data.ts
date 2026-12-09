@@ -7274,8 +7274,11 @@ export class GameData {
     ) {
       return;
     }
-    const dexEntry = this.dexData[pokemon.species.speciesId];
-    dexEntry.seenAttr |= pokemon.getDexAttr();
+    // ER (#410): seeing a redux-form mon marks its RDX species seen, like setPokemonCaught.
+    const reduxCounterpartId = getErReduxCounterpartId(pokemon.species.speciesId, pokemon.getFormKey());
+    const dexEntry = this.dexData[reduxCounterpartId ?? pokemon.species.speciesId];
+    dexEntry.seenAttr |=
+      reduxCounterpartId === undefined ? pokemon.getDexAttr() : (pokemon.getDexAttr() & 127n) | DexAttr.DEFAULT_FORM;
     if (incrementCount) {
       dexEntry.seenCount++;
       this.gameStats.pokemonSeen++;
