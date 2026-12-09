@@ -395,6 +395,16 @@
     "ability2": 148,
     "hidden": 147
   },
+  "SPECIES_KELDEO": {
+    "ability1": 20043,
+    "ability2": 20043,
+    "hidden": 20043,
+    "innates": [
+      5242,
+      154,
+      142
+    ]
+  },
   "SPECIES_KINGAMBIT_REDUX": {
     "ability1": 128,
     "ability2": 101,
