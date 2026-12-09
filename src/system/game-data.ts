@@ -88,7 +88,11 @@ import {
 import { getErMapSaveData, restoreErMapState } from "#data/elite-redux/er-map-nodes";
 import { getErMoneyStreakEntries, restoreErMoneyStreaks } from "#data/elite-redux/er-money-streak";
 import { resolveErModifierClass } from "#data/elite-redux/er-persistent-modifiers";
-import { getErReduxCounterpartId, migrateErReduxDexHijack } from "#data/elite-redux/er-redux-dex-redirect";
+import {
+  getErReduxCounterpartId,
+  migrateErReduxDexHijack,
+  migrateErReduxStrandedProgress,
+} from "#data/elite-redux/er-redux-dex-redirect";
 import { getErRelicBattleState, restoreErRelicBattleState } from "#data/elite-redux/er-relic-battle-state";
 import { getErResistBerryEntries, restoreErResistBerries } from "#data/elite-redux/er-resist-berries";
 import { getCurrentErRewardRates } from "#data/elite-redux/er-reward-rates";
@@ -1617,6 +1621,9 @@ export class GameData {
     // species' dex entries onto their RDX counterparts (gen slot reverts to
     // vanilla; shiny/candies land on the RDX entry). Additive + idempotent.
     migrateErReduxDexHijack(this);
+    // Repair for saves that pass already ran on: passives, egg moves, cost reduction, Shiny Lab and
+    // redux seen bits it left on the vanilla slot move to the RDX line too. Idempotent.
+    migrateErReduxStrandedProgress(this);
 
     // Discord 4.2: idempotent catch-up for permanent achievement rewards (e.g.
     // BREEDERS_IN_SPACE -> Solrock System) earned before the reward existed.

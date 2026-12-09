@@ -32,9 +32,11 @@
 // it only moves the one wrongly-placed unlock to where it belongs.
 // =============================================================================
 
+import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { pokemonPrevolutions } from "#balance/pokemon-evolutions";
 import { allSpecies } from "#data/data-lists";
 import { enSpeciesName } from "#data/elite-redux/er-canonical-names";
+import { mergeErShinyLabSaveData } from "#data/elite-redux/er-shiny-lab-effects";
 import { DexAttr } from "#enums/dex-attr";
 import { ErSpeciesId } from "#enums/er-species-id";
 import { SpeciesId } from "#enums/species-id";
@@ -162,4 +164,77 @@ export function migrateErReduxDexHijack(gameData: GameData): void {
     // Migration must NEVER break a save load.
     console.error("[er-redux-dex-redirect] hijack migration failed:", err);
   }
+}
+
+/**
+ * Repair pass for saves the first migration already ran on. That pass moved a redux-only line's
+ * caught bits, candies, abilities and black shiny onto the RDX line, but left everything else bought
+ * on the (now uncaught) vanilla starter there: passives, cost reduction, egg moves, Shiny Lab, wins and
+ * friendship. It also never moved redux "seen" bits. Both are moved here.
+ *
+ * Only an UNCAUGHT vanilla line root is drained: progress on an uncaught starter can only have been
+ * earned while it showed the redux form. Idempotent: drained fields are reset, moved seen bits cleared.
+ */
+export function migrateErReduxStrandedProgress(gameData: GameData): void {
+  try {
+    if (reduxCounterparts === null) {
+      reduxCounterparts = buildReduxCounterparts();
+    }
+    for (const [vanillaId, [reduxFormIndex, counterpartId]] of reduxCounterparts) {
+      const source = gameData.dexData[vanillaId];
+      if (!source) {
+        continue;
+      }
+      const reduxFormBit = DexAttr.DEFAULT_FORM << BigInt(reduxFormIndex);
+      if (source.seenAttr & reduxFormBit) {
+        const dest = gameData.dexData[counterpartId];
+        if (dest) {
+          dest.seenAttr |= (source.seenAttr & NON_FORM_BITS) | DexAttr.DEFAULT_FORM;
+        }
+        source.seenAttr &= ~reduxFormBit;
+      }
+
+      if (source.caughtAttr !== 0n || rootOf(vanillaId) !== vanillaId) {
+        continue;
+      }
+      const destRootId = rootOf(counterpartId);
+      const from = gameData.starterData[vanillaId];
+      const to = gameData.starterData[destRootId];
+      if (!from || !to) {
+        continue;
+      }
+      to.passiveAttr |= from.passiveAttr ?? 0;
+      to.valueReduction = Math.max(to.valueReduction ?? 0, from.valueReduction ?? 0);
+      to.classicWinCount = Math.max(to.classicWinCount ?? 0, from.classicWinCount ?? 0);
+      to.friendship = Math.max(to.friendship ?? 0, from.friendship ?? 0);
+      to.eggMoves |= remapEggMoves(from.eggMoves ?? 0, vanillaId, destRootId);
+      const shinyLab = mergeErShinyLabSaveData(to.erShinyLab, from.erShinyLab);
+      if (shinyLab) {
+        to.erShinyLab = shinyLab;
+      }
+      from.passiveAttr = 0;
+      from.valueReduction = 0;
+      from.classicWinCount = 0;
+      from.friendship = 0;
+      from.eggMoves = 0;
+      delete from.erShinyLab;
+    }
+  } catch (err) {
+    // Migration must NEVER break a save load.
+    console.error("[er-redux-dex-redirect] stranded-progress repair failed:", err);
+  }
+}
+
+/** Egg-move bits are indexes into each species' own list: carry each bought move to the same move (else the same slot). */
+function remapEggMoves(bits: number, fromId: number, toId: number): number {
+  const fromMoves = (speciesEggMoves as Record<number, readonly number[] | undefined>)[fromId] ?? [];
+  const toMoves = (speciesEggMoves as Record<number, readonly number[] | undefined>)[toId] ?? [];
+  let out = 0;
+  for (let i = 0; i < Math.min(31, Math.max(fromMoves.length, 4)); i++) {
+    if (bits & (1 << i)) {
+      const j = toMoves.indexOf(fromMoves[i]);
+      out |= 1 << (j >= 0 ? j : i);
+    }
+  }
+  return out;
 }

@@ -14,7 +14,12 @@
 // =============================================================================
 
 import { allSpecies } from "#data/data-lists";
-import { getErReduxCounterpartId, migrateErReduxDexHijack } from "#data/elite-redux/er-redux-dex-redirect";
+import {
+  getErReduxCounterpartId,
+  migrateErReduxDexHijack,
+  migrateErReduxStrandedProgress,
+} from "#data/elite-redux/er-redux-dex-redirect";
+import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { AbilityId } from "#enums/ability-id";
 import { DexAttr } from "#enums/dex-attr";
 import { MoveId } from "#enums/move-id";
@@ -212,5 +217,71 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     expect(gameData.dexData[customId].seenCount).toBe(customCount + 1);
     expect(gameData.dexData[SpeciesId.SPEAROW].seenCount).toBe(vanillaCount);
     expect(gameData.gameStats.pokemonSeen).toBe(totalSeen + 1);
+  });
+
+  it("repair: a migrated redux-only save gets its passives, egg moves, cost cut, Shiny Lab and seen bits back on the RDX line", () => {
+    const gameData = game.scene.gameData;
+    const customId = spearowReduxId();
+    const reduxBit = DexAttr.DEFAULT_FORM << BigInt(spearowReduxFormIndex());
+    const vanilla = gameData.starterData[SpeciesId.SPEAROW];
+    const rdx = gameData.starterData[customId];
+    // State the first migration left behind: vanilla uncaught, purchases still on it, redux seen bit stale.
+    gameData.dexData[SpeciesId.SPEAROW].caughtAttr = 0n;
+    gameData.dexData[SpeciesId.SPEAROW].seenAttr =
+      DexAttr.MALE | DexAttr.NON_SHINY | DexAttr.DEFAULT_VARIANT | reduxBit;
+    gameData.dexData[customId].seenAttr = 0n;
+    Object.assign(vanilla, {
+      passiveAttr: 0b11,
+      valueReduction: 2,
+      eggMoves: 0b1001,
+      classicWinCount: 3,
+      friendship: 40,
+    });
+    vanilla.erShinyLab = { t: 2 };
+    Object.assign(rdx, { passiveAttr: 0, valueReduction: 1, eggMoves: 0, classicWinCount: 0, friendship: 10 });
+    delete rdx.erShinyLab;
+
+    migrateErReduxStrandedProgress(gameData);
+
+    expect(rdx.passiveAttr).toBe(0b11);
+    expect(rdx.valueReduction).toBe(2);
+    expect(rdx.classicWinCount).toBe(3);
+    expect(rdx.friendship).toBe(40);
+    expect(rdx.erShinyLab?.t).toBe(2);
+    // Each bought egg move lands on the same move in the RDX list when it has it, else the same slot.
+    const from = speciesEggMoves[SpeciesId.SPEAROW];
+    const to = (speciesEggMoves as Record<number, number[]>)[customId] ?? [];
+    const expectedEggs = [0, 3].reduce((bits, i) => {
+      const j = to.indexOf(from[i]);
+      return bits | (1 << (j >= 0 ? j : i));
+    }, 0);
+    expect(rdx.eggMoves).toBe(expectedEggs);
+    expect(gameData.dexData[customId].seenAttr & DexAttr.DEFAULT_FORM).toBe(DexAttr.DEFAULT_FORM);
+    expect(gameData.dexData[SpeciesId.SPEAROW].seenAttr & reduxBit).toBe(0n);
+    expect([vanilla.passiveAttr, vanilla.valueReduction, vanilla.eggMoves, vanilla.erShinyLab]).toEqual([
+      0,
+      0,
+      0,
+      undefined,
+    ]);
+
+    // Running it again changes nothing.
+    const snapshot = JSON.stringify(rdx);
+    migrateErReduxStrandedProgress(gameData);
+    expect(JSON.stringify(rdx)).toBe(snapshot);
+  });
+
+  it("repair leaves a CAUGHT vanilla starter's purchases alone", () => {
+    const gameData = game.scene.gameData;
+    const customId = spearowReduxId();
+    gameData.dexData[SpeciesId.SPEAROW].caughtAttr =
+      DexAttr.MALE | DexAttr.NON_SHINY | DexAttr.DEFAULT_VARIANT | DexAttr.DEFAULT_FORM;
+    gameData.starterData[SpeciesId.SPEAROW].passiveAttr = 0b11;
+    gameData.starterData[customId].passiveAttr = 0;
+
+    migrateErReduxStrandedProgress(gameData);
+
+    expect(gameData.starterData[SpeciesId.SPEAROW].passiveAttr).toBe(0b11);
+    expect(gameData.starterData[customId].passiveAttr).toBe(0);
   });
 });
