@@ -626,6 +626,11 @@
   "SPECIES_TEDDIURSA": {
     "hidden": 118
   },
+  "SPECIES_TERRAKION": {
+    "ability1": 20042,
+    "ability2": 20042,
+    "hidden": 20042
+  },
   "SPECIES_VESPIQUEN": {
     "innates": [
       5146,
