@@ -2501,5 +2501,82 @@
     "name": "Tyrant King",
     "rules": [],
     "version": 2
+  },
+  "vanguard-of-the-moor": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.remove-arena-tags",
+            "params": {
+              "onlyWhenPresent": false,
+              "side": "both",
+              "tags": "Reflect, Light Screen, Aurora Veil"
+            }
+          },
+          {
+            "block": "effect.set-terrain",
+            "params": {
+              "terrain": "NONE"
+            }
+          },
+          {
+            "block": "effect.remove-arena-tags",
+            "params": {
+              "onlyWhenPresent": false,
+              "side": "holder-side",
+              "tags": "Spikes, Toxic Spikes, Stealth Rock, Sticky Web"
+            }
+          }
+        ],
+        "if": [],
+        "key": "clear-field-on-entry",
+        "when": {
+          "block": "event.on-entry"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-stat",
+            "params": {
+              "multiplier": 0.9,
+              "stat": "current"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "side.is",
+            "params": {
+              "kind": "foe"
+            }
+          },
+          {
+            "block": "stat.is",
+            "params": {
+              "stats": "Defense, Sp. Def"
+            }
+          }
+        ],
+        "key": "weaken-foe-defenses",
+        "when": {
+          "block": "calc.foe-stat-value"
+        }
+      }
+    ],
+    "description": "On entry, clears both sides' screens and the terrain, and removes standard entry hazards from its side. Foes' Defense and Sp. Def are reduced by 10% while this Pokémon is active.",
+    "flags": {},
+    "generation": 9,
+    "id": 20042,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Vanguard of the Moor",
+    "rules": [],
+    "version": 2
   }
 }
