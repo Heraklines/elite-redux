@@ -79,12 +79,6 @@ import {
   type ErShinyLabSourcePixels,
   renderErShinyLabLook,
 } from "#data/elite-redux/er-shiny-lab-renderer";
-import {
-  formatStarterFormLabel,
-  GROTOM_FAMILY_IDS,
-  getStarterFormPip,
-  getStarterSiblingIds,
-} from "#data/elite-redux/er-starter-form-pip";
 import { resetErRunTrainerTracking } from "#data/elite-redux/er-trainer-runtime-hook";
 import { resetErTrainingCacheState } from "#data/elite-redux/er-training-cache";
 import {
@@ -1257,27 +1251,14 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       if (!Object.hasOwn(speciesStarterCosts, species.speciesId)) {
         continue;
       }
-      // Consolidate separate-ID regional starters (Alola/Galar/Hisui/Paldea) onto
-      // their base species tile when the base starter exists; L1 / F cycles them in-place.
-      if (
-        species.speciesId >= 2000
-        && species.speciesId < 10000
-        && Object.hasOwn(speciesStarterCosts, species.speciesId % 2000)
-      ) {
-        continue;
-      }
-      // Consolidate Grotom's 5 alternate forms (Glass/Roll/Drum/Kick/Fill) onto base Grotom (10069).
-      if (species.speciesId !== GROTOM_FAMILY_IDS[0] && GROTOM_FAMILY_IDS.includes(species.speciesId)) {
-        continue;
-      }
       // Hide battle-only form dumps (e.g. Lumbering Sloth Engulfed 10439) and Polartic Bluemoon (10438,
       // now formed from Polartic via Blue Moon Orb) from the starter grid.
       if (erBattleFormDumpToBaseSpeciesId(species.speciesId) !== undefined || (species.speciesId as number) === 10438) {
         continue;
       }
-      // Keep all separate-ID Redux starters (10xxx, e.g. Chimchar Redux 10782) in the starter grid
-      // and RDX tab across all modes (including Uncaught filter and Sandbox): er-redux-dex-redirect
-      // (#410) stores all Redux unlocks, candies, passives, and egg moves on the 10xxx entry.
+      // Keep all separate-ID regional (2000..9999), Grotom, and Redux (10xxx) starters as their own
+      // grid tiles so Gen VII/VIII/IX/RDX filters, Mono-Gen, and Mono-Type challenges work identically
+      // to live main.
 
       starterSpecies.push(species.speciesId);
       this.speciesLoaded.set(species.speciesId, false);
@@ -1787,43 +1768,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       // Deep copy the JSON (avoid re-loading from disk)
       this.originalStarterPreferences = deepCopy(this.starterPreferences);
 
-      this.allSpecies.forEach((initialSpecies, s) => {
-        let species = initialSpecies;
-        let { dexEntry } = this.getSpeciesData(species.speciesId);
-        // If a consolidated regional/Grotom tile is currently showing an uncaught sibling (e.g.
-        // player caught Alolan Vulpix before Kanto Vulpix, or left Sandbox after cycling),
-        // switch the tile in-place to the first unlocked sibling so it stays selectable.
-        if (!dexEntry.caughtAttr) {
-          const siblings = getStarterSiblingIds(species.speciesId).filter(id => Object.hasOwn(speciesStarterCosts, id));
-          const unlockedSiblingId = siblings.find(
-            id => id !== species.speciesId && !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
-          );
-          const targetId = unlockedSiblingId ?? (siblings.length > 1 ? siblings[0] : undefined);
-          if (targetId !== undefined && targetId !== species.speciesId) {
-            species = getPokemonSpecies(targetId as SpeciesId);
-            this.allSpecies[s] = species;
-            const swappedContainer = this.starterContainers[s];
-            swappedContainer.species = species;
-            if (!this.speciesLoaded.has(species.speciesId)) {
-              this.speciesLoaded.set(species.speciesId, false);
-            }
-            dexEntry = this.getSpeciesData(species.speciesId).dexEntry;
-            const swappedProps = globalScene.gameData.getSpeciesDexAttrProps(
-              species,
-              globalScene.gameData.getSpeciesDefaultDexAttr(species, false, true),
-            );
-            applyPokemonIconTexture(
-              swappedContainer.icon,
-              globalScene.textures,
-              species,
-              swappedProps.female,
-              swappedProps.formIndex,
-              swappedProps.shiny,
-              swappedProps.variant,
-            );
-            swappedContainer.icon.setScale(0.5 * species.getIconScale(swappedProps.formIndex));
-          }
-        }
+      this.allSpecies.forEach((species, s) => {
+        const { dexEntry } = this.getSpeciesData(species.speciesId);
         const icon = this.starterContainers[s].icon;
 
         // Initialize the StarterAttributes for this species
@@ -3839,88 +3785,29 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             break;
           case Button.CYCLE_FORM:
             if (this.canCycleForm) {
-              // Build unified in-place cycle list across internal forms (e.g. Base, Redux)
-              // AND separate-ID sibling species (Alola, Galar, Hisui, Paldea, Grotom forms).
-              const curId = this.lastSpecies.speciesId;
-              const familyIds = getStarterSiblingIds(curId).filter(id => Object.hasOwn(speciesStarterCosts, id));
-              const cycleEntries: { species: PokemonSpecies; formIndex: number }[] = [];
-              for (const sid of familyIds) {
-                const sp = getPokemonSpecies(sid as SpeciesId);
-                const { dexEntry: spDex } = this.getSpeciesData(sid as SpeciesId);
-                if (!sp || !spDex?.caughtAttr) {
-                  continue;
-                }
-                if (sp.forms.length > 0) {
-                  for (let f = 0; f < sp.forms.length; f++) {
-                    if (
-                      sp.forms[f].isStarterSelectable
-                      && (spDex.caughtAttr & globalScene.gameData.getFormAttr(f)) !== 0n
-                    ) {
-                      cycleEntries.push({ species: sp, formIndex: f });
-                    }
+              const formCount = this.lastSpecies.forms.length;
+              let newFormIndex = props.formIndex;
+              if (formCount > 1) {
+                do {
+                  newFormIndex = (newFormIndex + 1) % formCount;
+                  if (
+                    this.lastSpecies.forms[newFormIndex].isStarterSelectable
+                    && this.speciesStarterDexEntry!.caughtAttr! & globalScene.gameData.getFormAttr(newFormIndex)
+                  ) {
+                    // TODO: are those bangs correct?
+                    break;
                   }
-                } else {
-                  cycleEntries.push({ species: sp, formIndex: 0 });
-                }
+                } while (newFormIndex !== props.formIndex);
               }
-
-              if (cycleEntries.length > 1) {
-                const curEntryIdx = cycleEntries.findIndex(
-                  e => e.species.speciesId === curId && e.formIndex === props.formIndex,
-                );
-                const nextEntry = cycleEntries[(curEntryIdx + 1 + cycleEntries.length) % cycleEntries.length];
-                if (nextEntry.species.speciesId === curId) {
-                  starterAttributes.form = nextEntry.formIndex;
-                  originalStarterAttributes.form = nextEntry.formIndex;
-                  starterAttributes.tera = this.lastSpecies.forms[nextEntry.formIndex]?.type1 ?? this.lastSpecies.type1;
-                  originalStarterAttributes.tera = starterAttributes.tera;
-                  this.setSpeciesDetails(this.lastSpecies, {
-                    formIndex: nextEntry.formIndex,
-                    teraType: starterAttributes.tera,
-                  });
-                } else {
-                  // Swap the container's active species IN-PLACE (cursor stays on the same tile!)
-                  const container = this.filteredStarterContainers[this.cursor];
-                  const nextSp = nextEntry.species;
-                  const allIdx = this.allSpecies.indexOf(container.species);
-                  if (allIdx !== -1) {
-                    this.allSpecies[allIdx] = nextSp;
-                  }
-                  container.species = nextSp;
-                  if (!this.starterPreferences[nextSp.speciesId]) {
-                    this.starterPreferences[nextSp.speciesId] = this.initStarterPrefs(nextSp, this.starterPreferences);
-                    this.originalStarterPreferences[nextSp.speciesId] = this.initStarterPrefs(
-                      nextSp,
-                      this.originalStarterPreferences,
-                      true,
-                    );
-                  }
-                  const nextAttrs = this.starterPreferences[nextSp.speciesId];
-                  if (nextAttrs) {
-                    nextAttrs.form = nextEntry.formIndex;
-                  }
-                  if (!this.speciesLoaded.has(nextSp.speciesId)) {
-                    this.speciesLoaded.set(nextSp.speciesId, false);
-                  }
-                  const nextProps = globalScene.gameData.getSpeciesDexAttrProps(
-                    nextSp,
-                    globalScene.gameData.getSpeciesDefaultDexAttr(nextSp, false, true),
-                  );
-                  applyPokemonIconTexture(
-                    container.icon,
-                    globalScene.textures,
-                    nextSp,
-                    nextProps.female,
-                    nextEntry.formIndex,
-                    nextProps.shiny,
-                    nextProps.variant,
-                  );
-                  container.icon.setScale(0.5 * nextSp.getIconScale(nextEntry.formIndex));
-                  this.setSpecies(nextSp);
-                  this.updateScroll();
-                }
-                success = true;
-              }
+              starterAttributes.form = newFormIndex; // store the selected form
+              originalStarterAttributes.form = newFormIndex;
+              starterAttributes.tera = this.lastSpecies.forms[newFormIndex]?.type1 ?? this.lastSpecies.type1;
+              originalStarterAttributes.tera = starterAttributes.tera;
+              this.setSpeciesDetails(this.lastSpecies, {
+                formIndex: newFormIndex,
+                teraType: starterAttributes.tera,
+              });
+              success = true;
             }
             break;
           case Button.CYCLE_GENDER:
@@ -5926,25 +5813,6 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         .setTexture(dexEntry.ribbons.has(RibbonData.NUZLOCKE) ? "champion_ribbon_emerald" : "champion_ribbon");
       container.favoriteIcon.setVisible(this.starterPreferences[speciesId]?.favorite ?? false);
 
-      // Option D form indicator pip (R / F / C) — only shown once 2+ selectable forms
-      // (including regional sibling species like Galarian Zigzagoon) are unlocked.
-      // Guard with `Object.hasOwn(speciesStarterCosts, id)` so non-existent regional IDs
-      // (e.g. Bulbasaur + 2000) never crash `getSpeciesData`.
-      const formPip = getStarterFormPip(
-        container.species,
-        dexEntry.caughtAttr,
-        id => Object.hasOwn(speciesStarterCosts, id) && !!this.getSpeciesData(id).dexEntry?.caughtAttr,
-      );
-      if (formPip) {
-        container.formPipLabel
-          .setText(formPip.letter)
-          .setColor(formPip.color)
-          .setX(container.classicWinIcon.visible ? 6 : 1)
-          .setVisible(true);
-      } else {
-        container.formPipLabel.setVisible(false);
-      }
-
       // 'Candy Icon' mode
       if (globalScene.candyUpgradeDisplay === 0) {
         if (!starterColors[speciesId]) {
@@ -7316,19 +7184,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           [hasAbility1, hasAbility2, hasHiddenAbility].slice(0, cycleSpeciesForm.getAbilityCount()).filter(a => a)
             .length > 1;
 
-        const hasInternalMultiForm =
+        this.canCycleForm =
           species.forms
             .filter(f => f.isStarterSelectable || !pokemonFormChanges[species.speciesId]?.find(fc => fc.formKey))
             .map((_, f) => dexEntry.caughtAttr & globalScene.gameData.getFormAttr(f))
             .filter(f => f).length > 1;
-        const hasUnlockedRegionalSibling =
-          getStarterSiblingIds(species.speciesId).filter(
-            id =>
-              id !== species.speciesId
-              && Object.hasOwn(speciesStarterCosts, id)
-              && !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
-          ).length > 0;
-        this.canCycleForm = hasInternalMultiForm || hasUnlockedRegionalSibling;
         this.canCycleNature = globalScene.gameData.getNaturesForAttr(dexEntry.natureAttr).length > 1;
         this.canCycleTera =
           !this.statsMode
@@ -7493,14 +7353,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         // stage in showdown, else to the root species/form (identical to the pre-item-15 behavior).
         const speciesForm = getPokemonSpeciesForm(displaySpecies.speciesId, displayFormIndex);
         const formText = displaySpecies.getFormNameToDisplay(displayFormIndex);
-        this.pokemonFormText.setText(
-          formatStarterFormLabel(
-            formText,
-            displaySpecies,
-            this.speciesStarterDexEntry?.caughtAttr ?? 0n,
-            id => Object.hasOwn(speciesStarterCosts, id) && !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
-          ),
-        );
+        this.pokemonFormText.setText(formText);
 
         this.setTypeIcons(speciesFormTypes(speciesForm));
 
