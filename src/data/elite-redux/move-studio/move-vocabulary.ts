@@ -92,6 +92,7 @@ export const STATUS_OPTIONS: readonly MoveParamOption[] = [
   { value: "SLEEP", label: "Sleep" },
   { value: "FREEZE", label: "Freeze" },
   { value: "FROSTBITE", label: "Frostbite (ER)" },
+  { value: "BLEED", label: "Bleed (ER)" },
 ];
 
 export const WEATHER_OPTIONS: readonly MoveParamOption[] = [
@@ -172,6 +173,7 @@ export const BATTLER_TAG_OPTIONS: readonly MoveParamOption[] = [
   { value: "SYRUP_BOMB", label: "Syrup Bomb (-1 Speed each turn)" },
   { value: "DROWSY", label: "Drowsy" },
   { value: "ER_DRENCHED", label: "Drenched (Water-type added, ER)" },
+  { value: "ER_BLEED", label: "Bleed (ER — 1/8 HP chip, double on move)" },
 ];
 
 export const PROTECT_TAG_OPTIONS: readonly MoveParamOption[] = [

@@ -1,0 +1,3058 @@
+{
+  "version": 1,
+  "hash": "60df29aa",
+  "entries": [
+    {
+      "moveId": 7,
+      "moveName": "Fire Punch",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 13,
+      "moveName": "Razor Wind",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Increment Move Priority (signature mechanic)"
+    },
+    {
+      "moveId": 13,
+      "moveName": "Razor Wind",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 16,
+      "moveName": "Gust",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 23,
+      "moveName": "Stomp",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 26,
+      "moveName": "Jump Kick",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Miss Effect (signature mechanic)"
+    },
+    {
+      "moveId": 34,
+      "moveName": "Body Slam",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    { "moveId": 37, "moveName": "Thrash", "attrIndex": 0, "isCharge": false, "label": "Frenzy (signature mechanic)" },
+    {
+      "moveId": 37,
+      "moveName": "Thrash",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Miss Effect (signature mechanic)"
+    },
+    {
+      "moveId": 51,
+      "moveName": "Acid",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 52,
+      "moveName": "Ember",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 53,
+      "moveName": "Flamethrower",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 55,
+      "moveName": "Water Gun",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Drench (signature mechanic)"
+    },
+    {
+      "moveId": 56,
+      "moveName": "Hydro Pump",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Drench (signature mechanic)"
+    },
+    {
+      "moveId": 57,
+      "moveName": "Surf",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 57,
+      "moveName": "Surf",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Gulp Missile Tag (signature mechanic)"
+    },
+    { "moveId": 57, "moveName": "Surf", "attrIndex": 2, "isCharge": false, "label": "ER Drench (signature mechanic)" },
+    {
+      "moveId": 68,
+      "moveName": "Counter",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Counter Damage (signature mechanic)"
+    },
+    {
+      "moveId": 68,
+      "moveName": "Counter",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Counter Redirect (signature mechanic)"
+    },
+    {
+      "moveId": 73,
+      "moveName": "Leech Seed",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Grass User Always Hit (signature mechanic)"
+    },
+    {
+      "moveId": 74,
+      "moveName": "Growth",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Growth Stat Stage Change (signature mechanic)"
+    },
+    {
+      "moveId": 76,
+      "moveName": "Solar Beam",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Anti Sunlight Power Decrease (signature mechanic)"
+    },
+    {
+      "moveId": 80,
+      "moveName": "Petal Dance",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Frenzy (signature mechanic)"
+    },
+    {
+      "moveId": 80,
+      "moveName": "Petal Dance",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Miss Effect (signature mechanic)"
+    },
+    {
+      "moveId": 82,
+      "moveName": "Dragon Rage",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Set Base Power (signature mechanic)"
+    },
+    {
+      "moveId": 82,
+      "moveName": "Dragon Rage",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 83,
+      "moveName": "Fire Spin",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 86,
+      "moveName": "Thunder Wave",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Respect Attack Type Immunity (signature mechanic)"
+    },
+    {
+      "moveId": 87,
+      "moveName": "Thunder",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Hits Tag (signature mechanic)"
+    },
+    {
+      "moveId": 89,
+      "moveName": "Earthquake",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 89,
+      "moveName": "Earthquake",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 90,
+      "moveName": "Fissure",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hits Tag (signature mechanic)"
+    },
+    {
+      "moveId": 92,
+      "moveName": "Toxic",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Toxic Accuracy (signature mechanic)"
+    },
+    {
+      "moveId": 102,
+      "moveName": "Mimic",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Moveset Copy Move (signature mechanic)"
+    },
+    {
+      "moveId": 112,
+      "moveName": "Barrier",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Psychic Terrain Screen (signature mechanic)"
+    },
+    {
+      "moveId": 112,
+      "moveName": "Barrier",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Psychic Terrain Screen (signature mechanic)"
+    },
+    {
+      "moveId": 118,
+      "moveName": "Metronome",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Random Move (signature mechanic)"
+    },
+    {
+      "moveId": 119,
+      "moveName": "Mirror Move",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Copy Move (signature mechanic)"
+    },
+    {
+      "moveId": 120,
+      "moveName": "Self-Destruct",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 121,
+      "moveName": "Egg Bomb",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 124,
+      "moveName": "Sludge",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 126,
+      "moveName": "Fire Blast",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 136,
+      "moveName": "High Jump Kick",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Miss Effect (signature mechanic)"
+    },
+    {
+      "moveId": 139,
+      "moveName": "Poison Gas",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 144,
+      "moveName": "Transform",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Transform (signature mechanic)"
+    },
+    {
+      "moveId": 150,
+      "moveName": "Splash",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Drench (signature mechanic)"
+    },
+    { "moveId": 156, "moveName": "Rest", "attrIndex": 0, "isCharge": false, "label": "Rest (signature mechanic)" },
+    {
+      "moveId": 159,
+      "moveName": "Sharpen",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Raise Highest Offense Defense Stat (signature mechanic)"
+    },
+    {
+      "moveId": 159,
+      "moveName": "Sharpen",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "ER Set User Cutthroat (signature mechanic)"
+    },
+    {
+      "moveId": 160,
+      "moveName": "Conversion",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "First Move Type (signature mechanic)"
+    },
+    {
+      "moveId": 161,
+      "moveName": "Tri Attack",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Multi Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 161,
+      "moveName": "Tri Attack",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 165,
+      "moveName": "Struggle",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Typeless (signature mechanic)"
+    },
+    {
+      "moveId": 165,
+      "moveName": "Struggle",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Pre Move Message (signature mechanic)"
+    },
+    { "moveId": 166, "moveName": "Sketch", "attrIndex": 0, "isCharge": false, "label": "Sketch (signature mechanic)" },
+    {
+      "moveId": 167,
+      "moveName": "Triple Kick",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Multi Hit Power Increment (signature mechanic)"
+    },
+    {
+      "moveId": 168,
+      "moveName": "Thief",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Increment Move Priority (signature mechanic)"
+    },
+    {
+      "moveId": 172,
+      "moveName": "Flame Wheel",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 172,
+      "moveName": "Flame Wheel",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 173,
+      "moveName": "Snore",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Bypass Sleep (signature mechanic)"
+    },
+    { "moveId": 174, "moveName": "Curse", "attrIndex": 0, "isCharge": false, "label": "Curse (signature mechanic)" },
+    {
+      "moveId": 175,
+      "moveName": "Flail",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Low Hp Power (signature mechanic)"
+    },
+    {
+      "moveId": 176,
+      "moveName": "Conversion 2",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Resist Last Move Type (signature mechanic)"
+    },
+    {
+      "moveId": 179,
+      "moveName": "Reversal",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Low Hp Power (signature mechanic)"
+    },
+    {
+      "moveId": 180,
+      "moveName": "Spite",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Random Pp Reduce (signature mechanic)"
+    },
+    {
+      "moveId": 193,
+      "moveName": "Foresight",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Exposed Move (signature mechanic)"
+    },
+    {
+      "moveId": 195,
+      "moveName": "Perish Song",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Message (signature mechanic)"
+    },
+    {
+      "moveId": 199,
+      "moveName": "Lock-On",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Message (signature mechanic)"
+    },
+    { "moveId": 200, "moveName": "Outrage", "attrIndex": 0, "isCharge": false, "label": "Frenzy (signature mechanic)" },
+    {
+      "moveId": 200,
+      "moveName": "Outrage",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Miss Effect (signature mechanic)"
+    },
+    {
+      "moveId": 201,
+      "moveName": "Sandstorm",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Weather Duration (signature mechanic)"
+    },
+    {
+      "moveId": 210,
+      "moveName": "Fury Cutter",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Multi Hit Power Increment (signature mechanic)"
+    },
+    {
+      "moveId": 214,
+      "moveName": "Sleep Talk",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Bypass Sleep (signature mechanic)"
+    },
+    {
+      "moveId": 214,
+      "moveName": "Sleep Talk",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Random Moveset Move (signature mechanic)"
+    },
+    {
+      "moveId": 216,
+      "moveName": "return.name",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Friendship Power (signature mechanic)"
+    },
+    {
+      "moveId": 217,
+      "moveName": "Present",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Present Power (signature mechanic)"
+    },
+    {
+      "moveId": 218,
+      "moveName": "Frustration",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Friendship Power (signature mechanic)"
+    },
+    {
+      "moveId": 220,
+      "moveName": "Pain Split",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hp Split (signature mechanic)"
+    },
+    {
+      "moveId": 221,
+      "moveName": "Sacred Fire",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 221,
+      "moveName": "Sacred Fire",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 222,
+      "moveName": "Magnitude",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Pre Move Message (signature mechanic)"
+    },
+    {
+      "moveId": 222,
+      "moveName": "Magnitude",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Magnitude Power (signature mechanic)"
+    },
+    {
+      "moveId": 222,
+      "moveName": "Magnitude",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 222,
+      "moveName": "Magnitude",
+      "attrIndex": 3,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 228,
+      "moveName": "Pursuit",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Pursuit Power (signature mechanic)"
+    },
+    {
+      "moveId": 229,
+      "moveName": "Rapid Spin",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Remove Battler Tag (signature mechanic)"
+    },
+    {
+      "moveId": 237,
+      "moveName": "Hidden Power",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hidden Power Type (signature mechanic)"
+    },
+    {
+      "moveId": 239,
+      "moveName": "Twister",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 243,
+      "moveName": "Mirror Coat",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Counter Damage (signature mechanic)"
+    },
+    {
+      "moveId": 243,
+      "moveName": "Mirror Coat",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Counter Redirect (signature mechanic)"
+    },
+    {
+      "moveId": 244,
+      "moveName": "Psych Up",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Copy Stats (signature mechanic)"
+    },
+    {
+      "moveId": 248,
+      "moveName": "Future Sight",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Delayed Attack (signature mechanic)"
+    },
+    {
+      "moveId": 250,
+      "moveName": "Whirlpool",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 250,
+      "moveName": "Whirlpool",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "ER Drench (signature mechanic)"
+    },
+    {
+      "moveId": 251,
+      "moveName": "Beat Up",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Beat Up (signature mechanic)"
+    },
+    {
+      "moveId": 255,
+      "moveName": "Spit Up",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Spit Up Power (signature mechanic)"
+    },
+    {
+      "moveId": 255,
+      "moveName": "Spit Up",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Remove Battler Tag (signature mechanic)"
+    },
+    {
+      "moveId": 256,
+      "moveName": "Swallow",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Swallow Heal (signature mechanic)"
+    },
+    {
+      "moveId": 256,
+      "moveName": "Swallow",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Remove Battler Tag (signature mechanic)"
+    },
+    {
+      "moveId": 257,
+      "moveName": "Heat Wave",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 257,
+      "moveName": "Heat Wave",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 258,
+      "moveName": "Hail",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Weather Duration (signature mechanic)"
+    },
+    {
+      "moveId": 263,
+      "moveName": "Facade",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 263,
+      "moveName": "Facade",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Bypass Burn Damage Reduction (signature mechanic)"
+    },
+    {
+      "moveId": 264,
+      "moveName": "Focus Punch",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Message Header (signature mechanic)"
+    },
+    {
+      "moveId": 264,
+      "moveName": "Focus Punch",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 265,
+      "moveName": "Smelling Salts",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 265,
+      "moveName": "Smelling Salts",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 267,
+      "moveName": "Nature Power",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Nature Power (signature mechanic)"
+    },
+    {
+      "moveId": 271,
+      "moveName": "Trick",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Swap Held Item (signature mechanic)"
+    },
+    {
+      "moveId": 274,
+      "moveName": "Assist",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Random Moveset Move (signature mechanic)"
+    },
+    {
+      "moveId": 275,
+      "moveName": "Ingrain",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Remove Battler Tag (signature mechanic)"
+    },
+    {
+      "moveId": 279,
+      "moveName": "Revenge",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Turn Damaged Double Power (signature mechanic)"
+    },
+    {
+      "moveId": 282,
+      "moveName": "Knock Off",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 284,
+      "moveName": "Eruption",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 287,
+      "moveName": "Refresh",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 290,
+      "moveName": "Secret Power",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hidden Power Type (signature mechanic)"
+    },
+    {
+      "moveId": 291,
+      "moveName": "Dive",
+      "attrIndex": 1,
+      "isCharge": true,
+      "label": "Gulp Missile Tag (signature mechanic)"
+    },
+    { "moveId": 291, "moveName": "Dive", "attrIndex": 0, "isCharge": false, "label": "ER Drench (signature mechanic)" },
+    {
+      "moveId": 293,
+      "moveName": "Camouflage",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Copy Biome Type (signature mechanic)"
+    },
+    {
+      "moveId": 299,
+      "moveName": "Blaze Kick",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 307,
+      "moveName": "Blast Burn",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 307,
+      "moveName": "Blast Burn",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 308,
+      "moveName": "Hydro Cannon",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 311,
+      "moveName": "Weather Ball",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Weather Ball Type (signature mechanic)"
+    },
+    {
+      "moveId": 311,
+      "moveName": "Weather Ball",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 315,
+      "moveName": "Overheat",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 315,
+      "moveName": "Overheat",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 316,
+      "moveName": "Odor Sleuth",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Exposed Move (signature mechanic)"
+    },
+    {
+      "moveId": 323,
+      "moveName": "Water Spout",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Drench (signature mechanic)"
+    },
+    {
+      "moveId": 327,
+      "moveName": "Sky Uppercut",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hits Tag (signature mechanic)"
+    },
+    {
+      "moveId": 329,
+      "moveName": "Sheer Cold",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 338,
+      "moveName": "Frenzy Plant",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 343,
+      "moveName": "Covet",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Increment Move Priority (signature mechanic)"
+    },
+    {
+      "moveId": 353,
+      "moveName": "Doom Desire",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Delayed Attack (signature mechanic)"
+    },
+    {
+      "moveId": 357,
+      "moveName": "Miracle Eye",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Exposed Move (signature mechanic)"
+    },
+    {
+      "moveId": 358,
+      "moveName": "Wake-Up Slap",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 358,
+      "moveName": "Wake-Up Slap",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 361,
+      "moveName": "Healing Wish",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Sacrificial Full Restore (signature mechanic)"
+    },
+    {
+      "moveId": 362,
+      "moveName": "Brine",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 362,
+      "moveName": "Brine",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 363,
+      "moveName": "Natural Gift",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Natural Gift Type (signature mechanic)"
+    },
+    {
+      "moveId": 363,
+      "moveName": "Natural Gift",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Natural Gift Power (signature mechanic)"
+    },
+    {
+      "moveId": 363,
+      "moveName": "Natural Gift",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "ER Fling Consume Berry (signature mechanic)"
+    },
+    {
+      "moveId": 364,
+      "moveName": "Feint",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Remove Battler Tag (signature mechanic)"
+    },
+    {
+      "moveId": 364,
+      "moveName": "Feint",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Remove Arena Tags (signature mechanic)"
+    },
+    {
+      "moveId": 367,
+      "moveName": "Acupressure",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Acupressure Stat Stage Change (signature mechanic)"
+    },
+    {
+      "moveId": 368,
+      "moveName": "Metal Burst",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Counter Damage (signature mechanic)"
+    },
+    {
+      "moveId": 368,
+      "moveName": "Metal Burst",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Counter Redirect (signature mechanic)"
+    },
+    {
+      "moveId": 371,
+      "moveName": "Payback",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 372,
+      "moveName": "Assurance",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 374,
+      "moveName": "Fling",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Fling Power (signature mechanic)"
+    },
+    {
+      "moveId": 374,
+      "moveName": "Fling",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Fling Consume Item (signature mechanic)"
+    },
+    {
+      "moveId": 375,
+      "moveName": "Psycho Shift",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Psycho Shift Effect (signature mechanic)"
+    },
+    {
+      "moveId": 376,
+      "moveName": "Trump Card",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Less PPMore Power (signature mechanic)"
+    },
+    {
+      "moveId": 382,
+      "moveName": "Me First",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Me First (signature mechanic)"
+    },
+    {
+      "moveId": 383,
+      "moveName": "Copycat",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Copy Move (signature mechanic)"
+    },
+    {
+      "moveId": 386,
+      "moveName": "Punishment",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Punishment Power (signature mechanic)"
+    },
+    {
+      "moveId": 388,
+      "moveName": "Worry Seed",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Ability Change (signature mechanic)"
+    },
+    {
+      "moveId": 394,
+      "moveName": "Flare Blitz",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 394,
+      "moveName": "Flare Blitz",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 407,
+      "moveName": "Dragon Rush",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 415,
+      "moveName": "Switcheroo",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Swap Held Item (signature mechanic)"
+    },
+    {
+      "moveId": 419,
+      "moveName": "Avalanche",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Turn Damaged Double Power (signature mechanic)"
+    },
+    {
+      "moveId": 424,
+      "moveName": "Fire Fang",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 432,
+      "moveName": "Defog",
+      "attrIndex": 6,
+      "isCharge": false,
+      "label": "Remove Arena Tags (signature mechanic)"
+    },
+    {
+      "moveId": 436,
+      "moveName": "Lava Plume",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 439,
+      "moveName": "Rock Wrecker",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 443,
+      "moveName": "Magnet Bomb",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 445,
+      "moveName": "Captivate",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 449,
+      "moveName": "Judgment",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Form Change Item Type (signature mechanic)"
+    },
+    {
+      "moveId": 454,
+      "moveName": "Attack Order",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 459,
+      "moveName": "Roar of Time",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 459,
+      "moveName": "Roar of Time",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Increment Move Priority (signature mechanic)"
+    },
+    {
+      "moveId": 459,
+      "moveName": "Roar of Time",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Roar Of Time Force Switch Out (signature mechanic)"
+    },
+    {
+      "moveId": 461,
+      "moveName": "Lunar Dance",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Sacrificial Full Restore (signature mechanic)"
+    },
+    {
+      "moveId": 463,
+      "moveName": "Magma Storm",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 466,
+      "moveName": "Ominous Wind",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 470,
+      "moveName": "Guard Split",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Average Stats (signature mechanic)"
+    },
+    {
+      "moveId": 471,
+      "moveName": "Power Split",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Average Stats (signature mechanic)"
+    },
+    {
+      "moveId": 474,
+      "moveName": "Venoshock",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 479,
+      "moveName": "Smack Down",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Fall Down (signature mechanic)"
+    },
+    {
+      "moveId": 479,
+      "moveName": "Smack Down",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Remove Battler Tag (signature mechanic)"
+    },
+    {
+      "moveId": 479,
+      "moveName": "Smack Down",
+      "attrIndex": 3,
+      "isCharge": false,
+      "label": "Hits Tag (signature mechanic)"
+    },
+    {
+      "moveId": 481,
+      "moveName": "Flame Burst",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 481,
+      "moveName": "Flame Burst",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Flame Burst (signature mechanic)"
+    },
+    {
+      "moveId": 484,
+      "moveName": "Heavy Slam",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 485,
+      "moveName": "Synchronoise",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Match User Second Type (signature mechanic)"
+    },
+    {
+      "moveId": 487,
+      "moveName": "Soak",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Change Type (signature mechanic)"
+    },
+    {
+      "moveId": 488,
+      "moveName": "Flame Charge",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 493,
+      "moveName": "Simple Beam",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Ability Change (signature mechanic)"
+    },
+    {
+      "moveId": 494,
+      "moveName": "Entrainment",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Ability Give (signature mechanic)"
+    },
+    {
+      "moveId": 495,
+      "moveName": "After You",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "After You (signature mechanic)"
+    },
+    {
+      "moveId": 496,
+      "moveName": "Round",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Cue Next Round (signature mechanic)"
+    },
+    {
+      "moveId": 496,
+      "moveName": "Round",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Round Power (signature mechanic)"
+    },
+    {
+      "moveId": 497,
+      "moveName": "Echoed Voice",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Multi Hit Power Increment (signature mechanic)"
+    },
+    {
+      "moveId": 502,
+      "moveName": "Ally Switch",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Ally Switch (signature mechanic)"
+    },
+    {
+      "moveId": 503,
+      "moveName": "Scald",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 503,
+      "moveName": "Scald",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 506,
+      "moveName": "Hex",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 507,
+      "moveName": "Sky Drop",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Sky Drop Release (signature mechanic)"
+    },
+    {
+      "moveId": 510,
+      "moveName": "Incinerate",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 510,
+      "moveName": "Incinerate",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Incinerate Remove Berry Or Gem (signature mechanic)"
+    },
+    {
+      "moveId": 511,
+      "moveName": "Quash",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Force Last (signature mechanic)"
+    },
+    {
+      "moveId": 512,
+      "moveName": "Acrobatics",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 513,
+      "moveName": "Reflect Type",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Reflect Type Onto Target (signature mechanic)"
+    },
+    {
+      "moveId": 514,
+      "moveName": "Retaliate",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 517,
+      "moveName": "Inferno",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 518,
+      "moveName": "Water Pledge",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 518,
+      "moveName": "Water Pledge",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Pledge Weather Effect (signature mechanic)"
+    },
+    {
+      "moveId": 519,
+      "moveName": "Fire Pledge",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 519,
+      "moveName": "Fire Pledge",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 519,
+      "moveName": "Fire Pledge",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "ER Pledge Weather Effect (signature mechanic)"
+    },
+    {
+      "moveId": 520,
+      "moveName": "Grass Pledge",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 520,
+      "moveName": "Grass Pledge",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Pledge Weather Effect (signature mechanic)"
+    },
+    {
+      "moveId": 523,
+      "moveName": "Bulldoze",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 535,
+      "moveName": "Heat Crash",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 535,
+      "moveName": "Heat Crash",
+      "attrIndex": 3,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 537,
+      "moveName": "Steamroller",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 542,
+      "moveName": "Hurricane",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Hits Tag (signature mechanic)"
+    },
+    {
+      "moveId": 545,
+      "moveName": "Searing Shot",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 546,
+      "moveName": "Techno Blast",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Hidden Power Type (signature mechanic)"
+    },
+    {
+      "moveId": 547,
+      "moveName": "Relic Song",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 551,
+      "moveName": "Blue Flare",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 552,
+      "moveName": "Fiery Dance",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 557,
+      "moveName": "V-create",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 558,
+      "moveName": "Fusion Flare",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 558,
+      "moveName": "Fusion Flare",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 558,
+      "moveName": "Fusion Flare",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Last Move Double Power (signature mechanic)"
+    },
+    {
+      "moveId": 559,
+      "moveName": "Fusion Bolt",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Last Move Double Power (signature mechanic)"
+    },
+    {
+      "moveId": 560,
+      "moveName": "Flying Press",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 563,
+      "moveName": "Rototiller",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Rototiller Stat Change (signature mechanic)"
+    },
+    {
+      "moveId": 565,
+      "moveName": "Fell Stinger",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Post Victory Stat Stage Change (signature mechanic)"
+    },
+    {
+      "moveId": 567,
+      "moveName": "Trick-or-Treat",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Add Type (signature mechanic)"
+    },
+    {
+      "moveId": 571,
+      "moveName": "Forest’s Curse",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Add Type (signature mechanic)"
+    },
+    {
+      "moveId": 576,
+      "moveName": "Topsy-Turvy",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Invert Stats (signature mechanic)"
+    },
+    {
+      "moveId": 592,
+      "moveName": "Steam Eruption",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 592,
+      "moveName": "Steam Eruption",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 594,
+      "moveName": "Water Shuriken",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Water Shuriken Power (signature mechanic)"
+    },
+    {
+      "moveId": 594,
+      "moveName": "Water Shuriken",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Water Shuriken Multi Hit Type (signature mechanic)"
+    },
+    {
+      "moveId": 595,
+      "moveName": "Mystical Fire",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 602,
+      "moveName": "Magnetic Flux",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Magnetic Flux Stat Stage Change (signature mechanic)"
+    },
+    {
+      "moveId": 606,
+      "moveName": "Celebrate",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Message (signature mechanic)"
+    },
+    {
+      "moveId": 614,
+      "moveName": "Thousand Arrows",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Neutral Damage Against Flying Type (signature mechanic)"
+    },
+    {
+      "moveId": 614,
+      "moveName": "Thousand Arrows",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Fall Down (signature mechanic)"
+    },
+    {
+      "moveId": 614,
+      "moveName": "Thousand Arrows",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Hits Tag (signature mechanic)"
+    },
+    {
+      "moveId": 614,
+      "moveName": "Thousand Arrows",
+      "attrIndex": 3,
+      "isCharge": false,
+      "label": "Hits Tag (signature mechanic)"
+    },
+    {
+      "moveId": 614,
+      "moveName": "Thousand Arrows",
+      "attrIndex": 5,
+      "isCharge": false,
+      "label": "Remove Battler Tag (signature mechanic)"
+    },
+    {
+      "moveId": 640,
+      "moveName": "Inferno Overdrive",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 641,
+      "moveName": "Inferno Overdrive",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 659,
+      "moveName": "Shore Up",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Sand Heal (signature mechanic)"
+    },
+    {
+      "moveId": 664,
+      "moveName": "Sparkling Aria",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 666,
+      "moveName": "Floral Healing",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Boost Heal (signature mechanic)"
+    },
+    {
+      "moveId": 669,
+      "moveName": "Solar Blade",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Anti Sunlight Power Decrease (signature mechanic)"
+    },
+    {
+      "moveId": 673,
+      "moveName": "Laser Focus",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Message (signature mechanic)"
+    },
+    {
+      "moveId": 676,
+      "moveName": "Pollen Puff",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Status Category On Ally (signature mechanic)"
+    },
+    {
+      "moveId": 676,
+      "moveName": "Pollen Puff",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal On Ally (signature mechanic)"
+    },
+    {
+      "moveId": 680,
+      "moveName": "Fire Lash",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 682,
+      "moveName": "Burn Up",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 682,
+      "moveName": "Burn Up",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 682,
+      "moveName": "Burn Up",
+      "attrIndex": 3,
+      "isCharge": false,
+      "label": "Remove Type (signature mechanic)"
+    },
+    {
+      "moveId": 683,
+      "moveName": "Speed Swap",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Swap Stat (signature mechanic)"
+    },
+    {
+      "moveId": 685,
+      "moveName": "Purify",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 686,
+      "moveName": "Revelation Dance",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Match User Type (signature mechanic)"
+    },
+    {
+      "moveId": 687,
+      "moveName": "Core Enforcer",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Suppress Abilities If Acted (signature mechanic)"
+    },
+    {
+      "moveId": 689,
+      "moveName": "Instruct",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Repeat Move (signature mechanic)"
+    },
+    {
+      "moveId": 696,
+      "moveName": "Malicious Moonsault",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 704,
+      "moveName": "Shell Trap",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 704,
+      "moveName": "Shell Trap",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Add Battler Tag Header (signature mechanic)"
+    },
+    {
+      "moveId": 707,
+      "moveName": "Stomping Tantrum",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 711,
+      "moveName": "Prismatic Laser",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 718,
+      "moveName": "Multi-Attack",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Form Change Item Type (signature mechanic)"
+    },
+    {
+      "moveId": 718,
+      "moveName": "Multi-Attack",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 720,
+      "moveName": "Mind Blown",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 720,
+      "moveName": "Mind Blown",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Half Sacrificial (signature mechanic)"
+    },
+    {
+      "moveId": 722,
+      "moveName": "Photon Geyser",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 723,
+      "moveName": "Light That Burns the Sky",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 732,
+      "moveName": "Pika Papow",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Friendship Power (signature mechanic)"
+    },
+    {
+      "moveId": 732,
+      "moveName": "Pika Papow",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 735,
+      "moveName": "Sizzly Slide",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 741,
+      "moveName": "Veevee Volley",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Friendship Power (signature mechanic)"
+    },
+    {
+      "moveId": 741,
+      "moveName": "Veevee Volley",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 744,
+      "moveName": "Dynamax Cannon",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 745,
+      "moveName": "Snipe Shot",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Bypass Redirect (signature mechanic)"
+    },
+    {
+      "moveId": 746,
+      "moveName": "Jaw Lock",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Jaw Lock (signature mechanic)"
+    },
+    {
+      "moveId": 747,
+      "moveName": "Stuff Cheeks",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Eat Berry (signature mechanic)"
+    },
+    {
+      "moveId": 750,
+      "moveName": "Magic Powder",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Change Type (signature mechanic)"
+    },
+    {
+      "moveId": 752,
+      "moveName": "Teatime",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Eat Berry (signature mechanic)"
+    },
+    {
+      "moveId": 754,
+      "moveName": "Bolt Beak",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 755,
+      "moveName": "Fishious Rend",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 756,
+      "moveName": "Court Change",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Swap Arena Tags (signature mechanic)"
+    },
+    {
+      "moveId": 757,
+      "moveName": "Max Flare",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 777,
+      "moveName": "Decorate",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Status Category On Ally (signature mechanic)"
+    },
+    {
+      "moveId": 777,
+      "moveName": "Decorate",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Decorate Side Boost (signature mechanic)"
+    },
+    {
+      "moveId": 780,
+      "moveName": "Pyro Ball",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 780,
+      "moveName": "Pyro Ball",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 781,
+      "moveName": "Behemoth Blade",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 783,
+      "moveName": "Aura Wheel",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Best Effectiveness Chart Override (signature mechanic)"
+    },
+    {
+      "moveId": 788,
+      "moveName": "Grav Apple",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 797,
+      "moveName": "Expanding Force",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 797,
+      "moveName": "Expanding Force",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Variable Target (signature mechanic)"
+    },
+    {
+      "moveId": 801,
+      "moveName": "Shell Side Arm",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Shell Side Arm Category (signature mechanic)"
+    },
+    {
+      "moveId": 802,
+      "moveName": "Misty Explosion",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 803,
+      "moveName": "Grassy Glide",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Increment Move Priority (signature mechanic)"
+    },
+    {
+      "moveId": 804,
+      "moveName": "Rising Voltage",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 805,
+      "moveName": "Terrain Pulse",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Terrain Pulse Type (signature mechanic)"
+    },
+    {
+      "moveId": 805,
+      "moveName": "Terrain Pulse",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 807,
+      "moveName": "Burning Jealousy",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 807,
+      "moveName": "Burning Jealousy",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Status If Boosted (signature mechanic)"
+    },
+    {
+      "moveId": 808,
+      "moveName": "Lash Out",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 809,
+      "moveName": "Poltergeist",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Pre Move Message (signature mechanic)"
+    },
+    {
+      "moveId": 813,
+      "moveName": "Triple Axel",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Multi Hit Power Increment (signature mechanic)"
+    },
+    {
+      "moveId": 815,
+      "moveName": "Scorching Sands",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 815,
+      "moveName": "Scorching Sands",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 816,
+      "moveName": "Jungle Healing",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 826,
+      "moveName": "Eerie Spell",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Attack Reduce Pp Move (signature mechanic)"
+    },
+    {
+      "moveId": 827,
+      "moveName": "Dire Claw",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Multi Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 829,
+      "moveName": "Power Shift",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Shift Stat (signature mechanic)"
+    },
+    {
+      "moveId": 830,
+      "moveName": "Stone Axe",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Add Arena Trap Tag Hit (signature mechanic)"
+    },
+    {
+      "moveId": 831,
+      "moveName": "Springtide Storm",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 831,
+      "moveName": "Springtide Storm",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Terrain Rider No Fail (signature mechanic)"
+    },
+    {
+      "moveId": 832,
+      "moveName": "Mystical Power",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 832,
+      "moveName": "Mystical Power",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Raise Highest Offense Defense Stat (signature mechanic)"
+    },
+    {
+      "moveId": 833,
+      "moveName": "Raging Fury",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 833,
+      "moveName": "Raging Fury",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Frenzy (signature mechanic)"
+    },
+    {
+      "moveId": 833,
+      "moveName": "Raging Fury",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Miss Effect (signature mechanic)"
+    },
+    {
+      "moveId": 834,
+      "moveName": "Wave Crash",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Drench (signature mechanic)"
+    },
+    {
+      "moveId": 839,
+      "moveName": "Barb Barrage",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 841,
+      "moveName": "Bitter Malice",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 844,
+      "moveName": "Infernal Parade",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 845,
+      "moveName": "Ceaseless Edge",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Add Arena Trap Tag Hit (signature mechanic)"
+    },
+    {
+      "moveId": 846,
+      "moveName": "Bleakwind Storm",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Storm Accuracy (signature mechanic)"
+    },
+    {
+      "moveId": 846,
+      "moveName": "Bleakwind Storm",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 847,
+      "moveName": "Wildbolt Storm",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Storm Accuracy (signature mechanic)"
+    },
+    {
+      "moveId": 847,
+      "moveName": "Wildbolt Storm",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 847,
+      "moveName": "Wildbolt Storm",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "ER Weather Rider No Fail (signature mechanic)"
+    },
+    {
+      "moveId": 848,
+      "moveName": "Sandsear Storm",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Storm Accuracy (signature mechanic)"
+    },
+    {
+      "moveId": 848,
+      "moveName": "Sandsear Storm",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 848,
+      "moveName": "Sandsear Storm",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "ER Weather Rider No Fail (signature mechanic)"
+    },
+    {
+      "moveId": 849,
+      "moveName": "Lunar Blessing",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 850,
+      "moveName": "Take Heart",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 851,
+      "moveName": "Tera Blast",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Tera Move Category (signature mechanic)"
+    },
+    {
+      "moveId": 851,
+      "moveName": "Tera Blast",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Tera Blast Type (signature mechanic)"
+    },
+    {
+      "moveId": 851,
+      "moveName": "Tera Blast",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Tera Blast Power (signature mechanic)"
+    },
+    {
+      "moveId": 853,
+      "moveName": "Axe Kick",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Miss Effect (signature mechanic)"
+    },
+    {
+      "moveId": 854,
+      "moveName": "Last Respects",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 856,
+      "moveName": "Order Up",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Order Up Stat Boost (signature mechanic)"
+    },
+    {
+      "moveId": 865,
+      "moveName": "Triple Dive",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Multi Hit Power Increment (signature mechanic)"
+    },
+    {
+      "moveId": 866,
+      "moveName": "Mortal Spin",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Remove Battler Tag (signature mechanic)"
+    },
+    {
+      "moveId": 871,
+      "moveName": "Torch Song",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 873,
+      "moveName": "Raging Bull",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Raging Bull Type (signature mechanic)"
+    },
+    {
+      "moveId": 875,
+      "moveName": "Psyblade",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 876,
+      "moveName": "Hydro Steam",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Ignore Weather Type Debuff (signature mechanic)"
+    },
+    {
+      "moveId": 876,
+      "moveName": "Hydro Steam",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 878,
+      "moveName": "Collision Course",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 879,
+      "moveName": "Electro Drift",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 881,
+      "moveName": "Chilly Reception",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Pre Move Message (signature mechanic)"
+    },
+    {
+      "moveId": 881,
+      "moveName": "Chilly Reception",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Chilly Reception (signature mechanic)"
+    },
+    {
+      "moveId": 882,
+      "moveName": "Tidy Up",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Remove All Substitutes (signature mechanic)"
+    },
+    {
+      "moveId": 889,
+      "moveName": "Rage Fist",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Rage Fist Power (signature mechanic)"
+    },
+    {
+      "moveId": 890,
+      "moveName": "Armor Cannon",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 891,
+      "moveName": "Bitter Blade",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 892,
+      "moveName": "Double Shock",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Remove Type (signature mechanic)"
+    },
+    {
+      "moveId": 893,
+      "moveName": "Gigaton Hammer",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 894,
+      "moveName": "Comeuppance",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Counter Damage (signature mechanic)"
+    },
+    {
+      "moveId": 894,
+      "moveName": "Comeuppance",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Counter Redirect (signature mechanic)"
+    },
+    {
+      "moveId": 896,
+      "moveName": "Blazing Torque",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 902,
+      "moveName": "Matcha Gotcha",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 902,
+      "moveName": "Matcha Gotcha",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 904,
+      "moveName": "Ivy Cudgel",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Ivy Cudgel Type (signature mechanic)"
+    },
+    {
+      "moveId": 906,
+      "moveName": "Tera Starstorm",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Tera Move Category (signature mechanic)"
+    },
+    {
+      "moveId": 906,
+      "moveName": "Tera Starstorm",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Tera Starstorm Type (signature mechanic)"
+    },
+    {
+      "moveId": 907,
+      "moveName": "Fickle Beam",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Pre Move Message (signature mechanic)"
+    },
+    {
+      "moveId": 907,
+      "moveName": "Fickle Beam",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Double Power Chance (signature mechanic)"
+    },
+    {
+      "moveId": 912,
+      "moveName": "Hard Press",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Suppress Abilities If Acted (signature mechanic)"
+    },
+    {
+      "moveId": 914,
+      "moveName": "Alluring Voice",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Add Battler Tag If Boosted (signature mechanic)"
+    },
+    {
+      "moveId": 915,
+      "moveName": "Temper Flare",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 915,
+      "moveName": "Temper Flare",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 916,
+      "moveName": "Supercell Slam",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Hits Tag For Double Damage (signature mechanic)"
+    },
+    {
+      "moveId": 916,
+      "moveName": "Supercell Slam",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Miss Effect (signature mechanic)"
+    },
+    {
+      "moveId": 919,
+      "moveName": "Malignant Chain",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 5001,
+      "moveName": "Excalibur",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 5003,
+      "moveName": "Smite",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Fall Down (signature mechanic)"
+    },
+    {
+      "moveId": 5010,
+      "moveName": "Scorched Earth",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5010,
+      "moveName": "Scorched Earth",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Best Effectiveness Type (signature mechanic)"
+    },
+    {
+      "moveId": 5010,
+      "moveName": "Scorched Earth",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Best Effectiveness Chart Override (signature mechanic)"
+    },
+    {
+      "moveId": 5011,
+      "moveName": "Plasma Pulse",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 5023,
+      "moveName": "Zephyr Rush",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Miss Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5027,
+      "moveName": "Volt Bolt",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 5033,
+      "moveName": "Fairy Spheres",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Sp Def Def (signature mechanic)"
+    },
+    {
+      "moveId": 5039,
+      "moveName": "Clay Dart",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 5043,
+      "moveName": "Fumigation Bomb",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 5044,
+      "moveName": "Black Magic",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 5045,
+      "moveName": "Flame Tongue",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5046,
+      "moveName": "Blazing Arrow",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5049,
+      "moveName": "Aura Force",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 5064,
+      "moveName": "Whirling Strikes",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Multi Hit Power Increment (signature mechanic)"
+    },
+    {
+      "moveId": 5067,
+      "moveName": "Berry Smash",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Eat Berry (signature mechanic)"
+    },
+    {
+      "moveId": 5068,
+      "moveName": "Boiling Flame",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5068,
+      "moveName": "Boiling Flame",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 5077,
+      "moveName": "Blazing Bone",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5079,
+      "moveName": "Ghastly Echo",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Ghastly Echo Switch (signature mechanic)"
+    },
+    {
+      "moveId": 5092,
+      "moveName": "Crackle Slam",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 5096,
+      "moveName": "Pitfall",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Pitfall Trap And Always Hit (signature mechanic)"
+    },
+    {
+      "moveId": 5097,
+      "moveName": "Viral Strike",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Psycho Shift Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5100,
+      "moveName": "Molten Strike",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5101,
+      "moveName": "Mirage Slam",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Delayed Attack (signature mechanic)"
+    },
+    {
+      "moveId": 5105,
+      "moveName": "Rapid River",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Drench (signature mechanic)"
+    },
+    {
+      "moveId": 5107,
+      "moveName": "Smolder Bash",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5109,
+      "moveName": "Eerie Fog",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Eerie Fog Weather (signature mechanic)"
+    },
+    {
+      "moveId": 5112,
+      "moveName": "Popping Mayhem",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5116,
+      "moveName": "Bravado",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 5117,
+      "moveName": "Terror Charge",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 5118,
+      "moveName": "Terror Locks",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 5119,
+      "moveName": "Dream Invasion",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Move Power Multiplier (signature mechanic)"
+    },
+    {
+      "moveId": 5121,
+      "moveName": "Spectral Serenade",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 5124,
+      "moveName": "Spectral Flame",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "ER Suppress Abilities In Fog (signature mechanic)"
+    },
+    {
+      "moveId": 5127,
+      "moveName": "Fetch",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Retrieve Consumed Item (signature mechanic)"
+    },
+    {
+      "moveId": 5128,
+      "moveName": "Transmute",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Transmute Regen On Ko (signature mechanic)"
+    },
+    {
+      "moveId": 5133,
+      "moveName": "Eclipse",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Remove Type (signature mechanic)"
+    },
+    {
+      "moveId": 5136,
+      "moveName": "Safe Passage",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Safe Passage Switch (signature mechanic)"
+    },
+    {
+      "moveId": 5145,
+      "moveName": "Banished Power",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Photon Geyser Category (signature mechanic)"
+    },
+    {
+      "moveId": 5145,
+      "moveName": "Banished Power",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Raise Highest Offense Defense Stat (signature mechanic)"
+    },
+    {
+      "moveId": 5146,
+      "moveName": "Triple Tremor",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Multi Hit Power Increment (signature mechanic)"
+    },
+    {
+      "moveId": 5147,
+      "moveName": "Fire Glaive",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5148,
+      "moveName": "Depletion Beam",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Attack Reduce Pp Move (signature mechanic)"
+    },
+    {
+      "moveId": 5157,
+      "moveName": "Tsunami Hammer",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 5159,
+      "moveName": "Waterlog",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Drench (signature mechanic)"
+    },
+    {
+      "moveId": 5159,
+      "moveName": "Waterlog",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Force Last (signature mechanic)"
+    },
+    {
+      "moveId": 5160,
+      "moveName": "Incite",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Add Type (signature mechanic)"
+    },
+    {
+      "moveId": 5164,
+      "moveName": "Sunstrike",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5169,
+      "moveName": "Spread Bomb",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5171,
+      "moveName": "Party Favors",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal User And Ally (signature mechanic)"
+    },
+    {
+      "moveId": 5174,
+      "moveName": "Saber Slashes",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5174,
+      "moveName": "Saber Slashes",
+      "attrIndex": 1,
+      "isCharge": false,
+      "label": "Best Effectiveness Type (signature mechanic)"
+    },
+    {
+      "moveId": 5174,
+      "moveName": "Saber Slashes",
+      "attrIndex": 2,
+      "isCharge": false,
+      "label": "Best Effectiveness Chart Override (signature mechanic)"
+    },
+    {
+      "moveId": 5177,
+      "moveName": "Concoction",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Random Berry Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5178,
+      "moveName": "Hacksaw",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 5179,
+      "moveName": "Godspeed",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "ER Super Effective Vs Type (signature mechanic)"
+    },
+    {
+      "moveId": 5181,
+      "moveName": "Atomic Fire",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Heal Status Effect (signature mechanic)"
+    },
+    {
+      "moveId": 5184,
+      "moveName": "Obscured Shot",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Move Condition (signature mechanic)"
+    },
+    {
+      "moveId": 9500,
+      "moveName": "Future Sight",
+      "attrIndex": 0,
+      "isCharge": false,
+      "label": "Delayed Attack (signature mechanic)"
+    }
+  ]
+}

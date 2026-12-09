@@ -300,8 +300,11 @@ function compileNativeBlock(ref: MoveBlockRef): MoveAttr[] {
     case "move.status": {
       const stKey = String(p.status ?? "BURN").toUpperCase();
       const selfTarget = Boolean(p.selfTarget);
-      if (stKey === "FROSTBITE") {
+      if (stKey === "FROSTBITE" || stKey === "ER_FROSTBITE") {
         return [new AddBattlerTagAttr(BattlerTagType.ER_FROSTBITE, selfTarget)];
+      }
+      if (stKey === "BLEED" || stKey === "ER_BLEED") {
+        return [new AddBattlerTagAttr(BattlerTagType.ER_BLEED, selfTarget)];
       }
       const effect = lookupEnum<StatusEffect>(StatusEffect, stKey, StatusEffect.BURN);
       return [

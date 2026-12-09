@@ -105,6 +105,30 @@ function validateAnimRecolor(raw: unknown, fieldName: string, errors: string[]):
   ) {
     errors.push(`${fieldName}.scale must be 0.5..2.0`);
   }
+  if (
+    raw.angleOffset !== undefined
+    && (typeof raw.angleOffset !== "number"
+      || !Number.isFinite(raw.angleOffset)
+      || raw.angleOffset < -180
+      || raw.angleOffset > 180)
+  ) {
+    errors.push(`${fieldName}.angleOffset must be -180..180`);
+  }
+  if (
+    raw.opacity !== undefined
+    && (typeof raw.opacity !== "number" || !Number.isFinite(raw.opacity) || raw.opacity < 0.2 || raw.opacity > 1.0)
+  ) {
+    errors.push(`${fieldName}.opacity must be 0.2..1.0`);
+  }
+  if (raw.flipX !== undefined && typeof raw.flipX !== "boolean") {
+    errors.push(`${fieldName}.flipX must be a boolean`);
+  }
+  if (raw.flipY !== undefined && typeof raw.flipY !== "boolean") {
+    errors.push(`${fieldName}.flipY must be a boolean`);
+  }
+  if (raw.additive !== undefined && typeof raw.additive !== "boolean") {
+    errors.push(`${fieldName}.additive must be a boolean`);
+  }
 }
 
 export function validateCustomMoveBlueprint(bp: unknown, slugKey?: string): MoveValidationResult {

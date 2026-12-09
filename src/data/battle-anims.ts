@@ -1174,6 +1174,17 @@ export abstract class BattleAnim {
     const animRecolor = this.getAnimRecolor();
     const vfxSpeed = Math.max(0.5, Math.min(2.0, Number(animRecolor?.speed ?? 1) || 1));
     const vfxScale = Math.max(0.5, Math.min(2.0, Number(animRecolor?.scale ?? 1) || 1));
+    const vfxAngleOffset =
+      typeof animRecolor?.angleOffset === "number" && Number.isFinite(animRecolor.angleOffset)
+        ? Math.max(-180, Math.min(180, animRecolor.angleOffset))
+        : 0;
+    const vfxOpacity =
+      typeof animRecolor?.opacity === "number" && Number.isFinite(animRecolor.opacity)
+        ? Math.max(0.2, Math.min(1.0, animRecolor.opacity))
+        : 1;
+    const vfxFlipX = animRecolor?.flipX === true ? -1 : 1;
+    const vfxFlipY = animRecolor?.flipY === true ? -1 : 1;
+    const vfxAdditive = animRecolor?.additive === true;
 
     playbackTween = globalScene.tweens.addCounter({
       duration: getFrameMs(3) / vfxSpeed,
@@ -1258,17 +1269,22 @@ export abstract class BattleAnim {
 
             const graphicFrameData = frameData.get(frame.target)!.get(graphicIndex)!; // TODO: are those bangs correct?
             moveSprite.setPosition(graphicFrameData.x, graphicFrameData.y);
-            moveSprite.setAngle(graphicFrameData.angle);
-            moveSprite.setScale(graphicFrameData.scaleX * vfxScale, graphicFrameData.scaleY * vfxScale);
+            moveSprite.setAngle(graphicFrameData.angle + vfxAngleOffset);
+            moveSprite.setScale(
+              graphicFrameData.scaleX * vfxScale * vfxFlipX,
+              graphicFrameData.scaleY * vfxScale * vfxFlipY,
+            );
 
-            moveSprite.setAlpha(frame.opacity / 255);
+            moveSprite.setAlpha((frame.opacity / 255) * vfxOpacity);
             moveSprite.setVisible(frame.visible && hasGraphicFrame);
             moveSprite.setBlendMode(
-              frame.blendType === AnimBlendType.NORMAL
-                ? Phaser.BlendModes.NORMAL
-                : frame.blendType === AnimBlendType.ADD
-                  ? Phaser.BlendModes.ADD
-                  : Phaser.BlendModes.DIFFERENCE,
+              vfxAdditive
+                ? Phaser.BlendModes.ADD
+                : frame.blendType === AnimBlendType.NORMAL
+                  ? Phaser.BlendModes.NORMAL
+                  : frame.blendType === AnimBlendType.ADD
+                    ? Phaser.BlendModes.ADD
+                    : Phaser.BlendModes.DIFFERENCE,
             );
           } else {
             const isUser = frame.target === AnimFrameTarget.USER;

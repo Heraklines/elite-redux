@@ -250,6 +250,16 @@ export interface MoveAnimRecolorSpec {
   speed?: number;
   /** VFX sprite scale multiplier (0.5..2.0, default 1). */
   scale?: number;
+  /** Extra rotation offset in degrees (-180..180, default 0). */
+  angleOffset?: number;
+  /** Overall opacity multiplier (0.2..1.0, default 1). */
+  opacity?: number;
+  /** Mirror VFX sprites horizontally (reverses slash/beam direction). */
+  flipX?: boolean;
+  /** Flip VFX sprites vertically. */
+  flipY?: boolean;
+  /** Force additive neon-energy blend mode on VFX sprites. */
+  additive?: boolean;
 }
 
 export interface MoveLearnsetAssignments {

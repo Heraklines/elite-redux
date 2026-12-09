@@ -813,7 +813,12 @@
         || rc.tint
         || rc.invert
         || (rc.speed !== undefined && Math.abs(rc.speed - 1) > 0.01)
-        || (rc.scale !== undefined && Math.abs(rc.scale - 1) > 0.01),
+        || (rc.scale !== undefined && Math.abs(rc.scale - 1) > 0.01)
+        || (rc.angleOffset && rc.angleOffset !== 0)
+        || (rc.opacity !== undefined && Math.abs(rc.opacity - 1) > 0.01)
+        || rc.flipX
+        || rc.flipY
+        || rc.additive,
     );
   }
 
@@ -854,6 +859,21 @@
     if (next.scale !== undefined && Math.abs(next.scale - 1) > 0.01) {
       clean.scale = next.scale;
     }
+    if (next.angleOffset) {
+      clean.angleOffset = next.angleOffset;
+    }
+    if (next.opacity !== undefined && Math.abs(next.opacity - 1) > 0.01) {
+      clean.opacity = next.opacity;
+    }
+    if (next.flipX) {
+      clean.flipX = true;
+    }
+    if (next.flipY) {
+      clean.flipY = true;
+    }
+    if (next.additive) {
+      clean.additive = true;
+    }
     bp[key] = Object.keys(clean).length > 0 ? clean : undefined;
   }
 
@@ -887,7 +907,8 @@
       return cached;
     }
     const m = state.movesById.get(mid);
-    const slug = moveAnimSlug(m?.name || "tackle");
+    const slugOverrides = { 216: "return", 603: "focus-energy" };
+    const slug = slugOverrides[mid] || (m?.name === "Ivory Impact" ? "bone-rush" : moveAnimSlug(m?.name || "tackle"));
     const entry = { status: "loading", anim: null, graphic: "", slug, error: "" };
     state.vfxJsonCache.set(mid, entry);
 
@@ -1102,20 +1123,25 @@
           }
           const px = baseX + (Number(f.x) || 0) * 0.55;
           const py = baseY + (Number(f.y) || 0) * 0.55;
-          const zx = ((Number(f.zoomX) || 100) / 100) * 0.72 * vfxScale * (f.mirror ? -1 : 1);
-          const zy = ((Number(f.zoomY) || 100) / 100) * 0.72 * vfxScale;
-          const alpha = Math.max(0, Math.min(1, (f.opacity ?? 255) / 255));
+          const vfxFlipX = rc?.flipX ? -1 : 1;
+          const vfxFlipY = rc?.flipY ? -1 : 1;
+          const vfxAngleOff = Number(rc?.angleOffset || 0);
+          const vfxOpacity = rc?.opacity === undefined ? 1 : Math.max(0.2, Math.min(1, Number(rc.opacity) || 1));
+          const zx = ((Number(f.zoomX) || 100) / 100) * 0.72 * vfxScale * (f.mirror ? -1 : 1) * vfxFlipX;
+          const zy = ((Number(f.zoomY) || 100) / 100) * 0.72 * vfxScale * vfxFlipY;
+          const alpha = Math.max(0, Math.min(1, ((f.opacity ?? 255) / 255) * vfxOpacity));
           if (alpha <= 0.01) {
             continue;
           }
           ctx.save();
           ctx.translate(px, py);
-          if (f.angle) {
-            ctx.rotate((-Number(f.angle) * Math.PI) / 180);
+          const totalAngle = (Number(f.angle) || 0) + vfxAngleOff;
+          if (totalAngle) {
+            ctx.rotate((-totalAngle * Math.PI) / 180);
           }
           ctx.scale(zx, zy);
           ctx.globalAlpha = alpha;
-          if (f.blendType === 1) {
+          if (f.blendType === 1 || rc?.additive) {
             ctx.globalCompositeOperation = "lighter";
           }
           drawRecoloredVfxFrame(ctx, sheet, sx, sy, cell, cell, rc);
@@ -1186,6 +1212,11 @@
     const inv = rc.invert === true;
     const scale = Number(rc.scale ?? 1);
     const speed = Number(rc.speed ?? 1);
+    const angleOffset = Number(rc.angleOffset ?? 0);
+    const opacity = Number(rc.opacity ?? 1);
+    const flipX = rc.flipX === true;
+    const flipY = rc.flipY === true;
+    const additive = rc.additive === true;
 
     const presetBtns = VFX_RECOLOR_PRESETS.map(
       pr =>
@@ -1263,9 +1294,26 @@
             ${tint ? `<button type="button" class="ms-btn is-sm is-ghost" style="padding:2px 5px" data-ms-rc-clear-tint title="Clear tint">×</button>` : ""}
           </div>
         </div>
-        <div class="ms-vfx-slider-row" style="justify-content:center">
-          <label class="ms-mini-toggle${inv ? " is-on" : ""}" style="display:inline-flex;align-items:center;gap:6px;padding:5px 9px">
-            <input type="checkbox" data-ms-rc-invert="1"${inv ? " checked" : ""} style="accent-color:#a855f7" /> Invert Colors (Void)
+        <div class="ms-vfx-slider-row">
+          <label><span>Rotation</span><span data-ms-rc-out="angleOffset">${angleOffset}°</span></label>
+          <input type="range" min="-180" max="180" step="15" value="${angleOffset}" data-ms-rc-range="angleOffset" />
+        </div>
+        <div class="ms-vfx-slider-row">
+          <label><span>Opacity</span><span data-ms-rc-out="opacity">${Math.round(opacity * 100)}%</span></label>
+          <input type="range" min="0.2" max="1" step="0.05" value="${opacity}" data-ms-rc-range="opacity" />
+        </div>
+        <div class="ms-vfx-slider-row" style="grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:center">
+          <label class="ms-mini-toggle${inv ? " is-on" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px">
+            <input type="checkbox" data-ms-rc-flag="invert"${inv ? " checked" : ""} style="accent-color:#a855f7" /> Void Invert
+          </label>
+          <label class="ms-mini-toggle${additive ? " is-on" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px">
+            <input type="checkbox" data-ms-rc-flag="additive"${additive ? " checked" : ""} style="accent-color:#34d399" /> Neon Glow
+          </label>
+          <label class="ms-mini-toggle${flipX ? " is-on" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px">
+            <input type="checkbox" data-ms-rc-flag="flipX"${flipX ? " checked" : ""} style="accent-color:#38bdf8" /> Mirror X
+          </label>
+          <label class="ms-mini-toggle${flipY ? " is-on" : ""}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px">
+            <input type="checkbox" data-ms-rc-flag="flipY"${flipY ? " checked" : ""} style="accent-color:#38bdf8" /> Flip Y
           </label>
         </div>
       </div>
@@ -3391,13 +3439,15 @@
         const out = state.rootEl.querySelector(`[data-ms-rc-out="${k}"]`);
         if (out) {
           out.textContent =
-            k === "hue"
+            k === "hue" || k === "angleOffset"
               ? `${Math.round(num)}°`
-              : k === "tintStrength"
-                ? num <= 0.01
-                  ? "Off"
-                  : `${Math.round(num * 100)}%`
-                : `${num.toFixed(2)}×`;
+              : k === "opacity"
+                ? `${Math.round(num * 100)}%`
+                : k === "tintStrength"
+                  ? num <= 0.01
+                    ? "Off"
+                    : `${Math.round(num * 100)}%`
+                  : `${num.toFixed(2)}×`;
         }
         notifyDirty();
       }
@@ -3416,9 +3466,10 @@
       }
       return true;
     }
-    if (el.dataset.msRcInvert !== undefined) {
+    if (el.dataset.msRcFlag) {
+      const fk = el.dataset.msRcFlag;
       setActiveRecolor(bp, rc => {
-        rc.invert = el.checked;
+        rc[fk] = el.checked;
       });
       notifyDirty();
       rerender();

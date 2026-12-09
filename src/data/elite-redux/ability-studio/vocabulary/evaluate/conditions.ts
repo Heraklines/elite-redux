@@ -325,12 +325,27 @@ export function resolveMoveCategory(name: string): MoveCategory | undefined {
 }
 
 export function moveIdOf(name: string): number {
-  for (const candidate of [name, constantName(name)]) {
+  const norm = constantName(name);
+  const erNorm = erAbilityKey(name);
+  for (const candidate of [name, norm, erNorm]) {
+    if (!candidate) {
+      continue;
+    }
     for (const table of [MoveId, ErMoveId] as unknown as Record<string, unknown>[]) {
       const value = Object.hasOwn(table, candidate) ? table[candidate] : undefined;
       if (typeof value === "number") {
         return value;
       }
+    }
+  }
+  // Fallback: match Move Studio custom moves registered in allMoves by display name or slug
+  for (let id = 7000; id < allMoves.length; id++) {
+    const mv = allMoves[id];
+    if (!mv?.name) {
+      continue;
+    }
+    if (constantName(mv.name) === norm || erAbilityKey(mv.name) === erNorm) {
+      return id;
     }
   }
   throw new Error(`"${name}" is not a known move`);

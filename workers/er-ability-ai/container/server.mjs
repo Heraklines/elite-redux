@@ -2396,9 +2396,17 @@ async function readMoveAssets() {
   const read = async name => JSON.parse(await readFile(`${assetDirectory}/${name}`, "utf8"));
   const moveVocabulary = await read("move-vocabulary.json");
   const animCatalog = await read("move-anim-catalog.json");
+  let borrowCatalog = [];
+  try {
+    const rawBorrow = await read("move-borrow-catalog.json");
+    borrowCatalog = Array.isArray(rawBorrow?.entries) ? rawBorrow.entries : [];
+  } catch {
+    borrowCatalog = [];
+  }
   return {
     vocabulary: moveVocabulary,
     animCatalog: Array.isArray(animCatalog?.moves) ? animCatalog.moves : [],
+    borrowCatalog,
   };
 }
 
@@ -4313,6 +4321,31 @@ function rankMoveAnimations(animCatalog, prompt, currentMove) {
   return picked.map(m => ({ id: m.id, name: m.name, type: m.type, cat: m.category, pwr: m.power }));
 }
 
+function rankBorrowableAttrs(borrowCatalog, prompt) {
+  const words = new Set(
+    String(prompt || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(/\s+/)
+      .filter(w => w.length >= 3),
+  );
+  const scored = [];
+  for (const e of borrowCatalog || []) {
+    const hay = `${e.moveName} ${e.label}`.toLowerCase();
+    let score = 0;
+    for (const w of words) {
+      if (hay.includes(w)) {
+        score += e.moveName.toLowerCase().includes(w) ? 25 : 10;
+      }
+    }
+    if (score > 0) {
+      scored.push({ e, score });
+    }
+  }
+  scored.sort((a, b) => b.score - a.score || a.e.moveId - b.e.moveId);
+  return scored.slice(0, 32).map(x => x.e);
+}
+
 function movePlanSchemaFor(moveAssets, battleVocab, itemAssets) {
   const mv = moveAssets.vocabulary;
   const iv = itemAssets.vocabulary;
@@ -4344,6 +4377,11 @@ function movePlanSchemaFor(moveAssets, battleVocab, itemAssets) {
       invert: { type: ["boolean", "null"] },
       speed: { type: ["number", "null"], minimum: 0.5, maximum: 2.0 },
       scale: { type: ["number", "null"], minimum: 0.5, maximum: 2.0 },
+      angleOffset: { type: ["number", "null"], minimum: -180, maximum: 180 },
+      opacity: { type: ["number", "null"], minimum: 0.2, maximum: 1.0 },
+      flipX: { type: ["boolean", "null"] },
+      flipY: { type: ["boolean", "null"] },
+      additive: { type: ["boolean", "null"] },
     },
     additionalProperties: false,
   };
@@ -4359,6 +4397,17 @@ function movePlanSchemaFor(moveAssets, battleVocab, itemAssets) {
           isCharge: { type: ["boolean", "null"] },
         },
         required: ["block"],
+        additionalProperties: false,
+      },
+      borrowedMoveAttr: {
+        type: "object",
+        properties: {
+          sourceMoveId: { type: "integer", minimum: 1, maximum: 6999 },
+          attrIndex: { type: "integer", minimum: 0, maximum: 30 },
+          isCharge: { type: ["boolean", "null"] },
+          label: { type: ["string", "null"], maxLength: 80 },
+        },
+        required: ["sourceMoveId", "attrIndex"],
         additionalProperties: false,
       },
       moveAbilityHook: {
@@ -4443,6 +4492,7 @@ function movePlanSchemaFor(moveAssets, battleVocab, itemAssets) {
           chargeAnimRecolor: recolorSchema,
           chargeText: { type: ["string", "null"], maxLength: 160 },
           nativeBlocks: { type: "array", items: { $ref: "#/$defs/nativeMoveBlock" }, maxItems: 20 },
+          borrowedAttrs: { type: "array", items: { $ref: "#/$defs/borrowedMoveAttr" }, maxItems: 8 },
           abilityHooks: { type: "array", items: { $ref: "#/$defs/moveAbilityHook" }, maxItems: 16 },
           auras: { type: "array", items: { $ref: "#/$defs/moveAura" }, maxItems: 6 },
           itemEffects: { type: "array", items: { $ref: "#/$defs/moveItemEffect" }, maxItems: 8 },
@@ -4474,6 +4524,11 @@ function moveModelPrompt(payload, moveAssets, battleVocab, itemAssets, planSchem
   const mv = moveAssets.vocabulary;
   const iv = itemAssets.vocabulary;
   const anims = rankMoveAnimations(moveAssets.animCatalog, payload.prompt, payload.currentMove);
+  const borrowHits = rankBorrowableAttrs(moveAssets.borrowCatalog, payload.prompt);
+  const heldItemRecipes = rankItemRecipes(itemAssets.catalog, payload.prompt, "held")
+    .filter(r => r.kind === "held" && Array.isArray(r.blueprint?.composition) && r.blueprint.composition.length > 0)
+    .slice(0, 6)
+    .map(r => ({ name: r.name, rules: r.blueprint.composition }));
   const safeItemCards = [...(iv.consumableEffects || []), ...(iv.passiveEffects || [])]
     .filter(e => MOVE_SAFE_ITEM_EFFECTS.has(e.id))
     .map(e => ({ id: e.id, label: e.label, params: e.params }));
@@ -4497,43 +4552,48 @@ function moveModelPrompt(payload, moveAssets, battleVocab, itemAssets, planSchem
 
   return `You are the Elite Redux / PokeRogue Move Studio AI Composer. Design a complete, creative, 100%-valid CustomMoveBlueprintV1 JSON matching MOVE PLAN SCHEMA and nothing else (no markdown, no code fences).
 
-YOU HAVE 5 POWERFUL COMPOSABLE LAYERS â€” USE ALL OF THEM FREELY TO BUILD UNIQUE, SIGNATURE, OR WACKY MOVES:
-1. LAYER 1 â€” nativeBlocks[] (91 native engine MoveAttrs):
-   - Core combat: move.drain, move.recoil, move.multi-hit, move.high-crit, move.always-crit, move.flinch, move.status (supports BURN, PARALYSIS, POISON, TOXIC, SLEEP, FREEZE, ER_FROSTBITE, ER_BLEED, CONFUSION), move.stat-stage, move.self-heal, move.priority, move.fixed-damage, move.level-damage, move.ohko, move.set-weather, move.set-terrain, move.set-hazard, move.clear-hazards, move.set-screen, move.break-screens, move.self-switch, move.force-switch, move.protect, move.substitute, move.destiny-bond, move.remove-item, move.steal-item, move.eat-berry, move.suppress-ability, move.copy-ability, move.swap-ability.
+YOU HAVE 5 POWERFUL COMPOSABLE LAYERS -- USE ALL OF THEM FREELY TO BUILD UNIQUE, SIGNATURE, OR WACKY MOVES:
+1. LAYER 1 -- nativeBlocks[] (91 native engine MoveAttrs):
+   - Core combat: move.drain, move.recoil, move.multi-hit, move.high-crit, move.always-crit, move.flinch, move.status (supports BURN, PARALYSIS, POISON, TOXIC, SLEEP, FREEZE, FROSTBITE, BLEED -- you may emit MULTIPLE move.status or move.battler-tag blocks for multi-status moves!), move.stat-stage, move.self-heal, move.priority, move.fixed-damage, move.level-damage, move.ohko, move.set-weather, move.set-terrain, move.set-hazard, move.clear-hazards, move.set-screen, move.break-screens, move.self-switch, move.force-switch, move.protect, move.substitute, move.destiny-bond, move.remove-item, move.steal-item, move.eat-berry, move.suppress-ability, move.copy-ability, move.swap-ability.
    - WACKY & CHAOTIC NATIVE BLOCKS:
      * move.adaptive-category: Automatically uses Physical if user's Atk > SpA, else Special!
-     * move.invert-stats: Topsy-Turvy â€” flips all of the target's stat stages!
-     * move.copy-stats: Psych Up â€” steals/copies the target's stat boosts!
-     * move.hp-split: Pain Split â€” equalizes user and target HP!
+     * move.invert-stats: Topsy-Turvy -- flips all of the target's stat stages!
+     * move.copy-stats: Psych Up -- steals/copies the target's stat boosts!
+     * move.hp-split: Pain Split -- equalizes user and target HP!
      * move.force-room: Activates TRICK_ROOM, INVERSE_ROOM (flips type chart!), GRAVITY, WONDER_ROOM, MAGIC_ROOM, or SWIRLY_ROOM for N turns!
-     * move.swap-field-effects: Court Change â€” swaps all hazards, screens, and Tailwind between sides!
-     * move.swap-items: Trick/Switcheroo â€” swaps held items with the target!
+     * move.swap-field-effects: Court Change -- swaps all hazards, screens, and Tailwind between sides!
+     * move.swap-items: Trick/Switcheroo -- swaps held items with the target!
      * move.change-target-type / move.add-target-type / move.copy-target-type / move.shed-type: Manipulates Pokemon types mid-battle!
      * move.weather-type / move.terrain-type / move.match-user-type / move.typeless: Dynamic or typeless damage!
      * move.bypass-redirect: Ignores Follow Me / Storm Drain / Lightning Rod!
      * move.echo-followup: Chains a bonus scripted follow-up move on hit (params: moveId, power, chance)!
-     * move.random-move: Metronome â€” calls a random move!
-     * move.copy-last-move: Mirror Move â€” echoes the target's last move!
+     * move.random-move: Metronome -- calls a random move!
+     * move.copy-last-move: Mirror Move -- echoes the target's last move!
      * move.type-effectiveness: Override effectiveness vs a specific PokemonType (e.g. Freeze-Dry style 2x vs WATER)!
    - For ChargingAttackMove / ChargingSelfStatusMove: set chargeText and optionally mark charge-turn blocks with isCharge: true (e.g. move.semi-invulnerable or move.stat-stage with isCharge: true).
    - For STATUS moves: set category="STATUS", moveClass="StatusMove" (or "SelfStatusMove" when target="USER"), power=-1.
 
-2. LAYER 3 â€” abilityHooks[] (Move-Lifecycle Ability Studio Hooks):
+2. LAYER 2 -- borrowedAttrs[] (Clone Unique Signature Move Attrs from Any Vanilla/ER Move!):
+   - When the user asks for an exotic signature mechanic that Layer 1 nativeBlocks cannot express (e.g. Foul Play, Psyshock, Flying Press, Thrash frenzy, Spirit Shackle, Throat Chop, Ceaseless Edge, Population Bomb, Dire Claw, Glaive Rush, etc.), pick an exact { sourceMoveId, attrIndex, isCharge, label } from BORROWABLE SIGNATURE MOVE ATTRS below! Prefer Layer 1 nativeBlocks whenever Layer 1 already covers it.
+
+3. LAYER 3 -- abilityHooks[] (Move-Lifecycle Ability Studio Hooks):
    - Moments:
      * Calc moments: "move.calc-power" (use powerMultiplier and/or powerAdd), "move.calc-type" (use overrideType), "move.calc-accuracy" (use overrideAccuracy: -1 for never-miss or 1..100), "move.calc-priority" (use priorityDelta: -6..6). Calc moments MUST NOT use do[].
-     * Event moments: "move.before-use", "move.on-hit", "move.on-crit", "move.on-ko", "move.on-miss" â€” MUST use do[] with event-safe Ability Studio effects (e.g. effect.stat-stage, effect.heal-percent, effect.inflict-status, effect.set-weather, effect.set-terrain, effect.add-hazard, effect.gain-charge, effect.spend-charge, effect.scripted-move, effect.add-battler-tag, effect.cure-status). NEVER put calc-only effects (like effect.multiply-power or effect.force-crit) inside event hook do[]!
+     * Event moments: "move.before-use", "move.on-hit", "move.on-crit", "move.on-ko", "move.on-miss" -- MUST use do[] with event-safe Ability Studio effects (e.g. effect.stat-stage, effect.heal-percent, effect.inflict-status, effect.set-weather, effect.set-terrain, effect.add-hazard, effect.gain-charge, effect.spend-charge, effect.scripted-move, effect.add-battler-tag, effect.cure-status). NEVER put calc-only effects (like effect.multiply-power or effect.force-crit) inside event hook do[]!
    - Optional if[] conditions use BATTLE VOCABULARY conditions (where holder = move user, other = target, move = this move).
    - Optional chance (1..100).
 
-3. LAYER 4 â€” auras[] (Timed Battle Stances / Buffs / Curses):
+3. LAYER 4 -- auras[] (Timed Battle Stances / Buffs / Curses):
    - Applies a temporary bundle of FULL V2 Ability/Item CompositionRuleV2[] to target ("user", "target", "ally", "user-side", "enemy-side", "field") for duration ("1-turn".."5-turns", "until-switch", "rest-of-battle") on trigger ("before-use", "on-hit", "on-crit", "on-ko")!
    - Perfect for signature stances, curses, marks, or field-altering forms (e.g. a 3-turn "Chrono Warp" aura that gives +1 priority to Psychic moves and reflects stat drops, or a "Vampiric Hex" curse on target that drains HP at end of turn!).
    - Every rule inside aura.rules[] MUST strictly follow BATTLE COMPOSITION RULES (valid when/if/do, chance=100 for calc.* triggers, valid slot providers & modifiers!).
+   - IMPORTANT: Inside a 1-turn "before-use" aura meant to buff this turn's strike (e.g. conditional guaranteed crit), do NOT use move.is-move with the brand-new custom move's own name -- omit move.is-move or filter by move.type / move.category instead.
+   - You can freely reuse ANY Ability Studio mechanic OR Held-Item V2 recipe (see VERIFIED HELD-ITEM RECIPES below, e.g. Assault Vest, Life Orb, Leftovers, Weakness Policy, Air Balloon, Choice Band, Magic Bounce, Fur Coat, Huge Power, Speed Boost) inside aura.rules[]!
 
-4. LAYER 5 â€” itemEffects[] (Battle-Safe Item Studio Effects):
+4. LAYER 5 -- itemEffects[] (Battle-Safe Item Studio Effects):
    - Trigger battle-safe item effects ("before-use", "on-hit", "on-crit", "on-ko") on "user", "target", or "party" (e.g. item.heal-hp-percent, item.cure-status, item.revive-percent, item.pp-restore, item.add-money, item.change-tera-type).
 
-5. ANIMATION REUSE + LIVE RECOLOR (CRITICAL â€” MAKE EVERY MOVE LOOK AMAZING!):
+5. ANIMATION REUSE + LIVE RECOLOR (CRITICAL -- MAKE EVERY MOVE LOOK AMAZING!):
    - ALWAYS choose an exciting, thematically fitting existing move ID from AVAILABLE MOVE ANIMATIONS for animSourceMoveId (never default to Pound/Tackle unless asked).
    - Use animRecolor to transform reused animations into fresh signature visuals!
      * hue (-180..180 deg): shift fire orange into emerald (+110), frost cyan (+180), cosmic violet (-80), or golden (+25).
@@ -4541,7 +4601,7 @@ YOU HAVE 5 POWERFUL COMPOSABLE LAYERS â€” USE ALL OF THEM FREELY TO BUILD U
      * brightness (0.3..2.0): brighten radiant/prism beams (1.3) or darken void/shadow attacks (0.65).
      * tint ("#rrggbb") + tintStrength (0..1): overlay a custom color wash (e.g. "#9b59ff" cosmic violet, "#ff2a5f" blood crimson, "#00f0ff" frostfire cyan, "#39ff14" toxic neon, "#ffd700" solar gold).
      * invert (boolean): true for dramatic negative-space void, time-reversal, or prismatic inversion moves!
-     * speed (0.5..2.0) & scale (0.5..2.0): make colossal anvil/meteor moves bigger & heavier (scale: 1.45, speed: 0.85) or hyper-speed blitz moves snappier (speed: 1.45).
+     * speed (0.5..2.0), scale (0.5..2.0), angleOffset (-180..180 deg), opacity (0.2..1.0 ghostly translucency), flipX / flipY (mirror direction), and additive (true for glowing neon/laser energy)!
    - If the user asks for a specific animation or color ("reuse Hyper Beam recolored void purple"), match it directly!
 
 NATIVE MOVE BLOCKS (Layer 1):
@@ -4562,6 +4622,12 @@ ${battleVocab.rules.map(line => `- ${line}`).join("\n")}
 
 BATTLE-SAFE ITEM EFFECTS (Layer 5 itemEffects[].effect):
 ${JSON.stringify(safeItemCards)}
+
+BORROWABLE SIGNATURE MOVE ATTRS (Layer 2 -- exact sourceMoveId + attrIndex pairs for exotic donor mechanics):
+${JSON.stringify(borrowHits)}
+
+VERIFIED HELD-ITEM V2 RECIPES (can be reused directly inside Layer 4 auras[].rules[]):
+${JSON.stringify(heldItemRecipes)}
 
 AVAILABLE MOVE ANIMATIONS (pick animSourceMoveId from these real move IDs):
 ${JSON.stringify(anims)}
@@ -4637,6 +4703,27 @@ function normalizeAnimRecolor(raw) {
       out.scale = sc;
     }
   }
+  if (typeof raw.angleOffset === "number" && Number.isFinite(raw.angleOffset)) {
+    const ang = Math.max(-180, Math.min(180, Math.round(raw.angleOffset)));
+    if (ang !== 0) {
+      out.angleOffset = ang;
+    }
+  }
+  if (typeof raw.opacity === "number" && Number.isFinite(raw.opacity)) {
+    const op = Math.round(Math.max(0.2, Math.min(1.0, raw.opacity)) * 100) / 100;
+    if (Math.abs(op - 1) > 0.01) {
+      out.opacity = op;
+    }
+  }
+  if (raw.flipX === true) {
+    out.flipX = true;
+  }
+  if (raw.flipY === true) {
+    out.flipY = true;
+  }
+  if (raw.additive === true) {
+    out.additive = true;
+  }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -4664,8 +4751,10 @@ function normalizeNativeMoveBlocks(list, moveVocab) {
     asleep: "SLEEP",
     frozen: "FREEZE",
     frostbite: "ER_FROSTBITE",
-    bleed: "ER_BLEED",
-    bleeding: "ER_BLEED",
+    bleed: "BLEED",
+    bleeding: "BLEED",
+    erbleed: "ER_BLEED",
+    erfrostbite: "FROSTBITE",
     attack: "ATK",
     defense: "DEF",
     specialattack: "SPATK",
@@ -5040,9 +5129,29 @@ function normalizeGeneratedMove(result, moveAssets, _battleAssets, itemAssets, c
     m.itemEffects = [];
   }
 
-  // Preserve learnsetAssignments or borrowedAttrs from currentMove if editing
-  if (currentMove?.borrowedAttrs && !m.borrowedAttrs) {
+  // Layer 2: borrowedAttrs normalization against verified borrowCatalog
+  if (Array.isArray(m.borrowedAttrs)) {
+    const validBorrow = new Map(
+      (moveAssets.borrowCatalog || []).map(b => [`${b.moveId}:${b.attrIndex}:${Boolean(b.isCharge)}`, b]),
+    );
+    m.borrowedAttrs = m.borrowedAttrs
+      .filter(b => b && typeof b === "object" && Number.isInteger(b.sourceMoveId) && Number.isInteger(b.attrIndex))
+      .map(b => {
+        const key = `${b.sourceMoveId}:${b.attrIndex}:${Boolean(b.isCharge)}`;
+        const hit = validBorrow.get(key);
+        return {
+          sourceMoveId: b.sourceMoveId,
+          attrIndex: b.attrIndex,
+          isCharge: Boolean(b.isCharge),
+          label: hit
+            ? `${hit.moveName}: ${hit.label}`
+            : String(b.label || `Move #${b.sourceMoveId} Attr #${b.attrIndex}`).slice(0, 80),
+        };
+      });
+  } else if (currentMove?.borrowedAttrs) {
     m.borrowedAttrs = currentMove.borrowedAttrs;
+  } else {
+    m.borrowedAttrs = [];
   }
   if (currentMove?.learnsetAssignments && !m.learnsetAssignments) {
     m.learnsetAssignments = currentMove.learnsetAssignments;
@@ -5086,6 +5195,22 @@ function validateGeneratedMove(result, moveAssets, battleAssets, itemAssets) {
         if (!allowed.includes(String(val))) {
           errors.push(`nativeBlocks[${i}].params.${pk}: "${val}" not in [${allowed.slice(0, 8).join(", ")}]`);
         }
+      }
+    }
+  }
+
+  // Validate Layer 2 borrowedAttrs against real deconstructed donor catalog
+  if (Array.isArray(m.borrowedAttrs) && m.borrowedAttrs.length > 0) {
+    const validBorrow = new Set(
+      (moveAssets.borrowCatalog || []).map(b => `${b.moveId}:${b.attrIndex}:${Boolean(b.isCharge)}`),
+    );
+    for (let i = 0; i < m.borrowedAttrs.length; i++) {
+      const b = m.borrowedAttrs[i];
+      const key = `${b.sourceMoveId}:${b.attrIndex}:${Boolean(b.isCharge)}`;
+      if (validBorrow.size > 0 && !validBorrow.has(key)) {
+        errors.push(
+          `borrowedAttrs[${i}]: (${b.sourceMoveId}, attrIndex=${b.attrIndex}) is not in BORROWABLE SIGNATURE MOVE ATTRS`,
+        );
       }
     }
   }

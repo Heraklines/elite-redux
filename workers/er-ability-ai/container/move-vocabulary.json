@@ -1012,6 +1012,10 @@
             {
               "value": "FROSTBITE",
               "label": "Frostbite (ER)"
+            },
+            {
+              "value": "BLEED",
+              "label": "Bleed (ER)"
             }
           ]
         },
@@ -1225,6 +1229,10 @@
             {
               "value": "ER_DRENCHED",
               "label": "Drenched (Water-type added, ER)"
+            },
+            {
+              "value": "ER_BLEED",
+              "label": "Bleed (ER — 1/8 HP chip, double on move)"
             }
           ]
         },
@@ -2226,5 +2234,5 @@
     "passive.copy-held-item",
     "passive.critical-catch"
   ],
-  "hash": "794024f9"
+  "hash": "60df29aa"
 }

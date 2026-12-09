@@ -749,21 +749,51 @@ describe("tools — dump editor SPA data", () => {
     writeFileSync("editor/data/move-vocabulary.json", moveVocabJson, "utf8");
     writeFileSync("workers/er-ability-ai/container/move-vocabulary.json", moveVocabJson, "utf8");
     writeFileSync("editor/data/move-mechanics.json", `${JSON.stringify(moveCatalog)}\n`, "utf8");
+    // Exclude un-animated Gen-7 Z-move placeholder slots (622..658) so the AI always picks real VFX assets.
     const moveAnimCatalog = {
       version: 1,
       hash: moveVocab.hash,
-      moves: moveCatalog.moves.map(m => ({
-        id: m.id,
-        name: m.name,
-        type: m.type,
-        category: m.category,
-        power: m.power,
-        isEr: m.id >= 2000,
-      })),
+      moves: moveCatalog.moves
+        .filter(m => !(m.id >= 622 && m.id <= 658) && m.name !== "return.name")
+        .map(m => ({
+          id: m.id,
+          name: m.name,
+          type: m.type,
+          category: m.category,
+          power: m.power,
+          isEr: m.id >= 2000,
+        })),
     };
     writeFileSync(
       "workers/er-ability-ai/container/move-anim-catalog.json",
       `${JSON.stringify(moveAnimCatalog)}\n`,
+      "utf8",
+    );
+    // Export Layer-2 Tier-2 signature borrowable donor attrs so the AI can reuse any vanilla/ER move's unique attr!
+    const borrowEntries: Array<{
+      moveId: number;
+      moveName: string;
+      attrIndex: number;
+      isCharge: boolean;
+      label: string;
+    }> = [];
+    for (const m of moveCatalog.moves) {
+      for (const a of m.rawAttrs || []) {
+        if (a.mappedBlock || !a.label || /no effect/i.test(a.label)) {
+          continue;
+        }
+        borrowEntries.push({
+          moveId: m.id,
+          moveName: m.name,
+          attrIndex: a.index,
+          isCharge: Boolean(a.isCharge),
+          label: a.label,
+        });
+      }
+    }
+    writeFileSync(
+      "workers/er-ability-ai/container/move-borrow-catalog.json",
+      `${JSON.stringify({ version: 1, hash: moveVocab.hash, entries: borrowEntries })}\n`,
       "utf8",
     );
 
