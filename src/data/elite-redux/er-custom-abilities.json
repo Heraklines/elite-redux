@@ -149,6 +149,185 @@
     "rules": [],
     "version": 1
   },
+  "avenger-of-the-moor": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 107,
+            "attrIndex": 1,
+            "attrType": "DodgeFirstSuperEffectiveAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 107,
+            "attrIndex": 1,
+            "attrType": "DodgeFirstSuperEffectiveAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 107,
+          "attrIndex": 1,
+          "attrType": "DodgeFirstSuperEffectiveAbAttr"
+        },
+        "key": "a107-1",
+        "prerequisiteHooks": []
+      }
+    ],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-dealt",
+            "params": {
+              "multiplier": 1.2
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "party.fainted-count",
+            "params": {
+              "cmp": "eq",
+              "n": 1
+            }
+          }
+        ],
+        "key": "one-fallen",
+        "when": {
+          "block": "calc.damage-dealt"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-dealt",
+            "params": {
+              "multiplier": 1.4
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "party.fainted-count",
+            "params": {
+              "cmp": "eq",
+              "n": 2
+            }
+          }
+        ],
+        "key": "two-fallen",
+        "when": {
+          "block": "calc.damage-dealt"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-dealt",
+            "params": {
+              "multiplier": 1.6
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "party.fainted-count",
+            "params": {
+              "cmp": "eq",
+              "n": 3
+            }
+          }
+        ],
+        "key": "three-fallen",
+        "when": {
+          "block": "calc.damage-dealt"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-dealt",
+            "params": {
+              "multiplier": 1.8
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "party.fainted-count",
+            "params": {
+              "cmp": "eq",
+              "n": 4
+            }
+          }
+        ],
+        "key": "four-fallen",
+        "when": {
+          "block": "calc.damage-dealt"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-dealt",
+            "params": {
+              "multiplier": 2
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "party.fainted-count",
+            "params": {
+              "cmp": "gte",
+              "n": 5
+            }
+          }
+        ],
+        "key": "five-fallen",
+        "when": {
+          "block": "calc.damage-dealt"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "block": "hp.full"
+          }
+        ],
+        "key": "full-hp-status-immunity",
+        "when": {
+          "block": "cancel.status-immunity"
+        }
+      }
+    ],
+    "description": "Deals 20% more move damage per fainted ally. Once per battle, dodges the first super-effective hit against the holder. Prevents status conditions at full HP.",
+    "flags": {},
+    "generation": 9,
+    "id": 20043,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Avenger of the Moor",
+    "rules": [],
+    "version": 2
+  },
   "blinding-one": {
     "componentRules": [
       {
