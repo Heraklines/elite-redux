@@ -410,8 +410,8 @@
     "cost": 3
   },
   "SPECIES_PYUKUMUKU": {
-    "cost": 4,
-    "eggTier": 1
+    "cost": 2,
+    "eggTier": 0
   },
   "SPECIES_RAGING_BOLT": {
     "cost": 6
