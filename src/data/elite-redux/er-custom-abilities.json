@@ -735,6 +735,54 @@
     "rules": [],
     "version": 2
   },
+  "horned-edge": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-power",
+            "params": {
+              "multiplier": 1.3
+            }
+          }
+        ],
+        "if": [
+          {
+            "any": [
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "HORN_BASED"
+                }
+              },
+              {
+                "block": "move.flag",
+                "params": {
+                  "flag": "SLICING_MOVE"
+                }
+              }
+            ]
+          }
+        ],
+        "key": "horn-slicing-power",
+        "when": {
+          "block": "calc.move-power"
+        }
+      }
+    ],
+    "description": "Boosts the power of horn and slicing moves by 30%.",
+    "flags": {},
+    "generation": 9,
+    "id": 20040,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Horned Edge",
+    "rules": [],
+    "version": 2
+  },
   "hot-blooded-rival": {
     "componentRules": [
       {
