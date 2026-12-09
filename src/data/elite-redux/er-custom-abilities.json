@@ -600,6 +600,124 @@
     "rules": [],
     "version": 2
   },
+  "hot-blooded-rival": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5139,
+            "attrIndex": 1,
+            "attrType": "DefenseStatSwapOnFlagAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5139,
+            "attrIndex": 1,
+            "attrType": "DefenseStatSwapOnFlagAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5139,
+          "attrIndex": 1,
+          "attrType": "DefenseStatSwapOnFlagAbAttr"
+        },
+        "key": "a5139-1",
+        "prerequisiteHooks": []
+      }
+    ],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.always-hit"
+          }
+        ],
+        "if": [
+          {
+            "block": "move.flag",
+            "params": {
+              "flag": "KICKING_MOVE"
+            }
+          }
+        ],
+        "key": "kicks-always-hit",
+        "when": {
+          "block": "calc.accuracy"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-power",
+            "params": {
+              "multiplier": 1.3
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.flag",
+            "params": {
+              "flag": "KICKING_MOVE"
+            }
+          }
+        ],
+        "key": "kick-power",
+        "when": {
+          "block": "calc.move-power"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "ATK",
+              "target": "holder"
+            }
+          },
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPD",
+              "target": "holder"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "side.is",
+            "params": {
+              "kind": "foe"
+            }
+          }
+        ],
+        "key": "ko-boost",
+        "when": {
+          "block": "event.on-ko"
+        }
+      }
+    ],
+    "description": "Kicking moves never miss, strike the foe's weaker defense, and have 1.3× power. Knocking out a foe raises Attack and Speed by one stage.",
+    "flags": {},
+    "generation": 9,
+    "id": 20037,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Hot Blooded Rival",
+    "rules": [],
+    "version": 2
+  },
   "new-ability": {
     "componentRules": [],
     "description": "Arcane Force + Psychic Surge (cannot be replaced)",
