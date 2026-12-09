@@ -409,6 +409,10 @@
   "SPECIES_POLTCHAGEIST": {
     "cost": 3
   },
+  "SPECIES_PYUKUMUKU": {
+    "cost": 4,
+    "eggTier": 1
+  },
   "SPECIES_RAGING_BOLT": {
     "cost": 6
   },
