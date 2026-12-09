@@ -202,9 +202,15 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     const mon = game.scene.getPlayerPokemon()!;
     mon.species = getPokemonSpecies(SpeciesId.SPEAROW);
     mon.formIndex = spearowReduxFormIndex();
-    gameData.setPokemonSeen(mon, false);
+    const customCount = gameData.dexData[customId].seenCount;
+    const vanillaCount = gameData.dexData[SpeciesId.SPEAROW].seenCount;
+    const totalSeen = gameData.gameStats.pokemonSeen;
+    gameData.setPokemonSeen(mon, true);
 
     expect(gameData.dexData[customId].seenAttr & DexAttr.DEFAULT_FORM).toBe(DexAttr.DEFAULT_FORM);
     expect(gameData.dexData[SpeciesId.SPEAROW].seenAttr).toBe(0n);
+    expect(gameData.dexData[customId].seenCount).toBe(customCount + 1);
+    expect(gameData.dexData[SpeciesId.SPEAROW].seenCount).toBe(vanillaCount);
+    expect(gameData.gameStats.pokemonSeen).toBe(totalSeen + 1);
   });
 });
