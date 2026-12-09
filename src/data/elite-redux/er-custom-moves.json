@@ -1,1 +1,56 @@
-{}
+{
+  "custom_move_7000": {
+    "abilityHooks": [
+      {
+        "do": [
+          {
+            "block": "effect.clear-weather",
+            "params": {
+              "keepExtreme": false
+            }
+          }
+        ],
+        "label": "Clear the sky",
+        "moment": "move.before-use"
+      }
+    ],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.4,
+      "hue": 10,
+      "saturate": 1.3,
+      "scale": 1.35,
+      "speed": 1.2,
+      "tint": "#ffffff",
+      "tintStrength": 0.7
+    },
+    "animSourceMoveId": 723,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "A heavenly beam uses the user's higher attacking stat and ignores the target's Ability. Clears weather; subsequent weather changes are cleared for the rest of battle.",
+    "flags": [
+      "IGNORE_ABILITIES"
+    ],
+    "id": 7000,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Light That Burns the Sky",
+    "nativeBlocks": [
+      {
+        "block": "move.adaptive-category",
+        "params": {}
+      }
+    ],
+    "power": 200,
+    "pp": 1,
+    "priority": 0,
+    "slug": "custom_move_7000",
+    "target": "NEAR_OTHER",
+    "type": "PSYCHIC",
+    "version": 1
+  }
+}
