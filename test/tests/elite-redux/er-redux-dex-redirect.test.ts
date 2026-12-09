@@ -247,7 +247,7 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     expect(rdx.valueReduction).toBe(2);
     expect(rdx.classicWinCount).toBe(3);
     expect(rdx.friendship).toBe(40);
-    expect(rdx.erShinyLab?.t).toBe(2);
+    expect((rdx.erShinyLab as { t?: number } | undefined)?.t).toBe(2);
     // Each bought egg move lands on the same move in the RDX list when it has it, else the same slot.
     const from = speciesEggMoves[SpeciesId.SPEAROW];
     const to = (speciesEggMoves as Record<number, number[]>)[customId] ?? [];

@@ -1,0 +1,50 @@
+/*
+ * SPDX-FileCopyrightText: 2024-2026 Pagefault Games
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Biome Market advertises "C Team": the Stats key (C) must reach the shop and open Check Team,
+// not toggle the field stat overlay. Gated behind ER_SCENARIO=1.
+
+import type { InputsController } from "#app/inputs-controller";
+import { UiInputs } from "#app/ui-inputs";
+import { Button } from "#enums/buttons";
+import { SpeciesId } from "#enums/species-id";
+import { UiMode } from "#enums/ui-mode";
+import { GameManager } from "#test/framework/game-manager";
+import { PartyUiMode } from "#ui/party-ui-handler";
+import Phaser from "phaser";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const RUN = process.env.ER_SCENARIO === "1";
+
+describe.skipIf(!RUN)("Biome Market: C opens Check Team", () => {
+  let phaserGame: Phaser.Game;
+  let game: GameManager;
+
+  beforeAll(() => {
+    phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+  beforeEach(() => {
+    game = new GameManager(phaserGame);
+  });
+  afterAll(() => {
+    phaserGame.destroy(true);
+  });
+
+  it("the Stats key is forwarded to the shop, which opens the party in check mode", async () => {
+    await game.classicMode.startBattle(SpeciesId.GARCHOMP);
+    const shop = game.scene.ui.handlers[UiMode.BIOME_SHOP];
+    vi.spyOn(game.scene.ui, "getHandler").mockReturnValue(shop);
+    const openParty = vi.spyOn(game.scene.ui, "setModeWithoutClear").mockResolvedValue(undefined as never);
+    const statOverlay = vi.spyOn(UiInputs.prototype, "buttonStats");
+
+    new UiInputs({ events: new Phaser.Events.EventEmitter() } as unknown as InputsController).buttonGoToFilter(
+      Button.STATS,
+    );
+
+    expect(openParty).toHaveBeenCalledWith(UiMode.PARTY, PartyUiMode.CHECK, -1, expect.any(Function));
+    expect(statOverlay).not.toHaveBeenCalled();
+  });
+});

@@ -5,6 +5,9 @@ import {
   initCustomItems,
   resolveCustomItemIconKey,
 } from "#data/elite-redux/item-studio/init-custom-items";
+import { modifierPool } from "#modifiers/modifier-pools";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 describe("Item Studio runtime (initCustomItems)", () => {
@@ -102,5 +105,20 @@ describe("Item Studio runtime (initCustomItems)", () => {
     expect(resolveCustomItemIconKey("i", { ...base, icon: "MINT" })).toBe("mint_atk");
     expect(resolveCustomItemIconKey("j", { ...base, icon: "MEMORY_MUSHROOM" })).toBe("big_mushroom");
     expect(resolveCustomItemIconKey("k", { ...base, icon: "GOLDEN_POKEBALL" })).toBe("pb_gold");
+  });
+
+  it("custom items in the reward pool keep their id, so the shipped Thermal Coat can be given to a mon", () => {
+    const shipped = JSON.parse(
+      readFileSync(resolve(process.cwd(), "src/data/elite-redux/er-custom-items.json"), "utf8"),
+    );
+    initCustomItems(shipped);
+    const entry = Object.values(modifierPool)
+      .flat()
+      .find(w => w.modifierType.name === "Thermal Coat");
+    expect(entry, "Thermal Coat is in the reward pool").toBeDefined();
+    expect(entry!.modifierType.id).toBe("ER_CUSTOM_NEW_HELD_ITEM");
+    expect(() =>
+      (entry!.modifierType as { newModifier: (p: unknown) => unknown }).newModifier({ id: 1 }),
+    ).not.toThrow();
   });
 });

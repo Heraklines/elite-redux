@@ -2429,7 +2429,9 @@ export class WeightedModifierType {
     maxWeight?: number | WeightedModifierTypeWeightFunc,
   ) {
     this.modifierType = modifierTypeFunc();
-    this.modifierType.id = Object.keys(modifierTypeInitObj).find(k => modifierTypeInitObj[k] === modifierTypeFunc)!; // TODO: is this bang correct?
+    // ER custom items are not in the vanilla init object: keep the id they were built with, else they can't be given.
+    this.modifierType.id =
+      Object.keys(modifierTypeInitObj).find(k => modifierTypeInitObj[k] === modifierTypeFunc) ?? this.modifierType.id;
     this.weight = weight;
     this.maxWeight = maxWeight || (weight instanceof Function ? 0 : weight);
   }

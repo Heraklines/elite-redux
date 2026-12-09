@@ -5,6 +5,7 @@ import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { Button } from "#enums/buttons";
 import { UiMode } from "#enums/ui-mode";
 import { Setting, SettingKeys, settingIndex } from "#system/settings";
+import { BiomeShopUiHandler } from "#ui/biome-shop-ui-handler";
 import { CommandUiHandler } from "#ui/command-ui-handler";
 import { openErMapOverlay } from "#ui/er-map-ui-handler";
 import { FightUiHandler } from "#ui/fight-ui-handler";
@@ -196,6 +197,8 @@ export class UiInputs {
       FunModeSelectUiHandler,
       // ER Fusion Builder: Select toggles the right panel between the preview and the moves view.
       FusionBuilderUiHandler,
+      // Biome Market: the Stats key (C) opens Check Team, as its hint says.
+      BiomeShopUiHandler,
     ];
     const uiHandler = globalScene.ui?.getHandler();
     if (whitelist.some(handler => uiHandler instanceof handler)) {
