@@ -176,6 +176,16 @@
       20014
     ]
   },
+  "SPECIES_COBALION": {
+    "ability1": 20041,
+    "ability2": 20041,
+    "hidden": 20041,
+    "innates": [
+      5297,
+      4,
+      200
+    ]
+  },
   "SPECIES_COMBEE": {
     "ability1": 155,
     "hidden": 118
