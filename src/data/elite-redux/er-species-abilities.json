@@ -629,7 +629,12 @@
   "SPECIES_TERRAKION": {
     "ability1": 20042,
     "ability2": 20042,
-    "hidden": 20042
+    "hidden": 20042,
+    "innates": [
+      5009,
+      104,
+      4
+    ]
   },
   "SPECIES_VESPIQUEN": {
     "innates": [
