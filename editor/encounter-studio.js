@@ -252,6 +252,39 @@
     },
   ];
 
+  const ES_AI_FOLLOWUP_CHIPS = [
+    {
+      label: "Make 2-Round Gauntlet",
+      prompt:
+        "Upgrade the main battle option into a 2-round Gauntlet: add a dramatic Round 2 boss wave with 50% intermission heal, status cure, and a custom V2 Battle Aura.",
+    },
+    {
+      label: "Restrict Biomes & Waves",
+      prompt:
+        "Set biomeMode to CUSTOM in Space, Abyss, and Temple between waves 60 and 150, with weightMultiplier 1.8 so it shows up noticeably there.",
+    },
+    {
+      label: "Guarantee Wave 50 & 100",
+      prompt:
+        "Configure exactWaves [50, 100] with guaranteedOnExactWaves true so this event is guaranteed to trigger on those milestone waves when requirements are met.",
+    },
+    {
+      label: "Add Shop & Key Item Loot",
+      prompt:
+        "Upgrade the victory rewards to grant a permanent +1 Reward Shop slot (modifyShop extraSlots 1) plus a Mega Bracelet or Lock Capsule (grantKeyItem).",
+    },
+    {
+      label: "Add Multi-Step Sub-Menu",
+      prompt:
+        "Add or upgrade an option into an interactive push-your-luck SUB_CHOICE multi-step menu (up to 3 loops) with rising risk and reward.",
+    },
+    {
+      label: "Add Secret Egg Move Branch",
+      prompt:
+        "Add a DEFAULT_OR_SPECIAL secret branch requiring a Dragon or Fairy party member that teaches a real random Egg Move (grantRandomEggMove) and boosts IVs.",
+    },
+  ];
+
   const esAi = {
     prompt: "",
     busy: false,
@@ -259,7 +292,16 @@
     error: "",
     lastSummary: "",
     abortController: null,
+    threads: {},
   };
+
+  function getAiThread(slug) {
+    const key = slug || "__gallery__";
+    if (!esAi.threads[key]) {
+      esAi.threads[key] = [];
+    }
+    return esAi.threads[key];
+  }
 
   let baseline = {};
   let current = {};
@@ -841,6 +883,9 @@
       if (b.twists?.battleAuras?.length > 0) {
         twists.push(`${b.twists.battleAuras.length} Aura${b.twists.battleAuras.length === 1 ? "" : "s"}`);
       }
+      if (b.gauntlet?.length > 0) {
+        twists.push(`${b.gauntlet.length + 1}R Gauntlet`);
+      }
       sim.log.push(`⚔ Battle: ${humanize(b.kind)}${twists.length > 0 ? ` (${twists.join(", ")})` : ""}`);
       if (b.onWinKO) {
         sim.log.push("  ↳ On Win (KO): Victory rewards / effects");
@@ -993,6 +1038,14 @@
         return `⚡ +${fx.stages || 1} ${fx.stat || "ATK"} (${fx.waves || 5}w)`;
       case "applyRunAura":
         return `🌌 Aura: ${fx.name || "Custom"}`;
+      case "modifyShop":
+        return `🏪 Shop +${fx.extraSlots || 1} slot${fx.waves ? ` (${fx.waves}w)` : ""}`;
+      case "grantRandomEggMove":
+        return "🥚 Random Egg Move";
+      case "grantKeyItem":
+        return `🔑 ${humanize(fx.itemKey || "SHINY_CHARM")}`;
+      case "tradePokemon":
+        return `🔄 Trade → ${fx.varRef ? t(`{{${fx.varRef}}}`) : speciesName(fx.speciesId || 133)}`;
       default:
         return humanize(fx.kind);
     }
@@ -1150,23 +1203,68 @@
       return "";
     }
     const hasCurrent = Boolean(enc);
-    const chipsHtml = ES_AI_CHIPS.map(
-      (c, i) =>
-        `<button type="button" class="es-ai-chip" data-es-ai-chip="${i}" ${esAi.busy ? "disabled" : ""}>✨ ${esc(c.label)}</button>`,
-    ).join("");
+    const thread = hasCurrent ? getAiThread(enc.slug) : getAiThread("__gallery__");
+    const chips = hasCurrent ? ES_AI_FOLLOWUP_CHIPS : ES_AI_CHIPS;
+    const chipsHtml = chips
+      .map(
+        (c, i) =>
+          `<button type="button" class="es-ai-chip" data-es-ai-chip="${i}" data-es-ai-chip-ctx="${hasCurrent ? "edit" : "new"}" ${esAi.busy ? "disabled" : ""}>✨ ${esc(c.label)}</button>`,
+      )
+      .join("");
+
+    const threadHtml =
+      thread.length > 0
+        ? `
+      <div class="es-ai-thread" data-es-ai-thread="1">
+        ${thread
+          .map((m, mi) => {
+            if (m.role === "user") {
+              return `
+              <div class="es-ai-msg is-user">
+                <span class="es-ai-msg-role">You</span>
+                <div class="es-ai-msg-text">${esc(m.text)}</div>
+              </div>`;
+            }
+            const changes = Array.isArray(m.changeSummary) ? m.changeSummary : [];
+            return `
+              <div class="es-ai-msg is-ai">
+                <div class="es-ai-msg-head">
+                  <span class="es-ai-msg-role">✨ AI Director</span>
+                  ${
+                    hasCurrent && m.snapshotBefore
+                      ? `<button type="button" class="es-ai-revert-btn" data-es-ai-revert="${mi}" title="Revert encounter to state before this AI turn">↺ Revert</button>`
+                      : ""
+                  }
+                </div>
+                <div class="es-ai-msg-text">${esc(m.text)}</div>
+                ${
+                  changes.length > 0
+                    ? `<div class="es-ai-changes">${changes.map(ch => `<span class="es-ai-change-pill">✓ ${esc(ch)}</span>`).join("")}</div>`
+                    : ""
+                }
+              </div>`;
+          })
+          .join("")}
+      </div>`
+        : "";
+
     return `
       <div class="es-ai-bar">
         <div class="es-ai-head">
-          <h3>✨ AI Mystery Event Director <span class="es-ai-badge">Cross-Studio V2 Auras · Mirror · Rental · Factions</span></h3>
-          <span class="es-muted">Describe any roguelike event, boss gimmick, faction chain, or twist — press Enter to forge!</span>
+          <h3>✨ AI Mystery Event Director <span class="es-ai-badge">Multi-Turn Chat · V2 Auras · Gauntlets · Spawn Controls</span></h3>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="es-muted">${hasCurrent ? "Keep talking to iterate & refine this event — every turn is undoable!" : "Describe any event, boss gimmick, biome/wave spawn rule, or faction chain"}</span>
+            ${thread.length > 0 ? `<button type="button" class="es-btn is-sm" data-es-ai-clear="1" ${esAi.busy ? "disabled" : ""}>Clear Chat</button>` : ""}
+          </div>
         </div>
+        ${threadHtml}
         <div class="es-ai-row">
-          <input type="text" class="es-ai-input" data-es-ai-input="1" value="${esc(esAi.prompt)}" placeholder="${hasCurrent ? "Describe edits to this event (e.g. 'Add a secret Ghost option & blood-red tint') or forge a brand-new one…" : "Describe a Mystery Event (e.g. 'Crimson boss with turn-end Speed aura, Inverse Room & Voucher reward')…"}" ${esAi.busy ? "disabled" : ""} />
+          <input type="text" class="es-ai-input" data-es-ai-input="1" value="${esc(esAi.prompt)}" placeholder="${hasCurrent ? "Continue the conversation… (e.g. 'Add a 2-round gauntlet, only spawn in Volcano waves 60-150, reward Extra Shop Slot')" : "Describe a Mystery Event (e.g. 'Crimson boss in Space/Temple waves 50-150 with V2 auras & Voucher reward')…"}" ${esAi.busy ? "disabled" : ""} />
           ${
             esAi.busy
               ? `<button type="button" class="es-btn is-danger" data-es-ai-cancel="1">Cancel</button>`
               : hasCurrent
-                ? `<button type="button" class="es-btn is-emerald" data-es-ai-run="edit">✨ Update Current</button>
+                ? `<button type="button" class="es-btn is-emerald" data-es-ai-run="edit">💬 Send &amp; Iterate</button>
                    <button type="button" class="es-btn is-gold" data-es-ai-run="new">+ Forge New</button>`
                 : `<button type="button" class="es-btn is-emerald is-lg" data-es-ai-run="new">✨ Forge Mystery Event</button>`
           }
@@ -1174,7 +1272,6 @@
         <div class="es-ai-chips">${chipsHtml}</div>
         ${esAi.status ? `<div class="es-ai-status"><span class="es-ai-dot"></span> ${esc(esAi.status)}</div>` : ""}
         ${esAi.error ? `<div class="es-ai-err">⚠ ${esc(esAi.error)}</div>` : ""}
-        ${esAi.lastSummary && !esAi.busy && !esAi.error ? `<div class="es-ai-summary">✓ ${esc(esAi.lastSummary)}</div>` : ""}
       </div>`;
   }
 
@@ -1184,15 +1281,27 @@
     }
     const prompt = esAi.prompt.trim();
     if (prompt.length < 3) {
-      esAi.error = "Describe the Mystery Event you want to forge (at least 3 characters).";
+      esAi.error = "Describe the Mystery Event or change you want (at least 3 characters).";
       renderContent(rootEl);
       return;
     }
     const activeEnc = mode === "edit" ? getSelected() : null;
+    const prevSnapshot = activeEnc ? clone(activeEnc) : null;
+    const threadBefore = activeEnc ? getAiThread(activeEnc.slug) : [];
+    const conversationHistory = threadBefore.slice(-10).map(m => ({
+      role: m.role,
+      content:
+        m.role === "assistant" && m.changeSummary?.length > 0
+          ? `${m.text} Changes: ${m.changeSummary.join("; ")}`
+          : m.text,
+    }));
+
     esAi.busy = true;
     esAi.error = "";
     esAi.lastSummary = "";
-    esAi.status = activeEnc ? "Sending current encounter to AI Director…" : "Contacting AI Mystery Event Director…";
+    esAi.status = activeEnc
+      ? `Iterating on "${activeEnc.title}" (turn ${Math.floor(threadBefore.length / 2) + 1})…`
+      : "Contacting AI Mystery Event Director…";
     esAi.abortController = new AbortController();
     renderContent(rootEl);
 
@@ -1206,6 +1315,7 @@
         body: JSON.stringify({
           prompt,
           currentEncounter: activeEnc || undefined,
+          conversationHistory: conversationHistory.length > 0 ? conversationHistory : undefined,
         }),
         signal: esAi.abortController.signal,
       });
@@ -1284,18 +1394,36 @@
         selectedSlug = bp.slug;
       }
 
+      const targetThread = getAiThread(bp.slug);
+      targetThread.push({ role: "user", text: prompt });
+      const summaryText = finalPayload.explanation || `Forged "${bp.title}" (${(bp.options || []).length} choices).`;
+      const changeSummary = Array.isArray(finalPayload.changeSummary) ? finalPayload.changeSummary : [];
+      targetThread.push({
+        role: "assistant",
+        text: summaryText,
+        changeSummary,
+        snapshotBefore: prevSnapshot,
+      });
+
       viewMode = "workbench";
       inspectorMode = "choice";
-      activeOptionIdx = 0;
+      if (activeOptionIdx >= (bp.options || []).length) {
+        activeOptionIdx = 0;
+      }
       activeBranchCtx = "base";
       openPopover = null;
       resetSim();
 
+      esAi.prompt = "";
       esAi.busy = false;
       esAi.status = "";
       esAi.abortController = null;
-      esAi.lastSummary = finalPayload.explanation || `Forged "${bp.title}" (${(bp.options || []).length} choices).`;
+      esAi.lastSummary = summaryText;
       notifyChange(true);
+      const thr = rootEl?.querySelector("[data-es-ai-thread]");
+      if (thr) {
+        thr.scrollTop = thr.scrollHeight;
+      }
     } catch (err) {
       esAi.busy = false;
       esAi.status = "";
@@ -1549,7 +1677,20 @@
           <div class="es-field"><label>Earliest Wave</label><input type="number" min="1" max="200" data-es-path="waveRange.min" value="${esc(enc.waveRange?.min ?? 15)}" /></div>
           <div class="es-field"><label>Latest Wave</label><input type="number" min="1" max="200" data-es-path="waveRange.max" value="${esc(enc.waveRange?.max ?? 165)}" /></div>
           <div class="es-field"><label>Max Times Per Run</label><input type="number" min="1" max="99" data-es-path="maxPerRun" value="${esc(enc.maxPerRun ?? 1)}" /></div>
-        </div>`;
+        </div>
+        <div class="es-grid-2" style="margin-top:10px;">
+          <div class="es-field">
+            <label>Exact Milestone Waves (optional, comma-separated)</label>
+            <input type="text" data-es-exact-waves="1" value="${esc((enc.exactWaves || []).join(", "))}" placeholder="e.g. 50, 100, 150" />
+          </div>
+          <div class="es-field" style="justify-content:flex-end;">
+            <label class="es-inline-chk" style="margin-top:18px;">
+              <input type="checkbox" data-es-bool="guaranteedOnExactWaves" ${enc.guaranteedOnExactWaves ? "checked" : ""} />
+              ⚡ Guarantee Spawn on Exact Waves
+            </label>
+          </div>
+        </div>
+        <div class="es-muted" style="margin-top:6px;">Tip: Toggle <strong>● Live in Pool</strong> in the top bar (and Commit &amp; Deploy) so this encounter spawns in real runs! Drafts only launch via <strong>▶ Test Live in Staging</strong>.</div>`;
     } else if (openPopover === "biomes") {
       title = "Where Can This Encounter Spawn?";
       body = `
@@ -1774,6 +1915,7 @@
             .join(
               "",
             )}${builtIns.map(b => `<option value="${b.id}" ${b.id === fx.encounterId ? "selected" : ""}>${esc(b.label)}</option>`).join("")}</select>
+          <input type="text" class="es-inline-txt" style="width:120px;" data-es-path="${p}.encounterSlug" value="${esc(fx.encounterSlug || "")}" placeholder="or custom-slug" />
           <input type="number" class="es-inline-num" min="1" max="100" data-es-path="${p}.spawnPercent" value="${esc(fx.spawnPercent ?? 60)}" /><span>%</span>`;
         break;
       }
@@ -1879,6 +2021,52 @@
           </select>
           <span class="es-aura-rule-chip">${(fx.rules || []).length} V2 rule${(fx.rules || []).length === 1 ? "" : "s"}</span>`;
         break;
+      case "modifyShop":
+        sentence = `<span>🏪 Shop</span>
+          <label class="es-muted">+Slots <input type="number" class="es-inline-num" min="0" max="3" data-es-path="${p}.extraSlots" value="${esc(fx.extraSlots ?? 1)}" /></label>
+          <label class="es-muted">Waves (0=perm) <input type="number" class="es-inline-num" min="0" max="25" data-es-path="${p}.waves" value="${esc(fx.waves ?? 0)}" /></label>
+          <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.healDiscount" ${fx.healDiscount ? "checked" : ""} /> Heal Disc.</label>
+          <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.moneyInterest" ${fx.moneyInterest ? "checked" : ""} /> Interest</label>`;
+        break;
+      case "grantRandomEggMove":
+        sentence = `<span>🥚 Teach real species Egg Move to</span> ${targetSel}`;
+        break;
+      case "grantKeyItem":
+        sentence = `<span>🔑 Grant Key Item</span>
+          <select class="es-mini-sel" data-es-path="${p}.itemKey">
+            ${[
+              "MEGA_BRACELET",
+              "TERA_ORB",
+              "DYNAMAX_BAND",
+              "DNA_SPLICERS",
+              "LOCK_CAPSULE",
+              "SHINY_CHARM",
+              "ABILITY_CHARM",
+              "CATCHING_CHARM",
+              "HEALING_CHARM",
+              "EXP_CHARM",
+              "SUPER_EXP_CHARM",
+              "AMULET_COIN",
+              "GOLDEN_POKEBALL",
+              "MAP",
+            ]
+              .map(
+                k =>
+                  `<option value="${k}" ${(fx.itemKey || "MEGA_BRACELET") === k ? "selected" : ""}>${humanize(k)}</option>`,
+              )
+              .join("")}
+          </select>`;
+        break;
+      case "tradePokemon": {
+        const label = fx.varRef ? `Rolled {{${fx.varRef}}}` : speciesName(fx.speciesId ?? 133);
+        sentence = `<span>🔄 Trade chosen/lead mon for</span>
+          <button type="button" class="es-visual-chip" data-es-pick="species" data-es-pick-path="${p}.speciesId" data-es-pick-var-path="${p}.varRef" data-es-pick-vars="${esc(monVars.join(","))}">
+            ${fx.varRef ? "🎲" : P().pokemonSpriteHtml(speciesById.get(fx.speciesId ?? 133), fx.speciesId ?? 133, 24, Boolean(fx.shiny))}
+            <span>${esc(label)}</span>
+          </button>
+          <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.shiny" ${fx.shiny ? "checked" : ""} /> Shiny</label>`;
+        break;
+      }
       default:
         sentence = `<span>${esc(humanize(fx.kind))}</span> ${fx.kind === "removePickedPokemon" ? "" : targetSel}`;
     }
@@ -2264,6 +2452,42 @@
                             .join("")
                     }
                   </div>
+                  <div class="es-twist-box">
+                    <div class="es-sub-head">
+                      <span>🔥 Multi-Round Gauntlet (${(branch.battle.gauntlet || []).length} follow-up round${(branch.battle.gauntlet || []).length === 1 ? "" : "s"})</span>
+                      ${(branch.battle.gauntlet || []).length < 3 ? `<button type="button" class="es-btn is-sm is-gold" data-es-gauntlet-add="${esc(branchPath)}.battle.gauntlet">+ Add Round</button>` : ""}
+                    </div>
+                    ${
+                      (branch.battle.gauntlet || []).length === 0
+                        ? `<div class="es-empty-note">Single battle. Add up to 3 back-to-back Gauntlet boss rounds (with optional intermission heal &amp; V2 auras)!</div>`
+                        : (branch.battle.gauntlet || [])
+                            .map(
+                              (gw, gi) => `
+                          <div class="es-gauntlet-card">
+                            <div class="es-aura-top">
+                              <span class="es-pill tier-ROGUE">Round ${gi + 2}</span>
+                              <input type="text" class="es-inline-txt" style="flex:1;" data-es-path="${branchPath}.battle.gauntlet.${gi}.label" value="${esc(gw.label || `Round ${gi + 2}`)}" />
+                              <label class="es-muted">Heal% <input type="number" class="es-inline-num" min="0" max="100" data-es-path="${branchPath}.battle.gauntlet.${gi}.healBetweenRoundsPercent" value="${esc(gw.healBetweenRoundsPercent ?? 50)}" /></label>
+                              <button type="button" class="es-icon-del" data-es-arr-rem="${branchPath}.battle.gauntlet" data-es-idx="${gi}">✕</button>
+                            </div>
+                            <div class="es-chip-grid" style="margin-top:4px;">
+                              ${(gw.enemies || [])
+                                .map(
+                                  (ge, gei) => `
+                                <button type="button" class="es-visual-chip" data-es-pick="species" data-es-pick-path="${branchPath}.battle.gauntlet.${gi}.enemies.${gei}.speciesId">
+                                  ${P().pokemonSpriteHtml(speciesById.get(ge.speciesId ?? 487), ge.speciesId ?? 487, 22, Boolean(ge.shiny))}
+                                  <span>${esc(speciesName(ge.speciesId ?? 487))}</span>
+                                </button>`,
+                                )
+                                .join("")}
+                              ${(gw.battleAuras || []).map(a => `<span class="es-aura-rule-chip">🌌 ${esc(a.name)}</span>`).join("")}
+                            </div>
+                          </div>`,
+                            )
+                            .join("")
+                    }
+                  </div>
+
                   <div class="es-grid-2" style="margin-top:6px;">
                     <div class="es-field"><label>Victory (KO) Loot Tier</label>
                       <select data-es-tier-arr="${branchPath}.battle.onWinKO.rewards.guaranteedTiers">
@@ -2579,7 +2803,7 @@
             <span class="es-dot tier-${esc(enc.tier)}"></span> ${esc(humanize(enc.tier))} · ${enc.weightMultiplier ?? 1}× ▾
           </button>
           <button type="button" class="es-rib-pill ${openPopover === "waves" ? "is-open" : ""}" data-es-pop="waves">
-            Waves ${enc.waveRange?.min ?? 15}–${enc.waveRange?.max ?? 165} · Max ${enc.maxPerRun ?? 1}/run ▾
+            ${enc.exactWaves?.length > 0 ? `${enc.guaranteedOnExactWaves ? "⚡ " : ""}Waves ${enc.exactWaves.join(",")}` : `Waves ${enc.waveRange?.min ?? 15}–${enc.waveRange?.max ?? 165}`} · Max ${enc.maxPerRun ?? 1}/run ▾
           </button>
           <button type="button" class="es-rib-pill ${openPopover === "biomes" ? "is-open" : ""}" data-es-pop="biomes">
             🗺 ${esc(biomeLabel)} ▾
@@ -2881,6 +3105,18 @@
     if (kind === "tempBattleBoost") {
       return { kind, stat: "ATK", stages: 1, waves: 5 };
     }
+    if (kind === "modifyShop") {
+      return { kind, extraSlots: 1, waves: 0, healDiscount: false };
+    }
+    if (kind === "grantRandomEggMove") {
+      return { kind, target: "LEAD" };
+    }
+    if (kind === "grantKeyItem") {
+      return { kind, itemKey: "MEGA_BRACELET" };
+    }
+    if (kind === "tradePokemon") {
+      return { kind, speciesId: 133, levelOffset: 0, boostIvs: 5 };
+    }
     if (kind === "applyRunAura") {
       return {
         kind,
@@ -2999,20 +3235,44 @@
     }
 
     const el = e.target.closest(
-      "[data-es-ai-run],[data-es-ai-cancel],[data-es-ai-chip],[data-es-toggle-mirror],[data-es-rental-add],[data-es-toggle-pstart],[data-es-clear-path],[data-es-new],[data-es-clone-archetype],[data-es-open],[data-es-dup-slug],[data-es-del-slug],[data-es-back-gallery],[data-es-toggle-enabled],[data-es-test-staging],[data-es-pop],[data-es-pop-close],[data-es-set-tier],[data-es-set-bmode],[data-es-toggle-biome],[data-es-toggle-arr],[data-es-add-actor],[data-es-insp],[data-es-hud-opt],[data-es-story-opt],[data-es-opt-add],[data-es-opt-del],[data-es-set-picker],[data-es-set-outcome],[data-es-branch-ctx],[data-es-rng-add],[data-es-sub-add],[data-es-insert-token],[data-es-dialogue-add],[data-es-dialogue-del],[data-es-fx-del],[data-es-battle-toggle],[data-es-set-bkind],[data-es-enemy-add],[data-es-enemy-del],[data-es-toggle-bool],[data-es-toggle-arena-tag],[data-es-rewards-toggle],[data-es-arr-rem],[data-es-req-add],[data-es-req-del],[data-es-var-add],[data-es-var-del],[data-es-select-actor],[data-es-actor-del],[data-es-set-cue],[data-es-pick],[data-es-sim-reset],[data-es-sim-preset],[data-es-sim-next-intro],[data-es-sim-opt],[data-es-sim-force-rng],[data-es-sim-sub],[data-es-jump-err]",
+      "[data-es-ai-run],[data-es-ai-cancel],[data-es-ai-chip],[data-es-ai-revert],[data-es-ai-clear],[data-es-gauntlet-add],[data-es-toggle-mirror],[data-es-rental-add],[data-es-toggle-pstart],[data-es-clear-path],[data-es-new],[data-es-clone-archetype],[data-es-open],[data-es-dup-slug],[data-es-del-slug],[data-es-back-gallery],[data-es-toggle-enabled],[data-es-test-staging],[data-es-pop],[data-es-pop-close],[data-es-set-tier],[data-es-set-bmode],[data-es-toggle-biome],[data-es-toggle-arr],[data-es-add-actor],[data-es-insp],[data-es-hud-opt],[data-es-story-opt],[data-es-opt-add],[data-es-opt-del],[data-es-set-picker],[data-es-set-outcome],[data-es-branch-ctx],[data-es-rng-add],[data-es-sub-add],[data-es-insert-token],[data-es-dialogue-add],[data-es-dialogue-del],[data-es-fx-del],[data-es-battle-toggle],[data-es-set-bkind],[data-es-enemy-add],[data-es-enemy-del],[data-es-toggle-bool],[data-es-toggle-arena-tag],[data-es-rewards-toggle],[data-es-arr-rem],[data-es-req-add],[data-es-req-del],[data-es-var-add],[data-es-var-del],[data-es-select-actor],[data-es-actor-del],[data-es-set-cue],[data-es-pick],[data-es-sim-reset],[data-es-sim-preset],[data-es-sim-next-intro],[data-es-sim-opt],[data-es-sim-force-rng],[data-es-sim-sub],[data-es-jump-err]",
     );
     if (!el) {
       return false;
     }
 
     if (el.dataset.esAiChip !== undefined) {
-      const chip = ES_AI_CHIPS[Number(el.dataset.esAiChip)];
+      const pool = el.dataset.esAiChipCtx === "edit" ? ES_AI_FOLLOWUP_CHIPS : ES_AI_CHIPS;
+      const chip = pool[Number(el.dataset.esAiChip)];
       if (chip) {
         esAi.prompt = chip.prompt;
         esAi.error = "";
         renderContent(rootEl);
         const inp = rootEl?.querySelector("[data-es-ai-input]");
         inp?.focus();
+      }
+      return true;
+    }
+    if (el.dataset.esAiClear) {
+      const cur = getSelected();
+      const key = cur ? cur.slug : "__gallery__";
+      esAi.threads[key] = [];
+      esAi.error = "";
+      renderContent(rootEl);
+      return true;
+    }
+    if (el.dataset.esAiRevert !== undefined) {
+      const cur = getSelected();
+      if (cur) {
+        const thread = getAiThread(cur.slug);
+        const idx = Number(el.dataset.esAiRevert);
+        const msg = thread[idx];
+        if (msg?.snapshotBefore) {
+          current[cur.slug] = clone(msg.snapshotBefore);
+          thread.splice(Math.max(0, idx - 1));
+          resetSim();
+          notifyChange(true);
+        }
       }
       return true;
     }
@@ -3355,6 +3615,21 @@
       notifyChange(true);
       return true;
     }
+    if (el.dataset.esGauntletAdd) {
+      const arr = getByPath(enc, el.dataset.esGauntletAdd) || [];
+      if (arr.length < 3) {
+        arr.push({
+          label: `Round ${arr.length + 2}: Boss Phase`,
+          healBetweenRoundsPercent: 50,
+          cureStatusBetweenRounds: true,
+          kind: "BOSS",
+          enemies: [{ speciesId: 487, isBoss: true, bossSegments: 3, levelOffset: 1 }],
+        });
+        setByPath(enc, el.dataset.esGauntletAdd, arr);
+        notifyChange(true);
+      }
+      return true;
+    }
     if (el.dataset.esToggleMirror) {
       const tw = getByPath(enc, el.dataset.esToggleMirror) || {};
       if (tw.mirrorPlayerParty) {
@@ -3563,6 +3838,24 @@
 
     if (el.dataset.esAiInput !== undefined) {
       esAi.prompt = el.value;
+      return true;
+    }
+    if (el.dataset.esExactWaves !== undefined) {
+      const cur = getSelected();
+      if (cur && e.type === "change") {
+        const nums = el.value
+          .split(/[^0-9]+/)
+          .map(x => Number(x))
+          .filter(n => Number.isInteger(n) && n >= 1 && n <= 200);
+        const clean = Array.from(new Set(nums))
+          .sort((a, b) => a - b)
+          .slice(0, 20);
+        cur.exactWaves = clean.length > 0 ? clean : undefined;
+        if (!cur.exactWaves) {
+          cur.guaranteedOnExactWaves = false;
+        }
+        notifyChange(true);
+      }
       return true;
     }
     if (el.dataset.esGallerySearch !== undefined) {

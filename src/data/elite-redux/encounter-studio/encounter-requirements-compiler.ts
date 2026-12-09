@@ -135,6 +135,21 @@ function compileMoveGroup(group: MoveGroupKey, minCount: number, invert: boolean
   }
 }
 
+/** Scene requirement restricting spawn to an explicit allowlist of wave numbers. */
+export class ExactWaveRequirement extends EncounterSceneRequirement {
+  private readonly waves: ReadonlySet<number>;
+
+  constructor(waves: readonly number[]) {
+    super();
+    this.waves = new Set(waves);
+  }
+
+  override meetsRequirement(): boolean {
+    const wave = globalScene.currentBattle?.waveIndex ?? 0;
+    return this.waves.has(wave);
+  }
+}
+
 /** Scene requirement checking a persisted run-memory flag in MysteryEncounterSaveData.runFlags. */
 class RunFlagRequirement extends EncounterSceneRequirement {
   private readonly key: string;

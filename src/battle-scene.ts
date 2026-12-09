@@ -53,6 +53,7 @@ import {
 } from "#data/elite-redux/coop/coop-runtime";
 import {
   consumeStagingTestEncounterOverride,
+  findGuaranteedExactWaveCustomEncounter,
   getCustomEncounterWeightMultiplier,
   getStagingTestEncounterOverride,
 } from "#data/elite-redux/encounter-studio/init-custom-encounters";
@@ -249,8 +250,8 @@ import {
 import { PokemonMove } from "#moves/pokemon-move";
 import { MysteryEncounter } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterSaveData } from "#mystery-encounters/mystery-encounter-save-data";
-import { SPLICER_MACHINE_SPAWN_PERCENT } from "#mystery-encounters/splicer-machine-encounter";
 import { allMysteryEncounters, mysteryEncountersByBiome } from "#mystery-encounters/mystery-encounters";
+import { SPLICER_MACHINE_SPAWN_PERCENT } from "#mystery-encounters/splicer-machine-encounter";
 import { dedicatedRetryKeys } from "#plugins/cache-busted-loader-plugin";
 import {
   applyErShinyLabSpriteFxTexture,
@@ -4195,7 +4196,7 @@ export class BattleScene extends SceneBase {
     // We check against modifier.type to stop a bug related to loading in a pokemon that has a form change item, which prior to some patch
     // that changed form change modifiers worked, had previously set the `type` field to null.
     // TODO: This is not the right place to check for this; it should ideally go in a session migrator.
-    if (!modifier || !modifier.type) {
+    if (!modifier?.type) {
       return false;
     }
     let success = false;
@@ -5590,6 +5591,27 @@ export class BattleScene extends SceneBase {
     if (!this.isMysteryEncounterValidForWave(battleType, waveIndex)) {
       return false;
     }
+    // Custom Encounter Studio: guaranteed exact-wave spawn check (respects biome, mode, challenges, requirements, maxPerRun)
+    const guaranteedExact = findGuaranteedExactWaveCustomEncounter(waveIndex, this.arena.biomeId, type => {
+      const cand = allMysteryEncounters[type];
+      if (!cand) {
+        return false;
+      }
+      if (cand.disallowedGameModes?.includes(this.gameMode.modeId)) {
+        return false;
+      }
+      if (cand.disallowedChallenges?.some(ch => this.gameMode.hasChallenge(ch))) {
+        return false;
+      }
+      const seenCount = this.mysteryEncounterSaveData.encounteredEvents.filter(e => e.type === type).length;
+      if (cand.maxAllowedEncounters && cand.maxAllowedEncounters > 0 && seenCount >= cand.maxAllowedEncounters) {
+        return false;
+      }
+      return cand.meetsRequirements();
+    });
+    if (guaranteedExact != null) {
+      return true;
+    }
 
     const [lowestMysteryEncounterWave, highestMysteryEncounterWave] = this.gameMode.getMysteryEncounterLegalWaves();
     // Base spawn weight is BASE_MYSTERY_ENCOUNTER_SPAWN_WEIGHT/256, and increases
@@ -5810,6 +5832,18 @@ export class BattleScene extends SceneBase {
           >= encounterCandidate.maxAllowedEncounters
       );
     };
+
+    // Custom Encounter Studio: deterministic guaranteed spawn on exact milestone waves
+    const guaranteedExactPick = findGuaranteedExactWaveCustomEncounter(
+      this.currentBattle.waveIndex,
+      this.arena.biomeId,
+      canSpawnEncounter,
+    );
+    if (guaranteedExactPick != null && allMysteryEncounters[guaranteedExactPick]) {
+      const exactEnc = new MysteryEncounter(allMysteryEncounters[guaranteedExactPick]);
+      exactEnc.populateDialogueTokensFromRequirements();
+      return exactEnc;
+    }
 
     // Fusion Builder: the Splicer Machine takes a flat share of its biomes' rolls, outside the tier weights
     // (it is left out of the tier pool below). Only rolls when it can spawn, so other runs' seeds are untouched.

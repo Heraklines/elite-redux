@@ -3,6 +3,7 @@
  */
 
 import { globalScene } from "#app/global-scene";
+import { speciesEggMoves } from "#data/balance/moves/egg-moves";
 import { allMoves, modifierTypes } from "#data/data-lists";
 import { Egg } from "#data/egg";
 import { getErCustomTrainers, resolveErCustomTrainerParty } from "#data/elite-redux/er-custom-trainers";
@@ -18,7 +19,7 @@ import type { BiomeId } from "#enums/biome-id";
 import { EggTier } from "#enums/egg-type";
 import { ModifierTier } from "#enums/modifier-tier";
 import type { MoveId } from "#enums/move-id";
-import type { MysteryEncounterType } from "#enums/mystery-encounter-type";
+import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import type { Nature } from "#enums/nature";
 import { PokeballType } from "#enums/pokeball";
 import { PokemonType } from "#enums/pokemon-type";
@@ -30,7 +31,16 @@ import { WeatherType } from "#enums/weather-type";
 import { getBiomeKey } from "#field/arena";
 import type { MysteryEncounterSpriteConfig } from "#field/mystery-encounter-intro";
 import type { PlayerPokemon, Pokemon } from "#field/pokemon";
-import { AddVoucherModifier, TempCritBoosterModifier, TempStatStageBoosterModifier } from "#modifiers/modifier";
+import {
+  AddVoucherModifier,
+  ExtraModifierModifier,
+  HealShopCostModifier,
+  MoneyInterestModifier,
+  MoneyMultiplierModifier,
+  TempCritBoosterModifier,
+  TempExtraModifierModifier,
+  TempStatStageBoosterModifier,
+} from "#modifiers/modifier";
 import type { CustomModifierSettings, PokemonHeldItemModifierType } from "#modifiers/modifier-type";
 import { getModifierTypeFuncById, ModifierType } from "#modifiers/modifier-type";
 import { PokemonMove } from "#moves/pokemon-move";
@@ -70,6 +80,7 @@ import type {
   DialogueBeat,
   EncounterEffect,
   EnemyMonBlueprint,
+  GauntletWaveBlueprint,
   MonTarget,
   PreOptionPicker,
   RewardSurfaceConfig,
@@ -84,6 +95,7 @@ export interface CustomEncounterRuntimeState {
   activeBattle?: BattleBlueprint | undefined;
   stashedParty?: PlayerPokemon[] | undefined;
   wasRentalParty?: boolean | undefined;
+  gauntletIndex?: number | undefined;
   subChoiceDepth: number;
   selectedOutcomeBattle: boolean;
 }
@@ -860,10 +872,21 @@ export async function executeEffects(
         break;
       }
       case "queueEncounter": {
-        globalScene.mysteryEncounterSaveData.queuedEncounters.push({
-          type: fx.encounterId as MysteryEncounterType,
-          spawnPercent: Math.max(1, Math.min(100, fx.spawnPercent)),
-        });
+        const slugKey = fx.encounterSlug
+          ? `ER_CUSTOM_${fx.encounterSlug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`
+          : null;
+        const slugId = slugKey
+          ? ((MysteryEncounterType as unknown as Record<string, number | undefined>)[slugKey] as
+              | MysteryEncounterType
+              | undefined)
+          : undefined;
+        const resolvedId = slugId ?? (fx.encounterId as MysteryEncounterType | undefined);
+        if (resolvedId != null && Number.isFinite(resolvedId)) {
+          globalScene.mysteryEncounterSaveData.queuedEncounters.push({
+            type: resolvedId,
+            spawnPercent: Math.max(1, Math.min(100, fx.spawnPercent)),
+          });
+        }
         break;
       }
       case "warpNextBiome": {
@@ -986,29 +1009,28 @@ export async function executeEffects(
         const waves = Math.max(1, Math.min(20, Math.round(Number(fx.waves ?? 5))));
         const stages = Math.max(1, Math.min(6, Math.round(Number(fx.stages ?? 1))));
         if (fx.stat === "CRIT") {
-          const mt = new ModifierType("ER_ENC_CRIT", "Encounter Focus", () => "dire_hit", ModifierTier.GREAT);
-          globalScene.addModifier?.(
-            new TempCritBoosterModifier(mt, waves, Math.min(3, stages)),
-            true,
-            false,
-            false,
-            true,
-          );
+          const mt = generateModifierType(modifierTypes.DIRE_HIT);
+          if (mt) {
+            globalScene.addModifier?.(
+              new TempCritBoosterModifier(mt, waves, Math.min(3, stages)),
+              true,
+              false,
+              false,
+              true,
+            );
+          }
         } else {
           const st = STAT_KEY_MAP[fx.stat] ?? Stat.ATK;
-          const mt = new ModifierType(
-            `ER_ENC_BOOST_${fx.stat}`,
-            `Encounter ${fx.stat} Boost`,
-            () => "x_attack",
-            ModifierTier.GREAT,
-          );
-          globalScene.addModifier?.(
-            new TempStatStageBoosterModifier(mt, st, waves, waves, stages),
-            true,
-            false,
-            false,
-            true,
-          );
+          const mt = generateModifierType(modifierTypes.TEMP_STAT_STAGE_BOOSTER, [st]);
+          if (mt) {
+            globalScene.addModifier?.(
+              new TempStatStageBoosterModifier(mt, st, waves, waves, stages),
+              true,
+              false,
+              false,
+              true,
+            );
+          }
         }
         break;
       }
@@ -1023,6 +1045,108 @@ export async function executeEffects(
             trigger: "before-use",
             rules: fx.rules,
           });
+        }
+        break;
+      }
+      case "modifyShop": {
+        const extra = Math.max(0, Math.min(3, Math.round(Number(fx.extraSlots ?? 0))));
+        if (extra > 0) {
+          if (fx.waves && fx.waves > 0) {
+            const w = Math.max(1, Math.min(25, Math.round(Number(fx.waves))));
+            const mt = generateModifierType(modifierTypes.SILVER_POKEBALL);
+            if (mt) {
+              globalScene.addModifier?.(new TempExtraModifierModifier(mt, w, w, extra), true, false, false, true);
+            }
+          } else {
+            const mt = generateModifierType(modifierTypes.GOLDEN_POKEBALL);
+            if (mt) {
+              globalScene.addModifier?.(new ExtraModifierModifier(mt, extra), true, false, false, true);
+            }
+          }
+        }
+        if (fx.healDiscount) {
+          const fn = resolveModifierTypeFunc("HEALING_CHARM");
+          const mt = fn ? generateModifierType(fn, [0.8]) : null;
+          if (mt) {
+            globalScene.addModifier?.(new HealShopCostModifier(mt, 0.8), true, false, false, true);
+          }
+        }
+        if (fx.moneyInterest) {
+          const fn = resolveModifierTypeFunc("COIN_CASE");
+          const mt = fn ? generateModifierType(fn) : null;
+          if (mt) {
+            globalScene.addModifier?.(new MoneyInterestModifier(mt, 1), true, false, false, true);
+          }
+        }
+        if (fx.moneyMultiplier) {
+          const mt = generateModifierType(modifierTypes.AMULET_COIN);
+          if (mt) {
+            globalScene.addModifier?.(new MoneyMultiplierModifier(mt, 1), true, false, false, true);
+          }
+        }
+        break;
+      }
+      case "grantRandomEggMove": {
+        const eggTable = speciesEggMoves as unknown as Record<number, MoveId[] | undefined>;
+        for (const mon of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          const rootId =
+            (mon.species as unknown as { getRootSpeciesId?: () => number }).getRootSpeciesId?.()
+            ?? mon.species.speciesId;
+          const pool = (eggTable[rootId] ?? eggTable[mon.species.speciesId] ?? []).filter(
+            id => id && !mon.moveset.some(m => m.moveId === id),
+          );
+          if (pool.length > 0) {
+            let pickIdx = 0;
+            try {
+              pickIdx = randSeedInt(pool.length);
+            } catch {
+              pickIdx = 0;
+            }
+            const pickedMove = pool[pickIdx];
+            if (mon.moveset.length < 4) {
+              mon.moveset.push(new PokemonMove(pickedMove));
+            } else {
+              mon.moveset[mon.moveset.length - 1] = new PokemonMove(pickedMove);
+            }
+            mon.updateInfo?.();
+          }
+        }
+        break;
+      }
+      case "grantKeyItem": {
+        const fn = resolveModifierTypeFunc(fx.itemKey);
+        const mt = fn ? generateModifierType(fn) : null;
+        if (mt) {
+          const mod = mt.newModifier();
+          if (mod) {
+            globalScene.addModifier?.(mod, true, false, false, true);
+          }
+        }
+        break;
+      }
+      case "tradePokemon": {
+        const party = globalScene.getPlayerParty();
+        const targetMon = state.pickedPokemon && party.includes(state.pickedPokemon) ? state.pickedPokemon : party[0];
+        const idx = targetMon ? party.indexOf(targetMon) : -1;
+        if (idx >= 0 && typeof globalScene.addPlayerPokemon === "function") {
+          const resolved = resolveSpeciesFromVarOrId(state, fx.speciesId, fx.varRef);
+          const species = getPokemonSpecies(resolved.speciesId);
+          const lvl = Math.max(1, (targetMon.level ?? getEncounterPokemonLevelForWave(0)) + (fx.levelOffset ?? 0));
+          const replacement = globalScene.addPlayerPokemon(species, lvl, 0, 0);
+          if (replacement) {
+            if (fx.shiny ?? resolved.isShiny) {
+              replacement.shiny = true;
+            }
+            if (fx.moveIds && fx.moveIds.length > 0) {
+              replacement.moveset = fx.moveIds.slice(0, 4).map(id => new PokemonMove(id as MoveId));
+            }
+            if (fx.boostIvs && fx.boostIvs > 0 && Array.isArray(replacement.ivs)) {
+              replacement.ivs = replacement.ivs.map(iv => Math.min(31, iv + fx.boostIvs!));
+            }
+            party.splice(idx, 1, replacement);
+            replacement.calculateStats?.();
+            replacement.updateInfo?.();
+          }
         }
         break;
       }
@@ -1174,7 +1298,14 @@ export async function launchEncounterBattle(battleCfg: BattleBlueprint, encounte
     encounter.preventGameStatsUpdates = true;
   }
 
-  if (battleCfg.onWinKO || battleCfg.onWinCatch || twists?.oneVsOneTrial || twists?.rentalParty?.length > 0) {
+  state.gauntletIndex = 0;
+  if (
+    battleCfg.onWinKO
+    || battleCfg.onWinCatch
+    || twists?.oneVsOneTrial
+    || (twists?.rentalParty?.length ?? 0) > 0
+    || (battleCfg.gauntlet?.length ?? 0) > 0
+  ) {
     encounter.continuousEncounter = true;
   }
 
@@ -1449,4 +1580,87 @@ export function applyRewardSurface(rewards: RewardSurfaceConfig | undefined, enc
   }
 
   setEncounterRewards(settings);
+}
+
+/** Launches the next follow-up wave inside a Multi-Round Gauntlet encounter without leaving the encounter. */
+export async function launchGauntletNextWave(
+  battleCfg: BattleBlueprint,
+  wave: GauntletWaveBlueprint,
+  encounter: MysteryEncounter,
+): Promise<void> {
+  const state = ensureRuntimeState(encounter);
+  if (wave.introDialogue && wave.introDialogue.length > 0) {
+    await playDialogueBeats(wave.introDialogue);
+  }
+  if (wave.healBetweenRoundsPercent && wave.healBetweenRoundsPercent > 0) {
+    const pct = Math.min(100, Math.max(1, wave.healBetweenRoundsPercent));
+    for (const p of globalScene.getPlayerParty()) {
+      if (p && !p.isFainted()) {
+        p.heal?.(Math.max(1, Math.floor((p.getMaxHp() * pct) / 100)));
+        if (wave.cureStatusBetweenRounds) {
+          p.resetStatus?.(true, false, false);
+        }
+        p.updateInfo?.();
+      }
+    }
+  }
+
+  const waveKind = wave.kind ?? battleCfg.kind ?? "BOSS";
+  const partyConfig: EnemyPartyConfig = {
+    doubleBattle: waveKind === "WILD_DOUBLE",
+    levelAdditiveModifier: battleCfg.levelAdditiveModifier ?? 0,
+  };
+  if (waveKind === "CUSTOM_TRAINER" && wave.customTrainerKey) {
+    partyConfig.trainerType = TrainerType.ACE_TRAINER;
+  } else if (waveKind === "TRAINER") {
+    partyConfig.trainerType = (wave.trainerType ?? TrainerType.ACE_TRAINER) as TrainerType;
+    if (wave.trainerFemale !== undefined) {
+      partyConfig.female = wave.trainerFemale;
+    }
+  }
+  const isBoss = waveKind === "BOSS";
+  partyConfig.pokemonConfigs = (wave.enemies ?? []).map(e => buildEnemyPokemonConfig(e, isBoss, state));
+
+  if (wave.weather != null && wave.weather !== WeatherType.NONE) {
+    globalScene.arena?.trySetWeather?.(wave.weather as WeatherType);
+  }
+  if (wave.terrain != null && wave.terrain !== TerrainType.NONE) {
+    globalScene.arena?.trySetTerrain?.(wave.terrain as TerrainType, true);
+  }
+  for (const tagEntry of wave.arenaTags ?? []) {
+    const tagType = (ArenaTagType as unknown as Record<string, ArenaTagType | undefined>)[tagEntry.tag];
+    if (tagType !== undefined) {
+      const side =
+        tagEntry.side === "PLAYER"
+          ? ArenaTagSide.PLAYER
+          : tagEntry.side === "ENEMY"
+            ? ArenaTagSide.ENEMY
+            : ArenaTagSide.BOTH;
+      globalScene.arena?.addTag?.(tagType, tagEntry.turns ?? 5, undefined, 0, side, true);
+    }
+  }
+  if (wave.bgm) {
+    try {
+      globalScene.playBgm?.(wave.bgm);
+    } catch {
+      // ignore missing bgm
+    }
+  }
+  for (const aura of wave.battleAuras ?? []) {
+    if (!Array.isArray(aura.rules) || aura.rules.length === 0) {
+      continue;
+    }
+    const side = aura.target === "player-side" ? "player" : aura.target === "enemy-side" ? "enemy" : "field";
+    applyMoveAuraToSide(side, {
+      id: `enc_gauntlet_aura_${aura.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
+      name: aura.name,
+      description: aura.description,
+      target: side === "field" ? "field" : "user-side",
+      duration: aura.duration ?? "rest-of-battle",
+      trigger: "before-use",
+      rules: aura.rules,
+    });
+  }
+
+  await initBattleWithEnemyConfig(partyConfig);
 }

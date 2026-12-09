@@ -297,7 +297,7 @@ export type EncounterEffect =
       heldItemKey?: string;
     }
   | { kind: "removePickedPokemon" }
-  | { kind: "queueEncounter"; encounterId: number; spawnPercent: number }
+  | { kind: "queueEncounter"; encounterId?: number; encounterSlug?: string; spawnPercent: number }
   | { kind: "warpNextBiome"; biomeId: number }
   | { kind: "showMessage"; speaker?: string; text: string }
   | { kind: "setRunFlag"; key: string; value: boolean | number | string }
@@ -313,7 +313,26 @@ export type EncounterEffect =
   | { kind: "addBonusType"; target: MonTarget; varRef?: string; pokemonType: number }
   | { kind: "upgradeShiny"; target: MonTarget; varRef?: string; variant?: 0 | 1 | 2 }
   | { kind: "tempBattleBoost"; stat: "ATK" | "DEF" | "SPATK" | "SPDEF" | "SPD" | "CRIT"; stages: number; waves: number }
-  | { kind: "applyRunAura"; name: string; target?: "player-side" | "field"; rules: CompositionRuleV2[] };
+  | { kind: "applyRunAura"; name: string; target?: "player-side" | "field"; rules: CompositionRuleV2[] }
+  | {
+      kind: "modifyShop";
+      extraSlots?: number;
+      waves?: number;
+      healDiscount?: boolean;
+      moneyInterest?: boolean;
+      moneyMultiplier?: boolean;
+    }
+  | { kind: "grantRandomEggMove"; target: MonTarget; varRef?: string }
+  | { kind: "grantKeyItem"; itemKey: string }
+  | {
+      kind: "tradePokemon";
+      speciesId?: number;
+      varRef?: string;
+      levelOffset?: number;
+      shiny?: boolean;
+      moveIds?: number[];
+      boostIvs?: number;
+    };
 
 // ---------------------------------------------------------------------------
 // Battle Config + Battle Twists + Split Outcomes
@@ -399,6 +418,23 @@ export interface OutcomeResolution {
   expMultiplier?: number;
 }
 
+export interface GauntletWaveBlueprint {
+  label?: string;
+  introDialogue?: DialogueBeat[];
+  healBetweenRoundsPercent?: number;
+  cureStatusBetweenRounds?: boolean;
+  kind?: "WILD_SINGLE" | "WILD_DOUBLE" | "BOSS" | "TRAINER" | "CUSTOM_TRAINER";
+  customTrainerKey?: string;
+  trainerType?: number;
+  trainerFemale?: boolean;
+  bgm?: string;
+  enemies?: EnemyMonBlueprint[];
+  weather?: number;
+  terrain?: number;
+  arenaTags?: Array<{ tag: string; side: "BOTH" | "PLAYER" | "ENEMY"; turns?: number }>;
+  battleAuras?: BattleAuraTwist[];
+}
+
 export interface BattleBlueprint {
   kind: "WILD_SINGLE" | "WILD_DOUBLE" | "BOSS" | "TRAINER" | "CUSTOM_TRAINER";
   trainerType?: number;
@@ -408,6 +444,8 @@ export interface BattleBlueprint {
   bgm?: string;
   enemies?: EnemyMonBlueprint[];
   twists?: BattleTwistsConfig;
+  /** Optional follow-up rounds (1..3 extra waves) fought back-to-back before final victory rewards! */
+  gauntlet?: GauntletWaveBlueprint[];
   onWinKO?: OutcomeResolution;
   onWinCatch?: OutcomeResolution;
   onLossOrFlee?: OutcomeResolution;
@@ -485,6 +523,10 @@ export interface CustomEncounterBlueprint {
   tier: CustomEncounterTier;
   weightMultiplier?: number;
   waveRange: { min: number; max: number };
+  /** Optional exact wave numbers where this encounter may spawn (e.g. [35, 75, 120]). */
+  exactWaves?: number[];
+  /** When true + enabled + exactWaves matches (and biome/requirements pass), forces spawn on those waves! */
+  guaranteedOnExactWaves?: boolean;
   maxPerRun: number;
   biomeMode: CustomBiomeMode;
   biomes?: number[];
@@ -540,6 +582,9 @@ function summarizeOutcomeBranch(
     }
     if (b.twists?.battleAuras?.length > 0) {
       twists.push(`${b.twists.battleAuras.length} Custom Rule${b.twists.battleAuras.length === 1 ? "" : "s"}`);
+    }
+    if (b.gauntlet?.length > 0) {
+      twists.push(`${b.gauntlet.length + 1}-Round Gauntlet`);
     }
     const suffix = twists.length > 0 ? ` (${twists.join(", ")})` : "";
     negatives.push(`(-) ${label}${suffix}`);
@@ -647,6 +692,18 @@ function summarizeOutcomeBranch(
       case "setRunFlag":
       case "incRunCounter":
         specials.push("(!) Updates Run Story / Faction");
+        break;
+      case "modifyShop":
+        positives.push("(+) Upgrade Reward Shop");
+        break;
+      case "grantRandomEggMove":
+        positives.push("(+) Learn Random Egg Move");
+        break;
+      case "grantKeyItem":
+        positives.push(`(+) Key Item: ${fx.itemKey.replace(/_/g, " ")}`);
+        break;
+      case "tradePokemon":
+        specials.push(fx.varRef ? `(!) Trade for {{${fx.varRef}}}` : "(!) Trade Party Pokémon");
         break;
       default:
         break;

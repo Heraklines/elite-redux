@@ -217,6 +217,30 @@
           title: "Apply Run-Wide Aura",
           desc: "Attach a persistent cross-studio V2 Battle Rule aura to the player side or field.",
         },
+        {
+          kind: "modifyShop",
+          icon: "🏪",
+          title: "Upgrade Reward Shop",
+          desc: "Add extra reward shop slots (permanent or timed), heal discounts, or interest.",
+        },
+        {
+          kind: "grantRandomEggMove",
+          icon: "🥚",
+          title: "Teach Random Egg Move",
+          desc: "Unlocks and teaches a real Egg Move from the Pokémon's species egg-move pool.",
+        },
+        {
+          kind: "grantKeyItem",
+          icon: "🔑",
+          title: "Grant Key Item / Charm",
+          desc: "Award Mega Bracelet, Tera Orb, DNA Splicers, Lock Capsule, Shiny Charm, etc.",
+        },
+        {
+          kind: "tradePokemon",
+          icon: "🔄",
+          title: "Trade Party Pokémon",
+          desc: "Swap the chosen or lead Pokémon for a specified/rolled species at matching level.",
+        },
       ],
     },
   ];

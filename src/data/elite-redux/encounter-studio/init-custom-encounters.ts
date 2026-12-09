@@ -126,6 +126,42 @@ export function getCustomEncounterRegistry(): ReadonlyMap<string, CustomEncounte
   return REGISTERED_BY_SLUG;
 }
 
+/** Resolve a registered custom encounter's numeric MysteryEncounterType by its slug. */
+export function resolveCustomEncounterIdBySlug(slug: string | undefined): MysteryEncounterType | null {
+  if (!slug) {
+    return null;
+  }
+  const bp = REGISTERED_BY_SLUG.get(slug);
+  return bp ? (bp.id as MysteryEncounterType) : null;
+}
+
+/**
+ * Find a live (`enabled: true`) custom encounter configured with `guaranteedOnExactWaves`
+ * whose `exactWaves` includes `waveIndex`, whose target biomes include `biomeId`, and
+ * which passes `canSpawnFn` (mode/challenge/requirements/maxPerRun).
+ */
+export function findGuaranteedExactWaveCustomEncounter(
+  waveIndex: number,
+  biomeId: BiomeId,
+  canSpawnFn: (type: MysteryEncounterType) => boolean,
+): MysteryEncounterType | null {
+  for (const bp of REGISTERED_BY_ID.values()) {
+    if (!bp.enabled || !bp.guaranteedOnExactWaves || !bp.exactWaves?.includes(waveIndex)) {
+      continue;
+    }
+    const id = bp.id as MysteryEncounterType;
+    const biomeList = mysteryEncountersByBiome.get(biomeId);
+    if (biomeList && !biomeList.includes(id)) {
+      continue;
+    }
+    if (!canSpawnFn(id)) {
+      continue;
+    }
+    return id;
+  }
+  return null;
+}
+
 function resolveTargetBiomes(bp: CustomEncounterBlueprint): BiomeId[] {
   switch (bp.biomeMode) {
     case "ANY":

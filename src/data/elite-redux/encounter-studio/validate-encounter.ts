@@ -321,6 +321,8 @@ function validateEffects(
       case "giveVoucher":
       case "giveEgg":
       case "upgradeShiny":
+      case "grantKeyItem":
+      case "modifyShop":
         hasHighReward = true;
         break;
       case "setRunFlag":
@@ -437,7 +439,7 @@ function validateOutcomeBranch(
         });
       } else {
         b.twists.battleAuras.forEach((a, ai) => {
-          if (!a || !a.name?.trim() || !Array.isArray(a.rules) || a.rules.length === 0 || a.rules.length > 12) {
+          if (!a?.name?.trim() || !Array.isArray(a.rules) || a.rules.length === 0 || a.rules.length > 12) {
             errors.push({
               severity: "error",
               code: "INVALID_BATTLE_AURA",
@@ -445,6 +447,37 @@ function validateOutcomeBranch(
               message: "Each battle aura requires a name and 1..12 V2 composition rules.",
             });
           }
+        });
+      }
+    }
+    if (b.gauntlet !== undefined) {
+      if (!Array.isArray(b.gauntlet) || b.gauntlet.length > 3) {
+        errors.push({
+          severity: "error",
+          code: "INVALID_GAUNTLET",
+          path: `${path}.battle.gauntlet`,
+          message: "Gauntlet supports up to 3 follow-up waves (4 rounds total).",
+        });
+      } else {
+        b.gauntlet.forEach((gw, gi) => {
+          if (!gw || (!gw.customTrainerKey && (!Array.isArray(gw.enemies) || gw.enemies.length === 0))) {
+            errors.push({
+              severity: "error",
+              code: "EMPTY_GAUNTLET_WAVE",
+              path: `${path}.battle.gauntlet[${gi}]`,
+              message: `Gauntlet wave #${gi + 2} requires at least 1 enemy Pokémon or a Custom Trainer.`,
+            });
+          }
+          (gw?.battleAuras ?? []).forEach((a, ai) => {
+            if (!a?.name?.trim() || !Array.isArray(a.rules) || a.rules.length === 0) {
+              errors.push({
+                severity: "error",
+                code: "INVALID_BATTLE_AURA",
+                path: `${path}.battle.gauntlet[${gi}].battleAuras[${ai}]`,
+                message: "Each gauntlet battle aura requires a name and 1..12 V2 composition rules.",
+              });
+            }
+          });
         });
       }
     }
@@ -700,6 +733,19 @@ export function validateEncounterBlueprint(bp: unknown, ctx?: EncounterValidatio
       code: "INVALID_WEIGHT",
       path: "weightMultiplier",
       message: "Weight multiplier must be between 0.25 and 3.0.",
+    });
+  }
+  if (
+    enc.exactWaves !== undefined
+    && (!Array.isArray(enc.exactWaves)
+      || enc.exactWaves.length > 20
+      || enc.exactWaves.some(w => !Number.isInteger(w) || w < 1 || w > 200))
+  ) {
+    errors.push({
+      severity: "error",
+      code: "INVALID_EXACT_WAVES",
+      path: "exactWaves",
+      message: "exactWaves must be up to 20 whole wave numbers between 1 and 200.",
     });
   }
   if (

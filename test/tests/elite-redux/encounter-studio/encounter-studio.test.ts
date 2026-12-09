@@ -10,13 +10,18 @@ import {
   executeEffects,
   restoreStashedTrialParty,
 } from "#data/elite-redux/encounter-studio/encounter-effects-runtime";
-import { compileSceneLeaf } from "#data/elite-redux/encounter-studio/encounter-requirements-compiler";
+import {
+  compileSceneLeaf,
+  ExactWaveRequirement,
+} from "#data/elite-redux/encounter-studio/encounter-requirements-compiler";
 import {
   consumeStagingTestEncounterOverride,
+  findGuaranteedExactWaveCustomEncounter,
   getCustomEncounterWeightMultiplier,
   getStagingTestEncounterOverride,
   initCustomEncounters,
   makeCustomEncounterEnumKey,
+  resolveCustomEncounterIdBySlug,
   setStagingTestEncounterOverrideForTests,
 } from "#data/elite-redux/encounter-studio/init-custom-encounters";
 import {
@@ -34,7 +39,8 @@ import {
   mysteryEncountersByBiome,
 } from "#mystery-encounters/mystery-encounters";
 import { getEncounterText, interpolateInlineDialogueTokens } from "#mystery-encounters/utils/encounter-dialogue-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import * as encounterPhaseUtils from "#mystery-encounters/utils/encounter-phase-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 function makeValidBlueprint(overrides: Partial<CustomEncounterBlueprint> = {}): CustomEncounterBlueprint {
   return {
@@ -641,6 +647,327 @@ describe("Mystery Encounter Studio v2 — Battle Auras, Mirror/Rental, Run Memor
       expect(rtState.stashedParty).toBeUndefined();
       expect(rtState.wasRentalParty).toBe(false);
     } finally {
+      initGlobalScene(prevScene as never);
+    }
+  });
+});
+
+describe("Mystery Encounter Studio Option B — Spawning, Multi-Round Gauntlets, Sub-Choices & Slug Chains", () => {
+  afterEach(() => {
+    clearAllBattleMoveAuras();
+    const enumObj = MysteryEncounterType as unknown as Record<string | number, unknown>;
+    for (const id of [40021, 40022, 40023]) {
+      const k = enumObj[id];
+      if (typeof k === "string") {
+        delete enumObj[k];
+      }
+      delete enumObj[id];
+      delete allMysteryEncounters[id as MysteryEncounterType];
+      for (const list of mysteryEncountersByBiome.values()) {
+        const idx = list.indexOf(id as MysteryEncounterType);
+        if (idx >= 0) {
+          list.splice(idx, 1);
+        }
+      }
+    }
+  });
+
+  it("enforces exactWaves, guaranteedOnExactWaves, CUSTOM biome pools, and slug-based queueEncounter chains", async () => {
+    initMysteryEncounters();
+    const prevScene = globalScene;
+    const part1 = makeValidBlueprint({
+      id: 40021,
+      slug: "syndicate-milestone-raid",
+      enabled: true,
+      biomeMode: "CUSTOM",
+      biomes: [BiomeId.VOLCANO, BiomeId.ABYSS],
+      waveRange: { min: 40, max: 160 },
+      exactWaves: [55, 115],
+      guaranteedOnExactWaves: true,
+    });
+    const part2 = makeValidBlueprint({
+      id: 40022,
+      slug: "syndicate-vault-finale",
+      enabled: true,
+      biomeMode: "ANY",
+    });
+    const draftGuaranteed = makeValidBlueprint({
+      id: 40023,
+      slug: "draft-milestone-ignored",
+      enabled: false,
+      biomeMode: "CUSTOM",
+      biomes: [BiomeId.VOLCANO],
+      exactWaves: [55],
+      guaranteedOnExactWaves: true,
+    });
+
+    const reg = initCustomEncounters({
+      "syndicate-milestone-raid": part1,
+      "syndicate-vault-finale": part2,
+      "draft-milestone-ignored": draftGuaranteed,
+    });
+    expect(reg.registered).toBe(3);
+    expect(reg.enabledInPool).toBe(2);
+    expect(reg.draftOnly).toBe(1);
+    expect(resolveCustomEncounterIdBySlug("syndicate-vault-finale")).toBe(40022);
+
+    // Biome isolation check
+    expect(mysteryEncountersByBiome.get(BiomeId.VOLCANO)).toContain(40021);
+    expect(mysteryEncountersByBiome.get(BiomeId.ABYSS)).toContain(40021);
+    expect(mysteryEncountersByBiome.get(BiomeId.FOREST)).not.toContain(40021);
+
+    // Guaranteed exact-wave spawn matcher (ignores drafts, enforces wave & biome!)
+    expect(findGuaranteedExactWaveCustomEncounter(55, BiomeId.VOLCANO, () => true)).toBe(40021);
+    expect(findGuaranteedExactWaveCustomEncounter(54, BiomeId.VOLCANO, () => true)).toBeNull();
+    expect(findGuaranteedExactWaveCustomEncounter(55, BiomeId.FOREST, () => true)).toBeNull();
+    expect(findGuaranteedExactWaveCustomEncounter(55, BiomeId.VOLCANO, () => false)).toBeNull();
+
+    // ExactWaveRequirement + slug-based queueEncounter runtime test
+    const saveData = new MysteryEncounterSaveData();
+    const mockScene = {
+      currentBattle: { waveIndex: 54, mysteryEncounter: { dialogueTokens: {} } },
+      mysteryEncounterSaveData: saveData,
+      getPlayerParty: () => [],
+    };
+    try {
+      initGlobalScene(mockScene as never);
+      const exactReq = new ExactWaveRequirement([55, 115]);
+      expect(exactReq.meetsRequirement()).toBe(false);
+      mockScene.currentBattle.waveIndex = 55;
+      expect(exactReq.meetsRequirement()).toBe(true);
+
+      await executeEffects([{ kind: "queueEncounter", encounterSlug: "syndicate-vault-finale", spawnPercent: 100 }], {
+        dialogueTokens: {},
+      } as never);
+      expect(saveData.queuedEncounters).toEqual([{ type: 40022, spawnPercent: 100 }]);
+    } finally {
+      initGlobalScene(prevScene as never);
+    }
+  });
+
+  it("executes Option B effects (modifyShop, grantRandomEggMove, grantKeyItem, tradePokemon) cleanly", async () => {
+    const prevScene = globalScene;
+    const addedMods: unknown[] = [];
+    const leadMon = {
+      id: 1,
+      level: 35,
+      species: { speciesId: 25, getRootSpeciesId: () => 172 },
+      moveset: [{ moveId: 84 }],
+      isFainted: () => false,
+      updateInfo: () => {},
+    };
+    const party: unknown[] = [leadMon];
+    const mockScene = {
+      currentBattle: { waveIndex: 50 },
+      mysteryEncounterSaveData: new MysteryEncounterSaveData(),
+      getPlayerParty: () => party,
+      addModifier: (m: unknown) => {
+        addedMods.push(m);
+        return true;
+      },
+      addPlayerPokemon: (species: unknown, level: number) => ({
+        id: 2,
+        species,
+        level,
+        shiny: false,
+        ivs: [15, 15, 15, 15, 15, 15],
+        moveset: [],
+        calculateStats: () => {},
+        updateInfo: () => {},
+      }),
+    };
+
+    try {
+      initGlobalScene(mockScene as never);
+      await executeEffects(
+        [
+          { kind: "modifyShop", extraSlots: 1, healDiscount: true, moneyInterest: true },
+          { kind: "grantRandomEggMove", target: "LEAD" },
+          { kind: "grantKeyItem", itemKey: "MEGA_BRACELET" },
+        ],
+        { dialogueTokens: {} } as never,
+      );
+
+      expect(addedMods.length).toBeGreaterThanOrEqual(4);
+      expect(leadMon.moveset.length).toBe(2);
+
+      await executeEffects([{ kind: "tradePokemon", speciesId: 133, levelOffset: 2, shiny: true, boostIvs: 10 }], {
+        dialogueTokens: {},
+      } as never);
+      const traded = party[0] as { id: number; level: number; shiny: boolean; ivs: number[] };
+      expect(traded.id).toBe(2);
+      expect(traded.level).toBe(37);
+      expect(traded.shiny).toBe(true);
+      expect(traded.ivs[0]).toBe(25);
+    } finally {
+      initGlobalScene(prevScene as never);
+    }
+  });
+
+  it("validates and advances Multi-Round Gauntlets with intermission healing, Round 2 V2 aura, and deferred party restore", async () => {
+    const prevScene = globalScene;
+    const bp = makeValidBlueprint({
+      id: 40021,
+      slug: "gauntlet-citadel-test",
+      options: [
+        {
+          id: "opt-gauntlet",
+          mode: "DEFAULT",
+          label: "Enter 2-Round Gauntlet",
+          tooltipMode: "AUTO",
+          outcome: {
+            kind: "DIRECT",
+            branch: {
+              battle: {
+                kind: "BOSS",
+                enemies: [{ speciesId: 229, isBoss: true, bossSegments: 2 }],
+                gauntlet: [
+                  {
+                    label: "Round 2 Boss",
+                    healBetweenRoundsPercent: 50,
+                    cureStatusBetweenRounds: true,
+                    kind: "BOSS",
+                    enemies: [{ speciesId: 487, isBoss: true, bossSegments: 4 }],
+                    battleAuras: [
+                      {
+                        name: "Phase Two Fury",
+                        target: "enemy-side",
+                        duration: "rest-of-battle",
+                        rules: [
+                          {
+                            key: "phase-two-fury",
+                            when: { block: "calc.move-power" },
+                            if: [],
+                            do: [{ block: "effect.multiply-power", params: { multiplier: 1.25 } }],
+                            chance: 100,
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+                onWinKO: {
+                  effects: [{ kind: "setRunFlag", key: "gauntlet.won", value: true }],
+                },
+              },
+            },
+          },
+        },
+        {
+          id: "opt-sub",
+          mode: "DEFAULT",
+          label: "Multi-Step Hub",
+          tooltipMode: "AUTO",
+          outcome: {
+            kind: "SUB_CHOICE",
+            prompt: "Push your luck?",
+            maxDepth: 2,
+            choices: [
+              {
+                label: "Draw Relic",
+                continueLoop: true,
+                resolution: { effects: [{ kind: "incRunCounter", key: "hub_draws", delta: 1 }] },
+              },
+              {
+                label: "Leave",
+                resolution: { leaveWithoutBattle: true },
+              },
+            ],
+          },
+        },
+        {
+          id: "opt-leave",
+          mode: "DEFAULT",
+          label: "Leave",
+          tooltipMode: "AUTO",
+          outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
+        },
+      ],
+    });
+
+    const val = validateEncounterBlueprint(bp);
+    expect(val.ok).toBe(true);
+    expect(deriveOptionTooltip(bp.options[0])).toContain("2-Round Gauntlet");
+
+    const compiled = compileCustomEncounter(bp);
+    let healedBy = 0;
+    let cured = false;
+    const rentalMon = {
+      id: 99,
+      isPlayer: () => true,
+      isFainted: () => false,
+      getMaxHp: () => 100,
+      heal: (amt: number) => {
+        healedBy += amt;
+      },
+      resetStatus: () => {
+        cured = true;
+      },
+      updateInfo: () => {},
+    };
+    const enemyMon = { id: 200, isPlayer: () => false };
+    const stashedReal = [{ id: 1 }, { id: 2 }];
+    const partyRef: unknown[] = [rentalMon];
+    const saveData = new MysteryEncounterSaveData();
+    const encInstance: Record<string, unknown> = {
+      dialogueTokens: {},
+      continuousEncounter: true,
+      expMultiplier: 1,
+    };
+    const rt = ensureRuntimeState(encInstance as never);
+    const battleBp = (bp.options[0].outcome as { kind: "DIRECT"; branch: { battle: unknown } }).branch.battle;
+    rt.activeBattle = battleBp as never;
+    rt.gauntletIndex = 0;
+    rt.stashedParty = stashedReal as never;
+    rt.wasRentalParty = true;
+
+    const mockScene = {
+      mysteryEncounterSaveData: saveData,
+      currentBattle: {
+        waveIndex: 55,
+        mysteryEncounter: encInstance,
+        enemyParty: [enemyMon],
+        battleSpec: 0,
+        getLevelForWave: () => 55,
+      },
+      phaseManager: {
+        prependToPhase: () => {},
+        unshiftPhase: () => {},
+        pushPhase: () => {},
+        getCurrentPhase: () => null,
+      },
+      ui: { setMode: () => Promise.resolve(), showText: () => {} },
+      arena: { trySetWeather: () => {}, trySetTerrain: () => {}, addTag: () => {} },
+      getPlayerParty: () => partyRef,
+      getEnemyParty: () => [enemyMon],
+    };
+
+    const initBattleSpy = vi.spyOn(encounterPhaseUtils, "initBattleWithEnemyConfig").mockResolvedValue(undefined);
+    const victorySpy = vi.spyOn(encounterPhaseUtils, "handleMysteryEncounterVictory").mockImplementation(() => {});
+    try {
+      initGlobalScene(mockScene as never);
+      // Round 1 won -> advances to Round 2 (heals, cures, applies Round 2 V2 aura, keeps rental stashed!)
+      await compiled.doContinueEncounter?.();
+      expect(initBattleSpy).toHaveBeenCalledTimes(1);
+      const round2Cfg = initBattleSpy.mock.calls[0]?.[0];
+      expect(round2Cfg?.pokemonConfigs?.[0]?.species?.speciesId).toBe(487);
+      expect(rt.gauntletIndex).toBe(1);
+      expect(encInstance.continuousEncounter).toBe(true);
+      expect(healedBy).toBe(50);
+      expect(cured).toBe(true);
+      expect(partyRef).toEqual([rentalMon]);
+      expect(getActiveMoveAuras(enemyMon as never).some(a => a.name === "Phase Two Fury")).toBe(true);
+      expect(saveData.runFlags["gauntlet.won"]).toBeUndefined();
+
+      // Round 2 won -> restores real party & triggers final onWinKO effects!
+      await compiled.doContinueEncounter?.();
+      expect(encInstance.continuousEncounter).toBe(false);
+      expect(partyRef).toEqual(stashedReal);
+      expect(saveData.runFlags["gauntlet.won"]).toBe(true);
+      expect(victorySpy).toHaveBeenCalledTimes(1);
+    } finally {
+      initBattleSpy.mockRestore();
+      victorySpy.mockRestore();
       initGlobalScene(prevScene as never);
     }
   });

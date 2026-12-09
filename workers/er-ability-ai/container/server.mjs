@@ -3993,11 +3993,12 @@ async function runGenerateItem(payload, emit) {
       kindHint: payload.kindHint,
     }),
   );
+  const historyMessages = (payload.conversationHistory || []).map(m => ({
+    role: m.role,
+    content: m.content,
+  }));
   const body = {
-    messages: [
-      { role: "system", content: systemContent },
-      { role: "user", content: userContent },
-    ],
+    messages: [{ role: "system", content: systemContent }, ...historyMessages, { role: "user", content: userContent }],
     temperature: 0.1,
     max_tokens: 4500,
     stream: false,
@@ -5477,6 +5478,10 @@ const ENC_VALID_EFFECT_KINDS = new Set([
   "upgradeShiny",
   "tempBattleBoost",
   "applyRunAura",
+  "modifyShop",
+  "grantRandomEggMove",
+  "grantKeyItem",
+  "tradePokemon",
 ]);
 
 function validateGenerateEncounterPayload(body) {
@@ -5490,9 +5495,22 @@ function validateGenerateEncounterPayload(body) {
   if (prompt.length > 4500) {
     throw Object.assign(new Error("Encounter description is too long (max 4,500 characters)"), { status: 400 });
   }
+  const rawHist = Array.isArray(body.conversationHistory) ? body.conversationHistory : [];
+  const conversationHistory = rawHist
+    .filter(
+      m =>
+        m
+        && typeof m === "object"
+        && (m.role === "user" || m.role === "assistant")
+        && typeof m.content === "string"
+        && m.content.trim().length > 0,
+    )
+    .slice(-12)
+    .map(m => ({ role: m.role, content: m.content.trim().slice(0, 1200) }));
   return {
     prompt,
     currentEncounter: body.currentEncounter && typeof body.currentEncounter === "object" ? body.currentEncounter : null,
+    conversationHistory,
   };
 }
 
@@ -5629,7 +5647,7 @@ function encounterModelPrompt(payload, encAssets, battleVocab, itemAssets, moveA
       ? `\nCURRENT ENCOUNTER (if the user asks to edit, refine, add a choice, or add battle rules to it, preserve untouched fields and apply the requested changes; if they ask for a brand-new event, design from scratch):\n${JSON.stringify(payload.currentEncounter)}\n`
       : "";
 
-  return `You are the Elite Redux / PokeRogue Mystery Encounter Studio AI Director. Design a rich, dramatic, 100%-valid CustomEncounterBlueprint JSON wrapped in {"explanation": string, "encounter": CustomEncounterBlueprint} and NOTHING else (no markdown, no code fences).
+  return `You are the Elite Redux / PokeRogue Mystery Encounter Studio AI Director. Design or iteratively refine a rich, dramatic, 100%-valid CustomEncounterBlueprint JSON wrapped in {"explanation": string, "changeSummary": string[], "encounter": CustomEncounterBlueprint} and NOTHING else (no markdown, no code fences).
 
 DESIGN PRINCIPLES (MAKE IT FUN, TACTICAL, AND CRISP):
 - Keep text crisp for GBA/Emerald dialogue boxes: title <= 36 chars, description <= 140 chars, query <= 60 chars, option label <= 32 chars, introDialogue 1..3 punchy beats.
@@ -5659,6 +5677,23 @@ AVAILABLE ENCOUNTER EFFECTS (34 kinds in effects[]):
   * {"kind":"upgradeShiny","target":...,"variant":0|1|2}
   * {"kind":"tempBattleBoost","stat":"ATK"|"DEF"|"SPATK"|"SPDEF"|"SPD"|"CRIT","stages":1,"waves":5}
   * {"kind":"applyRunAura","name":"...","target":"player-side"|"field","rules":[...V2 CompositionRuleV2...]}
+  * {"kind":"modifyShop","extraSlots":1,"waves":10,"healDiscount":true,"moneyInterest":false,"moneyMultiplier":false} (upgrades Reward Shop slots/discounts/interest!)
+  * {"kind":"grantRandomEggMove","target":"PICKED"|"LEAD"|"RANDOM"|"ALL_PARTY"} (teaches a real species Egg Move!)
+  * {"kind":"grantKeyItem","itemKey":"MEGA_BRACELET"|"TERA_ORB"|"DYNAMAX_BAND"|"DNA_SPLICERS"|"LOCK_CAPSULE"|"SHINY_CHARM"|"ABILITY_CHARM"|"CATCHING_CHARM"|"HEALING_CHARM"|"EXP_CHARM"|"SUPER_EXP_CHARM"|"AMULET_COIN"|"GOLDEN_POKEBALL"|"MAP"}
+  * {"kind":"tradePokemon","speciesId":<SpeciesId>,"levelOffset":0,"shiny":false,"boostIvs":8,"moveIds":[...]} (swaps picked/lead mon for a new one at matching level!)
+  * {"kind":"queueEncounter","encounterSlug":"my-followup-slug","spawnPercent":100} (chains into another custom encounter by slug OR built-in encounterId!)
+
+SPAWN & TIMING CONTROLS (YOU HAVE FULL CONTROL OVER WHERE & WHEN IT SPAWNS!):
+- tier: "COMMON" | "GREAT" | "ULTRA" | "ROGUE"
+- weightMultiplier: 0.1..5.0 (relative spawn likelihood inside its tier; higher = spawns more often)
+- waveRange: { "min": 15, "max": 170 } (earliest..latest wave window, 1..200)
+- exactWaves?: [50, 100, 150] (optional exact milestone wave numbers!)
+- guaranteedOnExactWaves?: true (when true + exactWaves matches & biome/requirements pass, FORCES the encounter to spawn deterministically on those exact waves!)
+- maxPerRun: 1..10
+- biomeMode: "ANY" | "NON_EXTREME" | "EXTREME" | "CIVILIZATION" | "HUMAN_TRANSITABLE" | "CUSTOM"
+- biomes?: [<BiomeId>, ...] (REQUIRED when biomeMode is "CUSTOM"! Pick real BiomeIds from BIOMES below — e.g. Volcano=18, Space=29, Abyss=22, Temple=25, Cave=5!)
+- sceneRequirements?: { "op": "AND"|"OR", "items": [ {"scope":"scene","kind":"weather","weathers":[...]}, {"scope":"scene","kind":"timeOfDay","times":[0..3]}, {"scope":"scene","kind":"money","amount":1000}, {"scope":"scene","kind":"partySize","min":2,"max":6}, {"scope":"scene","kind":"runFlag","key":"...","expected":true}, {"scope":"scene","kind":"runCounter","key":"...","op":">=","value":2} ] }
+- partyRequirements?: { "op": "AND"|"OR", "items": [ {"scope":"party","kind":"type","types":[...]}, {"scope":"party","kind":"species","speciesIds":[...]}, {"scope":"party","kind":"moveGroup","group":"..."} ] }
 
 CUSTOM SIGNATURE FIGHTS (battle inside OutcomeBranch):
 - kind: "WILD_SINGLE" | "WILD_DOUBLE" | "BOSS" | "TRAINER" | "CUSTOM_TRAINER"
@@ -5674,6 +5709,8 @@ CUSTOM SIGNATURE FIGHTS (battle inside OutcomeBranch):
   * 1v1 TRIAL: twists.oneVsOneTrial = true (pair with PICK_PARTY_MON or uses lead!)
   * NON-LETHAL SPAR: twists.nonLethalSpar = true (include battle.onLossOrFlee resolution!)
   * disableSwitch, catchAllowed, fleeAllowed
+- MULTI-ROUND GAUNTLET (battle.gauntlet[] — 1..3 follow-up rounds fought back-to-back before victory rewards!):
+  "gauntlet": [{ "label": "Round 2: Boss Phase", "introDialogue": [{"speaker":"Boss","text":"..."}], "healBetweenRoundsPercent": 50, "cureStatusBetweenRounds": true, "kind": "BOSS", "enemies": [{...}], "weather": <WeatherId>, "battleAuras": [...V2 CompositionRuleV2...] }]
 - Post-battle branches: onWinKO, onWinCatch, onLossOrFlee -- each with { dialogue?, effects?, rewards?: { guaranteedItemKeys?, guaranteedTiers?, fillRemaining?, pickCount?, allowReroll?, rerollMultiplier? }, expMultiplier? }
 
 STAGE & ENVIRONMENTAL DETAILS (stage):
@@ -5706,7 +5743,7 @@ ${currentBlock}
 USER REQUEST:
 ${payload.prompt}
 
-Return ONLY one valid JSON object: {"explanation": "concise 1-3 sentence design summary", "encounter": { ...CustomEncounterBlueprint... }}.`;
+Return ONLY one valid JSON object: {"explanation": "concise 1-3 sentence summary of what you built or changed", "changeSummary": ["short bullet of change 1", "short bullet of change 2"], "encounter": { ...CustomEncounterBlueprint... }}.`;
 }
 
 function walkEncounterBranches(enc, fn) {
@@ -5799,21 +5836,41 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
     .trim()
     .toUpperCase();
   enc.tier = ENC_TIERS.has(rawTier) ? rawTier : "GREAT";
-  enc.weightMultiplier = Math.max(0.1, Math.min(5, Number(enc.weightMultiplier ?? 1) || 1));
+  enc.weightMultiplier = Math.max(0.25, Math.min(3, Number(enc.weightMultiplier ?? 1) || 1));
 
   const wrMin = Math.max(1, Math.min(180, Math.round(Number(enc.waveRange?.min ?? 15) || 15)));
   const wrMax = Math.max(wrMin, Math.min(200, Math.round(Number(enc.waveRange?.max ?? 170) || 170)));
   enc.waveRange = { min: wrMin, max: wrMax };
   enc.maxPerRun = Math.max(1, Math.min(10, Math.round(Number(enc.maxPerRun ?? 1) || 1)));
 
-  const rawBm = String(enc.biomeMode || "ANY")
+  if (Array.isArray(enc.exactWaves)) {
+    const cleanW = [
+      ...new Set(enc.exactWaves.map(w => Math.round(Number(w))).filter(w => Number.isInteger(w) && w >= 1 && w <= 200)),
+    ]
+      .sort((a, b) => a - b)
+      .slice(0, 20);
+    enc.exactWaves = cleanW.length > 0 ? cleanW : undefined;
+    if (enc.exactWaves && enc.exactWaves.length > 0) {
+      enc.waveRange.min = Math.min(enc.waveRange.min, enc.exactWaves[0]);
+      enc.waveRange.max = Math.max(enc.waveRange.max, enc.exactWaves.at(-1));
+    }
+  } else {
+    enc.exactWaves = undefined;
+  }
+  enc.guaranteedOnExactWaves = Boolean(enc.guaranteedOnExactWaves && enc.exactWaves?.length > 0);
+
+  const rawBiomes = (Array.isArray(enc.biomes) ? enc.biomes : [])
+    .map(b => resolveNum(b, biomeByName, undefined))
+    .filter(b => typeof b === "number");
+  let rawBm = String(enc.biomeMode || "")
     .trim()
     .toUpperCase();
+  if ((!rawBm || rawBm === "ANY") && rawBiomes.length > 0) {
+    rawBm = "CUSTOM";
+  }
   enc.biomeMode = ENC_BIOME_MODES.has(rawBm) ? rawBm : "ANY";
   if (enc.biomeMode === "CUSTOM") {
-    enc.biomes = (Array.isArray(enc.biomes) ? enc.biomes : [])
-      .map(b => resolveNum(b, biomeByName, undefined))
-      .filter(b => typeof b === "number");
+    enc.biomes = [...new Set(rawBiomes)];
     if (enc.biomes.length === 0) {
       enc.biomeMode = "ANY";
       enc.biomes = undefined;
@@ -6075,8 +6132,47 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
           out.biomeId = resolveNum(out.biomeId, biomeByName, 5);
         }
         if (out.kind === "queueEncounter") {
-          out.encounterId = resolveNum(out.encounterId, encByName, cat.builtInEncounters?.[0]?.id ?? 0);
+          if (typeof out.encounterSlug === "string" && out.encounterSlug.trim()) {
+            out.encounterSlug = slugifyEncounterName(out.encounterSlug);
+            out.encounterId = undefined;
+          } else if (
+            typeof out.encounterId === "string"
+            && out.encounterId.trim()
+            && !/^[0-9]+$/.test(out.encounterId.trim())
+            && encByName.get(loose(out.encounterId)) === undefined
+          ) {
+            out.encounterSlug = slugifyEncounterName(out.encounterId);
+            out.encounterId = undefined;
+          } else {
+            out.encounterId = resolveNum(out.encounterId, encByName, cat.builtInEncounters?.[0]?.id ?? 0);
+          }
           out.spawnPercent = Math.max(1, Math.min(100, Math.round(Number(out.spawnPercent ?? 60))));
+        }
+        if (out.kind === "grantKeyItem") {
+          out.itemKey = String(out.itemKey || "SHINY_CHARM")
+            .trim()
+            .toUpperCase()
+            .replace(/[^A-Z0-9_]+/g, "_");
+        }
+        if (out.kind === "tradePokemon") {
+          if (!out.varRef) {
+            const sp = resolveNum(out.speciesId, speciesByName, 133);
+            out.speciesId = speciesIdSet.has(sp) ? sp : 133;
+          }
+          if (Array.isArray(out.moveIds)) {
+            out.moveIds = out.moveIds
+              .map(mv => resolveNum(mv, moveByName, undefined))
+              .filter(mv => typeof mv === "number" && mv >= 1)
+              .slice(0, 4);
+          }
+        }
+        if (out.kind === "modifyShop") {
+          if (out.extraSlots !== undefined) {
+            out.extraSlots = Math.max(0, Math.min(3, Math.round(Number(out.extraSlots) || 0)));
+          }
+          if (out.waves !== undefined) {
+            out.waves = Math.max(1, Math.min(25, Math.round(Number(out.waves) || 5)));
+          }
         }
         if (out.kind === "setRunFlag" || out.kind === "incRunCounter") {
           out.key = String(out.key || "story.flag")
@@ -6252,6 +6348,61 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
           b.twists.playerStart.status = resolveNum(b.twists.playerStart.status, statusByName, undefined);
         }
       }
+      if (Array.isArray(b.gauntlet)) {
+        b.gauntlet = b.gauntlet
+          .filter(gw => gw && typeof gw === "object")
+          .slice(0, 3)
+          .map((gw, gi) => {
+            const outGw = { ...gw };
+            if (outGw.label) {
+              outGw.label = String(outGw.label).trim().slice(0, 48);
+            }
+            if (outGw.introDialogue !== undefined) {
+              outGw.introDialogue = normDialogue(outGw.introDialogue);
+            }
+            if (outGw.healBetweenRoundsPercent !== undefined) {
+              outGw.healBetweenRoundsPercent = Math.max(
+                0,
+                Math.min(100, Math.round(Number(outGw.healBetweenRoundsPercent) || 0)),
+              );
+            }
+            if (Array.isArray(outGw.enemies)) {
+              outGw.enemies = outGw.enemies.slice(0, 6).map(normEnemy);
+            }
+            if (outGw.weather !== undefined) {
+              outGw.weather = resolveNum(outGw.weather, weatherByName, undefined);
+            }
+            if (outGw.terrain !== undefined) {
+              outGw.terrain = resolveNum(outGw.terrain, terrainByName, undefined);
+            }
+            if (Array.isArray(outGw.battleAuras)) {
+              outGw.battleAuras = outGw.battleAuras
+                .filter(a => a && typeof a === "object" && Array.isArray(a.rules) && a.rules.length > 0)
+                .slice(0, 4)
+                .map((a, ai) => {
+                  const synth = { blueprint: { composition: a.rules } };
+                  normalizeCompositionParams(synth);
+                  return {
+                    name: String(a.name || `Round ${gi + 2} Rule ${ai + 1}`)
+                      .trim()
+                      .slice(0, 48),
+                    description: a.description ? String(a.description).trim().slice(0, 160) : undefined,
+                    target: ["player-side", "enemy-side", "field"].includes(a.target) ? a.target : "enemy-side",
+                    duration: ["1-turn", "2-turns", "3-turns", "4-turns", "5-turns", "rest-of-battle"].includes(
+                      a.duration,
+                    )
+                      ? a.duration
+                      : "rest-of-battle",
+                    rules: synth.blueprint.composition,
+                  };
+                });
+            }
+            return outGw;
+          });
+        if (b.gauntlet.length === 0) {
+          b.gauntlet = undefined;
+        }
+      }
       for (const rk of ["onWinKO", "onWinCatch", "onLossOrFlee"]) {
         if (b[rk] && typeof b[rk] === "object") {
           if (b[rk].dialogue !== undefined) {
@@ -6372,6 +6523,20 @@ function validateGeneratedEncounter(result, battleAssets) {
           errors.push(...battleAssets.validate(aura.rules, `${path}.battle.twists.battleAuras[${ai}].rules`));
         }
       }
+      for (const [gi, gw] of (b.gauntlet || []).entries()) {
+        if (!gw.customTrainerKey && (!Array.isArray(gw.enemies) || gw.enemies.length === 0)) {
+          errors.push(`${path}.battle.gauntlet[${gi}]: requires at least 1 enemy or customTrainerKey`);
+        }
+        for (const [ai, aura] of (gw.battleAuras || []).entries()) {
+          if (!Array.isArray(aura.rules) || aura.rules.length === 0) {
+            errors.push(`${path}.battle.gauntlet[${gi}].battleAuras[${ai}]: requires at least 1 V2 rule`);
+          } else {
+            errors.push(
+              ...battleAssets.validate(aura.rules, `${path}.battle.gauntlet[${gi}].battleAuras[${ai}].rules`),
+            );
+          }
+        }
+      }
       for (const rk of ["onWinKO", "onWinCatch", "onLossOrFlee"]) {
         const res = b[rk];
         if (!res) {
@@ -6398,6 +6563,7 @@ async function runGenerateEncounterModel(model, body, encAssets, battleAssets, m
     type: "object",
     properties: {
       explanation: { type: "string" },
+      changeSummary: { type: "array", items: { type: "string" } },
       encounter: { type: "object" },
     },
     required: ["explanation", "encounter"],

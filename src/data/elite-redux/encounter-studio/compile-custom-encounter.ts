@@ -43,13 +43,18 @@ import {
   ensureRuntimeState,
   executeEffects,
   launchEncounterBattle,
+  launchGauntletNextWave,
   playDialogueBeats,
   resolveStageSpriteConfigs,
   restoreStashedTrialParty,
   rollEncounterVariables,
   runPreOptionPicker,
 } from "./encounter-effects-runtime";
-import { compileGroupAsSceneRequirement, compileRequirementGroupSplit } from "./encounter-requirements-compiler";
+import {
+  compileGroupAsSceneRequirement,
+  compileRequirementGroupSplit,
+  ExactWaveRequirement,
+} from "./encounter-requirements-compiler";
 
 const TIER_MAP: Record<CustomEncounterBlueprint["tier"], MysteryEncounterTier> = {
   COMMON: MysteryEncounterTier.COMMON,
@@ -243,6 +248,10 @@ export function compileCustomEncounter(bp: CustomEncounterBlueprint): MysteryEnc
     )
     .withIntroSpriteConfigs([]);
 
+  if (bp.exactWaves && bp.exactWaves.length > 0) {
+    builder = builder.withSceneRequirement(new ExactWaveRequirement(bp.exactWaves));
+  }
+
   const disallowedModes = mapDisallowedGameModes(bp.disallowedModes);
   if (disallowedModes.length > 0) {
     builder = builder.withDisallowedGameModes(...disallowedModes);
@@ -339,13 +348,22 @@ export function compileCustomEncounter(bp: CustomEncounterBlueprint): MysteryEnc
 
   const compiled = (builder as unknown as { build(): MysteryEncounter }).build();
 
-  // Post-battle Split Victory Handler (Win KO vs Win Catch) + 1v1 Party Restore
+  // Post-battle Multi-Round Gauntlet Advancer + Split Victory Handler (Win KO vs Win Catch) + Party Restore
   compiled.doContinueEncounter = async () => {
     const encounter = globalScene.currentBattle.mysteryEncounter!;
     const state = ensureRuntimeState(encounter);
-    restoreStashedTrialParty(encounter);
-
     const activeBattle = state.activeBattle;
+
+    const nextIdx = state.gauntletIndex ?? 0;
+    if (activeBattle?.gauntlet && nextIdx < activeBattle.gauntlet.length) {
+      const nextWave = activeBattle.gauntlet[nextIdx];
+      state.gauntletIndex = nextIdx + 1;
+      encounter.continuousEncounter = true;
+      await launchGauntletNextWave(activeBattle, nextWave, encounter);
+      return;
+    }
+
+    restoreStashedTrialParty(encounter);
     encounter.continuousEncounter = false;
 
     if (activeBattle) {

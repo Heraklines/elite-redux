@@ -58,6 +58,9 @@
       if (b.twists?.battleAuras?.length > 0) {
         twists.push(`${b.twists.battleAuras.length} Custom Rule${b.twists.battleAuras.length === 1 ? "" : "s"}`);
       }
+      if (b.gauntlet?.length > 0) {
+        twists.push(`${b.gauntlet.length + 1}-Round Gauntlet`);
+      }
       negatives.push(`(-) ${label}${twists.length > 0 ? ` (${twists.join(", ")})` : ""}`);
       if (b.onWinKO?.rewards || b.onWinCatch?.rewards) {
         positives.push("(+) Battle Victory Rewards");
@@ -163,6 +166,18 @@
         case "setRunFlag":
         case "incRunCounter":
           specials.push("(!) Updates Run Story / Faction");
+          break;
+        case "modifyShop":
+          positives.push("(+) Upgrade Reward Shop");
+          break;
+        case "grantRandomEggMove":
+          positives.push("(+) Learn Random Egg Move");
+          break;
+        case "grantKeyItem":
+          positives.push(`(+) Key Item: ${(fx.itemKey || "CHARM").replace(/_/g, " ")}`);
+          break;
+        case "tradePokemon":
+          specials.push(fx.varRef ? `(!) Trade for {{${fx.varRef}}}` : "(!) Trade Party Pokémon");
           break;
       }
     }
@@ -416,6 +431,8 @@
           || fx.kind === "giveVoucher"
           || fx.kind === "giveEgg"
           || fx.kind === "upgradeShiny"
+          || fx.kind === "grantKeyItem"
+          || fx.kind === "modifyShop"
           || (fx.kind === "addPokemonToParty" && fx.shiny)
         ) {
           hasHigh = true;
@@ -1556,6 +1573,121 @@
             id: "opt-leave",
             mode: "DEFAULT",
             label: "Walk Away",
+            tooltipMode: "AUTO",
+            outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
+          },
+        ],
+      },
+    },
+    {
+      key: "crimson-gauntlet-citadel",
+      category: "Multi-Round Gauntlet",
+      badge: "2-Round Boss + Shop Upgrade",
+      summary:
+        "Guaranteed milestone wave gauntlet: defeat the Vanguard, heal 50%, then topple the V2-Aura Citadel Boss for a permanent Extra Shop Slot.",
+      blueprint: {
+        title: "Citadel Trial Gauntlet",
+        description: "The gates of the Obsidian Citadel slam shut in {{biomeName}}. A two-stage boss trial awaits!",
+        query: "Will you enter the Gauntlet?",
+        tier: "ROGUE",
+        weightMultiplier: 1.5,
+        waveRange: { min: 45, max: 165 },
+        exactWaves: [55, 115],
+        guaranteedOnExactWaves: true,
+        maxPerRun: 1,
+        biomeMode: "CUSTOM",
+        biomes: [18, 22, 25],
+        stage: {
+          previewBiome: 18,
+          bgm: "battle_boss",
+          stageTint: "#3a0b24",
+          introCue: "EXCLAMATION",
+          autoHideIntroVisuals: true,
+          actors: [{ id: "warden", kind: "species", speciesId: 487, x: 0, y: -4, scale: 1.3, hasShadow: true }],
+        },
+        introDialogue: [
+          { speaker: "Citadel Warden", text: "Survive two back-to-back trials and the Citadel's vault is yours!" },
+        ],
+        variables: [],
+        options: [
+          {
+            id: "opt-gauntlet",
+            mode: "DEFAULT",
+            label: "Enter 2-Round Gauntlet",
+            tooltipMode: "AUTO",
+            outcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [{ text: "Round 1: The Vanguard steps onto the volcanic dais!" }],
+                battle: {
+                  kind: "WILD_DOUBLE",
+                  enemies: [
+                    { speciesId: 229, levelOffset: 0 },
+                    { speciesId: 94, levelOffset: 0 },
+                  ],
+                  twists: { catchAllowed: false, fleeAllowed: false },
+                  gauntlet: [
+                    {
+                      label: "Round 2: Citadel Sovereign",
+                      introDialogue: [
+                        { speaker: "Citadel Sovereign", text: "Impressive! Now face the true master of the Citadel!" },
+                      ],
+                      healBetweenRoundsPercent: 50,
+                      cureStatusBetweenRounds: true,
+                      kind: "BOSS",
+                      enemies: [{ speciesId: 487, isBoss: true, bossSegments: 4, levelOffset: 2 }],
+                      battleAuras: [
+                        {
+                          name: "Citadel Momentum",
+                          description: "Boss gains +1 Speed at the end of every turn.",
+                          target: "enemy-side",
+                          duration: "rest-of-battle",
+                          rules: [
+                            {
+                              key: "citadel-momentum",
+                              when: { block: "event.end-of-turn" },
+                              if: [],
+                              do: [
+                                { block: "effect.stat-stages", params: { target: "me", stats: "Speed", stages: 1 } },
+                              ],
+                              chance: 100,
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                  onWinKO: {
+                    dialogue: [{ text: "The Citadel yields its ultimate blessing — a permanent Extra Shop Slot!" }],
+                    effects: [
+                      { kind: "modifyShop", extraSlots: 1 },
+                      { kind: "grantKeyItem", itemKey: "LOCK_CAPSULE" },
+                    ],
+                    rewards: { guaranteedTiers: ["ROGUE"], fillRemaining: true },
+                  },
+                },
+              },
+            },
+          },
+          {
+            id: "opt-tutor",
+            mode: "DEFAULT",
+            label: "Consult Citadel Scribe",
+            tooltipMode: "AUTO",
+            picker: { kind: "PICK_PARTY_MON" },
+            outcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [{ text: "The scribe awakens an ancestral Egg Move inside {{chosenMon}}!" }],
+                effects: [{ kind: "grantRandomEggMove", target: "PICKED" }],
+                leaveWithoutBattle: true,
+              },
+            },
+          },
+          {
+            id: "opt-leave",
+            mode: "DEFAULT",
+            label: "Retreat From the Gates",
             tooltipMode: "AUTO",
             outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
           },
