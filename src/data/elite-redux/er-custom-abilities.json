@@ -724,7 +724,7 @@
         }
       }
     ],
-    "description": "Virizion halves allies' damage in multi-battles. Raises Speed when hit by Fire or at turn end in sun. Halves Fire damage and prevents burns on its side.",
+    "description": "Virizion halves allies damage taken in multi-battles. Raises Speed when hit by Fire or at turn end in sun. Halves Fire damage and prevents burns on its side.",
     "flags": {},
     "generation": 9,
     "id": 20039,
