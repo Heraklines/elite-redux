@@ -12488,6 +12488,7 @@ async function init() {
     }
     if (window.erEncounterStudio) {
       window.erEncounterStudio.init({
+        aiEndpoint: ABILITY_AI_URL,
         catalog: encounterCatalogData,
         species: POKEDEX_SPECIES,
         moves: MOVES_RICH,
@@ -12807,6 +12808,9 @@ async function init() {
     });
     content.addEventListener("keydown", e => {
       if (activeTab === "abilities" && window.erAbilityStudio?.handleKeyDown?.(e)) {
+        return;
+      }
+      if (activeTab === "encounters" && window.erEncounterStudio?.handleKeyDown?.(e)) {
         return;
       }
       if (activeTab === "customtrainers") {

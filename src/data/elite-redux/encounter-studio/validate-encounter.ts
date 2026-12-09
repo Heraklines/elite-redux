@@ -79,7 +79,7 @@ function collectTokensFromText(
   let match: RegExpExecArray | null = TOKEN_RE.exec(text);
   while (match !== null) {
     const token = match[1];
-    if (!allowedTokens.has(token)) {
+    if (!allowedTokens.has(token) && !token.startsWith("flag_")) {
       errors.push({
         severity: "error",
         code: "UNKNOWN_TOKEN",
@@ -318,6 +318,22 @@ function validateEffects(
         collectTokensFromText(fx.text, `${fxPath}.text`, allowedTokens, errors);
         collectTokensFromText(fx.speaker, `${fxPath}.speaker`, allowedTokens, errors);
         break;
+      case "giveVoucher":
+      case "giveEgg":
+      case "upgradeShiny":
+        hasHighReward = true;
+        break;
+      case "setRunFlag":
+      case "incRunCounter":
+        if (!fx.key || typeof fx.key !== "string" || !/^[a-z0-9_.-]{1,48}$/i.test(fx.key)) {
+          errors.push({
+            severity: "error",
+            code: "INVALID_FLAG_KEY",
+            path: `${fxPath}.key`,
+            message: "Run flag/counter key must be 1..48 alphanumeric/._- chars.",
+          });
+        }
+        break;
       default:
         break;
     }
@@ -382,7 +398,7 @@ function validateOutcomeBranch(
           message: "Trainer battle requires a valid TrainerType.",
         });
       }
-    } else if (!Array.isArray(b.enemies) || b.enemies.length === 0) {
+    } else if (!b.twists?.mirrorPlayerParty && (!Array.isArray(b.enemies) || b.enemies.length === 0)) {
       errors.push({
         severity: "error",
         code: "EMPTY_ENEMY_PARTY",
@@ -410,6 +426,36 @@ function validateOutcomeBranch(
         });
       }
     });
+
+    if (b.twists?.battleAuras) {
+      if (!Array.isArray(b.twists.battleAuras) || b.twists.battleAuras.length > 6) {
+        errors.push({
+          severity: "error",
+          code: "INVALID_BATTLE_AURAS",
+          path: `${path}.battle.twists.battleAuras`,
+          message: "battleAuras must contain up to 6 auras.",
+        });
+      } else {
+        b.twists.battleAuras.forEach((a, ai) => {
+          if (!a || !a.name?.trim() || !Array.isArray(a.rules) || a.rules.length === 0 || a.rules.length > 12) {
+            errors.push({
+              severity: "error",
+              code: "INVALID_BATTLE_AURA",
+              path: `${path}.battle.twists.battleAuras[${ai}]`,
+              message: "Each battle aura requires a name and 1..12 V2 composition rules.",
+            });
+          }
+        });
+      }
+    }
+    if (b.twists?.rentalParty && (!Array.isArray(b.twists.rentalParty) || b.twists.rentalParty.length > 6)) {
+      errors.push({
+        severity: "error",
+        code: "INVALID_RENTAL_PARTY",
+        path: `${path}.battle.twists.rentalParty`,
+        message: "rentalParty must be an array of 1..6 Pokémon.",
+      });
+    }
 
     for (const key of ["onWinKO", "onWinCatch", "onLossOrFlee"] as const) {
       const res = b[key];

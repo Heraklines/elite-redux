@@ -42,6 +42,7 @@ import {
 import { validateComposition } from "#data/elite-redux/ability-studio/vocabulary/validate-composition";
 import { ER_BALANCE_KNOBS } from "#data/elite-redux/er-balance-knobs";
 import { ER_TRAINER_CADENCE } from "#data/elite-redux/er-battle-frequency";
+import { getErCustomTrainers } from "#data/elite-redux/er-custom-trainers";
 import { ER_FACTORY_SETS } from "#data/elite-redux/er-factory-sets";
 import { ER_FAKEMON_PITCH_EDITOR_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
@@ -70,7 +71,7 @@ import { SpeciesId } from "#enums/species-id";
 import { modifierPool } from "#modifiers/modifier-pools";
 import { describeCatalog, writeCatalog } from "#test/tests/elite-redux/tools/catalog-writer";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const VANILLA_ID_CUTOFF = 10000;
@@ -794,6 +795,39 @@ describe("tools — dump editor SPA data", () => {
     writeFileSync(
       "workers/er-ability-ai/container/move-borrow-catalog.json",
       `${JSON.stringify({ version: 1, hash: moveVocab.hash, entries: borrowEntries })}\n`,
+      "utf8",
+    );
+
+    // ---- encounter-ai-catalog.json (compact Mystery Encounter AI Forger catalog) --
+    const baseEncCatalog = JSON.parse(readFileSync("editor/data/encounter-catalog.json", "utf8")) as Record<
+      string,
+      unknown
+    >;
+    const rawBgm = JSON.parse(readFileSync("editor/data/bgm.json", "utf8")) as Array<{ key: string; battle?: boolean }>;
+    const rawTrainerClasses = JSON.parse(readFileSync("editor/data/trainer-classes.json", "utf8")) as Array<{
+      name: string;
+    }>;
+    const encAiCatalog = {
+      version: 1,
+      biomes: baseEncCatalog.biomes ?? [],
+      weathers: baseEncCatalog.weathers ?? [],
+      terrains: baseEncCatalog.terrains ?? [],
+      timesOfDay: baseEncCatalog.timesOfDay ?? [],
+      natures: baseEncCatalog.natures ?? [],
+      statuses: baseEncCatalog.statuses ?? [],
+      types: baseEncCatalog.types ?? [],
+      arenaTags: baseEncCatalog.arenaTags ?? [],
+      moveGroups: baseEncCatalog.moveGroups ?? [],
+      builtInEncounters: baseEncCatalog.builtInEncounters ?? [],
+      species: allSpeciesIndex.map(sp => ({ id: sp.id, name: sp.name })),
+      items: items.map(it => ({ key: it.key, name: it.name, tier: it.tier })),
+      trainerClasses: rawTrainerClasses.map((tc, idx) => ({ id: idx, name: tc.name })),
+      customTrainers: getErCustomTrainers().map(ct => ({ key: ct.key, name: ct.name })),
+      bgm: rawBgm.map(b => b.key),
+    };
+    writeFileSync(
+      "workers/er-ability-ai/container/encounter-ai-catalog.json",
+      `${JSON.stringify(encAiCatalog)}\n`,
       "utf8",
     );
 

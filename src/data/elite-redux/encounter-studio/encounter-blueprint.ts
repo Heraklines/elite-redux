@@ -5,6 +5,9 @@
  * `workers/er-editor-api`, catalog/validation scripts, and unit tests.
  */
 
+import type { CompositionRuleV2 } from "../ability-studio/vocabulary/composition-types";
+import type { MoveAnimRecolorSpec } from "../move-studio/move-blueprint";
+
 export const ENCOUNTER_ID_MIN = 40000;
 export const ENCOUNTER_ID_MAX = 49999;
 export const MIN_OPTIONS = 2;
@@ -125,10 +128,17 @@ export interface DialogueBeat {
   text: string;
 }
 
+export interface AmbientVfxConfig {
+  animSourceMoveId: number;
+  recolor?: MoveAnimRecolorSpec;
+}
+
 export interface EncounterStageConfig {
   previewBiome?: number;
   bgm?: string;
   weatherMood?: string;
+  stageTint?: string;
+  ambientVfx?: AmbientVfxConfig;
   introCue?: "NONE" | "EXCLAMATION" | "CRY_FIRST_MON";
   autoHideIntroVisuals?: boolean;
   enterFromRight?: boolean;
@@ -189,7 +199,9 @@ export type SceneRequirementLeaf =
   | { kind: "partySize"; min: number; max: number; excludeDisallowed?: boolean }
   | { kind: "money"; amount?: number; scalingMultiplier?: number; varRef?: string }
   | { kind: "previousEncounter"; encounterId: number }
-  | { kind: "persistentModifier"; modifierKeys: string[]; minCount?: number };
+  | { kind: "persistentModifier"; modifierKeys: string[]; minCount?: number }
+  | { kind: "runFlag"; key: string; expected?: boolean }
+  | { kind: "runCounter"; key: string; op: ">=" | "<=" | ">" | "<" | "=="; value: number };
 
 export type PartyRequirementLeaf =
   | { kind: "type"; types: number[]; excludeFainted?: boolean; minCount?: number; invert?: boolean }
@@ -287,7 +299,21 @@ export type EncounterEffect =
   | { kind: "removePickedPokemon" }
   | { kind: "queueEncounter"; encounterId: number; spawnPercent: number }
   | { kind: "warpNextBiome"; biomeId: number }
-  | { kind: "showMessage"; speaker?: string; text: string };
+  | { kind: "showMessage"; speaker?: string; text: string }
+  | { kind: "setRunFlag"; key: string; value: boolean | number | string }
+  | { kind: "incRunCounter"; key: string; delta: number }
+  | { kind: "giveVoucher"; voucherType: "REGULAR" | "PLUS" | "PREMIUM"; amount?: number }
+  | { kind: "giveEgg"; tier: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | "MANAPHY"; count?: number }
+  | {
+      kind: "givePokeballs";
+      ballType: "POKEBALL" | "GREAT_BALL" | "ULTRA_BALL" | "ROGUE_BALL" | "MASTER_BALL";
+      amount: number;
+    }
+  | { kind: "changeTeraType"; target: MonTarget; varRef?: string; teraType: number }
+  | { kind: "addBonusType"; target: MonTarget; varRef?: string; pokemonType: number }
+  | { kind: "upgradeShiny"; target: MonTarget; varRef?: string; variant?: 0 | 1 | 2 }
+  | { kind: "tempBattleBoost"; stat: "ATK" | "DEF" | "SPATK" | "SPDEF" | "SPD" | "CRIT"; stages: number; waves: number }
+  | { kind: "applyRunAura"; name: string; target?: "player-side" | "field"; rules: CompositionRuleV2[] };
 
 // ---------------------------------------------------------------------------
 // Battle Config + Battle Twists + Split Outcomes
@@ -315,10 +341,37 @@ export interface EnemyMonBlueprint {
   startWithSubstitute?: boolean;
 }
 
+export interface BattleAuraTwist {
+  name: string;
+  description?: string;
+  target: "player-side" | "enemy-side" | "field";
+  duration?: "1-turn" | "2-turns" | "3-turns" | "4-turns" | "5-turns" | "rest-of-battle";
+  rules: CompositionRuleV2[];
+}
+
+export interface PlayerStartTwist {
+  hpPercent?: number;
+  status?: number;
+  statBoosts?: Partial<Record<"ATK" | "DEF" | "SPATK" | "SPDEF" | "SPD" | "ACC", number>>;
+  omniBoost?: number;
+  startWithSubstitute?: boolean;
+}
+
+export interface MirrorPlayerPartyTwist {
+  levelOffset?: number;
+  omniBoost?: number;
+  copyItems?: boolean;
+  shiny?: boolean;
+}
+
 export interface BattleTwistsConfig {
   weather?: number;
   terrain?: number;
   arenaTags?: Array<{ tag: string; side: "BOTH" | "PLAYER" | "ENEMY"; turns?: number }>;
+  battleAuras?: BattleAuraTwist[];
+  playerStart?: PlayerStartTwist;
+  mirrorPlayerParty?: MirrorPlayerPartyTwist;
+  rentalParty?: EnemyMonBlueprint[];
   oneVsOneTrial?: boolean;
   nonLethalSpar?: boolean;
   disableSwitch?: boolean;
@@ -479,6 +532,15 @@ function summarizeOutcomeBranch(
     if (b.twists?.nonLethalSpar) {
       twists.push("Non-Lethal");
     }
+    if (b.twists?.mirrorPlayerParty) {
+      twists.push("Mirror Match");
+    }
+    if (b.twists?.rentalParty?.length > 0) {
+      twists.push("Rental Team");
+    }
+    if (b.twists?.battleAuras?.length > 0) {
+      twists.push(`${b.twists.battleAuras.length} Custom Rule${b.twists.battleAuras.length === 1 ? "" : "s"}`);
+    }
     const suffix = twists.length > 0 ? ` (${twists.join(", ")})` : "";
     negatives.push(`(-) ${label}${suffix}`);
     if (b.onWinKO?.rewards || b.onWinCatch?.rewards) {
@@ -557,6 +619,34 @@ function summarizeOutcomeBranch(
         break;
       case "warpNextBiome":
         specials.push("(!) Warp to Another Biome");
+        break;
+      case "giveVoucher":
+        positives.push(`(+) ${fx.amount ?? 1}× Egg Voucher (${fx.voucherType})`);
+        break;
+      case "giveEgg":
+        positives.push(`(+) ${fx.count ?? 1}× ${fx.tier} Egg`);
+        break;
+      case "givePokeballs":
+        positives.push(`(+) ${fx.amount}× ${fx.ballType.replace(/_/g, " ")}`);
+        break;
+      case "changeTeraType":
+        specials.push("(!) Change Tera Type");
+        break;
+      case "addBonusType":
+        positives.push("(+) Add 3rd Bonus Type");
+        break;
+      case "upgradeShiny":
+        positives.push("(+) Shiny Upgrade");
+        break;
+      case "tempBattleBoost":
+        positives.push(`(+) +${fx.stages} ${fx.stat} (${fx.waves} waves)`);
+        break;
+      case "applyRunAura":
+        specials.push(`(!) Aura: ${fx.name}`);
+        break;
+      case "setRunFlag":
+      case "incRunCounter":
+        specials.push("(!) Updates Run Story / Faction");
         break;
       default:
         break;

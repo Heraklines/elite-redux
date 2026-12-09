@@ -6,6 +6,12 @@ import type {
 } from "#data/elite-redux/encounter-studio/encounter-blueprint";
 import { deriveOptionTooltip } from "#data/elite-redux/encounter-studio/encounter-blueprint";
 import {
+  ensureRuntimeState,
+  executeEffects,
+  restoreStashedTrialParty,
+} from "#data/elite-redux/encounter-studio/encounter-effects-runtime";
+import { compileSceneLeaf } from "#data/elite-redux/encounter-studio/encounter-requirements-compiler";
+import {
   consumeStagingTestEncounterOverride,
   getCustomEncounterWeightMultiplier,
   getStagingTestEncounterOverride,
@@ -18,8 +24,10 @@ import {
   validateCustomEncountersMap,
   validateEncounterBlueprint,
 } from "#data/elite-redux/encounter-studio/validate-encounter";
+import { clearAllBattleMoveAuras, getActiveMoveAuras } from "#data/elite-redux/move-studio/move-aura-hook";
 import { BiomeId } from "#enums/biome-id";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
+import { MysteryEncounterSaveData } from "#mystery-encounters/mystery-encounter-save-data";
 import {
   allMysteryEncounters,
   initMysteryEncounters,
@@ -383,6 +391,257 @@ describe("Mystery Encounter Studio v1 — Registration, Bidirectional Enum & Sta
       const out = getEncounterText("Pay {{fee}} in {{biomeName}} to bless {{chosenMon}} ({{missing}}).");
       expect(out).toBe("Pay 1,500₽ in Temple to bless Gengar ({{missing}}).");
       initGlobalScene(undefined as never);
+    }
+  });
+});
+
+describe("Mystery Encounter Studio v2 — Battle Auras, Mirror/Rental, Run Memory & ER Mutators", () => {
+  afterEach(() => {
+    clearAllBattleMoveAuras();
+  });
+
+  it("validates mirrorPlayerParty with empty enemies, battleAuras, rentalParty, {{flag_*}} tokens, and all v2 effects", () => {
+    const bp = makeValidBlueprint({
+      id: 40010,
+      slug: "eclipse-mirror-syndicate",
+      description: "Standing: {{flag_syndicate_rep}} in {{biomeName}}. Face your reflection or claim the vault.",
+      stage: {
+        previewBiome: BiomeId.TEMPLE,
+        stageTint: "#4a0e2e",
+        ambientVfx: { animSourceMoveId: 464, recolor: { hueShift: 45, tintHex: "#ff3366" } },
+        introCue: "CRY_FIRST_MON",
+        autoHideIntroVisuals: true,
+        actors: [{ id: "mirror", kind: "species", speciesId: 491, x: 0, y: 0, scale: 1.2, hasShadow: true }],
+      },
+      options: [
+        {
+          id: "opt-mirror",
+          mode: "DEFAULT",
+          label: "Shadow Mirror Trial",
+          tooltipMode: "AUTO",
+          outcome: {
+            kind: "DIRECT",
+            branch: {
+              dialogue: [{ text: "Your mirror squad emerges under Eclipse rules!" }],
+              battle: {
+                kind: "BOSS",
+                enemies: [],
+                twists: {
+                  mirrorPlayerParty: { levelOffset: 0, omniBoost: 1, copyItems: true, shiny: true },
+                  nonLethalSpar: true,
+                  playerStart: { hpPercent: 75, omniBoost: 0, startWithSubstitute: true },
+                  battleAuras: [
+                    {
+                      name: "Eclipse Surge",
+                      target: "enemy-side",
+                      duration: "rest-of-battle",
+                      rules: [
+                        {
+                          key: "eclipse-surge",
+                          when: { block: "event.end-of-turn" },
+                          if: [],
+                          do: [{ block: "effect.stat-stages", params: { target: "me", stats: "Speed", stages: 1 } }],
+                          chance: 100,
+                        },
+                      ],
+                    },
+                  ],
+                },
+                onWinKO: {
+                  effects: [
+                    { kind: "giveVoucher", voucherType: "PLUS", amount: 1 },
+                    { kind: "giveEgg", tier: "EPIC", count: 1 },
+                    { kind: "givePokeballs", ballType: "ROGUE_BALL", amount: 3 },
+                    { kind: "upgradeShiny", target: "LEAD", variant: 1 },
+                    { kind: "setRunFlag", key: "eclipse.cleared", value: true },
+                    { kind: "incRunCounter", key: "syndicate_rep", delta: 2 },
+                  ],
+                },
+              },
+            },
+          },
+        },
+        {
+          id: "opt-rental",
+          mode: "DEFAULT",
+          label: "Rental Puzzle & Mutators",
+          tooltipMode: "AUTO",
+          outcome: {
+            kind: "DIRECT",
+            branch: {
+              effects: [
+                { kind: "changeTeraType", target: "LEAD", teraType: 15 },
+                { kind: "addBonusType", target: "LEAD", pokemonType: 7 },
+                { kind: "tempBattleBoost", stat: "SPATK", stages: 2, waves: 5 },
+                {
+                  kind: "applyRunAura",
+                  name: "Lunar Blessing",
+                  target: "player-side",
+                  rules: [
+                    {
+                      key: "lunar-blessing",
+                      when: { block: "calc.move-power" },
+                      if: [],
+                      do: [{ block: "effect.multiply-power", params: { multiplier: 1.2 } }],
+                      chance: 100,
+                    },
+                  ],
+                },
+              ],
+              battle: {
+                kind: "BOSS",
+                enemies: [{ speciesId: 376, isBoss: true, bossSegments: 3 }],
+                twists: {
+                  rentalParty: [
+                    { speciesId: 212, levelOffset: 0, moveIds: [418, 404] },
+                    { speciesId: 94, levelOffset: 0, moveIds: [247, 188] },
+                  ],
+                },
+              },
+            },
+          },
+        },
+        {
+          id: "opt-leave",
+          mode: "DEFAULT",
+          label: "Leave Quietly",
+          tooltipMode: "AUTO",
+          outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
+        },
+      ],
+    });
+
+    const res = validateEncounterBlueprint(bp);
+    expect(res.ok).toBe(true);
+    expect(res.errors).toEqual([]);
+
+    const compiled = compileCustomEncounter(bp);
+    expect(compiled.options.length).toBe(3);
+
+    const tipMirror = deriveOptionTooltip(bp.options[0]);
+    expect(tipMirror).toContain("Mirror Match");
+    expect(tipMirror).toContain("1 Custom Rule");
+
+    const tipRental = deriveOptionTooltip(bp.options[1]);
+    expect(tipRental).toContain("Rental Team");
+    expect(tipRental).toContain("Add 3rd Bonus Type");
+  });
+
+  it("rejects invalid battleAuras (empty rules) and invalid runFlag keys", () => {
+    const bp = makeValidBlueprint();
+    bp.options[0].outcome = {
+      kind: "DIRECT",
+      branch: {
+        effects: [{ kind: "setRunFlag", key: "bad key with spaces!", value: true }],
+        battle: {
+          kind: "BOSS",
+          enemies: [{ speciesId: 150, isBoss: true }],
+          twists: {
+            battleAuras: [{ name: "Broken Aura", target: "field", rules: [] }],
+          },
+        },
+      },
+    };
+    const res = validateEncounterBlueprint(bp);
+    expect(res.ok).toBe(false);
+    expect(res.errors.some(e => e.code === "INVALID_BATTLE_AURA")).toBe(true);
+    expect(res.errors.some(e => e.code === "INVALID_FLAG_KEY")).toBe(true);
+  });
+
+  it("evaluates RunFlagRequirement, RunCounterRequirement, v2 effects, applyRunAura, and rentalParty restoration", async () => {
+    const prevScene = globalScene;
+    const fakeMon = {
+      id: 1,
+      teraType: 0,
+      customPokemonData: { types: [] as number[] },
+      summonData: { addedType: 0 },
+      shiny: false,
+      variant: 0,
+      isPlayer: () => true,
+      isFainted: () => false,
+      updateInfo: () => {},
+      loadAssets: () => {},
+    };
+    const stashedOriginal = [{ id: 10 }, { id: 11 }];
+    const partyRef: unknown[] = [fakeMon];
+    const saveData = new MysteryEncounterSaveData();
+    const pokeballCounts = [5, 0, 0, 0, 0];
+
+    const mockScene = {
+      mysteryEncounterSaveData: saveData,
+      pokeballCounts,
+      getPlayerParty: () => partyRef,
+      getEnemyParty: () => [],
+      currentBattle: { mysteryEncounter: { dialogueTokens: {} } },
+    };
+
+    try {
+      initGlobalScene(mockScene as never);
+
+      // Test RunFlagRequirement & RunCounterRequirement before/after effects
+      const flagReq = compileSceneLeaf({ kind: "runFlag", key: "syndicate.ally", expected: true });
+      const counterReq = compileSceneLeaf({ kind: "runCounter", key: "syndicate_rep", op: ">=", value: 2 });
+      expect(flagReq.meetsRequirement()).toBe(false);
+      expect(counterReq.meetsRequirement()).toBe(false);
+
+      const encStub = { dialogueTokens: {} as Record<string, string> } as never;
+      await executeEffects(
+        [
+          { kind: "setRunFlag", key: "syndicate.ally", value: true },
+          { kind: "incRunCounter", key: "syndicate_rep", delta: 1 },
+          { kind: "incRunCounter", key: "syndicate_rep", delta: 2 },
+          { kind: "changeTeraType", target: "LEAD", teraType: 15 },
+          { kind: "addBonusType", target: "LEAD", pokemonType: 7 },
+          { kind: "upgradeShiny", target: "LEAD", variant: 2 },
+          { kind: "givePokeballs", ballType: "ROGUE_BALL", amount: 4 },
+          {
+            kind: "applyRunAura",
+            name: "Syndicate Pact",
+            target: "player-side",
+            rules: [
+              {
+                key: "syndicate-pact",
+                when: { block: "calc.move-power" },
+                if: [],
+                do: [{ block: "effect.multiply-power", params: { multiplier: 1.25 } }],
+                chance: 100,
+              },
+            ],
+          },
+        ],
+        encStub,
+      );
+
+      expect(saveData.runFlags["syndicate.ally"]).toBe(true);
+      expect(saveData.runFlags.syndicate_rep).toBe(3);
+      expect(flagReq.meetsRequirement()).toBe(true);
+      expect(counterReq.meetsRequirement()).toBe(true);
+
+      // String "false" should cleanly evaluate as unset
+      saveData.runFlags["syndicate.ally"] = "false";
+      expect(flagReq.meetsRequirement()).toBe(false);
+
+      // ER mutators & Poké Balls applied cleanly
+      expect(fakeMon.teraType).toBe(15);
+      expect(fakeMon.customPokemonData.types.slice(2)).toContain(7);
+      expect(fakeMon.shiny).toBe(true);
+      expect(fakeMon.variant).toBe(2);
+      expect(pokeballCounts[3]).toBe(4);
+
+      // Run-wide V2 Aura registered onto move-aura-hook
+      const activeAuras = getActiveMoveAuras(fakeMon as never);
+      expect(activeAuras.some(a => a.name === "Syndicate Pact")).toBe(true);
+
+      // Rental party full restore
+      const rtState = ensureRuntimeState(encStub);
+      rtState.stashedParty = stashedOriginal as never;
+      rtState.wasRentalParty = true;
+      restoreStashedTrialParty(encStub);
+      expect(partyRef).toEqual(stashedOriginal);
+      expect(rtState.stashedParty).toBeUndefined();
+      expect(rtState.wasRentalParty).toBe(false);
+    } finally {
+      initGlobalScene(prevScene as never);
     }
   });
 });

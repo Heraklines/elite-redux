@@ -286,6 +286,34 @@ export function compileCustomEncounter(bp: CustomEncounterBlueprint): MysteryEnc
         // ignore missing bgm
       }
     }
+    if (bp.stage.stageTint && /^#[0-9a-f]{6}$/i.test(bp.stage.stageTint)) {
+      try {
+        const tintHex = Number.parseInt(bp.stage.stageTint.slice(1), 16);
+        const bg = (globalScene as unknown as { arenaBg?: { setTint?: (c: number) => void } }).arenaBg;
+        bg?.setTint?.(tintHex);
+      } catch {
+        // ignore in headless/unit tests
+      }
+    }
+    if (bp.stage.ambientVfx?.animSourceMoveId) {
+      try {
+        const sc = globalScene as unknown as {
+          playSound?: (key: string) => void;
+          cameras?: { main?: { flash?: (d: number, r: number, g: number, b: number) => void } };
+        };
+        if (bp.stage.ambientVfx.recolor?.tintHex && /^#[0-9a-f]{6}$/i.test(bp.stage.ambientVfx.recolor.tintHex)) {
+          const hex = bp.stage.ambientVfx.recolor.tintHex;
+          sc.cameras?.main?.flash?.(
+            320,
+            Number.parseInt(hex.slice(1, 3), 16),
+            Number.parseInt(hex.slice(3, 5), 16),
+            Number.parseInt(hex.slice(5, 7), 16),
+          );
+        }
+      } catch {
+        // ignore in headless/unit tests
+      }
+    }
     if (bp.stage.introCue === "EXCLAMATION") {
       try {
         doTrainerExclamation();

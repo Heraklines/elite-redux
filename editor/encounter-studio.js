@@ -122,6 +122,8 @@
     ["waveRange", "Wave Range"],
     ["previousEncounter", "Seen Prior Encounter"],
     ["persistentModifier", "Has Relic / Charm"],
+    ["runFlag", "Run / Faction Flag"],
+    ["runCounter", "Run / Faction Counter"],
   ];
 
   const PARTY_REQ_TYPES = [
@@ -151,7 +153,113 @@
   let getCustomItemsFn = () => [];
   let getCustomAbilitiesFn = () => [];
   let getCustomTrainersFn = () => [];
+  let aiEndpoint = "";
   let callbacks = { onChange: () => {}, render: () => {} };
+
+  const ES_AI_CHIPS = [
+    {
+      label: "Crimson Eclipse Boss Aura",
+      prompt:
+        "A Rogue-tier Crimson Eclipse boss fight against Darkrai with Inverse Room, blood-red stage tint, and 2 custom V2 Battle Auras: boss gains +1 Speed every turn and heals 15% HP on Dark/Ghost hits. Victory awards a Voucher Plus and Rogue shop; peaceful option lets a Dark-type absorb a Ghost 3rd bonus type.",
+    },
+    {
+      label: "Shadow Mirror Match",
+      prompt:
+        "A mysterious Hall of Reflections event where the player can fight a non-lethal Shiny Mirror Match against their own live party (copy items, +1 omni-boost) to earn a Shiny Upgrade and full heal, or pay a wave-scaled fee to refract a party member's Tera Type, or leave safely.",
+    },
+    {
+      label: "Rental Puzzle Trial",
+      prompt:
+        "A Master Tactician's Rental Trial where the player's real party is stashed and they pilot a preset 2-Pokémon rental squad (Scizor + Gengar) against a Metagross boss in a non-lethal duel for an Epic Egg and Ultra loot, plus a safe observe option.",
+    },
+    {
+      label: "Syndicate Faction Quest",
+      prompt:
+        "A recurring Shadow Syndicate broker event using persisted run memory counters (faction.syndicate_rep). Players can invest money to gain +1 rep and Rogue Balls, unlock a secret inner-circle special option at rep >= 2 for a Legendary Egg & Voucher, or walk away.",
+    },
+    {
+      label: "3rd-Type & Shiny Shrine",
+      prompt:
+        "An ancient Prismatic Altar in Temple/Fairy Cave with 3 choices: gamble with weighted RNG (60% grant a Dragon 3rd bonus type + Shiny upgrade, 40% ambush boss fight), sacrifice 25% party HP for a guaranteed Tera Type change + temp +2 SpAtk boost for 5 waves, or leave peacefully.",
+    },
+    {
+      label: "Cursed Handicap Duel",
+      prompt:
+        "A Blood Oath arena where the player can accept a brutal 1v1 Trial Duel starting at 50% HP with a custom player-side V2 aura (+40% move power) against a fierce Garchomp boss for a Voucher Premium and Master Balls, or take a small money tribute and leave.",
+    },
+  ];
+
+  const PRESET_BATTLE_AURAS = [
+    {
+      name: "Boss Turn Surge",
+      description: "Enemy gains +1 Speed at the end of every turn.",
+      target: "enemy-side",
+      duration: "rest-of-battle",
+      rules: [
+        {
+          key: "boss-turn-surge",
+          when: { block: "event.end-of-turn" },
+          if: [],
+          do: [{ block: "effect.stat-stages", params: { target: "me", stats: "Speed", stages: 1 } }],
+          chance: 100,
+        },
+      ],
+    },
+    {
+      name: "Vampiric Drain",
+      description: "Enemy drains 20% of damage dealt as HP on damaging hits.",
+      target: "enemy-side",
+      duration: "rest-of-battle",
+      rules: [
+        {
+          key: "vampiric-drain",
+          when: { block: "event.after-my-hit" },
+          if: [{ block: "move.damaging" }],
+          do: [{ block: "effect.drain", params: { percent: 20 } }],
+          chance: 100,
+        },
+      ],
+    },
+    {
+      name: "Blood Oath Fury",
+      description: "Player side deals +30% move power across all attacks.",
+      target: "player-side",
+      duration: "rest-of-battle",
+      rules: [
+        {
+          key: "blood-oath-fury",
+          when: { block: "calc.move-power" },
+          if: [],
+          do: [{ block: "effect.multiply-power", params: { multiplier: 1.3 } }],
+          chance: 100,
+        },
+      ],
+    },
+    {
+      name: "Iron Bastion",
+      description: "Enemy takes 25% less damage from all attacks.",
+      target: "enemy-side",
+      duration: "rest-of-battle",
+      rules: [
+        {
+          key: "iron-bastion",
+          when: { block: "calc.damage-taken" },
+          if: [],
+          do: [{ block: "effect.multiply-damage-taken", params: { multiplier: 0.75 } }],
+          chance: 100,
+        },
+      ],
+    },
+  ];
+
+  const esAi = {
+    prompt: "",
+    busy: false,
+    status: "",
+    error: "",
+    lastSummary: "",
+    abortController: null,
+  };
 
   let baseline = {};
   let current = {};
@@ -724,6 +832,15 @@
       if (b.twists?.nonLethalSpar) {
         twists.push("Non-Lethal");
       }
+      if (b.twists?.mirrorPlayerParty) {
+        twists.push("Mirror");
+      }
+      if (b.twists?.rentalParty?.length > 0) {
+        twists.push("Rental");
+      }
+      if (b.twists?.battleAuras?.length > 0) {
+        twists.push(`${b.twists.battleAuras.length} Aura${b.twists.battleAuras.length === 1 ? "" : "s"}`);
+      }
       sim.log.push(`⚔ Battle: ${humanize(b.kind)}${twists.length > 0 ? ` (${twists.join(", ")})` : ""}`);
       if (b.onWinKO) {
         sim.log.push("  ↳ On Win (KO): Victory rewards / effects");
@@ -852,6 +969,30 @@
         return `+${fx.baseExp || 200} EXP`;
       case "changeFriendship":
         return `Friendship ${fx.delta >= 0 ? "+" : ""}${fx.delta}`;
+      case "setRunFlag":
+        return `Flag ${fx.key || "?"}=${fx.value ?? true}`;
+      case "incRunCounter":
+        return `${fx.key || "rep"} ${fx.delta >= 0 ? "+" : ""}${fx.delta ?? 1}`;
+      case "giveVoucher":
+        return `🎟 ${fx.amount ?? 1}× ${fx.voucherType || "REGULAR"} Voucher`;
+      case "giveEgg":
+        return `🥚 ${fx.count ?? 1}× ${fx.tier || "RARE"} Egg`;
+      case "givePokeballs":
+        return `🔴 ${fx.amount || 5}× ${humanize(fx.ballType || "ULTRA_BALL")}`;
+      case "changeTeraType": {
+        const tp = (catalog?.types || []).find(x => x.id === fx.teraType);
+        return `💎 Tera → ${tp?.label || "Type"}`;
+      }
+      case "addBonusType": {
+        const tp = (catalog?.types || []).find(x => x.id === fx.pokemonType);
+        return `🔺 +3rd Type ${tp?.label || "Type"}`;
+      }
+      case "upgradeShiny":
+        return `✨ Shiny Tier ${(fx.variant ?? 0) + 1}`;
+      case "tempBattleBoost":
+        return `⚡ +${fx.stages || 1} ${fx.stat || "ATK"} (${fx.waves || 5}w)`;
+      case "applyRunAura":
+        return `🌌 Aura: ${fx.name || "Custom"}`;
       default:
         return humanize(fx.kind);
     }
@@ -972,6 +1113,202 @@
   // VIEW 1: Gallery Home (Relic Forge Style)
   // -------------------------------------------------------------------------
 
+  function describeAuraRuleBrief(rule) {
+    if (!rule || typeof rule !== "object") {
+      return "Rule";
+    }
+    const whenBlock = typeof rule.when === "string" ? rule.when : rule.when?.block || "hook";
+    const when = whenBlock.replace(/^(event|calc|cancel|check)\./, "").replace(/-/g, " ");
+    const actions = Array.isArray(rule.do) ? rule.do : [];
+    const fx = actions
+      .map(a => {
+        const b = String(a?.block || "effect").replace(/^effect\./, "");
+        const pr = a?.params || {};
+        if (b === "multiply-power" || b === "multiply-damage-dealt") {
+          return `×${pr.multiplier ?? 1.2} dmg`;
+        }
+        if (b === "multiply-damage-taken") {
+          return `×${pr.multiplier ?? 0.8} dmg taken`;
+        }
+        if (b === "stat-stages" || b === "stat-stage") {
+          return `${(pr.stages ?? 1) > 0 ? "+" : ""}${pr.stages ?? 1} ${pr.stats || pr.stat || "Stat"}`;
+        }
+        if (b === "drain") {
+          return `drain ${pr.percent ?? 15}%`;
+        }
+        if (b === "heal-fraction-of-max-hp") {
+          return `heal 1/${pr.denominator ?? 16}`;
+        }
+        return b.replace(/-/g, " ");
+      })
+      .join(", ");
+    return `${when} → ${fx || rule.key || "effect"}`;
+  }
+
+  function renderAiEncounterBar(enc) {
+    if (!aiEndpoint) {
+      return "";
+    }
+    const hasCurrent = Boolean(enc);
+    const chipsHtml = ES_AI_CHIPS.map(
+      (c, i) =>
+        `<button type="button" class="es-ai-chip" data-es-ai-chip="${i}" ${esAi.busy ? "disabled" : ""}>✨ ${esc(c.label)}</button>`,
+    ).join("");
+    return `
+      <div class="es-ai-bar">
+        <div class="es-ai-head">
+          <h3>✨ AI Mystery Event Director <span class="es-ai-badge">Cross-Studio V2 Auras · Mirror · Rental · Factions</span></h3>
+          <span class="es-muted">Describe any roguelike event, boss gimmick, faction chain, or twist — press Enter to forge!</span>
+        </div>
+        <div class="es-ai-row">
+          <input type="text" class="es-ai-input" data-es-ai-input="1" value="${esc(esAi.prompt)}" placeholder="${hasCurrent ? "Describe edits to this event (e.g. 'Add a secret Ghost option & blood-red tint') or forge a brand-new one…" : "Describe a Mystery Event (e.g. 'Crimson boss with turn-end Speed aura, Inverse Room & Voucher reward')…"}" ${esAi.busy ? "disabled" : ""} />
+          ${
+            esAi.busy
+              ? `<button type="button" class="es-btn is-danger" data-es-ai-cancel="1">Cancel</button>`
+              : hasCurrent
+                ? `<button type="button" class="es-btn is-emerald" data-es-ai-run="edit">✨ Update Current</button>
+                   <button type="button" class="es-btn is-gold" data-es-ai-run="new">+ Forge New</button>`
+                : `<button type="button" class="es-btn is-emerald is-lg" data-es-ai-run="new">✨ Forge Mystery Event</button>`
+          }
+        </div>
+        <div class="es-ai-chips">${chipsHtml}</div>
+        ${esAi.status ? `<div class="es-ai-status"><span class="es-ai-dot"></span> ${esc(esAi.status)}</div>` : ""}
+        ${esAi.error ? `<div class="es-ai-err">⚠ ${esc(esAi.error)}</div>` : ""}
+        ${esAi.lastSummary && !esAi.busy && !esAi.error ? `<div class="es-ai-summary">✓ ${esc(esAi.lastSummary)}</div>` : ""}
+      </div>`;
+  }
+
+  async function runAiEncounterForge(mode) {
+    if (!aiEndpoint || esAi.busy) {
+      return;
+    }
+    const prompt = esAi.prompt.trim();
+    if (prompt.length < 3) {
+      esAi.error = "Describe the Mystery Event you want to forge (at least 3 characters).";
+      renderContent(rootEl);
+      return;
+    }
+    const activeEnc = mode === "edit" ? getSelected() : null;
+    esAi.busy = true;
+    esAi.error = "";
+    esAi.lastSummary = "";
+    esAi.status = activeEnc ? "Sending current encounter to AI Director…" : "Contacting AI Mystery Event Director…";
+    esAi.abortController = new AbortController();
+    renderContent(rootEl);
+
+    try {
+      const res = await fetch(`${aiEndpoint.replace(/\/$/, "")}/generate-encounter`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/x-ndjson, application/json",
+        },
+        body: JSON.stringify({
+          prompt,
+          currentEncounter: activeEnc || undefined,
+        }),
+        signal: esAi.abortController.signal,
+      });
+
+      if (!res.ok) {
+        let msg = `AI request failed (${res.status})`;
+        try {
+          const j = await res.json();
+          if (j?.error) {
+            msg = j.error;
+          }
+        } catch {
+          // ignore
+        }
+        throw new Error(msg);
+      }
+
+      const ct = res.headers.get("content-type") || "";
+      let finalPayload = null;
+
+      if (ct.includes("ndjson") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) {
+            break;
+          }
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop() || "";
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line) {
+              continue;
+            }
+            let ev = null;
+            try {
+              ev = JSON.parse(line);
+            } catch {
+              continue;
+            }
+            if (ev.type === "status" || ev.type === "progress") {
+              esAi.status = ev.message || "Forging encounter…";
+              renderContent(rootEl);
+            } else if (ev.type === "result" || ev.type === "done") {
+              finalPayload = ev;
+            } else if (ev.type === "error") {
+              throw new Error(ev.message || ev.error || "Encounter generation failed");
+            }
+          }
+        }
+      } else {
+        finalPayload = await res.json();
+      }
+
+      if (!finalPayload?.encounter) {
+        throw new Error("AI finished without returning an encounter blueprint.");
+      }
+
+      const bp = clone(finalPayload.encounter);
+      if (activeEnc) {
+        bp.id = activeEnc.id;
+        bp.slug = activeEnc.slug;
+        bp.enabled = Boolean(activeEnc.enabled);
+        bp.version = 1;
+        current[activeEnc.slug] = bp;
+        selectedSlug = activeEnc.slug;
+      } else {
+        bp.id = nextAvailableId();
+        bp.slug = uniqueSlug(bp.slug || bp.title || "ai-encounter");
+        bp.enabled = false;
+        bp.version = 1;
+        current[bp.slug] = bp;
+        selectedSlug = bp.slug;
+      }
+
+      viewMode = "workbench";
+      inspectorMode = "choice";
+      activeOptionIdx = 0;
+      activeBranchCtx = "base";
+      openPopover = null;
+      resetSim();
+
+      esAi.busy = false;
+      esAi.status = "";
+      esAi.abortController = null;
+      esAi.lastSummary = finalPayload.explanation || `Forged "${bp.title}" (${(bp.options || []).length} choices).`;
+      notifyChange(true);
+    } catch (err) {
+      esAi.busy = false;
+      esAi.status = "";
+      esAi.abortController = null;
+      if (err?.name === "AbortError") {
+        esAi.error = "Generation cancelled.";
+      } else {
+        esAi.error = String(err?.message || err || "AI generation failed.");
+      }
+      renderContent(rootEl);
+    }
+  }
+
   function renderGalleryHome() {
     const slugs = Object.keys(current).sort();
     const q = gallerySearch.trim().toLowerCase();
@@ -996,6 +1333,8 @@
             <button type="button" class="es-btn is-emerald is-lg" data-es-new="1">+ Blank Encounter</button>
           </div>
         </div>
+
+        ${renderAiEncounterBar(null)}
 
         ${
           myEncs.length > 0
@@ -1129,6 +1468,12 @@
               } else if (item.kind === "persistentModifier") {
                 const key = item.modifierKeys?.[0] || "SHINY_CHARM";
                 ctrl = `<button type="button" class="es-visual-chip" data-es-pick="item" data-es-pick-arr="${p}.modifierKeys">${P().itemSpriteHtml(key, getCustomItemsFn(), 1)} <span>${esc(itemDisplayName(key))}</span></button>`;
+              } else if (item.kind === "runFlag") {
+                ctrl = `<input type="text" class="es-inline-txt" data-es-path="${p}.key" value="${esc(item.key || "")}" placeholder="faction.ally" /> <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.expected" ${item.expected === false ? "" : "checked"} /> is set</label>`;
+              } else if (item.kind === "runCounter") {
+                ctrl = `<input type="text" class="es-inline-txt" data-es-path="${p}.key" value="${esc(item.key || "")}" placeholder="syndicate_rep" />
+                  <select class="es-mini-sel" data-es-path="${p}.op">${[">=", "<=", ">", "<", "=="].map(op => `<option value="${op}" ${(item.op || ">=") === op ? "selected" : ""}>${op}</option>`).join("")}</select>
+                  <input type="number" class="es-inline-num" data-es-path="${p}.value" value="${esc(item.value ?? 1)}" />`;
               }
               return `
                 <div class="es-cond-row">
@@ -1464,6 +1809,76 @@
         sentence = `<span>Give</span> <input type="number" class="es-inline-num" data-es-path="${p}.${key}" value="${esc(fx[key] ?? 5)}" /> <span>${unit} to</span> ${targetSel}`;
         break;
       }
+      case "setRunFlag":
+        sentence = `<span>Set Run Flag</span>
+          <input type="text" class="es-inline-txt" data-es-path="${p}.key" value="${esc(fx.key || "")}" placeholder="faction.ally" />
+          <span>=</span>
+          <input type="text" class="es-inline-txt" style="width:72px;" data-es-path="${p}.value" value="${esc(fx.value ?? "true")}" />`;
+        break;
+      case "incRunCounter":
+        sentence = `<span>Adjust Counter</span>
+          <input type="text" class="es-inline-txt" data-es-path="${p}.key" value="${esc(fx.key || "")}" placeholder="syndicate_rep" />
+          <span>by</span>
+          <input type="number" class="es-inline-num" data-es-path="${p}.delta" value="${esc(fx.delta ?? 1)}" />`;
+        break;
+      case "giveVoucher":
+        sentence = `<span>Grant</span>
+          <input type="number" class="es-inline-num" min="1" max="5" data-es-path="${p}.amount" value="${esc(fx.amount ?? 1)}" />
+          <span>×</span>
+          <select class="es-mini-sel" data-es-path="${p}.voucherType">
+            ${["REGULAR", "PLUS", "PREMIUM"].map(t => `<option value="${t}" ${(fx.voucherType || "REGULAR") === t ? "selected" : ""}>${t} Voucher</option>`).join("")}
+          </select>`;
+        break;
+      case "giveEgg":
+        sentence = `<span>Grant</span>
+          <input type="number" class="es-inline-num" min="1" max="3" data-es-path="${p}.count" value="${esc(fx.count ?? 1)}" />
+          <span>×</span>
+          <select class="es-mini-sel" data-es-path="${p}.tier">
+            ${["COMMON", "RARE", "EPIC", "LEGENDARY", "MANAPHY"].map(t => `<option value="${t}" ${(fx.tier || "RARE") === t ? "selected" : ""}>${t} Egg</option>`).join("")}
+          </select>`;
+        break;
+      case "givePokeballs":
+        sentence = `<span>Give</span>
+          <input type="number" class="es-inline-num" min="1" max="20" data-es-path="${p}.amount" value="${esc(fx.amount ?? 5)}" />
+          <span>×</span>
+          <select class="es-mini-sel" data-es-path="${p}.ballType">
+            ${["POKEBALL", "GREAT_BALL", "ULTRA_BALL", "ROGUE_BALL", "MASTER_BALL"].map(t => `<option value="${t}" ${(fx.ballType || "ULTRA_BALL") === t ? "selected" : ""}>${humanize(t)}</option>`).join("")}
+          </select>`;
+        break;
+      case "changeTeraType":
+        sentence = `<span>Set</span> ${targetSel} <span>Tera Type →</span>
+          <select class="es-mini-sel" data-es-num="${p}.teraType">${(catalog?.types || []).map(t => `<option value="${t.id}" ${t.id === (fx.teraType ?? 0) ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>`;
+        break;
+      case "addBonusType":
+        sentence = `<span>Add 3rd Type</span>
+          <select class="es-mini-sel" data-es-num="${p}.pokemonType">${(catalog?.types || []).map(t => `<option value="${t.id}" ${t.id === (fx.pokemonType ?? 15) ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
+          <span>to</span> ${targetSel}`;
+        break;
+      case "upgradeShiny":
+        sentence = `<span>Upgrade</span> ${targetSel} <span>to</span>
+          <select class="es-mini-sel" data-es-num="${p}.variant">
+            <option value="0" ${(fx.variant ?? 0) === 0 ? "selected" : ""}>★ Shiny (Tier 1)</option>
+            <option value="1" ${fx.variant === 1 ? "selected" : ""}>★★ Rare Shiny (Tier 2)</option>
+            <option value="2" ${fx.variant === 2 ? "selected" : ""}>★★★ Epic Shiny (Tier 3)</option>
+          </select>`;
+        break;
+      case "tempBattleBoost":
+        sentence = `<span>Boost</span>
+          <select class="es-mini-sel" data-es-path="${p}.stat">
+            ${["ATK", "DEF", "SPATK", "SPDEF", "SPD", "CRIT"].map(st => `<option value="${st}" ${(fx.stat || "ATK") === st ? "selected" : ""}>${st}</option>`).join("")}
+          </select>
+          <span>+</span><input type="number" class="es-inline-num" min="1" max="6" data-es-path="${p}.stages" value="${esc(fx.stages ?? 1)}" />
+          <span>for</span><input type="number" class="es-inline-num" min="1" max="20" data-es-path="${p}.waves" value="${esc(fx.waves ?? 5)}" /><span>waves</span>`;
+        break;
+      case "applyRunAura":
+        sentence = `<span>🌌 Run Aura</span>
+          <input type="text" class="es-inline-txt" data-es-path="${p}.name" value="${esc(fx.name || "Run Aura")}" />
+          <select class="es-mini-sel" data-es-path="${p}.target">
+            <option value="player-side" ${(fx.target || "player-side") === "player-side" ? "selected" : ""}>Player Side</option>
+            <option value="field" ${fx.target === "field" ? "selected" : ""}>Field</option>
+          </select>
+          <span class="es-aura-rule-chip">${(fx.rules || []).length} V2 rule${(fx.rules || []).length === 1 ? "" : "s"}</span>`;
+        break;
       default:
         sentence = `<span>${esc(humanize(fx.kind))}</span> ${fx.kind === "removePickedPokemon" ? "" : targetSel}`;
     }
@@ -1755,6 +2170,100 @@
                     <div class="es-field"><label>Weather</label><select data-es-num="${branchPath}.battle.twists.weather">${weathers.map(w => `<option value="${w.id}" ${w.id === (branch.battle.twists?.weather ?? 0) ? "selected" : ""}>${esc(w.label)}</option>`).join("")}</select></div>
                     <div class="es-field"><label>Terrain</label><select data-es-num="${branchPath}.battle.twists.terrain">${terrains.map(t => `<option value="${t.id}" ${t.id === (branch.battle.twists?.terrain ?? 0) ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></div>
                   </div>
+
+                  <!-- MIRROR MATCH, RENTAL PARTY, PLAYER START & CROSS-STUDIO V2 BATTLE AURAS -->
+                  <div class="es-twist-box">
+                    <div class="es-sub-head">
+                      <span>🪞 Mirror Match &amp; Rental Puzzle Team</span>
+                      <div style="display:flex;gap:5px;">
+                        <button type="button" class="es-mini-pill ${branch.battle.twists?.mirrorPlayerParty ? "is-on" : ""}" data-es-toggle-mirror="${esc(branchPath)}.battle.twists">🪞 Mirror Party</button>
+                        <button type="button" class="es-mini-pill ${branch.battle.twists?.rentalParty?.length > 0 ? "is-on" : ""}" data-es-rental-add="${esc(branchPath)}.battle.twists">+ Rental Mon</button>
+                        <button type="button" class="es-mini-pill ${branch.battle.twists?.playerStart ? "is-on" : ""}" data-es-toggle-pstart="${esc(branchPath)}.battle.twists">⚠ Player Handicap</button>
+                      </div>
+                    </div>
+                    ${
+                      branch.battle.twists?.mirrorPlayerParty
+                        ? `
+                      <div class="es-twist-row">
+                        <span class="es-pill tier-ULTRA">Shadow Clones of Player's Live Party</span>
+                        <label class="es-muted">Lvl+/- <input type="number" class="es-inline-num" data-es-path="${branchPath}.battle.twists.mirrorPlayerParty.levelOffset" value="${esc(branch.battle.twists.mirrorPlayerParty.levelOffset ?? 0)}" /></label>
+                        <label class="es-muted">Omni+ <input type="number" class="es-inline-num" min="0" max="6" data-es-path="${branchPath}.battle.twists.mirrorPlayerParty.omniBoost" value="${esc(branch.battle.twists.mirrorPlayerParty.omniBoost ?? 0)}" /></label>
+                        <label class="es-inline-chk"><input type="checkbox" data-es-bool="${branchPath}.battle.twists.mirrorPlayerParty.copyItems" ${branch.battle.twists.mirrorPlayerParty.copyItems ? "checked" : ""} /> Copy Items</label>
+                        <label class="es-inline-chk"><input type="checkbox" data-es-bool="${branchPath}.battle.twists.mirrorPlayerParty.shiny" ${branch.battle.twists.mirrorPlayerParty.shiny ? "checked" : ""} /> Shiny Clones</label>
+                      </div>`
+                        : ""
+                    }
+                    ${
+                      branch.battle.twists?.rentalParty?.length > 0
+                        ? `
+                      <div class="es-twist-sub">
+                        <div class="es-muted" style="margin-bottom:4px;">Stashes real party &amp; restores automatically after battle (${branch.battle.twists.rentalParty.length}/6):</div>
+                        <div class="es-chip-grid">
+                          ${branch.battle.twists.rentalParty
+                            .map(
+                              (rm, ri) => `
+                            <span class="es-visual-chip">
+                              <button type="button" style="all:unset;display:inline-flex;align-items:center;gap:4px;cursor:pointer;" data-es-pick="species" data-es-pick-path="${branchPath}.battle.twists.rentalParty.${ri}.speciesId">
+                                ${P().pokemonSpriteHtml(speciesById.get(rm.speciesId ?? 25), rm.speciesId ?? 25, 22, Boolean(rm.shiny))}
+                                <span>${esc(speciesName(rm.speciesId ?? 25))}</span>
+                              </button>
+                              <button type="button" class="es-chip-x" data-es-arr-rem="${branchPath}.battle.twists.rentalParty" data-es-idx="${ri}">✕</button>
+                            </span>`,
+                            )
+                            .join("")}
+                        </div>
+                      </div>`
+                        : ""
+                    }
+                    ${
+                      branch.battle.twists?.playerStart
+                        ? `
+                      <div class="es-twist-row">
+                        <span class="es-pill is-warn">Player Start</span>
+                        <label class="es-muted">HP% <input type="number" class="es-inline-num" min="1" max="100" data-es-path="${branchPath}.battle.twists.playerStart.hpPercent" value="${esc(branch.battle.twists.playerStart.hpPercent ?? 50)}" /></label>
+                        <label class="es-muted">Omni+/- <input type="number" class="es-inline-num" min="-6" max="6" data-es-path="${branchPath}.battle.twists.playerStart.omniBoost" value="${esc(branch.battle.twists.playerStart.omniBoost ?? 0)}" /></label>
+                        <label class="es-inline-chk"><input type="checkbox" data-es-bool="${branchPath}.battle.twists.playerStart.startWithSubstitute" ${branch.battle.twists.playerStart.startWithSubstitute ? "checked" : ""} /> Substitute</label>
+                      </div>`
+                        : ""
+                    }
+                  </div>
+
+                  <div class="es-twist-box">
+                    <div class="es-sub-head">
+                      <span>🌌 Cross-Studio Battle Rules (${(branch.battle.twists?.battleAuras || []).length})</span>
+                      <select class="es-mini-sel" data-es-aura-preset="${esc(branchPath)}.battle.twists.battleAuras">
+                        <option value="">+ Add Preset Aura…</option>
+                        ${PRESET_BATTLE_AURAS.map((pa, pai) => `<option value="${pai}">${esc(pa.name)}</option>`).join("")}
+                      </select>
+                    </div>
+                    ${
+                      (branch.battle.twists?.battleAuras || []).length === 0
+                        ? `<div class="es-empty-note">Add a preset Boss Aura or ask the AI Director for custom V2 battle rules!</div>`
+                        : (branch.battle.twists?.battleAuras || [])
+                            .map(
+                              (au, aui) => `
+                          <div class="es-aura-card">
+                            <div class="es-aura-top">
+                              <input type="text" class="es-inline-txt" style="flex:1;font-weight:700;" data-es-path="${branchPath}.battle.twists.battleAuras.${aui}.name" value="${esc(au.name || "")}" />
+                              <select class="es-mini-sel" data-es-path="${branchPath}.battle.twists.battleAuras.${aui}.target">
+                                <option value="enemy-side" ${au.target === "enemy-side" ? "selected" : ""}>Enemy Side</option>
+                                <option value="player-side" ${au.target === "player-side" ? "selected" : ""}>Player Side</option>
+                                <option value="field" ${au.target === "field" ? "selected" : ""}>Whole Field</option>
+                              </select>
+                              <select class="es-mini-sel" data-es-path="${branchPath}.battle.twists.battleAuras.${aui}.duration">
+                                ${["rest-of-battle", "5-turns", "3-turns", "1-turn"].map(d => `<option value="${d}" ${(au.duration || "rest-of-battle") === d ? "selected" : ""}>${d}</option>`).join("")}
+                              </select>
+                              <button type="button" class="es-icon-del" data-es-arr-rem="${branchPath}.battle.twists.battleAuras" data-es-idx="${aui}">✕</button>
+                            </div>
+                            ${au.description ? `<div class="es-muted" style="margin:2px 0 4px;">${esc(au.description)}</div>` : ""}
+                            <div class="es-chip-grid">
+                              ${(au.rules || []).map(r => `<span class="es-aura-rule-chip">⚙ ${esc(describeAuraRuleBrief(r))}</span>`).join("")}
+                            </div>
+                          </div>`,
+                            )
+                            .join("")
+                    }
+                  </div>
                   <div class="es-grid-2" style="margin-top:6px;">
                     <div class="es-field"><label>Victory (KO) Loot Tier</label>
                       <select data-es-tier-arr="${branchPath}.battle.onWinKO.rewards.guaranteedTiers">
@@ -1906,6 +2415,30 @@
             </div>`,
             )
             .join("")}
+        </div>
+
+        <!-- ENVIRONMENT TINT & AMBIENT VFX -->
+        <div class="es-card">
+          <div class="es-card-h"><span>🎨 Stage Mood &amp; Ambient VFX</span></div>
+          <div class="es-grid-2">
+            <div class="es-field">
+              <label>Atmosphere Tint</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="color" data-es-path="stage.stageTint" value="${esc(enc.stage?.stageTint || "#3a0b24")}" style="width:40px;height:30px;padding:2px;cursor:pointer;" />
+                <span class="es-muted">${esc(enc.stage?.stageTint || "None")}</span>
+                ${enc.stage?.stageTint ? `<button type="button" class="es-btn is-sm" data-es-clear-path="stage.stageTint">Clear</button>` : ""}
+              </div>
+            </div>
+            <div class="es-field">
+              <label>Ambient Move VFX</label>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="es-visual-chip" data-es-pick="move" data-es-pick-path="stage.ambientVfx.animSourceMoveId">
+                  <span>✨ ${esc(enc.stage?.ambientVfx?.animSourceMoveId ? moveName(enc.stage.ambientVfx.animSourceMoveId) : "Pick Move VFX…")}</span>
+                </button>
+                ${enc.stage?.ambientVfx ? `<button type="button" class="es-btn is-sm" data-es-clear-path="stage.ambientVfx">Clear</button>` : ""}
+              </div>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -2064,6 +2597,8 @@
 
         ${renderTopPopover(enc)}
 
+        ${renderAiEncounterBar(enc)}
+
         <!-- ROW 3: MAIN 2-COLUMN VISUAL DIRECTOR -->
         <div class="es-wb-grid">
           <!-- LEFT: DIRECT-MANIPULATION STAGE + VISUAL CHOICE STORYBOARD -->
@@ -2071,6 +2606,7 @@
             <div class="es-stage-frame">
               <div class="es-stage-canvas" data-es-stage-canvas="1">
                 ${bgUrl ? `<img class="es-stage-bg" src="${esc(bgUrl)}" alt="" onerror="this.style.display='none'" />` : ""}
+                ${enc.stage?.stageTint ? `<div class="es-stage-tint-overlay" style="background:${esc(enc.stage.stageTint)};"></div>` : ""}
                 <div class="es-stage-top-bar">
                   <button type="button" class="es-stage-pill" data-es-pop="biomes">🗺 ${esc(previewBiome?.label || "Forest")} ▾</button>
                   <button type="button" class="es-stage-pill is-gold" data-es-pop="addCast">+ Add Cast</button>
@@ -2318,6 +2854,49 @@
     if (kind === "changeFriendship") {
       return { kind, target: "ALL_PARTY", delta: 15 };
     }
+    if (kind === "setRunFlag") {
+      return { kind, key: "faction.ally", value: true };
+    }
+    if (kind === "incRunCounter") {
+      return { kind, key: "syndicate_rep", delta: 1 };
+    }
+    if (kind === "giveVoucher") {
+      return { kind, voucherType: "REGULAR", amount: 1 };
+    }
+    if (kind === "giveEgg") {
+      return { kind, tier: "RARE", count: 1 };
+    }
+    if (kind === "givePokeballs") {
+      return { kind, ballType: "ULTRA_BALL", amount: 5 };
+    }
+    if (kind === "changeTeraType") {
+      return { kind, target: "LEAD", teraType: 15 };
+    }
+    if (kind === "addBonusType") {
+      return { kind, target: "LEAD", pokemonType: 15 };
+    }
+    if (kind === "upgradeShiny") {
+      return { kind, target: "LEAD", variant: 0 };
+    }
+    if (kind === "tempBattleBoost") {
+      return { kind, stat: "ATK", stages: 1, waves: 5 };
+    }
+    if (kind === "applyRunAura") {
+      return {
+        kind,
+        name: "Arcane Surge",
+        target: "player-side",
+        rules: [
+          {
+            key: "arcane-surge",
+            when: { block: "calc.move-power" },
+            if: [],
+            do: [{ block: "effect.multiply-power", params: { multiplier: 1.15 } }],
+            chance: 100,
+          },
+        ],
+      };
+    }
     return { kind };
   }
 
@@ -2420,12 +2999,31 @@
     }
 
     const el = e.target.closest(
-      "[data-es-new],[data-es-clone-archetype],[data-es-open],[data-es-dup-slug],[data-es-del-slug],[data-es-back-gallery],[data-es-toggle-enabled],[data-es-test-staging],[data-es-pop],[data-es-pop-close],[data-es-set-tier],[data-es-set-bmode],[data-es-toggle-biome],[data-es-toggle-arr],[data-es-add-actor],[data-es-insp],[data-es-hud-opt],[data-es-story-opt],[data-es-opt-add],[data-es-opt-del],[data-es-set-picker],[data-es-set-outcome],[data-es-branch-ctx],[data-es-rng-add],[data-es-sub-add],[data-es-insert-token],[data-es-dialogue-add],[data-es-dialogue-del],[data-es-fx-del],[data-es-battle-toggle],[data-es-set-bkind],[data-es-enemy-add],[data-es-enemy-del],[data-es-toggle-bool],[data-es-toggle-arena-tag],[data-es-rewards-toggle],[data-es-arr-rem],[data-es-req-add],[data-es-req-del],[data-es-var-add],[data-es-var-del],[data-es-select-actor],[data-es-actor-del],[data-es-set-cue],[data-es-pick],[data-es-sim-reset],[data-es-sim-preset],[data-es-sim-next-intro],[data-es-sim-opt],[data-es-sim-force-rng],[data-es-sim-sub],[data-es-jump-err]",
+      "[data-es-ai-run],[data-es-ai-cancel],[data-es-ai-chip],[data-es-toggle-mirror],[data-es-rental-add],[data-es-toggle-pstart],[data-es-clear-path],[data-es-new],[data-es-clone-archetype],[data-es-open],[data-es-dup-slug],[data-es-del-slug],[data-es-back-gallery],[data-es-toggle-enabled],[data-es-test-staging],[data-es-pop],[data-es-pop-close],[data-es-set-tier],[data-es-set-bmode],[data-es-toggle-biome],[data-es-toggle-arr],[data-es-add-actor],[data-es-insp],[data-es-hud-opt],[data-es-story-opt],[data-es-opt-add],[data-es-opt-del],[data-es-set-picker],[data-es-set-outcome],[data-es-branch-ctx],[data-es-rng-add],[data-es-sub-add],[data-es-insert-token],[data-es-dialogue-add],[data-es-dialogue-del],[data-es-fx-del],[data-es-battle-toggle],[data-es-set-bkind],[data-es-enemy-add],[data-es-enemy-del],[data-es-toggle-bool],[data-es-toggle-arena-tag],[data-es-rewards-toggle],[data-es-arr-rem],[data-es-req-add],[data-es-req-del],[data-es-var-add],[data-es-var-del],[data-es-select-actor],[data-es-actor-del],[data-es-set-cue],[data-es-pick],[data-es-sim-reset],[data-es-sim-preset],[data-es-sim-next-intro],[data-es-sim-opt],[data-es-sim-force-rng],[data-es-sim-sub],[data-es-jump-err]",
     );
     if (!el) {
       return false;
     }
 
+    if (el.dataset.esAiChip !== undefined) {
+      const chip = ES_AI_CHIPS[Number(el.dataset.esAiChip)];
+      if (chip) {
+        esAi.prompt = chip.prompt;
+        esAi.error = "";
+        renderContent(rootEl);
+        const inp = rootEl?.querySelector("[data-es-ai-input]");
+        inp?.focus();
+      }
+      return true;
+    }
+    if (el.dataset.esAiCancel) {
+      esAi.abortController?.abort();
+      return true;
+    }
+    if (el.dataset.esAiRun) {
+      void runAiEncounterForge(el.dataset.esAiRun);
+      return true;
+    }
     if (el.dataset.esNew) {
       createBlankEncounter();
       return true;
@@ -2757,6 +3355,43 @@
       notifyChange(true);
       return true;
     }
+    if (el.dataset.esToggleMirror) {
+      const tw = getByPath(enc, el.dataset.esToggleMirror) || {};
+      if (tw.mirrorPlayerParty) {
+        tw.mirrorPlayerParty = undefined;
+      } else {
+        tw.mirrorPlayerParty = { levelOffset: 0, omniBoost: 1, copyItems: true, shiny: true };
+      }
+      setByPath(enc, el.dataset.esToggleMirror, tw);
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esRentalAdd) {
+      const tw = getByPath(enc, el.dataset.esRentalAdd) || {};
+      tw.rentalParty = Array.isArray(tw.rentalParty) ? tw.rentalParty : [];
+      if (tw.rentalParty.length < 6) {
+        tw.rentalParty.push({ speciesId: 212, levelOffset: 0 });
+      }
+      setByPath(enc, el.dataset.esRentalAdd, tw);
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esTogglePstart) {
+      const tw = getByPath(enc, el.dataset.esTogglePstart) || {};
+      if (tw.playerStart) {
+        tw.playerStart = undefined;
+      } else {
+        tw.playerStart = { hpPercent: 50, omniBoost: 0, startWithSubstitute: false };
+      }
+      setByPath(enc, el.dataset.esTogglePstart, tw);
+      notifyChange(true);
+      return true;
+    }
+    if (el.dataset.esClearPath) {
+      setByPath(enc, el.dataset.esClearPath, undefined);
+      notifyChange(true);
+      return true;
+    }
     if (el.dataset.esToggleBool) {
       const cur = Boolean(getByPath(enc, el.dataset.esToggleBool));
       setByPath(enc, el.dataset.esToggleBool, !cur);
@@ -2926,6 +3561,10 @@
       return false;
     }
 
+    if (el.dataset.esAiInput !== undefined) {
+      esAi.prompt = el.value;
+      return true;
+    }
     if (el.dataset.esGallerySearch !== undefined) {
       gallerySearch = el.value;
       renderContent(rootEl);
@@ -3054,6 +3693,17 @@
       notifyChange(true);
       return true;
     }
+    if (el.dataset.esAuraPreset) {
+      const idx = el.value === "" ? -1 : Number(el.value);
+      const preset = PRESET_BATTLE_AURAS[idx];
+      if (preset) {
+        const arr = getByPath(enc, el.dataset.esAuraPreset) || [];
+        arr.push(clone(preset));
+        setByPath(enc, el.dataset.esAuraPreset, arr);
+        notifyChange(true);
+      }
+      return true;
+    }
     if (el.dataset.esReqOp) {
       const g = getByPath(enc, el.dataset.esReqOp) || { op: el.value, items: [] };
       g.op = el.value;
@@ -3080,6 +3730,10 @@
         next = { scope: "scene", kind: k, encounterId: 0 };
       } else if (k === "persistentModifier") {
         next = { scope: "scene", kind: k, modifierKeys: ["SHINY_CHARM"] };
+      } else if (k === "runFlag") {
+        next = { scope: "scene", kind: k, key: "faction.ally", expected: true };
+      } else if (k === "runCounter") {
+        next = { scope: "scene", kind: k, key: "syndicate_rep", op: ">=", value: 2 };
       } else if (k === "type") {
         next = { scope: "party", kind: k, types: [9] };
       } else if (k === "moveGroup") {
@@ -3169,12 +3823,22 @@
     getCustomItemsFn = opts.getCustomItems || (() => []);
     getCustomAbilitiesFn = opts.getCustomAbilities || (() => []);
     getCustomTrainersFn = opts.getCustomTrainers || (() => []);
+    aiEndpoint = opts.aiEndpoint || "";
     callbacks = opts.callbacks || callbacks;
     baseline = clone(opts.encounters && typeof opts.encounters === "object" ? opts.encounters : {});
     current = clone(baseline);
     selectedSlug = Object.keys(current).sort()[0] || null;
     viewMode = "gallery";
     resetSim();
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === "Enter" && !e.shiftKey && e.target?.dataset?.esAiInput !== undefined) {
+      e.preventDefault();
+      void runAiEncounterForge(viewMode === "workbench" && getSelected() ? "edit" : "new");
+      return true;
+    }
+    return false;
   }
 
   window.erEncounterStudio = {
@@ -3185,6 +3849,7 @@
     renderContent,
     handleClick,
     handleInput,
+    handleKeyDown,
     listEncounters: () => Object.values(current),
     cloneArchetype,
   };

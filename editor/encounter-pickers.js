@@ -152,6 +152,71 @@
           title: "Show Message",
           desc: "Display an extra narrative beat mid-sequence.",
         },
+        {
+          kind: "setRunFlag",
+          icon: "🚩",
+          title: "Set Run / Faction Flag",
+          desc: "Persist a named flag across the entire run for quests, factions, and pacts.",
+        },
+        {
+          kind: "incRunCounter",
+          icon: "📊",
+          title: "Adjust Faction / Quest Counter",
+          desc: "Increment or decrement a persisted run counter (e.g. faction.syndicate_rep).",
+        },
+      ],
+    },
+    {
+      group: "Meta, Shop & ER Mutators",
+      items: [
+        {
+          kind: "giveVoucher",
+          icon: "🎟",
+          title: "Grant Egg Voucher",
+          desc: "Award Regular, Plus, or Premium Egg Gacha vouchers.",
+        },
+        {
+          kind: "giveEgg",
+          icon: "🥚",
+          title: "Grant Egg",
+          desc: "Add a Common, Rare, Epic, Legendary, or Manaphy Egg directly to the incubator.",
+        },
+        {
+          kind: "givePokeballs",
+          icon: "🔴",
+          title: "Give Poké Balls",
+          desc: "Stock up Poké, Great, Ultra, Rogue, or Master Balls.",
+        },
+        {
+          kind: "addBonusType",
+          icon: "🔺",
+          title: "Add 3rd Bonus Type",
+          desc: "Grant an Elite Redux 3rd elemental typing to a party Pokémon.",
+        },
+        {
+          kind: "changeTeraType",
+          icon: "💎",
+          title: "Change Tera Type",
+          desc: "Rewrite a party Pokémon's Tera Type for the rest of the run.",
+        },
+        {
+          kind: "upgradeShiny",
+          icon: "✨",
+          title: "Shiny Upgrade",
+          desc: "Awaken or upgrade a Pokémon to Shiny Tier 1, 2, or 3.",
+        },
+        {
+          kind: "tempBattleBoost",
+          icon: "⚡",
+          title: "Temp Battle Stat Boost",
+          desc: "Grant temporary X-Item / Crit stage boosts for N waves.",
+        },
+        {
+          kind: "applyRunAura",
+          icon: "🌌",
+          title: "Apply Run-Wide Aura",
+          desc: "Attach a persistent cross-studio V2 Battle Rule aura to the player side or field.",
+        },
       ],
     },
   ];

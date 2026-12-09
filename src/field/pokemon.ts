@@ -58,17 +58,6 @@ import { getDailyEventSeedBoss, isDailyForcedWaveHiddenAbility } from "#data/dai
 import { isDailyEventSeed, isDailyFinalBoss } from "#data/daily-seed/daily-seed-utils";
 import { isDamageNullified } from "#data/damage-nullification";
 import { allAbilities, allMoves } from "#data/data-lists";
-import {
-  type ErFusionBuild,
-  type FusionPair,
-  type FusionRef,
-  fusionMovePolicy,
-  fusionStatValue,
-  makeFusionHalf,
-  resolveFusionInnateEntries,
-  resolveFusionTypes,
-  sanitizeErFusionBuild,
-} from "#data/elite-redux/fusion-builder";
 import { erBadSpliceOnLeaveField } from "#data/elite-redux/abilities/bad-splice";
 import {
   hasMultiHeadedAttr,
@@ -269,6 +258,17 @@ import {
   erWardStoneTagLabel,
   findErWardStone,
 } from "#data/elite-redux/er-ward-stones";
+import {
+  type ErFusionBuild,
+  type FusionPair,
+  type FusionRef,
+  fusionMovePolicy,
+  fusionStatValue,
+  makeFusionHalf,
+  resolveFusionInnateEntries,
+  resolveFusionTypes,
+  sanitizeErFusionBuild,
+} from "#data/elite-redux/fusion-builder";
 import { getCustomHeldItemAttrs, onCustomItemPokemonSwitchOut } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
   absorbMoodyFormationBarrier,
@@ -3174,8 +3174,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // customPokemonData for the primary types (the extra set has no custom-override
     // analogue and is intrinsic to the form). */
     const extraTypes = speciesForm.getExtraTypes();
-    if (extraTypes.length > 0) {
-      return [firstType, secondType ?? PokemonType.UNKNOWN, ...extraTypes];
+    const bonusCustomTypes = customTypes.slice(2).filter((t): t is PokemonType => t !== undefined);
+    if (extraTypes.length > 0 || bonusCustomTypes.length > 0) {
+      return [firstType, secondType ?? PokemonType.UNKNOWN, ...extraTypes, ...bonusCustomTypes];
     }
 
     return [firstType, secondType ?? PokemonType.UNKNOWN];
@@ -3249,7 +3250,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const erAbilityRef = this.getErFusionBuild()?.ability;
     if (erAbilityRef) {
       // ER Fusion Builder ability pick: a ref into one half's current form, so evolution follows.
-      const half = erAbilityRef[0] === 0 ? this.getSpeciesForm(ignoreOverride) : this.getFusionSpeciesForm(ignoreOverride);
+      const half =
+        erAbilityRef[0] === 0 ? this.getSpeciesForm(ignoreOverride) : this.getFusionSpeciesForm(ignoreOverride);
       const picked = half?.getAbility(erAbilityRef[1]);
       if (picked != null && picked !== AbilityId.NONE) {
         abilityId = picked;
@@ -4149,9 +4151,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       formIndex: this.formIndex,
     };
     const slotOwnerIdentity =
-      this.isFusion()
-      && this.fusionSpecies
-      && (builtSource ? builtSource[0] === 1 : slot === 0 || slot === 2)
+      this.isFusion() && this.fusionSpecies && (builtSource ? builtSource[0] === 1 : slot === 0 || slot === 2)
         ? { speciesId: this.fusionSpecies.speciesId, formIndex: this.fusionFormIndex }
         : selfIdentity;
     const unlockOwnerIdentity =
@@ -5303,13 +5303,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (learnSituation === LearnMoveSituation.EVOLUTION_FUSED && this.fusionSpecies) {
       // For fusion evolutions, get ONLY the moves of the component mon that evolved
       // (ER Fusion Builder: Moves grade D/E/F never offers the partner half's evolution moves)
-      levelMoves = (erMovePolicy?.partnerLevelMoves === "none" ? [] : this.getFusionSpeciesForm(true).getLevelMoves())
-        .filter(
-          lm =>
-            (includeEvolutionMoves && lm[0] === EVOLVE_MOVE)
-            || (includeRelearnerMoves && lm[0] === RELEARN_MOVE)
-            || lm[0] > 0,
-        );
+      levelMoves = (
+        erMovePolicy?.partnerLevelMoves === "none" ? [] : this.getFusionSpeciesForm(true).getLevelMoves()
+      ).filter(
+        lm =>
+          (includeEvolutionMoves && lm[0] === EVOLVE_MOVE)
+          || (includeRelearnerMoves && lm[0] === RELEARN_MOVE)
+          || lm[0] > 0,
+      );
     } else {
       if (simulateEvolutionChain) {
         const evolutionChain = this.species.getSimulatedEvolutionChain(

@@ -135,6 +135,56 @@ function compileMoveGroup(group: MoveGroupKey, minCount: number, invert: boolean
   }
 }
 
+/** Scene requirement checking a persisted run-memory flag in MysteryEncounterSaveData.runFlags. */
+class RunFlagRequirement extends EncounterSceneRequirement {
+  private readonly key: string;
+  private readonly expected: boolean;
+
+  constructor(key: string, expected = true) {
+    super();
+    this.key = key;
+    this.expected = expected;
+  }
+
+  override meetsRequirement(): boolean {
+    const val = globalScene.mysteryEncounterSaveData?.runFlags?.[this.key];
+    const isSet =
+      val !== undefined && val !== null && val !== false && val !== 0 && val !== "" && val !== "false" && val !== "0";
+    return isSet === this.expected;
+  }
+}
+
+/** Scene requirement comparing a persisted numeric run counter (faction rep, quest progress, etc.). */
+class RunCounterRequirement extends EncounterSceneRequirement {
+  private readonly key: string;
+  private readonly op: ">=" | "<=" | ">" | "<" | "==";
+  private readonly value: number;
+
+  constructor(key: string, op: ">=" | "<=" | ">" | "<" | "==", value: number) {
+    super();
+    this.key = key;
+    this.op = op;
+    this.value = value;
+  }
+
+  override meetsRequirement(): boolean {
+    const raw = globalScene.mysteryEncounterSaveData?.runFlags?.[this.key];
+    const num = typeof raw === "number" && Number.isFinite(raw) ? raw : 0;
+    switch (this.op) {
+      case ">=":
+        return num >= this.value;
+      case "<=":
+        return num <= this.value;
+      case ">":
+        return num > this.value;
+      case "<":
+        return num < this.value;
+      case "==":
+        return num === this.value;
+    }
+  }
+}
+
 export function compileSceneLeaf(leaf: SceneRequirementLeaf): EncounterSceneRequirement {
   switch (leaf.kind) {
     case "waveRange":
@@ -156,6 +206,10 @@ export function compileSceneLeaf(leaf: SceneRequirementLeaf): EncounterSceneRequ
       return new PreviousEncounterRequirement(leaf.encounterId as MysteryEncounterType);
     case "persistentModifier":
       return new PersistentModifierRequirement(leaf.modifierKeys.map(normalizeModifierKey), leaf.minCount ?? 1);
+    case "runFlag":
+      return new RunFlagRequirement(leaf.key, leaf.expected ?? true);
+    case "runCounter":
+      return new RunCounterRequirement(leaf.key, leaf.op, leaf.value);
   }
 }
 

@@ -49,6 +49,15 @@
       if (b.twists?.nonLethalSpar) {
         twists.push("Non-Lethal");
       }
+      if (b.twists?.mirrorPlayerParty) {
+        twists.push("Mirror Match");
+      }
+      if (b.twists?.rentalParty?.length > 0) {
+        twists.push("Rental Team");
+      }
+      if (b.twists?.battleAuras?.length > 0) {
+        twists.push(`${b.twists.battleAuras.length} Custom Rule${b.twists.battleAuras.length === 1 ? "" : "s"}`);
+      }
       negatives.push(`(-) ${label}${twists.length > 0 ? ` (${twists.join(", ")})` : ""}`);
       if (b.onWinKO?.rewards || b.onWinCatch?.rewards) {
         positives.push("(+) Battle Victory Rewards");
@@ -126,6 +135,34 @@
           break;
         case "warpNextBiome":
           specials.push("(!) Warp to Another Biome");
+          break;
+        case "giveVoucher":
+          positives.push(`(+) ${fx.amount ?? 1}× Egg Voucher (${fx.voucherType || "REGULAR"})`);
+          break;
+        case "giveEgg":
+          positives.push(`(+) ${fx.count ?? 1}× ${fx.tier || "RARE"} Egg`);
+          break;
+        case "givePokeballs":
+          positives.push(`(+) ${fx.amount || 5}× ${(fx.ballType || "ULTRA_BALL").replace(/_/g, " ")}`);
+          break;
+        case "changeTeraType":
+          specials.push("(!) Change Tera Type");
+          break;
+        case "addBonusType":
+          positives.push("(+) Add 3rd Bonus Type");
+          break;
+        case "upgradeShiny":
+          positives.push("(+) Shiny Upgrade");
+          break;
+        case "tempBattleBoost":
+          positives.push(`(+) +${fx.stages || 1} ${fx.stat || "ATK"} (${fx.waves || 5} waves)`);
+          break;
+        case "applyRunAura":
+          specials.push(`(!) Aura: ${fx.name || "Custom Rule"}`);
+          break;
+        case "setRunFlag":
+        case "incRunCounter":
+          specials.push("(!) Updates Run Story / Faction");
           break;
       }
     }
@@ -238,7 +275,7 @@
       TOKEN_RE.lastIndex = 0;
       let m = TOKEN_RE.exec(str);
       while (m) {
-        if (!allowedTokens.has(m[1])) {
+        if (!allowedTokens.has(m[1]) && !m[1].startsWith("flag_")) {
           errors.push({ code: "UNKNOWN_TOKEN", path, tab, message: `Unknown token "{{${m[1]}}}" at ${path}.` });
         }
         m = TOKEN_RE.exec(str);
@@ -374,8 +411,25 @@
         ) {
           hasCost = true;
         }
-        if (fx.kind === "grantAbility" || (fx.kind === "addPokemonToParty" && fx.shiny)) {
+        if (
+          fx.kind === "grantAbility"
+          || fx.kind === "giveVoucher"
+          || fx.kind === "giveEgg"
+          || fx.kind === "upgradeShiny"
+          || (fx.kind === "addPokemonToParty" && fx.shiny)
+        ) {
           hasHigh = true;
+        }
+        if (
+          (fx.kind === "setRunFlag" || fx.kind === "incRunCounter")
+          && (!fx.key || !/^[a-z0-9_.-]{1,48}$/i.test(fx.key))
+        ) {
+          errors.push({
+            code: "INVALID_FLAG_KEY",
+            path: `${path}.${fx.kind}`,
+            tab,
+            message: "Run flag/counter key must be 1–48 alphanumeric/._- chars.",
+          });
         }
         if (fx.kind === "showMessage") {
           checkText(fx.text, `${path}.showMessage`, tab);
@@ -390,7 +444,11 @@
             tab: "battle",
             message: "Custom Trainer battle needs a selected Custom Trainer.",
           });
-        } else if (["WILD_SINGLE", "WILD_DOUBLE", "BOSS"].includes(b.kind) && b.enemies?.length === 0) {
+        } else if (
+          ["WILD_SINGLE", "WILD_DOUBLE", "BOSS"].includes(b.kind)
+          && !b.twists?.mirrorPlayerParty
+          && (!Array.isArray(b.enemies) || b.enemies.length === 0)
+        ) {
           errors.push({
             code: "EMPTY_ENEMY_PARTY",
             path: `${path}.battle`,
@@ -1158,6 +1216,346 @@
             id: "opt-leave",
             mode: "DEFAULT",
             label: "Leave Food and Go",
+            tooltipMode: "AUTO",
+            outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
+          },
+        ],
+      },
+    },
+    {
+      key: "eclipse-aura-titan",
+      category: "Cross-Studio Boss",
+      badge: "V2 Battle Auras + Voucher",
+      summary:
+        "Confront a crimson-tinted Eclipse Boss wielding custom V2 Battle Rules (turn-end Speed surge + Inverse Room) for a Voucher Plus.",
+      blueprint: {
+        title: "Crimson Eclipse Altar",
+        description:
+          "A blood-red aura bends gravity in {{biomeName}}. An ancient Darkrai awakens beneath an inverted sky.",
+        query: "Will you challenge the Eclipse?",
+        tier: "ROGUE",
+        weightMultiplier: 0.75,
+        waveRange: { min: 40, max: 180 },
+        maxPerRun: 1,
+        biomeMode: "ANY",
+        stage: {
+          previewBiome: 28,
+          bgm: "battle_legendary",
+          stageTint: "#4a0e2e",
+          ambientVfx: { animSourceMoveId: 464, recolor: { hueShift: 45, tintHex: "#ff3366" } },
+          introCue: "CRY_FIRST_MON",
+          autoHideIntroVisuals: true,
+          actors: [{ id: "titan", kind: "species", speciesId: 491, x: 0, y: -4, scale: 1.35, hasShadow: true }],
+        },
+        introDialogue: [
+          { speaker: "Eclipse Titan", text: "Under the Inverted Moon, the swift devour the hesitant..." },
+        ],
+        variables: [],
+        options: [
+          {
+            id: "opt-challenge",
+            mode: "DEFAULT",
+            label: "Challenge Under Eclipse",
+            tooltipMode: "AUTO",
+            outcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [{ text: "The altar ignites! Custom Eclipse Battle Rules warp the arena!" }],
+                battle: {
+                  kind: "BOSS",
+                  enemies: [{ speciesId: 491, isBoss: true, bossSegments: 4, levelOffset: 3, omniBoost: 1 }],
+                  twists: {
+                    catchAllowed: false,
+                    fleeAllowed: false,
+                    arenaTags: [{ tag: "INVERSE_ROOM", side: "BOTH", turns: 5 }],
+                    battleAuras: [
+                      {
+                        name: "Eclipse Acceleration",
+                        description: "The boss gains +1 Speed at the end of every turn.",
+                        target: "enemy-side",
+                        duration: "rest-of-battle",
+                        rules: [
+                          {
+                            key: "eclipse-speed-surge",
+                            when: { block: "event.end-of-turn" },
+                            if: [],
+                            do: [{ block: "effect.stat-stages", params: { target: "me", stats: "Speed", stages: 1 } }],
+                            chance: 100,
+                          },
+                        ],
+                      },
+                      {
+                        name: "Lunar Resurgence",
+                        description: "When the boss lands a damaging hit, it drains 20% of the damage as HP.",
+                        target: "enemy-side",
+                        duration: "rest-of-battle",
+                        rules: [
+                          {
+                            key: "lunar-resurgence-drain",
+                            when: { block: "event.after-my-hit" },
+                            if: [{ block: "move.damaging" }],
+                            do: [{ block: "effect.drain", params: { percent: 20 } }],
+                            chance: 100,
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                  onWinKO: {
+                    dialogue: [{ text: "The crimson moon shatters, leaving behind a radiant Voucher!" }],
+                    effects: [
+                      { kind: "giveVoucher", voucherType: "PLUS", amount: 1 },
+                      { kind: "setRunFlag", key: "eclipse.vanquished", value: true },
+                    ],
+                    rewards: { guaranteedTiers: ["ROGUE"], fillRemaining: true },
+                  },
+                },
+              },
+            },
+          },
+          {
+            id: "opt-channel",
+            mode: "DEFAULT_OR_SPECIAL",
+            label: "Absorb Eclipse Shard",
+            tooltipMode: "AUTO",
+            specialRequirements: { op: "AND", items: [{ scope: "party", kind: "type", types: [16] }] },
+            picker: { kind: "PICK_PARTY_MON" },
+            outcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [{ text: "Dark energy scars {{chosenMon}}, imbuing it with a Ghost bonus typing!" }],
+                effects: [
+                  { kind: "damageTarget", target: "PICKED", percent: 35, canFaint: false },
+                  { kind: "addBonusType", target: "PICKED", pokemonType: 7 },
+                ],
+                leaveWithoutBattle: true,
+              },
+            },
+            specialOutcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [
+                  { text: "Your Dark-type resonates effortlessly — {{chosenMon}} gains a Ghost 3rd type and +10 IVs!" },
+                ],
+                effects: [
+                  { kind: "addBonusType", target: "PICKED", pokemonType: 7 },
+                  { kind: "boostIVs", target: "PICKED", amount: 10 },
+                ],
+                leaveWithoutBattle: true,
+              },
+            },
+          },
+          {
+            id: "opt-leave",
+            mode: "DEFAULT",
+            label: "Step Out of the Shadow",
+            tooltipMode: "AUTO",
+            outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
+          },
+        ],
+      },
+    },
+    {
+      key: "hall-of-mirrors",
+      category: "Mirror & Mutator",
+      badge: "Mirror Match + Shiny",
+      summary:
+        "Face spectral Shiny clones of your own live party in a non-lethal mirror trial to awaken a Shiny Upgrade.",
+      blueprint: {
+        title: "Hall of Reflections",
+        description:
+          "A towering crystal mirror stands in {{biomeName}}. Inside it, {{leadMon}}'s reflection smirks back.",
+        query: "Will you step through the glass?",
+        tier: "ULTRA",
+        weightMultiplier: 0.85,
+        waveRange: { min: 25, max: 165 },
+        maxPerRun: 1,
+        biomeMode: "ANY",
+        stage: {
+          previewBiome: 25,
+          bgm: "mystery_encounter_mysterious",
+          stageTint: "#1b2a52",
+          introCue: "EXCLAMATION",
+          autoHideIntroVisuals: true,
+          actors: [
+            { id: "mirror", kind: "species", speciesId: 202, x: 0, y: 2, scale: 1.15, isShiny: true, hasShadow: true },
+          ],
+        },
+        introDialogue: [{ text: "The glass ripples as spectral versions of your entire team step out!" }],
+        variables: [],
+        options: [
+          {
+            id: "opt-mirror-duel",
+            mode: "DEFAULT",
+            label: "Fight Your Shadow Self",
+            tooltipMode: "AUTO",
+            outcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [{ text: "Your mirror team steps forward — every move and item mirrored!" }],
+                battle: {
+                  kind: "BOSS",
+                  enemies: [],
+                  twists: {
+                    mirrorPlayerParty: { levelOffset: 0, omniBoost: 1, copyItems: true, shiny: true },
+                    nonLethalSpar: true,
+                    catchAllowed: false,
+                    fleeAllowed: false,
+                  },
+                  onWinKO: {
+                    dialogue: [{ text: "The glass dissolves into prism dust — your lead awakens as a Radiant Shiny!" }],
+                    effects: [
+                      { kind: "upgradeShiny", target: "LEAD", variant: 1 },
+                      { kind: "healParty", percent: 100, cureStatus: true },
+                    ],
+                    rewards: { guaranteedTiers: ["ULTRA"], fillRemaining: true },
+                  },
+                },
+              },
+            },
+          },
+          {
+            id: "opt-refract-tera",
+            mode: "DEFAULT",
+            label: "Refract Tera Prism",
+            tooltipMode: "AUTO",
+            picker: { kind: "PICK_PARTY_MON" },
+            outcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [{ text: "Prismatic light bathes {{chosenMon}}, shifting its Tera Type to Stellar/Fairy!" }],
+                effects: [
+                  { kind: "changeTeraType", target: "PICKED", teraType: 17 },
+                  { kind: "tempBattleBoost", stat: "SPATK", stages: 1, waves: 5 },
+                ],
+                leaveWithoutBattle: true,
+              },
+            },
+          },
+          {
+            id: "opt-leave",
+            mode: "DEFAULT",
+            label: "Turn Away Safely",
+            tooltipMode: "AUTO",
+            outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
+          },
+        ],
+      },
+    },
+    {
+      key: "syndicate-relic-broker",
+      category: "Faction & Rental Trial",
+      badge: "Run Flags + Rental Squad",
+      summary:
+        "Build Syndicate faction reputation across a run, unlock an Epic Egg vault at Rep >= 2, or attempt a Rental Puzzle Trial.",
+      blueprint: {
+        title: "Syndicate Vault Broker",
+        description:
+          "A masked broker in {{biomeName}} flashes a silver emblem. Your current standing: {{flag_syndicate_rep}}.",
+        query: "How do you deal with the Syndicate?",
+        tier: "GREAT",
+        weightMultiplier: 1,
+        waveRange: { min: 15, max: 165 },
+        maxPerRun: 3,
+        biomeMode: "ANY",
+        stage: {
+          previewBiome: 16,
+          bgm: "mystery_encounter_fun",
+          introCue: "EXCLAMATION",
+          autoHideIntroVisuals: true,
+          actors: [{ id: "broker", kind: "trainer", trainerType: 34, x: 0, y: 2, scale: 1.05, hasShadow: true }],
+        },
+        introDialogue: [
+          { speaker: "Vault Broker", text: "Earn our trust—or clear our Rental Trial—and the Syndicate vault opens." },
+        ],
+        variables: [{ name: "bribe", kind: "waveMoney", multiplier: 1.1, minAmount: 400 }],
+        options: [
+          {
+            id: "opt-vault",
+            mode: "DEFAULT_OR_SPECIAL",
+            label: "Fund Syndicate ({{bribe}})",
+            tooltipMode: "AUTO",
+            specialRequirements: {
+              op: "AND",
+              items: [{ scope: "scene", kind: "runCounter", key: "syndicate_rep", op: ">=", value: 2 }],
+            },
+            picker: { kind: "PAY_MONEY", varRef: "bribe" },
+            outcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [{ speaker: "Vault Broker", text: "Wise investment. Your Syndicate standing rises!" }],
+                effects: [
+                  { kind: "incRunCounter", key: "syndicate_rep", delta: 1 },
+                  { kind: "givePokeballs", ballType: "ROGUE_BALL", amount: 3 },
+                ],
+                leaveWithoutBattle: true,
+              },
+            },
+            specialOutcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [
+                  {
+                    speaker: "Vault Broker",
+                    text: "An honored Inner Circle partner! Take this Epic Egg on the house.",
+                  },
+                ],
+                effects: [
+                  { kind: "incRunCounter", key: "syndicate_rep", delta: 1 },
+                  { kind: "giveEgg", tier: "EPIC", count: 1 },
+                  { kind: "giveVoucher", voucherType: "REGULAR", amount: 1 },
+                ],
+                leaveWithoutBattle: true,
+              },
+            },
+          },
+          {
+            id: "opt-rental-trial",
+            mode: "DEFAULT",
+            label: "Tactician's Rental Trial",
+            tooltipMode: "AUTO",
+            outcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [
+                  {
+                    speaker: "Vault Broker",
+                    text: "Your real party is safely stashed. Beat our warden using this preset squad!",
+                  },
+                ],
+                battle: {
+                  kind: "BOSS",
+                  enemies: [{ speciesId: 376, isBoss: true, bossSegments: 3, levelOffset: 0 }],
+                  twists: {
+                    rentalParty: [
+                      { speciesId: 212, levelOffset: 0, moveIds: [418, 404, 14, 355] },
+                      { speciesId: 94, levelOffset: 0, moveIds: [247, 188, 261, 194] },
+                    ],
+                    nonLethalSpar: true,
+                    catchAllowed: false,
+                    fleeAllowed: false,
+                  },
+                  onWinKO: {
+                    dialogue: [
+                      {
+                        speaker: "Vault Broker",
+                        text: "Brilliant command! Your real team is returned—with a Syndicate Egg!",
+                      },
+                    ],
+                    effects: [
+                      { kind: "incRunCounter", key: "syndicate_rep", delta: 2 },
+                      { kind: "giveEgg", tier: "RARE", count: 1 },
+                    ],
+                    rewards: { guaranteedTiers: ["ULTRA"], fillRemaining: true },
+                  },
+                },
+              },
+            },
+          },
+          {
+            id: "opt-leave",
+            mode: "DEFAULT",
+            label: "Walk Away",
             tooltipMode: "AUTO",
             outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
           },

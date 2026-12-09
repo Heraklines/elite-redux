@@ -25,6 +25,8 @@ export class MysteryEncounterSaveData {
   encounteredEvents: SeenEncounterData[] = [];
   encounterSpawnChance: number = BASE_MYSTERY_ENCOUNTER_SPAWN_WEIGHT;
   queuedEncounters: QueuedEncounter[] = [];
+  /** Run-scoped memory flags & numeric counters (factions, multi-part quests, pacts). */
+  runFlags: Record<string, boolean | number | string> = {};
 
   constructor(data?: MysteryEncounterSaveData) {
     if (data != null) {
@@ -33,5 +35,6 @@ export class MysteryEncounterSaveData {
 
     this.encounteredEvents = this.encounteredEvents ?? [];
     this.queuedEncounters = this.queuedEncounters ?? [];
+    this.runFlags = this.runFlags ?? {};
   }
 }

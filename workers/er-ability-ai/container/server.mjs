@@ -2418,6 +2418,22 @@ function loadMoveAssets() {
   return moveAssetsPromise;
 }
 
+let encounterAssetsPromise = null;
+
+async function readEncounterAssets() {
+  const read = async name => JSON.parse(await readFile(`${assetDirectory}/${name}`, "utf8"));
+  const catalog = await read("encounter-ai-catalog.json");
+  return { catalog };
+}
+
+function loadEncounterAssets() {
+  encounterAssetsPromise ??= readEncounterAssets().catch(error => {
+    console.error(JSON.stringify({ event: "encounter-catalog-unavailable", message: error.message || String(error) }));
+    return null;
+  });
+  return encounterAssetsPromise;
+}
+
 /** Plain-language problems the shared validator finds in the composition the model produced; throws so the repair loop sees them. */
 function validateCompositionBlueprint(result, assets = activeVocabularyAssets) {
   const rules = result.blueprint?.composition;
@@ -5409,6 +5425,863 @@ async function generateMove(request, response) {
   }
 }
 
+// =============================================================================
+// Mystery Encounter Studio AI Forger (/generate-encounter)
+// =============================================================================
+
+const ENC_TIERS = new Set(["COMMON", "GREAT", "ULTRA", "ROGUE"]);
+const ENC_BIOME_MODES = new Set(["ANY", "CIVILIZATION", "HUMAN_TRANSITABLE", "EXTREME", "NON_EXTREME", "CUSTOM"]);
+const ENC_OPTION_MODES = new Set(["DEFAULT", "DISABLED_OR_DEFAULT", "DEFAULT_OR_SPECIAL", "DISABLED_OR_SPECIAL"]);
+const ENC_TOOLTIP_MODES = new Set(["AUTO", "MYSTERIOUS", "MANUAL"]);
+const ENC_BUILTIN_TOKENS = new Set([
+  "biomeName",
+  "wave",
+  "leadMon",
+  "chosenMon",
+  "chosenItem",
+  "chosenMove",
+  "playerMoney",
+]);
+const ENC_VALID_EFFECT_KINDS = new Set([
+  "giveMoney",
+  "takeMoney",
+  "healParty",
+  "damageParty",
+  "healTarget",
+  "damageTarget",
+  "inflictStatus",
+  "cureStatus",
+  "grantExp",
+  "grantLevels",
+  "changeFriendship",
+  "changeNature",
+  "boostIVs",
+  "teachMove",
+  "grantAbility",
+  "giveHeldItem",
+  "removeHeldItem",
+  "transmuteHeldItem",
+  "givePersistentModifier",
+  "addPokemonToParty",
+  "removePickedPokemon",
+  "queueEncounter",
+  "warpNextBiome",
+  "showMessage",
+  "setRunFlag",
+  "incRunCounter",
+  "giveVoucher",
+  "giveEgg",
+  "givePokeballs",
+  "changeTeraType",
+  "addBonusType",
+  "upgradeShiny",
+  "tempBattleBoost",
+  "applyRunAura",
+]);
+
+function validateGenerateEncounterPayload(body) {
+  if (!body || typeof body !== "object") {
+    throw Object.assign(new Error("Request body must be a JSON object"), { status: 400 });
+  }
+  const prompt = String(body.prompt || "").trim();
+  if (!prompt || prompt.length < 3) {
+    throw Object.assign(new Error("Describe the Mystery Event you want to create"), { status: 400 });
+  }
+  if (prompt.length > 4500) {
+    throw Object.assign(new Error("Encounter description is too long (max 4,500 characters)"), { status: 400 });
+  }
+  return {
+    prompt,
+    currentEncounter: body.currentEncounter && typeof body.currentEncounter === "object" ? body.currentEncounter : null,
+  };
+}
+
+function rankByPromptWords(list, prompt, getText, limit, mustInclude = []) {
+  const words = new Set(
+    String(prompt || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(/\s+/)
+      .filter(w => w.length >= 3),
+  );
+  const scored = [];
+  for (const item of list || []) {
+    const txt = String(getText(item) || "").toLowerCase();
+    let score = 0;
+    for (const w of words) {
+      if (txt === w) {
+        score += 40;
+      } else if (txt.includes(w)) {
+        score += 18;
+      }
+    }
+    if (score > 0) {
+      scored.push({ item, score });
+    }
+  }
+  scored.sort((a, b) => b.score - a.score);
+  const out = [];
+  const seen = new Set();
+  for (const x of [...mustInclude, ...scored.map(s => s.item)]) {
+    if (!x) {
+      continue;
+    }
+    const k = JSON.stringify(x);
+    if (seen.has(k)) {
+      continue;
+    }
+    seen.add(k);
+    out.push(x);
+    if (out.length >= limit) {
+      break;
+    }
+  }
+  return out;
+}
+
+function slugifyEncounterName(title) {
+  return (
+    String(title || "custom-encounter")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48) || "custom-encounter"
+  );
+}
+
+function encounterModelPrompt(payload, encAssets, battleVocab, itemAssets, moveAssets) {
+  const cat = encAssets.catalog;
+  const iconicSpeciesNames = new Set([
+    "Pikachu",
+    "Charizard",
+    "Gengar",
+    "Alakazam",
+    "Lucario",
+    "Gardevoir",
+    "Garchomp",
+    "Dragonite",
+    "Mewtwo",
+    "Mew",
+    "Rayquaza",
+    "Giratina",
+    "Darkrai",
+    "Arceus",
+    "Dialga",
+    "Palkia",
+    "Aegislash",
+    "Zoroark",
+    "Spiritomb",
+    "Mimikyu",
+    "Dragapult",
+    "Kingambit",
+    "Sableye",
+    "Rotom",
+    "Metagross",
+    "Tyranitar",
+    "Volcarona",
+    "Sylveon",
+    "Umbreon",
+    "Espeon",
+    "Snorlax",
+    "Chansey",
+    "Shedinja",
+    "Absol",
+    "Scizor",
+    "Ceruledge",
+    "Armarouge",
+    "Iron Valiant",
+    "Roaring Moon",
+    "Deoxys",
+    "Hoopa",
+  ]);
+  const iconicSpecies = (cat.species || []).filter(s => iconicSpeciesNames.has(s.name)).slice(0, 30);
+  const speciesHits = rankByPromptWords(cat.species, payload.prompt, s => s.name, 75, iconicSpecies);
+  const itemHits = rankByPromptWords(
+    cat.items,
+    payload.prompt,
+    i => `${i.key} ${i.name}`,
+    50,
+    (cat.items || []).slice(0, 20),
+  );
+  const moveHits = rankMoveAnimations(moveAssets.animCatalog, payload.prompt, null).slice(0, 50);
+  const heldRecipes = rankItemRecipes(itemAssets.catalog, payload.prompt, "held")
+    .filter(r => r.kind === "held" && Array.isArray(r.blueprint?.composition) && r.blueprint.composition.length > 0)
+    .slice(0, 6)
+    .map(r => ({ name: r.name, rules: r.blueprint.composition }));
+  const bgmHits = rankByPromptWords(
+    cat.bgm || [],
+    payload.prompt,
+    k => k.replace(/_/g, " "),
+    24,
+    [
+      "mystery_encounter_mysterious",
+      "mystery_encounter_fun",
+      "mystery_encounter_intense",
+      "battle_boss",
+      "battle_legendary",
+      "battle_rival",
+      "battle_evil_team",
+      "battle_champion",
+    ].filter(k => (cat.bgm || []).includes(k)),
+  );
+  const currentBlock =
+    payload.currentEncounter && typeof payload.currentEncounter === "object"
+      ? `\nCURRENT ENCOUNTER (if the user asks to edit, refine, add a choice, or add battle rules to it, preserve untouched fields and apply the requested changes; if they ask for a brand-new event, design from scratch):\n${JSON.stringify(payload.currentEncounter)}\n`
+      : "";
+
+  return `You are the Elite Redux / PokeRogue Mystery Encounter Studio AI Director. Design a rich, dramatic, 100%-valid CustomEncounterBlueprint JSON wrapped in {"explanation": string, "encounter": CustomEncounterBlueprint} and NOTHING else (no markdown, no code fences).
+
+DESIGN PRINCIPLES (MAKE IT FUN, TACTICAL, AND CRISP):
+- Keep text crisp for GBA/Emerald dialogue boxes: title <= 36 chars, description <= 140 chars, query <= 60 chars, option label <= 32 chars, introDialogue 1..3 punchy beats.
+- NEVER create a soft-lock! At least ONE option MUST be unconditionally selectable (mode: "DEFAULT", no primaryRequirements, picker: {"kind": "NONE"} or omitted) -- e.g. a safe Leave / Decline / Observe fallback!
+- Design 2 to 4 genuinely distinct risk/reward options! Avoid filler. Use:
+  * mode "DEFAULT_OR_SPECIAL" or "DISABLED_OR_SPECIAL" with specialRequirements (party type/move/moveGroup/ability/heldItem or scene runFlag/runCounter/weather/money) + specialOutcome for clever secret branches!
+  * outcome.kind "DIRECT", "WEIGHTED_RNG" (press-your-luck weighted outcomes with weights summing to 100), or "SUB_CHOICE" (interactive sub-menu up to depth 3)!
+  * variables[] (rolled once on init: waveMoney, rolledPokemon, rolledItem, rolledMove, partyMember) referenced via {{varName}} in text or varRef/itemVarRef/moveVarRef in effects!
+  * Built-in dialogue tokens: {{biomeName}}, {{wave}}, {{leadMon}}, {{chosenMon}} (ONLY inside options with PICK_PARTY_MON), {{chosenItem}} (ONLY with PICK_HELD_ITEM), {{chosenMove}} (ONLY with PICK_MOVE), {{playerMoney}}, {{flag_<key>}}.
+
+AVAILABLE ENCOUNTER EFFECTS (34 kinds in effects[]):
+- Economy: {"kind":"giveMoney","amount":2000} or {"varRef":"fee"} or {"waveMultiplier":2}; {"kind":"takeMoney",...}
+- Health/Status: {"kind":"healParty","percent":100,"cureStatus":true,"reviveFainted":false}; {"kind":"damageParty","percent":25,"canFaint":false}; {"kind":"healTarget","target":"PICKED"|"LEAD"|"RANDOM"|"ALL_PARTY","percent":100,"cureStatus":true}; {"kind":"damageTarget",...}; {"kind":"inflictStatus","target":...,"status":<StatusId>}; {"kind":"cureStatus","target":...}
+- Growth & Builds: {"kind":"grantExp","target":...,"baseExp":1500}; {"kind":"grantLevels","target":...,"levels":2}; {"kind":"changeFriendship","target":...,"delta":30}; {"kind":"changeNature","target":...,"nature":<NatureId>}; {"kind":"boostIVs","target":...,"amount":5}; {"kind":"teachMove","target":...,"moveId":<MoveId>} or {"moveVarRef":"..."}; {"kind":"grantAbility","target":...,"abilityId":<AbilityId>,"slot":"PRIMARY"|"INNATE_1"|"INNATE_2"|"INNATE_3"|"UNLOCK_ALL_INNATES"}
+- Items & Party: {"kind":"giveHeldItem","target":...,"itemKey":"LEFTOVERS"} or {"itemVarRef":"..."}; {"kind":"removeHeldItem","target":...}; {"kind":"transmuteHeldItem","target":...,"newItemKey":"..."}; {"kind":"givePersistentModifier","modifierKey":"AMULET_COIN"}; {"kind":"addPokemonToParty","speciesId":<SpeciesId>,"levelOffset":0,"shiny":false,"moveIds":[...]}; {"kind":"removePickedPokemon"}
+- World & Chains: {"kind":"queueEncounter","encounterId":<id>,"spawnPercent":50}; {"kind":"warpNextBiome","biomeId":<BiomeId>}; {"kind":"showMessage","speaker":"...","text":"..."}
+- RUN MEMORY (Factions / Multi-Part Quests / Pacts):
+  * {"kind":"setRunFlag","key":"faction.syndicate_ally","value":true}
+  * {"kind":"incRunCounter","key":"faction.syndicate_rep","delta":1}
+  * Scene requirements can check {"scope":"scene","kind":"runFlag","key":"...","expected":true} or {"scope":"scene","kind":"runCounter","key":"...","op":">=","value":2}!
+- META, SHOP & ER MUTATORS:
+  * {"kind":"giveVoucher","voucherType":"REGULAR"|"PLUS"|"PREMIUM","amount":1}
+  * {"kind":"giveEgg","tier":"COMMON"|"RARE"|"EPIC"|"LEGENDARY"|"MANAPHY","count":1}
+  * {"kind":"givePokeballs","ballType":"POKEBALL"|"GREAT_BALL"|"ULTRA_BALL"|"ROGUE_BALL"|"MASTER_BALL","amount":5}
+  * {"kind":"changeTeraType","target":...,"teraType":<PokemonTypeId>}
+  * {"kind":"addBonusType","target":...,"pokemonType":<PokemonTypeId>} (adds an ER 3rd bonus type!)
+  * {"kind":"upgradeShiny","target":...,"variant":0|1|2}
+  * {"kind":"tempBattleBoost","stat":"ATK"|"DEF"|"SPATK"|"SPDEF"|"SPD"|"CRIT","stages":1,"waves":5}
+  * {"kind":"applyRunAura","name":"...","target":"player-side"|"field","rules":[...V2 CompositionRuleV2...]}
+
+CUSTOM SIGNATURE FIGHTS (battle inside OutcomeBranch):
+- kind: "WILD_SINGLE" | "WILD_DOUBLE" | "BOSS" | "TRAINER" | "CUSTOM_TRAINER"
+- enemies[]: [{ speciesId (or varRef), nickname, isBoss, bossSegments (2..5), levelOffset (-5..+10), shiny, moveIds (1..4), heldItemKeys, teraType, omniBoost (0..4), statBoosts, startWithSubstitute }]
+- twists:
+  * weather (<WeatherId>), terrain (<TerrainId>), arenaTags: [{ tag: "TRICK_ROOM"|"INVERSE_ROOM"|"GRAVITY"|"MAGIC_ROOM"|"WONDER_ROOM"|"SWIRLY_ROOM"|"STEALTH_ROCK"|"SPIKES"|"TOXIC_SPIKES"|"STICKY_WEB"|"REFLECT"|"LIGHT_SCREEN"|"TAILWIND", side: "BOTH"|"PLAYER"|"ENEMY", turns: 5 }]
+  * CROSS-STUDIO BATTLE AURAS (twists.battleAuras[] -- SUPERPOWER FOR BOSS & GIMMICK FIGHTS!):
+    [{ "name": "Boss Law Name", "description": "...", "target": "player-side"|"enemy-side"|"field", "duration": "rest-of-battle"|"5-turns"|"3-turns", "rules": [ ...Ability Studio / Held-Item V2 CompositionRuleV2[]... ] }]
+    Every rule in battleAuras[].rules[] MUST strictly follow BATTLE COMPOSITION RULES (valid when/if/do, chance=100 for calc.* triggers)!
+  * MIRROR MATCH: twists.mirrorPlayerParty = { levelOffset: 0, omniBoost: 1, shiny: false } (clones player's own party as shadow clones! enemies[] can be omitted!)
+  * RENTAL / PUZZLE TEAM: twists.rentalParty = [ { speciesId, levelOffset, moveIds, teraType } ... ] (temporarily swaps player into preset team, automatically restored on win/loss!)
+  * PLAYER PRE-BATTLE HANDICAP / BOON: twists.playerStart = { hpPercent: 50, status: <StatusId>, omniBoost: 1, statBoosts: {"SPD": 2}, startWithSubstitute: true }
+  * 1v1 TRIAL: twists.oneVsOneTrial = true (pair with PICK_PARTY_MON or uses lead!)
+  * NON-LETHAL SPAR: twists.nonLethalSpar = true (include battle.onLossOrFlee resolution!)
+  * disableSwitch, catchAllowed, fleeAllowed
+- Post-battle branches: onWinKO, onWinCatch, onLossOrFlee -- each with { dialogue?, effects?, rewards?: { guaranteedItemKeys?, guaranteedTiers?, fillRemaining?, pickCount?, allowReroll?, rerollMultiplier? }, expMultiplier? }
+
+STAGE & ENVIRONMENTAL DETAILS (stage):
+- previewBiome (<BiomeId>), bgm (<bgmKey>), stageTint ("#rrggbb" atmospheric tint), ambientVfx: { animSourceMoveId: <real MoveId>, recolor: { hue, saturate, brightness, tint, tintStrength, invert, speed, scale, additive } }, introCue: "NONE"|"EXCLAMATION"|"CRY_FIRST_MON"
+- actors[] (1..4): { id, kind: "species"|"trainer"|"customTrainer"|"item", speciesId/varRef/trainerType/customTrainerKey/itemKey, x (-70..70), y (-15..20), scale (0.7..1.4), alpha (0.4..1), hasShadow: true }
+
+BIOMES: ${JSON.stringify(cat.biomes)}
+WEATHERS: ${JSON.stringify(cat.weathers)}
+TERRAINS: ${JSON.stringify(cat.terrains)}
+STATUSES: ${JSON.stringify(cat.statuses)}
+TYPES: ${JSON.stringify(cat.types)}
+NATURES: ${JSON.stringify(cat.natures)}
+ARENA TAGS: ${JSON.stringify(cat.arenaTags)}
+MOVE GROUPS: ${JSON.stringify(cat.moveGroups)}
+BGM KEYS: ${JSON.stringify(bgmHits)}
+SPECIES CANDIDATES: ${JSON.stringify(speciesHits)}
+ITEM KEYS: ${JSON.stringify(itemHits)}
+MOVE CANDIDATES (for teachMove / enemy moveIds / ambientVfx): ${JSON.stringify(moveHits)}
+CUSTOM TRAINERS: ${JSON.stringify((cat.customTrainers || []).slice(0, 20))}
+
+BATTLE VOCABULARY (for battleAuras[].rules[] & applyRunAura.rules[]; hash ${battleVocab.hash}):
+${JSON.stringify({ whens: battleVocab.whens, conditions: battleVocab.conditions, effects: battleVocab.effects })}
+
+BATTLE COMPOSITION RULES:
+${battleVocab.rules.map(line => `- ${line}`).join("\n")}
+
+VERIFIED HELD-ITEM V2 RECIPES (can be used inside battleAuras or applyRunAura):
+${JSON.stringify(heldRecipes)}
+${currentBlock}
+USER REQUEST:
+${payload.prompt}
+
+Return ONLY one valid JSON object: {"explanation": "concise 1-3 sentence design summary", "encounter": { ...CustomEncounterBlueprint... }}.`;
+}
+
+function walkEncounterBranches(enc, fn) {
+  const visitBranch = (branch, path, opt) => {
+    if (!branch || typeof branch !== "object") {
+      return;
+    }
+    fn(branch, path, opt);
+  };
+  const visitOutcome = (outcome, path, opt, depth = 0) => {
+    if (!outcome || typeof outcome !== "object" || depth > 5) {
+      return;
+    }
+    if (outcome.kind === "DIRECT") {
+      visitBranch(outcome.branch, `${path}.branch`, opt);
+    } else if (outcome.kind === "WEIGHTED_RNG" && Array.isArray(outcome.entries)) {
+      outcome.entries.forEach((e, i) => visitBranch(e?.branch, `${path}.entries[${i}].branch`, opt));
+    } else if (outcome.kind === "SUB_CHOICE" && Array.isArray(outcome.choices)) {
+      outcome.choices.forEach((c, i) => visitBranch(c?.resolution, `${path}.choices[${i}].resolution`, opt));
+    }
+  };
+  (enc.options || []).forEach((opt, oi) => {
+    visitOutcome(opt?.outcome, `options[${oi}].outcome`, opt, 0);
+    if (opt?.specialOutcome) {
+      visitOutcome(opt.specialOutcome, `options[${oi}].specialOutcome`, opt, 0);
+    }
+  });
+}
+
+function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncounter) {
+  const cat = encAssets.catalog;
+  const enc = result?.encounter;
+  if (!enc || typeof enc !== "object") {
+    throw new Error("Response is missing encounter object");
+  }
+  const loose = v =>
+    String(v ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "");
+  const speciesByName = new Map((cat.species || []).map(s => [loose(s.name), s.id]));
+  const speciesIdSet = new Set((cat.species || []).map(s => s.id));
+  const moveByName = new Map((moveAssets.animCatalog || []).map(m => [loose(m.name), m.id]));
+  const typeByName = new Map((cat.types || []).map(t => [loose(t.label || t.key || t.name), t.id]));
+  const biomeByName = new Map((cat.biomes || []).map(b => [loose(b.label || b.key), b.id]));
+  const weatherByName = new Map((cat.weathers || []).map(w => [loose(w.label || w.key), w.id]));
+  const terrainByName = new Map((cat.terrains || []).map(t => [loose(t.label || t.key), t.id]));
+  const statusByName = new Map((cat.statuses || []).map(st => [loose(st.label || st.key), st.id]));
+
+  const resolveNum = (val, map, fallback) => {
+    if (typeof val === "number" && Number.isFinite(val)) {
+      return Math.round(val);
+    }
+    if (typeof val === "string" && val.trim()) {
+      const asN = Number(val);
+      if (Number.isFinite(asN)) {
+        return Math.round(asN);
+      }
+      const hit = map.get(loose(val));
+      if (hit !== undefined) {
+        return hit;
+      }
+    }
+    return fallback;
+  };
+
+  enc.version = 1;
+  enc.enabled = true;
+  enc.id =
+    Number.isInteger(currentEncounter?.id) && currentEncounter.id >= 40000 && currentEncounter.id <= 49999
+      ? currentEncounter.id
+      : 40001;
+  enc.title = String(enc.title || "Mysterious Event")
+    .trim()
+    .slice(0, 48);
+  enc.slug =
+    currentEncounter?.slug && /^[a-z0-9][a-z0-9_-]{1,63}$/.test(currentEncounter.slug)
+      ? currentEncounter.slug
+      : slugifyEncounterName(enc.title);
+  if (enc.slug.length < 2) {
+    enc.slug = `event-${enc.id}`;
+  }
+  enc.description = String(enc.description || "Something unusual unfolds ahead.")
+    .trim()
+    .slice(0, 220);
+  enc.query = String(enc.query || "What will you do?")
+    .trim()
+    .slice(0, 80);
+
+  const rawTier = String(enc.tier || "GREAT")
+    .trim()
+    .toUpperCase();
+  enc.tier = ENC_TIERS.has(rawTier) ? rawTier : "GREAT";
+  enc.weightMultiplier = Math.max(0.1, Math.min(5, Number(enc.weightMultiplier ?? 1) || 1));
+
+  const wrMin = Math.max(1, Math.min(180, Math.round(Number(enc.waveRange?.min ?? 15) || 15)));
+  const wrMax = Math.max(wrMin, Math.min(200, Math.round(Number(enc.waveRange?.max ?? 170) || 170)));
+  enc.waveRange = { min: wrMin, max: wrMax };
+  enc.maxPerRun = Math.max(1, Math.min(10, Math.round(Number(enc.maxPerRun ?? 1) || 1)));
+
+  const rawBm = String(enc.biomeMode || "ANY")
+    .trim()
+    .toUpperCase();
+  enc.biomeMode = ENC_BIOME_MODES.has(rawBm) ? rawBm : "ANY";
+  if (enc.biomeMode === "CUSTOM") {
+    enc.biomes = (Array.isArray(enc.biomes) ? enc.biomes : [])
+      .map(b => resolveNum(b, biomeByName, undefined))
+      .filter(b => typeof b === "number");
+    if (enc.biomes.length === 0) {
+      enc.biomeMode = "ANY";
+      enc.biomes = undefined;
+    }
+  } else {
+    enc.biomes = undefined;
+  }
+
+  // Stage
+  enc.stage = enc.stage && typeof enc.stage === "object" ? enc.stage : { actors: [] };
+  if (enc.stage.previewBiome !== undefined) {
+    enc.stage.previewBiome = resolveNum(enc.stage.previewBiome, biomeByName, 5);
+  } else if (enc.biomes?.[0] === undefined) {
+    enc.stage.previewBiome = 5;
+  } else {
+    enc.stage.previewBiome = enc.biomes[0];
+  }
+  if (!["NONE", "EXCLAMATION", "CRY_FIRST_MON"].includes(enc.stage.introCue)) {
+    enc.stage.introCue = "EXCLAMATION";
+  }
+  if (enc.stage.ambientVfx && typeof enc.stage.ambientVfx === "object") {
+    const mid = resolveNum(enc.stage.ambientVfx.animSourceMoveId, moveByName, undefined);
+    if (mid && mid >= 1 && mid < 7000) {
+      enc.stage.ambientVfx.animSourceMoveId = mid;
+      enc.stage.ambientVfx.recolor = normalizeAnimRecolor(enc.stage.ambientVfx.recolor);
+    } else {
+      enc.stage.ambientVfx = undefined;
+    }
+  }
+  if (!Array.isArray(enc.stage.actors) || enc.stage.actors.length === 0) {
+    enc.stage.actors = [{ id: "actor-1", kind: "species", speciesId: 25, x: 0, y: 0, scale: 1, hasShadow: true }];
+  } else {
+    enc.stage.actors = enc.stage.actors.slice(0, 4).map((a, idx) => {
+      const out = { ...a, id: String(a.id || `actor-${idx + 1}`).trim() };
+      if (out.kind === "species" && !out.varRef) {
+        const sp = resolveNum(out.speciesId, speciesByName, 25);
+        out.speciesId = speciesIdSet.has(sp) ? sp : 25;
+      }
+      if (out.kind === "trainer") {
+        out.trainerType = Math.max(0, Math.round(Number(out.trainerType ?? 0) || 0));
+      }
+      out.x = Math.max(-90, Math.min(90, Math.round(Number(out.x ?? (idx === 0 ? 0 : idx * 28 - 28)) || 0)));
+      out.y = Math.max(-30, Math.min(30, Math.round(Number(out.y ?? 0) || 0)));
+      out.scale = Math.max(0.5, Math.min(1.6, Number(out.scale ?? 1) || 1));
+      return out;
+    });
+  }
+
+  // Intro dialogue
+  enc.introDialogue = (Array.isArray(enc.introDialogue) ? enc.introDialogue : [])
+    .filter(b => b && typeof b.text === "string" && b.text.trim())
+    .slice(0, 6)
+    .map(b =>
+      b.speaker?.trim()
+        ? { speaker: b.speaker.trim().slice(0, 32), text: b.text.trim().slice(0, 220) }
+        : { text: b.text.trim().slice(0, 220) },
+    );
+
+  // Variables
+  if (Array.isArray(enc.variables)) {
+    enc.variables = enc.variables
+      .filter(v => v && typeof v.name === "string" && /^[a-zA-Z_][a-zA-Z0-9_]{0,24}$/.test(v.name.trim()))
+      .map(v => {
+        const out = { ...v, name: v.name.trim() };
+        if (out.pokemonType !== undefined) {
+          out.pokemonType = resolveNum(out.pokemonType, typeByName, 0);
+        }
+        return out;
+      });
+  } else {
+    enc.variables = [];
+  }
+
+  // Normalize enemy spec helper
+  const normEnemy = e => {
+    const out = { ...e };
+    if (!out.varRef) {
+      const sp = resolveNum(out.speciesId, speciesByName, 25);
+      out.speciesId = speciesIdSet.has(sp) ? sp : 25;
+    }
+    if (Array.isArray(out.moveIds)) {
+      out.moveIds = out.moveIds
+        .map(mv => resolveNum(mv, moveByName, undefined))
+        .filter(mv => typeof mv === "number" && mv >= 1)
+        .slice(0, 4);
+    }
+    if (out.teraType !== undefined) {
+      out.teraType = resolveNum(out.teraType, typeByName, undefined);
+    }
+    if (out.status !== undefined) {
+      out.status = resolveNum(out.status, statusByName, undefined);
+    }
+    return out;
+  };
+
+  // Normalize effects helper
+  const normEffects = list => {
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    return list
+      .filter(fx => fx && typeof fx === "object" && ENC_VALID_EFFECT_KINDS.has(fx.kind))
+      .map(fx => {
+        const out = { ...fx };
+        if (out.kind === "teachMove" && !out.moveVarRef && out.moveId !== undefined) {
+          out.moveId = resolveNum(out.moveId, moveByName, 33);
+        }
+        if (out.kind === "addPokemonToParty" && !out.varRef) {
+          const sp = resolveNum(out.speciesId, speciesByName, 25);
+          out.speciesId = speciesIdSet.has(sp) ? sp : 25;
+        }
+        if (out.kind === "changeTeraType") {
+          out.teraType = resolveNum(out.teraType, typeByName, 0);
+        }
+        if (out.kind === "addBonusType") {
+          out.pokemonType = resolveNum(out.pokemonType, typeByName, 0);
+        }
+        if (out.kind === "inflictStatus") {
+          out.status = resolveNum(out.status, statusByName, 1);
+        }
+        if (out.kind === "warpNextBiome") {
+          out.biomeId = resolveNum(out.biomeId, biomeByName, 5);
+        }
+        if (out.kind === "applyRunAura" && Array.isArray(out.rules)) {
+          const synth = { blueprint: { composition: out.rules } };
+          normalizeCompositionParams(synth);
+          out.rules = synth.blueprint.composition;
+        }
+        return out;
+      });
+  };
+
+  // Normalize options & branches
+  enc.options = (Array.isArray(enc.options) ? enc.options : []).slice(0, 4).map((opt, idx) => {
+    const out = { ...opt };
+    out.id = String(out.id || `opt-${idx + 1}`)
+      .trim()
+      .slice(0, 32);
+    out.label = String(out.label || `Option ${idx + 1}`)
+      .trim()
+      .slice(0, 40);
+    out.mode = ENC_OPTION_MODES.has(String(out.mode || "DEFAULT")) ? String(out.mode) : "DEFAULT";
+    out.tooltipMode = ENC_TOOLTIP_MODES.has(String(out.tooltipMode || "AUTO")) ? String(out.tooltipMode) : "AUTO";
+    if (!out.picker || typeof out.picker !== "object") {
+      out.picker = { kind: "NONE" };
+    }
+    return out;
+  });
+
+  walkEncounterBranches(enc, branch => {
+    if (Array.isArray(branch.dialogue)) {
+      branch.dialogue = branch.dialogue
+        .filter(b => b && typeof b.text === "string" && b.text.trim())
+        .map(b =>
+          b.speaker?.trim()
+            ? { speaker: b.speaker.trim().slice(0, 32), text: b.text.trim().slice(0, 220) }
+            : { text: b.text.trim().slice(0, 220) },
+        );
+    }
+    branch.effects = normEffects(branch.effects);
+    if (branch.battle && typeof branch.battle === "object") {
+      const b = branch.battle;
+      if (!["WILD_SINGLE", "WILD_DOUBLE", "BOSS", "TRAINER", "CUSTOM_TRAINER"].includes(b.kind)) {
+        b.kind = "BOSS";
+      }
+      if (Array.isArray(b.enemies)) {
+        b.enemies = b.enemies.slice(0, 6).map(normEnemy);
+      }
+      if (b.twists && typeof b.twists === "object") {
+        if (b.twists.weather !== undefined) {
+          b.twists.weather = resolveNum(b.twists.weather, weatherByName, undefined);
+        }
+        if (b.twists.terrain !== undefined) {
+          b.twists.terrain = resolveNum(b.twists.terrain, terrainByName, undefined);
+        }
+        if (Array.isArray(b.twists.rentalParty)) {
+          b.twists.rentalParty = b.twists.rentalParty.slice(0, 6).map(normEnemy);
+        }
+        if (Array.isArray(b.twists.battleAuras)) {
+          b.twists.battleAuras = b.twists.battleAuras
+            .filter(a => a && typeof a === "object" && Array.isArray(a.rules) && a.rules.length > 0)
+            .slice(0, 6)
+            .map((a, ai) => {
+              const synth = { blueprint: { composition: a.rules } };
+              normalizeCompositionParams(synth);
+              return {
+                name: String(a.name || `Battle Rule ${ai + 1}`)
+                  .trim()
+                  .slice(0, 48),
+                description: a.description ? String(a.description).trim().slice(0, 160) : undefined,
+                target: ["player-side", "enemy-side", "field"].includes(a.target) ? a.target : "field",
+                duration: ["1-turn", "2-turns", "3-turns", "4-turns", "5-turns", "rest-of-battle"].includes(a.duration)
+                  ? a.duration
+                  : "rest-of-battle",
+                rules: synth.blueprint.composition,
+              };
+            });
+        }
+        if (b.twists.playerStart?.status !== undefined) {
+          b.twists.playerStart.status = resolveNum(b.twists.playerStart.status, statusByName, undefined);
+        }
+      }
+      for (const rk of ["onWinKO", "onWinCatch", "onLossOrFlee"]) {
+        if (b[rk] && typeof b[rk] === "object") {
+          b[rk].effects = normEffects(b[rk].effects);
+        }
+      }
+    }
+  });
+
+  return result;
+}
+
+function validateGeneratedEncounter(result, battleAssets) {
+  const enc = result?.encounter;
+  const errors = [];
+  if (!enc || typeof enc !== "object") {
+    throw new Error("Missing encounter blueprint");
+  }
+  if (!enc.title || enc.title.length < 2) {
+    errors.push("encounter.title is required");
+  }
+  if (!enc.description || enc.description.length < 6) {
+    errors.push("encounter.description is required");
+  }
+  if (!Array.isArray(enc.options) || enc.options.length < 2 || enc.options.length > 4) {
+    errors.push("encounter.options must contain 2..4 choices");
+  }
+
+  const declaredVars = new Set((enc.variables || []).map(v => v.name));
+  const checkTokens = (text, path, hasPickerKind) => {
+    if (typeof text !== "string") {
+      return;
+    }
+    for (const m of text.matchAll(/\{\{([a-zA-Z0-9_.-]+)\}\}/g)) {
+      const tok = m[1];
+      if (tok.startsWith("flag_")) {
+        continue;
+      }
+      if (tok === "chosenMon" && hasPickerKind !== "PICK_PARTY_MON") {
+        errors.push(`${path}: {{chosenMon}} requires option picker.kind="PICK_PARTY_MON"`);
+        continue;
+      }
+      if (tok === "chosenItem" && hasPickerKind !== "PICK_HELD_ITEM") {
+        errors.push(`${path}: {{chosenItem}} requires option picker.kind="PICK_HELD_ITEM"`);
+        continue;
+      }
+      if (tok === "chosenMove" && hasPickerKind !== "PICK_MOVE") {
+        errors.push(`${path}: {{chosenMove}} requires option picker.kind="PICK_MOVE"`);
+        continue;
+      }
+      if (!ENC_BUILTIN_TOKENS.has(tok) && !declaredVars.has(tok)) {
+        errors.push(`${path}: unknown dialogue token {{${tok}}} (not declared in variables[])`);
+      }
+    }
+  };
+
+  checkTokens(enc.description, "description", null);
+  checkTokens(enc.query, "query", null);
+  (enc.introDialogue || []).forEach((b, i) => checkTokens(b.text, `introDialogue[${i}]`, null));
+
+  // Gate 2: Soft-lock check (at least 1 option unconditionally selectable)
+  let guaranteedReachable = 0;
+  for (const opt of enc.options || []) {
+    const hasPrimaryReq = Array.isArray(opt.primaryRequirements?.items) && opt.primaryRequirements.items.length > 0;
+    const isDisabledMode = opt.mode === "DISABLED_OR_DEFAULT" || opt.mode === "DISABLED_OR_SPECIAL";
+    const needsMoney = opt.picker?.kind === "PAY_MONEY";
+    const needsItem = opt.picker?.kind === "PICK_HELD_ITEM";
+    if (!hasPrimaryReq && !isDisabledMode && !needsMoney && !needsItem) {
+      guaranteedReachable++;
+    }
+  }
+  if (guaranteedReachable === 0) {
+    errors.push(
+      "Soft-lock risk: every option has blocking requirements or a money/item picker. Include at least 1 unconditioned fallback option (e.g. Leave / Decline).",
+    );
+  }
+
+  // Gates 3, 4, 5: Dataflow, Battle integrity, and Cross-Studio V2 Aura validation
+  walkEncounterBranches(enc, (branch, path, opt) => {
+    const pKind = opt?.picker?.kind || "NONE";
+    (branch.dialogue || []).forEach((b, i) => checkTokens(b.text, `${path}.dialogue[${i}]`, pKind));
+    for (const [fi, fx] of (branch.effects || []).entries()) {
+      if (fx.varRef && !declaredVars.has(fx.varRef)) {
+        errors.push(`${path}.effects[${fi}]: unknown varRef "${fx.varRef}"`);
+      }
+      if (fx.itemVarRef && !declaredVars.has(fx.itemVarRef)) {
+        errors.push(`${path}.effects[${fi}]: unknown itemVarRef "${fx.itemVarRef}"`);
+      }
+      if (fx.moveVarRef && !declaredVars.has(fx.moveVarRef)) {
+        errors.push(`${path}.effects[${fi}]: unknown moveVarRef "${fx.moveVarRef}"`);
+      }
+      if (fx.target === "PICKED" && pKind !== "PICK_PARTY_MON") {
+        errors.push(`${path}.effects[${fi}]: target="PICKED" requires picker.kind="PICK_PARTY_MON"`);
+      }
+      if (fx.kind === "applyRunAura") {
+        if (!Array.isArray(fx.rules) || fx.rules.length === 0) {
+          errors.push(`${path}.effects[${fi}]: applyRunAura requires at least 1 V2 rule`);
+        } else {
+          errors.push(...battleAssets.validate(fx.rules, `${path}.effects[${fi}].rules`));
+        }
+      }
+    }
+    if (branch.battle) {
+      const b = branch.battle;
+      if (
+        (b.kind === "WILD_SINGLE" || b.kind === "WILD_DOUBLE" || b.kind === "BOSS")
+        && !b.twists?.mirrorPlayerParty
+        && (!Array.isArray(b.enemies) || b.enemies.length === 0)
+      ) {
+        errors.push(`${path}.battle: Wild/Boss fight requires enemies[] or twists.mirrorPlayerParty`);
+      }
+      for (const [ai, aura] of (b.twists?.battleAuras || []).entries()) {
+        if (!Array.isArray(aura.rules) || aura.rules.length === 0) {
+          errors.push(`${path}.battle.twists.battleAuras[${ai}]: requires at least 1 V2 rule`);
+        } else {
+          errors.push(...battleAssets.validate(aura.rules, `${path}.battle.twists.battleAuras[${ai}].rules`));
+        }
+      }
+      for (const rk of ["onWinKO", "onWinCatch", "onLossOrFlee"]) {
+        const res = b[rk];
+        if (!res) {
+          continue;
+        }
+        (res.dialogue || []).forEach((d, i) => checkTokens(d.text, `${path}.battle.${rk}.dialogue[${i}]`, pKind));
+        for (const [fi, fx] of (res.effects || []).entries()) {
+          if (fx.kind === "applyRunAura" && Array.isArray(fx.rules)) {
+            errors.push(...battleAssets.validate(fx.rules, `${path}.battle.${rk}.effects[${fi}].rules`));
+          }
+        }
+      }
+    }
+  });
+
+  if (errors.length > 0) {
+    throw new Error(`Encounter validation failed: ${errors.slice(0, 8).join("; ")}`);
+  }
+}
+
+async function runGenerateEncounterModel(model, body, encAssets, battleAssets, moveAssets, currentEncounter, emit) {
+  const generationTimeout = model === "deepseek-ai/deepseek-v4-flash-0731" ? 32_000 : 75_000;
+  const openSchema = {
+    type: "object",
+    properties: {
+      explanation: { type: "string" },
+      encounter: { type: "object" },
+    },
+    required: ["explanation", "encounter"],
+  };
+  let draft = await requestNimJson(model, body, openSchema, "encounter model", generationTimeout, false);
+  const history = [...body.messages];
+  const maxRepairs = 2;
+  for (let attempt = 0; attempt <= maxRepairs; attempt++) {
+    try {
+      normalizeGeneratedEncounter(draft, encAssets, moveAssets, currentEncounter);
+      validateGeneratedEncounter(draft, battleAssets);
+      return draft;
+    } catch (error) {
+      if (attempt >= maxRepairs) {
+        throw error;
+      }
+      emit({ type: "status", message: `Refining encounter blueprint (${attempt + 1}/${maxRepairs})` });
+      history.push(
+        { role: "assistant", content: JSON.stringify(draft) },
+        {
+          role: "user",
+          content: `Your encounter draft failed deterministic validation: ${error.message || String(error)}. Return a corrected complete JSON object {"explanation": ..., "encounter": ...} preserving every requested option, fight gimmick, and cross-studio aura rule. Fix every validation error listed above.`,
+        },
+      );
+      draft = await requestNimJson(
+        model,
+        { ...body, messages: [...history], temperature: 0 },
+        openSchema,
+        "encounter repair model",
+        55_000,
+        false,
+      );
+    }
+  }
+}
+
+async function runGenerateEncounter(payload, emit) {
+  if (!openaiKey && !nimKey) {
+    throw new Error("The encounter builder AI is temporarily unavailable");
+  }
+  const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
+  const battleAssets = await loadVocabularyAssets();
+  const itemAssets = await loadItemAssets();
+  const moveAssets = await loadMoveAssets();
+  const encAssets = await loadEncounterAssets();
+  if (!battleAssets || !itemAssets || !moveAssets || !encAssets) {
+    throw new Error("Encounter Studio AI assets are not available on the builder server");
+  }
+  setActiveVocabularyAssets(battleAssets);
+  emit({ type: "status", message: "Searching biomes, cast, items, and cross-studio battle rules" });
+  const battleVocab = vocabularyContextFor(battleAssets, payload.prompt);
+  const systemContent =
+    "Return only one valid JSON object with keys explanation and encounter. Do not include markdown or hidden reasoning.";
+  const userContent = encounterModelPrompt(payload, encAssets, battleVocab, itemAssets, moveAssets);
+  console.log(
+    JSON.stringify({
+      event: "encounter-model-input",
+      inputCharacters: systemContent.length + userContent.length,
+      hasCurrentEncounter: Boolean(payload.currentEncounter),
+    }),
+  );
+  const body = {
+    messages: [
+      { role: "system", content: systemContent },
+      { role: "user", content: userContent },
+    ],
+    temperature: 0.25,
+    max_tokens: 5500,
+    stream: false,
+  };
+  let lastError = new Error("The encounter builder could not complete the request");
+  for (const [modelIndex, model] of models.entries()) {
+    if (modelIndex > 0) {
+      emit({ type: "status", message: "Trying the backup model" });
+    }
+    try {
+      return await runGenerateEncounterModel(
+        model,
+        body,
+        encAssets,
+        battleAssets,
+        moveAssets,
+        payload.currentEncounter,
+        emit,
+      );
+    } catch (error) {
+      console.error(
+        JSON.stringify({ event: "encounter-model-failed", model, message: error.message || String(error) }),
+      );
+      emit({ type: "diagnostic", model, message: error.message || String(error) });
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function generateEncounter(request, response) {
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  const payload = validateGenerateEncounterPayload(JSON.parse(await readBody(request)));
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  generationBusy = true;
+  response.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Accel-Buffering": "no",
+  });
+  const emit = event => ndjson(response, event);
+  try {
+    emit({ type: "status", message: "Directing Mystery Encounter narrative, choices & fight rules" });
+    const result = await runGenerateEncounter(payload, emit);
+    emit({ type: "result", ...result });
+  } catch (error) {
+    emit({ type: "error", message: error.message || String(error) });
+  } finally {
+    generationBusy = false;
+    response.end();
+  }
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
@@ -5448,6 +6321,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/generate-move") {
       return await generateMove(request, response);
+    }
+    if (request.method === "POST" && url.pathname === "/generate-encounter") {
+      return await generateEncounter(request, response);
     }
     if (request.method === "POST" && url.pathname === "/cancel") {
       const payload = JSON.parse((await readBody(request, 16_384)) || "{}");

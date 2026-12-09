@@ -32,7 +32,7 @@ interface RateWindow {
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const publicPaths = new Set(["/generate", "/generate-item", "/generate-move", "/cancel"]);
+const publicPaths = new Set(["/generate", "/generate-item", "/generate-move", "/generate-encounter", "/cancel"]);
 const maxGenerateBodyBytes = 8_388_608;
 
 function base64(bytes: Uint8Array): string {
@@ -188,7 +188,7 @@ export class AbilityAiContainer extends Container<Env> {
       return json({ error: "Not found" }, 404);
     }
     if (
-      (path === "/generate" || path === "/generate-item" || path === "/generate-move")
+      (path === "/generate" || path === "/generate-item" || path === "/generate-move" || path === "/generate-encounter")
       && !(await this.takeRateSlot())
     ) {
       return json(
