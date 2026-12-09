@@ -1948,12 +1948,21 @@ export function initCustomItems(
       continue;
     }
     const modKey = `ER_CUSTOM_${key.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+    let attrs: ReturnType<typeof compileItemBattleAttrs> = [];
+    try {
+      if (bp.kind === "held" || bp.kind === "passive") {
+        attrs = compileItemBattleAttrs(bp);
+      }
+    } catch (err) {
+      // One bad editor item must not stop the game from starting.
+      console.error(`[custom-items] skipped "${key}":`, err);
+      result.skippedInvalid++;
+      continue;
+    }
     if (bp.kind === "held") {
-      const attrs = compileItemBattleAttrs(bp);
       CUSTOM_HELD_ITEMS.set(key, { blueprint: bp, attrs });
       result.heldRegistered++;
     } else if (bp.kind === "passive") {
-      const attrs = compileItemBattleAttrs(bp);
       CUSTOM_PASSIVE_ITEMS.set(key, { blueprint: bp, attrs });
       result.passiveRegistered++;
     } else {

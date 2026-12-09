@@ -1971,7 +1971,9 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   "effect.apply-tag": v => {
     const target = String(v.target) as AbilityStudioTarget;
     const rawTag = constantName(String(v.tag));
-    const tagType = BattlerTagType[rawTag as keyof typeof BattlerTagType];
+    const tagType =
+      BattlerTagType[rawTag as keyof typeof BattlerTagType]
+      ?? BattlerTagType[`ER_${rawTag}` as keyof typeof BattlerTagType];
     return ({ frame }) => {
       if (frame.simulated || tagType === undefined) {
         return;
@@ -1986,7 +1988,9 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   "effect.remove-tag": v => {
     const target = String(v.target) as AbilityStudioTarget;
     const rawTag = constantName(String(v.tag));
-    const tagType = BattlerTagType[rawTag as keyof typeof BattlerTagType];
+    const tagType =
+      BattlerTagType[rawTag as keyof typeof BattlerTagType]
+      ?? BattlerTagType[`ER_${rawTag}` as keyof typeof BattlerTagType];
     return ({ frame }) => {
       if (frame.simulated || tagType === undefined) {
         return;

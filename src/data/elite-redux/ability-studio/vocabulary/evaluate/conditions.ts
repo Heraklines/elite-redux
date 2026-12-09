@@ -87,10 +87,12 @@ function enumValue<T extends Record<string, string | number>>(table: T, name: st
     return table[name] as T[keyof T];
   }
   const constant = constantName(name);
-  if (!(constant in table)) {
+  // ER-only entries carry an ER_ prefix (e.g. "Bleed" is ER_BLEED).
+  const key = constant in table ? constant : `ER_${constant}`;
+  if (!(key in table)) {
     throw new Error(`"${name}" is not a known ${what}`);
   }
-  return table[constant] as T[keyof T];
+  return table[key] as T[keyof T];
 }
 
 /**

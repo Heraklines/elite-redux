@@ -131,4 +131,18 @@ describe("Item Studio runtime (initCustomItems)", () => {
     const func = (modifierTypes as unknown as Record<string, ModifierTypeFunc>).ER_CUSTOM_NEW_HELD_ITEM;
     expect(func().withIdFromFunc(func).id).toBe("ER_CUSTOM_NEW_HELD_ITEM");
   });
+
+  it("every shipped custom item compiles (Sanguine Orb's Bleed resolves), and a broken one is skipped instead of crashing", () => {
+    const shipped = JSON.parse(
+      readFileSync(resolve(process.cwd(), "src/data/elite-redux/er-custom-items.json"), "utf8"),
+    );
+    const res = initCustomItems(shipped);
+    expect(res.skippedInvalid).toBe(0);
+    expect(res.registered).toBe(Object.keys(shipped).length);
+
+    const broken = structuredClone(shipped["new-passive-relic"]);
+    broken.composition[3].if[1].params.tag = "NotARealEffect";
+    expect(() => initCustomItems({ broken })).not.toThrow();
+    expect(initCustomItems({ broken }).skippedInvalid).toBe(1);
+  });
 });
