@@ -16,9 +16,13 @@ import { compileCustomMoveBlueprint } from "./compile-custom-move";
 import { ensureMoveAuraHooksRegistered } from "./move-aura-hook";
 import type { CustomMoveBlueprintV1, CustomMoveCatalog } from "./move-blueprint";
 import {
+  getCustomMoveAnimRecolor,
   getCustomMoveAnimSource,
+  getCustomMoveChargeAnimRecolor,
   getCustomMoveChargeAnimSource,
+  setCustomMoveAnimRecolor,
   setCustomMoveAnimSource,
+  setCustomMoveChargeAnimRecolor,
   setCustomMoveChargeAnimSource,
 } from "./move-runtime-hooks";
 import { validateCustomMoveBlueprint } from "./validate-move";
@@ -30,7 +34,12 @@ export interface InitCustomMovesResult {
   errors: string[];
 }
 
-export { getCustomMoveAnimSource, getCustomMoveChargeAnimSource };
+export {
+  getCustomMoveAnimRecolor,
+  getCustomMoveAnimSource,
+  getCustomMoveChargeAnimRecolor,
+  getCustomMoveChargeAnimSource,
+};
 
 const registeredBlueprints = new Map<string, CustomMoveBlueprintV1>();
 const slugById = new Map<number, string>();
@@ -98,6 +107,8 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
       if (bp.chargeAnimSourceMoveId) {
         setCustomMoveChargeAnimSource(bp.id, bp.chargeAnimSourceMoveId);
       }
+      setCustomMoveAnimRecolor(bp.id, bp.animRecolor);
+      setCustomMoveChargeAnimRecolor(bp.id, bp.chargeAnimRecolor);
       registeredBlueprints.set(slug, bp);
       slugById.set(bp.id, slug);
     } catch (err) {

@@ -2390,6 +2390,26 @@ function loadItemAssets() {
   return itemAssetsPromise;
 }
 
+let moveAssetsPromise = null;
+
+async function readMoveAssets() {
+  const read = async name => JSON.parse(await readFile(`${assetDirectory}/${name}`, "utf8"));
+  const moveVocabulary = await read("move-vocabulary.json");
+  const animCatalog = await read("move-anim-catalog.json");
+  return {
+    vocabulary: moveVocabulary,
+    animCatalog: Array.isArray(animCatalog?.moves) ? animCatalog.moves : [],
+  };
+}
+
+function loadMoveAssets() {
+  moveAssetsPromise ??= readMoveAssets().catch(error => {
+    console.error(JSON.stringify({ event: "move-vocabulary-unavailable", message: error.message || String(error) }));
+    return null;
+  });
+  return moveAssetsPromise;
+}
+
 /** Plain-language problems the shared validator finds in the composition the model produced; throws so the repair loop sees them. */
 function validateCompositionBlueprint(result, assets = activeVocabularyAssets) {
   const rules = result.blueprint?.composition;
@@ -4001,6 +4021,1269 @@ async function generateItem(request, response) {
   }
 }
 
+// =============================================================================
+// Move Studio AI Builder (/generate-move)
+// =============================================================================
+
+const MOVE_TYPE_SET = new Set([
+  "NORMAL",
+  "FIGHTING",
+  "FLYING",
+  "POISON",
+  "GROUND",
+  "ROCK",
+  "BUG",
+  "GHOST",
+  "STEEL",
+  "FIRE",
+  "WATER",
+  "GRASS",
+  "ELECTRIC",
+  "PSYCHIC",
+  "ICE",
+  "DRAGON",
+  "DARK",
+  "FAIRY",
+]);
+const MOVE_CATEGORY_SET = new Set(["PHYSICAL", "SPECIAL", "STATUS"]);
+const MOVE_CLASS_SET = new Set([
+  "AttackMove",
+  "StatusMove",
+  "SelfStatusMove",
+  "ChargingAttackMove",
+  "ChargingSelfStatusMove",
+]);
+const MOVE_TARGET_SET = new Set([
+  "USER",
+  "OTHER",
+  "ALL_OTHERS",
+  "NEAR_OTHER",
+  "ALL_NEAR_OTHERS",
+  "NEAR_ENEMY",
+  "ALL_NEAR_ENEMIES",
+  "RANDOM_NEAR_ENEMY",
+  "ALL_ENEMIES",
+  "ATTACKER",
+  "NEAR_ALLY",
+  "ALLY",
+  "USER_OR_NEAR_ALLY",
+  "USER_AND_ALLIES",
+  "ALL",
+  "USER_SIDE",
+  "ENEMY_SIDE",
+  "BOTH_SIDES",
+  "PARTY",
+  "CURSE",
+]);
+const MOVE_ABILITY_MOMENT_SET = new Set([
+  "move.calc-power",
+  "move.calc-type",
+  "move.calc-accuracy",
+  "move.calc-priority",
+  "move.before-use",
+  "move.on-hit",
+  "move.on-crit",
+  "move.on-ko",
+  "move.on-miss",
+]);
+const MOVE_AURA_TARGET_SET = new Set(["user", "target", "ally", "user-side", "enemy-side", "field"]);
+const MOVE_AURA_DURATION_SET = new Set([
+  "1-turn",
+  "2-turns",
+  "3-turns",
+  "4-turns",
+  "5-turns",
+  "until-switch",
+  "rest-of-battle",
+]);
+const MOVE_ITEM_TRIGGER_SET = new Set(["before-use", "on-hit", "on-crit", "on-ko"]);
+const MOVE_ITEM_TARGET_SET = new Set(["user", "target", "party"]);
+const MOVE_SAFE_ITEM_EFFECTS = new Set([
+  "item.heal-hp-percent",
+  "item.heal-hp-flat",
+  "item.revive-percent",
+  "item.cure-status",
+  "item.pp-restore",
+  "item.temp-stat-boost",
+  "item.temp-crit-boost",
+  "item.add-money",
+  "item.boost-friendship",
+  "item.change-tera-type",
+  "item.add-pokeballs",
+  "passive.money-multiplier",
+  "passive.exp-multiplier",
+  "passive.healing-multiplier",
+  "passive.preserve-berry",
+  "passive.copy-held-item",
+  "passive.critical-catch",
+]);
+
+function validateGenerateMovePayload(body) {
+  if (!body || typeof body !== "object") {
+    throw Object.assign(new Error("Request body must be a JSON object"), { status: 400 });
+  }
+  const prompt = String(body.prompt || "").trim();
+  if (!prompt || prompt.length < 3) {
+    throw Object.assign(new Error("Describe the move you want to create"), { status: 400 });
+  }
+  if (prompt.length > 4000) {
+    throw Object.assign(new Error("Move description is too long (max 4,000 characters)"), { status: 400 });
+  }
+  return {
+    prompt,
+    currentMove: body.currentMove && typeof body.currentMove === "object" ? body.currentMove : null,
+  };
+}
+
+const ICONIC_ANIM_NAMES = [
+  "Hyper Beam",
+  "Flamethrower",
+  "Fire Blast",
+  "Overheat",
+  "Sacred Fire",
+  "Blue Flare",
+  "Hydro Pump",
+  "Surf",
+  "Origin Pulse",
+  "Scald",
+  "Liquidation",
+  "Thunderbolt",
+  "Thunder",
+  "Volt Tackle",
+  "Plasma Fists",
+  "Zap Cannon",
+  "Ice Beam",
+  "Blizzard",
+  "Glaciate",
+  "Freeze-Dry",
+  "Sheer Cold",
+  "Solar Beam",
+  "Leaf Storm",
+  "Frenzy Plant",
+  "Giga Drain",
+  "Petal Dance",
+  "Spore",
+  "Psychic",
+  "Psyshock",
+  "Future Sight",
+  "Trick Room",
+  "Gravity",
+  "Cosmic Power",
+  "Luster Purge",
+  "Photon Geyser",
+  "Shadow Ball",
+  "Phantom Force",
+  "Astral Barrage",
+  "Moongeist Beam",
+  "Poltergeist",
+  "Hex",
+  "Dark Pulse",
+  "Night Daze",
+  "Foul Play",
+  "Sucker Punch",
+  "Black Hole Eclipse",
+  "Hyperspace Fury",
+  "Draco Meteor",
+  "Dragon Pulse",
+  "Outrage",
+  "Roar of Time",
+  "Spacial Rend",
+  "Core Enforcer",
+  "Moonblast",
+  "Dazzling Gleam",
+  "Fleur Cannon",
+  "Light of Ruin",
+  "Misty Explosion",
+  "Play Rough",
+  "Close Combat",
+  "Aura Sphere",
+  "Focus Blast",
+  "Drain Punch",
+  "Mach Punch",
+  "Sacred Sword",
+  "Earthquake",
+  "Earth Power",
+  "Precipice Blades",
+  "Fissure",
+  "Sandsear Storm",
+  "Stone Edge",
+  "Rock Slide",
+  "Power Gem",
+  "Meteor Beam",
+  "Diamond Storm",
+  "Flash Cannon",
+  "Meteor Mash",
+  "Iron Head",
+  "Steel Beam",
+  "Sunsteel Strike",
+  "Doom Desire",
+  "Sludge Bomb",
+  "Sludge Wave",
+  "Gunk Shot",
+  "Toxic",
+  "Venoshock",
+  "Malignant Chain",
+  "Hurricane",
+  "Brave Bird",
+  "Air Slash",
+  "Aeroblast",
+  "Oblivion Wing",
+  "Dragon Ascent",
+  "Bug Buzz",
+  "X-Scissor",
+  "Megahorn",
+  "First Impression",
+  "Quiver Dance",
+  "Explosion",
+  "Giga Impact",
+  "Extreme Speed",
+  "Tri Attack",
+  "Judgment",
+  "Boomburst",
+  "Metronome",
+  "Swords Dance",
+  "Calm Mind",
+  "Shell Smash",
+  "Recover",
+  "Protect",
+  "Substitute",
+  "Perish Song",
+  "Pain Split",
+  "Court Change",
+  "Trick",
+  "Topsy-Turvy",
+  "Mirror Coat",
+  "Rapid Spin",
+  "U-turn",
+];
+
+function rankMoveAnimations(animCatalog, prompt, currentMove) {
+  const words = new Set(
+    String(prompt || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(/\s+/)
+      .filter(w => w.length >= 3),
+  );
+  const iconicLower = new Set(ICONIC_ANIM_NAMES.map(n => n.toLowerCase()));
+  const currentId = Number(currentMove?.animSourceMoveId || 0);
+  const scored = [];
+  for (const m of animCatalog || []) {
+    if (!m || !Number.isInteger(m.id) || m.id < 1 || m.id >= 7000) {
+      continue;
+    }
+    let score = 0;
+    const nameLow = String(m.name || "").toLowerCase();
+    const typeLow = String(m.type || "").toLowerCase();
+    const catLow = String(m.category || "").toLowerCase();
+    if (m.id === currentId) {
+      score += 100;
+    }
+    if (iconicLower.has(nameLow)) {
+      score += 30;
+    }
+    if (words.has(typeLow)) {
+      score += 18;
+    }
+    if (words.has(catLow)) {
+      score += 6;
+    }
+    for (const w of words) {
+      if (nameLow.includes(w)) {
+        score += 24;
+      }
+    }
+    if (score > 0) {
+      scored.push({ m, score });
+    }
+  }
+  scored.sort((a, b) => b.score - a.score || a.m.id - b.m.id);
+  const picked = [];
+  const seen = new Set();
+  for (const row of scored) {
+    if (seen.has(row.m.id)) {
+      continue;
+    }
+    seen.add(row.m.id);
+    picked.push(row.m);
+    if (picked.length >= 90) {
+      break;
+    }
+  }
+  return picked.map(m => ({ id: m.id, name: m.name, type: m.type, cat: m.category, pwr: m.power }));
+}
+
+function movePlanSchemaFor(moveAssets, battleVocab, itemAssets) {
+  const mv = moveAssets.vocabulary;
+  const iv = itemAssets.vocabulary;
+  const comp = compositionSchemaFor(battleVocab);
+  const nativeBlockIds = (mv.blocks || []).map(b => b.id);
+  const safeItemIds = [
+    ...(iv.consumableEffects || []).map(e => e.id),
+    ...(iv.passiveEffects || []).map(e => e.id),
+  ].filter(id => MOVE_SAFE_ITEM_EFFECTS.has(id));
+  const paramMap = {
+    type: "object",
+    additionalProperties: {
+      anyOf: [
+        { type: "string" },
+        { type: "number" },
+        { type: "boolean" },
+        { type: "array", items: { type: "string" }, maxItems: 8 },
+      ],
+    },
+  };
+  const recolorSchema = {
+    type: ["object", "null"],
+    properties: {
+      hue: { type: ["number", "null"], minimum: -180, maximum: 180 },
+      saturate: { type: ["number", "null"], minimum: 0, maximum: 2.5 },
+      brightness: { type: ["number", "null"], minimum: 0.3, maximum: 2.0 },
+      tint: { type: ["string", "null"] },
+      tintStrength: { type: ["number", "null"], minimum: 0, maximum: 1 },
+      invert: { type: ["boolean", "null"] },
+      speed: { type: ["number", "null"], minimum: 0.5, maximum: 2.0 },
+      scale: { type: ["number", "null"], minimum: 0.5, maximum: 2.0 },
+    },
+    additionalProperties: false,
+  };
+  return {
+    type: "object",
+    $defs: {
+      ...comp.defs,
+      nativeMoveBlock: {
+        type: "object",
+        properties: {
+          block: { enum: nativeBlockIds },
+          params: paramMap,
+          isCharge: { type: ["boolean", "null"] },
+        },
+        required: ["block"],
+        additionalProperties: false,
+      },
+      moveAbilityHook: {
+        type: "object",
+        properties: {
+          label: { type: ["string", "null"], maxLength: 64 },
+          moment: { enum: [...MOVE_ABILITY_MOMENT_SET] },
+          if: { type: ["array", "null"], items: { $ref: "#/$defs/compositionConditionNode" }, maxItems: 8 },
+          guards: { type: ["array", "null"], items: { type: "string" }, maxItems: 4 },
+          chance: { type: ["integer", "null"], minimum: 1, maximum: 100 },
+          powerMultiplier: { type: ["number", "null"], minimum: 0.1, maximum: 10 },
+          powerAdd: { type: ["integer", "null"], minimum: -200, maximum: 300 },
+          overrideType: {
+            enum: [null, ...MOVE_TYPE_SET, "USER_PRIMARY", "USER_SECONDARY", "TERA"],
+          },
+          overrideAccuracy: { type: ["integer", "null"], minimum: -1, maximum: 100 },
+          priorityDelta: { type: ["integer", "null"], minimum: -6, maximum: 6 },
+          do: { type: ["array", "null"], items: { $ref: "#/$defs/compositionEffectBlock" }, maxItems: 8 },
+        },
+        required: ["moment"],
+        additionalProperties: false,
+      },
+      moveAura: {
+        type: "object",
+        properties: {
+          name: { type: "string", minLength: 1, maxLength: 40 },
+          description: { type: ["string", "null"], maxLength: 160 },
+          target: { enum: [...MOVE_AURA_TARGET_SET] },
+          duration: { enum: [...MOVE_AURA_DURATION_SET] },
+          trigger: { enum: [...MOVE_ITEM_TRIGGER_SET] },
+          chance: { type: ["integer", "null"], minimum: 1, maximum: 100 },
+          rules: comp.property,
+        },
+        required: ["name", "target", "duration", "trigger", "rules"],
+        additionalProperties: false,
+      },
+      moveItemEffect: {
+        type: "object",
+        properties: {
+          trigger: { enum: [...MOVE_ITEM_TRIGGER_SET] },
+          target: { enum: [...MOVE_ITEM_TARGET_SET] },
+          chance: { type: ["integer", "null"], minimum: 1, maximum: 100 },
+          if: { type: ["array", "null"], items: { $ref: "#/$defs/compositionConditionNode" }, maxItems: 6 },
+          effect: {
+            type: "object",
+            properties: {
+              block: { enum: safeItemIds },
+              params: paramMap,
+            },
+            required: ["block"],
+            additionalProperties: false,
+          },
+        },
+        required: ["trigger", "target", "effect"],
+        additionalProperties: false,
+      },
+    },
+    properties: {
+      explanation: { type: "string", minLength: 1, maxLength: 1200 },
+      move: {
+        type: "object",
+        properties: {
+          name: { type: "string", minLength: 2, maxLength: 40 },
+          description: { type: "string", minLength: 4, maxLength: 320 },
+          moveClass: { enum: [...MOVE_CLASS_SET] },
+          type: { enum: [...MOVE_TYPE_SET] },
+          category: { enum: [...MOVE_CATEGORY_SET] },
+          power: { type: "integer", minimum: -1, maximum: 500 },
+          accuracy: { type: "integer", minimum: -1, maximum: 100 },
+          pp: { type: "integer", minimum: 1, maximum: 64 },
+          priority: { type: "integer", minimum: -7, maximum: 6 },
+          chance: { type: "integer", minimum: -1, maximum: 100 },
+          target: { enum: [...MOVE_TARGET_SET] },
+          flags: {
+            type: "array",
+            items: { enum: (mv.flags || []).map(f => (typeof f === "string" ? f : f.id)) },
+            maxItems: 12,
+          },
+          animSourceMoveId: { type: "integer", minimum: 1, maximum: 6999 },
+          animRecolor: recolorSchema,
+          chargeAnimSourceMoveId: { type: ["integer", "null"], minimum: 1, maximum: 6999 },
+          chargeAnimRecolor: recolorSchema,
+          chargeText: { type: ["string", "null"], maxLength: 160 },
+          nativeBlocks: { type: "array", items: { $ref: "#/$defs/nativeMoveBlock" }, maxItems: 20 },
+          abilityHooks: { type: "array", items: { $ref: "#/$defs/moveAbilityHook" }, maxItems: 16 },
+          auras: { type: "array", items: { $ref: "#/$defs/moveAura" }, maxItems: 6 },
+          itemEffects: { type: "array", items: { $ref: "#/$defs/moveItemEffect" }, maxItems: 8 },
+        },
+        required: [
+          "name",
+          "description",
+          "moveClass",
+          "type",
+          "category",
+          "power",
+          "accuracy",
+          "pp",
+          "priority",
+          "chance",
+          "target",
+          "flags",
+          "animSourceMoveId",
+        ],
+        additionalProperties: false,
+      },
+    },
+    required: ["explanation", "move"],
+    additionalProperties: false,
+  };
+}
+
+function moveModelPrompt(payload, moveAssets, battleVocab, itemAssets, planSchema) {
+  const mv = moveAssets.vocabulary;
+  const iv = itemAssets.vocabulary;
+  const anims = rankMoveAnimations(moveAssets.animCatalog, payload.prompt, payload.currentMove);
+  const safeItemCards = [...(iv.consumableEffects || []), ...(iv.passiveEffects || [])]
+    .filter(e => MOVE_SAFE_ITEM_EFFECTS.has(e.id))
+    .map(e => ({ id: e.id, label: e.label, params: e.params }));
+  const nativeCards = (mv.blocks || []).map(b => ({
+    id: b.id,
+    cat: b.category,
+    label: b.label,
+    params: (b.params || []).map(p => ({
+      key: p.key,
+      type: p.type,
+      def: p.defaultValue,
+      opts: p.options
+        ? p.options.slice(0, 20).map(o => (typeof o === "object" && o !== null ? o.value : o))
+        : undefined,
+    })),
+  }));
+  const currentBlock =
+    payload.currentMove && typeof payload.currentMove === "object"
+      ? `\nCURRENT MOVE (if the user asks to edit, buff, nerf, recolor, or add mechanics to it, preserve untouched fields and apply the requested changes; if they describe a brand-new move, design it from scratch):\n${JSON.stringify(payload.currentMove)}\n`
+      : "";
+
+  return `You are the Elite Redux / PokeRogue Move Studio AI Composer. Design a complete, creative, 100%-valid CustomMoveBlueprintV1 JSON matching MOVE PLAN SCHEMA and nothing else (no markdown, no code fences).
+
+YOU HAVE 5 POWERFUL COMPOSABLE LAYERS â€” USE ALL OF THEM FREELY TO BUILD UNIQUE, SIGNATURE, OR WACKY MOVES:
+1. LAYER 1 â€” nativeBlocks[] (91 native engine MoveAttrs):
+   - Core combat: move.drain, move.recoil, move.multi-hit, move.high-crit, move.always-crit, move.flinch, move.status (supports BURN, PARALYSIS, POISON, TOXIC, SLEEP, FREEZE, ER_FROSTBITE, ER_BLEED, CONFUSION), move.stat-stage, move.self-heal, move.priority, move.fixed-damage, move.level-damage, move.ohko, move.set-weather, move.set-terrain, move.set-hazard, move.clear-hazards, move.set-screen, move.break-screens, move.self-switch, move.force-switch, move.protect, move.substitute, move.destiny-bond, move.remove-item, move.steal-item, move.eat-berry, move.suppress-ability, move.copy-ability, move.swap-ability.
+   - WACKY & CHAOTIC NATIVE BLOCKS:
+     * move.adaptive-category: Automatically uses Physical if user's Atk > SpA, else Special!
+     * move.invert-stats: Topsy-Turvy â€” flips all of the target's stat stages!
+     * move.copy-stats: Psych Up â€” steals/copies the target's stat boosts!
+     * move.hp-split: Pain Split â€” equalizes user and target HP!
+     * move.force-room: Activates TRICK_ROOM, INVERSE_ROOM (flips type chart!), GRAVITY, WONDER_ROOM, MAGIC_ROOM, or SWIRLY_ROOM for N turns!
+     * move.swap-field-effects: Court Change â€” swaps all hazards, screens, and Tailwind between sides!
+     * move.swap-items: Trick/Switcheroo â€” swaps held items with the target!
+     * move.change-target-type / move.add-target-type / move.copy-target-type / move.shed-type: Manipulates Pokemon types mid-battle!
+     * move.weather-type / move.terrain-type / move.match-user-type / move.typeless: Dynamic or typeless damage!
+     * move.bypass-redirect: Ignores Follow Me / Storm Drain / Lightning Rod!
+     * move.echo-followup: Chains a bonus scripted follow-up move on hit (params: moveId, power, chance)!
+     * move.random-move: Metronome â€” calls a random move!
+     * move.copy-last-move: Mirror Move â€” echoes the target's last move!
+     * move.type-effectiveness: Override effectiveness vs a specific PokemonType (e.g. Freeze-Dry style 2x vs WATER)!
+   - For ChargingAttackMove / ChargingSelfStatusMove: set chargeText and optionally mark charge-turn blocks with isCharge: true (e.g. move.semi-invulnerable or move.stat-stage with isCharge: true).
+   - For STATUS moves: set category="STATUS", moveClass="StatusMove" (or "SelfStatusMove" when target="USER"), power=-1.
+
+2. LAYER 3 â€” abilityHooks[] (Move-Lifecycle Ability Studio Hooks):
+   - Moments:
+     * Calc moments: "move.calc-power" (use powerMultiplier and/or powerAdd), "move.calc-type" (use overrideType), "move.calc-accuracy" (use overrideAccuracy: -1 for never-miss or 1..100), "move.calc-priority" (use priorityDelta: -6..6). Calc moments MUST NOT use do[].
+     * Event moments: "move.before-use", "move.on-hit", "move.on-crit", "move.on-ko", "move.on-miss" â€” MUST use do[] with event-safe Ability Studio effects (e.g. effect.stat-stage, effect.heal-percent, effect.inflict-status, effect.set-weather, effect.set-terrain, effect.add-hazard, effect.gain-charge, effect.spend-charge, effect.scripted-move, effect.add-battler-tag, effect.cure-status). NEVER put calc-only effects (like effect.multiply-power or effect.force-crit) inside event hook do[]!
+   - Optional if[] conditions use BATTLE VOCABULARY conditions (where holder = move user, other = target, move = this move).
+   - Optional chance (1..100).
+
+3. LAYER 4 â€” auras[] (Timed Battle Stances / Buffs / Curses):
+   - Applies a temporary bundle of FULL V2 Ability/Item CompositionRuleV2[] to target ("user", "target", "ally", "user-side", "enemy-side", "field") for duration ("1-turn".."5-turns", "until-switch", "rest-of-battle") on trigger ("before-use", "on-hit", "on-crit", "on-ko")!
+   - Perfect for signature stances, curses, marks, or field-altering forms (e.g. a 3-turn "Chrono Warp" aura that gives +1 priority to Psychic moves and reflects stat drops, or a "Vampiric Hex" curse on target that drains HP at end of turn!).
+   - Every rule inside aura.rules[] MUST strictly follow BATTLE COMPOSITION RULES (valid when/if/do, chance=100 for calc.* triggers, valid slot providers & modifiers!).
+
+4. LAYER 5 â€” itemEffects[] (Battle-Safe Item Studio Effects):
+   - Trigger battle-safe item effects ("before-use", "on-hit", "on-crit", "on-ko") on "user", "target", or "party" (e.g. item.heal-hp-percent, item.cure-status, item.revive-percent, item.pp-restore, item.add-money, item.change-tera-type).
+
+5. ANIMATION REUSE + LIVE RECOLOR (CRITICAL â€” MAKE EVERY MOVE LOOK AMAZING!):
+   - ALWAYS choose an exciting, thematically fitting existing move ID from AVAILABLE MOVE ANIMATIONS for animSourceMoveId (never default to Pound/Tackle unless asked).
+   - Use animRecolor to transform reused animations into fresh signature visuals!
+     * hue (-180..180 deg): shift fire orange into emerald (+110), frost cyan (+180), cosmic violet (-80), or golden (+25).
+     * saturate (0..2.5): boost vividness (1.4..2.0) or drain to ghostly monochrome (0.1..0.3).
+     * brightness (0.3..2.0): brighten radiant/prism beams (1.3) or darken void/shadow attacks (0.65).
+     * tint ("#rrggbb") + tintStrength (0..1): overlay a custom color wash (e.g. "#9b59ff" cosmic violet, "#ff2a5f" blood crimson, "#00f0ff" frostfire cyan, "#39ff14" toxic neon, "#ffd700" solar gold).
+     * invert (boolean): true for dramatic negative-space void, time-reversal, or prismatic inversion moves!
+     * speed (0.5..2.0) & scale (0.5..2.0): make colossal anvil/meteor moves bigger & heavier (scale: 1.45, speed: 0.85) or hyper-speed blitz moves snappier (speed: 1.45).
+   - If the user asks for a specific animation or color ("reuse Hyper Beam recolored void purple"), match it directly!
+
+NATIVE MOVE BLOCKS (Layer 1):
+${JSON.stringify(nativeCards)}
+
+MOVE FLAGS:
+${JSON.stringify((mv.flags || []).map(f => (typeof f === "string" ? f : f.id)))}
+
+BATTLE VOCABULARY (for Layer 3 abilityHooks if[]/do[] AND Layer 4 auras[].rules[]; hash ${battleVocab.hash}):
+${JSON.stringify({
+  whens: battleVocab.whens,
+  conditions: battleVocab.conditions,
+  effects: battleVocab.effects,
+})}
+
+BATTLE COMPOSITION RULES (for aura.rules[]):
+${battleVocab.rules.map(line => `- ${line}`).join("\n")}
+
+BATTLE-SAFE ITEM EFFECTS (Layer 5 itemEffects[].effect):
+${JSON.stringify(safeItemCards)}
+
+AVAILABLE MOVE ANIMATIONS (pick animSourceMoveId from these real move IDs):
+${JSON.stringify(anims)}
+${currentBlock}
+USER REQUEST:
+${payload.prompt}
+
+MOVE PLAN SCHEMA:
+${JSON.stringify(planSchema)}
+
+Return exactly one valid JSON object matching MOVE PLAN SCHEMA.`;
+}
+
+function slugifyMoveName(name) {
+  return (
+    String(name || "custom_move")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 44) || "custom_move"
+  );
+}
+
+function normalizeAnimRecolor(raw) {
+  if (!raw || typeof raw !== "object") {
+    return;
+  }
+  const out = {};
+  if (typeof raw.hue === "number" && Number.isFinite(raw.hue)) {
+    const h = Math.max(-180, Math.min(180, Math.round(raw.hue)));
+    if (h !== 0) {
+      out.hue = h;
+    }
+  }
+  if (typeof raw.saturate === "number" && Number.isFinite(raw.saturate)) {
+    const sat = Math.round(Math.max(0, Math.min(2.5, raw.saturate)) * 100) / 100;
+    if (Math.abs(sat - 1) > 0.01) {
+      out.saturate = sat;
+    }
+  }
+  if (typeof raw.brightness === "number" && Number.isFinite(raw.brightness)) {
+    const br = Math.round(Math.max(0.3, Math.min(2.0, raw.brightness)) * 100) / 100;
+    if (Math.abs(br - 1) > 0.01) {
+      out.brightness = br;
+    }
+  }
+  if (typeof raw.tint === "string" && raw.tint.trim()) {
+    let t = raw.tint.trim();
+    if (!t.startsWith("#")) {
+      t = `#${t}`;
+    }
+    if (/^#[0-9a-fA-F]{6}$/.test(t)) {
+      out.tint = t.toLowerCase();
+      if (typeof raw.tintStrength === "number" && Number.isFinite(raw.tintStrength)) {
+        out.tintStrength = Math.round(Math.max(0, Math.min(1, raw.tintStrength)) * 100) / 100;
+      } else {
+        out.tintStrength = 0.65;
+      }
+    }
+  }
+  if (raw.invert === true) {
+    out.invert = true;
+  }
+  if (typeof raw.speed === "number" && Number.isFinite(raw.speed)) {
+    const sp = Math.round(Math.max(0.5, Math.min(2.0, raw.speed)) * 100) / 100;
+    if (Math.abs(sp - 1) > 0.01) {
+      out.speed = sp;
+    }
+  }
+  if (typeof raw.scale === "number" && Number.isFinite(raw.scale)) {
+    const sc = Math.round(Math.max(0.5, Math.min(2.0, raw.scale)) * 100) / 100;
+    if (Math.abs(sc - 1) > 0.01) {
+      out.scale = sc;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function normalizeNativeMoveBlocks(list, moveVocab) {
+  if (!Array.isArray(list)) {
+    return [];
+  }
+  const defs = new Map((moveVocab.blocks || []).map(b => [b.id, b]));
+  const loose = v =>
+    String(v ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "");
+  const aliasMap = {
+    sun: "SUNNY",
+    sunlight: "SUNNY",
+    sunnyday: "SUNNY",
+    raindance: "RAIN",
+    sand: "SANDSTORM",
+    hail: "SNOW",
+    burned: "BURN",
+    paralyzed: "PARALYSIS",
+    para: "PARALYSIS",
+    poisoned: "POISON",
+    badlypoisoned: "TOXIC",
+    asleep: "SLEEP",
+    frozen: "FREEZE",
+    frostbite: "ER_FROSTBITE",
+    bleed: "ER_BLEED",
+    bleeding: "ER_BLEED",
+    attack: "ATK",
+    defense: "DEF",
+    specialattack: "SPATK",
+    spattack: "SPATK",
+    specialdefense: "SPDEF",
+    spdefense: "SPDEF",
+    speed: "SPD",
+    accuracy: "ACC",
+    evasion: "EVA",
+    stealthrocks: "STEALTH_ROCK",
+    trickroom: "TRICK_ROOM",
+    inverseroom: "INVERSE_ROOM",
+    wonderroom: "WONDER_ROOM",
+    magicroom: "MAGIC_ROOM",
+    swirlyroom: "SWIRLY_ROOM",
+    grassyterrain: "GRASSY",
+    electricterrain: "ELECTRIC",
+    psychicterrain: "PSYCHIC",
+    mistyterrain: "MISTY",
+    self: "USER",
+    holder: "USER",
+    foe: "TARGET",
+    opponent: "TARGET",
+  };
+  return list
+    .filter(ref => ref && typeof ref === "object" && typeof ref.block === "string")
+    .map(ref => {
+      const def = defs.get(ref.block);
+      const next = {
+        block: ref.block,
+        params: ref.params && typeof ref.params === "object" ? { ...ref.params } : {},
+      };
+      if (ref.isCharge === true) {
+        next.isCharge = true;
+      }
+      if (!def) {
+        return next;
+      }
+      const optValues = p => (p.options || []).map(o => (typeof o === "object" && o !== null ? o.value : o));
+      for (const p of def.params || []) {
+        const pk = p.key || p.id;
+        const val = next.params[pk];
+        if (val === undefined || val === null) {
+          if (p.defaultValue !== undefined) {
+            next.params[pk] = p.defaultValue;
+          }
+          continue;
+        }
+        if (p.type === "type" && typeof val === "string") {
+          const up = val.trim().toUpperCase();
+          if (MOVE_TYPE_SET.has(up)) {
+            next.params[pk] = up;
+          }
+        } else if (p.type === "select" && Array.isArray(p.options) && typeof val === "string") {
+          const vals = optValues(p);
+          const k = loose(val);
+          const mapped = aliasMap[k];
+          const found =
+            vals.find(o => loose(o) === k)
+            || (mapped ? vals.find(o => loose(o) === loose(mapped)) : undefined)
+            || vals.find(o => loose(o) === `er${k}`);
+          if (found !== undefined) {
+            next.params[pk] = found;
+          }
+        } else if (p.type === "multi-select" && Array.isArray(p.options)) {
+          const vals = optValues(p);
+          const arr = Array.isArray(val) ? val : [val];
+          next.params[pk] = arr
+            .map(item => {
+              const k = loose(item);
+              const mapped = aliasMap[k];
+              return (
+                vals.find(o => loose(o) === k) || (mapped ? vals.find(o => loose(o) === loose(mapped)) : undefined)
+              );
+            })
+            .filter(Boolean);
+        } else if (p.type === "number" || p.type === "percent") {
+          const num = Number(val);
+          if (Number.isFinite(num)) {
+            let clamped = num;
+            if (typeof p.min === "number") {
+              clamped = Math.max(p.min, clamped);
+            }
+            if (typeof p.max === "number") {
+              clamped = Math.min(p.max, clamped);
+            }
+            next.params[pk] = p.step && p.step < 1 ? Math.round(clamped * 100) / 100 : Math.round(clamped);
+          }
+        } else if (p.type === "boolean") {
+          if (typeof val === "string") {
+            next.params[pk] = val.toLowerCase() === "true";
+          } else {
+            next.params[pk] = Boolean(val);
+          }
+        }
+      }
+      return next;
+    });
+}
+
+function normalizeGeneratedMove(result, moveAssets, _battleAssets, itemAssets, currentMove) {
+  const mv = moveAssets.vocabulary;
+  const iv = itemAssets.vocabulary;
+  const m = result?.move;
+  if (!m || typeof m !== "object") {
+    throw new Error("Response is missing move object");
+  }
+  const flagSet = new Set((mv.flags || []).map(f => (typeof f === "string" ? f : f.id)));
+  const animById = new Map((moveAssets.animCatalog || []).map(a => [a.id, a]));
+  const animByName = new Map(
+    (moveAssets.animCatalog || []).map(a => [
+      String(a.name || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ""),
+      a,
+    ]),
+  );
+
+  m.version = 1;
+  m.mode = currentMove?.mode === "override" ? "override" : "custom";
+  m.id = Number.isInteger(currentMove?.id) ? currentMove.id : 7000;
+  m.name = String(m.name || "Custom Move")
+    .trim()
+    .slice(0, 40);
+  m.slug =
+    currentMove?.slug && typeof currentMove.slug === "string" && /^[a-z0-9][a-z0-9_-]{1,47}$/.test(currentMove.slug)
+      ? currentMove.slug
+      : slugifyMoveName(m.name);
+  if (m.slug.length < 2) {
+    m.slug = `move_${m.id}`;
+  }
+  m.description = String(m.description || "")
+    .trim()
+    .slice(0, 320);
+
+  const rawType = String(m.type || "NORMAL")
+    .trim()
+    .toUpperCase();
+  m.type = MOVE_TYPE_SET.has(rawType) ? rawType : "NORMAL";
+
+  const rawCat = String(m.category || "SPECIAL")
+    .trim()
+    .toUpperCase();
+  m.category = MOVE_CATEGORY_SET.has(rawCat) ? rawCat : "SPECIAL";
+
+  const rawTarget = String(m.target || "NEAR_OTHER")
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, "_");
+  m.target = MOVE_TARGET_SET.has(rawTarget) ? rawTarget : m.category === "STATUS" ? "USER" : "NEAR_OTHER";
+
+  const rawClass = String(m.moveClass || "").trim();
+  if (MOVE_CLASS_SET.has(rawClass)) {
+    m.moveClass = rawClass;
+  } else if (m.category === "STATUS") {
+    m.moveClass = m.target === "USER" ? "SelfStatusMove" : "StatusMove";
+  } else {
+    m.moveClass = "AttackMove";
+  }
+
+  if (m.category === "STATUS") {
+    m.power = -1;
+  } else {
+    const pwr = Math.round(Number(m.power ?? 80));
+    m.power = Number.isFinite(pwr) ? Math.max(-1, Math.min(500, pwr)) : 80;
+  }
+
+  const acc = Math.round(Number(m.accuracy ?? 100));
+  if (!Number.isFinite(acc) || acc === 0) {
+    m.accuracy = -1;
+  } else {
+    m.accuracy = Math.max(-1, Math.min(100, acc));
+  }
+
+  m.pp = Math.max(1, Math.min(64, Math.round(Number(m.pp ?? 10) || 10)));
+  m.priority = Math.max(-7, Math.min(6, Math.round(Number(m.priority ?? 0) || 0)));
+  const ch = Math.round(Number(m.chance ?? -1));
+  m.chance = Number.isFinite(ch) ? Math.max(-1, Math.min(100, ch)) : -1;
+
+  m.flags = [
+    ...new Set(
+      (Array.isArray(m.flags) ? m.flags : [])
+        .map(f =>
+          String(f || "")
+            .trim()
+            .toUpperCase(),
+        )
+        .filter(f => flagSet.has(f)),
+    ),
+  ].slice(0, 12);
+
+  // Animation source resolution (accepts integer ID or move name)
+  const resolveAnimId = val => {
+    if (typeof val === "number" && Number.isInteger(val) && animById.has(val)) {
+      return val;
+    }
+    if (typeof val === "string" && val.trim()) {
+      const asNum = Number(val);
+      if (Number.isInteger(asNum) && animById.has(asNum)) {
+        return asNum;
+      }
+      const key = val.toLowerCase().replace(/[^a-z0-9]+/g, "");
+      const found = animByName.get(key);
+      if (found) {
+        return found.id;
+      }
+    }
+    return;
+  };
+  let animId = resolveAnimId(m.animSourceMoveId);
+  if (!animId) {
+    const fallback = (moveAssets.animCatalog || []).find(a => a.type === m.type && a.category === m.category) || {
+      id: 63,
+    };
+    animId = fallback.id;
+  }
+  m.animSourceMoveId = animId;
+
+  const normRecolor = normalizeAnimRecolor(m.animRecolor);
+  if (normRecolor) {
+    m.animRecolor = normRecolor;
+  } else {
+    m.animRecolor = undefined;
+  }
+
+  const chargeAnimId = resolveAnimId(m.chargeAnimSourceMoveId);
+  if (chargeAnimId) {
+    m.chargeAnimSourceMoveId = chargeAnimId;
+  } else {
+    m.chargeAnimSourceMoveId = undefined;
+  }
+  const normChargeRecolor = normalizeAnimRecolor(m.chargeAnimRecolor);
+  if (normChargeRecolor) {
+    m.chargeAnimRecolor = normChargeRecolor;
+  } else {
+    m.chargeAnimRecolor = undefined;
+  }
+  if (typeof m.chargeText === "string" && m.chargeText.trim()) {
+    m.chargeText = m.chargeText.trim().slice(0, 160);
+  } else {
+    m.chargeText = undefined;
+  }
+
+  // Layer 1: nativeBlocks
+  m.nativeBlocks = normalizeNativeMoveBlocks(m.nativeBlocks, mv);
+
+  // Layer 3: abilityHooks (reuse normalizeCompositionParams on synthetic rule wrappers!)
+  if (Array.isArray(m.abilityHooks)) {
+    m.abilityHooks = m.abilityHooks
+      .filter(h => h && typeof h === "object" && MOVE_ABILITY_MOMENT_SET.has(String(h.moment)))
+      .map(h => {
+        const clean = { moment: String(h.moment) };
+        if (typeof h.label === "string" && h.label.trim()) {
+          clean.label = h.label.trim().slice(0, 64);
+        }
+        if (Array.isArray(h.if) && h.if.length > 0) {
+          clean.if = h.if;
+        }
+        if (Array.isArray(h.guards) && h.guards.length > 0) {
+          clean.guards = h.guards.filter(g => typeof g === "string" && g.trim()).slice(0, 4);
+        }
+        if (typeof h.chance === "number" && Number.isFinite(h.chance)) {
+          clean.chance = Math.max(1, Math.min(100, Math.round(h.chance)));
+        }
+        if (clean.moment === "move.calc-power") {
+          if (typeof h.powerMultiplier === "number" && Number.isFinite(h.powerMultiplier)) {
+            clean.powerMultiplier = Math.max(0.1, Math.min(10, h.powerMultiplier));
+          }
+          if (typeof h.powerAdd === "number" && Number.isFinite(h.powerAdd)) {
+            clean.powerAdd = Math.max(-200, Math.min(300, Math.round(h.powerAdd)));
+          }
+        } else if (clean.moment === "move.calc-type") {
+          const ot = String(h.overrideType || "")
+            .trim()
+            .toUpperCase();
+          if (MOVE_TYPE_SET.has(ot) || ["USER_PRIMARY", "USER_SECONDARY", "TERA"].includes(ot)) {
+            clean.overrideType = ot;
+          }
+        } else if (clean.moment === "move.calc-accuracy") {
+          if (typeof h.overrideAccuracy === "number" && Number.isFinite(h.overrideAccuracy)) {
+            clean.overrideAccuracy = Math.max(-1, Math.min(100, Math.round(h.overrideAccuracy)));
+          }
+        } else if (clean.moment === "move.calc-priority") {
+          if (typeof h.priorityDelta === "number" && Number.isFinite(h.priorityDelta)) {
+            clean.priorityDelta = Math.max(-6, Math.min(6, Math.round(h.priorityDelta)));
+          }
+        } else if (Array.isArray(h.do) && h.do.length > 0) {
+          clean.do = h.do;
+        }
+        // Normalize condition & effect params using the battle vocabulary normalizer
+        const synth = {
+          blueprint: {
+            composition: [
+              {
+                key: "hook-norm",
+                when: { block: "event.after-my-hit" },
+                if: clean.if || [],
+                do: clean.do || [],
+              },
+            ],
+          },
+        };
+        normalizeCompositionParams(synth);
+        if (clean.if) {
+          clean.if = synth.blueprint.composition[0].if;
+        }
+        if (clean.do) {
+          clean.do = synth.blueprint.composition[0].do;
+        }
+        return clean;
+      });
+  } else {
+    m.abilityHooks = [];
+  }
+
+  // Layer 4: auras (normalize every aura's V2 composition rules!)
+  if (Array.isArray(m.auras)) {
+    m.auras = m.auras
+      .filter(a => a && typeof a === "object" && Array.isArray(a.rules) && a.rules.length > 0)
+      .map((a, idx) => {
+        const synth = { blueprint: { composition: a.rules } };
+        normalizeCompositionParams(synth);
+        const target = MOVE_AURA_TARGET_SET.has(String(a.target)) ? String(a.target) : "user";
+        const duration = MOVE_AURA_DURATION_SET.has(String(a.duration)) ? String(a.duration) : "3-turns";
+        const trigger = MOVE_ITEM_TRIGGER_SET.has(String(a.trigger)) ? String(a.trigger) : "on-hit";
+        const out = {
+          name: String(a.name || `Aura ${idx + 1}`)
+            .trim()
+            .slice(0, 40),
+          target,
+          duration,
+          trigger,
+          rules: synth.blueprint.composition,
+        };
+        if (typeof a.description === "string" && a.description.trim()) {
+          out.description = a.description.trim().slice(0, 160);
+        }
+        if (typeof a.chance === "number" && Number.isFinite(a.chance)) {
+          out.chance = Math.max(1, Math.min(100, Math.round(a.chance)));
+        }
+        return out;
+      });
+  } else {
+    m.auras = [];
+  }
+
+  // Layer 5: itemEffects
+  const allItemDefs = new Map([...(iv.consumableEffects || []), ...(iv.passiveEffects || [])].map(d => [d.id, d]));
+  if (Array.isArray(m.itemEffects)) {
+    m.itemEffects = m.itemEffects
+      .filter(ie => ie && typeof ie === "object" && ie.effect && typeof ie.effect.block === "string")
+      .map(ie => {
+        const normEff = normalizeItemEffectList([ie.effect], allItemDefs)[0];
+        const out = {
+          trigger: MOVE_ITEM_TRIGGER_SET.has(String(ie.trigger)) ? String(ie.trigger) : "on-hit",
+          target: MOVE_ITEM_TARGET_SET.has(String(ie.target)) ? String(ie.target) : "user",
+          effect: normEff,
+        };
+        if (typeof ie.chance === "number" && Number.isFinite(ie.chance)) {
+          out.chance = Math.max(1, Math.min(100, Math.round(ie.chance)));
+        }
+        if (Array.isArray(ie.if) && ie.if.length > 0) {
+          const synth = {
+            blueprint: { composition: [{ key: "ie", when: { block: "event.after-my-hit" }, if: ie.if, do: [] }] },
+          };
+          normalizeCompositionParams(synth);
+          out.if = synth.blueprint.composition[0].if;
+        }
+        return out;
+      });
+  } else {
+    m.itemEffects = [];
+  }
+
+  // Preserve learnsetAssignments or borrowedAttrs from currentMove if editing
+  if (currentMove?.borrowedAttrs && !m.borrowedAttrs) {
+    m.borrowedAttrs = currentMove.borrowedAttrs;
+  }
+  if (currentMove?.learnsetAssignments && !m.learnsetAssignments) {
+    m.learnsetAssignments = currentMove.learnsetAssignments;
+  }
+
+  return result;
+}
+
+function validateGeneratedMove(result, moveAssets, battleAssets, itemAssets) {
+  const mv = moveAssets.vocabulary;
+  const iv = itemAssets.vocabulary;
+  const m = result?.move;
+  const errors = [];
+  if (!m || typeof m !== "object") {
+    throw new Error("Missing move blueprint");
+  }
+  if (!m.name || m.name.length < 2) {
+    errors.push("move.name is required");
+  }
+  if (!m.description || m.description.length < 4) {
+    errors.push("move.description is required");
+  }
+  const nativeDefs = new Map((mv.blocks || []).map(b => [b.id, b]));
+  for (let i = 0; i < (m.nativeBlocks || []).length; i++) {
+    const ref = m.nativeBlocks[i];
+    const def = nativeDefs.get(ref.block);
+    if (!def) {
+      errors.push(`nativeBlocks[${i}]: unknown native block "${ref.block}"`);
+      continue;
+    }
+    for (const p of def.params || []) {
+      const pk = p.key || p.id;
+      const val = ref.params?.[pk];
+      if (val === undefined) {
+        continue;
+      }
+      if (p.type === "type" && !MOVE_TYPE_SET.has(String(val).toUpperCase())) {
+        errors.push(`nativeBlocks[${i}].params.${pk}: "${val}" is not a valid Pokemon type`);
+      } else if (p.type === "select" && Array.isArray(p.options)) {
+        const allowed = p.options.map(o => String(typeof o === "object" && o !== null ? o.value : o));
+        if (!allowed.includes(String(val))) {
+          errors.push(`nativeBlocks[${i}].params.${pk}: "${val}" not in [${allowed.slice(0, 8).join(", ")}]`);
+        }
+      }
+    }
+  }
+
+  // Validate Layer 3 abilityHooks
+  const condMap = new Map((battleAssets.vocabulary.conditions || []).map(c => [c.id, c]));
+  const effMap = new Map((battleAssets.vocabulary.effects || []).map(e => [e.id, e]));
+  const calcMoments = new Set(["move.calc-power", "move.calc-type", "move.calc-accuracy", "move.calc-priority"]);
+  for (let i = 0; i < (m.abilityHooks || []).length; i++) {
+    const h = m.abilityHooks[i];
+    if (!MOVE_ABILITY_MOMENT_SET.has(h.moment)) {
+      errors.push(`abilityHooks[${i}]: invalid moment "${h.moment}"`);
+      continue;
+    }
+    if (Array.isArray(h.if)) {
+      for (const node of h.if) {
+        for (const ref of conditionBlockRefs(node)) {
+          if (!condMap.has(ref.block)) {
+            errors.push(`abilityHooks[${i}].if: unknown condition "${ref.block}"`);
+          }
+        }
+      }
+    }
+    if (calcMoments.has(h.moment)) {
+      if (h.moment === "move.calc-power" && h.powerMultiplier === undefined && h.powerAdd === undefined) {
+        errors.push(`abilityHooks[${i}]: move.calc-power requires powerMultiplier or powerAdd`);
+      }
+      if (h.moment === "move.calc-type" && !h.overrideType) {
+        errors.push(`abilityHooks[${i}]: move.calc-type requires overrideType`);
+      }
+      if (h.moment === "move.calc-accuracy" && h.overrideAccuracy === undefined) {
+        errors.push(`abilityHooks[${i}]: move.calc-accuracy requires overrideAccuracy`);
+      }
+      if (h.moment === "move.calc-priority" && h.priorityDelta === undefined) {
+        errors.push(`abilityHooks[${i}]: move.calc-priority requires priorityDelta`);
+      }
+    } else if (!Array.isArray(h.do) || h.do.length === 0) {
+      errors.push(`abilityHooks[${i}]: event moment "${h.moment}" must include at least one effect in do[]`);
+    } else {
+      for (const ref of h.do) {
+        const ed = effMap.get(ref.block);
+        if (!ed) {
+          errors.push(`abilityHooks[${i}].do: unknown effect "${ref.block}"`);
+        } else if (ed.modifies && ed.modifies !== "event") {
+          errors.push(
+            `abilityHooks[${i}].do: effect "${ref.block}" modifies "${ed.modifies}" and cannot run in event hook "${h.moment}" (use a calc hook or timed aura instead)`,
+          );
+        }
+      }
+    }
+  }
+
+  // Validate Layer 4 auras via battleAssets.validate
+  for (let i = 0; i < (m.auras || []).length; i++) {
+    const aura = m.auras[i];
+    if (!Array.isArray(aura.rules) || aura.rules.length === 0) {
+      errors.push(`auras[${i}]: must have at least 1 V2 composition rule`);
+    } else {
+      errors.push(...battleAssets.validate(aura.rules, `auras[${i}].rules`));
+    }
+  }
+
+  // Validate Layer 5 itemEffects
+  const allItemDefs = new Map([...(iv.consumableEffects || []), ...(iv.passiveEffects || [])].map(d => [d.id, d]));
+  for (let i = 0; i < (m.itemEffects || []).length; i++) {
+    const ie = m.itemEffects[i];
+    if (MOVE_SAFE_ITEM_EFFECTS.has(ie.effect?.block)) {
+      errors.push(...validateItemEffectList([ie.effect], allItemDefs, `itemEffects[${i}].effect`));
+    } else {
+      errors.push(`itemEffects[${i}]: effect "${ie.effect?.block}" is not battle-safe`);
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`Move validation failed: ${errors.slice(0, 8).join("; ")}`);
+  }
+}
+
+async function runGenerateMoveModel(model, body, moveAssets, battleAssets, itemAssets, planSchema, currentMove, emit) {
+  const generationTimeout = model === "deepseek-ai/deepseek-v4-flash-0731" ? 28_000 : 65_000;
+  let draft = await requestNimJson(model, body, planSchema, "move model", generationTimeout, false);
+  const history = [...body.messages];
+  const maxRepairs = 2;
+  for (let attempt = 0; attempt <= maxRepairs; attempt++) {
+    try {
+      normalizeGeneratedMove(draft, moveAssets, battleAssets, itemAssets, currentMove);
+      validateGeneratedMove(draft, moveAssets, battleAssets, itemAssets);
+      return draft;
+    } catch (error) {
+      if (attempt >= maxRepairs) {
+        throw error;
+      }
+      emit({ type: "status", message: `Refining move blueprint (${attempt + 1}/${maxRepairs})` });
+      history.push(
+        { role: "assistant", content: JSON.stringify(draft) },
+        {
+          role: "user",
+          content: `Your move draft failed deterministic validation: ${error.message || String(error)}. Return a corrected complete JSON object preserving EVERY requested mechanic and animation/recolor detail. Double-check native block IDs/enum params, abilityHook moment vs effect compatibility, and aura.rules V2 trigger provides/modifies + chance=100 for calc triggers.`,
+        },
+      );
+      draft = await requestNimJson(
+        model,
+        { ...body, messages: [...history], temperature: 0 },
+        planSchema,
+        "move repair model",
+        45_000,
+        false,
+      );
+    }
+  }
+}
+
+async function runGenerateMove(payload, emit) {
+  if (!openaiKey && !nimKey) {
+    throw new Error("The move builder AI is temporarily unavailable");
+  }
+  const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
+  const battleAssets = await loadVocabularyAssets();
+  const itemAssets = await loadItemAssets();
+  const moveAssets = await loadMoveAssets();
+  if (!battleAssets || !itemAssets || !moveAssets) {
+    throw new Error("Move Studio vocabulary assets are not available on the builder server");
+  }
+  setActiveVocabularyAssets(battleAssets);
+  emit({ type: "status", message: "Searching move blocks, animations, and cross-studio mechanics" });
+  const battleVocab = vocabularyContextFor(battleAssets, payload.prompt);
+  const planSchema = movePlanSchemaFor(moveAssets, battleVocab, itemAssets);
+  const systemContent =
+    "Return only one compact JSON move plan matching the requested schema. Do not include markdown or hidden reasoning.";
+  const userContent = moveModelPrompt(payload, moveAssets, battleVocab, itemAssets, planSchema);
+  console.log(
+    JSON.stringify({
+      event: "move-model-input",
+      inputCharacters: systemContent.length + userContent.length,
+      hasCurrentMove: Boolean(payload.currentMove),
+    }),
+  );
+  const body = {
+    messages: [
+      { role: "system", content: systemContent },
+      { role: "user", content: userContent },
+    ],
+    temperature: 0.15,
+    max_tokens: 4500,
+    stream: false,
+  };
+  let lastError = new Error("The move builder could not complete the request");
+  for (const [modelIndex, model] of models.entries()) {
+    if (modelIndex > 0) {
+      emit({ type: "status", message: "Trying the backup model" });
+    }
+    try {
+      return await runGenerateMoveModel(
+        model,
+        body,
+        moveAssets,
+        battleAssets,
+        itemAssets,
+        planSchema,
+        payload.currentMove,
+        emit,
+      );
+    } catch (error) {
+      console.error(JSON.stringify({ event: "move-model-failed", model, message: error.message || String(error) }));
+      emit({ type: "diagnostic", model, message: error.message || String(error) });
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function generateMove(request, response) {
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  const payload = validateGenerateMovePayload(JSON.parse(await readBody(request)));
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  generationBusy = true;
+  response.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Accel-Buffering": "no",
+  });
+  const emit = event => ndjson(response, event);
+  try {
+    emit({ type: "status", message: "Composing custom move & VFX animation from your description" });
+    const result = await runGenerateMove(payload, emit);
+    emit({ type: "result", ...result });
+  } catch (error) {
+    emit({ type: "error", message: error.message || String(error) });
+  } finally {
+    generationBusy = false;
+    response.end();
+  }
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
@@ -4037,6 +5320,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/generate-item") {
       return await generateItem(request, response);
+    }
+    if (request.method === "POST" && url.pathname === "/generate-move") {
+      return await generateMove(request, response);
     }
     if (request.method === "POST" && url.pathname === "/cancel") {
       const payload = JSON.parse((await readBody(request, 16_384)) || "{}");

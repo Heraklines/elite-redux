@@ -12521,6 +12521,7 @@ async function init() {
         abilityMechanics: abilityMechanicsData,
         itemVocab: itemVocabularyData,
         itemCatalog: itemCatalogData,
+        aiEndpoint: ABILITY_AI_URL,
         onDirtyChange: refreshChrome,
       });
     }

@@ -118,6 +118,24 @@
     paletteMoment: "move.on-hit",
     paletteTargetHookIdx: null, // when picking an Ability condition/effect for an existing hook
     palettePickMode: null, // null | "ability-cond" | "ability-effect" | "anim"
+    aiEndpoint: "",
+    aiPrompt: "",
+    aiBusy: false,
+    aiStatus: "",
+    aiError: "",
+    aiExplanation: "",
+    aiAbort: null,
+    // Live Battle VFX Animation Canvas & Recolor Atelier
+    vfxPlaying: true,
+    vfxTarget: "main", // "main" | "charge"
+    vfxFrameIdx: 0,
+    vfxLastTs: 0,
+    vfxRafId: 0,
+    vfxAnimKey: "",
+    vfxJsonCache: new Map(),
+    vfxSheetCache: new Map(),
+    vfxSpriteCache: new Map(),
+    vfxOffscreen: null,
     // Try It Simulator state
     sim: {
       attackerId: 25, // Pikachu
@@ -660,6 +678,911 @@
   }
 
   // ---- Rendering: Gallery Home ----
+
+  // ===========================================================================
+  // Live Battle VFX Animation Player & Recolor Atelier + AI Move Builder
+  // ===========================================================================
+  const VFX_RECOLOR_PRESETS = [
+    { id: "original", label: "Original", swatch: "#cbd5e1", spec: null },
+    {
+      id: "match-type",
+      label: "Match Move Type",
+      swatch: "linear-gradient(135deg,#f97316,#3b82f6,#a855f7)",
+      spec: "MATCH_TYPE",
+    },
+    {
+      id: "cosmic-void",
+      label: "Cosmic Void",
+      swatch: "#8b5cf6",
+      spec: { hue: -85, saturate: 1.55, brightness: 0.9, tint: "#8b5cf6", tintStrength: 0.65 },
+    },
+    {
+      id: "blood-moon",
+      label: "Blood Moon",
+      swatch: "#e11d48",
+      spec: { hue: -30, saturate: 1.85, brightness: 0.92, tint: "#e11d48", tintStrength: 0.72 },
+    },
+    {
+      id: "emerald-plasma",
+      label: "Emerald Plasma",
+      swatch: "#10b981",
+      spec: { hue: 105, saturate: 1.65, brightness: 1.12, tint: "#10b981", tintStrength: 0.6 },
+    },
+    {
+      id: "frostfire-cyan",
+      label: "Frostfire Cyan",
+      swatch: "#06b6d4",
+      spec: { hue: 175, saturate: 1.55, brightness: 1.15, tint: "#06b6d4", tintStrength: 0.62 },
+    },
+    {
+      id: "solar-gold",
+      label: "Solar Gold",
+      swatch: "#f59e0b",
+      spec: { hue: 25, saturate: 1.75, brightness: 1.25, tint: "#f59e0b", tintStrength: 0.65 },
+    },
+    {
+      id: "toxic-neon",
+      label: "Toxic Neon",
+      swatch: "#84cc16",
+      spec: { hue: 80, saturate: 2.1, brightness: 1.1, tint: "#84cc16", tintStrength: 0.68 },
+    },
+    {
+      id: "phantom-invert",
+      label: "Phantom Invert",
+      swatch: "#c084fc",
+      spec: { hue: 0, saturate: 1.4, brightness: 1.05, invert: true, tint: "#a855f7", tintStrength: 0.45 },
+    },
+    {
+      id: "obsidian-eclipse",
+      label: "Obsidian Eclipse",
+      swatch: "#334155",
+      spec: { hue: 0, saturate: 0.25, brightness: 0.58, tint: "#475569", tintStrength: 0.75 },
+    },
+  ];
+
+  const VFX_QUICK_DONORS = [
+    { id: 63, label: "Hyper Beam" },
+    { id: 53, label: "Flamethrower" },
+    { id: 56, label: "Hydro Pump" },
+    { id: 85, label: "Thunderbolt" },
+    { id: 58, label: "Ice Beam" },
+    { id: 247, label: "Shadow Ball" },
+    { id: 585, label: "Moonblast" },
+    { id: 434, label: "Draco Meteor" },
+    { id: 459, label: "Roar of Time" },
+    { id: 460, label: "Spacial Rend" },
+    { id: 449, label: "Judgment" },
+    { id: 94, label: "Psychic" },
+    { id: 89, label: "Earthquake" },
+    { id: 309, label: "Meteor Mash" },
+    { id: 153, label: "Explosion" },
+    { id: 433, label: "Trick Room" },
+  ];
+
+  const AI_WACKY_PROMPTS = [
+    {
+      label: "Chrono Inversion",
+      prompt:
+        "Chrono Inversion: 95 BP Psychic Special move that inverts all of the target's stat stages, activates Inverse Room for 5 turns, and grants the user a 3-turn Chrono Warp aura (+1 priority to Psychic moves). Reuse Roar of Time animation recolored Cosmic Void inverted violet.",
+    },
+    {
+      label: "Vampiric Roulette",
+      prompt:
+        "Vampiric Roulette: 85 BP Ghost adaptive move (Physical if Atk > SpA else Special) that splits HP like Pain Split, drains 50% of damage dealt, swaps held items, and curses the target with a 3-turn Blood Hex aura. Reuse Shadow Ball recolored Blood Moon crimson.",
+    },
+    {
+      label: "Gravity Anvil",
+      prompt:
+        "Gravity Anvil: 105 BP Steel Physical hammer move that breaks screens, summons Gravity for 5 turns, and chains an automatic 45 BP Earthquake follow-up hit. Reuse Meteor Mash recolored dark obsidian cyan, 1.35x scale, slower heavy impact.",
+    },
+    {
+      label: "Prismatic Mirror Dance",
+      prompt:
+        "Prismatic Mirror Dance: 80 BP Fairy never-miss Dance move that copies the target's stat boosts, swaps all hazards and screens via Court Change, adds Fairy typing to the target, and deals 1.5x power if the target has any stat boosts. Reuse Moonblast recolored vibrant emerald prism.",
+    },
+    {
+      label: "Plague Meteor",
+      prompt:
+        "Plague Meteor: 115 BP Poison Special bomb move that inflicts Bleed (ER_BLEED) at 50% chance, ignores Substitute and Protect, and heals the user for 25% HP on KO. Reuse Draco Meteor recolored toxic neon green.",
+    },
+    {
+      label: "Frostfire Tempest",
+      prompt:
+        "Frostfire Tempest: 95 BP Ice Special wind move that is 2x super-effective against Water-types, inflicts Frostbite (30%), doubles power during Sun or Snow, and reuses Fire Blast recolored glowing frostfire cyan.",
+    },
+  ];
+
+  function moveAnimSlug(moveName) {
+    return (
+      String(moveName || "tackle")
+        .toLowerCase()
+        .replace(/['’]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "tackle"
+    );
+  }
+
+  function hasActiveRecolor(rc) {
+    if (!rc || typeof rc !== "object") {
+      return false;
+    }
+    return Boolean(
+      (rc.hue && rc.hue !== 0)
+        || (rc.saturate !== undefined && Math.abs(rc.saturate - 1) > 0.01)
+        || (rc.brightness !== undefined && Math.abs(rc.brightness - 1) > 0.01)
+        || rc.tint
+        || rc.invert
+        || (rc.speed !== undefined && Math.abs(rc.speed - 1) > 0.01)
+        || (rc.scale !== undefined && Math.abs(rc.scale - 1) > 0.01),
+    );
+  }
+
+  function getActiveRecolor(bp) {
+    if (!bp) {
+      return {};
+    }
+    const key = state.vfxTarget === "charge" ? "chargeAnimRecolor" : "animRecolor";
+    return bp[key] && typeof bp[key] === "object" ? bp[key] : {};
+  }
+
+  function setActiveRecolor(bp, mutator) {
+    const key = state.vfxTarget === "charge" ? "chargeAnimRecolor" : "animRecolor";
+    const next = { ...(bp[key] || {}) };
+    mutator(next);
+    const clean = {};
+    if (next.hue) {
+      clean.hue = next.hue;
+    }
+    if (next.saturate !== undefined && Math.abs(next.saturate - 1) > 0.01) {
+      clean.saturate = next.saturate;
+    }
+    if (next.brightness !== undefined && Math.abs(next.brightness - 1) > 0.01) {
+      clean.brightness = next.brightness;
+    }
+    if (next.tint) {
+      clean.tint = next.tint;
+      if (next.tintStrength !== undefined) {
+        clean.tintStrength = next.tintStrength;
+      }
+    }
+    if (next.invert) {
+      clean.invert = true;
+    }
+    if (next.speed !== undefined && Math.abs(next.speed - 1) > 0.01) {
+      clean.speed = next.speed;
+    }
+    if (next.scale !== undefined && Math.abs(next.scale - 1) > 0.01) {
+      clean.scale = next.scale;
+    }
+    bp[key] = Object.keys(clean).length > 0 ? clean : undefined;
+  }
+
+  function loadCachedImage(url, cacheMap) {
+    if (!url) {
+      return null;
+    }
+    const existing = cacheMap.get(url);
+    if (existing) {
+      return existing;
+    }
+    const entry = { status: "loading", img: null };
+    cacheMap.set(url, entry);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      entry.status = "ready";
+      entry.img = img;
+    };
+    img.onerror = () => {
+      entry.status = "error";
+    };
+    img.src = url;
+    return entry;
+  }
+
+  function getMoveAnimAsset(moveId) {
+    const mid = Number(moveId || 33);
+    const cached = state.vfxJsonCache.get(mid);
+    if (cached) {
+      return cached;
+    }
+    const m = state.movesById.get(mid);
+    const slug = moveAnimSlug(m?.name || "tackle");
+    const entry = { status: "loading", anim: null, graphic: "", slug, error: "" };
+    state.vfxJsonCache.set(mid, entry);
+
+    const tryUrls =
+      mid >= 2000
+        ? [`${RAW_ASSETS}/battle-anims-er/${slug}.json`, `${RAW_ASSETS}/battle-anims/${slug}.json`]
+        : [`${RAW_ASSETS}/battle-anims/${slug}.json`, `${RAW_ASSETS}/battle-anims-er/${slug}.json`];
+
+    (async () => {
+      for (const u of tryUrls) {
+        try {
+          const res = await fetch(u);
+          if (!res.ok) {
+            continue;
+          }
+          const json = await res.json();
+          const cfg = Array.isArray(json) ? json[0] : json;
+          if (cfg && Array.isArray(cfg.frames) && cfg.frames.length > 0) {
+            entry.anim = cfg;
+            entry.graphic = cfg.graphic || "";
+            entry.status = "ready";
+            if (entry.graphic) {
+              const sheetUrl = `${RAW_ASSETS}/images/battle_anims/${encodeURIComponent(entry.graphic)}.png`;
+              loadCachedImage(sheetUrl, state.vfxSheetCache);
+            }
+            return;
+          }
+        } catch {
+          // try fallback
+        }
+      }
+      entry.status = "error";
+      entry.error = `No animation frames found for "${m?.name || `#${mid}`}"`;
+    })();
+    return entry;
+  }
+
+  function drawRecoloredVfxFrame(ctx, sheet, sx, sy, sw, sh, rc) {
+    const hue = Number(rc?.hue || 0);
+    const sat = rc?.saturate === undefined ? 1 : Number(rc.saturate);
+    const br = rc?.brightness === undefined ? 1 : Number(rc.brightness);
+    const inv = rc?.invert === true;
+    const tint = rc?.tint || "";
+    const tintStr = rc?.tintStrength === undefined ? 0.65 : Number(rc.tintStrength);
+
+    const needsFilter = hue !== 0 || Math.abs(sat - 1) > 0.01 || Math.abs(br - 1) > 0.01 || inv;
+    const needsTint = Boolean(tint && tintStr > 0);
+
+    if (!needsFilter && !needsTint) {
+      ctx.drawImage(sheet, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+      return;
+    }
+    if (!state.vfxOffscreen) {
+      const c = document.createElement("canvas");
+      c.width = 96;
+      c.height = 96;
+      state.vfxOffscreen = c;
+    }
+    const oc = state.vfxOffscreen;
+    if (oc.width !== sw || oc.height !== sh) {
+      oc.width = sw;
+      oc.height = sh;
+    }
+    const octx = oc.getContext("2d");
+    octx.save();
+    octx.clearRect(0, 0, sw, sh);
+    octx.globalCompositeOperation = "source-over";
+    octx.globalAlpha = 1;
+    const parts = [];
+    if (hue !== 0) {
+      parts.push(`hue-rotate(${hue}deg)`);
+    }
+    if (Math.abs(sat - 1) > 0.01) {
+      parts.push(`saturate(${sat})`);
+    }
+    if (Math.abs(br - 1) > 0.01) {
+      parts.push(`brightness(${br})`);
+    }
+    if (inv) {
+      parts.push("invert(1)");
+    }
+    octx.filter = parts.length > 0 ? parts.join(" ") : "none";
+    octx.drawImage(sheet, sx, sy, sw, sh, 0, 0, sw, sh);
+    octx.filter = "none";
+    if (needsTint) {
+      octx.globalCompositeOperation = "source-atop";
+      octx.globalAlpha = Math.max(0, Math.min(1, tintStr));
+      octx.fillStyle = tint;
+      octx.fillRect(0, 0, sw, sh);
+    }
+    octx.restore();
+    ctx.drawImage(oc, 0, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
+  }
+
+  function renderVfxToCanvas(canvas, bp) {
+    if (!canvas || !bp) {
+      return;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return;
+    }
+    const W = canvas.width;
+    const H = canvas.height;
+    const mid =
+      state.vfxTarget === "charge" ? bp.chargeAnimSourceMoveId || bp.animSourceMoveId || 33 : bp.animSourceMoveId || 33;
+    const rc = getActiveRecolor(bp);
+    const vfxScale = Math.max(0.5, Math.min(2.0, Number(rc?.scale ?? 1) || 1));
+
+    // Backdrop: emerald battle arena sky + stage platforms
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#0d1b2a");
+    grad.addColorStop(0.58, "#162c3a");
+    grad.addColorStop(1, "#0b191d");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle type-accent glow behind target
+    const tc = typeColor(bp.type);
+    const rg = ctx.createRadialGradient(228, 66, 6, 228, 66, 85);
+    rg.addColorStop(0, `${tc}38`);
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Arena ground ellipses
+    const drawPad = (cx, cy, rx, ry) => {
+      ctx.save();
+      ctx.fillStyle = "rgba(52, 211, 153, 0.14)";
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+    const userX = 88;
+    const userY = 132;
+    const targetX = 232;
+    const targetY = 72;
+    drawPad(userX, userY + 20, 50, 14);
+    drawPad(targetX, targetY + 20, 44, 12);
+
+    // Draw Attacker & Defender sprites from live simulator matchup
+    const atkSp = state.speciesById.get(state.sim.attackerId) || state.species[0];
+    const defSp = state.speciesById.get(state.sim.defenderId) || state.species[5] || state.species[0];
+    const atkEntry = atkSp ? loadCachedImage(spriteUrlForSpecies(atkSp), state.vfxSpriteCache) : null;
+    const defEntry = defSp ? loadCachedImage(spriteUrlForSpecies(defSp), state.vfxSpriteCache) : null;
+
+    const asset = getMoveAnimAsset(mid);
+    const frames = asset?.anim?.frames || [];
+    const frameList = frames.length > 0 ? frames[state.vfxFrameIdx % frames.length] : [];
+
+    // Check if frame moves user/target sprites slightly
+    let userOffX = 0;
+    let userOffY = 0;
+    let targOffX = 0;
+    let targOffY = 0;
+    for (const f of frameList) {
+      if (f.target === 0 && f.visible !== false) {
+        userOffX = (f.x || 0) * 0.4;
+        userOffY = (f.y || 0) * 0.4;
+      } else if (f.target === 1 && f.visible !== false) {
+        targOffX = (f.x || 0) * 0.4;
+        targOffY = (f.y || 0) * 0.4;
+      }
+    }
+
+    ctx.imageSmoothingEnabled = false;
+    if (defEntry?.status === "ready" && defEntry.img) {
+      const sz = 68;
+      ctx.drawImage(defEntry.img, targetX - sz / 2 + targOffX, targetY - sz / 2 + targOffY, sz, sz);
+    }
+    if (atkEntry?.status === "ready" && atkEntry.img) {
+      const sz = 74;
+      ctx.save();
+      ctx.translate(userX + userOffX, userY + userOffY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(atkEntry.img, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
+
+    // Draw actual 96x96 VFX frames from the battle-anims spritesheet!
+    if (asset?.status === "ready" && asset.graphic) {
+      const sheetUrl = `${RAW_ASSETS}/images/battle_anims/${encodeURIComponent(asset.graphic)}.png`;
+      const sheetEntry = state.vfxSheetCache.get(sheetUrl);
+      if (sheetEntry?.status === "ready" && sheetEntry.img) {
+        const sheet = sheetEntry.img;
+        const cell = 96;
+        const cols = Math.max(1, Math.floor(sheet.width / cell));
+        // Origin mapping: PokéRogue 320x180 GBA battle coordinates
+        for (const f of frameList) {
+          if (f.target !== 2 || f.visible === false || f.graphicFrame < 0) {
+            continue;
+          }
+          const idx = Math.floor(f.graphicFrame);
+          const sx = (idx % cols) * cell;
+          const sy = Math.floor(idx / cols) * cell;
+          if (sy + cell > sheet.height) {
+            continue;
+          }
+          // Focus determines coordinate anchor: 0=target, 1=user, 2=field center, 3=target
+          let baseX = targetX;
+          let baseY = targetY;
+          if (f.focus === 1) {
+            baseX = userX;
+            baseY = userY;
+          } else if (f.focus === 2) {
+            baseX = W / 2;
+            baseY = H / 2;
+          }
+          const px = baseX + (Number(f.x) || 0) * 0.55;
+          const py = baseY + (Number(f.y) || 0) * 0.55;
+          const zx = ((Number(f.zoomX) || 100) / 100) * 0.72 * vfxScale * (f.mirror ? -1 : 1);
+          const zy = ((Number(f.zoomY) || 100) / 100) * 0.72 * vfxScale;
+          const alpha = Math.max(0, Math.min(1, (f.opacity ?? 255) / 255));
+          if (alpha <= 0.01) {
+            continue;
+          }
+          ctx.save();
+          ctx.translate(px, py);
+          if (f.angle) {
+            ctx.rotate((-Number(f.angle) * Math.PI) / 180);
+          }
+          ctx.scale(zx, zy);
+          ctx.globalAlpha = alpha;
+          if (f.blendType === 1) {
+            ctx.globalCompositeOperation = "lighter";
+          }
+          drawRecoloredVfxFrame(ctx, sheet, sx, sy, cell, cell, rc);
+          ctx.restore();
+        }
+      }
+    }
+
+    // Update overlay badge text if present
+    const wrap = canvas.closest(".ms-vfx-stage-wrap");
+    const badge = wrap?.querySelector("[data-ms-vfx-status]");
+    if (badge) {
+      if (asset?.status === "loading") {
+        badge.textContent = "Loading battle animation frames…";
+      } else if (asset?.status === "error") {
+        badge.textContent = asset.error || "Animation preview unavailable";
+      } else if (frames.length > 0) {
+        const curF = (state.vfxFrameIdx % frames.length) + 1;
+        badge.textContent = `Frame ${curF}/${frames.length} · ${asset.graphic || "VFX"}`;
+      }
+    }
+  }
+
+  function startVfxLoop() {
+    if (state.vfxRafId) {
+      return;
+    }
+    const tick = ts => {
+      const bp = activeMove();
+      const canvases = state.rootEl ? state.rootEl.querySelectorAll("canvas[data-ms-vfx-canvas]") : [];
+      if (!bp || state.view !== "workbench" || canvases.length === 0) {
+        state.vfxRafId = 0;
+        return;
+      }
+      const rc = getActiveRecolor(bp);
+      const speed = Math.max(0.5, Math.min(2.0, Number(rc?.speed ?? 1) || 1));
+      const stepMs = 50 / speed; // 20fps base PokéRogue 3-tick cadence
+      if (state.vfxPlaying) {
+        if (!state.vfxLastTs) {
+          state.vfxLastTs = ts;
+        } else if (ts - state.vfxLastTs >= stepMs) {
+          state.vfxFrameIdx += 1;
+          state.vfxLastTs = ts;
+        }
+      }
+      for (const cv of canvases) {
+        renderVfxToCanvas(cv, bp);
+      }
+      state.vfxRafId = requestAnimationFrame(tick);
+    };
+    state.vfxRafId = requestAnimationFrame(tick);
+  }
+
+  function renderVfxAtelier(bp, compact = false) {
+    const isCharging = bp.moveClass.startsWith("Charging");
+    if (!isCharging && state.vfxTarget === "charge") {
+      state.vfxTarget = "main";
+    }
+    const activeMid =
+      state.vfxTarget === "charge" ? bp.chargeAnimSourceMoveId || bp.animSourceMoveId || 33 : bp.animSourceMoveId || 33;
+    const donorMove = state.movesById.get(activeMid);
+    const rc = getActiveRecolor(bp);
+    const hue = Number(rc.hue ?? 0);
+    const sat = Number(rc.saturate ?? 1);
+    const br = Number(rc.brightness ?? 1);
+    const tint = rc.tint || "";
+    const tintStr = Number(rc.tintStrength ?? 0.65);
+    const inv = rc.invert === true;
+    const scale = Number(rc.scale ?? 1);
+    const speed = Number(rc.speed ?? 1);
+
+    const presetBtns = VFX_RECOLOR_PRESETS.map(
+      pr =>
+        `<button type="button" class="ms-vfx-preset" data-ms-vfx-preset="${pr.id}">
+          <span class="ms-vfx-swatch" style="background:${pr.swatch}"></span>
+          <span>${esc(pr.label)}</span>
+        </button>`,
+    ).join("");
+
+    const quickDonorBtns = VFX_QUICK_DONORS.map(
+      d =>
+        `<button type="button" class="ms-mini-toggle${activeMid === d.id ? " is-on" : ""}" data-ms-quick-anim="${d.id}">${esc(d.label)}</button>`,
+    ).join("");
+
+    return `<section class="ms-vfx-card">
+      <div class="ms-vfx-head">
+        <h3>🎬 Animation Reuse &amp; Recolor Atelier</h3>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          ${
+            isCharging
+              ? `<button type="button" class="ms-mini-toggle${state.vfxTarget === "main" ? " is-on" : ""}" data-ms-vfx-slot="main">Attack VFX</button>
+                 <button type="button" class="ms-mini-toggle${state.vfxTarget === "charge" ? " is-on" : ""}" data-ms-vfx-slot="charge">Charge VFX</button>`
+              : ""
+          }
+          <span class="ms-chip is-emerald">${esc(donorMove ? `${donorMove.name} (#${donorMove.id})` : `Move #${activeMid}`)}</span>
+          <button type="button" class="ms-btn is-sm is-primary" data-ms-pick-anim>🔍 Browse 1,109 VFX</button>
+        </div>
+      </div>
+
+      <div class="ms-vfx-stage-wrap">
+        <canvas class="ms-vfx-canvas" data-ms-vfx-canvas="1" width="320" height="180"></canvas>
+        <div class="ms-vfx-overlay">
+          <span data-ms-vfx-status>Loading VFX…</span>
+          <span>${hasActiveRecolor(rc) ? "🎨 Recolored" : "Original Colors"}</span>
+        </div>
+      </div>
+
+      <div class="ms-vfx-transport">
+        <button type="button" class="ms-btn is-sm" data-ms-vfx-toggle>${state.vfxPlaying ? "⏸ Pause" : "▶ Play"}</button>
+        <button type="button" class="ms-btn is-sm" data-ms-vfx-replay>↻ Replay</button>
+        ${hasActiveRecolor(rc) ? `<button type="button" class="ms-btn is-sm is-ghost" data-ms-vfx-preset="original">Reset Colors</button>` : ""}
+      </div>
+
+      <div>
+        <div class="ms-phase-label" style="margin-bottom:5px">One-Click Recolor Themes</div>
+        <div class="ms-vfx-presets">${presetBtns}</div>
+      </div>
+
+      <div class="ms-vfx-sliders">
+        <div class="ms-vfx-slider-row">
+          <label><span>Hue Shift</span><span data-ms-rc-out="hue">${hue}°</span></label>
+          <input type="range" min="-180" max="180" step="5" value="${hue}" data-ms-rc-range="hue" />
+        </div>
+        <div class="ms-vfx-slider-row">
+          <label><span>Saturation</span><span data-ms-rc-out="saturate">${sat.toFixed(2)}×</span></label>
+          <input type="range" min="0" max="2.5" step="0.05" value="${sat}" data-ms-rc-range="saturate" />
+        </div>
+        <div class="ms-vfx-slider-row">
+          <label><span>Brightness</span><span data-ms-rc-out="brightness">${br.toFixed(2)}×</span></label>
+          <input type="range" min="0.3" max="2.0" step="0.05" value="${br}" data-ms-rc-range="brightness" />
+        </div>
+        <div class="ms-vfx-slider-row">
+          <label><span>VFX Scale</span><span data-ms-rc-out="scale">${scale.toFixed(2)}×</span></label>
+          <input type="range" min="0.5" max="2.0" step="0.05" value="${scale}" data-ms-rc-range="scale" />
+        </div>
+        <div class="ms-vfx-slider-row">
+          <label><span>Speed</span><span data-ms-rc-out="speed">${speed.toFixed(2)}×</span></label>
+          <input type="range" min="0.5" max="2.0" step="0.05" value="${speed}" data-ms-rc-range="speed" />
+        </div>
+        <div class="ms-vfx-slider-row">
+          <label><span>Tint Wash</span><span data-ms-rc-out="tintStrength">${tint ? `${Math.round(tintStr * 100)}%` : "Off"}</span></label>
+          <div style="display:flex;gap:5px;align-items:center">
+            <input type="color" value="${esc(tint || typeColor(bp.type))}" data-ms-rc-color="1" style="width:28px;height:22px;border:none;background:none;cursor:pointer;padding:0" />
+            <input type="range" min="0" max="1" step="0.05" value="${tint ? tintStr : 0}" data-ms-rc-range="tintStrength" style="flex:1" />
+            ${tint ? `<button type="button" class="ms-btn is-sm is-ghost" style="padding:2px 5px" data-ms-rc-clear-tint title="Clear tint">×</button>` : ""}
+          </div>
+        </div>
+        <div class="ms-vfx-slider-row" style="justify-content:center">
+          <label class="ms-mini-toggle${inv ? " is-on" : ""}" style="display:inline-flex;align-items:center;gap:6px;padding:5px 9px">
+            <input type="checkbox" data-ms-rc-invert="1"${inv ? " checked" : ""} style="accent-color:#a855f7" /> Invert Colors (Void)
+          </label>
+        </div>
+      </div>
+
+      ${
+        compact
+          ? ""
+          : `<div>
+              <div class="ms-phase-label" style="margin-bottom:5px">Signature Donor Animations (Click to Swap Live)</div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px">${quickDonorBtns}</div>
+            </div>`
+      }
+      ${
+        isCharging
+          ? `<div class="ms-field">
+              <label>Two-Turn Charge Message (use {USER})</label>
+              <input type="text" class="ms-input" data-ms-field="chargeText" value="${esc(bp.chargeText || "")}" placeholder="{USER} drew in radiant power!" />
+            </div>`
+          : ""
+      }
+    </section>`;
+  }
+
+  function resolveMoveAiEndpoint() {
+    const ep = String(state.aiEndpoint || "").trim();
+    if (!ep) {
+      return "";
+    }
+    if (ep.endsWith("/generate-move")) {
+      return ep;
+    }
+    if (ep.endsWith("/generate-item")) {
+      return `${ep.slice(0, -"/generate-item".length)}/generate-move`;
+    }
+    if (ep.endsWith("/generate")) {
+      return `${ep.slice(0, -"/generate".length)}/generate-move`;
+    }
+    return `${ep.replace(/\/+$/, "")}/generate-move`;
+  }
+
+  function renderAiBar(bp) {
+    const endpoint = resolveMoveAiEndpoint();
+    if (!endpoint) {
+      return "";
+    }
+    const editing = Boolean(bp);
+    const chips = AI_WACKY_PROMPTS.map(
+      (p, i) => `<button type="button" class="ms-ai-chip" data-ms-ai-preset="${i}">✨ ${esc(p.label)}</button>`,
+    ).join("");
+
+    return `<section class="ms-ai-bar">
+      <div class="ms-ai-head">
+        <h3>✨ AI Move Forger <span class="ms-chip is-emerald">5 Layers + Recolored VFX</span></h3>
+        <span style="font-size:11.5px;color:rgba(244,241,230,0.68)">${
+          editing
+            ? `Editing <b>${esc(bp.name)}</b> (or describe a brand-new move)`
+            : "Describe any wild or signature move — the AI builds all layers & recolors a matching animation!"
+        }</span>
+      </div>
+      <div class="ms-ai-row">
+        <input type="text" class="ms-ai-input" data-ms-ai-input="1" value="${esc(state.aiPrompt)}" placeholder="${
+          editing
+            ? "e.g. Make it also invert stat boosts, add a 3-turn aura, and recolor Hyper Beam to emerald plasma…"
+            : "e.g. Chrono Inversion: Psychic move that triggers Inverse Room, flips foe stats, and plays Cosmic Void inverted Roar of Time…"
+        }" ${state.aiBusy ? "disabled" : ""} />
+        ${
+          state.aiBusy
+            ? `<button type="button" class="ms-btn is-danger" data-ms-ai-cancel>✕ Cancel</button>`
+            : `<button type="button" class="ms-btn is-primary" data-ms-ai-run="auto">${editing ? "✨ Forge / Update Move" : "✨ Forge Move with AI"}</button>
+               ${editing ? `<button type="button" class="ms-btn" data-ms-ai-run="new">+ Forge New</button>` : ""}`
+        }
+      </div>
+      <div class="ms-ai-chips">
+        <span style="font-size:11px;font-weight:700;opacity:0.65">Try wacky ideas:</span>
+        ${chips}
+      </div>
+      ${state.aiBusy ? `<div class="ms-ai-status"><span>⏳ ${esc(state.aiStatus || "Forging custom move…")}</span></div>` : ""}
+      ${state.aiError ? `<div class="ms-ai-status is-err"><span>⚠ ${esc(state.aiError)}</span><button type="button" class="ms-btn is-sm is-ghost" data-ms-ai-clear>Dismiss</button></div>` : ""}
+      ${
+        state.aiExplanation && !state.aiBusy
+          ? `<div class="ms-ai-note"><b>AI Forge Summary:</b> ${esc(state.aiExplanation)}</div>`
+          : ""
+      }
+    </section>`;
+  }
+
+  async function runAiMoveBuilder(mode = "auto") {
+    const endpoint = resolveMoveAiEndpoint();
+    if (!endpoint) {
+      state.aiError = "AI Move Builder endpoint is not configured.";
+      rerender();
+      return;
+    }
+    const prompt = String(state.aiPrompt || "").trim();
+    if (prompt.length < 3) {
+      state.aiError = "Describe the move you want the AI to forge first (or click one of the wacky idea chips!).";
+      rerender();
+      return;
+    }
+    const existing = mode === "new" ? null : activeMove();
+    state.aiBusy = true;
+    state.aiError = "";
+    state.aiStatus = "Connecting to Move Studio AI…";
+    const ctrl = new AbortController();
+    state.aiAbort = ctrl;
+    rerender();
+
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt,
+          currentMove: existing || undefined,
+        }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) {
+        let msg = `Move AI request failed (${res.status})`;
+        try {
+          const errJson = await res.json();
+          if (errJson?.error) {
+            msg = errJson.error;
+          }
+        } catch {
+          // ignore
+        }
+        throw new Error(msg);
+      }
+      const reader = res.body?.getReader?.();
+      if (!reader) {
+        throw new Error("Streaming response unavailable");
+      }
+      const decoder = new TextDecoder();
+      let buf = "";
+      let finalResult = null;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        buf += decoder.decode(value, { stream: true });
+        let nl = buf.indexOf("\n");
+        while (nl >= 0) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (line) {
+            try {
+              const ev = JSON.parse(line);
+              if (ev.type === "status" && ev.message) {
+                state.aiStatus = ev.message;
+                const statusEl = state.rootEl?.querySelector(".ms-ai-status span");
+                if (statusEl) {
+                  statusEl.textContent = `⏳ ${ev.message}`;
+                }
+              } else if (ev.type === "error") {
+                throw new Error(ev.message || "AI Move Builder failed");
+              } else if (ev.type === "result") {
+                finalResult = ev;
+              }
+            } catch (parseErr) {
+              if (parseErr instanceof Error && !parseErr.message.includes("JSON")) {
+                throw parseErr;
+              }
+            }
+          }
+          nl = buf.indexOf("\n");
+        }
+      }
+      if (!finalResult?.move) {
+        throw new Error("AI Move Builder returned no move blueprint.");
+      }
+
+      const generated = clone(finalResult.move);
+      generated.version = 1;
+      if (existing && mode !== "new") {
+        generated.id = existing.id;
+        generated.slug = existing.slug;
+        generated.mode = existing.mode;
+        if (existing.baseMoveId !== undefined) {
+          generated.baseMoveId = existing.baseMoveId;
+        }
+        state.current[existing.slug] = generated;
+        state.activeSlug = existing.slug;
+      } else {
+        const id = nextCustomId();
+        const slug = uniqueSlug(generated.slug || generated.name || `custom_move_${id}`);
+        generated.id = id;
+        generated.slug = slug;
+        generated.mode = "custom";
+        state.current[slug] = generated;
+        state.activeSlug = slug;
+      }
+      state.view = "workbench";
+      state.vfxPlaying = true;
+      state.vfxFrameIdx = 0;
+      state.aiExplanation = String(finalResult.explanation || "Forged custom move blueprint!");
+      state.aiStatus = "";
+      state.aiBusy = false;
+      state.aiAbort = null;
+      notifyDirty();
+      rerender();
+    } catch (err) {
+      state.aiBusy = false;
+      state.aiAbort = null;
+      if (err?.name === "AbortError") {
+        state.aiError = "Generation cancelled.";
+      } else {
+        state.aiError = err?.message || String(err);
+      }
+      rerender();
+    }
+  }
+
+  // ===========================================================================
+  // Inline Editable Parameter Controls for Ability Hooks & Timed Auras
+  // ===========================================================================
+  function findAbDef(blockId, kind) {
+    const list = kind === "cond" ? state.abilityVocab?.conditions : state.abilityVocab?.effects;
+    return (list || []).find(d => d.id === blockId) || null;
+  }
+
+  function renderAbBlockParams(def, paramsObj, attrPrefix) {
+    const params = def?.params || [];
+    if (params.length === 0) {
+      return "";
+    }
+    const fields = params
+      .map(p => {
+        const pk = p.id || p.key;
+        const pDef = p.default === undefined ? p.defaultValue : p.default;
+        const val = paramsObj?.[pk] === undefined ? pDef : paramsObj[pk];
+        if (p.control === "boolean" || p.type === "boolean") {
+          return `<label class="ms-mini-toggle${val ? " is-on" : ""}" style="display:inline-flex;align-items:center;gap:4px">
+            <input type="checkbox" data-ms-abparam-bool="${esc(attrPrefix)}:${esc(pk)}"${val ? " checked" : ""} style="accent-color:#34d399" /> ${esc(p.label || pk)}
+          </label>`;
+        }
+        if (Array.isArray(p.options) && p.options.length > 0) {
+          const opts = p.options
+            .map(o => {
+              const ov = typeof o === "object" && o !== null ? o.value : o;
+              const ol = typeof o === "object" && o !== null ? o.label : p.optionLabels?.[o] || prettify(o);
+              return `<option value="${esc(ov)}"${String(val) === String(ov) ? " selected" : ""}>${esc(ol)}</option>`;
+            })
+            .join("");
+          return `<div class="ms-field"><label>${esc(p.label || pk)}</label><select class="ms-select" data-ms-abparam="${esc(attrPrefix)}:${esc(pk)}">${opts}</select></div>`;
+        }
+        if (p.control === "number" || p.control === "slider" || p.type === "number" || p.type === "percent") {
+          return `<div class="ms-field" style="width:92px"><label>${esc(p.label || pk)}</label><input type="number" class="ms-input" data-ms-abparam-num="${esc(attrPrefix)}:${esc(pk)}" value="${esc(val ?? 0)}" min="${p.min ?? ""}" max="${p.max ?? ""}" step="${p.step ?? 1}" /></div>`;
+        }
+        const dlAttr = pk === "moveId" ? ' list="ms-move-names"' : "";
+        return `<div class="ms-field" style="min-width:120px"><label>${esc(p.label || pk)}</label><input type="text" class="ms-input" data-ms-abparam="${esc(attrPrefix)}:${esc(pk)}" value="${esc(val ?? "")}"${dlAttr} /></div>`;
+      })
+      .join("");
+    return `<div class="ms-subblock-params">${fields}</div>`;
+  }
+
+  function sanitizeMoveBlueprint(bp) {
+    const clean = clone(bp);
+    const trimStr = v => (typeof v === "string" ? v.trim() : v);
+    clean.name = trimStr(clean.name);
+    clean.description = trimStr(clean.description);
+    if (clean.chargeText !== undefined) {
+      clean.chargeText = trimStr(clean.chargeText);
+      if (!clean.chargeText) {
+        clean.chargeText = undefined;
+      }
+    }
+    const trimParams = obj => {
+      if (!obj || typeof obj !== "object") {
+        return;
+      }
+      for (const [k, v] of Object.entries(obj)) {
+        if (typeof v === "string") {
+          obj[k] = v.trim();
+        }
+      }
+    };
+    for (const b of clean.nativeBlocks || []) {
+      trimParams(b.params);
+    }
+    for (const h of clean.abilityHooks || []) {
+      if (h.label) {
+        h.label = trimStr(h.label);
+      }
+      for (const c of h.if || []) {
+        trimParams(c.params);
+      }
+      for (const d of h.do || []) {
+        trimParams(d.params);
+      }
+    }
+    for (const a of clean.auras || []) {
+      a.name = trimStr(a.name);
+      if (a.description) {
+        a.description = trimStr(a.description);
+      }
+      for (const r of a.rules || []) {
+        for (const c of r.if || []) {
+          trimParams(c.params);
+        }
+        for (const d of r.do || []) {
+          trimParams(d.params);
+        }
+      }
+    }
+    for (const ie of clean.itemEffects || []) {
+      trimParams(ie.effect?.params);
+    }
+    return clean;
+  }
+
+  function renderMoveDatalist() {
+    const names = (state.mechanics?.moves || []).map(m => `<option value="${esc(m.name)}"></option>`).join("");
+    return `<datalist id="ms-move-names">${names}</datalist>`;
+  }
+
   function renderGallery() {
     const customList = Object.values(state.current).sort((a, b) => a.id - b.id);
     const archetypes = window.erMoveArchetypes || [];
@@ -690,6 +1613,7 @@
             <span class="ms-chip">PP ${m.pp}</span>
             ${effN > 0 ? `<span class="ms-chip is-emerald">${effN} effect${effN === 1 ? "" : "s"}</span>` : ""}
             ${(m.auras?.length || 0) > 0 ? `<span class="ms-chip is-gold">Aura</span>` : ""}
+            ${hasActiveRecolor(m.animRecolor) ? `<span class="ms-chip is-violet">🎨 Recolored VFX</span>` : ""}
           </div>
         </div>`;
             })
@@ -800,6 +1724,8 @@
           <button type="button" class="ms-btn is-primary" data-ms-new>+ New Custom Move</button>
         </div>
       </section>
+
+      ${renderAiBar(null)}
 
       <div class="ms-sec-head">
         <h2>Your Custom &amp; Patched Moves <span class="ms-count">${customList.length}</span></h2>
@@ -941,21 +1867,9 @@
     }
 
     if (state.openPopover === "anim") {
-      const srcMove = state.movesById.get(bp.animSourceMoveId || 33);
       return `<div class="ms-popover">
-        <div class="ms-popover-head"><h3>Battle Visual Animation (Borrow Any Built-In Move VFX)</h3>${closeBtn}</div>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <div class="ms-chip is-emerald" style="font-size:13px;padding:6px 12px">Current VFX: ${esc(srcMove ? `${srcMove.name} (#${srcMove.id})` : `Move #${bp.animSourceMoveId || 33}`)}</div>
-          <button type="button" class="ms-btn is-primary is-sm" data-ms-pick-anim>🔍 Search All 1,109 Move Animations</button>
-        </div>
-        ${
-          bp.moveClass.startsWith("Charging")
-            ? `<div class="ms-field" style="margin-top:8px">
-          <label>Two-Turn Charge Message (use {USER})</label>
-          <input type="text" class="ms-input" data-ms-field="chargeText" value="${esc(bp.chargeText || "")}" placeholder="{USER} drew in radiant power!" />
-        </div>`
-            : ""
-        }
+        <div class="ms-popover-head"><h3>Battle Visual Animation &amp; Recolor Atelier</h3>${closeBtn}</div>
+        ${renderVfxAtelier(bp, false)}
       </div>`;
     }
 
@@ -1028,6 +1942,13 @@
         .join("");
       return `<div class="ms-field"><label>${esc(param.label)}</label><select class="ms-select" data-ms-bparam="${blockIdx}:${esc(param.key)}">${opts}</select></div>`;
     }
+    if (param.type === "string" || param.type === "text") {
+      const dl = param.key === "moveId" ? ' list="ms-move-names"' : "";
+      return `<div class="ms-field" style="min-width:155px">
+        <label>${esc(param.label)}</label>
+        <input type="text" class="ms-input" data-ms-bparam="${blockIdx}:${esc(param.key)}" value="${esc(v ?? "")}"${dl} placeholder="e.g. EARTHQUAKE" />
+      </div>`;
+    }
     return `<div class="ms-field" style="min-width:120px">
       <label>${esc(param.label)}</label>
       <input type="number" class="ms-input" data-ms-bparam-num="${blockIdx}:${esc(param.key)}" value="${esc(v)}" min="${param.min ?? ""}" max="${param.max ?? ""}" step="${param.step ?? 1}" />
@@ -1077,16 +1998,31 @@
           .join("");
         const isCalc = h.moment.startsWith("move.calc-");
         const condChips = (h.if || [])
-          .map(
-            (c, ci) =>
-              `<span class="ms-chip is-violet">IF ${esc(c.block)} <button type="button" data-ms-del-hcond="${idx}:${ci}" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:900">×</button></span>`,
-          )
+          .map((c, ci) => {
+            if (!c || !c.block) {
+              return `<div class="ms-subblock is-cond"><div class="ms-subblock-head"><span>IF (Compound Logic)</span><button type="button" class="ms-btn is-sm is-ghost" data-ms-del-hcond="${idx}:${ci}">×</button></div></div>`;
+            }
+            const cDef = findAbDef(c.block, "cond");
+            return `<div class="ms-subblock is-cond">
+              <div class="ms-subblock-head">
+                <span>IF · ${esc(cDef?.label || c.block)}</span>
+                <button type="button" class="ms-btn is-sm is-ghost" data-ms-del-hcond="${idx}:${ci}">×</button>
+              </div>
+              ${renderAbBlockParams(cDef, c.params, `hc:${idx}:${ci}`)}
+            </div>`;
+          })
           .join("");
         const doChips = (h.do || [])
-          .map(
-            (d, di) =>
-              `<span class="ms-chip is-emerald">DO ${esc(d.block)} <button type="button" data-ms-del-hdo="${idx}:${di}" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:900">×</button></span>`,
-          )
+          .map((d, di) => {
+            const dDef = findAbDef(d.block, "eff");
+            return `<div class="ms-subblock is-do">
+              <div class="ms-subblock-head">
+                <span>DO · ${esc(dDef?.label || d.block)}</span>
+                <button type="button" class="ms-btn is-sm is-ghost" data-ms-del-hdo="${idx}:${di}">×</button>
+              </div>
+              ${renderAbBlockParams(dDef, d.params, `hd:${idx}:${di}`)}
+            </div>`;
+          })
           .join("");
         let calcFields = "";
         if (h.moment === "move.calc-power") {
@@ -1146,10 +2082,31 @@
           )
           .join("");
         const ruleSummary = (a.rules || [])
-          .map(
-            r =>
-              `<span class="ms-chip is-gold">${esc(r.when?.block || "rule")} → ${(r.do || []).map(d => d.block).join(", ")}</span>`,
-          )
+          .map((r, ri) => {
+            const whenDef = (state.abilityVocab?.whens || []).find(w => w.id === r.when?.block);
+            const condsHtml = (r.if || [])
+              .map((c, ci) => {
+                if (!c?.block) {
+                  return "";
+                }
+                const cDef = findAbDef(c.block, "cond");
+                return `<div class="ms-subblock is-cond"><div class="ms-subblock-head"><span>IF · ${esc(cDef?.label || c.block)}</span></div>${renderAbBlockParams(cDef, c.params, `ac:${idx}:${ri}:${ci}`)}</div>`;
+              })
+              .join("");
+            const dosHtml = (r.do || [])
+              .map((d, di) => {
+                const dDef = findAbDef(d.block, "eff");
+                return `<div class="ms-subblock is-do"><div class="ms-subblock-head"><span>DO · ${esc(dDef?.label || d.block)}</span></div>${renderAbBlockParams(dDef, d.params, `ad:${idx}:${ri}:${di}`)}</div>`;
+              })
+              .join("");
+            return `<div class="ms-subblock is-rule">
+              <div class="ms-subblock-head">
+                <span>WHEN · ${esc(whenDef?.label || r.when?.block || "rule")}</span>
+                ${(a.rules?.length || 0) > 1 ? `<button type="button" class="ms-btn is-sm is-ghost" data-ms-del-arule="${idx}:${ri}">Remove Rule</button>` : ""}
+              </div>
+              ${condsHtml}${dosHtml}
+            </div>`;
+          })
           .join("");
         return `<div class="ms-effect-card is-aura">
         <div class="ms-effect-head">
@@ -1166,7 +2123,7 @@
           <div class="ms-field"><label>Trigger</label><select class="ms-select" data-ms-astr="${idx}:trigger">${trigOpts}</select></div>
           <div class="ms-field" style="width:85px"><label>Chance %</label><input type="number" min="1" max="100" class="ms-input" data-ms-anum="${idx}:chance" value="${a.chance ?? 100}" /></div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:5px">${ruleSummary}</div>
+        <div class="ms-subblock-list">${ruleSummary}</div>
       </div>`;
       })
       .join("");
@@ -1300,7 +2257,7 @@
         </button>
         <button type="button" class="ms-pill${state.openPopover === "anim" ? " is-open" : ""}" data-ms-pop="anim">
           <span class="ms-pill-k">VFX</span>
-          <span>${esc(animMove?.name || `#${bp.animSourceMoveId || 33}`)}</span>
+          <span>${esc(animMove?.name || `#${bp.animSourceMoveId || 33}`)}${hasActiveRecolor(bp.animRecolor) ? " 🎨" : ""}</span>
         </button>
         <button type="button" class="ms-pill${state.openPopover === "learnsets" ? " is-open" : ""}" data-ms-pop="learnsets">
           <span class="ms-pill-k">Learnsets</span>
@@ -1308,7 +2265,11 @@
         </button>
       </div>
 
+      ${renderAiBar(bp)}
+
       ${renderPopover(bp)}
+
+      ${renderMoveDatalist()}
 
       <div class="ms-workbench">
         <div class="ms-col">
@@ -1338,6 +2299,8 @@
             </div>
             ${lintHtml}
           </section>
+
+          ${state.openPopover === "anim" ? "" : renderVfxAtelier(bp, true)}
 
           <section class="ms-sim">
             <div class="ms-sim-head">
@@ -1699,6 +2662,7 @@
     const bp = activeMove();
     if (state.view === "workbench" && bp) {
       state.rootEl.innerHTML = renderWorkbench(bp) + renderModal();
+      startVfxLoop();
     } else {
       state.view = "gallery";
       state.rootEl.innerHTML = renderGallery();
@@ -1764,6 +2728,34 @@
       cloneOrPatchExistingMove(btn.dataset.msPatch, "override");
       return true;
     }
+    // AI Move Builder controls (work in both Gallery and Workbench!)
+    if (btn.dataset.msAiPreset !== undefined) {
+      const preset = AI_WACKY_PROMPTS[Number(btn.dataset.msAiPreset)];
+      if (preset) {
+        state.aiPrompt = preset.prompt;
+        state.aiError = "";
+        rerender();
+        const inp = state.rootEl?.querySelector("[data-ms-ai-input]");
+        if (inp) {
+          inp.focus();
+        }
+      }
+      return true;
+    }
+    if (btn.dataset.msAiRun) {
+      runAiMoveBuilder(btn.dataset.msAiRun);
+      return true;
+    }
+    if (btn.dataset.msAiCancel !== undefined) {
+      state.aiAbort?.abort?.();
+      return true;
+    }
+    if (btn.dataset.msAiClear !== undefined) {
+      state.aiError = "";
+      rerender();
+      return true;
+    }
+
     if (btn.dataset.msBack !== undefined) {
       state.view = "gallery";
       state.openPopover = null;
@@ -1862,9 +2854,78 @@
       return true;
     }
     if (btn.dataset.msChooseAnim) {
-      bp.animSourceMoveId = Number(btn.dataset.msChooseAnim);
+      if (state.vfxTarget === "charge" && bp.moveClass.startsWith("Charging")) {
+        bp.chargeAnimSourceMoveId = Number(btn.dataset.msChooseAnim);
+      } else {
+        bp.animSourceMoveId = Number(btn.dataset.msChooseAnim);
+      }
+      state.vfxFrameIdx = 0;
+      state.vfxPlaying = true;
       state.paletteOpen = false;
       state.palettePickMode = null;
+      notifyDirty();
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msQuickAnim) {
+      if (state.vfxTarget === "charge" && bp.moveClass.startsWith("Charging")) {
+        bp.chargeAnimSourceMoveId = Number(btn.dataset.msQuickAnim);
+      } else {
+        bp.animSourceMoveId = Number(btn.dataset.msQuickAnim);
+      }
+      state.vfxFrameIdx = 0;
+      state.vfxPlaying = true;
+      notifyDirty();
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msVfxSlot) {
+      state.vfxTarget = btn.dataset.msVfxSlot;
+      state.vfxFrameIdx = 0;
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msVfxToggle !== undefined) {
+      state.vfxPlaying = !state.vfxPlaying;
+      state.vfxLastTs = 0;
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msVfxReplay !== undefined) {
+      state.vfxFrameIdx = 0;
+      state.vfxPlaying = true;
+      state.vfxLastTs = 0;
+      return true;
+    }
+    if (btn.dataset.msVfxPreset) {
+      const pr = VFX_RECOLOR_PRESETS.find(x => x.id === btn.dataset.msVfxPreset);
+      if (pr) {
+        const key = state.vfxTarget === "charge" ? "chargeAnimRecolor" : "animRecolor";
+        if (pr.spec === null) {
+          bp[key] = undefined;
+        } else if (pr.spec === "MATCH_TYPE") {
+          bp[key] = { saturate: 1.4, brightness: 1.08, tint: typeColor(bp.type), tintStrength: 0.72 };
+        } else {
+          bp[key] = clone(pr.spec);
+        }
+        state.vfxPlaying = true;
+        notifyDirty();
+        rerender();
+      }
+      return true;
+    }
+    if (btn.dataset.msRcClearTint !== undefined) {
+      setActiveRecolor(bp, rc => {
+        rc.tint = undefined;
+        rc.tintStrength = undefined;
+      });
+      notifyDirty();
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msDelArule) {
+      const [ai, ri] = btn.dataset.msDelArule.split(":").map(Number);
+      bp.auras?.[ai]?.rules?.splice(ri, 1);
       notifyDirty();
       rerender();
       return true;
@@ -2067,7 +3128,17 @@
       const h = bp.abilityHooks?.[state.paletteTargetHookIdx];
       if (h) {
         h.if = h.if || [];
-        h.if.push({ block: btn.dataset.msChooseHcond, params: {} });
+        const cDef = findAbDef(btn.dataset.msChooseHcond, "cond");
+        const cParams = {};
+        for (const p of cDef?.params || []) {
+          const pk = p.id || p.key;
+          if (p.default !== undefined) {
+            cParams[pk] = clone(p.default);
+          } else if (p.defaultValue !== undefined) {
+            cParams[pk] = clone(p.defaultValue);
+          }
+        }
+        h.if.push({ block: btn.dataset.msChooseHcond, params: cParams });
         state.paletteOpen = false;
         state.palettePickMode = null;
         notifyDirty();
@@ -2094,7 +3165,17 @@
       const h = bp.abilityHooks?.[state.paletteTargetHookIdx];
       if (h) {
         h.do = h.do || [];
-        h.do.push({ block: btn.dataset.msChooseHdo, params: {} });
+        const dDef = findAbDef(btn.dataset.msChooseHdo, "eff");
+        const dParams = {};
+        for (const p of dDef?.params || []) {
+          const pk = p.id || p.key;
+          if (p.default !== undefined) {
+            dParams[pk] = clone(p.default);
+          } else if (p.defaultValue !== undefined) {
+            dParams[pk] = clone(p.defaultValue);
+          }
+        }
+        h.do.push({ block: btn.dataset.msChooseHdo, params: dParams });
         state.paletteOpen = false;
         state.palettePickMode = null;
         notifyDirty();
@@ -2278,9 +3359,114 @@
       return true;
     }
 
+    // AI Move Builder prompt typing (works in Gallery and Workbench)
+    if (el.dataset.msAiInput !== undefined) {
+      state.aiPrompt = el.value;
+      return true;
+    }
+
     const bp = activeMove();
     if (!bp) {
       return false;
+    }
+
+    // Smooth 60fps live VFX Recolor sliders & controls (NO DOM teardown while dragging!)
+    if (el.dataset.msRcRange) {
+      const k = el.dataset.msRcRange;
+      const num = Number(el.value);
+      if (Number.isFinite(num)) {
+        setActiveRecolor(bp, rc => {
+          if (k === "tintStrength") {
+            if (num <= 0.01) {
+              rc.tint = undefined;
+              rc.tintStrength = undefined;
+            } else {
+              rc.tint = rc.tint || typeColor(bp.type);
+              rc.tintStrength = num;
+            }
+          } else {
+            rc[k] = num;
+          }
+        });
+        const out = state.rootEl.querySelector(`[data-ms-rc-out="${k}"]`);
+        if (out) {
+          out.textContent =
+            k === "hue"
+              ? `${Math.round(num)}°`
+              : k === "tintStrength"
+                ? num <= 0.01
+                  ? "Off"
+                  : `${Math.round(num * 100)}%`
+                : `${num.toFixed(2)}×`;
+        }
+        notifyDirty();
+      }
+      return true;
+    }
+    if (el.dataset.msRcColor !== undefined) {
+      setActiveRecolor(bp, rc => {
+        rc.tint = el.value;
+        if (rc.tintStrength === undefined || rc.tintStrength <= 0) {
+          rc.tintStrength = 0.65;
+        }
+      });
+      notifyDirty();
+      if (e.type === "change") {
+        rerender();
+      }
+      return true;
+    }
+    if (el.dataset.msRcInvert !== undefined) {
+      setActiveRecolor(bp, rc => {
+        rc.invert = el.checked;
+      });
+      notifyDirty();
+      rerender();
+      return true;
+    }
+
+    // Inline Ability Hook & Aura sub-block parameter editors
+    const mutateAbParam = (specStr, val, doRerender) => {
+      const parts = specStr.split(":");
+      const kind = parts[0];
+      let targetRef = null;
+      let pKey = "";
+      if (kind === "hc") {
+        targetRef = bp.abilityHooks?.[Number(parts[1])]?.if?.[Number(parts[2])];
+        pKey = parts[3];
+      } else if (kind === "hd") {
+        targetRef = bp.abilityHooks?.[Number(parts[1])]?.do?.[Number(parts[2])];
+        pKey = parts[3];
+      } else if (kind === "ac") {
+        targetRef = bp.auras?.[Number(parts[1])]?.rules?.[Number(parts[2])]?.if?.[Number(parts[3])];
+        pKey = parts[4];
+      } else if (kind === "ad") {
+        targetRef = bp.auras?.[Number(parts[1])]?.rules?.[Number(parts[2])]?.do?.[Number(parts[3])];
+        pKey = parts[4];
+      }
+      if (targetRef && pKey) {
+        targetRef.params = targetRef.params || {};
+        targetRef.params[pKey] = val;
+        notifyDirty();
+        if (doRerender) {
+          rerender();
+        }
+      }
+    };
+    if (el.dataset.msAbparamBool) {
+      mutateAbParam(el.dataset.msAbparamBool, el.checked, true);
+      return true;
+    }
+    if (el.dataset.msAbparam) {
+      mutateAbParam(el.dataset.msAbparam, el.value, el.tagName === "SELECT");
+      return true;
+    }
+    if (el.dataset.msAbparamNum) {
+      const num = Number(el.value);
+      if (!Number.isNaN(num)) {
+        mutateAbParam(el.dataset.msAbparamNum, num, e.type === "change");
+      }
+      return true;
     }
 
     // 60fps live typing without re-rendering DOM & losing cursor focus
@@ -2337,7 +3523,9 @@
         ref.params = ref.params || {};
         ref.params[key] = el.value;
         notifyDirty();
-        rerender();
+        if (el.tagName === "SELECT") {
+          rerender();
+        }
       }
       return true;
     }
@@ -2488,12 +3676,22 @@
       state.itemCatalog = opts.itemCatalog?.items || [];
       state.baseline = clone(opts.liveCustomMoves || {});
       state.current = clone(opts.liveCustomMoves || {});
+      state.aiEndpoint = opts.aiEndpoint || "";
       state.onDirtyChange = opts.onDirtyChange || null;
       state.initialized = true;
     },
 
     renderContent(root) {
       state.rootEl = root;
+      if (root && !root.__msKeydownBound) {
+        root.__msKeydownBound = true;
+        root.addEventListener("keydown", ev => {
+          if (ev.key === "Enter" && ev.target?.dataset?.msAiInput !== undefined && !state.aiBusy) {
+            ev.preventDefault();
+            runAiMoveBuilder("auto");
+          }
+        });
+      }
       rerender();
     },
 
@@ -2522,11 +3720,13 @@
           continue;
         }
         if (cur) {
-          const check = lintMove(cur);
+          const sanitized = sanitizeMoveBlueprint(cur);
+          state.current[k] = sanitized;
+          const check = lintMove(sanitized);
           if (check.errors.length > 0) {
-            errors.push(`${cur.name || k}: ${check.errors[0]}`);
+            errors.push(`${sanitized.name || k}: ${check.errors[0]}`);
           }
-          delta[k] = clone(cur);
+          delta[k] = clone(sanitized);
         } else {
           delta[k] = null;
         }

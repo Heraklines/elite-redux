@@ -1,6 +1,11 @@
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
-import { getCustomMoveAnimSource } from "#data/elite-redux/move-studio/move-runtime-hooks";
+import type { MoveAnimRecolorSpec } from "#data/elite-redux/move-studio/move-blueprint";
+import {
+  getCustomMoveAnimRecolor,
+  getCustomMoveAnimSource,
+  getCustomMoveChargeAnimRecolor,
+} from "#data/elite-redux/move-studio/move-runtime-hooks";
 import type { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { EncounterAnim } from "#enums/encounter-anims";
@@ -396,6 +401,9 @@ class AnimTimedAddBgEvent extends AnimTimedBgEvent {
     moveAnim.bgSprite.setOrigin(0, 0);
     moveAnim.bgSprite.setScale(1.25);
     moveAnim.bgSprite.setAlpha(this.opacity / 255);
+    if (this.resourceName) {
+      applyAnimRecolorToGameObject(moveAnim.bgSprite, moveAnim.getAnimRecolor?.());
+    }
     globalScene.field.add(moveAnim.bgSprite);
     const fieldPokemon = globalScene.getEnemyPokemon(false) ?? globalScene.getPlayerPokemon(false);
     if (priority != null) {
@@ -848,6 +856,90 @@ interface SpriteCache {
   [key: number]: Phaser.GameObjects.Sprite[];
 }
 
+function parseRecolorHex(hex: string | undefined): number | null {
+  if (!hex) {
+    return null;
+  }
+  const clean = hex.trim().replace(/^#/, "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return null;
+  }
+  return Number.parseInt(clean, 16);
+}
+
+function blendWhiteToTint(tintHex: number, strength: number): number {
+  const s = Math.max(0, Math.min(1, strength));
+  const r = Math.round(255 + (((tintHex >> 16) & 0xff) - 255) * s);
+  const g = Math.round(255 + (((tintHex >> 8) & 0xff) - 255) * s);
+  const b = Math.round(255 + ((tintHex & 0xff) - 255) * s);
+  return (r << 16) | (g << 8) | b;
+}
+
+/**
+ * Applies a Move Studio {@linkcode MoveAnimRecolorSpec} (hue shift, saturation, brightness,
+ * invert, and hex tint) to a Phaser move-animation VFX sprite or background tile sprite.
+ * Uses WebGL ColorMatrix PostFX when available and safely falls back to sprite tinting.
+ */
+export function applyAnimRecolorToGameObject(
+  obj: Phaser.GameObjects.GameObject | null | undefined,
+  recolor: MoveAnimRecolorSpec | undefined,
+): void {
+  if (!obj || !recolor) {
+    return;
+  }
+  const hue = typeof recolor.hue === "number" && Number.isFinite(recolor.hue) ? recolor.hue : 0;
+  const saturate = typeof recolor.saturate === "number" && Number.isFinite(recolor.saturate) ? recolor.saturate : 1;
+  const brightness =
+    typeof recolor.brightness === "number" && Number.isFinite(recolor.brightness) ? recolor.brightness : 1;
+  const invert = recolor.invert === true;
+  const needsMatrix = hue !== 0 || Math.abs(saturate - 1) > 0.005 || Math.abs(brightness - 1) > 0.005 || invert;
+
+  const fxHost = obj as unknown as {
+    postFX?: {
+      addColorMatrix?: () => {
+        hue: (deg: number, multiply?: boolean) => unknown;
+        saturate: (val: number, multiply?: boolean) => unknown;
+        brightness: (val: number, multiply?: boolean) => unknown;
+        negative: (multiply?: boolean) => unknown;
+      };
+    };
+    setTint?: (color: number) => unknown;
+  };
+
+  if (needsMatrix && typeof fxHost.postFX?.addColorMatrix === "function") {
+    try {
+      const cm = fxHost.postFX.addColorMatrix();
+      let hasOp = false;
+      if (hue !== 0) {
+        cm.hue(hue, hasOp);
+        hasOp = true;
+      }
+      if (Math.abs(saturate - 1) > 0.005) {
+        cm.saturate(saturate - 1, hasOp);
+        hasOp = true;
+      }
+      if (Math.abs(brightness - 1) > 0.005) {
+        cm.brightness(brightness, hasOp);
+        hasOp = true;
+      }
+      if (invert) {
+        cm.negative(hasOp);
+      }
+    } catch {
+      // Non-WebGL / headless mock scenes gracefully skip PostFX.
+    }
+  }
+
+  const parsedTint = parseRecolorHex(recolor.tint);
+  if (parsedTint !== null && typeof fxHost.setTint === "function") {
+    const strength =
+      typeof recolor.tintStrength === "number" && Number.isFinite(recolor.tintStrength) ? recolor.tintStrength : 0.7;
+    if (strength > 0) {
+      fxHost.setTint(blendWhiteToTint(parsedTint, strength));
+    }
+  }
+}
+
 export abstract class BattleAnim {
   public user: Pokemon | null;
   public target: Pokemon | null;
@@ -873,6 +965,10 @@ export abstract class BattleAnim {
   abstract getAnim(): AnimConfig | null;
 
   abstract isOppAnim(): boolean;
+
+  getAnimRecolor(): MoveAnimRecolorSpec | undefined {
+    return;
+  }
 
   protected isHideUser(): boolean {
     return false;
@@ -1075,8 +1171,12 @@ export abstract class BattleAnim {
       cleanUpAndComplete();
     };
 
+    const animRecolor = this.getAnimRecolor();
+    const vfxSpeed = Math.max(0.5, Math.min(2.0, Number(animRecolor?.speed ?? 1) || 1));
+    const vfxScale = Math.max(0.5, Math.min(2.0, Number(animRecolor?.scale ?? 1) || 1));
+
     playbackTween = globalScene.tweens.addCounter({
-      duration: getFrameMs(3),
+      duration: getFrameMs(3) / vfxSpeed,
       repeat: anim?.frames.length ?? 0,
       onRepeat: () => {
         if (completed) {
@@ -1101,6 +1201,7 @@ export abstract class BattleAnim {
             const sprites = spriteCache[AnimFrameTarget.GRAPHIC];
             if (g === sprites.length) {
               const newSprite: Phaser.GameObjects.Sprite = globalScene.addFieldSprite(0, 0, anim!.graphic, 1); // TODO: is the bang correct?
+              applyAnimRecolorToGameObject(newSprite, animRecolor);
               sprites.push(newSprite);
               globalScene.field.add(newSprite);
               spritePriorities.push(1);
@@ -1158,7 +1259,7 @@ export abstract class BattleAnim {
             const graphicFrameData = frameData.get(frame.target)!.get(graphicIndex)!; // TODO: are those bangs correct?
             moveSprite.setPosition(graphicFrameData.x, graphicFrameData.y);
             moveSprite.setAngle(graphicFrameData.angle);
-            moveSprite.setScale(graphicFrameData.scaleX, graphicFrameData.scaleY);
+            moveSprite.setScale(graphicFrameData.scaleX * vfxScale, graphicFrameData.scaleY * vfxScale);
 
             moveSprite.setAlpha(frame.opacity / 255);
             moveSprite.setVisible(frame.visible && hasGraphicFrame);
@@ -1520,6 +1621,10 @@ export class MoveAnim extends BattleAnim {
     return allMoves[this.move].hasFlag(MoveFlags.HIDE_USER);
   }
 
+  override getAnimRecolor(): MoveAnimRecolorSpec | undefined {
+    return getCustomMoveAnimRecolor(this.move);
+  }
+
   protected isHideTarget(): boolean {
     return allMoves[this.move].hasFlag(MoveFlags.HIDE_TARGET);
   }
@@ -1542,6 +1647,10 @@ export class MoveChargeAnim extends MoveAnim {
     return chargeAnims.get(this.chargeAnim) instanceof AnimConfig
       ? (chargeAnims.get(this.chargeAnim) as AnimConfig)
       : (chargeAnims.get(this.chargeAnim)?.[this.user?.isPlayer() ? 0 : 1] as AnimConfig);
+  }
+
+  override getAnimRecolor(): MoveAnimRecolorSpec | undefined {
+    return getCustomMoveChargeAnimRecolor(this.move) ?? getCustomMoveAnimRecolor(this.move);
   }
 }
 

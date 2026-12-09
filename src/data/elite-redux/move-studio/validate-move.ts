@@ -47,6 +47,66 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function validateAnimRecolor(raw: unknown, fieldName: string, errors: string[]): void {
+  if (raw === undefined || raw === null) {
+    return;
+  }
+  if (!isPlainObject(raw)) {
+    errors.push(`${fieldName} must be an object`);
+    return;
+  }
+  if (
+    raw.hue !== undefined
+    && (typeof raw.hue !== "number" || !Number.isFinite(raw.hue) || raw.hue < -180 || raw.hue > 180)
+  ) {
+    errors.push(`${fieldName}.hue must be -180..180`);
+  }
+  if (
+    raw.saturate !== undefined
+    && (typeof raw.saturate !== "number" || !Number.isFinite(raw.saturate) || raw.saturate < 0 || raw.saturate > 2.5)
+  ) {
+    errors.push(`${fieldName}.saturate must be 0..2.5`);
+  }
+  if (
+    raw.brightness !== undefined
+    && (typeof raw.brightness !== "number"
+      || !Number.isFinite(raw.brightness)
+      || raw.brightness < 0.3
+      || raw.brightness > 2.0)
+  ) {
+    errors.push(`${fieldName}.brightness must be 0.3..2.0`);
+  }
+  if (raw.tint !== undefined && raw.tint !== "" && (typeof raw.tint !== "string" || !HEX_COLOR_RE.test(raw.tint))) {
+    errors.push(`${fieldName}.tint must be a #rrggbb hex color`);
+  }
+  if (
+    raw.tintStrength !== undefined
+    && (typeof raw.tintStrength !== "number"
+      || !Number.isFinite(raw.tintStrength)
+      || raw.tintStrength < 0
+      || raw.tintStrength > 1)
+  ) {
+    errors.push(`${fieldName}.tintStrength must be 0..1`);
+  }
+  if (raw.invert !== undefined && typeof raw.invert !== "boolean") {
+    errors.push(`${fieldName}.invert must be a boolean`);
+  }
+  if (
+    raw.speed !== undefined
+    && (typeof raw.speed !== "number" || !Number.isFinite(raw.speed) || raw.speed < 0.5 || raw.speed > 2.0)
+  ) {
+    errors.push(`${fieldName}.speed must be 0.5..2.0`);
+  }
+  if (
+    raw.scale !== undefined
+    && (typeof raw.scale !== "number" || !Number.isFinite(raw.scale) || raw.scale < 0.5 || raw.scale > 2.0)
+  ) {
+    errors.push(`${fieldName}.scale must be 0.5..2.0`);
+  }
+}
+
 export function validateCustomMoveBlueprint(bp: unknown, slugKey?: string): MoveValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -151,6 +211,9 @@ export function validateCustomMoveBlueprint(bp: unknown, slugKey?: string): Move
       }
     }
   }
+
+  validateAnimRecolor(m.animRecolor, "animRecolor", errors);
+  validateAnimRecolor(m.chargeAnimRecolor, "chargeAnimRecolor", errors);
 
   // Layer 2: borrowedAttrs
   if (m.borrowedAttrs !== undefined) {

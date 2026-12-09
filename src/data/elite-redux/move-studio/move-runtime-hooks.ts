@@ -1,3 +1,4 @@
+import type { MoveAnimRecolorSpec } from "./move-blueprint";
 /*
  * SPDX-FileCopyrightText: 2024-2026 Pagefault Games
  *
@@ -73,4 +74,31 @@ export function getCustomMoveAnimSource(moveId: number): number | undefined {
 
 export function getCustomMoveChargeAnimSource(moveId: number): number | undefined {
   return chargeAnimSourceMap.get(moveId);
+}
+
+const customMoveAnimRecolorMap = new Map<number, MoveAnimRecolorSpec>();
+const customMoveChargeAnimRecolorMap = new Map<number, MoveAnimRecolorSpec>();
+
+export function setCustomMoveAnimRecolor(moveId: number, spec: MoveAnimRecolorSpec | undefined): void {
+  if (spec) {
+    customMoveAnimRecolorMap.set(moveId, spec);
+  } else {
+    customMoveAnimRecolorMap.delete(moveId);
+  }
+}
+
+export function getCustomMoveAnimRecolor(moveId: number): MoveAnimRecolorSpec | undefined {
+  return customMoveAnimRecolorMap.get(moveId);
+}
+
+export function setCustomMoveChargeAnimRecolor(moveId: number, spec: MoveAnimRecolorSpec | undefined): void {
+  if (spec) {
+    customMoveChargeAnimRecolorMap.set(moveId, spec);
+  } else {
+    customMoveChargeAnimRecolorMap.delete(moveId);
+  }
+}
+
+export function getCustomMoveChargeAnimRecolor(moveId: number): MoveAnimRecolorSpec | undefined {
+  return customMoveChargeAnimRecolorMap.get(moveId);
 }

@@ -1902,6 +1902,253 @@
           ]
         }
       ]
+    },
+    {
+      "id": "move.adaptive-category",
+      "category": "damage",
+      "label": "Adaptive Physical / Special (Photon Geyser)",
+      "summary": "Automatically becomes Physical if the user's Attack exceeds Sp. Atk, or Special otherwise.",
+      "attrClass": "MoveStudioAdaptiveCategoryAttr",
+      "params": []
+    },
+    {
+      "id": "move.invert-stats",
+      "category": "stats",
+      "label": "Invert All Target Stat Stages (Topsy-Turvy)",
+      "summary": "Flips every stat stage on the target upside-down (+2 becomes -2, -3 becomes +3).",
+      "attrClass": "InvertStatsAttr",
+      "params": []
+    },
+    {
+      "id": "move.copy-stats",
+      "category": "stats",
+      "label": "Copy Target Stat Stages (Psych Up)",
+      "summary": "Copies all of the target's stat stage changes and crit focus onto the user.",
+      "attrClass": "CopyStatsAttr",
+      "params": []
+    },
+    {
+      "id": "move.hp-split",
+      "category": "healing",
+      "label": "Equalize HP (Pain Split)",
+      "summary": "Adds the user's and target's current HP together and splits it evenly between both.",
+      "attrClass": "HpSplitAttr",
+      "params": []
+    },
+    {
+      "id": "move.force-room",
+      "category": "field",
+      "label": "Warp Battlefield Room / Law (Trick / Inverse Room / Gravity)",
+      "summary": "Activates a global battlefield law (Trick Room, Inverse Room, Gravity, Magic/Wonder/Swirly Room, Fairy Lock).",
+      "attrClass": "AddArenaTagAttr",
+      "params": [
+        {
+          "key": "room",
+          "label": "Battlefield Law",
+          "type": "select",
+          "defaultValue": "TRICK_ROOM",
+          "options": [
+            {
+              "value": "TRICK_ROOM",
+              "label": "Trick Room (Slower moves first)"
+            },
+            {
+              "value": "INVERSE_ROOM",
+              "label": "Inverse Room (Type chart inverted)"
+            },
+            {
+              "value": "GRAVITY",
+              "label": "Gravity (Grounds all & boosts acc)"
+            },
+            {
+              "value": "MAGIC_ROOM",
+              "label": "Magic Room (Disables held items)"
+            },
+            {
+              "value": "WONDER_ROOM",
+              "label": "Wonder Room (Swaps Def & Sp. Def)"
+            },
+            {
+              "value": "SWIRLY_ROOM",
+              "label": "Swirly Room (ER chaos room)"
+            },
+            {
+              "value": "ION_DELUGE",
+              "label": "Ion Deluge (Normal -> Electric)"
+            },
+            {
+              "value": "FAIRY_LOCK",
+              "label": "Fairy Lock (Traps everyone)"
+            }
+          ]
+        },
+        {
+          "key": "turns",
+          "label": "Duration (Turns)",
+          "type": "number",
+          "defaultValue": 5,
+          "min": 1,
+          "max": 8,
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "move.swap-field-effects",
+      "category": "field",
+      "label": "Swap Hazards & Screens (Court Change)",
+      "summary": "Swaps entry hazards, screens, Mist, Safeguard, and Tailwind between both sides of the field.",
+      "attrClass": "SwapArenaTagsAttr",
+      "params": []
+    },
+    {
+      "id": "move.swap-items",
+      "category": "item-ability",
+      "label": "Swap Held Items (Trick / Switcheroo)",
+      "summary": "Exchanges transferable held items between the user and target.",
+      "attrClass": "ErSwapHeldItemAttr",
+      "params": []
+    },
+    {
+      "id": "move.change-target-type",
+      "category": "type",
+      "label": "Transform Target Type (Soak / Magic Powder)",
+      "summary": "Replaces the target's typing with the chosen single type.",
+      "attrClass": "ChangeTypeAttr",
+      "params": [
+        {
+          "key": "type",
+          "label": "New Target Type",
+          "type": "type",
+          "defaultValue": "WATER"
+        }
+      ]
+    },
+    {
+      "id": "move.add-target-type",
+      "category": "type",
+      "label": "Add 3rd Type to Target (Forest's Curse / Trick-or-Treat)",
+      "summary": "Adds an extra typing onto the target in addition to its existing types.",
+      "attrClass": "AddTypeAttr",
+      "params": [
+        {
+          "key": "type",
+          "label": "Added Type",
+          "type": "type",
+          "defaultValue": "GHOST"
+        }
+      ]
+    },
+    {
+      "id": "move.copy-target-type",
+      "category": "type",
+      "label": "Copy Target's Typing (Reflect Type)",
+      "summary": "Changes the user's typing to match the target's current types.",
+      "attrClass": "CopyTypeAttr",
+      "params": []
+    },
+    {
+      "id": "move.shed-type",
+      "category": "type",
+      "label": "Shed Own Type After Use (Burn Up / Double Shock)",
+      "summary": "Removes the specified type from the user after the move finishes.",
+      "attrClass": "RemoveTypeAttr",
+      "params": [
+        {
+          "key": "type",
+          "label": "Type to Shed",
+          "type": "type",
+          "defaultValue": "FIRE"
+        }
+      ]
+    },
+    {
+      "id": "move.weather-type",
+      "category": "type",
+      "label": "Morph Type to Active Weather (Weather Ball)",
+      "summary": "Dynamically changes this move's type to match the active weather (Fire in Sun, Water in Rain, Rock in Sand, Ice in Snow/Hail).",
+      "attrClass": "WeatherBallTypeAttr",
+      "params": []
+    },
+    {
+      "id": "move.terrain-type",
+      "category": "type",
+      "label": "Morph Type to Active Terrain (Terrain Pulse)",
+      "summary": "Dynamically changes this move's type to match the active terrain when grounded.",
+      "attrClass": "TerrainPulseTypeAttr",
+      "params": []
+    },
+    {
+      "id": "move.typeless",
+      "category": "type",
+      "label": "Typeless Strike (Ignores All Type Chart)",
+      "summary": "Deals neutral typeless damage that bypasses resistances and immunities.",
+      "attrClass": "TypelessAttr",
+      "params": []
+    },
+    {
+      "id": "move.bypass-redirect",
+      "category": "charge-special",
+      "label": "Ignore Redirection (Snipe Shot)",
+      "summary": "Ignores Follow Me, Rage Powder, Lightning Rod, and Storm Drain redirection.",
+      "attrClass": "BypassRedirectAttr",
+      "params": []
+    },
+    {
+      "id": "move.echo-followup",
+      "category": "charge-special",
+      "label": "Echo Follow-Up Move (Combo Strike)",
+      "summary": "After landing, automatically fires a bonus scripted follow-up move at custom power.",
+      "attrClass": "MoveStudioFollowupMoveAttr",
+      "params": [
+        {
+          "key": "moveId",
+          "label": "Follow-Up Move (name or ID)",
+          "type": "string",
+          "defaultValue": "SWIFT"
+        },
+        {
+          "key": "power",
+          "label": "Follow-Up Base Power (0 = original)",
+          "type": "number",
+          "defaultValue": 40,
+          "min": 0,
+          "max": 250,
+          "step": 5
+        },
+        {
+          "key": "chance",
+          "label": "Trigger Chance (%)",
+          "type": "number",
+          "defaultValue": 100,
+          "min": 1,
+          "max": 100,
+          "step": 5
+        }
+      ]
+    },
+    {
+      "id": "move.random-move",
+      "category": "charge-special",
+      "label": "Call Random Move (Metronome Chaos)",
+      "summary": "Calls a completely random move from the battle movepool.",
+      "attrClass": "RandomMoveAttr",
+      "params": []
+    },
+    {
+      "id": "move.copy-last-move",
+      "category": "charge-special",
+      "label": "Mimic Target's Last Move (Mirror Move)",
+      "summary": "Counters by calling the last move the target used.",
+      "attrClass": "CopyMoveAttr",
+      "params": [
+        {
+          "key": "fromTarget",
+          "label": "Copy Target's Move (unchecked = global last move)",
+          "type": "boolean",
+          "defaultValue": true
+        }
+      ]
     }
   ],
   "abilityMoments": [
@@ -1979,5 +2226,5 @@
     "passive.copy-held-item",
     "passive.critical-catch"
   ],
-  "hash": "a0bb163b"
+  "hash": "794024f9"
 }

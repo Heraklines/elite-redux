@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { type AbAttr, AbilityAttrs } from "#abilities/ab-attrs";
+import type { AbAttr } from "#abilities/ab-attrs";
 import type { Pokemon } from "#field/pokemon";
 import type { AbAttrMap, AbAttrParamMap, AbAttrString } from "#types/ability-types";
 import { compileComposition } from "../ability-studio/vocabulary/evaluate/compile-composition";
@@ -198,13 +198,9 @@ export function dispatchCustomMoveAuraAttrs<T extends AbAttrString>(
   if (auras.length === 0) {
     return;
   }
-  const targetClass = AbilityAttrs[attrType];
-  if (!targetClass) {
-    return;
-  }
   for (const aura of auras) {
     for (const attr of aura.attrs) {
-      if (!(attr instanceof targetClass)) {
+      if (!attr.is(attrType)) {
         continue;
       }
       const typedAttr = attr as AbAttrMap[T];

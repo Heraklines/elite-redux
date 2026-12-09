@@ -745,8 +745,27 @@ describe("tools — dump editor SPA data", () => {
     );
     expect(moveCatalog.stats.totalMoves).toBeGreaterThanOrEqual(1050);
     expect(moveVocab.blocks.length).toBeGreaterThanOrEqual(55);
-    writeFileSync("editor/data/move-vocabulary.json", `${JSON.stringify(moveVocab, null, 2)}\n`, "utf8");
+    const moveVocabJson = `${JSON.stringify(moveVocab, null, 2)}\n`;
+    writeFileSync("editor/data/move-vocabulary.json", moveVocabJson, "utf8");
+    writeFileSync("workers/er-ability-ai/container/move-vocabulary.json", moveVocabJson, "utf8");
     writeFileSync("editor/data/move-mechanics.json", `${JSON.stringify(moveCatalog)}\n`, "utf8");
+    const moveAnimCatalog = {
+      version: 1,
+      hash: moveVocab.hash,
+      moves: moveCatalog.moves.map(m => ({
+        id: m.id,
+        name: m.name,
+        type: m.type,
+        category: m.category,
+        power: m.power,
+        isEr: m.id >= 2000,
+      })),
+    };
+    writeFileSync(
+      "workers/er-ability-ai/container/move-anim-catalog.json",
+      `${JSON.stringify(moveAnimCatalog)}\n`,
+      "utf8",
+    );
 
     // Sanity: the roster covers every starter-cost entry that is a real species,
     // includes vanilla + ER customs, and lost nobody to a missing const key.

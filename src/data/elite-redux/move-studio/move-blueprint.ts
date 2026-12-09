@@ -232,6 +232,26 @@ export interface MoveItemHookSpec {
   effect: ItemEffectRef;
 }
 
+/** Visual recolor & motion transform layered on top of a reused move animation. */
+export interface MoveAnimRecolorSpec {
+  /** Hue rotation in degrees (-180..180, default 0). */
+  hue?: number;
+  /** Saturation multiplier (0..2.5, default 1, 0 = grayscale). */
+  saturate?: number;
+  /** Brightness multiplier (0.3..2.0, default 1). */
+  brightness?: number;
+  /** Optional hex tint color ("#rrggbb") blended onto VFX sprites. */
+  tint?: string;
+  /** Tint blend strength (0..1, default 0.7 when tint is set). */
+  tintStrength?: number;
+  /** Invert VFX sprite colors (void / cosmic negative-space effect). */
+  invert?: boolean;
+  /** Playback speed multiplier (0.5..2.0, default 1). */
+  speed?: number;
+  /** VFX sprite scale multiplier (0.5..2.0, default 1). */
+  scale?: number;
+}
+
 export interface MoveLearnsetAssignments {
   levelUp?: Array<{ speciesId: number; level: number }>;
   eggMoves?: number[];
@@ -257,9 +277,11 @@ export interface CustomMoveBlueprintV1 {
   chance: number;
   target: MoveTargetName;
   flags: MoveFlagName[];
-  /** Visual animation reuse */
+  /** Visual animation reuse & live recoloring */
   animSourceMoveId?: number;
+  animRecolor?: MoveAnimRecolorSpec;
   chargeAnimSourceMoveId?: number;
+  chargeAnimRecolor?: MoveAnimRecolorSpec;
   chargeText?: string;
   /** Unified 5-layer effect pipeline */
   nativeBlocks?: MoveBlockRef[];

@@ -7,13 +7,19 @@
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { tmSpecies } from "#balance/tm-species-map";
-import { getMoveAnimUrl } from "#data/battle-anims";
+import { applyAnimRecolorToGameObject, getMoveAnimUrl } from "#data/battle-anims";
 import { allMoves } from "#data/data-lists";
 import { compileCustomMoveBlueprint } from "#data/elite-redux/move-studio/compile-custom-move";
-import { applyCustomMoveLearnsets, initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
+import {
+  applyCustomMoveLearnsets,
+  getCustomMoveAnimRecolor,
+  getCustomMoveChargeAnimRecolor,
+  initCustomMoves,
+} from "#data/elite-redux/move-studio/init-custom-moves";
 import {
   applyMoveAuraToPokemon,
   clearAllBattleMoveAuras,
+  dispatchCustomMoveAuraAttrs,
   getActiveMoveAuras,
   onMoveAuraPokemonSwitchOut,
   tickMoveAurasOnTurnEnd,
@@ -22,10 +28,13 @@ import type { CustomMoveBlueprintV1 } from "#data/elite-redux/move-studio/move-b
 import { deconstructAllMoves } from "#data/elite-redux/move-studio/move-deconstructor";
 import { exportMoveVocabulary } from "#data/elite-redux/move-studio/move-vocabulary";
 import { validateCustomMoveBlueprint, validateCustomMovesDelta } from "#data/elite-redux/move-studio/validate-move";
+import { MoveCategory } from "#enums/move-category";
 import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
+import { Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
+import { ErSwapHeldItemAttr } from "#moves/move";
 import { NumberHolder } from "#utils/common";
 import { describe, expect, it } from "vitest";
 
@@ -379,5 +388,207 @@ describe("Move Studio v1 — deconstructor, validator, compiler, and cross-studi
     ).toBe(true);
     expect((speciesEggMoves as Record<number, number[]>)[25]).toContain(7099);
     expect((tmSpecies as Record<number, number[]>)[7099]).toContain(25);
+  });
+
+  it("compiles all 18 new wacky native blocks, forgiving enum names, and adaptive Physical/Special category", () => {
+    const vocab = exportMoveVocabulary();
+    expect(vocab.blocks.length).toBeGreaterThanOrEqual(90);
+
+    const bp: CustomMoveBlueprintV1 = {
+      version: 1,
+      id: 7101,
+      slug: "chaos_singularity",
+      name: "Chaos Singularity",
+      description: "Combines all wacky Move Studio blocks.",
+      mode: "custom",
+      moveClass: "AttackMove",
+      type: "PSYCHIC",
+      category: "SPECIAL",
+      power: 95,
+      accuracy: 100,
+      pp: 10,
+      priority: 0,
+      chance: 100,
+      target: "NEAR_OTHER",
+      flags: ["PULSE_MOVE"],
+      nativeBlocks: [
+        { block: "move.adaptive-category", params: {} },
+        { block: "move.invert-stats", params: {} },
+        { block: "move.copy-stats", params: {} },
+        { block: "move.hp-split", params: {} },
+        { block: "move.force-room", params: { room: "Inverse Room", turns: 5 } },
+        { block: "move.swap-field-effects", params: {} },
+        { block: "move.swap-items", params: {} },
+        { block: "move.change-target-type", params: { type: "WATER" } },
+        { block: "move.add-target-type", params: { type: "FAIRY" } },
+        { block: "move.copy-target-type", params: {} },
+        { block: "move.shed-type", params: { type: "FIRE" } },
+        { block: "move.weather-type", params: {} },
+        { block: "move.terrain-type", params: {} },
+        { block: "move.typeless", params: {} },
+        { block: "move.bypass-redirect", params: {} },
+        { block: "move.echo-followup", params: { moveId: "EARTHQUAKE", power: 45, chance: 100 } },
+        { block: "move.random-move", params: {} },
+        { block: "move.copy-last-move", params: { fromTarget: true } },
+        { block: "move.status", params: { status: "Bleed", chance: 50 } },
+      ],
+    };
+
+    expect(validateCustomMoveBlueprint(bp).ok).toBe(true);
+    const compiled = compileCustomMoveBlueprint(bp);
+    expect(compiled.getAttrs("VariableMoveCategoryAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("InvertStatsAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("CopyStatsAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("HpSplitAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("AddArenaTagAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("SwapArenaTagsAttr")).toHaveLength(1);
+    expect(compiled.attrs.some(a => a instanceof ErSwapHeldItemAttr)).toBe(true);
+    expect(compiled.getAttrs("ChangeTypeAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("AddTypeAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("CopyTypeAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("RemoveTypeAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("WeatherBallTypeAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("TerrainPulseTypeAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("TypelessAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("BypassRedirectAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("RandomMoveAttr")).toHaveLength(1);
+    expect(compiled.getAttrs("CopyMoveAttr")).toHaveLength(1);
+
+    // Verify adaptive category picks Physical when Atk > SpA and Special otherwise
+    const physMon = makeFakePokemon({
+      getEffectiveStat: (st: Stat) => (st === Stat.ATK ? 180 : 90),
+    });
+    const specMon = makeFakePokemon({
+      getEffectiveStat: (st: Stat) => (st === Stat.ATK ? 80 : 195),
+    });
+    const target = makeFakePokemon({ id: 202, isPlayer: () => false });
+    const catAttr = compiled.getAttrs("VariableMoveCategoryAttr")[0];
+    const catPhys = new NumberHolder(MoveCategory.SPECIAL);
+    catAttr.apply(physMon, target, compiled, [catPhys]);
+    expect(catPhys.value).toBe(MoveCategory.PHYSICAL);
+    const catSpec = new NumberHolder(MoveCategory.PHYSICAL);
+    catAttr.apply(specMon, target, compiled, [catSpec]);
+    expect(catSpec.value).toBe(MoveCategory.SPECIAL);
+  });
+
+  it("validates, registers, and applies MoveAnimRecolorSpec via Phaser ColorMatrix + tint fallback", () => {
+    const badRecolor = validateCustomMoveBlueprint({
+      version: 1,
+      id: 7102,
+      slug: "bad_recolor",
+      name: "Bad Recolor",
+      description: "Invalid recolor bounds.",
+      mode: "custom",
+      moveClass: "AttackMove",
+      type: "FIRE",
+      category: "SPECIAL",
+      power: 80,
+      accuracy: 100,
+      pp: 10,
+      priority: 0,
+      chance: -1,
+      target: "NEAR_OTHER",
+      flags: [],
+      animSourceMoveId: MoveId.FLAMETHROWER,
+      animRecolor: { hue: 999, tint: "not-a-hex", speed: 9 },
+    });
+    expect(badRecolor.ok).toBe(false);
+    expect(badRecolor.errors.some(e => e.includes("animRecolor.hue"))).toBe(true);
+    expect(badRecolor.errors.some(e => e.includes("animRecolor.tint"))).toBe(true);
+    expect(badRecolor.errors.some(e => e.includes("animRecolor.speed"))).toBe(true);
+
+    const reg = initCustomMoves({
+      void_flare: {
+        version: 1,
+        id: 7103,
+        slug: "void_flare",
+        name: "Void Flare",
+        description: "Recolored Flamethrower animation test.",
+        mode: "custom",
+        moveClass: "ChargingAttackMove",
+        type: "GHOST",
+        category: "SPECIAL",
+        power: 120,
+        accuracy: 100,
+        pp: 5,
+        priority: 0,
+        chance: -1,
+        target: "NEAR_OTHER",
+        flags: [],
+        animSourceMoveId: MoveId.FLAMETHROWER,
+        animRecolor: {
+          hue: -85,
+          saturate: 1.5,
+          brightness: 0.9,
+          tint: "#8b5cf6",
+          tintStrength: 0.65,
+          invert: true,
+          scale: 1.25,
+          speed: 1.1,
+        },
+        chargeAnimSourceMoveId: MoveId.SOLAR_BEAM,
+        chargeAnimRecolor: { tint: "#06b6d4", tintStrength: 0.7 },
+        chargeText: "{USER} condensed void plasma!",
+      },
+    });
+    expect(reg.errors).toEqual([]);
+    expect(getMoveAnimUrl(7103 as MoveId)).toBe("./battle-anims/flamethrower.json");
+    expect(getCustomMoveAnimRecolor(7103 as MoveId)?.hue).toBe(-85);
+    expect(getCustomMoveAnimRecolor(7103 as MoveId)?.invert).toBe(true);
+    expect(getCustomMoveChargeAnimRecolor(7103 as MoveId)?.tint).toBe("#06b6d4");
+
+    // Verify Phaser helper invokes WebGL ColorMatrix + tint cleanly
+    const ops: string[] = [];
+    let appliedTint = -1;
+    const fakeSprite = {
+      postFX: {
+        addColorMatrix: () => ({
+          hue: (deg: number, mul?: boolean) => ops.push(`hue:${deg}:${Boolean(mul)}`),
+          saturate: (val: number, mul?: boolean) => ops.push(`sat:${val.toFixed(2)}:${Boolean(mul)}`),
+          brightness: (val: number, mul?: boolean) => ops.push(`br:${val.toFixed(2)}:${Boolean(mul)}`),
+          negative: (mul?: boolean) => ops.push(`neg:${Boolean(mul)}`),
+        }),
+      },
+      setTint: (c: number) => {
+        appliedTint = c;
+      },
+    };
+    applyAnimRecolorToGameObject(
+      fakeSprite as unknown as Phaser.GameObjects.GameObject,
+      getCustomMoveAnimRecolor(7103 as MoveId),
+    );
+    expect(ops).toEqual(["hue:-85:false", "sat:0.50:true", "br:0.90:true", "neg:true"]);
+    expect(appliedTint).toBeGreaterThan(0);
+    expect(appliedTint).toBeLessThan(0xffffff);
+  });
+
+  it("dispatches V2 CompositionRuleV2 aura attrs via attr.is() in dispatchCustomMoveAuraAttrs", () => {
+    const mon = makeFakePokemon({ id: 777 });
+    clearAllBattleMoveAuras([mon]);
+    applyMoveAuraToPokemon(mon, {
+      id: "chrono_boost",
+      name: "Chrono Boost",
+      target: "user",
+      duration: "2-turns",
+      trigger: "on-hit",
+      rules: [
+        {
+          key: "boost",
+          when: { block: "calc.move-power" },
+          do: [{ block: "effect.multiply-power", params: { multiplier: 1.5 } }],
+          chance: 100,
+        },
+      ],
+    });
+    const power = new NumberHolder(100);
+    const dummyMove = allMoves[MoveId.PSYCHIC];
+    dispatchCustomMoveAuraAttrs("VariableMovePowerAbAttr", {
+      pokemon: mon,
+      move: dummyMove,
+      power,
+      simulated: true,
+    });
+    expect(power.value).toBe(150);
+    clearAllBattleMoveAuras([mon]);
   });
 });

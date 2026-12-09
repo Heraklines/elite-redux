@@ -27,15 +27,21 @@ import {
   AddArenaTrapTagAttr,
   AddBattlerTagAttr,
   AddSubstituteAttr,
+  AddTypeAttr,
   AlwaysHitMinimizeAttr,
   AttackMove,
   BlizzardAccuracyAttr,
+  BypassRedirectAttr,
+  ChangeTypeAttr,
   ChargingAttackMove,
   ChargingSelfStatusMove,
   ClearTerrainAttr,
   CompareWeightPowerAttr,
   ConfuseAttr,
   ConsecutiveUseDoublePowerAttr,
+  CopyMoveAttr,
+  CopyStatsAttr,
+  CopyTypeAttr,
   CritOnlyAttr,
   CutHpStatStageBoostAttr,
   DefAtkAttr,
@@ -45,6 +51,7 @@ import {
   ElectroBallPowerAttr,
   ErCritBelowHalfHpAttr,
   ErStatusEffectIgnoreImmunityAttr,
+  ErSwapHeldItemAttr,
   FixedDamageAttr,
   FlinchAttr,
   ForceSwitchOutAttr,
@@ -54,7 +61,9 @@ import {
   HitHealAttr,
   HitsSameTypeAttr,
   HpPowerAttr,
+  HpSplitAttr,
   IgnoreOpponentStatStagesAttr,
+  InvertStatsAttr,
   LeechSeedAttr,
   LevelDamageAttr,
   MatchHpAttr,
@@ -71,11 +80,13 @@ import {
   PlantHealAttr,
   PositiveStatStagePowerAttr,
   ProtectAttr,
+  RandomMoveAttr,
   RechargeAttr,
   RecoilAttr,
   RemoveArenaTrapAttr,
   RemoveHeldItemAttr,
   RemoveScreensAttr,
+  RemoveTypeAttr,
   ResetStatsAttr,
   RevivalBlessingAttr,
   SacrificialAttr,
@@ -90,19 +101,24 @@ import {
   StealHeldItemChanceAttr,
   SuppressAbilitiesAttr,
   SurviveDamageAttr,
+  SwapArenaTagsAttr,
   SwapStatStagesAttr,
   SwitchAbilitiesAttr,
   TargetAtkUserAtkAttr,
   TargetHalfHpDamageAttr,
   TerrainChangeAttr,
+  TerrainPulseTypeAttr,
   ThunderAccuracyAttr,
   TrapAttr,
+  TypelessAttr,
   UserHpDamageAttr,
+  WeatherBallTypeAttr,
   WeatherChangeAttr,
   WeatherInstantChargeAttr,
   WeightPowerAttr,
   WishAttr,
 } from "#moves/move";
+import { resolveEnumValue } from "../ability-studio/vocabulary/evaluate/conditions";
 import type { CustomMoveBlueprintV1, MoveBlockRef, MoveFlagName } from "./move-blueprint";
 import {
   createMoveStudioAbilityMissAttr,
@@ -112,13 +128,19 @@ import {
   MoveStudioAbilityPowerAttr,
   MoveStudioAbilityPreUseAttr,
   MoveStudioAbilityTypeAttr,
+  MoveStudioAdaptiveCategoryAttr,
   MoveStudioApplyAuraAttr,
+  MoveStudioFollowupMoveAttr,
   MoveStudioItemEffectAttr,
   MoveStudioMatchUserTypeAttr,
   MoveStudioTypeEffectivenessAttr,
 } from "./move-bridges";
 
 function lookupEnum<T extends number | string>(enumObj: unknown, key: unknown, fallback: T): T {
+  const resolved = resolveEnumValue(enumObj as Record<string, string | number>, String(key ?? ""));
+  if (resolved !== undefined) {
+    return resolved as T;
+  }
   const v = (enumObj as Record<string, T | undefined>)[String(key ?? "").toUpperCase()];
   return v === undefined ? fallback : v;
 }
@@ -395,6 +417,64 @@ function compileNativeBlock(ref: MoveBlockRef): MoveAttr[] {
       return [new SemiInvulnerableAttr(lookupEnum<BattlerTagType>(BattlerTagType, p.state, BattlerTagType.FLYING))];
     case "move.weather-instant-charge":
       return [new WeatherInstantChargeAttr([lookupEnum<WeatherType>(WeatherType, p.weather, WeatherType.SUNNY)])];
+    case "move.adaptive-category":
+      return [new MoveStudioAdaptiveCategoryAttr()];
+    case "move.invert-stats":
+      return [new InvertStatsAttr(false)];
+    case "move.copy-stats":
+      return [new CopyStatsAttr(false)];
+    case "move.hp-split":
+      return [new HpSplitAttr(false)];
+    case "move.force-room": {
+      const room = lookupEnum<ArenaTagType>(ArenaTagType, p.room, ArenaTagType.TRICK_ROOM);
+      const turns = Math.max(1, Math.min(8, Math.round(Number(p.turns ?? 5))));
+      return [new AddArenaTagAttr(room, turns, false, false)];
+    }
+    case "move.swap-field-effects":
+      return [
+        new SwapArenaTagsAttr([
+          ArenaTagType.SPIKES,
+          ArenaTagType.TOXIC_SPIKES,
+          ArenaTagType.STEALTH_ROCK,
+          ArenaTagType.STICKY_WEB,
+          ArenaTagType.REFLECT,
+          ArenaTagType.LIGHT_SCREEN,
+          ArenaTagType.AURORA_VEIL,
+          ArenaTagType.MIST,
+          ArenaTagType.SAFEGUARD,
+          ArenaTagType.TAILWIND,
+        ]),
+      ];
+    case "move.swap-items":
+      return [new ErSwapHeldItemAttr()];
+    case "move.change-target-type":
+      return [new ChangeTypeAttr(lookupEnum<PokemonType>(PokemonType, p.type, PokemonType.WATER))];
+    case "move.add-target-type":
+      return [new AddTypeAttr(lookupEnum<PokemonType>(PokemonType, p.type, PokemonType.GHOST))];
+    case "move.copy-target-type":
+      return [new CopyTypeAttr()];
+    case "move.shed-type":
+      return [new RemoveTypeAttr(lookupEnum<PokemonType>(PokemonType, p.type, PokemonType.FIRE))];
+    case "move.weather-type":
+      return [new WeatherBallTypeAttr()];
+    case "move.terrain-type":
+      return [new TerrainPulseTypeAttr()];
+    case "move.typeless":
+      return [new TypelessAttr()];
+    case "move.bypass-redirect":
+      return [new BypassRedirectAttr()];
+    case "move.echo-followup":
+      return [
+        new MoveStudioFollowupMoveAttr(
+          typeof p.moveId === "number" ? p.moveId : String(p.moveId ?? "SWIFT"),
+          Number(p.power ?? 40),
+          Number(p.chance ?? 100),
+        ),
+      ];
+    case "move.random-move":
+      return [new RandomMoveAttr(new Set<MoveId>())];
+    case "move.copy-last-move":
+      return [new CopyMoveAttr(p.fromTarget !== false)];
     default:
       return [];
   }

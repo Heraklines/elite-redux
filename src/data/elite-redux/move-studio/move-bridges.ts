@@ -6,9 +6,12 @@
 
 import { globalScene } from "#app/global-scene";
 import { BattlerTagType } from "#enums/battler-tag-type";
+import { MoveCategory } from "#enums/move-category";
 import { MoveEffectTrigger } from "#enums/move-effect-trigger";
+import { MoveId } from "#enums/move-id";
+import { MoveUseMode } from "#enums/move-use-mode";
 import { PokeballType } from "#enums/pokeball";
-import { PokemonType } from "#enums/pokemon-type";
+import type { PokemonType } from "#enums/pokemon-type";
 import { type BattleStat, Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
 import {
@@ -19,11 +22,17 @@ import {
   MoveTypeChartOverrideAttr,
   PreMoveMessageAttr,
   VariableAccuracyAttr,
+  VariableMoveCategoryAttr,
   VariableMoveTypeAttr,
   VariablePowerAttr,
 } from "#moves/move";
+import { PokemonMove } from "#moves/pokemon-move";
 import type { NumberHolder } from "#utils/common";
-import { compileConditionList } from "../ability-studio/vocabulary/evaluate/conditions";
+import {
+  compileConditionList,
+  moveIdOf,
+  resolvePokemonType as resolveAnyPokemonType,
+} from "../ability-studio/vocabulary/evaluate/conditions";
 import { type CompiledEffect, compileEffect } from "../ability-studio/vocabulary/evaluate/effects";
 import type { Condition, Frame } from "../ability-studio/vocabulary/evaluate/frame";
 import { guardsPass } from "../ability-studio/vocabulary/evaluate/guards";
@@ -34,8 +43,7 @@ function resolvePokemonType(name: string | undefined): PokemonType | undefined {
   if (!name) {
     return;
   }
-  const v = (PokemonType as unknown as Record<string, number | undefined>)[name.toUpperCase()];
-  return typeof v === "number" ? (v as PokemonType) : undefined;
+  return resolveAnyPokemonType(name);
 }
 
 function buildMoveFrame(user: Pokemon, target: Pokemon | null | undefined, move: Move, simulated = false): Frame {
@@ -134,6 +142,60 @@ export class MoveStudioMatchUserTypeAttr extends VariableMoveTypeAttr {
       return false;
     }
     typeHolder.value = this.slot === "SECONDARY" && types[1] !== undefined ? types[1] : types[0];
+    return true;
+  }
+}
+
+/** Automatically selects Physical when user's Attack exceeds Sp. Atk, else Special. */
+export class MoveStudioAdaptiveCategoryAttr extends VariableMoveCategoryAttr {
+  override apply(user: Pokemon, target: Pokemon, move: Move, args: any[]): boolean {
+    const category = args[0] as NumberHolder;
+    const atk = user.getEffectiveStat(Stat.ATK, target, move);
+    const spatk = user.getEffectiveStat(Stat.SPATK, target, move);
+    category.value = atk > spatk ? MoveCategory.PHYSICAL : MoveCategory.SPECIAL;
+    return true;
+  }
+}
+
+/** Fires an automatic bonus scripted follow-up move after this move hits (guarded against infinite recursion). */
+export class MoveStudioFollowupMoveAttr extends MoveEffectAttr {
+  private readonly followupMoveId: MoveId;
+  private readonly powerOverride: number;
+  private readonly triggerChance: number;
+
+  constructor(moveRef: string | number, powerOverride = 40, triggerChance = 100) {
+    super(false, { trigger: MoveEffectTrigger.POST_TARGET, lastHitOnly: true });
+    let resolved: number = MoveId.SWIFT;
+    if (typeof moveRef === "number" && Number.isInteger(moveRef) && moveRef > 0) {
+      resolved = moveRef;
+    } else {
+      try {
+        resolved = moveIdOf(String(moveRef || "SWIFT"));
+      } catch {
+        resolved = MoveId.SWIFT;
+      }
+    }
+    this.followupMoveId = resolved as MoveId;
+    this.powerOverride = Math.max(0, Math.min(250, Math.round(powerOverride)));
+    this.triggerChance = Math.max(1, Math.min(100, Math.round(triggerChance)));
+  }
+
+  override apply(user: Pokemon, target: Pokemon, _move: Move, args: any[]): boolean {
+    if (user.isFainted() || !target || target.isFainted()) {
+      return false;
+    }
+    const useMode = args?.[0] as MoveUseMode | undefined;
+    if (useMode === MoveUseMode.INDIRECT) {
+      return false;
+    }
+    if (!rollChance(user, this.triggerChance)) {
+      return false;
+    }
+    const pm = new PokemonMove(this.followupMoveId);
+    if (this.powerOverride > 0) {
+      (pm as unknown as { powerOverride?: number }).powerOverride = this.powerOverride;
+    }
+    globalScene?.phaseManager?.unshiftNew?.("MovePhase", user, [target.getBattlerIndex()], pm, MoveUseMode.INDIRECT);
     return true;
   }
 }
