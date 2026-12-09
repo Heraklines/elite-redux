@@ -354,5 +354,162 @@
     "transferable": true,
     "version": 1,
     "weight": 1
+  },
+  "new-passive-relic": {
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.drain",
+            "params": {
+              "percent": 15
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.damaging"
+          },
+          {
+            "block": "move.flag",
+            "params": {
+              "flag": "MAKES_CONTACT"
+            }
+          },
+          {
+            "block": "hit.landed-damage"
+          }
+        ],
+        "key": "sanguine-contact-drain",
+        "when": {
+          "block": "event.after-my-hit"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-taken",
+            "params": {
+              "multiplier": 1.2
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.damaging"
+          },
+          {
+            "block": "move.effectiveness",
+            "params": {
+              "cmp": "gt",
+              "n": 1
+            }
+          }
+        ],
+        "key": "sanguine-weakness",
+        "when": {
+          "block": "calc.damage-taken"
+        }
+      },
+      {
+        "chance": 50,
+        "do": [
+          {
+            "block": "effect.apply-tag",
+            "params": {
+              "tag": "Bleed",
+              "target": "other"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.damaging"
+          },
+          {
+            "block": "hit.landed-damage"
+          }
+        ],
+        "key": "sanguine-bleed",
+        "when": {
+          "block": "event.after-my-hit"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-dealt",
+            "params": {
+              "multiplier": 1.15
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.damaging"
+          },
+          {
+            "block": "tag.has",
+            "params": {
+              "tag": "Bleed",
+              "who": "other"
+            }
+          },
+          {
+            "block": "side.is",
+            "params": {
+              "kind": "foe"
+            }
+          }
+        ],
+        "key": "sanguine-bleed-damage",
+        "when": {
+          "block": "calc.damage-dealt"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.damage-hp",
+            "params": {
+              "amount": 16,
+              "basedOn": "target",
+              "target": "holder",
+              "unit": "fraction"
+            }
+          }
+        ],
+        "if": [],
+        "key": "sanguine-turn-cost",
+        "when": {
+          "block": "event.end-of-turn"
+        }
+      }
+    ],
+    "consumable": false,
+    "customIconDataUrl": "",
+    "customIconUrl": "images/items/custom/er_custom_new_passive_relic.png",
+    "description": "Contact damage heals 15% of damage dealt. Takes 20% more super-effective damage. Damaging hits have a 50% chance to inflict Bleed; attacks deal 15% more damage to bleeding foes. Loses 1/16 max HP each turn.",
+    "icon": "er_custom_new_passive_relic",
+    "iconTint": "",
+    "id": "new-passive-relic",
+    "kind": "held",
+    "lapsingWaves": 0,
+    "maxStack": 1,
+    "name": "Sanguine Orb",
+    "speciesFilter": {
+      "notFullyEvolved": false,
+      "species": [],
+      "types": []
+    },
+    "stackMode": "none",
+    "tier": "ROGUE",
+    "transferable": true,
+    "version": 1,
+    "weight": 2
   }
 }
