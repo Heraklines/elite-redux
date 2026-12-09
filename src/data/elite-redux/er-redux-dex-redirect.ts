@@ -34,6 +34,7 @@
 
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { pokemonPrevolutions } from "#balance/pokemon-evolutions";
+import { getStarterValueFriendshipCap, speciesStarterCosts } from "#balance/starters";
 import { allSpecies } from "#data/data-lists";
 import { enSpeciesName } from "#data/elite-redux/er-canonical-names";
 import { mergeErShinyLabSaveData } from "#data/elite-redux/er-shiny-lab-effects";
@@ -172,10 +173,14 @@ export function migrateErReduxDexHijack(gameData: GameData): void {
  * on the (now uncaught) vanilla starter there: passives, cost reduction, egg moves, Shiny Lab, wins and
  * friendship. It also never moved redux "seen" bits. Both are moved here.
  *
- * Only an UNCAUGHT vanilla line root is drained: progress on an uncaught starter can only have been
- * earned while it showed the redux form. Idempotent: drained fields are reset, moved seen bits cleared.
+ * Only an UNCAUGHT vanilla line root is drained. Runs once per save (gameData.erReduxRepairDone): some
+ * run code still credits the vanilla root for a redux-form mon, and draining that on every load would lose it.
  */
 export function migrateErReduxStrandedProgress(gameData: GameData): void {
+  if (gameData.erReduxRepairDone) {
+    return;
+  }
+  gameData.erReduxRepairDone = true;
   try {
     if (reduxCounterparts === null) {
       reduxCounterparts = buildReduxCounterparts();
@@ -192,6 +197,9 @@ export function migrateErReduxStrandedProgress(gameData: GameData): void {
           dest.seenAttr |= (source.seenAttr & NON_FORM_BITS) | DexAttr.DEFAULT_FORM;
         }
         source.seenAttr &= ~reduxFormBit;
+        if ((source.seenAttr & ~NON_FORM_BITS) === 0n) {
+          source.seenAttr = 0n; // seen only as redux: the vanilla tile goes dark
+        }
       }
 
       if (source.caughtAttr !== 0n || rootOf(vanillaId) !== vanillaId) {
@@ -204,19 +212,28 @@ export function migrateErReduxStrandedProgress(gameData: GameData): void {
         continue;
       }
       to.passiveAttr |= from.passiveAttr ?? 0;
+      to.abilityAttr |= from.abilityAttr ?? 0;
       to.valueReduction = Math.max(to.valueReduction ?? 0, from.valueReduction ?? 0);
-      to.classicWinCount = Math.max(to.classicWinCount ?? 0, from.classicWinCount ?? 0);
-      to.friendship = Math.max(to.friendship ?? 0, from.friendship ?? 0);
-      to.eggMoves |= remapEggMoves(from.eggMoves ?? 0, vanillaId, destRootId);
+      to.classicWinCount = (to.classicWinCount ?? 0) + (from.classicWinCount ?? 0);
+      to.candyCount = (to.candyCount ?? 0) + (from.candyCount ?? 0);
+      // Candy progress adds up; a full bar turns into candy the way addFriendship does.
+      const friendship = (to.friendship ?? 0) + (from.friendship ?? 0);
+      const cap = getStarterValueFriendshipCap(speciesStarterCosts[destRootId] ?? 1);
+      to.candyCount += Math.floor(friendship / cap);
+      to.friendship = friendship % cap;
+      const eggs = remapEggMoves(from.eggMoves ?? 0, vanillaId, destRootId);
+      to.eggMoves |= eggs.moved;
       const shinyLab = mergeErShinyLabSaveData(to.erShinyLab, from.erShinyLab);
       if (shinyLab) {
         to.erShinyLab = shinyLab;
       }
       from.passiveAttr = 0;
       from.valueReduction = 0;
+      from.abilityAttr = 0;
       from.classicWinCount = 0;
+      from.candyCount = 0;
       from.friendship = 0;
-      from.eggMoves = 0;
+      from.eggMoves = eggs.unmatched; // a move the RDX list lacks stays bought on vanilla
       delete from.erShinyLab;
     }
   } catch (err) {
@@ -225,16 +242,21 @@ export function migrateErReduxStrandedProgress(gameData: GameData): void {
   }
 }
 
-/** Egg-move bits are indexes into each species' own list: carry each bought move to the same move (else the same slot). */
-function remapEggMoves(bits: number, fromId: number, toId: number): number {
+/** Egg-move bits are indexes into each species' own list: carry each bought move to the same move in the other list. */
+function remapEggMoves(bits: number, fromId: number, toId: number): { moved: number; unmatched: number } {
   const fromMoves = (speciesEggMoves as Record<number, readonly number[] | undefined>)[fromId] ?? [];
   const toMoves = (speciesEggMoves as Record<number, readonly number[] | undefined>)[toId] ?? [];
-  let out = 0;
-  for (let i = 0; i < Math.min(31, Math.max(fromMoves.length, 4)); i++) {
+  let moved = 0;
+  let unmatched = 0;
+  for (let i = 0; i < 31; i++) {
     if (bits & (1 << i)) {
-      const j = toMoves.indexOf(fromMoves[i]);
-      out |= 1 << (j >= 0 ? j : i);
+      const j = fromMoves[i] === undefined ? -1 : toMoves.indexOf(fromMoves[i]);
+      if (j >= 0) {
+        moved |= 1 << j;
+      } else {
+        unmatched |= 1 << i;
+      }
     }
   }
-  return out;
+  return { moved, unmatched };
 }

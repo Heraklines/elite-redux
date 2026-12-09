@@ -79,6 +79,8 @@ export interface SystemSaveData {
    * {@linkcode GameData.grantFreeLegendaryEggsOnce}.
    */
   freeLegendaryEggsGranted?: boolean;
+  /** True once the one-time Redux save repair has run. Absent on older saves. */
+  erReduxRepairDone?: boolean;
   /**
    * One-time Discord 1k gift. The stored root species id is both the idempotency
    * marker and the record of which tier-2 shiny was granted. Absent on older

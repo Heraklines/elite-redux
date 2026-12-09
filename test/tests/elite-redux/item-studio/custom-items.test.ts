@@ -6,6 +6,7 @@ import {
   resolveCustomItemIconKey,
 } from "#data/elite-redux/item-studio/init-custom-items";
 import { modifierPool } from "#modifiers/modifier-pools";
+import type { ModifierTypeFunc } from "#types/modifier-types";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -123,9 +124,11 @@ describe("Item Studio runtime (initCustomItems)", () => {
   });
 
   it("withIdFromFunc gives a custom item its id (mystery encounter rewards go through it)", () => {
-    const shipped = JSON.parse(readFileSync(resolve(process.cwd(), "src/data/elite-redux/er-custom-items.json"), "utf8"));
+    const shipped = JSON.parse(
+      readFileSync(resolve(process.cwd(), "src/data/elite-redux/er-custom-items.json"), "utf8"),
+    );
     initCustomItems(shipped);
-    const func = modifierTypes.ER_CUSTOM_NEW_HELD_ITEM;
+    const func = (modifierTypes as unknown as Record<string, ModifierTypeFunc>).ER_CUSTOM_NEW_HELD_ITEM;
     expect(func().withIdFromFunc(func).id).toBe("ER_CUSTOM_NEW_HELD_ITEM");
   });
 });

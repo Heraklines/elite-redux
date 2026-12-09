@@ -607,6 +607,8 @@ export class GameData {
    * exactly once. See {@linkcode grantFreeLegendaryEggsOnce}.
    */
   public freeLegendaryEggsGranted = false;
+  /** One-time Redux save repair has run (see migrateErReduxStrandedProgress). */
+  public erReduxRepairDone = false;
 
   /** Root species awarded by the one-time Discord 1k tier-2 shiny gift. */
   public discord1kT2ShinySpeciesId: SpeciesId | null = null;
@@ -701,6 +703,7 @@ export class GameData {
       showdownAppliedSettlements: this.showdownAppliedSettlements.slice(0),
       showdownTeamPresets: this.showdownTeamPresets.map(p => ({ ...p, mons: p.mons.map(m => ({ ...m })) })),
       freeLegendaryEggsGranted: this.freeLegendaryEggsGranted,
+      erReduxRepairDone: this.erReduxRepairDone,
       ...(this.discord1kT2ShinySpeciesId == null ? {} : { discord1kT2ShinySpeciesId: this.discord1kT2ShinySpeciesId }),
       erShinyLabAvailableEffects: this.erShinyLabAvailableEffects.slice(0),
       ghostProfile: this.ghostProfile,
@@ -1573,6 +1576,7 @@ export class GameData {
     // The actual grant runs below, after eggPity/unlockPity are restored (egg
     // species rolls read unlockPity).
     this.freeLegendaryEggsGranted = systemData.freeLegendaryEggsGranted ?? false;
+    this.erReduxRepairDone = systemData.erReduxRepairDone ?? false;
     this.discord1kT2ShinySpeciesId = Number.isInteger(systemData.discord1kT2ShinySpeciesId)
       ? (systemData.discord1kT2ShinySpeciesId as SpeciesId)
       : null;

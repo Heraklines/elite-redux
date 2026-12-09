@@ -13,13 +13,14 @@
 // the only caught form. Gated behind ER_SCENARIO=1.
 // =============================================================================
 
+import { speciesEggMoves } from "#balance/moves/egg-moves";
+import { getStarterValueFriendshipCap, speciesStarterCosts } from "#balance/starters";
 import { allSpecies } from "#data/data-lists";
 import {
   getErReduxCounterpartId,
   migrateErReduxDexHijack,
   migrateErReduxStrandedProgress,
 } from "#data/elite-redux/er-redux-dex-redirect";
-import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { AbilityId } from "#enums/ability-id";
 import { DexAttr } from "#enums/dex-attr";
 import { MoveId } from "#enums/move-id";
@@ -219,8 +220,9 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     expect(gameData.gameStats.pokemonSeen).toBe(totalSeen + 1);
   });
 
-  it("repair: a migrated redux-only save gets its passives, egg moves, cost cut, Shiny Lab and seen bits back on the RDX line", () => {
+  it("repair: a migrated redux-only save gets its purchases, progress and seen bits back on the RDX line, once", () => {
     const gameData = game.scene.gameData;
+    gameData.erReduxRepairDone = false;
     const customId = spearowReduxId();
     const reduxBit = DexAttr.DEFAULT_FORM << BigInt(spearowReduxFormIndex());
     const vanilla = gameData.starterData[SpeciesId.SPEAROW];
@@ -230,49 +232,78 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     gameData.dexData[SpeciesId.SPEAROW].seenAttr =
       DexAttr.MALE | DexAttr.NON_SHINY | DexAttr.DEFAULT_VARIANT | reduxBit;
     gameData.dexData[customId].seenAttr = 0n;
+    const cap = getStarterValueFriendshipCap(speciesStarterCosts[customId]);
     Object.assign(vanilla, {
       passiveAttr: 0b11,
+      abilityAttr: 0b100,
       valueReduction: 2,
       eggMoves: 0b1001,
       classicWinCount: 3,
-      friendship: 40,
+      candyCount: 4,
+      friendship: cap - 5,
     });
     vanilla.erShinyLab = { t: 2 };
-    Object.assign(rdx, { passiveAttr: 0, valueReduction: 1, eggMoves: 0, classicWinCount: 0, friendship: 10 });
+    Object.assign(rdx, {
+      passiveAttr: 0,
+      abilityAttr: 0b1,
+      valueReduction: 1,
+      eggMoves: 0,
+      classicWinCount: 1,
+      candyCount: 10,
+      friendship: 15,
+    });
     delete rdx.erShinyLab;
 
     migrateErReduxStrandedProgress(gameData);
 
+    expect(gameData.erReduxRepairDone).toBe(true);
     expect(rdx.passiveAttr).toBe(0b11);
+    expect(rdx.abilityAttr).toBe(0b101);
     expect(rdx.valueReduction).toBe(2);
-    expect(rdx.classicWinCount).toBe(3);
-    expect(rdx.friendship).toBe(40);
+    // Counts add up; a full candy bar becomes a candy.
+    expect(rdx.classicWinCount).toBe(4);
+    expect(rdx.candyCount).toBe(15);
+    expect(rdx.friendship).toBe(10);
     expect((rdx.erShinyLab as { t?: number } | undefined)?.t).toBe(2);
-    // Each bought egg move lands on the same move in the RDX list when it has it, else the same slot.
+    // A bought egg move lands on the same move in the RDX list; one the RDX list lacks stays bought on vanilla.
     const from = speciesEggMoves[SpeciesId.SPEAROW];
     const to = (speciesEggMoves as Record<number, number[]>)[customId] ?? [];
-    const expectedEggs = [0, 3].reduce((bits, i) => {
+    let moved = 0;
+    let kept = 0;
+    for (const i of [0, 3]) {
       const j = to.indexOf(from[i]);
-      return bits | (1 << (j >= 0 ? j : i));
-    }, 0);
-    expect(rdx.eggMoves).toBe(expectedEggs);
+      if (j >= 0) {
+        moved |= 1 << j;
+      } else {
+        kept |= 1 << i;
+      }
+    }
+    expect(rdx.eggMoves).toBe(moved);
+    expect(vanilla.eggMoves).toBe(kept);
+    // Seen only as redux: RDX is seen, the vanilla tile goes fully dark.
     expect(gameData.dexData[customId].seenAttr & DexAttr.DEFAULT_FORM).toBe(DexAttr.DEFAULT_FORM);
-    expect(gameData.dexData[SpeciesId.SPEAROW].seenAttr & reduxBit).toBe(0n);
-    expect([vanilla.passiveAttr, vanilla.valueReduction, vanilla.eggMoves, vanilla.erShinyLab]).toEqual([
-      0,
-      0,
-      0,
-      undefined,
-    ]);
+    expect(gameData.dexData[SpeciesId.SPEAROW].seenAttr).toBe(0n);
+    expect([
+      vanilla.passiveAttr,
+      vanilla.abilityAttr,
+      vanilla.valueReduction,
+      vanilla.classicWinCount,
+      vanilla.candyCount,
+      vanilla.friendship,
+      vanilla.erShinyLab,
+    ]).toEqual([0, 0, 0, 0, 0, 0, undefined]);
 
-    // Running it again changes nothing.
-    const snapshot = JSON.stringify(rdx);
+    // New progress written to vanilla afterwards is never drained again (the repair is one-time).
+    vanilla.friendship = 20;
+    vanilla.classicWinCount = 1;
+    const snapshot = JSON.stringify([rdx, vanilla]);
     migrateErReduxStrandedProgress(gameData);
-    expect(JSON.stringify(rdx)).toBe(snapshot);
+    expect(JSON.stringify([rdx, vanilla])).toBe(snapshot);
   });
 
   it("repair leaves a CAUGHT vanilla starter's purchases alone", () => {
     const gameData = game.scene.gameData;
+    gameData.erReduxRepairDone = false;
     const customId = spearowReduxId();
     gameData.dexData[SpeciesId.SPEAROW].caughtAttr =
       DexAttr.MALE | DexAttr.NON_SHINY | DexAttr.DEFAULT_VARIANT | DexAttr.DEFAULT_FORM;
