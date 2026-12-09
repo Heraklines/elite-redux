@@ -105,6 +105,16 @@
       5304
     ]
   },
+  "SPECIES_BLAZIKEN_MEGA": {
+    "ability1": 20037,
+    "ability2": 20037,
+    "hidden": 20037,
+    "innates": [
+      5153,
+      49,
+      5099
+    ]
+  },
   "SPECIES_BLOODMOON_URSALUNA": {
     "ability1": 5266,
     "ability2": 5067,
